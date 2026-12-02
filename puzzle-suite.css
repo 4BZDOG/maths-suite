@@ -2213,6 +2213,15 @@ table.mode-cw td.cell.empty {
     outline-offset: 2px;
 }
 
+/* Brand-band focus rings (DESIGN.md §3). They must live in this layer: the
+   global rule above is in @layer utils, the last layer, so a rule in any
+   earlier layer loses to it and the ring comes out indigo on indigo. */
+.brand-actions button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+.brand-actions .brand-action--danger:focus-visible { outline-color: #fecaca; }
+
 @media print {
     aside, .preview-toolbar, .page-tabs, #loading-overlay,
     .toggle-sidebar, #toast-container, #modal-overlay { display: none !important; }
@@ -4467,15 +4476,13 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 /* ─── Setting card — thicker left accent when open ───────────── */
 details.setting-card[open] { border-left-width: 3px; }
 
-/* ─── Brand band focus / danger states (DESIGN.md §3) ────────
-   The primary-coloured ring and dark red vanish on the indigo gradient. */
-.brand-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* ─── Brand band danger state (DESIGN.md §3) ────────────────
+   Dark red vanishes on the indigo gradient. Focus rings: see @layer utils. */
 .brand-actions .brand-action--danger:hover,
 .brand-actions .brand-action--danger:focus-visible {
     color: #fecaca;
     background: rgba(239, 68, 68, 0.25);
     border-color: rgba(254, 202, 202, 0.35);
-    outline-color: #fecaca;
 }
 
 } /* end @layer components (sidebar refresh) */
