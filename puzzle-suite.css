@@ -1075,6 +1075,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 .preview-toolbar {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
+    min-height: 65px;
     padding: 10px 20px 10px 68px;
     /* Page tabs sit on the left; the preview tools (Diagrams + zoom) group on
        the right behind a single divider. Wraps rather than pushing the zoom
