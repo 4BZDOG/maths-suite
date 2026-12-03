@@ -18,7 +18,7 @@
    ============================================================ */
 @layer base {
 
-/* === SHARED SHELL TOKENS v1 — identical in maths-suite, puzzle-suite,
+/* === SHARED SHELL TOKENS v2 — identical in maths-suite, puzzle-suite,
        sudoku-print-studio. See DESIGN.md before changing. === */
 :root {
     --primary: #4f46e5;
@@ -34,6 +34,8 @@
     --input-bg: #f8fafc;
     --track-bg: #cbd5e1;
     --hover-bg: rgba(15, 23, 42, .05);
+    --primary-fill: #4f46e5;        /* fills under white text/icons */
+    --primary-fill-hover: #4338ca;
 
     --sidebar-width: 420px;
     --radius: 12px;          /* cards, panels */
@@ -42,7 +44,7 @@
     --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     --shadow-paper: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
 
-    --brand-gradient: linear-gradient(150deg, #4338ca 0%, #5b5cf6 55%, #7c7ef7 100%);
+    --brand-gradient: linear-gradient(150deg, #4338ca 0%, #4f46e5 55%, #5b5cf6 100%);
 }
 [data-theme="dark"] {
     --primary: #818cf8;
@@ -56,9 +58,11 @@
     --input-bg: #0f172a;
     --track-bg: #475569;
     --hover-bg: rgba(255, 255, 255, .06);
+    --primary-fill: #4f46e5;        /* NOT --primary: white on #818cf8 is 2.98:1 */
+    --primary-fill-hover: #4338ca;
     --brand-gradient: linear-gradient(150deg, #312e81 0%, #3730a3 55%, #4338ca 100%);
 }
-/* === END SHARED SHELL TOKENS v1 === */
+/* === END SHARED SHELL TOKENS v2 === */
 
 /* Maths-specific tokens (not part of the shared shell contract). */
 :root {
@@ -260,7 +264,7 @@ body.sidebar-closed aside {
 
 .brand .brand-icon {
     color: #fff;
-    background: var(--primary);
+    background: var(--primary-fill);
     width: 36px;
     height: 36px;
     display: flex;
@@ -970,7 +974,7 @@ input:focus-visible+.slider-switch {
 }
 
 .btn-main {
-    background: var(--primary);
+    background: var(--primary-fill);
     color: white;
     border: none;
     font-weight: 600;
@@ -990,7 +994,7 @@ input:focus-visible+.slider-switch {
 }
 
 .btn-main:hover {
-    background: var(--primary-hover);
+    background: var(--primary-fill-hover);
     transform: translateY(-1px);
     box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.4);
 }
@@ -1054,7 +1058,7 @@ main {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: var(--primary);
+    background: var(--primary-fill);
     color: white;
     border: none;
     box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
@@ -2006,9 +2010,12 @@ table.mode-cw td.cell.empty {
 }
 
 .action-link:hover {
-    background: var(--primary-hover);
+    background: var(--primary-fill-hover);
     color: white;
 }
+
+/* #818cf8 on the dark --primary-light (#3730a3) is only 3.3:1 */
+[data-theme="dark"] .action-link:not(:hover) { color: var(--primary-hover); }
 
 .input-inline {
     flex: 1;
@@ -2256,7 +2263,7 @@ table.mode-cw td.cell.empty {
     width: 100%;
     padding: 10px 16px;
     margin-top: 8px;
-    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
     color: #fff;
     border: none;
     border-radius: var(--radius);
@@ -2272,7 +2279,7 @@ table.mode-cw td.cell.empty {
 .ai-badge {
     font-size: 0.65rem;
     font-weight: 700;
-    background: rgba(255,255,255,0.25);
+    background: rgba(15,23,42,0.28);   /* a light chip on the purple button left white text at 3.6:1 */
     padding: 2px 6px;
     border-radius: 4px;
     letter-spacing: 0.06em;
@@ -2727,7 +2734,7 @@ table.mode-cw td.cell.empty {
     border-bottom: 1px solid var(--border, #e2e8f0);
 }
 .formula-bulk-btn {
-    background: var(--bg-page, #f8fafc);
+    background: var(--input-bg);
     border: 1px solid var(--border, #e2e8f0);
     color: var(--text-main);
     padding: 3px 8px;
@@ -2739,7 +2746,7 @@ table.mode-cw td.cell.empty {
     align-items: center;
     gap: 3px;
 }
-.formula-bulk-btn:hover { background: var(--bg-hover, #e2e8f0); }
+.formula-bulk-btn:hover { background: var(--hover-bg); }
 .formula-bulk-diff { font-weight: 700; }
 .formula-bulk-sep { color: var(--text-muted); margin: 0 2px; }
 
@@ -2892,9 +2899,9 @@ table.mode-cw td.cell.empty {
     transition: background 0.1s, color 0.1s, border-color 0.1s;
 }
 .prob-btn:hover {
-    background: var(--bg-page);
+    background: var(--hover-bg);
     border-color: var(--border);
-    color: var(--text);
+    color: var(--text-main);
 }
 .prob-btn:focus-visible {
     outline: 2px solid var(--primary);
@@ -2945,7 +2952,7 @@ table.mode-cw td.cell.empty {
     color: var(--text-main);
 }
 .stage-btn:has(input:checked) {
-    background: var(--primary);
+    background: var(--primary-fill);
     color: #fff;
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);
 }
@@ -2956,7 +2963,7 @@ table.mode-cw td.cell.empty {
     opacity: 0.8;
 }
 [data-theme="dark"] .stage-btn { background: #1e293b; color: var(--text-muted); }
-[data-theme="dark"] .stage-btn:has(input:checked) { background: var(--primary); color: #fff; }
+[data-theme="dark"] .stage-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
 
 /* Strand section heading inside topic list — NESA syllabus grouping
    (Number and Algebra / Measurement and Space / Statistics and Probability).
@@ -3156,7 +3163,7 @@ table.mode-cw td.cell.empty {
 .outcomes-count-badge {
     font-size: 10px;
     font-weight: 700;
-    background: #6366f1;
+    background: #4f46e5;
     color: #fff;
     border-radius: 20px;
     padding: 0 6px;
@@ -3661,7 +3668,7 @@ table.mode-cw td.cell.empty {
 
 /* Generate button in sidebar */
 #btn-generate {
-    background: var(--primary);
+    background: var(--primary-fill);
     color: white;
     border: none;
     border-radius: 8px;
@@ -3676,7 +3683,7 @@ table.mode-cw td.cell.empty {
     transition: background 0.25s, transform 0.15s, box-shadow 0.15s;
     font-family: inherit;
 }
-#btn-generate:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 8px -2px rgba(79,70,229,0.35); }
+#btn-generate:hover:not(:disabled) { background: var(--primary-fill-hover); transform: translateY(-1px); box-shadow: 0 4px 8px -2px rgba(79,70,229,0.35); }
 #btn-generate:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
 #btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
 #btn-generate.no-topics { background: #94a3b8; }
@@ -3750,7 +3757,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .outcomes-ws-count {
     font-size: 10px;
     font-weight: 700;
-    background: #6366f1;
+    background: #4f46e5;
     color: #fff;
     border-radius: 20px;
     padding: 0 6px;
@@ -3897,7 +3904,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .pro-badge {
     display: inline-flex;
     align-items: center;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
     color: #fff;
     font-size: 9px;
     font-weight: 800;
@@ -4006,7 +4013,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 }
 .upsell-strip .upsell-btn {
     align-self: flex-start;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
     color: #fff;
     border: none;
     border-radius: 6px;
