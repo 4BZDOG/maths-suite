@@ -1,0 +1,17 @@
+{
+  "root": "dist",
+  "page": "puzzle-suite.html",
+  "settle": 2000,
+  "skip": [],
+  "allow": [],
+  "scenarios": [
+    {
+      "name": "main"
+    },
+    {
+      "name": "access panel",
+      "setup": "window.openAccessPanel(() => {})",
+      "scope": "#access-panel-overlay"
+    }
+  ]
+}
