@@ -24,11 +24,18 @@ function _fitFactor() {
     return pg.offsetWidth > avail ? Math.max(0.25, avail / pg.offsetWidth) : 1;
 }
 
+/** The zoom actually drawn: the whole-page or actual-size mode, else the user's
+ *  own zoom on top of the auto-fit. The modes never write state.currentZoom, so
+ *  only a zoom the user chose with +/- is ever saved. */
+function _effective() {
+    if (_mode === 'page') return _wholePageZoom();
+    if (_mode === 'actual') return 1;
+    return state.currentZoom * _fitFactor();
+}
+
 /** (Re)apply the effective zoom to every page. Safe to call any time (resize, sidebar toggle…). */
 export function applyZoom() {
-    if (_mode === 'page') state.currentZoom = _wholePageZoom();
-    else if (_mode === 'actual') state.currentZoom = 1 / _fitFactor();
-    const eff = state.currentZoom * _fitFactor();
+    const eff = _effective();
     document.querySelectorAll('.page').forEach(p => {
         p.style.transform = `scale(${eff})`;
         // transform doesn't change layout size, so trim (or extend) the margins to
@@ -42,14 +49,16 @@ export function applyZoom() {
 }
 
 let _resizeTimer = null;
-/** Keep the fit factor current as the window (or sidebar) changes size. */
+/** Keep the fit factor current as the window, the sidebar toggle or the
+ *  sidebar resize handle changes the size of the preview. */
 export function setupZoomAutoFit() {
-    window.addEventListener('resize', () => {
-        clearTimeout(_resizeTimer);
-        _resizeTimer = setTimeout(applyZoom, 80);
-    });
+    const later = () => { clearTimeout(_resizeTimer); _resizeTimer = setTimeout(applyZoom, 80); };
+    window.addEventListener('resize', later);
+    const vp = document.querySelector('.viewport');
+    if (vp && window.ResizeObserver) new ResizeObserver(later).observe(vp);
 }
 
+/** Effective zoom at which the whole sheet is in view (width only on phones). */
 function _wholePageZoom() {
     const vp = document.querySelector('.viewport');
     const pg = document.querySelector('.page.visible') || document.querySelector('.page');
@@ -58,15 +67,16 @@ function _wholePageZoom() {
     const availW = vp.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
     const availH = vp.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
     const byWidth = availW / pg.offsetWidth;
-    // Phones: fit the width only so the sheet stays legible and scrolls.
     const eff = window.innerWidth <= 900 ? byWidth : Math.min(byWidth, availH / pg.offsetHeight);
-    // state.currentZoom is applied on top of the automatic fit factor.
-    return Math.max(0.25, Math.min(2, eff)) / _fitFactor();
+    return Math.max(0.25, Math.min(2, eff));
 }
 
 export function adjustZoom(delta) {
+    // Step from what is on screen, whatever mode drew it, then go back to the
+    // user's own zoom (stored relative to the auto-fit, as before).
+    const target = Math.max(0.25, Math.min(2, Math.round((_effective() + delta) * 100) / 100));
     _mode = 'user';
-    setZoom(state.currentZoom + delta);
+    setZoom(target / _fitFactor());
     applyZoom();
     saveState();
 }
@@ -74,13 +84,7 @@ export function adjustZoom(delta) {
 export function resetZoom() {
     // If the sheet is already shown whole (e.g. a phone, where the auto-fit
     // and "whole page" coincide), go straight to actual size.
-    const alreadyWhole = Math.abs(state.currentZoom - _wholePageZoom()) < 0.01;
-    if (_mode === 'page' || alreadyWhole) {
-        _mode = 'actual';
-        setZoom(1);      // what is remembered for next time is the normal default
-        saveState();
-    } else {
-        _mode = 'page';
-    }
+    const alreadyWhole = Math.abs(_effective() - _wholePageZoom()) < 0.01;
+    _mode = (_mode === 'page' || alreadyWhole) ? 'actual' : 'page';
     applyZoom();
 }

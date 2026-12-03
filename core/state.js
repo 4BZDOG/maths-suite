@@ -126,7 +126,9 @@ export function setActivePage(n) {
 }
 
 export function setZoom(z) {
-    state.currentZoom = Math.max(0.5, Math.min(2, z));
+    // Relative to the auto-fit factor (ui/zoom.js), so on a narrow pane a
+    // 100 %-on-screen zoom is > 2; ui/zoom.js clamps what is SHOWN to 25–200 %.
+    state.currentZoom = Math.max(0.25, Math.min(8, z));
 }
 
 export function setWatermark(src) {
@@ -387,7 +389,7 @@ export function applyStateToDOM(s) {
 
     if (s.zoom !== undefined || cfg.zoom !== undefined) {
         const z = s.zoom ?? cfg.zoom;
-        state.currentZoom = Math.max(0.5, Math.min(2, parseFloat(z) || 1));
+        state.currentZoom = Math.max(0.25, Math.min(8, parseFloat(z) || 1));
         document.querySelectorAll('.page').forEach(p => {
             p.style.transform = `scale(${state.currentZoom})`;
         });
