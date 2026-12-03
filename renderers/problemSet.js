@@ -3,6 +3,7 @@ import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
 import { getTopicOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
 import { renderDiagramSVG } from './diagramSVG.js';
+import { ink } from '../core/ink.js';
 
 const TOPIC_COLOURS = {
     'Number': '#3b82f6', 'Algebra': '#8b5cf6', 'Geometry': '#10b981',
@@ -45,7 +46,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         if (outcomes.length > 0) {
             const pillsHtml = outcomes.map(o => {
                 const pillColor = o.appliesAll ? '#6366f1' : '#10b981';
-                return `<span style="display:inline-block;background:${pillColor}15;color:${pillColor};border:1px solid ${pillColor}30;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:700;white-space:nowrap;" title="${esc(o.contentLabel)}: ${esc(o.statement)}">${esc(o.code)}</span>`;
+                return `<span style="display:inline-block;background:${pillColor}15;color:${ink(pillColor)};border:1px solid ${pillColor}30;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:700;white-space:nowrap;" title="${esc(o.contentLabel)}: ${esc(o.statement)}">${esc(o.code)}</span>`;
             }).join(' ');
             outcomesHeaderHtml = `<div style="margin-bottom:8px;padding:5px 8px;background:var(--bg-page,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
                 <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted,#94a3b8);margin-right:2px;white-space:nowrap;">Outcomes</span>
@@ -59,7 +60,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     questions.forEach((item, i) => {
         const topicColor = TOPIC_COLOURS[item.topic] || '#64748b';
         const topicBadge = showTopic
-            ? `<span class="problem-tag" style="background:${topicColor}18; color:${topicColor}; border:1px solid ${topicColor}35;">${esc(item.topic)}</span>`
+            ? `<span class="problem-tag" style="background:${topicColor}18; color:${ink(topicColor)}; border:1px solid ${topicColor}35;">${esc(item.topic)}</span>`
             : '';
 
         // item.notes holds the specific sub-topic key (e.g. 'Integers') which maps to outcomes;

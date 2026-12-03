@@ -40,9 +40,12 @@ export function applyZoom() {
         p.style.transform = `scale(${eff})`;
         // transform doesn't change layout size, so trim (or extend) the margins to
         // match: no dead space when scaled down, full scroll range when scaled up.
-        const w = p.offsetWidth, h = p.offsetHeight;
+        // Whole-page mode drops the 40 px gap below the sheet: the viewport's own
+        // padding already frames it, and the gap made the page overflow by 40 px,
+        // so "whole page" always showed a scrollbar.
+        const w = p.offsetWidth, h = p.offsetHeight, gap = _mode === 'page' ? 0 : 40;
         p.style.marginLeft = p.style.marginRight = `${(eff - 1) * w / 2}px`;
-        p.style.marginBottom = `${40 + (eff - 1) * h}px`;
+        p.style.marginBottom = `${gap + (eff - 1) * h}px`;
     });
     const disp = document.getElementById('zoom-level');
     if (disp) disp.textContent = Math.round(eff * 100) + '%';
