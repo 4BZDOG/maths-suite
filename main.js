@@ -284,22 +284,22 @@ function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
     const pageLabel = pages === 1 ? '1 page' : '2 pages';
     const perPage = (n) => pages > 1 ? `~${Math.ceil(n / pages)}/page` : '';
     const rows = [
-        { label: 'Easy',   icon: 'fa-seedling', n: nEasy,   color: '#10b981' },
-        { label: 'Medium', icon: 'fa-bolt',     n: nMedium, color: '#f59e0b' },
-        { label: 'Hard',   icon: 'fa-fire',     n: nHard,   color: '#ef4444' },
+        { label: 'Easy',   icon: 'fa-seedling', n: nEasy,   color: '#10b981', text: 'var(--diff-easy-text)' },
+        { label: 'Medium', icon: 'fa-bolt',     n: nMedium, color: '#f59e0b', text: 'var(--diff-medium-text)' },
+        { label: 'Hard',   icon: 'fa-fire',     n: nHard,   color: '#ef4444', text: 'var(--diff-hard-text)' },
     ].filter(r => r.n > 0);
     if (rows.length === 0) {
         const generated = (state.generatedSets.easy?.length || 0) + (state.generatedSets.medium?.length || 0) + (state.generatedSets.hard?.length || 0);
         if (generated > 0) {
-            el.innerHTML = '<span style="color:#d97706;"><i class="fas fa-exclamation-triangle" style="margin-right:3px;"></i>None fit — reduce font scale or switch to larger paper.</span>';
+            el.innerHTML = '<span style="color:var(--warning-text);"><i class="fas fa-exclamation-triangle" style="margin-right:3px;"></i>None fit — reduce font scale or switch to larger paper.</span>';
         } else {
-            el.innerHTML = '<span style="opacity:.6;">Click Regenerate to see question counts.</span>';
+            el.innerHTML = '<span style="color:var(--text-muted);">Click Regenerate to see question counts.</span>';
         }
         return;
     }
     el.innerHTML = rows.map(r => {
-        const sub = pages > 1 ? ` <span style="opacity:0.65;">(${perPage(r.n)})</span>` : '';
-        return `<i class="fas ${r.icon}" style="color:${r.color}; font-size:9px; margin-right:4px;"></i><span style="color:${r.color}; font-weight:600;">${r.label}:</span> ${r.n} question${r.n !== 1 ? 's' : ''} across ${pageLabel}${sub}`;
+        const sub = pages > 1 ? ` <span style="color:var(--text-muted);">(${perPage(r.n)})</span>` : '';
+        return `<i class="fas ${r.icon}" style="color:${r.color}; font-size:9px; margin-right:4px;"></i><span style="color:${r.text}; font-weight:600;">${r.label}:</span> ${r.n} question${r.n !== 1 ? 's' : ''} across ${pageLabel}${sub}`;
     }).join('<br>');
 }
 
@@ -499,7 +499,7 @@ function renderExportPreview() {
 
     if (total === 0) {
         _syncBlankPreview(false);
-        body.innerHTML = '<span style="opacity:.6;">Click Regenerate to see export details.</span>';
+        body.innerHTML = '<span style="color:var(--text-muted);">Click Regenerate to see export details.</span>';
         _setExportEnabled(false, 'Generate questions before exporting');
         return;
     }
@@ -516,14 +516,14 @@ function renderExportPreview() {
     const isPro     = hasFeature(FEATURE.TWO_PAGE_MODE);
 
     const diffRows = [
-        { label: 'Easy',   icon: 'fa-seedling', n: easy,   color: '#10b981', sel: selEasy   },
-        { label: 'Medium', icon: 'fa-bolt',     n: medium, color: '#f59e0b', sel: selMedium },
-        { label: 'Hard',   icon: 'fa-fire',     n: hard,   color: '#ef4444', sel: selHard   },
+        { label: 'Easy',   icon: 'fa-seedling', n: easy,   color: '#10b981', text: 'var(--diff-easy-text)',   sel: selEasy   },
+        { label: 'Medium', icon: 'fa-bolt',     n: medium, color: '#f59e0b', text: 'var(--diff-medium-text)', sel: selMedium },
+        { label: 'Hard',   icon: 'fa-fire',     n: hard,   color: '#ef4444', text: 'var(--diff-hard-text)',   sel: selHard   },
     ].filter(r => r.sel && r.n > 0);
 
     if (diffRows.length === 0 && !selKey) {
         _syncBlankPreview(false);
-        body.innerHTML = '<span style="opacity:.7;">No pages selected. Tick at least one row in <em>Page Selection &amp; Order</em> to enable export.</span>';
+        body.innerHTML = '<span style="color:var(--text-muted);">No pages selected. Tick at least one row in <em>Page Selection &amp; Order</em> to enable export.</span>';
         _setExportEnabled(false, 'Select at least one page to export');
         return;
     }
@@ -537,7 +537,7 @@ function renderExportPreview() {
         pageCount += 1;
         html += `<div class="ep-row">
             <span style="font-weight:600;"><i class="fas fa-book-open" style="color:#10b981; margin-right:5px; font-size:10px;"></i>Formula Sheet</span>
-            <span style="opacity:.7;">1 page</span>
+            <span style="color:var(--text-muted);">1 page</span>
         </div>`;
     }
 
@@ -547,8 +547,8 @@ function renderExportPreview() {
         const perPage = Math.max(1, Math.round(r.n / pages));
         const pageStr = pages === 1 ? '1 page' : `2 pages · ~${perPage}/page`;
         html += `<div class="ep-row">
-            <span><i class="fas ${r.icon}" style="color:${r.color}; margin-right:5px; font-size:10px;"></i><span style="color:${r.color}; font-weight:700;">${r.label}</span> · ${r.n} question${r.n !== 1 ? 's' : ''}</span>
-            <span style="opacity:.7;">${pageStr}</span>
+            <span><i class="fas ${r.icon}" style="color:${r.color}; margin-right:5px; font-size:10px;"></i><span style="color:${r.text}; font-weight:700;">${r.label}</span> · ${r.n} question${r.n !== 1 ? 's' : ''}</span>
+            <span style="color:var(--text-muted);">${pageStr}</span>
         </div>`;
     }
 
@@ -557,7 +557,7 @@ function renderExportPreview() {
         const keyTotal = (selEasy ? easy : 0) + (selMedium ? medium : 0) + (selHard ? hard : 0);
         html += `<div class="ep-row">
             <span style="font-weight:600;"><i class="fas fa-key" style="color:#6366f1; margin-right:5px; font-size:10px;"></i>Answer Key</span>
-            <span style="opacity:.7;">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · 1 page</span>
+            <span style="color:var(--text-muted);">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · 1 page</span>
         </div>`;
     }
 
@@ -569,7 +569,7 @@ function renderExportPreview() {
     if (blankTotal > 0) {
         html += `<div class="ep-row">
             <span style="font-weight:600;"><i class="fas fa-copy" style="color:#94a3b8; margin-right:5px; font-size:10px;"></i>Blank pages (duplex)</span>
-            <span style="opacity:.7;">${blankTotal} page${blankTotal !== 1 ? 's' : ''}</span>
+            <span style="color:var(--text-muted);">${blankTotal} page${blankTotal !== 1 ? 's' : ''}</span>
         </div>`;
     }
 
@@ -592,7 +592,7 @@ function renderExportPreview() {
     }
 
     if (wasClamped) {
-        html += `<div class="ep-note" style="color:#d97706;"><i class="fas fa-exclamation-triangle" style="margin-right:3px;"></i> Capped from ${requestedCopies} to ${copies} copies (max for current plan).</div>`;
+        html += `<div class="ep-note" style="color:var(--warning-text);"><i class="fas fa-exclamation-triangle" style="margin-right:3px;"></i> Capped from ${requestedCopies} to ${copies} copies (max for current plan).</div>`;
     }
 
     html += `<div class="ep-note" style="margin-top:6px;"><i class="fas fa-info-circle" style="color:#64748b; margin-right:3px;"></i> Counts auto-fit your current paper size, font scale, and zoom. Adjust those to fit more/fewer per page.</div>`;
@@ -763,11 +763,11 @@ function updateTopicCount() {
     if (el) {
         const filtered = rawSelected - active;
         if (filtered > 0 && active === 0) {
-            el.innerHTML = `<span style="color:#d97706;" title="${rawSelected} topic${rawSelected !== 1 ? 's' : ''} selected, all excluded by outcome filter">none active (all filtered)</span>`;
+            el.innerHTML = `<span style="color:var(--warning-text);" title="${rawSelected} topic${rawSelected !== 1 ? 's' : ''} selected, all excluded by outcome filter">none active (all filtered)</span>`;
         } else if (filtered > 0) {
-            el.innerHTML = `${active} active <span style="color:#d97706; font-size:10px;" title="${rawSelected} selected · ${filtered} excluded by outcome filter">(${filtered} filtered)</span>`;
+            el.innerHTML = `${active} active <span style="color:var(--warning-text); font-size:10px;" title="${rawSelected} selected · ${filtered} excluded by outcome filter">(${filtered} filtered)</span>`;
         } else if (rawSelected === 0) {
-            el.innerHTML = `<span style="color:#d97706;">none selected</span>`;
+            el.innerHTML = `<span style="color:var(--warning-text);">none selected</span>`;
         } else {
             el.textContent = `${rawSelected} of ${stageTopics.length} selected`;
         }
@@ -816,7 +816,7 @@ function renderOutcomes() {
     const activeFilterCodes = Object.keys(state.selectedOutcomes).filter(c => state.selectedOutcomes[c]);
     if (activeFilterCodes.length > 0) {
         const pillsHtml = activeFilterCodes.map(c =>
-            `<span style="background:rgba(99,102,241,0.12);color:#6366f1;border:1px solid rgba(99,102,241,0.3);border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;white-space:nowrap;">${esc(c)}</span>`
+            `<span style="background:rgba(99,102,241,0.12);color:var(--chip-indigo-text);border:1px solid rgba(99,102,241,0.3);border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;white-space:nowrap;">${esc(c)}</span>`
         ).join(' ');
         noticeContainer.innerHTML = `<div class="outcome-filter-notice" style="margin-top:8px; flex-wrap:wrap; gap:4px;">
             <i class="fas fa-filter" style="font-size:10px; flex-shrink:0;"></i>

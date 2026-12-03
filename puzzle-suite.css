@@ -64,6 +64,28 @@
 }
 /* === END SHARED SHELL TOKENS v2 === */
 
+/* Maths Suite product colours. The bright difficulty hues (#10b981 / #f59e0b /
+   #ef4444) are kept for icons, dots, borders, diagrams and the PDF; as small
+   text on a light panel they are only 2-3.8:1, so text uses these darker
+   shades in light mode (all >= 4.5:1 on white, --input-bg and --bg-app).
+   In dark mode the bright hues already pass, except red, which lightens. */
+:root {
+    --diff-easy-text: #047857;
+    --diff-medium-text: #b45309;
+    --diff-hard-text: #b91c1c;
+    --danger-text: #b91c1c;
+    --warning-text: #b45309;
+    --chip-indigo-text: #4338ca;
+}
+[data-theme="dark"] {
+    --diff-easy-text: #10b981;
+    --diff-medium-text: #f59e0b;
+    --diff-hard-text: #f87171;
+    --danger-text: #f87171;
+    --warning-text: #fbbf24;
+    --chip-indigo-text: #a5b4fc;
+}
+
 /* Maths-specific tokens (not part of the shared shell contract). */
 :root {
     --user-font: 'Inter', sans-serif;
@@ -1143,9 +1165,9 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 }
 
 /* Difficulty-colored active states — higher specificity wins over .page-btn.active */
-.page-btn[data-page="1"].active { color: #10b981; border-bottom-color: #10b981; }
-.page-btn[data-page="2"].active { color: #f59e0b; border-bottom-color: #f59e0b; }
-.page-btn[data-page="3"].active { color: #ef4444; border-bottom-color: #ef4444; }
+.page-btn[data-page="1"].active { color: var(--diff-easy-text); border-bottom-color: #10b981; }
+.page-btn[data-page="2"].active { color: var(--diff-medium-text); border-bottom-color: #f59e0b; }
+.page-btn[data-page="3"].active { color: var(--diff-hard-text); border-bottom-color: #ef4444; }
 .page-btn[hidden] { display: none; }
 .page-btn-blank { border: 1px dashed var(--border); }
 
@@ -2057,7 +2079,7 @@ table.mode-cw td.cell.empty {
 .btn-remove-watermark {
     margin-top: 16px;
     width: 100%;
-    color: var(--danger);
+    color: var(--danger-text);
     background: transparent;
     border: 1px solid #fecaca;
     border-radius: 8px;
@@ -2960,7 +2982,7 @@ table.mode-cw td.cell.empty {
     display: block;
     font-size: 10px;
     font-weight: 400;
-    opacity: 0.8;
+    opacity: 0.9;   /* 0.8 left Yr 9–10 at 4.4:1 */
 }
 [data-theme="dark"] .stage-btn { background: #1e293b; color: var(--text-muted); }
 [data-theme="dark"] .stage-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
@@ -3117,7 +3139,7 @@ table.mode-cw td.cell.empty {
     padding: 1px 5px;
     cursor: default;
     background: rgba(99,102,241,0.10);
-    color: #6366f1;
+    color: #4338ca;   /* #6366f1 on this tint was 3.6:1 */
     border: 1px solid rgba(99,102,241,0.22);
 }
 [data-theme="dark"] .outcome-chip {
@@ -3196,7 +3218,7 @@ table.mode-cw td.cell.empty {
     border: 1px solid rgba(99,102,241,0.3);
     border-radius: 4px;
     background: transparent;
-    color: #6366f1;
+    color: var(--chip-indigo-text);
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.15s;
@@ -3222,7 +3244,7 @@ table.mode-cw td.cell.empty {
 .outcome-filter-notice {
     font-size: 11px;
     font-weight: 500;
-    color: #6366f1;
+    color: var(--chip-indigo-text);
     background: rgba(99,102,241,0.08);
     border: 1px solid rgba(99,102,241,0.22);
     border-radius: 6px;
@@ -3237,7 +3259,7 @@ table.mode-cw td.cell.empty {
     background: none;
     border: 1px solid rgba(99,102,241,0.35);
     border-radius: 4px;
-    color: #6366f1;
+    color: var(--chip-indigo-text);
     font-size: 10px;
     padding: 2px 7px;
     cursor: pointer;
@@ -3254,7 +3276,7 @@ table.mode-cw td.cell.empty {
     margin-top: 1px;
 }
 .outcome-wm .outcome-code-pill  { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
-.outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(99,102,241,0.10); color: #6366f1; border: 1px solid rgba(99,102,241,0.22); }
+.outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(99,102,241,0.10); color: var(--chip-indigo-text); border: 1px solid rgba(99,102,241,0.22); }
 [data-theme="dark"] .outcome-wm .outcome-code-pill { background: #14532d; color: #4ade80; border-color: #166534; }
 [data-theme="dark"] .outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(99,102,241,0.18); color: #a5b4fc; border-color: rgba(99,102,241,0.35); }
 [data-theme="dark"] .outcome-row:hover { background: rgba(99,102,241,0.12); }
@@ -3303,7 +3325,7 @@ table.mode-cw td.cell.empty {
 .topic-qcount {
     font-weight: 500;
     background: rgba(16,185,129,0.10);
-    color: #059669;
+    color: #047857;   /* #059669 on this tint was 3.2:1 */
     border-color: rgba(16,185,129,0.20);
 }
 [data-theme="dark"] .topic-qcount {
@@ -3315,7 +3337,7 @@ table.mode-cw td.cell.empty {
 /* Sub-op filter badge — amber pill showing "n/total" when some ops are disabled */
 .sub-op-badge {
     background: rgba(217,119,6,0.12);
-    color: #d97706;
+    color: var(--warning-text);
     border-color: rgba(217,119,6,0.25);
 }
 [data-theme="dark"] .sub-op-badge {
@@ -3690,7 +3712,7 @@ table.mode-cw td.cell.empty {
 #btn-generate.no-topics:hover { background: #7c8fa3; }
 [data-theme="dark"] #btn-generate.no-topics { background: #475569; }
 [data-theme="dark"] #btn-generate.no-topics:hover { background: #334155; }
-#btn-generate.pending { background: #d97706; }
+#btn-generate.pending { background: #b45309; }   /* white on #d97706 was 3.2:1 */
 #btn-generate.pending:hover { background: #b45309; }
 [data-theme="dark"] #btn-generate.pending { background: #b45309; }
 [data-theme="dark"] #btn-generate.pending:hover { background: #92400e; }
@@ -3770,7 +3792,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #6366f1;
+    color: var(--chip-indigo-text);
 }
 .outcomes-ws-list { display: flex; flex-direction: column; gap: 3px; }
 .outcomes-ws-row {
@@ -3792,7 +3814,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     font-size: 7.5px;
     font-weight: 700;
     background: rgba(99,102,241,0.10);
-    color: #6366f1;
+    color: var(--chip-indigo-text);
     border: 1px solid rgba(99,102,241,0.22);
     border-radius: 3px;
     padding: 1px 4px;
@@ -3948,6 +3970,10 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 }
 .ghost-pro-row > i { width: 14px; text-align: center; font-size: 11px; opacity: 0.7; }
 .ghost-pro-row .pro-badge { margin-left: auto; }
+/* A ghost row is an explanation, not a control: it stays non-interactive
+   (.feature-gated) but must stay legible, so it is not dimmed — the dashed
+   border already marks it as unavailable. At 50% opacity it was 2.3:1. */
+.ghost-pro-row.feature-gated { opacity: 1; }
 
 /* =============================================================
    Export Preview Panel
@@ -3984,7 +4010,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .export-preview-panel .ep-note {
     font-size: 10px;
     color: var(--text-muted);
-    opacity: .8;
     margin-top: 4px;
 }
 
@@ -4182,7 +4207,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .acp-group-btn.active {
     background: rgba(16,185,129,.15);
     border-color: #059669;
-    color: #059669;
+    color: var(--diff-easy-text);   /* #059669 on this tint was 3.3:1 */
     font-weight: 700;
 }
 /* Feature category blocks */
@@ -4195,7 +4220,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     letter-spacing: .06em;
     text-transform: uppercase;
     color: var(--text-muted);
-    opacity: .7;
     margin-bottom: 6px;
     padding-bottom: 4px;
     border-bottom: 1px solid var(--border);
@@ -4251,6 +4275,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 /* Dark mode: increase translucent teal fills so they're visible on dark panels */
 [data-theme="dark"] .acp-group-btn.active {
     background: rgba(16, 185, 129, .28);
+    color: #6ee7b7;   /* #10b981 on this tint is only 3.6:1 */
 }
 [data-theme="dark"] .acp-override-badge {
     background: rgba(16, 185, 129, .25);
