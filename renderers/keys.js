@@ -2,6 +2,7 @@
 import { renderKaTeX } from './katexRender.js';
 import { esc, formatClue } from './htmlUtils.js';
 import { getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
+import { ink } from '../core/ink.js';
 
 // `startNums` maps each difficulty to its first question number so the key's
 // numbering matches the worksheet's continuous run (Easy 1.., Medium n+1..,
@@ -53,7 +54,7 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
 
     sets.forEach(set => {
         html += `<div class="key-section" style="background:${set.color}0a; border:1px solid ${set.color}26;">
-            <div class="key-section-title" style="color:${set.color}; border-bottom: 2px solid ${set.color}40;"><i class="fas ${set.icon}" style="margin-right:5px; opacity:.85;"></i>${set.label}</div>
+            <div class="key-section-title" style="color:${ink(set.color)}; border-bottom: 2px solid ${set.color}40;"><i class="fas ${set.icon}" style="margin-right:5px; opacity:.85;"></i>${set.label}</div>
             <ol class="key-list" start="${set.start}">`;
         set.questions.forEach((q, i) => {
             const ans = esc(q.answerDisplay || q.answer || '');

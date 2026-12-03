@@ -12,6 +12,30 @@
       "name": "access panel",
       "setup": "window.openAccessPanel(() => {})",
       "scope": "#access-panel-overlay"
+    },
+    {
+      "name": "paper: Easy",
+      "setup": "['psShowTopic','psShowOutcomesHeader','psShowOutcomeChips','keyShowWorked','psShowDiagrams'].forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } }); window.showPage(1); window.resetZoom();",
+      "scope": ".viewport",
+      "paper": true
+    },
+    {
+      "name": "paper: Medium",
+      "setup": "['psShowTopic','psShowOutcomesHeader','psShowOutcomeChips','keyShowWorked','psShowDiagrams'].forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } }); window.showPage(2); window.resetZoom();",
+      "scope": ".viewport",
+      "paper": true
+    },
+    {
+      "name": "paper: Hard",
+      "setup": "['psShowTopic','psShowOutcomesHeader','psShowOutcomeChips','keyShowWorked','psShowDiagrams'].forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } }); window.showPage(3); window.resetZoom();",
+      "scope": ".viewport",
+      "paper": true
+    },
+    {
+      "name": "paper: answer key",
+      "setup": "['psShowTopic','psShowOutcomesHeader','psShowOutcomeChips','keyShowWorked','psShowDiagrams'].forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } }); window.showPage(4); window.resetZoom();",
+      "scope": ".viewport",
+      "paper": true
     }
   ]
 }

@@ -100,7 +100,7 @@ const _HDR_CLR  = [30,  41,  59];   // slate-800
 const _FML_CLR  = [55,  65,  81];   // slate-700
 const _HNT_CLR  = [100, 116, 139];  // slate-500
 const _TITLE_CL = [71, 85, 105];    // slate-600
-const _ACCENT   = [16, 185, 129];   // emerald
+const _ACCENT   = [4, 120, 87];     // emerald-700: white headings on it are 5.5:1
 
 /**
  * Draw a standalone formula reference sheet page.

@@ -13,6 +13,13 @@ import { getOutcomesForTopics, getTopicOutcomeCodes } from '../core/outcomes.js'
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
 import { drawPrimDiagramPDF } from './pdfPrims.js';
 import { preferredHeightMM } from '../renderers/diagramPrims.js';
+import { ink } from '../core/ink.js';
+
+// Print text colours (core/ink.js): accents stay bright on bars, rules and
+// fills; lettering takes the darker shade so it reads, and greys well, on paper.
+const TEAL_INK  = ink([13, 148, 136]);   // italic emphasis in fonts with no italic
+const MUTED_INK = [100, 116, 139];       // secondary labels, 4.8:1 on white
+const SOFT_INK  = [71, 85, 105];         // text on light chips, 7:1
 
 let isExporting = false;
 
@@ -143,7 +150,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
         const isItalic = !!seg.italic;
         const useNativeItalic = isItalic && pdfFont === 'helvetica';
         const style = isBold ? 'bold' : (useNativeItalic ? 'italic' : 'normal');
-        const drawColor = (isItalic && !useNativeItalic) ? [13, 148, 136] : color;
+        const drawColor = (isItalic && !useNativeItalic) ? TEAL_INK : color;
         doc.setFont(pdfFont, style);
         doc.setTextColor(...drawColor);
 
@@ -284,7 +291,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
         const useNativeItalic = seg.italic && pdfFont === 'helvetica';
         doc.setFont(pdfFont, seg.bold ? 'bold' : (useNativeItalic ? 'italic' : 'normal'));
         doc.setFontSize(fontSizePt);
-        doc.setTextColor(...((seg.italic && !useNativeItalic) ? [13, 148, 136] : color));
+        doc.setTextColor(...((seg.italic && !useNativeItalic) ? TEAL_INK : color));
     };
     // Last-resort break for a token wider than the whole column (e.g. a lone
     // math expression too wide to fit) — split it character-by-character.
@@ -425,7 +432,7 @@ function _drawOutcomesStrip(ctx, m, y) {
     doc.roundedRect(MARGIN, hdr_y, availW, hdr_h, 1.5, 1.5, 'FD');
     doc.setFont(pdfFont, 'bold');
     doc.setFontSize(fontPt);
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(...SOFT_INK);
     doc.text('OUTCOMES', MARGIN + hdr_pad, pillBaseline(hdr_y + 0.8 * pScale));
     // Pass 2: draw the pills
     rows.forEach((row, ri2) => {
@@ -435,7 +442,7 @@ function _drawOutcomesStrip(ctx, m, y) {
             doc.setFillColor(...pillColor.map(c => Math.round(c * 0.15 + 255 * 0.85)));
             doc.setDrawColor(...pillColor.map(c => Math.round(c * 0.3 + 255 * 0.7)));
             doc.roundedRect(x, rowTop + (rowH - pillH) / 2, codeW, pillH, 1, 1, 'FD');
-            doc.setTextColor(...pillColor);
+            doc.setTextColor(...ink(pillColor));
             doc.text(o.code, x + 1.5 * pScale, pillBaseline(rowTop));
         });
     });
@@ -561,7 +568,7 @@ function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
     let nextY = y;
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(6.5 * pScale);
-    doc.setTextColor(160, 170, 185);
+    doc.setTextColor(...MUTED_INK);
     doc.text('Working', clueX, nextY);
     nextY += SECTION_PAD;
     for (let wl = 0; wl < q.workingCount; wl++) {
@@ -657,7 +664,7 @@ function _drawMetaRow(ctx, m, item, q, itemX, y) {
                 doc.setDrawColor(...p.rgb);
                 doc.setLineWidth(0.2);
                 doc.roundedRect(px, pillTop, p.w, chipH, 1, 1, 'S');
-                doc.setTextColor(...p.rgb);
+                doc.setTextColor(...ink(p.rgb));
                 doc.text(p.text, px + 2, nextY);
             } else {
                 // Outcome code chip — neutral slate so it reads as
@@ -669,7 +676,7 @@ function _drawMetaRow(ctx, m, item, q, itemX, y) {
                 doc.setDrawColor(210, 218, 230);
                 doc.setLineWidth(0.15);
                 doc.roundedRect(px, pillTop, p.w, chipH, 1, 1, 'S');
-                doc.setTextColor(120, 130, 150);
+                doc.setTextColor(...SOFT_INK);
                 doc.text(p.text, px + 2, nextY);
             }
             px += p.w + gap;
@@ -808,7 +815,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
             fontPt:    7.5 * pScale,
             blankW:    18 * pScale,
             gap:        3 * pScale,
-            color:     [120, 130, 150],
+            color:     MUTED_INK,
             lineColor: [150, 160, 180],
             pdfFont,
         });
@@ -871,7 +878,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
             doc.setFont(pdfFont, 'bold');
             doc.setFontSize(6.5 * pScale);
-            doc.setTextColor(99, 102, 241);
+            doc.setTextColor(...ink([99, 102, 241]));
             doc.text(`NESA ${stage} Outcomes`, MARGIN + headerPad, cy + headerPad + 3.5 * pScale);
 
             // Pass 2: draw each row
@@ -884,7 +891,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
                 doc.setFontSize(descFontPt);
                 doc.setFillColor(isWM ? 240 : 239, isWM ? 253 : 238, isWM ? 244 : 255);
                 doc.roundedRect(MARGIN + headerPad, oy - 2.8 * pScale, codeW, 3.5 * pScale, 1, 1, 'F');
-                doc.setTextColor(...pillColor);
+                doc.setTextColor(...ink(pillColor));
                 doc.text(o.code, MARGIN + headerPad + 1.5, oy);
 
                 const descX = MARGIN + headerPad + codeW + 3;
@@ -917,7 +924,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         const icon  = DIFF_ICONS[sec.key] || '';
         const label = `${icon} ${sec.key.toUpperCase()}`;
         drawText(doc, label, cx, cy, {
-            fontSizePt: 9 * pScale, bold: true, color: sec.rgb, pdfFont,
+            fontSizePt: 9 * pScale, bold: true, color: ink(sec.rgb), pdfFont,
         });
         doc.setDrawColor(...sec.rgb);
         doc.setLineWidth(0.4);
@@ -959,7 +966,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
             doc.setFont(pdfFont, 'bold');
             doc.setFontSize(8 * pScale);
-            doc.setTextColor(...sec.rgb);
+            doc.setTextColor(...ink(sec.rgb));
             // Right-align manually so superscript exponents (drawn smaller/raised
             // to survive the font subset) still sit flush to the marking rail.
             const ansW = measureSup(doc, ansText, 8 * pScale);
@@ -1011,7 +1018,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         doc.setDrawColor(...sec.rgb); doc.setLineWidth(0.3); doc.setLineDashPattern([0.5, 1], 0);
         doc.line(cx, sectionRowY, cx + scoreBlankW, sectionRowY);
         doc.setLineDashPattern([], 0);
-        doc.setFont(pdfFont, 'bold'); doc.setFontSize(scoreFontPt); doc.setTextColor(...sec.rgb);
+        doc.setFont(pdfFont, 'bold'); doc.setFontSize(scoreFontPt); doc.setTextColor(...ink(sec.rgb));
         doc.text(`/ ${secTotal}`, cx + scoreBlankW + 2, sectionRowY);
     });
 

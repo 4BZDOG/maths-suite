@@ -13,8 +13,11 @@
 // Colour keys: g emerald (outline), m red (missing value), l label/ink, f faint.
 // Fill keys:   none | tint | gtint | mtint | white | g | m
 
-export const GC = '#10b981';
-export const MC = '#ef4444';
+// Print-safe shades (core/ink.js): the outline and the missing-value "?" must
+// read on paper and on a greyscale printer. #10b981 / #ef4444 were 2.5:1 and
+// 3.8:1 on white and printed as pale grey.
+export const GC = '#047857';   // emerald-700, 5.5:1
+export const MC = '#b91c1c';   // red-700, 6.5:1
 
 // ─── tiny helpers ────────────────────────────────────────────────────────────
 const poly   = (pts, o = {}) => ({ t: 'poly', pts, fill: 'tint', stroke: 'g', sw: 1.8, ...o });

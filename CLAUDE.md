@@ -11,7 +11,7 @@ npm run serve                  # serve an existing dist/ without rebuilding
 # open http://localhost:8082/puzzle-suite.html
 npm test                       # node --test — generator correctness harness (test/*.mjs)
 npm run lint                   # eslint (CI runs with --max-warnings 0)
-npm run check:css              # esbuild parses puzzle-suite.css; fails on any syntax problem
+npm run check:css              # esbuild parses puzzle-suite.css + shared tokens match DESIGN.md
 npm run check:contrast         # SKIP_SRI build, then light+dark WCAG check in Chromium
 ```
 After any JS change just rerun `bash build.sh`. It writes the whole deployable
@@ -54,6 +54,7 @@ maths-suite/
 │   ├── storage.js             # localStorage persistence (debounced saveState)
 │   ├── history.js             # Undo/redo DOM wiring (max 50 snapshots, Ctrl+Z/Y)
 │   ├── historyCore.js         # DOM-free snapshot/restore/stack logic (unit-tested)
+│   ├── ink.js                 # ink(): print-safe text shade of an accent (>= 4.5:1 on white)
 │   └── outcomes.js            # NESA Stage 4 & Stage 5 outcome codes & mappings (~401 lines)
 │
 ├── renderers/                 # HTML preview generators (write directly to DOM)
@@ -150,9 +151,15 @@ repo only together with the other two, and update `DESIGN.md` in all three.
 bright hues for icons, dots and borders and give text a darker light-mode shade.
 Inputs, selects and textareas take `var(--border-control)` and switch / slider
 tracks `var(--track-bg)` (3:1 against the panel, WCAG 1.4.11); `var(--border)`
-(~1.5:1) is for decorative rules and card outlines only. `tools/contrast-check.mjs`
-and `tools/css-check.mjs` are identical in all three repos and run in CI on every
-PR; repo-specific scenarios (modals to open) live in `tools/contrast-check.config.json`.
+(~1.5:1) is for decorative rules and card outlines only. `tools/contrast-check.mjs`,
+`tools/css-check.mjs` and `tools/tokens-check.mjs` are identical in all three repos
+and run in CI on every PR (`check:css` runs the last two: the token block must match
+`DESIGN.md` byte for byte). Repo-specific scenarios (modals to open, and `"paper": true`
+scans of each preview page) live in `tools/contrast-check.config.json`.
+**Print colour** (`DESIGN.md` §4): every piece of text on the sheet, preview or PDF,
+reaches 4.5:1, because schools print in greyscale. Bright accents stay on bars,
+rules and fills; text in that hue uses the 700 shade. Paper text uses literal
+colours, never shell tokens such as `--text-muted`, which turn pale in dark mode.
 
 ### DOM ↔ State sync
 | Direction | Function | When |
@@ -246,8 +253,9 @@ Dispatch lives in the `switch` near the bottom of the file. Supported types:
   (gradient / midpoint / distance); auto-frames the points at equal x/y scale
 - `parallel-transversal`, `straight-line-angles`, `vertically-opposite` — angle configurations
 
-Shape outlines use `#10b981` (emerald, `GC`); missing values use `#ef4444` (red,
-`MC`). Labels use `currentColor` so they adapt to light/dark mode automatically.
+Shape outlines use `#047857` (emerald 700, `GC`); missing values use `#b91c1c`
+(red 700, `MC`) — both in `renderers/diagramPrims.js`, dark enough for labels to
+print legibly in greyscale. The PDF passes every label colour through `ink()`. Labels use `currentColor` so they adapt to light/dark mode automatically.
 The auto-framing graph diagrams (`parabola`, `number-plane`) share a `_niceStep`
 tick helper (one copy in `diagramSVG.js`, one `_niceStepPDF` in `pdfExport.js`).
 

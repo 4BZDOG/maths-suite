@@ -1,6 +1,10 @@
 // =============================================================
 // pdf/pdfHelpers.js — Shared helpers used by all PDF draw modules
 // =============================================================
+import { ink } from '../core/ink.js';
+
+const TEAL_INK  = ink([13, 148, 136]);   // italic emphasis in fonts with no italic
+const MUTED_INK = [100, 116, 139];       // secondary print labels, 4.8:1 on white
 
 /**
  * Build a context object passed to all draw functions.
@@ -415,7 +419,7 @@ function _drawEmphasisTokens(doc, value, x, y, fontSizePt, pdfFont, color) {
         const useNativeItalic = italic && pdfFont === 'helvetica';
         doc.setFont(pdfFont, bold ? 'bold' : (useNativeItalic ? 'italic' : 'normal'));
         doc.setFontSize(fontSizePt);
-        doc.setTextColor(...((italic && !useNativeItalic) ? [13, 148, 136] : color));
+        doc.setTextColor(...((italic && !useNativeItalic) ? TEAL_INK : color));
         curX = drawSup(doc, t, curX, y, fontSizePt);
     };
     while ((m = re.exec(value)) !== null) {
@@ -647,7 +651,7 @@ export function drawHeader(ctx, fullTitle, subText, instructions, isKey, setIndi
         if (setIndicator) {
             doc.setFont(pdfFont, 'bold');
             doc.setFontSize(9 * pScale);
-            doc.setTextColor(99, 102, 241);
+            doc.setTextColor(...ink([99, 102, 241]));
             doc.text(setIndicator, PAGE_WIDTH - MARGIN, MARGIN + 4 * pScale, { align: 'right' });
         }
         // Name / Class / Date fields in the top-right corner
@@ -655,7 +659,7 @@ export function drawHeader(ctx, fullTitle, subText, instructions, isKey, setIndi
         const lineStart = PAGE_WIDTH - 57;
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(7.5 * pScale);
-        doc.setTextColor(120, 130, 150);
+        doc.setTextColor(...MUTED_INK);
         doc.setDrawColor(200, 210, 230);
         doc.setLineWidth(0.5);
         doc.setLineDashPattern([1.5, 1.5], 0);
@@ -693,7 +697,7 @@ export function drawHeader(ctx, fullTitle, subText, instructions, isKey, setIndi
     drawText(doc, instructions.toUpperCase(), MARGIN + 5.5, instrTextY, {
         fontSizePt,
         bold: true,
-        color: iColor,
+        color: ink(iColor),   // the bar keeps the bright accent; the words take its ink
         pdfFont,
     });
 
@@ -708,7 +712,7 @@ export function drawExportIdFooter(ctx, exportId, pScale) {
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(6);
-    doc.setTextColor(180, 180, 180);
+    doc.setTextColor(...MUTED_INK);
     const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' });
     doc.text(`ID: ${exportId}  |  ${today}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 5, { align: 'right' });
 }

@@ -10,7 +10,7 @@
     "serve": "python3 -m http.server 8082 --directory dist",
     "test": "node --test",
     "lint": "eslint .",
-    "check:css": "node tools/css-check.mjs puzzle-suite.css",
+    "check:css": "node tools/css-check.mjs puzzle-suite.css && node tools/tokens-check.mjs puzzle-suite.css",
     "check:contrast": "SKIP_SRI=1 bash build.sh && node tools/contrast-check.mjs"
   },
   "devDependencies": {
