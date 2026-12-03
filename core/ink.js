@@ -48,15 +48,23 @@ function luminance([r, g, b]) {
 export function contrastOnWhite(rgb) { return 1.05 / (luminance(rgb) + 0.05); }
 
 /**
- * Text shade for an accent colour. Accepts '#rrggbb' or [r, g, b] and returns
- * the same form. Known accents map to their 700 shade; anything else already
+ * Text shade for an accent colour. Accepts '#rgb', '#rrggbb' or [r, g, b]
+ * (channels clamped to 0–255) and returns the same form; anything else throws. Known accents map to their 700 shade; anything else already
  * >= 4.7:1 is returned unchanged, and the rest is darkened in its own hue until
  * it reaches 4.7:1 (a little over 4.5 so it still passes on a light tint).
  */
 export function ink(colour) {
     const asArray = Array.isArray(colour);
-    const hex = (asArray ? toHex(colour) : String(colour)).toLowerCase();
-    let out = INK[hex];
+    let hex;
+    if (asArray && colour.length === 3 && colour.every((v) => Number.isFinite(v))) {
+        hex = toHex(colour.map((v) => Math.max(0, Math.min(255, v))));
+    } else if (!asArray && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colour)) {
+        hex = colour.length === 4 ? '#' + [...colour.slice(1)].map((c) => c + c).join('') : colour;
+        hex = hex.toLowerCase();
+    } else {
+        throw new TypeError(`ink(): expected '#rgb', '#rrggbb' or [r, g, b], got ${JSON.stringify(colour)}`);
+    }
+    let out = Object.hasOwn(INK, hex) ? INK[hex] : undefined;
     if (!out) {
         let rgb = toRgb(hex);
         for (let i = 0; i < 40 && contrastOnWhite(rgb) < 4.7; i++) rgb = rgb.map((v) => v * 0.92);

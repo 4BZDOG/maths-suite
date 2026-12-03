@@ -31,3 +31,12 @@ test('neutral greys and diagram colours pass', () => {
         assert.ok(contrastOnWhite(rgb(c)) >= 4.5, `${c} is below 4.5:1`);
     }
 });
+
+test('short hex is expanded, and bad input throws instead of returning NaN', () => {
+    assert.equal(ink('#fff').length, 7);
+    assert.ok(contrastOnWhite(rgb(ink('#fff'))) >= 4.5);
+    for (const bad of ['rgb(1,2,3)', 'red', undefined, '#12345', [1, 2], ['a', 0, 0], 'constructor']) {
+        assert.throws(() => ink(bad), TypeError, String(bad));
+    }
+    assert.deepEqual(ink([300, -5, 0]), ink([255, 0, 0]));
+});
