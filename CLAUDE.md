@@ -11,6 +11,8 @@ npm run serve                  # serve an existing dist/ without rebuilding
 # open http://localhost:8082/puzzle-suite.html
 npm test                       # node --test — generator correctness harness (test/*.mjs)
 npm run lint                   # eslint (CI runs with --max-warnings 0)
+npm run check:css              # esbuild parses puzzle-suite.css; fails on any syntax problem
+npm run check:contrast         # SKIP_SRI build, then light+dark WCAG check in Chromium
 ```
 After any JS change just rerun `bash build.sh`. It writes the whole deployable
 site to **`dist/`** (gitignored): `bundle.js`, a *copy* of `puzzle-suite.html`
@@ -139,13 +141,18 @@ and `applyStateToDOM()` (see "Adding a New Setting").
 ### Shared app shell (`DESIGN.md`)
 The sidebar, brand band, nav tabs, preview toolbar, zoom group and sidebar
 toggle follow `DESIGN.md`, which is **identical in maths-suite, puzzle-suite
-and sudoku-print-studio**. The `SHARED SHELL TOKENS v2` block at the top of the
+and sudoku-print-studio**. The `SHARED SHELL TOKENS v3` block at the top of the
 CSS must stay byte-identical across the three repos. Change the shell in one
 repo only together with the other two, and update `DESIGN.md` in all three.
 **Contrast**: white text or icons sit on `var(--primary-fill)`, never on
 `var(--primary)` (dark-mode `--primary` is the light `#818cf8`: white on it is
 2.98:1). Product colours used as small text need ≥ 4.5:1 in both themes — keep
 bright hues for icons, dots and borders and give text a darker light-mode shade.
+Inputs, selects and textareas take `var(--border-control)` and switch / slider
+tracks `var(--track-bg)` (3:1 against the panel, WCAG 1.4.11); `var(--border)`
+(~1.5:1) is for decorative rules and card outlines only. `tools/contrast-check.mjs`
+and `tools/css-check.mjs` are identical in all three repos and run in CI on every
+PR; repo-specific scenarios (modals to open) live in `tools/contrast-check.config.json`.
 
 ### DOM ↔ State sync
 | Direction | Function | When |
@@ -367,7 +374,8 @@ optional formula sheet. To add another:
 
 ## Deployment
 GitHub Actions (`.github/workflows/deploy.yml`) auto-deploys on every push to `main`:
-1. lint + `node --test` → `bash build.sh` (writes `dist/`) → verify `dist/` → deploy it to GitHub Pages
+1. lint + `node --test` + CSS check, and the contrast check (both also run on
+   every PR) → `bash build.sh` (writes `dist/`) → verify `dist/` → deploy it to GitHub Pages
 2. **Only runtime files are published** (`dist/`: stamped `puzzle-suite.html`,
    `index.html`, `puzzle-suite.css`, `bundle.js`, `.nojekyll`). Internal docs, source
    modules, tests, and `stripe-worker/` are deliberately NOT deployed — when adding a

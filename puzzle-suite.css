@@ -18,7 +18,7 @@
    ============================================================ */
 @layer base {
 
-/* === SHARED SHELL TOKENS v2 — identical in maths-suite, puzzle-suite,
+/* === SHARED SHELL TOKENS v3 — identical in maths-suite, puzzle-suite,
        sudoku-print-studio. See DESIGN.md before changing. === */
 :root {
     --primary: #4f46e5;
@@ -32,7 +32,8 @@
     --danger: #ef4444;
     --success: #10b981;
     --input-bg: #f8fafc;
-    --track-bg: #cbd5e1;
+    --track-bg: #7c8aa0;          /* switch/slider tracks: 3:1 on panel */
+    --border-control: #7c8aa0;     /* input/select/textarea edges: 3:1 */
     --hover-bg: rgba(15, 23, 42, .05);
     --primary-fill: #4f46e5;        /* fills under white text/icons */
     --primary-fill-hover: #4338ca;
@@ -56,13 +57,14 @@
     --text-main: #f8fafc;
     --text-muted: #cbd5e1;
     --input-bg: #0f172a;
-    --track-bg: #475569;
+    --track-bg: #6b7a90;
+    --border-control: #6b7a90;
     --hover-bg: rgba(255, 255, 255, .06);
     --primary-fill: #4f46e5;        /* NOT --primary: white on #818cf8 is 2.98:1 */
     --primary-fill-hover: #4338ca;
     --brand-gradient: linear-gradient(150deg, #312e81 0%, #3730a3 55%, #4338ca 100%);
 }
-/* === END SHARED SHELL TOKENS v2 === */
+/* === END SHARED SHELL TOKENS v3 === */
 
 /* Maths Suite product colours. The bright difficulty hues (#10b981 / #f59e0b /
    #ef4444) are kept for icons, dots, borders, diagrams and the PDF; as small
@@ -133,7 +135,7 @@
 [data-theme="dark"] textarea {
     background: var(--input-bg);
     color: #f8fafc;
-    border-color: var(--border);
+    border-color: var(--border-control);
 }
 
 [data-theme="dark"] .wm-row:hover {
@@ -558,7 +560,7 @@ select,
 textarea {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     border-radius: 8px;
     font-size: 0.9rem;
     background: var(--input-bg);
@@ -2497,7 +2499,7 @@ table.mode-cw td.cell.empty {
     align-items: center;
 }
 .wm-select {
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     border-radius: 5px;
     font-size: 0.72rem;
     padding: 2px 4px;
@@ -2883,7 +2885,7 @@ table.mode-cw td.cell.empty {
 /* Dark mode additions */
 [data-theme="dark"] .filter-bar { background: #0f172a; }
 [data-theme="dark"] .filter-select,
-[data-theme="dark"] .wm-select { background: var(--input-bg); color: #f8fafc; border-color: var(--border); }
+[data-theme="dark"] .wm-select { background: var(--input-bg); color: #f8fafc; border-color: var(--border-control); }
 [data-theme="dark"] .problem-item { background: #1e293b; border-color: var(--border); }
 
 /* ─── Per-question action buttons (reroll / lock) ─────────────────────── */
@@ -3884,7 +3886,8 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     --text: #0f172a;
     --text-muted: #475569;
     --input-bg: #f8fafc;
-    --track-bg: #cbd5e1;
+    --track-bg: #7c8aa0;          /* switch/slider tracks: 3:1 on panel */
+    --border-control: #7c8aa0;     /* input/select/textarea edges: 3:1 */
     --hover-bg: rgba(15, 23, 42, .05);
     color-scheme: light;
     color: #0f172a;
@@ -4390,8 +4393,12 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     margin-top: 8px;
     padding: 6px 10px;
     background: var(--input-bg);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);   /* the row is the seed field's visible edge */
     border-radius: 8px;
+}
+.seed-row:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
 }
 .seed-row label {
     font-size: 11px;
