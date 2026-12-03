@@ -184,7 +184,12 @@ test('webhook signature: accepts valid, rejects tampered / stale / wrong secret'
     assert.deepEqual((await verifyWebhookSignature(payload, `t=${t},v1=${good}`, 'whsec_placeholder')).type, 'invoice.payment_failed');
     assert.equal(await verifyWebhookSignature(payload + ' ', `t=${t},v1=${good}`, 'whsec_placeholder'), null);
     assert.equal(await verifyWebhookSignature(payload, `t=${t},v1=${good}`, 'whsec_other'), null);
-    assert.equal(await verifyWebhookSignature(payload, `t=${t},v1=${good.slice(0, -1)}0`, 'whsec_placeholder'), null);
+    // Change the last hex digit to a DIFFERENT one. Overwriting it with a fixed
+    // '0' was a no-op whenever the signature already ended in '0' (1 second in
+    // 16, since t is the wall clock), which made this test fail intermittently.
+    const tampered = good.slice(0, -1) + (good.endsWith('0') ? '1' : '0');
+    assert.notEqual(tampered, good);
+    assert.equal(await verifyWebhookSignature(payload, `t=${t},v1=${tampered}`, 'whsec_placeholder'), null);
     const old = t - 3600;
     assert.equal(await verifyWebhookSignature(payload, `t=${old},v1=${await sign(payload, 'whsec_placeholder', old)}`, 'whsec_placeholder'), null);
 });
