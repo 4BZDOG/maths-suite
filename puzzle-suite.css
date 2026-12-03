@@ -1789,7 +1789,7 @@ table.mode-cw td.cell.empty {
     margin-bottom: 20px;
     width: 100%;
     padding: 16px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     border-radius: 8px;
     font-family: monospace;
     font-size: 0.9rem;
@@ -2478,7 +2478,7 @@ table.mode-cw td.cell.empty {
 .filter-select {
     font-size: 0.8rem;
     padding: 4px 6px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     border-radius: 6px;
     background: var(--bg-panel);
     color: var(--text-main);
