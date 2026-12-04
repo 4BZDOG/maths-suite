@@ -4757,21 +4757,21 @@ function _genStatisticsS5Op(rng, diff, op) {
             ? ['Q1', 'Q3', 'median', 'IQR', 'min', 'max', 'range']
             : ['IQR', 'Q1', 'Q3', 'min', 'max', 'range'];
         const choice = rc(rng, choices);
-        let ans, clueQ;
-        if (choice === 'Q1') { ans = q1; clueQ = 'Find **Q1** (lower quartile)'; }
-        else if (choice === 'Q3') { ans = q3; clueQ = 'Find **Q3** (upper quartile)'; }
-        else if (choice === 'median') { ans = med; clueQ = 'Find the **median**'; }
-        else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the **interquartile range (IQR)**'; }
-        else if (choice === 'min') { ans = data[0]; clueQ = 'Find the **minimum** value'; }
-        else if (choice === 'max') { ans = data[n - 1]; clueQ = 'Find the **maximum** value'; }
-        else { ans = data[n - 1] - data[0]; clueQ = 'Find the **range**'; }
+        let ans, clueQ, wk;
+        if (choice === 'Q1') { ans = q1; clueQ = 'Find **Q1** (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
+        else if (choice === 'Q3') { ans = q3; clueQ = 'Find **Q3** (upper quartile)'; wk = `Upper half $${upper.join(', ')}$; its median $= ${q3}$, so $Q_3 = ${q3}$.`; }
+        else if (choice === 'median') { ans = med; clueQ = 'Find the **median**'; wk = `Middle of the $${n}$ ordered values $${medArr.join(', ')}$, so median $= ${med}$.`; }
+        else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the **interquartile range (IQR)**'; wk = `$\\text{IQR} = Q_3 - Q_1 = ${q3} - ${q1} = ${iqr}$`; }
+        else if (choice === 'min') { ans = data[0]; clueQ = 'Find the **minimum** value'; wk = `Smallest value in the ordered data: $${data[0]}$.`; }
+        else if (choice === 'max') { ans = data[n - 1]; clueQ = 'Find the **maximum** value'; wk = `Largest value in the ordered data: $${data[n - 1]}$.`; }
+        else { ans = data[n - 1] - data[0]; clueQ = 'Find the **range**'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
         const dctx = rc(rng, DATA_CONTEXTS);
         const clue = rc(rng, [
             `${clueQ} of: $${data.join(', ')}$`,
             `A survey recorded ${dctx} of $${data.join(', ')}$. ${clueQ}.`,
             `For the ${dctx} $${data.join(', ')}$, ${clueQ.replace(/^Find /, 'find ')}.`,
         ]);
-        return { clue, answer: String(ans) };
+        return { clue, answer: String(ans), worked: wk };
     }
 
     if (op === 'bivariate') {
