@@ -964,14 +964,25 @@ function _genSciNotation(rng, diff) {
             const e = big ? ri(rng, 4, 9) : -ri(rng, 3, 7);
             const num = big ? m * Math.pow(10, e) : m * Math.pow(10, e);
             const plain = big ? String(Math.round(num)) : num.toFixed(-e + 1).replace(/0+$/, '');
-            return { clue: `Write $${plain}$ in scientific notation.`,
+            const phSci = rc(rng, [
+                `Write $${plain}$ in scientific notation.`,
+                `Express $${plain}$ in scientific notation.`,
+                `Write $${plain}$ in the form $a \\times 10^{n}$.`,
+                `Convert $${plain}$ to scientific notation.`,
+            ]);
+            return { clue: phSci,
                 answer: `${m}e${e}`, answerDisplay: fmt(m, e),
                 worked: `$${plain} = ${m} \\times 10^{${e}}$` };
         }
         // convert scientific notation back to a decimal
         const m = ri(rng, 11, 99) / 10, e = ri(rng, 2, 5);
         const num = Math.round(m * Math.pow(10, e));
-        return { clue: `Write ${fmt(m, e)} as an ordinary number.`,
+        const phOrd = rc(rng, [
+            `Write ${fmt(m, e)} as an ordinary number.`,
+            `Express ${fmt(m, e)} as an ordinary number.`,
+            `Convert ${fmt(m, e)} to an ordinary (non-scientific) number.`,
+        ]);
+        return { clue: phOrd,
             answer: String(num), answerDisplay: `$${num}$`,
             worked: `$${m} \\times 10^{${e}} = ${num}$` };
     }
@@ -1004,7 +1015,12 @@ function _genMeasurementError(rng, diff) {
     const measured = round((ri(rng, 30, 250) / 10) * (rng() < 0.5 ? 1 : 1), 1);
     const absErr = unit / 2;
     if (diff === 'Easy' || (diff === 'Medium' && rng() < 0.5)) {
-        return { clue: `A length is measured as $${measured}\\text{ cm}$ to the ${label}. State the *absolute error* of this measurement.`,
+        const phAbs = rc(rng, [
+            `A length is measured as $${measured}\\text{ cm}$ to the ${label}. State the *absolute error* of this measurement.`,
+            `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Find the *absolute error*.`,
+            `A length is given as $${measured}\\text{ cm}$ to the ${label}. What is the *absolute error* of this measurement?`,
+        ]);
+        return { clue: phAbs,
             answer: String(absErr), answerDisplay: `$${absErr}\\text{ cm}$`,
             worked: `Absolute error $= \\tfrac{1}{2} \\times ${unit} = ${absErr}\\text{ cm}$` };
     }
@@ -1017,7 +1033,13 @@ function _genMeasurementError(rng, diff) {
     }
     // Hard: percentage error
     const pct = round(absErr / measured * 100, 2);
-    return { clue: `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
+    const phPct = rc(rng, [
+        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
+        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Find the *percentage error*, correct to 2 d.p.`,
+        `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Work out the *percentage error* to 2 d.p.`,
+        `A length is given as $${measured}\\text{ cm}$ to the ${label}. Determine the *percentage error*, to 2 decimal places.`,
+    ]);
+    return { clue: phPct,
         answer: String(pct), answerDisplay: `$${pct}\\%$`,
         worked: `$\\frac{${absErr}}{${measured}} \\times 100 = ${pct}\\%$` };
 }
@@ -1281,6 +1303,9 @@ function genRounding(rng, diff, allowedOps) {
             `Round $${display}$ to ${dp} decimal places`,
             `Express $${display}$ correct to ${dp} decimal places`,
             `Write $${display}$ to ${dp} d.p.`,
+            `Give $${display}$ correct to ${dp} decimal places`,
+            `Round $${display}$ off to ${dp} decimal places`,
+            `Find $${display}$ correct to ${dp} d.p.`,
         ]);
         return { clue: ph, answer: ansDp, worked: `$${display} \\to ${ansDp}$ (${dp + 1}th d.p. digit $${decidingDp}$ ${dirDp})` };
     }
@@ -1916,6 +1941,8 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                     `Find $${pct}\\%$ of $${whole}$`,
                     `Calculate $${pct}\\%$ of $${whole}$`,
                     `Determine $${pct}\\%$ of $${whole}$`,
+                    `What is $${pct}\\%$ of $${whole}$?`,
+                    `Work out $${pct}\\%$ of $${whole}$`,
                 ]);
                 return { clue: ph, answer: String(ans), worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
             }
@@ -3244,6 +3271,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Find the price after $10\\%$ GST is added to $\\$${price}$`,
                 `Calculate the GST-inclusive price for an item costing $\\$${price}$`,
                 `A product costs $\\$${price}$ before GST. Find the total price including $10\\%$ GST.`,
+                `Find the GST-inclusive price of an item costing $\\$${price}$ before GST is added.`,
+                `What is the total cost of a $\\$${price}$ item after adding $10\\%$ GST?`,
+                `Add $10\\%$ GST to $\\$${price}$. What is the final price?`,
             ]);
             const gstTotal = round(price * 1.1, 2);
             return { clue: ph, answer: String(gstTotal), answerDisplay: `$${money(gstTotal)}`, worked: `$\\$${price} \\times 1.1 = \\$${gstTotal}$` };
@@ -3273,6 +3303,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `An item costs $\\$${cost2}$. It is marked up by $${pct2}\\%$. Find the selling price.`,
             `Find the selling price of a $\\$${cost2}$ item after a $${pct2}\\%$ mark-up.`,
             `A shopkeeper buys an item for $\\$${cost2}$ and adds $${pct2}\\%$ profit. What is the selling price?`,
+            `Calculate the selling price of an item costing $\\$${cost2}$ after a $${pct2}\\%$ mark-up.`,
+            `An item costing $\\$${cost2}$ is marked up by $${pct2}\\%$. What is the selling price?`,
         ]);
         return { clue: ph2, answer: String(sell2), answerDisplay: `$${money(sell2)}`, worked: `$\\$${cost2} \\times ${1 + pct2 / 100} = \\$${sell2}$` };
     }
@@ -3351,6 +3383,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `A price including $10\\%$ GST is $\\$${gstInclusive}$. Find the *pre-GST* price.`,
             `An item costs $\\$${gstInclusive}$ including GST. What was the price *before* GST?`,
             `The GST-inclusive price is $\\$${gstInclusive}$. Calculate the pre-GST price.`,
+            `An item costs $\\$${gstInclusive}$ including $10\\%$ GST. Find the *pre-GST* price.`,
+            `Work out the price *before* GST of an item costing $\\$${gstInclusive}$ including $10\\%$ GST.`,
+            `What is the pre-GST price of an item that costs $\\$${gstInclusive}$ including $10\\%$ GST?`,
         ]);
         return { clue: ph3, answer: String(preGst), answerDisplay: `$${money(preGst)}`, worked: `$\\$${gstInclusive} \\div 1.1 = \\$${preGst}$` };
     }
@@ -3388,6 +3423,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `An item costs $\\$${cost}$ and sells for $\\$${sell}$. Calculate the *percentage profit*.`,
             `Find the *percentage profit*: cost $\\$${cost}$, selling price $\\$${sell}$.`,
             `Determine the *profit percentage* given a cost of $\\$${cost}$ and a selling price of $\\$${sell}$.`,
+            `Work out the *percentage profit* when an item costing $\\$${cost}$ sells for $\\$${sell}$.`,
+            `A shop buys an item for $\\$${cost}$ and sells it for $\\$${sell}$. Calculate the *profit percentage*.`,
         ]);
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\text{Profit} = \\$${sell} - \\$${cost} = \\$${sell - cost}$. $\\frac{${sell - cost}}{${cost}} \\times 100 = ${pct}\\%$` };
     }
@@ -4905,14 +4942,26 @@ function _genFinancialS5Op(rng, diff, op) {
         if (diff === 'Easy') {
             const hrs = ri(rng, 20, 40);
             const pay = round(rate * hrs, 2);
-            return { clue: `An employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour. Calculate the weekly gross wage.`,
+            const phWE = rc(rng, [
+                `An employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour. Calculate the weekly gross wage.`,
+                `A worker is paid $\\$${money(rate)}$ per hour and works $${hrs}$ hours in a week. Find the gross weekly wage.`,
+                `Find the gross weekly pay for an employee who works $${hrs}$ hours at $\\$${money(rate)}$ per hour.`,
+                `Calculate the gross wage for a week in which an employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour.`,
+            ]);
+            return { clue: phWE,
                 answer: String(pay), answerDisplay: `$${money(pay)}`,
                 worked: `$${hrs} \\times ${money(rate)} = \\$${money(pay)}$` };
         }
         if (diff === 'Medium') {
             const normal = ri(rng, 30, 38), ot = ri(rng, 2, 8);
             const pay = round(rate * normal + rate * 1.5 * ot, 2);
-            return { clue: `An employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour, plus $${ot}$ hours of overtime at *time-and-a-half*. Find the total weekly pay.`,
+            const phWM = rc(rng, [
+                `An employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour, plus $${ot}$ hours of overtime at *time-and-a-half*. Find the total weekly pay.`,
+                `A worker earns $\\$${money(rate)}$ per hour for $${normal}$ normal hours and $${ot}$ hours of overtime at *time-and-a-half*. Calculate the total weekly pay.`,
+                `In a week, an employee works $${normal}$ ordinary hours at $\\$${money(rate)}$ per hour and $${ot}$ overtime hours at time-and-a-half. What is the total pay?`,
+                `Find the total weekly wage of an employee paid $\\$${money(rate)}$ per hour for $${normal}$ normal hours plus $${ot}$ hours of overtime at *time-and-a-half*.`,
+            ]);
+            return { clue: phWM,
                 answer: String(pay), answerDisplay: `$${money(pay)}`,
                 worked: `$${normal}\\times${money(rate)} + ${ot}\\times${money(rate)}\\times1.5 = \\$${money(pay)}$` };
         }
@@ -4920,7 +4969,13 @@ function _genFinancialS5Op(rng, diff, op) {
         const weekly = ri(rng, 18, 30) * 50;    // $900–$1500
         const weeks = ri(rng, 2, 4);
         const pay = round(weekly * weeks * 1.175, 2);
-        return { clue: `A worker's normal pay is $\\$${weekly}$ per week. For a $${weeks}$-week holiday they receive their normal pay plus a *holiday loading* of $17.5\\%$. Calculate the total holiday gross pay.`,
+        const phWH = rc(rng, [
+            `A worker's normal pay is $\\$${weekly}$ per week. For a $${weeks}$-week holiday they receive their normal pay plus a *holiday loading* of $17.5\\%$. Calculate the total holiday gross pay.`,
+            `A worker's normal pay is $\\$${weekly}$ per week. Over a $${weeks}$-week holiday they receive normal pay plus a *holiday loading* of $17.5\\%$. Find the total gross holiday pay.`,
+            `During a $${weeks}$-week holiday, a worker earns $\\$${weekly}$ per week and receives a *holiday loading* of $17.5\\%$ on top. What is the total holiday gross pay?`,
+            `A worker's normal weekly pay is $\\$${weekly}$. They take $${weeks}$ weeks' holiday, receiving a *holiday loading* of $17.5\\%$ on top of normal pay. Calculate the total gross pay for the holiday.`,
+        ]);
+        return { clue: phWH,
             answer: String(pay), answerDisplay: `$${money(pay)}`,
             worked: `$${weekly}\\times${weeks}\\times1.175 = \\$${money(pay)}$` };
     }
@@ -4932,7 +4987,13 @@ function _genFinancialS5Op(rng, diff, op) {
         if (diff === 'Easy') {
             const sales = ri(rng, 4, 40) * 500;
             const comm = round(sales * rate / 100, 2);
-            return { clue: `A salesperson earns $${rate}\\%$ commission on sales of $\\$${sales}$. Calculate the commission.`,
+            const phCE = rc(rng, [
+                `A salesperson earns $${rate}\\%$ commission on sales of $\\$${sales}$. Calculate the commission.`,
+                `Find the commission earned by a salesperson who receives $${rate}\\%$ commission on sales of $\\$${sales}$.`,
+                `At $${rate}\\%$ commission, a salesperson makes sales of $\\$${sales}$. Find the commission earned.`,
+                `Work out the commission at $${rate}\\%$ on sales of $\\$${sales}$.`,
+            ]);
+            return { clue: phCE,
                 answer: String(comm), answerDisplay: `$${money(comm)}`,
                 worked: `$${sales} \\times \\frac{${rate}}{100} = \\$${money(comm)}$` };
         }
@@ -4940,13 +5001,23 @@ function _genFinancialS5Op(rng, diff, op) {
             if (rng() < 0.5) {
                 const base = ri(rng, 4, 12) * 100, sales = ri(rng, 4, 40) * 500;
                 const comm = round(sales * rate / 100, 2), pay = round(base + comm, 2);
-                return { clue: `A salesperson is paid a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. In one week the sales were $\\$${sales}$. Calculate the total earnings for the week.`,
+                const phCB = rc(rng, [
+                    `A salesperson is paid a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. In one week the sales were $\\$${sales}$. Calculate the total earnings for the week.`,
+                    `A salesperson receives a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. Last week's sales were $\\$${sales}$. Find the total earnings for the week.`,
+                    `Each week a salesperson earns a base salary of $\\$${base}$, plus $${rate}\\%$ commission on sales. If sales were $\\$${sales}$ in one week, what were the total earnings?`,
+                ]);
+                return { clue: phCB,
                     answer: String(pay), answerDisplay: `$${money(pay)}`,
                     worked: `Commission $= ${sales} \\times \\frac{${rate}}{100} = \\$${money(comm)}$; total $= ${base} + ${money(comm)} = \\$${money(pay)}$` };
             }
             const thr = ri(rng, 4, 10) * 1000, sales = thr + ri(rng, 2, 20) * 500;
             const comm = round((sales - thr) * rate / 100, 2);
-            return { clue: `A salesperson earns $${rate}\\%$ commission on all sales above $\\$${thr}$. Sales for the month were $\\$${sales}$. Calculate the commission earned.`,
+            const phCT = rc(rng, [
+                `A salesperson earns $${rate}\\%$ commission on all sales above $\\$${thr}$. Sales for the month were $\\$${sales}$. Calculate the commission earned.`,
+                `Commission of $${rate}\\%$ is paid on all sales above $\\$${thr}$. Sales for the month totalled $\\$${sales}$. Find the commission earned.`,
+                `A salesperson is paid $${rate}\\%$ commission on sales above $\\$${thr}$. In a month they sold $\\$${sales}$. How much commission do they earn?`,
+            ]);
+            return { clue: phCT,
                 answer: String(comm), answerDisplay: `$${money(comm)}`,
                 worked: `Sales above $\\$${thr}$: $${sales} - ${thr} = \\$${sales - thr}$; commission $= ${sales - thr} \\times \\frac{${rate}}{100} = \\$${money(comm)}$` };
         }
@@ -5075,6 +5146,9 @@ function _genFinancialS5Op(rng, diff, op) {
             const ph = rc(rng, [
                 `A car worth $\\$${P}$ depreciates at $${r}\\%$ per year (straight-line). Find the *annual depreciation*.`,
                 `Using straight-line depreciation, find the annual loss on $\\$${P}$ at $${r}\\%$ p.a.`,
+                `Calculate the yearly straight-line depreciation on a $\\$${P}$ item that loses $${r}\\%$ of its value each year.`,
+                `A $\\$${P}$ asset depreciates by $${r}\\%$ per year using the straight-line method. How much does it lose each year?`,
+                `Find the amount of depreciation per year on $\\$${P}$ at $${r}\\%$ p.a. (straight-line).`,
             ]);
             return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}` };
         }
@@ -7227,8 +7301,13 @@ function genIndices(rng, diff, allowedOps) {
             // classify prime vs composite
             const n = ri(rng, 2, 40);
             const prime = isPrime(n);
+            const phPrime = rc(rng, [
+                `Is $${n}$ a *prime* or *composite* number?`,
+                `Is $${n}$ a prime or a composite number?`,
+                `Is $${n}$ a *prime* number or a *composite* number?`,
+            ]);
             return {
-                clue: `Is $${n}$ a *prime* or *composite* number?`,
+                clue: phPrime,
                 answer: prime ? 'prime' : 'composite',
                 answerDisplay: prime ? 'prime' : 'composite',
                 worked: prime
@@ -7242,8 +7321,15 @@ function genIndices(rng, diff, allowedOps) {
         let n = ri(rng, lo, hi);
         while (isPrime(n)) n = ri(rng, lo, hi); // need a composite to factorise
         const f = factorise(n);
+        const phFactor = rc(rng, [
+            `Express $${n}$ as a product of its *prime factors* (use index notation).`,
+            `Express $${n}$ as a product of primes, using index notation.`,
+            `Express $${n}$ in index form as a product of its prime factors.`,
+            `Express $${n}$ as a product of prime numbers in index form.`,
+            `Express $${n}$ as a product of prime factors, using index notation.`,
+        ]);
         return {
-            clue: `Express $${n}$ as a product of its *prime factors* (use index notation).`,
+            clue: phFactor,
             answer: idxForm(f, 'plain'),
             answerDisplay: `$${n} = ${idxForm(f, 'tex')}$`,
             worked: `$${n} = ${idxForm(f, 'tex')}$`,
@@ -7274,11 +7360,21 @@ function genIndices(rng, diff, allowedOps) {
         }
         const H = gcd(a, b), L = lcm(a, b);
         const wantHCF = rng() < 0.5;
+        const phHCF = rc(rng, [
+            `Find the *highest common factor* (HCF) of $${a}$ and $${b}$.`,
+            `What is the *highest common factor* of $${a}$ and $${b}$?`,
+            `Work out the highest common factor of $${a}$ and $${b}$.`,
+        ]);
+        const phLCM = rc(rng, [
+            `Find the *lowest common multiple* (LCM) of $${a}$ and $${b}$.`,
+            `What is the *lowest common multiple* of $${a}$ and $${b}$?`,
+            `Work out the lowest common multiple of $${a}$ and $${b}$.`,
+        ]);
         return wantHCF
-            ? { clue: `Find the *highest common factor* (HCF) of $${a}$ and $${b}$.`,
+            ? { clue: phHCF,
                 answer: String(H), answerDisplay: `$${H}$`,
                 worked: `$\\text{HCF}(${a}, ${b}) = ${H}$` }
-            : { clue: `Find the *lowest common multiple* (LCM) of $${a}$ and $${b}$.`,
+            : { clue: phLCM,
                 answer: String(L), answerDisplay: `$${L}$`,
                 worked: `$\\text{LCM}(${a}, ${b}) = ${L}$` };
     }
@@ -7303,8 +7399,15 @@ function genIndices(rng, diff, allowedOps) {
         const digitSum = String(n).split('').reduce((s, c) => s + Number(c), 0);
         let evidence = '';
         if (d === 3 || d === 9) evidence = ` (digit sum $= ${digitSum}$)`;
+        const phDiv = rc(rng, [
+            `Is $${n}$ divisible by $${d}$? Use a divisibility test (answer Yes or No).`,
+            `Using a divisibility test, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+            `Without dividing, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+            `Without a calculator, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+            `Use a divisibility test: is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+        ]);
         return {
-            clue: `Is $${n}$ divisible by $${d}$? Use a divisibility test (answer Yes or No).`,
+            clue: phDiv,
             answer: yes ? 'Yes' : 'No',
             answerDisplay: yes ? 'Yes' : 'No',
             worked: `A number is divisible by $${d}$ when ${RULES[d]}${evidence}. Therefore $${n}$ is ${yes ? '' : 'not '}divisible by $${d}$.`,

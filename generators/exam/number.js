@@ -557,15 +557,32 @@ function fractionOf(rng, diff) {
         const X = den * k * 10;
         const part = (num * X) / den;
         if (rng() < 0.5) {
-            return { clue: `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$.`, answer: String(X - part), answerDisplay: `$\\$${X - part}$` };
+            const phDec = rc(rng, [
+                `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
+                `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
+                `Decrease the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
+            ]);
+            return { clue: phDec, answer: String(X - part), answerDisplay: `$\\$${X - part}$` };
         }
-        return { clue: `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$.`, answer: String(X + part), answerDisplay: `$\\$${X + part}$` };
+        const phInc = rc(rng, [
+            `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
+            `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
+            `Increase the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
+        ]);
+        return { clue: phInc, answer: String(X + part), answerDisplay: `$\\$${X + part}$` };
     }
     // Hard: what fraction of X is Y (simplest form)
     const X = pick(rng, 2, 20) * 5, Y = pick(rng, Math.ceil(X / 10), X - 1);
     if (gcd(X, Y) === 1) return null;   // keep it a simplifying question
+    const phFrac = rc(rng, [
+        `What fraction of $${X}$ is $${Y}$? Give your answer in simplest form.`,
+        `What fraction of $${X}$ is $${Y}$? Simplify your answer.`,
+        `Of $${X}$, what fraction is $${Y}$? Give your answer in simplest form.`,
+        `Calculate what fraction of $${X}$ is $${Y}$. Write your answer in simplest form.`,
+        `Find what fraction of $${X}$ is $${Y}$, in simplest form.`,
+    ]);
     return {
-        clue: `What fraction of $${X}$ is $${Y}$? Give your answer in simplest form.`,
+        clue: phFrac,
         answer: fracStr(Y, X),
     };
 }
@@ -587,8 +604,14 @@ function pctReverse(rng, diff) {
         const v = ((b - a) / a) * 100;
         const rounded = Number.isInteger(v) ? null : Number(v.toFixed(1));
         const tail = rounded === null ? '' : ' Give your answer correct to $1$ decimal place.';
+        const phChange = rc(rng, [
+            `Calculate the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
+            `Find the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
+            `Determine the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
+            `What is the percentage change from $\\$${a}$ to $\\$${b}$?${tail}`,
+        ]);
         return {
-            clue: `Calculate the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
+            clue: phChange,
             answer: String(rounded === null ? v : rounded), answerDisplay: `$${rounded === null ? v : rounded}\\%$`,
         };
     }

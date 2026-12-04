@@ -412,7 +412,7 @@ test('Indices divisibility: Yes/No matches N mod D', () => {
             const qs = gen({ topic: 'Indices', difficulty: diff, count: 8, seed,
                 subOpsFilter: { Indices: ['divisibility'] } });
             for (const q of qs) {
-                const m = q.clue.match(/Is \$(\d+)\$ divisible by \$(\d+)\$/);
+                const m = q.clue.match(/[Ii]s \$(\d+)\$ divisible by \$(\d+)\$/);
                 if (!m) continue;
                 assert.equal(q.answer, (+m[1]) % (+m[2]) === 0 ? 'Yes' : 'No',
                     `${diff}/seed${seed}: ${q.clue} → ${q.answer}`);
