@@ -48,7 +48,7 @@ test('Networks Euler: V + F − E = 2 holds for the recomputed answer', () => {
                 const [x, y] = nums(q.clue);
                 const a = Number(q.answer);
                 let ok;
-                if (/number of \*faces\*/.test(q.clue)) ok = a === 2 - x + y;        // x=V, y=E
+                if (/(?:number of|how many) \*faces\*/.test(q.clue)) ok = a === 2 - x + y;        // x=V, y=E
                 else if (/number of \*vertices\*/.test(q.clue)) ok = a === 2 - y + x; // x=E, y=F
                 else ok = a === x + y - 2;                                            // edges: x=V, y=F
                 assert.ok(ok, `${diff}/seed${seed}: ${q.clue} → ${q.answer}`);

@@ -18,6 +18,9 @@ function mapScale(rng, diff) {
             `On a map, the scale is $1$ cm to $${k}$ km. Two towns are $${cm}$ cm apart on the map. Find the real distance in km.`,
             `On a hiking map, $1$ cm represents $${k}$ km. A trail is $${cm}$ cm long on the map. How long is the trail in real life?`,
             `A street directory uses a scale of $1$ cm to $${k}$ km. Two shops are $${cm}$ cm apart on the map. How far apart are they in real life?`,
+            `A map uses $1$ cm for every $${k}$ km. Two schools are $${cm}$ cm apart on the map. What is the real distance between them?`,
+            `Using a scale of $1$ cm to $${k}$ km, find the real distance for a path that measures $${cm}$ cm on the map.`,
+            `On a map, a bridge is $${cm}$ cm long. If $1$ cm represents $${k}$ km, what is the real length of the bridge in km?`,
         ]);
         return {
             clue: lead,
@@ -31,8 +34,12 @@ function mapScale(rng, diff) {
             const n = rc(rng, [25000, 50000, 100000]);
             const c = ri(rng, 2, 9);
             const ans = round(c * n / 100000, 2);
+            const lead = rc(rng, [
+                `A map has a scale of $1 : ${grp(n)}$. Two points are $${c}$ cm apart on the map. Find the real distance in kilometres.`,
+                `On a map with a scale of $1 : ${grp(n)}$, two points are $${c}$ cm apart. Find the real distance in kilometres.`,
+            ]);
             return {
-                clue: `A map has a scale of $1 : ${grp(n)}$. Two points are $${c}$ cm apart on the map. Find the real distance in kilometres.`,
+                clue: lead,
                 answer: String(ans), answerDisplay: `$${ans}$ km`,
                 worked: `$${c} \\times ${grp(n)} = ${grp(c * n)}$ cm $= ${ans}$ km`,
             };
@@ -61,16 +68,24 @@ function mapScale(rng, diff) {
             const n = rc(rng, [50, 100]);
             const c = ri(rng, 3, 12);
             const ans = round(c * n / 100, 2);
+            const lead = rc(rng, [
+                `A scale drawing of a house uses a scale of $1 : ${n}$. A wall is $${c}$ cm long on the drawing. How long is the real wall, in metres?`,
+                `A house is drawn to a scale of $1 : ${n}$. A wall measures $${c}$ cm on the drawing. Find the real length of the wall in metres.`,
+            ]);
             return {
-                clue: `A scale drawing of a house uses a scale of $1 : ${n}$. A wall is $${c}$ cm long on the drawing. How long is the real wall, in metres?`,
+                clue: lead,
                 answer: String(ans), answerDisplay: `$${ans}$ m`,
                 worked: `$${c} \\times ${n} = ${c * n}$ cm $= ${ans}$ m`,
             };
         }
         const c = ri(rng, 2, 9);
         const ans = round(c * 25000 / 100000, 2);
+        const lead = rc(rng, [
+            `A hiking map has a scale of $1 : 25\\,000$. The trail is $${c}$ cm long on the map. How long is the trail in km?`,
+            `On a hiking map drawn to $1 : 25\\,000$, a track measures $${c}$ cm. Find its real length in km.`,
+        ]);
         return {
-            clue: `A hiking map has a scale of $1 : 25\\,000$. The trail is $${c}$ cm long on the map. How long is the trail in km?`,
+            clue: lead,
             answer: String(ans), answerDisplay: `$${ans}$ km`,
             worked: `$${c} \\times 25\\,000 = ${grp(c * 25000)}$ cm $= ${ans}$ km`,
         };
@@ -82,7 +97,10 @@ function mapScale(rng, diff) {
         const km = rc(rng, [1, 2, 3, 4, 5, 6]);
         const n = (km * 100000) / cm;
         return {
-            clue: `On a map, $${cm}$ cm represents $${km}$ km. Write the scale as a ratio in the form $1 : n$.`,
+            clue: rc(rng, [
+                `On a map, $${cm}$ cm represents $${km}$ km. Write the scale as a ratio in the form $1 : n$.`,
+                `A map shows $${cm}$ cm for $${km}$ km in real life. Express the scale as $1 : n$.`,
+            ]),
             answer: `1 : ${n}`, answerDisplay: `$1 : ${grp(n)}$`,
             worked: `$${km}\\text{ km} = ${grp(km * 100000)}$ cm, so $1$ cm $= ${grp(n)}$ cm`,
         };
@@ -92,7 +110,10 @@ function mapScale(rng, diff) {
         const km = rc(rng, [1, 2, 3, 4, 5, 6]);
         const n = (km * 100000) / cm;
         return {
-            clue: `On a map, $${cm}$ cm stands for $${km}$ km. Write the scale in the form $1 : n$, where $n$ is a whole number.`,
+            clue: rc(rng, [
+                `On a map, $${cm}$ cm stands for $${km}$ km. Write the scale in the form $1 : n$, where $n$ is a whole number.`,
+                `A scale of $${cm}$ cm to $${km}$ km is written as $1 : n$. Find $n$, a whole number.`,
+            ]),
             answer: `1 : ${n}`, answerDisplay: `$1 : ${grp(n)}$`,
             worked: `$${km}\\text{ km} = ${grp(km * 100000)}$ cm, so $1$ cm $= ${grp(n)}$ cm`,
         };
@@ -102,7 +123,10 @@ function mapScale(rng, diff) {
         const c = ri(rng, 2, 9);
         const ans = (c * n) / 100;
         return {
-            clue: `A map has a scale of $1 : ${grp(n)}$. Two towns are $${c}$ cm apart on the map. What is the real distance in metres?`,
+            clue: rc(rng, [
+                `A map has a scale of $1 : ${grp(n)}$. Two towns are $${c}$ cm apart on the map. What is the real distance in metres?`,
+                `Two towns are $${c}$ cm apart on a map drawn to $1 : ${grp(n)}$. Find the real distance in metres.`,
+            ]),
             answer: String(ans), answerDisplay: `$${grp(ans)}$ m`,
             worked: `$${c} \\times ${grp(n)} = ${grp(c * n)}$ cm $= ${grp(ans)}$ m`,
         };
@@ -111,7 +135,10 @@ function mapScale(rng, diff) {
     const km = ri(rng, 2, 9);
     const cm = (km * 100000) / n;
     return {
-        clue: `A map has a scale of $1 : ${grp(n)}$. How many centimetres on the map represent $${km}$ km in real life?`,
+        clue: rc(rng, [
+            `A map has a scale of $1 : ${grp(n)}$. How many centimetres on the map represent $${km}$ km in real life?`,
+            `On a map drawn to $1 : ${grp(n)}$, how many centimetres show $${km}$ km of real distance?`,
+        ]),
         answer: String(cm), answerDisplay: `$${cm}$ cm`,
         worked: `$${km}\\text{ km} = ${grp(km * 100000)}$ cm, and $${grp(km * 100000)} \\div ${grp(n)} = ${cm}$ cm`,
     };

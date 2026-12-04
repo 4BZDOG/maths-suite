@@ -7282,14 +7282,17 @@ function genRatiosRates(rng, diff, allowedOps) {
                 const factor = ri(rng, 4, 15);
                 const a = ri(rng, 2, 9) * factor, b = ri(rng, 2, 9) * factor, c = ri(rng, 2, 9) * factor;
                 const g = gcd(gcd(a, b), c);
-                const ph = rc(rng, [`Simplify the ratio $${a} : ${b} : ${c}$.`, `Write $${a} : ${b} : ${c}$ in its **simplest form**.`]);
+                const ph = rc(rng, [`Simplify the ratio $${a} : ${b} : ${c}$.`, `Write $${a} : ${b} : ${c}$ in its **simplest form**.`,
+                    `Give the ratio $${a} : ${b} : ${c}$ in simplest form.`]);
                 return { clue: ph, answer: `${a / g} : ${b / g} : ${c / g}`, answerDisplay: `$${a / g} : ${b / g} : ${c / g}$`,
                     worked: `$\\text{GCD} = ${g}, \\; ${a / g} : ${b / g} : ${c / g}$` };
             }
             const factor = ri(rng, 5, 18);
             const a = ri(rng, 3, 15) * factor, b = ri(rng, 3, 15) * factor;
             const s = simplify(a, b);
-            const ph = rc(rng, [`Simplify $${a} : ${b}$.`, `Reduce $${a} : ${b}$ to its **lowest terms**.`]);
+            const ph = rc(rng, [`Simplify $${a} : ${b}$.`, `Reduce $${a} : ${b}$ to its **lowest terms**.`,
+                `The ratio of teeth on two gears is $${a} : ${b}$. Write it in simplest form.`,
+                `Give $${a} : ${b}$ in simplest form.`]);
             return { clue: ph, answer: `${s.n} : ${s.d}`, answerDisplay: `$${s.n} : ${s.d}$`,
                 worked: `$\\div ${gcd(a, b)} \\Rightarrow ${s.n} : ${s.d}$` };
         }
@@ -7301,6 +7304,9 @@ function genRatiosRates(rng, diff, allowedOps) {
             `Simplify the ratio $${a} : ${b}$.`,
             `Write $${a} : ${b}$ in its **simplest form**.`,
             `Reduce $${a} : ${b}$ to its **lowest terms**.`,
+            `Give the ratio $${a} : ${b}$ in simplest form.`,
+            `Find the simplest form of the ratio $${a} : ${b}$.`,
+            `A recipe needs flour and sugar in the ratio $${a} : ${b}$. Write this ratio in simplest form.`,
         ]);
         return { clue: ph, answer: `${s.n} : ${s.d}`, answerDisplay: `$${s.n} : ${s.d}$`,
             worked: `$\\div ${gcd(a, b)} \\Rightarrow ${s.n} : ${s.d}$` };
@@ -7355,6 +7361,7 @@ function genRatiosRates(rng, diff, allowedOps) {
                 const ph = rc(rng, [
                     `If $${a * mult} : ${b * mult} = ${a} : \\square$, find the missing value.`,
                     `$${a * mult} : \\square = ${a} : ${b}$. Find the missing value.`,
+                    `Equivalent ratios: $${a * mult} : ${b * mult} = ${a} : \\square$. Find the missing value.`,
                 ]);
                 return { clue: ph, answer: String(b * mult), answerDisplay: `$${b * mult}$`,
                     worked: `$\\text{Scale factor} = ${mult}, \\; \\square = ${b} \\times ${mult} = ${b * mult}$` };
@@ -7364,6 +7371,8 @@ function genRatiosRates(rng, diff, allowedOps) {
             const ph = rc(rng, [
                 `Complete: $${a} : ${b} = \\square : ${b * mult}$.`,
                 `Find $x$: $${a} : ${b} = x : ${b * mult}$.`,
+                `Equivalent ratios: $${a} : ${b} = \\square : ${b * mult}$. Find the missing value.`,
+                `Find the missing value in $${a} : ${b} = \\square : ${b * mult}$.`,
             ]);
             return { clue: ph, answer: String(a * mult), answerDisplay: `$${a * mult}$`,
                 worked: `$\\text{Scale} = ${b * mult} \\div ${b} = ${mult}, \\; x = ${a} \\times ${mult} = ${a * mult}$` };
@@ -7995,6 +8004,8 @@ function genIndices(rng, diff, allowedOps) {
             `Express $${n}$ in index form as a product of its prime factors.`,
             `Express $${n}$ as a product of prime numbers in index form.`,
             `Express $${n}$ as a product of prime factors, using index notation.`,
+            `Write $${n}$ as a product of primes in index notation.`,
+            `What are the prime factors of $${n}$? Give your answer in index form.`,
         ]);
         return {
             clue: phFactor,
@@ -8016,25 +8027,29 @@ function genIndices(rng, diff, allowedOps) {
             const kind = ri(rng, 0, 4);
             if (kind === 0) {
                 const H3 = gcd(gcd(a, b), c);
-                return { clue: `Find the *highest common factor* (HCF) of $${a}$, $${b}$ and $${c}$.`,
+                return { clue: rc(rng, [`Find the *highest common factor* (HCF) of $${a}$, $${b}$ and $${c}$.`,
+                        `What is the HCF of $${a}$, $${b}$ and $${c}$?`]),
                     answer: String(H3), answerDisplay: `$${H3}$`,
                     worked: `$\\text{HCF}(${a}, ${b}, ${c}) = ${H3}$` };
             }
             if (kind === 1) {
                 const L3 = lcm(lcm(a, b), c);
-                return { clue: `Find the *lowest common multiple* (LCM) of $${a}$, $${b}$ and $${c}$.`,
+                return { clue: rc(rng, [`Find the *lowest common multiple* (LCM) of $${a}$, $${b}$ and $${c}$.`,
+                        `Work out the LCM of $${a}$, $${b}$ and $${c}$.`]),
                     answer: String(L3), answerDisplay: `$${L3}$`,
                     worked: `$\\text{LCM}(${a}, ${b}, ${c}) = ${L3}$` };
             }
             if (kind === 2) {
                 const Lb = lcm(a, b);
-                return { clue: `Two buses leave the depot every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next leave the depot together?`,
+                return { clue: rc(rng, [`Two buses leave the depot every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next leave the depot together?`,
+                        `Two ferries depart a wharf every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next depart together?`]),
                     answer: String(Lb), answerDisplay: `$${Lb}$`,
                     worked: `They leave together at multiples of both, so $\\text{LCM}(${a}, ${b}) = ${Lb}$ minutes` };
             }
             if (kind === 3) {
                 const Hb = gcd(a, b);
-                return { clue: `A teacher has $${a}$ pencils and $${b}$ pens and wants to make as many identical packs as possible, using every pencil and every pen. What is the greatest number of packs?`,
+                return { clue: rc(rng, [`A teacher has $${a}$ pencils and $${b}$ pens and wants to make as many identical packs as possible, using every pencil and every pen. What is the greatest number of packs?`,
+                        `A coach has $${a}$ cones and $${b}$ balls to share into identical kits, using every cone and every ball. What is the greatest number of kits possible?`]),
                     answer: String(Hb), answerDisplay: `$${Hb}$`,
                     worked: `Each pack must share the same count, so $\\text{HCF}(${a}, ${b}) = ${Hb}$ packs` };
             }
@@ -8125,6 +8140,9 @@ function genIndices(rng, diff, allowedOps) {
             `Without dividing, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
             `Without a calculator, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
             `Use a divisibility test: is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+            `Check with a divisibility test whether $${n}$ is a multiple of $${d}$. Answer Yes or No.`,
+            `Is $${n}$ exactly divisible by $${d}$? Use a divisibility test and answer Yes or No.`,
+            `Is $${n}$ a multiple of $${d}$? Use a divisibility rule to answer Yes or No.`,
         ]);
         return {
             clue: phDiv,
@@ -9331,7 +9349,10 @@ function genVariation(rng, diff, allowedOps) {
                 let x2 = ri(rng, 3, 10); if (x2 === x1) x2 = x1 + 1;
                 const y2 = k * x2;
                 return {
-                    clue: `The cost $C$ varies directly with the number of items $n$. $${x1}$ items cost $\\$${y1}$. Find the cost of $${x2}$ items.`,
+                    clue: rc(rng, [
+                        `The cost $C$ varies directly with the number of items $n$. $${x1}$ items cost $\\$${y1}$. Find the cost of $${x2}$ items.`,
+                        `The cost $C$ is directly proportional to the number of items $n$. If $${x1}$ items cost $\\$${y1}$, what do $${x2}$ items cost?`,
+                    ]),
                     answer: String(y2),
                     answerDisplay: `$\\$${y2}$`,
                     worked: `$k = \\frac{${y1}}{${x1}} = ${k}$. Cost $= ${k} \\times ${x2} = \\$${y2}$`,
@@ -9343,7 +9364,10 @@ function genVariation(rng, diff, allowedOps) {
                 let w2 = ri(rng, 4, 12); if (w2 === w1) w2 = w1 + 1;
                 const ext2 = k * w2;
                 return {
-                    clue: `A spring stretches in **direct proportion** to the weight applied. A $${w1}$ kg weight stretches it $${ext1}$ cm. How far does a $${w2}$ kg weight stretch it?`,
+                    clue: rc(rng, [
+                        `A spring stretches in **direct proportion** to the weight applied. A $${w1}$ kg weight stretches it $${ext1}$ cm. How far does a $${w2}$ kg weight stretch it?`,
+                        `The extension of a spring is directly proportional to the load. A $${w1}$ kg load produces an extension of $${ext1}$ cm. Find the extension caused by a $${w2}$ kg load.`,
+                    ]),
                     answer: String(ext2),
                     answerDisplay: `$${ext2}$ cm`,
                     worked: `$k = \\frac{${ext1}}{${w1}} = ${k}$. Extension $= ${k} \\times ${w2} = ${ext2}$ cm`,
@@ -9354,7 +9378,10 @@ function genVariation(rng, diff, allowedOps) {
             let x2f = ri(rng, 3, 10); if (x2f === x1) x2f = x1 + 1;
             const y2 = k * x2f;
             return {
-                clue: `$y$ is **directly proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
+                clue: rc(rng, [
+                    `$y$ is **directly proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
+                    `$y \\propto x$. If $y = ${y1}$ when $x = ${x1}$, what is $x$ when $y = ${y2}$?`,
+                ]),
                 answer: String(x2f),
                 answerDisplay: `$x = ${x2f}$`,
                 worked: `$k = \\frac{${y1}}{${x1}} = ${k}$. $x = \\frac{${y2}}{${k}} = ${x2f}$`,
@@ -9371,6 +9398,7 @@ function genVariation(rng, diff, allowedOps) {
                 clue: rc(rng, [
                     `$y$ is **directly proportional** to $x^2$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
                     `$y \\propto x^2$. Given $y = ${y1}$ when $x = ${x1}$, find $y$ when $x = ${x2}$.`,
+                    `$y$ varies directly as the square of $x$. When $x = ${x1}$, $y = ${y1}$. Calculate $y$ when $x = ${x2}$.`,
                 ]),
                 answer: String(y2),
                 answerDisplay: `$y = ${y2}$`,
@@ -9383,7 +9411,10 @@ function genVariation(rng, diff, allowedOps) {
             let x2 = ri(rng, 3, 10); if (x2 === x1) x2 = x1 + 1;
             const y2 = k * x2;
             return {
-                clue: `$y \\propto x$. When $x = ${x1}$, $y = ${y1}$. Find the *constant of proportionality* $k$, then find $y$ when $x = ${x2}$.`,
+                clue: rc(rng, [
+                    `$y \\propto x$. When $x = ${x1}$, $y = ${y1}$. Find the *constant of proportionality* $k$, then find $y$ when $x = ${x2}$.`,
+                    `$y$ is directly proportional to $x$, with $y = ${y1}$ when $x = ${x1}$. Work out $k$, then find $y$ when $x = ${x2}$.`,
+                ]),
                 answer: String(y2),
                 answerDisplay: `$k = ${k},\\ y = ${y2}$`,
                 worked: `$k = \\frac{${y1}}{${x1}} = ${k}$. $y = ${k} \\times ${x2} = ${y2}$`,
@@ -9452,7 +9483,11 @@ function genVariation(rng, diff, allowedOps) {
         const speed2 = rc(rng, speed2Arr);
         const time2 = dist / speed2;
         return {
-            clue: `A car travelling at $${speed}$ km/h takes $${time}$ hours for a journey. How long would the journey take at $${speed2}$ km/h?`,
+            clue: rc(rng, [
+                `A car travelling at $${speed}$ km/h takes $${time}$ hours for a journey. How long would the journey take at $${speed2}$ km/h?`,
+                `A bus travelling at $${speed}$ km/h takes $${time}$ hours to complete a trip. Find the time the same trip would take at $${speed2}$ km/h.`,
+                `A ferry sails at $${speed}$ km/h and needs $${time}$ hours for a crossing. How many hours would the crossing take at $${speed2}$ km/h?`,
+            ]),
             answer: String(time2),
             answerDisplay: `$${time2}$ ${time2 === 1 ? 'hour' : 'hours'}`,
             worked: `$\\text{distance} = ${speed} \\times ${time} = ${dist}$ km. $\\text{time} = \\frac{${dist}}{${speed2}} = ${time2}$ ${time2 === 1 ? 'hour' : 'hours'}`,
@@ -9480,7 +9515,11 @@ function genVariation(rng, diff, allowedOps) {
                 };
             }
             return {
-                clue: `$${x1}$ workers can complete a job in $${y1}$ days. How many days would $${x2}$ workers take?`,
+                clue: rc(rng, [
+                    `$${x1}$ workers can complete a job in $${y1}$ days. How many days would $${x2}$ workers take?`,
+                    `A crew of $${x1}$ painters finishes a fence in $${y1}$ days. Working at the same rate, how many days would a crew of $${x2}$ painters need?`,
+                    `It takes $${x1}$ pickers $${y1}$ days to harvest a field. If $${x2}$ pickers work at the same rate, how many days will the harvest take?`,
+                ]),
                 answer: String(y2),
                 answerDisplay: `${y2} ${y2 === 1 ? 'day' : 'days'}`,
                 worked: `$k = ${x1} \\times ${y1} = ${k}$. Days $= \\frac{${k}}{${x2}} = ${y2}$`,
@@ -9495,7 +9534,10 @@ function genVariation(rng, diff, allowedOps) {
             const speed2 = rc(rng, speed2Arr);
             const time2 = dist / speed2;
             return {
-                clue: `A train travelling at $${speed1}$ km/h takes $${time1}$ hours. If the train travels at $${speed2}$ km/h instead, how long would the journey take?`,
+                clue: rc(rng, [
+                    `A train travelling at $${speed1}$ km/h takes $${time1}$ hours. If the train travels at $${speed2}$ km/h instead, how long would the journey take?`,
+                    `A coach covers a route at $${speed1}$ km/h in $${time1}$ hours. How long would the same trip take at $${speed2}$ km/h?`,
+                ]),
                 answer: String(time2),
                 answerDisplay: `$${time2}$ ${time2 === 1 ? 'hour' : 'hours'}`,
                 worked: `$\\text{distance} = ${speed1} \\times ${time1} = ${dist}$ km. $\\text{time} = \\frac{${dist}}{${speed2}} = ${time2}$ ${time2 === 1 ? 'hour' : 'hours'}`,
@@ -11171,6 +11213,8 @@ function genNetworks(rng, diff, allowedOps) {
                 `Euler's formula links the vertices, faces and edges of a connected planar graph. A graph has $${V}$ vertices and $${E}$ edges. Find the number of *faces*.`,
                 `For a connected planar graph with $${V}$ vertices and $${E}$ edges, use $V + F - E = 2$ to find the number of *faces*.`,
                 `A planar graph is connected and has $${V}$ vertices and $${E}$ edges. Calculate the number of *faces*.`,
+                `A connected planar network has $${V}$ vertices and $${E}$ edges. Calculate how many *faces* it has.`,
+                `A connected planar graph with $${V}$ vertices and $${E}$ edges has how many *faces*? Use Euler's formula.`,
             ]),
             answer: String(F), answerDisplay: `$${F}$`,
             worked: `$F = 2 - V + E = 2 - ${V} + ${E} = ${F}$` };
@@ -11189,6 +11233,8 @@ function genNetworks(rng, diff, allowedOps) {
                     `A network has $${E}$ edges. Find the *sum of the degrees* of all its vertices.`,
                     `A network contains $${E}$ edges. What is the *sum of the degrees* of its vertices?`,
                     `Each edge joins two vertices. A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
+                    `Every edge contributes to two vertex degrees. A network has $${E}$ edges. Find the *sum of the degrees* of its vertices.`,
+                    `A network has $${E}$ edges. Add up the degree of every vertex. What is the *sum of the degrees*?`,
                 ]),
                 answer: String(2 * E), answerDisplay: `$${2 * E}$`,
                 worked: `Sum of degrees $= 2 \\times \\text{edges} = 2 \\times ${E} = ${2 * E}$` };
@@ -11507,7 +11553,8 @@ function genLogarithms(rng, diff, allowedOps) {
             // log_b(b^m) + log_c(c^-n)  → m - n
             const c2 = rc(rng, [2, 3, 5].filter(x => x !== base));
             const m = ri(rng, 2, 4), n = ri(rng, 1, 3);
-            return { clue: `${ev} $\\log_{${base}}(${base ** m}) + \\log_{${c2}}\\left(\\frac{1}{${c2 ** n}}\\right)$.`,
+            const X2 = `\\log_{${base}}(${base ** m}) + \\log_{${c2}}\\left(\\frac{1}{${c2 ** n}}\\right)`;
+            return { clue: rc(rng, [`${ev} $${X2}$.`, `Work out $${X2}$.`, `What is the value of $${X2}$?`]),
                 answer: String(m - n), answerDisplay: `$${m - n}$`,
                 worked: `$\\log_{${base}}(${base ** m}) = ${m}$ and $\\log_{${c2}}(${c2}^{-${n}}) = -${n}$, sum $= ${m - n}$.` };
         }
@@ -11518,7 +11565,8 @@ function genLogarithms(rng, diff, allowedOps) {
                 answer: String(-m), answerDisplay: `$${-m}$`,
                 worked: `$\\frac{1}{${base ** m}} = ${base}^{-${m}}$, so the value is $-${m}$.` };
         }
-        return { clue: `${ev} $\\log_{${base}}(${base ** m})$.`,
+        const X1 = `\\log_{${base}}(${base ** m})`;
+        return { clue: rc(rng, [`${ev} $${X1}$.`, `What is $${X1}$?`, `Write down the value of $${X1}$.`, `Work out $${X1}$.`]),
             answer: String(m), answerDisplay: `$${m}$`,
             worked: `$${base}^{${m}} = ${base ** m}$, so $\\log_{${base}}(${base ** m}) = ${m}$.` };
     }
@@ -11528,7 +11576,8 @@ function genLogarithms(rng, diff, allowedOps) {
         const base = rc(rng, [2, 3, 5]);
         const i = ri(rng, 1, 2), j = ri(rng, 1, 2);
         const Ep = `\\log_{${base}}(${base ** i}) + \\log_{${base}}(${base ** j})`;
-        return { clue: rc(rng, [`Evaluate $${Ep}$ using the log laws.`, `Use the log laws to evaluate $${Ep}$.`, `Find the value of $${Ep}$ using the log laws.`, `Simplify $${Ep}$ and evaluate.`]),
+        return { clue: rc(rng, [`Evaluate $${Ep}$ using the log laws.`, `Use the log laws to evaluate $${Ep}$.`, `Find the value of $${Ep}$ using the log laws.`, `Simplify $${Ep}$ and evaluate.`,
+                `Combine $${Ep}$ into one logarithm, then evaluate it.`, `Use the addition law to find the value of $${Ep}$.`]),
             answer: String(i + j), answerDisplay: `$${i + j}$`,
             worked: `$\\log_{${base}}(${base ** i} \\times ${base ** j}) = \\log_{${base}}(${base ** (i + j)}) = ${i + j}$.` };
     }
@@ -11539,13 +11588,13 @@ function genLogarithms(rng, diff, allowedOps) {
             // power law first: c·log_b(b^i) = c·i, then the sum law
             const c = rc(rng, [2, 3]);
             const Hp = `${c}\\log_{${base}}(${base ** i}) + \\log_{${base}}(${base ** j})`;
-            return { clue: rc(rng, [`Evaluate $${Hp}$.`, `Use the log laws to evaluate $${Hp}$.`, `Simplify and evaluate $${Hp}$.`]),
+            return { clue: rc(rng, [`Evaluate $${Hp}$.`, `Use the log laws to evaluate $${Hp}$.`, `Simplify and evaluate $${Hp}$.`, `Find the value of $${Hp}$.`]),
                 answer: String(c * i + j), answerDisplay: `$${c * i + j}$`,
                 worked: `$${c}\\log_{${base}}(${base ** i}) = ${c}\\log_{${base}}(${base}^{${i}}) = ${c * i}$, and $\\log_{${base}}(${base ** j}) = ${j}$, so the total is $${c * i + j}$.` };
         }
         // unknown in a different place: solve for the argument of the second log
         const Hu = `\\log_{${base}}(${base ** i}) + \\log_{${base}}(x) = ${i + j}`;
-        return { clue: rc(rng, [`Solve for $x$: $${Hu}$.`, `Find $x$ if $${Hu}$.`]),
+        return { clue: rc(rng, [`Solve for $x$: $${Hu}$.`, `Find $x$ if $${Hu}$.`, `Given $${Hu}$, find the value of $x$.`]),
             answer: String(base ** j), answerDisplay: `$x = ${base ** j}$`,
             worked: `$${i} + \\log_{${base}}(x) = ${i + j}$, so $\\log_{${base}}(x) = ${j}$ and $x = ${base}^{${j}} = ${base ** j}$.` };
     }
@@ -11578,7 +11627,8 @@ function genLogarithms(rng, diff, allowedOps) {
         }
         const { b, c, T, root, k } = rc(rng, pool);
         const lhs = `\\log_{${b}}(x) + \\log_{${b}}(x - ${k}) = ${c}`;
-        return { clue: rc(rng, [`Solve for $x$: $${lhs}$.`, `Solve $${lhs}$ for $x$.`, `Find $x$ if $${lhs}$.`, `Solve for $x$ given that $${lhs}$.`]),
+        return { clue: rc(rng, [`Solve for $x$: $${lhs}$.`, `Solve $${lhs}$ for $x$.`, `Find $x$ if $${lhs}$.`, `Solve for $x$ given that $${lhs}$.`,
+                `Find the value of $x$ if $${lhs}$.`, `Determine $x$, given $${lhs}$.`]),
             answer: String(root), answerDisplay: `$x = ${root}$`,
             worked: `$x(x - ${k}) = ${b}^{${c}} = ${T} \\Rightarrow x = ${root}$ (reject the negative root).` };
     }
