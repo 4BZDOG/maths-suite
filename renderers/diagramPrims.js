@@ -186,7 +186,7 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
     // Right-hand block: the quantity being asked for (or the given one) + formula,
     // placed just clear of the drawn shape and centred on it vertically.
     const sb = bboxOf(items);
-    const bx = sb.x1 + 18, my = (sb.y0 + sb.y1) / 2;
+    const bx = sb.x1 + 15, my = (sb.y0 + sb.y1) / 2;
     const f = (FORMULA[kind] || {})[find];
     if (find === 'V' || find === 'SA') {
         items.push(text(bx, my, `${find} = ?`, { anchor: 'start', size: 17, color: 'm', bold: true }));
@@ -1184,11 +1184,14 @@ function verticallyOppositePrims({ a }) {
     const p1 = [cx + len, cy], p2 = [cx - len, cy];
     const p3 = [cx + len * Math.cos(ang), cy - len * Math.sin(ang)], p4 = [cx - len * Math.cos(ang), cy + len * Math.sin(ang)];
     const mid = (a / 2) * Math.PI / 180;
+    // A narrow angle leaves little room between its arms: move the label out along
+    // the bisector until it is ~14 px clear of both lines (so "33°" doesn't sit on one).
+    const lr = Math.min(len + 8, Math.max(r + 12, 14 / Math.sin(mid)));
     return fitPrims([
         line(p2, p1, { sw: 1.8 }), line(p4, p3, { sw: 1.8 }),
         ...arcAt([cx, cy], p1, p3, r), ...arcAt([cx, cy], p2, p4, r),
-        lbl(cx + (r + 12) * Math.cos(mid), cy - (r + 12) * Math.sin(mid), `${a}°`),
-        lbl(cx - (r + 12) * Math.cos(mid), cy + (r + 12) * Math.sin(mid), '?', { missing: true, size: 13 }),
+        lbl(cx + lr * Math.cos(mid), cy - lr * Math.sin(mid), `${a}°`),
+        lbl(cx - lr * Math.cos(mid), cy + lr * Math.sin(mid), '?', { missing: true, size: 13 }),
     ], 5);
 }
 

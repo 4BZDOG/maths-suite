@@ -8,56 +8,13 @@
 // =============================================================
 
 import { SUB_OPS } from './subOps.js';
+import {
+    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr,
+} from './genUtils.js';
+import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 
-// Seeded PRNG (Mulberry32)
-function mulberry32(seed) {
-    return function () {
-        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-        return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-}
 
-function ri(rng, min, max) { return Math.floor(rng() * (max - min + 1)) + min; }
-function rc(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
 
-// ── Text-quality helpers ─────────────────────────────────────────────────────
-// Given names for word problems. Varied backgrounds, short, no gendered pronoun is
-// ever needed because problems repeat the name instead of using "he"/"she".
-const NAMES = ['Mia', 'Liam', 'Aarav', 'Chloe', 'Noah', 'Priya', 'Jack', 'Zara', 'Ethan', 'Amelia', 'Kai', 'Sofia',
-    'Omar', 'Lucy', 'Wei', 'Isla', 'Tom', 'Hana', 'Oliver', 'Grace', 'Dylan', 'Anika', 'Leo', 'Maya', 'Ravi', 'Ella'];
-
-// "Fresh" random pick: like rc() but avoids re-using an item from the same pool until the
-// pool is exhausted, so one worksheet doesn't repeat the same context (pizza, pizza, pizza).
-// Costs exactly one rng() call, same as rc(), so seeds stay deterministic.
-const _freshUsed = new Map();
-function rcFresh(rng, arr, key) {
-    const k = key || arr.map(String).join('|').slice(0, 80);
-    let used = _freshUsed.get(k);
-    if (!used) { used = new Set(); _freshUsed.set(k, used); }
-    let idx = [];
-    for (let i = 0; i < arr.length; i++) if (!used.has(i)) idx.push(i);
-    if (idx.length === 0) { used.clear(); idx = arr.map((_, i) => i); }
-    const pick = idx[Math.floor(rng() * idx.length)];
-    used.add(pick);
-    return arr[pick];
-}
-const pickName = (rng) => rcFresh(rng, NAMES, 'names');
-function resetFresh() { _freshUsed.clear(); }
-
-// Build "3x^2 - x + 4" from [[coef, 'x^2'], [coef, 'x'], [coef, '']]: zero terms vanish and a
-// coefficient of 1 is implicit, so a generated polynomial reads the way a teacher would write it.
-function polyStr(terms) {
-    let out = '';
-    for (const [c, v] of terms) {
-        if (c === 0) continue;
-        const mag = Math.abs(c);
-        const body = v ? (mag === 1 ? v : `${mag}${v}`) : String(mag);
-        out += out === '' ? (c < 0 ? `-${body}` : body) : ` ${c < 0 ? '-' : '+'} ${body}`;
-    }
-    return out || '0';
-}
 
 
 
@@ -137,8 +94,6 @@ function ratioStem(rng, diff, T, parts, unitFallback) {
 // Wide banks (names + settings) so a worksheet rarely repeats a scenario. Numbers are always wrapped
 // in $…$ and singular/plural agree even when a quantity is 1.
 // "1 is" / "5 are"
-const _are = (v) => (v === 1 ? '$1$ is' : `$${v}$ are`);
-const _P = (v, noun, many) => `$${v}$ ${v === 1 ? noun : (many || noun + 's')}`;
 const WP_INT = {
     '+': {
         Easy: [
@@ -222,8 +177,6 @@ const wpInt = (rng, op, diff, x, y) => {
     return rcFresh(rng, WP_INT[op][band], `wp${op}${band}`)(x, y, pickName(rng));
 };
 
-// Negative numbers get brackets when they follow a minus sign: 5 - (-3), never 5 - -3.
-const par = (n) => (n < 0 ? `(${n})` : `${n}`);
 
 
 // Tidy maths spans so generated expressions read the way a teacher would write them:
@@ -247,12 +200,12 @@ function endPunct(clue) {
     const t = lines[lines.length - 1].trimEnd();
     if (!t.trim()) return clue;
     if (/^\s*\$[^$]*\$\s*$/.test(t)) return clue;
+    if (/^\([A-D]\) /.test(t)) return clue;  // multiple-choice option line (genUtils mcq): a full stop would join the option
     if (/[.?:!)"'…]$/.test(t)) return clue;
     if (/\$$/.test(t)) return clue;      // ends on a maths expression: a full stop there reads as part of it
     lines[lines.length - 1] = t + '.';
     return lines.join('\n');
 }
-function round(n, dp) { const f = Math.pow(10, dp); return Math.round(n * f) / f; }
 
 // Round a value given as an integer scaled by 10^(dp+1) down to `dp` decimal
 // places, half-up, using exact integer arithmetic — and report the deciding
@@ -267,19 +220,7 @@ function roundHalfUp(scaled, dp) {
     return { deciding, answer: answer.toFixed(dp), dir: deciding >= 5 ? '≥ 5, round up' : '< 5, round down' };
 }
 
-// Format a number as a 2-decimal-place currency string. Used in answerDisplay
-// so dollar amounts always render as "$17.40" (not "$17.4").
-function money(n) { return Number(n).toFixed(2); }
 
-// Verb pools — the imperative that opens each clue. The base list matches the
-// NESA Mathematics K-10 (2022) syllabus voice (Calculate / Evaluate / Find /
-// Determine), broadened with the syllabus-prominent verbs Apply, Compute,
-// Verify, Show so the same skill reads in a few different ways.
-const CALC_VERBS   = ['Calculate:', 'Evaluate:', 'Find the value of:', 'Work out:', 'Determine:', 'Compute:'];
-const MULT_VERBS   = ['Calculate:', 'Evaluate:', 'Find the product of:', 'Work out:', 'Find the result of:', 'Compute:'];
-const DIV_VERBS    = ['Calculate:', 'Evaluate:', 'Find the quotient of:', 'Work out:', 'Divide:', 'Compute:'];
-const BODMAS_VERBS = ['Evaluate:', 'Calculate:', 'Apply order of operations to find:', 'Work out:', 'Simplify:', 'Compute:'];
-const SOLVE_VERBS  = ['Solve:', 'Find $x$:', 'Determine $x$:', 'Calculate $x$:', 'Find the value of $x$:', 'Solve for $x$:'];
 
 const ALGEBRA_VARS = ['x', 'n', 'm', 'k', 'p', 't'];
 function _solveVerbsFor(v) {
@@ -309,21 +250,6 @@ const DATA_INTRO = {
 const dataKind = (ctx) => DATA_MEASURED.includes(ctx) ? 'measured' : DATA_SCORED.includes(ctx) ? 'scored' : 'counted';
 const dataIntro = (rng, ctx) => rc(rng, DATA_INTRO[dataKind(ctx)]);
 
-function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
-function lcm(a, b) { return (a * b) / gcd(a, b); }
-
-// Simplify fraction; return {n, d}
-function simplify(n, d) {
-    const g = gcd(Math.abs(n), Math.abs(d));
-    return { n: n / g, d: d / g };
-}
-// Render an answer fraction in the same math-mode form as the question
-// (\frac{n}{d}) so HTML preview and answer key both show stacked fractions
-// rather than mixing "2/5" with the question's $\frac{2}{5}$.
-function fracStr(n, d) {
-    const s = simplify(n, d);
-    return s.d === 1 ? String(s.n) : `$\\frac{${s.n}}{${s.d}}$`;
-}
 
 // SUB_OPS (selectable sub-operations per topic) lives in ./subOps.js and is
 // re-exported here so existing importers keep working.
@@ -3265,7 +3191,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     const maps = {
         Easy:   { 'area-perimeter': [0, 1, 3], 'angles': [2], 'circles': [4] },
         Medium: { 'area-perimeter': [0, 5, 6, 7], 'pythagoras': [1], 'angles': [2, 3, 4], 'circles': [8] },
-        Hard:   { 'circles': [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4] },
+        // The Area topic ("Area of circles", circleOnly) drops type 2 (circumference).
+        Hard:   { 'circles': opts.circleOnly === 'area' ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
     const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 7 : 9);
@@ -3658,7 +3585,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const theta = rc(rng, [30, 45, 60, 90, 120, 180, 270]);
         const r = ri(rng, 3, 14);
         const u = _geoUnit(r);
-        if (rng() < 0.5) {
+        const wantArc = rng() < 0.5;   // always draw, so seeds stay stable for Geometry
+        if (wantArc && opts.circleOnly !== 'area') {
             const ans = round((theta / 360) * 2 * 3.14 * r, 2);
             const ph = rc(rng, [
                 `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its *arc length*. Use $\\pi \\approx 3.14$.`,
@@ -9715,8 +9643,25 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             : stageAllowedKeys;
         if (allowedOps.length === 0) continue;
 
-        let q;
-        try { q = gen(rng, diff, allowedOps, { showFormulas, stage, includePath }); } catch (e) { console.error(e); continue; }
+        let q = null;
+        try {
+            // Exam-style variants (generators/exam/): pick one allowed op; an
+            // exclusive op (one the legacy generator does not know) always routes
+            // to its exam generator, an extra variant of an existing op does so
+            // EXAM_SHARE of the time. Anything else, or a null, falls through to
+            // the topic's own generator with the exclusive keys removed.
+            const ex = EXAM_OPS[st];
+            if (ex) {
+                // Canonical (teaching) order, so the pick never depends on the
+                // order the user ticked the sub-ops in.
+                const entry = ex[rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)))];
+                if (entry && (entry.exclusive || rng() < EXAM_SHARE)) q = entry.fn(rng, diff, { stage });
+            }
+            if (!q) {
+                const legacyOps = ex ? allowedOps.filter(k => !ex[k]?.exclusive) : allowedOps;
+                if (legacyOps.length) q = gen(rng, diff, legacyOps, { showFormulas, stage, includePath });
+            }
+        } catch (e) { console.error(e); continue; }
         if (!q) continue;
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.

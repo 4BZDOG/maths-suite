@@ -81,7 +81,12 @@ maths-suite/
 │   └── dropZone.js            # Drag-and-drop .json config import
 │
 ├── generators/
-│   └── mathsQuestionGen.js    # Seeded PRNG (Mulberry32), 13 topics × 2–8 sub-ops (~8270 lines)
+│   ├── mathsQuestionGen.js    # Topic generators + generateMathsQuestions() dispatcher (~9700 lines)
+│   ├── genUtils.js            # Shared helpers: Mulberry32 PRNG, ri/rc/rcFresh, gcd/fracStr, verb pools, mcq()
+│   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating)
+│   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
+│       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
+│       └── number.js / algebra.js / measurement.js
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -273,6 +278,22 @@ themes for visual QA.
 - Geometry questions may include a `diagram` object consumed by `renderDiagramSVG()`
 - `ALL_SUBTOPICS` and `SUB_OPS` are re-exported through `core/state.js` so the
   topic list can never drift between the generator and state
+- **Exam-style variants** (`generators/exam/`): each module exports
+  `EXAM_OPS = { topic: { subOpKey: { fn(rng, diff, {stage}), exclusive } } }`.
+  `generateMathsQuestions()` picks one allowed key (in `SUB_OPS` order, so tick
+  order never changes a seed's output). An `exclusive` key (one only the exam
+  module implements, e.g. Integers `order-compare`) always routes to its `fn`,
+  which must succeed at every difficulty; a non-exclusive entry is an extra
+  variant of an existing op, used `EXAM_SHARE` of the time, and a `null` falls
+  back to the topic's own generator. Tests: `test/topics/exam-*.test.mjs`
+  recompute every answer from the clue text.
+- Each worksheet allows at most 3 questions per clue *shape* (digits
+  wildcarded), so an option needs ≥ 4 distinct wordings per difficulty to fill
+  a 12-question page.
+- Multiple choice: `mcq(rng, stem, [correct, ...wrong])` (genUtils) puts
+  "(A) …" to "(D) …" one per line under the stem (so an option never wraps into
+  the next); `endPunct()` leaves an option line alone. Degrees are written `$40$°` (outside the maths span) and area
+  units as `cm²` — the PDF text converter has no `\circ` mapping.
 
 ### NESA Outcomes (`core/outcomes.js`)
 - Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`); holds both Stage 4
