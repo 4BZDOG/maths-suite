@@ -1,7 +1,7 @@
 // generators/exam/number.js — exam-style variants (see ./index.js for the contract).
 // Integers, Decimals, Fractions, Percentages, Financial Maths and Indices.
 
-import { ri, rc, rcFresh, gcd, fracStr, money, mcq,
+import { ri, rc, rcFresh, gcd, fracStr, simplify, money, mcq,
     CALC_VERBS, MULT_VERBS, DIV_VERBS } from '../genUtils.js';
 
 // ── Small helpers ─────────────────────────────────────────────────────────────
@@ -43,6 +43,7 @@ function orderCompare(rng, diff) {
             return {
                 clue: `Write from smallest to largest: $${list.join(', ')}$`,
                 answer: `$${asc.join(', ')}$`, answerDisplay: `$${asc.join(', ')}$`,
+                worked: `Reading the number line from left to right: $${asc.join(', ')}$`,
             };
         }
         const a = pick(rng, -15, 15);
@@ -51,6 +52,7 @@ function orderCompare(rng, diff) {
         return {
             clue: `Write < or > between $${a}$ and $${b}$ to make a true statement.`,
             answer: a < b ? '<' : '>', answerDisplay: `$${a} ${a < b ? '<' : '>'} ${b}$`,
+            worked: `$${a}$ is ${a < b ? 'left' : 'right'} of $${b}$ on the number line, so $${a} ${a < b ? '<' : '>'} ${b}$`,
         };
     }
     if (diff === 'Medium') {
@@ -61,6 +63,7 @@ function orderCompare(rng, diff) {
         return {
             clue: `Write from ${word}: $${list.join(', ')}$`,
             answer: `$${sorted.join(', ')}$`, answerDisplay: `$${sorted.join(', ')}$`,
+            worked: `Reading the number line ${desc ? 'from right to left' : 'from left to right'}: $${sorted.join(', ')}$`,
         };
     }
     // Hard: order the values of expressions
@@ -84,6 +87,7 @@ function orderCompare(rng, diff) {
         return {
             clue: `Write from smallest to largest: $${shown}$`,
             answer: `$${ans}$`, answerDisplay: `$${ans}$`,
+            worked: `Evaluate each, then order by value: ${items.map(i => `$${i.txt} = ${i.v}$`).join(', ')}`,
         };
     }, 500);
 }
@@ -107,7 +111,10 @@ function directedContext(rng, diff) {
     if (diff === 'Easy') {
         const c = rcFresh(rng, DIR_CONTEXTS, 'dir-ctx');
         const n = pick(rng, 2, 30);
-        return { clue: `Write a directed number for: ${c.t(n)}.`, answer: String(c.s * n) };
+        return {
+            clue: `Write a directed number for: ${c.t(n)}.`, answer: String(c.s * n),
+            worked: `${c.s > 0 ? 'A gain, rise or above zero is positive' : 'A loss, drop or below zero is negative'}: $${c.s * n}$`,
+        };
     }
     if (diff === 'Medium') {
         const k = rng();
@@ -172,6 +179,8 @@ function directedContext(rng, diff) {
 
 // ── Decimals / place-value (exclusive) ────────────────────────────────────────
 const POS_NAME = { 2: 'hundreds', 1: 'tens', 0: 'ones', '-1': 'tenths', '-2': 'hundredths', '-3': 'thousandths' };
+// Place value of a digit position as a plain decimal string: 100, 10, 1, 0.1, 0.01, 0.001.
+const placeUnit = (pos) => (pos >= 0 ? String(10 ** pos) : (0.1 ** -pos).toFixed(-pos));
 // Each wording is a separate clue shape, so the worksheet cap spreads the questions across them.
 const DIGIT_VALUE_Q = [
     (d, t) => `What is the value of the digit $${d}$ in $${t}$?`,
@@ -207,13 +216,15 @@ function digitInNumber(rng, positions) {
 function digitQuestion(rng, positions, kind) {
     const q = digitInNumber(rng, positions);
     if (!q) return null;
-    if (kind === 'name') return { clue: rc(rng, DIGIT_NAME_Q)(q.d, q.txt), answer: POS_NAME[q.pos], answerDisplay: POS_NAME[q.pos] };
+    if (kind === 'name') return { clue: rc(rng, DIGIT_NAME_Q)(q.d, q.txt), answer: POS_NAME[q.pos], answerDisplay: POS_NAME[q.pos],
+        worked: `$${q.txt}$: the digit $${q.d}$ is in the ${POS_NAME[q.pos]} place` };
     const value = q.d * 10 ** q.pos;
     const valStr = q.pos >= 0 ? String(value) : value.toFixed(-q.pos);
     return {
         clue: rc(rng, DIGIT_VALUE_Q)(q.d, q.txt),
         answer: valStr,
         answerDisplay: `$${valStr}$ (${q.d} ${POS_NAME[q.pos]})`,
+        worked: `$${q.d} \\times ${placeUnit(q.pos)} = ${valStr}$`,
     };
 }
 // "Write 7 hundredths as a decimal."
@@ -221,7 +232,8 @@ function unitDecimal(rng) {
     const [unit, k, hi] = rc(rng, [['tenths', 1, 9], ['hundredths', 2, 99]]);
     const n = pick(rng, 1, hi);
     const v = decStr(n, -k);
-    return { clue: `Write $${n}$ ${unit} as a decimal.`, answer: v, answerDisplay: `$${v}$` };
+    return { clue: `Write $${n}$ ${unit} as a decimal.`, answer: v, answerDisplay: `$${v}$`,
+        worked: `$\\frac{${n}}{${10 ** k}} = ${v}$` };
 }
 function decimalSet(rng, n, dpLo, dpHi) {
     const set = [];
@@ -241,6 +253,7 @@ function orderDecimals(rng, dpLo, dpHi, desc) {
     return {
         clue: `${lead} $${set.map(x => x.txt).join(', ')}$`,
         answer: `$${sorted.join(', ')}$`, answerDisplay: `$${sorted.join(', ')}$`,
+        worked: `Compare digits place by place, ${desc ? 'largest' : 'smallest'} first: $${sorted.join(', ')}$`,
     };
 }
 function largestOrSmallest(rng, wantMax) {
@@ -252,8 +265,9 @@ function largestOrSmallest(rng, wantMax) {
         vals.push({ v, txt: decStr(N, -dp) });
     }
     const best = vals.reduce((a, b) => (wantMax ? (b.v > a.v ? b : a) : (b.v < a.v ? b : a)));
-    return mcq(rng, wantMax ? 'Which is the largest?' : 'Which is the smallest?',
+    const mc = mcq(rng, wantMax ? 'Which is the largest?' : 'Which is the smallest?',
         [`$${best.txt}$`, ...vals.filter(x => x !== best).map(x => `$${x.txt}$`)]);
+    return { ...mc, worked: `Compare digits place by place: $${best.txt}$ is the ${wantMax ? 'largest' : 'smallest'}, so answer ${mc.answer}` };
 }
 function placeValue(rng, diff) {
     if (diff === 'Easy') {
@@ -288,18 +302,26 @@ function fdpEasy(rng) {
         const pct = (num * 100) / den;
         const f = `$\\frac{${num}}{${den}}$`;
         return { clue: rc(rng, [`Change ${f} to a percentage.`, `Write ${f} as a percentage.`, `Express ${f} as a percentage.`]),
-            answer: String(pct), answerDisplay: `$${pct}\\%$` };
+            answer: String(pct), answerDisplay: `$${pct}\\%$`,
+            worked: `$\\frac{${num}}{${den}} \\times 100\\% = ${num} \\times ${100 / den} = ${pct}\\%$` };
     }
     if (k < 0.7) {
         const p = pick(rng, 1, 99);
         const x = p / 100;
         return { clue: rc(rng, [`Change $${x}$ to a percentage.`, `Write $${x}$ as a percentage.`, `Express $${x}$ as a percentage.`]),
-            answer: String(p), answerDisplay: `$${p}\\%$` };
+            answer: String(p), answerDisplay: `$${p}\\%$`,
+            worked: `$${x} \\times 100\\% = ${p}\\%$` };
     }
     const p = pick(rng, 1, 99);
     const dec = Number((p / 100).toFixed(2));
     return { clue: rc(rng, [`Write $${p}\\%$ as a decimal.`, `Express $${p}\\%$ as a decimal.`, `Change $${p}\\%$ to a decimal.`]),
-        answer: String(dec), answerDisplay: `$${dec}$` };
+        answer: String(dec), answerDisplay: `$${dec}$`,
+        worked: `$${p}\\% = \\frac{${p}}{100} = ${dec}$` };
+}
+// Decimal form of an ordering value: exact when it terminates, otherwise an approximation.
+function fdpDecTxt(v) {
+    const r = Number(v.toFixed(4));
+    return Math.abs(r - v) < 1e-9 ? `${r}` : `\\approx ${v.toFixed(3)}`;
 }
 function fdpOrder(rng, diff) {
     if (diff === 'Easy') return fdpEasy(rng);
@@ -330,7 +352,8 @@ function fdpOrder(rng, diff) {
     const sorted = [...ITEMS].sort((a, b) => a.v - b.v);
     const ans = sorted.map(x => x.txt.replace(/^\$|\$$/g, '')).join(', ');
     const shown = ITEMS.map(x => x.txt).join(', ');
-    return { clue: `Write in ascending order: ${shown}`, answer: `$${ans}$`, answerDisplay: `$${ans}$` };
+    return { clue: `Write in ascending order: ${shown}`, answer: `$${ans}$`, answerDisplay: `$${ans}$`,
+        worked: `As decimals, smallest first: ${sorted.map(x => `$${fdpDecTxt(x.v)}$`).join(', ')}` };
 }
 
 // ── Financial Maths / currency (exclusive) ────────────────────────────────────
@@ -358,7 +381,8 @@ function currency(rng, diff) {
             `${audRate(code, r)}. Convert $\\$${amt}$ AUD to ${code}.`,
             `${audRate(code, r)}. How many ${code} is $\\$${amt}$ AUD worth?`,
         ]);
-        return { clue: lead, answer: String(v), answerDisplay: curTxt(code, v) };
+        return { clue: lead, answer: String(v), answerDisplay: curTxt(code, v),
+            worked: `$\\$${amt} \\times ${rateStr(code, r)} = ${numStr(code, v)}$ ${code}` };
     }
     if (diff === 'Medium') {
         const code = rc(rng, ['USD', 'NZD', 'GBP', 'EUR', 'JPY']);
@@ -370,7 +394,8 @@ function currency(rng, diff) {
             `${audRate(code, r)}. Convert ${amtTxt} to AUD. Round your answer to the nearest cent.`,
             `${audRate(code, r)}. Find the AUD value of ${amtTxt}. Round your answer to the nearest cent.`,
         ]);
-        return { clue: lead, answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD` };
+        return { clue: lead, answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD`,
+            worked: `$${amt} \\div ${rateStr(code, r)} \\approx \\$${money(v)}$ AUD` };
     }
     // Hard: GST-inclusive price converted to AUD, or a sale price converted to a foreign currency.
     if (rng() < 0.5) {
@@ -381,6 +406,7 @@ function currency(rng, diff) {
         return {
             clue: `A pair of shoes costs $\\$${money(incl)}$ NZD, which includes $15\\%$ GST. Find the price excluding GST, then convert it to AUD at $\\$1$ NZD $= \\$${rate}$ AUD. Give your answer to the nearest cent.`,
             answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD`,
+            worked: `$${money(incl)} \\div 1.15 = ${ex}$, then $${ex} \\times ${rate} = ${money(v)}$`,
         };
     }
     const code = rc(rng, Object.keys(FX));
@@ -392,6 +418,7 @@ function currency(rng, diff) {
     return {
         clue: `A camera is marked at $\\$${P}$ AUD and is on sale for $${d}\\%$ off. ${audRate(code, r)}. Convert the discounted price to ${code}. Give your answer to the nearest cent.`,
         answer: String(v), answerDisplay: curTxt(code, v),
+        worked: `$${P} \\times ${100 - d}\\% = ${sale}$, then $${sale} \\times ${rateStr(code, r)} = ${numStr(code, v)}$ ${code}`,
     };
 }
 
@@ -445,11 +472,13 @@ function integerBodmas(rng, diff) {
         const k = rng();
         if (k < 0.5) {
             const a = pick(rng, 1, 15), b = pick(rng, 2, 9), c = pick(rng, 2, 9);
-            return { clue: `${verb}\n$${a} - ${b} \\times ${c}$`, answer: String(a - b * c) };
+            return { clue: `${verb}\n$${a} - ${b} \\times ${c}$`, answer: String(a - b * c),
+                worked: `$${a} - ${b} \\times ${c} = ${a} - ${b * c} = ${a - b * c}$` };
         }
         if (k < 0.75) {
             const a = pick(rng, 1, 9), b = pick(rng, 2, 9), c = pick(rng, 2, 6);
-            return { clue: `${verb}\n$-${a} + ${b} \\times (-${c})$`, answer: String(-a - b * c) };
+            return { clue: `${verb}\n$-${a} + ${b} \\times (-${c})$`, answer: String(-a - b * c),
+                worked: `$-${a} + ${b} \\times (-${c}) = -${a} - ${b * c} = ${-a - b * c}$` };
         }
         return integerPowers(rng, 'Easy', verb);
     }
@@ -467,8 +496,10 @@ function integerPowers(rng, diff, verb) {
     const b = diff === 'Hard' ? pick(rng, 2, 9) : pick(rng, 2, 5);
     const e = diff === 'Hard' ? pick(rng, 2, 4) : pick(rng, 2, 3);
     const k = rng();
-    if (k < 0.5) return { clue: `${verb}\n$(-${b})^{${e}}$`, answer: String((-b) ** e) };
-    return { clue: `${verb}\n$-${b}^{${e}}$`, answer: String(-(b ** e)) };
+    if (k < 0.5) return { clue: `${verb}\n$(-${b})^{${e}}$`, answer: String((-b) ** e),
+        worked: `$(-${b})^{${e}} = ${Array(e).fill(`(-${b})`).join(' \\times ')} = ${(-b) ** e}$` };
+    return { clue: `${verb}\n$-${b}^{${e}}$`, answer: String(-(b ** e)),
+        worked: `$-${b}^{${e}} = -(${Array(e).fill(b).join(' \\times ')}) = ${-(b ** e)}$` };
 }
 
 // ── Decimals / multiply-divide (extra) ────────────────────────────────────────
@@ -562,18 +593,21 @@ function fractionOf(rng, diff) {
                 `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
                 `Decrease the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
             ]);
-            return { clue: phDec, answer: String(X - part), answerDisplay: `$\\$${X - part}$` };
+            return { clue: phDec, answer: String(X - part), answerDisplay: `$\\$${X - part}$`,
+                worked: `$\\frac{${num}}{${den}} \\times \\$${X} = \\$${part}$, so $\\$${X} - \\$${part} = \\$${X - part}$` };
         }
         const phInc = rc(rng, [
             `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
             `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
             `Increase the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
         ]);
-        return { clue: phInc, answer: String(X + part), answerDisplay: `$\\$${X + part}$` };
+        return { clue: phInc, answer: String(X + part), answerDisplay: `$\\$${X + part}$`,
+            worked: `$\\frac{${num}}{${den}} \\times \\$${X} = \\$${part}$, so $\\$${X} + \\$${part} = \\$${X + part}$` };
     }
     // Hard: what fraction of X is Y (simplest form)
     const X = pick(rng, 2, 20) * 5, Y = pick(rng, Math.ceil(X / 10), X - 1);
     if (gcd(X, Y) === 1) return null;   // keep it a simplifying question
+    const g = gcd(X, Y);
     const phFrac = rc(rng, [
         `What fraction of $${X}$ is $${Y}$? Give your answer in simplest form.`,
         `What fraction of $${X}$ is $${Y}$? Simplify your answer.`,
@@ -584,6 +618,7 @@ function fractionOf(rng, diff) {
     return {
         clue: phFrac,
         answer: fracStr(Y, X),
+        worked: `$\\frac{${Y}}{${X}} = \\frac{${Y / g}}{${X / g}}$ (divide top and bottom by ${g})`,
     };
 }
 
@@ -591,8 +626,10 @@ function fractionOf(rng, diff) {
 function fractionWholeMul(rng) {
     const d = pick(rng, 2, 8), n = pick(rng, 1, d - 1), w = pick(rng, 2, 24);
     const ans = fracStr(n * w, d);
-    if (rng() < 0.5) return { clue: `${rc(rng, MULT_VERBS)} $\\frac{${n}}{${d}} \\times ${w}$`, answer: ans };
-    return { clue: `${rc(rng, MULT_VERBS)} $${w} \\times \\frac{${n}}{${d}}$`, answer: ans };
+    const s = simplify(n * w, d);
+    const wk = `$\\frac{${n}}{${d}} \\times ${w} = \\frac{${n * w}}{${d}} = ${s.d === 1 ? s.n : `\\frac{${s.n}}{${s.d}}`}$`;
+    if (rng() < 0.5) return { clue: `${rc(rng, MULT_VERBS)} $\\frac{${n}}{${d}} \\times ${w}$`, answer: ans, worked: wk };
+    return { clue: `${rc(rng, MULT_VERBS)} $${w} \\times \\frac{${n}}{${d}}$`, answer: ans, worked: wk };
 }
 
 // ── Percentages / reverse-change (extra: Medium and Hard) ─────────────────────
@@ -610,9 +647,11 @@ function pctReverse(rng, diff) {
             `Determine the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
             `What is the percentage change from $\\$${a}$ to $\\$${b}$?${tail}`,
         ]);
+        const shown = rounded === null ? v : rounded;
         return {
             clue: phChange,
-            answer: String(rounded === null ? v : rounded), answerDisplay: `$${rounded === null ? v : rounded}\\%$`,
+            answer: String(shown), answerDisplay: `$${shown}\\%$`,
+            worked: `$\\frac{${b} - ${a}}{${a}} \\times 100 ${rounded === null ? '=' : '\\approx'} ${shown}\\%$`,
         };
     }
     if (diff === 'Medium' || rng() < 0.5) {
@@ -656,11 +695,13 @@ function gstHard(rng, diff) {
         return {
             clue: `A ${item} costs $\\$${11 * k}$, which includes $10\\%$ GST. Find the price excluding GST.`,
             answer: String(10 * k), answerDisplay: `$\\$${10 * k}$`,
+            worked: `$\\$${11 * k} \\div 1.1 = \\$${10 * k}$`,
         };
     }
     return {
         clue: `A ${item} costs $\\$${11 * k}$, which includes $10\\%$ GST. How much of the price is GST?`,
         answer: String(k), answerDisplay: `$\\$${k}$`,
+        worked: `GST $= \\$${11 * k} - \\$${10 * k} = \\$${k}$`,
     };
 }
 

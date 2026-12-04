@@ -572,46 +572,46 @@ function genIntegers(rng, diff, allowedOps) {
         const form = ri(rng, 0, 12);
         if (form === 0) {
             const a = ri(rng, 5, 30), b = ri(rng, 3, 15), c = ri(rng, 3, 12);
-            return { clue: `${verb}\n$${a} + ${b} \\times ${c}$`, answer: String(a + b * c) };
+            return { clue: `${verb}\n$${a} + ${b} \\times ${c}$`, answer: String(a + b * c), worked: `$${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$` };
         }
         if (form === 1) {
             const a = ri(rng, 5, 15), b = ri(rng, 3, 12), c = ri(rng, 3, 10);
-            return { clue: `${verb}\n$(${a} + ${b}) \\times ${c}$`, answer: String((a + b) * c) };
+            return { clue: `${verb}\n$(${a} + ${b}) \\times ${c}$`, answer: String((a + b) * c), worked: `$(${a} + ${b}) \\times ${c} = ${a + b} \\times ${c} = ${(a + b) * c}$` };
         }
         if (form === 2) {
             // a × b + c × d with larger operands
             const a = ri(rng, 3, 12), b = ri(rng, 3, 12), c = ri(rng, 3, 10), d = ri(rng, 3, 10);
-            return { clue: `${verb}\n$${a} \\times ${b} + ${c} \\times ${d}$`, answer: String(a * b + c * d) };
+            return { clue: `${verb}\n$${a} \\times ${b} + ${c} \\times ${d}$`, answer: String(a * b + c * d), worked: `$${a} \\times ${b} + ${c} \\times ${d} = ${a * b} + ${c * d} = ${a * b + c * d}$` };
         }
         if (form === 3) {
             // a^n + b  (n = 2 or 3)
             const base = ri(rng, 2, 7), exp = ri(rng, 2, 3), add = ri(rng, 2, 20);
-            return { clue: `${verb}\n$${base}^{${exp}} + ${add}$`, answer: String(base ** exp + add) };
+            return { clue: `${verb}\n$${base}^{${exp}} + ${add}$`, answer: String(base ** exp + add), worked: `$${base}^{${exp}} + ${add} = ${base ** exp} + ${add} = ${base ** exp + add}$` };
         }
         if (form === 4) {
             // (a + b)^2
             const a = ri(rng, 2, 8), b = ri(rng, 2, 8);
-            return { clue: `${verb}\n$(${a} + ${b})^2$`, answer: String((a + b) ** 2) };
+            return { clue: `${verb}\n$(${a} + ${b})^2$`, answer: String((a + b) ** 2), worked: `$(${a} + ${b})^2 = ${a + b}^2 = ${(a + b) ** 2}$` };
         }
         if (form === 5) {
             // (a − b)^2
             const b = ri(rng, 1, 7), a = ri(rng, b + 1, b + 8);
-            return { clue: `${verb}\n$(${a} - ${b})^2$`, answer: String((a - b) ** 2) };
+            return { clue: `${verb}\n$(${a} - ${b})^2$`, answer: String((a - b) ** 2), worked: `$(${a} - ${b})^2 = ${a - b}^2 = ${(a - b) ** 2}$` };
         }
         if (form === 6) {
             // a^2 + b × c
             const a = ri(rng, 2, 9), b = ri(rng, 2, 8), c = ri(rng, 2, 7);
-            return { clue: `${verb}\n$${a}^2 + ${b} \\times ${c}$`, answer: String(a ** 2 + b * c) };
+            return { clue: `${verb}\n$${a}^2 + ${b} \\times ${c}$`, answer: String(a ** 2 + b * c), worked: `$${a}^2 + ${b} \\times ${c} = ${a ** 2} + ${b * c} = ${a ** 2 + b * c}$` };
         }
         if (form === 7) {
             // a × (b^2 − c)  where b^2 > c
             const b = ri(rng, 3, 7), c = ri(rng, 1, b * b - 2), a = ri(rng, 2, 8);
-            return { clue: `${verb}\n$${a} \\times (${b}^2 - ${c})$`, answer: String(a * (b ** 2 - c)) };
+            return { clue: `${verb}\n$${a} \\times (${b}^2 - ${c})$`, answer: String(a * (b ** 2 - c)), worked: `$${a} \\times (${b ** 2} - ${c}) = ${a} \\times ${b ** 2 - c} = ${a * (b ** 2 - c)}$` };
         }
         if (form === 8) {
             // (a + b)^2 − c × d
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6), c = ri(rng, 2, 5), d = ri(rng, 2, 5);
-            return { clue: `${verb}\n$(${a} + ${b})^2 - ${c} \\times ${d}$`, answer: String((a + b) ** 2 - c * d) };
+            return { clue: `${verb}\n$(${a} + ${b})^2 - ${c} \\times ${d}$`, answer: String((a + b) ** 2 - c * d), worked: `$(${a} + ${b})^2 - ${c} \\times ${d} = ${(a + b) ** 2} - ${c * d} = ${(a + b) ** 2 - c * d}$` };
         }
         if (form === 9) {
             // nested brackets: a × ((b + c) × d − e)
@@ -619,7 +619,7 @@ function genIntegers(rng, diff, allowedOps) {
             const inner = (b + c) * d;
             const e = ri(rng, 1, inner - 1);
             const a = ri(rng, 2, 5);
-            return { clue: `${verb}\n$${a} \\times ((${b} + ${c}) \\times ${d} - ${e})$`, answer: String(a * (inner - e)) };
+            return { clue: `${verb}\n$${a} \\times ((${b} + ${c}) \\times ${d} - ${e})$`, answer: String(a * (inner - e)), worked: `$${a} \\times ((${b} + ${c}) \\times ${d} - ${e}) = ${a} \\times (${inner} - ${e}) = ${a * (inner - e)}$` };
         }
         if (form === 10) {
             // division within BODMAS: (a × b + c) ÷ d
@@ -628,16 +628,16 @@ function genIntegers(rng, diff, allowedOps) {
             const a = ri(rng, 2, 8), bProd = ri(rng, 2, 6);
             const c = total - a * bProd;
             if (c < 1 || c > 50) return genIntegers(rng, diff, allowedOps);
-            return { clue: `${verb}\n$(${a} \\times ${bProd} + ${c}) \\div ${d}$`, answer: String(q) };
+            return { clue: `${verb}\n$(${a} \\times ${bProd} + ${c}) \\div ${d}$`, answer: String(q), worked: `$(${a} \\times ${bProd} + ${c}) \\div ${d} = ${total} \\div ${d} = ${q}$` };
         }
         if (form === 11) {
             // a^2 − b^2 (difference of squares, larger numbers)
             const a = ri(rng, 4, 12), b = ri(rng, 1, a - 1);
-            return { clue: `${verb}\n$${a}^2 - ${b}^2$`, answer: String(a ** 2 - b ** 2) };
+            return { clue: `${verb}\n$${a}^2 - ${b}^2$`, answer: String(a ** 2 - b ** 2), worked: `$${a}^2 - ${b}^2 = ${a ** 2} - ${b ** 2} = ${a ** 2 - b ** 2}$` };
         }
         // form 12: a^3 − b × c
         const a = ri(rng, 2, 5), b = ri(rng, 2, 8), c = ri(rng, 2, 6);
-        return { clue: `${verb}\n$${a}^{3} - ${b} \\times ${c}$`, answer: String(a ** 3 - b * c) };
+        return { clue: `${verb}\n$${a}^{3} - ${b} \\times ${c}$`, answer: String(a ** 3 - b * c), worked: `$${a}^{3} - ${b} \\times ${c} = ${a ** 3} - ${b * c} = ${a ** 3 - b * c}$` };
     }
 }
 
@@ -5197,7 +5197,8 @@ function _genFinancialS5Op(rng, diff, op) {
                 `A $\\$${P}$ asset depreciates by $${r}\\%$ per year using the straight-line method. How much does it lose each year?`,
                 `Find the amount of depreciation per year on $\\$${P}$ at $${r}\\%$ p.a. (straight-line).`,
             ]);
-            return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}` };
+            return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}`,
+                worked: `$\\$${P} \\times ${r}\\% = \\$${money(annualLoss)}$` };
         }
         if (diff === 'Medium' && rng() < 0.5) {
             // Straight-line book value after t years: V = P − (P·r%)·t
@@ -5206,7 +5207,8 @@ function _genFinancialS5Op(rng, diff, op) {
                 `A vehicle worth $\\$${P}$ depreciates by $${r}\\%$ of its *original* value each year (straight-line). Find its value after $${t}$ year${t > 1 ? 's' : ''}.`,
                 `Using straight-line depreciation at $${r}\\%$ p.a. of the original price, find the value of a $\\$${P}$ asset after $${t}$ year${t > 1 ? 's' : ''}.`,
             ]);
-            return { clue: ph, answer: String(V), answerDisplay: `$${money(V)}` };
+            return { clue: ph, answer: String(V), answerDisplay: `$${money(V)}`,
+                worked: `$\\$${P} - ${t} \\times \\$${money(annualLoss)} = \\$${money(V)}$` };
         }
         // Reducing balance: V = P(1-r/100)^t
         const V = round(P * Math.pow(1 - r / 100, t), 2);
@@ -5214,7 +5216,8 @@ function _genFinancialS5Op(rng, diff, op) {
             `A machine worth $\\$${P}$ depreciates at $${r}\\%$ p.a. (reducing balance). Find its value after $${t}$ year${t > 1 ? 's' : ''}.`,
             `Using $V = P(1 - r)^n$, find the value of $\\$${P}$ after $${t}$ year${t > 1 ? 's' : ''} at $${r}\\%$ p.a. depreciation.`,
         ]);
-        return { clue: ph, answer: String(V), answerDisplay: `$${money(V)}` };
+        return { clue: ph, answer: String(V), answerDisplay: `$${money(V)}`,
+            worked: `$\\$${P} \\times (1 - ${r / 100})^{${t}} = \\$${money(V)}$` };
     }
 
     // compound-period: compounding more than once per year
@@ -5232,7 +5235,8 @@ function _genFinancialS5Op(rng, diff, op) {
         `$\\$${P2}$ is invested at $${rAnnual}\\%$ p.a. compounded ${periodLabel} for $${t2}$ year${t2 > 1 ? 's' : ''}. Find the total amount.`,
         `Find the future value of $\\$${P2}$ compounded ${periodLabel} at $${rAnnual}\\%$ p.a. over $${t2}$ year${t2 > 1 ? 's' : ''}.`,
     ]);
-    return { clue: ph, answer: String(A), answerDisplay: `$${money(A)}` };
+    return { clue: ph, answer: String(A), answerDisplay: `$${money(A)}`,
+        worked: `$\\$${P2} \\times \\left(1 + \\frac{${rAnnual}}{${100 * nPer}}\\right)^{${nPer * t2}} = \\$${money(A)}$` };
 }
 
 // ---- Trigonometry (Stage 5 new topic) -----------------------
