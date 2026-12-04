@@ -5936,8 +5936,58 @@ function genTrigonometry(rng, diff, allowedOps) {
     }
 
     if (op === 'find-angle') {
+        // Hard: a step up in kind from the direct ratio questions below
+        if (diff === 'Hard') {
+            const hk = rng();
+            if (hk < 0.35) {
+                // two-step: half the apex triangle (tan), then double it
+                const t = rc(rng, TRIG_TRIPLES), k = ri(rng, 1, 2);
+                const base = 2 * t.a * k, height = t.b * k;
+                const apex = round(2 * Math.atan2(t.a * k, height) * 180 / Math.PI, 1);
+                const u = _geoUnit(height);
+                const ph = rc(rng, [
+                    `An isosceles triangle has a base of $${base}$ ${u} and a perpendicular height of $${height}$ ${u}. Find the apex angle $\\theta$ (to 1 d.p.).`,
+                    `The base of an isosceles triangle is $${base}$ ${u} long and its perpendicular height is $${height}$ ${u}. Calculate the angle $\\theta$ at the apex.`,
+                ]);
+                return {
+                    clue: ph, answer: `${apex}°`, answerDisplay: `$\\theta = ${apex}$°`,
+                    worked: `$\\tan\\frac{\\theta}{2} = \\frac{${base / 2}}{${height}} \\Rightarrow \\theta = 2\\tan^{-1}\\left(\\frac{${base / 2}}{${height}}\\right) = ${apex}°$`,
+                    diagram: null,
+                };
+            }
+            if (hk < 0.6) {
+                // context: angle of elevation of the sun from a shadow (one triangle, hidden in words)
+                const t = rc(rng, TRIG_TRIPLES), k = ri(rng, 1, 3);
+                const h = t.a * k, d = t.b * k;
+                const theta = round(Math.atan2(h, d) * 180 / Math.PI, 1);
+                const ph = rc(rng, [
+                    `A $${h}$ m tall tree casts a shadow $${d}$ m long on level ground. Find the angle of elevation of the sun, $\\theta$ (to 1 d.p.).`,
+                    `At one time of day, a $${h}$ m pole casts a shadow $${d}$ m long. Calculate the angle of elevation of the sun, $\\theta$.`,
+                ]);
+                return {
+                    clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
+                    worked: `$\\tan\\theta = \\frac{${h}}{${d}} \\Rightarrow \\theta = ${theta}°$`,
+                    diagram: { type: 'scene', kind: 'elevation', height: h, dist: d, angle: theta, missing: 'angle' },
+                };
+            }
+            // two-step: the unseen leg by Pythagoras, then the angle opposite it
+            const t = rc(rng, TRIG_TRIPLES), k = ri(rng, 1, 3);
+            const a = t.a * k, b = t.b * k, c = t.c * k;
+            const theta = round(Math.asin(b / c) * 180 / Math.PI, 1);
+            const u = _geoUnit(c);
+            const ph = rc(rng, [
+                `A right-angled triangle has hypotenuse $${c}$ ${u} and a shorter leg of $${a}$ ${u}. Find the angle $\\theta$ opposite the longer leg (to 1 d.p.).`,
+                `In a right triangle the hypotenuse is $${c}$ ${u} and one leg is $${a}$ ${u}. Find the angle $\\theta$ opposite the leg you have not been given.`,
+            ]);
+            return {
+                clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
+                worked: `$b = \\sqrt{${c}^2 - ${a}^2} = ${b}$ ${u}. $\\sin\\theta = \\frac{${b}}{${c}} \\Rightarrow \\theta = ${theta}°$`,
+                // θ sits between the given leg (adj) and the hypotenuse; the unseen leg is not labelled
+                diagram: { type: 'right-triangle-trig', opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
+            };
+        }
         const triple = rc(rng, TRIG_TRIPLES);
-        const scale = diff === 'Easy' ? ri(rng, 1, 3) : diff === 'Medium' ? ri(rng, 2, 6) : ri(rng, 3, 9);
+        const scale = diff === 'Easy' ? ri(rng, 1, 3) : ri(rng, 2, 6);
         const opp = triple.a * scale, adj = triple.b * scale, hyp = triple.c * scale;
         const u = _geoUnit(hyp);
         const ratio = rc(rng, diff === 'Easy' ? ['tan', 'sin'] : ['tan', 'sin', 'cos']);
@@ -5977,8 +6027,48 @@ function genTrigonometry(rng, diff, allowedOps) {
         const scale = diff === 'Easy' ? ri(rng, 1, 4) : diff === 'Medium' ? ri(rng, 3, 8) : ri(rng, 5, 12);
         const height = triple.a * scale, dist = triple.b * scale;
         const angle = round(Math.atan2(height, dist) * 180 / Math.PI, 1);
-        // Hard: sometimes ask for a side given the angle (find the height/distance)
-        if (diff === 'Hard' && rng() < 0.35) {
+        // Hard: two right triangles (two viewing points, or a boat that has moved) or a reverse
+        // question (find the height/distance). Never falls through to the shared scene list below.
+        if (diff === 'Hard') {
+            const hk = rng();
+            if (hk < 0.35) {
+                // two points d m apart on a line with the tower: h = d / (cot α − cot β), α < β
+                const d = rc(rng, [20, 25, 30, 40, 50, 60]);
+                const al = rc(rng, [20, 25, 30, 35, 40]);
+                const be = al + rc(rng, [10, 15, 20, 25]);
+                const cot = (x) => 1 / Math.tan(x * Math.PI / 180);
+                const hh = round(d / (cot(al) - cot(be)), 1);
+                if (!(hh >= 5 && hh <= 200)) return genTrigonometry(rng, diff, allowedOps);
+                const ph = rc(rng, [
+                    `A person walks $${d}$ m directly towards a tower. The *angle of elevation* to the top changes from $${al}$° to $${be}$°. Find the height of the tower (to 1 d.p.).`,
+                    `Walking $${d}$ m straight towards a tower changes the *angle of elevation* to its top from $${al}$° to $${be}$°. Calculate the tower's height (to 1 d.p.).`,
+                    `Two points, $${d}$ m apart and on the same line as the base of a tower, have angles of elevation $${al}$° (far point) and $${be}$° (near point) to the top. Find the height (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(hh), answerDisplay: `${hh} m`,
+                    worked: `$d = h(\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}) \\Rightarrow h = \\frac{${d}}{\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}} = ${hh}$ m`,
+                    diagram: null,
+                };
+            }
+            if (hk < 0.7) {
+                // the boat has sailed towards the cliff: d = h(cot α − cot β), α < β
+                const h = rc(rng, [20, 25, 30, 40, 50, 60]);
+                const al = rc(rng, [20, 25, 30, 35]);
+                const be = al + rc(rng, [10, 15, 20, 25]);
+                const cot = (x) => 1 / Math.tan(x * Math.PI / 180);
+                const dd = round(h * (cot(al) - cot(be)), 1);
+                if (!(dd >= 5 && dd <= 300)) return genTrigonometry(rng, diff, allowedOps);
+                const ph = rc(rng, [
+                    `From the top of a cliff $${h}$ m high, the *angle of depression* to a boat is $${al}$°. After the boat sails directly towards the cliff, the angle of depression is $${be}$°. How far did the boat sail (to 1 d.p.)?`,
+                    `A lookout is $${h}$ m above sea level. A boat has an *angle of depression* of $${al}$°. It then sails straight towards the lookout until the angle of depression is $${be}$°. Find the distance sailed (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(dd), answerDisplay: `${dd} m`,
+                    worked: `$d = h(\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}) = ${h}(\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}) = ${dd}$ m`,
+                    diagram: null,
+                };
+            }
+            // reverse: the height or distance is the unknown
             if (rng() < 0.5) {
                 const ph = rc(rng, [
                     `From a point $${dist}$ m away from a tower, the *angle of elevation* to the top is $${angle}$°. Find the height of the tower.`,
@@ -6014,13 +6104,66 @@ function genTrigonometry(rng, diff, allowedOps) {
     }
 
     if (op === 'obtuse-angles') {
+        // Hard: the ambiguous case, or a triangle with an obtuse included angle (area / cosine rule).
+        // Shares no templates with Easy (sine rule, acute angles) or Medium (acute area).
+        if (diff === 'Hard') {
+            const hk = rng();
+            if (hk < 0.4) {
+                // a < b: sin B = b sin A / a has an acute and an obtuse solution; the obtuse one
+                // is valid when A is less than the acute value
+                const A = rc(rng, [20, 25, 30, 35, 40]);
+                const a = ri(rng, 6, 12), b = ri(rng, a + 2, a + 10);
+                const s = b * Math.sin(A * Math.PI / 180) / a;
+                if (s >= 1) return genTrigonometry(rng, diff, allowedOps);
+                const acute = round(Math.asin(s) * 180 / Math.PI, 1);
+                if (A >= acute) return genTrigonometry(rng, diff, allowedOps);
+                const Bo = round(180 - acute, 1);
+                const ph = rc(rng, [
+                    `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are two possible values for $\\angle B$. Find the *obtuse* value of $\\angle B$ (to 1 d.p.).`,
+                    `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find the obtuse angle $B$ (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(Bo), answerDisplay: `${Bo}°`,
+                    worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}} = ${round(s, 4)} \\Rightarrow B = 180° - ${acute}° = ${Bo}°$`,
+                    diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } },
+                };
+            }
+            if (hk < 0.7) {
+                // area with an obtuse included angle
+                const a2 = ri(rng, 5, 20), b2 = ri(rng, 5, 20);
+                const C = rc(rng, [100, 110, 120, 125, 135, 150]);
+                const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
+                const ph = rc(rng, [
+                    `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm enclosing an *obtuse* angle $C = ${C}$°. Find its area (to 1 d.p.).`,
+                    `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and an obtuse included angle $C = ${C}$° (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(area), answerDisplay: `${area} cm²`,
+                    worked: `$A = \\tfrac{1}{2}ab\\sin C = \\tfrac{1}{2}(${a2})(${b2})\\sin(${C}°) = ${area}$ cm²`,
+                    diagram: { type: 'general-triangle', sides: { a: a2, b: b2 }, angles: { C } },
+                };
+            }
+            // cosine rule with an obtuse included angle
+            const aV = ri(rng, 6, 20), bV = ri(rng, 5, 16);
+            const C = rc(rng, [100, 110, 120, 135]);
+            const c = round(Math.sqrt(aV * aV + bV * bV - 2 * aV * bV * Math.cos(C * Math.PI / 180)), 1);
+            const ph = rc(rng, [
+                `In a triangle, $a = ${aV}$ cm, $b = ${bV}$ cm and the *obtuse* included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Using the cosine rule: $a = ${aV}$ cm, $b = ${bV}$ cm and $\\angle C = ${C}$° (obtuse). Find $c$ (to 1 d.p.).`,
+            ]);
+            return {
+                clue: ph, answer: String(c), answerDisplay: `${c} cm`,
+                worked: `$c^2 = ${aV}^2 + ${bV}^2 - 2(${aV})(${bV})\\cos(${C}°) \\Rightarrow c = ${c}$ cm`,
+                diagram: { type: 'general-triangle', sides: { a: aV, b: bV }, angles: { C }, missing: 'c' },
+            };
+        }
         const aAngles = diff === 'Easy' ? [30, 45, 60] : [25, 30, 35, 40, 45, 50, 55, 60];
         const A = rc(rng, aAngles);
-        const aVal = diff === 'Easy' ? ri(rng, 4, 10) : diff === 'Medium' ? ri(rng, 5, 15) : ri(rng, 6, 20);
-        // Medium/Hard: area of a triangle  A = ½·a·b·sin C  (includes obtuse C)
-        if (diff !== 'Easy' && rng() < 0.35) {
-            const a2 = ri(rng, 5, diff === 'Hard' ? 20 : 14), b2 = ri(rng, 5, diff === 'Hard' ? 20 : 14);
-            const C = rc(rng, diff === 'Hard' ? [30, 45, 60, 100, 110, 120, 135] : [30, 45, 60, 75]);
+        const aVal = diff === 'Easy' ? ri(rng, 4, 10) : ri(rng, 5, 15);
+        // Medium: area of a triangle  A = ½·a·b·sin C  (acute included angle)
+        if (diff === 'Medium' && rng() < 0.35) {
+            const a2 = ri(rng, 5, 14), b2 = ri(rng, 5, 14);
+            const C = rc(rng, [30, 45, 60, 75]);
             const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
             const ph = rc(rng, [
                 `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an *included* angle $C = ${C}$°. Find its area (to 1 d.p.).`,
@@ -6030,24 +6173,6 @@ function genTrigonometry(rng, diff, allowedOps) {
                 clue: ph, answer: String(area), answerDisplay: `${area} cm²`,
                 worked: `$A = \\tfrac{1}{2}ab\\sin C = \\tfrac{1}{2}(${a2})(${b2})\\sin(${C}°) = ${area}$ cm²`,
                 diagram: { type: 'general-triangle', sides: { a: a2, b: b2 }, angles: { C } },
-            };
-        }
-        // Hard: sometimes use cosine rule instead of sine rule
-        if (diff === 'Hard' && rng() < 0.35) {
-            const b = ri(rng, 5, 16);
-            const C = rc(rng, [30, 45, 60, 90, 100, 110, 120]);
-            const c2 = aVal * aVal + b * b - 2 * aVal * b * Math.cos(C * Math.PI / 180);
-            if (c2 <= 0) return null;
-            const c = round(Math.sqrt(c2), 1);
-            if (c < 1 || c > 50) return null;
-            const ph = rc(rng, [
-                `In a triangle, $a = ${aVal}$ cm, $b = ${b}$ cm and the *included* angle $C = ${C}$°. Use the *cosine rule* to find side $c$.`,
-                `Using the cosine rule: $a = ${aVal}$ cm, $b = ${b}$ cm, $\\angle C = ${C}$°. Find $c$.`,
-            ]);
-            return {
-                clue: ph, answer: String(c), answerDisplay: `${c} cm`,
-                worked: `$c^2 = ${aVal}^2 + ${b}^2 - 2(${aVal})(${b})\\cos(${C}°) \\Rightarrow c = ${c}$ cm`,
-                diagram: { type: 'general-triangle', sides: { a: aVal, b }, angles: { C }, missing: 'c' },
             };
         }
         const bAngles = diff === 'Easy' ? [20, 35, 50, 80] : [20, 25, 35, 40, 50, 55, 70, 80, 100, 110, 120, 130, 135];
@@ -6070,7 +6195,51 @@ function genTrigonometry(rng, diff, allowedOps) {
     }
 
     if (op === 'bearings') {
-        const dist = diff === 'Easy' ? ri(rng, 2, 10) * 10 : diff === 'Medium' ? ri(rng, 3, 20) * 10 : ri(rng, 5, 30) * 10;
+        // Hard: two legs NOT at right angles. Interior angle at the turn is 180° − |t|: the cosine
+        // rule gives the distance from the start, then the sine rule gives the bearing of the finish.
+        if (diff === 'Hard') {
+            const p3 = (n) => String(n).padStart(3, '0');
+            const d1 = rc(rng, [40, 50, 60, 70, 80, 90, 100, 120]);
+            const d2 = rc(rng, [20, 30, 40, 50, 60]);
+            if (d2 >= d1) return genTrigonometry(rng, diff, allowedOps);
+            const b1 = rc(rng, [20, 40, 60, 110, 130, 150, 200, 220, 240, 290, 310, 330]);
+            const turn = rc(rng, [60, 70, 80, 100, 110, 120]) * (rng() < 0.5 ? 1 : -1);
+            const b2 = (b1 + turn + 360) % 360;
+            const ab = Math.abs(turn);
+            const AE = Math.sqrt(d1 * d1 + d2 * d2 - 2 * d1 * d2 * Math.cos((180 - ab) * Math.PI / 180));
+            const phi = round(Math.asin(d2 * Math.sin(ab * Math.PI / 180) / AE) * 180 / Math.PI, 1);
+            const ex = d1 * Math.sin(b1 * Math.PI / 180) + d2 * Math.sin(b2 * Math.PI / 180);
+            const ny = d1 * Math.cos(b1 * Math.PI / 180) + d2 * Math.cos(b2 * Math.PI / 180);
+            const brg = (Math.atan2(ex, ny) * 180 / Math.PI + 360) % 360;
+            if (Math.abs(brg % 1 - 0.5) < 0.05) return genTrigonometry(rng, diff, allowedOps);
+            const legs = [{ bearing: b1, dist: d1 }, { bearing: b2, dist: d2 }];
+            const sgn = turn > 0 ? '+' : '-';
+            const ang = 180 - ab;
+            if (rng() < 0.5) {
+                const fin = Math.round(brg);
+                const ph = rc(rng, [
+                    `A hiker walks $${d1}$ km on a bearing of $${p3(b1)}$°T, then $${d2}$ km on a bearing of $${p3(b2)}$°T. Find the bearing of the hiker from the starting point (to the nearest degree).`,
+                    `A yacht sails $${d1}$ km on a bearing of $${p3(b1)}$°T and then $${d2}$ km on a bearing of $${p3(b2)}$°T. Calculate the bearing of the yacht from its starting point (to the nearest degree).`,
+                    `From a starting point, a drone flies $${d1}$ km on a bearing of $${p3(b1)}$°T, then $${d2}$ km on a bearing of $${p3(b2)}$°T. Find the bearing of the drone from the starting point, to the nearest degree.`,
+                ]);
+                return {
+                    clue: ph, answer: `${p3(fin)}°`, answerDisplay: `${p3(fin)}°T`,
+                    worked: `$AE^2 = ${d1}^2 + ${d2}^2 - 2(${d1})(${d2})\\cos(${ang}°) \\Rightarrow AE = ${round(AE, 1)}$ km; $\\frac{\\sin\\theta}{${d2}} = \\frac{\\sin(${ang}°)}{${round(AE, 1)}} \\Rightarrow \\theta = ${phi}°$; bearing $= ${b1} ${sgn} ${phi} \\approx ${fin}°$`,
+                    diagram: { type: 'bearing', legs, names: ['Start', 'B', 'End'] },
+                };
+            }
+            const ph = rc(rng, [
+                `A hiker walks $${d1}$ km on a bearing of $${p3(b1)}$°T and then $${d2}$ km on a bearing of $${p3(b2)}$°T. How far is the hiker from the starting point (to 1 d.p.)?`,
+                `A ship sails $${d1}$ km on a bearing of $${p3(b1)}$°T, then sails $${d2}$ km on a bearing of $${p3(b2)}$°T. Find the straight-line distance from the port to the ship (to 1 d.p.).`,
+                `A cyclist rides $${d1}$ km on a bearing of $${p3(b1)}$°T and then $${d2}$ km on a bearing of $${p3(b2)}$°T. Calculate the direct distance back to the start (to 1 d.p.).`,
+            ]);
+            return {
+                clue: ph, answer: String(round(AE, 1)), answerDisplay: `${round(AE, 1)} km`,
+                worked: `$AE^2 = ${d1}^2 + ${d2}^2 - 2(${d1})(${d2})\\cos(${ang}°) \\Rightarrow AE = ${round(AE, 1)}$ km`,
+                diagram: { type: 'bearing', legs, names: ['Start', 'B', 'End'], closing: true },
+            };
+        }
+        const dist = diff === 'Easy' ? ri(rng, 2, 10) * 10 : ri(rng, 3, 20) * 10;
         const bearingPool = diff === 'Easy'
             ? [30, 45, 60, 120, 150, 210, 240, 300, 315, 330]
             : [20, 30, 40, 45, 55, 60, 70, 110, 120, 135, 150, 160, 200, 210, 225, 240, 250, 290, 300, 310, 315, 330, 340];

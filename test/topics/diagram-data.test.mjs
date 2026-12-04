@@ -127,6 +127,7 @@ test('Trig applications: scene diagrams carry the numbers the answer is built fr
     let checked = 0;
     for (const q of collect('Trigonometry', 'applications')) {
         const d = q.diagram;
+        if (d === null) continue;   // Hard two-triangle questions carry no diagram: verified in progression-trig.test.mjs
         assert.equal(d?.type, 'scene', `no scene diagram: ${q.clue}`);
         assert.ok(['elevation', 'depression', 'drone', 'ladder', 'wire', 'ramp'].includes(d.kind), d.kind);
         // every number quoted in the clue appears in the diagram (and vice versa)
@@ -161,6 +162,10 @@ test('Bearings: back bearings, perpendicular legs and components match their dia
     for (const q of collect('Trigonometry', 'bearings', { seeds: 200 })) {
         const d = q.diagram;
         assert.equal(d?.type, 'bearing', `no bearing diagram: ${q.clue}`);
+        if (d.legs.length === 2 && Math.abs(d.legs[1].bearing - d.legs[0].bearing) % 180 !== 90) {
+            // Hard two legs not at right angles: verified in progression-trig.test.mjs
+            continue;
+        }
         if (d.back) {
             assert.equal(q.answer, `${pad3((d.legs[0].bearing + 180) % 360)}°`, q.clue);
             back++;
