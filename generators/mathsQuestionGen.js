@@ -2820,6 +2820,8 @@ function genEquations(rng, diff, allowedOps) {
 
 // Build a stem-and-leaf plot question (MA4-DAT-C-01). The full dataset is
 // recoverable from the rendered plot, and an odd count keeps the median exact.
+// Easy reads one value off the plot, Medium uses the standard median/range/mode,
+// and Hard adds a second step (a filtered count or range, or two summaries combined).
 function _genStemLeaf(rng, diff, _depth = 0) {
     if (_depth > 30) return null;
     const n = diff === 'Easy' ? 9 : diff === 'Medium' ? 11 : 13;
@@ -2846,20 +2848,50 @@ function _genStemLeaf(rng, diff, _depth = 0) {
     const modes = Object.keys(counts).filter(k => counts[k] === maxC).map(Number);
 
     const ctx = rc(rng, DATA_CONTEXTS);
-    const want = diff === 'Easy'
-        ? rc(rng, ['median', 'range'])
-        : rc(rng, ['median', 'range', 'mode']);
-    if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+    const intro = `The stem-and-leaf plot shows ${ctx}.`;
+    const out = (clue, ans, worked) => ({ clue, answer: String(ans), answerDisplay: `$${ans}$`, worked, notes: 'Statistics', diagram: plot });
 
-    const stem = `The stem-and-leaf plot shows ${ctx}. Find the *${want}*.`;
-    const clue = stem;
+    if (diff === 'Easy') {
+        // one direct step: read a count or an end value straight off the plot
+        const k = rc(rng, ['count', 'min', 'max']);
+        if (k === 'count') return out(`${intro} How many data values are shown in the plot?`, n, `Count every leaf on the plot: $${n}$ values.`);
+        if (k === 'min') return out(`${intro} What is the *smallest* value shown?`, data[0], `The first leaf on the top row gives the smallest value, $${data[0]}$.`);
+        return out(`${intro} What is the *largest* value shown?`, data[n - 1], `The last leaf on the bottom row gives the largest value, $${data[n - 1]}$.`);
+    }
+
+    if (diff === 'Hard') {
+        // an extra step: a filtered count, the range of a filtered subset, or two summaries combined
+        const k = rc(rng, ['atLeast', 'rangeAtLeast', 'modeMedian']);
+        const T = 10 * ri(rng, 2, 5);
+        if (k === 'atLeast') {
+            const cnt = data.filter(v => v >= T).length;
+            if (cnt < 2) return _genStemLeaf(rng, diff, _depth + 1);
+            return out(`${intro} How many data values are at least $${T}$?`, cnt,
+                `Count every leaf on the rows from stem $${T / 10}$ upwards: $${cnt}$.`);
+        }
+        if (k === 'rangeAtLeast') {
+            const sub = data.filter(v => v >= T);
+            if (sub.length < 2) return _genStemLeaf(rng, diff, _depth + 1);
+            const r = sub[sub.length - 1] - sub[0];
+            return out(`${intro} Work out the *range* of the data values that are at least $${T}$.`, r,
+                `Values $\\geq ${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
+        }
+        if (modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+        return out(`${intro} Add the *mode* and the *median*.`, modes[0] + median,
+            `Mode $= ${modes[0]}$ and median $= ${median}$, so $${modes[0]} + ${median} = ${modes[0] + median}$.`);
+    }
+
+    // Medium: the standard skill — median, range or mode
+    const want = rc(rng, ['median', 'range', 'mode']);
+    if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+    const stem = `${intro} Find the *${want}*.`;
     const ans = want === 'median' ? median : want === 'range' ? range : modes[0];
     const worked = want === 'median'
         ? `With $${n}$ ordered values, the median is the middle (${(n + 1) / 2}th) value $= ${median}$.`
         : want === 'range'
             ? `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${range}$`
             : `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`;
-    return { clue, answer: String(ans), answerDisplay: `$${ans}$`, worked, notes: 'Statistics', diagram: plot };
+    return out(stem, ans, worked);
 }
 
 // ============================================================
@@ -4049,6 +4081,117 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
 // ============================================================
 
 // ---- Algebra Stage 5 operations ----------------------------
+// Simultaneous equations (the Algebra and Equations topics share this generator).
+// Easy: one direct step (add/subtract, substitution, or a single add).
+// Medium: one equation must be multiplied before eliminating.
+// Hard: both equations multiplied, fractional or rearranged forms, or a worded set-up
+// (tickets, coins, ages) that must be written as two equations first.
+function _genSimultaneous(rng, diff) {
+    const cf = (n) => (n === 1 ? '' : n === -1 ? '-' : String(n));
+    const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
+
+    if (diff === 'Easy') {
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const t = ri(rng, 0, 3);
+        if (t === 0) {
+            const a = x + y, b = x - y;
+            return { clue: `Solve:\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
+                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
+        }
+        if (t === 1) {
+            // substitution: y is given as y = x + c, so one substitution gives x
+            const yy = y > x ? y : x + 1, c = yy - x, a = x + yy;
+            return { clue: `Solve:\n$y = x + ${c}$\n$x + y = ${a}$`, ...sol(x, yy),
+                worked: `Substitute $y = x + ${c}$ into $x + y = ${a}$: $2x + ${c} = ${a}$, so $x = ${x}$ and $y = ${x} + ${c} = ${yy}$` };
+        }
+        if (t === 2) {
+            // substitution: y is given as a number
+            const m = rc(rng, [2, 3]), a = m * x + y;
+            return { clue: `Solve:\n$${m}x + y = ${a}$\n$y = ${y}$`, ...sol(x, y),
+                worked: `Substitute $y = ${y}$ into $${m}x + y = ${a}$: $${m}x = ${a - y}$, so $x = ${x}$` };
+        }
+        // a single add eliminates y directly
+        const m = rc(rng, [2, 3]), b = m * x - y, a = x + y;
+        return { clue: `Solve:\n$${m}x - y = ${b}$\n$x + y = ${a}$`, ...sol(x, y),
+            worked: `Add the equations: $${m + 1}x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
+    }
+
+    if (diff === 'Medium') {
+        // one equation is multiplied by k so that the y-terms can be eliminated
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 3, 4, 5].filter(v => v !== k));
+        const t = ri(rng, 0, 3);
+        if (t <= 1) {
+            // a x + k y = P with x + y = Q (the second equation is multiplied by k)
+            const P = a * x + k * y, Q = x + y;
+            const first = `$${cf(a)}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
+            const clue = t === 0 ? `Solve:\n${first}\n${second}` : `Solve:\n${second}\n${first}`;
+            return { clue, ...sol(x, y),
+                worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; subtract from $${cf(a)}x + ${k}y = ${P}$: $${cf(a - k)}x = ${P - k * Q}$, so $x = ${x}$ and $y = ${Q} - ${x} = ${y}$` };
+        }
+        if (t === 2) {
+            // a x - k y = P with x + y = Q (the second equation is multiplied by k, then added)
+            const P = a * x - k * y, Q = x + y;
+            return { clue: `Solve:\n$${cf(a)}x - ${k}y = ${P}$\n$x + y = ${Q}$`, ...sol(x, y),
+                worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; add to $${cf(a)}x - ${k}y = ${P}$: $${cf(a + k)}x = ${P + k * Q}$, so $x = ${x}$ and $y = ${Q} - ${x} = ${y}$` };
+        }
+        // a x + y = P with x + k y = Q (the first equation is multiplied by k)
+        const P = a * x + y, Q = x + k * y;
+        return { clue: `Solve:\n$${cf(a)}x + y = ${P}$\n$x + ${k}y = ${Q}$`, ...sol(x, y),
+            worked: `Multiply $${cf(a)}x + y = ${P}$ by ${k}: $${k * a}x + ${k}y = ${k * P}$; subtract $x + ${k}y = ${Q}$: $${k * a - 1}x = ${k * P - Q}$, so $x = ${x}$ and $y = ${P} - ${a}\\times${x} = ${y}$` };
+    }
+
+    // Hard
+    const t = ri(rng, 0, 5);
+    if (t === 0) {
+        // both equations multiplied: a x + b y = P and c x + d y = Q with b ≠ d
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const a = ri(rng, 1, 5), c = ri(rng, 1, 5), b = rc(rng, [2, 3]), d = rc(rng, [3, 4, 5]);
+        if (a * d === c * b) return _genSimultaneous(rng, diff);
+        const P = a * x + b * y, Q = c * x + d * y;
+        return { clue: `Solve:\n$${cf(a)}x + ${b}y = ${P}$\n$${cf(c)}x + ${d}y = ${Q}$`, ...sol(x, y),
+            worked: `Multiply the first equation by ${d} and the second by ${b}: $${a * d}x + ${b * d}y = ${d * P}$ and $${c * b}x + ${b * d}y = ${b * Q}$; subtract: $${cf(a * d - c * b)}x = ${d * P - b * Q}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (t === 1) {
+        // fractional coefficients: x/p + y/q = S and x + y = T with x = p u, y = q v
+        const p = rc(rng, [2, 3, 4]), q = rc(rng, [2, 3, 4, 5].filter(v => v !== p));
+        const u = ri(rng, 1, 6), v = ri(rng, 1, 6);
+        const X = p * u, Y = q * v, S = u + v, T = X + Y;
+        return { clue: `Solve:\n$\\dfrac{x}{${p}} + \\dfrac{y}{${q}} = ${S}$\n$x + y = ${T}$`, ...sol(X, Y),
+            worked: `Multiply the first equation by ${p * q} to clear fractions: $${q}x + ${p}y = ${p * q * S}$; multiply the second by ${p} and subtract: $${cf(q - p)}x = ${p * q * S - p * T}$, so $x = ${X}$ and $y = ${T} - ${X} = ${Y}$` };
+    }
+    if (t === 2) {
+        // rearranged: a x = y + P and c y = x + Q
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const a = rc(rng, [2, 3]), c = rc(rng, [2, 3]);
+        const P = a * x - y, Q = c * y - x;
+        if (P <= 0 || Q <= 0) return _genSimultaneous(rng, diff);
+        return { clue: `Solve:\n$${a}x = y + ${P}$\n$${c}y = x + ${Q}$`, ...sol(x, y),
+            worked: `Rearrange to $${a}x - y = ${P}$ and $-x + ${c}y = ${Q}$; multiply the first by ${c} and add: $${a * c - 1}x = ${c * P + Q}$, so $x = ${x}$ and $y = ${a}x - ${P} = ${y}$` };
+    }
+    if (t === 3) {
+        // worded: tickets
+        const [pA, pS] = rc(rng, [[12, 8], [15, 10], [10, 5], [18, 6]]);
+        const xa = ri(rng, 2, 6), ys = ri(rng, 2, 6);
+        const N = xa + ys, T = pA * xa + pS * ys;
+        return { clue: `Adult tickets to a concert cost \\$${pA} and student tickets cost \\$${pS}. A total of ${N} tickets were sold for \\$${T}. Let $x$ be the number of adult tickets and $y$ the number of student tickets. Find $x$ and $y$.`, ...sol(xa, ys),
+            worked: `Multiply $x + y = ${N}$ by ${pS}: $${pS}x + ${pS}y = ${pS * N}$; subtract from $${pA}x + ${pS}y = ${T}$: $${pA - pS}x = ${T - pS * N}$, so $x = ${xa}$ and $y = ${N} - ${xa} = ${ys}$` };
+    }
+    if (t === 4) {
+        // worded: coins (x coins of c1 cents, y coins of c2 cents)
+        const [c1, c2] = rc(rng, [[10, 20], [20, 50], [10, 50], [5, 20]]);
+        const xa = ri(rng, 2, 7), ys = ri(rng, 2, 7);
+        const N = xa + ys, V = c1 * xa + c2 * ys;
+        return { clue: `A purse holds ${N} coins, all ${c1}-cent or ${c2}-cent coins, worth ${V} cents. Let $x$ be the number of ${c1}-cent coins and $y$ the number of ${c2}-cent coins. Find $x$ and $y$.`, ...sol(xa, ys),
+            worked: `Multiply $x + y = ${N}$ by ${c1}: $${c1}x + ${c1}y = ${c1 * N}$; subtract from $${c1}x + ${c2}y = ${V}$: $${c2 - c1}y = ${V - c1 * N}$, so $y = ${ys}$ and $x = ${N} - ${ys} = ${xa}$` };
+    }
+    // worded: ages (x older, y younger); in N years x + N = 2(y + N), so x - 2y = N
+    const yy = ri(rng, 3, 12), xx = 2 * yy + ri(rng, 1, 8);
+    const S = xx + yy, N = xx - 2 * yy;
+    return { clue: `The sum of two people's ages is ${S}. In ${N} years, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`, ...sol(xx, yy),
+        worked: `The equations are $x + y = ${S}$ and $x - 2y = ${N}$; subtract: $3y = ${S - N}$, so $y = ${yy}$ and $x = ${S} - ${yy} = ${xx}$` };
+}
+
 function _genAlgebraOp(rng, diff, op) {
     const verb = rc(rng, ['Expand:', 'Expand and simplify:', 'Multiply out the brackets:', 'Expand the brackets:']);
 
@@ -4330,7 +4473,7 @@ function _genAlgebraOp(rng, diff, op) {
         };
     }
 
-    if (op === 'simultaneous' && rng() < 0.3) {
+    if (op === 'simultaneous' && diff === 'Easy' && rng() < 0.3) {
         // Graphical solution: the intersection of two drawn lines.
         const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
         const SLOPES = [-3, -2, -1, 1, 2, 3];
@@ -4345,24 +4488,7 @@ function _genAlgebraOp(rng, diff, op) {
             diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
                 lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
     }
-    if (op === 'simultaneous') {
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        if (diff === 'Easy') {
-            const a = x + y, b = x - y;
-            return { clue: `Solve:\n$x + y = ${a}$\n$x - y = ${b}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
-        }
-        if (diff === 'Medium') {
-            const c1 = ri(rng, 2, 4);
-            const a2 = c1 * x + y, b2 = x + y;
-            return { clue: `Solve:\n$${c1}x + y = ${a2}$\n$x + y = ${b2}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-                worked: `Subtract the equations: $${c1 - 1}x = ${a2 - b2}$, so $x = ${x}$; then $y = ${b2} - ${x} = ${y}$` };
-        }
-        const c1 = ri(rng, 2, 3), c2 = ri(rng, 2, 3);
-        const a3 = c1 * x + c2 * y, b3 = x + c2 * y;
-        return { clue: `Solve:\n$${c1}x + ${c2}y = ${a3}$\n$x + ${c2}y = ${b3}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-            worked: `Subtract the equations: $${c1 - 1}x = ${a3 - b3}$, so $x = ${x}$; then $${c2}y = ${b3} - ${x} = ${c2 * y}$, so $y = ${y}$` };
-    }
+    if (op === 'simultaneous') return _genSimultaneous(rng, diff);
 
     if (op === 'surds-simplify') {
         const sv = rc(rng, ['Simplify:', 'Simplify the surd:', 'Write in simplest form:', 'Express in simplest surd form:']);
@@ -4725,9 +4851,11 @@ function _genStatisticsS5Op(rng, diff, op) {
 
     // box plots & the 1.5×IQR outlier rule (MA5-DAT-C-01)
     if (op === 'box-plot') {
-        if (rng() < 0.55) {
-            // Read the five-number summary straight off a drawn box plot.
-            const big = rng() < 0.5;
+        // Easy reads the summary straight off a drawn plot; Medium adds one step (range, IQR or
+        // a fence from given quartiles); Hard adds a step beyond that (fences read off the plot,
+        // an outlier test, or working back from a fence to Q3).
+        if (diff === 'Easy' || (diff === 'Medium' && rng() < 0.5) || (diff === 'Hard' && rng() < 0.45)) {
+            const big = diff !== 'Easy' && rng() < 0.5;
             const st = big ? 5 : 1;
             const mn = st * ri(rng, big ? 1 : 2, big ? 6 : 14);
             const q1v = mn + st * ri(rng, big ? 1 : 2, big ? 3 : 6);
@@ -4737,26 +4865,37 @@ function _genStatisticsS5Op(rng, diff, op) {
             const ctx = rc(rng, ['the marks scored in a class test', 'the time (in minutes) students spent on homework', 'the heights (in cm) of plants in an experiment', 'the number of points scored by a team over a season']);
             const plot = { type: 'box-plot', essential: true, min: mn, q1: q1v, med: medv, q3: q3v, max: mx };
             const iqrv = q3v - q1v;
-            const asks = [
+            const readAsks = [
                 { q: 'Find the *median*.', a: medv, w: `The median is the line inside the box: $${medv}$.` },
                 { q: 'Find the *range*.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
-                { q: 'Find the *interquartile range (IQR)*.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
                 { q: 'State the *upper quartile* ($Q_3$).', a: q3v, w: `$Q_3$ is the right-hand end of the box: $${q3v}$.` },
                 { q: 'State the *lower quartile* ($Q_1$).', a: q1v, w: `$Q_1$ is the left-hand end of the box: $${q1v}$.` },
             ];
-            if (diff === 'Hard') {
-                asks.push({ q: 'Calculate the *upper outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q3v + 1.5 * iqrv, w: `IQR $= ${iqrv}$; upper fence $= ${q3v} + 1.5(${iqrv}) = ${q3v + 1.5 * iqrv}$` });
-                asks.push({ q: 'Calculate the *lower outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q1v - 1.5 * iqrv, w: `IQR $= ${iqrv}$; lower fence $= ${q1v} - 1.5(${iqrv}) = ${q1v - 1.5 * iqrv}$` });
-            }
-            const pick = rc(rng, asks);
+            const stepAsks = [
+                { q: 'Find the *range*.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'Find the *interquartile range (IQR)*.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
+            ];
+            const fenceAsks = [
+                { q: 'Calculate the *upper outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q3v + 1.5 * iqrv, w: `IQR $= ${iqrv}$; upper fence $= ${q3v} + 1.5(${iqrv}) = ${q3v + 1.5 * iqrv}$` },
+                { q: 'Calculate the *lower outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q1v - 1.5 * iqrv, w: `IQR $= ${iqrv}$; lower fence $= ${q1v} - 1.5(${iqrv}) = ${q1v - 1.5 * iqrv}$` },
+            ];
+            const pick = rc(rng, diff === 'Easy' ? readAsks : diff === 'Medium' ? stepAsks : fenceAsks);
             return { clue: `The box plot summarises ${ctx}. ${pick.q}`, answer: String(pick.a), answerDisplay: `$${pick.a}$`, worked: pick.w, diagram: plot };
         }
         const q1 = ri(rng, 10, 40);
         const iqr = ri(rng, 8, 25);
         const q3 = q1 + iqr;
         const lower = q1 - 1.5 * iqr, upper = q3 + 1.5 * iqr;
-        if (rng() < 0.5) {
-            // test a candidate value against the 1.5×IQR fences
+        if (diff === 'Medium') {
+            // compute one outlier fence from the given quartiles (IQR, then the fence)
+            const wantUpper = rng() < 0.5;
+            const ans = wantUpper ? upper : lower;
+            return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Find the *${wantUpper ? 'upper' : 'lower'}* outlier fence using the $1.5 \\times \\text{IQR}$ rule.`,
+                answer: String(ans), answerDisplay: `$${ans}$`,
+                worked: `IQR $= ${q3} - ${q1} = ${iqr}$; ${wantUpper ? `upper $= ${q3} + 1.5(${iqr}) = ${upper}$` : `lower $= ${q1} - 1.5(${iqr}) = ${lower}$`}` };
+        }
+        if (rng() < 0.6) {
+            // Hard: test a candidate value against the 1.5×IQR fences
             const outlier = rng() < 0.5;
             const value = outlier
                 ? (rng() < 0.5 ? Math.round(lower - ri(rng, 1, 8)) : Math.round(upper + ri(rng, 1, 8)))
@@ -4766,12 +4905,12 @@ function _genStatisticsS5Op(rng, diff, op) {
                 answer: isOut ? 'Yes' : 'No', answerDisplay: isOut ? 'Yes' : 'No',
                 worked: `IQR $= ${iqr}$; fences $[${lower}, ${upper}]$. $${value}$ is ${isOut ? 'outside' : 'inside'} ⇒ ${isOut ? 'outlier' : 'not an outlier'}.` };
         }
-        // compute one of the outlier fences
-        const wantUpper = rng() < 0.5;
-        const ans = wantUpper ? upper : lower;
-        return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Find the *${wantUpper ? 'upper' : 'lower'}* outlier fence using the $1.5 \\times \\text{IQR}$ rule.`,
-            answer: String(ans), answerDisplay: `$${ans}$`,
-            worked: `IQR $= ${q3} - ${q1} = ${iqr}$; ${wantUpper ? `upper $= ${q3} + 1.5(${iqr}) = ${upper}$` : `lower $= ${q1} - 1.5(${iqr}) = ${lower}$`}` };
+        // Hard, reverse: the IQR is 2.5 times the gap between the upper fence and Q1 (no Q3 given)
+        const r1 = ri(rng, 10, 40), halfIqr = ri(rng, 3, 10), rIqr = 2 * halfIqr;
+        const r3 = r1 + rIqr, rUpper = r3 + 1.5 * rIqr;
+        return { clue: `A dataset has $Q_1 = ${r1}$, and its upper outlier fence is $${rUpper}$ using the $1.5 \\times \\text{IQR}$ rule. Find $Q_3$.`,
+            answer: String(r3), answerDisplay: `$${r3}$`,
+            worked: `$${rUpper} = Q_3 + 1.5(Q_3 - ${r1})$, so $${rUpper} - ${r1} = 2.5\\,\\text{IQR}$, IQR $= ${rIqr}$ and $Q_3 = ${r1} + ${rIqr} = ${r3}$` };
     }
 
     if (op === 'five-number-summary') {
@@ -5891,8 +6030,58 @@ function genTrigonometry(rng, diff, allowedOps) {
     }
 
     if (op === 'find-angle') {
+        // Hard: a step up in kind from the direct ratio questions below
+        if (diff === 'Hard') {
+            const hk = rng();
+            if (hk < 0.35) {
+                // two-step: half the apex triangle (tan), then double it
+                const t = rc(rng, TRIG_TRIPLES), k = ri(rng, 1, 2);
+                const base = 2 * t.a * k, height = t.b * k;
+                const apex = round(2 * Math.atan2(t.a * k, height) * 180 / Math.PI, 1);
+                const u = _geoUnit(height);
+                const ph = rc(rng, [
+                    `An isosceles triangle has a base of $${base}$ ${u} and a perpendicular height of $${height}$ ${u}. Find the apex angle $\\theta$ (to 1 d.p.).`,
+                    `The base of an isosceles triangle is $${base}$ ${u} long and its perpendicular height is $${height}$ ${u}. Calculate the angle $\\theta$ at the apex.`,
+                ]);
+                return {
+                    clue: ph, answer: `${apex}°`, answerDisplay: `$\\theta = ${apex}$°`,
+                    worked: `$\\tan\\frac{\\theta}{2} = \\frac{${base / 2}}{${height}} \\Rightarrow \\theta = 2\\tan^{-1}\\left(\\frac{${base / 2}}{${height}}\\right) = ${apex}°$`,
+                    diagram: null,
+                };
+            }
+            if (hk < 0.6) {
+                // context: angle of elevation of the sun from a shadow (one triangle, hidden in words)
+                const t = rc(rng, TRIG_TRIPLES), k = ri(rng, 1, 3);
+                const h = t.a * k, d = t.b * k;
+                const theta = round(Math.atan2(h, d) * 180 / Math.PI, 1);
+                const ph = rc(rng, [
+                    `A $${h}$ m tall tree casts a shadow $${d}$ m long on level ground. Find the angle of elevation of the sun, $\\theta$ (to 1 d.p.).`,
+                    `At one time of day, a $${h}$ m pole casts a shadow $${d}$ m long. Calculate the angle of elevation of the sun, $\\theta$.`,
+                ]);
+                return {
+                    clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
+                    worked: `$\\tan\\theta = \\frac{${h}}{${d}} \\Rightarrow \\theta = ${theta}°$`,
+                    diagram: { type: 'scene', kind: 'elevation', height: h, dist: d, angle: theta, missing: 'angle' },
+                };
+            }
+            // two-step: the unseen leg by Pythagoras, then the angle opposite it
+            const t = rc(rng, TRIG_TRIPLES), k = ri(rng, 1, 3);
+            const a = t.a * k, b = t.b * k, c = t.c * k;
+            const theta = round(Math.asin(b / c) * 180 / Math.PI, 1);
+            const u = _geoUnit(c);
+            const ph = rc(rng, [
+                `A right-angled triangle has hypotenuse $${c}$ ${u} and a shorter leg of $${a}$ ${u}. Find the angle $\\theta$ opposite the longer leg (to 1 d.p.).`,
+                `In a right triangle the hypotenuse is $${c}$ ${u} and one leg is $${a}$ ${u}. Find the angle $\\theta$ opposite the leg you have not been given.`,
+            ]);
+            return {
+                clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
+                worked: `$b = \\sqrt{${c}^2 - ${a}^2} = ${b}$ ${u}. $\\sin\\theta = \\frac{${b}}{${c}} \\Rightarrow \\theta = ${theta}°$`,
+                // θ sits between the given leg (adj) and the hypotenuse; the unseen leg is not labelled
+                diagram: { type: 'right-triangle-trig', opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
+            };
+        }
         const triple = rc(rng, TRIG_TRIPLES);
-        const scale = diff === 'Easy' ? ri(rng, 1, 3) : diff === 'Medium' ? ri(rng, 2, 6) : ri(rng, 3, 9);
+        const scale = diff === 'Easy' ? ri(rng, 1, 3) : ri(rng, 2, 6);
         const opp = triple.a * scale, adj = triple.b * scale, hyp = triple.c * scale;
         const u = _geoUnit(hyp);
         const ratio = rc(rng, diff === 'Easy' ? ['tan', 'sin'] : ['tan', 'sin', 'cos']);
@@ -5932,8 +6121,48 @@ function genTrigonometry(rng, diff, allowedOps) {
         const scale = diff === 'Easy' ? ri(rng, 1, 4) : diff === 'Medium' ? ri(rng, 3, 8) : ri(rng, 5, 12);
         const height = triple.a * scale, dist = triple.b * scale;
         const angle = round(Math.atan2(height, dist) * 180 / Math.PI, 1);
-        // Hard: sometimes ask for a side given the angle (find the height/distance)
-        if (diff === 'Hard' && rng() < 0.35) {
+        // Hard: two right triangles (two viewing points, or a boat that has moved) or a reverse
+        // question (find the height/distance). Never falls through to the shared scene list below.
+        if (diff === 'Hard') {
+            const hk = rng();
+            if (hk < 0.35) {
+                // two points d m apart on a line with the tower: h = d / (cot α − cot β), α < β
+                const d = rc(rng, [20, 25, 30, 40, 50, 60]);
+                const al = rc(rng, [20, 25, 30, 35, 40]);
+                const be = al + rc(rng, [10, 15, 20, 25]);
+                const cot = (x) => 1 / Math.tan(x * Math.PI / 180);
+                const hh = round(d / (cot(al) - cot(be)), 1);
+                if (!(hh >= 5 && hh <= 200)) return genTrigonometry(rng, diff, allowedOps);
+                const ph = rc(rng, [
+                    `A person walks $${d}$ m directly towards a tower. The *angle of elevation* to the top changes from $${al}$° to $${be}$°. Find the height of the tower (to 1 d.p.).`,
+                    `Walking $${d}$ m straight towards a tower changes the *angle of elevation* to its top from $${al}$° to $${be}$°. Calculate the tower's height (to 1 d.p.).`,
+                    `Two points, $${d}$ m apart and on the same line as the base of a tower, have angles of elevation $${al}$° (far point) and $${be}$° (near point) to the top. Find the height (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(hh), answerDisplay: `${hh} m`,
+                    worked: `$d = h(\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}) \\Rightarrow h = \\frac{${d}}{\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}} = ${hh}$ m`,
+                    diagram: null,
+                };
+            }
+            if (hk < 0.7) {
+                // the boat has sailed towards the cliff: d = h(cot α − cot β), α < β
+                const h = rc(rng, [20, 25, 30, 40, 50, 60]);
+                const al = rc(rng, [20, 25, 30, 35]);
+                const be = al + rc(rng, [10, 15, 20, 25]);
+                const cot = (x) => 1 / Math.tan(x * Math.PI / 180);
+                const dd = round(h * (cot(al) - cot(be)), 1);
+                if (!(dd >= 5 && dd <= 300)) return genTrigonometry(rng, diff, allowedOps);
+                const ph = rc(rng, [
+                    `From the top of a cliff $${h}$ m high, the *angle of depression* to a boat is $${al}$°. After the boat sails directly towards the cliff, the angle of depression is $${be}$°. How far did the boat sail (to 1 d.p.)?`,
+                    `A lookout is $${h}$ m above sea level. A boat has an *angle of depression* of $${al}$°. It then sails straight towards the lookout until the angle of depression is $${be}$°. Find the distance sailed (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(dd), answerDisplay: `${dd} m`,
+                    worked: `$d = h(\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}) = ${h}(\\frac{1}{\\tan ${al}°} - \\frac{1}{\\tan ${be}°}) = ${dd}$ m`,
+                    diagram: null,
+                };
+            }
+            // reverse: the height or distance is the unknown
             if (rng() < 0.5) {
                 const ph = rc(rng, [
                     `From a point $${dist}$ m away from a tower, the *angle of elevation* to the top is $${angle}$°. Find the height of the tower.`,
@@ -5969,13 +6198,66 @@ function genTrigonometry(rng, diff, allowedOps) {
     }
 
     if (op === 'obtuse-angles') {
+        // Hard: the ambiguous case, or a triangle with an obtuse included angle (area / cosine rule).
+        // Shares no templates with Easy (sine rule, acute angles) or Medium (acute area).
+        if (diff === 'Hard') {
+            const hk = rng();
+            if (hk < 0.4) {
+                // a < b: sin B = b sin A / a has an acute and an obtuse solution; the obtuse one
+                // is valid when A is less than the acute value
+                const A = rc(rng, [20, 25, 30, 35, 40]);
+                const a = ri(rng, 6, 12), b = ri(rng, a + 2, a + 10);
+                const s = b * Math.sin(A * Math.PI / 180) / a;
+                if (s >= 1) return genTrigonometry(rng, diff, allowedOps);
+                const acute = round(Math.asin(s) * 180 / Math.PI, 1);
+                if (A >= acute) return genTrigonometry(rng, diff, allowedOps);
+                const Bo = round(180 - acute, 1);
+                const ph = rc(rng, [
+                    `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are two possible values for $\\angle B$. Find the *obtuse* value of $\\angle B$ (to 1 d.p.).`,
+                    `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find the obtuse angle $B$ (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(Bo), answerDisplay: `${Bo}°`,
+                    worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}} = ${round(s, 4)} \\Rightarrow B = 180° - ${acute}° = ${Bo}°$`,
+                    diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } },
+                };
+            }
+            if (hk < 0.7) {
+                // area with an obtuse included angle
+                const a2 = ri(rng, 5, 20), b2 = ri(rng, 5, 20);
+                const C = rc(rng, [100, 110, 120, 125, 135, 150]);
+                const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
+                const ph = rc(rng, [
+                    `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm enclosing an *obtuse* angle $C = ${C}$°. Find its area (to 1 d.p.).`,
+                    `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and an obtuse included angle $C = ${C}$° (to 1 d.p.).`,
+                ]);
+                return {
+                    clue: ph, answer: String(area), answerDisplay: `${area} cm²`,
+                    worked: `$A = \\tfrac{1}{2}ab\\sin C = \\tfrac{1}{2}(${a2})(${b2})\\sin(${C}°) = ${area}$ cm²`,
+                    diagram: { type: 'general-triangle', sides: { a: a2, b: b2 }, angles: { C } },
+                };
+            }
+            // cosine rule with an obtuse included angle
+            const aV = ri(rng, 6, 20), bV = ri(rng, 5, 16);
+            const C = rc(rng, [100, 110, 120, 135]);
+            const c = round(Math.sqrt(aV * aV + bV * bV - 2 * aV * bV * Math.cos(C * Math.PI / 180)), 1);
+            const ph = rc(rng, [
+                `In a triangle, $a = ${aV}$ cm, $b = ${bV}$ cm and the *obtuse* included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Using the cosine rule: $a = ${aV}$ cm, $b = ${bV}$ cm and $\\angle C = ${C}$° (obtuse). Find $c$ (to 1 d.p.).`,
+            ]);
+            return {
+                clue: ph, answer: String(c), answerDisplay: `${c} cm`,
+                worked: `$c^2 = ${aV}^2 + ${bV}^2 - 2(${aV})(${bV})\\cos(${C}°) \\Rightarrow c = ${c}$ cm`,
+                diagram: { type: 'general-triangle', sides: { a: aV, b: bV }, angles: { C }, missing: 'c' },
+            };
+        }
         const aAngles = diff === 'Easy' ? [30, 45, 60] : [25, 30, 35, 40, 45, 50, 55, 60];
         const A = rc(rng, aAngles);
-        const aVal = diff === 'Easy' ? ri(rng, 4, 10) : diff === 'Medium' ? ri(rng, 5, 15) : ri(rng, 6, 20);
-        // Medium/Hard: area of a triangle  A = ½·a·b·sin C  (includes obtuse C)
-        if (diff !== 'Easy' && rng() < 0.35) {
-            const a2 = ri(rng, 5, diff === 'Hard' ? 20 : 14), b2 = ri(rng, 5, diff === 'Hard' ? 20 : 14);
-            const C = rc(rng, diff === 'Hard' ? [30, 45, 60, 100, 110, 120, 135] : [30, 45, 60, 75]);
+        const aVal = diff === 'Easy' ? ri(rng, 4, 10) : ri(rng, 5, 15);
+        // Medium: area of a triangle  A = ½·a·b·sin C  (acute included angle)
+        if (diff === 'Medium' && rng() < 0.35) {
+            const a2 = ri(rng, 5, 14), b2 = ri(rng, 5, 14);
+            const C = rc(rng, [30, 45, 60, 75]);
             const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
             const ph = rc(rng, [
                 `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an *included* angle $C = ${C}$°. Find its area (to 1 d.p.).`,
@@ -5985,24 +6267,6 @@ function genTrigonometry(rng, diff, allowedOps) {
                 clue: ph, answer: String(area), answerDisplay: `${area} cm²`,
                 worked: `$A = \\tfrac{1}{2}ab\\sin C = \\tfrac{1}{2}(${a2})(${b2})\\sin(${C}°) = ${area}$ cm²`,
                 diagram: { type: 'general-triangle', sides: { a: a2, b: b2 }, angles: { C } },
-            };
-        }
-        // Hard: sometimes use cosine rule instead of sine rule
-        if (diff === 'Hard' && rng() < 0.35) {
-            const b = ri(rng, 5, 16);
-            const C = rc(rng, [30, 45, 60, 90, 100, 110, 120]);
-            const c2 = aVal * aVal + b * b - 2 * aVal * b * Math.cos(C * Math.PI / 180);
-            if (c2 <= 0) return null;
-            const c = round(Math.sqrt(c2), 1);
-            if (c < 1 || c > 50) return null;
-            const ph = rc(rng, [
-                `In a triangle, $a = ${aVal}$ cm, $b = ${b}$ cm and the *included* angle $C = ${C}$°. Use the *cosine rule* to find side $c$.`,
-                `Using the cosine rule: $a = ${aVal}$ cm, $b = ${b}$ cm, $\\angle C = ${C}$°. Find $c$.`,
-            ]);
-            return {
-                clue: ph, answer: String(c), answerDisplay: `${c} cm`,
-                worked: `$c^2 = ${aVal}^2 + ${b}^2 - 2(${aVal})(${b})\\cos(${C}°) \\Rightarrow c = ${c}$ cm`,
-                diagram: { type: 'general-triangle', sides: { a: aVal, b }, angles: { C }, missing: 'c' },
             };
         }
         const bAngles = diff === 'Easy' ? [20, 35, 50, 80] : [20, 25, 35, 40, 50, 55, 70, 80, 100, 110, 120, 130, 135];
@@ -6025,7 +6289,51 @@ function genTrigonometry(rng, diff, allowedOps) {
     }
 
     if (op === 'bearings') {
-        const dist = diff === 'Easy' ? ri(rng, 2, 10) * 10 : diff === 'Medium' ? ri(rng, 3, 20) * 10 : ri(rng, 5, 30) * 10;
+        // Hard: two legs NOT at right angles. Interior angle at the turn is 180° − |t|: the cosine
+        // rule gives the distance from the start, then the sine rule gives the bearing of the finish.
+        if (diff === 'Hard') {
+            const p3 = (n) => String(n).padStart(3, '0');
+            const d1 = rc(rng, [40, 50, 60, 70, 80, 90, 100, 120]);
+            const d2 = rc(rng, [20, 30, 40, 50, 60]);
+            if (d2 >= d1) return genTrigonometry(rng, diff, allowedOps);
+            const b1 = rc(rng, [20, 40, 60, 110, 130, 150, 200, 220, 240, 290, 310, 330]);
+            const turn = rc(rng, [60, 70, 80, 100, 110, 120]) * (rng() < 0.5 ? 1 : -1);
+            const b2 = (b1 + turn + 360) % 360;
+            const ab = Math.abs(turn);
+            const AE = Math.sqrt(d1 * d1 + d2 * d2 - 2 * d1 * d2 * Math.cos((180 - ab) * Math.PI / 180));
+            const phi = round(Math.asin(d2 * Math.sin(ab * Math.PI / 180) / AE) * 180 / Math.PI, 1);
+            const ex = d1 * Math.sin(b1 * Math.PI / 180) + d2 * Math.sin(b2 * Math.PI / 180);
+            const ny = d1 * Math.cos(b1 * Math.PI / 180) + d2 * Math.cos(b2 * Math.PI / 180);
+            const brg = (Math.atan2(ex, ny) * 180 / Math.PI + 360) % 360;
+            if (Math.abs(brg % 1 - 0.5) < 0.05) return genTrigonometry(rng, diff, allowedOps);
+            const legs = [{ bearing: b1, dist: d1 }, { bearing: b2, dist: d2 }];
+            const sgn = turn > 0 ? '+' : '-';
+            const ang = 180 - ab;
+            if (rng() < 0.5) {
+                const fin = Math.round(brg);
+                const ph = rc(rng, [
+                    `A hiker walks $${d1}$ km on a bearing of $${p3(b1)}$°T, then $${d2}$ km on a bearing of $${p3(b2)}$°T. Find the bearing of the hiker from the starting point (to the nearest degree).`,
+                    `A yacht sails $${d1}$ km on a bearing of $${p3(b1)}$°T and then $${d2}$ km on a bearing of $${p3(b2)}$°T. Calculate the bearing of the yacht from its starting point (to the nearest degree).`,
+                    `From a starting point, a drone flies $${d1}$ km on a bearing of $${p3(b1)}$°T, then $${d2}$ km on a bearing of $${p3(b2)}$°T. Find the bearing of the drone from the starting point, to the nearest degree.`,
+                ]);
+                return {
+                    clue: ph, answer: `${p3(fin)}°`, answerDisplay: `${p3(fin)}°T`,
+                    worked: `$AE^2 = ${d1}^2 + ${d2}^2 - 2(${d1})(${d2})\\cos(${ang}°) \\Rightarrow AE = ${round(AE, 1)}$ km; $\\frac{\\sin\\theta}{${d2}} = \\frac{\\sin(${ang}°)}{${round(AE, 1)}} \\Rightarrow \\theta = ${phi}°$; bearing $= ${b1} ${sgn} ${phi} \\approx ${fin}°$`,
+                    diagram: { type: 'bearing', legs, names: ['Start', 'B', 'End'] },
+                };
+            }
+            const ph = rc(rng, [
+                `A hiker walks $${d1}$ km on a bearing of $${p3(b1)}$°T and then $${d2}$ km on a bearing of $${p3(b2)}$°T. How far is the hiker from the starting point (to 1 d.p.)?`,
+                `A ship sails $${d1}$ km on a bearing of $${p3(b1)}$°T, then sails $${d2}$ km on a bearing of $${p3(b2)}$°T. Find the straight-line distance from the port to the ship (to 1 d.p.).`,
+                `A cyclist rides $${d1}$ km on a bearing of $${p3(b1)}$°T and then $${d2}$ km on a bearing of $${p3(b2)}$°T. Calculate the direct distance back to the start (to 1 d.p.).`,
+            ]);
+            return {
+                clue: ph, answer: String(round(AE, 1)), answerDisplay: `${round(AE, 1)} km`,
+                worked: `$AE^2 = ${d1}^2 + ${d2}^2 - 2(${d1})(${d2})\\cos(${ang}°) \\Rightarrow AE = ${round(AE, 1)}$ km`,
+                diagram: { type: 'bearing', legs, names: ['Start', 'B', 'End'], closing: true },
+            };
+        }
+        const dist = diff === 'Easy' ? ri(rng, 2, 10) * 10 : ri(rng, 3, 20) * 10;
         const bearingPool = diff === 'Easy'
             ? [30, 45, 60, 120, 150, 210, 240, 300, 315, 330]
             : [20, 30, 40, 45, 55, 60, 70, 110, 120, 135, 150, 160, 200, 210, 225, 240, 250, 290, 300, 310, 315, 330, 340];
@@ -7349,40 +7657,55 @@ function genIndices(rng, diff, allowedOps) {
                 worked: `$${base}^{${m}} \\times ${base}^{${n}} \\times ${base}^{${p}} = ${base}^{${m}+${n}+${p}} = ${base}^{${sum}} = ${ans}$`,
             };
         }
-        // Hard
+        // Hard: each type needs one more step than the Easy product — a missing index found from
+        // the index law, coefficients and indices combined, or the index law worked back from an area.
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 9);
-            const m = ri(rng, 2, 6), n = ri(rng, 2, 5);
-            const sum = m + n;
-            const ans = Math.pow(base, sum);
-            if (ans > 999999) return null;
-            return {
-                clue: `${verb}\n$${base}^{${m}} \\times ${base}^{${n}}$`,
-                answer: String(ans),
-                answerDisplay: `$${base}^{${sum}} = ${ans}$`,
-                worked: `$${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${m}+${n}} = ${base}^{${sum}} = ${ans}$`,
-            };
-        }
-        if (type === 1) {
             const base = ri(rng, 2, 6);
             const missing = ri(rng, 2, 5), n = ri(rng, 2, 5);
             const total = missing + n;
+            const phMissing = rc(rng, [
+                `Find the missing index: $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$`,
+                `What index should replace the ? so that $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$?`,
+                `Find the value of $?$ in $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$.`,
+            ]);
             return {
-                clue: `Find the missing index: $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$`,
+                clue: phMissing,
                 answer: String(missing),
                 answerDisplay: `$${missing}$`,
                 worked: `$? + ${n} = ${total}$, so $? = ${total} - ${n} = ${missing}$`,
             };
         }
-        const base = ri(rng, 2, 7);
-        const m = ri(rng, 3, 7), n = ri(rng, 3, 6);
-        const sum = m + n;
+        if (type === 1) {
+            const base = ri(rng, 2, 5), c = ri(rng, 2, 6), d = ri(rng, 2, 6);
+            const m = ri(rng, 1, 3), n = ri(rng, 1, 3);
+            const s = m + n;
+            const ans = c * d * Math.pow(base, s);
+            if (ans > 999999) return null;
+            const phCoef = rc(rng, [
+                `${verb}\n$${c} \\times ${base}^{${m}} \\times ${d} \\times ${base}^{${n}}$`,
+                `Evaluate $${c} \\times ${base}^{${m}} \\times ${d} \\times ${base}^{${n}}$.`,
+            ]);
+            return {
+                clue: phCoef,
+                answer: String(ans),
+                answerDisplay: `$${ans}$`,
+                worked: `$${c} \\times ${d} = ${c * d}$ and $${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${s}}$, so the value is $${c * d} \\times ${base}^{${s}} = ${ans}$`,
+            };
+        }
+        // square side: the area is base^(2s) written as base^m × base^n, so the side is base^s
+        const base = ri(rng, 2, 9), s = ri(rng, 2, 3);
+        const m = ri(rng, 1, s), n = 2 * s - m;
+        const side = Math.pow(base, s);
+        const phSquare = rc(rng, [
+            `A square has an area of $${base}^{${m}} \\times ${base}^{${n}}$ cm². Find its side length in cm.`,
+            `A square tile has an area of $${base}^{${m}} \\times ${base}^{${n}}$ cm². What is the length of one side, in cm?`,
+        ]);
         return {
-            clue: `Simplify $${base}^{${m}} \\times ${base}^{${n}}$, writing your answer as a power of $${base}$.`,
-            answer: `${base}^${sum}`,
-            answerDisplay: `$${base}^{${sum}}$`,
-            worked: `$${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${m}+${n}} = ${base}^{${sum}}$`,
+            clue: phSquare,
+            answer: String(side),
+            answerDisplay: `$${side}$`,
+            worked: `$${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${2 * s}}$, so the side is $\\sqrt{${base}^{${2 * s}}} = ${base}^{${s}} = ${side}$ cm`,
         };
     }
 
@@ -7608,9 +7931,58 @@ function genIndices(rng, diff, allowedOps) {
                     : `$${n} = ${idxForm(factorise(n), 'tex')}$, so it has factors other than $1$ and itself — composite.`,
             };
         }
-        // prime factorisation in index form
-        const lo = diff === 'Easy' ? 12 : diff === 'Medium' ? 40 : 120;
-        const hi = diff === 'Easy' ? 60 : diff === 'Medium' ? 200 : 600;
+        if (diff === 'Easy') {
+            // one direct step: the smallest prime factor of a small composite
+            let n = ri(rng, 4, 60);
+            while (isPrime(n)) n = ri(rng, 4, 60);
+            const f = factorise(n);
+            const sp = f[0].p;
+            const phSmall = rc(rng, [
+                `What is the *smallest prime factor* of $${n}$?`,
+                `Write down the smallest prime number that divides $${n}$.`,
+                `Find the smallest prime factor of $${n}$.`,
+            ]);
+            return {
+                clue: phSmall,
+                answer: String(sp),
+                answerDisplay: `$${sp}$`,
+                worked: `$${n} = ${idxForm(f, 'tex')}$, so the smallest prime factor is $${sp}$.`,
+            };
+        }
+        if (diff === 'Hard') {
+            // Hard: a second step after factorising — count the factors, or add the distinct primes
+            let n = ri(rng, 120, 600);
+            while (isPrime(n)) n = ri(rng, 120, 600);
+            const f = factorise(n);
+            if (rng() < 0.5) {
+                const nf = f.reduce((s, { e }) => s * (e + 1), 1);
+                const phCount = rc(rng, [
+                    `How many *factors* does $${n}$ have, including $1$ and $${n}$?`,
+                    `Find the total number of factors of $${n}$, counting $1$ and $${n}$.`,
+                    `How many different positive whole numbers divide exactly into $${n}$?`,
+                ]);
+                return {
+                    clue: phCount,
+                    answer: String(nf),
+                    answerDisplay: `$${nf}$`,
+                    worked: `$${n} = ${idxForm(f, 'tex')}$, so the number of factors is $${f.map(({ e }) => `(${e}+1)`).join(' \\times ')} = ${nf}$`,
+                };
+            }
+            const sumP = f.reduce((s, { p }) => s + p, 0);
+            const phSum = rc(rng, [
+                `Find the sum of the *distinct* prime factors of $${n}$.`,
+                `Add together the different prime numbers that divide $${n}$.`,
+                `What is the total of the distinct prime factors of $${n}$?`,
+            ]);
+            return {
+                clue: phSum,
+                answer: String(sumP),
+                answerDisplay: `$${sumP}$`,
+                worked: `$${n} = ${idxForm(f, 'tex')}$, so the distinct primes add to $${f.map(({ p }) => p).join(' + ')} = ${sumP}$`,
+            };
+        }
+        // prime factorisation in index form (Medium)
+        const lo = 40, hi = 200;
         let n = ri(rng, lo, hi);
         while (isPrime(n)) n = ri(rng, lo, hi); // need a composite to factorise
         const f = factorise(n);
@@ -7630,27 +8002,53 @@ function genIndices(rng, diff, allowedOps) {
     }
 
     if (op === 'hcf-lcm') {
+        if (diff === 'Hard') {
+            // Hard: three numbers, a worded problem, or a reverse problem that needs one more step
+            const g = ri(rng, 2, 12), m1 = ri(rng, 2, 9);
+            let m2 = ri(rng, 2, 9);
+            while (m2 === m1) m2 = ri(rng, 2, 9);
+            let m3 = ri(rng, 2, 9);
+            while (m3 === m1 || m3 === m2) m3 = ri(rng, 2, 9);
+            const a = g * m1, b = g * m2, c = g * m3;
+            const kind = ri(rng, 0, 4);
+            if (kind === 0) {
+                const H3 = gcd(gcd(a, b), c);
+                return { clue: `Find the *highest common factor* (HCF) of $${a}$, $${b}$ and $${c}$.`,
+                    answer: String(H3), answerDisplay: `$${H3}$`,
+                    worked: `$\\text{HCF}(${a}, ${b}, ${c}) = ${H3}$` };
+            }
+            if (kind === 1) {
+                const L3 = lcm(lcm(a, b), c);
+                return { clue: `Find the *lowest common multiple* (LCM) of $${a}$, $${b}$ and $${c}$.`,
+                    answer: String(L3), answerDisplay: `$${L3}$`,
+                    worked: `$\\text{LCM}(${a}, ${b}, ${c}) = ${L3}$` };
+            }
+            if (kind === 2) {
+                const Lb = lcm(a, b);
+                return { clue: `Two buses leave the depot every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next leave the depot together?`,
+                    answer: String(Lb), answerDisplay: `$${Lb}$`,
+                    worked: `They leave together at multiples of both, so $\\text{LCM}(${a}, ${b}) = ${Lb}$ minutes` };
+            }
+            if (kind === 3) {
+                const Hb = gcd(a, b);
+                return { clue: `A teacher has $${a}$ pencils and $${b}$ pens and wants to make as many identical packs as possible, using every pencil and every pen. What is the greatest number of packs?`,
+                    answer: String(Hb), answerDisplay: `$${Hb}$`,
+                    worked: `Each pack must share the same count, so $\\text{HCF}(${a}, ${b}) = ${Hb}$ packs` };
+            }
+            // reverse: HCF(a, x) = H and LCM(a, x) = L, so a × x = H × L and x = H × L ÷ a
+            const Hr = gcd(a, b), Lr = lcm(a, b);
+            return { clue: `The HCF of $${a}$ and an unknown number $x$ is $${Hr}$, and their LCM is $${Lr}$. Find $x$.`,
+                answer: String(b), answerDisplay: `$${b}$`,
+                worked: `$${a} \\times x = \\text{HCF} \\times \\text{LCM}$, so $x = \\frac{${Hr} \\times ${Lr}}{${a}} = ${b}$` };
+        }
         // Numbers are built as g×m, g×n (g = a shared factor) so the HCF question is a real one;
         // an occasional coprime pair (Medium/Hard) keeps "HCF = 1" in the mix.
         const gMax = diff === 'Easy' ? 6 : diff === 'Medium' ? 9 : 12, mMax = diff === 'Easy' ? 5 : diff === 'Medium' ? 7 : 9;
         const distinct = (n0, taken) => { let n = n0; while (taken.includes(n)) n = ri(rng, 2, mMax); return n; };
         const g = ri(rng, 2, gMax);
-        const m1 = ri(rng, 2, mMax), m2 = distinct(ri(rng, 2, mMax), [m1]), m3 = distinct(ri(rng, 2, mMax), [m1, m2]);
+        const m1 = ri(rng, 2, mMax), m2 = distinct(ri(rng, 2, mMax), [m1]);
         let a = g * m1, b = g * m2;
         if (diff !== 'Easy' && rng() < 0.12) { do { a = ri(rng, 6, 60); b = ri(rng, 6, 60); } while (gcd(a, b) !== 1); }
-        if (diff === 'Hard' && rng() < 0.6) {
-            // three numbers
-            const c = g * m3;
-            const H = gcd(gcd(a, b), c), L = lcm(lcm(a, b), c);
-            const wantHCF = rng() < 0.5;
-            return wantHCF
-                ? { clue: `Find the *highest common factor* (HCF) of $${a}$, $${b}$ and $${c}$.`,
-                    answer: String(H), answerDisplay: `$${H}$`,
-                    worked: `$\\text{HCF}(${a}, ${b}, ${c}) = ${H}$` }
-                : { clue: `Find the *lowest common multiple* (LCM) of $${a}$, $${b}$ and $${c}$.`,
-                    answer: String(L), answerDisplay: `$${L}$`,
-                    worked: `$\\text{LCM}(${a}, ${b}, ${c}) = ${L}$` };
-        }
         const H = gcd(a, b), L = lcm(a, b);
         const wantHCF = rng() < 0.5;
         const phHCF = rc(rng, [
@@ -8066,6 +8464,132 @@ function _generalForm(A, B, C, normalise = false) {
     return { A, B, C, tex, plain: tex.replace(/ /g, '') };
 }
 
+// Parallel / perpendicular lines (MA5-LIN-C-02). Each difficulty uses its own templates.
+// Easy: parallel through a point (one step: same gradient, then c).
+// Medium: perpendicular from a given gradient (negative reciprocal, then c).
+// Hard: the perpendicular needs an extra step first: its gradient from two points,
+// from general form ax + by + c = 0, or through the intersection of two lines.
+function _genParallelPerp(rng, diff) {
+    if (diff === 'Easy') {
+        const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
+        const m = ri(rng, 1, 4) * (rng() < 0.5 ? 1 : -1);
+        const c0 = ri(rng, -6, 6);
+        const c = y1 - m * x1;
+        const { full } = _linEqStr(m, c0);
+        const { full: ansFull } = _linEqStr(m, c);
+        const pt = `$(${x1}, ${y1})$`, given = `$y = ${full}$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *parallel* to ${given} that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `A line passes through ${pt} and is *parallel* to ${given}. Find its equation in the form $y = mx + c$.`,
+            `Find the equation of the line through ${pt} that is *parallel* to ${given}. Write it as $y = mx + c$.`,
+            `Write, as $y = mx + c$, the line through ${pt} with the same gradient as ${given}.`,
+        ]);
+        return {
+            clue,
+            answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
+            worked: `Parallel ⇒ same gradient $${m}$. $c = ${y1} - (${m})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
+        };
+    }
+
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // gradient given as a fraction; perpendicular gradient is the integer p
+            const p = ri(rng, 2, 4) * (rng() < 0.5 ? 1 : -1);
+            const givenGrad = p < 0 ? `\\frac{1}{${-p}}` : `-\\frac{1}{${p}}`;
+            const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
+            const c = y1 - p * x1;
+            const { full: ansFull } = _linEqStr(p, c);
+            const pt = `$(${x1}, ${y1})$`, g = `$${givenGrad}$`;
+            const clue = rc(rng, [
+                `A line has gradient ${g}. Find the equation of the line *perpendicular* to it that passes through ${pt}, as $y = mx + c$.`,
+                `Find the line *perpendicular* to a line of gradient ${g} that passes through ${pt}. Give it as $y = mx + c$.`,
+            ]);
+            return {
+                clue,
+                answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
+                worked: `Perpendicular gradient $= ${p}$. $c = ${y1} - (${p})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
+            };
+        }
+        // given gradient is an integer m, so the perpendicular gradient is -1/m; x1 = m·k keeps c integer
+        const m = ri(rng, 2, 4) * (rng() < 0.5 ? 1 : -1);
+        const k = ri(rng, -3, 3) || 1, x1 = m * k, y1 = ri(rng, -8, 8);
+        const c0 = ri(rng, -6, 6);
+        const C = y1 + k;                       // c = y1 - (-1/m)(x1) = y1 + k
+        const pn = m < 0 ? 1 : -1, pd = Math.abs(m);   // perpendicular gradient pn/pd = -1/m
+        const { full } = _linEqStr(m, c0);
+        const pt = `$(${x1}, ${y1})$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *perpendicular* to $y = ${full}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `A line through ${pt} is *perpendicular* to $y = ${full}$. Find its equation in the form $y = mx + c$.`,
+        ]);
+        return {
+            clue,
+            answer: `${_linePlain(pn, pd, C)}`, answerDisplay: `$${_lineTex(pn, pd, C)}$`,
+            worked: `Gradient of the given line $= ${m}$, so the perpendicular gradient is $${_ltxFrac(pn, pd)}$; $c = ${y1} ${k < 0 ? '-' : '+'} ${Math.abs(k)} = ${C}$ (since $x_1 \\div ${m} = ${k}$), so $${_lineTex(pn, pd, C)}$.`,
+        };
+    }
+
+    // Hard
+    const t = ri(rng, 0, 2);
+    if (t === 0) {
+        // perpendicular to the line through two points: gradient dy/dx = -1/M
+        const M = rc(rng, [-3, -2, -1, 1, 2, 3]), s = rc(rng, [1, 2]);
+        const dy = s, dx = -M * s;
+        const x1 = ri(rng, -5, 2), y1 = ri(rng, -6, 6);
+        const x2 = x1 + dx, y2 = y1 + dy;
+        const x3 = ri(rng, -5, 5), y3 = ri(rng, -6, 6);
+        const C = y3 - M * x3;
+        const { full } = _linEqStr(M, C);
+        const pts = `$(${x1}, ${y1})$ and $(${x2}, ${y2})$`, through = `$(${x3}, ${y3})$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *perpendicular* to the line through ${pts} that passes through ${through}. Give your answer as $y = mx + c$.`,
+            `The line through ${pts} is drawn. Find the equation, as $y = mx + c$, of the line through ${through} that is *perpendicular* to it.`,
+        ]);
+        return {
+            clue,
+            answer: `y=${full}`, answerDisplay: `$y = ${full}$`,
+            worked: `Gradient of the given line $= \\frac{${y2} - (${y1})}{${x2} - (${x1})} = ${_ltxFrac(dy, dx)}$, so the perpendicular gradient is $${M}$; $c = ${y3} - (${M})(${x3}) = ${C}$, so $y = ${full}$.`,
+        };
+    }
+    if (t === 1) {
+        // perpendicular to a line in general form a x + (aM) y + c0 = 0, gradient -1/M
+        const M = rc(rng, [-3, -2, -1, 1, 2, 3]), a = rc(rng, [1, 2, 3]);
+        const c0 = ri(rng, -9, 9) || 4;
+        const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
+        const C = y1 - M * x1;
+        const { full } = _linEqStr(M, C);
+        const g = _generalForm(a, a * M, c0);
+        const pt = `$(${x1}, ${y1})$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *perpendicular* to $${g.tex}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `The line $${g.tex}$ is given. Find the equation of the line through ${pt} that is *perpendicular* to it, as $y = mx + c$.`,
+        ]);
+        return {
+            clue,
+            answer: `y=${full}`, answerDisplay: `$y = ${full}$`,
+            worked: `Gradient of $${g.tex}$ is $${_ltxFrac(-a, a * M)}$, so the perpendicular gradient is $${M}$; $c = ${y1} - (${M})(${x1}) = ${C}$, so $y = ${full}$.`,
+        };
+    }
+    // perpendicular to y = m1 x + c1 through the intersection with y = m2 x + c2
+    const m1 = rc(rng, [-2, -1, 1, 2]);
+    const m2 = rc(rng, [-3, -2, -1, 1, 2, 3].filter(v => v !== m1));
+    const k = ri(rng, -3, 3), X = m1 * k, Y = ri(rng, -6, 6);
+    const c1 = Y - m1 * X, c2 = Y - m2 * X;
+    if (Math.abs(c1) > 12 || Math.abs(c2) > 12 || c1 === 0 || c2 === 0) return _genParallelPerp(rng, diff);
+    const C = Y + k;                          // perpendicular gradient -1/m1 through (X, Y): c = Y + X/m1
+    const pn = m1 < 0 ? 1 : -1, pd = Math.abs(m1);
+    const f1 = _linEqStr(m1, c1).full, f2 = _linEqStr(m2, c2).full;
+    const clue = rc(rng, [
+        `Line $L_1$ has equation $y = ${f1}$ and line $L_2$ has equation $y = ${f2}$. Find the equation of the line *perpendicular* to $L_1$ that passes through the point where $L_1$ and $L_2$ intersect. Give your answer as $y = mx + c$.`,
+        `The lines $y = ${f1}$ and $y = ${f2}$ meet at a point. Find the equation, as $y = mx + c$, of the line through that point that is *perpendicular* to $y = ${f1}$.`,
+    ]);
+    return {
+        clue,
+        answer: `${_linePlain(pn, pd, C)}`, answerDisplay: `$${_lineTex(pn, pd, C)}$`,
+        worked: `Equate $${f1} = ${f2}$ to get $x = ${X}$, then $y = ${Y}$; the perpendicular gradient is $${_ltxFrac(pn, pd)}$, so $c = ${Y} ${k < 0 ? '-' : '+'} ${Math.abs(k)} = ${C}$, giving $${_lineTex(pn, pd, C)}$.`,
+    };
+}
+
 function genLinear(rng, diff, allowedOps) {
     const OPS = ['plot-line', 'pattern-rule', 'gradient-two-points', 'midpoint', 'intercepts',
                  'distance', 'equation-from-gp', 'parallel-perp', 'general-form'];
@@ -8073,33 +8597,7 @@ function genLinear(rng, diff, allowedOps) {
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 
-    // ---- parallel / perpendicular line through a point (MA5-LIN-C-02) ----
-    if (op === 'parallel-perp') {
-        const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
-        const doParallel = diff === 'Easy' ? true : rng() < 0.5;
-        if (doParallel) {
-            const m = ri(rng, 1, 4) * (rng() < 0.5 ? 1 : -1);
-            const c0 = ri(rng, -6, 6);
-            const c = y1 - m * x1;
-            const { full } = _linEqStr(m, c0);
-            const { full: ansFull } = _linEqStr(m, c);
-            return {
-                clue: `Find the equation of the line *parallel* to $y = ${full}$ that passes through $(${x1}, ${y1})$. Give your answer as $y = mx + c$.`,
-                answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
-                worked: `Parallel ⇒ same gradient $${m}$. $c = ${y1} - (${m})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
-            };
-        }
-        // Frame the GIVEN line with gradient -1/p so the perpendicular gradient is the integer p.
-        const p = ri(rng, 2, 4) * (rng() < 0.5 ? 1 : -1);
-        const givenGrad = p < 0 ? `\\frac{1}{${-p}}` : `-\\frac{1}{${p}}`;
-        const c = y1 - p * x1;
-        const { full: ansFull } = _linEqStr(p, c);
-        return {
-            clue: `A line has gradient $${givenGrad}$. Find the equation of the line *perpendicular* to it that passes through $(${x1}, ${y1})$, as $y = mx + c$.`,
-            answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
-            worked: `Perpendicular gradient $= ${p}$. $c = ${y1} - (${p})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
-        };
-    }
+    if (op === 'parallel-perp') return _genParallelPerp(rng, diff);
 
     // ---- general form Ax + By + C = 0 (MA5-LIN-C-01) ----
     // Easy: y = mx + c → general form; Medium: intercepts / rearrange to y = mx + c;
@@ -9994,6 +10492,12 @@ function genDataViz(rng, diff, allowedOps) {
         const data = Array.from({ length: n }, () => ri(rng, lo, hi)).sort((a, b) => a - b);
         // guarantee both extremes appear so range is well defined
         data[0] = lo; data[data.length - 1] = hi;
+        // Medium: plant a clear mode now and then, so "What is the mode?" has a unique answer
+        if (diff === 'Medium' && rng() < 0.4) {
+            const M = ri(rng, lo + 1, hi - 1);
+            data[1] = M; data[2] = M; data[3] = M;
+            data.sort((a, b) => a - b);
+        }
         const counts = {};
         for (const v of data) counts[v] = (counts[v] || 0) + 1;
         const [what, axis] = rc(rng, [
@@ -10006,9 +10510,12 @@ function genDataViz(rng, diff, allowedOps) {
         const intro = `The dot plot shows ${what}.`;
         const maxC = Math.max(...Object.values(counts));
         const modes = Object.keys(counts).filter(k => counts[k] === maxC).map(Number);
-        const kinds = diff === 'Easy' ? ['total', 'range', 'count'] : ['mode', 'range', 'total', 'count', 'more'];
+        // Easy reads one thing off the plot, Medium uses the standard mode/range/count-above,
+        // Hard adds a step (a mean, a sum of value × frequency, or a comparison of two counts).
+        const kinds = diff === 'Easy' ? ['total', 'count', 'max']
+            : diff === 'Medium' ? ['mode', 'range', 'more'] : ['mean', 'sum', 'diff'];
         let want = rc(rng, kinds);
-        if (want === 'mode' && modes.length !== 1) want = 'total';
+        if (want === 'mode' && modes.length !== 1) want = 'range';
         if (want === 'total') {
             return { clue: `${intro} How many data values are shown in total?`,
                 answer: String(n), answerDisplay: `$${n}$`, worked: `Count the dots: $${n}$.`, diagram: plot };
@@ -10025,6 +10532,11 @@ function genDataViz(rng, diff, allowedOps) {
                 answer: String(counts[v]), answerDisplay: `$${counts[v]}$`,
                 worked: `Count the dots above $${v}$: $${counts[v]}$.`, diagram: plot };
         }
+        if (want === 'max') {
+            return { clue: `${intro} What is the *largest* value shown?`,
+                answer: String(hi), answerDisplay: `$${hi}$`,
+                worked: `The rightmost dot is at $${hi}$, the largest value.`, diagram: plot };
+        }
         if (want === 'more') {
             const v = ri(rng, lo, hi - 1);
             const k = data.filter(x => x > v).length;
@@ -10032,9 +10544,42 @@ function genDataViz(rng, diff, allowedOps) {
                 answer: String(k), answerDisplay: `$${k}$`,
                 worked: `Count the dots to the right of $${v}$: $${k}$.`, diagram: plot };
         }
-        return { clue: `${intro} What is the mode?`,
-            answer: String(modes[0]), answerDisplay: `$${modes[0]}$`,
-            worked: `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`, diagram: plot };
+        if (want === 'mode') {
+            return { clue: `${intro} What is the mode?`,
+                answer: String(modes[0]), answerDisplay: `$${modes[0]}$`,
+                worked: `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`, diagram: plot };
+        }
+        if (want === 'mean') {
+            const sum = data.reduce((s, x) => s + x, 0);
+            const mean1 = (Math.round((sum / n) * 10) / 10).toFixed(1);
+            return { clue: `${intro} What is the *mean* of the data values? Give your answer to 1 decimal place.`,
+                answer: mean1, answerDisplay: `$${mean1}$`,
+                worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
+        }
+        if (want === 'sum') {
+            const sum = data.reduce((s, x) => s + x, 0);
+            return { clue: `${intro} What is the *sum* of all the data values?`,
+                answer: String(sum), answerDisplay: `$${sum}$`,
+                worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
+        }
+        // diff: how many more dots sit at one value than at another
+        const vals = [];
+        for (let v = lo; v <= hi; v++) vals.push(v);
+        let pa = null, pb = null;
+        for (let t = 0; t < 20 && pa === null; t++) {
+            const x = rc(rng, vals), y = rc(rng, vals);
+            if ((counts[x] || 0) > (counts[y] || 0)) { pa = x; pb = y; }
+        }
+        if (pa === null) {
+            const sum = data.reduce((s, x) => s + x, 0);
+            return { clue: `${intro} What is the *sum* of all the data values?`,
+                answer: String(sum), answerDisplay: `$${sum}$`,
+                worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
+        }
+        const gap = (counts[pa] || 0) - (counts[pb] || 0);
+        return { clue: `${intro} How many more data values have the value $${pa}$ than have the value $${pb}$?`,
+            answer: String(gap), answerDisplay: `$${gap}$`,
+            worked: `Dots at $${pa}$: $${counts[pa] || 0}$; dots at $${pb}$: $${counts[pb] || 0}$; difference $= ${gap}$.`, diagram: plot };
     }
 
     if (op === 'graph-choice' && diff === 'Easy') {
@@ -10652,8 +11197,199 @@ function genPolynomials(rng, diff, allowedOps) {
         return `${sign}${num}${suffix}`;
     };
     const _poly = (a, b, c, d) => `${a === 1 ? '' : a === -1 ? '-' : a}x^3${_term(b, 'x^2')}${_term(c, 'x')}${_term(d, '')}`;
+    // Easy and Hard have their own templates; Medium (the standard cubic
+    // skill, below) keeps the original wording.
+    // Expanded polynomial from coefficients, highest power first: [c_n, …, c_0].
+    const _polyOf = (cs) => {
+        const n = cs.length - 1;
+        let s = '';
+        cs.forEach((c, i) => {
+            if (c === 0) return;
+            const pw = n - i, mag = Math.abs(c);
+            const body = pw === 0 ? `${mag}` : `${mag === 1 ? '' : mag}x${pw === 1 ? '' : `^${pw}`}`;
+            s = s === '' ? (c < 0 ? `-${body}` : body) : `${s}${c < 0 ? ' - ' : ' + '}${body}`;
+        });
+        return s || '0';
+    };
+    const _at = (cs, x) => cs.reduce((acc, c) => acc * x + c, 0);
+    const _nz = (lo, hi) => { let v = 0; while (v === 0) v = ri(rng, lo, hi); return v; };
+    const _sg = (v) => (v < 0 ? '-' : '+');
+    const _co = (v) => (Math.abs(v) === 1 ? '' : `${Math.abs(v)}`);
+    const _div = (r) => (r < 0 ? `(x + ${-r})` : `(x - ${r})`);   // divisor / factor for root r
+    const _root = () => rc(rng, [-2, -1, 1, 2]);
+
+    if (diff === 'Easy' && op === 'degree') {
+        // Expanded quadratic or cubic with small coefficients: read off one feature.
+        const n = rc(rng, [2, 3]);
+        const cs = [ri(rng, 1, 3)];
+        for (let i = 0; i < n; i++) cs.push(ri(rng, -5, 5));
+        const pTxt = _polyOf(cs);
+        const ask = rc(rng, ['degree', 'leading coefficient', 'constant term']);
+        const ans = ask === 'degree' ? n : ask === 'leading coefficient' ? cs[0] : cs[cs.length - 1];
+        const clue = rc(rng, {
+            'degree': [
+                `For $P(x) = ${pTxt}$, state the *degree* of the polynomial.`,
+                `Write down the *degree* of $P(x) = ${pTxt}$.`,
+            ],
+            'leading coefficient': [
+                `For $P(x) = ${pTxt}$, state the *leading coefficient*.`,
+                `Write down the *leading coefficient* of $P(x) = ${pTxt}$.`,
+            ],
+            'constant term': [
+                `For $P(x) = ${pTxt}$, state the *constant term*.`,
+                `Write down the *constant term* of $P(x) = ${pTxt}$.`,
+            ],
+        }[ask]);
+        const worked = ask === 'degree' ? `The highest power of $x$ is $x^{${n}}$, so the degree is $${n}$.`
+            : ask === 'leading coefficient' ? `The coefficient of $x^{${n}}$ is $${cs[0]}$.`
+            : `The term with no $x$ is $${cs[cs.length - 1]}$.`;
+        return { clue, answer: String(ans), answerDisplay: `$${ans}$`, worked };
+    }
+
+    if (diff === 'Hard' && op === 'degree') {
+        const kind = rc(rng, ['lc', 'const', 'pq-deg', 'pq-lc']);
+        if (kind === 'lc' || kind === 'const') {
+            // Expand (mx + n)(px² + q): the leading coefficient is m·p, the constant term n·q.
+            const m = _nz(-3, 3), p = _nz(-3, 3), n = _nz(-6, 6), q = _nz(-6, 6);
+            const lin = _polyOf([m, n]), quad = _polyOf([p, 0, q]);
+            const isLc = kind === 'lc';
+            const ans = isLc ? m * p : n * q;
+            const clue = isLc
+                ? rc(rng, [
+                    `Expand $(${lin})(${quad})$. State the *leading coefficient* of the expanded polynomial.`,
+                    `When $(${lin})(${quad})$ is expanded, what is the *leading coefficient*?`,
+                ])
+                : rc(rng, [
+                    `Expand $(${lin})(${quad})$. State the *constant term* of the expanded polynomial.`,
+                    `When $(${lin})(${quad})$ is expanded, what is the *constant term*?`,
+                ]);
+            const worked = isLc ? `Leading coefficient $= ${m} \\times ${p} = ${ans}$.`
+                : `Constant term $= ${n} \\times ${q} = ${ans}$.`;
+            return { clue, answer: String(ans), answerDisplay: `$${ans}$`, worked };
+        }
+        // Two given polynomials: deg(PQ) = deg P + deg Q, lc(PQ) = lc(P) × lc(Q).
+        const isDeg = kind === 'pq-deg';
+        const dp = rc(rng, [2, 3]), dq = rc(rng, [1, 2]);
+        const Pc = [_nz(-3, 3), ...Array.from({ length: dp }, () => ri(rng, -5, 5))];
+        const Qc = [_nz(-3, 3), ...Array.from({ length: dq }, () => ri(rng, -5, 5))];
+        const pTxt = _polyOf(Pc), qTxt = _polyOf(Qc);
+        const ans = isDeg ? dp + dq : Pc[0] * Qc[0];
+        const clue = isDeg
+            ? rc(rng, [
+                `Let $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$. State the *degree* of $P(x)Q(x)$.`,
+                `Given $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$, find the *degree* of the product $P(x)Q(x)$.`,
+            ])
+            : rc(rng, [
+                `Let $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$. State the *leading coefficient* of $P(x)Q(x)$.`,
+                `Given $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$, find the *leading coefficient* of $P(x)Q(x)$ without expanding.`,
+            ]);
+        const worked = isDeg ? `$\\deg(PQ) = \\deg P + \\deg Q = ${dp} + ${dq} = ${ans}$.`
+            : `Leading coefficient $= ${Pc[0]} \\times ${Qc[0]} = ${ans}$.`;
+        return { clue, answer: String(ans), answerDisplay: `$${ans}$`, worked };
+    }
+
+    if (diff === 'Easy' && op === 'remainder') {
+        // Monic quadratic divided by (x ∓ a) with a small: one substitution.
+        const a = _root();
+        const cs = [1, ri(rng, -5, 5), ri(rng, -6, 6)];
+        const pTxt = _polyOf(cs);
+        const rem = _at(cs, a);
+        const clue = rc(rng, [
+            `Find the remainder when $P(x) = ${pTxt}$ is divided by $${_div(a)}$.`,
+            `Use the remainder theorem to find the remainder when $P(x) = ${pTxt}$ is divided by $${_div(a)}$.`,
+            `When $P(x) = ${pTxt}$ is divided by $${_div(a)}$, what is the remainder?`,
+            `Find the remainder when $P(x) = ${pTxt}$ is divided by $${_div(a)}$, using the remainder theorem.`,
+        ]);
+        return { clue, answer: String(rem), answerDisplay: `$${rem}$`,
+            worked: `Remainder $= P(${a}) = ${rem}$.` };
+    }
+
+    if (diff === 'Hard' && op === 'remainder') {
+        if (rng() < 0.5) {
+            // Unknown coefficient k of x; the remainder is given, so solve for k.
+            const a = _root();
+            const b = _nz(-6, 6), d = _nz(-6, 6), K = _nz(-5, 5);
+            const Z = a ** 3 + b * a * a + d;      // P(a) without the kx term
+            const R = Z + K * a;
+            const pk = `x^3 ${_sg(b)} ${_co(b)}x^2 + kx ${_sg(d)} ${Math.abs(d)}`;
+            const clue = rc(rng, [
+                `The remainder when $P(x) = ${pk}$ is divided by $${_div(a)}$ is $${R}$. Find the value of $k$.`,
+                `When $P(x) = ${pk}$ is divided by $${_div(a)}$, the remainder is $${R}$. Find $k$.`,
+                `Given that $P(x) = ${pk}$ leaves a remainder of $${R}$ when divided by $${_div(a)}$, find the value of $k$.`,
+            ]);
+            return { clue, answer: String(K), answerDisplay: `$${K}$`,
+                worked: `$${a}k = ${R} - (${Z}) = ${R - Z}$, so $k = ${K}$.` };
+        }
+        // Divide by (2x - e): P(x) = (2x - e)Q(x) + R, so the remainder is P(e/2) = R.
+        const e = rc(rng, [1, -1]);
+        const q2 = _nz(-3, 3), q1 = ri(rng, -4, 4), q0 = ri(rng, -4, 4), R = _nz(-5, 5);
+        const cs = [2 * q2, 2 * q1 - e * q2, 2 * q0 - e * q1, R - e * q0];
+        const div = `(2x ${_sg(-e)} 1)`;
+        const pTxt = _polyOf(cs);
+        const clue = rc(rng, [
+            `Find the remainder when $P(x) = ${pTxt}$ is divided by $${div}$.`,
+            `Use the remainder theorem to find the remainder when $P(x) = ${pTxt}$ is divided by $${div}$.`,
+        ]);
+        return { clue, answer: String(R), answerDisplay: `$${R}$`,
+            worked: `Remainder $= P\\left(\\tfrac{${e}}{2}\\right) = ${R}$.` };
+    }
+
+    if (diff === 'Easy' && op === 'factor-theorem') {
+        // Monic quadratic: test (x - a) with a small; Yes/No from P(a) = 0.
+        const a = _root();
+        const b = ri(rng, -4, 4);
+        const makeFactor = rng() < 0.5;
+        let c = ri(rng, -5, 5);
+        if (makeFactor) c = -(a * a + b * a);
+        else if (a * a + b * a + c === 0) c += 1;
+        const pTxt = _polyOf([1, b, c]);
+        const Pa = _at([1, b, c], a);
+        const clue = rc(rng, [
+            `Test whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. Answer Yes or No.`,
+            `Is $${_div(a)}$ a factor of $P(x) = ${pTxt}$? Answer Yes or No.`,
+            `Substitute to decide whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. (Yes/No)`,
+            `Does $${_div(a)}$ divide $P(x) = ${pTxt}$ exactly? Answer Yes or No.`,
+        ]);
+        const isFactor = Pa === 0;
+        return { clue, answer: isFactor ? 'Yes' : 'No', answerDisplay: isFactor ? 'Yes' : 'No',
+            worked: isFactor ? `$P(${a}) = 0$, so $${_div(a)}$ is a factor.`
+                : `$P(${a}) = ${Pa} \\ne 0$, so $${_div(a)}$ is not a factor.` };
+    }
+
+    if (diff === 'Hard' && op === 'factor-theorem') {
+        if (rng() < 0.5) {
+            // Find k so that (x - a) is a factor: P(a) = Z + k = 0.
+            const a = _root();
+            const b = _nz(-4, 4), c = _nz(-4, 4);
+            const Z = a ** 3 + b * a * a + c * a;
+            const K = -Z;
+            const pk = `x^3 ${_sg(b)} ${_co(b)}x^2 ${_sg(c)} ${_co(c)}x + k`;
+            const clue = rc(rng, [
+                `Find the value of $k$ so that $${_div(a)}$ is a factor of $P(x) = ${pk}$.`,
+                `For $${_div(a)}$ to be a factor of $P(x) = ${pk}$, find $k$.`,
+                `Given that $${_div(a)}$ is a factor of $P(x) = ${pk}$, find the value of $k$.`,
+            ]);
+            return { clue, answer: String(K), answerDisplay: `$${K}$`,
+                worked: `$P(${a}) = ${Z} + k = 0$, so $k = ${K}$.` };
+        }
+        // Cubic with three distinct non-zero integer roots: find every linear factor.
+        const roots = [];
+        while (roots.length < 3) { const r = _nz(-3, 3); if (!roots.includes(r)) roots.push(r); }
+        roots.sort((x, y) => x - y);
+        const [r1, r2, r3] = roots;
+        const pTxt = _polyOf([1, -(r1 + r2 + r3), r1 * r2 + r1 * r3 + r2 * r3, -(r1 * r2 * r3)]);
+        const ans = roots.map(r => _div(r)).join('');
+        const clue = rc(rng, [
+            `Find all the linear factors of $P(x) = ${pTxt}$.`,
+            `Use the factor theorem to factorise $P(x) = ${pTxt}$ completely.`,
+            `Factorise $P(x) = ${pTxt}$ fully into linear factors.`,
+        ]);
+        return { clue, answer: ans, answerDisplay: `$${ans}$`,
+            worked: `$P(${r1}) = P(${r2}) = P(${r3}) = 0$, so $P(x) = ${ans}$.` };
+    }
+
     // P(x) = ax³ + bx² + cx + d
-    const a = ri(rng, 1, diff === 'Easy' ? 2 : 4), b = ri(rng, -4, 4), c = ri(rng, -5, 5), d = ri(rng, -6, 6);
+    const a = ri(rng, 1, 4), b = ri(rng, -4, 4), c = ri(rng, -5, 5), d = ri(rng, -6, 6);
     const poly = _poly(a, b, c, d);
     const P = (x) => a * x ** 3 + b * x ** 2 + c * x + d;
 

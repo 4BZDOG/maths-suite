@@ -49,7 +49,7 @@ test('Indices: index-law answers match recomputed values', () => {
 
                 // Multiplication same base (2-term): $b^{m} × b^{n}$
                 m = c.match(/\$(\d+)\^\{(\d+)\}\s*\\times\s*\1\^\{(\d+)\}\$/);
-                if (m && !/\\div/.test(c) && !/missing/i.test(c)) {
+                if (m && !/\\div/.test(c) && !/missing|side/i.test(c)) {   // a square's side is the root, checked in progression-stats-indices
                     if (/Simplify|power of/i.test(c)) {
                         assert.equal(q.answer, `${m[1]}^${+m[2] + +m[3]}`, `${diff}/seed${seed}: simplify multiply`);
                     } else {
