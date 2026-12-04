@@ -3493,6 +3493,8 @@ function _circleQuestion(rng, diff, opts) {
         const ph = rc(rng, [
             `Find the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
             `Calculate the *area* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Determine the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `What is the *area* of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
             worked: `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
@@ -3503,6 +3505,8 @@ function _circleQuestion(rng, diff, opts) {
     const ph = rc(rng, [
         `Find the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         `Calculate the *circumference* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+        `Determine the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+        `What is the *circumference* of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
     ]);
     return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`,
         worked: `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`,
@@ -8950,24 +8954,49 @@ function genLength(rng, diff, allowedOps) {
         const r = ri(rng, 2, diff === 'Easy' ? 9 : 20), d = 2 * r;
         if (diff === 'Hard') {
             if (rng() < 0.5) {
-                return { clue: `A circle has circumference $${d}\\pi\\text{ cm}$. Find its radius.`,
+                const radiusClue = rc(rng, [
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. Find its radius.`,
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. Calculate its radius.`,
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. Determine the radius.`,
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. What is its radius?`,
+                ]);
+                return { clue: radiusClue,
                     answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
                     worked: `$r = \\frac{C}{2\\pi} = \\frac{${d}\\pi}{2\\pi} = ${r}\\text{ cm}$` };
             }
             // arc length of a semicircle = πr (leave in terms of π)
-            return { clue: `Find the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            const arcClue = rc(rng, [
+                `Find the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `Calculate the arc length of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `Determine the arc length of a semicircle of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `What is the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+            ]);
+            return { clue: arcClue,
                 answer: `${r}π`, answerDisplay: `$${r}\\pi\\text{ cm}$`,
                 worked: `Arc $= \\tfrac{1}{2}\\times 2\\pi r = \\pi r = ${r}\\pi\\text{ cm}$` };
         }
         if (diff === 'Medium' && rng() < 0.45) {
             // numeric answer using π ≈ 3.14, rounded to 1 dp
             const Cnum = Math.round(3.14 * d * 10) / 10;
-            return { clue: `Find the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            const numClue = rc(rng, [
+                `Find the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `Calculate the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding your answer to 1 decimal place.`,
+                `Determine the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `What is the circumference of a circle with diameter $${d}\\text{ cm}$? Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            ]);
+            return { clue: numClue,
                 answer: String(Cnum), answerDisplay: `$${Cnum}\\text{ cm}$`,
                 worked: `$C = \\pi d \\approx 3.14 \\times ${d} = ${Cnum}\\text{ cm}$` };
         }
         const useD = rng() < 0.5;
-        return { clue: `Find the circumference of a circle with ${useD ? `diameter $${d}` : `radius $${r}`}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        const what = useD ? `diameter $${d}` : `radius $${r}`;
+        const exactClue = rc(rng, [
+            `Find the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Calculate the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Determine the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `What is the circumference of a circle with ${what}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+        ]);
+        return { clue: exactClue,
             answer: `${d}π`, answerDisplay: `$${d}\\pi\\text{ cm}$`,
             worked: `$C = \\pi d = ${d}\\pi\\text{ cm}$` };
     }
@@ -9073,31 +9102,58 @@ function genVolume(rng, diff, allowedOps) {
         if (diff === 'Hard') {
             if (rng() < 0.5) {
                 const [r, h] = nicePair(3, 9, 3, 12), coeff = r * r * h / 3;
-                return { clue: `A cone has volume $${coeff}\\pi\\text{ cm}^3$ and base radius $${r}\\text{ cm}$. Find its perpendicular height.`,
+                const coneHClue = rc(rng, [
+                    `A cone has volume $${coeff}\\pi\\text{ cm}^3$ and base radius $${r}\\text{ cm}$. Find its perpendicular height.`,
+                    `A cone has volume $${coeff}\\pi\\text{ cm}^3$ and base radius $${r}\\text{ cm}$. Calculate its perpendicular height.`,
+                    `The volume of a cone is $${coeff}\\pi\\text{ cm}^3$ and its base radius is $${r}\\text{ cm}$. Find the perpendicular height.`,
+                ]);
+                return { clue: coneHClue,
                     answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                     worked: `$${coeff}\\pi = \\tfrac{1}{3}\\pi (${r})^2 h \\Rightarrow h = \\dfrac{3 \\times ${coeff}}{${r * r}} = ${h}\\text{ cm}$`,
                     diagram: solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
             }
             const [r, h, l] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]);
-            return { clue: `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its *slant height*.`,
+            const coneSClue = rc(rng, [
+                `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its *slant height*.`,
+                `Calculate the *slant height* of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
+                `A cone has a base radius of $${r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its *slant height*.`,
+            ]);
+            return { clue: coneSClue,
                 answer: String(l), answerDisplay: `$${l}\\text{ cm}$`,
                 worked: `$l = \\sqrt{r^2 + h^2} = \\sqrt{${r}^2 + ${h}^2} = \\sqrt{${r * r + h * h}} = ${l}\\text{ cm}$` };
         }
         if (diff === 'Medium') {
             const [r, h] = nicePair(2, 7, 3, 12), coeff = r * r * h / 3;
             if (rng() < 0.5) {
-                return { clue: `A cone has a base diameter of $${2 * r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                const coneDClue = rc(rng, [
+                    `A cone has a base diameter of $${2 * r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                    `Find the volume of a cone with a base diameter of $${2 * r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                    `A cone has base diameter $${2 * r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+                ]);
+                return { clue: coneDClue,
                     answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
                     worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{1}{3}\\pi (${r})^2(${h}) = ${coeff}\\pi\\text{ cm}^3$` };
             }
             const num = Math.round(3.14 * coeff * 10) / 10;
-            return { clue: `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            const coneNClue = rc(rng, [
+                `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `Calculate the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+                `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give the volume to 1 decimal place.`,
+            ]);
+            return { clue: coneNClue,
                 answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{3}\\pi r^2 h \\approx \\tfrac{1}{3} \\times 3.14 \\times ${r * r} \\times ${h} = ${num}\\text{ cm}^3$`,
                 diagram: solid('cone', { r, h }, 'V') };
         }
         const [r, h] = nicePair(2, 9, 2, 12), coeff = r * r * h / 3;
-        return { clue: `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        const coneClue = rc(rng, [
+            `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Calculate the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Determine the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+            `What is the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+        ]);
+        return { clue: coneClue,
             answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{3}\\pi r^2 h = \\tfrac{1}{3}\\pi (${r})^2(${h}) = ${coeff}\\pi\\text{ cm}^3$`,
             diagram: solid('cone', { r, h }, 'V') };
@@ -9106,7 +9162,13 @@ function genVolume(rng, diff, allowedOps) {
     if (op === 'prism') {
         if (diff === 'Easy') {
             const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 10);
-            return { clue: `Find the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+            const prismClue = rc(rng, [
+                `Find the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+                `Calculate the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+                `Determine the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+                `What is the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$?`,
+            ]);
+            return { clue: prismClue,
                 answer: String(l * w * h), answerDisplay: `$${l * w * h}\\text{ cm}^3$`,
                 worked: `$V = ${l} \\times ${w} \\times ${h} = ${l * w * h}\\text{ cm}^3$`,
                 diagram: solid('prism', { l, w, h }, 'V') };
@@ -9118,13 +9180,25 @@ function genVolume(rng, diff, allowedOps) {
                 const l1 = ri(rng, 4, 10), w1 = ri(rng, 3, 8), h1 = ri(rng, 2, 6);
                 const l2 = ri(rng, 2, l1 - 1), h2 = ri(rng, 2, 6);
                 const V1 = l1 * w1 * h1, V2 = l2 * w1 * h2, V = V1 + V2;
-                return { clue: `A solid is made of two rectangular blocks sharing a width of $${w1}\\text{ cm}$. The lower block is $${l1}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h1}\\text{ cm}$ and the upper block is $${l2}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h2}\\text{ cm}$. Find the total volume.`,
+                const lower = `$${l1}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h1}\\text{ cm}$`;
+                const upper = `$${l2}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h2}\\text{ cm}$`;
+                const compClue = rc(rng, [
+                    `A solid is made of two rectangular blocks sharing a width of $${w1}\\text{ cm}$. The lower block is ${lower} and the upper block is ${upper}. Find the total volume.`,
+                    `A solid is built from two rectangular blocks that share a width of $${w1}\\text{ cm}$. The lower block measures ${lower} and the upper block measures ${upper}. Calculate the total volume.`,
+                    `A solid consists of two rectangular blocks with a common width of $${w1}\\text{ cm}$. The lower block is ${lower} and the upper block is ${upper}. Find the total volume of the solid.`,
+                ]);
+                return { clue: compClue,
                     answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
                     worked: `$V = ${V1} + ${V2} = ${V}\\text{ cm}^3$` };
             }
             // inverse: missing dimension given the volume of a rectangular prism
             const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 10), V = l * w * h;
-            return { clue: `A rectangular prism has volume $${V}\\text{ cm}^3$, length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$. Find its height.`,
+            const invClue = rc(rng, [
+                `A rectangular prism has volume $${V}\\text{ cm}^3$, length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$. Find its height.`,
+                `A rectangular prism has volume $${V}\\text{ cm}^3$, length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$. Calculate its height.`,
+                `A rectangular prism has volume $${V}\\text{ cm}^3$. Its length is $${l}\\text{ cm}$ and its width is $${w}\\text{ cm}$. Find its height.`,
+            ]);
+            return { clue: invClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = ${V} \\div (${l} \\times ${w}) = ${V} \\div ${l * w} = ${h}\\text{ cm}$`,
                 diagram: solid('prism', { l, w, h }, 'h', { given: `V = ${V} cm³` }) };
@@ -9132,7 +9206,13 @@ function genVolume(rng, diff, allowedOps) {
         // Medium: triangular prism
         const b = ri(rng, 1, 6) * 2, ht = ri(rng, 2, 9), L = ri(rng, 3, 12);
         const V = (b * ht / 2) * L;
-        return { clue: `A triangular prism has a cross-section of base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and length $${L}\\text{ cm}$. Find its volume.`,
+        const triClue = rc(rng, [
+            `A triangular prism has a cross-section of base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and length $${L}\\text{ cm}$. Find its volume.`,
+            `Find the volume of a triangular prism with a cross-section of base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and length $${L}\\text{ cm}$.`,
+            `A triangular prism has base $${b}\\text{ cm}$, height $${ht}\\text{ cm}$ and length $${L}\\text{ cm}$. Calculate its volume.`,
+            `Calculate the volume of a triangular prism whose triangular cross-section has base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and whose length is $${L}\\text{ cm}$.`,
+        ]);
+        return { clue: triClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{2} \\times ${b} \\times ${ht} \\times ${L} = ${V}\\text{ cm}^3$`,
             diagram: solid('tri-prism', { b, ht, L }, 'V') };
@@ -9142,7 +9222,12 @@ function genVolume(rng, diff, allowedOps) {
         const r = ri(rng, 2, 9), h = ri(rng, 2, 12), V = r * r * h;
         if (diff === 'Hard' && rng() < 0.5) {
             // inverse: find the height given the volume in terms of π
-            return { clue: `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Find its height.`,
+            const cylInvClue = rc(rng, [
+                `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Find its height.`,
+                `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Calculate its height.`,
+                `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and a radius of $${r}\\text{ cm}$. Find the height.`,
+            ]);
+            return { clue: cylInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = \\dfrac{${V}\\pi}{\\pi \\times ${r}^2} = \\dfrac{${V}}{${r * r}} = ${h}\\text{ cm}$`,
                 diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³`, givenP: `V = ${V} pi cm³` }) };
@@ -9150,12 +9235,23 @@ function genVolume(rng, diff, allowedOps) {
         if (diff !== 'Easy' && rng() < 0.4) {
             // numeric answer using π ≈ 3.14, rounded to 1 dp
             const Vnum = Math.round(V * 3.14 * 10) / 10;
-            return { clue: `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            const cylNumClue = rc(rng, [
+                `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `Calculate the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+                `A cylinder has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Find its volume, using $\\pi \\approx 3.14$ and rounding to 1 decimal place.`,
+            ]);
+            return { clue: cylNumClue,
                 answer: String(Vnum), answerDisplay: `$${Vnum}\\text{ cm}^3$`,
                 worked: `$V = \\pi r^2 h \\approx 3.14 \\times ${r * r} \\times ${h} = ${Vnum}\\text{ cm}^3$`,
                 diagram: solid('cylinder', { r, h }, 'V') };
         }
-        return { clue: `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        const cylClue = rc(rng, [
+            `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Calculate the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Determine the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `A cylinder has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+        ]);
+        return { clue: cylClue,
             answer: `${V}π`, answerDisplay: `$${V}\\pi\\text{ cm}^3$`,
             worked: `$V = \\pi r^2 h = \\pi \\times ${r * r} \\times ${h} = ${V}\\pi\\text{ cm}^3$`,
             diagram: solid('cylinder', { r, h }, 'V') };
@@ -9167,19 +9263,37 @@ function genVolume(rng, diff, allowedOps) {
             // direct cm³ → mL (1:1) or mL ↔ L
             if (rng() < 0.5) {
                 const v = ri(rng, 50, 900);
-                return { clue: `A container holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
+                const mlClue = rc(rng, [
+                    `A container holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
+                    `A jug holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
+                    `A bottle contains $${v}\\text{ cm}^3$ of juice. What is this in millilitres (mL)?`,
+                    `A beaker has $${v}\\text{ cm}^3$ of water in it. What is this in millilitres (mL)?`,
+                ]);
+                return { clue: mlClue,
                     answer: String(v), answerDisplay: `$${v}\\text{ mL}$`,
                     worked: `$1\\text{ cm}^3 = 1\\text{ mL}$, so $${v}\\text{ cm}^3 = ${v}\\text{ mL}$` };
             }
             const L = ri(rng, 1, 9);
-            return { clue: `Convert $${L}\\text{ L}$ to millilitres (mL).`,
+            const lClue = rc(rng, [
+                `Convert $${L}\\text{ L}$ to millilitres (mL).`,
+                `Convert $${L}\\text{ L}$ into millilitres (mL).`,
+                `Write $${L}\\text{ L}$ in millilitres (mL).`,
+                `Change $${L}\\text{ L}$ to millilitres (mL).`,
+            ]);
+            return { clue: lClue,
                 answer: String(L * 1000), answerDisplay: `$${L * 1000}\\text{ mL}$`,
                 worked: `$${L} \\times 1000 = ${L * 1000}\\text{ mL}$` };
         }
         if (diff === 'Medium') {
             // cm³ → L (÷1000), exact multiples
             const k = ri(rng, 1, 12), v = k * 1000;
-            return { clue: `A tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
+            const tankClue = rc(rng, [
+                `A tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
+                `A water tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
+                `A storage tank has a volume of $${v}\\text{ cm}^3$. Express its capacity in litres (L).`,
+                `A rainwater tank has a volume of $${v}\\text{ cm}^3$. Calculate its capacity in litres (L).`,
+            ]);
+            return { clue: tankClue,
                 answer: String(k), answerDisplay: `$${k}\\text{ L}$`,
                 worked: `$${v} \\div 1000 = ${k}\\text{ L}$` };
         }
@@ -9189,7 +9303,13 @@ function genVolume(rng, diff, allowedOps) {
         const Vraw = l * w * h;
         const V = Math.round(Vraw / 1000) * 1000 || 1000;
         const Ldisp = V / 1000;
-        return { clue: `A fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+        const fishClue = rc(rng, [
+            `A fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+            `A fish tank has internal dimensions $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water can it hold? (round to the nearest litre)`,
+            `A glass fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately what is its capacity in litres? (round to the nearest litre)`,
+            `A fish tank is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+        ]);
+        return { clue: fishClue,
             answer: String(Ldisp), answerDisplay: `$${Ldisp}\\text{ L}$`,
             worked: `$V = ${l} \\times ${w} \\times ${h} = ${Vraw}\\text{ cm}^3 \\approx ${V}\\text{ cm}^3 = ${Ldisp}\\text{ L}$`,
             diagram: solid('prism', { l, w, h }, 'V') };
@@ -9200,7 +9320,13 @@ function genVolume(rng, diff, allowedOps) {
         if (diff === 'Hard') {
             const s0 = ri(rng, 3, 9); let h = ri(rng, 3, 12); while ((s0 * s0 * h) % 3 !== 0) h += 1;
             const V = s0 * s0 * h / 3;
-            return { clue: `A square pyramid has base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$. Find its perpendicular height.`,
+            const pyrInvClue = rc(rng, [
+                `A square pyramid has base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$. Find its perpendicular height.`,
+                `A square pyramid has base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$. Calculate its perpendicular height.`,
+                `The volume of a square pyramid is $${V}\\text{ cm}^3$ and its base side is $${s0}\\text{ cm}$. Find its perpendicular height.`,
+                `Determine the perpendicular height of a square pyramid with base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$.`,
+            ]);
+            return { clue: pyrInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$${V} = \\tfrac{1}{3} \\times ${s0 * s0} \\times h \\Rightarrow h = \\dfrac{3 \\times ${V}}{${s0 * s0}} = ${h}\\text{ cm}$`,
                 diagram: solid('pyramid', { s: s0, h }, 'h', { given: `V = ${V} cm³` }) };
@@ -9212,6 +9338,8 @@ function genVolume(rng, diff, allowedOps) {
             return { clue: rc(rng, [
                     `A pyramid has a rectangular base $${l}\\text{ cm}$ by $${w}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its volume.`,
                     `Find the volume of a rectangular-based pyramid with base $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
+                    `Calculate the volume of a pyramid with a rectangular base of $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$.`,
+                    `A rectangular-based pyramid has base $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume.`,
                 ]),
                 answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{3} \\times ${l} \\times ${w} \\times ${h} = ${V}\\text{ cm}^3$`,
@@ -9220,7 +9348,14 @@ function genVolume(rng, diff, allowedOps) {
         const base = ri(rng, 2, 9), h0 = ri(rng, 3, 12), baseArea = base * base;
         const h = (baseArea * h0) % 3 === 0 ? h0 : h0 + (3 - (baseArea * h0) % 3);
         const V = baseArea * h / 3;
-        return { clue: `A square pyramid has base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume.`,
+        const pyrClue = rc(rng, [
+            `A square pyramid has base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume.`,
+            `Find the volume of a square pyramid with base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
+            `Calculate the volume of a square-based pyramid with a base side of $${base}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$.`,
+            `A square pyramid has a base side of $${base}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Determine its volume.`,
+            `What is the volume of a square pyramid with base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$?`,
+        ]);
+        return { clue: pyrClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{3} \\times ${baseArea} \\times ${h} = ${V}\\text{ cm}^3$`,
             diagram: solid('pyramid', { s: base, h }, 'V') };
@@ -9228,32 +9363,59 @@ function genVolume(rng, diff, allowedOps) {
 
     // sphere: V = 4/3 π r³ (r a multiple of 3 → integer coefficient of π).
     // Easy: radius; Medium: diameter, or numeric with π ≈ 3.14; Hard: hemisphere, or find the radius from the volume.
-    const r = rc(rng, [3, 6, 9]), coeff = 4 * r * r * r / 3;
+    const r = rc(rng, [3, 6, 9, 12]), coeff = 4 * r * r * r / 3;
     if (diff === 'Hard') {
         if (rng() < 0.5) {
             const hc = 2 * r * r * r / 3;
-            return { clue: `Find the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            const hemiClue = rc(rng, [
+                `Find the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `Calculate the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `A hemisphere has radius $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+            ]);
+            return { clue: hemiClue,
                 answer: `${hc}π`, answerDisplay: `$${hc}\\pi\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ cm}^3$` };
         }
-        return { clue: `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Find its radius.`,
+        const sphRClue = rc(rng, [
+            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Find its radius.`,
+            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Calculate its radius.`,
+            `The volume of a sphere is $${coeff}\\pi\\text{ cm}^3$. Find the radius.`,
+        ]);
+        return { clue: sphRClue,
             answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
             worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ cm}$`,
             diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
     }
     if (diff === 'Medium') {
         if (rng() < 0.5) {
-            return { clue: `A sphere has a diameter of $${2 * r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+            const sphDClue = rc(rng, [
+                `A sphere has a diameter of $${2 * r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Find the volume of a sphere with a diameter of $${2 * r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `A sphere has diameter $${2 * r}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+            ]);
+            return { clue: sphDClue,
                 answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
                 worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ cm}^3$` };
         }
         const num = Math.round(3.14 * coeff * 10) / 10;
-        return { clue: `Find the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+        const sphNClue = rc(rng, [
+            `Find the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+            `A sphere has radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give its volume to 1 decimal place.`,
+        ]);
+        return { clue: sphNClue,
             answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${r * r * r} = ${num}\\text{ cm}^3$`,
             diagram: solid('sphere', { r }, 'V') };
     }
-    return { clue: `Find the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+    const sphClue = rc(rng, [
+        `Find the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        `Determine the volume of a sphere of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        `What is the volume of a sphere with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+        `A sphere has a radius of $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+    ]);
+    return { clue: sphClue,
         answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
         worked: `$V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\times ${r * r * r} = ${coeff}\\pi\\text{ cm}^3$`,
         diagram: solid('sphere', { r }, 'V') };
@@ -9375,7 +9537,10 @@ function genTime(rng, diff, allowedOps) {
         const ask = diff !== 'Easy' && addMin >= 60 && rng() < 0.5;
         return { clue: ask
                 ? 'A bus trip starts at the time shown on the first clock and finishes at the time on the second clock. How many minutes does the trip take?'
-                : 'The first clock shows when a lesson starts and the second clock shows when it ends. How many minutes does the lesson last?',
+                : rc(rng, [
+                    'The first clock shows when a lesson starts and the second clock shows when it ends. How many minutes does the lesson last?',
+                    'A lesson starts at the time on the first clock and finishes at the time on the second clock. How many minutes does the lesson last?',
+                ]),
             answer: String(addMin), answerDisplay: `$${addMin}\\text{ min}$`,
             worked: `From $${startH}{:}${pad(startM)}$ to $${eh}{:}${pad(em)}$ is ${hh > 0 ? `$${hh}$ h ` : ''}$${mm}$ min $= ${addMin}$ minutes.`,
             diagram: { type: 'clock', essential: true, faces: [{ h: startH, m: startM, label: 'Start' }, { h: eh, m: em, label: 'Finish' }] } };
@@ -9398,11 +9563,22 @@ function genTime(rng, diff, allowedOps) {
             const durTxt = (diff !== 'Easy' && addMin >= 60)
                 ? `$${Math.floor(addMin / 60)}$ ${Math.floor(addMin / 60) === 1 ? 'hour' : 'hours'}${addMin % 60 ? ` $${addMin % 60}$ ${addMin % 60 === 1 ? 'minute' : 'minutes'}` : ''}`
                 : `$${addMin}$ minutes`;
-            return { clue: `A film starts at ${disp(startM)} and runs for ${durTxt}. What time does it finish?`,
+            const filmClue = rc(rng, [
+                `A film starts at ${disp(startM)} and runs for ${durTxt}. What time does it finish?`,
+                `A movie starts at ${disp(startM)} and runs for ${durTxt}. At what time does it finish?`,
+                `A film begins at ${disp(startM)} and runs for ${durTxt}. What time will it finish?`,
+                `A show starts at ${disp(startM)} and runs for ${durTxt}. Find the time it will finish.`,
+            ]);
+            return { clue: filmClue,
                 answer: hm(endM), answerDisplay: disp(endM),
                 worked: `${disp(startM)} $+ ${addMin}\\text{ min} = $ ${disp(endM)}` };
         }
-        return { clue: `How many minutes are there from ${disp(startM)} to ${disp(endM)}?`,
+        const elapsedClue = rc(rng, [
+            `How many minutes are there from ${disp(startM)} to ${disp(endM)}?`,
+            `How many minutes are there from ${disp(startM)} until ${disp(endM)}?`,
+            `Find the number of minutes from ${disp(startM)} to ${disp(endM)}.`,
+        ]);
+        return { clue: elapsedClue,
             answer: String(addMin), answerDisplay: `$${addMin}\\text{ min}$`,
             worked: `$${addMin}\\text{ minutes}$` };
     }
@@ -9637,12 +9813,26 @@ function _pythagTriple(rng, maxM) {
 // introductory, conceptual checks appropriate at any level.
 function _genPythagIdentify(rng) {
     if (rng() < 0.5) {
-        return { clue: `State Pythagoras' theorem as an equation, using $a$ and $b$ for the two shorter sides and $c$ for the hypotenuse.`,
+        const eqClue = rc(rng, [
+            `State Pythagoras' theorem as an equation, using $a$ and $b$ for the two shorter sides and $c$ for the hypotenuse.`,
+            `State Pythagoras' theorem using $a$ and $b$ for the shorter sides and $c$ for the hypotenuse.`,
+            `State Pythagoras' theorem as an equation, where $c$ is the hypotenuse and $a$ and $b$ are the two shorter sides.`,
+            `State Pythagoras' theorem in algebraic form, using $a$ and $b$ for the shorter sides and $c$ for the hypotenuse.`,
+        ]);
+        return { clue: eqClue,
             answer: 'a²+b²=c²', answerDisplay: '$a^2+b^2=c^2$',
             worked: `Pythagoras' theorem: $a^2+b^2=c^2$.` };
     }
+    // The triangle clue states its side lengths so each wording is a distinct question.
     const [a, b, c] = _pythagTriple(rng, 4);
-    return { clue: `In the right-angled triangle shown, which side is the hypotenuse?`,
+    const hypClue = rc(rng, [
+        `The right-angled triangle shown has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
+        `A right-angled triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
+        `Look at the right-angled triangle with sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
+        `Sides of $${a}$ cm, $${b}$ cm and $${c}$ cm form a right-angled triangle. Which side is the hypotenuse?`,
+        `In a right-angled triangle with side lengths $${a}$ cm, $${b}$ cm and $${c}$ cm, which side is the hypotenuse?`,
+    ]);
+    return { clue: hypClue,
         answer: 'hypotenuse', answerDisplay: 'hypotenuse',
         worked: `The hypotenuse is the longest side — the one opposite the right angle.`,
         diagram: { type: 'right-triangle', a, b, c, missing: null } };
@@ -9657,7 +9847,14 @@ function _genPythagTriad(rng) {
     let [a, b, c] = _pythagTriple(rng, 5);
     if (rng() < 0.5) c += ri(rng, 1, 2);
     const isTriad = a * a + b * b === c * c;
-    return { clue: `Determine whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+    const triadClue = rc(rng, [
+        `Determine whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+        `Decide whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ is right-angled, using Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+        `A triangle has sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$. Use Pythagoras' theorem to check whether it is right-angled (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+        `Show whether the sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ form a right-angled triangle by checking if $(${a}, ${b}, ${c})$ is a Pythagorean triad.`,
+        `Check whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem: is $(${a}, ${b}, ${c})$ a Pythagorean triad?`,
+    ]);
+    return { clue: triadClue,
         answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
         worked: `$${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${c}^2 = ${c * c}$ — ${isTriad ? 'equal, so it is a Pythagorean triad.' : 'not equal, so it is not a Pythagorean triad.'}` };
 }
@@ -9761,10 +9958,22 @@ function _genPythagHypotenuse(rng, diff) {
 }
 
 // 'short-side': find a leg, b = √(c²-a²).
+// Wordings for the Easy / Medium leg question: hypotenuse c, given shorter side a.
+function _pythagLegClue(rng, a, c) {
+    return rc(rng, [
+        `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find the length of the other side.`,
+        `A right-angled triangle has a hypotenuse of $${c}\\text{ cm}$ and a shorter side of $${a}\\text{ cm}$. Find the length of the third side.`,
+        `The hypotenuse of a right-angled triangle is $${c}\\text{ cm}$ and one of the shorter sides is $${a}\\text{ cm}$. Calculate the length of the other shorter side.`,
+        `A right-angled triangle has hypotenuse $${c}\\text{ cm}$. One shorter side measures $${a}\\text{ cm}$. Find the length of the remaining side.`,
+        `Find the missing shorter side of a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and another shorter side of $${a}\\text{ cm}$.`,
+    ]);
+}
+
 function _genPythagShortSide(rng, diff) {
     if (diff === 'Easy') {
-        const [a, b, c] = _pythagTriple(rng, 3);
-        return { clue: `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find the length of the other side.`,
+        // Small Pythagorean triples (c at most 25), so Easy has enough distinct questions.
+        const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]]);
+        return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
             diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };
@@ -9772,7 +9981,7 @@ function _genPythagShortSide(rng, diff) {
 
     if (diff === 'Medium') {
         const [a, b, c] = _pythagTriple(rng, 4);
-        return { clue: `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find the length of the other side.`,
+        return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
             diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };
@@ -9781,13 +9990,25 @@ function _genPythagShortSide(rng, diff) {
     // Hard: applied ladder problem, or a two-step area problem.
     const [a, b, c] = _pythagTriple(rng, 5);
     if (rng() < 0.5) {
-        return { clue: `A $${c}\\text{ m}$ ladder leans against a wall with its base $${a}\\text{ m}$ from the wall. How high up the wall does it reach?`,
+        const ladderClue = rc(rng, [
+            `A $${c}\\text{ m}$ ladder leans against a wall with its base $${a}\\text{ m}$ from the wall. How high up the wall does it reach?`,
+            `A $${c}\\text{ m}$ ladder is placed against a wall, with its foot $${a}\\text{ m}$ from the base of the wall. How high up the wall does the top of the ladder reach?`,
+            `The top of a $${c}\\text{ m}$ ladder rests against a vertical wall. The bottom of the ladder is $${a}\\text{ m}$ from the wall. How high up the wall is the top of the ladder?`,
+            `A $${c}\\text{ m}$ ladder leans against a wall. Its base is $${a}\\text{ m}$ away from the wall. Find the height the ladder reaches up the wall.`,
+        ]);
+        return { clue: ladderClue,
             answer: String(b), answerDisplay: `$${b}\\text{ m}$`,
             worked: `$h = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ m}$`,
             diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };
     }
     const A = a * b / 2;
-    return { clue: `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find its area.`,
+    const areaClue = rc(rng, [
+        `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find its area.`,
+        `A right-angled triangle has a hypotenuse of $${c}\\text{ cm}$ and a shorter side of $${a}\\text{ cm}$. Calculate its area.`,
+        `Find the area of a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$.`,
+        `The hypotenuse of a right-angled triangle is $${c}\\text{ cm}$ and one shorter side is $${a}\\text{ cm}$. Determine the area of the triangle.`,
+    ]);
+    return { clue: areaClue,
         answer: String(A), answerDisplay: `$${A}\\text{ cm}^2$`,
         worked: `$b = \\sqrt{${c}^2 - ${a}^2} = ${b}$, so $A = \\tfrac{1}{2}\\times${a}\\times${b} = ${A}\\text{ cm}^2$`,
         diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };

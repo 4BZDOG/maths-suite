@@ -69,13 +69,13 @@ test('Time: recomputed answers match the generator', () => {
                 if (/runs for/.test(c) && /finish/.test(c)) {
                     const start = times(c)[0];
                     const hrs = c.match(/runs for \$(\d+)\$ hours?/);
-                    const mins = c.match(/\$(\d+)\$ minutes/);
+                    const mins = c.match(/\$(\d+)\$ minutes?/);
                     const add = (hrs ? Number(hrs[1]) * 60 : 0) + (mins ? Number(mins[1]) : 0);
                     assert.equal(a, hm(start + add), L);
                     checked++; continue;
                 }
                 // duration: elapsed minutes
-                if (/How many minutes are there from/.test(c)) {
+                if (/How many minutes are there from|number of minutes from/.test(c)) {
                     const [s, e] = times(c);
                     assert.equal(Number(a), norm(e - s), L);
                     checked++; continue;
