@@ -130,7 +130,7 @@ test('Logarithms: evaluate / solve answers are correct', () => {
                     subOpsFilter: { Logarithms: [op] } });
                 for (const q of qs) {
                     let m;
-                    if (op === 'evaluate' && (m = q.clue.match(/\\log_\{(\d+)\}\((\d+)\)\.\$?/)) && !/\+|\\frac/.test(q.clue)) {
+                    if (op === 'evaluate' && (m = q.clue.match(/\\log_\{(\d+)\}\((\d+)\)(?=\$)/)) && !/\+|\\frac/.test(q.clue)) {
                         const [base, arg] = [+m[1], +m[2]];
                         assert.ok(approxEqual(Number(q.answer), Math.round(Math.log(arg) / Math.log(base))),
                             `eval ${diff}/seed${seed}: ${q.clue} → ${q.answer}`);
@@ -141,6 +141,12 @@ test('Logarithms: evaluate / solve answers are correct', () => {
                         checked++;
                     } else if (op === 'solve' && (m = q.clue.match(/\\log_\{(\d+)\}\(x\) = (\d+)\$/))) {
                         assert.equal(Number(q.answer), (+m[1]) ** (+m[2]), `solve-log ${diff}/seed${seed}: ${q.clue}`);
+                        checked++;
+                    } else if (op === 'solve' && (m = q.clue.match(/\\log_\{(\d+)\}\(x\) \+ \\log_\{\d+\}\(x - (\d+)\) = (\d+)/))) {
+                        // log_b(x) + log_b(x - k) = c  →  x(x - k) = b^c, with x - k > 0
+                        const [b, k, c] = [+m[1], +m[2], +m[3]], root = Number(q.answer);
+                        assert.equal(root * (root - k), b ** c, `solve-sum ${diff}/seed${seed}: ${q.clue} → ${q.answer}`);
+                        assert.ok(root - k > 0, `solve-sum domain ${diff}/seed${seed}: ${q.clue} → ${q.answer}`);
                         checked++;
                     }
                 }

@@ -964,14 +964,25 @@ function _genSciNotation(rng, diff) {
             const e = big ? ri(rng, 4, 9) : -ri(rng, 3, 7);
             const num = big ? m * Math.pow(10, e) : m * Math.pow(10, e);
             const plain = big ? String(Math.round(num)) : num.toFixed(-e + 1).replace(/0+$/, '');
-            return { clue: `Write $${plain}$ in scientific notation.`,
+            const phSci = rc(rng, [
+                `Write $${plain}$ in scientific notation.`,
+                `Express $${plain}$ in scientific notation.`,
+                `Write $${plain}$ in the form $a \\times 10^{n}$.`,
+                `Convert $${plain}$ to scientific notation.`,
+            ]);
+            return { clue: phSci,
                 answer: `${m}e${e}`, answerDisplay: fmt(m, e),
                 worked: `$${plain} = ${m} \\times 10^{${e}}$` };
         }
         // convert scientific notation back to a decimal
         const m = ri(rng, 11, 99) / 10, e = ri(rng, 2, 5);
         const num = Math.round(m * Math.pow(10, e));
-        return { clue: `Write ${fmt(m, e)} as an ordinary number.`,
+        const phOrd = rc(rng, [
+            `Write ${fmt(m, e)} as an ordinary number.`,
+            `Express ${fmt(m, e)} as an ordinary number.`,
+            `Convert ${fmt(m, e)} to an ordinary (non-scientific) number.`,
+        ]);
+        return { clue: phOrd,
             answer: String(num), answerDisplay: `$${num}$`,
             worked: `$${m} \\times 10^{${e}} = ${num}$` };
     }
@@ -1004,7 +1015,12 @@ function _genMeasurementError(rng, diff) {
     const measured = round((ri(rng, 30, 250) / 10) * (rng() < 0.5 ? 1 : 1), 1);
     const absErr = unit / 2;
     if (diff === 'Easy' || (diff === 'Medium' && rng() < 0.5)) {
-        return { clue: `A length is measured as $${measured}\\text{ cm}$ to the ${label}. State the *absolute error* of this measurement.`,
+        const phAbs = rc(rng, [
+            `A length is measured as $${measured}\\text{ cm}$ to the ${label}. State the *absolute error* of this measurement.`,
+            `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Find the *absolute error*.`,
+            `A length is given as $${measured}\\text{ cm}$ to the ${label}. What is the *absolute error* of this measurement?`,
+        ]);
+        return { clue: phAbs,
             answer: String(absErr), answerDisplay: `$${absErr}\\text{ cm}$`,
             worked: `Absolute error $= \\tfrac{1}{2} \\times ${unit} = ${absErr}\\text{ cm}$` };
     }
@@ -1017,7 +1033,13 @@ function _genMeasurementError(rng, diff) {
     }
     // Hard: percentage error
     const pct = round(absErr / measured * 100, 2);
-    return { clue: `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
+    const phPct = rc(rng, [
+        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
+        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Find the *percentage error*, correct to 2 d.p.`,
+        `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Work out the *percentage error* to 2 d.p.`,
+        `A length is given as $${measured}\\text{ cm}$ to the ${label}. Determine the *percentage error*, to 2 decimal places.`,
+    ]);
+    return { clue: phPct,
         answer: String(pct), answerDisplay: `$${pct}\\%$`,
         worked: `$\\frac{${absErr}}{${measured}} \\times 100 = ${pct}\\%$` };
 }
@@ -1281,6 +1303,9 @@ function genRounding(rng, diff, allowedOps) {
             `Round $${display}$ to ${dp} decimal places`,
             `Express $${display}$ correct to ${dp} decimal places`,
             `Write $${display}$ to ${dp} d.p.`,
+            `Give $${display}$ correct to ${dp} decimal places`,
+            `Round $${display}$ off to ${dp} decimal places`,
+            `Find $${display}$ correct to ${dp} d.p.`,
         ]);
         return { clue: ph, answer: ansDp, worked: `$${display} \\to ${ansDp}$ (${dp + 1}th d.p. digit $${decidingDp}$ ${dirDp})` };
     }
@@ -1916,6 +1941,8 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                     `Find $${pct}\\%$ of $${whole}$`,
                     `Calculate $${pct}\\%$ of $${whole}$`,
                     `Determine $${pct}\\%$ of $${whole}$`,
+                    `What is $${pct}\\%$ of $${whole}$?`,
+                    `Work out $${pct}\\%$ of $${whole}$`,
                 ]);
                 return { clue: ph, answer: String(ans), worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
             }
@@ -2152,7 +2179,12 @@ function _genCompleteSquare(rng, diff) {
         const b = 2 * half;
         const sq = half * half;
         return {
-            clue: `Complete the square:\n$x^2 ${sgn(b)}x$`,
+            clue: rc(rng, [
+                `Complete the square:\n$x^2 ${sgn(b)}x$`,
+                `Complete the square of $x^2 ${sgn(b)}x$.`,
+                `Complete the square for $x^2 ${sgn(b)}x$.`,
+                `Complete the square of the expression $x^2 ${sgn(b)}x$.`,
+            ]),
             answer: `(x${half < 0 ? '-' : '+'}${Math.abs(half)})^2-${sq}`,
             answerDisplay: `$(x ${sgn(half)})^2 - ${sq}$`,
             worked: `Half of $${b}$ is $${half}$, so $x^2 ${sgn(b)}x = (x ${sgn(half)})^2 - ${sq}$`,
@@ -2669,7 +2701,12 @@ function genEquations(rng, diff, allowedOps) {
                 const u = ri(rng, 1, 12), a = ri(rng, 2, 8), t = ri(rng, 2, 9);
                 const vv = u + a * t;
                 return {
-                    clue: `Using $v = u + at$, find $a$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                    clue: rc(rng, [
+                        `Using $v = u + at$, find $a$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                        `Given $v = u + at$, find $a$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                        `If $v = u + at$, $v = ${vv}$, $u = ${u}$ and $t = ${t}$, find $a$.`,
+                        `Find $a$ in $v = u + at$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                    ]),
                     answer: String(a), answerDisplay: `$a = ${a}$`,
                     worked: `$${vv} = ${u} + ${t}a$, $${t}a = ${vv - u}$, so $a = ${a}$`,
                 };
@@ -2677,7 +2714,11 @@ function genEquations(rng, diff, allowedOps) {
             // P = 2(l + w), solve for l
             const l = ri(rng, 2, 15), w = ri(rng, 1, 12), P = 2 * (l + w);
             return {
-                clue: `A rectangle has perimeter $P = 2(l + w)$. Find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                clue: rc(rng, [
+                    `A rectangle has perimeter $P = 2(l + w)$. Find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                    `The perimeter of a rectangle is given by $P = 2(l + w)$. Find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                    `Using $P = 2(l + w)$, find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                ]),
                 answer: String(l), answerDisplay: `$l = ${l}$`,
                 worked: `$${P} = 2(l + ${w})$, $l + ${w} = ${P / 2}$, so $l = ${l}$`,
             };
@@ -2688,7 +2729,12 @@ function genEquations(rng, diff, allowedOps) {
             const b = ri(rng, 1, 7) * 2, h = ri(rng, 2, 12);
             const A = b * h / 2;
             return {
-                clue: `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                clue: rc(rng, [
+                    `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                    `Using $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                    `Given $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                    `The area of a triangle is given by $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                ]),
                 answer: String(h), answerDisplay: `$h = ${h}$`,
                 worked: `$${A} = \\frac{1}{2}(${b})h = ${b / 2}h$, so $h = ${A} \\div ${b / 2} = ${h}$`,
             };
@@ -2696,7 +2742,11 @@ function genEquations(rng, diff, allowedOps) {
         // d = s t, solve for s
         const s = ri(rng, 2, 9), t = ri(rng, 2, 12), d = s * t;
         return {
-            clue: `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+            clue: rc(rng, [
+                `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                `Using $d = st$, find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                `Given $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+            ]),
             answer: String(s), answerDisplay: `$s = ${s}$`,
             worked: `$${d} = s \\times ${t}$, so $s = ${d} \\div ${t} = ${s}$`,
         };
@@ -3244,6 +3294,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Find the price after $10\\%$ GST is added to $\\$${price}$`,
                 `Calculate the GST-inclusive price for an item costing $\\$${price}$`,
                 `A product costs $\\$${price}$ before GST. Find the total price including $10\\%$ GST.`,
+                `Find the GST-inclusive price of an item costing $\\$${price}$ before GST is added.`,
+                `What is the total cost of a $\\$${price}$ item after adding $10\\%$ GST?`,
+                `Add $10\\%$ GST to $\\$${price}$. What is the final price?`,
             ]);
             const gstTotal = round(price * 1.1, 2);
             return { clue: ph, answer: String(gstTotal), answerDisplay: `$${money(gstTotal)}`, worked: `$\\$${price} \\times 1.1 = \\$${gstTotal}$` };
@@ -3273,6 +3326,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `An item costs $\\$${cost2}$. It is marked up by $${pct2}\\%$. Find the selling price.`,
             `Find the selling price of a $\\$${cost2}$ item after a $${pct2}\\%$ mark-up.`,
             `A shopkeeper buys an item for $\\$${cost2}$ and adds $${pct2}\\%$ profit. What is the selling price?`,
+            `Calculate the selling price of an item costing $\\$${cost2}$ after a $${pct2}\\%$ mark-up.`,
+            `An item costing $\\$${cost2}$ is marked up by $${pct2}\\%$. What is the selling price?`,
         ]);
         return { clue: ph2, answer: String(sell2), answerDisplay: `$${money(sell2)}`, worked: `$\\$${cost2} \\times ${1 + pct2 / 100} = \\$${sell2}$` };
     }
@@ -3351,6 +3406,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `A price including $10\\%$ GST is $\\$${gstInclusive}$. Find the *pre-GST* price.`,
             `An item costs $\\$${gstInclusive}$ including GST. What was the price *before* GST?`,
             `The GST-inclusive price is $\\$${gstInclusive}$. Calculate the pre-GST price.`,
+            `An item costs $\\$${gstInclusive}$ including $10\\%$ GST. Find the *pre-GST* price.`,
+            `Work out the price *before* GST of an item costing $\\$${gstInclusive}$ including $10\\%$ GST.`,
+            `What is the pre-GST price of an item that costs $\\$${gstInclusive}$ including $10\\%$ GST?`,
         ]);
         return { clue: ph3, answer: String(preGst), answerDisplay: `$${money(preGst)}`, worked: `$\\$${gstInclusive} \\div 1.1 = \\$${preGst}$` };
     }
@@ -3388,6 +3446,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `An item costs $\\$${cost}$ and sells for $\\$${sell}$. Calculate the *percentage profit*.`,
             `Find the *percentage profit*: cost $\\$${cost}$, selling price $\\$${sell}$.`,
             `Determine the *profit percentage* given a cost of $\\$${cost}$ and a selling price of $\\$${sell}$.`,
+            `Work out the *percentage profit* when an item costing $\\$${cost}$ sells for $\\$${sell}$.`,
+            `A shop buys an item for $\\$${cost}$ and sells it for $\\$${sell}$. Calculate the *profit percentage*.`,
         ]);
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\text{Profit} = \\$${sell} - \\$${cost} = \\$${sell - cost}$. $\\frac{${sell - cost}}{${cost}} \\times 100 = ${pct}\\%$` };
     }
@@ -3456,6 +3516,8 @@ function _circleQuestion(rng, diff, opts) {
         const ph = rc(rng, [
             `Find the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
             `Calculate the *area* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Determine the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `What is the *area* of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
             worked: `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
@@ -3466,6 +3528,8 @@ function _circleQuestion(rng, diff, opts) {
     const ph = rc(rng, [
         `Find the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         `Calculate the *circumference* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+        `Determine the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+        `What is the *circumference* of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
     ]);
     return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`,
         worked: `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`,
@@ -3984,7 +4048,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
 
 // ---- Algebra Stage 5 operations ----------------------------
 function _genAlgebraOp(rng, diff, op) {
-    const verb = rc(rng, ['Expand:', 'Expand and simplify:']);
+    const verb = rc(rng, ['Expand:', 'Expand and simplify:', 'Multiply out the brackets:', 'Expand the brackets:']);
 
     if (op === 'expand') {
         if (diff === 'Easy') {
@@ -4029,7 +4093,7 @@ function _genAlgebraOp(rng, diff, op) {
         if (diff === 'Easy') {
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a + b, last = a * b;
-            return { clue: `Factorise:\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$` };
+            return { clue: `${rc(rng, ['Factorise:', 'Factorise the expression:', 'Factorise completely:', 'Write in factorised form:'])}\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$` };
         }
         if (diff === 'Medium') {
             const type = ri(rng, 0, 2);
@@ -4050,17 +4114,18 @@ function _genAlgebraOp(rng, diff, op) {
             return { clue: `Factorise:\n$${cf}x^2 + ${cf * coeff}x$`, answer: `${cf}x(x+${coeff})`, answerDisplay: `$${cf}x(x + ${coeff})$` };
         }
         // Hard
+        const fv = rc(rng, ['Factorise:', 'Factorise fully:', 'Factorise the expression:', 'Write in factorised form:']);
         const type = ri(rng, 0, 1);
         if (type === 0) {
             // Difference of two squares with larger numbers
             const n = ri(rng, 3, 12);
-            return { clue: `Factorise:\n$x^2 - ${n * n}$`, answer: `(x+${n})(x-${n})`, answerDisplay: `$(x + ${n})(x - ${n})$` };
+            return { clue: `${fv}\n$x^2 - ${n * n}$`, answer: `(x+${n})(x-${n})`, answerDisplay: `$(x + ${n})(x - ${n})$` };
         }
         // Trinomial with two negative roots: (x-a)(x-b) = x² - (a+b)x + ab
         const a = ri(rng, 2, 8), b = ri(rng, 1, 7);
         if (a === b) return _genAlgebraOp(rng, diff, op);
         const mid = a + b, last = a * b;
-        return { clue: `Factorise:\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$` };
+        return { clue: `${fv}\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$` };
     }
 
     // ---- non-monic trinomial factorisation: ax² + bx + c (a ≠ 1) ----
@@ -4081,7 +4146,7 @@ function _genAlgebraOp(rng, diff, op) {
         const trinomial = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
         const f1 = _binomStr(p, 'x', q), f2 = _binomStr(r, 'x', s);
         const pre = k > 1 ? String(k) : '';
-        return { clue: `${k > 1 ? 'Factorise fully' : 'Factorise'}:\n$${trinomial}$`,
+        return { clue: `${k > 1 ? 'Factorise fully' : rc(rng, ['Factorise', 'Factorise the expression', 'Factorise completely', 'Write in factorised form'])}:\n$${trinomial}$`,
             answer: `${pre}${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${pre}${f1}${f2}$`,
             worked: k > 1
                 ? `Take out the common factor $${k}$: $${k}(${polyStr([[p * r, 'x^2'], [b / k, 'x'], [q * s, '']])}) = ${pre}${f1}${f2}$`
@@ -4124,7 +4189,7 @@ function _genAlgebraOp(rng, diff, op) {
         const ax = a === 1 ? 'x' : `${a}x`;
         const mm = Math.abs(m) === 1 ? '' : String(Math.abs(m));
         const ans = `${fx}${fy}`;
-        return { clue: `${diff === 'Hard' ? 'Rearrange and factorise by grouping' : 'Factorise by grouping'}:\n$${expr}$`,
+        return { clue: `${diff === 'Hard' ? 'Rearrange and factorise by grouping' : rc(rng, ['Factorise by grouping', 'Factorise the expression by grouping'])}:\n$${expr}$`,
             answer: ans.replace(/\s/g, ''), answerDisplay: `$${ans}$`,
             worked: `$${ax}${fy} ${m < 0 ? '-' : '+'} ${mm}${fy} = ${ans}$` };
     }
@@ -4149,7 +4214,7 @@ function _genAlgebraOp(rng, diff, op) {
             const m = ri(rng, 1, 5), n = ri(rng, 1, 5);
             if (m === n) return _genAlgebraOp(rng, diff, op);
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6);
-            return { clue: `Simplify:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
+            return { clue: `${rc(rng, ['Simplify', 'Write as a single fraction', 'Express as a single fraction', 'Combine into a single fraction'])}:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
                 answer: 'expression',
                 answerDisplay: `$\\dfrac{${a}(x + ${n}) - ${b}(x + ${m})}{(x + ${m})(x + ${n})}$`,
                 worked: `Common denominator $(x + ${m})(x + ${n})$ gives $\\dfrac{${a}(x+${n}) - ${b}(x+${m})}{(x+${m})(x+${n})}$.` };
@@ -4157,7 +4222,7 @@ function _genAlgebraOp(rng, diff, op) {
         // Hard: simplify (x² − a²) / (x² + (a+b)x + ab) = (x−a)/(x+b)
         const a = ri(rng, 2, 6); let b = ri(rng, 1, 6);
         if (b === a) b = a + 1;
-        return { clue: `Simplify by factorising:\n$\\dfrac{x^2 - ${a * a}}{x^2 + ${a + b}x + ${a * b}}$`,
+        return { clue: `${rc(rng, ['Simplify by factorising', 'Simplify fully by factorising', 'Factorise and simplify', 'Simplify, factorising where possible'])}:\n$\\dfrac{x^2 - ${a * a}}{x^2 + ${a + b}x + ${a * b}}$`,
             answer: `(x-${a})/(x+${b})`, answerDisplay: `$\\dfrac{x - ${a}}{x + ${b}}$`,
             worked: `$\\dfrac{(x-${a})(x+${a})}{(x+${a})(x+${b})} = \\dfrac{x-${a}}{x+${b}}$` };
     }
@@ -4205,7 +4270,11 @@ function _genAlgebraOp(rng, diff, op) {
                 const base = ri(rng, 2, 6), n2 = ri(rng, 2, 4), extra = ri(rng, 2, 4);
                 const m2 = n2 + extra;
                 return {
-                    clue: `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$, writing your answer as a power of $${base}$.`,
+                    clue: rc(rng, [
+                        `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$, writing your answer as a power of $${base}$.`,
+                        `Write $${base}^{${m2}} \\div ${base}^{${n2}}$ as a single power of $${base}$.`,
+                        `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$ and give your answer as a power of $${base}$.`,
+                    ]),
                     answer: `${base}^${extra}`,
                     answerDisplay: `$${base}^{${extra}}$`,
                 };
@@ -4213,7 +4282,11 @@ function _genAlgebraOp(rng, diff, op) {
             const base = ri(rng, 2, 5), m = ri(rng, 2, 3), n = ri(rng, 2, 3);
             const prod = m * n;
             return {
-                clue: `Simplify $(${base}^{${m}})^{${n}}$, writing your answer as a power of $${base}$.`,
+                clue: rc(rng, [
+                    `Simplify $(${base}^{${m}})^{${n}}$, writing your answer as a power of $${base}$.`,
+                    `Write $(${base}^{${m}})^{${n}}$ as a single power of $${base}$.`,
+                    `Simplify $(${base}^{${m}})^{${n}}$ and give your answer as a power of $${base}$.`,
+                ]),
                 answer: `${base}^${prod}`,
                 answerDisplay: `$${base}^{${prod}}$`,
             };
@@ -4224,7 +4297,12 @@ function _genAlgebraOp(rng, diff, op) {
         const total = m + n - p;
         if (total < 1) return null;
         return {
-            clue: `Simplify $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$, writing your answer as a power of $${base}$.`,
+            clue: rc(rng, [
+                `Simplify $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$, writing your answer as a power of $${base}$.`,
+                `Write $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a single power of $${base}$.`,
+                `Simplify $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ and give your answer as a power of $${base}$.`,
+                `Express $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a single power of $${base}$.`,
+            ]),
             answer: `${base}^${total}`,
             answerDisplay: `$${base}^{${total}}$`,
             worked: `$${base}^{${m}+${n}-${p}} = ${base}^{${total}}$`,
@@ -4263,7 +4341,7 @@ function _genAlgebraOp(rng, diff, op) {
     }
 
     if (op === 'surds-simplify') {
-        const sv = rc(rng, ['Simplify:', 'Simplify the surd:']);
+        const sv = rc(rng, ['Simplify:', 'Simplify the surd:', 'Write in simplest form:', 'Express in simplest surd form:']);
         // Hard: rationalise the denominator  a/√n = a√n / n
         if (diff === 'Hard' && rng() < 0.4) {
             const n = rc(rng, [2, 3, 5, 7]);
@@ -4411,7 +4489,7 @@ function _genExpandSimplify(rng, diff) {
         const a = ri(rng, 2, 6), b = ri(rng, 1, 9), s = rng() < 0.5 ? 1 : -1;
         const clue = `${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])})`;
         const terms = [{ c: a, v: 'x' }, { c: a * s * b, v: '' }];
-        return _mkAlg(clue, 'Expand', terms,
+        return _mkAlg(clue, rc(rng, ['Expand', 'Expand the brackets', 'Multiply out the brackets', 'Expand and simplify']), terms,
             `$${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])}) = ${_polyLatex(terms)}$`);
     }
     if (diff === 'Medium') {
@@ -4459,7 +4537,8 @@ function _genFactoriseHCF(rng, diff) {
         const clue = _polyLatex([{ c: h * p, v: 'x' }, { c: h * q * s, v: '' }]);
         const bracket = _polyLatex([{ c: p, v: 'x' }, { c: q * s, v: '' }]);
         return _mkFactorAns(clue, `${h}(${bracket})`,
-            `$${h} \\text{ is the HCF}: \\; ${h}(${bracket})$`);
+            `$${h} \\text{ is the HCF}: \\; ${h}(${bracket})$`,
+            rc(rng, ['Factorise', 'Factorise fully', 'Factorise the expression', 'Write in factorised form']));
     }
     if (diff === 'Medium') {
         // common variable factor: h·x(px ± q)  →  from h·p·x² ± h·q·x
@@ -4532,9 +4611,9 @@ function _genFactoriseBracket(rng, diff) {
 
 // Factorised answers are products of brackets, not a sum, so they use their own
 // builder (the polynomial combiner would try to "simplify" them).
-function _mkFactorAns(clueExpr, ansLatex, worked) {
+function _mkFactorAns(clueExpr, ansLatex, worked, verb = 'Factorise') {
     return {
-        clue: `Factorise:\n$${clueExpr}$`,
+        clue: `${verb}:\n$${clueExpr}$`,
         answer: ansLatex.replace(/ /g, ''),
         answerDisplay: `$${ansLatex}$`,
         ...(worked ? { worked } : {}),
@@ -4888,6 +4967,9 @@ function _genGeometryS5Op(rng, diff, op) {
         const ph = rc(rng, [
             `Two similar triangles have corresponding sides. If one triangle has a side of $${a}$ ${u} and the *corresponding* side of the larger triangle is $${a * scale}$ ${u}, find the side corresponding to $${b}$ ${u}.`,
             `A triangle with a side of $${a}$ ${u} is similar to a larger triangle with a corresponding side of $${a * scale}$ ${u}. Find the length of the side that corresponds to $${b}$ ${u}.`,
+            `A small triangle has a side of $${a}$ ${u}. The matching side in a similar, larger triangle is $${a * scale}$ ${u}. Find the length of the larger triangle's side that matches the $${b}$ ${u} side of the small triangle.`,
+            `Triangle ABC is similar to a larger triangle DEF. If $AB = ${a}$ ${u} and $DE = ${a * scale}$ ${u}, find the length of the side in DEF that corresponds to the $${b}$ ${u} side of ABC.`,
+            `Two similar triangles have matching sides of $${a}$ ${u} and $${a * scale}$ ${u}. Calculate the side in the larger triangle that matches the $${b}$ ${u} side in the smaller triangle.`,
         ]);
         return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`,
             diagram: { type: 'similar', small: [`${a} ${u}`, `${b} ${u}`, ''], big: [`${a * scale} ${u}`, `? ${u}`, ''] } };
@@ -4905,14 +4987,26 @@ function _genFinancialS5Op(rng, diff, op) {
         if (diff === 'Easy') {
             const hrs = ri(rng, 20, 40);
             const pay = round(rate * hrs, 2);
-            return { clue: `An employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour. Calculate the weekly gross wage.`,
+            const phWE = rc(rng, [
+                `An employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour. Calculate the weekly gross wage.`,
+                `A worker is paid $\\$${money(rate)}$ per hour and works $${hrs}$ hours in a week. Find the gross weekly wage.`,
+                `Find the gross weekly pay for an employee who works $${hrs}$ hours at $\\$${money(rate)}$ per hour.`,
+                `Calculate the gross wage for a week in which an employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour.`,
+            ]);
+            return { clue: phWE,
                 answer: String(pay), answerDisplay: `$${money(pay)}`,
                 worked: `$${hrs} \\times ${money(rate)} = \\$${money(pay)}$` };
         }
         if (diff === 'Medium') {
             const normal = ri(rng, 30, 38), ot = ri(rng, 2, 8);
             const pay = round(rate * normal + rate * 1.5 * ot, 2);
-            return { clue: `An employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour, plus $${ot}$ hours of overtime at *time-and-a-half*. Find the total weekly pay.`,
+            const phWM = rc(rng, [
+                `An employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour, plus $${ot}$ hours of overtime at *time-and-a-half*. Find the total weekly pay.`,
+                `A worker earns $\\$${money(rate)}$ per hour for $${normal}$ normal hours and $${ot}$ hours of overtime at *time-and-a-half*. Calculate the total weekly pay.`,
+                `In a week, an employee works $${normal}$ ordinary hours at $\\$${money(rate)}$ per hour and $${ot}$ overtime hours at time-and-a-half. What is the total pay?`,
+                `Find the total weekly wage of an employee paid $\\$${money(rate)}$ per hour for $${normal}$ normal hours plus $${ot}$ hours of overtime at *time-and-a-half*.`,
+            ]);
+            return { clue: phWM,
                 answer: String(pay), answerDisplay: `$${money(pay)}`,
                 worked: `$${normal}\\times${money(rate)} + ${ot}\\times${money(rate)}\\times1.5 = \\$${money(pay)}$` };
         }
@@ -4920,7 +5014,13 @@ function _genFinancialS5Op(rng, diff, op) {
         const weekly = ri(rng, 18, 30) * 50;    // $900–$1500
         const weeks = ri(rng, 2, 4);
         const pay = round(weekly * weeks * 1.175, 2);
-        return { clue: `A worker's normal pay is $\\$${weekly}$ per week. For a $${weeks}$-week holiday they receive their normal pay plus a *holiday loading* of $17.5\\%$. Calculate the total holiday gross pay.`,
+        const phWH = rc(rng, [
+            `A worker's normal pay is $\\$${weekly}$ per week. For a $${weeks}$-week holiday they receive their normal pay plus a *holiday loading* of $17.5\\%$. Calculate the total holiday gross pay.`,
+            `A worker's normal pay is $\\$${weekly}$ per week. Over a $${weeks}$-week holiday they receive normal pay plus a *holiday loading* of $17.5\\%$. Find the total gross holiday pay.`,
+            `During a $${weeks}$-week holiday, a worker earns $\\$${weekly}$ per week and receives a *holiday loading* of $17.5\\%$ on top. What is the total holiday gross pay?`,
+            `A worker's normal weekly pay is $\\$${weekly}$. They take $${weeks}$ weeks' holiday, receiving a *holiday loading* of $17.5\\%$ on top of normal pay. Calculate the total gross pay for the holiday.`,
+        ]);
+        return { clue: phWH,
             answer: String(pay), answerDisplay: `$${money(pay)}`,
             worked: `$${weekly}\\times${weeks}\\times1.175 = \\$${money(pay)}$` };
     }
@@ -4932,7 +5032,13 @@ function _genFinancialS5Op(rng, diff, op) {
         if (diff === 'Easy') {
             const sales = ri(rng, 4, 40) * 500;
             const comm = round(sales * rate / 100, 2);
-            return { clue: `A salesperson earns $${rate}\\%$ commission on sales of $\\$${sales}$. Calculate the commission.`,
+            const phCE = rc(rng, [
+                `A salesperson earns $${rate}\\%$ commission on sales of $\\$${sales}$. Calculate the commission.`,
+                `Find the commission earned by a salesperson who receives $${rate}\\%$ commission on sales of $\\$${sales}$.`,
+                `At $${rate}\\%$ commission, a salesperson makes sales of $\\$${sales}$. Find the commission earned.`,
+                `Work out the commission at $${rate}\\%$ on sales of $\\$${sales}$.`,
+            ]);
+            return { clue: phCE,
                 answer: String(comm), answerDisplay: `$${money(comm)}`,
                 worked: `$${sales} \\times \\frac{${rate}}{100} = \\$${money(comm)}$` };
         }
@@ -4940,13 +5046,23 @@ function _genFinancialS5Op(rng, diff, op) {
             if (rng() < 0.5) {
                 const base = ri(rng, 4, 12) * 100, sales = ri(rng, 4, 40) * 500;
                 const comm = round(sales * rate / 100, 2), pay = round(base + comm, 2);
-                return { clue: `A salesperson is paid a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. In one week the sales were $\\$${sales}$. Calculate the total earnings for the week.`,
+                const phCB = rc(rng, [
+                    `A salesperson is paid a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. In one week the sales were $\\$${sales}$. Calculate the total earnings for the week.`,
+                    `A salesperson receives a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. Last week's sales were $\\$${sales}$. Find the total earnings for the week.`,
+                    `Each week a salesperson earns a base salary of $\\$${base}$, plus $${rate}\\%$ commission on sales. If sales were $\\$${sales}$ in one week, what were the total earnings?`,
+                ]);
+                return { clue: phCB,
                     answer: String(pay), answerDisplay: `$${money(pay)}`,
                     worked: `Commission $= ${sales} \\times \\frac{${rate}}{100} = \\$${money(comm)}$; total $= ${base} + ${money(comm)} = \\$${money(pay)}$` };
             }
             const thr = ri(rng, 4, 10) * 1000, sales = thr + ri(rng, 2, 20) * 500;
             const comm = round((sales - thr) * rate / 100, 2);
-            return { clue: `A salesperson earns $${rate}\\%$ commission on all sales above $\\$${thr}$. Sales for the month were $\\$${sales}$. Calculate the commission earned.`,
+            const phCT = rc(rng, [
+                `A salesperson earns $${rate}\\%$ commission on all sales above $\\$${thr}$. Sales for the month were $\\$${sales}$. Calculate the commission earned.`,
+                `Commission of $${rate}\\%$ is paid on all sales above $\\$${thr}$. Sales for the month totalled $\\$${sales}$. Find the commission earned.`,
+                `A salesperson is paid $${rate}\\%$ commission on sales above $\\$${thr}$. In a month they sold $\\$${sales}$. How much commission do they earn?`,
+            ]);
+            return { clue: phCT,
                 answer: String(comm), answerDisplay: `$${money(comm)}`,
                 worked: `Sales above $\\$${thr}$: $${sales} - ${thr} = \\$${sales - thr}$; commission $= ${sales - thr} \\times \\frac{${rate}}{100} = \\$${money(comm)}$` };
         }
@@ -5075,6 +5191,9 @@ function _genFinancialS5Op(rng, diff, op) {
             const ph = rc(rng, [
                 `A car worth $\\$${P}$ depreciates at $${r}\\%$ per year (straight-line). Find the *annual depreciation*.`,
                 `Using straight-line depreciation, find the annual loss on $\\$${P}$ at $${r}\\%$ p.a.`,
+                `Calculate the yearly straight-line depreciation on a $\\$${P}$ item that loses $${r}\\%$ of its value each year.`,
+                `A $\\$${P}$ asset depreciates by $${r}\\%$ per year using the straight-line method. How much does it lose each year?`,
+                `Find the amount of depreciation per year on $\\$${P}$ at $${r}\\%$ p.a. (straight-line).`,
             ]);
             return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}` };
         }
@@ -5226,7 +5345,13 @@ function genTrigonometry(rng, diff, allowedOps) {
             const B = _toDeg(Math.asin(b * Math.sin(_toRad(A)) / a));   // b < a: B is acute and unique
             if (_nearTie(B, 1)) return genTrigonometry(rng, diff, allowedOps);
             const B1 = round(B, 1);
-            return { clue: `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+            const ph = rc(rng, [
+                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+                `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+                `Using the sine rule, find $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
+                `In triangle ABC, $\\angle A = ${A}$°, $a = ${a}$ cm and $b = ${b}$ cm. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+            ]);
+            return { clue: ph,
                 answer: String(B1), answerDisplay: `${B1}°`,
                 worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}} \\Rightarrow B = ${B1}°$`,
                 diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } } };
@@ -5241,7 +5366,12 @@ function genTrigonometry(rng, diff, allowedOps) {
                     const B1 = _toDeg(Math.asin(sinB)), B2 = 180 - B1;
                     if (_nearTie(B1, 1) || A + B2 >= 180) continue;
                     const r1 = round(B1, 1), r2 = round(B2, 1);
-                    return { clue: `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Find the *two possible* sizes of $\\angle B$ (to 1 d.p.).`,
+                    const ph = rc(rng, [
+                        `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Find the *two possible* sizes of $\\angle B$ (to 1 d.p.).`,
+                        `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are *two possible* sizes for $\\angle B$: find both (to 1 d.p.).`,
+                        `Using the sine rule, find the *two possible* sizes of $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
+                    ]);
+                    return { clue: ph,
                         answer: `${r1},${r2}`, answerDisplay: `$\\angle B = ${r1}°$ or $\\angle B = ${r2}°$`,
                         worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}}$ gives $B = ${r1}°$ or $B = 180° - ${r1}° = ${r2}°$ (both fit, since $${A}° + ${r2}° < 180°$).`,
                         diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } } };
@@ -5252,7 +5382,13 @@ function genTrigonometry(rng, diff, allowedOps) {
             const A3 = 180 - B - C;
             if (A3 < 20) return genTrigonometry(rng, diff, allowedOps);
             const b = round(a * Math.sin(_toRad(B)) / Math.sin(_toRad(A3)), 1);
-            return { clue: `In a triangle, $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Find side $b$ (to 1 d.p.).`,
+            const ph = rc(rng, [
+                `In a triangle, $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Find side $b$ (to 1 d.p.).`,
+                `Triangle ABC has $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+                `Using the sine rule, find side $b$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°.`,
+                `A triangle has $\\angle B = ${B}$°, $\\angle C = ${C}$° and side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.).`,
+            ]);
+            return { clue: ph,
                 answer: String(b), answerDisplay: `${b} cm`,
                 worked: `$\\angle A = 180° - ${B}° - ${C}° = ${A3}°$, so $b = \\frac{${a}\\sin ${B}°}{\\sin ${A3}°} = ${b}$ cm`,
                 diagram: { type: 'general-triangle', sides: { a }, angles: { B, C }, missing: 'b' } };
@@ -5261,7 +5397,13 @@ function genTrigonometry(rng, diff, allowedOps) {
         const B = rc(rng, [35, 40, 50, 55, 65, 75].filter(x => x + A < 170));
         const a = ri(rng, 6, 20);
         const b = round(a * Math.sin(B * Math.PI / 180) / Math.sin(A * Math.PI / 180), 1);
-        return { clue: `In a triangle, $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+        const ph = rc(rng, [
+            `In a triangle, $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+            `Triangle ABC has $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Using the *sine rule*, find side $b$ (to 1 d.p.).`,
+            `Using the sine rule, find side $b$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°.`,
+            `A triangle has $\\angle A = ${A}$° and $\\angle B = ${B}$°, with side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.) by the *sine rule*.`,
+        ]);
+        return { clue: ph,
             answer: String(b), answerDisplay: `${b} cm`,
             worked: `$b = \\frac{${a}\\sin ${B}°}{\\sin ${A}°} = ${b}$ cm`,
             diagram: { type: 'general-triangle', sides: { a }, angles: { A, B }, missing: 'b' } };
@@ -5277,7 +5419,13 @@ function genTrigonometry(rng, diff, allowedOps) {
             const b = ri(rng, diff === 'Easy' ? 5 : 6, diff === 'Easy' ? 12 : 16);
             const C = rc(rng, Cs);
             const c = round(Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(C * Math.PI / 180)), 1);
-            return { clue: `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+            const ph = rc(rng, [
+                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $C = ${C}$°, where $C$ is the included angle. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, enclosing an angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Using the cosine rule, find side $c$ (to 1 d.p.) in a triangle with $a = ${a}$ cm, $b = ${b}$ cm and included angle $C = ${C}$°.`,
+            ]);
+            return { clue: ph,
                 answer: String(c), answerDisplay: `${c} cm`,
                 worked: `$c^2 = ${a}^2 + ${b}^2 - 2(${a})(${b})\\cos ${C}° \\Rightarrow c = ${c}$ cm`,
                 diagram: { type: 'general-triangle', sides: { a, b }, angles: { C }, missing: 'c' } };
@@ -5290,7 +5438,12 @@ function genTrigonometry(rng, diff, allowedOps) {
             if (x + y <= z) z = x + y - 1;
             const cosZ = (x * x + y * y - z * z) / (2 * x * y);
             const Z = round(Math.acos(cosZ) * 180 / Math.PI, 0);
-            return { clue: `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Use the *cosine rule* to find the *largest* angle (to the nearest degree).`,
+            const ph = rc(rng, [
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Use the *cosine rule* to find the *largest* angle (to the nearest degree).`,
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Calculate the *largest* angle, to the nearest degree.`,
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Using the cosine rule, find the size of its *largest* angle (to the nearest degree).`,
+            ]);
+            return { clue: ph,
                 answer: String(Z), answerDisplay: `${Z}°`,
                 worked: `$\\cos\\theta = \\frac{${x}^2 + ${y}^2 - ${z}^2}{2(${x})(${y})} \\Rightarrow \\theta = ${Z}°$` };
         }
@@ -5341,7 +5494,13 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const X = _toDeg(Math.asin(2 * area / (a * b)));
                 if (2 * area / (a * b) > 0.98 || _nearTie(X, 1)) return genTrigonometry(rng, diff, allowedOps);
                 const X1 = round(X, 1);
-                return { clue: `A triangle has an area of $${area}$ cm². Two of its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
+                const ph = rc(rng, [
+                    `A triangle has an area of $${area}$ cm². Two of its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
+                    `A triangle has an area of $${area}$ cm². Its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
+                    `A triangle with an area of $${area}$ cm² has sides, $${a}$ cm and $${b}$ cm, which enclose an *acute* angle $C$. Calculate $C$ (to 1 d.p.).`,
+                    `A triangle has an area of $${area}$ cm². The sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Calculate $C$ (to 1 d.p.).`,
+                ]);
+                return { clue: ph,
                     answer: String(X1), answerDisplay: `${X1}°`,
                     worked: `$${area} = \\tfrac{1}{2}(${a})(${b})\\sin C \\Rightarrow \\sin C = \\frac{${2 * area}}{${a * b}} \\Rightarrow C = ${X1}°$`,
                     diagram: { type: 'general-triangle', sides: { a, b }, angles: {} } };
@@ -5353,7 +5512,12 @@ function genTrigonometry(rng, diff, allowedOps) {
                 if (Math.abs(cosC) > 0.9) continue;
                 const C = _toDeg(Math.acos(cosC));
                 const area = round(0.5 * a * b * Math.sin(_toRad(C)), 1);
-                return { clue: `A triangle has sides $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the cosine rule to find $\\angle C$, then find the area of the triangle (to 1 d.p.).`,
+                const ph = rc(rng, [
+                    `A triangle has sides $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the cosine rule to find $\\angle C$, then find the area of the triangle (to 1 d.p.).`,
+                    `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Find its area (to 1 d.p.), using the cosine rule to find $\\angle C$ first.`,
+                    `A triangle has side lengths $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Calculate its area (to 1 d.p.).`,
+                ]);
+                return { clue: ph,
                     answer: String(area), answerDisplay: `${area} cm²`,
                     worked: `$\\cos C = \\frac{${a}^2 + ${b}^2 - ${c}^2}{2(${a})(${b})} \\Rightarrow C = ${round(C, 1)}°$, so $A = \\tfrac{1}{2}(${a})(${b})\\sin C = ${area}$ cm²`,
                     diagram: { type: 'general-triangle', sides: { a, b, c }, angles: {} } };
@@ -5362,7 +5526,13 @@ function genTrigonometry(rng, diff, allowedOps) {
         const a = ri(rng, 6, 18), b = ri(rng, 6, 18);
         const C = rc(rng, diff === 'Easy' ? [30, 40, 48, 55, 70] : diff === 'Medium' ? [100, 110, 120, 135, 55, 70] : [100, 110, 120, 135]);
         const area = round(0.5 * a * b * Math.sin(C * Math.PI / 180), 1);
-        return { clue: `Find the area of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$° (to 1 d.p.).`,
+        const ph = rc(rng, [
+            `Find the area of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$° (to 1 d.p.).`,
+            `A triangle has sides $${a}$ cm and $${b}$ cm with an included angle of $${C}$°. Find its area (to 1 d.p.).`,
+            `Calculate the area of a triangle in which the sides $${a}$ cm and $${b}$ cm enclose an included angle of $${C}$° (to 1 d.p.).`,
+            `Find the area (to 1 d.p.) of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$°.`,
+        ]);
+        return { clue: ph,
             answer: String(area), answerDisplay: `${area} cm²`,
             worked: `$A = \\tfrac{1}{2}(${a})(${b})\\sin ${C}° = ${area}$ cm²`,
             diagram: { type: 'general-triangle', sides: { a, b }, angles: { C } } };
@@ -5384,7 +5554,12 @@ function genTrigonometry(rng, diff, allowedOps) {
         if (diff === 'Easy') {
             const f = rc(rng, FN), ang = rc(rng, ACUTE);
             const v = _exactTrig(f, ang);
-            return { clue: `Write the *exact value* of $\\${f} ${ang}°$.`,
+            const ph = rc(rng, [
+                `Write the *exact value* of $\\${f} ${ang}°$.`,
+                `State the *exact value* of $\\${f} ${ang}°$.`,
+                `Find the *exact value* of $\\${f} ${ang}°$.`,
+            ]);
+            return { clue: ph,
                 answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
                 worked: `$\\${f} ${ang}° = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
         }
@@ -5478,7 +5653,15 @@ function genTrigonometry(rng, diff, allowedOps) {
         const l = ri(rng, 4, 12), w = ri(rng, 3, 10), h = ri(rng, 3, 10);
         const base = Math.sqrt(l * l + w * w);
         const angle = round(Math.atan2(h, base) * 180 / Math.PI, 0);
-        return { clue: `A cuboid measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Find the angle the body diagonal makes with the base (to the nearest degree).`,
+        const dims = `$${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$`;
+        const ph = rc(rng, [
+            `A cuboid measures ${dims}. Find the angle the body diagonal makes with the base (to the nearest degree).`,
+            `A rectangular box has dimensions ${dims}. Find the angle between the body diagonal and the base, to the nearest degree.`,
+            `A cuboid has dimensions ${dims}. Calculate the angle that the diagonal from one bottom corner to the opposite top corner makes with the base (to the nearest degree).`,
+            `A storage box is a cuboid, ${dims}. What angle does a straight rod from one bottom corner to the opposite top corner make with the base? Give your answer to the nearest degree.`,
+            `A cuboid has dimensions ${dims}. Find the angle that the longest internal diagonal makes with the base, correct to the nearest degree.`,
+        ]);
+        return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
             worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${round(base, 2)}$. $\\theta = \\tan^{-1}\\frac{${h}}{${round(base, 2)}} = ${angle}°$`,
             diagram: { type: 'cuboid-diag', l, w, h } };
@@ -5684,6 +5867,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             `In a triangle, $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$.`,
             `Using the sine rule: $a = ${aVal}$ cm, $A = ${A}$°, $B = ${B}$°. Find $b$.`,
             `A triangle has $\\angle A = ${A}$°, $\\angle B = ${B}$° and side $a = ${aVal}$ cm. Calculate $b$ using the *sine rule*.`,
+            `Find side $b$ in a triangle with $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°, using the *sine rule*.`,
+            `Triangle ABC has $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to calculate side $b$.`,
         ]);
         return {
             clue: ph, answer: String(b), answerDisplay: `${b} cm`,
@@ -5990,7 +6175,12 @@ function genProbability(rng, diff, allowedOps) {
             const [given, find] = aGivenB ? [B, A] : [A, B];
             const nGiven = aGivenB ? both + onlyB : both + onlyA;
             const p = pf(both, nGiven);
-            return { clue: `The two-way table shows how many students in a year group play ${A} and ${B}. Given that a student plays ${given}, find the probability that they also play ${find}.`,
+            const lead = rc(rng, [
+                `In a year group of $${T}$ students, the two-way table shows how many play ${A} and ${B}.`,
+                `The two-way table shows how many of the $${T}$ students in a year group play ${A} and ${B}.`,
+                `A year group of $${T}$ students was asked which sports they play. The two-way table shows how many play ${A} and ${B}.`,
+            ]);
+            return { clue: `${lead} Given that a student plays ${given}, find the probability that they also play ${find}.`,
                 answer: p.answer, answerDisplay: p.answerDisplay,
                 worked: `Only the ${nGiven} students who play ${given} count: $P = \\frac{${both}}{${nGiven}} = \\frac{${p.s.n}}{${p.s.d}}$`,
                 diagram: { type: 'table', essential: true, head: ['', cap(B), `Not ${B}`, 'Total'],
@@ -6110,7 +6300,14 @@ function genProbability(rng, diff, allowedOps) {
         const total = bt + bn + gt + gn;
         const table = { type: 'table', essential: true, head: ['', 'Plays tennis', 'Does not', 'Total'],
             rows: [['Boys', bt, bn, bt + bn], ['Girls', gt, gn, gt + gn], ['Total', bt + gt, bn + gn, total]] };
-        const lead = 'The two-way table shows how many students in a class play tennis.';
+        // The total sits in the clue so each question's text is unique (the
+        // table alone carries the numbers); several leads vary the context.
+        const lead = rc(rng, [
+            `The two-way table shows how many of the $${total}$ students in a class play tennis.`,
+            `$${total}$ students in a class were asked whether they play tennis. The two-way table shows the results.`,
+            `A class of $${total}$ students was surveyed about tennis, and the results are in the two-way table.`,
+            `The two-way table records $${total}$ students from one class and whether each one plays tennis.`,
+        ]);
         if (diff === 'Easy') {
             const cells = [
                 { d: `a *boy who plays tennis*`, v: bt },
@@ -7215,8 +7412,13 @@ function genIndices(rng, diff, allowedOps) {
             // classify prime vs composite
             const n = ri(rng, 2, 40);
             const prime = isPrime(n);
+            const phPrime = rc(rng, [
+                `Is $${n}$ a *prime* or *composite* number?`,
+                `Is $${n}$ a prime or a composite number?`,
+                `Is $${n}$ a *prime* number or a *composite* number?`,
+            ]);
             return {
-                clue: `Is $${n}$ a *prime* or *composite* number?`,
+                clue: phPrime,
                 answer: prime ? 'prime' : 'composite',
                 answerDisplay: prime ? 'prime' : 'composite',
                 worked: prime
@@ -7230,8 +7432,15 @@ function genIndices(rng, diff, allowedOps) {
         let n = ri(rng, lo, hi);
         while (isPrime(n)) n = ri(rng, lo, hi); // need a composite to factorise
         const f = factorise(n);
+        const phFactor = rc(rng, [
+            `Express $${n}$ as a product of its *prime factors* (use index notation).`,
+            `Express $${n}$ as a product of primes, using index notation.`,
+            `Express $${n}$ in index form as a product of its prime factors.`,
+            `Express $${n}$ as a product of prime numbers in index form.`,
+            `Express $${n}$ as a product of prime factors, using index notation.`,
+        ]);
         return {
-            clue: `Express $${n}$ as a product of its *prime factors* (use index notation).`,
+            clue: phFactor,
             answer: idxForm(f, 'plain'),
             answerDisplay: `$${n} = ${idxForm(f, 'tex')}$`,
             worked: `$${n} = ${idxForm(f, 'tex')}$`,
@@ -7262,11 +7471,21 @@ function genIndices(rng, diff, allowedOps) {
         }
         const H = gcd(a, b), L = lcm(a, b);
         const wantHCF = rng() < 0.5;
+        const phHCF = rc(rng, [
+            `Find the *highest common factor* (HCF) of $${a}$ and $${b}$.`,
+            `What is the *highest common factor* of $${a}$ and $${b}$?`,
+            `Work out the highest common factor of $${a}$ and $${b}$.`,
+        ]);
+        const phLCM = rc(rng, [
+            `Find the *lowest common multiple* (LCM) of $${a}$ and $${b}$.`,
+            `What is the *lowest common multiple* of $${a}$ and $${b}$?`,
+            `Work out the lowest common multiple of $${a}$ and $${b}$.`,
+        ]);
         return wantHCF
-            ? { clue: `Find the *highest common factor* (HCF) of $${a}$ and $${b}$.`,
+            ? { clue: phHCF,
                 answer: String(H), answerDisplay: `$${H}$`,
                 worked: `$\\text{HCF}(${a}, ${b}) = ${H}$` }
-            : { clue: `Find the *lowest common multiple* (LCM) of $${a}$ and $${b}$.`,
+            : { clue: phLCM,
                 answer: String(L), answerDisplay: `$${L}$`,
                 worked: `$\\text{LCM}(${a}, ${b}) = ${L}$` };
     }
@@ -7291,8 +7510,15 @@ function genIndices(rng, diff, allowedOps) {
         const digitSum = String(n).split('').reduce((s, c) => s + Number(c), 0);
         let evidence = '';
         if (d === 3 || d === 9) evidence = ` (digit sum $= ${digitSum}$)`;
+        const phDiv = rc(rng, [
+            `Is $${n}$ divisible by $${d}$? Use a divisibility test (answer Yes or No).`,
+            `Using a divisibility test, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+            `Without dividing, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+            `Without a calculator, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+            `Use a divisibility test: is $${n}$ divisible by $${d}$? Answer Yes or No.`,
+        ]);
         return {
-            clue: `Is $${n}$ divisible by $${d}$? Use a divisibility test (answer Yes or No).`,
+            clue: phDiv,
             answer: yes ? 'Yes' : 'No',
             answerDisplay: yes ? 'Yes' : 'No',
             worked: `A number is divisible by $${d}$ when ${RULES[d]}${evidence}. Therefore $${n}$ is ${yes ? '' : 'not '}divisible by $${d}$.`,
@@ -7875,7 +8101,12 @@ function genLinear(rng, diff, allowedOps) {
             const m = ri(rng, 1, 4);
             const x2 = x1 + dx, y2 = y1 + m * dx;
             return {
-                clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                clue: rc(rng, [
+                    `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Calculate the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Find the gradient of the line joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. Find its gradient.`,
+                ]),
                 answer: String(m),
                 answerDisplay: `$m = ${m}$`,
                 worked: `$m = \\frac{${y2} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{${y2 - y1}}{${dx}} = ${m}$`,
@@ -7960,7 +8191,12 @@ function genLinear(rng, diff, allowedOps) {
             if (x1 === x2 && y1 === y2) return genLinear(rng, diff, allowedOps);
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             return {
-                clue: `Find the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                clue: rc(rng, [
+                    `Find the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Calculate the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Determine the coordinates of the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Find the midpoint of the line segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                ]),
                 answer: `(${mx},${my})`,
                 answerDisplay: `$(${mx}, ${my})$`,
                 worked: `$M = \\left(\\frac{${x1} + ${x2}}{2}, \\frac{${y1} + ${y2}}{2}\\right) = (${mx}, ${my})$`,
@@ -8137,7 +8373,11 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         if (diff === 'Easy') {
             const t = rc(rng, tests);
             return {
-                clue: `Two triangles share ${t.desc}. State the *congruence test* that applies.`,
+                clue: rc(rng, [
+                    `Two triangles share ${t.desc}. State the *congruence test* that applies.`,
+                    `Two triangles have ${t.desc}. Which *congruence test* applies?`,
+                    `Two triangles have ${t.desc}. Name the test that proves they are congruent.`,
+                ]),
                 answer: t.name,
                 answerDisplay: t.name,
                 worked: `${t.desc} → ${t.name}`,
@@ -8147,10 +8387,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         if (diff === 'Medium') {
             // The matching marks on the two triangles are the evidence; name the test they prove.
             const t = rc(rng, tests);
+            const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
             return {
                 clue: rc(rng, [
                     'The markings show the equal sides and angles in two triangles. Which *congruence test* proves the triangles are congruent?',
                     'Equal sides and angles are marked on each triangle. State the *congruence test* that proves they are congruent.',
+                    `Triangles ${n1} and ${n2} are marked as shown. Which *congruence test* proves they are congruent?`,
+                    `Triangles ${n1} and ${n2} have equal parts marked. State the *congruence test* that proves they are congruent.`,
+                    `Use the markings on triangles ${n1} and ${n2} to name the *congruence test* that proves they are congruent.`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -8159,12 +8403,16 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             };
         }
         // Hard: given measurements, identify the test and find a missing value
-        const a = ri(rng, 5, 12), b = ri(rng, 5, 12);
+        const trip = rng() < 0.5 ? rc(rng, [[5, 12, 13], [8, 15, 17], [6, 8, 10], [9, 12, 15]]) : null;
+        const a = trip ? trip[0] : ri(rng, 5, 12), b = trip ? trip[1] : ri(rng, 5, 12);
         const c = Math.round(Math.sqrt(a * a + b * b) * 100) / 100;
         const isClean = Number.isInteger(c);
         if (isClean) {
             return {
-                clue: `Triangle PQR has a right angle at Q, with $PQ = ${a}$ cm and $QR = ${b}$ cm. Triangle XYZ has a right angle at Y with $XY = ${a}$ cm and hypotenuse $XZ = ${c}$ cm. Are these triangles congruent? State the test.`,
+                clue: rc(rng, [
+                    `Triangle PQR has a right angle at Q, with $PQ = ${a}$ cm and $QR = ${b}$ cm. Triangle XYZ has a right angle at Y with $XY = ${a}$ cm and hypotenuse $XZ = ${c}$ cm. Are these triangles congruent? State the test.`,
+                    `Triangles ABC and DEF each have a right angle, at B and at E. In ABC, $AB = ${a}$ cm and $BC = ${b}$ cm. In DEF, $DE = ${a}$ cm and the hypotenuse $DF = ${c}$ cm. Are they congruent? State the test.`,
+                ]),
                 answer: 'RHS',
                 answerDisplay: 'RHS',
                 worked: `Both have a right angle, equal side ($${a}$ cm) and equal hypotenuse ($${c}$ cm) → RHS.`,
@@ -8172,7 +8420,11 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         }
         const ang = ri(rng, 30, 80);
         return {
-            clue: `Two triangles both have sides $${a}$ cm and $${b}$ cm with an included angle of $${ang}°$. Are they congruent? State the test.`,
+            clue: rc(rng, [
+                `Two triangles both have sides $${a}$ cm and $${b}$ cm with an included angle of $${ang}°$. Are they congruent? State the test.`,
+                `Triangles ABC and DEF have $AB = ${a}$ cm, $AC = ${b}$ cm and $\\angle A = ${ang}$°, and $DE = ${a}$ cm, $DF = ${b}$ cm and $\\angle D = ${ang}$°. State the congruence test that applies.`,
+                `Two triangles have two sides of $${a}$ cm and $${b}$ cm, with an included angle of $${ang}$° between them. Are they congruent? State the test.`,
+            ]),
             answer: 'SAS',
             answerDisplay: 'SAS',
             worked: `Two equal sides ($${a}$ cm, $${b}$ cm) and the included angle ($${ang}°$) → SAS.`,
@@ -8184,8 +8436,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             const k = rc(rng, [2, 3, 4, 5]);
             const orig = ri(rng, 3, 10);
             const image = orig * k;
+            const ph = rc(rng, [
+                `Two triangles are *similar* with scale factor $${k}$. A side on the smaller triangle is $${orig}$ cm. Find the matching side on the larger triangle.`,
+                `Two similar triangles have scale factor $${k}$. A side on the smaller triangle measures $${orig}$ cm. What is the corresponding side on the larger triangle?`,
+                `The larger of two similar triangles is an enlargement with scale factor $${k}$. A side of the smaller triangle is $${orig}$ cm. Find the matching side of the larger triangle.`,
+                `A small triangle is enlarged by scale factor $${k}$ to form a similar large triangle. One side of the small triangle is $${orig}$ cm. Calculate the length of the matching side in the large triangle.`,
+            ]);
             return {
-                clue: `Two triangles are *similar* with scale factor $${k}$. A side on the smaller triangle is $${orig}$ cm. Find the matching side on the larger triangle.`,
+                clue: ph,
                 answer: String(image),
                 answerDisplay: `${image} cm`,
                 worked: `Scaled side $= ${orig} \\times ${k} = ${image}$ cm`,
@@ -8201,8 +8459,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             const b = ri(rng, 3, 8);
             const bImg = b * k;
             if (!Number.isInteger(bImg)) return genPropsOfFigures(rng, diff, allowedOps);
+            const ph = rc(rng, [
+                `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Find the side corresponding to $${b}$ cm.`,
+                `Two similar triangles have a pair of corresponding sides of $${a}$ cm and $${aImg}$ cm. What is the length of the side that corresponds to $${b}$ cm?`,
+                `Triangles ABC and DEF are similar. If $${a}$ cm in ABC matches $${aImg}$ cm in DEF, find the length in DEF that matches $${b}$ cm in ABC.`,
+                `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Calculate the side corresponding to a side of $${b}$ cm.`,
+            ]);
             return {
-                clue: `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Find the side corresponding to $${b}$ cm.`,
+                clue: ph,
                 answer: String(bImg),
                 answerDisplay: `${bImg} cm`,
                 worked: `Scale factor $= \\frac{${aImg}}{${a}} = ${k}$. Missing side $= ${b} \\times ${k} = ${bImg}$ cm.`,
@@ -8213,8 +8477,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         const k = rc(rng, [2, 3, 4, 5]);
         const areaSmall = ri(rng, 5, 20);
         const areaLarge = areaSmall * k * k;
+        const ph = rc(rng, [
+            `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
+            `A figure is enlarged by a scale factor of $${k}$ to give a similar figure. If the smaller figure has an area of $${areaSmall}$ cm², what is the area of the larger figure?`,
+            `Two similar shapes have linear scale factor $${k}$. The smaller shape has area $${areaSmall}$ cm². Calculate the area of the larger shape.`,
+            `The area of a small figure is $${areaSmall}$ cm². A similar, larger figure has a linear scale factor of $${k}$. Find the area of the larger figure.`,
+        ]);
         return {
-            clue: `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
+            clue: ph,
             answer: String(areaLarge),
             answerDisplay: `$${areaLarge}$ cm²`,
             worked: `Area ratio $= ${k}^2 = ${k * k}$. Larger area $= ${areaSmall} \\times ${k * k} = ${areaLarge}$ cm².`,
@@ -8232,12 +8502,22 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     ];
     if (diff === 'Easy') {
         const q = rc(rng, quads);
-        return { clue: `Name the quadrilateral with ${q.desc}.`, answer: q.name, answerDisplay: q.name, worked: `${q.desc} → ${q.name}` };
+        const ph = rc(rng, [
+            `Name the quadrilateral with ${q.desc}.`,
+            `Which quadrilateral has ${q.desc}?`,
+            `Identify the quadrilateral that has ${q.desc}.`,
+        ]);
+        return { clue: ph, answer: q.name, answerDisplay: q.name, worked: `${q.desc} → ${q.name}` };
     }
     if (diff === 'Medium') {
         const q = rc(rng, quads);
+        const ph = rc(rng, [
+            `How many lines of *symmetry* does a **${q.name}** have?`,
+            `Count the lines of *symmetry* in a **${q.name}**.`,
+            `State the number of lines of *symmetry* of a **${q.name}**.`,
+        ]);
         return {
-            clue: `How many lines of *symmetry* does a **${q.name}** have?`,
+            clue: ph,
             answer: String(q.sym),
             answerDisplay: `${q.sym}`,
             worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
@@ -8247,8 +8527,15 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     const a1 = ri(rng, 60, 110), a2 = ri(rng, 60, 110), a3 = ri(rng, 50, 100);
     const a4 = 360 - a1 - a2 - a3;
     if (a4 < 30 || a4 > 170) return genPropsOfFigures(rng, diff, allowedOps);
+    const ph = rc(rng, [
+        `A quadrilateral has angles $${a1}°$, $${a2}°$, and $${a3}°$. Find the *fourth angle*.`,
+        `Three angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Calculate the *fourth angle*.`,
+        `A quadrilateral has three angles of $${a1}°$, $${a2}°$ and $${a3}°$. Find the size of the *fourth angle*.`,
+        `Find the *fourth angle* of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$.`,
+        `Three angles of a quadrilateral measure $${a1}°$, $${a2}°$ and $${a3}°$. What is the *fourth angle*?`,
+    ]);
     return {
-        clue: `A quadrilateral has angles $${a1}°$, $${a2}°$, and $${a3}°$. Find the *fourth angle*.`,
+        clue: ph,
         answer: String(a4),
         answerDisplay: `$${a4}°$`,
         worked: `Angle sum $= 360°$. Fourth angle $= 360 - ${a1} - ${a2} - ${a3} = ${a4}°$.`,
@@ -8715,24 +9002,49 @@ function genLength(rng, diff, allowedOps) {
         const r = ri(rng, 2, diff === 'Easy' ? 9 : 20), d = 2 * r;
         if (diff === 'Hard') {
             if (rng() < 0.5) {
-                return { clue: `A circle has circumference $${d}\\pi\\text{ cm}$. Find its radius.`,
+                const radiusClue = rc(rng, [
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. Find its radius.`,
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. Calculate its radius.`,
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. Determine the radius.`,
+                    `A circle has circumference $${d}\\pi\\text{ cm}$. What is its radius?`,
+                ]);
+                return { clue: radiusClue,
                     answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
                     worked: `$r = \\frac{C}{2\\pi} = \\frac{${d}\\pi}{2\\pi} = ${r}\\text{ cm}$` };
             }
             // arc length of a semicircle = πr (leave in terms of π)
-            return { clue: `Find the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            const arcClue = rc(rng, [
+                `Find the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `Calculate the arc length of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `Determine the arc length of a semicircle of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `What is the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+            ]);
+            return { clue: arcClue,
                 answer: `${r}π`, answerDisplay: `$${r}\\pi\\text{ cm}$`,
                 worked: `Arc $= \\tfrac{1}{2}\\times 2\\pi r = \\pi r = ${r}\\pi\\text{ cm}$` };
         }
         if (diff === 'Medium' && rng() < 0.45) {
             // numeric answer using π ≈ 3.14, rounded to 1 dp
             const Cnum = Math.round(3.14 * d * 10) / 10;
-            return { clue: `Find the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            const numClue = rc(rng, [
+                `Find the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `Calculate the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding your answer to 1 decimal place.`,
+                `Determine the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `What is the circumference of a circle with diameter $${d}\\text{ cm}$? Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            ]);
+            return { clue: numClue,
                 answer: String(Cnum), answerDisplay: `$${Cnum}\\text{ cm}$`,
                 worked: `$C = \\pi d \\approx 3.14 \\times ${d} = ${Cnum}\\text{ cm}$` };
         }
         const useD = rng() < 0.5;
-        return { clue: `Find the circumference of a circle with ${useD ? `diameter $${d}` : `radius $${r}`}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        const what = useD ? `diameter $${d}` : `radius $${r}`;
+        const exactClue = rc(rng, [
+            `Find the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Calculate the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Determine the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `What is the circumference of a circle with ${what}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+        ]);
+        return { clue: exactClue,
             answer: `${d}π`, answerDisplay: `$${d}\\pi\\text{ cm}$`,
             worked: `$C = \\pi d = ${d}\\pi\\text{ cm}$` };
     }
@@ -8838,31 +9150,58 @@ function genVolume(rng, diff, allowedOps) {
         if (diff === 'Hard') {
             if (rng() < 0.5) {
                 const [r, h] = nicePair(3, 9, 3, 12), coeff = r * r * h / 3;
-                return { clue: `A cone has volume $${coeff}\\pi\\text{ cm}^3$ and base radius $${r}\\text{ cm}$. Find its perpendicular height.`,
+                const coneHClue = rc(rng, [
+                    `A cone has volume $${coeff}\\pi\\text{ cm}^3$ and base radius $${r}\\text{ cm}$. Find its perpendicular height.`,
+                    `A cone has volume $${coeff}\\pi\\text{ cm}^3$ and base radius $${r}\\text{ cm}$. Calculate its perpendicular height.`,
+                    `The volume of a cone is $${coeff}\\pi\\text{ cm}^3$ and its base radius is $${r}\\text{ cm}$. Find the perpendicular height.`,
+                ]);
+                return { clue: coneHClue,
                     answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                     worked: `$${coeff}\\pi = \\tfrac{1}{3}\\pi (${r})^2 h \\Rightarrow h = \\dfrac{3 \\times ${coeff}}{${r * r}} = ${h}\\text{ cm}$`,
                     diagram: solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
             }
             const [r, h, l] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]);
-            return { clue: `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its *slant height*.`,
+            const coneSClue = rc(rng, [
+                `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its *slant height*.`,
+                `Calculate the *slant height* of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
+                `A cone has a base radius of $${r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its *slant height*.`,
+            ]);
+            return { clue: coneSClue,
                 answer: String(l), answerDisplay: `$${l}\\text{ cm}$`,
                 worked: `$l = \\sqrt{r^2 + h^2} = \\sqrt{${r}^2 + ${h}^2} = \\sqrt{${r * r + h * h}} = ${l}\\text{ cm}$` };
         }
         if (diff === 'Medium') {
             const [r, h] = nicePair(2, 7, 3, 12), coeff = r * r * h / 3;
             if (rng() < 0.5) {
-                return { clue: `A cone has a base diameter of $${2 * r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                const coneDClue = rc(rng, [
+                    `A cone has a base diameter of $${2 * r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                    `Find the volume of a cone with a base diameter of $${2 * r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                    `A cone has base diameter $${2 * r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+                ]);
+                return { clue: coneDClue,
                     answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
                     worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{1}{3}\\pi (${r})^2(${h}) = ${coeff}\\pi\\text{ cm}^3$` };
             }
             const num = Math.round(3.14 * coeff * 10) / 10;
-            return { clue: `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            const coneNClue = rc(rng, [
+                `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `Calculate the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+                `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give the volume to 1 decimal place.`,
+            ]);
+            return { clue: coneNClue,
                 answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{3}\\pi r^2 h \\approx \\tfrac{1}{3} \\times 3.14 \\times ${r * r} \\times ${h} = ${num}\\text{ cm}^3$`,
                 diagram: solid('cone', { r, h }, 'V') };
         }
         const [r, h] = nicePair(2, 9, 2, 12), coeff = r * r * h / 3;
-        return { clue: `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        const coneClue = rc(rng, [
+            `Find the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Calculate the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Determine the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+            `What is the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+        ]);
+        return { clue: coneClue,
             answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{3}\\pi r^2 h = \\tfrac{1}{3}\\pi (${r})^2(${h}) = ${coeff}\\pi\\text{ cm}^3$`,
             diagram: solid('cone', { r, h }, 'V') };
@@ -8871,7 +9210,13 @@ function genVolume(rng, diff, allowedOps) {
     if (op === 'prism') {
         if (diff === 'Easy') {
             const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 10);
-            return { clue: `Find the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+            const prismClue = rc(rng, [
+                `Find the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+                `Calculate the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+                `Determine the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
+                `What is the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$?`,
+            ]);
+            return { clue: prismClue,
                 answer: String(l * w * h), answerDisplay: `$${l * w * h}\\text{ cm}^3$`,
                 worked: `$V = ${l} \\times ${w} \\times ${h} = ${l * w * h}\\text{ cm}^3$`,
                 diagram: solid('prism', { l, w, h }, 'V') };
@@ -8883,13 +9228,25 @@ function genVolume(rng, diff, allowedOps) {
                 const l1 = ri(rng, 4, 10), w1 = ri(rng, 3, 8), h1 = ri(rng, 2, 6);
                 const l2 = ri(rng, 2, l1 - 1), h2 = ri(rng, 2, 6);
                 const V1 = l1 * w1 * h1, V2 = l2 * w1 * h2, V = V1 + V2;
-                return { clue: `A solid is made of two rectangular blocks sharing a width of $${w1}\\text{ cm}$. The lower block is $${l1}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h1}\\text{ cm}$ and the upper block is $${l2}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h2}\\text{ cm}$. Find the total volume.`,
+                const lower = `$${l1}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h1}\\text{ cm}$`;
+                const upper = `$${l2}\\text{ cm} \\times ${w1}\\text{ cm} \\times ${h2}\\text{ cm}$`;
+                const compClue = rc(rng, [
+                    `A solid is made of two rectangular blocks sharing a width of $${w1}\\text{ cm}$. The lower block is ${lower} and the upper block is ${upper}. Find the total volume.`,
+                    `A solid is built from two rectangular blocks that share a width of $${w1}\\text{ cm}$. The lower block measures ${lower} and the upper block measures ${upper}. Calculate the total volume.`,
+                    `A solid consists of two rectangular blocks with a common width of $${w1}\\text{ cm}$. The lower block is ${lower} and the upper block is ${upper}. Find the total volume of the solid.`,
+                ]);
+                return { clue: compClue,
                     answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
                     worked: `$V = ${V1} + ${V2} = ${V}\\text{ cm}^3$` };
             }
             // inverse: missing dimension given the volume of a rectangular prism
             const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 10), V = l * w * h;
-            return { clue: `A rectangular prism has volume $${V}\\text{ cm}^3$, length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$. Find its height.`,
+            const invClue = rc(rng, [
+                `A rectangular prism has volume $${V}\\text{ cm}^3$, length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$. Find its height.`,
+                `A rectangular prism has volume $${V}\\text{ cm}^3$, length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$. Calculate its height.`,
+                `A rectangular prism has volume $${V}\\text{ cm}^3$. Its length is $${l}\\text{ cm}$ and its width is $${w}\\text{ cm}$. Find its height.`,
+            ]);
+            return { clue: invClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = ${V} \\div (${l} \\times ${w}) = ${V} \\div ${l * w} = ${h}\\text{ cm}$`,
                 diagram: solid('prism', { l, w, h }, 'h', { given: `V = ${V} cm³` }) };
@@ -8897,7 +9254,13 @@ function genVolume(rng, diff, allowedOps) {
         // Medium: triangular prism
         const b = ri(rng, 1, 6) * 2, ht = ri(rng, 2, 9), L = ri(rng, 3, 12);
         const V = (b * ht / 2) * L;
-        return { clue: `A triangular prism has a cross-section of base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and length $${L}\\text{ cm}$. Find its volume.`,
+        const triClue = rc(rng, [
+            `A triangular prism has a cross-section of base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and length $${L}\\text{ cm}$. Find its volume.`,
+            `Find the volume of a triangular prism with a cross-section of base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and length $${L}\\text{ cm}$.`,
+            `A triangular prism has base $${b}\\text{ cm}$, height $${ht}\\text{ cm}$ and length $${L}\\text{ cm}$. Calculate its volume.`,
+            `Calculate the volume of a triangular prism whose triangular cross-section has base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and whose length is $${L}\\text{ cm}$.`,
+        ]);
+        return { clue: triClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{2} \\times ${b} \\times ${ht} \\times ${L} = ${V}\\text{ cm}^3$`,
             diagram: solid('tri-prism', { b, ht, L }, 'V') };
@@ -8907,7 +9270,12 @@ function genVolume(rng, diff, allowedOps) {
         const r = ri(rng, 2, 9), h = ri(rng, 2, 12), V = r * r * h;
         if (diff === 'Hard' && rng() < 0.5) {
             // inverse: find the height given the volume in terms of π
-            return { clue: `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Find its height.`,
+            const cylInvClue = rc(rng, [
+                `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Find its height.`,
+                `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Calculate its height.`,
+                `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and a radius of $${r}\\text{ cm}$. Find the height.`,
+            ]);
+            return { clue: cylInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = \\dfrac{${V}\\pi}{\\pi \\times ${r}^2} = \\dfrac{${V}}{${r * r}} = ${h}\\text{ cm}$`,
                 diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³`, givenP: `V = ${V} pi cm³` }) };
@@ -8915,12 +9283,23 @@ function genVolume(rng, diff, allowedOps) {
         if (diff !== 'Easy' && rng() < 0.4) {
             // numeric answer using π ≈ 3.14, rounded to 1 dp
             const Vnum = Math.round(V * 3.14 * 10) / 10;
-            return { clue: `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            const cylNumClue = rc(rng, [
+                `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                `Calculate the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+                `A cylinder has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Find its volume, using $\\pi \\approx 3.14$ and rounding to 1 decimal place.`,
+            ]);
+            return { clue: cylNumClue,
                 answer: String(Vnum), answerDisplay: `$${Vnum}\\text{ cm}^3$`,
                 worked: `$V = \\pi r^2 h \\approx 3.14 \\times ${r * r} \\times ${h} = ${Vnum}\\text{ cm}^3$`,
                 diagram: solid('cylinder', { r, h }, 'V') };
         }
-        return { clue: `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        const cylClue = rc(rng, [
+            `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Calculate the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Determine the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `A cylinder has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+        ]);
+        return { clue: cylClue,
             answer: `${V}π`, answerDisplay: `$${V}\\pi\\text{ cm}^3$`,
             worked: `$V = \\pi r^2 h = \\pi \\times ${r * r} \\times ${h} = ${V}\\pi\\text{ cm}^3$`,
             diagram: solid('cylinder', { r, h }, 'V') };
@@ -8932,19 +9311,37 @@ function genVolume(rng, diff, allowedOps) {
             // direct cm³ → mL (1:1) or mL ↔ L
             if (rng() < 0.5) {
                 const v = ri(rng, 50, 900);
-                return { clue: `A container holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
+                const mlClue = rc(rng, [
+                    `A container holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
+                    `A jug holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
+                    `A bottle contains $${v}\\text{ cm}^3$ of juice. What is this in millilitres (mL)?`,
+                    `A beaker has $${v}\\text{ cm}^3$ of water in it. What is this in millilitres (mL)?`,
+                ]);
+                return { clue: mlClue,
                     answer: String(v), answerDisplay: `$${v}\\text{ mL}$`,
                     worked: `$1\\text{ cm}^3 = 1\\text{ mL}$, so $${v}\\text{ cm}^3 = ${v}\\text{ mL}$` };
             }
             const L = ri(rng, 1, 9);
-            return { clue: `Convert $${L}\\text{ L}$ to millilitres (mL).`,
+            const lClue = rc(rng, [
+                `Convert $${L}\\text{ L}$ to millilitres (mL).`,
+                `Convert $${L}\\text{ L}$ into millilitres (mL).`,
+                `Write $${L}\\text{ L}$ in millilitres (mL).`,
+                `Change $${L}\\text{ L}$ to millilitres (mL).`,
+            ]);
+            return { clue: lClue,
                 answer: String(L * 1000), answerDisplay: `$${L * 1000}\\text{ mL}$`,
                 worked: `$${L} \\times 1000 = ${L * 1000}\\text{ mL}$` };
         }
         if (diff === 'Medium') {
             // cm³ → L (÷1000), exact multiples
             const k = ri(rng, 1, 12), v = k * 1000;
-            return { clue: `A tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
+            const tankClue = rc(rng, [
+                `A tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
+                `A water tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
+                `A storage tank has a volume of $${v}\\text{ cm}^3$. Express its capacity in litres (L).`,
+                `A rainwater tank has a volume of $${v}\\text{ cm}^3$. Calculate its capacity in litres (L).`,
+            ]);
+            return { clue: tankClue,
                 answer: String(k), answerDisplay: `$${k}\\text{ L}$`,
                 worked: `$${v} \\div 1000 = ${k}\\text{ L}$` };
         }
@@ -8954,7 +9351,13 @@ function genVolume(rng, diff, allowedOps) {
         const Vraw = l * w * h;
         const V = Math.round(Vraw / 1000) * 1000 || 1000;
         const Ldisp = V / 1000;
-        return { clue: `A fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+        const fishClue = rc(rng, [
+            `A fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+            `A fish tank has internal dimensions $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water can it hold? (round to the nearest litre)`,
+            `A glass fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately what is its capacity in litres? (round to the nearest litre)`,
+            `A fish tank is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+        ]);
+        return { clue: fishClue,
             answer: String(Ldisp), answerDisplay: `$${Ldisp}\\text{ L}$`,
             worked: `$V = ${l} \\times ${w} \\times ${h} = ${Vraw}\\text{ cm}^3 \\approx ${V}\\text{ cm}^3 = ${Ldisp}\\text{ L}$`,
             diagram: solid('prism', { l, w, h }, 'V') };
@@ -8965,7 +9368,13 @@ function genVolume(rng, diff, allowedOps) {
         if (diff === 'Hard') {
             const s0 = ri(rng, 3, 9); let h = ri(rng, 3, 12); while ((s0 * s0 * h) % 3 !== 0) h += 1;
             const V = s0 * s0 * h / 3;
-            return { clue: `A square pyramid has base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$. Find its perpendicular height.`,
+            const pyrInvClue = rc(rng, [
+                `A square pyramid has base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$. Find its perpendicular height.`,
+                `A square pyramid has base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$. Calculate its perpendicular height.`,
+                `The volume of a square pyramid is $${V}\\text{ cm}^3$ and its base side is $${s0}\\text{ cm}$. Find its perpendicular height.`,
+                `Determine the perpendicular height of a square pyramid with base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$.`,
+            ]);
+            return { clue: pyrInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$${V} = \\tfrac{1}{3} \\times ${s0 * s0} \\times h \\Rightarrow h = \\dfrac{3 \\times ${V}}{${s0 * s0}} = ${h}\\text{ cm}$`,
                 diagram: solid('pyramid', { s: s0, h }, 'h', { given: `V = ${V} cm³` }) };
@@ -8977,6 +9386,8 @@ function genVolume(rng, diff, allowedOps) {
             return { clue: rc(rng, [
                     `A pyramid has a rectangular base $${l}\\text{ cm}$ by $${w}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its volume.`,
                     `Find the volume of a rectangular-based pyramid with base $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
+                    `Calculate the volume of a pyramid with a rectangular base of $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$.`,
+                    `A rectangular-based pyramid has base $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume.`,
                 ]),
                 answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{3} \\times ${l} \\times ${w} \\times ${h} = ${V}\\text{ cm}^3$`,
@@ -8985,7 +9396,14 @@ function genVolume(rng, diff, allowedOps) {
         const base = ri(rng, 2, 9), h0 = ri(rng, 3, 12), baseArea = base * base;
         const h = (baseArea * h0) % 3 === 0 ? h0 : h0 + (3 - (baseArea * h0) % 3);
         const V = baseArea * h / 3;
-        return { clue: `A square pyramid has base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume.`,
+        const pyrClue = rc(rng, [
+            `A square pyramid has base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume.`,
+            `Find the volume of a square pyramid with base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
+            `Calculate the volume of a square-based pyramid with a base side of $${base}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$.`,
+            `A square pyramid has a base side of $${base}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Determine its volume.`,
+            `What is the volume of a square pyramid with base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$?`,
+        ]);
+        return { clue: pyrClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{3} \\times ${baseArea} \\times ${h} = ${V}\\text{ cm}^3$`,
             diagram: solid('pyramid', { s: base, h }, 'V') };
@@ -8993,32 +9411,59 @@ function genVolume(rng, diff, allowedOps) {
 
     // sphere: V = 4/3 π r³ (r a multiple of 3 → integer coefficient of π).
     // Easy: radius; Medium: diameter, or numeric with π ≈ 3.14; Hard: hemisphere, or find the radius from the volume.
-    const r = rc(rng, [3, 6, 9]), coeff = 4 * r * r * r / 3;
+    const r = rc(rng, [3, 6, 9, 12]), coeff = 4 * r * r * r / 3;
     if (diff === 'Hard') {
         if (rng() < 0.5) {
             const hc = 2 * r * r * r / 3;
-            return { clue: `Find the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            const hemiClue = rc(rng, [
+                `Find the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `Calculate the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `A hemisphere has radius $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+            ]);
+            return { clue: hemiClue,
                 answer: `${hc}π`, answerDisplay: `$${hc}\\pi\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ cm}^3$` };
         }
-        return { clue: `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Find its radius.`,
+        const sphRClue = rc(rng, [
+            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Find its radius.`,
+            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Calculate its radius.`,
+            `The volume of a sphere is $${coeff}\\pi\\text{ cm}^3$. Find the radius.`,
+        ]);
+        return { clue: sphRClue,
             answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
             worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ cm}$`,
             diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
     }
     if (diff === 'Medium') {
         if (rng() < 0.5) {
-            return { clue: `A sphere has a diameter of $${2 * r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+            const sphDClue = rc(rng, [
+                `A sphere has a diameter of $${2 * r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Find the volume of a sphere with a diameter of $${2 * r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+                `A sphere has diameter $${2 * r}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+            ]);
+            return { clue: sphDClue,
                 answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
                 worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ cm}^3$` };
         }
         const num = Math.round(3.14 * coeff * 10) / 10;
-        return { clue: `Find the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+        const sphNClue = rc(rng, [
+            `Find the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+            `A sphere has radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give its volume to 1 decimal place.`,
+        ]);
+        return { clue: sphNClue,
             answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${r * r * r} = ${num}\\text{ cm}^3$`,
             diagram: solid('sphere', { r }, 'V') };
     }
-    return { clue: `Find the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+    const sphClue = rc(rng, [
+        `Find the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        `Determine the volume of a sphere of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+        `What is the volume of a sphere with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+        `A sphere has a radius of $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+    ]);
+    return { clue: sphClue,
         answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
         worked: `$V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\times ${r * r * r} = ${coeff}\\pi\\text{ cm}^3$`,
         diagram: solid('sphere', { r }, 'V') };
@@ -9140,7 +9585,10 @@ function genTime(rng, diff, allowedOps) {
         const ask = diff !== 'Easy' && addMin >= 60 && rng() < 0.5;
         return { clue: ask
                 ? 'A bus trip starts at the time shown on the first clock and finishes at the time on the second clock. How many minutes does the trip take?'
-                : 'The first clock shows when a lesson starts and the second clock shows when it ends. How many minutes does the lesson last?',
+                : rc(rng, [
+                    'The first clock shows when a lesson starts and the second clock shows when it ends. How many minutes does the lesson last?',
+                    'A lesson starts at the time on the first clock and finishes at the time on the second clock. How many minutes does the lesson last?',
+                ]),
             answer: String(addMin), answerDisplay: `$${addMin}\\text{ min}$`,
             worked: `From $${startH}{:}${pad(startM)}$ to $${eh}{:}${pad(em)}$ is ${hh > 0 ? `$${hh}$ h ` : ''}$${mm}$ min $= ${addMin}$ minutes.`,
             diagram: { type: 'clock', essential: true, faces: [{ h: startH, m: startM, label: 'Start' }, { h: eh, m: em, label: 'Finish' }] } };
@@ -9163,11 +9611,22 @@ function genTime(rng, diff, allowedOps) {
             const durTxt = (diff !== 'Easy' && addMin >= 60)
                 ? `$${Math.floor(addMin / 60)}$ ${Math.floor(addMin / 60) === 1 ? 'hour' : 'hours'}${addMin % 60 ? ` $${addMin % 60}$ ${addMin % 60 === 1 ? 'minute' : 'minutes'}` : ''}`
                 : `$${addMin}$ minutes`;
-            return { clue: `A film starts at ${disp(startM)} and runs for ${durTxt}. What time does it finish?`,
+            const filmClue = rc(rng, [
+                `A film starts at ${disp(startM)} and runs for ${durTxt}. What time does it finish?`,
+                `A movie starts at ${disp(startM)} and runs for ${durTxt}. At what time does it finish?`,
+                `A film begins at ${disp(startM)} and runs for ${durTxt}. What time will it finish?`,
+                `A show starts at ${disp(startM)} and runs for ${durTxt}. Find the time it will finish.`,
+            ]);
+            return { clue: filmClue,
                 answer: hm(endM), answerDisplay: disp(endM),
                 worked: `${disp(startM)} $+ ${addMin}\\text{ min} = $ ${disp(endM)}` };
         }
-        return { clue: `How many minutes are there from ${disp(startM)} to ${disp(endM)}?`,
+        const elapsedClue = rc(rng, [
+            `How many minutes are there from ${disp(startM)} to ${disp(endM)}?`,
+            `How many minutes are there from ${disp(startM)} until ${disp(endM)}?`,
+            `Find the number of minutes from ${disp(startM)} to ${disp(endM)}.`,
+        ]);
+        return { clue: elapsedClue,
             answer: String(addMin), answerDisplay: `$${addMin}\\text{ min}$`,
             worked: `$${addMin}\\text{ minutes}$` };
     }
@@ -9221,7 +9680,17 @@ function genDataViz(rng, diff, allowedOps) {
             ['Pizza', 'Pasta', 'Burgers', 'Sushi', 'Salad', 'Tacos'],
             ['Bus', 'Train', 'Car', 'Walk', 'Bike', 'Tram'],
         ];
-        const cats = rc(rng, CAT_SETS).slice(0, n);
+        // Each category set carries its own survey context, so the clue text
+        // varies with the data (a number-free clue is otherwise a duplicate).
+        const FREQ_CTX = [
+            'a class survey of favourite sports',
+            'a class survey of favourite colours',
+            'a class survey of favourite foods',
+            'a survey of how students travel to school',
+        ];
+        const catSet = rc(rng, CAT_SETS);
+        const ctx = FREQ_CTX[CAT_SETS.indexOf(catSet)];
+        const cats = catSet.slice(0, n);
         const header = rc(rng, [['Category', 'Frequency'], ['Favourite', 'Frequency'], ['Item', 'Number of students']]);
         const freqTable = { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, freqs[i]]) };
         if (diff !== 'Easy' && r < 0.33) {
@@ -9230,7 +9699,8 @@ function genDataViz(rng, diff, allowedOps) {
             // ensure a unique maximum so the answer is well defined
             if (freqs.filter(f => f === maxF).length === 1) {
                 const cat = cats[freqs.indexOf(maxF)];
-                return { clue: rc(rng, [`The frequency table shows the results of a survey. Which category is the mode?`, `Use the frequency table to find the *mode* (the most popular category).`]),
+                const ask = rc(rng, ['Which category is the mode?', 'Use the frequency table to find the *mode* (the most popular category).', 'Find the *mode*, the category with the highest frequency.']);
+                return { clue: `The frequency table shows ${ctx}. ${ask}`,
                     answer: cat, answerDisplay: cat,
                     worked: `The mode is the category with the highest frequency ($${maxF}$) → ${cat}.`, diagram: freqTable };
             }
@@ -9238,11 +9708,18 @@ function genDataViz(rng, diff, allowedOps) {
         if (diff === 'Hard' && r < 0.66) {
             // what fraction of the data is in the first category?
             const g = gcd(freqs[0], total);
-            return { clue: `The frequency table shows a class survey. What fraction of the data is in the *${cats[0]}* category? Give your answer in simplest form.`,
+            const intro = rc(rng, [`The frequency table shows ${ctx}.`, 'Refer to the frequency table.', `The table below summarises ${ctx}.`]);
+            return { clue: `${intro} What fraction of the data is in the *${cats[0]}* category? Give your answer in simplest form.`,
                 answer: `${freqs[0] / g}/${total / g}`, answerDisplay: `$\\frac{${freqs[0] / g}}{${total / g}}$`,
                 worked: `$\\frac{${freqs[0]}}{${total}} = \\frac{${freqs[0] / g}}{${total / g}}$`, diagram: freqTable };
         }
-        return { clue: rc(rng, [`How many data values are there in total in the frequency table?`, `Use the frequency table to find the *total* number of responses.`]),
+        const totalAsk = rc(rng, [
+            'How many data values are there in total in the frequency table?',
+            'Use the frequency table to find the *total* number of responses.',
+            'Find the *total* number of responses in the frequency table.',
+            'Add up the frequencies to find the *total* number of responses.',
+        ]);
+        return { clue: `The frequency table shows ${ctx}. ${totalAsk}`,
             answer: String(total), answerDisplay: `$${total}$`,
             worked: `$${freqs.join(' + ')} = ${total}$`, diagram: freqTable };
     }
@@ -9327,8 +9804,17 @@ function genDataViz(rng, diff, allowedOps) {
             ['a plant’s height measured each week', 'line graph'],
             ['the spread of a set of test scores', 'dot plot'],
             ['the times for a class to run 100 m', 'dot plot'],
+            ['the number of votes each candidate received in a school election', 'column graph'],
+            ['the number of students who walk, ride or catch the bus to school', 'column graph'],
+            ['the share of a family’s weekly budget spent on food, rent and transport', 'sector (pie) graph'],
+            ['how a day’s 24 hours are split between sleep, school and other activities', 'sector (pie) graph'],
+            ['the number of visitors to a museum each month for a year', 'line graph'],
+            ['the balance of a savings account at the end of each month', 'line graph'],
+            ['the heights of 20 students measured to the nearest centimetre', 'dot plot'],
+            ['the minutes each student spent on homework last night', 'dot plot'],
         ]);
-        return { clue: `Which graph best displays *${c[0]}*?`,
+        const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'Which graph would be the best choice to display']);
+        return { clue: `${ask} *${c[0]}*?`,
             answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
     }
 
@@ -9375,12 +9861,26 @@ function _pythagTriple(rng, maxM) {
 // introductory, conceptual checks appropriate at any level.
 function _genPythagIdentify(rng) {
     if (rng() < 0.5) {
-        return { clue: `State Pythagoras' theorem as an equation, using $a$ and $b$ for the two shorter sides and $c$ for the hypotenuse.`,
+        const eqClue = rc(rng, [
+            `State Pythagoras' theorem as an equation, using $a$ and $b$ for the two shorter sides and $c$ for the hypotenuse.`,
+            `State Pythagoras' theorem using $a$ and $b$ for the shorter sides and $c$ for the hypotenuse.`,
+            `State Pythagoras' theorem as an equation, where $c$ is the hypotenuse and $a$ and $b$ are the two shorter sides.`,
+            `State Pythagoras' theorem in algebraic form, using $a$ and $b$ for the shorter sides and $c$ for the hypotenuse.`,
+        ]);
+        return { clue: eqClue,
             answer: 'a²+b²=c²', answerDisplay: '$a^2+b^2=c^2$',
             worked: `Pythagoras' theorem: $a^2+b^2=c^2$.` };
     }
+    // The triangle clue states its side lengths so each wording is a distinct question.
     const [a, b, c] = _pythagTriple(rng, 4);
-    return { clue: `In the right-angled triangle shown, which side is the hypotenuse?`,
+    const hypClue = rc(rng, [
+        `The right-angled triangle shown has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
+        `A right-angled triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
+        `Look at the right-angled triangle with sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
+        `Sides of $${a}$ cm, $${b}$ cm and $${c}$ cm form a right-angled triangle. Which side is the hypotenuse?`,
+        `In a right-angled triangle with side lengths $${a}$ cm, $${b}$ cm and $${c}$ cm, which side is the hypotenuse?`,
+    ]);
+    return { clue: hypClue,
         answer: 'hypotenuse', answerDisplay: 'hypotenuse',
         worked: `The hypotenuse is the longest side — the one opposite the right angle.`,
         diagram: { type: 'right-triangle', a, b, c, missing: null } };
@@ -9395,7 +9895,14 @@ function _genPythagTriad(rng) {
     let [a, b, c] = _pythagTriple(rng, 5);
     if (rng() < 0.5) c += ri(rng, 1, 2);
     const isTriad = a * a + b * b === c * c;
-    return { clue: `Determine whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+    const triadClue = rc(rng, [
+        `Determine whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+        `Decide whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ is right-angled, using Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+        `A triangle has sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$. Use Pythagoras' theorem to check whether it is right-angled (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
+        `Show whether the sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ form a right-angled triangle by checking if $(${a}, ${b}, ${c})$ is a Pythagorean triad.`,
+        `Check whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem: is $(${a}, ${b}, ${c})$ a Pythagorean triad?`,
+    ]);
+    return { clue: triadClue,
         answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
         worked: `$${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${c}^2 = ${c * c}$ — ${isTriad ? 'equal, so it is a Pythagorean triad.' : 'not equal, so it is not a Pythagorean triad.'}` };
 }
@@ -9499,10 +10006,22 @@ function _genPythagHypotenuse(rng, diff) {
 }
 
 // 'short-side': find a leg, b = √(c²-a²).
+// Wordings for the Easy / Medium leg question: hypotenuse c, given shorter side a.
+function _pythagLegClue(rng, a, c) {
+    return rc(rng, [
+        `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find the length of the other side.`,
+        `A right-angled triangle has a hypotenuse of $${c}\\text{ cm}$ and a shorter side of $${a}\\text{ cm}$. Find the length of the third side.`,
+        `The hypotenuse of a right-angled triangle is $${c}\\text{ cm}$ and one of the shorter sides is $${a}\\text{ cm}$. Calculate the length of the other shorter side.`,
+        `A right-angled triangle has hypotenuse $${c}\\text{ cm}$. One shorter side measures $${a}\\text{ cm}$. Find the length of the remaining side.`,
+        `Find the missing shorter side of a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and another shorter side of $${a}\\text{ cm}$.`,
+    ]);
+}
+
 function _genPythagShortSide(rng, diff) {
     if (diff === 'Easy') {
-        const [a, b, c] = _pythagTriple(rng, 3);
-        return { clue: `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find the length of the other side.`,
+        // Small Pythagorean triples (c at most 25), so Easy has enough distinct questions.
+        const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]]);
+        return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
             diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };
@@ -9510,7 +10029,7 @@ function _genPythagShortSide(rng, diff) {
 
     if (diff === 'Medium') {
         const [a, b, c] = _pythagTriple(rng, 4);
-        return { clue: `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find the length of the other side.`,
+        return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
             diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };
@@ -9519,13 +10038,25 @@ function _genPythagShortSide(rng, diff) {
     // Hard: applied ladder problem, or a two-step area problem.
     const [a, b, c] = _pythagTriple(rng, 5);
     if (rng() < 0.5) {
-        return { clue: `A $${c}\\text{ m}$ ladder leans against a wall with its base $${a}\\text{ m}$ from the wall. How high up the wall does it reach?`,
+        const ladderClue = rc(rng, [
+            `A $${c}\\text{ m}$ ladder leans against a wall with its base $${a}\\text{ m}$ from the wall. How high up the wall does it reach?`,
+            `A $${c}\\text{ m}$ ladder is placed against a wall, with its foot $${a}\\text{ m}$ from the base of the wall. How high up the wall does the top of the ladder reach?`,
+            `The top of a $${c}\\text{ m}$ ladder rests against a vertical wall. The bottom of the ladder is $${a}\\text{ m}$ from the wall. How high up the wall is the top of the ladder?`,
+            `A $${c}\\text{ m}$ ladder leans against a wall. Its base is $${a}\\text{ m}$ away from the wall. Find the height the ladder reaches up the wall.`,
+        ]);
+        return { clue: ladderClue,
             answer: String(b), answerDisplay: `$${b}\\text{ m}$`,
             worked: `$h = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ m}$`,
             diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };
     }
     const A = a * b / 2;
-    return { clue: `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find its area.`,
+    const areaClue = rc(rng, [
+        `A right-angled triangle has hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$. Find its area.`,
+        `A right-angled triangle has a hypotenuse of $${c}\\text{ cm}$ and a shorter side of $${a}\\text{ cm}$. Calculate its area.`,
+        `Find the area of a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$.`,
+        `The hypotenuse of a right-angled triangle is $${c}\\text{ cm}$ and one shorter side is $${a}\\text{ cm}$. Determine the area of the triangle.`,
+    ]);
+    return { clue: areaClue,
         answer: String(A), answerDisplay: `$${A}\\text{ cm}^2$`,
         worked: `$b = \\sqrt{${c}^2 - ${a}^2} = ${b}$, so $A = \\tfrac{1}{2}\\times${a}\\times${b} = ${A}\\text{ cm}^2$`,
         diagram: { type: 'right-triangle', a, b, c, missing: 'b' } };
@@ -9624,17 +10155,33 @@ function genNetworks(rng, diff, allowedOps) {
         const E = ri(rng, V - 1 + (diff === 'Easy' ? 1 : 2), V + (diff === 'Hard' ? 8 : 5));
         const F = 2 - V + E;
         const ask = diff === 'Hard' ? rc(rng, ['F', 'V', 'E']) : 'F';
+        // Each ask has several wordings (numbers stay in the same order, so the
+        // clue still reads as V/E, E/F or V/F for each ask).
         if (ask === 'V') {
-            return { clue: `A connected planar graph has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of *vertices*.`,
+            return { clue: rc(rng, [
+                    `A connected planar graph has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of *vertices*.`,
+                    `A connected planar network has $${E}$ edges and $${F}$ faces. Find the number of *vertices*.`,
+                    `For a connected planar graph with $${E}$ edges and $${F}$ faces, use Euler's formula to calculate the number of *vertices*.`,
+                ]),
                 answer: String(V), answerDisplay: `$${V}$`,
                 worked: `$V = 2 - F + E = 2 - ${F} + ${E} = ${V}$` };
         }
         if (ask === 'E') {
-            return { clue: `A connected planar graph has $${V}$ vertices and $${F}$ faces. Use Euler's formula to find the number of *edges*.`,
+            return { clue: rc(rng, [
+                    `A connected planar graph has $${V}$ vertices and $${F}$ faces. Use Euler's formula to find the number of *edges*.`,
+                    `A connected planar network has $${V}$ vertices and $${F}$ faces. Find the number of *edges*.`,
+                    `For a connected planar graph with $${V}$ vertices and $${F}$ faces, calculate the number of *edges*.`,
+                ]),
                 answer: String(E), answerDisplay: `$${E}$`,
                 worked: `$E = V + F - 2 = ${V} + ${F} - 2 = ${E}$` };
         }
-        return { clue: `A connected planar graph has $${V}$ vertices and $${E}$ edges. Use Euler's formula $V + F - E = 2$ to find the number of *faces*.`,
+        return { clue: rc(rng, [
+                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Use Euler's formula $V + F - E = 2$ to find the number of *faces*.`,
+                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Find the number of *faces* it has.`,
+                `Euler's formula links the vertices, faces and edges of a connected planar graph. A graph has $${V}$ vertices and $${E}$ edges. Find the number of *faces*.`,
+                `For a connected planar graph with $${V}$ vertices and $${E}$ edges, use $V + F - E = 2$ to find the number of *faces*.`,
+                `A planar graph is connected and has $${V}$ vertices and $${E}$ edges. Calculate the number of *faces*.`,
+            ]),
             answer: String(F), answerDisplay: `$${F}$`,
             worked: `$F = 2 - V + E = 2 - ${V} + ${E} = ${F}$` };
     }
@@ -9647,14 +10194,32 @@ function genNetworks(rng, diff, allowedOps) {
         if (sum % 2 !== 0) { degrees[0] += 1; sum += 1; }   // even sum ⇒ whole edges
         const E = sum / 2;
         if (diff === 'Easy') {
-            return { clue: `A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
+            return { clue: rc(rng, [
+                    `A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
+                    `A network has $${E}$ edges. Find the *sum of the degrees* of all its vertices.`,
+                    `A network contains $${E}$ edges. What is the *sum of the degrees* of its vertices?`,
+                    `Each edge joins two vertices. A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
+                ]),
                 answer: String(2 * E), answerDisplay: `$${2 * E}$`,
                 worked: `Sum of degrees $= 2 \\times \\text{edges} = 2 \\times ${E} = ${2 * E}$` };
         }
+        // The degree list is always written out (it is the data), so each question's
+        // text is unique; the drawn network is a bonus when one can be realised.
         const dgm = _networkDiagram(degrees);
+        const degList = degrees.join(', ');
         const clue = dgm
-            ? `The network drawn below has the vertex degrees shown. How many *edges* does it have?`
-            : `The vertices of a network have degrees $${degrees.join(', ')}$. How many *edges* does the network have?`;
+            ? rc(rng, [
+                `The network drawn below has vertices with degrees $${degList}$. How many *edges* does it have?`,
+                `The network drawn below has vertex degrees $${degList}$. Find the number of *edges*.`,
+                `A network is drawn below. Its vertices have degrees $${degList}$. How many *edges* does the network have?`,
+                `Look at the network drawn below, whose vertex degrees are listed as $${degList}$. How many *edges* does it have?`,
+            ])
+            : rc(rng, [
+                `The vertices of a network have degrees $${degList}$. How many *edges* does the network have?`,
+                `A network has vertices of degrees $${degList}$. How many *edges* does it have?`,
+                `A network has vertex degrees $${degList}$. Find the number of *edges*.`,
+                `A network with degrees $${degList}$ has how many *edges*?`,
+            ]);
         return { clue, answer: String(E), answerDisplay: `$${E}$`,
             worked: `Edges $= \\tfrac{1}{2}\\sum\\deg = \\tfrac{1}{2}(${sum}) = ${E}$`, diagram: dgm };
     }
@@ -9670,10 +10235,22 @@ function genNetworks(rng, diff, allowedOps) {
     for (let i = degrees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [degrees[i], degrees[j]] = [degrees[j], degrees[i]]; }
     const odd = degrees.filter(d => d % 2 === 1).length;
     const ans = odd === 0 ? 'Eulerian circuit' : odd === 2 ? 'Eulerian trail' : 'neither';
+    // The degree list is always written out so each question's text is unique.
     const dgm = _networkDiagram(degrees);
+    const degList = degrees.join(', ');
     const clue = dgm
-        ? `For the connected network drawn below, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`
-        : `A connected network has vertices of degree $${degrees.join(', ')}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`;
+        ? rc(rng, [
+            `For the connected network drawn below, with vertices of degree $${degList}$, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `The connected network drawn below has vertices of degree $${degList}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `Look at the connected network drawn below, whose vertices have degree $${degList}$. Is it an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `A connected network is drawn below, with vertices of degree $${degList}$. Classify it as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.`,
+        ])
+        : rc(rng, [
+            `A connected network has vertices of degree $${degList}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `A connected network has vertices of degree $${degList}$. Classify it as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.`,
+            `Consider a connected network with vertices of degree $${degList}$. Is it an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `For a connected network with vertices of degree $${degList}$, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+        ]);
     return { clue, answer: ans, answerDisplay: ans,
         worked: `It has $${odd}$ odd-degree vertices ⇒ ${odd === 0 ? '0 odd ⇒ Eulerian circuit' : odd === 2 ? '2 odd ⇒ Eulerian trail' : 'more than 2 odd ⇒ neither'}.`,
         diagram: dgm };
@@ -9744,22 +10321,23 @@ function genLogarithms(rng, diff, allowedOps) {
 
     if (op === 'evaluate') {
         const base = rc(rng, [2, 3, 5, 10]);
+        const ev = rc(rng, ['Evaluate', 'Find the value of', 'Calculate', 'Determine']);
         if (diff === 'Hard') {
             // log_b(b^m) + log_c(c^-n)  → m - n
             const c2 = rc(rng, [2, 3, 5].filter(x => x !== base));
             const m = ri(rng, 2, 4), n = ri(rng, 1, 3);
-            return { clue: `Evaluate $\\log_{${base}}(${base ** m}) + \\log_{${c2}}\\left(\\frac{1}{${c2 ** n}}\\right)$.`,
+            return { clue: `${ev} $\\log_{${base}}(${base ** m}) + \\log_{${c2}}\\left(\\frac{1}{${c2 ** n}}\\right)$.`,
                 answer: String(m - n), answerDisplay: `$${m - n}$`,
                 worked: `$\\log_{${base}}(${base ** m}) = ${m}$ and $\\log_{${c2}}(${c2}^{-${n}}) = -${n}$, sum $= ${m - n}$.` };
         }
         const m = ri(rng, 2, diff === 'Easy' ? 4 : 6);
         const neg = diff !== 'Easy' && rng() < 0.4;
         if (neg) {
-            return { clue: `Evaluate $\\log_{${base}}\\left(\\frac{1}{${base ** m}}\\right)$.`,
+            return { clue: `${ev} $\\log_{${base}}\\left(\\frac{1}{${base ** m}}\\right)$.`,
                 answer: String(-m), answerDisplay: `$${-m}$`,
                 worked: `$\\frac{1}{${base ** m}} = ${base}^{-${m}}$, so the value is $-${m}$.` };
         }
-        return { clue: `Evaluate $\\log_{${base}}(${base ** m})$.`,
+        return { clue: `${ev} $\\log_{${base}}(${base ** m})$.`,
             answer: String(m), answerDisplay: `$${m}$`,
             worked: `$${base}^{${m}} = ${base ** m}$, so $\\log_{${base}}(${base ** m}) = ${m}$.` };
     }
@@ -9770,12 +10348,14 @@ function genLogarithms(rng, diff, allowedOps) {
         const i = ri(rng, 1, 3), j = ri(rng, 1, 3);
         const m = base ** i, n = base ** j;
         if (rng() < 0.5) {
-            return { clue: `Evaluate $\\log_{${base}}(${m}) + \\log_{${base}}(${n})$ using the log laws.`,
+            const Ep = `\\log_{${base}}(${m}) + \\log_{${base}}(${n})`;
+            return { clue: rc(rng, [`Evaluate $${Ep}$ using the log laws.`, `Use the log laws to evaluate $${Ep}$.`, `Find the value of $${Ep}$ using the log laws.`, `Simplify $${Ep}$ and evaluate.`]),
                 answer: String(i + j), answerDisplay: `$${i + j}$`,
                 worked: `$\\log_{${base}}(${m} \\times ${n}) = \\log_{${base}}(${m * n}) = ${i + j}$.` };
         }
         const bigger = Math.max(i, j), smaller = Math.min(i, j);
-        return { clue: `Evaluate $\\log_{${base}}(${base ** bigger}) - \\log_{${base}}(${base ** smaller})$ using the log laws.`,
+        const Em = `\\log_{${base}}(${base ** bigger}) - \\log_{${base}}(${base ** smaller})`;
+        return { clue: rc(rng, [`Evaluate $${Em}$ using the log laws.`, `Use the log laws to evaluate $${Em}$.`, `Find the value of $${Em}$ using the log laws.`, `Simplify $${Em}$ and evaluate.`]),
             answer: String(bigger - smaller), answerDisplay: `$${bigger - smaller}$`,
             worked: `$\\log_{${base}}\\left(\\frac{${base ** bigger}}{${base ** smaller}}\\right) = \\log_{${base}}(${base ** (bigger - smaller)}) = ${bigger - smaller}$.` };
     }
@@ -9783,25 +10363,26 @@ function genLogarithms(rng, diff, allowedOps) {
     // solve
     const base = rc(rng, [2, 3, 5]);
     if (diff === 'Hard') {
-        // log_b(x) + log_b(x - k) = 2  →  x(x-k) = b²  → quadratic with a positive root
-        const k = ri(rng, 1, 4);
-        const target = base * base;
-        // x² - kx - target = 0 ; pick base so the positive root is an integer
-        const disc = k * k + 4 * target;
-        const root = (k + Math.sqrt(disc)) / 2;
-        if (!Number.isInteger(root)) return genLogarithms(rng, diff, allowedOps);
-        return { clue: `Solve for $x$: $\\log_{${base}}(x) + \\log_{${base}}(x - ${k}) = 2$.`,
+        // log_b(x) + log_b(x - k) = c  →  x(x - k) = b^c, so x and y = x - k are a factor pair of b^c with x > y ≥ 1
+        const pool = [];
+        for (const b of [2, 3, 5]) for (const c of [2, 3]) {
+            const T = b ** c;
+            for (let y = 1; y * y < T; y++) if (T % y === 0 && T / y - y <= 30) pool.push({ b, c, T, root: T / y, k: T / y - y });
+        }
+        const { b, c, T, root, k } = rc(rng, pool);
+        const lhs = `\\log_{${b}}(x) + \\log_{${b}}(x - ${k}) = ${c}`;
+        return { clue: rc(rng, [`Solve for $x$: $${lhs}$.`, `Solve $${lhs}$ for $x$.`, `Find $x$ if $${lhs}$.`, `Solve for $x$ given that $${lhs}$.`]),
             answer: String(root), answerDisplay: `$x = ${root}$`,
-            worked: `$x(x - ${k}) = ${base}^2 = ${target} \\Rightarrow x = ${root}$ (reject the negative root).` };
+            worked: `$x(x - ${k}) = ${b}^{${c}} = ${T} \\Rightarrow x = ${root}$ (reject the negative root).` };
     }
     if (rng() < 0.5) {
         const x = ri(rng, 2, 5);
-        return { clue: `Solve for $x$: $${base}^x = ${base ** x}$.`,
+        return { clue: rc(rng, [`Solve for $x$: $${base}^x = ${base ** x}$.`, `Find $x$ if $${base}^x = ${base ** x}$.`, `Solve $${base}^x = ${base ** x}$ for $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`,
             worked: `$${base}^x = ${base}^{${x}} \\Rightarrow x = ${x}$.` };
     }
     const n = ri(rng, 2, 4);
-    return { clue: `Solve for $x$: $\\log_{${base}}(x) = ${n}$.`,
+    return { clue: rc(rng, [`Solve for $x$: $\\log_{${base}}(x) = ${n}$.`, `Find $x$ if $\\log_{${base}}(x) = ${n}$.`, `Solve $\\log_{${base}}(x) = ${n}$ for $x$.`]),
         answer: String(base ** n), answerDisplay: `$x = ${base ** n}$`,
         worked: `$x = ${base}^{${n}} = ${base ** n}$.` };
 }

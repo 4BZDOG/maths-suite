@@ -3,8 +3,9 @@
 // Pins every sub-op x difficulty pair. Most existing tests generate at
 // difficulty "All", so an option that yields nothing at one level goes
 // unnoticed. Sections:
-//   A) every topic / sub-op / difficulty produces questions, all tagged
-//      with the requested difficulty, for five fixed seeds;
+//   A) every topic / sub-op / difficulty fills at least MIN_FILL of a
+//      12-question page, all tagged with the requested difficulty, for five
+//      fixed seeds;
 //   B) feature checks: specific wording shows up across ~40 seeds;
 //   C) the original generator alone (exam-variant layer removed).
 // Section C is last: it mutates EXAM_OPS and restores it before returning.
@@ -18,6 +19,10 @@ import { DIFFS, STAGE5_TOPICS } from '../_helpers.mjs';
 const SEEDS = [1, 2, 3, 4, 5].map(i => i * 7919);
 const FEATURE_SEEDS = Array.from({ length: 40 }, (_, i) => (i + 1) * 7919);
 const COUNT = 12;
+// A page allows at most 3 questions per clue shape (digits wildcarded), so an
+// option with one or two wordings fills only 3-6 of 12. Each option must fill
+// at least MIN_FILL of a 12-question page at every difficulty.
+const MIN_FILL = 10;
 
 // Stage for a single sub-op: Stage 5 for Stage 5 topics, or for an op whose
 // `stages` excludes Stage 4; otherwise Stage 4.
@@ -68,10 +73,10 @@ function assertSomeClue(clues, re, label) {
 }
 
 // ---------------------------------------------------------------
-// A) Every topic x sub-op x difficulty yields questions for every seed.
+// A) Every topic x sub-op x difficulty fills a page for every seed.
 // ---------------------------------------------------------------
 for (const topic of Object.keys(SUB_OPS)) {
-    test(`A: every ${topic} sub-op yields questions at Easy, Medium and Hard`, () => {
+    test(`A: every ${topic} sub-op fills a page at Easy, Medium and Hard`, () => {
         const failures = [];
         for (const op of SUB_OPS[topic]) {
             const stage = stageFor(topic, op.key);
@@ -79,9 +84,9 @@ for (const topic of Object.keys(SUB_OPS)) {
                 for (const seed of SEEDS) {
                     const { qs, errors } = genFor({ topic, keys: [op.key], difficulty, seed, stage });
                     const wrong = qs.filter(q => q.difficulty !== difficulty).length;
-                    if (qs.length > 0 && wrong === 0) continue;
-                    const why = qs.length === 0
-                        ? '0 questions'
+                    if (qs.length >= MIN_FILL && wrong === 0) continue;
+                    const why = qs.length < MIN_FILL
+                        ? `only ${qs.length}/${COUNT} questions (needs more clue wordings?)`
                         : `${wrong} question(s) tagged with the wrong difficulty`;
                     const err = errors.length ? ` [${errors.length} error(s), first: ${errors[0].slice(0, 120)}]` : '';
                     failures.push(`${topic} / ${op.key} / ${difficulty} / seed ${seed} (${stage}): ${why}${err}`);

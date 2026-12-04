@@ -72,7 +72,7 @@ test('Length: recomputed answers match the generator', () => {
                     const coeff = Number(String(q.answer).replace('π', ''));
                     assert.ok(approxEqual(coeff, ns[0]), L); checked++; continue;   // πr → coeff = r
                 }
-                if (/circle has circumference \$\d+\\pi.*Find its radius/.test(c)) {
+                if (/circle has circumference \$\d+\\pi.*(Find|Calculate|Determine|What is) (its|the) radius/.test(c)) {
                     assert.ok(approxEqual(a, ns[0] / 2), L); checked++; continue;
                 }
                 // mixed-unit conversion "a big b small → small"

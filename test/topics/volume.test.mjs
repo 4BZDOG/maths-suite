@@ -89,7 +89,7 @@ test('Volume: recomputed answers match the generator', () => {
                     checked++; continue;
                 }
                 // --- capacity: L → mL
-                if (/Convert \$\d+\\text\{ L\} to millilitres/.test(c)) {
+                if (/(Convert|Write|Change) \$\d+\\text\{ L\} (to|into|in) millilitres/.test(c)) {
                     assert.ok(approxEqual(ans, ns[0] * 1000), `${label} (expected ${ns[0] * 1000})`);
                     checked++; continue;
                 }
