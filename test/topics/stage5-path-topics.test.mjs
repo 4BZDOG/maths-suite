@@ -101,11 +101,16 @@ test('Polynomials remainder/factor: answer matches P(k) of the shown polynomial'
                 for (const q of qs) {
                     const pm = q.clue.match(/P\(x\) = ([^$]+)\$/);
                     if (op === 'degree') {
-                        if (/state the \*degree\*/.test(q.clue)) assert.equal(Number(q.answer), 3, `${q.clue}`);
+                        // Easy/Medium degree: the highest power written in the polynomial (progression-polynomials covers Hard)
+                        if (/state the \*degree\*/.test(q.clue) && pm) {
+                            const deg = Math.max(...[...pm[1].matchAll(/x(?:\^(\d+))?/g)].map(m => (m[1] ? Number(m[1]) : 1)));
+                            assert.equal(Number(q.answer), deg, `${q.clue}`);
+                        }
                         checked++; continue;
                     }
-                    if (!pm) continue;
+                    // Easy/Hard forms with a divisor (2x ∓ 1), an unknown k, or no divisor are checked in progression-polynomials
                     const km = q.clue.match(/\(x ([+-]) (\d+)\)/);
+                    if (!pm || !km || /k/.test(pm[1])) continue;
                     const k = (km[1] === '-' ? 1 : -1) * Number(km[2]);
                     const Pk = evalAt(pm[1], k);
                     if (op === 'remainder') {
