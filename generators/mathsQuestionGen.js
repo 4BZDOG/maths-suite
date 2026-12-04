@@ -2816,12 +2816,12 @@ function _genStemLeaf(rng, diff, _depth = 0) {
 function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (_depth > 30) return null;
     const maps = {
-        Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'stem-leaf': [6] },
+        Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'iqr': [4], 'stem-leaf': [6] },
         Medium: { 'mode-range': [0, 1], 'mean-median': [2, 3, 4], 'iqr': [5], 'stem-leaf': [6] },
         Hard:   { 'iqr': [0], 'mean-median': [1, 2, 3, 5], 'mode-range': [4], 'stem-leaf': [6] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 5);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 4 : diff === 'Medium' ? 4 : 5);
     if (type === -1) return null;
     // stem-and-leaf plot (MA4-DAT-C-01) — handled before the per-difficulty
     // branches since it shares one builder across Easy/Medium/Hard.
@@ -2907,6 +2907,24 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
                     `The ${ctx} are $${data.join(', ')}$. Find the *mode*.`,
                 ]);
             return { clue: ph, answer: String(mode), worked: `$\\text{mode} = ${mode} \\text{ (appears most often)}$` };
+        }
+        if (type === 4) {
+            // interquartile range on a small ordered set of 7 values. Odd count, so
+            // Q1 and Q3 are whole data values: the median is excluded from both
+            // halves (same convention as test/topics/statistics.test.mjs quartiles()).
+            const pool4 = new Set();
+            while (pool4.size < 7) pool4.add(ri(rng, 1, 20));
+            const data4 = [...pool4].sort((a, b) => a - b);
+            const lower4 = data4.slice(0, 3), upper4 = data4.slice(4);
+            const q1e = lower4[1], q3e = upper4[1];
+            const iqrE = q3e - q1e;
+            const phE = rc(rng, [
+                `Find the *interquartile range* of: $${data4.join(', ')}$`,
+                `Calculate the *IQR* of these ${ctx}: $${data4.join(', ')}$`,
+                `Determine the *interquartile range* of: $${data4.join(', ')}$`,
+                `The ${ctx} are $${data4.join(', ')}$. Find the *IQR*.`,
+            ]);
+            return { clue: phE, answer: String(iqrE), worked: `$Q_1 = ${q1e},\\; Q_3 = ${q3e},\\; \\text{IQR} = ${q3e} - ${q1e} = ${iqrE}$` };
         }
         // type 3: range — small integer dataset
         const n3 = ri(rng, 4, 6);
@@ -3114,6 +3132,32 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         return { clue: ph3, answer: String(newMean), worked: `$\\text{new sum} = ${newSum}, \\text{new mean} = ${newSum} \\div ${n3+1} = ${newMean}$` };
     }
     if (type === 4) {
+        // Hard mode/range key: half the time ask for the range of an unsorted,
+        // larger set with negatives and tenths (values held as integer tenths so
+        // max − min is exact).
+        if (rng() < 0.5) {
+            const nR = ri(rng, 9, 11);
+            const pool = new Set();
+            while (pool.size < nR) pool.add(ri(rng, -150, 300));   // −15.0 to 30.0
+            const tenths = [...pool];
+            for (let i = tenths.length - 1; i > 0; i--) {          // shuffle: unsorted
+                const j = Math.floor(rng() * (i + 1));
+                [tenths[i], tenths[j]] = [tenths[j], tenths[i]];
+            }
+            const fmtT = t => (t / 10).toFixed(1);
+            const shownR = tenths.map(fmtT).join(', ');
+            const maxT = Math.max(...tenths), minT = Math.min(...tenths);
+            const rangeT = maxT - minT;
+            const rctx = rc(rng, ['daily temperature readings', 'weekly changes in a share price', 'daily changes in a river level']);
+            const phR = rc(rng, [
+                `Find the *range* of: $${shownR}$`,
+                `Calculate the *range* of these ${rctx}: $${shownR}$`,
+                `Determine the *range* of: $${shownR}$`,
+                `The ${rctx} recorded are $${shownR}$. What is the *range*?`,
+                `During a trial, the ${rctx} were $${shownR}$. Calculate the *range*.`,
+            ]);
+            return { clue: phR, answer: (rangeT / 10).toFixed(1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${(rangeT / 10).toFixed(1)}$` };
+        }
         // mode with larger dataset
         const mode4 = ri(rng, 5, 30);
         const usedVals4 = new Set([mode4]);
@@ -3151,15 +3195,30 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
 // ============================================================
 // FINANCIAL MATHS (Stage 4 core)
 // ============================================================
+// Exact compound amount in whole cents for principal P (whole dollars), rate r (%)
+// and n years: A = P(1 + r/100)^n. Rounded half-up to the nearest cent ONCE, at the
+// end (no intermediate rounding). Returns null on an exact half-cent tie so the
+// generator never emits a value that float-based checks could round differently.
+function _compoundCents(P, r, n) {
+    const num = P * Math.pow(100 + r, n);   // cents = num / 100^(n-1)
+    const den = Math.pow(100, n - 1);
+    let q = Math.floor(num / den);
+    while (q * den > num) q--;
+    while ((q + 1) * den <= num) q++;
+    const rem = num - q * den;
+    if (2 * rem === den) return null;
+    return rem * 2 > den ? q + 1 : q;
+}
+
 function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     if (_depth > 20) return null;
     const maps = {
-        Easy:   { 'simple-interest': [0], 'gst': [1], 'markup-profit': [2] },
-        Medium: { 'markup-profit': [0, 2], 'simple-interest': [1], 'gst': [3] },
+        Easy:   { 'simple-interest': [0], 'gst': [1], 'markup-profit': [2], 'compound-interest': [3] },
+        Medium: { 'markup-profit': [0, 2], 'simple-interest': [1], 'gst': [3], 'compound-interest': [4] },
         Hard:   { 'compound-interest': [0], 'markup-profit': [1], 'simple-interest': [2, 3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 2 : 3);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 3);
     if (type === -1) return null;
 
     if (diff === 'Easy') {
@@ -3188,6 +3247,23 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             ]);
             const gstTotal = round(price * 1.1, 2);
             return { clue: ph, answer: String(gstTotal), answerDisplay: `$${money(gstTotal)}`, worked: `$\\$${price} \\times 1.1 = \\$${gstTotal}$` };
+        }
+        if (type === 3) {
+            // compound interest over 2 years, whole-% rate, friendly principal.
+            // Worked year by year: P is a multiple of 100, so year 1 is whole dollars
+            // and year 2 is exact to the cent.
+            const P = ri(rng, 2, 10) * 100, r = rc(rng, [5, 10]);
+            const A1 = P * (100 + r) / 100;
+            const A = round(_compoundCents(P, r, 2) / 100, 2);
+            const fOnE = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
+            const pfE = fOnE ? ' Use $A = P(1+r)^n$.' : '';
+            const phE = rc(rng, [
+                `Find the *total amount* after $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years.${pfE}`,
+                `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $2$ years. Find the *final value*.${pfE}`,
+                `Calculate the *final value* of $\\$${P}$ compounded at $${r}\\%$ p.a. for $2$ years.${pfE}`,
+                `An amount of $\\$${P}$ earns $${r}\\%$ p.a. compound interest for $2$ years. What is the *total amount* at the end?${pfE}`,
+            ]);
+            return { clue: phE, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$\\text{Year 1: } ${P} \\times ${1 + r / 100} = \\$${A1}\\; \\text{Year 2: } ${A1} \\times ${1 + r / 100} = \\$${money(A)}$` };
         }
         // type 2: markup → selling price (easy numbers)
         const cost2 = ri(rng, 2, 10) * 10;
@@ -3239,6 +3315,33 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Calculate the sale price of a $\\$${orig}$ item after a $${pctOff}\\%$ discount.`,
             ]);
             return { clue: ph, answer: String(sale), answerDisplay: `$${money(sale)}`, worked: `$\\$${orig} \\times ${1 - pctOff / 100} = \\$${sale}$` };
+        }
+        if (type === 4) {
+            // compound interest over 3–4 years at a low whole-% rate, cents answers.
+            // Half the time ask for the total amount A; half the time the interest
+            // earned I = A − P.
+            const P = ri(rng, 2, 20) * 100, r = rc(rng, [2, 3, 4, 5, 6]), n = ri(rng, 3, 4);
+            const cents = _compoundCents(P, r, n);
+            if (cents === null) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            const A = round(cents / 100, 2);
+            const I = round((cents - P * 100) / 100, 2);
+            const fOnM = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
+            const pfM = fOnM ? ' Use $A = P(1+r)^n$.' : '';
+            if (rng() < 0.5) {
+                const phA = rc(rng, [
+                    `Calculate the *total amount* after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${n}$ years. Find the *final value*.${pfM}`,
+                    `Find the *final value* of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years. Determine the *total amount*.${pfM}`,
+                ]);
+                return { clue: phA, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}$` };
+            }
+            const phI = rc(rng, [
+                `Calculate the *interest earned* on $\\$${P}$ invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years.${pfM}`,
+                `How much *compound interest* does $\\$${P}$ earn at $${r}\\%$ p.a. over $${n}$ years?${pfM}`,
+                `Find the *interest earned* on $\\$${P}$ at $${r}\\%$ p.a. compound interest for $${n}$ years.${pfM}`,
+            ]);
+            return { clue: phI, answer: String(I), answerDisplay: `$${money(I)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}\\; I = A - P = ${money(A)} - ${P} = \\$${money(I)}$` };
         }
         // type 3: GST-exclusive — find pre-GST price
         const gstInclusive = ri(rng, 5, 30) * 11;

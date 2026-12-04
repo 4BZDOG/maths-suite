@@ -1,0 +1,80 @@
+// =============================================================
+// test/topics/gap-fill-stats.test.mjs — Easy IQR and Hard range.
+//
+// Easy IQR: 7 ordered values, Q1/Q3 are whole data values.
+// Hard mode/range key: half the questions ask for the range of an
+// unsorted set of 9–11 values with negatives and tenths.
+// Each answer is recomputed here from the dataset in the clue.
+// =============================================================
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gen, approxEqual, parseDataList } from '../_helpers.mjs';
+
+function median(arr) {
+    const s = [...arr].sort((a, b) => a - b);
+    const n = s.length, mid = Math.floor(n / 2);
+    return n % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+// Median-excluded halves (the convention used by the IQR branches).
+function quartiles(arr) {
+    const s = [...arr].sort((a, b) => a - b);
+    const n = s.length;
+    return [median(s.slice(0, Math.floor(n / 2))), median(s.slice(Math.ceil(n / 2)))];
+}
+
+test('Statistics (Easy) IQR: 7 ordered values, Q1/Q3 whole, answer = Q3 − Q1', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+        const qs = gen({ topic: 'Statistics', difficulty: 'Easy', count: 8, seed,
+            subOpsFilter: { Statistics: ['iqr'] } });
+        for (const q of qs) {
+            const data = parseDataList(q.clue);
+            const L = `Easy/seed${seed}: "${q.clue}"`;
+            assert.ok(data, `${L} — no data list`);
+            assert.equal(data.length, 7, `${L} — expected 7 values`);
+            assert.deepEqual(data, [...data].sort((a, b) => a - b), `${L} — data not ordered`);
+            // 7 values, median excluded from both halves → Q1 = 2nd value, Q3 = 6th value
+            const q1 = data[1], q3 = data[5];
+            assert.deepEqual(quartiles(data), [q1, q3], `${L} — quartile convention mismatch`);
+            assert.ok(approxEqual(Number(q.answer), q3 - q1), `${L} → ${q.answer}, expected ${q3 - q1}`);
+            checked++;
+        }
+    }
+    assert.ok(checked > 200, `only ${checked} Easy IQR questions verified`);
+});
+
+test('Statistics (Easy) IQR appears in the unfiltered Easy mix', () => {
+    let found = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+        const qs = gen({ topic: 'Statistics', difficulty: 'Easy', count: 8, seed });
+        found += qs.filter(q => /interquartile|\bIQR\b/i.test(q.clue)).length;
+    }
+    assert.ok(found > 0, 'Easy IQR never generated in the unfiltered mix');
+});
+
+test('Statistics (Hard) mode/range: range questions appear, recompute, use unsorted negatives/decimals', () => {
+    let ranges = 0, modes = 0, unsorted = 0, negOrDec = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+        const qs = gen({ topic: 'Statistics', difficulty: 'Hard', count: 8, seed,
+            subOpsFilter: { Statistics: ['mode-range'] } });
+        for (const q of qs) {
+            const L = `Hard/seed${seed}: "${q.clue}"`;
+            if (/\brange\b/i.test(q.clue)) {
+                const data = parseDataList(q.clue);
+                assert.ok(data, `${L} — no data list`);
+                assert.ok(data.length >= 9 && data.length <= 11, `${L} — expected 9–11 values`);
+                const expected = Math.max(...data) - Math.min(...data);
+                assert.ok(approxEqual(Number(q.answer), expected), `${L} → ${q.answer}, expected ${expected}`);
+                if ([...data].sort((a, b) => a - b).some((v, i) => v !== data[i])) unsorted++;
+                if (data.some(v => v < 0 || !Number.isInteger(v))) negOrDec++;
+                ranges++;
+            } else if (/\bmode\b/i.test(q.clue)) {
+                modes++;
+            }
+        }
+    }
+    assert.ok(ranges > 80, `only ${ranges} Hard range questions generated`);
+    assert.ok(modes > 80, `only ${modes} Hard mode questions generated`);
+    assert.ok(unsorted >= ranges * 0.95, `range sets should be unsorted (${unsorted}/${ranges})`);
+    assert.ok(negOrDec > ranges * 0.5, `range sets should include negatives/decimals (${negOrDec}/${ranges})`);
+});
