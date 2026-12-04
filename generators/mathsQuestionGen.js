@@ -4925,6 +4925,9 @@ function _genGeometryS5Op(rng, diff, op) {
         const ph = rc(rng, [
             `Two similar triangles have corresponding sides. If one triangle has a side of $${a}$ ${u} and the *corresponding* side of the larger triangle is $${a * scale}$ ${u}, find the side corresponding to $${b}$ ${u}.`,
             `A triangle with a side of $${a}$ ${u} is similar to a larger triangle with a corresponding side of $${a * scale}$ ${u}. Find the length of the side that corresponds to $${b}$ ${u}.`,
+            `A small triangle has a side of $${a}$ ${u}. The matching side in a similar, larger triangle is $${a * scale}$ ${u}. Find the length of the larger triangle's side that matches the $${b}$ ${u} side of the small triangle.`,
+            `Triangle ABC is similar to a larger triangle DEF. If $AB = ${a}$ ${u} and $DE = ${a * scale}$ ${u}, find the length of the side in DEF that corresponds to the $${b}$ ${u} side of ABC.`,
+            `Two similar triangles have matching sides of $${a}$ ${u} and $${a * scale}$ ${u}. Calculate the side in the larger triangle that matches the $${b}$ ${u} side in the smaller triangle.`,
         ]);
         return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`,
             diagram: { type: 'similar', small: [`${a} ${u}`, `${b} ${u}`, ''], big: [`${a * scale} ${u}`, `? ${u}`, ''] } };
@@ -5300,7 +5303,13 @@ function genTrigonometry(rng, diff, allowedOps) {
             const B = _toDeg(Math.asin(b * Math.sin(_toRad(A)) / a));   // b < a: B is acute and unique
             if (_nearTie(B, 1)) return genTrigonometry(rng, diff, allowedOps);
             const B1 = round(B, 1);
-            return { clue: `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+            const ph = rc(rng, [
+                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+                `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+                `Using the sine rule, find $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
+                `In triangle ABC, $\\angle A = ${A}$°, $a = ${a}$ cm and $b = ${b}$ cm. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+            ]);
+            return { clue: ph,
                 answer: String(B1), answerDisplay: `${B1}°`,
                 worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}} \\Rightarrow B = ${B1}°$`,
                 diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } } };
@@ -5315,7 +5324,12 @@ function genTrigonometry(rng, diff, allowedOps) {
                     const B1 = _toDeg(Math.asin(sinB)), B2 = 180 - B1;
                     if (_nearTie(B1, 1) || A + B2 >= 180) continue;
                     const r1 = round(B1, 1), r2 = round(B2, 1);
-                    return { clue: `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Find the *two possible* sizes of $\\angle B$ (to 1 d.p.).`,
+                    const ph = rc(rng, [
+                        `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Find the *two possible* sizes of $\\angle B$ (to 1 d.p.).`,
+                        `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are *two possible* sizes for $\\angle B$: find both (to 1 d.p.).`,
+                        `Using the sine rule, find the *two possible* sizes of $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
+                    ]);
+                    return { clue: ph,
                         answer: `${r1},${r2}`, answerDisplay: `$\\angle B = ${r1}°$ or $\\angle B = ${r2}°$`,
                         worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}}$ gives $B = ${r1}°$ or $B = 180° - ${r1}° = ${r2}°$ (both fit, since $${A}° + ${r2}° < 180°$).`,
                         diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } } };
@@ -5326,7 +5340,13 @@ function genTrigonometry(rng, diff, allowedOps) {
             const A3 = 180 - B - C;
             if (A3 < 20) return genTrigonometry(rng, diff, allowedOps);
             const b = round(a * Math.sin(_toRad(B)) / Math.sin(_toRad(A3)), 1);
-            return { clue: `In a triangle, $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Find side $b$ (to 1 d.p.).`,
+            const ph = rc(rng, [
+                `In a triangle, $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Find side $b$ (to 1 d.p.).`,
+                `Triangle ABC has $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+                `Using the sine rule, find side $b$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°.`,
+                `A triangle has $\\angle B = ${B}$°, $\\angle C = ${C}$° and side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.).`,
+            ]);
+            return { clue: ph,
                 answer: String(b), answerDisplay: `${b} cm`,
                 worked: `$\\angle A = 180° - ${B}° - ${C}° = ${A3}°$, so $b = \\frac{${a}\\sin ${B}°}{\\sin ${A3}°} = ${b}$ cm`,
                 diagram: { type: 'general-triangle', sides: { a }, angles: { B, C }, missing: 'b' } };
@@ -5335,7 +5355,13 @@ function genTrigonometry(rng, diff, allowedOps) {
         const B = rc(rng, [35, 40, 50, 55, 65, 75].filter(x => x + A < 170));
         const a = ri(rng, 6, 20);
         const b = round(a * Math.sin(B * Math.PI / 180) / Math.sin(A * Math.PI / 180), 1);
-        return { clue: `In a triangle, $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+        const ph = rc(rng, [
+            `In a triangle, $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+            `Triangle ABC has $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Using the *sine rule*, find side $b$ (to 1 d.p.).`,
+            `Using the sine rule, find side $b$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°.`,
+            `A triangle has $\\angle A = ${A}$° and $\\angle B = ${B}$°, with side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.) by the *sine rule*.`,
+        ]);
+        return { clue: ph,
             answer: String(b), answerDisplay: `${b} cm`,
             worked: `$b = \\frac{${a}\\sin ${B}°}{\\sin ${A}°} = ${b}$ cm`,
             diagram: { type: 'general-triangle', sides: { a }, angles: { A, B }, missing: 'b' } };
@@ -5351,7 +5377,13 @@ function genTrigonometry(rng, diff, allowedOps) {
             const b = ri(rng, diff === 'Easy' ? 5 : 6, diff === 'Easy' ? 12 : 16);
             const C = rc(rng, Cs);
             const c = round(Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(C * Math.PI / 180)), 1);
-            return { clue: `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+            const ph = rc(rng, [
+                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $C = ${C}$°, where $C$ is the included angle. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, enclosing an angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `Using the cosine rule, find side $c$ (to 1 d.p.) in a triangle with $a = ${a}$ cm, $b = ${b}$ cm and included angle $C = ${C}$°.`,
+            ]);
+            return { clue: ph,
                 answer: String(c), answerDisplay: `${c} cm`,
                 worked: `$c^2 = ${a}^2 + ${b}^2 - 2(${a})(${b})\\cos ${C}° \\Rightarrow c = ${c}$ cm`,
                 diagram: { type: 'general-triangle', sides: { a, b }, angles: { C }, missing: 'c' } };
@@ -5364,7 +5396,12 @@ function genTrigonometry(rng, diff, allowedOps) {
             if (x + y <= z) z = x + y - 1;
             const cosZ = (x * x + y * y - z * z) / (2 * x * y);
             const Z = round(Math.acos(cosZ) * 180 / Math.PI, 0);
-            return { clue: `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Use the *cosine rule* to find the *largest* angle (to the nearest degree).`,
+            const ph = rc(rng, [
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Use the *cosine rule* to find the *largest* angle (to the nearest degree).`,
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Calculate the *largest* angle, to the nearest degree.`,
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Using the cosine rule, find the size of its *largest* angle (to the nearest degree).`,
+            ]);
+            return { clue: ph,
                 answer: String(Z), answerDisplay: `${Z}°`,
                 worked: `$\\cos\\theta = \\frac{${x}^2 + ${y}^2 - ${z}^2}{2(${x})(${y})} \\Rightarrow \\theta = ${Z}°$` };
         }
@@ -5415,7 +5452,13 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const X = _toDeg(Math.asin(2 * area / (a * b)));
                 if (2 * area / (a * b) > 0.98 || _nearTie(X, 1)) return genTrigonometry(rng, diff, allowedOps);
                 const X1 = round(X, 1);
-                return { clue: `A triangle has an area of $${area}$ cm². Two of its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
+                const ph = rc(rng, [
+                    `A triangle has an area of $${area}$ cm². Two of its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
+                    `A triangle has an area of $${area}$ cm². Its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
+                    `A triangle with an area of $${area}$ cm² has sides, $${a}$ cm and $${b}$ cm, which enclose an *acute* angle $C$. Calculate $C$ (to 1 d.p.).`,
+                    `A triangle has an area of $${area}$ cm². The sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Calculate $C$ (to 1 d.p.).`,
+                ]);
+                return { clue: ph,
                     answer: String(X1), answerDisplay: `${X1}°`,
                     worked: `$${area} = \\tfrac{1}{2}(${a})(${b})\\sin C \\Rightarrow \\sin C = \\frac{${2 * area}}{${a * b}} \\Rightarrow C = ${X1}°$`,
                     diagram: { type: 'general-triangle', sides: { a, b }, angles: {} } };
@@ -5427,7 +5470,12 @@ function genTrigonometry(rng, diff, allowedOps) {
                 if (Math.abs(cosC) > 0.9) continue;
                 const C = _toDeg(Math.acos(cosC));
                 const area = round(0.5 * a * b * Math.sin(_toRad(C)), 1);
-                return { clue: `A triangle has sides $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the cosine rule to find $\\angle C$, then find the area of the triangle (to 1 d.p.).`,
+                const ph = rc(rng, [
+                    `A triangle has sides $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the cosine rule to find $\\angle C$, then find the area of the triangle (to 1 d.p.).`,
+                    `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Find its area (to 1 d.p.), using the cosine rule to find $\\angle C$ first.`,
+                    `A triangle has side lengths $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Calculate its area (to 1 d.p.).`,
+                ]);
+                return { clue: ph,
                     answer: String(area), answerDisplay: `${area} cm²`,
                     worked: `$\\cos C = \\frac{${a}^2 + ${b}^2 - ${c}^2}{2(${a})(${b})} \\Rightarrow C = ${round(C, 1)}°$, so $A = \\tfrac{1}{2}(${a})(${b})\\sin C = ${area}$ cm²`,
                     diagram: { type: 'general-triangle', sides: { a, b, c }, angles: {} } };
@@ -5436,7 +5484,13 @@ function genTrigonometry(rng, diff, allowedOps) {
         const a = ri(rng, 6, 18), b = ri(rng, 6, 18);
         const C = rc(rng, diff === 'Easy' ? [30, 40, 48, 55, 70] : diff === 'Medium' ? [100, 110, 120, 135, 55, 70] : [100, 110, 120, 135]);
         const area = round(0.5 * a * b * Math.sin(C * Math.PI / 180), 1);
-        return { clue: `Find the area of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$° (to 1 d.p.).`,
+        const ph = rc(rng, [
+            `Find the area of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$° (to 1 d.p.).`,
+            `A triangle has sides $${a}$ cm and $${b}$ cm with an included angle of $${C}$°. Find its area (to 1 d.p.).`,
+            `Calculate the area of a triangle in which the sides $${a}$ cm and $${b}$ cm enclose an included angle of $${C}$° (to 1 d.p.).`,
+            `Find the area (to 1 d.p.) of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$°.`,
+        ]);
+        return { clue: ph,
             answer: String(area), answerDisplay: `${area} cm²`,
             worked: `$A = \\tfrac{1}{2}(${a})(${b})\\sin ${C}° = ${area}$ cm²`,
             diagram: { type: 'general-triangle', sides: { a, b }, angles: { C } } };
@@ -5458,7 +5512,12 @@ function genTrigonometry(rng, diff, allowedOps) {
         if (diff === 'Easy') {
             const f = rc(rng, FN), ang = rc(rng, ACUTE);
             const v = _exactTrig(f, ang);
-            return { clue: `Write the *exact value* of $\\${f} ${ang}°$.`,
+            const ph = rc(rng, [
+                `Write the *exact value* of $\\${f} ${ang}°$.`,
+                `State the *exact value* of $\\${f} ${ang}°$.`,
+                `Find the *exact value* of $\\${f} ${ang}°$.`,
+            ]);
+            return { clue: ph,
                 answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
                 worked: `$\\${f} ${ang}° = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
         }
@@ -5552,7 +5611,15 @@ function genTrigonometry(rng, diff, allowedOps) {
         const l = ri(rng, 4, 12), w = ri(rng, 3, 10), h = ri(rng, 3, 10);
         const base = Math.sqrt(l * l + w * w);
         const angle = round(Math.atan2(h, base) * 180 / Math.PI, 0);
-        return { clue: `A cuboid measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Find the angle the body diagonal makes with the base (to the nearest degree).`,
+        const dims = `$${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$`;
+        const ph = rc(rng, [
+            `A cuboid measures ${dims}. Find the angle the body diagonal makes with the base (to the nearest degree).`,
+            `A rectangular box has dimensions ${dims}. Find the angle between the body diagonal and the base, to the nearest degree.`,
+            `A cuboid has dimensions ${dims}. Calculate the angle that the diagonal from one bottom corner to the opposite top corner makes with the base (to the nearest degree).`,
+            `A storage box is a cuboid, ${dims}. What angle does a straight rod from one bottom corner to the opposite top corner make with the base? Give your answer to the nearest degree.`,
+            `A cuboid has dimensions ${dims}. Find the angle that the longest internal diagonal makes with the base, correct to the nearest degree.`,
+        ]);
+        return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
             worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${round(base, 2)}$. $\\theta = \\tan^{-1}\\frac{${h}}{${round(base, 2)}} = ${angle}°$`,
             diagram: { type: 'cuboid-diag', l, w, h } };
@@ -5758,6 +5825,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             `In a triangle, $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$.`,
             `Using the sine rule: $a = ${aVal}$ cm, $A = ${A}$°, $B = ${B}$°. Find $b$.`,
             `A triangle has $\\angle A = ${A}$°, $\\angle B = ${B}$° and side $a = ${aVal}$ cm. Calculate $b$ using the *sine rule*.`,
+            `Find side $b$ in a triangle with $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°, using the *sine rule*.`,
+            `Triangle ABC has $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to calculate side $b$.`,
         ]);
         return {
             clue: ph, answer: String(b), answerDisplay: `${b} cm`,
@@ -8252,7 +8321,11 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         if (diff === 'Easy') {
             const t = rc(rng, tests);
             return {
-                clue: `Two triangles share ${t.desc}. State the *congruence test* that applies.`,
+                clue: rc(rng, [
+                    `Two triangles share ${t.desc}. State the *congruence test* that applies.`,
+                    `Two triangles have ${t.desc}. Which *congruence test* applies?`,
+                    `Two triangles have ${t.desc}. Name the test that proves they are congruent.`,
+                ]),
                 answer: t.name,
                 answerDisplay: t.name,
                 worked: `${t.desc} → ${t.name}`,
@@ -8262,10 +8335,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         if (diff === 'Medium') {
             // The matching marks on the two triangles are the evidence; name the test they prove.
             const t = rc(rng, tests);
+            const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
             return {
                 clue: rc(rng, [
                     'The markings show the equal sides and angles in two triangles. Which *congruence test* proves the triangles are congruent?',
                     'Equal sides and angles are marked on each triangle. State the *congruence test* that proves they are congruent.',
+                    `Triangles ${n1} and ${n2} are marked as shown. Which *congruence test* proves they are congruent?`,
+                    `Triangles ${n1} and ${n2} have equal parts marked. State the *congruence test* that proves they are congruent.`,
+                    `Use the markings on triangles ${n1} and ${n2} to name the *congruence test* that proves they are congruent.`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -8274,12 +8351,16 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             };
         }
         // Hard: given measurements, identify the test and find a missing value
-        const a = ri(rng, 5, 12), b = ri(rng, 5, 12);
+        const trip = rng() < 0.5 ? rc(rng, [[5, 12, 13], [8, 15, 17], [6, 8, 10], [9, 12, 15]]) : null;
+        const a = trip ? trip[0] : ri(rng, 5, 12), b = trip ? trip[1] : ri(rng, 5, 12);
         const c = Math.round(Math.sqrt(a * a + b * b) * 100) / 100;
         const isClean = Number.isInteger(c);
         if (isClean) {
             return {
-                clue: `Triangle PQR has a right angle at Q, with $PQ = ${a}$ cm and $QR = ${b}$ cm. Triangle XYZ has a right angle at Y with $XY = ${a}$ cm and hypotenuse $XZ = ${c}$ cm. Are these triangles congruent? State the test.`,
+                clue: rc(rng, [
+                    `Triangle PQR has a right angle at Q, with $PQ = ${a}$ cm and $QR = ${b}$ cm. Triangle XYZ has a right angle at Y with $XY = ${a}$ cm and hypotenuse $XZ = ${c}$ cm. Are these triangles congruent? State the test.`,
+                    `Triangles ABC and DEF each have a right angle, at B and at E. In ABC, $AB = ${a}$ cm and $BC = ${b}$ cm. In DEF, $DE = ${a}$ cm and the hypotenuse $DF = ${c}$ cm. Are they congruent? State the test.`,
+                ]),
                 answer: 'RHS',
                 answerDisplay: 'RHS',
                 worked: `Both have a right angle, equal side ($${a}$ cm) and equal hypotenuse ($${c}$ cm) → RHS.`,
@@ -8287,7 +8368,11 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         }
         const ang = ri(rng, 30, 80);
         return {
-            clue: `Two triangles both have sides $${a}$ cm and $${b}$ cm with an included angle of $${ang}°$. Are they congruent? State the test.`,
+            clue: rc(rng, [
+                `Two triangles both have sides $${a}$ cm and $${b}$ cm with an included angle of $${ang}°$. Are they congruent? State the test.`,
+                `Triangles ABC and DEF have $AB = ${a}$ cm, $AC = ${b}$ cm and $\\angle A = ${ang}$°, and $DE = ${a}$ cm, $DF = ${b}$ cm and $\\angle D = ${ang}$°. State the congruence test that applies.`,
+                `Two triangles have two sides of $${a}$ cm and $${b}$ cm, with an included angle of $${ang}$° between them. Are they congruent? State the test.`,
+            ]),
             answer: 'SAS',
             answerDisplay: 'SAS',
             worked: `Two equal sides ($${a}$ cm, $${b}$ cm) and the included angle ($${ang}°$) → SAS.`,
@@ -8299,8 +8384,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             const k = rc(rng, [2, 3, 4, 5]);
             const orig = ri(rng, 3, 10);
             const image = orig * k;
+            const ph = rc(rng, [
+                `Two triangles are *similar* with scale factor $${k}$. A side on the smaller triangle is $${orig}$ cm. Find the matching side on the larger triangle.`,
+                `Two similar triangles have scale factor $${k}$. A side on the smaller triangle measures $${orig}$ cm. What is the corresponding side on the larger triangle?`,
+                `The larger of two similar triangles is an enlargement with scale factor $${k}$. A side of the smaller triangle is $${orig}$ cm. Find the matching side of the larger triangle.`,
+                `A small triangle is enlarged by scale factor $${k}$ to form a similar large triangle. One side of the small triangle is $${orig}$ cm. Calculate the length of the matching side in the large triangle.`,
+            ]);
             return {
-                clue: `Two triangles are *similar* with scale factor $${k}$. A side on the smaller triangle is $${orig}$ cm. Find the matching side on the larger triangle.`,
+                clue: ph,
                 answer: String(image),
                 answerDisplay: `${image} cm`,
                 worked: `Scaled side $= ${orig} \\times ${k} = ${image}$ cm`,
@@ -8316,8 +8407,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             const b = ri(rng, 3, 8);
             const bImg = b * k;
             if (!Number.isInteger(bImg)) return genPropsOfFigures(rng, diff, allowedOps);
+            const ph = rc(rng, [
+                `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Find the side corresponding to $${b}$ cm.`,
+                `Two similar triangles have a pair of corresponding sides of $${a}$ cm and $${aImg}$ cm. What is the length of the side that corresponds to $${b}$ cm?`,
+                `Triangles ABC and DEF are similar. If $${a}$ cm in ABC matches $${aImg}$ cm in DEF, find the length in DEF that matches $${b}$ cm in ABC.`,
+                `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Calculate the side corresponding to a side of $${b}$ cm.`,
+            ]);
             return {
-                clue: `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Find the side corresponding to $${b}$ cm.`,
+                clue: ph,
                 answer: String(bImg),
                 answerDisplay: `${bImg} cm`,
                 worked: `Scale factor $= \\frac{${aImg}}{${a}} = ${k}$. Missing side $= ${b} \\times ${k} = ${bImg}$ cm.`,
@@ -8328,8 +8425,14 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         const k = rc(rng, [2, 3, 4, 5]);
         const areaSmall = ri(rng, 5, 20);
         const areaLarge = areaSmall * k * k;
+        const ph = rc(rng, [
+            `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
+            `A figure is enlarged by a scale factor of $${k}$ to give a similar figure. If the smaller figure has an area of $${areaSmall}$ cm², what is the area of the larger figure?`,
+            `Two similar shapes have linear scale factor $${k}$. The smaller shape has area $${areaSmall}$ cm². Calculate the area of the larger shape.`,
+            `The area of a small figure is $${areaSmall}$ cm². A similar, larger figure has a linear scale factor of $${k}$. Find the area of the larger figure.`,
+        ]);
         return {
-            clue: `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
+            clue: ph,
             answer: String(areaLarge),
             answerDisplay: `$${areaLarge}$ cm²`,
             worked: `Area ratio $= ${k}^2 = ${k * k}$. Larger area $= ${areaSmall} \\times ${k * k} = ${areaLarge}$ cm².`,
@@ -8347,12 +8450,22 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     ];
     if (diff === 'Easy') {
         const q = rc(rng, quads);
-        return { clue: `Name the quadrilateral with ${q.desc}.`, answer: q.name, answerDisplay: q.name, worked: `${q.desc} → ${q.name}` };
+        const ph = rc(rng, [
+            `Name the quadrilateral with ${q.desc}.`,
+            `Which quadrilateral has ${q.desc}?`,
+            `Identify the quadrilateral that has ${q.desc}.`,
+        ]);
+        return { clue: ph, answer: q.name, answerDisplay: q.name, worked: `${q.desc} → ${q.name}` };
     }
     if (diff === 'Medium') {
         const q = rc(rng, quads);
+        const ph = rc(rng, [
+            `How many lines of *symmetry* does a **${q.name}** have?`,
+            `Count the lines of *symmetry* in a **${q.name}**.`,
+            `State the number of lines of *symmetry* of a **${q.name}**.`,
+        ]);
         return {
-            clue: `How many lines of *symmetry* does a **${q.name}** have?`,
+            clue: ph,
             answer: String(q.sym),
             answerDisplay: `${q.sym}`,
             worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
@@ -8362,8 +8475,15 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     const a1 = ri(rng, 60, 110), a2 = ri(rng, 60, 110), a3 = ri(rng, 50, 100);
     const a4 = 360 - a1 - a2 - a3;
     if (a4 < 30 || a4 > 170) return genPropsOfFigures(rng, diff, allowedOps);
+    const ph = rc(rng, [
+        `A quadrilateral has angles $${a1}°$, $${a2}°$, and $${a3}°$. Find the *fourth angle*.`,
+        `Three angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Calculate the *fourth angle*.`,
+        `A quadrilateral has three angles of $${a1}°$, $${a2}°$ and $${a3}°$. Find the size of the *fourth angle*.`,
+        `Find the *fourth angle* of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$.`,
+        `Three angles of a quadrilateral measure $${a1}°$, $${a2}°$ and $${a3}°$. What is the *fourth angle*?`,
+    ]);
     return {
-        clue: `A quadrilateral has angles $${a1}°$, $${a2}°$, and $${a3}°$. Find the *fourth angle*.`,
+        clue: ph,
         answer: String(a4),
         answerDisplay: `$${a4}°$`,
         worked: `Angle sum $= 360°$. Fourth angle $= 360 - ${a1} - ${a2} - ${a3} = ${a4}°$.`,
