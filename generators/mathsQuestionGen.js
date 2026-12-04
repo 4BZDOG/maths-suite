@@ -4057,17 +4057,20 @@ function _genAlgebraOp(rng, diff, op) {
             if (rng() < 0.4) {
                 // perfect square (x + a)^2 = x² + 2a·x + a²
                 const a = ri(rng, 1, 7), mid = 2 * a, last = a * a;
-                return { clue: `${verb}\n$(x + ${a})^2$`, answer: `x²+${mid}x+${last}`, answerDisplay: `$x^2 + ${mid}x + ${last}$` };
+                return { clue: `${verb}\n$(x + ${a})^2$`, answer: `x²+${mid}x+${last}`, answerDisplay: `$x^2 + ${mid}x + ${last}$`,
+                    worked: `$(x + ${a})(x + ${a}) = x^2 + ${a}x + ${a}x + ${last} = x^2 + ${mid}x + ${last}$` };
             }
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a + b, last = a * b;
-            return { clue: `${verb}\n$(x + ${a})(x + ${b})$`, answer: `x²+${mid}x+${last}`, answerDisplay: `$x^2 + ${mid}x + ${last}$` };
+            return { clue: `${verb}\n$(x + ${a})(x + ${b})$`, answer: `x²+${mid}x+${last}`, answerDisplay: `$x^2 + ${mid}x + ${last}$`,
+                worked: `$x^2 + ${b}x + ${a}x + ${last} = x^2 + ${mid}x + ${last}$` };
         }
         if (diff === 'Medium') {
             if (rng() < 0.4) {
                 // difference of two squares (x + a)(x − a) = x² − a²
                 const a = ri(rng, 2, 9);
-                return { clue: `${verb}\n$(x + ${a})(x - ${a})$`, answer: `x²-${a * a}`, answerDisplay: `$x^2 - ${a * a}$` };
+                return { clue: `${verb}\n$(x + ${a})(x - ${a})$`, answer: `x²-${a * a}`, answerDisplay: `$x^2 - ${a * a}$`,
+                    worked: `$x^2 - ${a}x + ${a}x - ${a * a} = x^2 - ${a * a}$` };
             }
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a - b, last = -a * b;
@@ -4075,45 +4078,52 @@ function _genAlgebraOp(rng, diff, op) {
             const midDisp  = mid === 0 ? '' : (mid > 0 ? ` + ${mid}x` : ` ${mid}x`);
             const lStr = last >= 0 ? `+${last}` : `${last}`;
             const lDisp = last >= 0 ? ` + ${last}` : ` ${last}`;
-            return { clue: `${verb}\n$(x + ${a})(x - ${b})$`, answer: `x²${midPart}${lStr}`, answerDisplay: `$x^2${midDisp}${lDisp}$` };
+            return { clue: `${verb}\n$(x + ${a})(x - ${b})$`, answer: `x²${midPart}${lStr}`, answerDisplay: `$x^2${midDisp}${lDisp}$`,
+                worked: `$x^2 - ${b}x + ${a}x - ${a * b} = x^2${midDisp}${lDisp}$` };
         }
         // Hard: (ax + b)(cx + d) or a perfect square (ax + b)²
         if (rng() < 0.4) {
             const a = ri(rng, 2, 5), b = ri(rng, 1, 6);
             const lead = a * a, mid = 2 * a * b, last = b * b;
             return { clue: `${rc(rng, ['Expand:', 'Expand and simplify:'])}\n$(${a}x + ${b})^2$`,
-                answer: `${lead}x²+${mid}x+${last}`, answerDisplay: `$${lead}x^2 + ${mid}x + ${last}$` };
+                answer: `${lead}x²+${mid}x+${last}`, answerDisplay: `$${lead}x^2 + ${mid}x + ${last}$`,
+                worked: `$(${a}x + ${b})(${a}x + ${b}) = ${lead}x^2 + ${mid}x + ${last}$` };
         }
         const a = ri(rng, 2, 4), b = ri(rng, 1, 6), c = ri(rng, 2, 4), d = ri(rng, 1, 6);
         const lead = a * c, mid2 = a * d + b * c, last2 = b * d;
         const m2Str = mid2 >= 0 ? `+${mid2}` : `${mid2}`;
         const expandVerb = rc(rng, ['Expand:', 'Expand and simplify:']);
-        return { clue: `${expandVerb}\n$(${a}x + ${b})(${c}x + ${d})$`, answer: `${lead}x²${m2Str}x+${last2}`, answerDisplay: `$${lead}x^2 ${mid2 >= 0 ? '+' : ''}${mid2}x + ${last2}$` };
+        return { clue: `${expandVerb}\n$(${a}x + ${b})(${c}x + ${d})$`, answer: `${lead}x²${m2Str}x+${last2}`, answerDisplay: `$${lead}x^2 ${mid2 >= 0 ? '+' : ''}${mid2}x + ${last2}$`,
+            worked: `$${lead}x^2 + ${a * d}x + ${b * c}x + ${last2} = ${lead}x^2 + ${mid2}x + ${last2}$` };
     }
 
     if (op === 'factorise') {
         if (diff === 'Easy') {
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a + b, last = a * b;
-            return { clue: `${rc(rng, ['Factorise:', 'Factorise the expression:', 'Factorise completely:', 'Write in factorised form:'])}\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$` };
+            return { clue: `${rc(rng, ['Factorise:', 'Factorise the expression:', 'Factorise completely:', 'Write in factorised form:'])}\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$`,
+                worked: `Two numbers that multiply to $${last}$ and add to $${mid}$ are $${a}$ and $${b}$, so $(x + ${a})(x + ${b})$` };
         }
         if (diff === 'Medium') {
             const type = ri(rng, 0, 2);
             if (type === 0) {
                 // Perfect square
                 const a = ri(rng, 2, 7);
-                return { clue: `Factorise:\n$x^2 + ${2 * a}x + ${a * a}$`, answer: `(x+${a})²`, answerDisplay: `$(x + ${a})^2$` };
+                return { clue: `Factorise:\n$x^2 + ${2 * a}x + ${a * a}$`, answer: `(x+${a})²`, answerDisplay: `$(x + ${a})^2$`,
+                    worked: `$${a} + ${a} = ${2 * a}$ and $${a} \\times ${a} = ${a * a}$, so $(x + ${a})^2$` };
             }
             if (type === 1) {
                 // Trinomial with one negative: (x+a)(x-b) = x² + (a-b)x - ab
                 const a = ri(rng, 2, 7), b = ri(rng, 1, a - 1 || 1);
                 const mid = a - b;
                 const mStr = mid > 0 ? `+ ${mid}` : mid < 0 ? `- ${Math.abs(mid)}` : '';
-                return { clue: `Factorise:\n$x^2 ${mStr}x - ${a * b}$`, answer: `(x+${a})(x-${b})`, answerDisplay: `$(x + ${a})(x - ${b})$` };
+                return { clue: `Factorise:\n$x^2 ${mStr}x - ${a * b}$`, answer: `(x+${a})(x-${b})`, answerDisplay: `$(x + ${a})(x - ${b})$`,
+                    worked: `Numbers that multiply to $-${a * b}$ and add to $${mid}$ are $${a}$ and $-${b}$, so $(x + ${a})(x - ${b})$` };
             }
             // Common factor: ax² + bx = x(ax + b)
             const cf = ri(rng, 2, 5), coeff = ri(rng, 1, 6);
-            return { clue: `Factorise:\n$${cf}x^2 + ${cf * coeff}x$`, answer: `${cf}x(x+${coeff})`, answerDisplay: `$${cf}x(x + ${coeff})$` };
+            return { clue: `Factorise:\n$${cf}x^2 + ${cf * coeff}x$`, answer: `${cf}x(x+${coeff})`, answerDisplay: `$${cf}x(x + ${coeff})$`,
+                worked: `Take out the common factor $${cf}x$: $${cf}x(x + ${coeff})$` };
         }
         // Hard
         const fv = rc(rng, ['Factorise:', 'Factorise fully:', 'Factorise the expression:', 'Write in factorised form:']);
@@ -4121,13 +4131,15 @@ function _genAlgebraOp(rng, diff, op) {
         if (type === 0) {
             // Difference of two squares with larger numbers
             const n = ri(rng, 3, 12);
-            return { clue: `${fv}\n$x^2 - ${n * n}$`, answer: `(x+${n})(x-${n})`, answerDisplay: `$(x + ${n})(x - ${n})$` };
+            return { clue: `${fv}\n$x^2 - ${n * n}$`, answer: `(x+${n})(x-${n})`, answerDisplay: `$(x + ${n})(x - ${n})$`,
+                worked: `Difference of two squares: $x^2 - ${n * n} = (x + ${n})(x - ${n})$` };
         }
         // Trinomial with two negative roots: (x-a)(x-b) = x² - (a+b)x + ab
         const a = ri(rng, 2, 8), b = ri(rng, 1, 7);
         if (a === b) return _genAlgebraOp(rng, diff, op);
         const mid = a + b, last = a * b;
-        return { clue: `${fv}\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$` };
+        return { clue: `${fv}\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$`,
+            worked: `Two numbers that multiply to $${last}$ and add to $${mid}$ are $-${a}$ and $-${b}$, so $(x - ${a})(x - ${b})$` };
     }
 
     // ---- non-monic trinomial factorisation: ax² + bx + c (a ≠ 1) ----
@@ -4234,7 +4246,8 @@ function _genAlgebraOp(rng, diff, op) {
         if (diff === 'Easy') {
             // x² = c → x = ±√c, use perfect squares
             const n = ri(rng, 2, 9);
-            return { clue: `${sv}\n$x^2 = ${n * n}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$` };
+            return { clue: `${sv}\n$x^2 = ${n * n}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
+                worked: `Take the square root of both sides: $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
         }
         if (diff === 'Medium') {
             // (x-a)(x-b) = 0 where a,b > 0, a ≠ b
@@ -4242,11 +4255,13 @@ function _genAlgebraOp(rng, diff, op) {
             if (a === b) {
                 const b2 = a + 1;
                 const mid = -(a + b2), last = a * b2;
-                return { clue: `${sv}\n$x^2 ${mid}x + ${last} = 0$`, answer: `x=${a},${b2}`, answerDisplay: `$x = ${a}$ or $x = ${b2}$` };
+                return { clue: `${sv}\n$x^2 ${mid}x + ${last} = 0$`, answer: `x=${a},${b2}`, answerDisplay: `$x = ${a}$ or $x = ${b2}$`,
+                    worked: `$(x - ${a})(x - ${b2}) = 0$, so $x = ${a}$ or $x = ${b2}$` };
             }
             const mid = -(a + b), last = a * b;
             const mStr = mid >= 0 ? `+ ${mid}` : `- ${Math.abs(mid)}`;
-            return { clue: `${sv}\n$x^2 ${mStr}x + ${last} = 0$`, answer: `x=${a},${b}`, answerDisplay: `$x = ${a}$ or $x = ${b}$` };
+            return { clue: `${sv}\n$x^2 ${mStr}x + ${last} = 0$`, answer: `x=${a},${b}`, answerDisplay: `$x = ${a}$ or $x = ${b}$`,
+                worked: `$(x - ${a})(x - ${b}) = 0$, so $x = ${a}$ or $x = ${b}$` };
         }
         // Hard: (x-a)(x+b) = 0, one negative root; mid = b-a (coeff of x in expansion)
         const a = ri(rng, 2, 6), b = ri(rng, 1, 5);
@@ -4254,7 +4269,8 @@ function _genAlgebraOp(rng, diff, op) {
         const mid = b - a, last = -a * b;
         const mStr = mid >= 0 ? `+ ${mid}` : `- ${Math.abs(mid)}`;
         const lStr = last >= 0 ? `+ ${last}` : `- ${Math.abs(last)}`;
-        return { clue: `${sv}\n$x^2 ${mStr}x ${lStr} = 0$`, answer: `x=${a},-${b}`, answerDisplay: `$x = ${a}$ or $x = -${b}$` };
+        return { clue: `${sv}\n$x^2 ${mStr}x ${lStr} = 0$`, answer: `x=${a},-${b}`, answerDisplay: `$x = ${a}$ or $x = -${b}$`,
+            worked: `$(x - ${a})(x + ${b}) = 0$, so $x = ${a}$ or $x = -${b}$` };
     }
 
     if (op === 'indices-laws') {
@@ -4264,7 +4280,8 @@ function _genAlgebraOp(rng, diff, op) {
             const sum = m + n;
             const ans = Math.pow(base, sum);
             if (ans > 99999) return null;
-            return { clue: `${sv}\n$${base}^{${m}} \\times ${base}^{${n}}$`, answer: String(ans), answerDisplay: `$${base}^{${sum}} = ${ans}$` };
+            return { clue: `${sv}\n$${base}^{${m}} \\times ${base}^{${n}}$`, answer: String(ans), answerDisplay: `$${base}^{${sum}} = ${ans}$`,
+                worked: `$${base}^{${m}+${n}} = ${base}^{${sum}} = ${ans}$` };
         }
         if (diff === 'Medium') {
             const type = ri(rng, 0, 1);
@@ -4279,6 +4296,7 @@ function _genAlgebraOp(rng, diff, op) {
                     ]),
                     answer: `${base}^${extra}`,
                     answerDisplay: `$${base}^{${extra}}$`,
+                    worked: `Subtract the powers: $${base}^{${m2}-${n2}} = ${base}^{${extra}}$`,
                 };
             }
             const base = ri(rng, 2, 5), m = ri(rng, 2, 3), n = ri(rng, 2, 3);
@@ -4291,6 +4309,7 @@ function _genAlgebraOp(rng, diff, op) {
                 ]),
                 answer: `${base}^${prod}`,
                 answerDisplay: `$${base}^{${prod}}$`,
+                worked: `Multiply the powers: $${base}^{${m} \\times ${n}} = ${base}^{${prod}}$`,
             };
         }
         // Hard: combined laws — a^m × a^n ÷ a^p
@@ -4365,7 +4384,8 @@ function _genAlgebraOp(rng, diff, op) {
             return { clue: `${sv}\n$${c}\\sqrt{${radicand}}$`, answer: `${c * k}√${n}`, answerDisplay: `$${c * k}\\sqrt{${n}}$`,
                 worked: `$${c}\\sqrt{${radicand}} = ${c} \\times ${k}\\sqrt{${n}} = ${c * k}\\sqrt{${n}}$` };
         }
-        return { clue: `${sv}\n$\\sqrt{${radicand}}$`, answer: `${k}√${n}`, answerDisplay: `$${k}\\sqrt{${n}}$` };
+        return { clue: `${sv}\n$\\sqrt{${radicand}}$`, answer: `${k}√${n}`, answerDisplay: `$${k}\\sqrt{${n}}$`,
+            worked: `$\\sqrt{${radicand}} = \\sqrt{${k * k} \\times ${n}} = ${k}\\sqrt{${n}}$` };
     }
 
     if (op === 'surds-operate') {
@@ -4373,7 +4393,8 @@ function _genAlgebraOp(rng, diff, op) {
         if (diff === 'Easy') {
             const k1 = ri(rng, 1, 5), k2 = ri(rng, 1, 5), n = rc(rng, [2, 3, 5, 6, 7]);
             const sum = k1 + k2;
-            return { clue: `${sv}\n$${k1}\\sqrt{${n}} + ${k2}\\sqrt{${n}}$`, answer: `${sum}√${n}`, answerDisplay: `$${sum}\\sqrt{${n}}$` };
+            return { clue: `${sv}\n$${k1}\\sqrt{${n}} + ${k2}\\sqrt{${n}}$`, answer: `${sum}√${n}`, answerDisplay: `$${sum}\\sqrt{${n}}$`,
+                worked: `Like surds: add the coefficients, $${k1} + ${k2} = ${sum}$, so $${sum}\\sqrt{${n}}$` };
         }
         if (diff === 'Medium') {
             const type = ri(rng, 0, 1);
@@ -4381,11 +4402,13 @@ function _genAlgebraOp(rng, diff, op) {
             if (type === 0) {
                 // Subtraction
                 const diff2 = k1 - k2;
-                return { clue: `${sv}\n$${k1}\\sqrt{${n}} - ${k2}\\sqrt{${n}}$`, answer: `${diff2}√${n}`, answerDisplay: `$${diff2}\\sqrt{${n}}$` };
+                return { clue: `${sv}\n$${k1}\\sqrt{${n}} - ${k2}\\sqrt{${n}}$`, answer: `${diff2}√${n}`, answerDisplay: `$${diff2}\\sqrt{${n}}$`,
+                    worked: `Like surds: subtract the coefficients, $${k1} - ${k2} = ${diff2}$, so $${diff2}\\sqrt{${n}}$` };
             }
             // Multiplication
             const prod = k1 * k2 * n;
-            return { clue: `${sv}\n$${k1}\\sqrt{${n}} \\times ${k2}\\sqrt{${n}}$`, answer: String(prod), answerDisplay: `$${prod}$` };
+            return { clue: `${sv}\n$${k1}\\sqrt{${n}} \\times ${k2}\\sqrt{${n}}$`, answer: String(prod), answerDisplay: `$${prod}$`,
+                worked: `$\\sqrt{${n}} \\times \\sqrt{${n}} = ${n}$, so $${k1} \\times ${k2} \\times ${n} = ${prod}$` };
         }
         // Hard: multiply surds with different radicands (simplify result)
         const k1 = ri(rng, 1, 4), k2 = ri(rng, 1, 4);
@@ -4394,9 +4417,11 @@ function _genAlgebraOp(rng, diff, op) {
         const radicand = n1 * n2;
         const sqPart = Math.floor(Math.sqrt(radicand));
         if (sqPart * sqPart === radicand) {
-            return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: String(prod * sqPart), answerDisplay: `$${prod * sqPart}$` };
+            return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: String(prod * sqPart), answerDisplay: `$${prod * sqPart}$`,
+                worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}} = ${prod} \\times ${sqPart} = ${prod * sqPart}$` };
         }
-        return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: `${prod}√${radicand}`, answerDisplay: `$${prod}\\sqrt{${radicand}}$` };
+        return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: `${prod}√${radicand}`, answerDisplay: `$${prod}\\sqrt{${radicand}}$`,
+            worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}}$` };
     }
 
     return null;
@@ -4451,6 +4476,11 @@ function _mkAlg(clueExpr, verb, answerTerms, worked) {
     };
 }
 
+// Worked line for an expansion or collection: the expression, then its simplified form.
+function _algWorked(lhs, terms) {
+    return `$${lhs} = ${_polyLatex(_combineTerms(terms))}$`;
+}
+
 // ---- 1. Adding & subtracting like terms --------------------
 function _genLikeTerms(rng, diff) {
     const v = rc(rng, _ALG_VARS);
@@ -4458,10 +4488,12 @@ function _genLikeTerms(rng, diff) {
         // a·v ± b·v with a positive result
         if (rng() < 0.5) {
             const a = ri(rng, 2, 9), b = ri(rng, 2, 9);
-            return _mkAlg(_polyLatex([{ c: a, v }, { c: b, v }]), 'Simplify', [{ c: a, v }, { c: b, v }]);
+            const t = [{ c: a, v }, { c: b, v }];
+            return _mkAlg(_polyLatex(t), 'Simplify', t, _algWorked(_polyLatex(t), t));
         }
         const a = ri(rng, 6, 12), b = ri(rng, 1, a - 1);
-        return _mkAlg(_polyLatex([{ c: a, v }, { c: -b, v }]), 'Simplify', [{ c: a, v }, { c: -b, v }]);
+        const t = [{ c: a, v }, { c: -b, v }];
+        return _mkAlg(_polyLatex(t), 'Simplify', t, _algWorked(_polyLatex(t), t));
     }
     if (diff === 'Medium') {
         // two variables, four terms scrambled; later occurrences may be negative
@@ -4471,7 +4503,7 @@ function _genLikeTerms(rng, diff) {
         const b2 = ri(rng, 1, 5) * (rng() < 0.5 ? -1 : 1);
         if (a1 + a2 === 0 || b1 + b2 === 0) return null;     // keep both variables present
         const terms = [{ c: a1, v }, { c: b1, v: w }, { c: a2, v }, { c: b2, v: w }];
-        return _mkAlg(_polyLatex(terms), 'Simplify', terms);
+        return _mkAlg(_polyLatex(terms), 'Simplify', terms, _algWorked(_polyLatex(terms), terms));
     }
     // Hard: a quadratic-ish mix — v², v and a constant, scrambled
     const sq1 = ri(rng, 1, 4), sq2 = ri(rng, 1, 3) * (rng() < 0.5 ? -1 : 1);
@@ -4481,7 +4513,7 @@ function _genLikeTerms(rng, diff) {
     const sqv = `${v}^2`;
     const terms = [{ c: sq1, v: sqv }, { c: l1, v }, { c: c1, v: '' },
         { c: sq2, v: sqv }, { c: l2, v }, { c: c2, v: '' }];
-    return _mkAlg(_polyLatex(terms), 'Simplify', terms);
+    return _mkAlg(_polyLatex(terms), 'Simplify', terms, _algWorked(_polyLatex(terms), terms));
 }
 
 // ---- 2. Expand brackets and simplify -----------------------
@@ -4500,19 +4532,22 @@ function _genExpandSimplify(rng, diff) {
             // a(bx ± c)
             const a = ri(rng, 2, 5), b = ri(rng, 2, 5), c = ri(rng, 1, 7), s = rng() < 0.5 ? 1 : -1;
             const clue = `${a}(${_polyLatex([{ c: b, v: 'x' }, { c: s * c, v: '' }])})`;
-            return _mkAlg(clue, 'Expand', [{ c: a * b, v: 'x' }, { c: a * s * c, v: '' }]);
+            const t = [{ c: a * b, v: 'x' }, { c: a * s * c, v: '' }];
+            return _mkAlg(clue, 'Expand', t, _algWorked(clue, t));
         }
         if (type === 1) {
             // x(x ± b)  → x² ± bx
             const b = ri(rng, 1, 9), s = rng() < 0.5 ? 1 : -1;
             const clue = `x(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])})`;
-            return _mkAlg(clue, 'Expand', [{ c: 1, v: 'x^2' }, { c: s * b, v: 'x' }]);
+            const t = [{ c: 1, v: 'x^2' }, { c: s * b, v: 'x' }];
+            return _mkAlg(clue, 'Expand', t, _algWorked(clue, t));
         }
         // a(x ± b) ± c  (expand then collect the constant)
         const a = ri(rng, 2, 6), b = ri(rng, 1, 7), c = ri(rng, 1, 9);
         const s1 = rng() < 0.5 ? 1 : -1, s2 = rng() < 0.5 ? 1 : -1;
         const clue = `${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s1 * b, v: '' }])}) ${s2 > 0 ? '+' : '-'} ${c}`;
-        return _mkAlg(clue, 'Expand and simplify', [{ c: a, v: 'x' }, { c: a * s1 * b, v: '' }, { c: s2 * c, v: '' }]);
+        const t = [{ c: a, v: 'x' }, { c: a * s1 * b, v: '' }, { c: s2 * c, v: '' }];
+        return _mkAlg(clue, 'Expand and simplify', t, _algWorked(clue, t));
     }
     // Hard: a(x ± b) ± c(x ± d) → collect like terms
     const a = ri(rng, 2, 5), b = ri(rng, 1, 8), c = ri(rng, 2, 5), d = ri(rng, 1, 8);
@@ -4523,7 +4558,7 @@ function _genExpandSimplify(rng, diff) {
     const clue = `${left} ${sBracket > 0 ? '+' : '-'} ${right}`;
     const terms = [{ c: a, v: 'x' }, { c: a * s1 * b, v: '' },
         { c: sBracket * c, v: 'x' }, { c: sBracket * c * s2 * d, v: '' }];
-    return _mkAlg(clue, 'Expand and simplify', terms);
+    return _mkAlg(clue, 'Expand and simplify', terms, _algWorked(clue, terms));
 }
 
 // ---- 3. Factorise using the highest common factor ----------
@@ -4628,40 +4663,40 @@ function _genWordExpression(rng, diff) {
     if (diff === 'Easy') {
         const n = ri(rng, 2, 12);
         const forms = [
-            { c: `The sum of $${v}$ and $${n}$`,        a: _polyLatex([{ c: 1, v }, { c: n, v: '' }]) },
-            { c: `$${n}$ more than $${v}$`,             a: _polyLatex([{ c: 1, v }, { c: n, v: '' }]) },
-            { c: `$${v}$ increased by $${n}$`,          a: _polyLatex([{ c: 1, v }, { c: n, v: '' }]) },
-            { c: `$${n}$ less than $${v}$`,             a: _polyLatex([{ c: 1, v }, { c: -n, v: '' }]) },
-            { c: `$${v}$ decreased by $${n}$`,          a: _polyLatex([{ c: 1, v }, { c: -n, v: '' }]) },
-            { c: `The product of $${n}$ and $${v}$`,    a: _polyLatex([{ c: n, v }]) },
-            { c: `Twice the number $${v}$`,             a: _polyLatex([{ c: 2, v }]) },
-            { c: `Half of $${v}$`,                      a: `\\frac{${v}}{2}` },
+            { c: `The sum of $${v}$ and $${n}$`,        a: _polyLatex([{ c: 1, v }, { c: n, v: '' }]), w: `Sum means add: $${v} + ${n}$` },
+            { c: `$${n}$ more than $${v}$`,             a: _polyLatex([{ c: 1, v }, { c: n, v: '' }]), w: `More than means add: $${v} + ${n}$` },
+            { c: `$${v}$ increased by $${n}$`,          a: _polyLatex([{ c: 1, v }, { c: n, v: '' }]), w: `Increased by means add: $${v} + ${n}$` },
+            { c: `$${n}$ less than $${v}$`,             a: _polyLatex([{ c: 1, v }, { c: -n, v: '' }]), w: `"Less than" reverses the order: $${v} - ${n}$` },
+            { c: `$${v}$ decreased by $${n}$`,          a: _polyLatex([{ c: 1, v }, { c: -n, v: '' }]), w: `Decreased by means subtract: $${v} - ${n}$` },
+            { c: `The product of $${n}$ and $${v}$`,    a: _polyLatex([{ c: n, v }]), w: `Product means multiply: $${n}${v}$` },
+            { c: `Twice the number $${v}$`,             a: _polyLatex([{ c: 2, v }]), w: `Twice means multiply by $2$: $2${v}$` },
+            { c: `Half of $${v}$`,                      a: `\\frac{${v}}{2}`, w: `Half means divide by $2$: $\\frac{${v}}{2}$` },
         ];
         const f = rc(rng, forms);
-        return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: _plainExpr(f.a), answerDisplay: `$${f.a}$` };
+        return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: _plainExpr(f.a), answerDisplay: `$${f.a}$`, worked: f.w };
     }
     if (diff === 'Medium') {
         const m = ri(rng, 2, 6), n = ri(rng, 2, 12);
         const forms = [
-            { c: `$${n}$ more than $${m}$ times $${v}$`,                a: _polyLatex([{ c: m, v }, { c: n, v: '' }]) },
-            { c: `$${n}$ less than the product of $${m}$ and $${v}$`,   a: _polyLatex([{ c: m, v }, { c: -n, v: '' }]) },
-            { c: `$${m}$ times $${v}$, then subtract $${n}$`,          a: _polyLatex([{ c: m, v }, { c: -n, v: '' }]) },
-            { c: `The product of $${m}$ and $${v}$, increased by $${n}$`, a: _polyLatex([{ c: m, v }, { c: n, v: '' }]) },
+            { c: `$${n}$ more than $${m}$ times $${v}$`,                a: _polyLatex([{ c: m, v }, { c: n, v: '' }]), w: `Multiply first: $${m}${v}$, then add $${n}$` },
+            { c: `$${n}$ less than the product of $${m}$ and $${v}$`,   a: _polyLatex([{ c: m, v }, { c: -n, v: '' }]), w: `Product first: $${m}${v}$, then take away $${n}$` },
+            { c: `$${m}$ times $${v}$, then subtract $${n}$`,          a: _polyLatex([{ c: m, v }, { c: -n, v: '' }]), w: `Multiply first: $${m}${v}$, then subtract $${n}$` },
+            { c: `The product of $${m}$ and $${v}$, increased by $${n}$`, a: _polyLatex([{ c: m, v }, { c: n, v: '' }]), w: `Product first: $${m}${v}$, then add $${n}$` },
         ];
         const f = rc(rng, forms);
-        return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: f.a.replace(/ /g, ''), answerDisplay: `$${f.a}$` };
+        return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: f.a.replace(/ /g, ''), answerDisplay: `$${f.a}$`, worked: `${f.w}: $${f.a}$` };
     }
     // Hard: bracketed / fractional expressions
     const m = ri(rng, 2, 6), n = ri(rng, 2, 9);
     const sumStr = _polyLatex([{ c: 1, v }, { c: n, v: '' }]);
     const diffStr = _polyLatex([{ c: 1, v }, { c: -n, v: '' }]);
     const forms = [
-        { c: `The product of $${m}$ and the sum of $${v}$ and $${n}$`,       a: `${m}(${sumStr})` },
-        { c: `$${m}$ times the difference of $${v}$ and $${n}$`,             a: `${m}(${diffStr})` },
-        { c: `The sum of $${v}$ and $${n}$, all divided by $${m}$`,          a: `\\frac{${sumStr}}{${m}}` },
+        { c: `The product of $${m}$ and the sum of $${v}$ and $${n}$`,       a: `${m}(${sumStr})`, w: `Bracket the sum $(${sumStr})$, then multiply by $${m}$` },
+        { c: `$${m}$ times the difference of $${v}$ and $${n}$`,             a: `${m}(${diffStr})`, w: `Bracket the difference $(${diffStr})$, then multiply by $${m}$` },
+        { c: `The sum of $${v}$ and $${n}$, all divided by $${m}$`,          a: `\\frac{${sumStr}}{${m}}`, w: `Bracket the sum $(${sumStr})$ over $${m}$` },
     ];
     const f = rc(rng, forms);
-    return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: _plainExpr(f.a), answerDisplay: `$${f.a}$` };
+    return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: _plainExpr(f.a), answerDisplay: `$${f.a}$`, worked: `${f.w}: $${f.a}$` };
 }
 
 // Plain-text form of a display expression for the `answer` field — strips spaces
