@@ -231,7 +231,7 @@ function checkIndexMul(q, diff) {
         assert.equal(base ** a * base ** Number(m[3]), base ** Number(m[5]), L);
         return 'missing';
     }
-    m = c.match(/\$(\d+)\^\{(\d+)\}\$ × \$(\d+)\^\{(\d+)\}\$ cm/);
+    m = c.match(/\$(\d+)\^\{(\d+)\} \\times (\d+)\^\{(\d+)\}\$ cm/);
     if (m) {
         assert.equal(Number(m[1]), Number(m[3]), L);
         const area = Number(m[1]) ** Number(m[2]) * Number(m[3]) ** Number(m[4]);

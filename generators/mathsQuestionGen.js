@@ -7435,8 +7435,8 @@ function genIndices(rng, diff, allowedOps) {
         const m = ri(rng, 1, s), n = 2 * s - m;
         const side = Math.pow(base, s);
         const phSquare = rc(rng, [
-            `A square has an area of $${base}^{${m}}$ × $${base}^{${n}}$ cm². Find its side length in cm.`,
-            `A square tile has an area of $${base}^{${m}}$ × $${base}^{${n}}$ cm². What is the length of one side, in cm?`,
+            `A square has an area of $${base}^{${m}} \\times ${base}^{${n}}$ cm². Find its side length in cm.`,
+            `A square tile has an area of $${base}^{${m}} \\times ${base}^{${n}}$ cm². What is the length of one side, in cm?`,
         ]);
         return {
             clue: phSquare,
