@@ -168,7 +168,9 @@ test('Ratios unit-ratio: Easy uses the simple factors; Hard recovers the second 
         const [n, d] = [Number(must(/\$(\d+)\$ to \$(\d+)\$/, q.clue, L)[1]), Number(must(/\$(\d+)\$ to \$(\d+)\$/, q.clue, L)[2])];
         const first = must(/\$(\d+)\\text\{ (\w+)\}\$/, q.clue, L);
         const aBig = Number(first[1]), big = first[2];
-        const small = must(/in (\w+)[.?]$/, q.clue, L)[1];
+        const NAMES = { kilometres: 'km', metres: 'm', centimetres: 'cm', millimetres: 'mm', kilograms: 'kg', grams: 'g',
+            tonnes: 't', litres: 'L', millilitres: 'mL', hours: 'h', minutes: 'min', seconds: 's' };
+        const small = NAMES[must(/in (\w+)[.?]$/, q.clue, L)[1]];
         assert.ok(UNIT[big] && UNIT[small], `${L}: unit`);
         const base = aBig * UNIT[big];                       // first amount in the smallest unit
         const second = base * d / n;                         // second = first × d / n

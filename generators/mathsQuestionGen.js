@@ -6918,11 +6918,28 @@ function genRatiosRates(rng, diff, allowedOps) {
         if (diff === 'Hard') {
             // Reverse: the ratio is in simplest form and the rope is given in the big unit;
             // convert the rope, scale the ratio back up, and give the cable in the small unit.
+            // A real context per kind of measure, and the answer unit written in full.
+            const NAME = { km: 'kilometres', m: 'metres', cm: 'centimetres', mm: 'millimetres', kg: 'kilograms', g: 'grams',
+                t: 'tonnes', L: 'litres', mL: 'millilitres', h: 'hours', min: 'minutes', s: 'seconds' };
+            // Contexts sized for each unit pair, so a 4 cm item is a pencil, not a path.
+            const LEN = ['length', 'lengths'], MASS = ['mass', 'masses'], CAP = ['capacity', 'capacities'], DUR = ['duration', 'durations'];
+            const [[M, Ms], pairs] = {
+                'km>m': [LEN, [['the red trail', 'the blue trail'], ['a morning walk', 'an evening walk'], ['the first road', 'the second road']]],
+                'm>cm': [LEN, [['a rope', 'a cable'], ['a red ribbon', 'a blue ribbon'], ['a plank', 'a rod']]],
+                'cm>mm': [LEN, [['a red pencil', 'a blue pencil'], ['a nail', 'a screw'], ['a crayon', 'an eraser']]],
+                'kg>g': [MASS, [['a bag of flour', 'a bag of sugar'], ['a red parcel', 'a blue parcel'], ['a puppy', 'a kitten']]],
+                't>kg': [MASS, [['a truck', 'a van'], ['a red container', 'a blue container'], ['an elephant', 'a rhinoceros']]],
+                'L>mL': [CAP, [['a jug', 'a bottle'], ['a red bucket', 'a blue bucket'], ['a fish tank', 'an aquarium']]],
+                'h>min': [DUR, [['a bus trip', 'a train trip'], ['a morning shift', 'an afternoon shift'], ['a hike', 'a bike ride']]],
+                'min>s': [DUR, [['the first video', 'the second video'], ['a song', 'a podcast clip'], ['a warm-up', 'a sprint session']]],
+            }[`${big}>${small}`];
+            const [a, b] = rc(rng, pairs);
+            const A = a[0].toUpperCase() + a.slice(1), X = `$${fmt(aBig, big)}$`, unitName = NAME[small];
             const ph = rc(rng, [
-                `In simplest form, the ratio of a first quantity to a second quantity is $${n}$ to $${d}$. The first quantity is $${fmt(aBig, big)}$. Find the second quantity in ${small}.`,
-                `The ratio of a first amount to a second amount is $${n}$ to $${d}$, in simplest form. If the first amount is $${fmt(aBig, big)}$, how much is the second amount in ${small}?`,
-                `Two amounts are in the ratio $${n}$ to $${d}$ (simplest form). The first amount is $${fmt(aBig, big)}$. Find the second amount in ${small}.`,
-                `The first-to-second ratio is $${n}$ to $${d}$ in simplest form. Given the first amount is $${fmt(aBig, big)}$, calculate the second amount in ${small}.`,
+                `The ${Ms} of ${a} and ${b} are in the ratio $${n}$ to $${d}$. The ${M} of ${a} is ${X}. Find the ${M} of ${b} in ${unitName}.`,
+                `${A} and ${b} have ${Ms} in the ratio $${n}$ to $${d}$. If ${a} has a ${M} of ${X}, what is the ${M} of ${b} in ${unitName}?`,
+                `The ratio of the ${M} of ${a} to the ${M} of ${b} is $${n}$ to $${d}$. ${A} has a ${M} of ${X}. Calculate the ${M} of ${b} in ${unitName}.`,
+                `Comparing ${Ms}, ${a} and ${b} are in the ratio $${n}$ to $${d}$. Given ${a} has a ${M} of ${X}, find the ${M} of ${b} in ${unitName}.`,
             ]);
             return {
                 clue: ph,
