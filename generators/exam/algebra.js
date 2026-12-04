@@ -1,0 +1,488 @@
+// generators/exam/algebra.js — exam-style variants (see ./index.js for the contract).
+import { ri, rc, pickName, gcd, fracStr, money, mcq, _P } from '../genUtils.js';
+
+const VARS = ['a', 'b', 'm', 'n', 'p', 'r', 's', 't', 'x', 'y'];
+const BOX = '\\square';
+const sgn = (rng) => (rng() < 0.5 ? -1 : 1);
+
+function pickDistinct(rng, k) {
+    const out = [];
+    while (out.length < k) { const v = rc(rng, VARS); if (!out.includes(v)) out.push(v); }
+    return out;
+}
+
+// Monomial text: mono(-12, [['b', 1], ['a', 2]]) → "-12a^2b". Variables sorted, exponent 1 hidden.
+function mono(c, ve) {
+    const vars = ve.filter(([, e]) => e > 0).sort((p, q) => (p[0] < q[0] ? -1 : 1));
+    if (vars.length === 0) return String(c);
+    const body = vars.map(([v, e]) => (e > 1 ? `${v}^${e}` : v)).join('');
+    const coef = c === 1 ? '' : c === -1 ? '-' : String(c);
+    return coef + body;
+}
+// Merge [[v, e], ...] lists, adding exponents of the same variable.
+function addExps(...lists) {
+    const m = new Map();
+    for (const list of lists) for (const [v, e] of list) m.set(v, (m.get(v) || 0) + e);
+    return [...m.entries()];
+}
+// Signed polynomial text from [{ c, v }] (v '' = constant). Coefficient 1 is implicit.
+function polyTex(terms) {
+    let out = '';
+    for (const { c, v } of terms) {
+        if (c === 0) continue;
+        const mag = Math.abs(c);
+        const body = v === '' ? `${mag}` : (mag === 1 ? v : `${mag}${v}`);
+        out += out === '' ? (c < 0 ? `-${body}` : body) : (c < 0 ? ` - ${body}` : ` + ${body}`);
+    }
+    return out;
+}
+// Join a positive leading piece with signed pieces [{ c, body }] (body is unsigned text).
+function signedJoin(first, rest) {
+    let out = first;
+    for (const { c, body } of rest) out += c < 0 ? ` - ${body}` : ` + ${body}`;
+    return out;
+}
+
+// ---- Algebra / terminology ----------------------------------------
+function _genTerminology(rng, diff) {
+    const asks = (expr, which) => {
+        if (which.kind === 'coef') return `In the expression $${expr}$, what is the coefficient of $${which.v}$?`;
+        if (which.kind === 'const') return `In the expression $${expr}$, what is the constant term?`;
+        return `How many terms are in the expression $${expr}$?`;
+    };
+    if (diff === 'Easy') {
+        const [v1, v2] = pickDistinct(rng, 2);
+        const c1 = ri(rng, 2, 9), c2 = ri(rng, 2, 9), k = ri(rng, 2, 12);
+        const expr = `${c1}${v1} + ${c2}${v2} + ${k}`;
+        const q = ri(rng, 0, 3);
+        const which = [{ kind: 'coef', v: v1 }, { kind: 'coef', v: v2 }, { kind: 'const' }, { kind: 'count' }][q];
+        const ans = [c1, c2, k, 3][q];
+        return { clue: asks(expr, which), answer: String(ans), answerDisplay: `$${ans}$` };
+    }
+    if (diff === 'Medium') {
+        const [v1, v2] = pickDistinct(rng, 2);
+        let c1 = sgn(rng) * ri(rng, 2, 9);
+        if (rng() < 0.4) c1 = sgn(rng);                  // bare variable: x or -x
+        const c2 = sgn(rng) * ri(rng, 2, 9), k = sgn(rng) * ri(rng, 1, 12);
+        const expr = polyTex([{ c: c1, v: v1 }, { c: c2, v: v2 }, { c: k, v: '' }]);
+        const q = ri(rng, 0, 2);
+        const which = [{ kind: 'coef', v: v1 }, { kind: 'coef', v: v2 }, { kind: 'const' }][q];
+        const ans = [c1, c2, k][q];
+        return { clue: asks(expr, which), answer: String(ans), answerDisplay: `$${ans}$` };
+    }
+    // Hard: like-terms multiple choice, or a fractional coefficient
+    if (rng() < 0.5) {
+        const [v, w] = pickDistinct(rng, 2);
+        const a = ri(rng, 2, 9);
+        let b = ri(rng, 2, 9); while (b === a) b = ri(rng, 2, 9);
+        const k = ri(rng, 2, 9), m = ri(rng, 2, 9);
+        return mcq(rng, 'Which pair are like terms?', [
+            `$${a}${v}$ and $${b}${v}$`,
+            `$${v}$ and $${w}$`,
+            `$${v}^2$ and $${v}$`,
+            `$${k}$ and $${m}${w}$`,
+        ]);
+    }
+    const [v, w] = pickDistinct(rng, 2);
+    let n = ri(rng, 1, 5), d = ri(rng, 2, 9);
+    while (gcd(n, d) !== 1) { n = ri(rng, 1, 5); d = ri(rng, 2, 9); }
+    const c2 = sgn(rng) * ri(rng, 2, 9), k = sgn(rng) * ri(rng, 1, 9);
+    const frac = `\\frac{${mono(n, [[v, 1]])}}{${d}}`;
+    const expr = signedJoin(frac, [{ c: c2, body: `${Math.abs(c2)}${w}` }, { c: k, body: `${Math.abs(k)}` }]);
+    const useFrac = rng() < 0.6;
+    if (useFrac) {
+        return { clue: asks(expr, { kind: 'coef', v }), answer: fracStr(n, d), answerDisplay: fracStr(n, d) };
+    }
+    return { clue: asks(expr, { kind: 'coef', v: w }), answer: String(c2), answerDisplay: `$${c2}$` };
+}
+
+// ---- Algebra / multiply-terms --------------------------------------
+function _genMultiplyTerms(rng, diff) {
+    const done = (clue, ans) => ({ clue, answer: ans, answerDisplay: `$${ans}$` });
+    if (diff === 'Easy') {
+        const [v, w] = pickDistinct(rng, 2).sort();
+        const a = ri(rng, 2, 9), b = ri(rng, 2, 9);
+        return done(`Simplify $${a}${v} \\times ${b}${w}$.`, mono(a * b, [[v, 1], [w, 1]]));
+    }
+    if (diff === 'Medium') {
+        const type = ri(rng, 0, 2);
+        if (type === 0) {
+            const v = rc(rng, VARS);
+            const a = ri(rng, 2, 6), b = ri(rng, 2, 6);
+            return done(`Simplify $${a}${v} \\times ${b}${v}$.`, mono(a * b, [[v, 2]]));
+        }
+        if (type === 1) {
+            const [v, w, u] = pickDistinct(rng, 3).sort();
+            const a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9);
+            const f1 = mono(a, [[v, 1]]), f3 = mono(c, [[w, 1], [u, 1]]);
+            return done(`Simplify $${f1} \\times ${b} \\times ${f3}$.`, mono(a * b * c, [[v, 1], [w, 1], [u, 1]]));
+        }
+        const [v, w] = pickDistinct(rng, 2);
+        const d = ri(rng, 2, 6), k = ri(rng, 2, 6);
+        const num = mono(d * k, [[v, 1], [w, 1]]), den = mono(d, [[v, 1]]);
+        return done(`Simplify $\\frac{${num}}{${den}}$.`, mono(k, [[w, 1]]));
+    }
+    // Hard: products and quotients with negative coefficients and powers
+    const [v, w] = pickDistinct(rng, 2);
+    if (rng() < 0.5) {
+        const c1 = sgn(rng) * ri(rng, 2, 12), c2 = sgn(rng) * ri(rng, 2, 9);
+        const ve1 = [[v, ri(rng, 1, 2)], [w, ri(rng, 0, 2)]];
+        const ve2 = [[v, ri(rng, 0, 2)], [w, ri(rng, 1, 2)]];
+        const m1 = mono(c1, ve1), m2 = mono(c2, ve2);
+        const m2s = c2 < 0 ? `(${m2})` : m2;
+        return done(`Simplify $${m1} \\times ${m2s}$.`, mono(c1 * c2, addExps(ve1, ve2)));
+    }
+    const k = ri(rng, 2, 6), d = ri(rng, 2, 6), s = sgn(rng);
+    for (let tries = 0; tries < 50; tries++) {
+        const e1 = ri(rng, 2, 3), f1 = ri(rng, 1, e1), e2 = ri(rng, 1, 2), f2 = ri(rng, 0, e2);
+        if ((e1 - f1) + (e2 - f2) === 0) continue;
+        const A = mono(s * d * k, [[v, e1], [w, e2]]), B = mono(d, [[v, f1], [w, f2]]);
+        return done(`Simplify $${A} \\div ${B}$.`, mono(s * k, [[v, e1 - f1], [w, e2 - f2]]));
+    }
+    return null;
+}
+
+// ---- Equations / word-problems --------------------------------------
+function _genWordProblem(rng, diff) {
+    if (diff === 'Easy') {
+        if (rng() < 0.4) return _wpEasyExtra(rng);
+        if (rng() < 0.5) {
+            const n = ri(rng, 2, 15), m = ri(rng, 2, 6), a = ri(rng, 1, 10);
+            return { clue: `I think of a number, multiply it by $${m}$ and add $${a}$. The result is $${m * n + a}$. What is the number?`,
+                answer: String(n), answerDisplay: `$${n}$`, worked: `$(${m * n + a} - ${a}) \\div ${m} = ${n}$` };
+        }
+        const x = ri(rng, 2, 12), d = ri(rng, 1, 6), P = 4 * x + 2 * d;
+        return { clue: `A rectangle has width $x$ cm and length $(x + ${d})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$4x = ${P} - ${2 * d}$, so $x = ${x}$` };
+    }
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            const older = pickName(rng);
+            let younger = pickName(rng);
+            while (younger === older) younger = pickName(rng);
+            const a = ri(rng, 2, 20), d = ri(rng, 2, 9), k = ri(rng, 2, 12), S = 2 * a + d + 2 * k;
+            return { clue: `${older} is ${_P(d, 'year')} older than ${younger}. In ${_P(k, 'year')}, the sum of their ages will be $${S}$. How old is ${younger} now?`,
+                answer: String(a), answerDisplay: _P(a, 'year'), worked: `$2a = ${S} - ${d} - ${2 * k}$, so $a = ${a}$` };
+        }
+        const n = ri(rng, 1, 40), S = 3 * n + 3;
+        return { clue: `The sum of three consecutive whole numbers is $${S}$. Find the smallest of the three numbers.`,
+            answer: String(n), answerDisplay: `$${n}$`, worked: `$3n = ${S} - 3$, so $n = ${n}$` };
+    }
+    // Hard
+    if (rng() < 0.4) return _wpHardExtra(rng);
+    const pick = ri(rng, 0, 2);
+    if (pick === 0) {
+        const w = ri(rng, 2, 9), x = ri(rng, 1, 12), a = ri(rng, 2, 5), b = ri(rng, 1, 9);
+        const area = w * (a * x + b);
+        return { clue: `A rectangle has width $${w}$ cm and length $(${a}x + ${b})$ cm. Its area is $${area}$ cm². Find $x$.`,
+            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$${w}(${a}x + ${b}) = ${area}$, so $${a}x = ${area / w - b}$ and $x = ${x}$` };
+    }
+    if (pick === 1) {
+        const h = ri(rng, 1, 10), rA = ri(rng, 10, 60), gap = ri(rng, 5, 30);
+        const rB = rA + gap, F = gap * h;
+        return { clue: `Company A charges $\\$${F}$ plus $\\$${rA}$ per hour. Company B charges $\\$${rB}$ per hour. After how many hours do they cost the same?`,
+            answer: String(h), answerDisplay: _P(h, 'hour'), worked: `$${F} + ${rA}h = ${rB}h$, so $${gap}h = ${F}$ and $h = ${h}$` };
+    }
+    const x = ri(rng, 2, 10), d1 = ri(rng, 1, 9), d2 = ri(rng, 1, 9), d3 = ri(rng, 1, 9);
+    const P = 5 * x + d1 + d2 + d3;
+    return { clue: `A quadrilateral has sides $x$ cm, $(x + ${d1})$ cm, $(x + ${d2})$ cm and $(2x + ${d3})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+        answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$5x = ${P} - ${d1 + d2 + d3}$, so $x = ${x}$` };
+}
+
+// ---- Equations / word-problems: extra Easy and Hard stories --------
+// Easy: one-step stories (equilateral perimeter, pencils, think-of-a-number).
+function _wpEasyExtra(rng) {
+    const k = rng();
+    if (k < 0.34) {
+        const x = ri(rng, 2, 15), P = 3 * x;
+        return { clue: `An equilateral triangle has sides of $x$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$3x = ${P}$, so $x = ${x}$` };
+    }
+    if (k < 0.67) {
+        const p = ri(rng, 2, 9), n = ri(rng, 2, 12), T = p * n;
+        return { clue: `Pencils cost $\\$${p}$ each. I spend $\\$${T}$ on pencils. How many pencils do I buy?`,
+            answer: String(n), answerDisplay: _P(n, 'pencil'), worked: `$${T} \\div ${p} = ${n}$` };
+    }
+    const a = ri(rng, 1, 9), n = ri(rng, a + 1, 20), T = 2 * (n - a);
+    return { clue: `I think of a number and subtract $${a}$. I then double the result, which gives $${T}$. What is my number?`,
+        answer: String(n), answerDisplay: `$${n}$`, worked: `$${T} \\div 2 = ${n - a}$, so the number is $${n - a} + ${a} = ${n}$` };
+}
+// Hard: a triangle with algebraic angles, and three consecutive even numbers.
+function _wpHardExtra(rng) {
+    if (rng() < 0.5) {
+        const x = ri(rng, 30, 40), a = ri(rng, 1, 20), b = 6 * x + a - 180;
+        return { clue: `The angles of a triangle are $x$°, $(2x + ${a})$° and $(3x - ${b})$°. Find $x$.`,
+            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$x + (2x + ${a}) + (3x - ${b}) = 180$, so $6x = ${180 - a + b}$ and $x = ${x}$` };
+    }
+    const k = ri(rng, 1, 40), S = 6 * k + 6;
+    return { clue: `The sum of three consecutive even numbers is $${S}$. Find the largest of the three numbers.`,
+        answer: String(2 * k + 4), answerDisplay: `$${2 * k + 4}$`, worked: `$${S} + 6 = ${S + 6}$, so $${S + 6} \\div 3 = ${2 * k + 4}$` };
+}
+
+// ---- Linear Relationships / linear-models --------------------------
+// Each context is worded in its own sentence frame, so each one is its own clue shape.
+function _genLinearModels(rng, diff) {
+    const name = pickName(rng);
+    if (diff === 'Easy') {
+        const F = ri(rng, 5, 30), r = ri(rng, 2, 15);
+        const k = rng();
+        if (k < 0.2) return { clue: `${name} hires a bike. There is a flat fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the cost $C$ in terms of the number of hours $t$.`,
+            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$` };
+        if (k < 0.4) return { clue: `A taxi charges a flagfall of $\\$${F}$ plus $\\$${r}$ per km. Write an equation for the fare $C$ in terms of the distance $d$ km.`,
+            answer: `C=${r}d+${F}`, answerDisplay: `$C = ${r}d + ${F}$` };
+        if (k < 0.6) return { clue: `A plumber charges a call-out fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the total cost $C$ in terms of the number of hours $t$.`,
+            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$` };
+        if (k < 0.8) return { clue: `A gym membership has a joining fee of $\\$${F}$ plus $\\$${r}$ per month. Write an equation for the total cost $C$ in terms of the number of months $m$.`,
+            answer: `C=${r}m+${F}`, answerDisplay: `$C = ${r}m + ${F}$` };
+        return { clue: `A phone plan costs $\\$${F}$ per month plus $\\$${r}$ per GB of data. Write an equation for the monthly cost $C$ in terms of the data used $g$ GB.`,
+            answer: `C=${r}g+${F}`, answerDisplay: `$C = ${r}g + ${F}$` };
+    }
+    if (diff === 'Medium') {
+        const k = rng();
+        if (k < 0.2) {
+            const F = ri(rng, 5, 30), r = ri(rng, 2, 15), t = ri(rng, 2, 12);
+            return { clue: `The cost, in dollars, of hiring a bike for $t$ hours is $C = ${F} + ${r}t$. Find the cost of hiring the bike for $${t}$ hours.`,
+                answer: String(F + r * t), answerDisplay: `$\\$${F + r * t}$` };
+        }
+        if (k < 0.4) {
+            const F10 = rc(rng, [5, 10, 15, 20, 25]), R10 = ri(rng, 1, 9), t = ri(rng, 2, 20);
+            const C = (F10 + R10 * t) / 10;
+            return { clue: `A phone call costs $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. How long is a call that costs $\\$${money(C)}$?`,
+                answer: String(t), answerDisplay: _P(t, 'minute') };
+        }
+        if (k < 0.6) {
+            const F = ri(rng, 3, 20), r = ri(rng, 2, 9), d = ri(rng, 3, 30);
+            return { clue: `A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. A fare costs $\\$${F + r * d}$. How far did the trip go, in km?`,
+                answer: String(d), answerDisplay: `$${d}$ km` };
+        }
+        if (k < 0.8) {
+            const F = ri(rng, 20, 80), r = ri(rng, 3, 15) * 5, h = ri(rng, 2, 8);
+            return { clue: `A plumber charges a call-out fee of $\\$${F}$ plus an hourly rate. A job lasting $${h}$ hours costs $\\$${F + r * h}$ in total. Find the hourly rate.`,
+                answer: String(r), answerDisplay: `$\\$${r}$ per hour` };
+        }
+        const F = ri(rng, 10, 40), r = ri(rng, 3, 12), n = ri(rng, 6, 18);
+        return { clue: `A gym membership costs a joining fee of $\\$${F}$ plus $\\$${r}$ per month. What is the total cost after $${n}$ months?`,
+            answer: String(F + r * n), answerDisplay: `$\\$${F + r * n}$` };
+    }
+    const F = ri(rng, 5, 40), r = ri(rng, 3, 20), t1 = ri(rng, 2, 4), t2 = t1 + ri(rng, 1, 5);
+    const C1 = F + r * t1, C2 = F + r * t2;
+    const k = rng();
+    if (k < 0.25) return { clue: `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee?`,
+        answer: String(F), answerDisplay: `$\\$${F}$` };
+    if (k < 0.5) return { clue: `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate?`,
+        answer: String(r), answerDisplay: `$\\$${r}$ per hour` };
+    if (k < 0.65) return { clue: `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee.`,
+        answer: String(F), answerDisplay: `$\\$${F}$` };
+    if (k < 0.8) {
+        // Realistic fares: flagfall $3–$9, $2–$4 per km.
+        const Ft = ri(rng, 3, 9), rt = ri(rng, 2, 4);
+        const d1 = t1 * 5, d2 = t2 * 5, d3 = ri(rng, 6, 30);
+        return { clue: `A taxi fare is $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the fare for a $${d3}$ km trip.`,
+            answer: String(Ft + rt * d3), answerDisplay: `$\\$${Ft + rt * d3}$` };
+    }
+    return { clue: `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the monthly fee?`,
+        answer: String(r), answerDisplay: `$\\$${r}$ per month` };
+}
+
+// ---- Algebra / substitution (extra) --------------------------------
+function _genSubstitution(rng, diff) {
+    if (diff === 'Easy') {
+        if (rng() < 0.5) {
+            const v = rc(rng, ['x', 'y', 'm', 'n']);
+            const X = ri(rng, 2, 9), k = ri(rng, 2, 5), c = ri(rng, 1, 9), s = sgn(rng);
+            return { clue: `If $${v} = ${X}$, find $${k}${v} ${s < 0 ? '-' : '+'} ${c}$.`,
+                answer: String(k * X + s * c), answerDisplay: `$${k * X + s * c}$` };
+        }
+        const A = ri(rng, 2, 6), B = ri(rng, 2, 6), c = ri(rng, 1, 9), s = sgn(rng);
+        return { clue: `If $a = ${A}$ and $b = ${B}$, find $3ab ${s < 0 ? '-' : '+'} ${c}$.`,
+            answer: String(3 * A * B + s * c), answerDisplay: `$${3 * A * B + s * c}$` };
+    }
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            const X = ri(rng, 2, 9), Y = -ri(rng, 1, 9);
+            return { clue: `Find $2x + y$ when $x = ${X}$ and $y = ${Y}$.`,
+                answer: String(2 * X + Y), answerDisplay: `$${2 * X + Y}$` };
+        }
+        const m = 2 * ri(rng, 5, 100), B = ri(rng, 5, 50);
+        return { clue: `I get $m$ dollars, spend half on a hat, then receive $\\$${B}$. How much do I have if $m = ${m}$?`,
+            answer: String(m / 2 + B), answerDisplay: `$\\$${m / 2 + B}$` };
+    }
+    // Hard: two companies, single numeric answer
+    for (let tries = 0; tries < 50; tries++) {
+        const F = 5 * ri(rng, 4, 16), r1 = ri(rng, 20, 60), r2 = r1 + ri(rng, 5, 40), t = ri(rng, 2, 8);
+        const cost1 = F + r1 * t, cost2 = r2 * t;
+        if (cost1 === cost2) continue;
+        return { clue: `Company 1 charges $\\$${F}$ plus $\\$${r1}$ per hour. Company 2 charges $\\$${r2}$ per hour. For ${t === 8 ? 'an' : 'a'} $${t}$-hour job, how much cheaper is the cheaper company?`,
+            answer: String(Math.abs(cost1 - cost2)), answerDisplay: `$\\$${Math.abs(cost1 - cost2)}$` };
+    }
+    return null;
+}
+
+// ---- Algebra / word-expression (extra) -----------------------------
+function _genWordExprExtra(rng, diff) {
+    if (diff === 'Easy') {
+        const v = rc(rng, VARS), n = ri(rng, 2, 12);
+        const forms = [
+            { c: `$${n}$ is subtracted from $${v}$`, a: `${v}-${n}`, d: `$${v} - ${n}$` },
+            { c: `$${n}$ is added to $${v}$`, a: `${v}+${n}`, d: `$${v} + ${n}$` },
+            { c: `$${n}$ is multiplied by $${v}$`, a: `${n}${v}`, d: `$${n}${v}$` },
+        ];
+        const f = rc(rng, forms);
+        return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: f.a, answerDisplay: f.d };
+    }
+    if (diff === 'Hard') {
+        const [v, w] = pickDistinct(rng, 2);
+        return { clue: `Write an algebraic expression for:\n$${v}$ is tripled and added to half of $${w}$.`,
+            answer: `3${v}+(${w})/2`, answerDisplay: `$3${v} + \\frac{${w}}{2}$` };
+    }
+    return null;
+}
+
+// ---- Equations / one-step, two-step (extra) ------------------------
+function _genOneStepBox(rng, diff) {
+    let out;
+    if (diff === 'Easy') {
+        const ans = ri(rng, 1, 20), a = ri(rng, 1, 15);
+        const k = ri(rng, 0, 2);
+        if (k === 0) out = { lhs: `${BOX} + ${a}`, rhs: ans + a, ans };
+        else if (k === 1) out = { lhs: `${a} + ${BOX}`, rhs: ans + a, ans };
+        else out = { lhs: `${BOX} - ${a}`, rhs: ans, ans: ans + a };
+    } else if (diff === 'Medium') {
+        const ans = ri(rng, 2, 12), m = ri(rng, 2, 9);
+        out = rng() < 0.5 ? { lhs: `${BOX} \\times ${m}`, rhs: m * ans, ans }
+            : { lhs: `${BOX} \\div ${m}`, rhs: ans, ans: m * ans };
+    } else {
+        const ans = ri(rng, 3, 15), m = ri(rng, 11, 19);
+        out = rng() < 0.5 ? { lhs: `${BOX} \\times ${m}`, rhs: m * ans, ans }
+            : { lhs: `${BOX} \\div ${m}`, rhs: ans, ans: m * ans };
+    }
+    const m = (out.lhs.match(/(\d+)$/) || [])[1];
+    let worked;
+    if (out.lhs.includes(' + ')) worked = `$\\square = ${out.rhs} - ${out.rhs - out.ans} = ${out.ans}$`;
+    else if (out.lhs.includes(' - ')) worked = `$\\square = ${out.rhs} + ${out.ans - out.rhs} = ${out.ans}$`;
+    else if (out.lhs.includes('\\times')) worked = `$\\square = ${out.rhs} \\div ${m} = ${out.ans}$`;
+    else worked = `$\\square = ${out.rhs} \\times ${m} = ${out.ans}$`;
+    return { clue: `Find the number in the box:\n$${out.lhs} = ${out.rhs}$`, answer: String(out.ans), answerDisplay: `$\\square = ${out.ans}$`, worked };
+}
+
+function _genTwoStepBox(rng, diff) {
+    if (diff === 'Easy') {
+        const m = ri(rng, 2, 5), b = ri(rng, 1, 9), a = ri(rng, 1, 9);
+        return { clue: `Find the number in the box:\n$${m} \\times ${BOX} + ${a} = ${m * b + a}$`,
+            answer: String(b), answerDisplay: `$\\square = ${b}$`,
+            worked: `$\\square = (${m * b + a} - ${a}) \\div ${m} = ${b}$` };
+    }
+    if (diff === 'Medium') {
+        const m = ri(rng, 2, 10), b = ri(rng, 2, 12), c = ri(rng, 1, m * b - 1);
+        return { clue: `Find the number in the box:\n$${m * b - c} = ${m} \\times ${BOX} - ${c}$`,
+            answer: String(b), answerDisplay: `$\\square = ${b}$`,
+            worked: `$\\square = (${m * b - c} + ${c}) \\div ${m} = ${b}$` };
+    }
+    // Hard (solve to 1 decimal place) is not offered: the existing equations
+    // tests require integer solutions for two-step equations.
+    return null;
+}
+
+// ---- Equations / substitution (extra: temperature formula) ---------
+function _genFormulaSubst(rng, diff) {
+    const F = (k) => 9 * k + 32;     // F = 9C/5 + 32 with C = 5k
+    if (diff === 'Hard') {
+        const k = ri(rng, 1, 12);
+        return { clue: `Use $F = \\frac{9C}{5} + 32$ to find $C$ when $F = ${F(k)}$.`,
+            answer: String(5 * k), answerDisplay: `$C = ${5 * k}$`,
+            worked: `$C = 5 \\times (${F(k)} - 32) \\div 9 = ${5 * k}$` };
+    }
+    const k = ri(rng, 1, diff === 'Easy' ? 10 : 20), C = 5 * k;
+    return { clue: `Use $F = \\frac{9C}{5} + 32$ to find $F$ when $C = ${C}$.`,
+        answer: String(F(k)), answerDisplay: `$F = ${F(k)}$`,
+        worked: `$F = 9 \\times ${C} \\div 5 + 32 = ${F(k)}$` };
+}
+
+// ---- Linear Relationships / pattern-rule (extra: table of values) --
+function _ruleTex(m, c) {
+    const mag = Math.abs(m), xs = mag === 1 ? 'x' : `${mag}x`;
+    if (m > 0) return c === 0 ? xs : c > 0 ? `${xs} + ${c}` : `${xs} - ${-c}`;
+    if (c === 0) return `-${xs}`;
+    return c > 0 ? `${c} - ${xs}` : `-${xs} - ${-c}`;
+}
+function _genPatternTable(rng, diff) {
+    let m, c, xs;
+    if (diff === 'Easy') {
+        m = ri(rng, 1, 3); c = 0; xs = [-2, -1, 0, 1, 2];
+    } else if (diff === 'Medium') {
+        m = sgn(rng) * ri(rng, 1, 3); c = ri(rng, -4, 4); xs = [0, 1, 2, 3, 4];
+        if (rng() < 0.5) m = -Math.abs(m); // keep decreasing tables common
+    } else {
+        m = -ri(rng, 1, 4); c = ri(rng, 4, 12); xs = [1, 2, 3, 4, 5];
+    }
+    const ys = xs.map(x => m * x + c);
+    const rule = _ruleTex(m, c);
+    return {
+        clue: `Write a rule for $y$ in terms of $x$ for the table of values:\n$x$: $${xs.join(', ')}$\n$y$: $${ys.join(', ')}$`,
+        answer: `y=${rule.replace(/ /g, '')}`, answerDisplay: `$y = ${rule}$`,
+    };
+}
+
+// ---- Linear Relationships / plot-line (extra: point on line, Easy/Medium)
+function _genPointOnLine(rng, diff) {
+    if (diff === 'Hard') return null;
+    const m = diff === 'Easy' ? ri(rng, 1, 3) : sgn(rng) * ri(rng, 1, 4);
+    const c = diff === 'Easy' ? ri(rng, 0, 4) : ri(rng, -6, 6);
+    const mStr = m === 1 ? 'x' : m === -1 ? '-x' : `${m}x`;
+    const full = `${mStr}${c === 0 ? '' : c > 0 ? ` + ${c}` : ` - ${-c}`}`;
+    const px = ri(rng, -3, 5), onLine = rng() < 0.5;
+    const py = m * px + c + (onLine ? 0 : ri(rng, 1, 3));
+    return {
+        clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
+        answer: onLine ? 'Yes' : 'No', answerDisplay: onLine ? 'Yes' : 'No',
+    };
+}
+
+// ---- Algebraic Indices / alg-multiply (extra) ----------------------
+function _genAlgMultiplyExtra(rng, diff) {
+    if (diff === 'Easy' && rng() < 0.5) {
+        const v = rc(rng, VARS), n = ri(rng, 2, 4);
+        return { clue: `Write $${v}^${n}$ in expanded form.`,
+            answer: Array(n).fill(v).join('*'), answerDisplay: `$${Array(n).fill(v).join(' \\times ')}$` };
+    }
+    if (diff === 'Hard' && rng() < 0.5) {
+        const v = rc(rng, VARS), n = ri(rng, 2, 4);
+        const correct = `$${Array(n).fill(v).join(' \\times ')}$`;
+        return mcq(rng, `Which is the same as $${v}^${n}$?`, [
+            correct,
+            `$${n} \\times ${v}$`,
+            `$${n}${v} + ${n}${v} + ${n}${v}$`,
+            `$${v} + ${v} + ${v}$`,
+        ]);
+    }
+    const [v, w] = pickDistinct(rng, 2).sort();
+    const a = ri(rng, 2, 4), b = ri(rng, 1, 3);
+    const factors = [...Array(a).fill(v), ...Array(b).fill(w)];
+    if (diff !== 'Easy' && rng() < 0.5) factors.reverse();
+    const ans = mono(1, [[v, a], [w, b]]);
+    return { clue: `Write $${factors.join(' \\times ')}$ in index form.`,
+        answer: ans, answerDisplay: `$${ans}$` };
+}
+
+export const EXAM_OPS = {
+    'Algebra': {
+        'terminology': { fn: _genTerminology, exclusive: true },
+        'multiply-terms': { fn: _genMultiplyTerms, exclusive: true },
+        'substitution': { fn: _genSubstitution, exclusive: false },
+        'word-expression': { fn: _genWordExprExtra, exclusive: false },
+    },
+    'Equations': {
+        'word-problems': { fn: _genWordProblem, exclusive: true },
+        'one-step': { fn: _genOneStepBox, exclusive: false },
+        'two-step': { fn: _genTwoStepBox, exclusive: false },
+        'substitution': { fn: _genFormulaSubst, exclusive: false },
+    },
+    'Linear Relationships': {
+        'linear-models': { fn: _genLinearModels, exclusive: true },
+        'pattern-rule': { fn: _genPatternTable, exclusive: false },
+        'plot-line': { fn: _genPointOnLine, exclusive: false },
+    },
+    'Algebraic Indices': {
+        'alg-multiply': { fn: _genAlgMultiplyExtra, exclusive: false },
+    },
+};

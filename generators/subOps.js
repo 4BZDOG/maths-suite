@@ -23,13 +23,16 @@
 // ============================================================
 export const SUB_OPS = {
     'Integers': [
+        { key: 'order-compare', label: 'Order / compare integers' },
         { key: 'add',      label: 'Add (+)' },
         { key: 'subtract', label: 'Subtract (−)' },
         { key: 'multiply', label: 'Multiply (×)' },
         { key: 'divide',   label: 'Divide (÷)' },
         { key: 'bodmas',   label: 'BODMAS' },
+        { key: 'directed-context', label: 'Directed numbers in context' },
     ],
     'Decimals': [
+        { key: 'place-value',    label: 'Place value / order decimals' },
         { key: 'add-subtract',   label: 'Add / Subtract' },
         { key: 'multiply-divide', label: 'Multiply / Divide' },
     ],
@@ -47,14 +50,17 @@ export const SUB_OPS = {
         { key: 'multiply-divide', label: 'Multiply / Divide' },
     ],
     'Percentages': [
+        { key: 'fdp-convert-order', label: 'Convert / order fractions, decimals, %' },
         { key: 'find-pct',        label: 'Find percentage' },
         { key: 'increase-decrease', label: 'Increase / Decrease' },
         { key: 'reverse-change',  label: 'Reverse / % change' },
     ],
     'Algebra': [
+        { key: 'terminology',     label: 'Terms, coefficients, constants', group: 'Forming and evaluating' },
         { key: 'word-expression', label: 'Expression from words',  group: 'Forming and evaluating' },
         { key: 'substitution',    label: 'Substitution',           group: 'Forming and evaluating' },
         { key: 'like-terms',      label: 'Add / subtract like terms', group: 'Simplifying' },
+        { key: 'multiply-terms',  label: 'Multiply / divide terms', group: 'Simplifying' },
         { key: 'indices-laws',    label: 'Index laws',             group: 'Simplifying', stages: ['Stage 5'] },
         { key: 'expand-simplify', label: 'Expand and simplify',    group: 'Expanding' },
         { key: 'expand',          label: 'Expand expressions',     group: 'Expanding', stages: ['Stage 5'] },
@@ -94,6 +100,7 @@ export const SUB_OPS = {
     'Financial Maths': [
         { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling' },
         { key: 'gst',               label: 'GST',                        group: 'Buying and selling' },
+        { key: 'currency',          label: 'Currency conversion',        group: 'Buying and selling' },
         { key: 'wages',           label: 'Wages / overtime / loading', group: 'Earning', stages: ['Stage 5'] },
         { key: 'commission',      label: 'Commission / PAYG tax',      group: 'Earning', stages: ['Stage 5'] },
         { key: 'simple-interest',   label: 'Simple interest',          group: 'Interest' },
@@ -138,6 +145,7 @@ export const SUB_OPS = {
         { key: 'equivalent',   label: 'Equivalent ratios',           group: 'Ratios' },
         { key: 'unit-ratio',   label: 'Ratios with unit conversion', group: 'Ratios' },
         { key: 'divide-ratio', label: 'Divide in a ratio',           group: 'Ratios' },
+        { key: 'map-scale',    label: 'Map scales',                  group: 'Ratios' },
         { key: 'unit-rate',    label: 'Unit rate',                   group: 'Rates' },
         { key: 'speed',        label: 'Speed / Distance / Time',     group: 'Rates' },
     ],
@@ -174,6 +182,7 @@ export const SUB_OPS = {
         { key: 'both-sides',   label: 'Variables on both sides', group: 'Linear equations' },
         { key: 'fractions',    label: 'With fractions',          group: 'Linear equations' },
         { key: 'substitution', label: 'With substitution',       group: 'Linear equations' },
+        { key: 'word-problems', label: 'Form and solve (worded)', group: 'Linear equations' },
         // Stage 5: Equations and Inequalities
         { key: 'inequalities', label: 'Linear inequalities',     group: 'Inequalities', stages: ['Stage 5'] },
         { key: 'simultaneous', label: 'Simultaneous equations',  group: 'Simultaneous equations', stages: ['Stage 5'] },
@@ -186,6 +195,7 @@ export const SUB_OPS = {
         { key: 'pattern-rule',      label: 'Number pattern rule',        group: 'Graphing lines' },
         { key: 'plot-line',         label: 'Plot points on y = mx + c',  group: 'Graphing lines' },
         { key: 'intercepts',        label: 'Find intercepts',            group: 'Graphing lines' },
+        { key: 'linear-models',     label: 'Linear models in context',   group: 'Graphing lines' },
         { key: 'gradient-two-points', label: 'Gradient from two points', group: 'Coordinate geometry' },
         { key: 'midpoint',          label: 'Midpoint of two points',     group: 'Coordinate geometry' },
         { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'] },
@@ -195,6 +205,7 @@ export const SUB_OPS = {
     ],
     'Properties of Geometrical Figures': [
         { key: 'angles',            label: 'Angle relationships' },
+        { key: 'classify-shapes',   label: 'Classify triangles / quadrilaterals' },
         { key: 'quad-properties',   label: 'Quadrilateral properties', stages: ['Stage 5'] },
         { key: 'congruent-tests',   label: 'Congruence tests',   stages: ['Stage 5'] },
         { key: 'similar-ratio',     label: 'Similarity scale factor', stages: ['Stage 5'] },
@@ -212,6 +223,7 @@ export const SUB_OPS = {
     'Area': [
         { key: 'area-perimeter', label: 'Area of plane shapes' },
         { key: 'circles',        label: 'Area of circles' },
+        { key: 'area-units',     label: 'Area unit conversion' },
         { key: 'surface-area',   label: 'Surface area', stages: ['Stage 5'] },
     ],
     'Volume': [

@@ -1,0 +1,113 @@
+// =============================================================
+// generators/genUtils.js
+// Shared, DOM-free helpers for the question generators: the seeded PRNG,
+// random picks, fraction/number formatting and the NESA verb pools.
+// Imported by mathsQuestionGen.js and the exam-style modules in
+// generators/exam/, so every generator shares one "fresh pick" memory
+// (resetFresh() is called once per worksheet by generateMathsQuestions).
+// =============================================================
+
+// Seeded PRNG (Mulberry32)
+export function mulberry32(seed) {
+    return function () {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+}
+
+export function ri(rng, min, max) { return Math.floor(rng() * (max - min + 1)) + min; }
+export function rc(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+
+// ── Text-quality helpers ─────────────────────────────────────────────────────
+// Given names for word problems. Varied backgrounds, short, no gendered pronoun is
+// ever needed because problems repeat the name instead of using "he"/"she".
+export const NAMES = ['Mia', 'Liam', 'Aarav', 'Chloe', 'Noah', 'Priya', 'Jack', 'Zara', 'Ethan', 'Amelia', 'Kai', 'Sofia',
+    'Omar', 'Lucy', 'Wei', 'Isla', 'Tom', 'Hana', 'Oliver', 'Grace', 'Dylan', 'Anika', 'Leo', 'Maya', 'Ravi', 'Ella'];
+
+// "Fresh" random pick: like rc() but avoids re-using an item from the same pool until the
+// pool is exhausted, so one worksheet doesn't repeat the same context (pizza, pizza, pizza).
+// Costs exactly one rng() call, same as rc(), so seeds stay deterministic.
+const _freshUsed = new Map();
+export function rcFresh(rng, arr, key) {
+    const k = key || arr.map(String).join('|').slice(0, 80);
+    let used = _freshUsed.get(k);
+    if (!used) { used = new Set(); _freshUsed.set(k, used); }
+    let idx = [];
+    for (let i = 0; i < arr.length; i++) if (!used.has(i)) idx.push(i);
+    if (idx.length === 0) { used.clear(); idx = arr.map((_, i) => i); }
+    const pick = idx[Math.floor(rng() * idx.length)];
+    used.add(pick);
+    return arr[pick];
+}
+export const pickName = (rng) => rcFresh(rng, NAMES, 'names');
+export function resetFresh() { _freshUsed.clear(); }
+
+// Build "3x^2 - x + 4" from [[coef, 'x^2'], [coef, 'x'], [coef, '']]: zero terms vanish and a
+// coefficient of 1 is implicit, so a generated polynomial reads the way a teacher would write it.
+export function polyStr(terms) {
+    let out = '';
+    for (const [c, v] of terms) {
+        if (c === 0) continue;
+        const mag = Math.abs(c);
+        const body = v ? (mag === 1 ? v : `${mag}${v}`) : String(mag);
+        out += out === '' ? (c < 0 ? `-${body}` : body) : ` ${c < 0 ? '-' : '+'} ${body}`;
+    }
+    return out || '0';
+}
+
+export const _are = (v) => (v === 1 ? '$1$ is' : `$${v}$ are`);
+export const _P = (v, noun, many) => `$${v}$ ${v === 1 ? noun : (many || noun + 's')}`;
+
+// Negative numbers get brackets when they follow a minus sign: 5 - (-3), never 5 - -3.
+export const par = (n) => (n < 0 ? `(${n})` : `${n}`);
+
+export function round(n, dp) { const f = Math.pow(10, dp); return Math.round(n * f) / f; }
+
+// Format a number as a 2-decimal-place currency string. Used in answerDisplay
+// so dollar amounts always render as "$17.40" (not "$17.4").
+export function money(n) { return Number(n).toFixed(2); }
+
+// Verb pools — the imperative that opens each clue. The base list matches the
+// NESA Mathematics K-10 (2022) syllabus voice (Calculate / Evaluate / Find /
+// Determine), broadened with the syllabus-prominent verbs Apply, Compute,
+// Verify, Show so the same skill reads in a few different ways.
+export const CALC_VERBS   = ['Calculate:', 'Evaluate:', 'Find the value of:', 'Work out:', 'Determine:', 'Compute:'];
+export const MULT_VERBS   = ['Calculate:', 'Evaluate:', 'Find the product of:', 'Work out:', 'Find the result of:', 'Compute:'];
+export const DIV_VERBS    = ['Calculate:', 'Evaluate:', 'Find the quotient of:', 'Work out:', 'Divide:', 'Compute:'];
+export const BODMAS_VERBS = ['Evaluate:', 'Calculate:', 'Apply order of operations to find:', 'Work out:', 'Simplify:', 'Compute:'];
+export const SOLVE_VERBS  = ['Solve:', 'Find $x$:', 'Determine $x$:', 'Calculate $x$:', 'Find the value of $x$:', 'Solve for $x$:'];
+
+export function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+export function lcm(a, b) { return (a * b) / gcd(a, b); }
+
+// Simplify fraction; return {n, d}
+export function simplify(n, d) {
+    const g = gcd(Math.abs(n), Math.abs(d));
+    return { n: n / g, d: d / g };
+}
+// Render an answer fraction in the same math-mode form as the question
+// (\frac{n}{d}) so HTML preview and answer key both show stacked fractions
+// rather than mixing "2/5" with the question's $\frac{2}{5}$.
+export function fracStr(n, d) {
+    const s = simplify(n, d);
+    return s.d === 1 ? String(s.n) : `$\\frac{${s.n}}{${s.d}}$`;
+}
+
+// Multiple-choice helper, matching the school papers' "circle one answer"
+// items: four options labelled A–D, one per line under the stem (so a long
+// option never wraps into the next one). `options[0]`
+// must be the correct option; the order is shuffled with `rng`. Options are
+// strings (wrap maths in $…$). Returns { clue, answer: 'B', answerDisplay }.
+export function mcq(rng, stem, options) {
+    const order = options.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+    }
+    const letters = 'ABCD';
+    const line = order.map((o, i) => `(${letters[i]}) ${options[o]}`).join('\n');
+    const letter = letters[order.indexOf(0)];
+    return { clue: `${stem}\n${line}`, answer: letter, answerDisplay: `(${letter}) ${options[0]}` };
+}
