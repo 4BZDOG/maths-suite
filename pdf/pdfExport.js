@@ -5,7 +5,7 @@ import { state, syncSettingsFromDOM } from '../core/state.js';
 import { showToast } from '../ui/toast.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawHeader, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
+import { buildCtx, drawPageHead, PRINT_BANDS, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
 import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
@@ -707,7 +707,7 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
         drawExportIdFooter(ctx, exportId, m.pScale);
         doc.addPage();
         drawWatermark();
-        flow.pageStartY = MARGIN + 15 * scale;
+        flow.pageStartY = flow.onNewPage ? flow.onNewPage() : MARGIN + 15 * scale;
         flow.cy         = flow.pageStartY;
         flow.colY       = [flow.pageStartY, flow.pageStartY];
         flow.col        = 0;
@@ -735,7 +735,7 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
  * Draw a question page (Easy / Medium / Hard) in PDF.
  * Returns the number of questions that did NOT fit (overflow count).
  */
-function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1) {
+function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1, onNewPage = null) {
     if (!questions || !questions.length) return 0;
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, scale, pdfFont } = ctx;
     pScale = pScale || scale;
@@ -743,7 +743,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
     const { cols, colW, itemGap } = m;
 
     // Per-column Y trackers (2-column mode); cy tracks the single column / deepest extent.
-    const flow = { cy: startY, col: 0, colY: [startY, startY], pagesUsed: 1, pageStartY: startY };
+    const flow = { cy: startY, col: 0, colY: [startY, startY], pagesUsed: 1, pageStartY: startY, onNewPage };
 
     const strip = _drawOutcomesStrip(ctx, m, flow.cy);
     if (strip > 0) {
@@ -1140,24 +1140,27 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
         return 1 + cnt('easy') + cnt('medium');   // hard
     };
 
-    const BANDS = {
-        easy:   { instr: '🌱 EASY — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.',   rgb: [16, 185, 129] },
-        medium: { instr: '⚡ MEDIUM — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.', rgb: [245, 158, 11] },
-        hard:   { instr: '🔥 HARD — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.',   rgb: [239, 68, 68] },
+    // The first band page of the set carries the hero head (title + Name /
+    // Class / Date); every other page a one-line running head.
+    let heroDone = false;
+    const head = (band, ps, cont = false) => {
+        const hero = !heroDone && band !== 'key';
+        if (hero) heroDone = true;
+        return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont });
     };
 
     for (const pType of selectedPages) {
-        if (BANDS[pType]) {
+        if (PRINT_BANDS[pType]) {
             addPage();
             const ps = getPScale(pType);
-            const sy = drawHeader(ctx, title, sub, BANDS[pType].instr, false, setIndicator, ps, exportId, BANDS[pType].rgb);
-            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType));
+            const sy = head(pType, ps);
+            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'key') {
             addPage();
             const ps = getPScale('key');
-            const sy = drawHeader(ctx, title, sub, 'ANSWER KEY', true, setIndicator, ps, exportId);
+            const sy = head('key', ps);
             // Always trim answer key to only questions that were rendered on question pages
             const keySets = {
                 easy:   (sets.easy   || []).slice(0, visibleCounts.easy   ?? (sets.easy   || []).length),
@@ -1173,6 +1176,15 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
         }
     }
 
+    // Page n of N + title on every page of this set (formula sheet included).
+    const setEnd = doc.getNumberOfPages();
+    const setStart = pagesBeforeSet + 1;
+    for (let p = setStart; !env.isFirstPage && p <= setEnd; p++) {
+        doc.setPage(p);
+        drawSetFooter(ctx, { title, page: p - setStart + 1, pages: setEnd - setStart + 1 });
+    }
+    doc.setPage(setEnd);
+
     // Back-to-back printing: a blank page keeps the next set on a fresh sheet.
     // 'odd' pads only sets with an odd page count; 'always' adds one after every set.
     // Never after the final set (nothing follows it).
@@ -1185,7 +1197,7 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
             if (!cfg.blankPageEmpty) {
                 doc.setFont(ctx.pdfFont || 'helvetica', 'normal');
                 doc.setFontSize(7);
-                doc.setTextColor(200, 200, 200);
+                doc.setTextColor(...MUTED_INK);
                 doc.text('This page is intentionally left blank', PAGE_WIDTH / 2, PAGE_HEIGHT - MARGIN, { align: 'center' });
             }
         }
