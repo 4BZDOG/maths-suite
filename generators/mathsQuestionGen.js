@@ -220,6 +220,15 @@ function roundHalfUp(scaled, dp) {
     return { deciding, answer: answer.toFixed(dp), dir: deciding >= 5 ? '≥ 5, round up' : '< 5, round down' };
 }
 
+// Exact decimal string for an integer scaled by 10^dp (e.g. (1388, 2) → "13.88").
+// Integer digits only, so no float error. `strip` drops trailing zeros ("3.50" → "3.5").
+function scaledDecimal(n, dp, strip = false) {
+    const digits = String(Math.abs(n)).padStart(dp + 1, '0');
+    let out = dp ? `${digits.slice(0, -dp)}.${digits.slice(-dp)}` : digits;
+    if (strip && dp) out = out.replace(/\.?0+$/, '');
+    return (n < 0 ? '-' : '') + out;
+}
+
 
 
 const ALGEBRA_VARS = ['x', 'n', 'm', 'k', 'p', 't'];
@@ -281,7 +290,7 @@ function _pickType(rng, filtered, max) {
 // ============================================================
 function genIntegers(rng, diff, allowedOps) {
     const OP_MAP = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide', 'bodmas': 'bodmas' };
-    let pool = diff === 'Easy' ? ['+', '-', '×'] : ['+', '-', '×', '÷', 'bodmas'];
+    let pool = diff === 'Easy' ? ['+', '-', '×', '÷'] : ['+', '-', '×', '÷', 'bodmas'];
     if (allowedOps) pool = pool.filter(op => allowedOps.includes(OP_MAP[op]));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -473,6 +482,30 @@ function genIntegers(rng, diff, allowedOps) {
     if (op === '÷') {
         const [lo, hi] = diff === 'Easy' ? [2, 12] : diff === 'Medium' ? [3, 25] : [8, 50];
         const b = ri(rng, lo, hi), ans = ri(rng, lo, hi);
+        // Easy: directed-number division with exact integer quotients (−24 ÷ 6, 36 ÷ (−4), −36 ÷ (−4)).
+        if (diff === 'Easy' && rng() < 0.5) {
+            const d = ri(rng, 2, 9) * (rng() < 0.5 ? -1 : 1);     // divisor
+            const q = ri(rng, 2, 12) * (rng() < 0.5 ? -1 : 1);    // quotient
+            const n = q * d;                                       // dividend, so n ÷ d = q exactly
+            const nStr = String(n);
+            const dStr = d < 0 ? `(${d})` : String(d);
+            // Negative dividend shared by a positive divisor: a change spread evenly over equal parts.
+            if (n < 0 && d > 0 && rng() < 0.4) {
+                const clue = rc(rng, [
+                    `A submarine's depth changes by $${nStr}$ m in $${d}$ equal steps. What is the change in each step?`,
+                    `The temperature changes by a total of $${nStr}$°C over $${d}$ equal hours. How much does it change each hour?`,
+                    `A tank's water level changes by $${nStr}$ cm over $${d}$ equal hours. What is the change each hour?`,
+                ]);
+                return { clue, answer: String(q), worked: `$${nStr} \\div ${d} = ${q}$` };
+            }
+            const clue = rc(rng, [
+                `${rc(rng, DIV_VERBS)} $${nStr} \\div ${dStr}$`,
+                `Divide $${nStr}$ by $${dStr}$`,
+                `What is $${nStr} \\div ${dStr}$?`,
+                `Find the quotient of $${nStr}$ and $${dStr}$`,
+            ]);
+            return { clue, answer: String(q), worked: `$${nStr} \\div ${dStr} = ${q}$` };
+        }
         // Easy: 25% word problem
         if (diff === 'Easy' && rng() < 0.25) {
             const total = b * ans;
@@ -614,11 +647,11 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
     // type → sub-op mapping per difficulty
     const maps = {
         Easy:   { 'add-subtract': [0, 3], 'multiply-divide': [1, 2] },
-        Medium: { 'add-subtract': [0, 1, 3], 'multiply-divide': [2] },
+        Medium: { 'add-subtract': [0, 1, 3], 'multiply-divide': [2, 4] },
         Hard:   { 'multiply-divide': [1, 3, 4], 'add-subtract': [0, 2] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 3 : 4);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : 4);
     if (type === -1) return null;
 
     if (diff === 'Easy') {
@@ -759,6 +792,51 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
                 `What is $${a} \\times ${b}$?`,
             ]);
             return { clue: ph, answer: String(ansM), worked: `$${a} \\times ${b} = ${ansM}$` };
+        }
+        if (type === 4) {
+            // Medium division with exact terminating answers, built from scaled integers.
+            if (rng() < 0.6) {
+                // decimal ÷ whole number: a 2 d.p. quotient A/100 times b gives a 2 d.p. dividend.
+                const A = ri(rng, 105, 999), b = ri(rng, 2, 9);
+                const dvStr = scaledDecimal(A * b, 2);     // e.g. 13.88
+                const ansStr = scaledDecimal(A, 2, true);  // e.g. 3.47 (or 3.5)
+                if (rng() < 0.3) {
+                    const ctx = rc(rng, [
+                        `A rope of $${dvStr}$ m is cut into $${b}$ equal pieces. How long is each piece?`,
+                        `$${b}$ friends share $\\$${dvStr}$ equally. How much does each friend receive?`,
+                        `A jug holds $${dvStr}$ L and is poured equally into $${b}$ bottles. How much goes in each bottle?`,
+                    ]);
+                    return { clue: ctx, answer: ansStr, worked: `$${dvStr} \\div ${b} = ${ansStr}$` };
+                }
+                const ph = rc(rng, [
+                    `${rc(rng, DIV_VERBS)} $${dvStr} \\div ${b}$`,
+                    `Divide $${dvStr}$ by $${b}$`,
+                    `What is $${dvStr} \\div ${b}$?`,
+                    `Find the quotient of $${dvStr}$ and $${b}$`,
+                ]);
+                return { clue: ph, answer: ansStr, worked: `$${dvStr} \\div ${b} = ${ansStr}$` };
+            }
+            // decimal ÷ 0.1 … 0.9 or 0.01: the dividend is q × divisor, so the quotient q is a whole number.
+            const DIVISORS = [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [1, 2]];
+            const [dn, ddp] = rc(rng, DIVISORS);     // divisor = dn / 10^ddp
+            const q = ri(rng, 2, 40);
+            const dvStr = scaledDecimal(q * dn, ddp);  // e.g. 4.8, 0.37
+            const dStr = scaledDecimal(dn, ddp);       // e.g. 0.4, 0.01
+            if (rng() < 0.3) {
+                const ctx = rc(rng, [
+                    `How many pieces of $${dStr}$ m can be cut from a $${dvStr}$ m rope?`,
+                    `A rope of $${dvStr}$ m is cut into pieces of $${dStr}$ m. How many pieces are there?`,
+                    `How many $${dStr}$ L portions can be filled from $${dvStr}$ L of juice?`,
+                ]);
+                return { clue: ctx, answer: String(q), worked: `$${dvStr} \\div ${dStr} = ${q}$` };
+            }
+            const ph = rc(rng, [
+                `${rc(rng, DIV_VERBS)} $${dvStr} \\div ${dStr}$`,
+                `Divide $${dvStr}$ by $${dStr}$`,
+                `What is $${dvStr} \\div ${dStr}$?`,
+                `Find the quotient of $${dvStr}$ and $${dStr}$`,
+            ]);
+            return { clue: ph, answer: String(q), worked: `$${dvStr} \\div ${dStr} = ${q}$` };
         }
         // type 3: money-context addition
         const dollars1 = ri(rng, 1, 49);
@@ -954,12 +1032,12 @@ function genRounding(rng, diff, allowedOps) {
         return op === 'sci-notation' ? _genSciNotation(rng, diff) : _genMeasurementError(rng, diff);
     }
     const maps = {
-        Easy:   { 'nearest': [0, 1, 2] },
+        Easy:   { 'nearest': [0, 1, 2], 'decimal-places': [3], 'sig-figs': [4] },
         Medium: { 'nearest': [0, 3, 4, 5], 'decimal-places': [1, 2], 'sig-figs': [6] },
         Hard:   { 'nearest': [0, 4, 5], 'decimal-places': [1], 'sig-figs': [2, 3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 2 : diff === 'Medium' ? 6 : 5);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 4 : diff === 'Medium' ? 6 : 5);
     if (type === -1) return null;
 
     if (diff === 'Easy') {
@@ -1004,6 +1082,62 @@ function genRounding(rng, diff, allowedOps) {
                 `Write $${n}$ as a whole number (rounded)`,
             ]);
             return { clue: ph, answer: String(Math.round(n)), worked: `$${n} \\to ${Math.round(n)}$ (tenths digit $${frac}$ ${dir1})` };
+        }
+        if (type === 3) {
+            // Easy decimal places: a 2 d.p. number to 1 d.p., or a 3 d.p. number to 2 d.p.
+            // Single-digit whole part, so the only thing to decide is the deciding digit.
+            const dpE = rc(rng, [1, 2]);
+            const scaledE = dpE === 1 ? ri(rng, 110, 999) : ri(rng, 1001, 9999);   // hundredths / thousandths
+            const displayE = scaledDecimal(scaledE, dpE + 1);
+            const { deciding: decE, answer: ansE, dir: dirE } = roundHalfUp(scaledE, dpE);
+            const s = dpE > 1 ? 's' : '';
+            const ordE = dpE === 1 ? '2nd' : '3rd';
+            const worked = `$${displayE} \\to ${ansE}$ (${ordE} d.p. digit $${decE}$ ${dirE})`;
+            if (rng() < 0.3) {
+                const ctx = rc(rng, [
+                    `A runner's time is $${displayE}$ seconds. Round this to ${dpE} decimal place${s}.`,
+                    `A bag of sugar weighs $${displayE}$ kg. Round the mass to ${dpE} d.p.`,
+                    `A plank is $${displayE}$ m long. Give its length correct to ${dpE} decimal place${s}.`,
+                ]);
+                return { clue: ctx, answer: ansE, worked };
+            }
+            const phE = rc(rng, [
+                `Round $${displayE}$ to ${dpE} decimal place${s}`,
+                `Write $${displayE}$ correct to ${dpE} decimal place${s}`,
+                `Round $${displayE}$ to ${dpE} d.p.`,
+                `Express $${displayE}$ correct to ${dpE} d.p.`,
+            ]);
+            return { clue: phE, answer: ansE, worked };
+        }
+        if (type === 4) {
+            // Easy significant figures: 1 s.f. of a 4-digit whole number (nearest thousand),
+            // or 2 s.f. of a 3-digit whole number (nearest ten). Integer arithmetic throughout.
+            const sfE = rc(rng, [1, 2]);
+            const nE = sfE === 1 ? ri(rng, 1000, 9999) : ri(rng, 100, 999);
+            const factorE = sfE === 1 ? 1000 : 10;
+            const lowE = Math.floor(nE / factorE), remE = nE % factorE;
+            const ansSf = (lowE + (remE * 2 >= factorE ? 1 : 0)) * factorE;   // half-up, exact
+            const sfLabel = `${sfE} significant figure${sfE > 1 ? 's' : ''}`;
+            const sfShort = `${sfE} s.f.`;
+            const orderAboveE = Math.pow(10, String(nE).length);            // 10^(number of digits)
+            const edgeE = ansSf >= orderAboveE ? ' *Note: trailing zeros are not significant.*' : '';
+            const decSf = Math.floor(nE / (factorE / 10)) % 10;
+            const dirSf = decSf >= 5 ? '≥ 5, round up' : '< 5, round down';
+            const worked = `$${nE} \\to ${ansSf}$ (next digit $${decSf}$ ${dirSf})`;
+            if (rng() < 0.3) {
+                const ctx = rc(rng, [
+                    `About $${nE}$ people attended the fair. Round this to ${sfLabel}${edgeE}.`,
+                    `A town has a population of $${nE}$. Give the population to ${sfLabel}${edgeE}.`,
+                ]);
+                return { clue: ctx, answer: String(ansSf), worked };
+            }
+            const phSf = rc(rng, [
+                `Round $${nE}$ to *${sfLabel}*${edgeE}`,
+                `Write $${nE}$ correct to ${sfLabel}${edgeE}`,
+                `Express $${nE}$ to ${sfShort}${edgeE}`,
+                `Round $${nE}$ to ${sfShort}${edgeE}`,
+            ]);
+            return { clue: phSf, answer: String(ansSf), worked };
         }
         // type 2: nearest 100
         const n2 = ri(rng, 150, 9850);
@@ -1538,14 +1672,14 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
 function genPercentages(rng, diff, allowedOps, _depth = 0) {
     if (_depth > 25) return null;
     const maps = {
-        Easy:   { 'find-pct': [0, 2], 'increase-decrease': [1] },
+        Easy:   { 'find-pct': [0, 2], 'increase-decrease': [1], 'reverse-change': [3] },
         Medium: { 'find-pct': [0, 2], 'increase-decrease': [1, 3] },
         Hard:   { 'reverse-change': [0, 1], 'find-pct': [2], 'increase-decrease': [3, 4] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
 
     if (diff === 'Easy') {
-        const typeE = _pickType(rng, filtered, 2);
+        const typeE = _pickType(rng, filtered, 3);
         if (typeE === -1) return null;
         if (typeE === 2 && rng() < 0.35) {
             const shaded = ri(rng, 5, 95);
@@ -1588,6 +1722,54 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             ]);
             const worked = `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$`;
             return { clue: ph, answer: String(ans), answerDisplay: String(ans), worked };
+        }
+        if (typeE === 3) {
+            // Reverse change, Easy: find the whole from a friendly percentage, or find a
+            // percentage increase/decrease between two whole-number amounts (exact answers).
+            if (rng() < 0.5) {
+                // pct × (100 / pct) gives a whole number; `part` is then exactly the answer's pct share.
+                const pctR = rc(rng, [10, 20, 25, 50]);
+                const partR = ri(rng, 2, 20);
+                const wholeR = partR * (100 / pctR);     // 10%: ×10, 20%: ×5, 25%: ×4, 50%: ×2
+                const phR = rc(rng, [
+                    `$${pctR}\\%$ of a number is $${partR}$. What is the number?`,
+                    `$${pctR}\\%$ of a number is $${partR}$. Find the number.`,
+                    `Find the number if $${pctR}\\%$ of it is $${partR}$.`,
+                    `Taking $${pctR}\\%$ of a number gives $${partR}$. What is the original number?`,
+                ]);
+                return {
+                    clue: phR,
+                    answer: String(wholeR),
+                    answerDisplay: String(wholeR),
+                    worked: `$${partR} \\div \\frac{${pctR}}{100} = ${wholeR}$`,
+                };
+            }
+            // Percentage increase or decrease from a friendly pair (old is a multiple of 20,
+            // so old × pct / 100 is a whole number and the percentage is the answer).
+            const pctC = rc(rng, [10, 20, 25, 50]);
+            const oldC = 20 * ri(rng, 1, 5);
+            const changeC = (oldC / 20) * (pctC / 5);     // = oldC × pctC / 100, exact
+            const up = rng() < 0.5;
+            const newC = up ? oldC + changeC : oldC - changeC;
+            const worked = up
+                ? `$\\frac{${newC} - ${oldC}}{${oldC}} \\times 100 = ${pctC}$`
+                : `$\\frac{${oldC} - ${newC}}{${oldC}} \\times 100 = ${pctC}$`;
+            const phC = up
+                ? rc(rng, [
+                    `A price rose from $\\$${oldC}$ to $\\$${newC}$. Find the percentage increase.`,
+                    `The cost of a ticket went up from $\\$${oldC}$ to $\\$${newC}$. What is the percentage increase?`,
+                    `A bike's price increased from $\\$${oldC}$ to $\\$${newC}$. Calculate the percentage increase.`,
+                    `The number of students grew from $${oldC}$ to $${newC}$. What is the percentage increase?`,
+                    `A plant grew from $${oldC}$ cm to $${newC}$ cm. Find the percentage increase.`,
+                ])
+                : rc(rng, [
+                    `A price fell from $\\$${oldC}$ to $\\$${newC}$. Find the percentage decrease.`,
+                    `The cost of a jacket dropped from $\\$${oldC}$ to $\\$${newC}$. What is the percentage decrease?`,
+                    `A tank's water level fell from $${oldC}$ L to $${newC}$ L. Calculate the percentage decrease.`,
+                    `The attendance dropped from $${oldC}$ to $${newC}$. Find the percentage decrease.`,
+                    `A bag of rice went from $${oldC}$ kg to $${newC}$ kg. Find the percentage decrease.`,
+                ]);
+            return { clue: phC, answer: String(pctC), answerDisplay: `${pctC}%`, worked };
         }
         // typeE 1: sale-price after discount OR price increase
         if (rng() < 0.4) {
