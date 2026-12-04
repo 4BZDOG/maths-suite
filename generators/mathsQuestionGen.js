@@ -3830,7 +3830,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Three angles at a point measure $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°. Calculate the value of $x$.`,
             `Find $x$ given that three angles around a point are $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°.`,
         ]);
-        return { clue: ph, answer: String(x), answerDisplay: `x = ${x}`,
+        return { clue: ph, answer: String(x), answerDisplay: `$x = ${x}$`,
             worked: `Angles at a point sum to $360$°, so $(${e[0]}) + (${e[1]}) + (${e[2]}) = 360$. Collecting terms: $${P}x${_algTerm(K)} = 360$, so $${P}x = ${360 - K}$ and $x = ${x}$` };
     }
     if (type === 11) {
@@ -3849,7 +3849,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Find $x$ in an isosceles triangle whose base angles are $(${eB})$° and whose apex angle is $(${eA})$°.`,
             `The base angles of an isosceles triangle are each $(${eB})$° and the apex angle is $(${eA})$°. Calculate $x$.`,
         ]);
-        return { clue: ph, answer: String(x), answerDisplay: `x = ${x}`,
+        return { clue: ph, answer: String(x), answerDisplay: `$x = ${x}$`,
             worked: `Angles in a triangle sum to $180$°, so $2(${eB}) + (${eA}) = 180$. Collecting terms: $${A2}x${_algTerm(C)} = 180$, so $${A2}x = ${180 - C}$ and $x = ${x}$` };
     }
     if (type === 2) {
