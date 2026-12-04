@@ -5990,7 +5990,12 @@ function genProbability(rng, diff, allowedOps) {
             const [given, find] = aGivenB ? [B, A] : [A, B];
             const nGiven = aGivenB ? both + onlyB : both + onlyA;
             const p = pf(both, nGiven);
-            return { clue: `The two-way table shows how many students in a year group play ${A} and ${B}. Given that a student plays ${given}, find the probability that they also play ${find}.`,
+            const lead = rc(rng, [
+                `In a year group of $${T}$ students, the two-way table shows how many play ${A} and ${B}.`,
+                `The two-way table shows how many of the $${T}$ students in a year group play ${A} and ${B}.`,
+                `A year group of $${T}$ students was asked which sports they play. The two-way table shows how many play ${A} and ${B}.`,
+            ]);
+            return { clue: `${lead} Given that a student plays ${given}, find the probability that they also play ${find}.`,
                 answer: p.answer, answerDisplay: p.answerDisplay,
                 worked: `Only the ${nGiven} students who play ${given} count: $P = \\frac{${both}}{${nGiven}} = \\frac{${p.s.n}}{${p.s.d}}$`,
                 diagram: { type: 'table', essential: true, head: ['', cap(B), `Not ${B}`, 'Total'],
@@ -6110,7 +6115,14 @@ function genProbability(rng, diff, allowedOps) {
         const total = bt + bn + gt + gn;
         const table = { type: 'table', essential: true, head: ['', 'Plays tennis', 'Does not', 'Total'],
             rows: [['Boys', bt, bn, bt + bn], ['Girls', gt, gn, gt + gn], ['Total', bt + gt, bn + gn, total]] };
-        const lead = 'The two-way table shows how many students in a class play tennis.';
+        // The total sits in the clue so each question's text is unique (the
+        // table alone carries the numbers); several leads vary the context.
+        const lead = rc(rng, [
+            `The two-way table shows how many of the $${total}$ students in a class play tennis.`,
+            `$${total}$ students in a class were asked whether they play tennis. The two-way table shows the results.`,
+            `A class of $${total}$ students was surveyed about tennis, and the results are in the two-way table.`,
+            `The two-way table records $${total}$ students from one class and whether each one plays tennis.`,
+        ]);
         if (diff === 'Easy') {
             const cells = [
                 { d: `a *boy who plays tennis*`, v: bt },
@@ -9221,7 +9233,17 @@ function genDataViz(rng, diff, allowedOps) {
             ['Pizza', 'Pasta', 'Burgers', 'Sushi', 'Salad', 'Tacos'],
             ['Bus', 'Train', 'Car', 'Walk', 'Bike', 'Tram'],
         ];
-        const cats = rc(rng, CAT_SETS).slice(0, n);
+        // Each category set carries its own survey context, so the clue text
+        // varies with the data (a number-free clue is otherwise a duplicate).
+        const FREQ_CTX = [
+            'a class survey of favourite sports',
+            'a class survey of favourite colours',
+            'a class survey of favourite foods',
+            'a survey of how students travel to school',
+        ];
+        const catSet = rc(rng, CAT_SETS);
+        const ctx = FREQ_CTX[CAT_SETS.indexOf(catSet)];
+        const cats = catSet.slice(0, n);
         const header = rc(rng, [['Category', 'Frequency'], ['Favourite', 'Frequency'], ['Item', 'Number of students']]);
         const freqTable = { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, freqs[i]]) };
         if (diff !== 'Easy' && r < 0.33) {
@@ -9230,7 +9252,8 @@ function genDataViz(rng, diff, allowedOps) {
             // ensure a unique maximum so the answer is well defined
             if (freqs.filter(f => f === maxF).length === 1) {
                 const cat = cats[freqs.indexOf(maxF)];
-                return { clue: rc(rng, [`The frequency table shows the results of a survey. Which category is the mode?`, `Use the frequency table to find the *mode* (the most popular category).`]),
+                const ask = rc(rng, ['Which category is the mode?', 'Use the frequency table to find the *mode* (the most popular category).', 'Find the *mode*, the category with the highest frequency.']);
+                return { clue: `The frequency table shows ${ctx}. ${ask}`,
                     answer: cat, answerDisplay: cat,
                     worked: `The mode is the category with the highest frequency ($${maxF}$) → ${cat}.`, diagram: freqTable };
             }
@@ -9238,11 +9261,18 @@ function genDataViz(rng, diff, allowedOps) {
         if (diff === 'Hard' && r < 0.66) {
             // what fraction of the data is in the first category?
             const g = gcd(freqs[0], total);
-            return { clue: `The frequency table shows a class survey. What fraction of the data is in the *${cats[0]}* category? Give your answer in simplest form.`,
+            const intro = rc(rng, [`The frequency table shows ${ctx}.`, 'Refer to the frequency table.', `The table below summarises ${ctx}.`]);
+            return { clue: `${intro} What fraction of the data is in the *${cats[0]}* category? Give your answer in simplest form.`,
                 answer: `${freqs[0] / g}/${total / g}`, answerDisplay: `$\\frac{${freqs[0] / g}}{${total / g}}$`,
                 worked: `$\\frac{${freqs[0]}}{${total}} = \\frac{${freqs[0] / g}}{${total / g}}$`, diagram: freqTable };
         }
-        return { clue: rc(rng, [`How many data values are there in total in the frequency table?`, `Use the frequency table to find the *total* number of responses.`]),
+        const totalAsk = rc(rng, [
+            'How many data values are there in total in the frequency table?',
+            'Use the frequency table to find the *total* number of responses.',
+            'Find the *total* number of responses in the frequency table.',
+            'Add up the frequencies to find the *total* number of responses.',
+        ]);
+        return { clue: `The frequency table shows ${ctx}. ${totalAsk}`,
             answer: String(total), answerDisplay: `$${total}$`,
             worked: `$${freqs.join(' + ')} = ${total}$`, diagram: freqTable };
     }
@@ -9327,8 +9357,17 @@ function genDataViz(rng, diff, allowedOps) {
             ['a plant’s height measured each week', 'line graph'],
             ['the spread of a set of test scores', 'dot plot'],
             ['the times for a class to run 100 m', 'dot plot'],
+            ['the number of votes each candidate received in a school election', 'column graph'],
+            ['the number of students who walk, ride or catch the bus to school', 'column graph'],
+            ['the share of a family’s weekly budget spent on food, rent and transport', 'sector (pie) graph'],
+            ['how a day’s 24 hours are split between sleep, school and other activities', 'sector (pie) graph'],
+            ['the number of visitors to a museum each month for a year', 'line graph'],
+            ['the balance of a savings account at the end of each month', 'line graph'],
+            ['the heights of 20 students measured to the nearest centimetre', 'dot plot'],
+            ['the minutes each student spent on homework last night', 'dot plot'],
         ]);
-        return { clue: `Which graph best displays *${c[0]}*?`,
+        const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'Which graph would be the best choice to display']);
+        return { clue: `${ask} *${c[0]}*?`,
             answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
     }
 
@@ -9624,17 +9663,33 @@ function genNetworks(rng, diff, allowedOps) {
         const E = ri(rng, V - 1 + (diff === 'Easy' ? 1 : 2), V + (diff === 'Hard' ? 8 : 5));
         const F = 2 - V + E;
         const ask = diff === 'Hard' ? rc(rng, ['F', 'V', 'E']) : 'F';
+        // Each ask has several wordings (numbers stay in the same order, so the
+        // clue still reads as V/E, E/F or V/F for each ask).
         if (ask === 'V') {
-            return { clue: `A connected planar graph has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of *vertices*.`,
+            return { clue: rc(rng, [
+                    `A connected planar graph has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of *vertices*.`,
+                    `A connected planar network has $${E}$ edges and $${F}$ faces. Find the number of *vertices*.`,
+                    `For a connected planar graph with $${E}$ edges and $${F}$ faces, use Euler's formula to calculate the number of *vertices*.`,
+                ]),
                 answer: String(V), answerDisplay: `$${V}$`,
                 worked: `$V = 2 - F + E = 2 - ${F} + ${E} = ${V}$` };
         }
         if (ask === 'E') {
-            return { clue: `A connected planar graph has $${V}$ vertices and $${F}$ faces. Use Euler's formula to find the number of *edges*.`,
+            return { clue: rc(rng, [
+                    `A connected planar graph has $${V}$ vertices and $${F}$ faces. Use Euler's formula to find the number of *edges*.`,
+                    `A connected planar network has $${V}$ vertices and $${F}$ faces. Find the number of *edges*.`,
+                    `For a connected planar graph with $${V}$ vertices and $${F}$ faces, calculate the number of *edges*.`,
+                ]),
                 answer: String(E), answerDisplay: `$${E}$`,
                 worked: `$E = V + F - 2 = ${V} + ${F} - 2 = ${E}$` };
         }
-        return { clue: `A connected planar graph has $${V}$ vertices and $${E}$ edges. Use Euler's formula $V + F - E = 2$ to find the number of *faces*.`,
+        return { clue: rc(rng, [
+                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Use Euler's formula $V + F - E = 2$ to find the number of *faces*.`,
+                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Find the number of *faces* it has.`,
+                `Euler's formula links the vertices, faces and edges of a connected planar graph. A graph has $${V}$ vertices and $${E}$ edges. Find the number of *faces*.`,
+                `For a connected planar graph with $${V}$ vertices and $${E}$ edges, use $V + F - E = 2$ to find the number of *faces*.`,
+                `A planar graph is connected and has $${V}$ vertices and $${E}$ edges. Calculate the number of *faces*.`,
+            ]),
             answer: String(F), answerDisplay: `$${F}$`,
             worked: `$F = 2 - V + E = 2 - ${V} + ${E} = ${F}$` };
     }
@@ -9647,14 +9702,32 @@ function genNetworks(rng, diff, allowedOps) {
         if (sum % 2 !== 0) { degrees[0] += 1; sum += 1; }   // even sum ⇒ whole edges
         const E = sum / 2;
         if (diff === 'Easy') {
-            return { clue: `A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
+            return { clue: rc(rng, [
+                    `A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
+                    `A network has $${E}$ edges. Find the *sum of the degrees* of all its vertices.`,
+                    `A network contains $${E}$ edges. What is the *sum of the degrees* of its vertices?`,
+                    `Each edge joins two vertices. A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
+                ]),
                 answer: String(2 * E), answerDisplay: `$${2 * E}$`,
                 worked: `Sum of degrees $= 2 \\times \\text{edges} = 2 \\times ${E} = ${2 * E}$` };
         }
+        // The degree list is always written out (it is the data), so each question's
+        // text is unique; the drawn network is a bonus when one can be realised.
         const dgm = _networkDiagram(degrees);
+        const degList = degrees.join(', ');
         const clue = dgm
-            ? `The network drawn below has the vertex degrees shown. How many *edges* does it have?`
-            : `The vertices of a network have degrees $${degrees.join(', ')}$. How many *edges* does the network have?`;
+            ? rc(rng, [
+                `The network drawn below has vertices with degrees $${degList}$. How many *edges* does it have?`,
+                `The network drawn below has vertex degrees $${degList}$. Find the number of *edges*.`,
+                `A network is drawn below. Its vertices have degrees $${degList}$. How many *edges* does the network have?`,
+                `Look at the network drawn below, whose vertex degrees are listed as $${degList}$. How many *edges* does it have?`,
+            ])
+            : rc(rng, [
+                `The vertices of a network have degrees $${degList}$. How many *edges* does the network have?`,
+                `A network has vertices of degrees $${degList}$. How many *edges* does it have?`,
+                `A network has vertex degrees $${degList}$. Find the number of *edges*.`,
+                `A network with degrees $${degList}$ has how many *edges*?`,
+            ]);
         return { clue, answer: String(E), answerDisplay: `$${E}$`,
             worked: `Edges $= \\tfrac{1}{2}\\sum\\deg = \\tfrac{1}{2}(${sum}) = ${E}$`, diagram: dgm };
     }
@@ -9670,10 +9743,22 @@ function genNetworks(rng, diff, allowedOps) {
     for (let i = degrees.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [degrees[i], degrees[j]] = [degrees[j], degrees[i]]; }
     const odd = degrees.filter(d => d % 2 === 1).length;
     const ans = odd === 0 ? 'Eulerian circuit' : odd === 2 ? 'Eulerian trail' : 'neither';
+    // The degree list is always written out so each question's text is unique.
     const dgm = _networkDiagram(degrees);
+    const degList = degrees.join(', ');
     const clue = dgm
-        ? `For the connected network drawn below, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`
-        : `A connected network has vertices of degree $${degrees.join(', ')}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`;
+        ? rc(rng, [
+            `For the connected network drawn below, with vertices of degree $${degList}$, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `The connected network drawn below has vertices of degree $${degList}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `Look at the connected network drawn below, whose vertices have degree $${degList}$. Is it an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `A connected network is drawn below, with vertices of degree $${degList}$. Classify it as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.`,
+        ])
+        : rc(rng, [
+            `A connected network has vertices of degree $${degList}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `A connected network has vertices of degree $${degList}$. Classify it as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.`,
+            `Consider a connected network with vertices of degree $${degList}$. Is it an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `For a connected network with vertices of degree $${degList}$, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+        ]);
     return { clue, answer: ans, answerDisplay: ans,
         worked: `It has $${odd}$ odd-degree vertices ⇒ ${odd === 0 ? '0 odd ⇒ Eulerian circuit' : odd === 2 ? '2 odd ⇒ Eulerian trail' : 'more than 2 odd ⇒ neither'}.`,
         diagram: dgm };
