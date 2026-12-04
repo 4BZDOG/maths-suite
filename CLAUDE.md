@@ -285,11 +285,16 @@ themes for visual QA.
   module implements, e.g. Integers `order-compare`) always routes to its `fn`,
   which must succeed at every difficulty; a non-exclusive entry is an extra
   variant of an existing op, used `EXAM_SHARE` of the time, and a `null` falls
-  back to the topic's own generator. Tests: `test/topics/exam-*.test.mjs`
+  back to the topic's own generator. If the topic's own generator then has
+  nothing at that difficulty, the picked exam variant gets a second try. Tests: `test/topics/exam-*.test.mjs`
   recompute every answer from the clue text.
 - Each worksheet allows at most 3 questions per clue *shape* (digits
   wildcarded), so an option needs ≥ 4 distinct wordings per difficulty to fill
   a 12-question page.
+- **Every option must produce questions at Easy, Medium and Hard.**
+  `test/topics/difficulty-coverage.test.mjs` generates each sub-op at each
+  difficulty separately (generating at "All" hides a difficulty that yields
+  nothing) and pins a few per-difficulty features (e.g. Easy trig uses tan).
 - Multiple choice: `mcq(rng, stem, [correct, ...wrong])` (genUtils) puts
   "(A) …" to "(D) …" one per line under the stem (so an option never wraps into
   the next); `endPunct()` leaves an option line alone. Degrees are written `$40$°` (outside the maths span) and area

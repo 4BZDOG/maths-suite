@@ -99,3 +99,29 @@ test('Trig (Stage 5) obtuse-angles: sine/cosine rule & area answers match', () =
     }
     assert.ok(checked > 150, `only ${checked} obtuse-angles questions verified`);
 });
+
+// ---- Easy find-side now includes tan: opposite from adjacent (and the tangent wording) ----
+test('Trig find-side Easy: tan questions recompute opposite = adjacent × tan θ', () => {
+    let checked = 0, named = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+        const qs = gen({
+            topic: 'Trigonometry', difficulty: 'Easy', count: 8, seed,
+            subOpsFilter: { Trigonometry: ['find-side'] },
+        });
+        for (const q of qs) {
+            // Tan branch: no hypotenuse in the data; adjacent and opposite both present.
+            if (!q.diagram || q.diagram.type !== 'right-triangle-trig' || q.diagram.hyp !== null) continue;
+            const [adj, angle] = nums(q.clue);
+            const ans = Number(q.answer);
+            const L = `Easy/seed${seed}: "${q.clue}" → ${q.answer}`;
+            assert.ok(Number.isInteger(ans), `${L}: opposite not a whole number`);
+            assert.equal(q.diagram.missing, 'opp', `${L}: expected opposite as the missing side`);
+            // The angle is shown to 1 d.p., so allow for that rounding.
+            assert.ok(Math.abs(adj * Math.tan(angle * Math.PI / 180) - ans) < 0.15, `${L}: tan check failed`);
+            if (/tangent|\\tan/.test(q.clue)) named++;
+            checked++;
+        }
+    }
+    assert.ok(checked > 40, `only ${checked} Easy tan questions verified`);
+    assert.ok(named > 10, `only ${named} Easy tan questions name the tangent ratio`);
+});

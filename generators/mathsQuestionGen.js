@@ -220,6 +220,15 @@ function roundHalfUp(scaled, dp) {
     return { deciding, answer: answer.toFixed(dp), dir: deciding >= 5 ? '≥ 5, round up' : '< 5, round down' };
 }
 
+// Exact decimal string for an integer scaled by 10^dp (e.g. (1388, 2) → "13.88").
+// Integer digits only, so no float error. `strip` drops trailing zeros ("3.50" → "3.5").
+function scaledDecimal(n, dp, strip = false) {
+    const digits = String(Math.abs(n)).padStart(dp + 1, '0');
+    let out = dp ? `${digits.slice(0, -dp)}.${digits.slice(-dp)}` : digits;
+    if (strip && dp) out = out.replace(/\.?0+$/, '');
+    return (n < 0 ? '-' : '') + out;
+}
+
 
 
 const ALGEBRA_VARS = ['x', 'n', 'm', 'k', 'p', 't'];
@@ -281,7 +290,7 @@ function _pickType(rng, filtered, max) {
 // ============================================================
 function genIntegers(rng, diff, allowedOps) {
     const OP_MAP = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide', 'bodmas': 'bodmas' };
-    let pool = diff === 'Easy' ? ['+', '-', '×'] : ['+', '-', '×', '÷', 'bodmas'];
+    let pool = diff === 'Easy' ? ['+', '-', '×', '÷'] : ['+', '-', '×', '÷', 'bodmas'];
     if (allowedOps) pool = pool.filter(op => allowedOps.includes(OP_MAP[op]));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -473,6 +482,30 @@ function genIntegers(rng, diff, allowedOps) {
     if (op === '÷') {
         const [lo, hi] = diff === 'Easy' ? [2, 12] : diff === 'Medium' ? [3, 25] : [8, 50];
         const b = ri(rng, lo, hi), ans = ri(rng, lo, hi);
+        // Easy: directed-number division with exact integer quotients (−24 ÷ 6, 36 ÷ (−4), −36 ÷ (−4)).
+        if (diff === 'Easy' && rng() < 0.5) {
+            const d = ri(rng, 2, 9) * (rng() < 0.5 ? -1 : 1);     // divisor
+            const q = ri(rng, 2, 12) * (rng() < 0.5 ? -1 : 1);    // quotient
+            const n = q * d;                                       // dividend, so n ÷ d = q exactly
+            const nStr = String(n);
+            const dStr = d < 0 ? `(${d})` : String(d);
+            // Negative dividend shared by a positive divisor: a change spread evenly over equal parts.
+            if (n < 0 && d > 0 && rng() < 0.4) {
+                const clue = rc(rng, [
+                    `A submarine's depth changes by $${nStr}$ m in $${d}$ equal steps. What is the change in each step?`,
+                    `The temperature changes by a total of $${nStr}$°C over $${d}$ equal hours. How much does it change each hour?`,
+                    `A tank's water level changes by $${nStr}$ cm over $${d}$ equal hours. What is the change each hour?`,
+                ]);
+                return { clue, answer: String(q), worked: `$${nStr} \\div ${d} = ${q}$` };
+            }
+            const clue = rc(rng, [
+                `${rc(rng, DIV_VERBS)} $${nStr} \\div ${dStr}$`,
+                `Divide $${nStr}$ by $${dStr}$`,
+                `What is $${nStr} \\div ${dStr}$?`,
+                `Find the quotient of $${nStr}$ and $${d}$`,
+            ]);
+            return { clue, answer: String(q), worked: `$${nStr} \\div ${dStr} = ${q}$` };
+        }
         // Easy: 25% word problem
         if (diff === 'Easy' && rng() < 0.25) {
             const total = b * ans;
@@ -614,11 +647,11 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
     // type → sub-op mapping per difficulty
     const maps = {
         Easy:   { 'add-subtract': [0, 3], 'multiply-divide': [1, 2] },
-        Medium: { 'add-subtract': [0, 1, 3], 'multiply-divide': [2] },
+        Medium: { 'add-subtract': [0, 1, 3], 'multiply-divide': [2, 4] },
         Hard:   { 'multiply-divide': [1, 3, 4], 'add-subtract': [0, 2] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 3 : 4);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : 4);
     if (type === -1) return null;
 
     if (diff === 'Easy') {
@@ -759,6 +792,51 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
                 `What is $${a} \\times ${b}$?`,
             ]);
             return { clue: ph, answer: String(ansM), worked: `$${a} \\times ${b} = ${ansM}$` };
+        }
+        if (type === 4) {
+            // Medium division with exact terminating answers, built from scaled integers.
+            if (rng() < 0.6) {
+                // decimal ÷ whole number: a 2 d.p. quotient A/100 times b gives a 2 d.p. dividend.
+                const A = ri(rng, 105, 999), b = ri(rng, 2, 9);
+                const dvStr = scaledDecimal(A * b, 2);     // e.g. 13.88
+                const ansStr = scaledDecimal(A, 2, true);  // e.g. 3.47 (or 3.5)
+                if (rng() < 0.3) {
+                    const ctx = rc(rng, [
+                        `A rope of $${dvStr}$ m is cut into $${b}$ equal pieces. How long is each piece?`,
+                        `$${b}$ friends share $\\$${dvStr}$ equally. How much does each friend receive?`,
+                        `A jug holds $${dvStr}$ L and is poured equally into $${b}$ bottles. How much goes in each bottle?`,
+                    ]);
+                    return { clue: ctx, answer: ansStr, worked: `$${dvStr} \\div ${b} = ${ansStr}$` };
+                }
+                const ph = rc(rng, [
+                    `${rc(rng, DIV_VERBS)} $${dvStr} \\div ${b}$`,
+                    `Divide $${dvStr}$ by $${b}$`,
+                    `What is $${dvStr} \\div ${b}$?`,
+                    `Find the quotient of $${dvStr}$ and $${b}$`,
+                ]);
+                return { clue: ph, answer: ansStr, worked: `$${dvStr} \\div ${b} = ${ansStr}$` };
+            }
+            // decimal ÷ 0.1 … 0.9 or 0.01: the dividend is q × divisor, so the quotient q is a whole number.
+            const DIVISORS = [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [1, 2]];
+            const [dn, ddp] = rc(rng, DIVISORS);     // divisor = dn / 10^ddp
+            const q = ri(rng, 2, 40);
+            const dvStr = scaledDecimal(q * dn, ddp);  // e.g. 4.8, 0.37
+            const dStr = scaledDecimal(dn, ddp);       // e.g. 0.4, 0.01
+            if (rng() < 0.3) {
+                const ctx = rc(rng, [
+                    `How many pieces of $${dStr}$ m can be cut from a $${dvStr}$ m rope?`,
+                    `A rope of $${dvStr}$ m is cut into pieces of $${dStr}$ m. How many pieces are there?`,
+                    `How many $${dStr}$ L portions can be filled from $${dvStr}$ L of juice?`,
+                ]);
+                return { clue: ctx, answer: String(q), worked: `$${dvStr} \\div ${dStr} = ${q}$` };
+            }
+            const ph = rc(rng, [
+                `${rc(rng, DIV_VERBS)} $${dvStr} \\div ${dStr}$`,
+                `Divide $${dvStr}$ by $${dStr}$`,
+                `What is $${dvStr} \\div ${dStr}$?`,
+                `Find the quotient of $${dvStr}$ and $${dStr}$`,
+            ]);
+            return { clue: ph, answer: String(q), worked: `$${dvStr} \\div ${dStr} = ${q}$` };
         }
         // type 3: money-context addition
         const dollars1 = ri(rng, 1, 49);
@@ -954,12 +1032,12 @@ function genRounding(rng, diff, allowedOps) {
         return op === 'sci-notation' ? _genSciNotation(rng, diff) : _genMeasurementError(rng, diff);
     }
     const maps = {
-        Easy:   { 'nearest': [0, 1, 2] },
+        Easy:   { 'nearest': [0, 1, 2], 'decimal-places': [3], 'sig-figs': [4] },
         Medium: { 'nearest': [0, 3, 4, 5], 'decimal-places': [1, 2], 'sig-figs': [6] },
         Hard:   { 'nearest': [0, 4, 5], 'decimal-places': [1], 'sig-figs': [2, 3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 2 : diff === 'Medium' ? 6 : 5);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 4 : diff === 'Medium' ? 6 : 5);
     if (type === -1) return null;
 
     if (diff === 'Easy') {
@@ -1004,6 +1082,63 @@ function genRounding(rng, diff, allowedOps) {
                 `Write $${n}$ as a whole number (rounded)`,
             ]);
             return { clue: ph, answer: String(Math.round(n)), worked: `$${n} \\to ${Math.round(n)}$ (tenths digit $${frac}$ ${dir1})` };
+        }
+        if (type === 3) {
+            // Easy decimal places: a 2 d.p. number to 1 d.p., or a 3 d.p. number to 2 d.p.
+            // Single-digit whole part, so the only thing to decide is the deciding digit.
+            const dpE = rc(rng, [1, 2]);
+            let scaledE = dpE === 1 ? ri(rng, 110, 999) : ri(rng, 1001, 9999);   // hundredths / thousandths
+            if (scaledE % 10 === 0) scaledE += ri(rng, 1, 9);   // the last digit decides: never "8.200 to 2 d.p."
+            const displayE = scaledDecimal(scaledE, dpE + 1);
+            const { deciding: decE, answer: ansE, dir: dirE } = roundHalfUp(scaledE, dpE);
+            const s = dpE > 1 ? 's' : '';
+            const ordE = dpE === 1 ? '2nd' : '3rd';
+            const worked = `$${displayE} \\to ${ansE}$ (${ordE} d.p. digit $${decE}$ ${dirE})`;
+            if (rng() < 0.3) {
+                const ctx = rc(rng, [
+                    `A runner's time is $${displayE}$ seconds. Round this to ${dpE} decimal place${s}.`,
+                    `A bag of sugar weighs $${displayE}$ kg. Round the mass to ${dpE} d.p.`,
+                    `A plank is $${displayE}$ m long. Give its length correct to ${dpE} decimal place${s}.`,
+                ]);
+                return { clue: ctx, answer: ansE, worked };
+            }
+            const phE = rc(rng, [
+                `Round $${displayE}$ to ${dpE} decimal place${s}`,
+                `Write $${displayE}$ correct to ${dpE} decimal place${s}`,
+                `Round $${displayE}$ to ${dpE} d.p.`,
+                `Express $${displayE}$ correct to ${dpE} d.p.`,
+            ]);
+            return { clue: phE, answer: ansE, worked };
+        }
+        if (type === 4) {
+            // Easy significant figures: 1 s.f. of a 4-digit whole number (nearest thousand),
+            // or 2 s.f. of a 3-digit whole number (nearest ten). Integer arithmetic throughout.
+            const sfE = rc(rng, [1, 2]);
+            const nE = sfE === 1 ? ri(rng, 1000, 9999) : ri(rng, 100, 999);
+            const factorE = sfE === 1 ? 1000 : 10;
+            const lowE = Math.floor(nE / factorE), remE = nE % factorE;
+            const ansSf = (lowE + (remE * 2 >= factorE ? 1 : 0)) * factorE;   // half-up, exact
+            const sfLabel = `${sfE} significant figure${sfE > 1 ? 's' : ''}`;
+            const sfShort = `${sfE} s.f.`;
+            const orderAboveE = Math.pow(10, String(nE).length);            // 10^(number of digits)
+            const edgeE = ansSf >= orderAboveE ? ' *Note: trailing zeros are not significant.*' : '';
+            const decSf = Math.floor(nE / (factorE / 10)) % 10;
+            const dirSf = decSf >= 5 ? '≥ 5, round up' : '< 5, round down';
+            const worked = `$${nE} \\to ${ansSf}$ (next digit $${decSf}$ ${dirSf})`;
+            if (rng() < 0.3) {
+                const ctx = rc(rng, [
+                    `About $${nE}$ people attended the fair. Round this to ${sfLabel}${edgeE}.`,
+                    `A town has a population of $${nE}$. Give the population to ${sfLabel}${edgeE}.`,
+                ]);
+                return { clue: ctx, answer: String(ansSf), worked };
+            }
+            const phSf = rc(rng, [
+                `Round $${nE}$ to *${sfLabel}*${edgeE}`,
+                `Write $${nE}$ correct to ${sfLabel}${edgeE}`,
+                `Express $${nE}$ to ${sfShort}${edgeE}`,
+                `Round $${nE}$ to ${sfShort}${edgeE}`,
+            ]);
+            return { clue: phSf, answer: String(ansSf), worked };
         }
         // type 2: nearest 100
         const n2 = ri(rng, 150, 9850);
@@ -1538,14 +1673,14 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
 function genPercentages(rng, diff, allowedOps, _depth = 0) {
     if (_depth > 25) return null;
     const maps = {
-        Easy:   { 'find-pct': [0, 2], 'increase-decrease': [1] },
+        Easy:   { 'find-pct': [0, 2], 'increase-decrease': [1], 'reverse-change': [3] },
         Medium: { 'find-pct': [0, 2], 'increase-decrease': [1, 3] },
         Hard:   { 'reverse-change': [0, 1], 'find-pct': [2], 'increase-decrease': [3, 4] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
 
     if (diff === 'Easy') {
-        const typeE = _pickType(rng, filtered, 2);
+        const typeE = _pickType(rng, filtered, 3);
         if (typeE === -1) return null;
         if (typeE === 2 && rng() < 0.35) {
             const shaded = ri(rng, 5, 95);
@@ -1588,6 +1723,54 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             ]);
             const worked = `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$`;
             return { clue: ph, answer: String(ans), answerDisplay: String(ans), worked };
+        }
+        if (typeE === 3) {
+            // Reverse change, Easy: find the whole from a friendly percentage, or find a
+            // percentage increase/decrease between two whole-number amounts (exact answers).
+            if (rng() < 0.5) {
+                // pct × (100 / pct) gives a whole number; `part` is then exactly the answer's pct share.
+                const pctR = rc(rng, [10, 20, 25, 50]);
+                const partR = ri(rng, 2, 20);
+                const wholeR = partR * (100 / pctR);     // 10%: ×10, 20%: ×5, 25%: ×4, 50%: ×2
+                const phR = rc(rng, [
+                    `$${pctR}\\%$ of a number is $${partR}$. What is the number?`,
+                    `$${pctR}\\%$ of a number is $${partR}$. Find the number.`,
+                    `Find the number if $${pctR}\\%$ of it is $${partR}$.`,
+                    `Taking $${pctR}\\%$ of a number gives $${partR}$. What is the original number?`,
+                ]);
+                return {
+                    clue: phR,
+                    answer: String(wholeR),
+                    answerDisplay: String(wholeR),
+                    worked: `$${partR} \\div \\frac{${pctR}}{100} = ${wholeR}$`,
+                };
+            }
+            // Percentage increase or decrease from a friendly pair (old is a multiple of 20,
+            // so old × pct / 100 is a whole number and the percentage is the answer).
+            const pctC = rc(rng, [10, 20, 25, 50]);
+            const oldC = 20 * ri(rng, 1, 5);
+            const changeC = (oldC / 20) * (pctC / 5);     // = oldC × pctC / 100, exact
+            const up = rng() < 0.5;
+            const newC = up ? oldC + changeC : oldC - changeC;
+            const worked = up
+                ? `$\\frac{${newC} - ${oldC}}{${oldC}} \\times 100 = ${pctC}$`
+                : `$\\frac{${oldC} - ${newC}}{${oldC}} \\times 100 = ${pctC}$`;
+            const phC = up
+                ? rc(rng, [
+                    `A price rose from $\\$${oldC}$ to $\\$${newC}$. Find the percentage increase.`,
+                    `The cost of a ticket went up from $\\$${oldC}$ to $\\$${newC}$. What is the percentage increase?`,
+                    `A bike's price increased from $\\$${oldC}$ to $\\$${newC}$. Calculate the percentage increase.`,
+                    `The number of students grew from $${oldC}$ to $${newC}$. What is the percentage increase?`,
+                    `A plant grew from $${oldC}$ cm to $${newC}$ cm. Find the percentage increase.`,
+                ])
+                : rc(rng, [
+                    `A price fell from $\\$${oldC}$ to $\\$${newC}$. Find the percentage decrease.`,
+                    `The cost of a jacket dropped from $\\$${oldC}$ to $\\$${newC}$. What is the percentage decrease?`,
+                    `A tank's water level fell from $${oldC}$ L to $${newC}$ L. Calculate the percentage decrease.`,
+                    `The attendance dropped from $${oldC}$ to $${newC}$. Find the percentage decrease.`,
+                    `A bag of rice went from $${oldC}$ kg to $${newC}$ kg. Find the percentage decrease.`,
+                ]);
+            return { clue: phC, answer: String(pctC), answerDisplay: `${pctC}%`, worked };
         }
         // typeE 1: sale-price after discount OR price increase
         if (rng() < 0.4) {
@@ -2633,12 +2816,12 @@ function _genStemLeaf(rng, diff, _depth = 0) {
 function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (_depth > 30) return null;
     const maps = {
-        Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'stem-leaf': [6] },
+        Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'iqr': [4], 'stem-leaf': [6] },
         Medium: { 'mode-range': [0, 1], 'mean-median': [2, 3, 4], 'iqr': [5], 'stem-leaf': [6] },
         Hard:   { 'iqr': [0], 'mean-median': [1, 2, 3, 5], 'mode-range': [4], 'stem-leaf': [6] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 5);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 4 : diff === 'Medium' ? 4 : 5);
     if (type === -1) return null;
     // stem-and-leaf plot (MA4-DAT-C-01) — handled before the per-difficulty
     // branches since it shares one builder across Easy/Medium/Hard.
@@ -2724,6 +2907,24 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
                     `The ${ctx} are $${data.join(', ')}$. Find the *mode*.`,
                 ]);
             return { clue: ph, answer: String(mode), worked: `$\\text{mode} = ${mode} \\text{ (appears most often)}$` };
+        }
+        if (type === 4) {
+            // interquartile range on a small ordered set of 7 values. Odd count, so
+            // Q1 and Q3 are whole data values: the median is excluded from both
+            // halves (same convention as test/topics/statistics.test.mjs quartiles()).
+            const pool4 = new Set();
+            while (pool4.size < 7) pool4.add(ri(rng, 1, 20));
+            const data4 = [...pool4].sort((a, b) => a - b);
+            const lower4 = data4.slice(0, 3), upper4 = data4.slice(4);
+            const q1e = lower4[1], q3e = upper4[1];
+            const iqrE = q3e - q1e;
+            const phE = rc(rng, [
+                `Find the *interquartile range* of: $${data4.join(', ')}$`,
+                `Calculate the *IQR* of these ${ctx}: $${data4.join(', ')}$`,
+                `Determine the *interquartile range* of: $${data4.join(', ')}$`,
+                `The ${ctx} are $${data4.join(', ')}$. Find the *IQR*.`,
+            ]);
+            return { clue: phE, answer: String(iqrE), worked: `$Q_1 = ${q1e},\\; Q_3 = ${q3e},\\; \\text{IQR} = ${q3e} - ${q1e} = ${iqrE}$` };
         }
         // type 3: range — small integer dataset
         const n3 = ri(rng, 4, 6);
@@ -2931,6 +3132,32 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         return { clue: ph3, answer: String(newMean), worked: `$\\text{new sum} = ${newSum}, \\text{new mean} = ${newSum} \\div ${n3+1} = ${newMean}$` };
     }
     if (type === 4) {
+        // Hard mode/range key: half the time ask for the range of an unsorted,
+        // larger set with negatives and tenths (values held as integer tenths so
+        // max − min is exact).
+        if (rng() < 0.5) {
+            const nR = ri(rng, 9, 11);
+            const pool = new Set();
+            while (pool.size < nR) pool.add(ri(rng, -150, 300));   // −15.0 to 30.0
+            const tenths = [...pool];
+            for (let i = tenths.length - 1; i > 0; i--) {          // shuffle: unsorted
+                const j = Math.floor(rng() * (i + 1));
+                [tenths[i], tenths[j]] = [tenths[j], tenths[i]];
+            }
+            const fmtT = t => (t / 10).toFixed(1);
+            const shownR = tenths.map(fmtT).join(', ');
+            const maxT = Math.max(...tenths), minT = Math.min(...tenths);
+            const rangeT = maxT - minT;
+            const rctx = rc(rng, ['daily temperature readings', 'weekly changes in a share price', 'daily changes in a river level']);
+            const phR = rc(rng, [
+                `Find the *range* of: $${shownR}$`,
+                `Calculate the *range* of these ${rctx}: $${shownR}$`,
+                `Determine the *range* of: $${shownR}$`,
+                `The ${rctx} recorded are $${shownR}$. What is the *range*?`,
+                `During a trial, the ${rctx} were $${shownR}$. Calculate the *range*.`,
+            ]);
+            return { clue: phR, answer: (rangeT / 10).toFixed(1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${(rangeT / 10).toFixed(1)}$` };
+        }
         // mode with larger dataset
         const mode4 = ri(rng, 5, 30);
         const usedVals4 = new Set([mode4]);
@@ -2968,15 +3195,30 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
 // ============================================================
 // FINANCIAL MATHS (Stage 4 core)
 // ============================================================
+// Exact compound amount in whole cents for principal P (whole dollars), rate r (%)
+// and n years: A = P(1 + r/100)^n. Rounded half-up to the nearest cent ONCE, at the
+// end (no intermediate rounding). Returns null on an exact half-cent tie so the
+// generator never emits a value that float-based checks could round differently.
+function _compoundCents(P, r, n) {
+    const num = P * Math.pow(100 + r, n);   // cents = num / 100^(n-1)
+    const den = Math.pow(100, n - 1);
+    let q = Math.floor(num / den);
+    while (q * den > num) q--;
+    while ((q + 1) * den <= num) q++;
+    const rem = num - q * den;
+    if (2 * rem === den) return null;
+    return rem * 2 > den ? q + 1 : q;
+}
+
 function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     if (_depth > 20) return null;
     const maps = {
-        Easy:   { 'simple-interest': [0], 'gst': [1], 'markup-profit': [2] },
-        Medium: { 'markup-profit': [0, 2], 'simple-interest': [1], 'gst': [3] },
+        Easy:   { 'simple-interest': [0], 'gst': [1], 'markup-profit': [2], 'compound-interest': [3] },
+        Medium: { 'markup-profit': [0, 2], 'simple-interest': [1], 'gst': [3], 'compound-interest': [4] },
         Hard:   { 'compound-interest': [0], 'markup-profit': [1], 'simple-interest': [2, 3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 2 : 3);
+    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 3);
     if (type === -1) return null;
 
     if (diff === 'Easy') {
@@ -3005,6 +3247,23 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             ]);
             const gstTotal = round(price * 1.1, 2);
             return { clue: ph, answer: String(gstTotal), answerDisplay: `$${money(gstTotal)}`, worked: `$\\$${price} \\times 1.1 = \\$${gstTotal}$` };
+        }
+        if (type === 3) {
+            // compound interest over 2 years, whole-% rate, friendly principal.
+            // Worked year by year: P is a multiple of 100, so year 1 is whole dollars
+            // and year 2 is exact to the cent.
+            const P = ri(rng, 2, 10) * 100, r = rc(rng, [5, 10]);
+            const A1 = P * (100 + r) / 100;
+            const A = round(_compoundCents(P, r, 2) / 100, 2);
+            const fOnE = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
+            const pfE = fOnE ? ' Use $A = P(1+r)^n$.' : '';
+            const phE = rc(rng, [
+                `Find the *total amount* after $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years.${pfE}`,
+                `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $2$ years. Find the *final value*.${pfE}`,
+                `Calculate the *final value* of $\\$${P}$ compounded at $${r}\\%$ p.a. for $2$ years.${pfE}`,
+                `An amount of $\\$${P}$ earns $${r}\\%$ p.a. compound interest for $2$ years. What is the *total amount* at the end?${pfE}`,
+            ]);
+            return { clue: phE, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$\\text{Year 1: } ${P} \\times ${1 + r / 100} = \\$${A1}\\; \\text{Year 2: } ${A1} \\times ${1 + r / 100} = \\$${money(A)}$` };
         }
         // type 2: markup → selling price (easy numbers)
         const cost2 = ri(rng, 2, 10) * 10;
@@ -3056,6 +3315,33 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Calculate the sale price of a $\\$${orig}$ item after a $${pctOff}\\%$ discount.`,
             ]);
             return { clue: ph, answer: String(sale), answerDisplay: `$${money(sale)}`, worked: `$\\$${orig} \\times ${1 - pctOff / 100} = \\$${sale}$` };
+        }
+        if (type === 4) {
+            // compound interest over 3–4 years at a low whole-% rate, cents answers.
+            // Half the time ask for the total amount A; half the time the interest
+            // earned I = A − P.
+            const P = ri(rng, 2, 20) * 100, r = rc(rng, [2, 3, 4, 5, 6]), n = ri(rng, 3, 4);
+            const cents = _compoundCents(P, r, n);
+            if (cents === null) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            const A = round(cents / 100, 2);
+            const I = round((cents - P * 100) / 100, 2);
+            const fOnM = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
+            const pfM = fOnM ? ' Use $A = P(1+r)^n$.' : '';
+            if (rng() < 0.5) {
+                const phA = rc(rng, [
+                    `Calculate the *total amount* after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${n}$ years. Find the *final value*.${pfM}`,
+                    `Find the *final value* of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years. Determine the *total amount*.${pfM}`,
+                ]);
+                return { clue: phA, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}$` };
+            }
+            const phI = rc(rng, [
+                `Calculate the *interest earned* on $\\$${P}$ invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years.${pfM}`,
+                `How much *compound interest* does $\\$${P}$ earn at $${r}\\%$ p.a. over $${n}$ years?${pfM}`,
+                `Find the *interest earned* on $\\$${P}$ at $${r}\\%$ p.a. compound interest for $${n}$ years.${pfM}`,
+            ]);
+            return { clue: phI, answer: String(I), answerDisplay: `$${money(I)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}\\; I = A - P = ${money(A)} - ${P} = \\$${money(I)}$` };
         }
         // type 3: GST-exclusive — find pre-GST price
         const gstInclusive = ri(rng, 5, 30) * 11;
@@ -3186,13 +3472,20 @@ function _circleQuestion(rng, diff, opts) {
         diagram: { type: 'circle', r, missing: 'circumference' } };
 }
 
+// Algebra helpers for the Hard angle questions: a term "+ 5" / "- 5" / "" for a constant c.
+function _algTerm(c) { return c === 0 ? '' : (c < 0 ? ` - ${-c}` : ` + ${c}`); }
+// Expression p·x + k written as it appears inside brackets, e.g. "2x + 10", "x - 5", "3x".
+function _algExpr(p, k) { return `${p === 1 ? 'x' : `${p}x`}${_algTerm(k)}`; }
+
 function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     if (_depth > 20) return null;
     const maps = {
-        Easy:   { 'area-perimeter': [0, 1, 3], 'angles': [2], 'circles': [4] },
+        Easy:   { 'area-perimeter': [0, 1, 3], 'angles': [2], 'circles': [4], 'pythagoras': [5] },
         Medium: { 'area-perimeter': [0, 5, 6, 7], 'pythagoras': [1], 'angles': [2, 3, 4], 'circles': [8] },
         // The Area topic ("Area of circles", circleOnly) drops type 2 (circumference).
-        Hard:   { 'circles': opts.circleOnly === 'area' ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4] },
+        // Types 10 and 11 are the non-parallel Hard angle questions (angles at a point,
+        // isosceles triangle); they are only reachable through the 'angles' filter.
+        Hard:   { 'circles': opts.circleOnly === 'area' ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4, 10, 11] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
     const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 7 : 9);
@@ -3272,6 +3565,22 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', l, w, missing: 'perimeter' } };
         }
         if (type === 4) return _circleQuestion(rng, diff, opts);
+        if (type === 5) {
+            // Easy Pythagoras: hypotenuse from a Pythagorean triad, so the answer is a whole number.
+            const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [9, 12, 15], [5, 12, 13], [8, 15, 17]]);
+            const u = 'cm';
+            const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
+            const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
+            const ph = rc(rng, [
+                `A right-angled triangle has legs $${a}$ ${u} and $${b}$ ${u}. Find the *hypotenuse*.${pf}`,
+                `Calculate the *hypotenuse* of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
+                `Find the length of the *hypotenuse* of a right-angled triangle whose shorter sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
+                `A right triangle has two sides of $${a}$ ${u} and $${b}$ ${u} meeting at the right angle. Determine the *hypotenuse*.${pf}`,
+            ]);
+            return { clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
+                worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
+                diagram: { type: 'right-triangle', a, b, c, missing: 'c' } };
+        }
         // type 3: find length given area and width (no diagram)
         const w2 = ri(rng, 2, 10), l2 = ri(rng, w2 + 1, 15);
         const area2 = l2 * w2;
@@ -3503,6 +3812,45 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Alternate angles are equal. One measures $${a}$°. What is its *alternate* angle?`,
         ]);
         return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
+    }
+    if (type === 10) {
+        // Angles at a point (a full revolution) with algebraic expressions. Answer: x (whole number).
+        const x = ri(rng, 12, 60);
+        const p = [ri(rng, 1, 3), ri(rng, 1, 3), ri(rng, 1, 3)];
+        const k1 = rc(rng, [-10, -5, 5, 10, 15, 20]), k2 = rc(rng, [-10, -5, 5, 10, 15, 20]);
+        const P = p[0] + p[1] + p[2];
+        const k3 = 360 - P * x - k1 - k2;
+        const angs = [p[0] * x + k1, p[1] * x + k2, p[2] * x + k3];
+        if (angs.some(v => v < 10 || v > 250)) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+        const e = [_algExpr(p[0], k1), _algExpr(p[1], k2), _algExpr(p[2], k3)];
+        const K = k1 + k2 + k3;
+        const ph = rc(rng, [
+            `Three angles meet at a point and make a full revolution. They measure $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°. Find the value of $x$.`,
+            `The angles around a point are $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°. Find $x$.`,
+            `Three angles at a point measure $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°. Calculate the value of $x$.`,
+            `Find $x$ given that three angles around a point are $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°.`,
+        ]);
+        return { clue: ph, answer: String(x), answerDisplay: `$x = ${x}$`,
+            worked: `Angles at a point sum to $360$°, so $(${e[0]}) + (${e[1]}) + (${e[2]}) = 360$. Collecting terms: $${P}x${_algTerm(K)} = 360$, so $${P}x = ${360 - K}$ and $x = ${x}$` };
+    }
+    if (type === 11) {
+        // Isosceles triangle with algebraic base and apex angles. Answer: x (whole number).
+        const x = ri(rng, 8, 25);
+        const p = ri(rng, 1, 3), q = ri(rng, 1, 4);
+        const k = rc(rng, [5, 10]);
+        const m = 180 - (2 * p + q) * x - 2 * k;
+        const base = p * x + k, apex = q * x + m;
+        if (base < 10 || base >= 90 || apex < 10) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+        const eB = _algExpr(p, k), eA = _algExpr(q, m);
+        const C = 2 * k + m, A2 = 2 * p + q;
+        const ph = rc(rng, [
+            `An isosceles triangle has base angles of $(${eB})$° each and an apex angle of $(${eA})$°. Find the value of $x$.`,
+            `In an isosceles triangle, the two equal angles are $(${eB})$° each and the third angle is $(${eA})$°. Find $x$.`,
+            `Find $x$ in an isosceles triangle whose base angles are $(${eB})$° and whose apex angle is $(${eA})$°.`,
+            `The base angles of an isosceles triangle are each $(${eB})$° and the apex angle is $(${eA})$°. Calculate $x$.`,
+        ]);
+        return { clue: ph, answer: String(x), answerDisplay: `$x = ${x}$`,
+            worked: `Angles in a triangle sum to $180$°, so $2(${eB}) + (${eA}) = 180$. Collecting terms: $${A2}x${_algTerm(C)} = 180$, so $${A2}x = ${180 - C}$ and $x = ${x}$` };
     }
     if (type === 2) {
         // circumference — including from diameter
@@ -4427,7 +4775,7 @@ function _genStatisticsS5Op(rng, diff, op) {
 // ---- Geometry Stage 5 operations ----------------------------
 function _genGeometryS5Op(rng, diff, op) {
     if (op === 'surface-area') {
-        const type = diff === 'Hard' ? ri(rng, 0, 1) : 0;
+        const type = ri(rng, 0, 1);   // 0 = rectangular prism, 1 = cylinder (all bands)
         if (type === 0) {
             // Rectangular prism
             const [lHi, wHi, hHi] = diff === 'Easy' ? [6, 5, 5] : diff === 'Medium' ? [10, 8, 8] : [15, 12, 10];
@@ -4453,7 +4801,40 @@ function _genGeometryS5Op(rng, diff, op) {
             ]);
             return { clue: ph, answer: String(sa), answerDisplay: `${sa} ${u}²`, worked: `$SA = 2(${l} \\times ${w} + ${l} \\times ${h} + ${w} \\times ${h}) = 2(${l*w} + ${l*h} + ${w*h}) = ${sa}$ ${u}²`, diagram: { type: 'solid', kind: 'prism', dims: { l, w, h }, unit: u, find: 'SA' } };
         }
-        // Cylinder: SA = 2πr² + 2πrh
+        if (diff === 'Easy') {
+            // Easy cylinder: curved surface area only, π ≈ 3.14, exact to 2 d.p. (no SA = ? box:
+            // the solid diagram's SA label would show the total-area formula).
+            const r = ri(rng, 1, 5), h = ri(rng, 2, 8);
+            const csa = round(2 * 3.14 * r * h, 2);
+            const ph = rc(rng, [
+                `Find the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+                `Calculate the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Find its *curved surface area*. Use $\\pi \\approx 3.14$.`,
+                `Determine the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+            ]);
+            return {
+                clue: ph, answer: String(csa), answerDisplay: `${csa} cm²`,
+                worked: `$CSA = 2\\pi rh \\approx 2 \\times 3.14 \\times ${r} \\times ${h} = ${csa}$ cm²`,
+                diagram: { type: 'solid', kind: 'cylinder', dims: { r, h }, find: undefined },
+            };
+        }
+        if (diff === 'Medium') {
+            // Medium cylinder: total surface area, answer to 1 d.p. (calculator π).
+            const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
+            const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 1);
+            const ph = rc(rng, [
+                `Find the *total surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
+                `Calculate the *total surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
+                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Determine its *total surface area*, correct to 1 decimal place.`,
+                `Find the total surface area of a closed cylinder with radius $${r}$ cm and height $${h}$ cm. Round your answer to 1 decimal place.`,
+            ]);
+            return {
+                clue: ph, answer: String(sa), answerDisplay: `${sa} cm²`,
+                worked: `$SA = 2\\pi r^2 + 2\\pi rh = 2\\pi(${r})^2 + 2\\pi(${r})(${h}) \\approx ${sa}$ cm²`,
+                diagram: { type: 'solid', kind: 'cylinder', dims: { r, h }, find: 'SA' },
+            };
+        }
+        // Hard cylinder: SA = 2πr² + 2πrh
         const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
         const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 2);
         return {
@@ -5121,7 +5502,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'hyp' },
             };
         }
-        const choice = rc(rng, diff === 'Easy' ? ['sin', 'cos'] : ['sin', 'cos', 'tan']);
+        const choice = rc(rng, ['sin', 'cos', 'tan']);
         if (choice === 'sin') {
             const hyp2 = triple.c * scale, opp2 = triple.a * scale;
             const u2 = _geoUnit(hyp2);
@@ -5162,7 +5543,13 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'adj' },
             };
         }
-        const clue = rc(rng, [
+        // Easy names the ratio in half the wordings so the tan method is explicit at the first band.
+        const clue = rc(rng, diff === 'Easy' ? [
+            `Find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
+            `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
+            `Using tangent, find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
+            `A right-angled triangle has an adjacent side of $${adj2}$ ${u2} and an angle of $${angle2}$°. Use $\\tan$ to find the *opposite* side.`,
+        ] : [
             `Find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
             `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
         ]);
@@ -9650,17 +10037,22 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             // to its exam generator, an extra variant of an existing op does so
             // EXAM_SHARE of the time. Anything else, or a null, falls through to
             // the topic's own generator with the exclusive keys removed.
+            // If the topic's own generator has nothing at this difficulty, the
+            // picked exam variant gets a second chance, so a difficulty only the
+            // exam module covers still fills the page.
             const ex = EXAM_OPS[st];
+            let entry = null, examTried = false;
             if (ex) {
                 // Canonical (teaching) order, so the pick never depends on the
                 // order the user ticked the sub-ops in.
-                const entry = ex[rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)))];
-                if (entry && (entry.exclusive || rng() < EXAM_SHARE)) q = entry.fn(rng, diff, { stage });
+                entry = ex[rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)))];
+                if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, { stage }); }
             }
             if (!q) {
                 const legacyOps = ex ? allowedOps.filter(k => !ex[k]?.exclusive) : allowedOps;
                 if (legacyOps.length) q = gen(rng, diff, legacyOps, { showFormulas, stage, includePath });
             }
+            if (!q && entry && !examTried) q = entry.fn(rng, diff, { stage });
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
 

@@ -202,3 +202,105 @@ test('Geometry circles: available at Easy/Medium with valid area/circumference',
         assert.ok(checked > 20, `${diff}: only ${checked} circle questions verified`);
     }
 });
+
+// ---- Easy pythagoras: hypotenuse from a Pythagorean triad (whole-number answer) ----
+test('Geometry Easy pythagoras: hypotenuse of a triad is a whole number and recomputes', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+        const qs = gen({ topic: 'Geometry', difficulty: 'Easy', count: 8, seed,
+            subOpsFilter: { Geometry: ['pythagoras'] } });
+        for (const q of qs) {
+            const L = `Easy/seed${seed}: "${q.clue}" → ${q.answer}`;
+            checkStructure(q, L, assert);
+            assert.equal(q.diagram?.type, 'right-triangle', `${L}: missing right-triangle diagram`);
+            assert.equal(q.diagram.missing, 'c', `${L}: hypotenuse should be the missing side`);
+            const [a, b] = nums(q.clue);
+            const c = Number(q.answer);
+            assert.ok(Number.isInteger(c), `${L}: hypotenuse not a whole number`);
+            assert.equal(a * a + b * b, c * c, `${L}: a² + b² ≠ c²`);
+            assert.equal(q.diagram.c, c, `${L}: diagram c disagrees with answer`);
+            checked++;
+        }
+    }
+    assert.ok(checked > 100, `only ${checked} Easy pythagoras questions verified`);
+});
+
+// ---- Hard angles: non-parallel-line types (angles at a point, isosceles triangle) ----
+// Evaluates a linear term such as "2x+10", "x-5" or "x" at x.
+function linVal(term, x) {
+    const m = term.replace(/\s+/g, '').match(/^(\d*)x([+-]\d+)?$/);
+    assert.ok(m, `unparsed angle expression "${term}"`);
+    const coef = m[1] === '' ? 1 : Number(m[1]);
+    return coef * x + (m[2] ? Number(m[2]) : 0);
+}
+
+test('Geometry Hard angles: algebraic angle types solve to whole-number x', () => {
+    let point = 0, iso = 0, existing = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+        const qs = gen({ topic: 'Geometry', difficulty: 'Hard', count: 8, seed,
+            subOpsFilter: { Geometry: ['angles'] } });
+        for (const q of qs) {
+            const L = `Hard/seed${seed}: "${q.clue}" → ${q.answer}`;
+            const x = Number(q.answer);
+            const exprs = [...q.clue.matchAll(/\$\(([^)]*)\)\$/g)].map(m => m[1]);
+            if (/around a point|at a point/i.test(q.clue)) {
+                assert.ok(Number.isInteger(x) && x > 0, `${L}: x not a positive whole number`);
+                assert.equal(exprs.length, 3, `${L}: expected three angle expressions`);
+                assert.equal(exprs.reduce((s, e) => s + linVal(e, x), 0), 360, `${L}: angles at a point ≠ 360`);
+                point++;
+            } else if (/isosceles/i.test(q.clue)) {
+                assert.ok(Number.isInteger(x) && x > 0, `${L}: x not a positive whole number`);
+                assert.equal(exprs.length, 2, `${L}: expected base and apex expressions`);
+                assert.equal(2 * linVal(exprs[0], x) + linVal(exprs[1], x), 180, `${L}: triangle angles ≠ 180`);
+                assert.ok(linVal(exprs[0], x) < 90, `${L}: base angle must be acute`);
+                iso++;
+            } else if (/straight line|complementary|vertically opposite/i.test(q.clue)) {
+                // Existing exam-measurement algebra variants (straight line = 180, complementary = 90,
+                // vertically opposite = equal). Each is verified against its own rule.
+                assert.ok(Number.isInteger(x) && x > 0, `${L}: x not a positive whole number`);
+                assert.equal(exprs.length, 2, `${L}: expected two angle expressions`);
+                const sum = linVal(exprs[0], x) + linVal(exprs[1], x);
+                if (/vertically opposite/i.test(q.clue)) {
+                    assert.equal(linVal(exprs[0], x), linVal(exprs[1], x), `${L}: vertically opposite angles not equal`);
+                } else {
+                    assert.equal(sum, /straight line/i.test(q.clue) ? 180 : 90, `${L}: angle sum wrong`);
+                }
+                existing++;
+            } else {
+                // Everything else at Hard is the existing parallel-line family.
+                assert.match(q.clue, /parallel|co-interior|corresponding|alternate/i, `${L}: unexpected Hard angle clue`);
+                existing++;
+            }
+        }
+    }
+    assert.ok(point > 20, `only ${point} angles-at-a-point questions verified`);
+    assert.ok(iso > 20, `only ${iso} isosceles questions verified`);
+    assert.ok(existing > 0, 'the existing Hard angle families should still appear');
+});
+
+// ---- Surface area of a cylinder: Easy = curved SA (π ≈ 3.14); Medium = total SA (1 d.p.) ----
+test('Geometry surface-area cylinders: Easy and Medium recompute', () => {
+    for (const diff of ['Easy', 'Medium']) {
+        let checked = 0;
+        for (let seed = 1; seed <= 200; seed++) {
+            const qs = gen({ topic: 'Geometry', difficulty: diff, count: 8, seed,
+                subOpsFilter: { Geometry: ['surface-area'] } });
+            for (const q of qs) {
+                if (!/cylinder/.test(q.clue)) continue;
+                const L = `${diff}/seed${seed}: "${q.clue}" → ${q.answer}`;
+                const [r, h] = nums(q.clue);
+                const ans = Number(q.answer);
+                if (diff === 'Easy') {
+                    assert.match(q.clue, /curved surface area/, L);
+                    assert.ok(approxEqual(ans, Math.round(2 * 3.14 * r * h * 100) / 100, 1e-9), L);
+                } else {
+                    assert.match(q.clue, /total surface area/, L);
+                    assert.ok(approxEqual(ans, Math.round(2 * Math.PI * (r * r + r * h) * 10) / 10, 1e-9), L);
+                }
+                assert.equal(q.diagram?.kind, 'cylinder', `${L}: missing cylinder diagram`);
+                checked++;
+            }
+        }
+        assert.ok(checked > 20, `${diff}: only ${checked} cylinder surface-area questions verified`);
+    }
+});
