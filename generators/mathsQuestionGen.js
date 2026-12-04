@@ -4139,7 +4139,7 @@ function _genAlgebraOp(rng, diff, op) {
         if (a === b) return _genAlgebraOp(rng, diff, op);
         const mid = a + b, last = a * b;
         return { clue: `${fv}\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$`,
-            worked: `Two numbers that multiply to $${last}$ and add to $${mid}$ are $-${a}$ and $-${b}$, so $(x - ${a})(x - ${b})$` };
+            worked: `Two numbers that multiply to $${last}$ and add to $-${mid}$ are $-${a}$ and $-${b}$, so $(x - ${a})(x - ${b})$` };
     }
 
     // ---- non-monic trinomial factorisation: ax² + bx + c (a ≠ 1) ----
