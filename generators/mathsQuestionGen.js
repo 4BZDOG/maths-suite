@@ -10040,7 +10040,7 @@ function genVolume(rng, diff, allowedOps) {
             `Calculate the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
             `Determine the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
             `A cylinder has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
-            `A cylinder-shaped tin has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+            `A cylindrical tin has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
             `What is the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
             `A cylinder has a radius of $${r}\\text{ cm}$ and a height of $${h}\\text{ cm}$. Determine its volume in terms of $\\pi$.`,
         ]);
@@ -10086,7 +10086,7 @@ function genVolume(rng, diff, allowedOps) {
                 `A storage tank has a volume of $${v}\\text{ cm}^3$. Express its capacity in litres (L).`,
                 `A rainwater tank has a volume of $${v}\\text{ cm}^3$. Calculate its capacity in litres (L).`,
                 `A drum has a volume of $${v}\\text{ cm}^3$. Convert this volume into litres (L).`,
-                `A tank with a volume of $${v}\\text{ cm}^3$ has what capacity in litres (L)?`,
+                `A tank holds $${v}\\text{ cm}^3$ of water. What is this capacity in litres (L)?`,
             ]);
             return { clue: tankClue,
                 answer: String(k), answerDisplay: `$${k}\\text{ L}$`,
