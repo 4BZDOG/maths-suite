@@ -199,7 +199,7 @@ test('Time convert: every variant recomputes (12 am = 00:00, 12 pm = 12:00, 24:0
         for (const { q, seed } of collect(gen, 'Time', 'convert', diff, 250, 6)) {
             const c = q.clue, a = String(q.answer), L = `${diff}/seed${seed}: ${c} → ${a}`;
             if (/The clock shows/.test(c)) continue;                         // analogue-clock reading (Easy only)
-            if (/Write \$(\d{1,2})\{:\}(\d{2})\\text\{ (am|pm)\}\$ in 24-hour time/.test(c)) {
+            if (/(?:Write|What is) \$(\d{1,2})\{:\}(\d{2})\\text\{ (am|pm)\}\$ in 24-hour time/.test(c)) {
                 assert.equal(a, hm24(t12(c)[0]), L);
             } else if (/Write \$24\{:\}00\$ as 12-hour/.test(c)) {
                 assert.equal(a, '12:00 am', L);

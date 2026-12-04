@@ -1000,7 +1000,13 @@ function _genSciNotation(rng, diff) {
     m = round(m, 2);
     const op = mult ? '\\times' : '\\div';
     const opPlain = mult ? '×' : '÷';   // operator sits outside $…$, so use unicode
-    return { clue: `Evaluate, giving your answer in scientific notation to 3 significant figures:\n${fmt(m1, e1)} ${opPlain} ${fmt(m2, e2)}`,
+    const sciStem = rc(rng, [
+        'Evaluate, giving your answer in scientific notation to 3 significant figures:',
+        'Calculate, giving your answer in scientific notation correct to 3 significant figures:',
+        'Work out the following. Write your answer in scientific notation to 3 significant figures:',
+        'Simplify, giving your answer in scientific notation to 3 significant figures:',
+    ]);
+    return { clue: `${sciStem}\n${fmt(m1, e1)} ${opPlain} ${fmt(m2, e2)}`,
         answer: `${m}e${e}`, answerDisplay: fmt(m, e),
         worked: `Mantissas: $${m1} ${op} ${m2}$; powers: $10^{${e1}} ${op} 10^{${e2}}$ $\\Rightarrow ${m} \\times 10^{${e}}$` };
 }
@@ -1745,6 +1751,8 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                 `Calculate $${pct}\\%$ of $${whole}$`,
                 `Determine $${pct}\\%$ of $${whole}$`,
                 `What is $${pct}\\%$ of $${whole}$?`,
+                `Work out what $${pct}\\%$ of $${whole}$ is.`,
+                `Evaluate $${pct}\\%$ of $${whole}$.`,
                 `A discount of $${pct}\\%$ is applied to $\\$${whole}$. Find the discount amount.`,
                 `$${pct}\\%$ of a class of $${whole}$ students passed. How many students passed?`,
             ]);
@@ -1845,6 +1853,8 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                         `Calculate $${pct}\\%$ of $${whole}$`,
                         `Determine $${pct}\\%$ of $${whole}$`,
                         `What is $${pct}\\%$ of $${whole}$?`,
+                        `Work out $${pct}\\%$ of $${whole}$.`,
+                        `Evaluate $${pct}\\%$ of $${whole}$.`,
                     ]);
                     const worked = `$${pct}\\% \\times ${whole} = \\frac{${pct}}{100} \\times ${whole} = ${ans}$`;
                     return { clue: ph, answer: String(ans), worked };
@@ -1945,6 +1955,8 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                     `Determine $${pct}\\%$ of $${whole}$`,
                     `What is $${pct}\\%$ of $${whole}$?`,
                     `Work out $${pct}\\%$ of $${whole}$`,
+                    `Evaluate $${pct}\\%$ of $${whole}$.`,
+                    `Work out what $${pct}\\%$ of $${whole}$ is.`,
                 ]);
                 return { clue: ph, answer: String(ans), worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
             }
@@ -3351,6 +3363,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $2$ years. Find the *final value*.${pfE}`,
                 `Calculate the *final value* of $\\$${P}$ compounded at $${r}\\%$ p.a. for $2$ years.${pfE}`,
                 `An amount of $\\$${P}$ earns $${r}\\%$ p.a. compound interest for $2$ years. What is the *total amount* at the end?${pfE}`,
+                `What is the *total amount* when $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years?${pfE}`,
+                `Find the *total amount* on a $\\$${P}$ investment earning $${r}\\%$ p.a. compounded yearly for $2$ years.${pfE}`,
+                `A $\\$${P}$ investment earns $${r}\\%$ p.a. compound interest for $2$ years. Calculate its *total amount*.${pfE}`,
             ]);
             return { clue: phE, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$\\text{Year 1: } ${P} \\times ${1 + r / 100} = \\$${A1}\\; \\text{Year 2: } ${A1} \\times ${1 + r / 100} = \\$${money(A)}$` };
         }
@@ -3364,6 +3379,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `A shopkeeper buys an item for $\\$${cost2}$ and adds $${pct2}\\%$ profit. What is the selling price?`,
             `Calculate the selling price of an item costing $\\$${cost2}$ after a $${pct2}\\%$ mark-up.`,
             `An item costing $\\$${cost2}$ is marked up by $${pct2}\\%$. What is the selling price?`,
+            `A $\\$${cost2}$ item is sold after a $${pct2}\\%$ mark-up is added to its cost. Determine the selling price.`,
+            `What is the selling price of a product whose cost is $\\$${cost2}$, after a $${pct2}\\%$ mark-up?`,
+            `The cost price of a product is $\\$${cost2}$. A mark-up of $${pct2}\\%$ is applied. Find the selling price.`,
         ]);
         return { clue: ph2, answer: String(sell2), answerDisplay: `$${money(sell2)}`, worked: `$\\$${cost2} \\times ${1 + pct2 / 100} = \\$${sell2}$` };
     }
@@ -3470,6 +3488,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Calculate the total amount after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}.${pf}`,
             `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${t}$ year${t > 1 ? 's' : ''}. Determine the total amount.${pf}`,
             `Find the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}.${pf}`,
+            `What is the total amount after compound interest on $\\$${P}$ at $${r}\\%$ p.a. over $${t}$ year${t > 1 ? 's' : ''}?${pf}`,
+            `$\\$${P}$ earns compound interest at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}. Calculate the total amount.${pf}`,
         ]);
         return { clue: ph, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P}(1 + ${r / 100})^{${t}} = ${P} \\times ${1 + r / 100}^{${t}} = \\$${A}$` };
     }
@@ -3484,6 +3504,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Determine the *profit percentage* given a cost of $\\$${cost}$ and a selling price of $\\$${sell}$.`,
             `Work out the *percentage profit* when an item costing $\\$${cost}$ sells for $\\$${sell}$.`,
             `A shop buys an item for $\\$${cost}$ and sells it for $\\$${sell}$. Calculate the *profit percentage*.`,
+            `A shopkeeper pays $\\$${cost}$ for an item and sells it for $\\$${sell}$. Find the *percentage profit*.`,
+            `What is the *percentage profit* on an item bought for $\\$${cost}$ and sold for $\\$${sell}$?`,
         ]);
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\text{Profit} = \\$${sell} - \\$${cost} = \\$${sell - cost}$. $\\frac{${sell - cost}}{${cost}} \\times 100 = ${pct}\\%$` };
     }
@@ -5278,6 +5300,9 @@ function _genFinancialS5Op(rng, diff, op) {
                 `A worker is paid $\\$${money(rate)}$ per hour and works $${hrs}$ hours in a week. Find the gross weekly wage.`,
                 `Find the gross weekly pay for an employee who works $${hrs}$ hours at $\\$${money(rate)}$ per hour.`,
                 `Calculate the gross wage for a week in which an employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour.`,
+                `In one week, an employee works $${hrs}$ hours at $\\$${money(rate)}$ per hour. What is the gross pay?`,
+                `Work out the gross pay for a week of $${hrs}$ hours at $\\$${money(rate)}$ per hour.`,
+                `An employee earns $\\$${money(rate)}$ per hour and works $${hrs}$ hours this week. What is their gross pay?`,
             ]);
             return { clue: phWE,
                 answer: String(pay), answerDisplay: `$${money(pay)}`,
@@ -5291,6 +5316,9 @@ function _genFinancialS5Op(rng, diff, op) {
                 `A worker earns $\\$${money(rate)}$ per hour for $${normal}$ normal hours and $${ot}$ hours of overtime at *time-and-a-half*. Calculate the total weekly pay.`,
                 `In a week, an employee works $${normal}$ ordinary hours at $\\$${money(rate)}$ per hour and $${ot}$ overtime hours at time-and-a-half. What is the total pay?`,
                 `Find the total weekly wage of an employee paid $\\$${money(rate)}$ per hour for $${normal}$ normal hours plus $${ot}$ hours of overtime at *time-and-a-half*.`,
+                `This week an employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour and $${ot}$ hours of overtime at *time-and-a-half*. Find the total pay.`,
+                `Calculate the total pay for an employee with $${normal}$ ordinary hours at $\\$${money(rate)}$ per hour and $${ot}$ overtime hours paid at *time-and-a-half*.`,
+                `Find the total weekly pay when $${normal}$ normal hours at $\\$${money(rate)}$ per hour are combined with $${ot}$ hours of overtime at *time-and-a-half*.`,
             ]);
             return { clue: phWM,
                 answer: String(pay), answerDisplay: `$${money(pay)}`,
@@ -5304,6 +5332,9 @@ function _genFinancialS5Op(rng, diff, op) {
             `A worker's normal pay is $\\$${weekly}$ per week. For a $${weeks}$-week holiday they receive their normal pay plus a *holiday loading* of $17.5\\%$. Calculate the total holiday gross pay.`,
             `A worker's normal pay is $\\$${weekly}$ per week. Over a $${weeks}$-week holiday they receive normal pay plus a *holiday loading* of $17.5\\%$. Find the total gross holiday pay.`,
             `During a $${weeks}$-week holiday, a worker earns $\\$${weekly}$ per week and receives a *holiday loading* of $17.5\\%$ on top. What is the total holiday gross pay?`,
+            `Over a $${weeks}$-week holiday, a worker's normal pay of $\\$${weekly}$ per week is increased by a *holiday loading* of $17.5\\%$. Determine the total gross pay.`,
+            `A worker takes a $${weeks}$-week holiday on normal pay of $\\$${weekly}$ per week, plus a *holiday loading* of $17.5\\%$. Find the total gross holiday pay.`,
+            `Calculate the total gross holiday pay for $${weeks}$ weeks at $\\$${weekly}$ per week, with a *holiday loading* of $17.5\\%$ added.`,
             `A worker's normal weekly pay is $\\$${weekly}$. They take $${weeks}$ weeks' holiday, receiving a *holiday loading* of $17.5\\%$ on top of normal pay. Calculate the total gross pay for the holiday.`,
         ]);
         return { clue: phWH,
@@ -5323,6 +5354,9 @@ function _genFinancialS5Op(rng, diff, op) {
                 `Find the commission earned by a salesperson who receives $${rate}\\%$ commission on sales of $\\$${sales}$.`,
                 `At $${rate}\\%$ commission, a salesperson makes sales of $\\$${sales}$. Find the commission earned.`,
                 `Work out the commission at $${rate}\\%$ on sales of $\\$${sales}$.`,
+                `A salesperson's sales total $\\$${sales}$. They are paid $${rate}\\%$ commission on these sales. What is the commission?`,
+                `What commission does a salesperson earn at $${rate}\\%$ on sales of $\\$${sales}$?`,
+                `Calculate the amount of commission earned on sales of $\\$${sales}$ at a rate of $${rate}\\%$.`,
             ]);
             return { clue: phCE,
                 answer: String(comm), answerDisplay: `$${money(comm)}`,
@@ -5358,7 +5392,10 @@ function _genFinancialS5Op(rng, diff, op) {
             // find the sales needed to reach a target weekly income
             const base = ri(rng, 4, 12) * 100, sales = ri(rng, 4, 40) * 500;
             const target = round(base + sales * rate / 100, 2);
-            return { clue: `A salesperson is paid a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. How much must they sell in a week to earn a total of $\\$${money(target)}$?`,
+            return { clue: rc(rng, [
+                `A salesperson is paid a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. How much must they sell in a week to earn a total of $\\$${money(target)}$?`,
+                `Each week a salesperson has a base salary of $\\$${base}$ plus $${rate}\\%$ commission on sales. Find the sales needed in one week for total earnings of $\\$${money(target)}$. How much must they sell?`,
+            ]),
                 answer: String(sales), answerDisplay: `$${money(sales)}`,
                 worked: `Commission needed $= ${money(target)} - ${base} = \\$${money(target - base)}$; sales $= ${money(target - base)} \\div \\frac{${rate}}{100} = \\$${money(sales)}$` };
         }
@@ -5366,7 +5403,10 @@ function _genFinancialS5Op(rng, diff, op) {
             // find the commission rate from earnings
             const sales = ri(rng, 4, 40) * 500, pct = rc(rng, [2.5, 3.5, 4, 5, 7.5, 12.5, 15]);
             const comm = round(sales * pct / 100, 2);
-            return { clue: `A salesperson earned $\\$${money(comm)}$ in commission on sales of $\\$${sales}$. Calculate the rate of commission as a percentage of sales.`,
+            return { clue: rc(rng, [
+                `A salesperson earned $\\$${money(comm)}$ in commission on sales of $\\$${sales}$. Calculate the rate of commission as a percentage of sales.`,
+                `A salesperson earned $\\$${money(comm)}$ in commission on sales of $\\$${sales}$. What percentage rate of commission was paid?`,
+            ]),
                 answer: String(pct), answerDisplay: `$${pct}\\%$`,
                 worked: `Rate $= \\frac{${money(comm)}}{${sales}} \\times 100 = ${pct}\\%$` };
         }
@@ -5374,7 +5414,10 @@ function _genFinancialS5Op(rng, diff, op) {
             // commission only on sales above a threshold: find the total sales
             const thr = ri(rng, 4, 10) * 1000, extra = ri(rng, 2, 20) * 500, sales = thr + extra;
             const comm = round(extra * rate / 100, 2);
-            return { clue: `A salesperson earns $${rate}\\%$ commission on all sales above $\\$${thr}$. In one month the commission earned was $\\$${money(comm)}$. Calculate the total sales for the month.`,
+            return { clue: rc(rng, [
+                `A salesperson earns $${rate}\\%$ commission on all sales above $\\$${thr}$. In one month the commission earned was $\\$${money(comm)}$. Calculate the total sales for the month.`,
+                `Commission of $${rate}\\%$ is paid only on sales above $\\$${thr}$. In one month the commission earned was $\\$${money(comm)}$. What were the total sales for that month?`,
+            ]),
                 answer: String(sales), answerDisplay: `$${money(sales)}`,
                 worked: `Sales above $\\$${thr}$ $= ${money(comm)} \\div \\frac{${rate}}{100} = \\$${extra}$; total sales $= ${thr} + ${extra} = \\$${sales}$` };
         }
@@ -5480,6 +5523,8 @@ function _genFinancialS5Op(rng, diff, op) {
                 `Calculate the yearly straight-line depreciation on a $\\$${P}$ item that loses $${r}\\%$ of its value each year.`,
                 `A $\\$${P}$ asset depreciates by $${r}\\%$ per year using the straight-line method. How much does it lose each year?`,
                 `Find the amount of depreciation per year on $\\$${P}$ at $${r}\\%$ p.a. (straight-line).`,
+                `What is the yearly loss in value of a $\\$${P}$ item that depreciates by $${r}\\%$ each year, using straight-line depreciation?`,
+                `Determine the annual depreciation of an asset bought for $\\$${P}$, using a straight-line rate of $${r}\\%$ per year.`,
             ]);
             return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}`,
                 worked: `$\\$${P} \\times ${r}\\% = \\$${money(annualLoss)}$` };
@@ -5499,6 +5544,8 @@ function _genFinancialS5Op(rng, diff, op) {
         const ph = rc(rng, [
             `A machine worth $\\$${P}$ depreciates at $${r}\\%$ p.a. (reducing balance). Find its value after $${t}$ year${t > 1 ? 's' : ''}.`,
             `Using $V = P(1 - r)^n$, find the value of $\\$${P}$ after $${t}$ year${t > 1 ? 's' : ''} at $${r}\\%$ p.a. depreciation.`,
+            `A piece of equipment costing $\\$${P}$ loses $${r}\\%$ of its value each year (reducing balance). What is its value after $${t}$ year${t > 1 ? 's' : ''}?`,
+            `Find the resale value after $${t}$ year${t > 1 ? 's' : ''} of a $\\$${P}$ vehicle that depreciates at $${r}\\%$ p.a. on a reducing-balance basis.`,
         ]);
         return { clue: ph, answer: String(V), answerDisplay: `$${money(V)}`,
             worked: `$\\$${P} \\times (1 - ${r / 100})^{${t}} = \\$${money(V)}$` };
@@ -5518,6 +5565,8 @@ function _genFinancialS5Op(rng, diff, op) {
     const ph = rc(rng, [
         `$\\$${P2}$ is invested at $${rAnnual}\\%$ p.a. compounded ${periodLabel} for $${t2}$ year${t2 > 1 ? 's' : ''}. Find the total amount.`,
         `Find the future value of $\\$${P2}$ compounded ${periodLabel} at $${rAnnual}\\%$ p.a. over $${t2}$ year${t2 > 1 ? 's' : ''}.`,
+        `What is the future value of $\\$${P2}$ invested at $${rAnnual}\\%$ p.a., compounded ${periodLabel} over $${t2}$ year${t2 > 1 ? 's' : ''}?`,
+        `A $\\$${P2}$ investment earns $${rAnnual}\\%$ p.a. compounded ${periodLabel}. Calculate its total value after $${t2}$ year${t2 > 1 ? 's' : ''}.`,
     ]);
     return { clue: ph, answer: String(A), answerDisplay: `$${money(A)}`,
         worked: `$\\$${P2} \\times \\left(1 + \\frac{${rAnnual}}{${100 * nPer}}\\right)^{${nPer * t2}} = \\$${money(A)}$` };
@@ -10471,14 +10520,20 @@ function genTime(rng, diff, allowedOps) {
             // 12-hour → 24-hour
             const h12 = ri(rng, 1, 11), min = ri(rng, 0, 59), pm = rng() < 0.5;
             const h24 = pm ? h12 + 12 : h12;
-            return { clue: `Write $${h12}{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$ in 24-hour time.`,
+            const lead = rc(rng, ['Write', 'What is']);
+            const tail = lead === 'Write' ? ' in 24-hour time.' : ' in 24-hour time?';
+            return { clue: `${lead} $${h12}{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$${tail}`,
                 answer: `${pad(h24)}:${pad(min)}`, answerDisplay: `$${pad(h24)}{:}${pad(min)}$`,
                 worked: `${pm ? `Add 12 hours: ${h12} + 12 = ${h24}` : 'Morning hours are unchanged'} $\\rightarrow ${pad(h24)}{:}${pad(min)}$` };
         }
         // 24-hour → 12-hour (morning or afternoon, avoiding the 12 edge)
         const h24 = rng() < 0.7 ? ri(rng, 13, 23) : ri(rng, 1, 11), min = ri(rng, 0, 59);
         const pm = h24 > 12, h12 = pm ? h24 - 12 : h24;
-        return { clue: `Write $${pad(h24)}{:}${pad(min)}$ as 12-hour time (include am or pm).`,
+        const to12Clue = rc(rng, [
+            `Write $${pad(h24)}{:}${pad(min)}$ as 12-hour time (include am or pm).`,
+            `Write $${pad(h24)}{:}${pad(min)}$ as 12-hour time. Include am or pm.`,
+        ]);
+        return { clue: to12Clue,
             answer: `${h12}:${pad(min)} ${pm ? 'pm' : 'am'}`, answerDisplay: `$${h12}{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$`,
             worked: pm ? `Subtract 12: $${h24} - 12 = ${h12}$, afternoon $\\rightarrow ${h12}{:}${pad(min)}\\text{ pm}$`
                 : `Morning hours are unchanged $\\rightarrow ${h12}{:}${pad(min)}\\text{ am}$` };
