@@ -2820,6 +2820,8 @@ function genEquations(rng, diff, allowedOps) {
 
 // Build a stem-and-leaf plot question (MA4-DAT-C-01). The full dataset is
 // recoverable from the rendered plot, and an odd count keeps the median exact.
+// Easy reads one value off the plot, Medium uses the standard median/range/mode,
+// and Hard adds a second step (a filtered count or range, or two summaries combined).
 function _genStemLeaf(rng, diff, _depth = 0) {
     if (_depth > 30) return null;
     const n = diff === 'Easy' ? 9 : diff === 'Medium' ? 11 : 13;
@@ -2846,20 +2848,50 @@ function _genStemLeaf(rng, diff, _depth = 0) {
     const modes = Object.keys(counts).filter(k => counts[k] === maxC).map(Number);
 
     const ctx = rc(rng, DATA_CONTEXTS);
-    const want = diff === 'Easy'
-        ? rc(rng, ['median', 'range'])
-        : rc(rng, ['median', 'range', 'mode']);
-    if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+    const intro = `The stem-and-leaf plot shows ${ctx}.`;
+    const out = (clue, ans, worked) => ({ clue, answer: String(ans), answerDisplay: `$${ans}$`, worked, notes: 'Statistics', diagram: plot });
 
-    const stem = `The stem-and-leaf plot shows ${ctx}. Find the *${want}*.`;
-    const clue = stem;
+    if (diff === 'Easy') {
+        // one direct step: read a count or an end value straight off the plot
+        const k = rc(rng, ['count', 'min', 'max']);
+        if (k === 'count') return out(`${intro} How many data values are shown in the plot?`, n, `Count every leaf on the plot: $${n}$ values.`);
+        if (k === 'min') return out(`${intro} What is the *smallest* value shown?`, data[0], `The first leaf on the top row gives the smallest value, $${data[0]}$.`);
+        return out(`${intro} What is the *largest* value shown?`, data[n - 1], `The last leaf on the bottom row gives the largest value, $${data[n - 1]}$.`);
+    }
+
+    if (diff === 'Hard') {
+        // an extra step: a filtered count, the range of a filtered subset, or two summaries combined
+        const k = rc(rng, ['atLeast', 'rangeAtLeast', 'modeMedian']);
+        const T = 10 * ri(rng, 2, 5);
+        if (k === 'atLeast') {
+            const cnt = data.filter(v => v >= T).length;
+            if (cnt < 2) return _genStemLeaf(rng, diff, _depth + 1);
+            return out(`${intro} How many data values are at least $${T}$?`, cnt,
+                `Count every leaf on the rows from stem $${T / 10}$ upwards: $${cnt}$.`);
+        }
+        if (k === 'rangeAtLeast') {
+            const sub = data.filter(v => v >= T);
+            if (sub.length < 2) return _genStemLeaf(rng, diff, _depth + 1);
+            const r = sub[sub.length - 1] - sub[0];
+            return out(`${intro} Work out the *range* of the data values that are at least $${T}$.`, r,
+                `Values $\\geq ${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
+        }
+        if (modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+        return out(`${intro} Add the *mode* and the *median*.`, modes[0] + median,
+            `Mode $= ${modes[0]}$ and median $= ${median}$, so $${modes[0]} + ${median} = ${modes[0] + median}$.`);
+    }
+
+    // Medium: the standard skill — median, range or mode
+    const want = rc(rng, ['median', 'range', 'mode']);
+    if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+    const stem = `${intro} Find the *${want}*.`;
     const ans = want === 'median' ? median : want === 'range' ? range : modes[0];
     const worked = want === 'median'
         ? `With $${n}$ ordered values, the median is the middle (${(n + 1) / 2}th) value $= ${median}$.`
         : want === 'range'
             ? `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${range}$`
             : `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`;
-    return { clue, answer: String(ans), answerDisplay: `$${ans}$`, worked, notes: 'Statistics', diagram: plot };
+    return out(stem, ans, worked);
 }
 
 // ============================================================
@@ -4725,9 +4757,11 @@ function _genStatisticsS5Op(rng, diff, op) {
 
     // box plots & the 1.5×IQR outlier rule (MA5-DAT-C-01)
     if (op === 'box-plot') {
-        if (rng() < 0.55) {
-            // Read the five-number summary straight off a drawn box plot.
-            const big = rng() < 0.5;
+        // Easy reads the summary straight off a drawn plot; Medium adds one step (range, IQR or
+        // a fence from given quartiles); Hard adds a step beyond that (fences read off the plot,
+        // an outlier test, or working back from a fence to Q3).
+        if (diff === 'Easy' || (diff === 'Medium' && rng() < 0.5) || (diff === 'Hard' && rng() < 0.45)) {
+            const big = diff !== 'Easy' && rng() < 0.5;
             const st = big ? 5 : 1;
             const mn = st * ri(rng, big ? 1 : 2, big ? 6 : 14);
             const q1v = mn + st * ri(rng, big ? 1 : 2, big ? 3 : 6);
@@ -4737,26 +4771,37 @@ function _genStatisticsS5Op(rng, diff, op) {
             const ctx = rc(rng, ['the marks scored in a class test', 'the time (in minutes) students spent on homework', 'the heights (in cm) of plants in an experiment', 'the number of points scored by a team over a season']);
             const plot = { type: 'box-plot', essential: true, min: mn, q1: q1v, med: medv, q3: q3v, max: mx };
             const iqrv = q3v - q1v;
-            const asks = [
+            const readAsks = [
                 { q: 'Find the *median*.', a: medv, w: `The median is the line inside the box: $${medv}$.` },
                 { q: 'Find the *range*.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
-                { q: 'Find the *interquartile range (IQR)*.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
                 { q: 'State the *upper quartile* ($Q_3$).', a: q3v, w: `$Q_3$ is the right-hand end of the box: $${q3v}$.` },
                 { q: 'State the *lower quartile* ($Q_1$).', a: q1v, w: `$Q_1$ is the left-hand end of the box: $${q1v}$.` },
             ];
-            if (diff === 'Hard') {
-                asks.push({ q: 'Calculate the *upper outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q3v + 1.5 * iqrv, w: `IQR $= ${iqrv}$; upper fence $= ${q3v} + 1.5(${iqrv}) = ${q3v + 1.5 * iqrv}$` });
-                asks.push({ q: 'Calculate the *lower outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q1v - 1.5 * iqrv, w: `IQR $= ${iqrv}$; lower fence $= ${q1v} - 1.5(${iqrv}) = ${q1v - 1.5 * iqrv}$` });
-            }
-            const pick = rc(rng, asks);
+            const stepAsks = [
+                { q: 'Find the *range*.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'Find the *interquartile range (IQR)*.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
+            ];
+            const fenceAsks = [
+                { q: 'Calculate the *upper outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q3v + 1.5 * iqrv, w: `IQR $= ${iqrv}$; upper fence $= ${q3v} + 1.5(${iqrv}) = ${q3v + 1.5 * iqrv}$` },
+                { q: 'Calculate the *lower outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q1v - 1.5 * iqrv, w: `IQR $= ${iqrv}$; lower fence $= ${q1v} - 1.5(${iqrv}) = ${q1v - 1.5 * iqrv}$` },
+            ];
+            const pick = rc(rng, diff === 'Easy' ? readAsks : diff === 'Medium' ? stepAsks : fenceAsks);
             return { clue: `The box plot summarises ${ctx}. ${pick.q}`, answer: String(pick.a), answerDisplay: `$${pick.a}$`, worked: pick.w, diagram: plot };
         }
         const q1 = ri(rng, 10, 40);
         const iqr = ri(rng, 8, 25);
         const q3 = q1 + iqr;
         const lower = q1 - 1.5 * iqr, upper = q3 + 1.5 * iqr;
-        if (rng() < 0.5) {
-            // test a candidate value against the 1.5×IQR fences
+        if (diff === 'Medium') {
+            // compute one outlier fence from the given quartiles (IQR, then the fence)
+            const wantUpper = rng() < 0.5;
+            const ans = wantUpper ? upper : lower;
+            return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Find the *${wantUpper ? 'upper' : 'lower'}* outlier fence using the $1.5 \\times \\text{IQR}$ rule.`,
+                answer: String(ans), answerDisplay: `$${ans}$`,
+                worked: `IQR $= ${q3} - ${q1} = ${iqr}$; ${wantUpper ? `upper $= ${q3} + 1.5(${iqr}) = ${upper}$` : `lower $= ${q1} - 1.5(${iqr}) = ${lower}$`}` };
+        }
+        if (rng() < 0.6) {
+            // Hard: test a candidate value against the 1.5×IQR fences
             const outlier = rng() < 0.5;
             const value = outlier
                 ? (rng() < 0.5 ? Math.round(lower - ri(rng, 1, 8)) : Math.round(upper + ri(rng, 1, 8)))
@@ -4766,12 +4811,12 @@ function _genStatisticsS5Op(rng, diff, op) {
                 answer: isOut ? 'Yes' : 'No', answerDisplay: isOut ? 'Yes' : 'No',
                 worked: `IQR $= ${iqr}$; fences $[${lower}, ${upper}]$. $${value}$ is ${isOut ? 'outside' : 'inside'} ⇒ ${isOut ? 'outlier' : 'not an outlier'}.` };
         }
-        // compute one of the outlier fences
-        const wantUpper = rng() < 0.5;
-        const ans = wantUpper ? upper : lower;
-        return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Find the *${wantUpper ? 'upper' : 'lower'}* outlier fence using the $1.5 \\times \\text{IQR}$ rule.`,
-            answer: String(ans), answerDisplay: `$${ans}$`,
-            worked: `IQR $= ${q3} - ${q1} = ${iqr}$; ${wantUpper ? `upper $= ${q3} + 1.5(${iqr}) = ${upper}$` : `lower $= ${q1} - 1.5(${iqr}) = ${lower}$`}` };
+        // Hard, reverse: the IQR is 2.5 times the gap between the upper fence and Q1 (no Q3 given)
+        const r1 = ri(rng, 10, 40), halfIqr = ri(rng, 3, 10), rIqr = 2 * halfIqr;
+        const r3 = r1 + rIqr, rUpper = r3 + 1.5 * rIqr;
+        return { clue: `A dataset has $Q_1 = ${r1}$, and its upper outlier fence is $${rUpper}$ using the $1.5 \\times \\text{IQR}$ rule. Find $Q_3$.`,
+            answer: String(r3), answerDisplay: `$${r3}$`,
+            worked: `$${rUpper} = Q_3 + 1.5(Q_3 - ${r1})$, so $${rUpper} - ${r1} = 2.5\\,\\text{IQR}$, IQR $= ${rIqr}$ and $Q_3 = ${r1} + ${rIqr} = ${r3}$` };
     }
 
     if (op === 'five-number-summary') {
@@ -7349,40 +7394,55 @@ function genIndices(rng, diff, allowedOps) {
                 worked: `$${base}^{${m}} \\times ${base}^{${n}} \\times ${base}^{${p}} = ${base}^{${m}+${n}+${p}} = ${base}^{${sum}} = ${ans}$`,
             };
         }
-        // Hard
+        // Hard: each type needs one more step than the Easy product — a missing index found from
+        // the index law, coefficients and indices combined, or the index law worked back from an area.
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 9);
-            const m = ri(rng, 2, 6), n = ri(rng, 2, 5);
-            const sum = m + n;
-            const ans = Math.pow(base, sum);
-            if (ans > 999999) return null;
-            return {
-                clue: `${verb}\n$${base}^{${m}} \\times ${base}^{${n}}$`,
-                answer: String(ans),
-                answerDisplay: `$${base}^{${sum}} = ${ans}$`,
-                worked: `$${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${m}+${n}} = ${base}^{${sum}} = ${ans}$`,
-            };
-        }
-        if (type === 1) {
             const base = ri(rng, 2, 6);
             const missing = ri(rng, 2, 5), n = ri(rng, 2, 5);
             const total = missing + n;
+            const phMissing = rc(rng, [
+                `Find the missing index: $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$`,
+                `What index should replace the ? so that $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$?`,
+                `Find the value of $?$ in $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$.`,
+            ]);
             return {
-                clue: `Find the missing index: $${base}^{?} \\times ${base}^{${n}} = ${base}^{${total}}$`,
+                clue: phMissing,
                 answer: String(missing),
                 answerDisplay: `$${missing}$`,
                 worked: `$? + ${n} = ${total}$, so $? = ${total} - ${n} = ${missing}$`,
             };
         }
-        const base = ri(rng, 2, 7);
-        const m = ri(rng, 3, 7), n = ri(rng, 3, 6);
-        const sum = m + n;
+        if (type === 1) {
+            const base = ri(rng, 2, 5), c = ri(rng, 2, 6), d = ri(rng, 2, 6);
+            const m = ri(rng, 1, 3), n = ri(rng, 1, 3);
+            const s = m + n;
+            const ans = c * d * Math.pow(base, s);
+            if (ans > 999999) return null;
+            const phCoef = rc(rng, [
+                `${verb}\n$${c} \\times ${base}^{${m}} \\times ${d} \\times ${base}^{${n}}$`,
+                `Evaluate $${c} \\times ${base}^{${m}} \\times ${d} \\times ${base}^{${n}}$.`,
+            ]);
+            return {
+                clue: phCoef,
+                answer: String(ans),
+                answerDisplay: `$${ans}$`,
+                worked: `$${c} \\times ${d} = ${c * d}$ and $${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${s}}$, so the value is $${c * d} \\times ${base}^{${s}} = ${ans}$`,
+            };
+        }
+        // square side: the area is base^(2s) written as base^m × base^n, so the side is base^s
+        const base = ri(rng, 2, 9), s = ri(rng, 2, 3);
+        const m = ri(rng, 1, s), n = 2 * s - m;
+        const side = Math.pow(base, s);
+        const phSquare = rc(rng, [
+            `A square has an area of $${base}^{${m}}$ × $${base}^{${n}}$ cm². Find its side length in cm.`,
+            `A square tile has an area of $${base}^{${m}}$ × $${base}^{${n}}$ cm². What is the length of one side, in cm?`,
+        ]);
         return {
-            clue: `Simplify $${base}^{${m}} \\times ${base}^{${n}}$, writing your answer as a power of $${base}$.`,
-            answer: `${base}^${sum}`,
-            answerDisplay: `$${base}^{${sum}}$`,
-            worked: `$${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${m}+${n}} = ${base}^{${sum}}$`,
+            clue: phSquare,
+            answer: String(side),
+            answerDisplay: `$${side}$`,
+            worked: `$${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${2 * s}}$, so the side is $\\sqrt{${base}^{${2 * s}}} = ${base}^{${s}} = ${side}$ cm`,
         };
     }
 
@@ -7608,9 +7668,58 @@ function genIndices(rng, diff, allowedOps) {
                     : `$${n} = ${idxForm(factorise(n), 'tex')}$, so it has factors other than $1$ and itself — composite.`,
             };
         }
-        // prime factorisation in index form
-        const lo = diff === 'Easy' ? 12 : diff === 'Medium' ? 40 : 120;
-        const hi = diff === 'Easy' ? 60 : diff === 'Medium' ? 200 : 600;
+        if (diff === 'Easy') {
+            // one direct step: the smallest prime factor of a small composite
+            let n = ri(rng, 4, 60);
+            while (isPrime(n)) n = ri(rng, 4, 60);
+            const f = factorise(n);
+            const sp = f[0].p;
+            const phSmall = rc(rng, [
+                `What is the *smallest prime factor* of $${n}$?`,
+                `Write down the smallest prime number that divides $${n}$.`,
+                `Find the smallest prime factor of $${n}$.`,
+            ]);
+            return {
+                clue: phSmall,
+                answer: String(sp),
+                answerDisplay: `$${sp}$`,
+                worked: `$${n} = ${idxForm(f, 'tex')}$, so the smallest prime factor is $${sp}$.`,
+            };
+        }
+        if (diff === 'Hard') {
+            // Hard: a second step after factorising — count the factors, or add the distinct primes
+            let n = ri(rng, 120, 600);
+            while (isPrime(n)) n = ri(rng, 120, 600);
+            const f = factorise(n);
+            if (rng() < 0.5) {
+                const nf = f.reduce((s, { e }) => s * (e + 1), 1);
+                const phCount = rc(rng, [
+                    `How many *factors* does $${n}$ have, including $1$ and $${n}$?`,
+                    `Find the total number of factors of $${n}$, counting $1$ and $${n}$.`,
+                    `How many different positive whole numbers divide exactly into $${n}$?`,
+                ]);
+                return {
+                    clue: phCount,
+                    answer: String(nf),
+                    answerDisplay: `$${nf}$`,
+                    worked: `$${n} = ${idxForm(f, 'tex')}$, so the number of factors is $${f.map(({ e }) => `(${e}+1)`).join(' \\times ')} = ${nf}$`,
+                };
+            }
+            const sumP = f.reduce((s, { p }) => s + p, 0);
+            const phSum = rc(rng, [
+                `Find the sum of the *distinct* prime factors of $${n}$.`,
+                `Add together the different prime numbers that divide $${n}$.`,
+                `What is the total of the distinct prime factors of $${n}$?`,
+            ]);
+            return {
+                clue: phSum,
+                answer: String(sumP),
+                answerDisplay: `$${sumP}$`,
+                worked: `$${n} = ${idxForm(f, 'tex')}$, so the distinct primes add to $${f.map(({ p }) => p).join(' + ')} = ${sumP}$`,
+            };
+        }
+        // prime factorisation in index form (Medium)
+        const lo = 40, hi = 200;
         let n = ri(rng, lo, hi);
         while (isPrime(n)) n = ri(rng, lo, hi); // need a composite to factorise
         const f = factorise(n);
@@ -7630,27 +7739,53 @@ function genIndices(rng, diff, allowedOps) {
     }
 
     if (op === 'hcf-lcm') {
+        if (diff === 'Hard') {
+            // Hard: three numbers, a worded problem, or a reverse problem that needs one more step
+            const g = ri(rng, 2, 12), m1 = ri(rng, 2, 9);
+            let m2 = ri(rng, 2, 9);
+            while (m2 === m1) m2 = ri(rng, 2, 9);
+            let m3 = ri(rng, 2, 9);
+            while (m3 === m1 || m3 === m2) m3 = ri(rng, 2, 9);
+            const a = g * m1, b = g * m2, c = g * m3;
+            const kind = ri(rng, 0, 4);
+            if (kind === 0) {
+                const H3 = gcd(gcd(a, b), c);
+                return { clue: `Find the *highest common factor* (HCF) of $${a}$, $${b}$ and $${c}$.`,
+                    answer: String(H3), answerDisplay: `$${H3}$`,
+                    worked: `$\\text{HCF}(${a}, ${b}, ${c}) = ${H3}$` };
+            }
+            if (kind === 1) {
+                const L3 = lcm(lcm(a, b), c);
+                return { clue: `Find the *lowest common multiple* (LCM) of $${a}$, $${b}$ and $${c}$.`,
+                    answer: String(L3), answerDisplay: `$${L3}$`,
+                    worked: `$\\text{LCM}(${a}, ${b}, ${c}) = ${L3}$` };
+            }
+            if (kind === 2) {
+                const Lb = lcm(a, b);
+                return { clue: `Two buses leave the depot every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next leave the depot together?`,
+                    answer: String(Lb), answerDisplay: `$${Lb}$`,
+                    worked: `They leave together at multiples of both, so $\\text{LCM}(${a}, ${b}) = ${Lb}$ minutes` };
+            }
+            if (kind === 3) {
+                const Hb = gcd(a, b);
+                return { clue: `A teacher has $${a}$ pencils and $${b}$ pens and wants to make as many identical packs as possible, using every pencil and every pen. What is the greatest number of packs?`,
+                    answer: String(Hb), answerDisplay: `$${Hb}$`,
+                    worked: `Each pack must share the same count, so $\\text{HCF}(${a}, ${b}) = ${Hb}$ packs` };
+            }
+            // reverse: HCF(a, x) = H and LCM(a, x) = L, so a × x = H × L and x = H × L ÷ a
+            const Hr = gcd(a, b), Lr = lcm(a, b);
+            return { clue: `The HCF of $${a}$ and an unknown number $x$ is $${Hr}$, and their LCM is $${Lr}$. Find $x$.`,
+                answer: String(b), answerDisplay: `$${b}$`,
+                worked: `$${a} \\times x = \\text{HCF} \\times \\text{LCM}$, so $x = \\frac{${Hr} \\times ${Lr}}{${a}} = ${b}$` };
+        }
         // Numbers are built as g×m, g×n (g = a shared factor) so the HCF question is a real one;
         // an occasional coprime pair (Medium/Hard) keeps "HCF = 1" in the mix.
         const gMax = diff === 'Easy' ? 6 : diff === 'Medium' ? 9 : 12, mMax = diff === 'Easy' ? 5 : diff === 'Medium' ? 7 : 9;
         const distinct = (n0, taken) => { let n = n0; while (taken.includes(n)) n = ri(rng, 2, mMax); return n; };
         const g = ri(rng, 2, gMax);
-        const m1 = ri(rng, 2, mMax), m2 = distinct(ri(rng, 2, mMax), [m1]), m3 = distinct(ri(rng, 2, mMax), [m1, m2]);
+        const m1 = ri(rng, 2, mMax), m2 = distinct(ri(rng, 2, mMax), [m1]);
         let a = g * m1, b = g * m2;
         if (diff !== 'Easy' && rng() < 0.12) { do { a = ri(rng, 6, 60); b = ri(rng, 6, 60); } while (gcd(a, b) !== 1); }
-        if (diff === 'Hard' && rng() < 0.6) {
-            // three numbers
-            const c = g * m3;
-            const H = gcd(gcd(a, b), c), L = lcm(lcm(a, b), c);
-            const wantHCF = rng() < 0.5;
-            return wantHCF
-                ? { clue: `Find the *highest common factor* (HCF) of $${a}$, $${b}$ and $${c}$.`,
-                    answer: String(H), answerDisplay: `$${H}$`,
-                    worked: `$\\text{HCF}(${a}, ${b}, ${c}) = ${H}$` }
-                : { clue: `Find the *lowest common multiple* (LCM) of $${a}$, $${b}$ and $${c}$.`,
-                    answer: String(L), answerDisplay: `$${L}$`,
-                    worked: `$\\text{LCM}(${a}, ${b}, ${c}) = ${L}$` };
-        }
         const H = gcd(a, b), L = lcm(a, b);
         const wantHCF = rng() < 0.5;
         const phHCF = rc(rng, [
@@ -9994,6 +10129,12 @@ function genDataViz(rng, diff, allowedOps) {
         const data = Array.from({ length: n }, () => ri(rng, lo, hi)).sort((a, b) => a - b);
         // guarantee both extremes appear so range is well defined
         data[0] = lo; data[data.length - 1] = hi;
+        // Medium: plant a clear mode now and then, so "What is the mode?" has a unique answer
+        if (diff === 'Medium' && rng() < 0.4) {
+            const M = ri(rng, lo + 1, hi - 1);
+            data[1] = M; data[2] = M; data[3] = M;
+            data.sort((a, b) => a - b);
+        }
         const counts = {};
         for (const v of data) counts[v] = (counts[v] || 0) + 1;
         const [what, axis] = rc(rng, [
@@ -10006,9 +10147,12 @@ function genDataViz(rng, diff, allowedOps) {
         const intro = `The dot plot shows ${what}.`;
         const maxC = Math.max(...Object.values(counts));
         const modes = Object.keys(counts).filter(k => counts[k] === maxC).map(Number);
-        const kinds = diff === 'Easy' ? ['total', 'range', 'count'] : ['mode', 'range', 'total', 'count', 'more'];
+        // Easy reads one thing off the plot, Medium uses the standard mode/range/count-above,
+        // Hard adds a step (a mean, a sum of value × frequency, or a comparison of two counts).
+        const kinds = diff === 'Easy' ? ['total', 'count', 'max']
+            : diff === 'Medium' ? ['mode', 'range', 'more'] : ['mean', 'sum', 'diff'];
         let want = rc(rng, kinds);
-        if (want === 'mode' && modes.length !== 1) want = 'total';
+        if (want === 'mode' && modes.length !== 1) want = 'range';
         if (want === 'total') {
             return { clue: `${intro} How many data values are shown in total?`,
                 answer: String(n), answerDisplay: `$${n}$`, worked: `Count the dots: $${n}$.`, diagram: plot };
@@ -10025,6 +10169,11 @@ function genDataViz(rng, diff, allowedOps) {
                 answer: String(counts[v]), answerDisplay: `$${counts[v]}$`,
                 worked: `Count the dots above $${v}$: $${counts[v]}$.`, diagram: plot };
         }
+        if (want === 'max') {
+            return { clue: `${intro} What is the *largest* value shown?`,
+                answer: String(hi), answerDisplay: `$${hi}$`,
+                worked: `The rightmost dot is at $${hi}$, the largest value.`, diagram: plot };
+        }
         if (want === 'more') {
             const v = ri(rng, lo, hi - 1);
             const k = data.filter(x => x > v).length;
@@ -10032,9 +10181,42 @@ function genDataViz(rng, diff, allowedOps) {
                 answer: String(k), answerDisplay: `$${k}$`,
                 worked: `Count the dots to the right of $${v}$: $${k}$.`, diagram: plot };
         }
-        return { clue: `${intro} What is the mode?`,
-            answer: String(modes[0]), answerDisplay: `$${modes[0]}$`,
-            worked: `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`, diagram: plot };
+        if (want === 'mode') {
+            return { clue: `${intro} What is the mode?`,
+                answer: String(modes[0]), answerDisplay: `$${modes[0]}$`,
+                worked: `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`, diagram: plot };
+        }
+        if (want === 'mean') {
+            const sum = data.reduce((s, x) => s + x, 0);
+            const mean1 = (Math.round((sum / n) * 10) / 10).toFixed(1);
+            return { clue: `${intro} What is the *mean* of the data values? Give your answer to 1 decimal place.`,
+                answer: mean1, answerDisplay: `$${mean1}$`,
+                worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
+        }
+        if (want === 'sum') {
+            const sum = data.reduce((s, x) => s + x, 0);
+            return { clue: `${intro} What is the *sum* of all the data values?`,
+                answer: String(sum), answerDisplay: `$${sum}$`,
+                worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
+        }
+        // diff: how many more dots sit at one value than at another
+        const vals = [];
+        for (let v = lo; v <= hi; v++) vals.push(v);
+        let pa = null, pb = null;
+        for (let t = 0; t < 20 && pa === null; t++) {
+            const x = rc(rng, vals), y = rc(rng, vals);
+            if ((counts[x] || 0) > (counts[y] || 0)) { pa = x; pb = y; }
+        }
+        if (pa === null) {
+            const sum = data.reduce((s, x) => s + x, 0);
+            return { clue: `${intro} What is the *sum* of all the data values?`,
+                answer: String(sum), answerDisplay: `$${sum}$`,
+                worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
+        }
+        const gap = (counts[pa] || 0) - (counts[pb] || 0);
+        return { clue: `${intro} How many more data values have the value $${pa}$ than have the value $${pb}$?`,
+            answer: String(gap), answerDisplay: `$${gap}$`,
+            worked: `Dots at $${pa}$: $${counts[pa] || 0}$; dots at $${pb}$: $${counts[pb] || 0}$; difference $= ${gap}$.`, diagram: plot };
     }
 
     if (op === 'graph-choice' && diff === 'Easy') {
