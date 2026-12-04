@@ -9650,17 +9650,22 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             // to its exam generator, an extra variant of an existing op does so
             // EXAM_SHARE of the time. Anything else, or a null, falls through to
             // the topic's own generator with the exclusive keys removed.
+            // If the topic's own generator has nothing at this difficulty, the
+            // picked exam variant gets a second chance, so a difficulty only the
+            // exam module covers still fills the page.
             const ex = EXAM_OPS[st];
+            let entry = null, examTried = false;
             if (ex) {
                 // Canonical (teaching) order, so the pick never depends on the
                 // order the user ticked the sub-ops in.
-                const entry = ex[rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)))];
-                if (entry && (entry.exclusive || rng() < EXAM_SHARE)) q = entry.fn(rng, diff, { stage });
+                entry = ex[rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)))];
+                if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, { stage }); }
             }
             if (!q) {
                 const legacyOps = ex ? allowedOps.filter(k => !ex[k]?.exclusive) : allowedOps;
                 if (legacyOps.length) q = gen(rng, diff, legacyOps, { showFormulas, stage, includePath });
             }
+            if (!q && entry && !examTried) q = entry.fn(rng, diff, { stage });
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
 
