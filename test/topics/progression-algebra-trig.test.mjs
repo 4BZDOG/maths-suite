@@ -78,11 +78,11 @@ test('Algebra factorise-grouping: factors expand to the expression; difficulty p
         if (diff === 'Easy') {
             assert.ok(/^\(x\+\d+\)\(y\+\d+\)$/.test(q.answer), `Easy is all positive: ${tag(item)}`);
             assert.ok(!/-/.test(expr), tag(item));
-            assert.ok(/^Factorise by grouping/.test(q.clue), tag(item));
+            assert.ok(/^Factorise (?:the expression )?by grouping/.test(q.clue), tag(item));
         }
         if (diff === 'Medium') {
             assert.ok(/-/.test(q.answer), `Medium needs a negative sign: ${tag(item)}`);
-            assert.ok(/^Factorise by grouping/.test(q.clue), tag(item));
+            assert.ok(/^Factorise (?:the expression )?by grouping/.test(q.clue), tag(item));
         }
         if (diff === 'Hard') {
             if (isCubic) seen.hardCubic++;

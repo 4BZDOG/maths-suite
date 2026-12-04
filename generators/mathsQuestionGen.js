@@ -2179,7 +2179,12 @@ function _genCompleteSquare(rng, diff) {
         const b = 2 * half;
         const sq = half * half;
         return {
-            clue: `Complete the square:\n$x^2 ${sgn(b)}x$`,
+            clue: rc(rng, [
+                `Complete the square:\n$x^2 ${sgn(b)}x$`,
+                `Complete the square of $x^2 ${sgn(b)}x$.`,
+                `Complete the square for $x^2 ${sgn(b)}x$.`,
+                `Complete the square of the expression $x^2 ${sgn(b)}x$.`,
+            ]),
             answer: `(x${half < 0 ? '-' : '+'}${Math.abs(half)})^2-${sq}`,
             answerDisplay: `$(x ${sgn(half)})^2 - ${sq}$`,
             worked: `Half of $${b}$ is $${half}$, so $x^2 ${sgn(b)}x = (x ${sgn(half)})^2 - ${sq}$`,
@@ -2696,7 +2701,12 @@ function genEquations(rng, diff, allowedOps) {
                 const u = ri(rng, 1, 12), a = ri(rng, 2, 8), t = ri(rng, 2, 9);
                 const vv = u + a * t;
                 return {
-                    clue: `Using $v = u + at$, find $a$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                    clue: rc(rng, [
+                        `Using $v = u + at$, find $a$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                        `Given $v = u + at$, find $a$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                        `If $v = u + at$, $v = ${vv}$, $u = ${u}$ and $t = ${t}$, find $a$.`,
+                        `Find $a$ in $v = u + at$ when $v = ${vv}$, $u = ${u}$ and $t = ${t}$.`,
+                    ]),
                     answer: String(a), answerDisplay: `$a = ${a}$`,
                     worked: `$${vv} = ${u} + ${t}a$, $${t}a = ${vv - u}$, so $a = ${a}$`,
                 };
@@ -2704,7 +2714,11 @@ function genEquations(rng, diff, allowedOps) {
             // P = 2(l + w), solve for l
             const l = ri(rng, 2, 15), w = ri(rng, 1, 12), P = 2 * (l + w);
             return {
-                clue: `A rectangle has perimeter $P = 2(l + w)$. Find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                clue: rc(rng, [
+                    `A rectangle has perimeter $P = 2(l + w)$. Find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                    `The perimeter of a rectangle is given by $P = 2(l + w)$. Find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                    `Using $P = 2(l + w)$, find $l$ when $P = ${P}$ and $w = ${w}$.`,
+                ]),
                 answer: String(l), answerDisplay: `$l = ${l}$`,
                 worked: `$${P} = 2(l + ${w})$, $l + ${w} = ${P / 2}$, so $l = ${l}$`,
             };
@@ -2715,7 +2729,12 @@ function genEquations(rng, diff, allowedOps) {
             const b = ri(rng, 1, 7) * 2, h = ri(rng, 2, 12);
             const A = b * h / 2;
             return {
-                clue: `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                clue: rc(rng, [
+                    `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                    `Using $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                    `Given $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                    `The area of a triangle is given by $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                ]),
                 answer: String(h), answerDisplay: `$h = ${h}$`,
                 worked: `$${A} = \\frac{1}{2}(${b})h = ${b / 2}h$, so $h = ${A} \\div ${b / 2} = ${h}$`,
             };
@@ -2723,7 +2742,11 @@ function genEquations(rng, diff, allowedOps) {
         // d = s t, solve for s
         const s = ri(rng, 2, 9), t = ri(rng, 2, 12), d = s * t;
         return {
-            clue: `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+            clue: rc(rng, [
+                `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                `Using $d = st$, find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                `Given $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+            ]),
             answer: String(s), answerDisplay: `$s = ${s}$`,
             worked: `$${d} = s \\times ${t}$, so $s = ${d} \\div ${t} = ${s}$`,
         };
@@ -4025,7 +4048,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
 
 // ---- Algebra Stage 5 operations ----------------------------
 function _genAlgebraOp(rng, diff, op) {
-    const verb = rc(rng, ['Expand:', 'Expand and simplify:']);
+    const verb = rc(rng, ['Expand:', 'Expand and simplify:', 'Multiply out the brackets:', 'Expand the brackets:']);
 
     if (op === 'expand') {
         if (diff === 'Easy') {
@@ -4070,7 +4093,7 @@ function _genAlgebraOp(rng, diff, op) {
         if (diff === 'Easy') {
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a + b, last = a * b;
-            return { clue: `Factorise:\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$` };
+            return { clue: `${rc(rng, ['Factorise:', 'Factorise the expression:', 'Factorise completely:', 'Write in factorised form:'])}\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$` };
         }
         if (diff === 'Medium') {
             const type = ri(rng, 0, 2);
@@ -4091,17 +4114,18 @@ function _genAlgebraOp(rng, diff, op) {
             return { clue: `Factorise:\n$${cf}x^2 + ${cf * coeff}x$`, answer: `${cf}x(x+${coeff})`, answerDisplay: `$${cf}x(x + ${coeff})$` };
         }
         // Hard
+        const fv = rc(rng, ['Factorise:', 'Factorise fully:', 'Factorise the expression:', 'Write in factorised form:']);
         const type = ri(rng, 0, 1);
         if (type === 0) {
             // Difference of two squares with larger numbers
             const n = ri(rng, 3, 12);
-            return { clue: `Factorise:\n$x^2 - ${n * n}$`, answer: `(x+${n})(x-${n})`, answerDisplay: `$(x + ${n})(x - ${n})$` };
+            return { clue: `${fv}\n$x^2 - ${n * n}$`, answer: `(x+${n})(x-${n})`, answerDisplay: `$(x + ${n})(x - ${n})$` };
         }
         // Trinomial with two negative roots: (x-a)(x-b) = x² - (a+b)x + ab
         const a = ri(rng, 2, 8), b = ri(rng, 1, 7);
         if (a === b) return _genAlgebraOp(rng, diff, op);
         const mid = a + b, last = a * b;
-        return { clue: `Factorise:\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$` };
+        return { clue: `${fv}\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$` };
     }
 
     // ---- non-monic trinomial factorisation: ax² + bx + c (a ≠ 1) ----
@@ -4122,7 +4146,7 @@ function _genAlgebraOp(rng, diff, op) {
         const trinomial = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
         const f1 = _binomStr(p, 'x', q), f2 = _binomStr(r, 'x', s);
         const pre = k > 1 ? String(k) : '';
-        return { clue: `${k > 1 ? 'Factorise fully' : 'Factorise'}:\n$${trinomial}$`,
+        return { clue: `${k > 1 ? 'Factorise fully' : rc(rng, ['Factorise', 'Factorise the expression', 'Factorise completely', 'Write in factorised form'])}:\n$${trinomial}$`,
             answer: `${pre}${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${pre}${f1}${f2}$`,
             worked: k > 1
                 ? `Take out the common factor $${k}$: $${k}(${polyStr([[p * r, 'x^2'], [b / k, 'x'], [q * s, '']])}) = ${pre}${f1}${f2}$`
@@ -4165,7 +4189,7 @@ function _genAlgebraOp(rng, diff, op) {
         const ax = a === 1 ? 'x' : `${a}x`;
         const mm = Math.abs(m) === 1 ? '' : String(Math.abs(m));
         const ans = `${fx}${fy}`;
-        return { clue: `${diff === 'Hard' ? 'Rearrange and factorise by grouping' : 'Factorise by grouping'}:\n$${expr}$`,
+        return { clue: `${diff === 'Hard' ? 'Rearrange and factorise by grouping' : rc(rng, ['Factorise by grouping', 'Factorise the expression by grouping'])}:\n$${expr}$`,
             answer: ans.replace(/\s/g, ''), answerDisplay: `$${ans}$`,
             worked: `$${ax}${fy} ${m < 0 ? '-' : '+'} ${mm}${fy} = ${ans}$` };
     }
@@ -4190,7 +4214,7 @@ function _genAlgebraOp(rng, diff, op) {
             const m = ri(rng, 1, 5), n = ri(rng, 1, 5);
             if (m === n) return _genAlgebraOp(rng, diff, op);
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6);
-            return { clue: `Simplify:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
+            return { clue: `${rc(rng, ['Simplify', 'Write as a single fraction', 'Express as a single fraction', 'Combine into a single fraction'])}:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
                 answer: 'expression',
                 answerDisplay: `$\\dfrac{${a}(x + ${n}) - ${b}(x + ${m})}{(x + ${m})(x + ${n})}$`,
                 worked: `Common denominator $(x + ${m})(x + ${n})$ gives $\\dfrac{${a}(x+${n}) - ${b}(x+${m})}{(x+${m})(x+${n})}$.` };
@@ -4198,7 +4222,7 @@ function _genAlgebraOp(rng, diff, op) {
         // Hard: simplify (x² − a²) / (x² + (a+b)x + ab) = (x−a)/(x+b)
         const a = ri(rng, 2, 6); let b = ri(rng, 1, 6);
         if (b === a) b = a + 1;
-        return { clue: `Simplify by factorising:\n$\\dfrac{x^2 - ${a * a}}{x^2 + ${a + b}x + ${a * b}}$`,
+        return { clue: `${rc(rng, ['Simplify by factorising', 'Simplify fully by factorising', 'Factorise and simplify', 'Simplify, factorising where possible'])}:\n$\\dfrac{x^2 - ${a * a}}{x^2 + ${a + b}x + ${a * b}}$`,
             answer: `(x-${a})/(x+${b})`, answerDisplay: `$\\dfrac{x - ${a}}{x + ${b}}$`,
             worked: `$\\dfrac{(x-${a})(x+${a})}{(x+${a})(x+${b})} = \\dfrac{x-${a}}{x+${b}}$` };
     }
@@ -4246,7 +4270,11 @@ function _genAlgebraOp(rng, diff, op) {
                 const base = ri(rng, 2, 6), n2 = ri(rng, 2, 4), extra = ri(rng, 2, 4);
                 const m2 = n2 + extra;
                 return {
-                    clue: `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$, writing your answer as a power of $${base}$.`,
+                    clue: rc(rng, [
+                        `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$, writing your answer as a power of $${base}$.`,
+                        `Write $${base}^{${m2}} \\div ${base}^{${n2}}$ as a single power of $${base}$.`,
+                        `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$ and give your answer as a power of $${base}$.`,
+                    ]),
                     answer: `${base}^${extra}`,
                     answerDisplay: `$${base}^{${extra}}$`,
                 };
@@ -4254,7 +4282,11 @@ function _genAlgebraOp(rng, diff, op) {
             const base = ri(rng, 2, 5), m = ri(rng, 2, 3), n = ri(rng, 2, 3);
             const prod = m * n;
             return {
-                clue: `Simplify $(${base}^{${m}})^{${n}}$, writing your answer as a power of $${base}$.`,
+                clue: rc(rng, [
+                    `Simplify $(${base}^{${m}})^{${n}}$, writing your answer as a power of $${base}$.`,
+                    `Write $(${base}^{${m}})^{${n}}$ as a single power of $${base}$.`,
+                    `Simplify $(${base}^{${m}})^{${n}}$ and give your answer as a power of $${base}$.`,
+                ]),
                 answer: `${base}^${prod}`,
                 answerDisplay: `$${base}^{${prod}}$`,
             };
@@ -4265,7 +4297,12 @@ function _genAlgebraOp(rng, diff, op) {
         const total = m + n - p;
         if (total < 1) return null;
         return {
-            clue: `Simplify $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$, writing your answer as a power of $${base}$.`,
+            clue: rc(rng, [
+                `Simplify $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$, writing your answer as a power of $${base}$.`,
+                `Write $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a single power of $${base}$.`,
+                `Simplify $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ and give your answer as a power of $${base}$.`,
+                `Express $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a single power of $${base}$.`,
+            ]),
             answer: `${base}^${total}`,
             answerDisplay: `$${base}^{${total}}$`,
             worked: `$${base}^{${m}+${n}-${p}} = ${base}^{${total}}$`,
@@ -4304,7 +4341,7 @@ function _genAlgebraOp(rng, diff, op) {
     }
 
     if (op === 'surds-simplify') {
-        const sv = rc(rng, ['Simplify:', 'Simplify the surd:']);
+        const sv = rc(rng, ['Simplify:', 'Simplify the surd:', 'Write in simplest form:', 'Express in simplest surd form:']);
         // Hard: rationalise the denominator  a/√n = a√n / n
         if (diff === 'Hard' && rng() < 0.4) {
             const n = rc(rng, [2, 3, 5, 7]);
@@ -4452,7 +4489,7 @@ function _genExpandSimplify(rng, diff) {
         const a = ri(rng, 2, 6), b = ri(rng, 1, 9), s = rng() < 0.5 ? 1 : -1;
         const clue = `${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])})`;
         const terms = [{ c: a, v: 'x' }, { c: a * s * b, v: '' }];
-        return _mkAlg(clue, 'Expand', terms,
+        return _mkAlg(clue, rc(rng, ['Expand', 'Expand the brackets', 'Multiply out the brackets', 'Expand and simplify']), terms,
             `$${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])}) = ${_polyLatex(terms)}$`);
     }
     if (diff === 'Medium') {
@@ -4500,7 +4537,8 @@ function _genFactoriseHCF(rng, diff) {
         const clue = _polyLatex([{ c: h * p, v: 'x' }, { c: h * q * s, v: '' }]);
         const bracket = _polyLatex([{ c: p, v: 'x' }, { c: q * s, v: '' }]);
         return _mkFactorAns(clue, `${h}(${bracket})`,
-            `$${h} \\text{ is the HCF}: \\; ${h}(${bracket})$`);
+            `$${h} \\text{ is the HCF}: \\; ${h}(${bracket})$`,
+            rc(rng, ['Factorise', 'Factorise fully', 'Factorise the expression', 'Write in factorised form']));
     }
     if (diff === 'Medium') {
         // common variable factor: h·x(px ± q)  →  from h·p·x² ± h·q·x
@@ -4573,9 +4611,9 @@ function _genFactoriseBracket(rng, diff) {
 
 // Factorised answers are products of brackets, not a sum, so they use their own
 // builder (the polynomial combiner would try to "simplify" them).
-function _mkFactorAns(clueExpr, ansLatex, worked) {
+function _mkFactorAns(clueExpr, ansLatex, worked, verb = 'Factorise') {
     return {
-        clue: `Factorise:\n$${clueExpr}$`,
+        clue: `${verb}:\n$${clueExpr}$`,
         answer: ansLatex.replace(/ /g, ''),
         answerDisplay: `$${ansLatex}$`,
         ...(worked ? { worked } : {}),
@@ -8063,7 +8101,12 @@ function genLinear(rng, diff, allowedOps) {
             const m = ri(rng, 1, 4);
             const x2 = x1 + dx, y2 = y1 + m * dx;
             return {
-                clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                clue: rc(rng, [
+                    `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Calculate the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Find the gradient of the line joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. Find its gradient.`,
+                ]),
                 answer: String(m),
                 answerDisplay: `$m = ${m}$`,
                 worked: `$m = \\frac{${y2} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{${y2 - y1}}{${dx}} = ${m}$`,
@@ -8148,7 +8191,12 @@ function genLinear(rng, diff, allowedOps) {
             if (x1 === x2 && y1 === y2) return genLinear(rng, diff, allowedOps);
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             return {
-                clue: `Find the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                clue: rc(rng, [
+                    `Find the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Calculate the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Determine the coordinates of the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Find the midpoint of the line segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                ]),
                 answer: `(${mx},${my})`,
                 answerDisplay: `$(${mx}, ${my})$`,
                 worked: `$M = \\left(\\frac{${x1} + ${x2}}{2}, \\frac{${y1} + ${y2}}{2}\\right) = (${mx}, ${my})$`,
@@ -10273,22 +10321,23 @@ function genLogarithms(rng, diff, allowedOps) {
 
     if (op === 'evaluate') {
         const base = rc(rng, [2, 3, 5, 10]);
+        const ev = rc(rng, ['Evaluate', 'Find the value of', 'Calculate', 'Determine']);
         if (diff === 'Hard') {
             // log_b(b^m) + log_c(c^-n)  → m - n
             const c2 = rc(rng, [2, 3, 5].filter(x => x !== base));
             const m = ri(rng, 2, 4), n = ri(rng, 1, 3);
-            return { clue: `Evaluate $\\log_{${base}}(${base ** m}) + \\log_{${c2}}\\left(\\frac{1}{${c2 ** n}}\\right)$.`,
+            return { clue: `${ev} $\\log_{${base}}(${base ** m}) + \\log_{${c2}}\\left(\\frac{1}{${c2 ** n}}\\right)$.`,
                 answer: String(m - n), answerDisplay: `$${m - n}$`,
                 worked: `$\\log_{${base}}(${base ** m}) = ${m}$ and $\\log_{${c2}}(${c2}^{-${n}}) = -${n}$, sum $= ${m - n}$.` };
         }
         const m = ri(rng, 2, diff === 'Easy' ? 4 : 6);
         const neg = diff !== 'Easy' && rng() < 0.4;
         if (neg) {
-            return { clue: `Evaluate $\\log_{${base}}\\left(\\frac{1}{${base ** m}}\\right)$.`,
+            return { clue: `${ev} $\\log_{${base}}\\left(\\frac{1}{${base ** m}}\\right)$.`,
                 answer: String(-m), answerDisplay: `$${-m}$`,
                 worked: `$\\frac{1}{${base ** m}} = ${base}^{-${m}}$, so the value is $-${m}$.` };
         }
-        return { clue: `Evaluate $\\log_{${base}}(${base ** m})$.`,
+        return { clue: `${ev} $\\log_{${base}}(${base ** m})$.`,
             answer: String(m), answerDisplay: `$${m}$`,
             worked: `$${base}^{${m}} = ${base ** m}$, so $\\log_{${base}}(${base ** m}) = ${m}$.` };
     }
@@ -10299,12 +10348,14 @@ function genLogarithms(rng, diff, allowedOps) {
         const i = ri(rng, 1, 3), j = ri(rng, 1, 3);
         const m = base ** i, n = base ** j;
         if (rng() < 0.5) {
-            return { clue: `Evaluate $\\log_{${base}}(${m}) + \\log_{${base}}(${n})$ using the log laws.`,
+            const Ep = `\\log_{${base}}(${m}) + \\log_{${base}}(${n})`;
+            return { clue: rc(rng, [`Evaluate $${Ep}$ using the log laws.`, `Use the log laws to evaluate $${Ep}$.`, `Find the value of $${Ep}$ using the log laws.`, `Simplify $${Ep}$ and evaluate.`]),
                 answer: String(i + j), answerDisplay: `$${i + j}$`,
                 worked: `$\\log_{${base}}(${m} \\times ${n}) = \\log_{${base}}(${m * n}) = ${i + j}$.` };
         }
         const bigger = Math.max(i, j), smaller = Math.min(i, j);
-        return { clue: `Evaluate $\\log_{${base}}(${base ** bigger}) - \\log_{${base}}(${base ** smaller})$ using the log laws.`,
+        const Em = `\\log_{${base}}(${base ** bigger}) - \\log_{${base}}(${base ** smaller})`;
+        return { clue: rc(rng, [`Evaluate $${Em}$ using the log laws.`, `Use the log laws to evaluate $${Em}$.`, `Find the value of $${Em}$ using the log laws.`, `Simplify $${Em}$ and evaluate.`]),
             answer: String(bigger - smaller), answerDisplay: `$${bigger - smaller}$`,
             worked: `$\\log_{${base}}\\left(\\frac{${base ** bigger}}{${base ** smaller}}\\right) = \\log_{${base}}(${base ** (bigger - smaller)}) = ${bigger - smaller}$.` };
     }
@@ -10312,25 +10363,26 @@ function genLogarithms(rng, diff, allowedOps) {
     // solve
     const base = rc(rng, [2, 3, 5]);
     if (diff === 'Hard') {
-        // log_b(x) + log_b(x - k) = 2  →  x(x-k) = b²  → quadratic with a positive root
-        const k = ri(rng, 1, 4);
-        const target = base * base;
-        // x² - kx - target = 0 ; pick base so the positive root is an integer
-        const disc = k * k + 4 * target;
-        const root = (k + Math.sqrt(disc)) / 2;
-        if (!Number.isInteger(root)) return genLogarithms(rng, diff, allowedOps);
-        return { clue: `Solve for $x$: $\\log_{${base}}(x) + \\log_{${base}}(x - ${k}) = 2$.`,
+        // log_b(x) + log_b(x - k) = c  →  x(x - k) = b^c, so x and y = x - k are a factor pair of b^c with x > y ≥ 1
+        const pool = [];
+        for (const b of [2, 3, 5]) for (const c of [2, 3]) {
+            const T = b ** c;
+            for (let y = 1; y * y < T; y++) if (T % y === 0 && T / y - y <= 30) pool.push({ b, c, T, root: T / y, k: T / y - y });
+        }
+        const { b, c, T, root, k } = rc(rng, pool);
+        const lhs = `\\log_{${b}}(x) + \\log_{${b}}(x - ${k}) = ${c}`;
+        return { clue: rc(rng, [`Solve for $x$: $${lhs}$.`, `Solve $${lhs}$ for $x$.`, `Find $x$ if $${lhs}$.`, `Solve for $x$ given that $${lhs}$.`]),
             answer: String(root), answerDisplay: `$x = ${root}$`,
-            worked: `$x(x - ${k}) = ${base}^2 = ${target} \\Rightarrow x = ${root}$ (reject the negative root).` };
+            worked: `$x(x - ${k}) = ${b}^{${c}} = ${T} \\Rightarrow x = ${root}$ (reject the negative root).` };
     }
     if (rng() < 0.5) {
         const x = ri(rng, 2, 5);
-        return { clue: `Solve for $x$: $${base}^x = ${base ** x}$.`,
+        return { clue: rc(rng, [`Solve for $x$: $${base}^x = ${base ** x}$.`, `Find $x$ if $${base}^x = ${base ** x}$.`, `Solve $${base}^x = ${base ** x}$ for $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`,
             worked: `$${base}^x = ${base}^{${x}} \\Rightarrow x = ${x}$.` };
     }
     const n = ri(rng, 2, 4);
-    return { clue: `Solve for $x$: $\\log_{${base}}(x) = ${n}$.`,
+    return { clue: rc(rng, [`Solve for $x$: $\\log_{${base}}(x) = ${n}$.`, `Find $x$ if $\\log_{${base}}(x) = ${n}$.`, `Solve $\\log_{${base}}(x) = ${n}$ for $x$.`]),
         answer: String(base ** n), answerDisplay: `$x = ${base ** n}$`,
         worked: `$x = ${base}^{${n}} = ${base ** n}$.` };
 }
