@@ -4963,11 +4963,42 @@ function _genGeometryS5Op(rng, diff, op) {
     }
 
     if (op === 'composite-volume') {
-        // Two rectangular prisms joined — larger dimensions at higher difficulty
-        const [l1Hi, w1Hi, h1Hi] = diff === 'Easy' ? [6, 5, 4] : diff === 'Medium' ? [10, 8, 6] : [15, 12, 8];
-        const l1 = ri(rng, 3, l1Hi), w1 = ri(rng, 2, w1Hi), h1 = ri(rng, 2, h1Hi);
+        // Two rectangular prisms joined. Three different kinds of question:
+        //   Easy   — one direct step: add the two given volumes (small whole numbers, no context).
+        //   Medium — the standard skill: combined volume in context, or the same volume then a cost.
+        //   Hard   — reverse: total volume and prism A given, find prism B's missing height.
+        if (diff === 'Easy') {
+            const l1 = ri(rng, 2, 5), w1 = ri(rng, 2, 4), h1 = ri(rng, 1, 3);
+            const l2 = ri(rng, 1, 4), w2 = ri(rng, 1, 3), h2 = ri(rng, 1, 3);
+            const va = l1 * w1 * h1, vb = l2 * w2 * h2, v = va + vb;
+            const ph = rc(rng, [
+                `Two rectangular blocks are joined together. Block A measures $${l1}$ m by $${w1}$ m by $${h1}$ m, and Block B measures $${l2}$ m by $${w2}$ m by $${h2}$ m. Find the *total volume*.`,
+                `A solid is made of two rectangular prisms: $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Calculate its total volume.`,
+                `Find the total volume of a solid built from two rectangular prisms with dimensions $${l1}\\times${w1}\\times${h1}$ m and $${l2}\\times${w2}\\times${h2}$ m.`,
+                `A composite solid has two rectangular prisms, $${l1}$ m by $${w1}$ m by $${h1}$ m and $${l2}$ m by $${w2}$ m by $${h2}$ m. What is its combined volume?`,
+            ]);
+            return { clue: ph, answer: String(v), answerDisplay: `${v} m³`,
+                worked: `$V = ${l1} \\times ${w1} \\times ${h1} + ${l2} \\times ${w2} \\times ${h2} = ${va} + ${vb} = ${v}$ m³`,
+                diagram: { type: 'composite-prism', a: { l: l1, w: w1, h: h1 }, b: { l: l2, w: w2, h: h2 } } };
+        }
+        if (diff === 'Hard') {
+            // Reverse: the total volume is known, so one prism's height is the unknown.
+            const l1 = ri(rng, 3, 9), w1 = ri(rng, 2, 7), h1 = ri(rng, 2, 6);
+            const l2 = ri(rng, 2, 8), w2 = ri(rng, 2, 6), h2 = ri(rng, 2, 9);
+            const va = l1 * w1 * h1, total = va + l2 * w2 * h2, rest = total - va;
+            const ph = rc(rng, [
+                `A solid is made of two rectangular prisms. Prism A measures $${l1}$ m × $${w1}$ m × $${h1}$ m. Prism B has a base of $${l2}$ m × $${w2}$ m. The total volume of the solid is $${total}$ m³. Find the height of Prism B.`,
+                `A solid made from two rectangular prisms has a total volume of $${total}$ m³. Prism A is $${l1}$ m long, $${w1}$ m wide and $${h1}$ m high, and Prism B has a base measuring $${l2}$ m by $${w2}$ m. Find the height of Prism B.`,
+                `The combined volume of two joined prisms is $${total}$ m³. Prism A has dimensions $${l1}$ m by $${w1}$ m by $${h1}$ m. Prism B has length $${l2}$ m and width $${w2}$ m. Calculate the height of Prism B.`,
+                `Two rectangular prisms form a solid of volume $${total}$ m³. The first prism is $${l1}\\times${w1}\\times${h1}$ m and the second has a $${l2}\\times${w2}$ m base. Determine the unknown height of the second prism.`,
+            ]);
+            return { clue: ph, answer: String(h2), answerDisplay: `${h2} m`,
+                worked: `Prism B volume $= ${total} - ${va} = ${rest}$ m³, so $h = \\frac{${rest}}{${l2} \\times ${w2}} = ${h2}$ m`,
+                diagram: null };
+        }
+        // Medium: the standard skill, moderate numbers.
+        const l1 = ri(rng, 3, 10), w1 = ri(rng, 2, 8), h1 = ri(rng, 2, 6);
         const l2 = ri(rng, 2, l1), w2 = ri(rng, 2, w1), h2 = ri(rng, 2, Math.max(2, h1 - 1));
-        const _u = 'm';
         const v = l1 * w1 * h1 + l2 * w2 * h2;
         const vWorked = `$V = ${l1} \\times ${w1} \\times ${h1} + ${l2} \\times ${w2} \\times ${h2} = ${l1*w1*h1} + ${l2*w2*h2} = ${v}$ m³`;
         const cvDiagram = { type: 'composite-prism', a: { l: l1, w: w1, h: h1 }, b: { l: l2, w: w2, h: h2 } };
@@ -4996,10 +5027,41 @@ function _genGeometryS5Op(rng, diff, op) {
     }
 
     if (op === 'similar-triangles') {
-        // Two similar triangles; find a missing side — scale and side range increase with difficulty
-        const [scaleHi, sidesHi] = diff === 'Easy' ? [3, 6] : diff === 'Medium' ? [4, 9] : [6, 14];
-        const scale = ri(rng, 2, scaleHi);
-        const a = ri(rng, 3, sidesHi), b = ri(rng, 3, sidesHi);
+        // Two similar triangles. Three different kinds of question:
+        //   Easy   — one direct step: the scale factor is stated, so multiply a side by it.
+        //   Medium — the standard skill: find the scale factor from one matching pair, then apply it.
+        //   Hard   — an extra step: scale every side of the small triangle, then add for the perimeter.
+        if (diff === 'Easy') {
+            const k = ri(rng, 2, 4), b = ri(rng, 2, 9);
+            const ph = rc(rng, [
+                `A triangle is enlarged with a scale factor $${k}$ to form a similar triangle. One side of the original triangle is $${b}$ cm. Find the length of the matching side in the enlarged triangle.`,
+                `Two similar triangles have a scale factor $${k}$ from the small triangle to the large triangle. A side of the small triangle is $${b}$ cm. Calculate the corresponding side of the large triangle.`,
+                `The larger of two similar triangles is built with a scale factor $${k}$. If a side of the smaller triangle is $${b}$ cm, what is the length of the corresponding side of the larger triangle?`,
+                `Each side of a triangle is multiplied by the scale factor $${k}$ to make a similar triangle. Find the new length of a side that was $${b}$ cm.`,
+            ]);
+            return { clue: ph, answer: String(b * k), answerDisplay: `${b * k} cm`,
+                worked: `$${b} \\times ${k} = ${b * k}$ cm`,
+                diagram: { type: 'similar', small: [`${b} cm`, '', ''], big: ['? cm', '', ''] } };
+        }
+        if (diff === 'Hard') {
+            // Perimeter of the larger triangle from the small triangle's three sides and one matching pair.
+            const scale = ri(rng, 2, 5);
+            let a, b, c;
+            do { a = ri(rng, 3, 9); b = ri(rng, 3, 9); c = ri(rng, 3, 9); } while (a + b <= c || a + c <= b || b + c <= a);
+            const per = (a + b + c) * scale;
+            const ph = rc(rng, [
+                `Triangle ABC has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle DEF has a side of $${a * scale}$ cm, which corresponds to the $${a}$ cm side of ABC. Find the *perimeter* of triangle DEF.`,
+                `A small triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar, larger triangle has a side of $${a * scale}$ cm matching the $${a}$ cm side. Calculate the perimeter of the larger triangle.`,
+                `The sides of a triangle are $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle has a side of $${a * scale}$ cm that matches the $${a}$ cm side. Find the *perimeter* of the similar triangle.`,
+                `Two similar triangles: the smaller has sides $${a}$ cm, $${b}$ cm and $${c}$ cm, and the matching side of the larger one is $${a * scale}$ cm long. Determine the perimeter of the larger triangle.`,
+            ]);
+            return { clue: ph, answer: String(per), answerDisplay: `${per} cm`,
+                worked: `Scale factor $= \\frac{${a * scale}}{${a}} = ${scale}$. Perimeter $= ${scale} \\times (${a} + ${b} + ${c}) = ${per}$ cm`,
+                diagram: null };
+        }
+        // Medium: find the scale factor from one matching pair, then apply it.
+        const scale = ri(rng, 2, 4);
+        const a = ri(rng, 3, 9), b = ri(rng, 3, 9);
         const u = 'cm';
         const ph = rc(rng, [
             `Two similar triangles have corresponding sides. If one triangle has a side of $${a}$ ${u} and the *corresponding* side of the larger triangle is $${a * scale}$ ${u}, find the side corresponding to $${b}$ ${u}.`,
@@ -5009,6 +5071,7 @@ function _genGeometryS5Op(rng, diff, op) {
             `Two similar triangles have matching sides of $${a}$ ${u} and $${a * scale}$ ${u}. Calculate the side in the larger triangle that matches the $${b}$ ${u} side in the smaller triangle.`,
         ]);
         return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`,
+            worked: `Scale factor $= \\frac{${a * scale}}{${a}} = ${scale}$. Matching side $= ${b} \\times ${scale} = ${b * scale}$ ${u}`,
             diagram: { type: 'similar', small: [`${a} ${u}`, `${b} ${u}`, ''], big: [`${a * scale} ${u}`, `? ${u}`, ''] } };
     }
     return null;
@@ -5690,6 +5753,46 @@ function genTrigonometry(rng, diff, allowedOps) {
     }
 
     // ---- 3D trig: angle a cuboid body diagonal makes with the base ----
+    if (op === 'trig-3d' && diff === 'Easy') {
+        // Easy: the base diagonal is given, so the only step is tan(θ) = h / base diagonal.
+        const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15]]);
+        const h = ri(rng, 3, 12);
+        const angle = round(Math.atan2(h, c) * 180 / Math.PI, 0);
+        const ph = rc(rng, [
+            `A cuboid has a base diagonal of $${c}$ cm and a height of $${h}$ cm. Find the angle the body diagonal makes with the base (to the nearest degree).`,
+            `A rectangular box has a diagonal across its base of $${c}$ cm and a height of $${h}$ cm. Find the angle between the body diagonal and the base, to the nearest degree.`,
+            `The base diagonal of a cuboid is $${c}$ cm and its height is $${h}$ cm. Calculate the angle the body diagonal makes with the base, correct to the nearest degree.`,
+            `A storage box has a base diagonal of $${c}$ cm and is $${h}$ cm high. What angle does a straight rod from one bottom corner to the opposite top corner make with the base? Give your answer to the nearest degree.`,
+        ]);
+        return { clue: ph,
+            answer: String(angle), answerDisplay: `${angle}°`,
+            worked: `$\\theta = \\tan^{-1}\\frac{${h}}{${c}} = ${angle}°$`,
+            diagram: { type: 'cuboid-diag', l: a, w: b, h } };
+    }
+
+    if (op === 'trig-3d' && diff === 'Hard') {
+        // Hard: base dimensions and the body diagonal are given. The height is unknown:
+        // find the base diagonal, then the height from the body diagonal, then the angle.
+        const BASE = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]];
+        const combos = [];
+        for (const [a, b, B] of BASE) for (let h = 3; h <= 40; h++) {
+            const D = Math.sqrt(B * B + h * h);
+            if (Number.isInteger(D)) combos.push([a, b, B, h, D]);
+        }
+        const [l, w, B, h, D] = rc(rng, combos);
+        const angle = round(Math.atan2(h, B) * 180 / Math.PI, 0);
+        const ph = rc(rng, [
+            `A cuboid has a base of $${l}$ cm by $${w}$ cm and a body diagonal of $${D}$ cm. Find the angle the body diagonal makes with the base, to the nearest degree.`,
+            `A rectangular box measures $${l}$ cm by $${w}$ cm across its base, and its longest internal diagonal is $${D}$ cm. Find the angle between that diagonal and the base (to the nearest degree).`,
+            `The base of a cuboid is $${l}$ cm by $${w}$ cm and its body diagonal is $${D}$ cm long. Calculate the angle the body diagonal makes with the base, correct to the nearest degree.`,
+            `A cuboid has base dimensions $${l}$ cm and $${w}$ cm and a body diagonal of length $${D}$ cm. What angle does the body diagonal make with the base? Give your answer to the nearest degree.`,
+        ]);
+        return { clue: ph,
+            answer: String(angle), answerDisplay: `${angle}°`,
+            worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${B}$. Height $h = \\sqrt{${D}^2 - ${B}^2} = ${h}$. $\\theta = \\tan^{-1}\\frac{${h}}{${B}} = ${angle}°$`,
+            diagram: null };
+    }
+
     if (op === 'trig-3d') {
         const l = ri(rng, 4, 12), w = ri(rng, 3, 10), h = ri(rng, 3, 10);
         const base = Math.sqrt(l * l + w * w);
@@ -6796,7 +6899,9 @@ function genRatiosRates(rng, diff, allowedOps) {
             [['h', 'min', 60], ['min', 's', 60]],                      // time
             [['$', 'c', 100]],                                         // money
         ];
-        const [big, small, factor] = rc(rng, rc(rng, FAMILIES));
+        // Easy: only the simple factors (10, 100). Hard: no money (its reverse answer is a plain amount).
+        const PAIRS = FAMILIES.flat().filter(([b, , f]) => diff === 'Easy' ? (f === 10 || f === 100) : diff === 'Hard' ? b !== '$' : true);
+        const [big, small, factor] = rc(rng, PAIRS);
         const fmt = (val, unit) => unit === '$' ? `\\$${val}` : `${val}\\text{ ${unit}}`;
 
         // Target simplified ratio n : d (coprime, not equal).
@@ -6810,6 +6915,22 @@ function genRatiosRates(rng, diff, allowedOps) {
         // answerDisplay guard — keep the printed amounts sensible.
         if (aBig > 2000 || bSmall > 5000) return null;
 
+        if (diff === 'Hard') {
+            // Reverse: the ratio is in simplest form and the rope is given in the big unit;
+            // convert the rope, scale the ratio back up, and give the cable in the small unit.
+            const ph = rc(rng, [
+                `In simplest form, the ratio of a first quantity to a second quantity is $${n}$ to $${d}$. The first quantity is $${fmt(aBig, big)}$. Find the second quantity in ${small}.`,
+                `The ratio of a first amount to a second amount is $${n}$ to $${d}$, in simplest form. If the first amount is $${fmt(aBig, big)}$, how much is the second amount in ${small}?`,
+                `Two amounts are in the ratio $${n}$ to $${d}$ (simplest form). The first amount is $${fmt(aBig, big)}$. Find the second amount in ${small}.`,
+                `The first-to-second ratio is $${n}$ to $${d}$ in simplest form. Given the first amount is $${fmt(aBig, big)}$, calculate the second amount in ${small}.`,
+            ]);
+            return {
+                clue: ph,
+                answer: String(bSmall),
+                answerDisplay: `${bSmall} ${small}`,
+                worked: `$${fmt(aBig, big)} = ${aSmall}\\text{ ${small}}$, so the second amount is $${aSmall} \\times \\frac{${d}}{${n}} = ${bSmall}\\text{ ${small}}$`,
+            };
+        }
         const ph = rc(rng, [
             `Express $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in its **simplest form**.`,
             `Write the ratio $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in **simplest form**.`,
@@ -7529,6 +7650,32 @@ function genIndices(rng, diff, allowedOps) {
             : { clue: phLCM,
                 answer: String(L), answerDisplay: `$${L}$`,
                 worked: `$\\text{LCM}(${a}, ${b}) = ${L}$` };
+    }
+
+    if (op === 'divisibility' && diff === 'Hard') {
+        // Hard: reverse problem — one digit is missing; find the smallest digit that makes the number divisible.
+        const d = rc(rng, [3, 4, 6, 8, 9]);
+        for (let t = 0; t < 200; t++) {
+            const len = ri(rng, 4, 5);
+            const digits = [ri(rng, 1, 9)];
+            for (let i = 1; i < len; i++) digits.push(ri(rng, 0, 9));
+            const pos = ri(rng, 1, len - 1);          // blank is never the leading digit
+            const build = (x) => digits.map((g, i) => (i === pos ? x : g)).join('');
+            let x = -1;
+            for (let v = 0; v <= 9 && x < 0; v++) if (Number(build(v)) % d === 0) x = v;
+            if (x < 0) continue;
+            const pat = digits.map((g, i) => (i === pos ? '?' : String(g))).join('');
+            const full = build(x);
+            const ph = rc(rng, [
+                `Find the smallest digit that can replace the ? in $${pat}$ so that the number is divisible by $${d}$.`,
+                `The number $${pat}$ has one missing digit, shown as ?. What is the smallest digit that makes the number divisible by $${d}$?`,
+                `Find the smallest digit to put in place of the ? so that $${pat}$ is divisible by $${d}$.`,
+                `Which is the smallest digit that can replace the ? in $${pat}$ to make it divisible by $${d}$?`,
+            ]);
+            return { clue: ph, answer: String(x), answerDisplay: String(x),
+                worked: `$${full} = ${d} \\times ${Number(full) / d}$, so the smallest digit is $${x}$` };
+        }
+        return null;
     }
 
     if (op === 'divisibility') {
@@ -10008,7 +10155,42 @@ function _pythagTriple(rng, maxM) {
 // 'identify': state the theorem as an equation, or name the hypotenuse from
 // a (genuine) right-triangle diagram. No difficulty tiering — both are
 // introductory, conceptual checks appropriate at any level.
-function _genPythagIdentify(rng) {
+function _genPythagIdentify(rng, diff) {
+    if (diff === 'Medium') {
+        // Name the hypotenuse from the vertex letters: it is the side joining the two vertices
+        // that are not at the right angle.
+        const [p, q, r] = rc(rng, [['P', 'Q', 'R'], ['A', 'B', 'C'], ['D', 'E', 'F'], ['K', 'L', 'M'], ['X', 'Y', 'Z'], ['S', 'T', 'U']]);
+        const verts = [p, q, r];
+        const ri0 = ri(rng, 0, 2);
+        const right = verts[ri0];
+        const hyp = verts.filter((_, i) => i !== ri0).join('');
+        const tri = verts.join('');
+        const ph = rc(rng, [
+            `In triangle $${tri}$, the right angle is at $${right}$. Name the hypotenuse.`,
+            `Triangle $${tri}$ has a right angle at $${right}$. Name the hypotenuse using two vertex letters.`,
+            `In $\\triangle ${tri}$, $\\angle ${right} = 90^\\circ$. Name the side that is the hypotenuse.`,
+            `A right-angled triangle $${tri}$ has its right angle at $${right}$. Give the hypotenuse, using two of its vertex letters.`,
+        ]);
+        return { clue: ph,
+            answer: hyp, answerDisplay: hyp,
+            worked: `The right angle is at $${right}$, so the hypotenuse is the side opposite it, $${hyp}$.` };
+    }
+    if (diff === 'Hard') {
+        // Rearrange the theorem to make a different side the subject, then evaluate it with the
+        // other two sides given (reverse of the usual use). Numeric, so each clue is distinct.
+        const [a, b, c] = _pythagTriple(rng, 5);
+        const [ph, ans, work] = rc(rng, [
+            [`Rearrange Pythagoras' theorem to make $a^2$ the subject, then find $a$ when $b = ${b}$ and $c = ${c}$.`, a,
+                `$a^2 = c^2 - b^2 = ${c * c} - ${b * b} = ${a * a}$, so $a = ${a}$`],
+            [`Rearrange Pythagoras' theorem to make $b^2$ the subject, then find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
+                `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`],
+            [`Rearrange Pythagoras' theorem to make $c^2$ the subject, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
+                `$c^2 = a^2 + b^2 = ${a * a} + ${b * b} = ${c * c}$, so $c = ${c}$`],
+            [`Make $b$ the subject of Pythagoras' theorem, with $c$ the hypotenuse, then find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
+                `$b = \\sqrt{c^2 - a^2} = \\sqrt{${c * c} - ${a * a}} = ${b}$`],
+        ]);
+        return { clue: ph, answer: String(ans), answerDisplay: String(ans), worked: work };
+    }
     if (rng() < 0.5) {
         const eqClue = rc(rng, [
             `State Pythagoras' theorem as an equation, using $a$ and $b$ for the two shorter sides and $c$ for the hypotenuse.`,
@@ -10040,20 +10222,50 @@ function _genPythagIdentify(rng) {
 // assumed, so a wrong perturbation can never silently produce a false "Yes".
 // No diagram: a right-angle diagram would visually assert the very fact
 // (is this a right triangle?) the question asks the student to determine.
-function _genPythagTriad(rng) {
-    let [a, b, c] = _pythagTriple(rng, 5);
+function _genPythagTriad(rng, diff) {
+    if (diff === 'Hard') {
+        // Decimal side lengths in a context: scale a triple by a tenth-multiplier, so the check
+        // needs the extra step of squaring decimals. Integers in tenths keep the test exact.
+        const [a0, b0, c0] = _pythagTriple(rng, 4);
+        const s = ri(rng, 1, 9);
+        let A = a0 * s, B = b0 * s, C = c0 * s;
+        if (rng() < 0.5) C += 1;                       // a 0.1 m near miss
+        const f = (t) => (t / 10).toFixed(1);
+        const isTriad = A * A + B * B === C * C;
+        const x = f(A), y = f(B), z = f(C);
+        const triadClue = rc(rng, [
+            `A builder checks a corner of a frame. The sides of the triangle are $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Using Pythagoras' theorem, is the corner a right angle?`,
+            `A carpenter measures a triangular brace with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Does it contain a right angle? Use Pythagoras' theorem.`,
+            `A triangular garden bed has sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Check with Pythagoras' theorem whether one of its angles is a right angle.`,
+            `Test whether a triangle with side lengths $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, is right-angled, using Pythagoras' theorem.`,
+        ]);
+        const sq = (t) => (t * t / 100).toFixed(2);
+        return { clue: triadClue,
+            answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
+            worked: `$${x}^2 + ${y}^2 = ${((A * A + B * B) / 100).toFixed(2)}$ and $${z}^2 = ${sq(C)}$ — ${isTriad ? 'equal, so the corner is a right angle.' : 'not equal, so the corner is not a right angle.'}` };
+    }
+
+    // Easy: small triples, longest side last. Medium: the same check, but the three sides are
+    // listed in a shuffled order, so the longest side has to be identified before comparing.
+    let [a, b, c] = _pythagTriple(rng, diff === 'Easy' ? 3 : 5);
     if (rng() < 0.5) c += ri(rng, 1, 2);
-    const isTriad = a * a + b * b === c * c;
+    let sides = [a, b, c];
+    if (diff === 'Medium') {
+        for (let i = sides.length - 1; i > 0; i--) { const j = ri(rng, 0, i); [sides[i], sides[j]] = [sides[j], sides[i]]; }
+    }
+    const [s1, s2, s3] = sides;
+    const [m1, m2, m3] = [a, b, c].sort((p, q) => p - q);       // independent of the listing order
+    const isTriad = m1 * m1 + m2 * m2 === m3 * m3;
     const triadClue = rc(rng, [
-        `Determine whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
-        `Decide whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ is right-angled, using Pythagoras' theorem (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
-        `A triangle has sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$. Use Pythagoras' theorem to check whether it is right-angled (i.e. is $(${a}, ${b}, ${c})$ a Pythagorean triad?).`,
-        `Show whether the sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ form a right-angled triangle by checking if $(${a}, ${b}, ${c})$ is a Pythagorean triad.`,
-        `Check whether a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$ satisfies Pythagoras' theorem: is $(${a}, ${b}, ${c})$ a Pythagorean triad?`,
+        `Determine whether a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ satisfies Pythagoras' theorem (i.e. is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?).`,
+        `Decide whether a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ is right-angled, using Pythagoras' theorem (i.e. is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?).`,
+        `A triangle has sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$. Use Pythagoras' theorem to check whether it is right-angled (i.e. is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?).`,
+        `Show whether the sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ form a right-angled triangle by checking if $(${s1}, ${s2}, ${s3})$ is a Pythagorean triad.`,
+        `Check whether a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ satisfies Pythagoras' theorem: is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?`,
     ]);
     return { clue: triadClue,
         answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
-        worked: `$${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${c}^2 = ${c * c}$ — ${isTriad ? 'equal, so it is a Pythagorean triad.' : 'not equal, so it is not a Pythagorean triad.'}` };
+        worked: `$${m1}^2 + ${m2}^2 = ${m1 * m1 + m2 * m2}$ and $${m3}^2 = ${m3 * m3}$ — ${isTriad ? 'equal, so it is a Pythagorean triad.' : 'not equal, so it is not a Pythagorean triad.'}` };
 }
 
 // Two numbers whose squares sum to a non-perfect-square, for the rounded
@@ -10225,8 +10437,8 @@ function genPythagoras(rng, diff, allowedOps) {
     if (wantTriads)      families.push('triads');
     const family = rc(rng, families);
 
-    if (family === 'identify')    return _genPythagIdentify(rng);
-    if (family === 'triads')      return _genPythagTriad(rng);
+    if (family === 'identify')    return _genPythagIdentify(rng, diff);
+    if (family === 'triads')      return _genPythagTriad(rng, diff);
     if (family === 'hypotenuse')  return _genPythagHypotenuse(rng, diff);
     return _genPythagShortSide(rng, diff);
 }

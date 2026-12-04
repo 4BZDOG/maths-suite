@@ -218,7 +218,7 @@ test('Trig trig-equations: each solution satisfies the equation in [0,360]', () 
 test('Trig 3D: body-diagonal angle matches recomputation', () => {
     let checked = 0;
     for (let seed = 1; seed <= 150; seed++) {
-        const qs = genStage5({ topic: 'Trigonometry', difficulty: 'Hard', count: 4, seed,
+        const qs = genStage5({ topic: 'Trigonometry', difficulty: 'Medium', count: 4, seed,
             subOpsFilter: { Trigonometry: ['trig-3d'] } });
         for (const q of qs) {
             const m = q.clue.match(/\$(\d+)\\text\{ cm\} \\times (\d+)\\text\{ cm\} \\times (\d+)/);

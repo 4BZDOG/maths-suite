@@ -120,6 +120,7 @@ test('Geometry (Stage 5) composite-volume: volume matches the two prisms & carri
                 subOpsFilter: { Geometry: ['composite-volume'] } });
             for (const q of qs) {
                 checkStructure(q, `composite-volume/${diff}/seed${seed}`, assert);
+                if (q.diagram === null) continue;   // Hard reverse (missing height): verified in progression-geometry-trig-ratios-indices-pythagoras.test.mjs
                 assert.equal(q.diagram?.type, 'composite-prism',
                     `${diff}/seed${seed}: missing composite-prism diagram`);
                 const { a, b } = q.diagram;
