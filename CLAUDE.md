@@ -291,7 +291,7 @@ themes for visual QA.
 - Each worksheet allows at most 3 questions per clue *shape* (digits
   wildcarded), so an option needs ≥ 4 distinct wordings per difficulty to fill
   a 12-question page.
-- **Every option must produce questions at Easy, Medium and Hard.**
+- **Every option must fill a page at Easy, Medium and Hard** (≥ 10 of 12).
   `test/topics/difficulty-coverage.test.mjs` generates each sub-op at each
   difficulty separately (generating at "All" hides a difficulty that yields
   nothing) and pins a few per-difficulty features (e.g. Easy trig uses tan).
