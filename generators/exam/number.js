@@ -168,6 +168,7 @@ function directedContext(rng, diff) {
         return {
             clue: `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and scores $${total}$ points. How many questions did the student answer correctly?`,
             answer: String(c),
+            worked: `Let $c$ be the number correct: $${p}c - ${m}(${q} - c) = ${total}$, so $c = ${c}$`,
         };
     }
     const h = pick(rng, 100, 900), t = pick(rng, 100, 900);
@@ -508,15 +509,18 @@ function decimalMulDiv(rng, diff) {
         const dp = pick(rng, 1, 3), N = pick(rng, 11, 99999);
         const x = decStr(N, -dp);
         const k = pick(rng, 1, 3), f = 10 ** k;
-        if (rng() < 0.5) return { clue: `${rc(rng, MULT_VERBS)} $${x} \\times ${f}$`, answer: decStr(N, k - dp) };
-        return { clue: `${rc(rng, DIV_VERBS)} $${x} \\div ${f}$`, answer: decStr(N, -k - dp) };
+        if (rng() < 0.5) return { clue: `${rc(rng, MULT_VERBS)} $${x} \\times ${f}$`, answer: decStr(N, k - dp),
+            worked: `$${x} \\times ${f} = ${decStr(N, k - dp)}$` };
+        return { clue: `${rc(rng, DIV_VERBS)} $${x} \\div ${f}$`, answer: decStr(N, -k - dp),
+            worked: `$${x} \\div ${f} = ${decStr(N, -k - dp)}$` };
     }
     if (diff === 'Medium') {
         const k = rng();
         if (k < 0.4) {
             const d1 = pick(rng, 1, 2), d2 = pick(rng, 1, 2);
             const N1 = pick(rng, 2, 10 ** d1 * 9), N2 = pick(rng, 2, 10 ** d2 * 9);
-            return { clue: `${rc(rng, MULT_VERBS)} $${decStr(N1, -d1)} \\times ${decStr(N2, -d2)}$`, answer: decStr(N1 * N2, -(d1 + d2)) };
+            return { clue: `${rc(rng, MULT_VERBS)} $${decStr(N1, -d1)} \\times ${decStr(N2, -d2)}$`, answer: decStr(N1 * N2, -(d1 + d2)),
+                worked: `$${decStr(N1, -d1)} \\times ${decStr(N2, -d2)} = ${decStr(N1 * N2, -(d1 + d2))}$` };
         }
         // ÷ a decimal with an exact quotient: dividend = q × divisor
         const dv = pick(rng, 1, 2), Nv = pick(rng, 2, 10 ** dv * 9);
@@ -525,6 +529,7 @@ function decimalMulDiv(rng, diff) {
         return {
             clue: `${rc(rng, DIV_VERBS)} $${decStr(dividend, -(dv + dq))} \\div ${decStr(Nv, -dv)}$`,
             answer: decStr(qN, -dq),
+            worked: `$${decStr(dividend, -(dv + dq))} \\div ${decStr(Nv, -dv)} = ${decStr(qN, -dq)}$`,
         };
     }
     // Hard: money unit price
@@ -540,6 +545,7 @@ function decimalMulDiv(rng, diff) {
         return {
             clue: `${item.pre} $\\$${price.toFixed(2)}$ per ${item.unit}. Find the cost of $${qty}$ ${item.unit}s.`,
             answer: String(total), answerDisplay: `$\\$${money(total)}$`,
+            worked: `$${price.toFixed(2)} \\times ${qty} = ${total.toFixed(2)}$`,
         };
     }
     const cents = pick(rng, 1000, 9000);
@@ -550,6 +556,7 @@ function decimalMulDiv(rng, diff) {
     return {
         clue: `$${qty}$ ${item.unit}s of ${item.n} cost $\\$${cost.toFixed(2)}$ in total. Find the cost of one ${item.unit}, correct to the nearest cent.`,
         answer: String(unit), answerDisplay: `$\\$${money(unit)}$`,
+        worked: `$${cost.toFixed(2)} \\div ${qty} \\approx ${unit.toFixed(2)}$`,
     };
 }
 
@@ -559,9 +566,11 @@ function fracEquivalent(rng, diff) {
     const n = pick(rng, 1, 5), d = pick(rng, n + 1, lim), k = pick(rng, 2, diff === 'Easy' ? 4 : 9);
     if (gcd(n, d) !== 1) return null;
     if (rng() < 0.5) {
-        return { clue: `Find the missing number: $\\frac{${n}}{${d}} = \\frac{\\square}{${d * k}}$`, answer: String(n * k) };
+        return { clue: `Find the missing number: $\\frac{${n}}{${d}} = \\frac{\\square}{${d * k}}$`, answer: String(n * k),
+            worked: `Multiply top and bottom by ${k}: $${n} \\times ${k} = ${n * k}$` };
     }
-    return { clue: `Find the missing number: $\\frac{${n}}{${d}} = \\frac{${n * k}}{\\square}$`, answer: String(d * k) };
+    return { clue: `Find the missing number: $\\frac{${n}}{${d}} = \\frac{${n * k}}{\\square}$`, answer: String(d * k),
+        worked: `Multiply top and bottom by ${k}: $${d} \\times ${k} = ${d * k}$` };
 }
 function fracImproper(rng) {
     const d = pick(rng, 2, 9), n = pick(rng, d + 1, d * 2 - 1);
@@ -573,7 +582,8 @@ function fracImproper(rng) {
         if (wrong.includes(s) || gcd(wn, wd) !== 1) continue;
         wrong.push(s);
     }
-    return mcq(rng, 'Which of these is an improper fraction?', [`$\\frac{${n}}{${d}}$`, ...wrong]);
+    const q = mcq(rng, 'Which of these is an improper fraction?', [`$\\frac{${n}}{${d}}$`, ...wrong]);
+    return { ...q, worked: `$\\frac{${n}}{${d}}$ is improper: the numerator ${n} is greater than the denominator ${d}` };
 }
 function fractionsSimplifyConvert(rng, diff) {
     if (diff === 'Easy' && rng() < 0.5) return fracImproper(rng);
@@ -662,6 +672,7 @@ function pctReverse(rng, diff) {
         return {
             clue: `A ${item} marked at $\\$${marked}$ is sold for $\\$${sold}$. Find the percentage discount, correct to $1$ decimal place.`,
             answer: String(v), answerDisplay: `$${v.toFixed(1)}\\%$`,
+            worked: `$\\frac{${marked} - ${sold}}{${marked}} \\times 100 \\approx ${v.toFixed(1)}\\%$`,
         };
     }
     const p = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75, 80]);
@@ -671,6 +682,7 @@ function pctReverse(rng, diff) {
     return {
         clue: `An item was discounted by $${p}\\%$ and is now priced at $\\$${sale}$. What was the original price?`,
         answer: String(orig), answerDisplay: `$\\$${orig}$`,
+        worked: `Sale price is $${100 - p}\\%$ of the original: $${sale} \\div ${(100 - p) / 100} = ${orig}$`,
     };
 }
 
@@ -683,6 +695,7 @@ function pctSuccessive(rng, diff) {
     return {
         clue: `An investment of $\\$${P}$ increases by $${up}\\%$, then decreases by $${down}\\%$ the next month. What is it worth now?`,
         answer: String(Number(v.toFixed(2))), answerDisplay: `$${money(v)}$`,
+        worked: `$${P} \\times ${(100 + up) / 100} \\times ${(100 - down) / 100} = ${money(v)}$`,
     };
 }
 
@@ -711,8 +724,10 @@ function indicesNegBase(rng, diff) {
     const b = diff === 'Hard' ? pick(rng, 2, 6) : pick(rng, 2, 5);
     const e = diff === 'Hard' ? pick(rng, 2, 5) : pick(rng, 2, 4);
     const verb = rc(rng, CALC_VERBS);
-    if (rng() < 0.5) return { clue: `${verb} $(-${b})^{${e}}$`, answer: String((-b) ** e) };
-    return { clue: `${verb} $-${b}^{${e}}$`, answer: String(-(b ** e)) };
+    if (rng() < 0.5) return { clue: `${verb} $(-${b})^{${e}}$`, answer: String((-b) ** e),
+        worked: `$(-${b})^{${e}} = ${Array(e).fill(`(-${b})`).join(' \\times ')} = ${(-b) ** e}$` };
+    return { clue: `${verb} $-${b}^{${e}}$`, answer: String(-(b ** e)),
+        worked: `$-${b}^{${e}} = -(${Array(e).fill(b).join(' \\times ')}) = ${-(b ** e)}$` };
 }
 
 export const EXAM_OPS = {

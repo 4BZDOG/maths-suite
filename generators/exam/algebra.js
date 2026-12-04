@@ -328,11 +328,13 @@ function _genSubstitution(rng, diff) {
         if (rng() < 0.5) {
             const X = ri(rng, 2, 9), Y = -ri(rng, 1, 9);
             return { clue: `Find $2x + y$ when $x = ${X}$ and $y = ${Y}$.`,
-                answer: String(2 * X + Y), answerDisplay: `$${2 * X + Y}$` };
+                answer: String(2 * X + Y), answerDisplay: `$${2 * X + Y}$`,
+                worked: `$2(${X}) + (${Y}) = ${2 * X} + (${Y}) = ${2 * X + Y}$` };
         }
         const m = 2 * ri(rng, 5, 100), B = ri(rng, 5, 50);
         return { clue: `I get $m$ dollars, spend half on a hat, then receive $\\$${B}$. How much do I have if $m = ${m}$?`,
-            answer: String(m / 2 + B), answerDisplay: `$\\$${m / 2 + B}$` };
+            answer: String(m / 2 + B), answerDisplay: `$\\$${m / 2 + B}$`,
+            worked: `Half of $${m}$ is $${m / 2}$, then add $\\$${B}$: $${m / 2} + ${B} = ${m / 2 + B}$` };
     }
     // Hard: two companies, single numeric answer
     for (let tries = 0; tries < 50; tries++) {
@@ -340,7 +342,8 @@ function _genSubstitution(rng, diff) {
         const cost1 = F + r1 * t, cost2 = r2 * t;
         if (cost1 === cost2) continue;
         return { clue: `Company 1 charges $\\$${F}$ plus $\\$${r1}$ per hour. Company 2 charges $\\$${r2}$ per hour. For ${t === 8 ? 'an' : 'a'} $${t}$-hour job, how much cheaper is the cheaper company?`,
-            answer: String(Math.abs(cost1 - cost2)), answerDisplay: `$\\$${Math.abs(cost1 - cost2)}$` };
+            answer: String(Math.abs(cost1 - cost2)), answerDisplay: `$\\$${Math.abs(cost1 - cost2)}$`,
+            worked: `Company 1: $${F} + ${r1} \\times ${t} = ${cost1}$; Company 2: $${r2} \\times ${t} = ${cost2}$; difference $${Math.abs(cost1 - cost2)}$` };
     }
     return null;
 }
@@ -464,6 +467,7 @@ function _genPointOnLine(rng, diff) {
     return {
         clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
         answer: onLine ? 'Yes' : 'No', answerDisplay: onLine ? 'Yes' : 'No',
+        worked: `Substitute $x = ${px}$: $y = ${m * px + c}$; ${onLine ? 'this matches' : 'this does not match'} $y = ${py}$, so the point ${onLine ? 'lies' : 'does not lie'} on the line`,
     };
 }
 
@@ -472,17 +476,19 @@ function _genAlgMultiplyExtra(rng, diff) {
     if (diff === 'Easy' && rng() < 0.5) {
         const v = rc(rng, VARS), n = ri(rng, 2, 4);
         return { clue: `Write $${v}^${n}$ in expanded form.`,
-            answer: Array(n).fill(v).join('*'), answerDisplay: `$${Array(n).fill(v).join(' \\times ')}$` };
+            answer: Array(n).fill(v).join('*'), answerDisplay: `$${Array(n).fill(v).join(' \\times ')}$`,
+            worked: `$${v}^${n} = ${Array(n).fill(v).join(' \\times ')}$` };
     }
     if (diff === 'Hard' && rng() < 0.5) {
         const v = rc(rng, VARS), n = ri(rng, 2, 4);
         const correct = `$${Array(n).fill(v).join(' \\times ')}$`;
-        return mcq(rng, `Which is the same as $${v}^${n}$?`, [
+        const mq = mcq(rng, `Which is the same as $${v}^${n}$?`, [
             correct,
             `$${n} \\times ${v}$`,
             `$${n}${v} + ${n}${v} + ${n}${v}$`,
             `$${v} + ${v} + ${v}$`,
         ]);
+        return { ...mq, worked: `$${v}^${n}$ means $${v}$ multiplied by itself ${n} times` };
     }
     const [v, w] = pickDistinct(rng, 2).sort();
     const a = ri(rng, 2, 4), b = ri(rng, 1, 3);
@@ -490,7 +496,8 @@ function _genAlgMultiplyExtra(rng, diff) {
     if (diff !== 'Easy' && rng() < 0.5) factors.reverse();
     const ans = mono(1, [[v, a], [w, b]]);
     return { clue: `Write $${factors.join(' \\times ')}$ in index form.`,
-        answer: ans, answerDisplay: `$${ans}$` };
+        answer: ans, answerDisplay: `$${ans}$`,
+        worked: `Group the repeated factors: $${v}$ appears ${a} times and $${w}$ appears ${b} times, giving $${ans}$` };
 }
 
 export const EXAM_OPS = {

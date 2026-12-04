@@ -4349,16 +4349,19 @@ function _genAlgebraOp(rng, diff, op) {
         const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
         if (diff === 'Easy') {
             const a = x + y, b = x - y;
-            return { clue: `Solve:\n$x + y = ${a}$\n$x - y = ${b}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` };
+            return { clue: `Solve:\n$x + y = ${a}$\n$x - y = ${b}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
+                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
         }
         if (diff === 'Medium') {
             const c1 = ri(rng, 2, 4);
             const a2 = c1 * x + y, b2 = x + y;
-            return { clue: `Solve:\n$${c1}x + y = ${a2}$\n$x + y = ${b2}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` };
+            return { clue: `Solve:\n$${c1}x + y = ${a2}$\n$x + y = ${b2}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
+                worked: `Subtract the equations: $${c1 - 1}x = ${a2 - b2}$, so $x = ${x}$; then $y = ${b2} - ${x} = ${y}$` };
         }
         const c1 = ri(rng, 2, 3), c2 = ri(rng, 2, 3);
         const a3 = c1 * x + c2 * y, b3 = x + c2 * y;
-        return { clue: `Solve:\n$${c1}x + ${c2}y = ${a3}$\n$x + ${c2}y = ${b3}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` };
+        return { clue: `Solve:\n$${c1}x + ${c2}y = ${a3}$\n$x + ${c2}y = ${b3}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
+            worked: `Subtract the equations: $${c1 - 1}x = ${a3 - b3}$, so $x = ${x}$; then $${c2}y = ${b3} - ${x} = ${c2 * y}$, so $y = ${y}$` };
     }
 
     if (op === 'surds-simplify') {
@@ -4472,7 +4475,7 @@ function _mkAlg(clueExpr, verb, answerTerms, worked) {
         clue: `${verb}:\n$${clueExpr}$`,
         answer: ans.replace(/ /g, ''),
         answerDisplay: `$${ans}$`,
-        ...(worked ? { worked } : {}),
+        worked: worked || `Collect like terms: $${_polyLatex(answerTerms)} = ${ans}$`,
     };
 }
 
