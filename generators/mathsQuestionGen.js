@@ -36,6 +36,8 @@ function fractionOfScene(rng, W, num, den) {
         { c: `${n} has $${W}$ pages to read and reads ${f} of them before dinner. How many pages is that?`, u: 'pages' },
     ], 'frac-of-scenes');
 }
+// A scene's unit agrees with the answer: "1 student", "3 students", "1 lolly".
+const _unitFor = (n, u) => (Number(n) === 1 ? u.replace(/ies$/, 'y').replace(/s$/, '') : u);
 function percentOfScene(rng, p, W) {
     const n = pickName(rng);
     return rcFresh(rng, [
@@ -1407,7 +1409,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             // "12 students") instead of a bare number.
             if (rng() < 0.4) {
                 const wp = fractionOfScene(rng, whole, num, den);
-                return { clue: wp.c, answer: String(ans), answerDisplay: `${ans} ${wp.u}`, unit: wp.u, worked: `$\\frac{${num}}{${den}} \\times ${whole} = ${ans}$` };
+                return { clue: wp.c, answer: String(ans), answerDisplay: `${ans} ${_unitFor(ans, wp.u)}`, unit: wp.u, worked: `$\\frac{${num}}{${den}} \\times ${whole} = ${ans}$` };
             }
             const ph = rc(rng, [
                 `Find $\\frac{${num}}{${den}}$ of $${whole}$`,
@@ -1474,7 +1476,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const whole3 = den3 * ri(rng, 3, 15);
         const ans3 = (num3 * whole3) / den3;
         const wp3 = fractionOfScene(rng, whole3, num3, den3);
-        return { clue: wp3.c, answer: String(ans3), answerDisplay: `${ans3} ${wp3.u}`, unit: wp3.u, worked: `$\\frac{${num3}}{${den3}} \\times ${whole3} = ${ans3}$` };
+        return { clue: wp3.c, answer: String(ans3), answerDisplay: `${ans3} ${_unitFor(ans3, wp3.u)}`, unit: wp3.u, worked: `$\\frac{${num3}}{${den3}} \\times ${whole3} = ${ans3}$` };
     }
 
     if (diff === 'Medium') {
@@ -1736,7 +1738,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const ans = Math.round((pct / 100) * whole);
             if (whole >= 8 && rng() < 0.4) {
                 const sc = percentOfScene(rng, pct, whole);
-                return { clue: sc.c, answer: String(ans), answerDisplay: `${ans} ${sc.u}`, unit: sc.u, worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
+                return { clue: sc.c, answer: String(ans), answerDisplay: `${ans} ${_unitFor(ans, sc.u)}`, unit: sc.u, worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
             }
             const ph = rc(rng, [
                 `Find $${pct}\\%$ of $${whole}$`,
@@ -1836,7 +1838,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                 if (Number.isInteger(ans)) {
                     if (rng() < 0.35) {
                         const sc = percentOfScene(rng, pct, whole);
-                        return { clue: sc.c, answer: String(ans), answerDisplay: `${ans} ${sc.u}`, unit: sc.u, worked: `$${pct}\\% \\times ${whole} = \\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
+                        return { clue: sc.c, answer: String(ans), answerDisplay: `${ans} ${_unitFor(ans, sc.u)}`, unit: sc.u, worked: `$${pct}\\% \\times ${whole} = \\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
                     }
                     const ph = rc(rng, [
                         `Find $${pct}\\%$ of $${whole}$`,
@@ -8017,7 +8019,9 @@ function genLinear(rng, diff, allowedOps) {
                 diagram: { type: 'line-graph', essential: true, ...win, lines: [line], points: [] } };
         }
         if (kind === 'read') {
-            const xr = ri(rng, 1, 3), yr = m * xr + c;
+            // Only an x whose point lies inside the drawn window (y from -8 to 8);
+            // x = 1 always qualifies, since |m| <= 3 and |c| <= 3.
+            const xr = rc(rng, [1, 2, 3].filter(x => Math.abs(m * x + c) <= 7)), yr = m * xr + c;
             return { clue: `Use the graph to find the value of $y$ when $x = ${xr}$.`,
                 answer: String(yr), answerDisplay: `$y = ${yr}$`, worked: `Reading up from $x = ${xr}$ to the line gives $y = ${yr}$.`,
                 diagram: { type: 'line-graph', essential: true, ...win, lines: [line], points: [[xr, yr, undefined]] } };
@@ -10613,26 +10617,23 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         let q = null;
         try {
-            // Exam-style variants (generators/exam/): pick one allowed op; an
-            // exclusive op (one the legacy generator does not know) always routes
-            // to its exam generator, an extra variant of an existing op does so
-            // EXAM_SHARE of the time. Anything else, or a null, falls through to
-            // the topic's own generator with the exclusive keys removed.
-            // If the topic's own generator has nothing at this difficulty, the
-            // picked exam variant gets a second chance, so a difficulty only the
-            // exam module covers still fills the page.
-            const ex = EXAM_OPS[st];
-            let entry = null, examTried = false;
-            if (ex) {
-                // Canonical (teaching) order, so the pick never depends on the
-                // order the user ticked the sub-ops in.
-                entry = ex[rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)))];
-                if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, { stage }); }
-            }
-            if (!q) {
-                const legacyOps = ex ? allowedOps.filter(k => !ex[k]?.exclusive) : allowedOps;
-                if (legacyOps.length) q = gen(rng, diff, legacyOps, { showFormulas, stage, includePath });
-            }
+            // Pick one allowed op first, uniformly and in canonical (teaching)
+            // order, so every ticked op gets a fair share of the page whatever
+            // the generator's internal weighting, and tick order never changes
+            // a seed's output. Then:
+            // - exam-style variants (generators/exam/): an exclusive op (one the
+            //   topic's own generator does not know) always routes to its exam
+            //   generator; an extra variant of an existing op does so
+            //   EXAM_SHARE of the time;
+            // - otherwise the topic's own generator makes a question for that op;
+            // - if it has nothing at this difficulty, the exam variant gets a
+            //   second chance, so a difficulty only the exam module covers
+            //   still fills the page.
+            const key = rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)));
+            const entry = EXAM_OPS[st]?.[key] || null;
+            let examTried = false;
+            if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, { stage }); }
+            if (!q && !entry?.exclusive) q = gen(rng, diff, [key], { showFormulas, stage, includePath });
             if (!q && entry && !examTried) q = entry.fn(rng, diff, { stage });
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
