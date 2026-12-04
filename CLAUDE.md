@@ -299,7 +299,10 @@ themes for visual QA.
   `test/topics/difficulty-progression.test.mjs` and `progression-*.test.mjs`).
 - Each worksheet allows at most 3 questions per clue *shape* (digits
   wildcarded), so an option needs ≥ 4 distinct wordings per difficulty to fill
-  a 12-question page.
+  a 12-question page. `test/topics/clue-variety.test.mjs` asks for ≥ 6 distinct
+  shapes per option × difficulty over 240 questions, so a worksheet doesn't repeat
+  one sentence with new numbers. When adding a wording, widen any test regex that
+  parses the clue rather than skipping it.
 - **Every option must fill a page at Easy, Medium and Hard** (≥ 10 of 12).
   `test/topics/difficulty-coverage.test.mjs` generates each sub-op at each
   difficulty separately (generating at "All" hides a difficulty that yields

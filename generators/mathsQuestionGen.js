@@ -4227,7 +4227,7 @@ function _genSimultaneous(rng, diff) {
 const EXPAND_VERBS = ['Expand', 'Expand and simplify', 'Multiply out the brackets', 'Expand the brackets',
     'Remove the brackets and simplify', 'Use the distributive law to expand', 'Write without brackets', 'Expand the product'];
 const FACTORISE_VERBS = ['Factorise', 'Factorise the expression', 'Factorise completely', 'Write in factorised form',
-    'Factorise fully', 'Express in factorised form', 'Write as a product of two brackets', 'Write as two factors'];
+    'Factorise fully', 'Express in factorised form', 'Write as a product of factors', 'Fully factorise'];
 const ALG_FRACTION_VERBS = ['Simplify', 'Simplify fully', 'Write as a single fraction in simplest form',
     'Simplify the algebraic fraction', 'Combine and simplify', 'Write in simplest form', 'Give as a single simplified fraction',
     'Express as a single fraction, simplified'];
@@ -5394,7 +5394,7 @@ function _genFinancialS5Op(rng, diff, op) {
             const target = round(base + sales * rate / 100, 2);
             return { clue: rc(rng, [
                 `A salesperson is paid a base salary of $\\$${base}$ per week plus $${rate}\\%$ commission on sales. How much must they sell in a week to earn a total of $\\$${money(target)}$?`,
-                `Each week a salesperson has a base salary of $\\$${base}$ plus $${rate}\\%$ commission on sales. Find the sales needed in one week for total earnings of $\\$${money(target)}$. How much must they sell?`,
+                `Each week a salesperson has a base salary of $\\$${base}$ plus $${rate}\\%$ commission on sales. Find the sales needed in one week for total earnings of $\\$${money(target)}$.`,
             ]),
                 answer: String(sales), answerDisplay: `$${money(sales)}`,
                 worked: `Commission needed $= ${money(target)} - ${base} = \\$${money(target - base)}$; sales $= ${money(target - base)} \\div \\frac{${rate}}{100} = \\$${money(sales)}$` };
@@ -5768,7 +5768,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $C = ${C}$°, where $C$ is the included angle. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
                 `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, enclosing an angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
                 `Using the cosine rule, find side $c$ (to 1 d.p.) in a triangle with $a = ${a}$ cm, $b = ${b}$ cm and included angle $C = ${C}$°.`,
-                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle C = ${C}$° (the included angle), so find side $c$ (to 1 d.p.) using the cosine rule.`,
+                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle C = ${C}$° (the included angle). Use the cosine rule to find side $c$ (to 1 d.p.).`,
                 `Sides $a = ${a}$ cm and $b = ${b}$ cm meet at an angle of $\\angle C = ${C}$°. Apply the cosine rule to find side $c$ (to 1 d.p.).`,
                 `The included angle between sides $a = ${a}$ cm and $b = ${b}$ cm is $\\angle C = ${C}$°. Use the cosine rule: find side $c$ (to 1 d.p.).`,
             ]);
@@ -10216,14 +10216,15 @@ function genVolume(rng, diff, allowedOps) {
                 `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Find its height.`,
                 `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and radius $${r}\\text{ cm}$. Calculate its height.`,
                 `A cylinder has volume $${V}\\pi\\text{ cm}^3$ and a radius of $${r}\\text{ cm}$. Find the height.`,
+                `A cylinder has volume $${V}\\pi\\text{ cm}^3$. Its radius is $${r}\\text{ cm}$. How tall is the cylinder?`,
             ]);
             return { clue: cylInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = \\dfrac{${V}\\pi}{\\pi \\times ${r}^2} = \\dfrac{${V}}{${r * r}} = ${h}\\text{ cm}$`,
                 diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³`, givenP: `V = ${V} pi cm³` }) };
         }
-        if (diff !== 'Easy' && rng() < 0.4) {
-            // numeric answer using π ≈ 3.14, rounded to 1 dp
+        if (diff === 'Hard' || (diff === 'Medium' && rng() < 0.4)) {
+            // numeric answer using π ≈ 3.14, rounded to 1 dp (always at Hard, so Hard never repeats Easy's π form)
             const Vnum = Math.round(V * 3.14 * 10) / 10;
             const cylNumClue = rc(rng, [
                 `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
@@ -10520,9 +10521,13 @@ function genTime(rng, diff, allowedOps) {
             // 12-hour → 24-hour
             const h12 = ri(rng, 1, 11), min = ri(rng, 0, 59), pm = rng() < 0.5;
             const h24 = pm ? h12 + 12 : h12;
-            const lead = rc(rng, ['Write', 'What is']);
-            const tail = lead === 'Write' ? ' in 24-hour time.' : ' in 24-hour time?';
-            return { clue: `${lead} $${h12}{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$${tail}`,
+            const T = `$${h12}{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$`;
+            return { clue: rc(rng, [
+                    `Write ${T} in 24-hour time.`,
+                    `What is ${T} in 24-hour time?`,
+                    `A film starts at ${T}. Write the start time in 24-hour time.`,
+                    `A shop opens at ${T}. What is this in 24-hour time?`,
+                ]),
                 answer: `${pad(h24)}:${pad(min)}`, answerDisplay: `$${pad(h24)}{:}${pad(min)}$`,
                 worked: `${pm ? `Add 12 hours: ${h12} + 12 = ${h24}` : 'Morning hours are unchanged'} $\\rightarrow ${pad(h24)}{:}${pad(min)}$` };
         }
@@ -10531,7 +10536,8 @@ function genTime(rng, diff, allowedOps) {
         const pm = h24 > 12, h12 = pm ? h24 - 12 : h24;
         const to12Clue = rc(rng, [
             `Write $${pad(h24)}{:}${pad(min)}$ as 12-hour time (include am or pm).`,
-            `Write $${pad(h24)}{:}${pad(min)}$ as 12-hour time. Include am or pm.`,
+            `A bus timetable shows $${pad(h24)}{:}${pad(min)}$. Write this as 12-hour time (include am or pm).`,
+            `A digital clock reads $${pad(h24)}{:}${pad(min)}$. Write this as 12-hour time (include am or pm).`,
         ]);
         return { clue: to12Clue,
             answer: `${h12}:${pad(min)} ${pm ? 'pm' : 'am'}`, answerDisplay: `$${h12}{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$`,
@@ -11350,7 +11356,8 @@ function genNetworks(rng, diff, allowedOps) {
         const V = ri(rng, 4, diff === 'Easy' ? 7 : 10);
         const E = ri(rng, V - 1 + (diff === 'Easy' ? 1 : 2), V + (diff === 'Hard' ? 8 : 5));
         const F = 2 - V + E;
-        const ask = diff === 'Hard' ? rc(rng, ['F', 'V', 'E']) : 'F';
+        // Hard rearranges the formula (find V or E); Easy and Medium find F.
+        const ask = diff === 'Hard' ? rc(rng, ['V', 'E']) : 'F';
         // Each ask has several wordings (numbers stay in the same order, so the
         // clue still reads as V/E, E/F or V/F for each ask).
         if (ask === 'V') {
@@ -11358,6 +11365,7 @@ function genNetworks(rng, diff, allowedOps) {
                     `A connected planar graph has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of *vertices*.`,
                     `A connected planar network has $${E}$ edges and $${F}$ faces. Find the number of *vertices*.`,
                     `For a connected planar graph with $${E}$ edges and $${F}$ faces, use Euler's formula to calculate the number of *vertices*.`,
+                    `A road map is drawn as a connected planar graph with $${E}$ edges and $${F}$ faces, counting the outside region. Find the number of *vertices*.`,
                 ]),
                 answer: String(V), answerDisplay: `$${V}$`,
                 worked: `$V = 2 - F + E = 2 - ${F} + ${E} = ${V}$` };
@@ -11367,6 +11375,7 @@ function genNetworks(rng, diff, allowedOps) {
                     `A connected planar graph has $${V}$ vertices and $${F}$ faces. Use Euler's formula to find the number of *edges*.`,
                     `A connected planar network has $${V}$ vertices and $${F}$ faces. Find the number of *edges*.`,
                     `For a connected planar graph with $${V}$ vertices and $${F}$ faces, calculate the number of *edges*.`,
+                    `A connected planar graph has $${V}$ vertices and divides the plane into $${F}$ faces, counting the outside region. Find the number of *edges*.`,
                 ]),
                 answer: String(E), answerDisplay: `$${E}$`,
                 worked: `$E = V + F - 2 = ${V} + ${F} - 2 = ${E}$` };
