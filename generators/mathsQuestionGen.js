@@ -3677,6 +3677,10 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Calculate the *hypotenuse* of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
                 `Find the length of the *hypotenuse* of a right-angled triangle whose shorter sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
                 `A right triangle has two sides of $${a}$ ${u} and $${b}$ ${u} meeting at the right angle. Determine the *hypotenuse*.${pf}`,
+                `The two shorter sides of a right-angled triangle are $${a}$ ${u} and $${b}$ ${u}. Find the length of the longest side, the *hypotenuse*.${pf}`,
+                `A right-angled triangle has a horizontal side of $${a}$ ${u} and a vertical side of $${b}$ ${u}. Calculate the length of the slanted side (the *hypotenuse*).${pf}`,
+                `Two perpendicular sides of a right triangle measure $${a}$ ${u} and $${b}$ ${u}. Use Pythagoras' theorem to find the *hypotenuse*.${pf}`,
+                `Find the *hypotenuse* of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}, meeting at a right angle.${pf}`,
             ]);
             return { clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
                 worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
@@ -5121,6 +5125,9 @@ function _genGeometryS5Op(rng, diff, op) {
                 `A solid is made of two rectangular prisms: $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Calculate its total volume.`,
                 `Find the total volume of a solid built from two rectangular prisms with dimensions $${l1}\\times${w1}\\times${h1}$ m and $${l2}\\times${w2}\\times${h2}$ m.`,
                 `A composite solid has two rectangular prisms, $${l1}$ m by $${w1}$ m by $${h1}$ m and $${l2}$ m by $${w2}$ m by $${h2}$ m. What is its combined volume?`,
+                `Two prisms are stacked to form one solid: the first is $${l1}$ m × $${w1}$ m × $${h1}$ m and the second is $${l2}$ m × $${w2}$ m × $${h2}$ m. What is the total volume?`,
+                `Two rectangular boxes are placed together. One box is $${l1}$ m × $${w1}$ m × $${h1}$ m and the other is $${l2}$ m × $${w2}$ m × $${h2}$ m. Work out the total volume of both boxes.`,
+                `A composite solid is formed from a $${l1}\\times${w1}\\times${h1}$ m prism and a $${l2}\\times${w2}\\times${h2}$ m prism. Determine its total volume in cubic metres.`,
             ]);
             return { clue: ph, answer: String(v), answerDisplay: `${v} m³`,
                 worked: `$V = ${l1} \\times ${w1} \\times ${h1} + ${l2} \\times ${w2} \\times ${h2} = ${va} + ${vb} = ${v}$ m³`,
@@ -5136,6 +5143,9 @@ function _genGeometryS5Op(rng, diff, op) {
                 `A solid made from two rectangular prisms has a total volume of $${total}$ m³. Prism A is $${l1}$ m long, $${w1}$ m wide and $${h1}$ m high, and Prism B has a base measuring $${l2}$ m by $${w2}$ m. Find the height of Prism B.`,
                 `The combined volume of two joined prisms is $${total}$ m³. Prism A has dimensions $${l1}$ m by $${w1}$ m by $${h1}$ m. Prism B has length $${l2}$ m and width $${w2}$ m. Calculate the height of Prism B.`,
                 `Two rectangular prisms form a solid of volume $${total}$ m³. The first prism is $${l1}\\times${w1}\\times${h1}$ m and the second has a $${l2}\\times${w2}$ m base. Determine the unknown height of the second prism.`,
+                `A cement block is made from two prisms. Prism A measures $${l1}$ m × $${w1}$ m × $${h1}$ m. Prism B has a base of $${l2}$ m × $${w2}$ m. The total volume of the solid is $${total}$ m³. Find the height of Prism B.`,
+                `Two joined prisms have a total volume of $${total}$ m³. Prism A is $${l1}$ m long, $${w1}$ m wide and $${h1}$ m high, and Prism B has a base measuring $${l2}$ m by $${w2}$ m. Find the height of Prism B.`,
+                `Two prisms are joined to make one solid. Overall, the volume of two joined prisms is $${total}$ m³. Prism A has dimensions $${l1}$ m by $${w1}$ m by $${h1}$ m. Prism B has length $${l2}$ m and width $${w2}$ m. Find the height of Prism B.`,
             ]);
             return { clue: ph, answer: String(h2), answerDisplay: `${h2} m`,
                 worked: `Prism B volume $= ${total} - ${va} = ${rest}$ m³, so $h = \\frac{${rest}}{${l2} \\times ${w2}} = ${h2}$ m`,
@@ -5151,7 +5161,10 @@ function _genGeometryS5Op(rng, diff, op) {
         if (rng() < 0.35) {
             const cost = rc(rng, [40, 50, 60, 75, 80, 100]);
             const total = v * cost;
-            const ph2 = `A garden bed is built from two rectangular sections, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Soil costs $\\$${cost}$ per cubic metre. Find the *total cost* to fill it.`;
+            const ph2 = rc(rng, [
+                `A garden bed is built from two rectangular sections, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Soil costs $\\$${cost}$ per cubic metre. Find the *total cost* to fill it.`,
+                `Concrete costs $\\$${cost}$ per cubic metre. Two rectangular blocks measure $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Calculate the *total cost* of pouring both blocks.`,
+            ]);
             return { clue: ph2, answer: String(total), answerDisplay: `$${money(total)}`,
                 worked: `${vWorked.replace('$ m³', '$ m³,')} cost $= ${v} \\times ${cost} = \\$${money(total)}$`,
                 diagram: cvDiagram };
@@ -5161,12 +5174,14 @@ function _genGeometryS5Op(rng, diff, op) {
             const ph3 = rc(rng, [
                 `A concrete step is formed from two rectangular blocks, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Find the *volume of concrete* needed.`,
                 `A raised garden bed has two rectangular sections, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. How many cubic metres of soil are needed to fill it?`,
+                `A loading dock is made of two rectangular blocks, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. What volume of fill, in cubic metres, is needed to build it?`,
             ]);
             return { clue: ph3, answer: String(v), answerDisplay: `${v} m³`, worked: vWorked, diagram: cvDiagram };
         }
         const ph = rc(rng, [
             `A composite solid consists of two rectangular prisms. Prism A: $${l1}$ m × $${w1}$ m × $${h1}$ m. Prism B: $${l2}$ m × $${w2}$ m × $${h2}$ m. Find the *total volume*.`,
             `Find the *combined volume* of two rectangular prisms: Prism 1 has dimensions $${l1}\\times${w1}\\times${h1}$ m and Prism 2 has dimensions $${l2}\\times${w2}\\times${h2}$ m.`,
+            `Two rectangular prisms are joined. Prism X measures $${l1}$ m by $${w1}$ m by $${h1}$ m, and Prism Y measures $${l2}$ m by $${w2}$ m by $${h2}$ m. Determine the *total volume* of the two prisms together.`,
         ]);
         return { clue: ph, answer: String(v), answerDisplay: `${v} m³`, worked: vWorked, diagram: cvDiagram };
     }
@@ -5183,6 +5198,9 @@ function _genGeometryS5Op(rng, diff, op) {
                 `Two similar triangles have a scale factor $${k}$ from the small triangle to the large triangle. A side of the small triangle is $${b}$ cm. Calculate the corresponding side of the large triangle.`,
                 `The larger of two similar triangles is built with a scale factor $${k}$. If a side of the smaller triangle is $${b}$ cm, what is the length of the corresponding side of the larger triangle?`,
                 `Each side of a triangle is multiplied by the scale factor $${k}$ to make a similar triangle. Find the new length of a side that was $${b}$ cm.`,
+                `Triangle XYZ is enlarged with scale factor $${k}$. One side of XYZ is $${b}$ cm. Find the length of the matching side in the enlarged triangle.`,
+                `An enlargement with scale factor $${k}$ maps a triangle onto a larger, similar triangle. A side of the original triangle was $${b}$ cm. Determine the new length of that side.`,
+                `A similar triangle is drawn with scale factor $${k}$. If a side of the first triangle is $${b}$ cm, find the length of the matching side in the second triangle.`,
             ]);
             return { clue: ph, answer: String(b * k), answerDisplay: `${b * k} cm`,
                 worked: `$${b} \\times ${k} = ${b * k}$ cm`,
@@ -5199,6 +5217,9 @@ function _genGeometryS5Op(rng, diff, op) {
                 `A small triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar, larger triangle has a side of $${a * scale}$ cm matching the $${a}$ cm side. Calculate the perimeter of the larger triangle.`,
                 `The sides of a triangle are $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle has a side of $${a * scale}$ cm that matches the $${a}$ cm side. Find the *perimeter* of the similar triangle.`,
                 `Two similar triangles: the smaller has sides $${a}$ cm, $${b}$ cm and $${c}$ cm, and the matching side of the larger one is $${a * scale}$ cm long. Determine the perimeter of the larger triangle.`,
+                `The sides of triangle PQR are $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle has a corresponding side of $${a * scale}$ cm, matching the $${a}$ cm side of PQR. What is the perimeter of the similar triangle?`,
+                `A triangle with sides $${a}$ cm, $${b}$ cm and $${c}$ cm is enlarged to a similar triangle. A side of $${a * scale}$ cm is the enlarged version of the $${a}$ cm side. Find the perimeter of the enlarged triangle.`,
+                `Triangle ABC has sides of $${a}$ cm, $${b}$ cm and $${c}$ cm. Triangle DEF is similar to ABC, and its side of $${a * scale}$ cm matches the $${a}$ cm side of ABC. Calculate the perimeter of DEF.`,
             ]);
             return { clue: ph, answer: String(per), answerDisplay: `${per} cm`,
                 worked: `Scale factor $= \\frac{${a * scale}}{${a}} = ${scale}$. Perimeter $= ${scale} \\times (${a} + ${b} + ${c}) = ${per}$ cm`,
@@ -5214,6 +5235,9 @@ function _genGeometryS5Op(rng, diff, op) {
             `A small triangle has a side of $${a}$ ${u}. The matching side in a similar, larger triangle is $${a * scale}$ ${u}. Find the length of the larger triangle's side that matches the $${b}$ ${u} side of the small triangle.`,
             `Triangle ABC is similar to a larger triangle DEF. If $AB = ${a}$ ${u} and $DE = ${a * scale}$ ${u}, find the length of the side in DEF that corresponds to the $${b}$ ${u} side of ABC.`,
             `Two similar triangles have matching sides of $${a}$ ${u} and $${a * scale}$ ${u}. Calculate the side in the larger triangle that matches the $${b}$ ${u} side in the smaller triangle.`,
+            `Two triangles are similar. The sides $${a}$ ${u} and $${a * scale}$ ${u} correspond. Find the length that corresponds to the $${b}$ ${u} side.`,
+            `A $${a}$ ${u} side in one triangle matches a $${a * scale}$ ${u} side in a similar triangle. Find the matching side for the $${b}$ ${u} side.`,
+            `In two similar triangles, one side measures $${a}$ ${u} and its matching side measures $${a * scale}$ ${u}. What is the length, in ${u}, of the side matching the $${b}$ ${u} side?`,
         ]);
         return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`,
             worked: `Scale factor $= \\frac{${a * scale}}{${a}} = ${scale}$. Matching side $= ${b} \\times ${scale} = ${b * scale}$ ${u}`,
@@ -5599,6 +5623,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
                 `Using the sine rule, find $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
                 `In triangle ABC, $\\angle A = ${A}$°, $a = ${a}$ cm and $b = ${b}$ cm. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+                `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Apply the *sine rule* and find $\\angle B$ (to 1 d.p.).`,
+                `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, with $\\angle A = ${A}$°. Use the sine rule to find $\\angle B$ (to 1 d.p.).`,
             ]);
             return { clue: ph,
                 answer: String(B1), answerDisplay: `${B1}°`,
@@ -5651,6 +5677,9 @@ function genTrigonometry(rng, diff, allowedOps) {
             `Triangle ABC has $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Using the *sine rule*, find side $b$ (to 1 d.p.).`,
             `Using the sine rule, find side $b$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°.`,
             `A triangle has $\\angle A = ${A}$° and $\\angle B = ${B}$°, with side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.) by the *sine rule*.`,
+            `Triangle ABC has $\\angle A = ${A}$°, $\\angle B = ${B}$° and $a = ${a}$ cm. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+            `Two angles of a triangle are $\\angle A = ${A}$° and $\\angle B = ${B}$°. The side opposite $\\angle A$ is $a = ${a}$ cm. Using the sine rule, find side $b$ (to 1 d.p.).`,
+            `Using the sine rule, find side $b$ (to 1 d.p.) when $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°.`,
         ]);
         return { clue: ph,
             answer: String(b), answerDisplay: `${b} cm`,
@@ -5673,6 +5702,9 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $C = ${C}$°, where $C$ is the included angle. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
                 `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, enclosing an angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
                 `Using the cosine rule, find side $c$ (to 1 d.p.) in a triangle with $a = ${a}$ cm, $b = ${b}$ cm and included angle $C = ${C}$°.`,
+                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle C = ${C}$° (the included angle), so find side $c$ (to 1 d.p.) using the cosine rule.`,
+                `Sides $a = ${a}$ cm and $b = ${b}$ cm meet at an angle of $\\angle C = ${C}$°. Apply the cosine rule to find side $c$ (to 1 d.p.).`,
+                `The included angle between sides $a = ${a}$ cm and $b = ${b}$ cm is $\\angle C = ${C}$°. Use the cosine rule: find side $c$ (to 1 d.p.).`,
             ]);
             return { clue: ph,
                 answer: String(c), answerDisplay: `${c} cm`,
@@ -5708,7 +5740,11 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const X = _toDeg(Math.acos(cosX));
                 if (_nearTie(X, 1)) continue;
                 const X1 = round(X, 1);
-                return { clue: `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the *cosine rule* to find $\\angle ${want}$ (to 1 d.p.).`,
+                const cl3 = rc(rng, [
+                    `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the *cosine rule* to find $\\angle ${want}$ (to 1 d.p.).`,
+                    `Using the cosine rule, find $\\angle ${want}$ (to 1 d.p.) in a triangle with $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm.`,
+                ]);
+                return { clue: cl3,
                     answer: String(X1), answerDisplay: `${X1}°`,
                     worked: `$\\cos ${want} = \\frac{${p}^2 + ${q}^2 - ${r}^2}{2(${p})(${q})} \\Rightarrow ${want} = ${X1}°$`,
                     diagram: { type: 'general-triangle', sides: { a, b, c }, angles: {} } };
@@ -5723,7 +5759,11 @@ function genTrigonometry(rng, diff, allowedOps) {
             const X = _toDeg(Math.asin(sSide * Math.sin(_toRad(C)) / c));
             if (_nearTie(X, 1)) continue;
             const X1 = round(X, 1);
-            return { clue: `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Find $\\angle ${small}$ (to 1 d.p.) by first finding side $c$.`,
+            const cl2 = rc(rng, [
+                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Find $\\angle ${small}$ (to 1 d.p.) by first finding side $c$.`,
+                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $C = ${C}$° (the included angle). Find $\\angle ${small}$ (to 1 d.p.) by first finding side $c$.`,
+            ]);
+            return { clue: cl2,
                 answer: String(X1), answerDisplay: `${X1}°`,
                 worked: `$c^2 = ${a}^2 + ${b}^2 - 2(${a})(${b})\\cos ${C}° \\Rightarrow c = ${round(c, 2)}$ cm, then $\\sin ${small} = \\frac{${sSide}\\sin ${C}°}{c} \\Rightarrow ${small} = ${X1}°$`,
                 diagram: { type: 'general-triangle', sides: { a, b }, angles: { C } } };
@@ -5780,6 +5820,10 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A triangle has sides $${a}$ cm and $${b}$ cm with an included angle of $${C}$°. Find its area (to 1 d.p.).`,
             `Calculate the area of a triangle in which the sides $${a}$ cm and $${b}$ cm enclose an included angle of $${C}$° (to 1 d.p.).`,
             `Find the area (to 1 d.p.) of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$°.`,
+            `Calculate the area (to 1 d.p.) of a triangle whose sides $${a}$ cm and $${b}$ cm enclose an included angle of $${C}$°.`,
+            `A triangle has sides $${a}$ cm and $${b}$ cm, with an included angle of $${C}$°. Determine its area, correct to 1 d.p.`,
+            `What is the area (to 1 d.p.) of a triangle with sides $${a}$ cm and $${b}$ cm and an included angle of $${C}$°?`,
+            `A triangle with sides $${a}$ cm and $${b}$ cm encloses an included angle of $${C}$°. Calculate the area of the triangle (to 1 d.p.).`,
         ]);
         return { clue: ph,
             answer: String(area), answerDisplay: `${area} cm²`,
@@ -5908,6 +5952,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A rectangular box has a diagonal across its base of $${c}$ cm and a height of $${h}$ cm. Find the angle between the body diagonal and the base, to the nearest degree.`,
             `The base diagonal of a cuboid is $${c}$ cm and its height is $${h}$ cm. Calculate the angle the body diagonal makes with the base, correct to the nearest degree.`,
             `A storage box has a base diagonal of $${c}$ cm and is $${h}$ cm high. What angle does a straight rod from one bottom corner to the opposite top corner make with the base? Give your answer to the nearest degree.`,
+            `The base diagonal of a cuboid measures $${c}$ cm and the cuboid is $${h}$ cm tall. Find the angle the body diagonal makes with the base, to the nearest degree.`,
+            `A cuboid's diagonal across its base is $${c}$ cm long and its height is $${h}$ cm. Calculate, to the nearest degree, the angle the body diagonal makes with the base.`,
         ]);
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
@@ -5931,6 +5977,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A rectangular box measures $${l}$ cm by $${w}$ cm across its base, and its longest internal diagonal is $${D}$ cm. Find the angle between that diagonal and the base (to the nearest degree).`,
             `The base of a cuboid is $${l}$ cm by $${w}$ cm and its body diagonal is $${D}$ cm long. Calculate the angle the body diagonal makes with the base, correct to the nearest degree.`,
             `A cuboid has base dimensions $${l}$ cm and $${w}$ cm and a body diagonal of length $${D}$ cm. What angle does the body diagonal make with the base? Give your answer to the nearest degree.`,
+            `A storage crate has a rectangular base, $${l}$ cm by $${w}$ cm. Its longest internal diagonal is $${D}$ cm. Work out the angle this diagonal makes with the base, to the nearest degree.`,
+            `A cuboid with a $${l}$ cm by $${w}$ cm base has a body diagonal of $${D}$ cm. Determine, correct to the nearest degree, the angle between the body diagonal and the base.`,
         ]);
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
@@ -5949,6 +5997,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A cuboid has dimensions ${dims}. Calculate the angle that the diagonal from one bottom corner to the opposite top corner makes with the base (to the nearest degree).`,
             `A storage box is a cuboid, ${dims}. What angle does a straight rod from one bottom corner to the opposite top corner make with the base? Give your answer to the nearest degree.`,
             `A cuboid has dimensions ${dims}. Find the angle that the longest internal diagonal makes with the base, correct to the nearest degree.`,
+            `A cuboid is ${dims} in size. Determine the angle between its longest internal diagonal and the base, to the nearest degree.`,
+            `Consider a cuboid with dimensions ${dims}. What is the angle of elevation of its body diagonal above the base? Give your answer to the nearest degree.`,
         ]);
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
@@ -6283,6 +6333,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A triangle has $\\angle A = ${A}$°, $\\angle B = ${B}$° and side $a = ${aVal}$ cm. Calculate $b$ using the *sine rule*.`,
             `Find side $b$ in a triangle with $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°, using the *sine rule*.`,
             `Triangle ABC has $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to calculate side $b$.`,
+            `Given $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°, use the sine rule to find side $b$.`,
+            `A triangle has side $a = ${aVal}$ cm opposite $\\angle A = ${A}$°, and $\\angle B = ${B}$°. Find side $b$ using the sine rule.`,
         ]);
         return {
             clue: ph, answer: String(b), answerDisplay: `${b} cm`,
@@ -9141,6 +9193,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 clue: rc(rng, [
                     `Triangle PQR has a right angle at Q, with $PQ = ${a}$ cm and $QR = ${b}$ cm. Triangle XYZ has a right angle at Y with $XY = ${a}$ cm and hypotenuse $XZ = ${c}$ cm. Are these triangles congruent? State the test.`,
                     `Triangles ABC and DEF each have a right angle, at B and at E. In ABC, $AB = ${a}$ cm and $BC = ${b}$ cm. In DEF, $DE = ${a}$ cm and the hypotenuse $DF = ${c}$ cm. Are they congruent? State the test.`,
+                    `Two right-angled triangles each have a hypotenuse of $${c}$ cm and a shorter side of $${a}$ cm. Are they congruent? State the test.`,
                 ]),
                 answer: 'RHS',
                 answerDisplay: 'RHS',
@@ -9153,6 +9206,8 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 `Two triangles both have sides $${a}$ cm and $${b}$ cm with an included angle of $${ang}°$. Are they congruent? State the test.`,
                 `Triangles ABC and DEF have $AB = ${a}$ cm, $AC = ${b}$ cm and $\\angle A = ${ang}$°, and $DE = ${a}$ cm, $DF = ${b}$ cm and $\\angle D = ${ang}$°. State the congruence test that applies.`,
                 `Two triangles have two sides of $${a}$ cm and $${b}$ cm, with an included angle of $${ang}$° between them. Are they congruent? State the test.`,
+                `Two triangles have a pair of sides $${a}$ cm and $${b}$ cm, with the angle of $${ang}$° held between them. What test, if any, shows they are congruent?`,
+                `Triangle LMN has $LM = ${a}$ cm and $MN = ${b}$ cm, with $\\angle M = ${ang}$°. Triangle RST has $RS = ${a}$ cm and $ST = ${b}$ cm, with $\\angle S = ${ang}$°. Are they congruent? State the test.`,
             ]),
             answer: 'SAS',
             answerDisplay: 'SAS',
@@ -9170,6 +9225,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 `Two similar triangles have scale factor $${k}$. A side on the smaller triangle measures $${orig}$ cm. What is the corresponding side on the larger triangle?`,
                 `The larger of two similar triangles is an enlargement with scale factor $${k}$. A side of the smaller triangle is $${orig}$ cm. Find the matching side of the larger triangle.`,
                 `A small triangle is enlarged by scale factor $${k}$ to form a similar large triangle. One side of the small triangle is $${orig}$ cm. Calculate the length of the matching side in the large triangle.`,
+                `A small triangle is enlarged with scale factor $${k}$. One side of the small triangle is $${orig}$ cm. Find the matching side on the enlarged triangle.`,
+                `Two similar triangles are related by scale factor $${k}$. A side of the smaller one measures $${orig}$ cm. Calculate the matching side on the larger one.`,
+                `Two similar triangles have scale factor $${k}$ between them. If a side on the smaller triangle is $${orig}$ cm, what is the matching side on the larger triangle?`,
             ]);
             return {
                 clue: ph,
@@ -9193,6 +9251,8 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 `Two similar triangles have a pair of corresponding sides of $${a}$ cm and $${aImg}$ cm. What is the length of the side that corresponds to $${b}$ cm?`,
                 `Triangles ABC and DEF are similar. If $${a}$ cm in ABC matches $${aImg}$ cm in DEF, find the length in DEF that matches $${b}$ cm in ABC.`,
                 `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Calculate the side corresponding to a side of $${b}$ cm.`,
+                `Triangles PQR and STU are similar. The side $${a}$ cm in PQR matches the side $${aImg}$ cm in STU. Find the side in STU that matches the $${b}$ cm side of PQR.`,
+                `The lengths $${a}$ cm and $${aImg}$ cm are matching sides of two similar triangles. Find the matching length for a side of $${b}$ cm.`,
             ]);
             return {
                 clue: ph,
@@ -9211,6 +9271,8 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             `A figure is enlarged by a scale factor of $${k}$ to give a similar figure. If the smaller figure has an area of $${areaSmall}$ cm², what is the area of the larger figure?`,
             `Two similar shapes have linear scale factor $${k}$. The smaller shape has area $${areaSmall}$ cm². Calculate the area of the larger shape.`,
             `The area of a small figure is $${areaSmall}$ cm². A similar, larger figure has a linear scale factor of $${k}$. Find the area of the larger figure.`,
+            `A small figure has area $${areaSmall}$ cm². It is enlarged, with a linear scale factor of $${k}$, to a similar figure. What is the area of the enlarged figure?`,
+            `The linear scale factor between two similar figures is $${k}$. If the smaller figure has area $${areaSmall}$ cm², find the area of the larger figure.`,
         ]);
         return {
             clue: ph,
@@ -9262,6 +9324,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         `A quadrilateral has three angles of $${a1}°$, $${a2}°$ and $${a3}°$. Find the size of the *fourth angle*.`,
         `Find the *fourth angle* of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$.`,
         `Three angles of a quadrilateral measure $${a1}°$, $${a2}°$ and $${a3}°$. What is the *fourth angle*?`,
+        `The angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$, and the fourth angle is unknown. Find the fourth angle.`,
+        `Find the missing angle of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$. Give the *fourth angle* in degrees.`,
+        `Three of the four interior angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Work out the size of the fourth angle.`,
     ]);
     return {
         clue: ph,
