@@ -261,7 +261,13 @@ function areaUnits(rng, diff) {
                 worked: `$1\\text{ cm}^2 = 100\\text{ mm}^2$, so $${v} \\times 100 = ${out}$` };
         }
         const v = ri(rng, 2, 9), out = v * 100;
-        return { clue: `How many mm² are in $${v}$ cm²?`, answer: String(out), answerDisplay: `$${out}\\text{ mm}^2$`,
+        const mmClue = rc(rng, [
+            `How many mm² are in $${v}$ cm²?`,
+            `How many mm² make up $${v}$ cm²?`,
+            `A stamp has an area of $${v}$ cm². What is this area in mm²?`,
+            `A label covers $${v}$ cm². Express its area in mm².`,
+        ]);
+        return { clue: mmClue, answer: String(out), answerDisplay: `$${out}\\text{ mm}^2$`,
             worked: `$${v} \\times 100 = ${out}$` };
     }
     if (diff === 'Medium') {
@@ -370,8 +376,13 @@ function perimeterExtra(rng, diff) {
         const sides = Array.from({ length: n }, () => ri(rng, 2, 12));
         const sum = sides.reduce((x, y) => x + y, 0);
         const txt = sides.slice(0, -1).map(s => `$${s}$ cm`).join(', ') + ` and $${sides[n - 1]}$ cm`;
+        const lead = rc(rng, [
+            `A polygon has side lengths ${txt}. Find its perimeter.`,
+            `Find the perimeter of a polygon with sides of ${txt}.`,
+            `The sides of a polygon measure ${txt}. Calculate its perimeter.`,
+        ]);
         return {
-            clue: `A polygon has side lengths ${txt}. Find its perimeter.`,
+            clue: lead,
             answer: String(sum), answerDisplay: `$${sum}\\text{ cm}$`,
             worked: `$${sides.join(' + ')} = ${sum}$ cm`,
         };

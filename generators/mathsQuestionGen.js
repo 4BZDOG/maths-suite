@@ -3552,6 +3552,9 @@ function _circleQuestion(rng, diff, opts) {
             `Calculate the *area* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
             `Determine the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
             `What is the *area* of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
+            `A circular rug has a radius of $${r}$ ${u}. Find its *area*. Use $\\pi \\approx 3.14$.${pf}`,
+            `A round table top has a radius of $${r}$ ${u}. Calculate its *area*. Use $\\pi \\approx 3.14$.${pf}`,
+            `The radius of a circular pond is $${r}$ ${u}. What is the *area* of its surface? Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
             worked: `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
@@ -9656,7 +9659,16 @@ function genLength(rng, diff, allowedOps) {
     if (op === 'perimeter') {
         if (diff === 'Easy') {
             const w = ri(rng, 2, 15), h = ri(rng, 2, 15);
-            return { clue: `Find the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
+            const rectClue = rc(rng, [
+                `Find the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
+                `Calculate the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
+                `What is the perimeter of a rectangle with length $${w}\\text{ cm}$ and width $${h}\\text{ cm}$?`,
+                `A rectangle has a length of $${w}\\text{ cm}$ and a width of $${h}\\text{ cm}$. Determine its perimeter.`,
+                `A rectangular table is $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide. Find the perimeter of its top.`,
+                `A rectangular sign is $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide. Find its perimeter.`,
+                `Find the distance around a rectangular picture frame that is $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
+            ]);
+            return { clue: rectClue,
                 answer: String(2 * (w + h)), answerDisplay: `$${2 * (w + h)}\\text{ cm}$`,
                 worked: `$P = 2(${w} + ${h}) = ${2 * (w + h)}\\text{ cm}$`,
                 diagram: { type: 'rectangle', l: w, w: h, missing: 'perimeter' } };
@@ -9688,20 +9700,35 @@ function genLength(rng, diff, allowedOps) {
             const W = ri(rng, 8, 16), H = ri(rng, 6, 14), w = ri(rng, 2, W - 3), h = ri(rng, 2, H - 3);
             const sides = [W, h, w, H - h, W - w, H];
             const P = sides.reduce((x, y) => x + y, 0);
-            return { clue: `An L-shaped garden has sides of length $${sides.join(', ')}\\text{ m}$. Find its perimeter.`,
+            const lClue = rc(rng, [
+                `An L-shaped garden has sides of length $${sides.join(', ')}\\text{ m}$. Find its perimeter.`,
+                `The L-shaped plot has sides of length $${sides.join(', ')}\\text{ m}$. Calculate its perimeter.`,
+                `Find the perimeter of an L-shaped garden with sides of length $${sides.join(', ')}\\text{ m}$.`,
+            ]);
+            return { clue: lClue,
                 answer: String(P), answerDisplay: `$${P}\\text{ m}$`,
                 worked: `$P = ${sides.join(' + ')} = ${P}\\text{ m}$` };
         }
         if (r < 0.7) {
             // perimeter given area and one side
             const l = ri(rng, 4, 15), w = ri(rng, 3, 12), A = l * w;
-            return { clue: `A rectangle has area $${A}\\text{ cm}^2$ and width $${w}\\text{ cm}$. Find its perimeter.`,
+            const areaClue = rc(rng, [
+                `A rectangle has area $${A}\\text{ cm}^2$ and width $${w}\\text{ cm}$. Find its perimeter.`,
+                `The area of a rectangle is $${A}\\text{ cm}^2$ and its width is $${w}\\text{ cm}$. Calculate its perimeter.`,
+                `A rectangle with area $${A}\\text{ cm}^2$ has a width of $${w}\\text{ cm}$. Find the perimeter of the rectangle.`,
+            ]);
+            return { clue: areaClue,
                 answer: String(2 * (l + w)), answerDisplay: `$${2 * (l + w)}\\text{ cm}$`,
                 worked: `$l = ${A} \\div ${w} = ${l}$, so $P = 2(${l} + ${w}) = ${2 * (l + w)}\\text{ cm}$` };
         }
         // missing side from a known perimeter
         const w = ri(rng, 5, 20), h = ri(rng, 4, 15), P = 2 * (w + h);
-        return { clue: `A rectangle has perimeter $${P}\\text{ cm}$ and width $${h}\\text{ cm}$. Find its length.`,
+        const lenClue = rc(rng, [
+            `A rectangle has perimeter $${P}\\text{ cm}$ and width $${h}\\text{ cm}$. Find its length.`,
+            `Find the length of a rectangle with perimeter $${P}\\text{ cm}$ and width $${h}\\text{ cm}$.`,
+            `A rectangle has a perimeter of $${P}\\text{ cm}$. Its width is $${h}\\text{ cm}$. What is its length?`,
+        ]);
+        return { clue: lenClue,
             answer: String(w), answerDisplay: `$${w}\\text{ cm}$`,
             worked: `$l = \\frac{${P}}{2} - ${h} = ${P / 2} - ${h} = ${w}\\text{ cm}$` };
     }
@@ -9908,6 +9935,8 @@ function genVolume(rng, diff, allowedOps) {
             `Determine the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
             `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
             `What is the volume of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+            `Find the volume of a cone with a base radius of $${r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `A conical cup has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
         ]);
         return { clue: coneClue,
             answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
@@ -9923,6 +9952,9 @@ function genVolume(rng, diff, allowedOps) {
                 `Calculate the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
                 `Determine the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
                 `What is the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$?`,
+                `A rectangular box measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Find its volume.`,
+                `A rectangular box has dimensions $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. What is its volume?`,
+                `What is the volume of a rectangular box measuring $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$?`,
             ]);
             return { clue: prismClue,
                 answer: String(l * w * h), answerDisplay: `$${l * w * h}\\text{ cm}^3$`,
@@ -9967,6 +9999,8 @@ function genVolume(rng, diff, allowedOps) {
             `Find the volume of a triangular prism with a cross-section of base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and length $${L}\\text{ cm}$.`,
             `A triangular prism has base $${b}\\text{ cm}$, height $${ht}\\text{ cm}$ and length $${L}\\text{ cm}$. Calculate its volume.`,
             `Calculate the volume of a triangular prism whose triangular cross-section has base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and whose length is $${L}\\text{ cm}$.`,
+            `A triangular prism has a cross-section with base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$. Its length is $${L}\\text{ cm}$. Calculate its volume.`,
+            `Find the volume of a triangular prism: the triangular cross-section has base $${b}\\text{ cm}$ and height $${ht}\\text{ cm}$, and the length is $${L}\\text{ cm}$.`,
         ]);
         return { clue: triClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
@@ -10006,6 +10040,9 @@ function genVolume(rng, diff, allowedOps) {
             `Calculate the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
             `Determine the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
             `A cylinder has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+            `A cylinder-shaped tin has radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+            `What is the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+            `A cylinder has a radius of $${r}\\text{ cm}$ and a height of $${h}\\text{ cm}$. Determine its volume in terms of $\\pi$.`,
         ]);
         return { clue: cylClue,
             answer: `${V}π`, answerDisplay: `$${V}\\pi\\text{ cm}^3$`,
@@ -10048,6 +10085,8 @@ function genVolume(rng, diff, allowedOps) {
                 `A water tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
                 `A storage tank has a volume of $${v}\\text{ cm}^3$. Express its capacity in litres (L).`,
                 `A rainwater tank has a volume of $${v}\\text{ cm}^3$. Calculate its capacity in litres (L).`,
+                `A drum has a volume of $${v}\\text{ cm}^3$. Convert this volume into litres (L).`,
+                `A tank with a volume of $${v}\\text{ cm}^3$ has what capacity in litres (L)?`,
             ]);
             return { clue: tankClue,
                 answer: String(k), answerDisplay: `$${k}\\text{ L}$`,
@@ -10064,6 +10103,8 @@ function genVolume(rng, diff, allowedOps) {
             `A fish tank has internal dimensions $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water can it hold? (round to the nearest litre)`,
             `A glass fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately what is its capacity in litres? (round to the nearest litre)`,
             `A fish tank is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+            `An aquarium measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water does it hold? (round to the nearest litre)`,
+            `A rectangular aquarium is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. To the nearest litre, how much water can it hold?`,
         ]);
         return { clue: fishClue,
             answer: String(Ldisp), answerDisplay: `$${Ldisp}\\text{ L}$`,
@@ -10081,6 +10122,8 @@ function genVolume(rng, diff, allowedOps) {
                 `A square pyramid has base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$. Calculate its perpendicular height.`,
                 `The volume of a square pyramid is $${V}\\text{ cm}^3$ and its base side is $${s0}\\text{ cm}$. Find its perpendicular height.`,
                 `Determine the perpendicular height of a square pyramid with base side $${s0}\\text{ cm}$ and volume $${V}\\text{ cm}^3$.`,
+                `A square-based pyramid has volume $${V}\\text{ cm}^3$ and base side $${s0}\\text{ cm}$. What is its perpendicular height?`,
+                `The base of a square pyramid has side $${s0}\\text{ cm}$ and its volume is $${V}\\text{ cm}^3$. Work out its perpendicular height.`,
             ]);
             return { clue: pyrInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
@@ -10096,6 +10139,8 @@ function genVolume(rng, diff, allowedOps) {
                     `Find the volume of a rectangular-based pyramid with base $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
                     `Calculate the volume of a pyramid with a rectangular base of $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$.`,
                     `A rectangular-based pyramid has base $${l}\\text{ cm} \\times ${w}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its volume.`,
+                    `A pyramid has a rectangular base measuring $${l}\\text{ cm}$ by $${w}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. What is its volume?`,
+                    `Calculate the volume of a rectangular-based pyramid whose base is $${l}\\text{ cm}$ by $${w}\\text{ cm}$, with perpendicular height $${h}\\text{ cm}$.`,
                 ]),
                 answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{3} \\times ${l} \\times ${w} \\times ${h} = ${V}\\text{ cm}^3$`,
@@ -10110,6 +10155,8 @@ function genVolume(rng, diff, allowedOps) {
             `Calculate the volume of a square-based pyramid with a base side of $${base}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$.`,
             `A square pyramid has a base side of $${base}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Determine its volume.`,
             `What is the volume of a square pyramid with base side $${base}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$?`,
+            `A square pyramid has a base side of $${base}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find the volume of the pyramid.`,
+            `Find the volume of a pyramid whose square base has side $${base}\\text{ cm}$ and whose perpendicular height is $${h}\\text{ cm}$.`,
         ]);
         return { clue: pyrClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
@@ -10170,6 +10217,9 @@ function genVolume(rng, diff, allowedOps) {
         `Determine the volume of a sphere of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
         `What is the volume of a sphere with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
         `A sphere has a radius of $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+        `A spherical ball has radius $${r}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+        `What is the volume of a sphere of radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+        `A sphere has a radius of $${r}\\text{ cm}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
     ]);
     return { clue: sphClue,
         answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
@@ -10753,6 +10803,12 @@ function _genPythagIdentify(rng, diff) {
                 `$c^2 = a^2 + b^2 = ${a * a} + ${b * b} = ${c * c}$, so $c = ${c}$`],
             [`Make $b$ the subject of Pythagoras' theorem, with $c$ the hypotenuse, then find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
                 `$b = \\sqrt{c^2 - a^2} = \\sqrt{${c * c} - ${a * a}} = ${b}$`],
+            [`Make $a$ the subject of Pythagoras' theorem, with $c$ the hypotenuse, then find $a$ when $b = ${b}$ and $c = ${c}$.`, a,
+                `$a = \\sqrt{c^2 - b^2} = \\sqrt{${c * c} - ${b * b}} = ${a}$`],
+            [`Using $b^2 = c^2 - a^2$, find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
+                `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`],
+            [`Make $c$ the subject of Pythagoras' theorem, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
+                `$c = \\sqrt{a^2 + b^2} = \\sqrt{${a * a} + ${b * b}} = ${c}$`],
         ]);
         return { clue: ph, answer: String(ans), answerDisplay: String(ans), worked: work };
     }
@@ -10803,6 +10859,9 @@ function _genPythagTriad(rng, diff) {
             `A carpenter measures a triangular brace with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Does it contain a right angle? Use Pythagoras' theorem.`,
             `A triangular garden bed has sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Check with Pythagoras' theorem whether one of its angles is a right angle.`,
             `Test whether a triangle with side lengths $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, is right-angled, using Pythagoras' theorem.`,
+            `A carpenter tests a triangle with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Is it right-angled, according to Pythagoras' theorem?`,
+            `Use Pythagoras' theorem to decide whether a triangle with side lengths $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, has a right angle.`,
+            `Check whether the sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, of a triangle form a right-angled triangle by Pythagoras' theorem.`,
         ]);
         const sq = (t) => (t * t / 100).toFixed(2);
         return { clue: triadClue,
@@ -10827,6 +10886,8 @@ function _genPythagTriad(rng, diff) {
         `A triangle has sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$. Use Pythagoras' theorem to check whether it is right-angled (i.e. is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?).`,
         `Show whether the sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ form a right-angled triangle by checking if $(${s1}, ${s2}, ${s3})$ is a Pythagorean triad.`,
         `Check whether a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ satisfies Pythagoras' theorem: is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?`,
+        `Is a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ right-angled? Justify your answer with Pythagoras' theorem, using $(${s1}, ${s2}, ${s3})$.`,
+        `Does Pythagoras' theorem hold for sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$? Decide by checking whether $(${s1}, ${s2}, ${s3})$ is a Pythagorean triad.`,
     ]);
     return { clue: triadClue,
         answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
@@ -10940,6 +11001,9 @@ function _pythagLegClue(rng, a, c) {
         `The hypotenuse of a right-angled triangle is $${c}\\text{ cm}$ and one of the shorter sides is $${a}\\text{ cm}$. Calculate the length of the other shorter side.`,
         `A right-angled triangle has hypotenuse $${c}\\text{ cm}$. One shorter side measures $${a}\\text{ cm}$. Find the length of the remaining side.`,
         `Find the missing shorter side of a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and another shorter side of $${a}\\text{ cm}$.`,
+        `A right-angled triangle has a hypotenuse of $${c}\\text{ cm}$. One shorter side is $${a}\\text{ cm}$. What is the length of the other shorter side?`,
+        `Given a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and a shorter side of $${a}\\text{ cm}$, find the other shorter side.`,
+        `Find the unknown shorter side of a right-angled triangle whose hypotenuse is $${c}\\text{ cm}$ and whose other shorter side is $${a}\\text{ cm}$.`,
     ]);
 }
 

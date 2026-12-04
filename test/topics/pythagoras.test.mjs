@@ -137,7 +137,7 @@ test("Pythagoras' Theorem 'Identify & define': equation / hypotenuse-ID answers 
                     const right = q.clue.match(/angle(?: is)? (?:at )?\$?([A-Z])\b/)[1];
                     assert.equal(q.answer, tri.split('').filter(x => x !== right).join(''), `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
                     namedChecked = (namedChecked || 0) + 1;
-                } else if (/Rearrange Pythagoras|Make \$b\$ the subject/.test(q.clue)) {
+                } else if (/Rearrange Pythagoras|Make \$[abc]\$ the subject|Using \$b\^2 = c\^2 - a\^2\$/.test(q.clue)) {
                     // Hard: rearrange, then evaluate from the two sides given in the clue.
                     const target = q.clue.match(/find \$([abc])\$/)[1];
                     const given = {};
