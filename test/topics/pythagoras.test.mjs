@@ -109,7 +109,7 @@ test("Pythagoras' Theorem 'Finding a short side': answers are consistent with th
 });
 
 test("Pythagoras' Theorem 'Identify & define': equation / hypotenuse-ID answers are correct", () => {
-    let equationChecked = 0, hypotChecked = 0;
+    let equationChecked = 0, hypotChecked = 0, namedChecked = 0, rearrangeChecked = 0;
     for (const diff of DIFFS) {
         for (let seed = 1; seed <= 100; seed++) {
             const qs = gen({
@@ -131,6 +131,22 @@ test("Pythagoras' Theorem 'Identify & define': equation / hypotenuse-ID answers 
                     assert.ok(approxEqual(d.c, Math.sqrt(d.a * d.a + d.b * d.b), 0.06),
                         `${diff}/seed${seed}: a²+b²≠c² for (${d.a},${d.b},${d.c})`);
                     hypotChecked++;
+                } else if (/Name the hypotenuse|using two vertex letters|Give the hypotenuse|name the side that is the hypotenuse/i.test(q.clue)) {
+                    // Medium: the hypotenuse joins the two vertices that are not at the right angle.
+                    const tri = q.clue.match(/\b([A-Z]{3})\b/)[1];
+                    const right = q.clue.match(/angle(?: is)? (?:at )?\$?([A-Z])\b/)[1];
+                    assert.equal(q.answer, tri.split('').filter(x => x !== right).join(''), `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
+                    namedChecked = (namedChecked || 0) + 1;
+                } else if (/Rearrange Pythagoras|Make \$b\$ the subject/.test(q.clue)) {
+                    // Hard: rearrange, then evaluate from the two sides given in the clue.
+                    const target = q.clue.match(/find \$([abc])\$/)[1];
+                    const given = {};
+                    for (const L of ['a', 'b', 'c']) { const m = q.clue.match(new RegExp(`\\$${L} = (\\d+)\\$`)); if (m) given[L] = +m[1]; }
+                    const exp = target === 'c'
+                        ? Math.sqrt(given.a ** 2 + given.b ** 2)
+                        : Math.sqrt(given.c ** 2 - given[Object.keys(given).find(k => k !== 'c')] ** 2);
+                    assert.equal(Number(q.answer), exp, `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
+                    rearrangeChecked = (rearrangeChecked || 0) + 1;
                 } else {
                     assert.fail(`${diff}/seed${seed}: unrecognised 'identify' clue "${q.clue}"`);
                 }
@@ -139,6 +155,8 @@ test("Pythagoras' Theorem 'Identify & define': equation / hypotenuse-ID answers 
     }
     assert.ok(equationChecked > 20, `only ${equationChecked} equation questions verified`);
     assert.ok(hypotChecked > 20, `only ${hypotChecked} hypotenuse-ID questions verified`);
+    assert.ok(namedChecked > 20, `only ${namedChecked} named-vertex hypotenuse questions verified`);
+    assert.ok(rearrangeChecked > 20, `only ${rearrangeChecked} rearrange questions verified`);
 });
 
 test("Pythagoras' Theorem 'Prove triads': Yes/No answers match independently-recomputed a²+b² vs c²", () => {
@@ -157,9 +175,12 @@ test("Pythagoras' Theorem 'Prove triads': Yes/No answers match independently-rec
                 // text (not from generator internals) and recompute a²+b²=c²
                 // ourselves, so this test can't be fooled by a bug in the
                 // generator's own isTriad computation.
-                const m = q.clue.match(/\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)/);
+                // Sides may be listed in any order (Medium) and may be decimals in tenths (Hard):
+                // scale to integers and take the hypotenuse as the largest side.
+                const m = q.clue.match(/\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\s*\)/);
                 assert.ok(m, `${diff}/seed${seed}: couldn't parse side lengths from "${q.clue}"`);
-                const [a, b, c] = m.slice(1, 4).map(Number);
+                const [s1, s2, s3] = m.slice(1, 4).map(x => Math.round(Number(x) * 10)).sort((p, q2) => p - q2);
+                const [a, b, c] = [s1, s2, s3];
                 const expected = (a * a + b * b === c * c) ? 'Yes' : 'No';
                 assert.equal(q.answer, expected, `${diff}/seed${seed}: (${a},${b},${c}) → "${q.answer}" (expected "${expected}")`);
 

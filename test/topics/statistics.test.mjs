@@ -105,7 +105,8 @@ test('Statistics "missing value given mean": missing = mean·n − sum(known)', 
 test('Statistics frequency-table mean: mean = Σfx ÷ Σf', () => {
     let checked = 0;
     for (let seed = 1; seed <= 350; seed++) {
-        const qs = gen({ topic: 'Statistics', difficulty: 'Hard', count: 8, seed });
+        const qs = gen({ topic: 'Statistics', difficulty: 'Hard', count: 8, seed,
+            subOpsFilter: { Statistics: ['mean-median'] } });
         for (const q of qs) {
             const m = q.clue.match(/values \$([^$]+)\$ occurring with frequencies \$([^$]+)\$/);
             if (!m) continue;

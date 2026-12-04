@@ -450,17 +450,26 @@ function classifyShapes(rng, diff) {
         const c = 180 - a - b;
         if (c < 10) return null;
         const fmt = (p, q, r) => `$${p}$°, $${q}$° and $${r}$°`;
-        return mcq(rng, 'Which set of angles could be the angles of a triangle?',
+        const res = mcq(rng, 'Which set of angles could be the angles of a triangle?',
             [fmt(a, b, c), fmt(a, b, c + 10), fmt(a + 30, b, c), fmt(a, b + 40, c + 40)]);
+        return { ...res, worked: `Angles of a triangle sum to $180$°: $${a} + ${b} + ${c} = 180$, so (${res.answer}).` };
     }
-    const TRUE = ['Every square is a rhombus.', 'Every square is a rectangle.', 'Every rectangle is a parallelogram.',
-        'Every rhombus is a parallelogram.', 'An equilateral triangle is also isosceles.'];
+    const TRUE_WHY = {
+        'Every square is a rhombus.': 'a square has four equal sides',
+        'Every square is a rectangle.': 'a square has four right angles',
+        'Every rectangle is a parallelogram.': 'opposite sides of a rectangle are parallel',
+        'Every rhombus is a parallelogram.': 'opposite sides of a rhombus are parallel',
+        'An equilateral triangle is also isosceles.': 'it has at least two equal sides',
+    };
+    const TRUE = Object.keys(TRUE_WHY);
     const FALSE = ['Every rhombus is a square.', 'Every rectangle is a square.', 'Every trapezium is a parallelogram.',
         'Every parallelogram is a rectangle.', 'Every kite is a rhombus.', 'An isosceles triangle is always equilateral.',
         'Every quadrilateral has a pair of parallel sides.'];
     const wrong = [];
     while (wrong.length < 3) { const f = rc(rng, FALSE); if (!wrong.includes(f)) wrong.push(f); }
-    return mcq(rng, 'Which statement is always true?', [rc(rng, TRUE), ...wrong]);
+    const truth = rc(rng, TRUE);
+    const res = mcq(rng, 'Which statement is always true?', [truth, ...wrong]);
+    return { ...res, worked: `(${res.answer}) is true: ${TRUE_WHY[truth]}.` };
 }
 
 // 'angles' (extra, registered under Geometry and Properties of Geometrical Figures).

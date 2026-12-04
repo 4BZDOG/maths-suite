@@ -57,7 +57,10 @@ function _genTerminology(rng, diff) {
         const q = ri(rng, 0, 3);
         const which = [{ kind: 'coef', v: v1 }, { kind: 'coef', v: v2 }, { kind: 'const' }, { kind: 'count' }][q];
         const ans = [c1, c2, k, 3][q];
-        return { clue: asks(expr, which), answer: String(ans), answerDisplay: `$${ans}$` };
+        const worked = which.kind === 'coef' ? `The number in front of $${which.v}$ is $${ans}$`
+            : which.kind === 'const' ? `The term with no pronumeral is $${ans}$`
+            : `The terms are $${c1}${v1}$, $${c2}${v2}$ and $${k}$, so there are $3$ terms`;
+        return { clue: asks(expr, which), answer: String(ans), answerDisplay: `$${ans}$`, worked };
     }
     if (diff === 'Medium') {
         const [v1, v2] = pickDistinct(rng, 2);
@@ -68,7 +71,9 @@ function _genTerminology(rng, diff) {
         const q = ri(rng, 0, 2);
         const which = [{ kind: 'coef', v: v1 }, { kind: 'coef', v: v2 }, { kind: 'const' }][q];
         const ans = [c1, c2, k][q];
-        return { clue: asks(expr, which), answer: String(ans), answerDisplay: `$${ans}$` };
+        const worked = which.kind === 'coef' ? `The number in front of $${which.v}$ is $${ans}$`
+            : `The term with no pronumeral is $${ans}$`;
+        return { clue: asks(expr, which), answer: String(ans), answerDisplay: `$${ans}$`, worked };
     }
     // Hard: like-terms multiple choice, or a fractional coefficient
     if (rng() < 0.5) {
@@ -76,12 +81,12 @@ function _genTerminology(rng, diff) {
         const a = ri(rng, 2, 9);
         let b = ri(rng, 2, 9); while (b === a) b = ri(rng, 2, 9);
         const k = ri(rng, 2, 9), m = ri(rng, 2, 9);
-        return mcq(rng, 'Which pair are like terms?', [
+        return { ...mcq(rng, 'Which pair are like terms?', [
             `$${a}${v}$ and $${b}${v}$`,
             `$${v}$ and $${w}$`,
             `$${v}^2$ and $${v}$`,
             `$${k}$ and $${m}${w}$`,
-        ]);
+        ]), worked: `Like terms have the same pronumeral to the same power: $${a}${v}$ and $${b}${v}$ both have $${v}$` };
     }
     const [v, w] = pickDistinct(rng, 2);
     let n = ri(rng, 1, 5), d = ri(rng, 2, 9);
@@ -91,36 +96,42 @@ function _genTerminology(rng, diff) {
     const expr = signedJoin(frac, [{ c: c2, body: `${Math.abs(c2)}${w}` }, { c: k, body: `${Math.abs(k)}` }]);
     const useFrac = rng() < 0.6;
     if (useFrac) {
-        return { clue: asks(expr, { kind: 'coef', v }), answer: fracStr(n, d), answerDisplay: fracStr(n, d) };
+        return { clue: asks(expr, { kind: 'coef', v }), answer: fracStr(n, d), answerDisplay: fracStr(n, d),
+            worked: `$${frac} = \\frac{${n}}{${d}}${v}$, so the coefficient of $${v}$ is $\\frac{${n}}{${d}}$` };
     }
-    return { clue: asks(expr, { kind: 'coef', v: w }), answer: String(c2), answerDisplay: `$${c2}$` };
+    return { clue: asks(expr, { kind: 'coef', v: w }), answer: String(c2), answerDisplay: `$${c2}$`,
+        worked: `The number in front of $${w}$ is $${c2}$` };
 }
 
 // ---- Algebra / multiply-terms --------------------------------------
 function _genMultiplyTerms(rng, diff) {
-    const done = (clue, ans) => ({ clue, answer: ans, answerDisplay: `$${ans}$` });
+    const done = (clue, ans, worked) => ({ clue, answer: ans, answerDisplay: `$${ans}$`, worked });
     if (diff === 'Easy') {
         const [v, w] = pickDistinct(rng, 2).sort();
         const a = ri(rng, 2, 9), b = ri(rng, 2, 9);
-        return done(`Simplify $${a}${v} \\times ${b}${w}$.`, mono(a * b, [[v, 1], [w, 1]]));
+        const ans = mono(a * b, [[v, 1], [w, 1]]);
+        return done(`Simplify $${a}${v} \\times ${b}${w}$.`, ans, `$${a} \\times ${b} \\times ${v} \\times ${w} = ${ans}$`);
     }
     if (diff === 'Medium') {
         const type = ri(rng, 0, 2);
         if (type === 0) {
             const v = rc(rng, VARS);
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6);
-            return done(`Simplify $${a}${v} \\times ${b}${v}$.`, mono(a * b, [[v, 2]]));
+            const ans = mono(a * b, [[v, 2]]);
+            return done(`Simplify $${a}${v} \\times ${b}${v}$.`, ans, `$${a} \\times ${b} \\times ${v} \\times ${v} = ${ans}$`);
         }
         if (type === 1) {
             const [v, w, u] = pickDistinct(rng, 3).sort();
             const a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9);
             const f1 = mono(a, [[v, 1]]), f3 = mono(c, [[w, 1], [u, 1]]);
-            return done(`Simplify $${f1} \\times ${b} \\times ${f3}$.`, mono(a * b * c, [[v, 1], [w, 1], [u, 1]]));
+            const ans = mono(a * b * c, [[v, 1], [w, 1], [u, 1]]);
+            return done(`Simplify $${f1} \\times ${b} \\times ${f3}$.`, ans, `Multiply the numbers and collect the pronumerals: $${a} \\times ${b} \\times ${c} = ${a * b * c}$, so $${ans}$`);
         }
         const [v, w] = pickDistinct(rng, 2);
         const d = ri(rng, 2, 6), k = ri(rng, 2, 6);
         const num = mono(d * k, [[v, 1], [w, 1]]), den = mono(d, [[v, 1]]);
-        return done(`Simplify $\\frac{${num}}{${den}}$.`, mono(k, [[w, 1]]));
+        const ans = mono(k, [[w, 1]]);
+        return done(`Simplify $\\frac{${num}}{${den}}$.`, ans, `Cancel the common factors $${d}$ and $${v}$, leaving $${ans}$`);
     }
     // Hard: products and quotients with negative coefficients and powers
     const [v, w] = pickDistinct(rng, 2);
@@ -130,14 +141,16 @@ function _genMultiplyTerms(rng, diff) {
         const ve2 = [[v, ri(rng, 0, 2)], [w, ri(rng, 1, 2)]];
         const m1 = mono(c1, ve1), m2 = mono(c2, ve2);
         const m2s = c2 < 0 ? `(${m2})` : m2;
-        return done(`Simplify $${m1} \\times ${m2s}$.`, mono(c1 * c2, addExps(ve1, ve2)));
+        const ans = mono(c1 * c2, addExps(ve1, ve2));
+        return done(`Simplify $${m1} \\times ${m2s}$.`, ans, `Multiply the coefficients and add the powers of each pronumeral: $${ans}$`);
     }
     const k = ri(rng, 2, 6), d = ri(rng, 2, 6), s = sgn(rng);
     for (let tries = 0; tries < 50; tries++) {
         const e1 = ri(rng, 2, 3), f1 = ri(rng, 1, e1), e2 = ri(rng, 1, 2), f2 = ri(rng, 0, e2);
         if ((e1 - f1) + (e2 - f2) === 0) continue;
         const A = mono(s * d * k, [[v, e1], [w, e2]]), B = mono(d, [[v, f1], [w, f2]]);
-        return done(`Simplify $${A} \\div ${B}$.`, mono(s * k, [[v, e1 - f1], [w, e2 - f2]]));
+        const ans = mono(s * k, [[v, e1 - f1], [w, e2 - f2]]);
+        return done(`Simplify $${A} \\div ${B}$.`, ans, `Divide the coefficients and subtract the powers: $${ans}$`);
     }
     return null;
 }
@@ -226,62 +239,72 @@ function _genLinearModels(rng, diff) {
     if (diff === 'Easy') {
         const F = ri(rng, 5, 30), r = ri(rng, 2, 15);
         const k = rng();
+        // Fixed fee plus rate × units: C = (rate)(units) + (fee).
+        const eqWorked = (u) => `Fixed fee $${F}$ plus $${r}$ for each unit, so $C = ${r}${u} + ${F}$`;
         if (k < 0.2) return { clue: `${name} hires a bike. There is a flat fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the cost $C$ in terms of the number of hours $t$.`,
-            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$` };
+            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$`, worked: eqWorked('t') };
         if (k < 0.4) return { clue: `A taxi charges a flagfall of $\\$${F}$ plus $\\$${r}$ per km. Write an equation for the fare $C$ in terms of the distance $d$ km.`,
-            answer: `C=${r}d+${F}`, answerDisplay: `$C = ${r}d + ${F}$` };
+            answer: `C=${r}d+${F}`, answerDisplay: `$C = ${r}d + ${F}$`, worked: eqWorked('d') };
         if (k < 0.6) return { clue: `A plumber charges a call-out fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the total cost $C$ in terms of the number of hours $t$.`,
-            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$` };
+            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$`, worked: eqWorked('t') };
         if (k < 0.8) return { clue: `A gym membership has a joining fee of $\\$${F}$ plus $\\$${r}$ per month. Write an equation for the total cost $C$ in terms of the number of months $m$.`,
-            answer: `C=${r}m+${F}`, answerDisplay: `$C = ${r}m + ${F}$` };
+            answer: `C=${r}m+${F}`, answerDisplay: `$C = ${r}m + ${F}$`, worked: eqWorked('m') };
         return { clue: `A phone plan costs $\\$${F}$ per month plus $\\$${r}$ per GB of data. Write an equation for the monthly cost $C$ in terms of the data used $g$ GB.`,
-            answer: `C=${r}g+${F}`, answerDisplay: `$C = ${r}g + ${F}$` };
+            answer: `C=${r}g+${F}`, answerDisplay: `$C = ${r}g + ${F}$`, worked: eqWorked('g') };
     }
     if (diff === 'Medium') {
         const k = rng();
         if (k < 0.2) {
             const F = ri(rng, 5, 30), r = ri(rng, 2, 15), t = ri(rng, 2, 12);
             return { clue: `The cost, in dollars, of hiring a bike for $t$ hours is $C = ${F} + ${r}t$. Find the cost of hiring the bike for $${t}$ hours.`,
-                answer: String(F + r * t), answerDisplay: `$\\$${F + r * t}$` };
+                answer: String(F + r * t), answerDisplay: `$\\$${F + r * t}$`, worked: `$C = ${F} + ${r} \\times ${t} = ${F + r * t}$` };
         }
         if (k < 0.4) {
             const F10 = rc(rng, [5, 10, 15, 20, 25]), R10 = ri(rng, 1, 9), t = ri(rng, 2, 20);
             const C = (F10 + R10 * t) / 10;
             return { clue: `A phone call costs $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. How long is a call that costs $\\$${money(C)}$?`,
-                answer: String(t), answerDisplay: _P(t, 'minute') };
+                answer: String(t), answerDisplay: _P(t, 'minute'),
+                worked: `$${money(C)} - ${F10 / 10} = ${money((R10 * t) / 10)}$, so $t = ${money((R10 * t) / 10)} \\div ${R10 / 10} = ${t}$` };
         }
         if (k < 0.6) {
             const F = ri(rng, 3, 20), r = ri(rng, 2, 9), d = ri(rng, 3, 30);
             return { clue: `A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. A fare costs $\\$${F + r * d}$. How far did the trip go, in km?`,
-                answer: String(d), answerDisplay: `$${d}$ km` };
+                answer: String(d), answerDisplay: `$${d}$ km`,
+                worked: `$${F + r * d} - ${F} = ${r * d}$, so $d = ${r * d} \\div ${r} = ${d}$` };
         }
         if (k < 0.8) {
             const F = ri(rng, 20, 80), r = ri(rng, 3, 15) * 5, h = ri(rng, 2, 8);
             return { clue: `A plumber charges a call-out fee of $\\$${F}$ plus an hourly rate. A job lasting $${h}$ hours costs $\\$${F + r * h}$ in total. Find the hourly rate.`,
-                answer: String(r), answerDisplay: `$\\$${r}$ per hour` };
+                answer: String(r), answerDisplay: `$\\$${r}$ per hour`,
+                worked: `$${F + r * h} - ${F} = ${r * h}$, so the rate is $${r * h} \\div ${h} = ${r}$ per hour` };
         }
         const F = ri(rng, 10, 40), r = ri(rng, 3, 12), n = ri(rng, 6, 18);
         return { clue: `A gym membership costs a joining fee of $\\$${F}$ plus $\\$${r}$ per month. What is the total cost after $${n}$ months?`,
-            answer: String(F + r * n), answerDisplay: `$\\$${F + r * n}$` };
+            answer: String(F + r * n), answerDisplay: `$\\$${F + r * n}$`,
+            worked: `$${F} + ${r} \\times ${n} = ${F + r * n}$` };
     }
     const F = ri(rng, 5, 40), r = ri(rng, 3, 20), t1 = ri(rng, 2, 4), t2 = t1 + ri(rng, 1, 5);
     const C1 = F + r * t1, C2 = F + r * t2;
     const k = rng();
+    // Two readings of the same pair of charges: the gap gives the rate, then back-substitute for the fixed part.
+    const rateWork = `$${C2} - ${C1} = ${C2 - C1}$, so the rate is $${C2 - C1} \\div ${t2 - t1} = ${r}$`;
+    const feeWork = `$${C1} - ${r} \\times ${t1} = ${F}$`;
     if (k < 0.25) return { clue: `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee?`,
-        answer: String(F), answerDisplay: `$\\$${F}$` };
+        answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
     if (k < 0.5) return { clue: `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate?`,
-        answer: String(r), answerDisplay: `$\\$${r}$ per hour` };
+        answer: String(r), answerDisplay: `$\\$${r}$ per hour`, worked: rateWork };
     if (k < 0.65) return { clue: `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee.`,
-        answer: String(F), answerDisplay: `$\\$${F}$` };
+        answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
     if (k < 0.8) {
         // Realistic fares: flagfall $3–$9, $2–$4 per km.
         const Ft = ri(rng, 3, 9), rt = ri(rng, 2, 4);
         const d1 = t1 * 5, d2 = t2 * 5, d3 = ri(rng, 6, 30);
         return { clue: `A taxi fare is $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the fare for a $${d3}$ km trip.`,
-            answer: String(Ft + rt * d3), answerDisplay: `$\\$${Ft + rt * d3}$` };
+            answer: String(Ft + rt * d3), answerDisplay: `$\\$${Ft + rt * d3}$`,
+            worked: `$${Ft + rt * d2} - ${Ft + rt * d1} = ${rt * (d2 - d1)}$, so the rate is $${rt * (d2 - d1)} \\div ${d2 - d1} = ${rt}$ per km. Then $${Ft} + ${rt} \\times ${d3} = ${Ft + rt * d3}$` };
     }
     return { clue: `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the monthly fee?`,
-        answer: String(r), answerDisplay: `$\\$${r}$ per month` };
+        answer: String(r), answerDisplay: `$\\$${r}$ per month`, worked: rateWork };
 }
 
 // ---- Algebra / substitution (extra) --------------------------------
@@ -290,22 +313,28 @@ function _genSubstitution(rng, diff) {
         if (rng() < 0.5) {
             const v = rc(rng, ['x', 'y', 'm', 'n']);
             const X = ri(rng, 2, 9), k = ri(rng, 2, 5), c = ri(rng, 1, 9), s = sgn(rng);
-            return { clue: `If $${v} = ${X}$, find $${k}${v} ${s < 0 ? '-' : '+'} ${c}$.`,
-                answer: String(k * X + s * c), answerDisplay: `$${k * X + s * c}$` };
+            const op = s < 0 ? '-' : '+';
+            return { clue: `If $${v} = ${X}$, find $${k}${v} ${op} ${c}$.`,
+                answer: String(k * X + s * c), answerDisplay: `$${k * X + s * c}$`,
+                worked: `$${k} \\times ${X} ${op} ${c} = ${k * X} ${op} ${c} = ${k * X + s * c}$` };
         }
         const A = ri(rng, 2, 6), B = ri(rng, 2, 6), c = ri(rng, 1, 9), s = sgn(rng);
-        return { clue: `If $a = ${A}$ and $b = ${B}$, find $3ab ${s < 0 ? '-' : '+'} ${c}$.`,
-            answer: String(3 * A * B + s * c), answerDisplay: `$${3 * A * B + s * c}$` };
+        const op = s < 0 ? '-' : '+';
+        return { clue: `If $a = ${A}$ and $b = ${B}$, find $3ab ${op} ${c}$.`,
+            answer: String(3 * A * B + s * c), answerDisplay: `$${3 * A * B + s * c}$`,
+            worked: `$3 \\times ${A} \\times ${B} ${op} ${c} = ${3 * A * B} ${op} ${c} = ${3 * A * B + s * c}$` };
     }
     if (diff === 'Medium') {
         if (rng() < 0.5) {
             const X = ri(rng, 2, 9), Y = -ri(rng, 1, 9);
             return { clue: `Find $2x + y$ when $x = ${X}$ and $y = ${Y}$.`,
-                answer: String(2 * X + Y), answerDisplay: `$${2 * X + Y}$` };
+                answer: String(2 * X + Y), answerDisplay: `$${2 * X + Y}$`,
+                worked: `$2(${X}) + (${Y}) = ${2 * X} + (${Y}) = ${2 * X + Y}$` };
         }
         const m = 2 * ri(rng, 5, 100), B = ri(rng, 5, 50);
         return { clue: `I get $m$ dollars, spend half on a hat, then receive $\\$${B}$. How much do I have if $m = ${m}$?`,
-            answer: String(m / 2 + B), answerDisplay: `$\\$${m / 2 + B}$` };
+            answer: String(m / 2 + B), answerDisplay: `$\\$${m / 2 + B}$`,
+            worked: `Half of $${m}$ is $${m / 2}$, then add $\\$${B}$: $${m / 2} + ${B} = ${m / 2 + B}$` };
     }
     // Hard: two companies, single numeric answer
     for (let tries = 0; tries < 50; tries++) {
@@ -313,7 +342,8 @@ function _genSubstitution(rng, diff) {
         const cost1 = F + r1 * t, cost2 = r2 * t;
         if (cost1 === cost2) continue;
         return { clue: `Company 1 charges $\\$${F}$ plus $\\$${r1}$ per hour. Company 2 charges $\\$${r2}$ per hour. For ${t === 8 ? 'an' : 'a'} $${t}$-hour job, how much cheaper is the cheaper company?`,
-            answer: String(Math.abs(cost1 - cost2)), answerDisplay: `$\\$${Math.abs(cost1 - cost2)}$` };
+            answer: String(Math.abs(cost1 - cost2)), answerDisplay: `$\\$${Math.abs(cost1 - cost2)}$`,
+            worked: `Company 1: $${F} + ${r1} \\times ${t} = ${cost1}$; Company 2: $${r2} \\times ${t} = ${cost2}$; difference $${Math.abs(cost1 - cost2)}$` };
     }
     return null;
 }
@@ -323,17 +353,18 @@ function _genWordExprExtra(rng, diff) {
     if (diff === 'Easy') {
         const v = rc(rng, VARS), n = ri(rng, 2, 12);
         const forms = [
-            { c: `$${n}$ is subtracted from $${v}$`, a: `${v}-${n}`, d: `$${v} - ${n}$` },
-            { c: `$${n}$ is added to $${v}$`, a: `${v}+${n}`, d: `$${v} + ${n}$` },
-            { c: `$${n}$ is multiplied by $${v}$`, a: `${n}${v}`, d: `$${n}${v}$` },
+            { c: `$${n}$ is subtracted from $${v}$`, a: `${v}-${n}`, d: `$${v} - ${n}$`, w: `Subtract $${n}$ from $${v}$: $${v} - ${n}$` },
+            { c: `$${n}$ is added to $${v}$`, a: `${v}+${n}`, d: `$${v} + ${n}$`, w: `Add $${n}$ to $${v}$: $${v} + ${n}$` },
+            { c: `$${n}$ is multiplied by $${v}$`, a: `${n}${v}`, d: `$${n}${v}$`, w: `Multiply $${v}$ by $${n}$: $${n}${v}$` },
         ];
         const f = rc(rng, forms);
-        return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: f.a, answerDisplay: f.d };
+        return { clue: `Write an algebraic expression for:\n${f.c}.`, answer: f.a, answerDisplay: f.d, worked: f.w };
     }
     if (diff === 'Hard') {
         const [v, w] = pickDistinct(rng, 2);
         return { clue: `Write an algebraic expression for:\n$${v}$ is tripled and added to half of $${w}$.`,
-            answer: `3${v}+(${w})/2`, answerDisplay: `$3${v} + \\frac{${w}}{2}$` };
+            answer: `3${v}+(${w})/2`, answerDisplay: `$3${v} + \\frac{${w}}{2}$`,
+            worked: `Tripling $${v}$ gives $3${v}$, and half of $${w}$ is $\\frac{${w}}{2}$, so $3${v} + \\frac{${w}}{2}$` };
     }
     return null;
 }
@@ -420,6 +451,7 @@ function _genPatternTable(rng, diff) {
     return {
         clue: `Write a rule for $y$ in terms of $x$ for the table of values:\n$x$: $${xs.join(', ')}$\n$y$: $${ys.join(', ')}$`,
         answer: `y=${rule.replace(/ /g, '')}`, answerDisplay: `$y = ${rule}$`,
+        worked: `Each step of $1$ in $x$ changes $y$ by $${m}$, so $y = ${rule}$ (check: $x = ${xs[0]}$ gives $y = ${ys[0]}$)`,
     };
 }
 
@@ -435,6 +467,7 @@ function _genPointOnLine(rng, diff) {
     return {
         clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
         answer: onLine ? 'Yes' : 'No', answerDisplay: onLine ? 'Yes' : 'No',
+        worked: `Substitute $x = ${px}$: $y = ${m * px + c}$; ${onLine ? 'this matches' : 'this does not match'} $y = ${py}$, so the point ${onLine ? 'lies' : 'does not lie'} on the line`,
     };
 }
 
@@ -443,17 +476,19 @@ function _genAlgMultiplyExtra(rng, diff) {
     if (diff === 'Easy' && rng() < 0.5) {
         const v = rc(rng, VARS), n = ri(rng, 2, 4);
         return { clue: `Write $${v}^${n}$ in expanded form.`,
-            answer: Array(n).fill(v).join('*'), answerDisplay: `$${Array(n).fill(v).join(' \\times ')}$` };
+            answer: Array(n).fill(v).join('*'), answerDisplay: `$${Array(n).fill(v).join(' \\times ')}$`,
+            worked: `$${v}^${n} = ${Array(n).fill(v).join(' \\times ')}$` };
     }
     if (diff === 'Hard' && rng() < 0.5) {
         const v = rc(rng, VARS), n = ri(rng, 2, 4);
         const correct = `$${Array(n).fill(v).join(' \\times ')}$`;
-        return mcq(rng, `Which is the same as $${v}^${n}$?`, [
+        const mq = mcq(rng, `Which is the same as $${v}^${n}$?`, [
             correct,
             `$${n} \\times ${v}$`,
             `$${n}${v} + ${n}${v} + ${n}${v}$`,
             `$${v} + ${v} + ${v}$`,
         ]);
+        return { ...mq, worked: `$${v}^${n}$ means $${v}$ multiplied by itself ${n} times` };
     }
     const [v, w] = pickDistinct(rng, 2).sort();
     const a = ri(rng, 2, 4), b = ri(rng, 1, 3);
@@ -461,7 +496,8 @@ function _genAlgMultiplyExtra(rng, diff) {
     if (diff !== 'Easy' && rng() < 0.5) factors.reverse();
     const ans = mono(1, [[v, a], [w, b]]);
     return { clue: `Write $${factors.join(' \\times ')}$ in index form.`,
-        answer: ans, answerDisplay: `$${ans}$` };
+        answer: ans, answerDisplay: `$${ans}$`,
+        worked: `Group the repeated factors: $${v}$ appears ${a} times and $${w}$ appears ${b} times, giving $${ans}$` };
 }
 
 export const EXAM_OPS = {

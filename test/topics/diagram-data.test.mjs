@@ -146,6 +146,7 @@ test('3D trigonometry: cuboid diagram matches the clue and the answer', () => {
     let checked = 0;
     for (const q of collect('Trigonometry', 'trig-3d')) {
         const d = q.diagram;
+        if (d === null) continue;   // Hard (height unknown) carries no diagram: verified in progression-geometry-trig-ratios-indices-pythagoras.test.mjs
         assert.equal(d?.type, 'cuboid-diag', q.clue);
         const base = Math.hypot(d.l, d.w);
         assert.equal(Number(q.answer), Math.round(Math.atan2(d.h, base) * 180 / Math.PI), q.clue);

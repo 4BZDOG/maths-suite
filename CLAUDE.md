@@ -278,16 +278,25 @@ themes for visual QA.
 - Geometry questions may include a `diagram` object consumed by `renderDiagramSVG()`
 - `ALL_SUBTOPICS` and `SUB_OPS` are re-exported through `core/state.js` so the
   topic list can never drift between the generator and state
+- **One op per question**: `generateMathsQuestions()` first picks one allowed
+  sub-op key uniformly (in `SUB_OPS` order, so tick order never changes a
+  seed's output), then asks the topic generator for that key alone
+  (`gen(rng, diff, [key])`). Every ticked option gets a fair share of the
+  page, whatever the generator's internal type weighting.
 - **Exam-style variants** (`generators/exam/`): each module exports
   `EXAM_OPS = { topic: { subOpKey: { fn(rng, diff, {stage}), exclusive } } }`.
-  `generateMathsQuestions()` picks one allowed key (in `SUB_OPS` order, so tick
-  order never changes a seed's output). An `exclusive` key (one only the exam
-  module implements, e.g. Integers `order-compare`) always routes to its `fn`,
-  which must succeed at every difficulty; a non-exclusive entry is an extra
-  variant of an existing op, used `EXAM_SHARE` of the time, and a `null` falls
-  back to the topic's own generator. If the topic's own generator then has
-  nothing at that difficulty, the picked exam variant gets a second try. Tests: `test/topics/exam-*.test.mjs`
-  recompute every answer from the clue text.
+  An `exclusive` key (one only the exam module implements, e.g. Integers
+  `order-compare`) always routes to its `fn`, which must succeed at every
+  difficulty; a non-exclusive entry is an extra variant of an existing op,
+  used `EXAM_SHARE` of the time, and a `null` falls back to the topic's own
+  generator. If the topic's own generator then has nothing at that
+  difficulty, the exam variant gets a second try. Tests:
+  `test/topics/exam-*.test.mjs` recompute every answer from the clue text.
+- **Every question carries a `worked` line** (one line, shown in the key when
+  "Show worked" is on; the PDF prints at most 2 wrapped lines).
+  `test/topics/worked-*.test.mjs` check every sub-op × difficulty.
+- **Easy and Hard differ in kind**, not just number size (see
+  `test/topics/difficulty-progression.test.mjs` and `progression-*.test.mjs`).
 - Each worksheet allows at most 3 questions per clue *shape* (digits
   wildcarded), so an option needs ≥ 4 distinct wordings per difficulty to fill
   a 12-question page.
