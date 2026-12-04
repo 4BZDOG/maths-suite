@@ -502,7 +502,7 @@ function genIntegers(rng, diff, allowedOps) {
                 `${rc(rng, DIV_VERBS)} $${nStr} \\div ${dStr}$`,
                 `Divide $${nStr}$ by $${dStr}$`,
                 `What is $${nStr} \\div ${dStr}$?`,
-                `Find the quotient of $${nStr}$ and $${dStr}$`,
+                `Find the quotient of $${nStr}$ and $${d}$`,
             ]);
             return { clue, answer: String(q), worked: `$${nStr} \\div ${dStr} = ${q}$` };
         }
@@ -1087,7 +1087,8 @@ function genRounding(rng, diff, allowedOps) {
             // Easy decimal places: a 2 d.p. number to 1 d.p., or a 3 d.p. number to 2 d.p.
             // Single-digit whole part, so the only thing to decide is the deciding digit.
             const dpE = rc(rng, [1, 2]);
-            const scaledE = dpE === 1 ? ri(rng, 110, 999) : ri(rng, 1001, 9999);   // hundredths / thousandths
+            let scaledE = dpE === 1 ? ri(rng, 110, 999) : ri(rng, 1001, 9999);   // hundredths / thousandths
+            if (scaledE % 10 === 0) scaledE += ri(rng, 1, 9);   // the last digit decides: never "8.200 to 2 d.p."
             const displayE = scaledDecimal(scaledE, dpE + 1);
             const { deciding: decE, answer: ansE, dir: dirE } = roundHalfUp(scaledE, dpE);
             const s = dpE > 1 ? 's' : '';
