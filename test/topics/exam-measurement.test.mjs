@@ -33,7 +33,27 @@ const EXPECT = {
         if (m) return { v: Number(m[2]) * num(m[1]) / 100, kind: 'num' };
         m = c.match(/scale of \$1 : ([\d\\,]+)\$\. How many centimetres on the map represent \$(\d+)\$ km/);
         if (m) return { v: Number(m[2]) * 100000 / num(m[1]), kind: 'num' };
-        m = c.match(/\$(\d+)\$ cm (?:represents|stands for) \$(\d+)\$ km/);
+        // Widened wordings (same maths, different sentence shapes). The "bridge" wording must
+        // come before the "$1$ cm represents" ratio check, which would otherwise claim it.
+        m = c.match(/\$([\d.]+)\$ cm long\. If \$1\$ cm represents \$(\d+)\$ km/);
+        if (m) return { v: Number(m[1]) * Number(m[2]), kind: 'num' };
+        m = c.match(/\$(\d+)\$ cm (?:represents|stands for|for) \$(\d+)\$ km/);
+        if (m) return { v: `1 : ${(Number(m[2]) * 100000) / Number(m[1])}`, kind: 'str' };
+        m = c.match(/for every \$(\d+)\$ km\. [^$]*?\$([\d.]+)\$ cm (?:apart|long)/);
+        if (m) return { v: Number(m[2]) * Number(m[1]), kind: 'num' };
+        m = c.match(/to \$(\d+)\$ km, [^$]*?\$([\d.]+)\$ cm/);
+        if (m) return { v: Number(m[2]) * Number(m[1]), kind: 'num' };
+        m = c.match(/scale of \$1 : ([\d\\,]+)\$, two points are \$(\d+)\$ cm apart/);
+        if (m) return { v: Number(m[2]) * num(m[1]) / 100000, kind: 'num' };
+        m = c.match(/drawn to a scale of \$1 : (\d+)\$\. A wall measures \$(\d+)\$ cm/);
+        if (m) return { v: Number(m[2]) * Number(m[1]) / 100, kind: 'num' };
+        m = c.match(/drawn to \$1 : 25\\,000\$, a track measures \$(\d+)\$ cm/);
+        if (m) return { v: Number(m[1]) * 25000 / 100000, kind: 'num' };
+        m = c.match(/Two towns are \$(\d+)\$ cm apart on a map drawn to \$1 : ([\d\\,]+)\$\. Find the real distance in metres/);
+        if (m) return { v: Number(m[1]) * num(m[2]) / 100, kind: 'num' };
+        m = c.match(/On a map drawn to \$1 : ([\d\\,]+)\$, how many centimetres show \$(\d+)\$ km/);
+        if (m) return { v: Number(m[2]) * 100000 / num(m[1]), kind: 'num' };
+        m = c.match(/A scale of \$(\d+)\$ cm to \$(\d+)\$ km is written/);
         if (m) return { v: `1 : ${(Number(m[2]) * 100000) / Number(m[1])}`, kind: 'str' };
         return null;
     },

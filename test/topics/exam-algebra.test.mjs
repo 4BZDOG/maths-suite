@@ -102,19 +102,22 @@ const VERIFY = {
     'Equations/word-problems': (clue, ans) => {
         const n = Number(ans);
         let m;
-        if ((m = clue.match(/multiply it by \$(\d+)\$ and add \$(\d+)\$\. The result is \$(\d+)\$/))) {
+        if ((m = clue.match(/multiply it by \$(\d+)\$ and add \$(\d+)\$\. The result is \$(\d+)\$/)
+            || clue.match(/Multiply an unknown number by \$(\d+)\$ and then add \$(\d+)\$\. The answer is \$(\d+)\$/))) {
             return Number(m[1]) * n + Number(m[2]) === Number(m[3]) ? null : 'number puzzle';
         }
-        if ((m = clue.match(/width \$x\$ cm and length \$\(x \+ (\d+)\)\$ cm\. Its perimeter is \$(\d+)\$ cm/))) {
+        if ((m = clue.match(/width \$x\$ cm and length \$\(x \+ (\d+)\)\$ cm\. Its perimeter is \$(\d+)\$ cm/)
+            || clue.match(/length of a rectangle is \$\(x \+ (\d+)\)\$ cm and its width is \$x\$ cm\. The perimeter is \$(\d+)\$ cm/))) {
             return 2 * (n + n + Number(m[1])) === Number(m[2]) ? null : 'rectangle perimeter';
         }
-        if ((m = clue.match(/equilateral triangle has sides of \$x\$ cm\. Its perimeter is \$(\d+)\$ cm/))) {
+        if ((m = clue.match(/equilateral triangle (?:has sides of|is) \$x\$ cm\. (?:Its|The) perimeter is \$(\d+)\$ cm/))) {
             return 3 * n === Number(m[1]) ? null : 'equilateral';
         }
-        if ((m = clue.match(/Pencils cost \$\\\$(\d+)\$ each\. I spend \$\\\$(\d+)\$ on pencils/))) {
+        if ((m = clue.match(/(?:Pencils cost|Each pencil costs) \$\\\$(\d+)\$(?: each)?\. I spend \$\\\$(\d+)\$ on pencils/))) {
             return Number(m[1]) * n === Number(m[2]) ? null : 'pencils';
         }
-        if ((m = clue.match(/subtract \$(\d+)\$\. I then double the result, which gives \$(\d+)\$/))) {
+        if ((m = clue.match(/subtract \$(\d+)\$\. I then double the result, which gives \$(\d+)\$/)
+            || clue.match(/subtract \$(\d+)\$ from a number and then double the result\. The answer is \$(\d+)\$/))) {
             return 2 * (n - Number(m[1])) === Number(m[2]) ? null : 'think of a number';
         }
         if ((m = clue.match(/(\d+)\$ years older than .*? In \$(\d+)\$ years, the sum of their ages will be \$(\d+)\$/))) {
@@ -124,21 +127,30 @@ const VERIFY = {
         if ((m = clue.match(/sum of three consecutive whole numbers is \$(\d+)\$/))) {
             return 3 * n + 3 === Number(m[1]) ? null : 'consecutive';
         }
-        if ((m = clue.match(/sum of three consecutive even numbers is \$(\d+)\$\. Find the largest/))) {
+        if ((m = clue.match(/sum of three consecutive even numbers is \$(\d+)\$\. Find the largest/)
+            || clue.match(/Three consecutive even numbers add to \$(\d+)\$\. What is the largest/))) {
             return 3 * n - 6 === Number(m[1]) ? null : 'consecutive even';
         }
-        if ((m = clue.match(/width \$(\d+)\$ cm and length \$\((\d+)x \+ (\d+)\)\$ cm\. Its area is \$(\d+)\$ cm/))) {
-            return Number(m[1]) * (Number(m[2]) * n + Number(m[3])) === Number(m[4]) ? null : 'rectangle area';
+        if ((m = clue.match(/(?:width \$(\d+)\$ cm and length|rectangle is \$(\d+)\$ cm wide and) \$\((\d+)x \+ (\d+)\)\$ cm(?: long)?\. Its area is \$(\d+)\$ cm/))) {
+            return Number(m[1] || m[2]) * (Number(m[3]) * n + Number(m[4])) === Number(m[5]) ? null : 'rectangle area';
         }
-        if ((m = clue.match(/angles of a triangle are \$x\$°, \$\(2x \+ (\d+)\)\$° and \$\(3x - (\d+)\)\$°/))) {
+        if ((m = clue.match(/angles of a triangle are \$x\$°, \$\(2x \+ (\d+)\)\$° and \$\(3x - (\d+)\)\$°/)
+            || clue.match(/the three angles are \$x\$°, \$\(2x \+ (\d+)\)\$° and \$\(3x - (\d+)\)\$°/))) {
             return n + (2 * n + Number(m[1])) + (3 * n - Number(m[2])) === 180 ? null : 'triangle angles';
         }
         if ((m = clue.match(/Company A charges \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per hour\. Company B charges \$\\\$(\d+)\$/))) {
             return Number(m[1]) + Number(m[2]) * n === Number(m[3]) * n ? null : 'company break-even';
         }
+        if ((m = clue.match(/Company B charges \$\\\$(\d+)\$ per hour\. Company A charges a fee of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per hour/))) {
+            return Number(m[2]) + Number(m[3]) * n === Number(m[1]) * n ? null : 'company break-even (reordered)';
+        }
         if ((m = clue.match(/sides \$x\$ cm, \$\(x \+ (\d+)\)\$ cm, \$\(x \+ (\d+)\)\$ cm and \$\(2x \+ (\d+)\)\$ cm\. Its perimeter is \$(\d+)\$/))) {
             const s = n + (n + Number(m[1])) + (n + Number(m[2])) + (2 * n + Number(m[3]));
             return s === Number(m[4]) ? null : 'quadrilateral';
+        }
+        if ((m = clue.match(/perimeter of a quadrilateral is \$(\d+)\$ cm\. Its sides are \$x\$ cm, \$\(x \+ (\d+)\)\$ cm, \$\(x \+ (\d+)\)\$ cm and \$\(2x \+ (\d+)\)\$ cm/))) {
+            const s = n + (n + Number(m[2])) + (n + Number(m[3])) + (2 * n + Number(m[4]));
+            return s === Number(m[1]) ? null : 'quadrilateral (reordered)';
         }
         return `unrecognised word problem: ${clue}`;
     },
@@ -162,40 +174,47 @@ const VERIFY = {
         if ((m = clue.match(/phone plan costs \$\\\$(\d+)\$ per month plus \$\\\$(\d+)\$ per GB/))) {
             return ans === `C=${m[2]}g+${m[1]}` ? null : `equation ${ans}`;
         }
-        if ((m = clue.match(/is \$C = (\d+) \+ (\d+)t\$\. Find the cost .*? for \$(\d+)\$ hours/))) {
+        if ((m = clue.match(/is \$C = (\d+) \+ (\d+)t\$\. Find the cost .*? for \$(\d+)\$ hours/)
+            || clue.match(/charges \$C = (\d+) \+ (\d+)t\$ dollars for \$t\$ hours\. Calculate \$C\$ when \$t = (\d+)\$/))) {
             return Number(m[1]) + Number(m[2]) * Number(m[3]) === n ? null : 'cost';
         }
-        if ((m = clue.match(/costs \$C = ([\d.]+) \+ ([\d.]+)t\$ dollars .*? costs \$\\\$([\d.]+)\$\?/))) {
+        if ((m = clue.match(/(?:costs|is charged) \$C = ([\d.]+) \+ ([\d.]+)t\$ dollars .*? costs \$\\\$([\d.]+)\$[?.]/))) {
             const fee = Math.round(Number(m[1]) * 10), rate = Math.round(Number(m[2]) * 10);
             const C10 = Math.round(Number(m[3]) * 10);
             return fee + rate * n === C10 ? null : 'phone call';
         }
-        if ((m = clue.match(/taxi fare is \$C = (\d+) \+ (\d+)d\$ dollars.*? A fare costs \$\\\$(\d+)\$\. How far/))) {
+        if ((m = clue.match(/taxi fare is \$C = (\d+) \+ (\d+)d\$ dollars.*? (?:A fare costs|Find \$d\$ when the fare is) \$\\\$(\d+)\$[.?]/))) {
             return near(n, (Number(m[3]) - Number(m[1])) / Number(m[2])) ? null : 'taxi distance';
         }
         if ((m = clue.match(/call-out fee of \$\\\$(\d+)\$ plus an hourly rate\. A job lasting \$(\d+)\$ hours costs \$\\\$(\d+)\$ in total/))) {
             return near(n, (Number(m[3]) - Number(m[1])) / Number(m[2])) ? null : 'plumber rate';
         }
-        if ((m = clue.match(/joining fee of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per month\. What is the total cost after \$(\d+)\$ months/))) {
+        if ((m = clue.match(/The total cost of a plumber's job lasting \$(\d+)\$ hours is \$\\\$(\d+)\$\. The call-out fee is \$\\\$(\d+)\$/))) {
+            return near(n, (Number(m[2]) - Number(m[3])) / Number(m[1])) ? null : 'plumber rate (reordered)';
+        }
+        if ((m = clue.match(/joining fee of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per month\. What is the total cost after \$(\d+)\$ months/)
+            || clue.match(/gym charges a joining fee of \$\\\$(\d+)\$ and then \$\\\$(\d+)\$ for each month\. Find the total cost after \$(\d+)\$ months/))) {
             return near(n, Number(m[1]) + Number(m[2]) * Number(m[3])) ? null : 'gym total';
         }
-        if ((m = clue.match(/costs \$\\\$(\d+)\$ for \$(\d+)\$ hours and \$\\\$(\d+)\$ for \$(\d+)\$ hours\. What is the (flat fee|hourly rate)\?/))) {
+        if ((m = clue.match(/costs \$\\\$(\d+)\$ for \$(\d+)\$ hours and \$\\\$(\d+)\$ for \$(\d+)\$ hours\. (?:What is the|Find the) (flat fee|hourly rate)/))) {
             const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
             const r = (C2 - C1) / (t2 - t1), F = C1 - r * t1;
             const want = m[5] === 'flat fee' ? F : r;
             return near(n, want) ? null : `hire ${m[5]} ${ans}`;
         }
-        if ((m = clue.match(/plumber charges \$\\\$(\d+)\$ for \$(\d+)\$ hours and \$\\\$(\d+)\$ for \$(\d+)\$ hours\. Find the call-out fee/))) {
+        if ((m = clue.match(/plumber charges \$\\\$(\d+)\$ for \$(\d+)\$ hours and \$\\\$(\d+)\$ for \$(\d+)\$ hours\. Find the call-out fee/)
+            || clue.match(/plumber charges \$\\\$(\d+)\$ for a \$(\d+)\$-hour job and \$\\\$(\d+)\$ for a \$(\d+)\$-hour job\. Find the call-out fee/))) {
             const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
             const r = (C2 - C1) / (t2 - t1);
             return near(n, C1 - r * t1) ? null : 'call-out fee';
         }
-        if ((m = clue.match(/taxi fare is \$\\\$(\d+)\$ for a \$(\d+)\$ km trip and \$\\\$(\d+)\$ for a \$(\d+)\$ km trip\. Find the fare for a \$(\d+)\$ km trip/))) {
+        if ((m = clue.match(/taxi fare is \$\\\$(\d+)\$ for a \$(\d+)\$ km trip and \$\\\$(\d+)\$ for a \$(\d+)\$ km trip\. Find the fare for a \$(\d+)\$ km trip/)
+            || clue.match(/taxi charges \$\\\$(\d+)\$ for a \$(\d+)\$ km trip and \$\\\$(\d+)\$ for a \$(\d+)\$ km trip\. What would a \$(\d+)\$ km trip cost\?/))) {
             const C1 = Number(m[1]), d1 = Number(m[2]), C2 = Number(m[3]), d2 = Number(m[4]), d3 = Number(m[5]);
             const r = (C2 - C1) / (d2 - d1), F = C1 - r * d1;
             return near(n, F + r * d3) ? null : 'taxi fare';
         }
-        if ((m = clue.match(/gym charges \$\\\$(\d+)\$ for \$(\d+)\$ months and \$\\\$(\d+)\$ for \$(\d+)\$ months\. What is the monthly fee/))) {
+        if ((m = clue.match(/gym charges \$\\\$(\d+)\$ for \$(\d+)\$ months and \$\\\$(\d+)\$ for \$(\d+)\$ months\. (?:What is the|Find the) monthly fee/))) {
             const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
             return near(n, (C2 - C1) / (t2 - t1)) ? null : 'monthly fee';
         }

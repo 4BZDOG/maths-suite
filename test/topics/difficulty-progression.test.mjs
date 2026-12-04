@@ -132,7 +132,7 @@ test('Financial commission: answers recompute; difficulty changes the question t
         for (const { q, seed } of collect(genStage5, 'Financial Maths', 'commission', diff, 250, 6)) {
             const c = q.clue, n = nums(c), a = Number(q.answer), L = `${diff}/seed${seed}: ${c} → ${q.answer}`;
             let exp, type;
-            if (/base salary of .* How much must they sell/.test(c)) { const [B, r, E] = n; exp = cents((E - B) * 100 / r); type = 'sales-needed'; }
+            if (/base salary of .* (?:How much must they sell|sales needed)/.test(c)) { const [B, r, E] = n; exp = cents((E - B) * 100 / r); type = 'sales-needed'; }
             else if (/in commission on sales of/.test(c)) { const [C, S] = n; exp = cents(C / S * 100); type = 'find-rate'; }
             else if (/commission earned was/.test(c)) { const [r, T, C] = n; exp = cents(T + C * 100 / r); type = 'threshold-sales'; }
             else if (/PAYG tax/.test(c)) { const [r, S, tax] = n; exp = cents(S * r / 100 * (1 - tax / 100)); type = 'net-payg'; }
@@ -199,11 +199,11 @@ test('Time convert: every variant recomputes (12 am = 00:00, 12 pm = 12:00, 24:0
         for (const { q, seed } of collect(gen, 'Time', 'convert', diff, 250, 6)) {
             const c = q.clue, a = String(q.answer), L = `${diff}/seed${seed}: ${c} → ${a}`;
             if (/The clock shows/.test(c)) continue;                         // analogue-clock reading (Easy only)
-            if (/Write \$(\d{1,2})\{:\}(\d{2})\\text\{ (am|pm)\}\$ in 24-hour time/.test(c)) {
+            if (/^(?:Write|What is|A film starts at|A shop opens at) \$(\d{1,2})\{:\}(\d{2})\\text\{ (am|pm)\}\$[^$]*24-hour time/.test(c)) {
                 assert.equal(a, hm24(t12(c)[0]), L);
             } else if (/Write \$24\{:\}00\$ as 12-hour/.test(c)) {
                 assert.equal(a, '12:00 am', L);
-            } else if (/^Write \$\d{1,2}\{:\}\d{2}\$ as 12-hour time/.test(c)) {
+            } else if (/^(?:Write|A bus timetable shows|A digital clock reads) \$\d{1,2}\{:\}\d{2}\$(?:\. Write this)? as 12-hour time/.test(c)) {
                 assert.equal(a, hm12(t24(c)[0]), L);
             } else if (/leaves at .* trip takes .* 24-hour time/.test(c)) {
                 assert.equal(a, hm24(t12(c)[0] + durMin(c)), L);
@@ -307,7 +307,7 @@ test('Linear equation-from-gp: every answer passes through the point with the st
             const c = q.clue, g = grad(c), line = parseLineAnswer(q.answer), L = `${diff}/seed${seed}: ${c} → ${q.answer}`;
             assert.equal(line.mn * g.d, g.n * line.md, `${L}: gradient`);          // equal rationals
             if (diff === 'Easy') {
-                const ic = c.match(/\$y\$-intercept \$(-?\d+)\$/);
+                const ic = c.match(/\$y\$-(?:intercept|axis(?: at)?) \$(-?\d+)\$/);
                 assert.ok(ic, `${L}: Easy states the y-intercept`);
                 assert.equal(line.c, +ic[1], L);
                 assert.equal(g.d, 1);
@@ -357,7 +357,7 @@ test('Linear general-form: conversions are equivalent lines; difficulty changes 
         for (const { q, seed } of collect(genStage5, 'Linear Relationships', 'general-form', diff, 250, 6)) {
             const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`;
             const spans = [...c.matchAll(/\$([^$]+)\$/g)].map(m => m[1]);
-            if (/^Rewrite \$y = .*\$ in the general form/.test(c)) {
+            if (/^[A-Za-z' ]+ \$y = .*\$/.test(c) && /general form|ax \+ by \+ c = 0/.test(c)) {
                 const y = parseYForm(spans[0]);
                 const ans = parseGeneral(q.answer);
                 assert.ok(lineSatisfies(ans, y), `${L}: not the same line`);

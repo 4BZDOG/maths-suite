@@ -36,8 +36,11 @@ test('Length: recomputed answers match the generator', () => {
                 const a = Number(q.answer);
                 const L = `${diff}/seed${seed}: "${c.slice(0, 70)}…" → ${q.answer}`;
 
-                if (/perimeter of a rectangle/.test(c)) {
+                if (/perimeter of a rectangle|^A rectangle has a length of|^A rectangular \w+ is \$|distance around a rectangular/.test(c)) {
                     assert.ok(approxEqual(a, 2 * (ns[0] + ns[1])), L); checked++; continue;
+                }
+                if (/^A polygon has side lengths|^Find the perimeter of a polygon|^The sides of a polygon/.test(c)) {
+                    assert.ok(approxEqual(a, ns.reduce((x, y) => x + y, 0)), L); checked++; continue;
                 }
                 let m = c.match(/A regular (\w+) has sides of \$(\d+)/);
                 if (m) { assert.ok(approxEqual(a, POLY[m[1]] * Number(m[2])), L); checked++; continue; }
@@ -47,14 +50,14 @@ test('Length: recomputed answers match the generator', () => {
                 if (/triangle has sides/.test(c)) {
                     assert.ok(approxEqual(a, ns[0] + ns[1] + ns[2]), L); checked++; continue;
                 }
-                if (/L-shaped garden has sides/.test(c)) {
+                if (/L-shaped (garden|plot)/.test(c)) {
                     assert.ok(approxEqual(a, ns.reduce((x, y) => x + y, 0)), L); checked++; continue;
                 }
-                if (/rectangle has area \$\d+.*and width.*Find its perimeter/.test(c)) {
+                if (/rectangle has area \$\d+.*and width.*Find its perimeter|area of a rectangle is \$\d+.*width is|rectangle with area \$\d+.*width of/.test(c)) {
                     const [A, w] = ns;
                     assert.ok(approxEqual(a, 2 * (A / w + w)), L); checked++; continue;
                 }
-                if (/rectangle has perimeter \$\d+.*Find its length/.test(c)) {
+                if (/rectangle has perimeter \$\d+.*Find its length|length of a rectangle with perimeter|rectangle has a perimeter of \$\d+/.test(c)) {
                     const [P, w] = ns;
                     assert.ok(approxEqual(a, P / 2 - w), L); checked++; continue;
                 }

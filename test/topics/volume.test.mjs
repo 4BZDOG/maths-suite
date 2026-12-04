@@ -37,7 +37,7 @@ test('Volume: recomputed answers match the generator', () => {
                 const label = `${diff}/seed${seed}: "${c.slice(0, 70)}…" → ${q.answer}`;
 
                 // --- rectangular prism (Easy): "L cm × W cm × H cm"
-                if (/rectangular prism \$\d+\\text\{ cm\} \\times/.test(c)) {
+                if (/rectangular (prism|box)( (measures|measuring|has dimensions))? \$\d+\\text\{ cm\} \\times/.test(c)) {
                     const [l, w, h] = ns;
                     assert.ok(approxEqual(ans, l * w * h), `${label} (expected ${l * w * h})`);
                     checked++; continue;
@@ -94,12 +94,12 @@ test('Volume: recomputed answers match the generator', () => {
                     checked++; continue;
                 }
                 // --- capacity: cm³ → L
-                if (/tank has a volume of \$\d+\\text\{ cm\}\^3.*litres/.test(c)) {
+                if (/(tank|drum) (has|with) a volume of \$\d+\\text\{ cm\}\^3.*litres/.test(c)) {
                     assert.ok(approxEqual(ans, ns[0] / 1000), `${label} (expected ${ns[0] / 1000})`);
                     checked++; continue;
                 }
                 // --- capacity: fish tank → litres (nearest)
-                if (/fish tank/.test(c)) {
+                if (/fish tank|aquarium/.test(c)) {
                     const [l, w, h] = ns;
                     const exp = Math.round(l * w * h / 1000) || 1;
                     assert.ok(approxEqual(ans, exp), `${label} (expected ${exp})`);

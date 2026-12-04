@@ -149,7 +149,7 @@ function checkPrimes(q, diff) {
         assert.equal(Number(a), primesOf(n)[0], L);
         return 'smallest';
     }
-    if (/Express \$/.test(c)) {
+    if (/(?:Express|Write) \$|^What are the prime factors of \$/.test(c)) {
         const n = numsIn(c)[0];
         let product = 1;
         for (const tok of String(a).split('×')) {
@@ -178,19 +178,19 @@ function checkPrimes(q, diff) {
 // ------------------------------------------------------------------
 function checkHcf(q) {
     const c = q.clue, a = Number(q.answer), n = numsIn(c), L = `hcf-lcm: ${c}`;
-    if (/highest common factor/.test(c) && n.length === 2) {
+    if (/highest common factor|^What is the HCF of/.test(c) && n.length === 2) {
         assert.equal(a, gcd(n[0], n[1]), L);
         return 'hcf2';
     }
-    if (/lowest common multiple/.test(c) && n.length === 2) {
+    if (/lowest common multiple|^Work out the LCM of/.test(c) && n.length === 2) {
         assert.equal(a, lcm(n[0], n[1]), L);
         return 'lcm2';
     }
-    if (/highest common factor/.test(c) && n.length === 3) {
+    if (/highest common factor|^What is the HCF of/.test(c) && n.length === 3) {
         assert.equal(a, gcd(gcd(n[0], n[1]), n[2]), L);
         return 'hcf3';
     }
-    if (/lowest common multiple/.test(c) && n.length === 3) {
+    if (/lowest common multiple|^Work out the LCM of/.test(c) && n.length === 3) {
         assert.equal(a, lcm(lcm(n[0], n[1]), n[2]), L);
         return 'lcm3';
     }
@@ -198,7 +198,7 @@ function checkHcf(q) {
         assert.equal(a, lcm(n[0], n[1]), L);
         return 'bus';
     }
-    if (/identical packs/.test(c)) {
+    if (/identical (?:packs|kits)/.test(c)) {
         assert.equal(a, gcd(n[0], n[1]), L);
         return 'packs';
     }

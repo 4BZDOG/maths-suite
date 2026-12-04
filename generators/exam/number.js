@@ -121,8 +121,12 @@ function directedContext(rng, diff) {
         if (k < 0.25) {
             const start = -pick(rng, 5, 30) * 10;
             const dive = pick(rng, 2, 9) * 5;
+            const subClue = rc(rng, [
+                `A submarine is at $${start}$ m. It dives down $${dive}$ m more. What is its new depth?`,
+                `A submarine is at $${start}$ m. It dives a further $${dive}$ m. What is its new depth?`,
+            ]);
             return {
-                clue: `A submarine is at $${start}$ m. It dives down $${dive}$ m more. What is its new depth?`,
+                clue: subClue,
                 answer: String(start - dive), answerDisplay: `$${start - dive}$ m`,
                 worked: `$${start} - ${dive} = ${start - dive}$`,
             };
@@ -137,8 +141,12 @@ function directedContext(rng, diff) {
         }
         if (k < 0.75) {
             const a = pick(rng, 1, 12), b = pick(rng, 2, 15);
+            const tempClue = rc(rng, [
+                `The temperature changes from $-${a}°$C to $${b}°$C. By how many degrees does it rise?`,
+                `At dawn the temperature is $-${a}°$C. By midday it has risen to $${b}°$C. By how many degrees has it risen?`,
+            ]);
             return {
-                clue: `The temperature changes from $-${a}°$C to $${b}°$C. By how many degrees does it rise?`,
+                clue: tempClue,
                 answer: String(a + b), answerDisplay: `$${a + b}°$C`,
                 worked: `$${b} - (-${a}) = ${a + b}$`,
             };
@@ -157,8 +165,12 @@ function directedContext(rng, diff) {
         if (w >= q) return null;
         const total = (q - w) * p - w * m;
         if (total <= 0) return null;
+        const wrongClue = rc(rng, [
+            `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and gets $${w}$ wrong. How many points does the student get?`,
+            `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers every question and has $${w}$ incorrect. How many points does the student get?`,
+        ]);
         return {
-            clue: `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and gets $${w}$ wrong. How many points does the student get?`,
+            clue: wrongClue,
             answer: String(total), worked: `$(${q} - ${w}) \\times ${p} + ${w} \\times (-${m}) = ${total}$`,
         };
     }
@@ -166,14 +178,21 @@ function directedContext(rng, diff) {
         const q = pick(rng, 8, 20), p = pick(rng, 2, 5), m = pick(rng, 1, 2), c = pick(rng, 3, q - 1);
         const total = c * p - (q - c) * m;
         return {
-            clue: `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and scores $${total}$ points. How many questions did the student answer correctly?`,
+            clue: rc(rng, [
+                `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and scores $${total}$ points. How many questions did the student answer correctly?`,
+                `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and finishes with $${total}$ points. How many questions did the student get right?`,
+            ]),
             answer: String(c),
             worked: `Let $c$ be the number correct: $${p}c - ${m}(${q} - c) = ${total}$, so $c = ${c}$`,
         };
     }
     const h = pick(rng, 100, 900), t = pick(rng, 100, 900);
+    const mtnClue = rc(rng, [
+        `A mountain top is at $${h}$ m above sea level. An ocean trench is at $-${t}$ m. What is the difference in height between the two?`,
+        `A mountain peak rises to $${h}$ m above sea level, and the bottom of an ocean trench is at $-${t}$ m. Find the vertical distance between them.`,
+    ]);
     return {
-        clue: `A mountain top is at $${h}$ m above sea level. An ocean trench is at $-${t}$ m. What is the difference in height between the two?`,
+        clue: mtnClue,
         answer: String(h + t), answerDisplay: `$${h + t}$ m`, worked: `$${h} - (-${t}) = ${h + t}$`,
     };
 }
@@ -624,6 +643,8 @@ function fractionOf(rng, diff) {
         `Of $${X}$, what fraction is $${Y}$? Give your answer in simplest form.`,
         `Calculate what fraction of $${X}$ is $${Y}$. Write your answer in simplest form.`,
         `Find what fraction of $${X}$ is $${Y}$, in simplest form.`,
+        `The total is $${X}$. What fraction of the total is $${Y}$? Give your answer in simplest form.`,
+        `Of the $${X}$ items, what fraction is $${Y}$? Simplify your answer.`,
     ]);
     return {
         clue: phFrac,
