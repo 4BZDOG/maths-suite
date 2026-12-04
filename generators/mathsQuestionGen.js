@@ -4081,6 +4081,117 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
 // ============================================================
 
 // ---- Algebra Stage 5 operations ----------------------------
+// Simultaneous equations (the Algebra and Equations topics share this generator).
+// Easy: one direct step (add/subtract, substitution, or a single add).
+// Medium: one equation must be multiplied before eliminating.
+// Hard: both equations multiplied, fractional or rearranged forms, or a worded set-up
+// (tickets, coins, ages) that must be written as two equations first.
+function _genSimultaneous(rng, diff) {
+    const cf = (n) => (n === 1 ? '' : n === -1 ? '-' : String(n));
+    const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
+
+    if (diff === 'Easy') {
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const t = ri(rng, 0, 3);
+        if (t === 0) {
+            const a = x + y, b = x - y;
+            return { clue: `Solve:\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
+                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
+        }
+        if (t === 1) {
+            // substitution: y is given as y = x + c, so one substitution gives x
+            const yy = y > x ? y : x + 1, c = yy - x, a = x + yy;
+            return { clue: `Solve:\n$y = x + ${c}$\n$x + y = ${a}$`, ...sol(x, yy),
+                worked: `Substitute $y = x + ${c}$ into $x + y = ${a}$: $2x + ${c} = ${a}$, so $x = ${x}$ and $y = ${x} + ${c} = ${yy}$` };
+        }
+        if (t === 2) {
+            // substitution: y is given as a number
+            const m = rc(rng, [2, 3]), a = m * x + y;
+            return { clue: `Solve:\n$${m}x + y = ${a}$\n$y = ${y}$`, ...sol(x, y),
+                worked: `Substitute $y = ${y}$ into $${m}x + y = ${a}$: $${m}x = ${a - y}$, so $x = ${x}$` };
+        }
+        // a single add eliminates y directly
+        const m = rc(rng, [2, 3]), b = m * x - y, a = x + y;
+        return { clue: `Solve:\n$${m}x - y = ${b}$\n$x + y = ${a}$`, ...sol(x, y),
+            worked: `Add the equations: $${m + 1}x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
+    }
+
+    if (diff === 'Medium') {
+        // one equation is multiplied by k so that the y-terms can be eliminated
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 3, 4, 5].filter(v => v !== k));
+        const t = ri(rng, 0, 3);
+        if (t <= 1) {
+            // a x + k y = P with x + y = Q (the second equation is multiplied by k)
+            const P = a * x + k * y, Q = x + y;
+            const first = `$${cf(a)}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
+            const clue = t === 0 ? `Solve:\n${first}\n${second}` : `Solve:\n${second}\n${first}`;
+            return { clue, ...sol(x, y),
+                worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; subtract from $${cf(a)}x + ${k}y = ${P}$: $${cf(a - k)}x = ${P - k * Q}$, so $x = ${x}$ and $y = ${Q} - ${x} = ${y}$` };
+        }
+        if (t === 2) {
+            // a x - k y = P with x + y = Q (the second equation is multiplied by k, then added)
+            const P = a * x - k * y, Q = x + y;
+            return { clue: `Solve:\n$${cf(a)}x - ${k}y = ${P}$\n$x + y = ${Q}$`, ...sol(x, y),
+                worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; add to $${cf(a)}x - ${k}y = ${P}$: $${cf(a + k)}x = ${P + k * Q}$, so $x = ${x}$ and $y = ${Q} - ${x} = ${y}$` };
+        }
+        // a x + y = P with x + k y = Q (the first equation is multiplied by k)
+        const P = a * x + y, Q = x + k * y;
+        return { clue: `Solve:\n$${cf(a)}x + y = ${P}$\n$x + ${k}y = ${Q}$`, ...sol(x, y),
+            worked: `Multiply $${cf(a)}x + y = ${P}$ by ${k}: $${k * a}x + ${k}y = ${k * P}$; subtract $x + ${k}y = ${Q}$: $${k * a - 1}x = ${k * P - Q}$, so $x = ${x}$ and $y = ${P} - ${a}\\times${x} = ${y}$` };
+    }
+
+    // Hard
+    const t = ri(rng, 0, 5);
+    if (t === 0) {
+        // both equations multiplied: a x + b y = P and c x + d y = Q with b ≠ d
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const a = ri(rng, 1, 5), c = ri(rng, 1, 5), b = rc(rng, [2, 3]), d = rc(rng, [3, 4, 5]);
+        if (a * d === c * b) return _genSimultaneous(rng, diff);
+        const P = a * x + b * y, Q = c * x + d * y;
+        return { clue: `Solve:\n$${cf(a)}x + ${b}y = ${P}$\n$${cf(c)}x + ${d}y = ${Q}$`, ...sol(x, y),
+            worked: `Multiply the first equation by ${d} and the second by ${b}: $${a * d}x + ${b * d}y = ${d * P}$ and $${c * b}x + ${b * d}y = ${b * Q}$; subtract: $${cf(a * d - c * b)}x = ${d * P - b * Q}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (t === 1) {
+        // fractional coefficients: x/p + y/q = S and x + y = T with x = p u, y = q v
+        const p = rc(rng, [2, 3, 4]), q = rc(rng, [2, 3, 4, 5].filter(v => v !== p));
+        const u = ri(rng, 1, 6), v = ri(rng, 1, 6);
+        const X = p * u, Y = q * v, S = u + v, T = X + Y;
+        return { clue: `Solve:\n$\\dfrac{x}{${p}} + \\dfrac{y}{${q}} = ${S}$\n$x + y = ${T}$`, ...sol(X, Y),
+            worked: `Multiply the first equation by ${p * q} to clear fractions: $${q}x + ${p}y = ${p * q * S}$; multiply the second by ${p} and subtract: $${cf(q - p)}x = ${p * q * S - p * T}$, so $x = ${X}$ and $y = ${T} - ${X} = ${Y}$` };
+    }
+    if (t === 2) {
+        // rearranged: a x = y + P and c y = x + Q
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const a = rc(rng, [2, 3]), c = rc(rng, [2, 3]);
+        const P = a * x - y, Q = c * y - x;
+        if (P <= 0 || Q <= 0) return _genSimultaneous(rng, diff);
+        return { clue: `Solve:\n$${a}x = y + ${P}$\n$${c}y = x + ${Q}$`, ...sol(x, y),
+            worked: `Rearrange to $${a}x - y = ${P}$ and $-x + ${c}y = ${Q}$; multiply the first by ${c} and add: $${a * c - 1}x = ${c * P + Q}$, so $x = ${x}$ and $y = ${a}x - ${P} = ${y}$` };
+    }
+    if (t === 3) {
+        // worded: tickets
+        const [pA, pS] = rc(rng, [[12, 8], [15, 10], [10, 5], [18, 6]]);
+        const xa = ri(rng, 2, 6), ys = ri(rng, 2, 6);
+        const N = xa + ys, T = pA * xa + pS * ys;
+        return { clue: `Adult tickets to a concert cost \\$${pA} and student tickets cost \\$${pS}. A total of ${N} tickets were sold for \\$${T}. Let $x$ be the number of adult tickets and $y$ the number of student tickets. Find $x$ and $y$.`, ...sol(xa, ys),
+            worked: `Multiply $x + y = ${N}$ by ${pS}: $${pS}x + ${pS}y = ${pS * N}$; subtract from $${pA}x + ${pS}y = ${T}$: $${pA - pS}x = ${T - pS * N}$, so $x = ${xa}$ and $y = ${N} - ${xa} = ${ys}$` };
+    }
+    if (t === 4) {
+        // worded: coins (x coins of c1 cents, y coins of c2 cents)
+        const [c1, c2] = rc(rng, [[10, 20], [20, 50], [10, 50], [5, 20]]);
+        const xa = ri(rng, 2, 7), ys = ri(rng, 2, 7);
+        const N = xa + ys, V = c1 * xa + c2 * ys;
+        return { clue: `A purse holds ${N} coins, all ${c1}-cent or ${c2}-cent coins, worth ${V} cents. Let $x$ be the number of ${c1}-cent coins and $y$ the number of ${c2}-cent coins. Find $x$ and $y$.`, ...sol(xa, ys),
+            worked: `Multiply $x + y = ${N}$ by ${c1}: $${c1}x + ${c1}y = ${c1 * N}$; subtract from $${c1}x + ${c2}y = ${V}$: $${c2 - c1}y = ${V - c1 * N}$, so $y = ${ys}$ and $x = ${N} - ${ys} = ${xa}$` };
+    }
+    // worded: ages (x older, y younger); in N years x + N = 2(y + N), so x - 2y = N
+    const yy = ri(rng, 3, 12), xx = 2 * yy + ri(rng, 1, 8);
+    const S = xx + yy, N = xx - 2 * yy;
+    return { clue: `The sum of two people's ages is ${S}. In ${N} years, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`, ...sol(xx, yy),
+        worked: `The equations are $x + y = ${S}$ and $x - 2y = ${N}$; subtract: $3y = ${S - N}$, so $y = ${yy}$ and $x = ${S} - ${yy} = ${xx}$` };
+}
+
 function _genAlgebraOp(rng, diff, op) {
     const verb = rc(rng, ['Expand:', 'Expand and simplify:', 'Multiply out the brackets:', 'Expand the brackets:']);
 
@@ -4362,7 +4473,7 @@ function _genAlgebraOp(rng, diff, op) {
         };
     }
 
-    if (op === 'simultaneous' && rng() < 0.3) {
+    if (op === 'simultaneous' && diff === 'Easy' && rng() < 0.3) {
         // Graphical solution: the intersection of two drawn lines.
         const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
         const SLOPES = [-3, -2, -1, 1, 2, 3];
@@ -4377,24 +4488,7 @@ function _genAlgebraOp(rng, diff, op) {
             diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
                 lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
     }
-    if (op === 'simultaneous') {
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        if (diff === 'Easy') {
-            const a = x + y, b = x - y;
-            return { clue: `Solve:\n$x + y = ${a}$\n$x - y = ${b}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
-        }
-        if (diff === 'Medium') {
-            const c1 = ri(rng, 2, 4);
-            const a2 = c1 * x + y, b2 = x + y;
-            return { clue: `Solve:\n$${c1}x + y = ${a2}$\n$x + y = ${b2}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-                worked: `Subtract the equations: $${c1 - 1}x = ${a2 - b2}$, so $x = ${x}$; then $y = ${b2} - ${x} = ${y}$` };
-        }
-        const c1 = ri(rng, 2, 3), c2 = ri(rng, 2, 3);
-        const a3 = c1 * x + c2 * y, b3 = x + c2 * y;
-        return { clue: `Solve:\n$${c1}x + ${c2}y = ${a3}$\n$x + ${c2}y = ${b3}$`, answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-            worked: `Subtract the equations: $${c1 - 1}x = ${a3 - b3}$, so $x = ${x}$; then $${c2}y = ${b3} - ${x} = ${c2 * y}$, so $y = ${y}$` };
-    }
+    if (op === 'simultaneous') return _genSimultaneous(rng, diff);
 
     if (op === 'surds-simplify') {
         const sv = rc(rng, ['Simplify:', 'Simplify the surd:', 'Write in simplest form:', 'Express in simplest surd form:']);
@@ -8370,6 +8464,132 @@ function _generalForm(A, B, C, normalise = false) {
     return { A, B, C, tex, plain: tex.replace(/ /g, '') };
 }
 
+// Parallel / perpendicular lines (MA5-LIN-C-02). Each difficulty uses its own templates.
+// Easy: parallel through a point (one step: same gradient, then c).
+// Medium: perpendicular from a given gradient (negative reciprocal, then c).
+// Hard: the perpendicular needs an extra step first: its gradient from two points,
+// from general form ax + by + c = 0, or through the intersection of two lines.
+function _genParallelPerp(rng, diff) {
+    if (diff === 'Easy') {
+        const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
+        const m = ri(rng, 1, 4) * (rng() < 0.5 ? 1 : -1);
+        const c0 = ri(rng, -6, 6);
+        const c = y1 - m * x1;
+        const { full } = _linEqStr(m, c0);
+        const { full: ansFull } = _linEqStr(m, c);
+        const pt = `$(${x1}, ${y1})$`, given = `$y = ${full}$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *parallel* to ${given} that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `A line passes through ${pt} and is *parallel* to ${given}. Find its equation in the form $y = mx + c$.`,
+            `Find the equation of the line through ${pt} that is *parallel* to ${given}. Write it as $y = mx + c$.`,
+            `Write, as $y = mx + c$, the line through ${pt} with the same gradient as ${given}.`,
+        ]);
+        return {
+            clue,
+            answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
+            worked: `Parallel ⇒ same gradient $${m}$. $c = ${y1} - (${m})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
+        };
+    }
+
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // gradient given as a fraction; perpendicular gradient is the integer p
+            const p = ri(rng, 2, 4) * (rng() < 0.5 ? 1 : -1);
+            const givenGrad = p < 0 ? `\\frac{1}{${-p}}` : `-\\frac{1}{${p}}`;
+            const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
+            const c = y1 - p * x1;
+            const { full: ansFull } = _linEqStr(p, c);
+            const pt = `$(${x1}, ${y1})$`, g = `$${givenGrad}$`;
+            const clue = rc(rng, [
+                `A line has gradient ${g}. Find the equation of the line *perpendicular* to it that passes through ${pt}, as $y = mx + c$.`,
+                `Find the line *perpendicular* to a line of gradient ${g} that passes through ${pt}. Give it as $y = mx + c$.`,
+            ]);
+            return {
+                clue,
+                answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
+                worked: `Perpendicular gradient $= ${p}$. $c = ${y1} - (${p})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
+            };
+        }
+        // given gradient is an integer m, so the perpendicular gradient is -1/m; x1 = m·k keeps c integer
+        const m = ri(rng, 2, 4) * (rng() < 0.5 ? 1 : -1);
+        const k = ri(rng, -3, 3) || 1, x1 = m * k, y1 = ri(rng, -8, 8);
+        const c0 = ri(rng, -6, 6);
+        const C = y1 + k;                       // c = y1 - (-1/m)(x1) = y1 + k
+        const pn = m < 0 ? 1 : -1, pd = Math.abs(m);   // perpendicular gradient pn/pd = -1/m
+        const { full } = _linEqStr(m, c0);
+        const pt = `$(${x1}, ${y1})$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *perpendicular* to $y = ${full}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `A line through ${pt} is *perpendicular* to $y = ${full}$. Find its equation in the form $y = mx + c$.`,
+        ]);
+        return {
+            clue,
+            answer: `${_linePlain(pn, pd, C)}`, answerDisplay: `$${_lineTex(pn, pd, C)}$`,
+            worked: `Gradient of the given line $= ${m}$, so the perpendicular gradient is $${_ltxFrac(pn, pd)}$; $c = ${y1} ${k < 0 ? '-' : '+'} ${Math.abs(k)} = ${C}$ (since $x_1 \\div ${m} = ${k}$), so $${_lineTex(pn, pd, C)}$.`,
+        };
+    }
+
+    // Hard
+    const t = ri(rng, 0, 2);
+    if (t === 0) {
+        // perpendicular to the line through two points: gradient dy/dx = -1/M
+        const M = rc(rng, [-3, -2, -1, 1, 2, 3]), s = rc(rng, [1, 2]);
+        const dy = s, dx = -M * s;
+        const x1 = ri(rng, -5, 2), y1 = ri(rng, -6, 6);
+        const x2 = x1 + dx, y2 = y1 + dy;
+        const x3 = ri(rng, -5, 5), y3 = ri(rng, -6, 6);
+        const C = y3 - M * x3;
+        const { full } = _linEqStr(M, C);
+        const pts = `$(${x1}, ${y1})$ and $(${x2}, ${y2})$`, through = `$(${x3}, ${y3})$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *perpendicular* to the line through ${pts} that passes through ${through}. Give your answer as $y = mx + c$.`,
+            `The line through ${pts} is drawn. Find the equation, as $y = mx + c$, of the line through ${through} that is *perpendicular* to it.`,
+        ]);
+        return {
+            clue,
+            answer: `y=${full}`, answerDisplay: `$y = ${full}$`,
+            worked: `Gradient of the given line $= \\frac{${y2} - (${y1})}{${x2} - (${x1})} = ${_ltxFrac(dy, dx)}$, so the perpendicular gradient is $${M}$; $c = ${y3} - (${M})(${x3}) = ${C}$, so $y = ${full}$.`,
+        };
+    }
+    if (t === 1) {
+        // perpendicular to a line in general form a x + (aM) y + c0 = 0, gradient -1/M
+        const M = rc(rng, [-3, -2, -1, 1, 2, 3]), a = rc(rng, [1, 2, 3]);
+        const c0 = ri(rng, -9, 9) || 4;
+        const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
+        const C = y1 - M * x1;
+        const { full } = _linEqStr(M, C);
+        const g = _generalForm(a, a * M, c0);
+        const pt = `$(${x1}, ${y1})$`;
+        const clue = rc(rng, [
+            `Find the equation of the line *perpendicular* to $${g.tex}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `The line $${g.tex}$ is given. Find the equation of the line through ${pt} that is *perpendicular* to it, as $y = mx + c$.`,
+        ]);
+        return {
+            clue,
+            answer: `y=${full}`, answerDisplay: `$y = ${full}$`,
+            worked: `Gradient of $${g.tex}$ is $${_ltxFrac(-a, a * M)}$, so the perpendicular gradient is $${M}$; $c = ${y1} - (${M})(${x1}) = ${C}$, so $y = ${full}$.`,
+        };
+    }
+    // perpendicular to y = m1 x + c1 through the intersection with y = m2 x + c2
+    const m1 = rc(rng, [-2, -1, 1, 2]);
+    const m2 = rc(rng, [-3, -2, -1, 1, 2, 3].filter(v => v !== m1));
+    const k = ri(rng, -3, 3), X = m1 * k, Y = ri(rng, -6, 6);
+    const c1 = Y - m1 * X, c2 = Y - m2 * X;
+    if (Math.abs(c1) > 12 || Math.abs(c2) > 12 || c1 === 0 || c2 === 0) return _genParallelPerp(rng, diff);
+    const C = Y + k;                          // perpendicular gradient -1/m1 through (X, Y): c = Y + X/m1
+    const pn = m1 < 0 ? 1 : -1, pd = Math.abs(m1);
+    const f1 = _linEqStr(m1, c1).full, f2 = _linEqStr(m2, c2).full;
+    const clue = rc(rng, [
+        `Line $L_1$ has equation $y = ${f1}$ and line $L_2$ has equation $y = ${f2}$. Find the equation of the line *perpendicular* to $L_1$ that passes through the point where $L_1$ and $L_2$ intersect. Give your answer as $y = mx + c$.`,
+        `The lines $y = ${f1}$ and $y = ${f2}$ meet at a point. Find the equation, as $y = mx + c$, of the line through that point that is *perpendicular* to $y = ${f1}$.`,
+    ]);
+    return {
+        clue,
+        answer: `${_linePlain(pn, pd, C)}`, answerDisplay: `$${_lineTex(pn, pd, C)}$`,
+        worked: `Equate $${f1} = ${f2}$ to get $x = ${X}$, then $y = ${Y}$; the perpendicular gradient is $${_ltxFrac(pn, pd)}$, so $c = ${Y} ${k < 0 ? '-' : '+'} ${Math.abs(k)} = ${C}$, giving $${_lineTex(pn, pd, C)}$.`,
+    };
+}
+
 function genLinear(rng, diff, allowedOps) {
     const OPS = ['plot-line', 'pattern-rule', 'gradient-two-points', 'midpoint', 'intercepts',
                  'distance', 'equation-from-gp', 'parallel-perp', 'general-form'];
@@ -8377,33 +8597,7 @@ function genLinear(rng, diff, allowedOps) {
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 
-    // ---- parallel / perpendicular line through a point (MA5-LIN-C-02) ----
-    if (op === 'parallel-perp') {
-        const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
-        const doParallel = diff === 'Easy' ? true : rng() < 0.5;
-        if (doParallel) {
-            const m = ri(rng, 1, 4) * (rng() < 0.5 ? 1 : -1);
-            const c0 = ri(rng, -6, 6);
-            const c = y1 - m * x1;
-            const { full } = _linEqStr(m, c0);
-            const { full: ansFull } = _linEqStr(m, c);
-            return {
-                clue: `Find the equation of the line *parallel* to $y = ${full}$ that passes through $(${x1}, ${y1})$. Give your answer as $y = mx + c$.`,
-                answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
-                worked: `Parallel ⇒ same gradient $${m}$. $c = ${y1} - (${m})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
-            };
-        }
-        // Frame the GIVEN line with gradient -1/p so the perpendicular gradient is the integer p.
-        const p = ri(rng, 2, 4) * (rng() < 0.5 ? 1 : -1);
-        const givenGrad = p < 0 ? `\\frac{1}{${-p}}` : `-\\frac{1}{${p}}`;
-        const c = y1 - p * x1;
-        const { full: ansFull } = _linEqStr(p, c);
-        return {
-            clue: `A line has gradient $${givenGrad}$. Find the equation of the line *perpendicular* to it that passes through $(${x1}, ${y1})$, as $y = mx + c$.`,
-            answer: `y=${ansFull}`, answerDisplay: `$y = ${ansFull}$`,
-            worked: `Perpendicular gradient $= ${p}$. $c = ${y1} - (${p})(${x1}) = ${c}$, so $y = ${ansFull}$.`,
-        };
-    }
+    if (op === 'parallel-perp') return _genParallelPerp(rng, diff);
 
     // ---- general form Ax + By + C = 0 (MA5-LIN-C-01) ----
     // Easy: y = mx + c → general form; Medium: intercepts / rearrange to y = mx + c;
