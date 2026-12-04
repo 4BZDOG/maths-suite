@@ -9,7 +9,7 @@
 
 import { SUB_OPS } from './subOps.js';
 import {
-    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr,
+    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq,
 } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 
@@ -9768,19 +9768,52 @@ function genDataViz(rng, diff, allowedOps) {
     }
 
     if (op === 'tally') {
-        if (diff !== 'Easy' && rng() < 0.5) {
+        if (diff === 'Hard') {
+            // Two categories counted from their tally marks, then combined
+            // (a difference or a total): one more step than reading one row.
+            const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
+            let vals, i, j;
+            do {
+                vals = pets.map(() => ri(rng, 2, 15));
+                i = ri(rng, 0, 3); j = ri(rng, 0, 3);
+            } while (i === j || vals[i] === vals[j]);
+            if (vals[i] < vals[j]) [i, j] = [j, i];
+            const A = pets[i], B = pets[j], va = vals[i], vb = vals[j];
+            const diagram = { type: 'table', essential: true, head: ['Category', 'Tally'],
+                rows: pets.map((nm, t) => [nm, { tally: vals[t] }]) };
+            if (rng() < 0.5) {
+                const ask = rc(rng, [
+                    `Refer to the tally chart. What is the total number of responses for *${A}* and *${B}* together?`,
+                    `Refer to the tally chart. Find the combined frequency of *${A}* and *${B}*.`,
+                ]);
+                return { clue: ask, answer: String(va + vb), answerDisplay: `$${va + vb}$`,
+                    worked: `Count the tally marks: $${va} + ${vb} = ${va + vb}$.`, diagram };
+            }
+            const ask = rc(rng, [
+                `Refer to the tally chart. How many more responses were recorded for *${A}* than for *${B}*?`,
+                `Refer to the tally chart. What is the difference between the frequencies of *${A}* and *${B}*?`,
+            ]);
+            return { clue: ask, answer: String(va - vb), answerDisplay: `$${va - vb}$`,
+                worked: `Count the tally marks: $${va} - ${vb} = ${va - vb}$.`, diagram };
+        }
+        if (diff === 'Medium' && rng() < 0.5) {
             // reverse: frequency → groups of five + extras
             const f = ri(rng, 6, 29), groups = Math.floor(f / 5), rem = f % 5;
             return { clue: `A category in a tally chart has a frequency of $${f}$. How many complete groups of five marks does it have?`,
                 answer: String(groups), answerDisplay: `$${groups}$`,
                 worked: `$${f} \\div 5 = ${groups}$ remainder $${rem}$` };
         }
-        const f = ri(rng, 3, 18), groups = Math.floor(f / 5), rem = f % 5;
+        const f = diff === 'Easy' ? ri(rng, 2, 9) : ri(rng, 3, 18), groups = Math.floor(f / 5), rem = f % 5;
         const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
         const others = pets.slice(1).map(() => ri(rng, 2, 14));
         const which = ri(rng, 0, 3);
         const tallies = pets.map((_, i) => (i === which ? f : others[i > which ? i - 1 : i]));
-        return { clue: `The tally chart shows a class survey. What is the *frequency* of ${pets[which]}?`,
+        const who = pets[which];
+        const readAsk = diff === 'Easy'
+            ? rc(rng, [`What is the *frequency* of ${who}?`, `Use the tally marks to find how many responses were recorded for ${who}.`,
+                `Count the tally marks for ${who}. What is its *frequency*?`, `How many responses are recorded for ${who}?`])
+            : `What is the *frequency* of ${who}?`;
+        return { clue: `The tally chart shows a class survey. ${readAsk}`,
             answer: String(f), answerDisplay: `$${f}$`,
             worked: `$5 \\times ${groups} + ${rem} = ${f}$`,
             diagram: { type: 'table', essential: true, head: ['Category', 'Tally', 'Frequency'],
@@ -9837,6 +9870,43 @@ function genDataViz(rng, diff, allowedOps) {
             worked: `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`, diagram: plot };
     }
 
+    if (op === 'graph-choice' && diff === 'Easy') {
+        // one direct step: a familiar purpose matched to its graph (three types)
+        const c = rc(rng, [
+            ['the favourite colours of a class', 'column graph'],
+            ['the number of pets owned by each student', 'column graph'],
+            ['how temperature changes over a day', 'line graph'],
+            ['a plant’s height measured each week', 'line graph'],
+            ['the percentage of students in each house team', 'sector (pie) graph'],
+            ['the share of a budget spent in each category', 'sector (pie) graph'],
+        ]);
+        const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'What type of graph best shows']);
+        return { clue: `${ask} *${c[0]}*?`,
+            answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
+    }
+    if (op === 'graph-choice' && diff === 'Hard') {
+        // worded purpose, no graph named: the student reasons from what the graph must show
+        const [purpose, type, why] = rc(rng, [
+            ['how a plant’s height grows over several weeks', 'line graph', 'a line graph shows change over time'],
+            ['the marks each student scored in a test, so the spread of the scores is visible', 'dot plot', 'a dot plot shows every value and the spread of the data'],
+            ['what fraction of a family’s budget goes to food, rent and transport', 'sector (pie) graph', 'a sector graph shows each part as a share of the whole'],
+            ['how many students chose each sport, so the sports can be compared', 'column graph', 'a column graph compares separate categories'],
+            ['how the temperature changes through a day', 'line graph', 'a line graph shows change over time'],
+            ['what share of a class walks, rides or catches the bus to school', 'sector (pie) graph', 'a sector graph shows each part as a share of the whole'],
+            ['the heights of 20 students, measured to the nearest centimetre, so every value is visible', 'dot plot', 'a dot plot shows every value and the spread of the data'],
+            ['how many goals each team scored in a season, so the teams can be compared', 'column graph', 'a column graph compares separate categories'],
+        ]);
+        const stem = rc(rng, [
+            `Which graph is the best choice to show ${purpose}?`,
+            `A teacher wants a graph to show ${purpose}. Which graph should be used?`,
+            `Which graph would most clearly show ${purpose}?`,
+            `Choose the most suitable graph to show ${purpose}.`,
+        ]);
+        const TYPES = ['column graph', 'sector (pie) graph', 'line graph', 'dot plot'];
+        const m = mcq(rng, stem, [type, ...TYPES.filter(t => t !== type)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+            worked: `${why}, so a ${type} is the best choice.` };
+    }
     if (op === 'graph-choice') {
         const c = rc(rng, [
             ['the favourite colours of a class', 'column graph'],
@@ -9861,7 +9931,30 @@ function genDataViz(rng, diff, allowedOps) {
             answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
     }
 
-    // data-type
+    // data-type. Hard: numerical data is sorted further as discrete (counted)
+    // or continuous (measured). Easy and Medium: categorical or numerical.
+    if (diff === 'Hard') {
+        const [item, kind] = rc(rng, [
+            ['the number of siblings a student has', 'discrete'],
+            ['the number of goals scored in a match', 'discrete'],
+            ['the number of books read by a student this term', 'discrete'],
+            ['the number of pets a family owns', 'discrete'],
+            ['the mass of a parcel in kg', 'continuous'],
+            ['the time taken to finish a puzzle', 'continuous'],
+            ['the height of a plant in cm', 'continuous'],
+            ['the temperature of a room in degrees Celsius', 'continuous'],
+        ]);
+        const clue = rc(rng, [
+            `The data *${item}* is numerical. Is it *discrete* or *continuous*?`,
+            `Is the numerical data *${item}* discrete or continuous?`,
+            `Classify the numerical data *${item}* as discrete or continuous.`,
+            `State whether the numerical data *${item}* is discrete or continuous.`,
+        ]);
+        return { clue, answer: kind, answerDisplay: kind,
+            worked: kind === 'discrete'
+                ? 'This data is counted in whole numbers, so it is discrete.'
+                : 'This data is measured on a continuous scale, so it is continuous.' };
+    }
     const item = rc(rng, [
         ['the number of siblings a student has', 'numerical'],
         ['the mass of a parcel in kg', 'numerical'],
@@ -9874,8 +9967,21 @@ function genDataViz(rng, diff, allowedOps) {
         ['the type of pet a family owns', 'categorical'],
         ['the height of a plant in cm', 'numerical'],
     ]);
-    return { clue: `Classify the data *${item[0]}* as categorical or numerical.`,
-        answer: item[1], answerDisplay: item[1], worked: `This data is ${item[1]}.` };
+    if (diff === 'Easy') {
+        return { clue: rc(rng, [
+            `Classify the data *${item[0]}* as categorical or numerical.`,
+            `Is the data *${item[0]}* categorical or numerical?`,
+            `State whether the data *${item[0]}* is categorical or numerical.`,
+            `Is *${item[0]}* categorical or numerical data?`,
+        ]), answer: item[1], answerDisplay: item[1], worked: `This data is ${item[1]}.` };
+    }
+    // Medium: the same classification, framed as a variable a survey records
+    return { clue: rc(rng, [
+        `A class survey records *${item[0]}*. Is this categorical or numerical data?`,
+        `A researcher collects data on *${item[0]}*. Is the data categorical or numerical?`,
+        `A survey records *${item[0]}*. Is this data categorical or numerical?`,
+        `A class collects information on *${item[0]}*. Is it categorical or numerical data?`,
+    ]), answer: item[1], answerDisplay: item[1], worked: `This data is ${item[1]}.` };
 }
 
 // ---- Pythagoras' Theorem ----
@@ -10385,6 +10491,32 @@ function genLogarithms(rng, diff, allowedOps) {
             worked: `$${base}^{${m}} = ${base ** m}$, so $\\log_{${base}}(${base ** m}) = ${m}$.` };
     }
 
+    if (op === 'laws' && diff === 'Easy') {
+        // one direct step: the sum law with small powers of the base
+        const base = rc(rng, [2, 3, 5]);
+        const i = ri(rng, 1, 2), j = ri(rng, 1, 2);
+        const Ep = `\\log_{${base}}(${base ** i}) + \\log_{${base}}(${base ** j})`;
+        return { clue: rc(rng, [`Evaluate $${Ep}$ using the log laws.`, `Use the log laws to evaluate $${Ep}$.`, `Find the value of $${Ep}$ using the log laws.`, `Simplify $${Ep}$ and evaluate.`]),
+            answer: String(i + j), answerDisplay: `$${i + j}$`,
+            worked: `$\\log_{${base}}(${base ** i} \\times ${base ** j}) = \\log_{${base}}(${base ** (i + j)}) = ${i + j}$.` };
+    }
+    if (op === 'laws' && diff === 'Hard') {
+        const base = rc(rng, [2, 3, 5]);
+        const i = ri(rng, 1, 3), j = ri(rng, 1, 3);
+        if (rng() < 0.5) {
+            // power law first: c·log_b(b^i) = c·i, then the sum law
+            const c = rc(rng, [2, 3]);
+            const Hp = `${c}\\log_{${base}}(${base ** i}) + \\log_{${base}}(${base ** j})`;
+            return { clue: rc(rng, [`Evaluate $${Hp}$.`, `Use the log laws to evaluate $${Hp}$.`, `Simplify and evaluate $${Hp}$.`]),
+                answer: String(c * i + j), answerDisplay: `$${c * i + j}$`,
+                worked: `$${c}\\log_{${base}}(${base ** i}) = ${c}\\log_{${base}}(${base}^{${i}}) = ${c * i}$, and $\\log_{${base}}(${base ** j}) = ${j}$, so the total is $${c * i + j}$.` };
+        }
+        // unknown in a different place: solve for the argument of the second log
+        const Hu = `\\log_{${base}}(${base ** i}) + \\log_{${base}}(x) = ${i + j}`;
+        return { clue: rc(rng, [`Solve for $x$: $${Hu}$.`, `Find $x$ if $${Hu}$.`]),
+            answer: String(base ** j), answerDisplay: `$x = ${base ** j}$`,
+            worked: `$${i} + \\log_{${base}}(x) = ${i + j}$, so $\\log_{${base}}(x) = ${j}$ and $x = ${base}^{${j}} = ${base ** j}$.` };
+    }
     if (op === 'laws') {
         // log_b(m) + log_b(n) = log_b(mn); choose so the product is a power of b → integer
         const base = rc(rng, [2, 3, 5]);
@@ -10438,6 +10570,29 @@ function genFunctions(rng, diff, allowedOps) {
     const op = rc(rng, pool);
     const sgn = (k) => k < 0 ? `- ${-k}` : `+ ${k}`;
 
+    if (op === 'evaluate' && diff === 'Easy') {
+        // one direct step: substitute into a linear rule
+        const a = ri(rng, 1, 4), b = rc(rng, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]), k = ri(rng, -3, 3);
+        const val = a * k + b, L = polyStr([[a, 'x'], [b, '']]);
+        return { clue: rc(rng, [`If $f(x) = ${L}$, evaluate $f(${k})$.`, `Given $f(x) = ${L}$, find $f(${k})$.`,
+                `Let $f(x) = ${L}$. Evaluate $f(${k})$.`, `Find $f(${k})$ when $f(x) = ${L}$.`]),
+            answer: String(val), answerDisplay: `$${val}$`,
+            worked: `$f(${k}) = ${a}(${k}) ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${val}$.` };
+    }
+    if (op === 'evaluate' && diff === 'Hard') {
+        // an extra step: a composite g(k) fed into f, or an unknown input found from f(x) = v
+        const p = ri(rng, 1, 3), q = ri(rng, -3, 3), L = polyStr([[p, 'x'], [q, '']]);
+        if (rng() < 0.5) {
+            const k = rc(rng, [-3, -2, -1, 1, 2, 3]), g = k * k, val = p * g + q;
+            return { clue: rc(rng, [`If $f(x) = ${L}$ and $g(x) = x^2$, evaluate $f(g(${k}))$.`, `Given $f(x) = ${L}$ and $g(x) = x^2$, find $f(g(${k}))$.`]),
+                answer: String(val), answerDisplay: `$${val}$`,
+                worked: `$g(${k}) = ${g}$, so $f(${g}) = ${p}(${g}) ${q < 0 ? '-' : '+'} ${Math.abs(q)} = ${val}$.` };
+        }
+        const x0 = ri(rng, -4, 4), v = p * x0 + q;
+        return { clue: rc(rng, [`If $f(x) = ${L}$, find $x$ when $f(x) = ${v}$.`, `Given $f(x) = ${L}$, solve $f(x) = ${v}$ for $x$.`]),
+            answer: String(x0), answerDisplay: `$x = ${x0}$`,
+            worked: `$${p}x ${q < 0 ? '-' : '+'} ${Math.abs(q)} = ${v}$, so $${p}x = ${v - q}$ and $x = ${x0}$.` };
+    }
     if (op === 'evaluate') {
         const a = ri(rng, 1, 3), b = ri(rng, -4, 4), c = ri(rng, -5, 5);
         const k = ri(rng, -3, 3);
@@ -10447,6 +10602,32 @@ function genFunctions(rng, diff, allowedOps) {
             worked: `$f(${k}) = ${polyStr([[a, `(${k})^2`], [b, `(${k})`], [c, '']])} = ${val}$.` };
     }
 
+    if (op === 'domain-range' && diff === 'Easy') {
+        // one direct step: the denominator cannot be zero
+        const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+        return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
+                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
+            answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
+            worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.` };
+    }
+    if (op === 'domain-range' && diff === 'Hard') {
+        // an extra step: a vertical shift changes the range, or a root or a root in a
+        // denominator restricts the domain
+        const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), k = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), A = ri(rng, 1, 4);
+        const sel = ri(rng, 0, 3);
+        if (sel === 0) return { clue: `State the *range* of $f(x) = \\dfrac{${A}}{x ${sgn(-h)}} ${sgn(k)}$.`,
+            answer: `y≠${k}`, answerDisplay: `$y \\ne ${k}$`,
+            worked: `The horizontal asymptote is $y = ${k}$ and the graph never reaches it, so $y \\ne ${k}$.` };
+        if (sel === 1) return { clue: `State the *range* of $f(x) = \\sqrt{x ${sgn(-h)}} ${sgn(k)}$.`,
+            answer: `y≥${k}`, answerDisplay: `$y \\ge ${k}$`,
+            worked: `The root is never negative, so the least value is $${k}$ (at $x = ${h}$): $y \\ge ${k}$.` };
+        if (sel === 2) return { clue: `State the *domain* of $f(x) = \\sqrt{x ${sgn(-h)}}$.`,
+            answer: `x≥${h}`, answerDisplay: `$x \\ge ${h}$`,
+            worked: `The expression under the root must be non-negative: $x ${sgn(-h)} \\ge 0$, so $x \\ge ${h}$.` };
+        return { clue: `State the *domain* of $f(x) = \\dfrac{1}{\\sqrt{x ${sgn(-h)}}}$.`,
+            answer: `x>${h}`, answerDisplay: `$x > ${h}$`,
+            worked: `The root is in the denominator, so it must be positive: $x ${sgn(-h)} > 0$, so $x > ${h}$.` };
+    }
     if (op === 'domain-range') {
         const a = ri(rng, 2, 6);
         if (rng() < 0.5) {
@@ -10466,6 +10647,36 @@ function genFunctions(rng, diff, allowedOps) {
             diagram: { type: 'hyperbola', a: 1, h, k: 0 } };
     }
 
+    if (op === 'circle' && diff === 'Easy') {
+        // one direct step: read the centre, or take the root of r², from (x−h)²+(y−k)²=r²
+        const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), k = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), r = ri(rng, 2, 6);
+        const eq = `(x ${sgn(-h)})^2 + (y ${sgn(-k)})^2 = ${r * r}`;
+        if (rng() < 0.5) {
+            return { clue: rc(rng, [`State the *centre* of the circle $${eq}$.`, `Write down the centre of the circle $${eq}$.`]),
+                answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
+                worked: `The equation is $(x - h)^2 + (y - k)^2 = r^2$, so the centre is $(${h}, ${k})$.` };
+        }
+        return { clue: rc(rng, [`Find the *radius* of the circle $${eq}$.`, `What is the radius of the circle $${eq}$?`]),
+            answer: String(r), answerDisplay: `$${r}$`,
+            worked: `$r^2 = ${r * r}$, so $r = \\sqrt{${r * r}} = ${r}$.` };
+    }
+    if (op === 'circle' && diff === 'Hard') {
+        // an extra step: the constant F from centre and radius, or r² from a point on the circle
+        const h = ri(rng, -4, 4), k = ri(rng, -4, 4);
+        if (rng() < 0.5) {
+            const r = ri(rng, 2, 6), F = h * h + k * k - r * r;
+            return { clue: rc(rng, [`A circle has centre $(${h}, ${k})$ and radius $${r}$. Its equation is $x^2 + y^2 + Dx + Ey + F = 0$. Find $F$.`,
+                    `The circle with centre $(${h}, ${k})$ and radius $${r}$ is written as $x^2 + y^2 + Dx + Ey + F = 0$. Find the value of $F$.`]),
+                answer: String(F), answerDisplay: `$${F}$`,
+                worked: `$F = h^2 + k^2 - r^2 = (${h})^2 + (${k})^2 - ${r * r} = ${F}$.` };
+        }
+        const dx = rc(rng, [-3, -2, -1, 1, 2, 3]), dy = ri(rng, -3, 3);
+        const px = h + dx, py = k + dy, R2 = dx * dx + dy * dy;
+        return { clue: rc(rng, [`A circle has centre $(${h}, ${k})$ and passes through $(${px}, ${py})$. Find $r^2$.`,
+                `The circle with centre $(${h}, ${k})$ passes through the point $(${px}, ${py})$. What is the value of $r^2$?`]),
+            answer: String(R2), answerDisplay: `$${R2}$`,
+            worked: `$r^2 = (${px} - (${h}))^2 + (${py} - (${k}))^2 = ${dx * dx} + ${dy * dy} = ${R2}$.` };
+    }
     if (op === 'circle') {
         // (x−h)² + (y−k)² = r² ⇒ x²+y²+Dx+Ey+F=0
         const h = ri(rng, -4, 4), k = ri(rng, -4, 4), r = ri(rng, 2, 6);
@@ -10482,6 +10693,28 @@ function genFunctions(rng, diff, allowedOps) {
             worked: `$r = \\sqrt{(\\tfrac{D}{2})^2 + (\\tfrac{E}{2})^2 - F} = \\sqrt{${h * h} + ${k * k} - (${F})} = ${r}$.`, diagram };
     }
 
+    if (op === 'hyperbola' && diff === 'Easy') {
+        // one direct step: the vertical asymptote is where the denominator is zero
+        const a = ri(rng, 1, 4), h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+        return { clue: rc(rng, [`State the *vertical asymptote* of $y = \\dfrac{${a}}{x ${sgn(-h)}}$.`,
+                `What is the equation of the vertical asymptote of $y = \\dfrac{${a}}{x ${sgn(-h)}}$?`,
+                `Find the *vertical asymptote* of $y = \\dfrac{${a}}{x ${sgn(-h)}}$.`]),
+            answer: `x=${h}`, answerDisplay: `$x = ${h}$`,
+            worked: `The denominator is zero at $x = ${h}$, so the vertical asymptote is $x = ${h}$.` };
+    }
+    if (op === 'hyperbola' && diff === 'Hard') {
+        // reverse: a point on the curve fixes the unknown a (substitute, then solve)
+        const d = rc(rng, [-3, -2, -1, 1, 2, 3]), q = ri(rng, 1, 4);
+        const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), k = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+        const a = d * q, x0 = h + d, y0 = q + k;
+        const body = `\\dfrac{a}{x ${sgn(-h)}} ${sgn(k)}`, pt = `(${x0}, ${y0})`;
+        return { clue: rc(rng, [`The curve $y = ${body}$ passes through $${pt}$. Find $a$.`,
+                `Find $a$ if $y = ${body}$ passes through $${pt}$.`,
+                `The point $${pt}$ lies on $y = ${body}$. Find the value of $a$.`,
+                `Given that $y = ${body}$ passes through $${pt}$, find $a$.`]),
+            answer: String(a), answerDisplay: `$a = ${a}$`,
+            worked: `Substitute $(${x0}, ${y0})$: $${y0} ${sgn(-k)} = \\dfrac{a}{${d}}$, so $a = ${q} \\times (${d}) = ${a}$.` };
+    }
     // hyperbola y = a/(x − h) + k: asymptotes x = h, y = k
     const a = ri(rng, 1, 6), h = ri(rng, -4, 4), k = ri(rng, -4, 4);
     const wantV = rng() < 0.5;
