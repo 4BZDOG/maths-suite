@@ -3368,13 +3368,20 @@ function _circleQuestion(rng, diff, opts) {
         diagram: { type: 'circle', r, missing: 'circumference' } };
 }
 
+// Algebra helpers for the Hard angle questions: a term "+ 5" / "- 5" / "" for a constant c.
+function _algTerm(c) { return c === 0 ? '' : (c < 0 ? ` - ${-c}` : ` + ${c}`); }
+// Expression p·x + k written as it appears inside brackets, e.g. "2x + 10", "x - 5", "3x".
+function _algExpr(p, k) { return `${p === 1 ? 'x' : `${p}x`}${_algTerm(k)}`; }
+
 function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     if (_depth > 20) return null;
     const maps = {
-        Easy:   { 'area-perimeter': [0, 1, 3], 'angles': [2], 'circles': [4] },
+        Easy:   { 'area-perimeter': [0, 1, 3], 'angles': [2], 'circles': [4], 'pythagoras': [5] },
         Medium: { 'area-perimeter': [0, 5, 6, 7], 'pythagoras': [1], 'angles': [2, 3, 4], 'circles': [8] },
         // The Area topic ("Area of circles", circleOnly) drops type 2 (circumference).
-        Hard:   { 'circles': opts.circleOnly === 'area' ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4] },
+        // Types 10 and 11 are the non-parallel Hard angle questions (angles at a point,
+        // isosceles triangle); they are only reachable through the 'angles' filter.
+        Hard:   { 'circles': opts.circleOnly === 'area' ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4, 10, 11] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
     const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 7 : 9);
@@ -3454,6 +3461,22 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', l, w, missing: 'perimeter' } };
         }
         if (type === 4) return _circleQuestion(rng, diff, opts);
+        if (type === 5) {
+            // Easy Pythagoras: hypotenuse from a Pythagorean triad, so the answer is a whole number.
+            const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [9, 12, 15], [5, 12, 13], [8, 15, 17]]);
+            const u = 'cm';
+            const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
+            const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
+            const ph = rc(rng, [
+                `A right-angled triangle has legs $${a}$ ${u} and $${b}$ ${u}. Find the *hypotenuse*.${pf}`,
+                `Calculate the *hypotenuse* of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
+                `Find the length of the *hypotenuse* of a right-angled triangle whose shorter sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
+                `A right triangle has two sides of $${a}$ ${u} and $${b}$ ${u} meeting at the right angle. Determine the *hypotenuse*.${pf}`,
+            ]);
+            return { clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
+                worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
+                diagram: { type: 'right-triangle', a, b, c, missing: 'c' } };
+        }
         // type 3: find length given area and width (no diagram)
         const w2 = ri(rng, 2, 10), l2 = ri(rng, w2 + 1, 15);
         const area2 = l2 * w2;
@@ -3685,6 +3708,45 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Alternate angles are equal. One measures $${a}$°. What is its *alternate* angle?`,
         ]);
         return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
+    }
+    if (type === 10) {
+        // Angles at a point (a full revolution) with algebraic expressions. Answer: x (whole number).
+        const x = ri(rng, 12, 60);
+        const p = [ri(rng, 1, 3), ri(rng, 1, 3), ri(rng, 1, 3)];
+        const k1 = rc(rng, [-10, -5, 5, 10, 15, 20]), k2 = rc(rng, [-10, -5, 5, 10, 15, 20]);
+        const P = p[0] + p[1] + p[2];
+        const k3 = 360 - P * x - k1 - k2;
+        const angs = [p[0] * x + k1, p[1] * x + k2, p[2] * x + k3];
+        if (angs.some(v => v < 10 || v > 250)) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+        const e = [_algExpr(p[0], k1), _algExpr(p[1], k2), _algExpr(p[2], k3)];
+        const K = k1 + k2 + k3;
+        const ph = rc(rng, [
+            `Three angles meet at a point and make a full revolution. They measure $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°. Find the value of $x$.`,
+            `The angles around a point are $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°. Find $x$.`,
+            `Three angles at a point measure $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°. Calculate the value of $x$.`,
+            `Find $x$ given that three angles around a point are $(${e[0]})$°, $(${e[1]})$° and $(${e[2]})$°.`,
+        ]);
+        return { clue: ph, answer: String(x), answerDisplay: `x = ${x}`,
+            worked: `Angles at a point sum to $360$°, so $(${e[0]}) + (${e[1]}) + (${e[2]}) = 360$. Collecting terms: $${P}x${_algTerm(K)} = 360$, so $${P}x = ${360 - K}$ and $x = ${x}$` };
+    }
+    if (type === 11) {
+        // Isosceles triangle with algebraic base and apex angles. Answer: x (whole number).
+        const x = ri(rng, 8, 25);
+        const p = ri(rng, 1, 3), q = ri(rng, 1, 4);
+        const k = rc(rng, [5, 10]);
+        const m = 180 - (2 * p + q) * x - 2 * k;
+        const base = p * x + k, apex = q * x + m;
+        if (base < 10 || base >= 90 || apex < 10) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+        const eB = _algExpr(p, k), eA = _algExpr(q, m);
+        const C = 2 * k + m, A2 = 2 * p + q;
+        const ph = rc(rng, [
+            `An isosceles triangle has base angles of $(${eB})$° each and an apex angle of $(${eA})$°. Find the value of $x$.`,
+            `In an isosceles triangle, the two equal angles are $(${eB})$° each and the third angle is $(${eA})$°. Find $x$.`,
+            `Find $x$ in an isosceles triangle whose base angles are $(${eB})$° and whose apex angle is $(${eA})$°.`,
+            `The base angles of an isosceles triangle are each $(${eB})$° and the apex angle is $(${eA})$°. Calculate $x$.`,
+        ]);
+        return { clue: ph, answer: String(x), answerDisplay: `x = ${x}`,
+            worked: `Angles in a triangle sum to $180$°, so $2(${eB}) + (${eA}) = 180$. Collecting terms: $${A2}x${_algTerm(C)} = 180$, so $${A2}x = ${180 - C}$ and $x = ${x}$` };
     }
     if (type === 2) {
         // circumference — including from diameter
@@ -4609,7 +4671,7 @@ function _genStatisticsS5Op(rng, diff, op) {
 // ---- Geometry Stage 5 operations ----------------------------
 function _genGeometryS5Op(rng, diff, op) {
     if (op === 'surface-area') {
-        const type = diff === 'Hard' ? ri(rng, 0, 1) : 0;
+        const type = ri(rng, 0, 1);   // 0 = rectangular prism, 1 = cylinder (all bands)
         if (type === 0) {
             // Rectangular prism
             const [lHi, wHi, hHi] = diff === 'Easy' ? [6, 5, 5] : diff === 'Medium' ? [10, 8, 8] : [15, 12, 10];
@@ -4635,7 +4697,40 @@ function _genGeometryS5Op(rng, diff, op) {
             ]);
             return { clue: ph, answer: String(sa), answerDisplay: `${sa} ${u}²`, worked: `$SA = 2(${l} \\times ${w} + ${l} \\times ${h} + ${w} \\times ${h}) = 2(${l*w} + ${l*h} + ${w*h}) = ${sa}$ ${u}²`, diagram: { type: 'solid', kind: 'prism', dims: { l, w, h }, unit: u, find: 'SA' } };
         }
-        // Cylinder: SA = 2πr² + 2πrh
+        if (diff === 'Easy') {
+            // Easy cylinder: curved surface area only, π ≈ 3.14, exact to 2 d.p. (no SA = ? box:
+            // the solid diagram's SA label would show the total-area formula).
+            const r = ri(rng, 1, 5), h = ri(rng, 2, 8);
+            const csa = round(2 * 3.14 * r * h, 2);
+            const ph = rc(rng, [
+                `Find the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+                `Calculate the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Find its *curved surface area*. Use $\\pi \\approx 3.14$.`,
+                `Determine the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+            ]);
+            return {
+                clue: ph, answer: String(csa), answerDisplay: `${csa} cm²`,
+                worked: `$CSA = 2\\pi rh \\approx 2 \\times 3.14 \\times ${r} \\times ${h} = ${csa}$ cm²`,
+                diagram: { type: 'solid', kind: 'cylinder', dims: { r, h }, find: undefined },
+            };
+        }
+        if (diff === 'Medium') {
+            // Medium cylinder: total surface area, answer to 1 d.p. (calculator π).
+            const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
+            const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 1);
+            const ph = rc(rng, [
+                `Find the *total surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
+                `Calculate the *total surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
+                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Determine its *total surface area*, correct to 1 decimal place.`,
+                `Find the total surface area of a closed cylinder with radius $${r}$ cm and height $${h}$ cm. Round your answer to 1 decimal place.`,
+            ]);
+            return {
+                clue: ph, answer: String(sa), answerDisplay: `${sa} cm²`,
+                worked: `$SA = 2\\pi r^2 + 2\\pi rh = 2\\pi(${r})^2 + 2\\pi(${r})(${h}) \\approx ${sa}$ cm²`,
+                diagram: { type: 'solid', kind: 'cylinder', dims: { r, h }, find: 'SA' },
+            };
+        }
+        // Hard cylinder: SA = 2πr² + 2πrh
         const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
         const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 2);
         return {
@@ -5303,7 +5398,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'hyp' },
             };
         }
-        const choice = rc(rng, diff === 'Easy' ? ['sin', 'cos'] : ['sin', 'cos', 'tan']);
+        const choice = rc(rng, ['sin', 'cos', 'tan']);
         if (choice === 'sin') {
             const hyp2 = triple.c * scale, opp2 = triple.a * scale;
             const u2 = _geoUnit(hyp2);
@@ -5344,7 +5439,13 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'adj' },
             };
         }
-        const clue = rc(rng, [
+        // Easy names the ratio in half the wordings so the tan method is explicit at the first band.
+        const clue = rc(rng, diff === 'Easy' ? [
+            `Find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
+            `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
+            `Using tangent, find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
+            `A right-angled triangle has an adjacent side of $${adj2}$ ${u2} and an angle of $${angle2}$°. Use $\\tan$ to find the *opposite* side.`,
+        ] : [
             `Find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
             `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
         ]);
