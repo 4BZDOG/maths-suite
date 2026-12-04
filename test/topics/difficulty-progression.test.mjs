@@ -307,7 +307,7 @@ test('Linear equation-from-gp: every answer passes through the point with the st
             const c = q.clue, g = grad(c), line = parseLineAnswer(q.answer), L = `${diff}/seed${seed}: ${c} → ${q.answer}`;
             assert.equal(line.mn * g.d, g.n * line.md, `${L}: gradient`);          // equal rationals
             if (diff === 'Easy') {
-                const ic = c.match(/\$y\$-intercept \$(-?\d+)\$/);
+                const ic = c.match(/\$y\$-(?:intercept|axis(?: at)?) \$(-?\d+)\$/);
                 assert.ok(ic, `${L}: Easy states the y-intercept`);
                 assert.equal(line.c, +ic[1], L);
                 assert.equal(g.d, 1);
@@ -357,7 +357,7 @@ test('Linear general-form: conversions are equivalent lines; difficulty changes 
         for (const { q, seed } of collect(genStage5, 'Linear Relationships', 'general-form', diff, 250, 6)) {
             const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`;
             const spans = [...c.matchAll(/\$([^$]+)\$/g)].map(m => m[1]);
-            if (/^Rewrite \$y = .*\$ in the general form/.test(c)) {
+            if (/^[A-Za-z' ]+ \$y = .*\$/.test(c) && /general form|ax \+ by \+ c = 0/.test(c)) {
                 const y = parseYForm(spans[0]);
                 const ans = parseGeneral(q.answer);
                 assert.ok(lineSatisfies(ans, y), `${L}: not the same line`);

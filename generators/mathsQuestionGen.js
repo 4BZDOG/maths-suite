@@ -2409,7 +2409,8 @@ function _genSimultaneousNonlinear(rng, diff) {
         const hit = vertical ? [[x0, y0], [x0, -y0]].sort((a, b) => a[1] - b[1])
             : [[x0, y0], [-x0, y0]].sort((a, b) => a[0] - b[0]);
         return {
-            clue: `Solve simultaneously to find the points of intersection:\n$x^2 + y^2 = ${r * r}$\n$${vertical ? `x = ${x0}` : `y = ${y0}`}$`,
+            clue: `${rc(rng, ['Solve simultaneously to find the points of intersection', 'Solve these equations simultaneously to find the points of intersection',
+                'Find where the circle and line meet by solving simultaneously', 'Solve simultaneously to find the coordinates of the intersection points'])}:\n$x^2 + y^2 = ${r * r}$\n$${vertical ? `x = ${x0}` : `y = ${y0}`}$`,
             answer: ptsAns(hit), answerDisplay: `$${ptsDisp(hit)}$`,
             worked: vertical
                 ? `Substitute $x = ${x0}$: $y^2 = ${r * r} - ${x0 * x0} = ${y0 * y0}$, so $y = \\pm ${Math.abs(y0)}$.`
@@ -2425,7 +2426,8 @@ function _genSimultaneousNonlinear(rng, diff) {
         const lo = Math.min(r1, r2), hi = Math.max(r1, r2);
         const line = lineStr(m, c);
         return {
-            clue: `Solve simultaneously, finding the $x$-coordinates of the intersection points:\n$y = x^2$\n$y = ${line}$`,
+            clue: `${rc(rng, ['Solve simultaneously, finding the $x$-coordinates of the intersection points', 'Solve these equations simultaneously and give the $x$-coordinates of the intersection points',
+                'Find the $x$-coordinates where the parabola meets the line, solving simultaneously', 'Solve simultaneously for the $x$-values where the curve and line meet'])}:\n$y = x^2$\n$y = ${line}$`,
             answer: `x=${lo},${hi}`,
             answerDisplay: `$x = ${lo}$ or $x = ${hi}$`,
             worked: `$x^2 = ${line} \\Rightarrow x^2 - ${m}x + ${-c} = 0 \\Rightarrow (x - ${lo})(x - ${hi}) = 0$`,
@@ -4199,8 +4201,17 @@ function _genSimultaneous(rng, diff) {
         worked: `The equations are $x + y = ${S}$ and $x - 2y = ${N}$; subtract: $3y = ${S - N}$, so $y = ${yy}$ and $x = ${S} - ${yy} = ${xx}$` };
 }
 
+// Lead-in wordings for the algebra clue types (the colon is added by each template).
+const EXPAND_VERBS = ['Expand', 'Expand and simplify', 'Multiply out the brackets', 'Expand the brackets',
+    'Remove the brackets and simplify', 'Use the distributive law to expand', 'Write without brackets', 'Expand the product'];
+const FACTORISE_VERBS = ['Factorise', 'Factorise the expression', 'Factorise completely', 'Write in factorised form',
+    'Factorise fully', 'Express in factorised form', 'Write as a product of two brackets', 'Write as two factors'];
+const ALG_FRACTION_VERBS = ['Simplify', 'Simplify fully', 'Write as a single fraction in simplest form',
+    'Simplify the algebraic fraction', 'Combine and simplify', 'Write in simplest form', 'Give as a single simplified fraction',
+    'Express as a single fraction, simplified'];
+
 function _genAlgebraOp(rng, diff, op) {
-    const verb = rc(rng, ['Expand:', 'Expand and simplify:', 'Multiply out the brackets:', 'Expand the brackets:']);
+    const verb = rc(rng, EXPAND_VERBS) + ':';
 
     if (op === 'expand') {
         if (diff === 'Easy') {
@@ -4235,14 +4246,14 @@ function _genAlgebraOp(rng, diff, op) {
         if (rng() < 0.4) {
             const a = ri(rng, 2, 5), b = ri(rng, 1, 6);
             const lead = a * a, mid = 2 * a * b, last = b * b;
-            return { clue: `${rc(rng, ['Expand:', 'Expand and simplify:'])}\n$(${a}x + ${b})^2$`,
+            return { clue: `${rc(rng, EXPAND_VERBS)}:\n$(${a}x + ${b})^2$`,
                 answer: `${lead}x²+${mid}x+${last}`, answerDisplay: `$${lead}x^2 + ${mid}x + ${last}$`,
                 worked: `$(${a}x + ${b})(${a}x + ${b}) = ${lead}x^2 + ${mid}x + ${last}$` };
         }
         const a = ri(rng, 2, 4), b = ri(rng, 1, 6), c = ri(rng, 2, 4), d = ri(rng, 1, 6);
         const lead = a * c, mid2 = a * d + b * c, last2 = b * d;
         const m2Str = mid2 >= 0 ? `+${mid2}` : `${mid2}`;
-        const expandVerb = rc(rng, ['Expand:', 'Expand and simplify:']);
+        const expandVerb = rc(rng, EXPAND_VERBS) + ':';
         return { clue: `${expandVerb}\n$(${a}x + ${b})(${c}x + ${d})$`, answer: `${lead}x²${m2Str}x+${last2}`, answerDisplay: `$${lead}x^2 ${mid2 >= 0 ? '+' : ''}${mid2}x + ${last2}$`,
             worked: `$${lead}x^2 + ${a * d}x + ${b * c}x + ${last2} = ${lead}x^2 + ${mid2}x + ${last2}$` };
     }
@@ -4251,15 +4262,16 @@ function _genAlgebraOp(rng, diff, op) {
         if (diff === 'Easy') {
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a + b, last = a * b;
-            return { clue: `${rc(rng, ['Factorise:', 'Factorise the expression:', 'Factorise completely:', 'Write in factorised form:'])}\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$`,
+            return { clue: `${rc(rng, FACTORISE_VERBS)}:\n$x^2 + ${mid}x + ${last}$`, answer: `(x+${a})(x+${b})`, answerDisplay: `$(x + ${a})(x + ${b})$`,
                 worked: `Two numbers that multiply to $${last}$ and add to $${mid}$ are $${a}$ and $${b}$, so $(x + ${a})(x + ${b})$` };
         }
         if (diff === 'Medium') {
             const type = ri(rng, 0, 2);
+            const fmv = rc(rng, FACTORISE_VERBS) + ':';
             if (type === 0) {
                 // Perfect square
                 const a = ri(rng, 2, 7);
-                return { clue: `Factorise:\n$x^2 + ${2 * a}x + ${a * a}$`, answer: `(x+${a})²`, answerDisplay: `$(x + ${a})^2$`,
+                return { clue: `${fmv}\n$x^2 + ${2 * a}x + ${a * a}$`, answer: `(x+${a})²`, answerDisplay: `$(x + ${a})^2$`,
                     worked: `$${a} + ${a} = ${2 * a}$ and $${a} \\times ${a} = ${a * a}$, so $(x + ${a})^2$` };
             }
             if (type === 1) {
@@ -4267,12 +4279,12 @@ function _genAlgebraOp(rng, diff, op) {
                 const a = ri(rng, 2, 7), b = ri(rng, 1, a - 1 || 1);
                 const mid = a - b;
                 const mStr = mid > 0 ? `+ ${mid}` : mid < 0 ? `- ${Math.abs(mid)}` : '';
-                return { clue: `Factorise:\n$x^2 ${mStr}x - ${a * b}$`, answer: `(x+${a})(x-${b})`, answerDisplay: `$(x + ${a})(x - ${b})$`,
+                return { clue: `${fmv}\n$x^2 ${mStr}x - ${a * b}$`, answer: `(x+${a})(x-${b})`, answerDisplay: `$(x + ${a})(x - ${b})$`,
                     worked: `Numbers that multiply to $-${a * b}$ and add to $${mid}$ are $${a}$ and $-${b}$, so $(x + ${a})(x - ${b})$` };
             }
             // Common factor: ax² + bx = x(ax + b)
             const cf = ri(rng, 2, 5), coeff = ri(rng, 1, 6);
-            return { clue: `Factorise:\n$${cf}x^2 + ${cf * coeff}x$`, answer: `${cf}x(x+${coeff})`, answerDisplay: `$${cf}x(x + ${coeff})$`,
+            return { clue: `${fmv}\n$${cf}x^2 + ${cf * coeff}x$`, answer: `${cf}x(x+${coeff})`, answerDisplay: `$${cf}x(x + ${coeff})$`,
                 worked: `Take out the common factor $${cf}x$: $${cf}x(x + ${coeff})$` };
         }
         // Hard
@@ -4310,7 +4322,7 @@ function _genAlgebraOp(rng, diff, op) {
         const trinomial = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
         const f1 = _binomStr(p, 'x', q), f2 = _binomStr(r, 'x', s);
         const pre = k > 1 ? String(k) : '';
-        return { clue: `${k > 1 ? 'Factorise fully' : rc(rng, ['Factorise', 'Factorise the expression', 'Factorise completely', 'Write in factorised form'])}:\n$${trinomial}$`,
+        return { clue: `${k > 1 ? 'Factorise fully' : rc(rng, FACTORISE_VERBS)}:\n$${trinomial}$`,
             answer: `${pre}${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${pre}${f1}${f2}$`,
             worked: k > 1
                 ? `Take out the common factor $${k}$: $${k}(${polyStr([[p * r, 'x^2'], [b / k, 'x'], [q * s, '']])}) = ${pre}${f1}${f2}$`
@@ -4369,7 +4381,7 @@ function _genAlgebraOp(rng, diff, op) {
             const g = gcd(num, L);
             const n2 = num / g, d2 = L / g;
             const ansDisp = d2 === 1 ? `${n2}x` : `\\frac{${n2}x}{${d2}}`;
-            return { clue: `Simplify:\n$\\frac{${c1}x}{${p}} + \\frac{${c2}x}{${q}}$`,
+            return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$\\frac{${c1}x}{${p}} + \\frac{${c2}x}{${q}}$`,
                 answer: `${n2}x/${d2}`, answerDisplay: `$${ansDisp}$`,
                 worked: `Common denominator $${L}$: $\\frac{${c1 * (L / p)}x + ${c2 * (L / q)}x}{${L}} = ${d2 === 1 ? `${n2}x` : `\\frac{${n2}x}{${d2}}`}$` };
         }
@@ -4378,7 +4390,7 @@ function _genAlgebraOp(rng, diff, op) {
             const m = ri(rng, 1, 5), n = ri(rng, 1, 5);
             if (m === n) return _genAlgebraOp(rng, diff, op);
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6);
-            return { clue: `${rc(rng, ['Simplify', 'Write as a single fraction', 'Express as a single fraction', 'Combine into a single fraction'])}:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
+            return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
                 answer: 'expression',
                 answerDisplay: `$\\dfrac{${a}(x + ${n}) - ${b}(x + ${m})}{(x + ${m})(x + ${n})}$`,
                 worked: `Common denominator $(x + ${m})(x + ${n})$ gives $\\dfrac{${a}(x+${n}) - ${b}(x+${m})}{(x+${m})(x+${n})}$.` };
@@ -4386,7 +4398,7 @@ function _genAlgebraOp(rng, diff, op) {
         // Hard: simplify (x² − a²) / (x² + (a+b)x + ab) = (x−a)/(x+b)
         const a = ri(rng, 2, 6); let b = ri(rng, 1, 6);
         if (b === a) b = a + 1;
-        return { clue: `${rc(rng, ['Simplify by factorising', 'Simplify fully by factorising', 'Factorise and simplify', 'Simplify, factorising where possible'])}:\n$\\dfrac{x^2 - ${a * a}}{x^2 + ${a + b}x + ${a * b}}$`,
+        return { clue: `${rc(rng, ['Simplify by factorising', 'Simplify fully by factorising', 'Factorise and simplify', 'Simplify, factorising where possible', 'Factorise the numerator and denominator, then simplify', 'Reduce to simplest form by factorising', 'Cancel common factors after factorising', 'Simplify by factorising, where possible'])}:\n$\\dfrac{x^2 - ${a * a}}{x^2 + ${a + b}x + ${a * b}}$`,
             answer: `(x-${a})/(x+${b})`, answerDisplay: `$\\dfrac{x - ${a}}{x + ${b}}$`,
             worked: `$\\dfrac{(x-${a})(x+${a})}{(x+${a})(x+${b})} = \\dfrac{x-${a}}{x+${b}}$` };
     }
@@ -4473,6 +4485,10 @@ function _genAlgebraOp(rng, diff, op) {
                 `Write $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a single power of $${base}$.`,
                 `Simplify $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ and give your answer as a power of $${base}$.`,
                 `Express $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a single power of $${base}$.`,
+                `Combine $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ into one power of $${base}$.`,
+                `Use the index laws to write $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a power of $${base}$.`,
+                `Find a single index for $${base}$ equal to $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$.`,
+                `What power of $${base}$ is equal to $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$?`,
             ]),
             answer: `${base}^${total}`,
             answerDisplay: `$${base}^{${total}}$`,
@@ -4498,7 +4514,8 @@ function _genAlgebraOp(rng, diff, op) {
     if (op === 'simultaneous') return _genSimultaneous(rng, diff);
 
     if (op === 'surds-simplify') {
-        const sv = rc(rng, ['Simplify:', 'Simplify the surd:', 'Write in simplest form:', 'Express in simplest surd form:']);
+        const sv = rc(rng, ['Simplify:', 'Simplify the surd:', 'Write in simplest form:', 'Express in simplest surd form:',
+            'Write in simplest surd form:', 'Simplify this surd:', 'Express as a simplified surd:', 'Write as a surd in simplest form:']);
         // Hard: rationalise the denominator  a/√n = a√n / n
         if (diff === 'Hard' && rng() < 0.4) {
             const n = rc(rng, [2, 3, 5, 7]);
@@ -8680,7 +8697,16 @@ function genLinear(rng, diff, allowedOps) {
             const m = ri(rng, 1, 5), c = ri(rng, 1, 8) * (rng() < 0.5 ? 1 : -1);
             const g = _generalForm(m, -1, c);
             const { full } = _linEqStr(m, c);
-            return { clue: `Rewrite $y = ${full}$ in the general form $ax + by + c = 0$.`,
+            return { clue: rc(rng, [
+                    `Rewrite $y = ${full}$ in the general form $ax + by + c = 0$.`,
+                    `Write $y = ${full}$ in the form $ax + by + c = 0$.`,
+                    `Express $y = ${full}$ in general form, $ax + by + c = 0$.`,
+                    `Change $y = ${full}$ to the form $ax + by + c = 0$, using integer coefficients.`,
+                    `Write the line $y = ${full}$ in general form, $ax + by + c = 0$.`,
+                    `Rearrange $y = ${full}$ into the form $ax + by + c = 0$.`,
+                    `Convert $y = ${full}$ to general form.`,
+                    `Write the equation $y = ${full}$ with all terms on one side, in the form $ax + by + c = 0$.`,
+                ]),
                 answer: g.plain, answerDisplay: `$${g.tex}$`,
                 worked: `Move every term to one side: $0 = ${m}x - y ${c < 0 ? '-' : '+'} ${Math.abs(c)}$, so $${g.tex}$.` };
         }
@@ -8747,7 +8773,7 @@ function genLinear(rng, diff, allowedOps) {
         const seq = [1, 2, 3, 4].map(term);
         // Easy: matchstick/toothpick context (the guide's hexagon style)
         if (diff === 'Easy' && rng() < 0.5) {
-            const shape = rc(rng, ['squares', 'triangles', 'hexagons']);
+            const shape = rc(rng, ['squares', 'triangles', 'hexagons', 'pentagons', 'octagons']);
             return {
                 clue: `A pattern of ${shape} is made from matchsticks. 1 shape uses $${term(1)}$, 2 use $${term(2)}$, 3 use $${term(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
                 answer: `T=${fmtRule}`,
@@ -8766,7 +8792,8 @@ function genLinear(rng, diff, allowedOps) {
             };
         }
         return {
-            clue: `Write a rule for the $n$th term of the pattern $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`,
+            clue: `${rc(rng, ['Write a rule for the $n$th term of the pattern', 'Find a rule for the $n$th term of the pattern',
+                'Give a formula for the $n$th term of the pattern', 'Find the rule for the $n$th term of the number pattern'])} $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`,
             answer: `T=${fmtRule}`,
             answerDisplay: `$T_n = ${fmtRule}$`,
             worked: `Common difference $= ${a}$, so $T_n = ${a}n${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${fmtRule}$`,
@@ -8887,6 +8914,10 @@ function genLinear(rng, diff, allowedOps) {
                     `Calculate the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                     `Find the gradient of the line joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                     `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. Find its gradient.`,
+                    `Work out the gradient of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Determine the gradient of the line passing through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `A straight line joins $(${x1}, ${y1})$ to $(${x2}, ${y2})$. Calculate its gradient.`,
+                    `What is the gradient of the line joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$?`,
                 ]),
                 answer: String(m),
                 answerDisplay: `$m = ${m}$`,
@@ -8977,6 +9008,10 @@ function genLinear(rng, diff, allowedOps) {
                     `Calculate the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                     `Determine the coordinates of the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                     `Find the midpoint of the line segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Work out the midpoint of the segment joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `The points $(${x1}, ${y1})$ and $(${x2}, ${y2})$ are joined by a segment. Find its midpoint.`,
+                    `Calculate the coordinates of the midpoint between $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Find the point halfway between $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                 ]),
                 answer: `(${mx},${my})`,
                 answerDisplay: `$(${mx}, ${my})$`,
@@ -9105,7 +9140,16 @@ function genLinear(rng, diff, allowedOps) {
         const m = ri(rng, 1, 4) * (rng() < 0.5 ? -1 : 1), c = ri(rng, 1, 8) * (rng() < 0.5 ? -1 : 1);
         const { full } = _linEqStr(m, c);
         return {
-            clue: `Find the equation of the line with gradient $${m}$ and $y$-intercept $${c}$.`,
+            clue: rc(rng, [
+                `Find the equation of the line with gradient $${m}$ and $y$-intercept $${c}$.`,
+                `Write the equation of the line with gradient $${m}$ and $y$-intercept $${c}$.`,
+                `Determine the equation of the line that has gradient $${m}$ and $y$-intercept $${c}$.`,
+                `Find the equation of the straight line with gradient $${m}$ and $y$-intercept $${c}$.`,
+                `A line has gradient $${m}$ and $y$-intercept $${c}$. Write its equation.`,
+                `A line has gradient $${m}$ and crosses the $y$-axis at $${c}$. Find its equation.`,
+                `A line has gradient $${m}$ and cuts the $y$-axis at $${c}$. Give its equation.`,
+                `State the equation of the line with gradient $${m}$ and $y$-intercept $${c}$.`,
+            ]),
             answer: _linePlain(m, 1, c), answerDisplay: `$y = ${full}$`,
             worked: `Use $y = mx + c$ with $m = ${m}$ and $c = ${c}$: $y = ${full}$`,
         };
@@ -11780,7 +11824,10 @@ function genFunctions(rng, diff, allowedOps) {
         if (rng() < 0.5) {
             // y = √(a² − x²): domain −a ≤ x ≤ a, range 0 ≤ y ≤ a
             const wantRange = rng() < 0.5;
-            return { clue: `State the *${wantRange ? 'range' : 'domain'}* of $f(x) = \\sqrt{${a * a} - x^2}$.`,
+            const lead = wantRange
+                ? rc(rng, ['State the *range* of', 'What is the *range* of', 'Find the *range* of'])
+                : rc(rng, ['State the *domain* of', 'What is the *domain* of', 'Find the *domain* of']);
+            return { clue: `${lead} $f(x) = \\sqrt{${a * a} - x^2}$${lead.startsWith('What') ? '?' : '.'}`,
                 answer: wantRange ? `0<=y<=${a}` : `-${a}<=x<=${a}`,
                 answerDisplay: wantRange ? `$0 \\le y \\le ${a}$` : `$-${a} \\le x \\le ${a}$`,
                 worked: wantRange ? `The semicircle reaches from $0$ up to $${a}$.` : `Need $${a * a} - x^2 \\ge 0 \\Rightarrow -${a} \\le x \\le ${a}$.`,
@@ -11788,7 +11835,8 @@ function genFunctions(rng, diff, allowedOps) {
         }
         // y = 1/(x − h): domain x ≠ h, range y ≠ 0
         const h = ri(rng, -4, 4);
-        return { clue: `State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
+        return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
+                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
             worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.`,
             diagram: { type: 'hyperbola', a: 1, h, k: 0 } };

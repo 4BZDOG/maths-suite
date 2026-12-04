@@ -161,11 +161,13 @@ function _genWordProblem(rng, diff) {
         if (rng() < 0.4) return _wpEasyExtra(rng);
         if (rng() < 0.5) {
             const n = ri(rng, 2, 15), m = ri(rng, 2, 6), a = ri(rng, 1, 10);
-            return { clue: `I think of a number, multiply it by $${m}$ and add $${a}$. The result is $${m * n + a}$. What is the number?`,
+            return { clue: rc(rng, [`I think of a number, multiply it by $${m}$ and add $${a}$. The result is $${m * n + a}$. What is the number?`,
+                    `Multiply an unknown number by $${m}$ and then add $${a}$. The answer is $${m * n + a}$. Find the number.`]),
                 answer: String(n), answerDisplay: `$${n}$`, worked: `$(${m * n + a} - ${a}) \\div ${m} = ${n}$` };
         }
         const x = ri(rng, 2, 12), d = ri(rng, 1, 6), P = 4 * x + 2 * d;
-        return { clue: `A rectangle has width $x$ cm and length $(x + ${d})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+        return { clue: rc(rng, [`A rectangle has width $x$ cm and length $(x + ${d})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+                `The length of a rectangle is $(x + ${d})$ cm and its width is $x$ cm. The perimeter is $${P}$ cm. Find $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$4x = ${P} - ${2 * d}$, so $x = ${x}$` };
     }
     if (diff === 'Medium') {
@@ -187,18 +189,21 @@ function _genWordProblem(rng, diff) {
     if (pick === 0) {
         const w = ri(rng, 2, 9), x = ri(rng, 1, 12), a = ri(rng, 2, 5), b = ri(rng, 1, 9);
         const area = w * (a * x + b);
-        return { clue: `A rectangle has width $${w}$ cm and length $(${a}x + ${b})$ cm. Its area is $${area}$ cm². Find $x$.`,
+        return { clue: rc(rng, [`A rectangle has width $${w}$ cm and length $(${a}x + ${b})$ cm. Its area is $${area}$ cm². Find $x$.`,
+                `A rectangle is $${w}$ cm wide and $(${a}x + ${b})$ cm long. Its area is $${area}$ cm². Find $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$${w}(${a}x + ${b}) = ${area}$, so $${a}x = ${area / w - b}$ and $x = ${x}$` };
     }
     if (pick === 1) {
         const h = ri(rng, 1, 10), rA = ri(rng, 10, 60), gap = ri(rng, 5, 30);
         const rB = rA + gap, F = gap * h;
-        return { clue: `Company A charges $\\$${F}$ plus $\\$${rA}$ per hour. Company B charges $\\$${rB}$ per hour. After how many hours do they cost the same?`,
+        return { clue: rc(rng, [`Company A charges $\\$${F}$ plus $\\$${rA}$ per hour. Company B charges $\\$${rB}$ per hour. After how many hours do they cost the same?`,
+                `Company B charges $\\$${rB}$ per hour. Company A charges a fee of $\\$${F}$ plus $\\$${rA}$ per hour. After how many hours do the two companies charge the same amount?`]),
             answer: String(h), answerDisplay: _P(h, 'hour'), worked: `$${F} + ${rA}h = ${rB}h$, so $${gap}h = ${F}$ and $h = ${h}$` };
     }
     const x = ri(rng, 2, 10), d1 = ri(rng, 1, 9), d2 = ri(rng, 1, 9), d3 = ri(rng, 1, 9);
     const P = 5 * x + d1 + d2 + d3;
-    return { clue: `A quadrilateral has sides $x$ cm, $(x + ${d1})$ cm, $(x + ${d2})$ cm and $(2x + ${d3})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+    return { clue: rc(rng, [`A quadrilateral has sides $x$ cm, $(x + ${d1})$ cm, $(x + ${d2})$ cm and $(2x + ${d3})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+            `The perimeter of a quadrilateral is $${P}$ cm. Its sides are $x$ cm, $(x + ${d1})$ cm, $(x + ${d2})$ cm and $(2x + ${d3})$ cm. Find $x$.`]),
         answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$5x = ${P} - ${d1 + d2 + d3}$, so $x = ${x}$` };
 }
 
@@ -208,27 +213,32 @@ function _wpEasyExtra(rng) {
     const k = rng();
     if (k < 0.34) {
         const x = ri(rng, 2, 15), P = 3 * x;
-        return { clue: `An equilateral triangle has sides of $x$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+        return { clue: rc(rng, [`An equilateral triangle has sides of $x$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+                `Each side of an equilateral triangle is $x$ cm. The perimeter is $${P}$ cm. Find $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$3x = ${P}$, so $x = ${x}$` };
     }
     if (k < 0.67) {
         const p = ri(rng, 2, 9), n = ri(rng, 2, 12), T = p * n;
-        return { clue: `Pencils cost $\\$${p}$ each. I spend $\\$${T}$ on pencils. How many pencils do I buy?`,
+        return { clue: rc(rng, [`Pencils cost $\\$${p}$ each. I spend $\\$${T}$ on pencils. How many pencils do I buy?`,
+                `Each pencil costs $\\$${p}$. I spend $\\$${T}$ on pencils. How many pencils can I buy?`]),
             answer: String(n), answerDisplay: _P(n, 'pencil'), worked: `$${T} \\div ${p} = ${n}$` };
     }
     const a = ri(rng, 1, 9), n = ri(rng, a + 1, 20), T = 2 * (n - a);
-    return { clue: `I think of a number and subtract $${a}$. I then double the result, which gives $${T}$. What is my number?`,
+    return { clue: rc(rng, [`I think of a number and subtract $${a}$. I then double the result, which gives $${T}$. What is my number?`,
+            `I subtract $${a}$ from a number and then double the result. The answer is $${T}$. What was the original number?`]),
         answer: String(n), answerDisplay: `$${n}$`, worked: `$${T} \\div 2 = ${n - a}$, so the number is $${n - a} + ${a} = ${n}$` };
 }
 // Hard: a triangle with algebraic angles, and three consecutive even numbers.
 function _wpHardExtra(rng) {
     if (rng() < 0.5) {
         const x = ri(rng, 30, 40), a = ri(rng, 1, 20), b = 6 * x + a - 180;
-        return { clue: `The angles of a triangle are $x$°, $(2x + ${a})$° and $(3x - ${b})$°. Find $x$.`,
+        return { clue: rc(rng, [`The angles of a triangle are $x$°, $(2x + ${a})$° and $(3x - ${b})$°. Find $x$.`,
+                `In a triangle, the three angles are $x$°, $(2x + ${a})$° and $(3x - ${b})$°. Find the value of $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$x + (2x + ${a}) + (3x - ${b}) = 180$, so $6x = ${180 - a + b}$ and $x = ${x}$` };
     }
     const k = ri(rng, 1, 40), S = 6 * k + 6;
-    return { clue: `The sum of three consecutive even numbers is $${S}$. Find the largest of the three numbers.`,
+    return { clue: rc(rng, [`The sum of three consecutive even numbers is $${S}$. Find the largest of the three numbers.`,
+            `Three consecutive even numbers add to $${S}$. What is the largest of the three numbers?`]),
         answer: String(2 * k + 4), answerDisplay: `$${2 * k + 4}$`, worked: `$${S} + 6 = ${S + 6}$, so $${S + 6} \\div 3 = ${2 * k + 4}$` };
 }
 
@@ -256,30 +266,35 @@ function _genLinearModels(rng, diff) {
         const k = rng();
         if (k < 0.2) {
             const F = ri(rng, 5, 30), r = ri(rng, 2, 15), t = ri(rng, 2, 12);
-            return { clue: `The cost, in dollars, of hiring a bike for $t$ hours is $C = ${F} + ${r}t$. Find the cost of hiring the bike for $${t}$ hours.`,
+            return { clue: rc(rng, [`The cost, in dollars, of hiring a bike for $t$ hours is $C = ${F} + ${r}t$. Find the cost of hiring the bike for $${t}$ hours.`,
+                    `A bike hire company charges $C = ${F} + ${r}t$ dollars for $t$ hours. Calculate $C$ when $t = ${t}$.`]),
                 answer: String(F + r * t), answerDisplay: `$\\$${F + r * t}$`, worked: `$C = ${F} + ${r} \\times ${t} = ${F + r * t}$` };
         }
         if (k < 0.4) {
             const F10 = rc(rng, [5, 10, 15, 20, 25]), R10 = ri(rng, 1, 9), t = ri(rng, 2, 20);
             const C = (F10 + R10 * t) / 10;
-            return { clue: `A phone call costs $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. How long is a call that costs $\\$${money(C)}$?`,
+            return { clue: rc(rng, [`A phone call costs $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. How long is a call that costs $\\$${money(C)}$?`,
+                    `A phone call is charged $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. Find the length of a call that costs $\\$${money(C)}$.`]),
                 answer: String(t), answerDisplay: _P(t, 'minute'),
                 worked: `$${money(C)} - ${F10 / 10} = ${money((R10 * t) / 10)}$, so $t = ${money((R10 * t) / 10)} \\div ${R10 / 10} = ${t}$` };
         }
         if (k < 0.6) {
             const F = ri(rng, 3, 20), r = ri(rng, 2, 9), d = ri(rng, 3, 30);
-            return { clue: `A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. A fare costs $\\$${F + r * d}$. How far did the trip go, in km?`,
+            return { clue: rc(rng, [`A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. A fare costs $\\$${F + r * d}$. How far did the trip go, in km?`,
+                    `A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. Find $d$ when the fare is $\\$${F + r * d}$.`]),
                 answer: String(d), answerDisplay: `$${d}$ km`,
                 worked: `$${F + r * d} - ${F} = ${r * d}$, so $d = ${r * d} \\div ${r} = ${d}$` };
         }
         if (k < 0.8) {
             const F = ri(rng, 20, 80), r = ri(rng, 3, 15) * 5, h = ri(rng, 2, 8);
-            return { clue: `A plumber charges a call-out fee of $\\$${F}$ plus an hourly rate. A job lasting $${h}$ hours costs $\\$${F + r * h}$ in total. Find the hourly rate.`,
+            return { clue: rc(rng, [`A plumber charges a call-out fee of $\\$${F}$ plus an hourly rate. A job lasting $${h}$ hours costs $\\$${F + r * h}$ in total. Find the hourly rate.`,
+                    `The total cost of a plumber's job lasting $${h}$ hours is $\\$${F + r * h}$. The call-out fee is $\\$${F}$ and the rest is charged hourly. Find the hourly rate.`]),
                 answer: String(r), answerDisplay: `$\\$${r}$ per hour`,
                 worked: `$${F + r * h} - ${F} = ${r * h}$, so the rate is $${r * h} \\div ${h} = ${r}$ per hour` };
         }
         const F = ri(rng, 10, 40), r = ri(rng, 3, 12), n = ri(rng, 6, 18);
-        return { clue: `A gym membership costs a joining fee of $\\$${F}$ plus $\\$${r}$ per month. What is the total cost after $${n}$ months?`,
+        return { clue: rc(rng, [`A gym membership costs a joining fee of $\\$${F}$ plus $\\$${r}$ per month. What is the total cost after $${n}$ months?`,
+                `A gym charges a joining fee of $\\$${F}$ and then $\\$${r}$ for each month. Find the total cost after $${n}$ months.`]),
             answer: String(F + r * n), answerDisplay: `$\\$${F + r * n}$`,
             worked: `$${F} + ${r} \\times ${n} = ${F + r * n}$` };
     }
@@ -289,21 +304,26 @@ function _genLinearModels(rng, diff) {
     // Two readings of the same pair of charges: the gap gives the rate, then back-substitute for the fixed part.
     const rateWork = `$${C2} - ${C1} = ${C2 - C1}$, so the rate is $${C2 - C1} \\div ${t2 - t1} = ${r}$`;
     const feeWork = `$${C1} - ${r} \\times ${t1} = ${F}$`;
-    if (k < 0.25) return { clue: `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee?`,
+    if (k < 0.25) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee?`,
+            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the flat fee charged by the bike hire.`]),
         answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
-    if (k < 0.5) return { clue: `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate?`,
+    if (k < 0.5) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate?`,
+            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged.`]),
         answer: String(r), answerDisplay: `$\\$${r}$ per hour`, worked: rateWork };
-    if (k < 0.65) return { clue: `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee.`,
+    if (k < 0.65) return { clue: rc(rng, [`A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee.`,
+            `A plumber charges $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. Find the call-out fee.`]),
         answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
     if (k < 0.8) {
         // Realistic fares: flagfall $3–$9, $2–$4 per km.
         const Ft = ri(rng, 3, 9), rt = ri(rng, 2, 4);
         const d1 = t1 * 5, d2 = t2 * 5, d3 = ri(rng, 6, 30);
-        return { clue: `A taxi fare is $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the fare for a $${d3}$ km trip.`,
+        return { clue: rc(rng, [`A taxi fare is $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the fare for a $${d3}$ km trip.`,
+                `A taxi charges $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What would a $${d3}$ km trip cost?`]),
             answer: String(Ft + rt * d3), answerDisplay: `$\\$${Ft + rt * d3}$`,
             worked: `$${Ft + rt * d2} - ${Ft + rt * d1} = ${rt * (d2 - d1)}$, so the rate is $${rt * (d2 - d1)} \\div ${d2 - d1} = ${rt}$ per km. Then $${Ft} + ${rt} \\times ${d3} = ${Ft + rt * d3}$` };
     }
-    return { clue: `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the monthly fee?`,
+    return { clue: rc(rng, [`A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the monthly fee?`,
+        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Find the monthly fee.`]),
         answer: String(r), answerDisplay: `$\\$${r}$ per month`, worked: rateWork };
 }
 
