@@ -9,7 +9,7 @@
 
 import { SUB_OPS } from './subOps.js';
 import {
-    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq,
+    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum,
 } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 
@@ -344,7 +344,8 @@ function genIntegers(rng, diff, allowedOps) {
         // 25-30% chance of a real-world context
         const wpChance = diff === 'Easy' ? 0.3 : 0.25;
         if (rng() < wpChance) {
-            return { clue: wpInt(rng, '+', diff, a, b), answer: String(a + b), worked: `$${a} + ${b} = ${a + b}$` };
+            const clue = wpInt(rng, '+', diff, a, b);
+            return { clue, answer: String(a + b), ...moneyAnswer(clue, a + b, { whole: true }), worked: `$${a} + ${b} = ${a + b}$` };
         }
         const clue = rc(rng, [
             `${rc(rng, CALC_VERBS)} $${a} + ${b}$`,
@@ -410,7 +411,8 @@ function genIntegers(rng, diff, allowedOps) {
         const max = diff === 'Easy' ? 50 : diff === 'Medium' ? 500 : 9999;
         const a = ri(rng, 1, max), b = ri(rng, 1, a);
         if (rng() < 0.25) {
-            return { clue: wpInt(rng, '-', diff, a, b), answer: String(a - b), worked: `$${a} - ${b} = ${a - b}$` };
+            const clue = wpInt(rng, '-', diff, a, b);
+            return { clue, answer: String(a - b), ...moneyAnswer(clue, a - b, { whole: true }), worked: `$${a} - ${b} = ${a - b}$` };
         }
         const clue = rc(rng, [
             `${rc(rng, CALC_VERBS)} $${a} - ${b}$`,
@@ -666,11 +668,11 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
                 const ctx = rc(rng, [
                     `Sarah runs $${a}$ km on Monday and $${b}$ km on Tuesday. How far did she run in total?`,
                     `A jug holds $${a}$ L of water. $${b}$ L more is added. How much water is in the jug?`,
-                    `Tom spends $\\$${a}$ on a snack and $\\$${b}$ on a drink. How much did he spend altogether?`,
+                    `Tom spends $\\$${money(a)}$ on a snack and $\\$${money(b)}$ on a drink. How much did he spend altogether?`,
                     `A plant is $${a}$ m tall and grows another $${b}$ m. What is its new height?`,
                     `Mia walks $${a}$ km, then $${b}$ km more. How far has she walked in total?`,
                 ]);
-                return { clue: ctx, answer: String(ans), worked: `$${a} + ${b} = ${ans}$` };
+                return { clue: ctx, answer: String(ans), ...moneyAnswer(ctx, ans), worked: `$${a} + ${b} = ${ans}$` };
             }
             const ph = rc(rng, [
                 `${rc(rng, CALC_VERBS)} $${a} + ${b}$`,
@@ -691,9 +693,9 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
                 const ctx = rc(rng, [
                     `A bottle holds $${a}$ L of juice. $${bR}$ L is poured out. How much remains?`,
                     `A ribbon is $${a}$ m long. A piece of $${bR}$ m is cut off. What length is left?`,
-                    `Sam has $\\$${a}$ and spends $\\$${bR}$. How much money is left?`,
+                    `Sam has $\\$${money(a)}$ and spends $\\$${money(bR)}$. How much money is left?`,
                 ]);
-                return { clue: ctx, answer: String(ans), worked: `$${a} - ${bR} = ${ans}$` };
+                return { clue: ctx, answer: String(ans), ...moneyAnswer(ctx, ans), worked: `$${a} - ${bR} = ${ans}$` };
             }
             const ph = rc(rng, [
                 `${rc(rng, CALC_VERBS)} $${a} - ${bR}$`,
@@ -710,9 +712,9 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
                 const ctx = rc(rng, [
                     `A bottle holds $${a}$ L. How much do $${b}$ bottles hold?`,
                     `One ribbon is $${a}$ m long. What is the total length of $${b}$ ribbons?`,
-                    `A snack costs $\\$${a}$. Find the cost of $${b}$ snacks.`,
+                    `A snack costs $\\$${money(a)}$. Find the cost of $${b}$ snacks.`,
                 ]);
-                return { clue: ctx, answer: String(ans), worked: `$${a} \\times ${b} = ${ans}$` };
+                return { clue: ctx, answer: String(ans), ...moneyAnswer(ctx, ans), worked: `$${a} \\times ${b} = ${ans}$` };
             }
             const ph = rc(rng, [
                 `${rc(rng, CALC_VERBS)} $${a} \\times ${b}$`,
@@ -781,11 +783,11 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
             const ansM = round(a * b, 2);
             if (rng() < 0.25) {
                 const ctx = rc(rng, [
-                    `A piece of fabric costs $\\$${a}$ per metre. Find the cost of $${b}$ metres.`,
+                    `A piece of fabric costs $\\$${money(a)}$ per metre. Find the cost of $${b}$ metres.`,
                     `Each bag weighs $${a}$ kg. What is the total mass of $${b}$ bags?`,
                     `A car uses $${a}$ L of fuel per trip. How much fuel is used in $${b}$ trips?`,
                 ]);
-                return { clue: ctx, answer: String(ansM), worked: `$${a} \\times ${b} = ${ansM}$` };
+                return { clue: ctx, answer: String(ansM), ...moneyAnswer(ctx, ansM), worked: `$${a} \\times ${b} = ${ansM}$` };
             }
             const ph = rc(rng, [
                 `${rc(rng, CALC_VERBS)} $${a} \\times ${b}$`,
@@ -805,10 +807,10 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
                 if (rng() < 0.3) {
                     const ctx = rc(rng, [
                         `A rope of $${dvStr}$ m is cut into $${b}$ equal pieces. How long is each piece?`,
-                        `$${b}$ friends share $\\$${dvStr}$ equally. How much does each friend receive?`,
+                        `$${b}$ friends share $\\$${money(A * b / 100)}$ equally. How much does each friend receive?`,
                         `A jug holds $${dvStr}$ L and is poured equally into $${b}$ bottles. How much goes in each bottle?`,
                     ]);
-                    return { clue: ctx, answer: ansStr, worked: `$${dvStr} \\div ${b} = ${ansStr}$` };
+                    return { clue: ctx, answer: ansStr, ...moneyAnswer(ctx, A / 100), worked: `$${dvStr} \\div ${b} = ${ansStr}$` };
                 }
                 const ph = rc(rng, [
                     `${rc(rng, DIV_VERBS)} $${dvStr} \\div ${b}$`,
@@ -901,9 +903,9 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
             const ctx = rc(rng, [
                 `A container holds $${a}$ L. After pouring out $${b}$ L, how much is left?`,
                 `A rod is $${a}$ m long. A section of $${b}$ m is removed. What length remains?`,
-                `An account has $\\$${a}$. After spending $\\$${b}$, what is the balance?`,
+                `An account has $\\$${money(a)}$. After spending $\\$${money(b)}$, what is the balance?`,
             ]);
-            return { clue: ctx, answer: String(ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
+            return { clue: ctx, answer: String(ansH2), ...moneyAnswer(ctx, ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
         }
         const ph = rc(rng, [
             `${rc(rng, CALC_VERBS)} $${a} - ${b}$`,
@@ -919,11 +921,11 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         const ansH4 = round(a * b, 2);
         if (rng() < 0.25) {
             const ctx = rc(rng, [
-                `A plumber charges $\\$${a}$ per minute. Find the cost for $${b}$ minutes of work.`,
+                `A plumber charges $\\$${money(a)}$ per minute. Find the cost for $${b}$ minutes of work.`,
                 `Each tile is $${a}$ m wide. What is the total width of $${b}$ tiles?`,
                 `A jogger runs $${a}$ km each lap. How far in $${b}$ laps?`,
             ]);
-            return { clue: ctx, answer: String(ansH4), worked: `$${a} \\times ${b} = ${ansH4}$` };
+            return { clue: ctx, answer: String(ansH4), ...moneyAnswer(ctx, ansH4), worked: `$${a} \\times ${b} = ${ansH4}$` };
         }
         const ph = rc(rng, [
             `${rc(rng, CALC_VERBS)} $${a} \\times ${b}$`,
@@ -947,7 +949,7 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
     const ph3h = rc(rng, [
         `$${len}$ ${unit3}s of ${item3} cost $\\$${rate}$ per ${unit3}. Find the *total cost*.`,
         `Calculate the cost of $${len}$ ${unit3}s of ${item3} at $\\$${rate}$ per ${unit3}.`,
-        `A length of $${len}$ ${unit3}s at $\\$${rate}$ per ${unit3}. Find the *total cost*.`,
+        `Find the *total cost* of $${len}$ ${unit3}s of ${item3} at $\\$${rate}$ per ${unit3}.`,
     ]);
     return { clue: ph3h, answer: String(cost3), answerDisplay: `$${money(cost3)}`, worked: `$${len} \\times ${rate} = ${cost3}$` };
 }
@@ -1181,7 +1183,7 @@ function genRounding(rng, diff, allowedOps) {
                 `A school raised $\\$${n2}$. Estimate to the nearest $100$.`,
                 `A farm has $${n2}$ trees. Round to the nearest $100$.`,
             ]);
-            return { clue: ctx, answer: String(ans2), worked: `$${n2} \\to ${ans2}$ (tens digit $${d2}$ ${dir2})` };
+            return { clue: ctx, answer: String(ans2), ...moneyAnswer(ctx, ans2, { whole: true }), worked: `$${n2} \\to ${ans2}$ (tens digit $${d2}$ ${dir2})` };
         }
         const ph2 = rc(rng, [
             `Round $${n2}$ to the nearest $100$`,
@@ -1238,7 +1240,7 @@ function genRounding(rng, diff, allowedOps) {
                     `A garden has $${a}$ rows of $${b}$ plants. Estimate the total by rounding each to the nearest $10$.`,
                     `Tickets cost $\\$${b}$ each and $${a}$ are sold. Estimate the revenue by rounding to the nearest $10$.`,
                 ]);
-                return { clue: ctx, answer: String(ans), worked: `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$` };
+                return { clue: ctx, answer: String(ans), ...moneyAnswer(ctx, ans, { whole: true }), worked: `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$` };
             }
             const ph = rc(rng, [
                 `*Estimate* $${a} \\times ${b}$ by rounding each number to the nearest $10$`,
@@ -1407,7 +1409,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
     if (diff === 'Easy') {
         if (type === 0) {
             const den = rc(rng, [2, 3, 4, 5, 6, 8, 10]);
-            const num = ri(rng, 1, den - 1);
+            const num = coprimeNum(rng, den);
             const whole = den * ri(rng, 3, 15);
             const ans = (num * whole) / den;
             // 35% chance real-world context. Pair each clue with its noun so the
@@ -1430,7 +1432,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             if (rng() < 0.4) {
                 const pairs = [[2, 4], [2, 6], [2, 8], [2, 10], [3, 6], [3, 9], [3, 12], [4, 8], [4, 12], [5, 10]];
                 const [sd, ld] = rc(rng, pairs);
-                const n1 = ri(rng, 1, sd - 1), n2 = ri(rng, 1, ld - 1);
+                const n1 = coprimeNum(rng, sd), n2 = coprimeNum(rng, ld);
                 const e1 = n1 * (ld / sd), sumNum = e1 + n2;
                 const { n: sn1, d: sd1 } = simplify(sumNum, ld);
                 const ans = sd1 === 1 ? String(sn1) : `$\\frac{${sn1}}{${sd1}}$`;
@@ -1478,7 +1480,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         }
         // type 3: fraction-of with real-world context
         const den3 = rc(rng, [2, 3, 4, 5, 6, 8, 10]);
-        const num3 = ri(rng, 1, den3 - 1);
+        const num3 = coprimeNum(rng, den3);
         const whole3 = den3 * ri(rng, 3, 15);
         const ans3 = (num3 * whole3) / den3;
         const wp3 = fractionOfScene(rng, whole3, num3, den3);
@@ -1488,7 +1490,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
     if (diff === 'Medium') {
         if (type === 0) {
             const d1 = rc(rng, [2, 3, 4, 5, 6, 7]), d2 = rc(rng, [3, 4, 5, 6, 7, 8]);
-            const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+            const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
             const l = lcm(d1, d2);
             const e1 = n1 * (l / d1), e2 = n2 * (l / d2);
             // ~30% subtraction
@@ -1524,8 +1526,8 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             return { clue: `${calcVerb} $\\frac{${n1}}{${d1}} + \\frac{${n2}}{${d2}}$`, answer: ans, worked };
         }
         if (type === 1) {
-            const d1 = ri(rng, 2, 10), n1 = ri(rng, 1, d1 - 1);
-            const d2 = ri(rng, 2, 10), n2 = ri(rng, 1, d2 - 1);
+            const d1 = ri(rng, 2, 10), n1 = coprimeNum(rng, d1);
+            const d2 = ri(rng, 2, 10), n2 = coprimeNum(rng, d2);
             const ans = fracStr(n1 * n2, d1 * d2);
             const { n: _mn, d: _md } = simplify(n1 * n2, d1 * d2);
             const _inlineMul = _md === 1 ? String(_mn) : `\\frac{${_mn}}{${_md}}`;
@@ -1629,8 +1631,8 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         if (rng() < 0.35) {
             const denA = rc(rng, [3, 4, 5, 6, 7, 8, 9]);
             const denB = rc(rng, [3, 4, 5, 6, 7, 8, 9].filter(d => d !== denA));
-            const wA = ri(rng, 2, 5), nA = ri(rng, 1, denA - 1);
-            const wB = ri(rng, 1, wA - 1), nB = ri(rng, 1, denB - 1);
+            const wA = ri(rng, 2, 5), nA = coprimeNum(rng, denA);
+            const wB = ri(rng, 1, wA - 1), nB = coprimeNum(rng, denB);
             const l = lcm(denA, denB);
             const totalA = (wA * denA + nA) * (l / denA);
             const totalB = (wB * denB + nB) * (l / denB);
@@ -1652,7 +1654,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const dPool = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
         const d1 = rc(rng, dPool);
         const d2 = rc(rng, dPool.filter(d => d !== d1));
-        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
         const l = lcm(d1, d2);
         const a = n1 * (l / d1), b = n2 * (l / d2);
         const [bigN, bigD, smN, smD] = a > b ? [n1, d1, n2, d2] : [n2, d2, n1, d1];
@@ -1757,7 +1759,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                 `$${pct}\\%$ of a class of $${whole}$ students passed. How many students passed?`,
             ]);
             const worked = `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$`;
-            return { clue: ph, answer: String(ans), answerDisplay: String(ans), worked };
+            return { clue: ph, answer: String(ans), answerDisplay: String(ans), ...moneyAnswer(ph, ans), worked };
         }
         if (typeE === 3) {
             // Reverse change, Easy: find the whole from a friendly percentage, or find a
@@ -1877,7 +1879,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             ]);
             const multiplier = (100 + pct) / 100;
             const worked = `$${orig} \\times ${multiplier} = ${ans}$`;
-            return { clue: ph, answer: String(ans), worked };
+            return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans), worked };
         }
         if (type === 2) {
             const b = rc(rng, [8, 10, 16, 20, 25, 40, 50, 100]);
@@ -1904,7 +1906,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             `Calculate the result of decreasing $${origDec}$ by $${pctDec}\\%$`,
         ]);
         const multDec = (100 - pctDec) / 100;
-        return { clue: phDec, answer: String(ansDec), worked: `$${origDec} \\times ${multDec} = ${ansDec}$` };
+        return { clue: phDec, answer: String(ansDec), ...moneyAnswer(phDec, ansDec), worked: `$${origDec} \\times ${multDec} = ${ansDec}$` };
     }
     // Hard
     const type = _pickType(rng, filtered, 4);
@@ -7181,7 +7183,8 @@ function genProbability(rng, diff, allowedOps) {
             // "At least one" in repeated trials
             const n = rc(rng, [2, 3]);
             const d = rc(rng, [4, 5, 6]);
-            const pFail = ri(rng, 1, d - 1);
+            // success numerator coprime with d, so "$\frac{d-pFail}{d}$" in the clue is simplest
+            const pFail = d - coprimeNum(rng, d);
             const sFail = simplify(pFail, d);
             const pNone = Math.pow(pFail / d, n);
             const pAtLeast = round(1 - pNone, 4);
@@ -7239,7 +7242,7 @@ function genProbability(rng, diff, allowedOps) {
         const variant = ri(rng, 0, 1);
         if (variant === 0) {
             const d1 = rc(rng, [4, 5, 6, 8]), d2 = rc(rng, [4, 5, 6, 8]);
-            const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+            const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
             const numProd = n1 * n2, denProd = d1 * d2;
             const s = simplify(numProd, denProd);
             const col1 = rc(rng, ['red', 'blue', 'green']), col2 = rc(rng, ['yellow', 'white', 'purple']);
@@ -7265,7 +7268,7 @@ function genProbability(rng, diff, allowedOps) {
     const form = ri(rng, 0, 2);
     if (form === 0) {
         const d1 = rc(rng, [6, 8, 10, 12]), d2 = rc(rng, [6, 8, 10, 12]);
-        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
         const numProd = n1 * n2, denProd = d1 * d2;
         const s = simplify(numProd, denProd);
         const col1 = rc(rng, ['red', 'blue', 'white']), col2 = rc(rng, ['green', 'yellow', 'black']);
@@ -7298,7 +7301,7 @@ function genProbability(rng, diff, allowedOps) {
     }
     // Three independent events
     const d1 = rc(rng, [4, 5, 6]), d2 = rc(rng, [4, 5, 6]), d3 = rc(rng, [2, 3, 4]);
-    const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1), n3 = ri(rng, 1, d3 - 1);
+    const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2), n3 = coprimeNum(rng, d3);
     const numProd = n1 * n2 * n3, denProd = d1 * d2 * d3;
     const s = simplify(numProd, denProd);
     const ph = rc(rng, [

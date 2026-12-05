@@ -69,6 +69,14 @@ export function round(n, dp) { const f = Math.pow(10, dp); return Math.round(n *
 // so dollar amounts always render as "$17.40" (not "$17.4").
 export function money(n) { return Number(n).toFixed(2); }
 
+// answerDisplay fields for a money answer. Spread into the question object: returns
+// { answerDisplay: '$17.40' } when the clue shows dollars (a literal \$ in the clue), else {}.
+// Cents always show (2 d.p.) unless `whole` is set (whole-dollar estimates and counts: '$1200').
+export function moneyAnswer(clue, value, { whole = false } = {}) {
+    if (!clue.includes('\\$')) return {};
+    return { answerDisplay: whole ? `$${value}` : `$${money(value)}` };
+}
+
 // Verb pools — the imperative that opens each clue. The base list matches the
 // NESA Mathematics K-10 (2022) syllabus voice (Calculate / Evaluate / Find /
 // Determine), broadened with the syllabus-prominent verbs Apply, Compute,
@@ -86,6 +94,13 @@ export function lcm(a, b) { return (a * b) / gcd(a, b); }
 export function simplify(n, d) {
     const g = gcd(Math.abs(n), Math.abs(d));
     return { n: n / g, d: d / g };
+}
+// Random numerator in 1..d-1 coprime with d, so a clue's n/d is already in
+// simplest form (use when the question is not about simplifying).
+export function coprimeNum(rng, d) {
+    const cands = [];
+    for (let n = 1; n < d; n++) if (gcd(n, d) === 1) cands.push(n);
+    return rc(rng, cands);
 }
 // Render an answer fraction in the same math-mode form as the question
 // (\frac{n}{d}) so HTML preview and answer key both show stacked fractions

@@ -1,7 +1,7 @@
 // generators/exam/number.js — exam-style variants (see ./index.js for the contract).
 // Integers, Decimals, Fractions, Percentages, Financial Maths and Indices.
 
-import { ri, rc, rcFresh, gcd, fracStr, simplify, money, mcq,
+import { ri, rc, rcFresh, gcd, fracStr, simplify, money, mcq, coprimeNum,
     CALC_VERBS, MULT_VERBS, DIV_VERBS } from '../genUtils.js';
 
 // ── Small helpers ─────────────────────────────────────────────────────────────
@@ -613,7 +613,7 @@ function fractionsSimplifyConvert(rng, diff) {
 function fractionOf(rng, diff) {
     if (diff === 'Easy') return null;
     if (diff === 'Medium') {
-        const den = pick(rng, 2, 8), num = pick(rng, 1, den - 1), k = pick(rng, 2, 12);
+        const den = pick(rng, 2, 8), num = coprimeNum(rng, den), k = pick(rng, 2, 12);
         const X = den * k * 10;
         const part = (num * X) / den;
         if (rng() < 0.5) {
@@ -655,7 +655,7 @@ function fractionOf(rng, diff) {
 
 // ── Fractions / multiply-divide (extra: Easy whole × fraction) ────────────────
 function fractionWholeMul(rng) {
-    const d = pick(rng, 2, 8), n = pick(rng, 1, d - 1), w = pick(rng, 2, 24);
+    const d = pick(rng, 2, 8), n = coprimeNum(rng, d), w = pick(rng, 2, 24);
     const ans = fracStr(n * w, d);
     const s = simplify(n * w, d);
     const wk = `$\\frac{${n}}{${d}} \\times ${w} = \\frac{${n * w}}{${d}} = ${s.d === 1 ? s.n : `\\frac{${s.n}}{${s.d}}`}$`;
@@ -715,7 +715,7 @@ function pctSuccessive(rng, diff) {
     const v = (P * (100 + up) * (100 - down)) / 10000;
     return {
         clue: `An investment of $\\$${P}$ increases by $${up}\\%$, then decreases by $${down}\\%$ the next month. What is it worth now?`,
-        answer: String(Number(v.toFixed(2))), answerDisplay: `$${money(v)}$`,
+        answer: String(Number(v.toFixed(2))), answerDisplay: `$${money(v)}`,
         worked: `$${P} \\times ${(100 + up) / 100} \\times ${(100 - down) / 100} = ${money(v)}$`,
     };
 }
