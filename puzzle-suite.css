@@ -180,10 +180,10 @@
 .page .cell,
 .page .notes-text,
 .page .disp-title,
-.page .disp-sub,
 .page .disp-instruction {
     color: #0f172a !important;
 }
+.page .disp-sub { color: #555 !important; }
 
 * {
     box-sizing: border-box;
@@ -3584,14 +3584,68 @@ table.mode-cw td.cell.empty {
     text-align: right;
 }
 
-/* Difficulty label in page instruction */
-.page-instruction {
+/* Band row: outlined difficulty pill + 1/2/3 filled dots + the instruction,
+   in black ink like the sudoku sheet (reads in greyscale without hue). Paper
+   text takes literal colours: the sheet stays white in dark mode. */
+.page-instruction.band-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-    margin: 4px 0 10px 0;
-    font-weight: 600;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #555;
+    margin: 2px 0 10px;
+    padding: 0;
+    border-bottom: 0;
 }
+.band-pill {
+    flex: 0 0 auto;
+    border: 1.2px solid #111;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 9px;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #111;
+}
+.band-pill--solid { background: #111; color: #fff; }
+.band-dots { display: inline-flex; gap: 3px; flex: 0 0 auto; }
+.band-dots i {
+    width: 7px; height: 7px;
+    border: 1px solid #111;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+.band-dots[data-n="1"] i:nth-child(-n+1),
+.band-dots[data-n="2"] i:nth-child(-n+2),
+.band-dots[data-n="3"] i:nth-child(-n+3) { background: #111; }
+.band-instr { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Right-hand slot of the running head: a Name line (bands) or the title (key). */
+.run-right { display: none; flex: 0 0 auto; align-items: baseline; gap: 6px; }
+.run-name { width: 230px; max-width: 42%; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #555; }
+.page .disp-title.run-title {
+    font-size: 12px;
+    font-weight: 800;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    line-height: 1;
+}
+
+/* Hero head (first printed page) vs running head (every other page). */
+.page--running .page-header { display: none; }
+.page--running .page-instruction.band-row {
+    padding-bottom: 6px;
+    border-bottom: 1px solid #111;
+    margin: 0 0 12px;
+}
+.page--running .run-right { display: flex; }
+#page4.page--lead .page-instruction { display: none; }   /* never lead; defensive */
 
 /* New page layout for question pages */
 .page-inner {
@@ -3614,31 +3668,30 @@ table.mode-cw td.cell.empty {
     align-items: stretch;
     margin-bottom: 8px;
     padding-bottom: 8px;
-    border-bottom: 2px solid var(--border, #e5e7eb);
+    border-bottom: 2px solid #111;   /* 1.5 pt rule, as printed */
 }
 
 /* Worksheet page title / subtitle — font-size scales with the user's
    "Title Scale" slider (the --title-scale CSS var). Was inline-styled on
    every page; now lives here so the four .page blocks stay readable. */
+/* Display voice (as in the Band 6 project): bold slanted capitals. */
 .page .disp-title {
-    font-size: calc(1.5rem * var(--title-scale));
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
+    font-size: calc(1.6rem * var(--title-scale));
+    font-weight: 800;
+    font-style: italic;
+    text-transform: uppercase;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
 }
 .page .disp-sub {
     font-size: calc(1rem * var(--title-scale));
-    color: var(--text-muted);
-    font-weight: 500;
-    margin-top: 2px;
+    font-weight: 400;
+    margin-top: 3px;
 }
 
 /* Difficulty band tint on the instruction strip icon. The icon colour
    was an inline style on each page; this consolidates them and matches
    the colours used by .page-btn[data-page=N].active for visual coherence. */
-#p1-instruction .fa-seedling { color: #10b981; margin-right: 6px; }
-#p2-instruction .fa-bolt     { color: #f59e0b; margin-right: 6px; }
-#p3-instruction .fa-fire     { color: #ef4444; margin-right: 6px; }
 
 /* Name / Class / Date strip. Rows are LEFT-aligned inside the block so the
    "Name:" / "Class:" labels line up in a column (matching the PDF header),
@@ -3660,8 +3713,8 @@ table.mode-cw td.cell.empty {
 }
 .page-header-right > div {
     font-size: 11px;
-    color: var(--text-muted, #94a3b8);
-    font-weight: 600;
+    color: #555;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .04em;
     white-space: nowrap;
@@ -3673,9 +3726,8 @@ table.mode-cw td.cell.empty {
 .hdr-line {
     flex: 1 1 auto;
     min-width: 28px;
-    border-bottom: 1.5px solid currentColor;
+    border-bottom: 1px solid #787878;   /* solid write-in rule, prints in greyscale */
     height: 0;
-    opacity: .5;
 }
 .hdr-date-label { margin-left: 8px; }
 
@@ -3745,7 +3797,7 @@ table.mode-cw td.cell.empty {
 }
 
 [data-theme="dark"] .page-header {
-    border-bottom-color: var(--border);
+    border-bottom-color: #111;   /* paper stays white */
 }
 
 /* ---- Outcomes worksheet header (above questions) ----------- */
