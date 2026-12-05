@@ -2,10 +2,9 @@
 // pdf/pdfHelpers.js — Shared helpers used by all PDF draw modules
 // =============================================================
 import { ink } from '../core/ink.js';
-import { drawDiffIcon } from './pdfIcons.js';
+import { drawDiffIcon, DIFF_ICON_PATHS } from './pdfIcons.js';
 
 const TEAL_INK  = ink([13, 148, 136]);   // italic emphasis in fonts with no italic
-const MUTED_INK = [100, 116, 139];       // secondary print labels, 4.8:1 on white
 
 /**
  * Build a context object passed to all draw functions.
@@ -628,126 +627,311 @@ export function drawText(doc, text, x, y, { fontSizePt, bold = false, italic = f
 }
 
 // =============================================================
-// Page header
+// Page heads — print-first, monochrome
 // =============================================================
+// The sheet follows the sudoku-print-studio look: black ink, hierarchy from
+// weight, size and capitals, solid black rules and an outlined difficulty
+// pill — no tinted bars or emoji, so it prints crisp on a greyscale laser.
+// The title takes the Band 6 display voice: bold capitals, slanted 12°.
+//
+// The first page of each set carries the HERO head (title, subtitle,
+// Name / Class / Date). Every other page carries a one-line RUNNING head so
+// the space goes to questions.
+
+export const PRINT_INK   = [17, 17, 17];     // #111 — body ink, 18.9:1
+export const PRINT_MUTED = [85, 85, 85];     // #555 — secondary text, 7.5:1
+const WRITE_LINE  = [120, 120, 120];         // write-in rules: visible, not heavy
+const MM_PER_PT   = 0.3528;
+const DISPLAY_SHEAR = Math.tan((12 * Math.PI) / 180);
+const DISPLAY_TRACK = 0.02;                  // letter-spacing, em
+
+/** Difficulty bands as printed: label and how many of the three dots are filled. */
+export const PRINT_BANDS = {
+    easy:   { label: 'EASY',   dots: 1 },
+    medium: { label: 'MEDIUM', dots: 2 },
+    hard:   { label: 'HARD',   dots: 3 },
+};
+const INSTRUCTION = 'Solve each problem and write your answer.';
+
+const _stripEmoji = (t) => String(t || '').replace(/\p{Extended_Pictographic}|️|‍/gu, '').replace(/\s{2,}/g, ' ').trim();
+
+/** Prepare user text for a header line: LaTeX → text, no emoji, WinAnsi-safe for custom fonts. */
+function _headText(t, pdfFont) {
+    const s = _stripEmoji(latexToText(t || ''));
+    return pdfFont === 'helvetica' ? s : _winAnsiSafe(s);
+}
+
+/** Width (mm) of a display line at fontPt, letter-spacing included. */
+export function measureDisplay(doc, text, fontPt, pdfFont) {
+    const up = String(text).toUpperCase();
+    doc.setFont(pdfFont, 'bold');
+    doc.setFontSize(fontPt);
+    return doc.getTextWidth(up) + Math.max(0, up.length - 1) * fontPt * MM_PER_PT * DISPLAY_TRACK;
+}
 
 /**
- * Draw the standard page header.
- * @returns {number} Y position where content should start (below header)
+ * Draw one line in the DISPLAY voice: bold capitals, slanted 12°. The embedded
+ * fonts have no italic face, so the slant is a shear of the text matrix (what
+ * a PDF producer does for a synthetic italic). The shear acts in PDF space,
+ * where y runs up from the foot of the page, so the pen is pulled back by the
+ * offset that distance produces.
  */
-export function drawHeader(ctx, fullTitle, subText, instructions, isKey, setIndicator = '', pScale, exportId = '', instrColor = null, iconKey = null) {
-    const { doc, PAGE_WIDTH, MARGIN, scale, pdfFont } = ctx;
-    pScale = pScale || scale;
-    const titleScale = ctx.titleScale || 1;
+export function drawDisplayLine(doc, text, x, y, { fontPt, color = PRINT_INK, pdfFont = 'helvetica', align = 'left' }) {
+    const up = String(text).toUpperCase();
+    if (!up) return 0;
+    const w = measureDisplay(doc, up, fontPt, pdfFont);
+    // The slant leans the cap tops right by shear × cap height: pull a
+    // right-aligned line in by that much so it stays inside the margin.
+    const lean = DISPLAY_SHEAR * fontPt * MM_PER_PT * 0.72;
+    const left = align === 'right' ? x - w - lean : align === 'center' ? x - (w + lean) / 2 : x;
+    doc.setTextColor(...color);
+    const charSpace = fontPt * MM_PER_PT * DISPLAY_TRACK;
+    const canShear = typeof doc.saveGraphicsState === 'function'
+        && typeof doc.setCurrentTransformationMatrix === 'function'
+        && typeof doc.Matrix === 'function';
+    if (!canShear) { doc.text(up, left, y, { charSpace }); return w; }
+    const pageH = doc.internal.pageSize.getHeight();
+    doc.saveGraphicsState();
+    try {
+        doc.setCurrentTransformationMatrix(new doc.Matrix(1, 0, DISPLAY_SHEAR, 1, 0, 0));
+        doc.text(up, left - DISPLAY_SHEAR * (pageH - y), y, { charSpace });
+    } finally {
+        doc.restoreGraphicsState();
+    }
+    return w;
+}
 
-    // Room for the title: everything left of the right-hand block (the Name/Class/Date
-    // fields, or the "TEACHER ANSWER KEY" label). Long titles shrink to fit rather than
-    // running off the page or underneath the fields.
-    const rightBlockW = isKey ? 50 * pScale : 76;
-    const titleMaxW = PAGE_WIDTH - MARGIN * 2 - rightBlockW;
-    // Returns { pt, text }: the largest size ≥ minPt at which `text` fits, ellipsising only
-    // if even the minimum size is too wide.
-    const fitText = (text, startPt, minPt, weight) => {
-        doc.setFont(pdfFont, weight);
-        doc.setFontSize(startPt);
-        const w = doc.getTextWidth(text);
-        if (w <= titleMaxW) return { pt: startPt, text };
-        const pt = Math.max(minPt, startPt * (titleMaxW / w) * 0.98);
-        doc.setFontSize(pt);
-        let t = text;
-        while (t.length > 1 && doc.getTextWidth(t + '…') > titleMaxW) t = t.slice(0, -1);
-        return { pt, text: doc.getTextWidth(text) <= titleMaxW ? text : t.trimEnd() + '…' };
-    };
-    const fitTitle = fitText(fullTitle.toUpperCase(), 24 * pScale * titleScale, 8 * pScale, 'bold');
-    const titleTxt = fitTitle.text, titlePt = fitTitle.pt;
+/** Largest size in [minPt, startPt] at which a display line fits maxW (ellipsised if not even then). */
+function _fitDisplay(doc, text, startPt, minPt, maxW, pdfFont) {
+    let t = String(text).toUpperCase();
+    let w = measureDisplay(doc, t, startPt, pdfFont);
+    if (w <= maxW) return { pt: startPt, text: t };
+    const pt = Math.max(minPt, startPt * (maxW / w) * 0.98);
+    if (measureDisplay(doc, t, pt, pdfFont) <= maxW) return { pt, text: t };
+    while (t.length > 1 && measureDisplay(doc, t + '…', pt, pdfFont) > maxW) t = t.slice(0, -1);
+    return { pt, text: t.trimEnd() + '…' };
+}
 
-    // Title
-    drawText(doc, titleTxt, MARGIN, MARGIN + 10 * pScale, {
-        fontSizePt: titlePt,
-        bold: true,
-        color: [15, 23, 42],
-        pdfFont,
-    });
+/** Greedy word wrap for a display line. */
+function _wrapDisplay(doc, text, pt, maxW, pdfFont) {
+    const words = String(text).toUpperCase().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+        const t = cur ? `${cur} ${w}` : w;
+        if (!cur || measureDisplay(doc, t, pt, pdfFont) <= maxW) cur = t;
+        else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+}
 
-    // Subtitle
-    const fitSub = fitText(subText || '', 10 * pScale * titleScale, 6.5 * pScale, 'normal');
-    drawText(doc, fitSub.text, MARGIN, MARGIN + 17 * pScale, {
-        fontSizePt: fitSub.pt,
-        italic: true,
-        color: [100, 116, 139],
-        pdfFont,
-    });
-
-    // Right-side metadata
-    if (isKey) {
-        doc.setFont(pdfFont, 'bold');
-        doc.setFontSize(11 * pScale);
-        doc.setTextColor(220, 20, 60);
-        doc.text('TEACHER ANSWER KEY', PAGE_WIDTH - MARGIN, MARGIN + 10 * pScale, { align: 'right' });
+/**
+ * Difficulty pill: capitals in an outlined capsule, then three dots with
+ * 1 / 2 / 3 filled — the band reads in greyscale without relying on hue.
+ * `solid` inverts it (black capsule, white capitals) for the answer key.
+ * `y` is the text baseline. Returns the x just past the drawn mark.
+ */
+export function drawBandPill(doc, x, y, { label, dots = 0, solid = false, icon = null, pScale = 1, pdfFont = 'helvetica' }) {
+    const pt = 7 * pScale;
+    doc.setFont(pdfFont, 'bold');
+    doc.setFontSize(pt);
+    const charSpace = pt * MM_PER_PT * 0.08;
+    const tw = doc.getTextWidth(label) + (label.length - 1) * charSpace;
+    const padX = 2.2 * pScale, h = 4.4 * pScale;
+    const capH = pt * MM_PER_PT * 0.72;
+    const top = y - capH / 2 - h / 2;
+    // Optional difficulty icon (seedling / bolt / fire) in front of the label.
+    const iconH = capH * 1.35, iconGap = 1 * pScale;
+    const iconW = icon && DIFF_ICON_PATHS[icon] ? DIFF_ICON_PATHS[icon].w * iconH : 0;
+    const labelX = x + padX + (iconW ? iconW + iconGap : 0);
+    const w = tw + padX * 2 + (iconW ? iconW + iconGap : 0);
+    doc.setLineDashPattern([], 0);
+    doc.setDrawColor(...PRINT_INK);
+    doc.setLineWidth(0.4);
+    if (solid) {
+        doc.setFillColor(...PRINT_INK);
+        doc.roundedRect(x, top, w, h, h / 2, h / 2, 'FD');
+        doc.setTextColor(255, 255, 255);
     } else {
-        if (setIndicator) {
-            doc.setFont(pdfFont, 'bold');
-            doc.setFontSize(9 * pScale);
-            doc.setTextColor(...ink([99, 102, 241]));
-            doc.text(setIndicator, PAGE_WIDTH - MARGIN, MARGIN + 4 * pScale, { align: 'right' });
+        doc.roundedRect(x, top, w, h, h / 2, h / 2, 'S');
+        doc.setTextColor(...PRINT_INK);
+    }
+    if (iconW) drawDiffIcon(doc, icon, x + padX, y - capH / 2 - iconH / 2, iconH, solid ? [255, 255, 255] : PRINT_INK);
+    doc.text(label, labelX, y, { charSpace });
+    let cx = x + w + 2.2 * pScale;
+    if (dots > 0) {
+        const r = 0.85 * pScale, cy = y - capH / 2;
+        doc.setLineWidth(0.25);
+        doc.setFillColor(...PRINT_INK);
+        for (let i = 0; i < 3; i++) {
+            doc.circle(cx + r, cy, r, i < dots ? 'FD' : 'S');
+            cx += r * 2 + 1 * pScale;
         }
-        // Name / Class / Date fields in the top-right corner
-        const fieldX    = PAGE_WIDTH - 72;
-        const lineStart = PAGE_WIDTH - 57;
-        doc.setFont(pdfFont, 'bold');
-        doc.setFontSize(7.5 * pScale);
-        doc.setTextColor(...MUTED_INK);
-        doc.setDrawColor(200, 210, 230);
-        doc.setLineWidth(0.5);
-        doc.setLineDashPattern([1.5, 1.5], 0);
-        doc.text('NAME:', fieldX, MARGIN + 6 * pScale);
-        doc.line(lineStart, MARGIN + 7 * pScale, PAGE_WIDTH - MARGIN, MARGIN + 7 * pScale);
-        doc.text('CLASS:', fieldX, MARGIN + 12 * pScale);
-        doc.line(lineStart, MARGIN + 13 * pScale, fieldX + 26 * pScale, MARGIN + 13 * pScale);
-        doc.text('DATE:', fieldX + 29 * pScale, MARGIN + 12 * pScale);
-        doc.line(fieldX + 29 * pScale + doc.getTextWidth('DATE:') + 1.5, MARGIN + 13 * pScale, PAGE_WIDTH - MARGIN, MARGIN + 13 * pScale);
-        doc.setLineDashPattern([], 0);
+        cx += 1.2 * pScale;
+    }
+    return cx;
+}
+
+/** Solid write-in rule with a capitals label in front. Returns the rule's end x. */
+function _writeField(doc, label, x, y, endX, { pt, pdfFont }) {
+    doc.setFont(pdfFont, 'bold');
+    doc.setFontSize(pt);
+    doc.setTextColor(...PRINT_MUTED);
+    doc.text(label, x, y);
+    const lx = x + doc.getTextWidth(label) + 1.5;
+    doc.setLineDashPattern([], 0);
+    doc.setDrawColor(...WRITE_LINE);
+    doc.setLineWidth(0.25);
+    doc.line(lx, y + 0.6, endX, y + 0.6);
+    return endX;
+}
+
+/**
+ * Draw a page head.
+ *
+ * opts: { title, sub, band ('easy'|'medium'|'hard'|'key'), hero, setIndicator,
+ *         pScale, cont (continuation page of the same band) }
+ * HERO (first page of a set): display title + subtitle on the left,
+ * Name / Class / Date on the right, a heavy rule, then the band row.
+ * RUNNING (every other page): one band row with a Name field (or, on the key,
+ * the title) on the right and a light rule — about 22 mm less than the hero.
+ * @returns {number} Y where content should start
+ */
+export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = false, setIndicator = '', pScale, cont = false } = {}) {
+    const { doc, PAGE_WIDTH, MARGIN, scale, pdfFont } = ctx;
+    const ps = pScale || scale || 1;
+    const ts = ctx.titleScale || 1;
+    const right = PAGE_WIDTH - MARGIN;
+    const isKey = band === 'key';
+    const bandInfo = isKey ? { label: 'ANSWER KEY', dots: 0 } : (PRINT_BANDS[band] || PRINT_BANDS.easy);
+    const titleTxt = _headText(title, pdfFont) || 'Worksheet';
+    const subTxt   = _headText(sub, pdfFont);
+    const setTxt   = _headText(setIndicator, pdfFont);
+
+    // The band row: pill + dots, the instruction, and (hero only) the set tag.
+    const bandRow = (y, { rightReserve }) => {
+        const x = drawBandPill(doc, MARGIN, y, { label: bandInfo.label, dots: bandInfo.dots, solid: isKey, icon: isKey ? null : (PRINT_BANDS[band] ? band : 'easy'), pScale: ps, pdfFont });
+        const instr = isKey ? 'Teacher copy' : (cont ? `${INSTRUCTION} (continued)` : INSTRUCTION);
+        doc.setFont(pdfFont, 'normal');
+        doc.setFontSize(8 * ps);
+        doc.setTextColor(...PRINT_MUTED);
+        const maxW = Math.max(10, right - rightReserve - x - 3);
+        let t = instr;
+        while (t.length > 1 && doc.getTextWidth(t) > maxW) t = t.slice(0, -2) + '…';
+        doc.text(t, x, y);
+    };
+
+    if (hero) {
+        // Right-hand Name / Class / Date block (the key's hero carries no fields).
+        const fieldsW = isKey ? 0 : 70;
+        const titleMaxW = right - MARGIN - fieldsW - (fieldsW ? 6 : 0);
+        // One line down to 14 pt; past that, two lines (wrapped at a space) so
+        // a long title stays readable instead of shrinking to a whisper.
+        const startPt = 22 * ps * ts;
+        let lines, titlePt;
+        const one = _fitDisplay(doc, titleTxt, startPt, Math.min(startPt, 14 * ps), titleMaxW, pdfFont);
+        if (!one.text.endsWith('…')) {
+            lines = [one.text]; titlePt = one.pt;
+        } else {
+            titlePt = Math.min(startPt, 16 * ps);
+            for (;;) {
+                lines = _wrapDisplay(doc, titleTxt, titlePt, titleMaxW, pdfFont);
+                if (lines.length <= 2 || titlePt <= 9 * ps) break;
+                titlePt = Math.max(9 * ps, titlePt - 1);
+            }
+            if (lines.length > 2) lines = [lines[0], _fitDisplay(doc, lines.slice(1).join(' '), titlePt, titlePt, titleMaxW, pdfFont).text];
+        }
+        const capMm = (pt) => pt * MM_PER_PT * 0.72;
+        const lineGap = titlePt * MM_PER_PT * 1.1;
+        let titleY = MARGIN + capMm(titlePt) + 0.5;
+        lines.forEach((ln, k) => drawDisplayLine(doc, ln, MARGIN, titleY + k * lineGap, { fontPt: titlePt, pdfFont }));
+        titleY += (lines.length - 1) * lineGap;
+        let headBottom = titleY;
+        if (subTxt) {
+            doc.setFont(pdfFont, 'normal');
+            let subPt = 10 * ps * ts;
+            doc.setFontSize(subPt);
+            const w = doc.getTextWidth(subTxt);
+            if (w > titleMaxW) { subPt = Math.max(6.5 * ps, subPt * titleMaxW / w * 0.98); doc.setFontSize(subPt); }
+            let st = subTxt;
+            while (st.length > 1 && doc.getTextWidth(st) > titleMaxW) st = st.slice(0, -2) + '…';
+            doc.setTextColor(...PRINT_MUTED);
+            // Title descent + subtitle cap height + a 2 mm gap, so the pair
+            // stays balanced at any Title Scale.
+            headBottom = titleY + titlePt * MM_PER_PT * 0.22 + capMm(subPt) + 2.2 * ps;
+            doc.text(st, MARGIN, headBottom);
+        }
+        if (fieldsW) {
+            const fx = right - fieldsW;
+            const fpt = 7.5 * ps;
+            _writeField(doc, 'NAME', fx, MARGIN + 4 * ps, right, { pt: fpt, pdfFont });
+            const classEnd = fx + fieldsW * 0.52;
+            _writeField(doc, 'CLASS', fx, MARGIN + 11 * ps, classEnd, { pt: fpt, pdfFont });
+            _writeField(doc, 'DATE', classEnd + 3, MARGIN + 11 * ps, right, { pt: fpt, pdfFont });
+        }
+        const ruleY = Math.max(headBottom, MARGIN + 11 * ps) + 4 * ps;
+        doc.setDrawColor(...PRINT_INK);
+        doc.setLineWidth(0.53);                      // 1.5 pt, as on the sudoku sheet
+        doc.line(MARGIN, ruleY, right, ruleY);
+        const rowY = ruleY + 6 * ps;
+        if (setTxt) {
+            doc.setFont(pdfFont, 'bold');
+            doc.setFontSize(7.5 * ps);
+            doc.setTextColor(...PRINT_INK);
+            doc.text(setTxt, right, rowY, { align: 'right' });
+        }
+        bandRow(rowY, { rightReserve: setTxt ? 18 : 0 });
+        return rowY + 7 * ps;
     }
 
-    // Divider line — placed at a fixed offset from margin using base scale
-    const dividerY = MARGIN + 22 * scale;
-    doc.setDrawColor(220, 225, 235);
-    doc.setLineWidth(0.5);
-    doc.line(MARGIN, dividerY, PAGE_WIDTH - MARGIN, dividerY);
-
-    // Instruction bar with coloured left accent — always starts BELOW the divider
-    // Derive bar height from text cap-height so block and text align vertically.
-    const iColor      = instrColor || [100, 116, 139];
-    const fontSizePt  = 8 * pScale;
-    // cap-height ≈ 72% of em; 1 pt = 0.3528 mm
-    const capHeightMm = fontSizePt * 0.3528 * 0.72;
-    // Descent ≈ 20% of em below baseline
-    const descentMm   = fontSizePt * 0.3528 * 0.20;
-    // Bar top aligns with text cap top; bar bottom aligns with text baseline
-    const instrTextY  = dividerY + 5 * pScale;          // baseline: 5mm gap after divider
-    const instrBarTop = instrTextY - capHeightMm;
-    const instrH      = capHeightMm + descentMm;         // matches full text body height
-
-    // A difficulty page leads with its icon (the preview's seedling / bolt /
-    // fire); other pages keep the coloured accent bar.
-    let textX = MARGIN + 5.5;
-    if (iconKey) {
-        const iconH = capHeightMm * 1.45;
-        const iconW = drawDiffIcon(doc, iconKey, MARGIN, instrTextY - capHeightMm - (iconH - capHeightMm) / 2, iconH, iColor);
-        textX = MARGIN + iconW + 1.8;
+    // Running head: one line, light rule.
+    const rowY = MARGIN + 3.5 * ps;
+    let reserve;
+    if (isKey) {
+        const label = setTxt ? `${titleTxt} · ${setTxt}` : titleTxt;
+        const fit = _fitDisplay(doc, label, 8.5 * ps, 6 * ps, (right - MARGIN) * 0.5, pdfFont);
+        reserve = measureDisplay(doc, fit.text, fit.pt, pdfFont) + 2;
+        drawDisplayLine(doc, fit.text, right, rowY, { fontPt: fit.pt, pdfFont, align: 'right' });
     } else {
-        doc.setFillColor(...iColor);
-        doc.rect(MARGIN, instrBarTop, 2.5, instrH, 'F');
+        const fpt = 7.5 * ps;
+        let fx = right - 62;
+        if (setTxt) {
+            doc.setFont(pdfFont, 'bold');
+            doc.setFontSize(fpt);
+            doc.setTextColor(...PRINT_INK);
+            doc.text(setTxt, fx - 4, rowY, { align: 'right' });
+            fx -= 0;
+            reserve = 62 + 6 + doc.getTextWidth(setTxt);
+        } else {
+            reserve = 64;
+        }
+        _writeField(doc, 'NAME', fx, rowY, right, { pt: fpt, pdfFont });
     }
+    bandRow(rowY, { rightReserve: reserve });
+    const ruleY = rowY + 3 * ps;
+    doc.setDrawColor(...PRINT_INK);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN, ruleY, right, ruleY);
+    return ruleY + 6.5 * ps;
+}
 
-    drawText(doc, instructions.toUpperCase(), textX, instrTextY, {
-        fontSizePt,
-        bold: true,
-        color: ink(iColor),   // the bar keeps the bright accent; the words take its ink
-        pdfFont,
-    });
-
-    return instrTextY + 8 * scale;  // generous spacing before first question
+/**
+ * Footer on every printed page of a set: the worksheet title in the display
+ * voice (left) and "Page n of N" (centre). Drawn after the set is laid out.
+ */
+export function drawSetFooter(ctx, { title = '', page, pages }) {
+    const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
+    const y = PAGE_HEIGHT - 5;
+    const t = _headText(title, pdfFont);
+    if (t) {
+        const fit = _fitDisplay(doc, t, 6, 5, PAGE_WIDTH / 2 - MARGIN - 18, pdfFont);
+        drawDisplayLine(doc, fit.text, MARGIN, y, { fontPt: fit.pt, color: PRINT_MUTED, pdfFont });
+    }
+    doc.setFont(pdfFont, 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...PRINT_MUTED);
+    doc.text(`Page ${page} of ${pages}`, PAGE_WIDTH / 2, y, { align: 'center' });
 }
 
 /**
@@ -758,7 +942,7 @@ export function drawExportIdFooter(ctx, exportId, pScale) {
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(6);
-    doc.setTextColor(...MUTED_INK);
+    doc.setTextColor(...PRINT_MUTED);
     const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' });
     doc.text(`ID: ${exportId}  |  ${today}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 5, { align: 'right' });
 }
