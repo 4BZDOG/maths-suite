@@ -9,7 +9,7 @@
 
 import { SUB_OPS } from './subOps.js';
 import {
-    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq,
+    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum,
 } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 
@@ -1407,7 +1407,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
     if (diff === 'Easy') {
         if (type === 0) {
             const den = rc(rng, [2, 3, 4, 5, 6, 8, 10]);
-            const num = ri(rng, 1, den - 1);
+            const num = coprimeNum(rng, den);
             const whole = den * ri(rng, 3, 15);
             const ans = (num * whole) / den;
             // 35% chance real-world context. Pair each clue with its noun so the
@@ -1430,7 +1430,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             if (rng() < 0.4) {
                 const pairs = [[2, 4], [2, 6], [2, 8], [2, 10], [3, 6], [3, 9], [3, 12], [4, 8], [4, 12], [5, 10]];
                 const [sd, ld] = rc(rng, pairs);
-                const n1 = ri(rng, 1, sd - 1), n2 = ri(rng, 1, ld - 1);
+                const n1 = coprimeNum(rng, sd), n2 = coprimeNum(rng, ld);
                 const e1 = n1 * (ld / sd), sumNum = e1 + n2;
                 const { n: sn1, d: sd1 } = simplify(sumNum, ld);
                 const ans = sd1 === 1 ? String(sn1) : `$\\frac{${sn1}}{${sd1}}$`;
@@ -1478,7 +1478,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         }
         // type 3: fraction-of with real-world context
         const den3 = rc(rng, [2, 3, 4, 5, 6, 8, 10]);
-        const num3 = ri(rng, 1, den3 - 1);
+        const num3 = coprimeNum(rng, den3);
         const whole3 = den3 * ri(rng, 3, 15);
         const ans3 = (num3 * whole3) / den3;
         const wp3 = fractionOfScene(rng, whole3, num3, den3);
@@ -1488,7 +1488,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
     if (diff === 'Medium') {
         if (type === 0) {
             const d1 = rc(rng, [2, 3, 4, 5, 6, 7]), d2 = rc(rng, [3, 4, 5, 6, 7, 8]);
-            const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+            const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
             const l = lcm(d1, d2);
             const e1 = n1 * (l / d1), e2 = n2 * (l / d2);
             // ~30% subtraction
@@ -1524,8 +1524,8 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             return { clue: `${calcVerb} $\\frac{${n1}}{${d1}} + \\frac{${n2}}{${d2}}$`, answer: ans, worked };
         }
         if (type === 1) {
-            const d1 = ri(rng, 2, 10), n1 = ri(rng, 1, d1 - 1);
-            const d2 = ri(rng, 2, 10), n2 = ri(rng, 1, d2 - 1);
+            const d1 = ri(rng, 2, 10), n1 = coprimeNum(rng, d1);
+            const d2 = ri(rng, 2, 10), n2 = coprimeNum(rng, d2);
             const ans = fracStr(n1 * n2, d1 * d2);
             const { n: _mn, d: _md } = simplify(n1 * n2, d1 * d2);
             const _inlineMul = _md === 1 ? String(_mn) : `\\frac{${_mn}}{${_md}}`;
@@ -1629,8 +1629,8 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         if (rng() < 0.35) {
             const denA = rc(rng, [3, 4, 5, 6, 7, 8, 9]);
             const denB = rc(rng, [3, 4, 5, 6, 7, 8, 9].filter(d => d !== denA));
-            const wA = ri(rng, 2, 5), nA = ri(rng, 1, denA - 1);
-            const wB = ri(rng, 1, wA - 1), nB = ri(rng, 1, denB - 1);
+            const wA = ri(rng, 2, 5), nA = coprimeNum(rng, denA);
+            const wB = ri(rng, 1, wA - 1), nB = coprimeNum(rng, denB);
             const l = lcm(denA, denB);
             const totalA = (wA * denA + nA) * (l / denA);
             const totalB = (wB * denB + nB) * (l / denB);
@@ -1652,7 +1652,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const dPool = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
         const d1 = rc(rng, dPool);
         const d2 = rc(rng, dPool.filter(d => d !== d1));
-        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
         const l = lcm(d1, d2);
         const a = n1 * (l / d1), b = n2 * (l / d2);
         const [bigN, bigD, smN, smD] = a > b ? [n1, d1, n2, d2] : [n2, d2, n1, d1];
@@ -7181,7 +7181,8 @@ function genProbability(rng, diff, allowedOps) {
             // "At least one" in repeated trials
             const n = rc(rng, [2, 3]);
             const d = rc(rng, [4, 5, 6]);
-            const pFail = ri(rng, 1, d - 1);
+            // success numerator coprime with d, so "$\frac{d-pFail}{d}$" in the clue is simplest
+            const pFail = d - coprimeNum(rng, d);
             const sFail = simplify(pFail, d);
             const pNone = Math.pow(pFail / d, n);
             const pAtLeast = round(1 - pNone, 4);
@@ -7239,7 +7240,7 @@ function genProbability(rng, diff, allowedOps) {
         const variant = ri(rng, 0, 1);
         if (variant === 0) {
             const d1 = rc(rng, [4, 5, 6, 8]), d2 = rc(rng, [4, 5, 6, 8]);
-            const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+            const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
             const numProd = n1 * n2, denProd = d1 * d2;
             const s = simplify(numProd, denProd);
             const col1 = rc(rng, ['red', 'blue', 'green']), col2 = rc(rng, ['yellow', 'white', 'purple']);
@@ -7265,7 +7266,7 @@ function genProbability(rng, diff, allowedOps) {
     const form = ri(rng, 0, 2);
     if (form === 0) {
         const d1 = rc(rng, [6, 8, 10, 12]), d2 = rc(rng, [6, 8, 10, 12]);
-        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
         const numProd = n1 * n2, denProd = d1 * d2;
         const s = simplify(numProd, denProd);
         const col1 = rc(rng, ['red', 'blue', 'white']), col2 = rc(rng, ['green', 'yellow', 'black']);
@@ -7298,7 +7299,7 @@ function genProbability(rng, diff, allowedOps) {
     }
     // Three independent events
     const d1 = rc(rng, [4, 5, 6]), d2 = rc(rng, [4, 5, 6]), d3 = rc(rng, [2, 3, 4]);
-    const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1), n3 = ri(rng, 1, d3 - 1);
+    const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2), n3 = coprimeNum(rng, d3);
     const numProd = n1 * n2 * n3, denProd = d1 * d2 * d3;
     const s = simplify(numProd, denProd);
     const ph = rc(rng, [

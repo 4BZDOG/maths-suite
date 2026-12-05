@@ -87,6 +87,13 @@ export function simplify(n, d) {
     const g = gcd(Math.abs(n), Math.abs(d));
     return { n: n / g, d: d / g };
 }
+// Random numerator in 1..d-1 coprime with d, so a clue's n/d is already in
+// simplest form (use when the question is not about simplifying).
+export function coprimeNum(rng, d) {
+    const cands = [];
+    for (let n = 1; n < d; n++) if (gcd(n, d) === 1) cands.push(n);
+    return rc(rng, cands);
+}
 // Render an answer fraction in the same math-mode form as the question
 // (\frac{n}{d}) so HTML preview and answer key both show stacked fractions
 // rather than mixing "2/5" with the question's $\frac{2}{5}$.
