@@ -11,8 +11,9 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
-import { latexToText } from '../pdf/pdfHelpers.js';
+import { generateMathsQuestions, SUB_OPS } from '../generators/mathsQuestionGen.js';
+import { latexToText, setLatexAsciiFallback } from '../pdf/pdfHelpers.js';
+import { STAGE5_TOPICS as S5_ALL } from './_helpers.mjs';
 
 const ALL_TOPICS = [
     'Integers', 'Decimals', 'Rounding', 'Fractions', 'Percentages',
@@ -209,8 +210,8 @@ test('latexToText: no LaTeX command used by any generated question is silently d
     // Commands whose arguments carry the content (the command word itself may disappear).
     const STRUCTURAL = new Set(['frac', 'dfrac', 'tfrac', 'text', 'left', 'right', 'overline', 'mathrm', 'textbf', 'bar']);
     const seen = new Set();
-    for (const topic of ALL_TOPICS) for (const diff of ['Easy', 'Medium', 'Hard']) for (let seed = 1; seed <= 20; seed++) {
-        for (const q of gen(topic, diff, seed)) {
+    for (const q of everyQuestion()) {
+        {
             for (const f of [q.clue, q.answerDisplay, q.worked]) {
                 if (f) for (const m of f.matchAll(/\\([a-zA-Z]+)/g)) seen.add(m[1]);
             }
@@ -223,4 +224,60 @@ test('latexToText: no LaTeX command used by any generated question is silently d
 test('latexToText: spacing commands become spaces, never literal backslashes', () => {
     assert.equal(latexToText('$Q_1 = 5.5,\\; Q_3 = 16$'), 'Q1 = 5.5,  Q3 = 16');
     assert.ok(!/\\/.test(latexToText('$a \\, b \\; c \\quad d \\! e$')));
+});
+
+// Every topic and sub-op (both stages where allowed), a few seeds each.
+function* everyQuestion(seeds = [1, 2, 3, 4, 5, 6]) {
+    for (const [topic, ops] of Object.entries(SUB_OPS)) {
+        for (const op of ops) {
+            const stages = S5_ALL.includes(topic) || (op.stages && !op.stages.includes('Stage 4'))
+                ? ['Stage 5'] : ['Stage 4', 'Stage 5'];
+            for (const stage of stages) for (const difficulty of ['Easy', 'Medium', 'Hard']) for (const seed of seeds) {
+                yield* generateMathsQuestions({
+                    subTopic: topic, subOpsFilter: { [topic]: [op.key] }, difficulty,
+                    count: 12, seed: seed * 977, stage, includePath: true,
+                });
+            }
+        }
+    }
+}
+
+test('latexToText: glyph fallback maps only what the loaded font cannot draw', () => {
+    // A "latin" subset font: Latin-1, general punctuation and the minus sign.
+    const latinSubset = cp => cp <= 0xff || (cp >= 0x2000 && cp <= 0x206f) || cp === 0x2212;
+    try {
+        setLatexAsciiFallback(latinSubset);
+        assert.equal(latexToText('Use $\\pi \\approx 3.14$.'), 'Use pi ~ 3.14.');
+        assert.equal(latexToText('$\\triangle XYZ$'), 'triangle XYZ');
+        assert.equal(latexToText('$\\Delta = 25$'), 'Delta = 25');
+        assert.equal(latexToText('$5 + \\square = 9$'), '5 + [ ] = 9');
+        // drawSup() draws superscripts and the radical itself: they stay.
+        assert.equal(latexToText('$x^6$, $\\sqrt{5}$, $8\\text{ cm}^2$'), 'x⁶, √(5), 8 cm²');
+        // The standard font (no embedded glyphs at all) maps superscripts too.
+        setLatexAsciiFallback(true);
+        assert.equal(latexToText('$x^6$ and $\\pi$'), 'x^6 and pi');
+    } finally {
+        setLatexAsciiFallback(false);
+    }
+});
+
+test('latexToText: with a latin-subset font, every generated character is printable', () => {
+    // Characters drawSup() renders itself (superscripts, √) need no glyph.
+    const DRAWN = /[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣ⁺⁻√]/u;
+    const latinSubset = cp => cp <= 0xff || (cp >= 0x2000 && cp <= 0x206f) || cp === 0x2212;
+    const missing = new Map();
+    try {
+        setLatexAsciiFallback(latinSubset);
+        for (const q of everyQuestion([1, 2])) {
+            for (const f of [q.clue, q.answerDisplay, q.worked, String(q.answer ?? ''), q.unit || '']) {
+                if (!f) continue;
+                for (const ch of latexToText(f)) {
+                    if (!latinSubset(ch.codePointAt(0)) && !DRAWN.test(ch) && !missing.has(ch)) missing.set(ch, f.slice(0, 80));
+                }
+            }
+        }
+    } finally {
+        setLatexAsciiFallback(false);
+    }
+    assert.deepEqual([...missing.entries()], [], 'characters with no glyph and no ASCII fallback');
 });

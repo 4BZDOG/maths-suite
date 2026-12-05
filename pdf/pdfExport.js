@@ -5,7 +5,8 @@ import { state, syncSettingsFromDOM } from '../core/state.js';
 import { showToast } from '../ui/toast.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawHeader, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
+import { drawDiffIcon } from './pdfIcons.js';
+import { buildCtx, drawHeader, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, fontGlyphTest, pdfSafeText, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
 import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
@@ -54,9 +55,6 @@ const TOPIC_COLOURS_RGB = {
     'Fractions': [59, 130, 246], 'Percentages': [59, 130, 246],
 };
 
-// Diff icons (Unicode) — emoji go via canvas fallback in drawText().
-// Ordered to match the project's seedling/bolt/fire convention.
-const DIFF_ICONS = { Easy: '🌱', Medium: '⚡', Hard: '🔥' };
 
 /**
  * Draw a "Label: ___ / N = ___ %" score row.
@@ -205,8 +203,10 @@ function _parseEmphasisSegments(text) {
 function _convertMathAtomic(clue, open, close) {
     const safe = (clue || '').replace(/\\\$/g, '\x00');
     return safe
-        .replace(/\$([^$]+)\$/g, (_, inner) =>
-            open + latexToText('$' + inner.split('\x00').join('\\$') + '$') + close)
+        // Punctuation right after the maths joins the atom, so a line never
+        // starts with the "," or "?" that belongs to it ("by $13{:}30$, what…").
+        .replace(/\$([^$]+)\$([,.;:?!)%]*)/g, (_, inner, punct) =>
+            open + latexToText('$' + inner.split('\x00').join('\\$') + '$') + punct + close)
         .split('\x00').join('$');
 }
 
@@ -279,7 +279,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
     // then parsed on the prepared string; a segment may interleave breakable
     // prose with atomic math runs.
     const ATOM_O = '\x03', ATOM_C = '\x04';
-    const prepared = _convertMathAtomic(rawClue, ATOM_O, ATOM_C);
+    const prepared = pdfSafeText(_convertMathAtomic(rawClue, ATOM_O, ATOM_C));
     const segs = _parseEmphasisSegments(prepared);
     let curX = x, curY = y;
 
@@ -920,10 +920,12 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
     sections.forEach((sec, si) => {
         const cx = MARGIN + si * (colW + 6);
 
-        // Section title — use drawText() so emoji renders via canvas fallback
-        const icon  = DIFF_ICONS[sec.key] || '';
-        const label = `${icon} ${sec.key.toUpperCase()}`;
-        drawText(doc, label, cx, cy, {
+        // Section title: the difficulty's icon, then its name
+        const titlePt = 9 * pScale;
+        const capMm   = titlePt * 0.3528 * 0.72;
+        const iconH   = capMm * 1.45;
+        const iconW   = drawDiffIcon(doc, sec.key, cx, cy - capMm / 2 - iconH / 2, iconH, sec.rgb);
+        drawText(doc, sec.key.toUpperCase(), cx + (iconW ? iconW + 1.5 : 0), cy, {
             fontSizePt: 9 * pScale, bold: true, color: ink(sec.rgb), pdfFont,
         });
         doc.setDrawColor(...sec.rgb);
@@ -1045,6 +1047,11 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 // (test/pdf-golden.test.mjs).
 // =============================================================
 
+// Page margin (mm) on every edge. 10 mm clears the unprintable border of
+// office and school printers (about 4-6 mm) while leaving room for another
+// row of questions; the HTML preview's .page padding matches it.
+export const PDF_MARGIN = 10;
+
 /** Create the jsPDF document for the configured paper size. */
 export function createExportDoc(jsPDF, cfg) {
     const paperSize = cfg.paperSize || 'a4';
@@ -1058,7 +1065,7 @@ export function createExportDoc(jsPDF, cfg) {
  */
 export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetica', wmImg = null, activeTopics = null, selectedPages = null } = {}) {
     const isLetter    = (cfg.paperSize || 'a4') === 'letter';
-    const dims = { PAGE_WIDTH: isLetter ? 215.9 : 210, PAGE_HEIGHT: isLetter ? 279.4 : 297, MARGIN: 15 };
+    const dims = { PAGE_WIDTH: isLetter ? 215.9 : 210, PAGE_HEIGHT: isLetter ? 279.4 : 297, MARGIN: PDF_MARGIN };
     const scale = parseFloat(cfg.globalFontScale) || 1;
     const getPScale = (key) => {
         const val = cfg.scales?.[key];
@@ -1141,16 +1148,16 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
     };
 
     const BANDS = {
-        easy:   { instr: '🌱 EASY — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.',   rgb: [16, 185, 129] },
-        medium: { instr: '⚡ MEDIUM — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.', rgb: [245, 158, 11] },
-        hard:   { instr: '🔥 HARD — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.',   rgb: [239, 68, 68] },
+        easy:   { instr: 'EASY — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.',   rgb: [16, 185, 129] },
+        medium: { instr: 'MEDIUM — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.', rgb: [245, 158, 11] },
+        hard:   { instr: 'HARD — SOLVE EACH PROBLEM AND WRITE YOUR ANSWER.',   rgb: [239, 68, 68] },
     };
 
     for (const pType of selectedPages) {
         if (BANDS[pType]) {
             addPage();
             const ps = getPScale(pType);
-            const sy = drawHeader(ctx, title, sub, BANDS[pType].instr, false, setIndicator, ps, exportId, BANDS[pType].rgb);
+            const sy = drawHeader(ctx, title, sub, BANDS[pType].instr, false, setIndicator, ps, exportId, BANDS[pType].rgb, pType);
             const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
@@ -1305,10 +1312,11 @@ export async function exportPDF() {
         }
         env.setFont(pdfFont);
 
-        // If we fell back to the standard (helvetica) font — e.g. the font CDN
-        // was blocked — switch latexToText to ASCII-safe output so π, √ and
-        // superscripts don't render as mojibake.
-        setLatexAsciiFallback(pdfFont === 'helvetica');
+        // Map maths symbols the PDF font can't draw to readable ASCII. With the
+        // standard (helvetica) font, e.g. when the font CDN is blocked, that is
+        // every non-WinAnsi symbol; an embedded "latin" subset font still lacks
+        // π, θ, ≈, ∠, □, arrows and more, which would otherwise print as gaps.
+        setLatexAsciiFallback(pdfFont === 'helvetica' ? true : (fontGlyphTest(doc, pdfFont) || true));
 
         // Capture the base seed once so all alternate sets are consistent
         // offsets of it, even if the loop yields to the event loop between iterations.

@@ -2,6 +2,7 @@
 // pdf/pdfHelpers.js — Shared helpers used by all PDF draw modules
 // =============================================================
 import { ink } from '../core/ink.js';
+import { drawDiffIcon } from './pdfIcons.js';
 
 const TEAL_INK  = ink([13, 148, 136]);   // italic emphasis in fonts with no italic
 const MUTED_INK = [100, 116, 139];       // secondary print labels, 4.8:1 on white
@@ -57,27 +58,52 @@ export function latexToText(str) {
     s = s
         .replace(/\*\*([^*]+)\*\*/g, '$1')
         .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1$2');
-    // When the embedded Unicode font couldn't load and we're on the standard
-    // helvetica fallback, downgrade non-WinAnsi glyphs to readable ASCII so the
-    // worksheet stays correct instead of emitting garbage (π→"À", x⁶→"xv").
-    if (_asciiFallback) s = _winAnsiSafe(s);
-    return s;
+    // Characters the PDF font can't draw become readable ASCII ("pi", "x^6"),
+    // so the worksheet stays correct instead of printing a gap or garbage.
+    return pdfSafeText(s);
 }
 
-// ─── Standard-font (helvetica) fallback safety ──────────────────────────────
+// ─── Glyph fallback safety ──────────────────────────────────────────────────
 // jsPDF's built-in fonts use WinAnsi encoding, which has no glyphs for π, √,
 // Greek letters, or superscripts above ³ — so a clue like "π ≈ 3.14" or "x⁶"
-// renders as mojibake. We only hit this path when the embedded Unicode font
-// (Inter/Roboto/…) fails to load — e.g. a school network blocks the font CDN.
-// `setLatexAsciiFallback(true)` is flipped on by the exporter in that case and
-// latexToText() then maps the offending glyphs to plain ASCII.
+// renders as mojibake. The embedded fonts (Inter/Roboto/… "latin" subsets from
+// fontsource) lack most of them too: jsPDF then prints nothing, so "Use π ≈ 3.14"
+// read "Use   3.14" and x⁶ printed as x. The exporter calls
+// setLatexAsciiFallback() with `true` (standard font: map every listed glyph)
+// or with a predicate hasGlyph(codePoint) for the loaded font (map only the
+// glyphs it lacks). `false` turns the mapping off (unit tests, preview).
 let _asciiFallback = false;
-export function setLatexAsciiFallback(on) { _asciiFallback = !!on; }
+export function setLatexAsciiFallback(on) { _asciiFallback = typeof on === 'function' ? on : !!on; }
+
+/** Apply the active glyph fallback to text about to be drawn in the PDF. */
+export function pdfSafeText(s) {
+    if (!_asciiFallback || !s) return s;
+    return _winAnsiSafe(s, typeof _asciiFallback === 'function' ? _asciiFallback : null);
+}
+
+/**
+ * A hasGlyph(codePoint) test for an embedded font, read from the cmap jsPDF
+ * parsed when the font was added. Returns null when the font has no cmap
+ * (jsPDF's standard fonts), which callers treat as "map everything".
+ */
+export function fontGlyphTest(doc, fontName) {
+    const prev = doc.getFont();
+    try {
+        doc.setFont(fontName, 'normal');
+        const codeMap = doc.getFont()?.metadata?.cmap?.unicode?.codeMap;
+        return codeMap ? (cp) => codeMap[cp] !== undefined : null;
+    } catch {
+        return null;
+    } finally {
+        doc.setFont(prev.fontName, prev.fontStyle);
+    }
+}
 
 const _SUP_REV = { '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','ⁿ':'n','ˣ':'x','⁺':'+','⁻':'-' };
 const _WINANSI_MAP = {
     'π':'pi', '≈':'~', '≤':'<=', '≥':'>=', '≠':'!=', '√':'sqrt', '∞':'inf',
     'θ':'theta', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle',
+    'Δ':'Delta', '△':'triangle ',
     '⇒':'=>',   // U+21D2 implies
     '∪':'U',    // union
     '∩':'n',    // intersection
@@ -87,11 +113,17 @@ const _WINANSI_MAP = {
     '□':'[ ]',  // U+25A1 fill-in-the-box placeholder
     '̄':'-bar', // combining macron (overline, e.g. x̄) → "x-bar"; the glyph is not in the font
 };
-export function _winAnsiSafe(s) {
+// hasGlyph(codePoint), when given (an embedded font is loaded), keeps every
+// character the font can draw, plus superscripts and √: drawSup() draws those
+// itself (raised digits, a stroked radical), so they need no glyph.
+export function _winAnsiSafe(s, hasGlyph = null) {
     if (!s) return s;
-    // Collapse runs of superscript characters into caret notation: x⁴→x^4, 2¹²→2^12
-    s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣ⁺⁻]+/g, run => '^' + [...run].map(c => _SUP_REV[c] || '').join(''));
-    return s.replace(/[π≈≤≥≠√∞θαβγσΣ∠−→⇒∪∩∝□]/g, c => (c in _WINANSI_MAP ? _WINANSI_MAP[c] : c)).replace(/\u0304/g, _WINANSI_MAP['\u0304']);
+    const keep = (c) => !!hasGlyph && (c === '√' || hasGlyph(c.codePointAt(0)));
+    // Standard font only: collapse runs of superscript characters into caret
+    // notation, x⁴→x^4, 2¹²→2^12.
+    if (!hasGlyph) s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣ⁺⁻]+/g, run => '^' + [...run].map(c => _SUP_REV[c] || '').join(''));
+    return s.replace(/[π≈≤≥≠√∞θαβγσΣ∠Δ△−→⇒∪∩∝□]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
+        .replace(/\u0304/g, c => (keep(c) ? c : _WINANSI_MAP['\u0304']));
 }
 
 const _SUP_MAP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','n':'ⁿ','x':'ˣ','+':'⁺','-':'⁻'};
@@ -282,6 +314,9 @@ function _parseLatex(s) {
         .replace(/\\pi/g,     'π')
         .replace(/\\infty/g,  '∞')
         .replace(/\\degree/g, '°')
+        // 90^\circ, 90^{\circ} and a bare \circ are degree signs
+        .replace(/\^\s*\{?\\circ\}?/g, '°')
+        .replace(/\\circ/g, '°')
         .replace(/°/g,        '°')
         // Fill-in-the-box placeholder for missing-number questions (□).
         // Must come before the catch-all \command strip below, or the box
@@ -294,6 +329,8 @@ function _parseLatex(s) {
         .replace(/\\beta/g,  'β')
         .replace(/\\gamma/g, 'γ')
         .replace(/\\angle/g, '∠')
+        .replace(/\\triangle\s*/g, '△')
+        .replace(/\\Delta/g, 'Δ')
         // \overline{x} → x̄ (combining macron). Used in stats formula hints.
         .replace(/\\overline\{([^}]+)\}/g, (_, x) => x + '̄')
         // \text{...} → ... (plain text inside math mode). Used in stats: "\text{sum}".
@@ -598,7 +635,7 @@ export function drawText(doc, text, x, y, { fontSizePt, bold = false, italic = f
  * Draw the standard page header.
  * @returns {number} Y position where content should start (below header)
  */
-export function drawHeader(ctx, fullTitle, subText, instructions, isKey, setIndicator = '', pScale, exportId = '', instrColor = null) {
+export function drawHeader(ctx, fullTitle, subText, instructions, isKey, setIndicator = '', pScale, exportId = '', instrColor = null, iconKey = null) {
     const { doc, PAGE_WIDTH, MARGIN, scale, pdfFont } = ctx;
     pScale = pScale || scale;
     const titleScale = ctx.titleScale || 1;
@@ -691,10 +728,19 @@ export function drawHeader(ctx, fullTitle, subText, instructions, isKey, setIndi
     const instrBarTop = instrTextY - capHeightMm;
     const instrH      = capHeightMm + descentMm;         // matches full text body height
 
-    doc.setFillColor(...iColor);
-    doc.rect(MARGIN, instrBarTop, 2.5, instrH, 'F');
+    // A difficulty page leads with its icon (the preview's seedling / bolt /
+    // fire); other pages keep the coloured accent bar.
+    let textX = MARGIN + 5.5;
+    if (iconKey) {
+        const iconH = capHeightMm * 1.45;
+        const iconW = drawDiffIcon(doc, iconKey, MARGIN, instrTextY - capHeightMm - (iconH - capHeightMm) / 2, iconH, iColor);
+        textX = MARGIN + iconW + 1.8;
+    } else {
+        doc.setFillColor(...iColor);
+        doc.rect(MARGIN, instrBarTop, 2.5, instrH, 'F');
+    }
 
-    drawText(doc, instructions.toUpperCase(), MARGIN + 5.5, instrTextY, {
+    drawText(doc, instructions.toUpperCase(), textX, instrTextY, {
         fontSizePt,
         bold: true,
         color: ink(iColor),   // the bar keeps the bright accent; the words take its ink

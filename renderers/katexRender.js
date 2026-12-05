@@ -16,6 +16,34 @@ function _plainTextFallback(el) {
     el.classList.add('katex-fallback');
 }
 
+// Punctuation that belongs to the maths before it ("radius $7$ cm?", "Red: $15$, Blue").
+const _TRAILING_PUNCT = /^[,.;:?!)%]+/;
+// Longer maths (a list of numbers, a long expression) may need its own line
+// breaks, so only short maths is glued to its punctuation.
+const _GLUE_MAX_CHARS = 20;
+
+/**
+ * Keep punctuation on the same line as the inline maths it follows. KaTeX's
+ * output is an inline box, so the browser may otherwise break between it and
+ * a "," or "?" and leave the mark alone at the start of the next line.
+ */
+function _gluePunctuation(el) {
+    for (const k of el.querySelectorAll('.katex')) {
+        const next = k.nextSibling;
+        if (!next || next.nodeType !== 3) continue;
+        const m = next.nodeValue.match(_TRAILING_PUNCT);
+        const annotation = k.querySelector('annotation');
+        const len = (annotation ? annotation.textContent : k.textContent).length;
+        if (!m || len > _GLUE_MAX_CHARS) continue;
+        const wrap = document.createElement('span');
+        wrap.className = 'katex-nowrap';
+        k.parentNode.insertBefore(wrap, k);
+        wrap.appendChild(k);
+        wrap.appendChild(document.createTextNode(m[0]));
+        next.nodeValue = next.nodeValue.slice(m[0].length);
+    }
+}
+
 /**
  * Auto-render all $...$ math inside the given DOM element.
  * Call this after setting innerHTML on any preview container.
@@ -34,6 +62,7 @@ export function renderKaTeX(el) {
                 throwOnError: false,
                 output: 'html',
             });
+            _gluePunctuation(el);
         } catch (e) {
             // Graceful fallback: readable plain text rather than raw LaTeX
             console.warn('KaTeX render error:', e);

@@ -68,7 +68,8 @@ maths-suite/
 │   ├── pdfExport.js           # Orchestrator: creates doc, loops sets/pages (~1657 lines)
 │   ├── pdfHelpers.js          # Shared drawing utilities, emoji canvas fallback (~413 lines)
 │   ├── pdfFonts.js            # Lazy font loader from CDN (~94 lines)
-│   └── pdfDrawFormulas.js     # Formula sheet page drawing (~270 lines)
+│   ├── pdfDrawFormulas.js     # Formula sheet page drawing (~270 lines)
+│   └── pdfIcons.js            # Seedling / bolt / fire difficulty icons as vector paths
 │
 ├── ui/
 │   ├── sidebar.js             # Resizable sidebar (300–650 px), tab switching
@@ -215,11 +216,20 @@ CSS custom properties used throughout:
 
 ### PDF Export (`pdf/pdfExport.js`)
 1. Calls `syncSettingsFromDOM()` to capture any unsaved changes
-2. Creates jsPDF doc with paper size from `cfg.paperSize`
-3. Loads custom font (Inter/Roboto/Lora/Comic) via `pdfFonts.js` (lazy, CDN)
+2. Creates jsPDF doc with paper size from `cfg.paperSize`; every edge has a
+   `PDF_MARGIN` (10 mm) margin, matched by the preview's `.page` padding
+3. Loads custom font (Inter/Roboto/Lora/Comic) via `pdfFonts.js` (lazy, CDN).
+   These are fontsource *latin* subsets: no π, θ, ≈, ∠, □, arrows or Greek.
+   `setLatexAsciiFallback(fontGlyphTest(doc, font))` makes `latexToText()` /
+   `pdfSafeText()` write each glyph the font lacks as ASCII ("pi", "[ ]");
+   `drawSup()` draws superscripts and √ itself. With helvetica every listed
+   symbol is mapped. `test/pdf-latex.test.mjs` fails on a symbol with no fallback.
 4. Builds a `ctx` context object via `buildCtx()` — carries doc, dimensions, scale, pdfFont, drawWatermark
 5. Loops over sets (bulk export, clamped by `getBulkExportLimit()`), then page types in `cfg.pageOrder`
-6. Each page: `drawHeader(ctx, title, sub, instruction, isKey, setIndicator, pScale)` → returns Y where content starts
+6. Each page: `drawHeader(ctx, title, sub, instruction, isKey, setIndicator, pScale, exportId, rgb, iconKey)` → returns Y where content starts.
+   A difficulty page passes `iconKey` (`easy`/`medium`/`hard`) and leads its
+   instruction with the app's seedling / bolt / fire icon (`pdf/pdfIcons.js`,
+   vector paths, so no emoji font is needed); the answer key titles use them too
 7. Passes layout `{ x, y, w, h }` to each `drawXxx()` function
 
 ### Emoji in PDF
@@ -310,7 +320,10 @@ themes for visual QA.
 - Multiple choice: `mcq(rng, stem, [correct, ...wrong])` (genUtils) puts
   "(A) …" to "(D) …" one per line under the stem (so an option never wraps into
   the next); `endPunct()` leaves an option line alone. Degrees are written `$40$°` (outside the maths span) and area
-  units as `cm²` — the PDF text converter has no `\circ` mapping.
+  units as `cm²` (`latexToText` maps `^\circ` too, but keep to the convention).
+- Punctuation straight after maths stays on its line: the preview wraps short
+  KaTeX + "," / "?" in `.katex-nowrap` (`renderers/katexRender.js`); the PDF
+  folds it into the maths atom (`_convertMathAtomic`).
 
 ### NESA Outcomes (`core/outcomes.js`)
 - Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`); holds both Stage 4

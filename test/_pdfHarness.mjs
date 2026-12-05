@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { jsPDF } from 'jspdf';
 import { state } from '../core/state.js';
-import { createExportDoc, drawExportSync } from '../pdf/pdfExport.js';
+import { createExportDoc, drawExportSync, PDF_MARGIN } from '../pdf/pdfExport.js';
 
 const FIXTURES = JSON.parse(readFileSync(new URL('./fixtures/pdf-golden-questions.json', import.meta.url), 'utf8'));
 const PRISTINE_SETTINGS = structuredClone(state.settings);
@@ -48,6 +48,12 @@ export function runExport(sc = {}) {
     });
 
     const doc = createExportDoc(jsPDF, state.settings);
+    // A question label ("12.") sits at the left edge of a column: the page
+    // margin, or W/2 + 4 for the right column (two columns of (W - 2M - 8)/2
+    // with an 8 mm gutter). Clue text that happens to read "5." (maths plus
+    // its full stop) starts further right and is not counted.
+    const pageW = doc.internal.pageSize.getWidth();
+    const isLabelX = (x) => Math.abs(x - PDF_MARGIN) < 0.01 || Math.abs(x - (pageW / 2 + 4)) < 0.01;
     const pageInfo = {};
     const origText = doc.text.bind(doc);
     doc.text = (t, ...rest) => {
@@ -55,7 +61,7 @@ export function runExport(sc = {}) {
         const rec = (pageInfo[n] ||= { q: 0, last: 0, text: [] });
         const s = Array.isArray(t) ? t.join(' ') : String(t);
         const m = /^(\d+)\.$/.exec(s);
-        if (m) { rec.q++; rec.last = Math.max(rec.last, +m[1]); }
+        if (m && isLabelX(rest[0])) { rec.q++; rec.last = Math.max(rec.last, +m[1]); }
         rec.text.push(s);
         return origText(t, ...rest);
     };

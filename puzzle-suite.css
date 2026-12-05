@@ -1325,7 +1325,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     width: var(--page-width);
     min-height: var(--page-height);
     background: white;
-    padding: 15mm;
+    padding: 10mm;   /* matches PDF_MARGIN in pdf/pdfExport.js */
     box-shadow: var(--shadow-paper);
     margin-bottom: 40px;
     display: none;
@@ -2881,6 +2881,8 @@ table.mode-cw td.cell.empty {
 /* KaTeX rendered math overrides for page preview */
 .katex { font-size: 1em; }
 .katex-target .katex-html { display: inline; }
+/* Short maths + the punctuation after it stay on one line (katexRender.js) */
+.katex-nowrap { white-space: nowrap; }
 
 /* Dark mode additions */
 [data-theme="dark"] .filter-bar { background: #0f172a; }
@@ -3598,7 +3600,7 @@ table.mode-cw td.cell.empty {
     position: relative;
     width: 100%;
     height: 100%;
-    padding: 24px 28px;
+    padding: 0;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
