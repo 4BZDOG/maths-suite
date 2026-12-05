@@ -5,7 +5,7 @@ import { state, syncSettingsFromDOM } from '../core/state.js';
 import { showToast } from '../ui/toast.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawPageHead, PRINT_BANDS, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
+import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
 import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
@@ -18,7 +18,8 @@ import { ink } from '../core/ink.js';
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
 // fills; lettering takes the darker shade so it reads, and greys well, on paper.
 const TEAL_INK  = ink([13, 148, 136]);   // italic emphasis in fonts with no italic
-const MUTED_INK = [100, 116, 139];       // secondary labels, 4.8:1 on white
+const MUTED_INK = PRINT_MUTED;           // secondary labels, #555 7.5:1 on white
+const RULE_GREY = [120, 120, 120];       // write-in rules that must survive a greyscale laser
 const SOFT_INK  = [71, 85, 105];         // text on light chips, 7:1
 
 let isExporting = false;
@@ -427,7 +428,7 @@ function _drawOutcomesStrip(ctx, m, y) {
     });
     const hdr_h = rows.length * rowH + 1.6 * pScale;
     doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(226, 232, 240);
+    doc.setDrawColor(170, 170, 170);
     doc.setLineWidth(0.3);
     doc.roundedRect(MARGIN, hdr_y, availW, hdr_h, 1.5, 1.5, 'FD');
     doc.setFont(pdfFont, 'bold');
@@ -573,8 +574,8 @@ function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
     nextY += SECTION_PAD;
     for (let wl = 0; wl < q.workingCount; wl++) {
         nextY += workingLineSpacing;
-        doc.setDrawColor(215, 222, 235);
-        doc.setLineWidth(0.2);
+        doc.setDrawColor(150, 150, 150);       // was 1.35:1 — vanished on greyscale lasers
+        doc.setLineWidth(0.25);
         doc.setLineDashPattern([0.5, 1.5], 0);
         doc.line(clueX, nextY, itemX + colW - 4, nextY);
         doc.setLineDashPattern([], 0);
@@ -589,7 +590,7 @@ function _drawAnswerTrack(ctx, m, item, itemX, y) {
     const lineY = y + answerLineSpacing;
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(8 * pScale);
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(...MUTED_INK);
     // item.unit is only populated for Easy measurement questions in
     // the generator; printing it as a hint after the answer line tells
     // students whether to write cm² / m / ° / etc.
@@ -602,7 +603,7 @@ function _drawAnswerTrack(ctx, m, item, itemX, y) {
     const trackLength = Math.min(46 * pScale, colW - 26 - unitW);
     const trackStart  = rightEdge - trackLength;
     doc.text('Answer:', trackStart - 2, lineY, { align: 'right' });
-    doc.setDrawColor(150, 160, 180);
+    doc.setDrawColor(...RULE_GREY);
     doc.setLineWidth(0.4);
     doc.setLineDashPattern([0.8, 1.2], 0);
     doc.line(trackStart, lineY, rightEdge, lineY);
@@ -610,7 +611,7 @@ function _drawAnswerTrack(ctx, m, item, itemX, y) {
     if (unitText) {
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(8 * pScale);
-        doc.setTextColor(100, 116, 139);
+        doc.setTextColor(...MUTED_INK);
         drawSup(doc, unitText.trim(), rightEdge + 1.5, lineY, 8 * pScale);
     }
     return lineY + SECTION_PAD;
@@ -673,8 +674,8 @@ function _drawMetaRow(ctx, m, item, q, itemX, y) {
                 doc.setFontSize(chipFontPt);
                 doc.setFillColor(243, 245, 250);
                 doc.roundedRect(px, pillTop, p.w, chipH, 1, 1, 'F');
-                doc.setDrawColor(210, 218, 230);
-                doc.setLineWidth(0.15);
+                doc.setDrawColor(160, 160, 160);
+                doc.setLineWidth(0.2);
                 doc.roundedRect(px, pillTop, p.w, chipH, 1, 1, 'S');
                 doc.setTextColor(...SOFT_INK);
                 doc.text(p.text, px + 2, nextY);
@@ -771,7 +772,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
         // ── Question number (inline with clue) ───────────────────────
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(9 * pScale);
-        doc.setTextColor(100, 116, 139);
+        doc.setTextColor(17, 17, 17);            // numbers in full ink, as on the sudoku sheet
         doc.text(`${startNum + i}.`, itemX, drawY);
 
         const clueX = itemX + 9;
@@ -816,7 +817,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
             blankW:    18 * pScale,
             gap:        3 * pScale,
             color:     MUTED_INK,
-            lineColor: [150, 160, 180],
+            lineColor: RULE_GREY,
             pdfFont,
         });
 
@@ -825,8 +826,8 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
 }
 
 function _drawColumnDivider(doc, MARGIN, colW, fromY, toY) {
-    doc.setDrawColor(200, 205, 220);
-    doc.setLineWidth(0.6);
+    doc.setDrawColor(170, 170, 170);
+    doc.setLineWidth(0.35);
     doc.setLineDashPattern([], 0);
     doc.line(MARGIN + colW + 4, fromY, MARGIN + colW + 4, toY);
 }
@@ -927,8 +928,8 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             fontSizePt: 9 * pScale, bold: true, color: ink(sec.rgb), pdfFont,
         });
         doc.setDrawColor(...sec.rgb);
-        doc.setLineWidth(0.4);
-        doc.line(cx, cy + 2 * scale, cx + colW, cy + 2 * scale);
+        doc.setLineWidth(0.5);
+        doc.line(cx, cy + 2 * pScale, cx + colW, cy + 2 * pScale);
 
         let ky = cy + 8 * pScale;
 
@@ -961,7 +962,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             // which (not a plain-text estimate) decides the row height below.
             const linesDrawn = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', cx, ky, {
                 maxW: clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
-                color: [100, 116, 139], maxLines: keyMaxLines,
+                color: MUTED_INK, maxLines: keyMaxLines,
             });
 
             doc.setFont(pdfFont, 'bold');
@@ -999,8 +1000,8 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             // the rule never cuts through either row's text.
             const lastBaseline = ky + blockH - lineH;
             const sepY = lastBaseline + 1.9 * pScale;
-            doc.setDrawColor(220, 220, 220);
-            doc.setLineWidth(0.1);
+            doc.setDrawColor(190, 190, 190);
+            doc.setLineWidth(0.2);
             doc.line(cx, sepY, cx + colW, sepY);
 
             ky = sepY + 3.6 * pScale;
@@ -1015,7 +1016,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         const scoreBlankW  = 14  * pScale;
         const maxScoreY    = PAGE_HEIGHT - MARGIN - 9 * pScale;
         const sectionRowY  = Math.min(ky + 3 * pScale, maxScoreY);
-        doc.setDrawColor(...sec.rgb); doc.setLineWidth(0.3); doc.setLineDashPattern([0.5, 1], 0);
+        doc.setDrawColor(...ink(sec.rgb)); doc.setLineWidth(0.3); doc.setLineDashPattern([0.5, 1], 0);
         doc.line(cx, sectionRowY, cx + scoreBlankW, sectionRowY);
         doc.setLineDashPattern([], 0);
         doc.setFont(pdfFont, 'bold'); doc.setFontSize(scoreFontPt); doc.setTextColor(...ink(sec.rgb));
@@ -1029,8 +1030,8 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             fontPt:    8 * pScale,
             blankW:   18 * pScale,
             gap:       3 * pScale,
-            color:     [80, 90, 110],
-            lineColor: [120, 130, 150],
+            color:     MUTED_INK,
+            lineColor: RULE_GREY,
             pdfFont,
         });
 
