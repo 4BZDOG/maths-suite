@@ -947,7 +947,7 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
     const ph3h = rc(rng, [
         `$${len}$ ${unit3}s of ${item3} cost $\\$${rate}$ per ${unit3}. Find the *total cost*.`,
         `Calculate the cost of $${len}$ ${unit3}s of ${item3} at $\\$${rate}$ per ${unit3}.`,
-        `A length of $${len}$ ${unit3}s at $\\$${rate}$ per ${unit3}. Find the *total cost*.`,
+        `Find the *total cost* of $${len}$ ${unit3}s of ${item3} at $\\$${rate}$ per ${unit3}.`,
     ]);
     return { clue: ph3h, answer: String(cost3), answerDisplay: `$${money(cost3)}`, worked: `$${len} \\times ${rate} = ${cost3}$` };
 }
