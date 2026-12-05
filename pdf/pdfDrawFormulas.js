@@ -1,7 +1,7 @@
 // =============================================================
 // pdf/pdfDrawFormulas.js — Formula reference sheet for PDF export
 // =============================================================
-import { _winAnsiSafe } from './pdfHelpers.js';
+import { _winAnsiSafe, drawDisplayLine, PRINT_INK, PRINT_MUTED } from './pdfHelpers.js';
 
 const FORMULA_CONTENT = {
     'Integers': [
@@ -95,11 +95,10 @@ const TOPIC_KEY_MAP = {
 };
 
 const _CARD_BG  = [246, 248, 252];
-const _CARD_BD  = [210, 218, 230];
+const _CARD_BD  = [170, 170, 170];   // card outline that survives a greyscale laser
 const _HDR_CLR  = [30,  41,  59];   // slate-800
 const _FML_CLR  = [55,  65,  81];   // slate-700
 const _HNT_CLR  = [100, 116, 139];  // slate-500
-const _TITLE_CL = [71, 85, 105];    // slate-600
 const _ACCENT   = [4, 120, 87];     // emerald-700: white headings on it are 5.5:1
 
 /**
@@ -131,20 +130,22 @@ export function drawFormulaSheet(ctx, activeTopics, pScale) {
 
     if (cards.length === 0) return;
 
-    // Page header
+    // Page header — the worksheet's monochrome voice: slanted capitals over a
+    // 1.5 pt black rule, no toner-heavy fill band.
     const headerH = 14 * pScale;
-    doc.setFillColor(..._ACCENT);
-    doc.rect(MARGIN, MARGIN, availW, headerH, 'F');
-
-    doc.setFont(pdfFont, 'bold');
-    doc.setFontSize(11 * pScale);
-    doc.setTextColor(255, 255, 255);
-    doc.text('Formula Reference Sheet', MARGIN + 4, MARGIN + 9 * pScale);
-
-    doc.setFont(pdfFont, 'normal');
-    doc.setFontSize(7 * pScale);
-    doc.setTextColor(255, 255, 255);
-    doc.text('Keep this sheet for reference during the assessment.', PAGE_WIDTH - MARGIN - 4, MARGIN + 9 * pScale, { align: 'right' });
+    const drawSheetHead = (label, note) => {
+        drawDisplayLine(doc, label, MARGIN, MARGIN + 9 * pScale, { fontPt: 12 * pScale, color: PRINT_INK, pdfFont });
+        if (note) {
+            doc.setFont(pdfFont, 'normal');
+            doc.setFontSize(7 * pScale);
+            doc.setTextColor(...PRINT_MUTED);
+            doc.text(note, PAGE_WIDTH - MARGIN, MARGIN + 9 * pScale, { align: 'right' });
+        }
+        doc.setDrawColor(...PRINT_INK);
+        doc.setLineWidth(0.53);
+        doc.line(MARGIN, MARGIN + headerH - 2 * pScale, PAGE_WIDTH - MARGIN, MARGIN + headerH - 2 * pScale);
+    };
+    drawSheetHead('Formula Reference Sheet', 'Keep this sheet for reference during the assessment.');
 
     // Two-column grid layout
     const cols       = 2;
@@ -260,13 +261,7 @@ export function drawFormulaSheet(ctx, activeTopics, pScale) {
         doc.addPage();
         if (ctx.drawWatermark) ctx.drawWatermark();
 
-        // Repeat compact header
-        doc.setFillColor(..._ACCENT);
-        doc.rect(MARGIN, MARGIN, availW, headerH, 'F');
-        doc.setFont(pdfFont, 'bold');
-        doc.setFontSize(11 * pScale);
-        doc.setTextColor(255, 255, 255);
-        doc.text('Formula Reference Sheet (continued)', MARGIN + 4, MARGIN + 9 * pScale);
+        drawSheetHead('Formula Reference Sheet (continued)', '');
 
         colY[0] = startY;
         colY[1] = startY;

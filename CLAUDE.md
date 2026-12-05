@@ -219,15 +219,24 @@ CSS custom properties used throughout:
 3. Loads custom font (Inter/Roboto/Lora/Comic) via `pdfFonts.js` (lazy, CDN)
 4. Builds a `ctx` context object via `buildCtx()` — carries doc, dimensions, scale, pdfFont, drawWatermark
 5. Loops over sets (bulk export, clamped by `getBulkExportLimit()`), then page types in `cfg.pageOrder`
-6. Each page: `drawHeader(ctx, title, sub, instruction, isKey, setIndicator, pScale)` → returns Y where content starts
+6. Each page: `drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale, cont })` (`pdf/pdfHelpers.js`) → returns Y where content starts.
+   The **first band page of each set** gets the HERO head (title in the Band 6
+   display voice — bold capitals sheared 12° by `drawDisplayLine()` — subtitle,
+   Name/Class/Date, 1.5 pt black rule); every other page (later bands, overflow
+   pages, answer key) gets a one-line RUNNING head. Heads are monochrome in the
+   sudoku-print-studio style: `PRINT_INK` #111 / `PRINT_MUTED` #555, an outlined
+   difficulty pill with 1/2/3 filled dots (`drawBandPill()`), no tinted bars or
+   emoji. `drawSetFooter()` adds the title + "Page n of N" to every page of a set.
+   The HTML preview mirrors this with `.page--lead` / `.page--running`
+   (`_applyPageHeads()` in main.js).
 7. Passes layout `{ x, y, w, h }` to each `drawXxx()` function
 
 ### Emoji in PDF
 PDF fonts (helvetica + custom loaded fonts) don't support emoji. The canvas fallback in `pdf/pdfHelpers.js`:
 - `hasEmoji(str)` — detects emoji via Unicode property escapes
 - `textToImgPDF(text, opts)` — renders to HTML canvas (system emoji font), returns PNG dataURL + mm dimensions
-- `drawText()` — unified draw helper that checks `hasEmoji()` for title/subtitle/instructions; routes to canvas or `doc.text()` accordingly
-- `drawHeader()` uses `drawText()` for all three text elements (title, subtitle, instructions) so emoji render correctly
+- `drawText()` — unified draw helper that checks `hasEmoji()`; routes to canvas or `doc.text()` accordingly
+- Page heads strip emoji from the title/subtitle (they print as grey blobs on a greyscale laser)
 
 ### Renderers (HTML preview)
 The live renderers are `renderProblemSet` (`renderers/problemSet.js`) and
@@ -416,7 +425,7 @@ optional formula sheet. To add another:
 2. Add a drawer in `pdf/pdfDrawXxx.js` (see `pdfDrawFormulas.js` as the model)
 3. Register it in the `pdfExport.js` page loop
 4. Add it to the page-order list in `ui/pageOrder.js`
-5. Add any instruction string (with emoji) in `pdfExport.js`
+5. Head it with `drawPageHead()` (running head unless it is the set's first page)
 
 ## Deployment
 GitHub Actions (`.github/workflows/deploy.yml`) auto-deploys on every push to `main`:

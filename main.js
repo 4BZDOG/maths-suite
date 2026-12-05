@@ -242,8 +242,24 @@ function updateStatus() {
 // =============================================================
 // Rendering
 // =============================================================
+// Page heads, as in the PDF: the first printed band page (in page order, among
+// the enabled pages) carries the hero head — title, subtitle, Name/Class/Date;
+// every other page shows a one-line running head so questions get the room.
+const _PAGE_IDS = { easy: 'page1', medium: 'page2', hard: 'page3', key: 'page4' };
+function _applyPageHeads(s) {
+    const order = s.pageOrder || ['easy', 'medium', 'hard', 'key'];
+    const lead = order.find(p => p !== 'key' && s.opts?.[p] !== false);
+    Object.entries(_PAGE_IDS).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('page--lead', key === lead);
+        el.classList.toggle('page--running', key !== lead);
+    });
+}
+
 function renderActivePage() {
     syncSettingsFromDOM();
+    _applyPageHeads(state.settings);
     const sets = state.generatedSets;
     const s    = state.settings;
 
@@ -487,6 +503,9 @@ function updateBlankPagePreview() {
 }
 
 function renderExportPreview() {
+    // Page selection/order decides which preview page carries the hero head.
+    syncSettingsFromDOM();
+    _applyPageHeads(state.settings);
     const panel = document.getElementById('export-preview-panel');
     const body  = document.getElementById('export-preview-body');
     if (!panel || !body) return;
@@ -1637,7 +1656,7 @@ window.addEventListener('load', async () => {
         setupTablistKeys();
         // Phones/tablets: open on the worksheet, not on top of it (the drawer is one tap away).
         if (isNarrowScreen()) document.body.classList.add('sidebar-closed');
-        setupSortableList('#page-order-list', () => saveState());
+        setupSortableList('#page-order-list', () => { saveState(); renderExportPreview(); });
         setupDragAndDrop((f) => {
             if (!f.name.toLowerCase().endsWith('.json')) {
                 showToast('Only .json config files are supported. Drop a file saved via Export Config.', 'error');
