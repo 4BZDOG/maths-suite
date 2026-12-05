@@ -715,7 +715,7 @@ function pctSuccessive(rng, diff) {
     const v = (P * (100 + up) * (100 - down)) / 10000;
     return {
         clue: `An investment of $\\$${P}$ increases by $${up}\\%$, then decreases by $${down}\\%$ the next month. What is it worth now?`,
-        answer: String(Number(v.toFixed(2))), answerDisplay: `$${money(v)}$`,
+        answer: String(Number(v.toFixed(2))), answerDisplay: `$${money(v)}`,
         worked: `$${P} \\times ${(100 + up) / 100} \\times ${(100 - down) / 100} = ${money(v)}$`,
     };
 }
