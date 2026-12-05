@@ -10995,7 +10995,7 @@ function _genPythagIdentify(rng, diff) {
         const ph = rc(rng, [
             `In triangle $${tri}$, the right angle is at $${right}$. Name the hypotenuse.`,
             `Triangle $${tri}$ has a right angle at $${right}$. Name the hypotenuse using two vertex letters.`,
-            `In $\\triangle ${tri}$, $\\angle ${right} = 90^\\circ$. Name the side that is the hypotenuse.`,
+            `In $\\triangle ${tri}$, $\\angle ${right} = 90$°. Name the side that is the hypotenuse.`,
             `A right-angled triangle $${tri}$ has its right angle at $${right}$. Give the hypotenuse, using two of its vertex letters.`,
         ]);
         return { clue: ph,
