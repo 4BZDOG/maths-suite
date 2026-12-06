@@ -7,7 +7,7 @@
 // geometry.
 // =============================================================
 
-import { SUB_OPS } from './subOps.js';
+import { SUB_OPS, isSubOpAllowed } from './subOps.js';
 import {
     mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
 } from './genUtils.js';
@@ -2165,6 +2165,20 @@ function _surdStr(k, rad) {
     return k === 1 ? `\\sqrt{${rad}}` : `${k}\\sqrt{${rad}}`;
 }
 
+// Roots (p ± k√rad)/a in fully reduced form: divide p, k and a by their common gcd,
+// then drop a denominator of 1. Returns the answer key string and the LaTeX.
+// Requires a > 0 and rad square-free (so √rad is already in simplest form).
+function _surdRoots(p, k, rad, a) {
+    const g = gcd(gcd(Math.abs(p), k), a);
+    const P = p / g, K = k / g, A = a / g;
+    const surd = _surdStr(K, rad);
+    const key = A === 1 ? `${P}±${K}√${rad}` : `(${P}±${K}√${rad})/${A}`;
+    const tex = A === 1
+        ? (P === 0 ? `\\pm ${surd}` : `${P} \\pm ${surd}`)
+        : `\\dfrac{${P === 0 ? '' : `${P} `}\\pm ${surd}}{${A}}`;
+    return { key, tex };
+}
+
 // "(2x - 3)" style binomial: coefficient of the variable (1 is implicit) and a
 // non-zero constant, with the sign spaced so it never prints as "+ -3".
 function _binomStr(coef, v, k) {
@@ -2337,12 +2351,14 @@ function _genQuadFormula(rng, diff) {
         } while ((disc <= 0 || Number.isInteger(Math.sqrt(disc))) && guard < 60);
         if (disc <= 0 || Number.isInteger(Math.sqrt(disc))) { b = 5; c = -2; disc = b * b - 4 * a * c; }
         const { k, rad } = _surd(disc);
-        const surdPart = rad === 1 ? `${k}` : _surdStr(k, rad);
+        const roots = _surdRoots(-b, k, rad, 2 * a);
+        // working: √disc → k√rad (simplest surd), then cancel the common factor
+        const simpleSurd = k === 1 ? `\\sqrt{${rad}}` : `${k}\\sqrt{${rad}}`;
         return {
             clue: `Use the quadratic formula to solve, giving exact answers:\n$${eqn(a, b, c)} = 0$`,
-            answer: `(${-b}±${k}√${rad})/${2 * a}`,
-            answerDisplay: `$x = \\dfrac{${-b} \\pm ${surdPart}}{${2 * a}}$`,
-            worked: `$x = \\dfrac{${-b} \\pm \\sqrt{${b}^2 - 4(${a})(${c})}}{2(${a})} = \\dfrac{${-b} \\pm \\sqrt{${disc}}}{${2 * a}}$`,
+            answer: roots.key,
+            answerDisplay: `$x = ${roots.tex}$`,
+            worked: `$x = \\dfrac{${-b} \\pm \\sqrt{(${b})^2 - 4(${a})(${c})}}{2(${a})} = \\dfrac{${-b} \\pm \\sqrt{${disc}}}{${2 * a}} = \\dfrac{${-b} \\pm ${simpleSurd}}{${2 * a}} = ${roots.tex}$`,
         };
     }
     if (diff === 'Medium') {
@@ -2568,6 +2584,101 @@ function _genSimultaneousNonlinear(rng, diff) {
     };
 }
 
+// Equations / simultaneous: set in contexts (the Algebra option keeps the bare pairs of
+// equations, so the two sets differ). Each kind keeps the clue shape the progression
+// tests parse: Easy = two linear equations, Medium = one equation multiplied first,
+// Hard = a worded set-up or a rearrangement / two-way multiplication.
+function _genEquationsSimultaneous(rng, diff) {
+    const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
+    const sgn = (k) => (k < 0 ? `- ${-k}` : `+ ${k}`);
+
+    if (diff === 'Easy') {
+        if (rng() < 0.3) {
+            // graphical: read the intersection of two plotted lines
+            const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
+            const SL = [-3, -2, -1, 1, 2, 3];
+            const m1 = rc(rng, SL);
+            let m2 = rc(rng, SL); if (m1 === m2) m2 = -m1;
+            const c1 = y - m1 * x, c2 = y - m2 * x;
+            if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return _genEquationsSimultaneous(rng, diff);
+            const e1 = _linEqStr(m1, c1).full, e2 = _linEqStr(m2, c2).full;
+            return { clue: `The lines $y = ${e1}$ and $y = ${e2}$ are plotted on the grid. Read the point where they meet to solve the pair of equations.`,
+                answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
+                worked: `The lines cross at $(${x}, ${y})$, so $x = ${x}$ and $y = ${y}$.`,
+                diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
+                    lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
+        }
+        if (rng() < 0.5) {
+            const x = ri(rng, 2, 9), y = ri(rng, 1, x - 1), a = x + y, b = x - y;
+            const lead = rc(rng, [
+                'A café sells muffins for $x$ dollars and scones for $y$ dollars. Find both prices:',
+                'Two prices, $x$ dollars (muffin) and $y$ dollars (scone), satisfy these equations. Solve them:',
+                'A bakery charges $x$ dollars per loaf and $y$ dollars per roll. Solve for both prices:',
+            ]);
+            return { clue: `${lead}\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
+                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
+        }
+        const x = ri(rng, 1, 8), c = ri(rng, 1, 6), y = x + c, a = x + y;
+        const lead = rc(rng, [
+            'A garden has $x$ rose bushes and $y$ tulip bushes. Solve for $x$ and $y$:',
+            'The numbers of two kinds of plant, $x$ and $y$, satisfy these equations. Solve them:',
+            'A class has $x$ boys and $y$ girls. Find the number of each:',
+        ]);
+        return { clue: `${lead}\n$y = x ${sgn(c)}$\n$x + y = ${a}$`, ...sol(x, y),
+            worked: `Substitute $y = x ${sgn(c)}$ into $x + y = ${a}$: $2x ${sgn(c)} = ${a}$, so $x = ${x}$ and $y = ${x} ${sgn(c)} = ${y}$` };
+    }
+
+    if (diff === 'Medium') {
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 4, 5].filter(v => v !== k));
+        const P = a * x + k * y, Q = x + y;
+        const lead = rc(rng, [
+            'A shop sells pens for $x$ cents and pencils for $y$ cents. Solve:',
+            'A stall sells $x$ small bags and $y$ large bags. Solve:',
+            'A hall holds $x$ adults and $y$ children. Solve these simultaneous equations:',
+        ]);
+        const first = `$${a === 1 ? '' : a}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
+        const eqs = rng() < 0.5 ? `${second}\n${first}` : `${first}\n${second}`;
+        return { clue: `${lead}\n${eqs}`, ...sol(x, y),
+            worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; subtract from the first: $${a - k}x = ${P - k * Q}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+
+    // Hard: one of six set-ups
+    const kind = ri(rng, 0, 5);
+    if (kind === 0) {
+        const x = ri(rng, 2, 12), y = ri(rng, 2, 12);
+        const pA = rc(rng, [6, 8, 10, 12]), pS = rc(rng, [3, 4, 5]), N = x + y, T = pA * x + pS * y;
+        return { clue: `Adult tickets cost \\$${pA} and child tickets cost \\$${pS}. A total of ${N} tickets were sold for \\$${T}. Find the number of adult tickets, $x$, and child tickets, $y$.`,
+            ...sol(x, y), worked: `$x + y = ${N}$ and $${pA}x + ${pS}y = ${T}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 1) {
+        const x = ri(rng, 2, 9), y = ri(rng, 2, 9), N = x + y, V = 5 * x + 10 * y;
+        return { clue: `A purse holds ${N} coins, all of them 5 cent or 10 cent coins, worth ${V} cents in total. Find $x$, the number of 5 cent coins, and $y$, the number of 10 cent coins.`,
+            ...sol(x, y), worked: `$x + y = ${N}$ and $5x + 10y = ${V}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 2) {
+        const y = ri(rng, 4, 15), N = ri(rng, 1, 6), x = 2 * y + N, S = x + y;
+        return { clue: `The sum of their ages is ${S}. In ${N} ${N === 1 ? 'year' : 'years'}, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`,
+            ...sol(x, y), worked: `$x + y = ${S}$ and $x - 2y = ${N}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 3) {
+        const [a, b, L] = rc(rng, [[2, 3, 6], [3, 4, 12], [2, 5, 10]]);
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8), p = (L / a) * x + (L / b) * y, S = x + y;
+        return { clue: `Solve simultaneously:\n$\\dfrac{x}{${a}} + \\dfrac{y}{${b}} = \\dfrac{${p}}{${L}}$\n$x + y = ${S}$`,
+            ...sol(x, y), worked: `Multiply by ${L}: $${L / a}x + ${L / b}y = ${p}$ with $x + y = ${S}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 4) {
+        const x = ri(rng, 2, 6), m = rc(rng, [2, 3]), a = ri(rng, 1, m * x - 1), y = m * x - a, S = x + y;
+        return { clue: `Solve simultaneously:\n$y + ${a} = ${m}x$\n$x + y = ${S}$`,
+            ...sol(x, y), worked: `Rearrange the first equation to $y = ${m}x ${sgn(-a)}$, then substitute into $x + y = ${S}$: $${m + 1}x ${sgn(-a)} = ${S}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    const x = ri(rng, 1, 6), y = ri(rng, 1, 6);
+    const a = rc(rng, [2, 3, 4]), c = rc(rng, [2, 3]), b = rc(rng, [1, 2, 3]), d = rc(rng, [1, 2, 3]);
+    const P = a * x + b * y, Q = c * x - d * y;
+    return { clue: `Solve:\n$${a}x + ${b}y = ${P}$\n$${c}x - ${d}y = ${Q}$`, ...sol(x, y),
+        worked: `Multiply the first equation by ${c} and the second by ${a}: $${a * c}x + ${b * c}y = ${P * c}$ and $${a * c}x - ${a * d}y = ${Q * a}$; subtract, so $x = ${x}$ and $y = ${y}$` };
+}
+
 function genEquations(rng, diff, allowedOps) {
     const ALL = ['one-step', 'two-step', 'both-sides', 'brackets', 'substitution',
                  'fractions', 'quadratic-square', 'inequalities', 'simultaneous',
@@ -2575,8 +2686,8 @@ function genEquations(rng, diff, allowedOps) {
     const pool = ALL.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
-    // simultaneous equations reuse the tested Algebra implementation
-    if (op === 'simultaneous') return _genAlgebraOp(rng, diff, 'simultaneous');
+    // simultaneous equations in context (Algebra keeps the bare pairs)
+    if (op === 'simultaneous') return _genEquationsSimultaneous(rng, diff);
     if (op === 'complete-square') return _genCompleteSquare(rng, diff);
     if (op === 'quad-formula') return _genQuadFormula(rng, diff);
     if (op === 'simultaneous-nonlinear') return _genSimultaneousNonlinear(rng, diff);
@@ -3386,7 +3497,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const ph2 = rc(rng, [
             `An item costs $\\$${cost2}$. It is marked up by $${pct2}\\%$. Find the selling price.`,
             `Find the selling price of a $\\$${cost2}$ item after a $${pct2}\\%$ mark-up.`,
-            `A shopkeeper buys an item for $\\$${cost2}$ and adds $${pct2}\\%$ profit. What is the selling price?`,
+            `A shopkeeper buys an item for $\\$${cost2}$ and marks it up by $${pct2}\\%$ on cost. What is the selling price?`,
             `Calculate the selling price of an item costing $\\$${cost2}$ after a $${pct2}\\%$ mark-up.`,
             `An item costing $\\$${cost2}$ is marked up by $${pct2}\\%$. What is the selling price?`,
             `A $\\$${cost2}$ item is sold after a $${pct2}\\%$ mark-up is added to its cost. Determine the selling price.`,
@@ -3402,9 +3513,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const sell = round(cost * (1 + pctProfit / 100), 2);
             if (!Number.isInteger(sell)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
             const ph = rc(rng, [
-                `Find the selling price: cost $\\$${cost}$, mark-up $${pctProfit}\\%$`,
-                `An item costs $\\$${cost}$. Calculate the selling price after a $${pctProfit}\\%$ mark-up.`,
-                `Determine the selling price of a $\\$${cost}$ item with a $${pctProfit}\\%$ profit margin.`,
+                `Find the selling price: cost $\\$${cost}$, mark-up $${pctProfit}\\%$ on cost`,
+                `An item costs $\\$${cost}$. Calculate the selling price after a $${pctProfit}\\%$ mark-up on cost.`,
+                `Determine the selling price of a $\\$${cost}$ item marked up by $${pctProfit}\\%$ on cost.`,
             ]);
             return { clue: ph, answer: String(sell), answerDisplay: `$${money(sell)}`, worked: `$\\$${cost} \\times ${1 + pctProfit / 100} = \\$${sell}$` };
         }
@@ -3808,18 +3919,19 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const form = ri(rng, 0, 1);
             if (form === 0) {
                 const ph = rc(rng, [
-                    `Two parallel lines are cut by a transversal. A *corresponding* angle is $${a}$°. Find the equal angle.`,
-                    `Corresponding angles are equal. One is $${a}$°. Find the *other* corresponding angle.`,
-                    `State the *corresponding* angle to $${a}$° on a pair of parallel lines.`,
+                    `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that *corresponds* to it, giving a reason.`,
+                    `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the *corresponding* angle $x$ and name the angle relationship.`,
+                    `On a pair of parallel lines, one angle is $${a}$°. Find the *corresponding* angle $x$, giving a reason.`,
                 ]);
-                return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
+                // The value equals the given angle, so the reason is what the question tests.
+                return { clue: ph, answer: String(a), answerDisplay: `${a}° (corresponding angles, parallel lines)`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
             }
             const ph = rc(rng, [
-                `Two parallel lines are cut by a transversal. An *alternate* angle is $${a}$°. Find the equal angle.`,
-                `Alternate angles are equal. One measures $${a}$°. Find its *alternate* angle.`,
-                `State the *alternate* angle to $${a}$° on a pair of parallel lines.`,
+                `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that is *alternate* to it, giving a reason.`,
+                `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the *alternate* angle $x$ and name the angle relationship.`,
+                `On a pair of parallel lines, one angle is $${a}$°. Find the *alternate* angle $x$, giving a reason.`,
             ]);
-            return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
+            return { clue: ph, answer: String(a), answerDisplay: `${a}° (alternate angles, parallel lines)`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
         }
         if (type === 5) {
             // find area of rectangle given perimeter and width (no diagram)
@@ -3938,12 +4050,17 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const a = rc(rng, [38, 47, 53, 61, 74, 82, 119, 134]);
         const form = ri(rng, 0, 1);
         if (form === 0) {
+            // Two steps, and the answer is not the given angle: the corresponding angle at
+            // the lower intersection equals a, and its co-interior partner is 180° − a.
             const ph = rc(rng, [
-                `Two parallel lines are cut by a transversal. A *corresponding* angle is $${a}$°. Find the equal angle.`,
-                `State the *corresponding* angle to $${a}$° on a pair of parallel lines.`,
-                `Corresponding angles are equal. One is $${a}$°. What is the *other* corresponding angle?`,
+                `Two parallel lines are cut by a transversal. An angle of $${a}$° is marked at the upper intersection. Find the *co-interior* angle to the *corresponding* angle at the lower intersection.`,
+                `A transversal cuts two parallel lines, and one angle at the top intersection is $${a}$°. Find the angle co-interior to the angle corresponding to it at the bottom intersection.`,
+                `Parallel lines are cut by a transversal. The upper angle shown is $${a}$°. Calculate the *co-interior* angle to the *corresponding* angle below it.`,
+                `An angle of $${a}$° sits at the top of a transversal crossing two parallel lines. What is the angle co-interior to the angle corresponding to it at the bottom?`,
             ]);
-            return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
+            return { clue: ph, answer: String(180 - a), answerDisplay: `${180 - a}°`,
+                worked: `Corresponding angles are equal, so the lower corresponding angle is $${a}$°. Co-interior angles sum to $180$°, so the answer is $180 - ${a} = ${180 - a}$°`,
+                diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
         }
         const ph = rc(rng, [
             `Two parallel lines are cut by a transversal. An *alternate* angle is $${a}$°. Find the equal angle.`,
@@ -4229,7 +4346,7 @@ function _genSimultaneous(rng, diff) {
     // worded: ages (x older, y younger); in N years x + N = 2(y + N), so x - 2y = N
     const yy = ri(rng, 3, 12), xx = 2 * yy + ri(rng, 1, 8);
     const S = xx + yy, N = xx - 2 * yy;
-    return { clue: `The sum of two people's ages is ${S}. In ${N} years, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`, ...sol(xx, yy),
+    return { clue: `The sum of two people's ages is ${S}. In ${N} ${N === 1 ? 'year' : 'years'}, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`, ...sol(xx, yy),
         worked: `The equations are $x + y = ${S}$ and $x - 2y = ${N}$; subtract: $3y = ${S - N}$, so $y = ${yy}$ and $x = ${S} - ${yy} = ${xx}$` };
 }
 
@@ -4619,13 +4736,19 @@ function _genAlgebraOp(rng, diff, op) {
         const n1 = rc(rng, [2, 3, 5]), n2 = rc(rng, [2, 3, 5, 6]);
         const prod = k1 * k2;
         const radicand = n1 * n2;
-        const sqPart = Math.floor(Math.sqrt(radicand));
-        if (sqPart * sqPart === radicand) {
-            return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: String(prod * sqPart), answerDisplay: `$${prod * sqPart}$`,
-                worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}} = ${prod} \\times ${sqPart} = ${prod * sqPart}$` };
+        // Simplest form: pull the largest square factor out of the radical (k·√r = (k·sq)·√rad).
+        const { k: sq, rad } = _surd(radicand);
+        const outer = prod * sq;
+        if (rad === 1) {
+            return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: String(outer), answerDisplay: `$${outer}$`,
+                worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}} = ${prod} \\times ${sq} = ${outer}$` };
         }
-        return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: `${prod}√${radicand}`, answerDisplay: `$${prod}\\sqrt{${radicand}}$`,
-            worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}}$` };
+        const simplified = sq === 1
+            ? `${prod === 1 ? '' : prod}\\sqrt{${radicand}}`
+            : `${prod}\\sqrt{${radicand}} = ${prod} \\times ${sq}\\sqrt{${rad}} = ${outer}\\sqrt{${rad}}`;
+        return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: outer === 1 ? `√${rad}` : `${outer}√${rad}`,
+            answerDisplay: outer === 1 ? `$\\sqrt{${rad}}$` : `$${outer}\\sqrt{${rad}}$`,
+            worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${simplified}$` };
     }
 
     return null;
@@ -5004,13 +5127,19 @@ function _genStatisticsS5Op(rng, diff, op) {
         const iqr = q3 - q1;
         if (iqr <= 0) return null;
         const choices = diff === 'Easy'
-            ? ['Q1', 'Q3', 'median', 'min', 'max', 'range']
+            ? ['Q1', 'Q3', 'median', 'min', 'max', 'range', 'five']
             : diff === 'Medium'
-            ? ['Q1', 'Q3', 'median', 'IQR', 'min', 'max', 'range']
-            : ['IQR', 'Q1', 'Q3', 'min', 'max', 'range'];
+            ? ['Q1', 'Q3', 'median', 'IQR', 'min', 'max', 'range', 'five']
+            : ['IQR', 'Q1', 'Q3', 'min', 'max', 'range', 'five'];
         const choice = rc(rng, choices);
         let ans, clueQ, wk;
-        if (choice === 'Q1') { ans = q1; clueQ = 'Find **Q1** (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
+        if (choice === 'five') {
+            // The full summary, written in order: min, Q1, median, Q3, max.
+            ans = `${data[0]}, ${q1}, ${med}, ${q3}, ${data[n - 1]}`;
+            clueQ = 'Find the **five-number summary** (minimum, Q1, median, Q3 and maximum)';
+            wk = `Minimum $${data[0]}$, median $${med}$ and maximum $${data[n - 1]}$; Q_1 is the median of the lower half and Q_3 that of the upper half, giving $${ans}$.`;
+        }
+        else if (choice === 'Q1') { ans = q1; clueQ = 'Find **Q1** (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
         else if (choice === 'Q3') { ans = q3; clueQ = 'Find **Q3** (upper quartile)'; wk = `Upper half $${upper.join(', ')}$; its median $= ${q3}$, so $Q_3 = ${q3}$.`; }
         else if (choice === 'median') { ans = med; clueQ = 'Find the **median**'; wk = `Middle of the $${n}$ ordered values $${medArr.join(', ')}$, so median $= ${med}$.`; }
         else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the **interquartile range (IQR)**'; wk = `$\\text{IQR} = Q_3 - Q_1 = ${q3} - ${q1} = ${iqr}$`; }
@@ -5295,7 +5424,11 @@ function _genGeometryS5Op(rng, diff, op) {
         }
         // Medium: find the scale factor from one matching pair, then apply it.
         const scale = ri(rng, 2, 4);
-        const a = ri(rng, 3, 9), b = ri(rng, 3, 9);
+        const a = ri(rng, 3, 9);
+        let b = ri(rng, 3, 9);
+        // The asked side must differ from the given side, and its answer must not be a clue number.
+        for (let t = 0; t < 12 && (b === a || [a, a * scale].includes(b * scale)); t++) b = ri(rng, 3, 9);
+        if (b === a || [a, a * scale, b].includes(b * scale)) return null;
         const u = 'cm';
         const ph = rc(rng, [
             `Two similar triangles have corresponding sides. If one triangle has a side of $${a}$ ${u} and the *corresponding* side of the larger triangle is $${a * scale}$ ${u}, find the side corresponding to $${b}$ ${u}.`,
@@ -6199,7 +6332,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const u = _geoUnit(height);
                 const ph = rc(rng, [
                     `An isosceles triangle has a base of $${base}$ ${u} and a perpendicular height of $${height}$ ${u}. Find the apex angle $\\theta$ (to 1 d.p.).`,
-                    `The base of an isosceles triangle is $${base}$ ${u} long and its perpendicular height is $${height}$ ${u}. Calculate the angle $\\theta$ at the apex.`,
+                    `The base of an isosceles triangle is $${base}$ ${u} long and its perpendicular height is $${height}$ ${u}. Calculate the angle $\\theta$ at the apex (to 1 d.p.).`,
                 ]);
                 return {
                     clue: ph, answer: `${apex}°`, answerDisplay: `$\\theta = ${apex}$°`,
@@ -6214,7 +6347,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const theta = round(Math.atan2(h, d) * 180 / Math.PI, 1);
                 const ph = rc(rng, [
                     `A $${h}$ m tall tree casts a shadow $${d}$ m long on level ground. Find the angle of elevation of the sun, $\\theta$ (to 1 d.p.).`,
-                    `At one time of day, a $${h}$ m pole casts a shadow $${d}$ m long. Calculate the angle of elevation of the sun, $\\theta$.`,
+                    `At one time of day, a $${h}$ m pole casts a shadow $${d}$ m long. Calculate the angle of elevation of the sun, $\\theta$ (to 1 d.p.).`,
                 ]);
                 return {
                     clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
@@ -6229,7 +6362,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const u = _geoUnit(c);
             const ph = rc(rng, [
                 `A right-angled triangle has hypotenuse $${c}$ ${u} and a shorter leg of $${a}$ ${u}. Find the angle $\\theta$ opposite the longer leg (to 1 d.p.).`,
-                `In a right triangle the hypotenuse is $${c}$ ${u} and one leg is $${a}$ ${u}. Find the angle $\\theta$ opposite the leg you have not been given.`,
+                `In a right triangle the hypotenuse is $${c}$ ${u} and one leg is $${a}$ ${u}. Find the angle $\\theta$ opposite the unknown leg (to 1 d.p.).`,
             ]);
             return {
                 clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
@@ -6288,7 +6421,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         // Always show one decimal place (68.96° is "69.0°", not "69°").
         const shown = theta.toFixed(1);
         return {
-            clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
+            clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
             worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${shown}°$`,
             diagram: { type: 'right-triangle-trig', opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
         };
@@ -6369,7 +6502,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         ];
         const [sceneKind, ph] = rc(rng, scenes);
         return {
-            clue: ph, answer: `${angle}°`, answerDisplay: `${angle}°`,
+            clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${angle}°`, answerDisplay: `${angle}°`,
             worked: `$\\tan(\\theta) = \\frac{${height}}{${dist}} \\Rightarrow \\theta = ${angle}°$`,
             diagram: { type: 'scene', kind: sceneKind, height, dist, angle, missing: 'angle' },
         };
@@ -6429,17 +6562,19 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'general-triangle', sides: { a: aV, b: bV }, angles: { C }, missing: 'c' },
             };
         }
-        const aAngles = diff === 'Easy' ? [30, 45, 60] : [25, 30, 35, 40, 45, 50, 55, 60];
+        // Easy and Medium: every question has an OBTUSE angle (B, or the included angle C
+        // in the area branch), with A acute so that A + B < 180.
+        const aAngles = diff === 'Easy' ? [20, 25, 30, 35, 40] : [25, 30, 35, 40, 45, 50];
         const A = rc(rng, aAngles);
         const aVal = diff === 'Easy' ? ri(rng, 4, 10) : ri(rng, 5, 15);
-        // Medium: area of a triangle  A = ½·a·b·sin C  (acute included angle)
+        // Medium: area of a triangle  A = ½·a·b·sin C  (obtuse included angle, sin C = sin(180° − C))
         if (diff === 'Medium' && rng() < 0.35) {
             const a2 = ri(rng, 5, 14), b2 = ri(rng, 5, 14);
-            const C = rc(rng, [30, 45, 60, 75]);
+            const C = rc(rng, [100, 110, 120, 125, 135]);
             const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
             const ph = rc(rng, [
-                `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an *included* angle $C = ${C}$°. Find its area (to 1 d.p.).`,
-                `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and included angle $C = ${C}$°.`,
+                `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an *obtuse* included angle $C = ${C}$°. Find its area (to 1 d.p.).`,
+                `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and obtuse included angle $C = ${C}$° (to 1 d.p.).`,
             ]);
             return {
                 clue: ph, answer: String(area), answerDisplay: `${area} cm²`,
@@ -6447,12 +6582,12 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'general-triangle', sides: { a: a2, b: b2 }, angles: { C } },
             };
         }
-        const bAngles = diff === 'Easy' ? [20, 35, 50, 80] : [20, 25, 35, 40, 50, 55, 70, 80, 100, 110, 120, 130, 135];
+        const bAngles = diff === 'Easy' ? [100, 110, 120, 130] : [100, 105, 110, 115, 120, 125];
         const B = rc(rng, bAngles);
         if (A + B >= 180) return null;
         const b = round(aVal * Math.sin(B * Math.PI / 180) / Math.sin(A * Math.PI / 180), 1);
         if (b < 1 || b > 40) return null;
-        const ph = rc(rng, [
+        const phSine = rc(rng, [
             `In a triangle, $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$.`,
             `Using the sine rule: $a = ${aVal}$ cm, $A = ${A}$°, $B = ${B}$°. Find $b$.`,
             `A triangle has $\\angle A = ${A}$°, $\\angle B = ${B}$° and side $a = ${aVal}$ cm. Calculate $b$ using the *sine rule*.`,
@@ -6462,7 +6597,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A triangle has side $a = ${aVal}$ cm opposite $\\angle A = ${A}$°, and $\\angle B = ${B}$°. Find side $b$ using the sine rule.`,
         ]);
         return {
-            clue: ph, answer: String(b), answerDisplay: `${b} cm`,
+            clue: phSine.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: String(b), answerDisplay: `${b} cm`,
             worked: `$\\frac{b}{\\sin(${B}°)} = \\frac{${aVal}}{\\sin(${A}°)} \\Rightarrow b = ${b}$ cm`,
             diagram: { type: 'general-triangle', sides: { a: aVal }, angles: { A, B }, missing: 'b' },
         };
@@ -6563,7 +6698,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const absE = Math.abs(eastward);
             const dir = eastward >= 0 ? 'east' : 'west';
             return {
-                clue: ph, answer: String(absE), answerDisplay: `${absE} km ${dir}`,
+                clue: `${ph} Give your answer to 1 decimal place.`, answer: String(absE), answerDisplay: `${absE} km ${dir}`,
                 worked: `$\\text{E/W} = ${dist} \\times \\sin(${bearing}°) = ${absE}$ km ${dir}`,
                 diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'east' },
             };
@@ -6577,7 +6712,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         const absN = Math.abs(northward);
         const dir = northward >= 0 ? 'north' : 'south';
         return {
-            clue: ph, answer: String(absN), answerDisplay: `${absN} km ${dir}`,
+            clue: `${ph} Give your answer to 1 decimal place.`, answer: String(absN), answerDisplay: `${absN} km ${dir}`,
             worked: `$\\text{N/S} = ${dist} \\times \\cos(${bearing}°) = ${absN}$ km ${dir}`,
             diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'north' },
         };
@@ -6586,9 +6721,208 @@ function genTrigonometry(rng, diff, allowedOps) {
     return null;
 }
 
+// ---- Identify graph type, Core (MA5-NLI-C-02): straight lines, parabolas and exponentials only ----
+//   Easy:   name the type from its equation.
+//   Medium: name the type from a table of values (constant first differences = straight line,
+//           constant second differences = parabola, constant ratio = exponential).
+//   Hard:   multiple choice on a feature of the graph or on the form of the equation.
+const _GRAPH_HINT = {
+    'straight line': '$mx + c$ form',
+    parabola: '$x^2$ term',
+    exponential: '$a^x$ form',
+    hyperbola: '$xy = k$ form',
+    cubic: '$x^3$ term',
+    'square root': '$\\sqrt{x}$ form',
+    circle: '$x^2 + y^2$ form',
+};
+const _article = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
+function _lineEq(m, c) {
+    const mStr = m === 1 ? '' : m === -1 ? '-' : `${m}`;
+    const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+    return `y = ${mStr}x${cStr}`;
+}
+
+function _quadEq(a, c) {
+    const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+    const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+    return `y = ${aStr}x^2${cStr}`;
+}
+
+// n distinct items from arr, in random order (Fisher-Yates on the seeded rng).
+function _pickN(rng, arr, n) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a.slice(0, n);
+}
+
+function _identifyGraphCore(rng, diff) {
+    if (diff === 'Easy') {
+        const type = rc(rng, ['straight line', 'parabola', 'exponential']);
+        let eq;
+        if (type === 'straight line') eq = _lineEq(rc(rng, [1, -1, 2, -2, 3]), ri(rng, -5, 5));
+        else if (type === 'parabola') eq = _quadEq(rc(rng, [1, -1, 2, -2]), ri(rng, -5, 5));
+        else {
+            const base = rc(rng, [2, 3, 4, 5, 10]);
+            eq = rng() < 0.3 ? `y = ${base}^{-x}` : `y = ${base}^x`;
+        }
+        const ph = rng() < 0.25
+            ? rc(rng, [
+                `A scientist models data with $${eq}$. What type of relationship is this?`,
+                `An engineer uses $${eq}$ to model a system. Classify the graph type.`,
+                `The equation $${eq}$ describes a pattern. What type of curve is it?`,
+            ])
+            : rc(rng, [
+                `Identify the type of graph represented by $${eq}$.`,
+                `What type of curve does $${eq}$ represent?`,
+                `Name the graph: $${eq}$.`,
+                `Classify the relationship: $${eq}$.`,
+            ]);
+        return {
+            clue: ph, answer: type, answerDisplay: type,
+            worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}`,
+        };
+    }
+
+    if (diff === 'Medium') {
+        const type = rc(rng, ['straight line', 'parabola', 'exponential']);
+        const x0 = rc(rng, [0, 0, 1]);
+        const xs = [0, 1, 2, 3, 4].map(i => x0 + i);
+        let ys, worked;
+        if (type === 'straight line') {
+            const m = rc(rng, [-3, -2, -1, 1, 2, 3, 4]), c = ri(rng, -6, 6);
+            ys = xs.map(x => m * x + c);
+            worked = `Each step in $x$ changes $y$ by $${m}$, so the first differences are constant → straight line`;
+        } else if (type === 'parabola') {
+            const a = rc(rng, [1, -1, 2, -2]), c = ri(rng, -6, 6);
+            ys = xs.map(x => a * x * x + c);
+            const d1 = ys.slice(1).map((y, i) => y - ys[i]);
+            const d2 = d1.slice(1).map((d, i) => d - d1[i]);
+            worked = `First differences ${d1.map(d => `$${d}$`).join(', ')} are not constant; second differences are all $${d2[0]}$ → parabola`;
+        } else {
+            // Growth or decay, with a varied starting value, so the same five
+            // points rarely repeat on a page.
+            const base = rc(rng, [2, 3]), k = rc(rng, [1, 2, 3, 5]);
+            const decay = rng() < 0.4;
+            const pows = xs.map((_, i) => k * base ** i);
+            ys = decay ? pows.reverse() : pows;
+            worked = decay
+                ? `Each $y$ is $\\frac{1}{${base}}$ of the one before (constant ratio) → exponential`
+                : `Each $y$ is $${base}$ times the one before (constant ratio) → exponential`;
+        }
+        // The points are written in the clue (not only in a diagram) so each question's text is unique.
+        const pts = xs.map((x, i) => `$(${x}, ${ys[i]})$`).join(', ');
+        const ph = rc(rng, [
+            `These points all lie on one type of graph: ${pts}. Identify the type of graph.`,
+            `Use these points from a table of values to identify the type of graph: ${pts}.`,
+            `A table of values gives the points ${pts}. Which type of graph do they lie on?`,
+            `Which type of graph passes through all of the points ${pts}?`,
+            `The points ${pts} lie on a single graph. Name the type of graph.`,
+            `Classify the graph that passes through every one of the points ${pts}.`,
+        ]);
+        return { clue: ph, answer: type, answerDisplay: type, worked };
+    }
+
+    // Hard: multiple choice on a feature of the graph or on the form of the equation.
+    const variant = ri(rng, 0, 2);
+    if (variant === 0) {
+        // Only an exponential has the x-axis as an asymptote and a y-intercept of 1.
+        const correct = rc(rng, ['y = 2^x', 'y = 3^x', 'y = 5^x', 'y = 2^{-x}', 'y = 3^{-x}', 'y = (\\frac{1}{2})^x']);
+        const pick = _pickN(rng, ['y = x^2 + 1', 'y = 2x + 1', 'y = -x + 1', 'y = x^2 - 1'], 3);
+        const stem = rc(rng, [
+            'Which equation could describe a curve with a $y$-intercept of $1$ and the $x$-axis as an asymptote?',
+            'Which equation has a graph that crosses the $y$-axis at $1$ and approaches the $x$-axis as an asymptote?',
+        ]);
+        const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+            worked: 'Only an exponential ($a^x$) has the $x$-axis as an asymptote; parabolas and lines do not' };
+    }
+    if (variant === 1) {
+        // Only a parabola has a turning point.
+        const correct = _quadEq(rc(rng, [1, -1, 2, -2]), ri(rng, -6, 6));
+        const pool = ['y = 2^x', 'y = (\\frac{1}{2})^x', 'y = 3x + 2', 'y = -2x + 5', 'y = 10^{-x}'];
+        const pick = _pickN(rng, pool, 3);
+        const stem = rc(rng, [
+            'Which equation describes a graph with a turning point?',
+            'Which of these graphs has a maximum or minimum point?',
+        ]);
+        const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+            worked: 'Only a parabola ($ax^2 + c$) has a turning point; exponentials and lines do not' };
+    }
+    // Which equation is an exponential, including disguised forms with a negative exponent or a fraction base?
+    const correct = rc(rng, ['y = 2^{-x}', 'y = (\\frac{1}{2})^x', 'y = 5^x', 'y = 10^{-x}', 'y = 4^x']);
+    const pool = ['y = x^2 - 4', 'y = 5x + 2', 'y = x^2 + x', 'y = -3x + 1', 'y = 2x^2'];
+    const pick = _pickN(rng, pool, 3);
+    const stem = rc(rng, [
+        'Which of these is an exponential equation?',
+        'Which of these equations describes an exponential relationship?',
+    ]);
+    const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
+    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        worked: 'An exponential has the variable in the power ($a^x$); the others are parabolas or straight lines' };
+}
+
+// ---- Identify graph type, Path (MA5-NLI-P-01): cubic, hyperbola, square root and circle,
+//      with the Core types mixed in ----
+function _identifyGraphPath(rng, diff) {
+    // One equal share per graph type: Easy 4 types, Medium 5, Hard 7.
+    const KINDS = ['parabola', 'exponential', 'hyperbola', 'straight line', 'cubic', 'square root', 'circle'];
+    const type = rc(rng, KINDS.slice(0, diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 7));
+    let eq;
+    if (type === 'straight line') {
+        eq = _lineEq(rc(rng, [1, -1, 2, -2, 3]), ri(rng, -5, 5));
+    } else if (type === 'parabola') {
+        const a = rc(rng, diff === 'Easy' ? [1, -1] : [1, -1, 2, -2, 3]);
+        const c = ri(rng, -5, 5);
+        const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+        const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+        if (rng() < 0.4 && diff !== 'Easy') {
+            const h = ri(rng, -3, 3);
+            const hPart = h > 0 ? `(x - ${h})` : h < 0 ? `(x + ${Math.abs(h)})` : 'x';
+            eq = `y = ${aStr}${hPart}^2${cStr}`;
+        } else {
+            eq = `y = ${aStr}x^2${cStr}`;
+        }
+    } else if (type === 'exponential') {
+        const base = rc(rng, [2, 3, 4, 5, 10]);
+        const neg = rng() < 0.3;
+        const coeff = diff === 'Hard' && rng() < 0.3 ? rc(rng, [-1, 2, -2]) : null;
+        const expPart = neg ? `${base}^{-x}` : `${base}^x`;
+        eq = coeff ? `y = ${coeff === -1 ? '-' : coeff}${expPart}` : `y = ${expPart}`;
+    } else if (type === 'hyperbola') {
+        const k = rc(rng, diff === 'Easy' ? [1, 2, 4, 6] : [-8, -5, -3, -2, 2, 3, 5, 8, 10, 12]);
+        eq = `xy = ${k}`;
+    } else if (type === 'cubic') {
+        const a = rc(rng, [1, -1, 2]);
+        const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+        eq = `y = ${aStr}x^3`;
+    } else if (type === 'circle') {
+        eq = `x^2 + y^2 = ${rc(rng, [4, 9, 16, 25, 36])}`;
+    } else {
+        eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
+    }
+    const ph = rng() < 0.25
+        ? rc(rng, [
+            `A scientist models data with $${eq}$. What type of relationship is this?`,
+            `An engineer uses $${eq}$ to model a system. Classify the graph type.`,
+            `The equation $${eq}$ describes a pattern. What type of curve is it?`,
+        ])
+        : rc(rng, [
+            `Identify the type of graph represented by $${eq}$.`,
+            `What type of curve does $${eq}$ represent?`,
+            `Name the graph: $${eq}$.`,
+            `Classify the relationship: $${eq}$.`,
+        ]);
+    return { clue: ph, answer: type, answerDisplay: type, worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}` };
+}
+
 // ---- Non-linear Relationships (Stage 5 new topic) -----------
 function genNonLinear(rng, diff, allowedOps) {
-    const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph'];
+    const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'identify-graph-path'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -6672,6 +7006,7 @@ function genNonLinear(rng, diff, allowedOps) {
         const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
         const bStr = bCoeff > 0 ? `+ ${bCoeff}x` : bCoeff < 0 ? `- ${Math.abs(bCoeff)}x` : '';
         const cStr = cCoeff === 0 ? '' : (cCoeff > 0 ? ` + ${cCoeff}` : ` - ${Math.abs(cCoeff)}`);
+        const hp = h < 0 ? `(${h})` : `${h}`;   // bracket a negative vertex x-value: (−1)², never −1²
         if (rng() < 0.5) {
             const ph = `Find the *axis of symmetry* of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
             return {
@@ -6682,7 +7017,7 @@ function genNonLinear(rng, diff, allowedOps) {
         const ph = `Find the *vertex* of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
         return {
             clue: ph, answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
-            worked: `$x = -\\frac{${bCoeff}}{${2 * a}} = ${h}, \\; y = ${a === 1 ? '' : a + '\\times'}${h}^2 ${bStr.replace('x', `\\times ${h}`)}${cStr} = ${k}$`,
+            worked: `$x = -\\frac{${bCoeff}}{${2 * a}} = ${h}, \\; y = ${a === 1 ? '' : a + '\\times'}${hp}^2 ${bStr.replace('x', `\\times ${hp}`)}${cStr} = ${k}$`,
         };
     }
 
@@ -6699,6 +7034,8 @@ function genNonLinear(rng, diff, allowedOps) {
         const kPart = k2 === 0 ? '' : (k2 > 0 ? ` + ${k2}` : ` - ${Math.abs(k2)}`);
         const eq = `${aStr}${xPart}^2${kPart}`;
         const yIntercept = a * h2 * h2 + k2;
+        // y-intercept working substitutes x = 0 (not x = h): (0 - h)² for a shifted vertex
+        const at0 = h2 === 0 ? '0' : `(0 ${h2 > 0 ? `- ${h2}` : `+ ${-h2}`})`;
         if (diff === 'Hard') {
             const ph = rc(rng, [
                 `For $y = ${eq}$, state the vertex, direction it opens, and $y$-intercept.`,
@@ -6709,7 +7046,7 @@ function genNonLinear(rng, diff, allowedOps) {
             const answerDisplay = `Vertex $(${h2}, ${k2})$, opens ${opens}, $y$-int $= ${yIntercept}$`;
             const answer = `(${h2},${k2})${opens[0].toUpperCase()}y=${yIntercept}`;
             return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a },
-                worked: `$\\text{Vertex } (${h2}, ${k2}), \\text{ opens ${opens} (${maxMin})}, y\\text{-int} = ${a === 1 ? '' : a + ' \\times '}${h2}^2${kPart} = ${yIntercept}$` };
+                worked: `$\\text{Vertex } (${h2}, ${k2}), \\text{ opens ${opens} (${maxMin})}. \\text{Set } x = 0: y = ${a === 1 ? '' : a === -1 ? '-' : a + ' \\times '}${at0}^2${kPart} = ${yIntercept}$` };
         }
         const ph = rc(rng, [
             `For $y = ${eq}$, state the vertex and direction it opens.`,
@@ -6720,62 +7057,8 @@ function genNonLinear(rng, diff, allowedOps) {
         return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a }, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
     }
 
-    if (op === 'identify-graph') {
-        // Dynamic generation instead of static list
-        // One equal share per graph type (parabola used to take two of the four Easy variants,
-        // i.e. 36-55% of answers). Easy: 4 types, Medium: 5, Hard: 6.
-        const KINDS = ['parabola', 'exponential', 'hyperbola', 'straight line', 'cubic', 'square root'];
-        const type = rc(rng, KINDS.slice(0, diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 6));
-        let eq;
-        if (type === 'straight line') {
-            const m = rc(rng, [1, -1, 2, -2, 3]);
-            const c = ri(rng, -5, 5);
-            const mStr = m === 1 ? '' : m === -1 ? '-' : `${m}`;
-            const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
-            eq = `y = ${mStr}x${cStr}`;
-        } else if (type === 'parabola') {
-            const a = rc(rng, diff === 'Easy' ? [1, -1] : [1, -1, 2, -2, 3]);
-            const c = ri(rng, -5, 5);
-            const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
-            const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
-            if (rng() < 0.4 && diff !== 'Easy') {
-                const h = ri(rng, -3, 3);
-                const hPart = h > 0 ? `(x - ${h})` : h < 0 ? `(x + ${Math.abs(h)})` : 'x';
-                eq = `y = ${aStr}${hPart}^2${cStr}`;
-            } else {
-                eq = `y = ${aStr}x^2${cStr}`;
-            }
-        } else if (type === 'exponential') {
-            const base = rc(rng, [2, 3, 4, 5, 10]);
-            const neg = rng() < 0.3;
-            const coeff = diff === 'Hard' && rng() < 0.3 ? rc(rng, [-1, 2, -2]) : null;
-            const expPart = neg ? `${base}^{-x}` : `${base}^x`;
-            eq = coeff ? `y = ${coeff === -1 ? '-' : coeff}${expPart}` : `y = ${expPart}`;
-        } else if (type === 'hyperbola') {
-            const k = rc(rng, diff === 'Easy' ? [1, 2, 4, 6] : [-8, -5, -3, -2, 2, 3, 5, 8, 10, 12]);
-            eq = k > 0 ? `xy = ${k}` : `xy = ${k}`;
-        } else if (type === 'cubic') {
-            const a = rc(rng, [1, -1, 2]);
-            const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
-            eq = `y = ${aStr}x^3`;
-        } else {
-            eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
-        }
-        const ph = rng() < 0.25
-            ? rc(rng, [
-                `A scientist models data with $${eq}$. What type of relationship is this?`,
-                `An engineer uses $${eq}$ to model a system. Classify the graph type.`,
-                `The equation $${eq}$ describes a pattern. What type of curve is it?`,
-            ])
-            : rc(rng, [
-                `Identify the type of graph represented by $${eq}$.`,
-                `What type of curve does $${eq}$ represent?`,
-                `Name the graph: $${eq}$.`,
-                `Classify the relationship: $${eq}$.`,
-            ]);
-        const hints = { parabola: '$x^2$ term', exponential: '$a^x$ form', hyperbola: '$xy = k$ form', 'straight line': '$mx + c$ form',cubic: '$x^3$ term', 'square root': '$\\sqrt{x}$ form' };
-        return { clue: ph, answer: type, answerDisplay: type, worked: `${hints[type]} indicates a ${type}` };
-    }
+    if (op === 'identify-graph') return _identifyGraphCore(rng, diff);
+    if (op === 'identify-graph-path') return _identifyGraphPath(rng, diff);
 
     return null;
 }
@@ -8075,15 +8358,17 @@ function genIndices(rng, diff, allowedOps) {
             return { clue: `${verb}\n$${base}^0 + ${extra}$`, answer: String(ans), answerDisplay: `$${ans}$`,
                 worked: `$${base}^0 + ${extra} = 1 + ${extra} = ${ans}$` };
         }
-        // Hard
-        const base = ri(rng, 2, 10), k = ri(rng, 3, 8);
+        // Hard: a zero index and a negative index together, with a pronumeral to substitute
+        // (x⁰ = 1 and x⁻ⁿ = 1/xⁿ), so the working is more than Medium's numeric zero index
+        const hx = rc(rng, [2, 3, 4]), hm = ri(rng, 2, 6), ha = ri(rng, 2, 9);
         if (rng() < 0.5) {
-            const j = ri(rng, 1, k - 1);
-            return { clue: `${verb}\n$${k} \\times ${base}^0 - ${j}$`, answer: String(k - j), answerDisplay: `$${k - j}$`,
-                worked: `$${k} \\times 1 - ${j} = ${k - j}$` };
+            const coef = hm * hx * hx, ans = ha + hm;
+            return { clue: `${verb}\n$${ha}x^0 + ${coef}x^{-2}$, when $x = ${hx}$`, answer: String(ans), answerDisplay: `$${ans}$`,
+                worked: `$${ha} \\times ${hx}^0 + ${coef} \\times ${hx}^{-2} = ${ha} \\times 1 + \\dfrac{${coef}}{${hx * hx}} = ${ha} + ${hm} = ${ans}$` };
         }
-        return { clue: `${verb}\n$${k} \\times ${base}^0$`, answer: String(k), answerDisplay: `$${k}$`,
-            worked: `$${k} \\times ${base}^0 = ${k} \\times 1 = ${k}$` };
+        const coef1 = hm * hx, ans1 = ha + hm;
+        return { clue: `${verb}\n$${coef1}x^{-1} + ${ha}x^0$, when $x = ${hx}$`, answer: String(ans1), answerDisplay: `$${ans1}$`,
+            worked: `$${coef1} \\times ${hx}^{-1} + ${ha} \\times ${hx}^0 = \\dfrac{${coef1}}{${hx}} + ${ha} \\times 1 = ${hm} + ${ha} = ${ans1}$` };
     }
 
     // ---- Number properties (MA4-IND-C-01): primes / HCF·LCM / divisibility ----
@@ -8175,15 +8460,25 @@ function genIndices(rng, diff, allowedOps) {
         let n = ri(rng, lo, hi);
         while (isPrime(n)) n = ri(rng, lo, hi); // need a composite to factorise
         const f = factorise(n);
-        const phFactor = rc(rng, [
-            `Express $${n}$ as a product of its *prime factors* (use index notation).`,
-            `Express $${n}$ as a product of primes, using index notation.`,
-            `Express $${n}$ in index form as a product of its prime factors.`,
-            `Express $${n}$ as a product of prime numbers in index form.`,
-            `Express $${n}$ as a product of prime factors, using index notation.`,
-            `Write $${n}$ as a product of primes in index notation.`,
-            `What are the prime factors of $${n}$? Give your answer in index form.`,
-        ]);
+        // Index form only makes sense when some prime repeats (exponent ≥ 2); otherwise
+        // ask for the plain product of the prime factors.
+        const repeatedPrime = f.some(({ e }) => e >= 2);
+        const phFactor = repeatedPrime
+            ? rc(rng, [
+                `Express $${n}$ as a product of its *prime factors* (use index notation).`,
+                `Express $${n}$ as a product of primes, using index notation.`,
+                `Express $${n}$ in index form as a product of its prime factors.`,
+                `Express $${n}$ as a product of prime numbers in index form.`,
+                `Express $${n}$ as a product of prime factors, using index notation.`,
+                `Write $${n}$ as a product of primes in index notation.`,
+                `What are the prime factors of $${n}$? Give your answer in index form.`,
+            ])
+            : rc(rng, [
+                `Express $${n}$ as a product of its *prime factors*.`,
+                `Express $${n}$ as a product of primes.`,
+                `Write $${n}$ as a product of prime numbers.`,
+                `What are the prime factors of $${n}$? Write them as a product.`,
+            ]);
         return {
             clue: phFactor,
             answer: idxForm(f, 'plain'),
@@ -8420,7 +8715,18 @@ function genAlgebraicIndices(rng, diff, allowedOps) {
                 answer: `${v}^${s}`, answerDisplay: `$${P(v, s)}$`,
                 worked: `$${v}^{\\frac{${a}}{2}+\\frac{${b}}{2}} = ${v}^{\\frac{${a + b}}{2}} = ${P(v, s)}$` };
         }
-        // (k·x^p)^(1/n) where k is a perfect n-th power and p divisible by n
+        if (diff === 'Hard') {
+            // negative fractional index: (k·x^p)^(−1/n) = 1 / (k'·x^(p/n)), k a perfect n-th power
+            const hroots = [[2, [[4, 2], [9, 3], [16, 4], [25, 5]]], [3, [[8, 2], [27, 3], [64, 4]]]];
+            const [hn, hpool] = rc(rng, hroots);
+            const [hk, hkr] = rc(rng, hpool);
+            const hp = hn * ri(rng, 1, 3), houtP = hp / hn;
+            const hAns = houtP === 1 ? `1/${hkr}${v}` : `1/${hkr}${v}^${houtP}`;
+            return { clue: `${simp}\n$(${hk}${P(v, hp)})^{-\\frac{1}{${hn}}}$`,
+                answer: hAns, answerDisplay: `$\\dfrac{1}{${hkr}${P(v, houtP)}}$`,
+                worked: `A negative index means the reciprocal: $(${hk}${P(v, hp)})^{-\\frac{1}{${hn}}} = \\dfrac{1}{(${hk}${P(v, hp)})^{\\frac{1}{${hn}}}} = \\dfrac{1}{${hkr}${P(v, houtP)}}$` };
+        }
+        // (k·x^p)^(1/n) where k is a perfect n-th power and p divisible by n (Medium)
         const roots = [[2, [[4, 2], [9, 3], [16, 4], [25, 5]]], [3, [[8, 2], [27, 3], [64, 4]]]];
         const [n, pool2] = rc(rng, roots);
         const [k, kr] = rc(rng, pool2);
@@ -9292,12 +9598,211 @@ function genLinear(rng, diff, allowedOps) {
     };
 }
 
+// ---- Similar figures, Hard (Core, MA5-GEO-C-01): scale factors only, never area or volume ----
+//   Four routines, each a different kind of problem from Medium (find a side from two matching sides):
+//   a. two-step: the scale factor (as a fraction) is found from two matching sides, then used to reduce a side;
+//   b. the scale factor as a decimal from two matching sides (terminating decimals only);
+//   c. scale drawings / maps: 1 : n converted to a real distance, or a real distance to a map length;
+//   d. two-step similar triangles: a line parallel to the base across a triangle, with a part-length given.
+function _similarRatioHard(rng) {
+    const v = ri(rng, 0, 3);
+
+    if (v === 0) {
+        const [p, q] = rc(rng, [[1, 2], [1, 4], [3, 4], [2, 5], [3, 5], [1, 5], [3, 8], [5, 8], [3, 10], [7, 10], [2, 3], [3, 7]]);
+        for (let t = 0; t < 8; t++) {
+            const m = ri(rng, 2, 6);
+            const big = q * m, small = p * m;
+            const X = q * ri(rng, 2, 9);       // side on the large triangle, a multiple of q
+            const ans = X / q * p;
+            if ([big, small, X].includes(ans)) continue;
+            const ph = rc(rng, [
+                `A large triangle has a side of $${big}$ cm. A similar small triangle has the matching side $${small}$ cm. Using the scale factor from the large triangle to the small triangle, find the matching side on the small triangle for a side of $${X}$ cm on the large triangle.`,
+                `Two similar triangles have matching sides of $${big}$ cm (large) and $${small}$ cm (small). Find the scale factor from large to small, then use it to reduce a side of $${X}$ cm on the large triangle.`,
+                `A large figure is reduced to a similar small figure. A side of $${big}$ cm on the large figure matches a side of $${small}$ cm on the small figure. Work out the scale factor for the reduction, then find the small figure's length for a side of $${X}$ cm on the large figure.`,
+            ]);
+            return {
+                clue: ph, answer: String(ans), answerDisplay: `${ans} cm`,
+                worked: `Scale factor $= \\frac{${small}}{${big}} = \\frac{${p}}{${q}}$. Reduced side $= ${X} \\times \\frac{${p}}{${q}} = ${ans}$ cm.`,
+            };
+        }
+        return null;
+    }
+
+    if (v === 1) {
+        // Terminating decimal scale factors only (denominators 2, 4, 5, 8, 10, 20).
+        const [p, q] = rc(rng, [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [3, 8], [1, 8], [3, 10], [7, 10], [9, 10], [1, 20]]);
+        const m = ri(rng, 2, 6);
+        const big = q * m, small = p * m;
+        const ans = String(p / q);
+        const ph = rc(rng, [
+            `A large triangle has a side of $${big}$ cm. The matching side of a similar small triangle is $${small}$ cm. Find the scale factor from the large triangle to the small triangle as a decimal.`,
+            `Two similar figures have matching sides of $${big}$ cm and $${small}$ cm. Write the scale factor from the larger figure to the smaller figure as a decimal.`,
+            `A large shape is reduced to a similar small shape. A side of $${big}$ cm on the large shape matches a side of $${small}$ cm on the small shape. Give the scale factor of the reduction as a decimal.`,
+        ]);
+        return {
+            clue: ph, answer: ans, answerDisplay: ans,
+            worked: `Scale factor $= \\frac{${small}}{${big}} = \\frac{${p}}{${q}} = ${ans}$`,
+        };
+    }
+
+    if (v === 2) {
+        // Scale drawing or map: 1 : n. Every answer is a whole number or a terminating decimal.
+        // 1:100 000 is left out: there 1 cm = 1 km, so the answer would be printed in the question.
+        const n = rc(rng, [10000, 20000, 25000, 50000]);
+        if (rng() < 0.5) {
+            // Map length (cm, one decimal place) to actual distance (km).
+            const Lt = ri(rng, 12, 60);                 // map length in tenths of a cm
+            const cm = Lt * n / 10;                     // actual length in cm (whole)
+            const ans = Number((cm / 100000).toFixed(6));
+            const ph = rc(rng, [
+                `On a map drawn to a scale of $1:${n}$, two towns are $${Lt / 10}$ cm apart. Find the actual distance between the towns in km.`,
+                `A map has a scale of $1:${n}$. Two landmarks are $${Lt / 10}$ cm apart on the map. How far apart are they in real life, in km?`,
+                `Using a scale of $1:${n}$, a distance on a map is $${Lt / 10}$ cm. Calculate the real distance in kilometres.`,
+            ]);
+            return {
+                clue: ph, answer: String(ans), answerDisplay: `${ans} km`,
+                worked: `Actual distance $= ${Lt / 10} \\times ${n} = ${cm}$ cm, and $${cm} \\div 100\\,000 = ${ans}$ km.`,
+            };
+        }
+        // Real distance (km, one decimal place) to a map length (cm).
+        const Dt = ri(rng, 10, 90);                     // real distance in tenths of a km
+        const mapCm = Number((Dt * 10000 / n).toFixed(6));
+        const ph = rc(rng, [
+            `A road is $${Dt / 10}$ km long. How long is it on a map drawn to a scale of $1:${n}$? Give your answer in cm.`,
+            `A map is drawn to a scale of $1:${n}$. A walking track is $${Dt / 10}$ km long. Find its length on the map in cm.`,
+        ]);
+        return {
+            clue: ph, answer: String(mapCm), answerDisplay: `${mapCm} cm`,
+            worked: `$${Dt / 10}$ km $= ${Dt * 10000}$ cm, and $${Dt * 10000} \\div ${n} = ${mapCm}$ cm.`,
+        };
+    }
+
+    // Two-step similar triangles: DE is parallel to BC, with D on AB and E on AC.
+    const a = ri(rng, 2, 8), b = ri(rng, 2, 10), t = ri(rng, 2, 5);
+    const d = a * t, bc = t * (a + b);              // DE = a t, so BC = DE × (a + b) / a = t (a + b)
+    const ph = rc(rng, [
+        `In triangle $ABC$, $D$ is on $AB$ and $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = ${a}$ cm, $DB = ${b}$ cm and $DE = ${d}$ cm. Find the length of $BC$.`,
+        `Triangle $ABC$ has $DE$ parallel to $BC$, with $D$ on $AB$ and $E$ on $AC$. If $AD = ${a}$ cm, $DB = ${b}$ cm and $DE = ${d}$ cm, calculate $BC$.`,
+        `A line $DE$ is drawn parallel to the base $BC$ of triangle $ABC$, with $D$ on $AB$ and $E$ on $AC$. Given $AD = ${a}$ cm, $DB = ${b}$ cm and $DE = ${d}$ cm, find $BC$.`,
+    ]);
+    return {
+        clue: ph, answer: String(bc), answerDisplay: `${bc} cm`,
+        worked: `$AB = ${a} + ${b} = ${a + b}$ cm, so the scale factor is $\\frac{${a + b}}{${a}}$. $BC = ${d} \\times \\frac{${a + b}}{${a}} = ${bc}$ cm.`,
+    };
+}
+
+// ---- Similar figures: area and volume ratios (Path, MA5-GEO-P-01) ----
+//   Easy:   area of an enlargement from the linear scale factor k (answer k² × area).
+//   Medium: volume from k (answer k³ × volume), or the linear scale factor k from two areas.
+//   Hard:   go between area and volume ratios: area ratio -> volume, area ratio -> length,
+//           volume ratio -> area.
+function _similarAreaVolume(rng, diff) {
+    if (diff === 'Easy') {
+        const k = rc(rng, [2, 3, 4, 5]);
+        const areaSmall = ri(rng, 5, 20);
+        const areaLarge = areaSmall * k * k;
+        const ph = rc(rng, [
+            `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
+            `A figure is enlarged by a scale factor of $${k}$ to give a similar figure. If the smaller figure has an area of $${areaSmall}$ cm², what is the area of the larger figure?`,
+            `Two similar shapes have linear scale factor $${k}$. The smaller shape has area $${areaSmall}$ cm². Calculate the area of the larger shape.`,
+            `The area of a small figure is $${areaSmall}$ cm². A similar, larger figure has a linear scale factor of $${k}$. Find the area of the larger figure.`,
+            `A small figure has area $${areaSmall}$ cm². It is enlarged, with a linear scale factor of $${k}$, to a similar figure. What is the area of the enlarged figure?`,
+            `The linear scale factor between two similar figures is $${k}$. If the smaller figure has area $${areaSmall}$ cm², find the area of the larger figure.`,
+        ]);
+        return {
+            clue: ph, answer: String(areaLarge), answerDisplay: `$${areaLarge}$ cm²`,
+            worked: `Area ratio $= ${k}^2 = ${k * k}$. Larger area $= ${areaSmall} \\times ${k * k} = ${areaLarge}$ cm².`,
+        };
+    }
+
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // Volume from the linear scale factor.
+            const k = rc(rng, [2, 3, 4]);
+            const vSmall = ri(rng, 2, 20);
+            const vLarge = vSmall * k * k * k;
+            const ph = rc(rng, [
+                `Two similar prisms have a linear scale factor of $${k}$. The smaller prism has a volume of $${vSmall}$ cm³. Find the volume of the larger prism.`,
+                `A solid is enlarged by a linear scale factor of $${k}$ to give a similar solid. The original has a volume of $${vSmall}$ cm³. Calculate the volume of the enlarged solid.`,
+                `Two similar containers have a linear scale factor of $${k}$ between them. The smaller container holds $${vSmall}$ cm³. What is the volume of the larger container?`,
+                `The linear scale factor between two similar solids is $${k}$. If the smaller solid has a volume of $${vSmall}$ cm³, find the volume of the larger solid.`,
+                `A small model has a volume of $${vSmall}$ cm³. The full-size model is similar, with a linear scale factor of $${k}$. Find the volume of the full-size model.`,
+            ]);
+            return {
+                clue: ph, answer: String(vLarge), answerDisplay: `$${vLarge}$ cm³`,
+                worked: `Volume ratio $= ${k}^3 = ${k ** 3}$. Larger volume $= ${vSmall} \\times ${k ** 3} = ${vLarge}$ cm³.`,
+            };
+        }
+        // Linear scale factor from two areas: k = √(larger / smaller).
+        const k = rc(rng, [2, 3, 4, 5]);
+        const aSmall = ri(rng, 2, 20);
+        const aLarge = aSmall * k * k;
+        if (aSmall === k || aLarge === k) return null;
+        const ph = rc(rng, [
+            `Two similar figures have areas of $${aSmall}$ cm² and $${aLarge}$ cm². Find the linear scale factor from the smaller figure to the larger figure.`,
+            `The areas of two similar shapes are $${aSmall}$ cm² and $${aLarge}$ cm². What is the linear scale factor between the shapes?`,
+            `A shape with area $${aSmall}$ cm² is enlarged to a similar shape with area $${aLarge}$ cm². Find the linear scale factor of the enlargement.`,
+            `Two similar figures have areas $${aSmall}$ cm² and $${aLarge}$ cm². Calculate the linear scale factor from the smaller to the larger figure.`,
+        ]);
+        return {
+            clue: ph, answer: String(k), answerDisplay: String(k),
+            worked: `Area ratio $= \\frac{${aLarge}}{${aSmall}} = ${k * k}$, so the linear scale factor $= \\sqrt{${k * k}} = ${k}$.`,
+        };
+    }
+
+    // Hard
+    const v = ri(rng, 0, 2);
+    if (v === 0) {
+        // Ratio of areas p² : q² gives k = p / q; the volume of the larger solid is V × (q / p)³.
+        const [p, q] = rc(rng, [[2, 3], [2, 5], [3, 4], [3, 5], [4, 5], [5, 6], [3, 7]]);
+        const m = ri(rng, 1, 6);
+        const V = p ** 3 * m, ans = q ** 3 * m;
+        if ([V, p * p, q * q].includes(ans)) return null;
+        const ph = rc(rng, [
+            `Two similar prisms have surface areas in the ratio $${p * p} : ${q * q}$. The smaller prism has a volume of $${V}$ cm³. Find the volume of the larger prism.`,
+            `The surface areas of two similar solids are in the ratio $${p * p}:${q * q}$. If the smaller solid has a volume of $${V}$ cm³, calculate the volume of the larger solid.`,
+        ]);
+        return {
+            clue: ph, answer: String(ans), answerDisplay: `$${ans}$ cm³`,
+            worked: `Linear scale factor $= \\sqrt{\\frac{${p * p}}{${q * q}}} = \\frac{${p}}{${q}}$. Larger volume $= ${V} \\times \\frac{${q ** 3}}{${p ** 3}} = ${ans}$ cm³.`,
+        };
+    }
+    if (v === 1) {
+        // Ratio of areas p² : q² and a side of the smaller figure: the matching side is side × q / p.
+        const [p, q] = rc(rng, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6]]);
+        const s = ri(rng, 2, 9);
+        const side = p * s, ans = q * s;
+        if ([side, p * p, q * q].includes(ans)) return null;
+        const ph = rc(rng, [
+            `Two similar shapes have areas in the ratio $${p * p} : ${q * q}$. A side of the smaller shape is $${side}$ cm. Find the length of the matching side on the larger shape.`,
+            `The areas of two similar figures are in the ratio $${p * p}:${q * q}$. One side of the smaller figure measures $${side}$ cm. Calculate the matching side of the larger figure.`,
+        ]);
+        return {
+            clue: ph, answer: String(ans), answerDisplay: `${ans} cm`,
+            worked: `Length scale factor $= \\sqrt{\\frac{${p * p}}{${q * q}}} = \\frac{${p}}{${q}}$. Matching side $= ${side} \\times \\frac{${q}}{${p}} = ${ans}$ cm.`,
+        };
+    }
+    // Ratio of volumes p³ : q³ gives k = p / q; the area of the smaller solid is A × (p / q)².
+    const [p, q] = rc(rng, [[2, 3], [2, 5], [3, 4], [3, 5], [4, 5]]);
+    const m = ri(rng, 1, 6);
+    const A = q * q * m, ans = p * p * m;
+    if ([A, p ** 3, q ** 3].includes(ans)) return null;
+    const ph = rc(rng, [
+        `Two similar containers have volumes in the ratio $${p ** 3} : ${q ** 3}$. The larger container has a surface area of $${A}$ cm². Find the surface area of the smaller container.`,
+        `The volumes of two similar solids are in the ratio $${p ** 3}:${q ** 3}$. If the larger solid has a surface area of $${A}$ cm², calculate the surface area of the smaller solid.`,
+    ]);
+    return {
+        clue: ph, answer: String(ans), answerDisplay: `$${ans}$ cm²`,
+        worked: `Linear scale factor $= \\frac{${p}}{${q}}$. Smaller area $= ${A} \\times \\frac{${p * p}}{${q * q}} = ${ans}$ cm².`,
+    };
+}
+
 // ============================================================
 // PROPERTIES OF GEOMETRICAL FIGURES (Stage 5)
 // Congruence tests, similarity ratio, quadrilateral properties
 // ============================================================
 function genPropsOfFigures(rng, diff, allowedOps) {
-    const OPS = ['congruent-tests', 'similar-ratio', 'quad-properties'];
+    const OPS = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -9306,7 +9811,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         const tests = [
             { name: 'SSS', desc: 'three pairs of equal sides' },
             { name: 'SAS', desc: 'two equal sides and the included angle' },
-            { name: 'AAS', desc: 'two equal angles and one corresponding side' },
+            { name: 'AAS', desc: 'two equal angles and a side that is not between them' },
             { name: 'RHS', desc: 'right angle, equal hypotenuse and one equal side' },
         ];
         if (diff === 'Easy') {
@@ -9353,9 +9858,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                     `Triangles ABC and DEF each have a right angle, at B and at E. In ABC, $AB = ${a}$ cm and $BC = ${b}$ cm. In DEF, $DE = ${a}$ cm and the hypotenuse $DF = ${c}$ cm. Are they congruent? State the test.`,
                     `Two right-angled triangles each have a hypotenuse of $${c}$ cm and a shorter side of $${a}$ cm. Are they congruent? State the test.`,
                 ]),
-                answer: 'RHS',
-                answerDisplay: 'RHS',
-                worked: `Both have a right angle, equal side ($${a}$ cm) and equal hypotenuse ($${c}$ cm) → RHS.`,
+                answer: 'Yes, RHS',
+                answerDisplay: 'Yes, RHS',
+                worked: `Both have a right angle, equal side ($${a}$ cm) and equal hypotenuse ($${c}$ cm) → RHS, so they are congruent.`,
             };
         }
         const ang = ri(rng, 30, 80);
@@ -9367,9 +9872,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 `Two triangles have a pair of sides $${a}$ cm and $${b}$ cm, with the angle of $${ang}$° held between them. What test, if any, shows they are congruent?`,
                 `Triangle LMN has $LM = ${a}$ cm and $MN = ${b}$ cm, with $\\angle M = ${ang}$°. Triangle RST has $RS = ${a}$ cm and $ST = ${b}$ cm, with $\\angle S = ${ang}$°. Are they congruent? State the test.`,
             ]),
-            answer: 'SAS',
-            answerDisplay: 'SAS',
-            worked: `Two equal sides ($${a}$ cm, $${b}$ cm) and the included angle ($${ang}°$) → SAS.`,
+            answer: 'Yes, SAS',
+            answerDisplay: 'Yes, SAS',
+            worked: `Two equal sides ($${a}$ cm, $${b}$ cm) and the included angle ($${ang}°$) → SAS, so they are congruent.`,
         };
     }
 
@@ -9397,13 +9902,16 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         }
         if (diff === 'Medium') {
             // Find the scale factor, then a missing side
+            // The asked side must be a different side of PQR from the given pair, and its
+            // matching length must not already appear in the clue (else the answer is given).
             const k = rc(rng, [2, 3, 4, 1.5, 2.5]);
             const a = ri(rng, 4, 10);
             const aImg = a * k;
-            if (!Number.isInteger(aImg)) return genPropsOfFigures(rng, diff, allowedOps);
-            const b = ri(rng, 3, 8);
+            if (!Number.isInteger(aImg)) return null;
+            let b = ri(rng, 3, 8);
+            for (let t = 0; t < 12 && (b === a || [a, aImg].includes(b * k) || !Number.isInteger(b * k)); t++) b = ri(rng, 3, 8);
             const bImg = b * k;
-            if (!Number.isInteger(bImg)) return genPropsOfFigures(rng, diff, allowedOps);
+            if (b === a || !Number.isInteger(bImg) || [a, aImg, b].includes(bImg)) return null;
             const ph = rc(rng, [
                 `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Find the side corresponding to $${b}$ cm.`,
                 `Two similar triangles have a pair of corresponding sides of $${a}$ cm and $${aImg}$ cm. What is the length of the side that corresponds to $${b}$ cm?`,
@@ -9420,25 +9928,10 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 diagram: { type: 'similar', small: [`${a} cm`, `${b} cm`, ''], big: [`${aImg} cm`, '? cm', ''] },
             };
         }
-        // Hard: area ratio = k²
-        const k = rc(rng, [2, 3, 4, 5]);
-        const areaSmall = ri(rng, 5, 20);
-        const areaLarge = areaSmall * k * k;
-        const ph = rc(rng, [
-            `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
-            `A figure is enlarged by a scale factor of $${k}$ to give a similar figure. If the smaller figure has an area of $${areaSmall}$ cm², what is the area of the larger figure?`,
-            `Two similar shapes have linear scale factor $${k}$. The smaller shape has area $${areaSmall}$ cm². Calculate the area of the larger shape.`,
-            `The area of a small figure is $${areaSmall}$ cm². A similar, larger figure has a linear scale factor of $${k}$. Find the area of the larger figure.`,
-            `A small figure has area $${areaSmall}$ cm². It is enlarged, with a linear scale factor of $${k}$, to a similar figure. What is the area of the enlarged figure?`,
-            `The linear scale factor between two similar figures is $${k}$. If the smaller figure has area $${areaSmall}$ cm², find the area of the larger figure.`,
-        ]);
-        return {
-            clue: ph,
-            answer: String(areaLarge),
-            answerDisplay: `$${areaLarge}$ cm²`,
-            worked: `Area ratio $= ${k}^2 = ${k * k}$. Larger area $= ${areaSmall} \\times ${k * k} = ${areaLarge}$ cm².`,
-        };
+        return _similarRatioHard(rng);
     }
+
+    if (op === 'similar-area-volume') return _similarAreaVolume(rng, diff);
 
     // quad-properties
     const quads = [
@@ -9798,18 +10291,21 @@ function genVariation(rng, diff, allowedOps) {
         };
     }
     if (hType === 1) {
-        const k = ri(rng, 2, 6);
-        const x1 = ri(rng, 2, 5), y1 = k * x1 * x1;
-        let x2v = ri(rng, 2, 6); if (x2v === x1) x2v = x1 + 1;
-        const y2 = k * x2v * x2v;
+        // y ∝ 1/√x: choose the root s1 and y1 so that k = y1·s1 is a whole number
+        const y1 = ri(rng, 2, 8), s1 = ri(rng, 2, 5);
+        const k = y1 * s1;
+        const sArr = [2, 3, 4, 5, 6, 8, 10].filter(s => s !== s1 && k % s === 0);
+        if (sArr.length === 0) return genVariation(rng, diff, allowedOps);
+        const s2 = rc(rng, sArr);
+        const y2 = k / s2;
         return {
             clue: rc(rng, [
-                `$y$ is **directly proportional** to $x^2$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
-                `$y \\propto x^2$. Given $y = ${y1}$ when $x = ${x1}$, find $x$ when $y = ${y2}$.`,
+                `$y$ is **inversely proportional** to $\\sqrt{x}$. When $x = ${s1 * s1}$, $y = ${y1}$. Find $y$ when $x = ${s2 * s2}$.`,
+                `$y \\propto \\dfrac{1}{\\sqrt{x}}$. Given $y = ${y1}$ when $x = ${s1 * s1}$, find $y$ when $x = ${s2 * s2}$.`,
             ]),
-            answer: String(x2v),
-            answerDisplay: `$x = ${x2v}$`,
-            worked: `$k = \\frac{${y1}}{${x1}^2} = ${k}$. $x^2 = \\frac{${y2}}{${k}} = ${x2v * x2v}$. $x = \\sqrt{${x2v * x2v}} = ${x2v}$`,
+            answer: String(y2),
+            answerDisplay: `$y = ${y2}$`,
+            worked: `$y = \\frac{k}{\\sqrt{x}}$. $k = ${y1} \\times \\sqrt{${s1 * s1}} = ${y1} \\times ${s1} = ${k}$. $y = \\frac{${k}}{\\sqrt{${s2 * s2}}} = \\frac{${k}}{${s2}} = ${y2}$`,
         };
     }
     // hType 2: y ∝ 1/x²
@@ -11353,7 +11849,7 @@ function genPythagoras(rng, diff, allowedOps) {
 //      + congruence / similarity / quadrilateral properties (S5) ----
 function genProperties(rng, diff, allowedOps, opts = {}) {
     const GEO = ['angles'];
-    const PROP = ['congruent-tests', 'similar-ratio', 'quad-properties'];
+    const PROP = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties'];
     const a = allowedOps || [...GEO, ...PROP];
     const useGeo = GEO.filter(k => a.includes(k));
     const useProp = PROP.filter(k => a.includes(k));
@@ -11417,9 +11913,13 @@ function genNetworks(rng, diff, allowedOps) {
     const op = rc(rng, pool);
 
     if (op === 'euler') {
-        // V + F - E = 2 for a connected planar graph
+        // V + F - E = 2 for a connected planar graph. A simple connected planar
+        // graph with V >= 3 has V - 1 <= E <= 3V - 6 (K5 has 10 edges and is not
+        // planar), so every drawn (V, E) pair must sit inside that band.
         const V = ri(rng, 4, diff === 'Easy' ? 7 : 10);
-        const E = ri(rng, V - 1 + (diff === 'Easy' ? 1 : 2), V + (diff === 'Hard' ? 8 : 5));
+        const eLo = V - 1 + (diff === 'Easy' ? 1 : 2);
+        const eHi = Math.min(V + (diff === 'Hard' ? 8 : 5), 3 * V - 6);
+        const E = ri(rng, eLo, eHi);
         const F = 2 - V + E;
         // Hard rearranges the formula (find V or E); Easy and Medium find F.
         const ask = diff === 'Hard' ? rc(rng, ['V', 'E']) : 'F';
@@ -11498,7 +11998,33 @@ function genNetworks(rng, diff, allowedOps) {
             worked: `Edges $= \\tfrac{1}{2}\\sum\\deg = \\tfrac{1}{2}(${sum}) = ${E}$`, diagram: dgm };
     }
 
-    // euler-trail: classify by the count of odd-degree vertices
+    if (diff === 'Hard') {
+        // Hard is a different question from Medium's classification: how many edges
+        // must be added so every vertex has even degree (an Eulerian circuit). Each
+        // added edge fixes two odd vertices, so the answer is (odd vertices) / 2.
+        const nH = ri(rng, 4, 6);
+        const oddH = rc(rng, [2, 4]);
+        const degH = [];
+        for (let i = 0; i < nH; i++) degH.push(i < oddH ? ri(rng, 1, 2) * 2 - 1 : ri(rng, 1, 3) * 2);
+        for (let i = degH.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [degH[i], degH[j]] = [degH[j], degH[i]]; }
+        const addH = oddH / 2;
+        const dgmH = _networkDiagram(degH);
+        const listH = degH.join(', ');
+        const clueH = dgmH
+            ? rc(rng, [
+                `The connected network drawn below has vertices of degree $${listH}$. What is the least number of *edges* that must be added so that it has an *Eulerian circuit*?`,
+                `Look at the network drawn below, whose vertices have degrees $${listH}$. Find the fewest *new edges* needed to make every vertex even, so that an *Eulerian circuit* exists.`,
+            ])
+            : rc(rng, [
+                `A connected network has vertices of degree $${listH}$. What is the least number of *edges* that must be added so that it has an *Eulerian circuit*?`,
+                `A connected network has vertices of degree $${listH}$. Find the fewest *new edges* needed to make every vertex even, so that an *Eulerian circuit* exists.`,
+            ]);
+        return { clue: clueH, answer: String(addH), answerDisplay: `$${addH}$`,
+            worked: `$${oddH}$ odd-degree vertices; each new edge joins two of them, so $\\tfrac{${oddH}}{2} = ${addH}$ edge${addH === 1 ? '' : 's'} must be added.`,
+            diagram: dgmH };
+    }
+
+    // euler-trail: classify by the count of odd-degree vertices (Easy and Medium)
     const n = diff === 'Easy' ? 4 : ri(rng, 4, 6);
     const kind = rc(rng, ['circuit', 'trail', 'neither']);
     // build a degree list with the required number of odd-degree vertices
@@ -11870,16 +12396,25 @@ function genLogarithms(rng, diff, allowedOps) {
             answer: String(root), answerDisplay: `$x = ${root}$`,
             worked: `$x(x - ${k}) = ${b}^{${c}} = ${T} \\Rightarrow x = ${root}$ (reject the negative root).` };
     }
-    if (rng() < 0.5) {
+    if (diff === 'Easy') {
+        // exponential equation with a whole-number solution: b^x = b^k
         const x = ri(rng, 2, 5);
-        return { clue: rc(rng, [`Solve for $x$: $${base}^x = ${base ** x}$.`, `Find $x$ if $${base}^x = ${base ** x}$.`, `Solve $${base}^x = ${base ** x}$ for $x$.`]),
+        return { clue: rc(rng, [`Solve for $x$: $${base}^x = ${base ** x}$.`, `Find $x$ if $${base}^x = ${base ** x}$.`, `Solve $${base}^x = ${base ** x}$ for $x$.`,
+                `Solve the equation $${base}^x = ${base ** x}$.`, `Find the value of $x$ when $${base}^x = ${base ** x}$.`, `Determine $x$, given that $${base}^x = ${base ** x}$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`,
             worked: `$${base}^x = ${base}^{${x}} \\Rightarrow x = ${x}$.` };
     }
-    const n = ri(rng, 2, 4);
-    return { clue: rc(rng, [`Solve for $x$: $\\log_{${base}}(x) = ${n}$.`, `Find $x$ if $\\log_{${base}}(x) = ${n}$.`, `Solve $\\log_{${base}}(x) = ${n}$ for $x$.`]),
-        answer: String(base ** n), answerDisplay: `$x = ${base ** n}$`,
-        worked: `$x = ${base}^{${n}} = ${base ** n}$.` };
+    // Medium: a logarithm with a linear argument, log_b(ax + c) = n → write as an exponential first
+    const a = rc(rng, [1, 2, 3]), x0 = ri(rng, 1, 6), n = rc(rng, [2, 3]);
+    const N = base ** n, c = N - a * x0;
+    if (c === 0) return genLogarithms(rng, diff, allowedOps);
+    const arg = `${a === 1 ? '' : a}x ${c < 0 ? '-' : '+'} ${Math.abs(c)}`;
+    return { clue: rc(rng, [`Solve for $x$: $\\log_{${base}}(${arg}) = ${n}$.`, `Find $x$ if $\\log_{${base}}(${arg}) = ${n}$.`, `Solve $\\log_{${base}}(${arg}) = ${n}$ for $x$.`,
+            `Solve the equation $\\log_{${base}}(${arg}) = ${n}$.`, `Find the value of $x$ when $\\log_{${base}}(${arg}) = ${n}$.`, `Determine $x$, given that $\\log_{${base}}(${arg}) = ${n}$.`]),
+        answer: String(x0), answerDisplay: `$x = ${x0}$`,
+        worked: a === 1
+            ? `$${arg} = ${base}^{${n}} = ${N}$, so $x = ${x0}$.`
+            : `$${arg} = ${base}^{${n}} = ${N}$, so $${a}x = ${N - c}$ and $x = ${x0}$.` };
 }
 
 // ---- Functions: notation, domain/range, circles, hyperbolas ----
@@ -11900,18 +12435,14 @@ function genFunctions(rng, diff, allowedOps) {
             worked: `$f(${k}) = ${a}(${k}) ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${val}$.` };
     }
     if (op === 'evaluate' && diff === 'Hard') {
-        // an extra step: a composite g(k) fed into f, or an unknown input found from f(x) = v
-        const p = ri(rng, 1, 3), q = ri(rng, -3, 3), L = polyStr([[p, 'x'], [q, '']]);
-        if (rng() < 0.5) {
-            const k = rc(rng, [-3, -2, -1, 1, 2, 3]), g = k * k, val = p * g + q;
-            return { clue: rc(rng, [`If $f(x) = ${L}$ and $g(x) = x^2$, evaluate $f(g(${k}))$.`, `Given $f(x) = ${L}$ and $g(x) = x^2$, find $f(g(${k}))$.`]),
-                answer: String(val), answerDisplay: `$${val}$`,
-                worked: `$g(${k}) = ${g}$, so $f(${g}) = ${p}(${g}) ${q < 0 ? '-' : '+'} ${Math.abs(q)} = ${val}$.` };
-        }
-        const x0 = ri(rng, -4, 4), v = p * x0 + q;
-        return { clue: rc(rng, [`If $f(x) = ${L}$, find $x$ when $f(x) = ${v}$.`, `Given $f(x) = ${L}$, solve $f(x) = ${v}$ for $x$.`]),
-            answer: String(x0), answerDisplay: `$x = ${x0}$`,
-            worked: `$${p}x ${q < 0 ? '-' : '+'} ${Math.abs(q)} = ${v}$, so $${p}x = ${v - q}$ and $x = ${x0}$.` };
+        // composition f(g(k)) with g(x) = x²: square k, then substitute the result into a
+        // quadratic f (a different skill from evaluating one quadratic at k)
+        const a = rc(rng, [1, 2]), b = ri(rng, -3, 3), c = ri(rng, -3, 3), k = rc(rng, [-3, -2, -1, 1, 2, 3]);
+        const Lf = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]), G = k * k;
+        const val = a * G * G + b * G + c;
+        return { clue: rc(rng, [`If $f(x) = ${Lf}$ and $g(x) = x^2$, evaluate $f(g(${k}))$.`, `Given $f(x) = ${Lf}$ and $g(x) = x^2$, find $f(g(${k}))$.`]),
+            answer: String(val), answerDisplay: `$${val}$`,
+            worked: `$g(${k}) = ${G}$, so $f(${G}) = ${a}(${G})^2${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${Math.abs(b)}(${G})`}${c === 0 ? '' : ` ${c < 0 ? '-' : '+'} ${Math.abs(c)}`} = ${val}$.` };
     }
     if (op === 'evaluate') {
         const a = ri(rng, 1, 3), b = ri(rng, -4, 4), c = ri(rng, -5, 5);
@@ -12134,6 +12665,18 @@ const ALL_SUBTOPICS = Object.keys(GENERATORS);
  * @param {boolean} [opts.includePath] - include Stage 5 Path ops (default false)
  * @returns {Array} clue bank items
  */
+// A precision stated in the clue ("to 1 d.p.", "correct to 2 decimal places") fixes the
+// decimals every number in the displayed answer must show, trailing zeros included:
+// 16 cm -> 16.0 cm, 3.5 -> 3.50. Numbers inside maths powers, subscripts or braces
+// (x^2, \frac{3}{4}) are left alone.
+function _applyStatedDp(clue, display) {
+    const m = String(clue).match(/\b(\d+)\s*(?:d\.p\.|decimal places?)/i);
+    if (!m || display == null) return display;
+    const dp = Number(m[1]);
+    return String(display).replace(/(?<![A-Za-z_^{\\.\d])-?\d+(?:\.\d+)?(?!\d)/g,
+        (tok) => Number(tok).toFixed(dp));
+}
+
 export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
@@ -12147,14 +12690,13 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         subtopics = subTopic === 'All' ? ALL_SUBTOPICS : [subTopic];
     }
 
-    // Filter to topics that have at least one op available for the current stage
+    // Filter to topics that have at least one op available for the current stage.
+    // Stage 4 review ops (Stage 5 only) count only when named in subOpsFilter.
     subtopics = subtopics.filter(t => {
         const ops = SUB_OPS[t];
         if (!ops) return false;
-        return ops.some(op =>
-            (!op.stages || op.stages.includes(stage)) &&
-            (op.pathway !== 'path' || includePath)
-        );
+        const named = subOpsFilter?.[t] || [];
+        return ops.some(op => isSubOpAllowed(op, stage, includePath, named.includes(op.key)));
     });
 
     const diffs = difficulty === 'All' ? ['Easy', 'Medium', 'Hard'] : [difficulty];
@@ -12194,24 +12736,23 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const gen = GENERATORS[st];
         if (!gen) continue;
 
-        // Compute stage-allowed keys for this topic
+        // Compute stage-allowed keys for this topic. A Stage 4 review op is
+        // allowed only when the caller names it in subOpsFilter.
+        const userFilter = subOpsFilter?.[st] || null;
         const stageAllowedKeys = (SUB_OPS[st] || [])
-            .filter(op =>
-                (!op.stages || op.stages.includes(stage)) &&
-                (op.pathway !== 'path' || includePath)
-            )
+            .filter(op => isSubOpAllowed(op, stage, includePath, !!userFilter?.includes(op.key)))
             .map(op => op.key);
 
         // Intersect with user's sub-op filter if present.
         // Always pass an explicit list (never null) so wrappers don't
         // mis-detect "no filter" as "S4-only" for Stage 5 topics.
-        const userFilter = subOpsFilter?.[st] || null;
         const allowedOps = userFilter
             ? userFilter.filter(k => stageAllowedKeys.includes(k))
             : stageAllowedKeys;
         if (allowedOps.length === 0) continue;
 
         let q = null;
+        let pickedKey = null;
         try {
             // Pick one allowed op first, uniformly and in canonical (teaching)
             // order, so every ticked op gets a fair share of the page whatever
@@ -12226,6 +12767,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             //   second chance, so a difficulty only the exam module covers
             //   still fills the page.
             const key = rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)));
+            pickedKey = key;
             const entry = EXAM_OPS[st]?.[key] || null;
             let examTried = false;
             if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, { stage }); }
@@ -12236,12 +12778,12 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
         q.clue = endPunct(tidyMath(q.clue));
-        if (q.answerDisplay) q.answerDisplay = tidyMath(String(q.answerDisplay));
+        if (q.answerDisplay) q.answerDisplay = _applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
         if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
         if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
 
         const ans = String(q.answer);
-        const displayStr = String(q.answerDisplay || ans);
+        const displayStr = _applyStatedDp(q.clue, String(q.answerDisplay || ans));
         if (!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') continue;
 
         if (seenClues.has(q.clue)) continue;
@@ -12253,12 +12795,14 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         seenClues.add(q.clue);
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
-            topic: TOPIC_MAP[st] || 'Number',
+            topic: st,                          // the topic the user selected (SUB_OPS key)
+            category: TOPIC_MAP[st] || 'Number', // colour group for the sheet's topic pill
             difficulty: diff,
             clue: q.clue || '',
             answer: ans,
             answerDisplay: displayStr,
             notes: st,
+            subOp: pickedKey,
             diagram: q.diagram || null,
             worked: q.worked || null,
             unit: q.unit || null,

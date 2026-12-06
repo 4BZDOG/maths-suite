@@ -12,6 +12,12 @@ import { genStage5, DIFFS, approxEqual } from '../_helpers.mjs';
 function clueValue(clue) {
     const spans = [...clue.matchAll(/\$([^$]+)\$/g)].map(s => s[1]);
     let e = spans.find(s => /\^/.test(s)) || spans[0];
+    // pronumeral clues ("3x^0 + 12x^{-2}, when $x = 2$"): substitute x first
+    const xAt = clue.match(/when \$x = (\d+)\$/);
+    if (xAt) {
+        e = e.replace(/(\d+)x\^\{-(\d+)\}/g, (_, c, n) => `(${c}/(${xAt[1]}**${n}))`)
+            .replace(/(\d+)x\^0/g, (_, c) => c);
+    }
     e = e
         .replace(/\\left\(\\frac\{1\}\{(\d+)\}\\right\)\^\{-(\d+)\}/g, '($1**$2)') // (1/B)^(-N) → B**N
         .replace(/(\d+)\^0/g, '1')                                                 // B^0 → 1

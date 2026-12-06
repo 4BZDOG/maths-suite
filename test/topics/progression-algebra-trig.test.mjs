@@ -204,11 +204,12 @@ test('Equations quad-formula: roots, discriminant and rounding are right for eve
                 seen.easy++;
             }
         } else {
-            const m = q.answer.match(/^\((-?\d+)±(\d+)√(\d+)\)\/(\d+)$/);
+            // (p±k√r)/d, or p±k√r when the reduced denominator is 1
+            const m = q.answer.match(/^\(?(-?\d+)±(\d+)√(\d+)\)?(?:\/(\d+))?$/);
             assert.ok(m, tag(item));
             assert.equal(diff, 'Medium');
             for (const sgn of [1, -1]) {
-                const r = (+m[1] + sgn * m[2] * Math.sqrt(+m[3])) / +m[4];
+                const r = (+m[1] + sgn * m[2] * Math.sqrt(+m[3])) / (+m[4] || 1);
                 assert.ok(close(a * r * r + b * r + c, 0, 1e-9), tag(item));
             }
             seen.surd++;

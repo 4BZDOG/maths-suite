@@ -5,7 +5,8 @@ import { SUB_OPS, activeSubOps, groupSubOps } from '../generators/subOps.js';
 import { SUB_OPS as SUB_OPS_VIA_GEN, generateMathsQuestions, ALL_SUBTOPICS } from '../generators/mathsQuestionGen.js';
 import { SUB_OPS as SUB_OPS_VIA_STATE } from '../core/state.js';
 
-// Expected NESA teaching order per topic (Stage 4 → 5.1/5.2 → 5.3 Path last).
+// Expected NESA teaching order per topic (Stage 4 first, then Stage 5; Path ops sit in
+// teaching order too, and the sidebar groups them into their own tier).
 // Update deliberately when the sequence is revised; keys must never be renamed.
 const EXPECTED_ORDER = {
     'Integers': ['order-compare', 'add', 'subtract', 'multiply', 'divide', 'bodmas', 'directed-context'],
@@ -18,14 +19,14 @@ const EXPECTED_ORDER = {
     'Statistics': ['mode-range', 'mean-median', 'stem-leaf', 'iqr', 'five-number-summary', 'box-plot', 'std-dev', 'bivariate'],
     'Financial Maths': ['markup-profit', 'gst', 'currency', 'wages', 'commission', 'simple-interest', 'compound-interest', 'compound-period', 'depreciation', 'term-payments'],
     'Trigonometry': ['find-side', 'find-angle', 'applications', 'exact-values', 'sine-rule', 'cosine-rule', 'area-rule', 'bearings', 'trig-3d', 'obtuse-angles', 'trig-equations'],
-    'Non-linear Relationships': ['parabola-features', 'identify-graph', 'parabola-sketch'],
+    'Non-linear Relationships': ['parabola-features', 'identify-graph', 'identify-graph-path', 'parabola-sketch'],
     'Probability': ['theoretical', 'experimental', 'complementary', 'multi-event', 'venn', 'two-way', 'conditional'],
     'Ratios & Rates': ['simplify', 'equivalent', 'unit-ratio', 'divide-ratio', 'map-scale', 'unit-rate', 'speed'],
     'Indices': ['divisibility', 'primes', 'hcf-lcm', 'indices-evaluate', 'indices-multiply', 'indices-divide', 'indices-power', 'indices-zero', 'indices-negative', 'indices-fraction'],
     'Algebraic Indices': ['alg-multiply', 'alg-divide', 'alg-power', 'alg-coefficients', 'alg-zero', 'alg-negative', 'alg-fraction'],
     'Equations': ['one-step', 'two-step', 'brackets', 'both-sides', 'fractions', 'substitution', 'word-problems', 'inequalities', 'simultaneous', 'quadratic-square', 'complete-square', 'quad-formula', 'simultaneous-nonlinear'],
     'Linear Relationships': ['pattern-rule', 'plot-line', 'intercepts', 'linear-models', 'gradient-two-points', 'midpoint', 'distance', 'equation-from-gp', 'general-form', 'parallel-perp'],
-    'Properties of Geometrical Figures': ['angles', 'classify-shapes', 'quad-properties', 'congruent-tests', 'similar-ratio'],
+    'Properties of Geometrical Figures': ['angles', 'classify-shapes', 'quad-properties', 'congruent-tests', 'similar-ratio', 'similar-area-volume'],
     'Variation & Rates of Change': ['direct-variation', 'inverse-variation'],
     'Length': ['unit-convert', 'perimeter', 'circumference'],
     'Area': ['area-perimeter', 'circles', 'area-units', 'surface-area'],
@@ -39,28 +40,39 @@ const EXPECTED_ORDER = {
     'Functions': ['evaluate', 'domain-range', 'hyperbola', 'circle'],
 };
 
-// Gating as it stood before the reorder: Stage-5-only keys and Path keys per topic.
+// Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops
+// shown as Stage 4 review in Stage 5 (s4), and Path ops (path). Ops with no
+// `stages` are in both stages and appear in none of the three lists.
 const EXPECTED_GATING = {
-    'Rounding': { s5: ['sci-notation', 'measurement-error'], path: [] },
-    'Algebra': { s5: ['expand', 'factorise', 'factorise-bracket', 'factorise-nonmonic', 'factorise-grouping', 'alg-fractions', 'quadratic-solve', 'indices-laws', 'simultaneous', 'surds-simplify', 'surds-operate'], path: ['simultaneous', 'surds-simplify', 'surds-operate'] },
-    'Geometry': { s5: ['composite-volume', 'similar-triangles'], path: [] },
-    'Statistics': { s5: ['five-number-summary', 'std-dev', 'box-plot', 'bivariate'], path: [] },
-    'Financial Maths': { s5: ['depreciation', 'compound-period', 'wages', 'commission', 'term-payments'], path: [] },
-    'Trigonometry': { s5: ['applications', 'sine-rule', 'cosine-rule', 'area-rule', 'exact-values', 'trig-equations', 'trig-3d', 'obtuse-angles', 'bearings'], path: ['trig-equations', 'trig-3d', 'obtuse-angles', 'bearings'] },
-    'Non-linear Relationships': { s5: ['parabola-features', 'parabola-sketch', 'identify-graph'], path: ['parabola-sketch', 'identify-graph'] },
-    'Probability': { s5: ['conditional', 'venn', 'two-way'], path: [] },
-    'Indices': { s5: ['indices-zero', 'indices-negative', 'indices-fraction'], path: [] },
-    'Algebraic Indices': { s5: ['alg-zero', 'alg-negative', 'alg-fraction'], path: [] },
-    'Equations': { s5: ['inequalities', 'simultaneous', 'complete-square', 'quad-formula', 'simultaneous-nonlinear'], path: [] },
-    'Linear Relationships': { s5: ['distance', 'equation-from-gp', 'parallel-perp', 'general-form'], path: [] },
-    'Properties of Geometrical Figures': { s5: ['congruent-tests', 'similar-ratio', 'quad-properties'], path: [] },
-    'Variation & Rates of Change': { s5: ['direct-variation', 'inverse-variation'], path: [] },
-    'Area': { s5: ['surface-area'], path: [] },
-    'Volume': { s5: ['pyramid', 'cone', 'sphere'], path: [] },
-    'Networks': { s5: ['euler', 'degree-sum', 'euler-trail'], path: ['euler', 'degree-sum', 'euler-trail'] },
-    'Polynomials': { s5: ['degree', 'remainder', 'factor-theorem'], path: ['degree', 'remainder', 'factor-theorem'] },
-    'Logarithms': { s5: ['evaluate', 'laws', 'solve'], path: ['evaluate', 'laws', 'solve'] },
-    'Functions': { s5: ['evaluate', 'domain-range', 'circle', 'hyperbola'], path: ['evaluate', 'domain-range', 'circle', 'hyperbola'] },
+    'Integers': { s5: [], s4: ['order-compare', 'add', 'subtract', 'multiply', 'divide', 'bodmas', 'directed-context'], path: [] },
+    'Decimals': { s5: [], s4: ['place-value', 'add-subtract', 'multiply-divide'], path: [] },
+    'Rounding': { s5: ['sci-notation', 'measurement-error'], s4: ['nearest', 'decimal-places'], path: [] },
+    'Fractions': { s5: [], s4: ['simplify-convert', 'fraction-of', 'add-subtract', 'multiply-divide'], path: [] },
+    'Percentages': { s5: [], s4: ['fdp-convert-order', 'find-pct', 'increase-decrease', 'reverse-change'], path: [] },
+    'Algebra': { s5: ['indices-laws', 'expand', 'factorise-bracket', 'factorise-grouping', 'factorise', 'factorise-nonmonic', 'alg-fractions', 'quadratic-solve', 'simultaneous', 'surds-simplify', 'surds-operate'], s4: ['terminology', 'word-expression', 'substitution', 'like-terms', 'multiply-terms', 'factorise-hcf'], path: ['factorise-bracket', 'factorise-grouping', 'factorise', 'factorise-nonmonic', 'alg-fractions', 'quadratic-solve', 'simultaneous', 'surds-simplify', 'surds-operate'] },
+    'Geometry': { s5: ['composite-volume', 'similar-triangles'], s4: ['pythagoras'], path: [] },
+    'Statistics': { s5: ['five-number-summary', 'box-plot', 'std-dev', 'bivariate'], s4: ['mode-range', 'mean-median', 'stem-leaf'], path: [] },
+    'Financial Maths': { s5: ['wages', 'commission', 'compound-period', 'depreciation', 'term-payments'], s4: [], path: [] },
+    'Trigonometry': { s5: ['applications', 'exact-values', 'sine-rule', 'cosine-rule', 'area-rule', 'bearings', 'trig-3d', 'obtuse-angles', 'trig-equations'], s4: [], path: ['exact-values', 'sine-rule', 'cosine-rule', 'area-rule', 'trig-3d', 'obtuse-angles', 'trig-equations'] },
+    'Non-linear Relationships': { s5: ['parabola-features', 'identify-graph', 'identify-graph-path', 'parabola-sketch'], s4: [], path: ['parabola-features', 'identify-graph-path'] },
+    'Probability': { s5: ['venn', 'two-way', 'conditional'], s4: ['theoretical', 'experimental', 'complementary'], path: ['venn', 'two-way', 'conditional'] },
+    'Ratios & Rates': { s5: [], s4: ['simplify', 'equivalent', 'unit-ratio', 'divide-ratio', 'map-scale', 'unit-rate', 'speed'], path: [] },
+    'Indices': { s5: ['indices-zero', 'indices-negative', 'indices-fraction'], s4: ['divisibility', 'primes', 'hcf-lcm'], path: ['indices-fraction'] },
+    'Algebraic Indices': { s5: ['alg-zero', 'alg-negative', 'alg-fraction'], s4: [], path: ['alg-negative', 'alg-fraction'] },
+    'Equations': { s5: ['inequalities', 'simultaneous', 'complete-square', 'quad-formula', 'simultaneous-nonlinear'], s4: ['quadratic-square'], path: ['inequalities', 'simultaneous', 'complete-square', 'quad-formula', 'simultaneous-nonlinear'] },
+    'Linear Relationships': { s5: ['distance', 'equation-from-gp', 'general-form', 'parallel-perp'], s4: ['pattern-rule'], path: ['equation-from-gp', 'general-form'] },
+    'Properties of Geometrical Figures': { s5: ['quad-properties', 'congruent-tests', 'similar-ratio', 'similar-area-volume'], s4: [], path: ['congruent-tests', 'similar-area-volume'] },
+    'Variation & Rates of Change': { s5: ['direct-variation', 'inverse-variation'], s4: [], path: ['direct-variation', 'inverse-variation'] },
+    'Length': { s5: [], s4: ['unit-convert', 'perimeter', 'circumference'], path: [] },
+    'Area': { s5: ['surface-area'], s4: ['area-units'], path: [] },
+    'Volume': { s5: ['pyramid', 'cone', 'sphere'], s4: [], path: ['pyramid', 'cone', 'sphere'] },
+    'Time': { s5: [], s4: ['convert', 'duration', 'zones'], path: [] },
+    "Pythagoras' Theorem": { s5: [], s4: ['identify', 'hypotenuse', 'short-side', 'triads'], path: [] },
+    'Data Classification and Visualisation': { s5: [], s4: ['data-type', 'tally', 'frequency-total', 'dot-plot-read', 'graph-choice'], path: [] },
+    'Networks': { s5: ['degree-sum', 'euler-trail', 'euler'], s4: [], path: ['degree-sum', 'euler-trail', 'euler'] },
+    'Polynomials': { s5: ['degree', 'remainder', 'factor-theorem'], s4: [], path: ['degree', 'remainder', 'factor-theorem'] },
+    'Logarithms': { s5: ['evaluate', 'laws', 'solve'], s4: [], path: ['evaluate', 'laws', 'solve'] },
+    'Functions': { s5: ['evaluate', 'domain-range', 'hyperbola', 'circle'], s4: [], path: ['evaluate', 'domain-range', 'hyperbola', 'circle'] },
 };
 
 const sorted = (a) => [...a].sort();
@@ -96,21 +108,25 @@ test('no duplicate keys or labels within a topic; entries are well-formed', () =
     }
 });
 
-test('stage and Path gating is intact', () => {
+test('stage and Path gating matches the snapshot', () => {
     for (const topic of Object.keys(SUB_OPS)) {
         const ops = SUB_OPS[topic];
-        const exp = EXPECTED_GATING[topic] || { s5: [], path: [] };
-        assert.deepEqual(sorted(ops.filter(o => o.stages).map(o => o.key)), sorted(exp.s5), `${topic} Stage 5-only keys`);
+        const exp = EXPECTED_GATING[topic] || { s5: [], s4: [], path: [] };
+        const only = (stage) => ops.filter(o => o.stages?.length === 1 && o.stages[0] === stage).map(o => o.key);
+        assert.deepEqual(sorted(only('Stage 5')), sorted(exp.s5), `${topic} Stage 5-only keys`);
+        assert.deepEqual(sorted(only('Stage 4')), sorted(exp.s4), `${topic} Stage 4-only (review) keys`);
         assert.deepEqual(sorted(ops.filter(o => o.pathway === 'path').map(o => o.key)), sorted(exp.path), `${topic} Path keys`);
         for (const o of ops.filter(o => o.pathway === 'path')) assert.deepEqual(o.stages, ['Stage 5'], `${topic}/${o.key}: Path implies Stage 5`);
     }
 });
 
-test('Stage 5 core ops precede Path ops, and Stage 4 ops precede Stage 5-only ops (within each tier)', () => {
+test('tiers: Path ops carry pathTags; no Path op is Stage 4 only', () => {
+    // The sidebar renders Core, Path and Stage 4 review as separate tiers, so
+    // array order need not put Path last. Each Path op must name its pathways.
     for (const [topic, ops] of Object.entries(SUB_OPS)) {
-        const firstPath = ops.findIndex(o => o.pathway === 'path');
-        if (firstPath >= 0) {
-            assert.ok(ops.slice(firstPath).every(o => o.pathway === 'path'), `${topic}: Path ops must be last`);
+        for (const o of ops.filter(o => o.pathway === 'path')) {
+            assert.ok(Array.isArray(o.pathTags) && o.pathTags.length > 0, `${topic}/${o.key}: pathTags`);
+            assert.ok(!(o.stages && o.stages.includes('Stage 4') && !o.stages.includes('Stage 5')), `${topic}/${o.key}: Path op is Stage 4 only`);
         }
     }
 });
@@ -136,8 +152,9 @@ test('groupSubOps / activeSubOps helpers', () => {
     const s4 = activeSubOps('Trigonometry', 'Stage 4', false).map(o => o.key);
     assert.deepEqual(s4, ['find-side', 'find-angle']);
     const s5 = activeSubOps('Trigonometry', 'Stage 5', false).map(o => o.key);
-    assert.ok(s5.includes('sine-rule') && !s5.includes('bearings'));
-    assert.ok(activeSubOps('Trigonometry', 'Stage 5', true).some(o => o.key === 'bearings'));
+    // Path ops are hidden with Path off; right-angled bearings are Core.
+    assert.ok(!s5.includes('sine-rule') && s5.includes('bearings'));
+    assert.ok(activeSubOps('Trigonometry', 'Stage 5', true).some(o => o.key === 'sine-rule'));
     assert.deepEqual(activeSubOps('Nope', 'Stage 5', true), []);
 });
 

@@ -1,7 +1,7 @@
 // renderers/problemSet.js — Renders a set of maths questions (Easy/Medium/Hard)
 import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
-import { getTopicOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
+import { getQuestionOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 
@@ -58,15 +58,16 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     let html = outcomesHeaderHtml + `<div class="problem-set-grid" data-cols="${cols}">`;
 
     questions.forEach((item, i) => {
-        const topicColor = TOPIC_COLOURS[item.topic] || '#64748b';
+        const topicColor = TOPIC_COLOURS[item.category || item.topic] || '#64748b';
         const topicBadge = showTopic
             ? `<span class="problem-tag" style="background:${topicColor}18; color:${ink(topicColor)}; border:1px solid ${topicColor}35;">${esc(item.topic)}</span>`
             : '';
 
         // item.notes holds the specific sub-topic key (e.g. 'Integers') which maps to outcomes;
-        // item.topic is the display category ('Number') which does not match TOPIC_OUTCOME_MAP keys.
+        // (item.topic is the same key; item.category is only the colour group, e.g. 'Number').
+        // The chip is the outcome of the op that made the question, when it has one.
         const outcomeCodes = showOutcomeChips && item.notes
-            ? getTopicOutcomeCodes(item.notes, stage)
+            ? getQuestionOutcomeCodes(item, stage)
             : [];
         const outcomeChipsHtml = outcomeCodes.map(c => `<span class="q-outcome-chip">${esc(c)}</span>`).join('');
 

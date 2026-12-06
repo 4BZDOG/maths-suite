@@ -14,7 +14,7 @@ import { exportPDF } from './pdf/pdfExport.js';
 
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions } from './generators/mathsQuestionGen.js';
-import { groupSubOps } from './generators/subOps.js';
+import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic } from './generators/subOps.js';
 import { openModal, closeModal } from './ui/modal.js';
 import { setupSidebarResize, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
 import { toggleDarkMode } from './ui/darkMode.js';
@@ -122,8 +122,10 @@ function generateAll() {
     }
     state.settings.previewSeed = seed;
 
-    // Build sub-ops filter: only include topics where user has narrowed selection
-    const subOpsFilter = Object.keys(state.selectedSubOps).length > 0 ? state.selectedSubOps : null;
+    // Sub-op filter for the selected topics: each topic's saved selection, or its
+    // stage default. Explicit for every topic so Stage 4 review ops (Stage 5 only,
+    // unticked by default) generate only when the teacher has ticked them.
+    const subOpsFilter = Object.fromEntries(topics.map(t => [t, _effectiveSubOpKeys(t)]));
 
     const sets = {
         easy:   generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty: 'Easy',   count: GENERATE_COUNT, seed, showFormulas: state.settings.showFormulas, stage: state.stage, includePath: state.includePath }),
@@ -171,8 +173,7 @@ function rerollQuestion(diffLabel, index) {
     if (original._locked) return;
 
     const subTopic  = original.notes;  // e.g. 'Integers'
-    const subOps    = state.selectedSubOps[subTopic];
-    const subOpsFilter = subOps ? { [subTopic]: subOps } : null;
+    const subOpsFilter = { [subTopic]: _effectiveSubOpKeys(subTopic) };
     const existingClues = new Set(arr.map((q, i) => (i !== index ? q.clue : null)).filter(Boolean));
 
     let newQ = null;
@@ -718,24 +719,41 @@ function focusPage(n) {
 // =============================================================
 // Topic toggles
 // =============================================================
+/**
+ * The sub-op keys a topic's sub-op selection currently holds: the saved list
+ * if the user has changed it, otherwise the stage's default (Core and Path
+ * ops; Stage 4 review ops only when a topic has nothing else to make).
+ */
+function _effectiveSubOpKeys(topicName) {
+    return state.selectedSubOps[topicName] ?? defaultSubOpKeys(topicName, state.stage, state.includePath);
+}
+
+/**
+ * Switch a topic's sub-ops on (its defaults) or off (none), updating the
+ * checkboxes. Storing nothing means "the default", so turning a topic on
+ * clears any saved list.
+ */
+function _setTopicSubOps(topicName, on) {
+    const ops = SUB_OPS[topicName];
+    if (!ops) return;
+    const topicId = topicSlug(topicName);
+    const keys = on ? defaultSubOpKeys(topicName, state.stage, state.includePath) : [];
+    ops.forEach(op => {
+        const el = document.getElementById('subop-' + topicId + '-' + op.key);
+        if (el) el.checked = keys.includes(op.key);
+    });
+    if (on) delete state.selectedSubOps[topicName];
+    else state.selectedSubOps[topicName] = [];
+}
+
 function toggleTopic(topicName) {
     const newVal = !state.selectedTopics[topicName];
     state.selectedTopics[topicName] = newVal;
-    // When toggling the parent checkbox, set ALL sub-ops to match
-    const ops = SUB_OPS[topicName];
-    if (ops) {
-        const topicId = topicSlug(topicName);
-        ops.forEach(op => {
-            const el = document.getElementById('subop-' + topicId + '-' + op.key);
-            if (el) el.checked = newVal;
-        });
-        if (newVal) {
-            delete state.selectedSubOps[topicName]; // all enabled = default
-        } else {
-            state.selectedSubOps[topicName] = []; // none enabled
-        }
+    // When toggling the parent checkbox, set the sub-ops to their defaults (or none)
+    if (SUB_OPS[topicName]) {
+        _setTopicSubOps(topicName, newVal);
         // Reset indeterminate state
-        const parentEl = document.getElementById('topic-' + topicId);
+        const parentEl = document.getElementById('topic-' + topicSlug(topicName));
         if (parentEl) parentEl.indeterminate = false;
     }
     _updateSubOpBadge(topicName);
@@ -753,18 +771,7 @@ function setTopicsAll(enabled) {
         const id = 'topic-' + topicSlug(t);
         const el = document.getElementById(id);
         if (el) { el.checked = enabled; el.indeterminate = false; }
-        const ops = SUB_OPS[t];
-        if (ops) {
-            ops.forEach(op => {
-                const subEl = document.getElementById('subop-' + id.replace('topic-', '') + '-' + op.key);
-                if (subEl) subEl.checked = enabled;
-            });
-            if (enabled) {
-                delete state.selectedSubOps[t];
-            } else {
-                state.selectedSubOps[t] = [];
-            }
-        }
+        if (SUB_OPS[t]) _setTopicSubOps(t, enabled);
     });
     _updateAllSubOpBadges();
     _pendingTopicChange = true;
@@ -961,22 +968,24 @@ function toggleTopicExpand(topicName) {
 }
 
 function _updateParentCheckbox(topicName) {
-    const allOps = SUB_OPS[topicName];
-    if (!allOps) return;
-    const ops = allOps.filter(op =>
-        (!op.stages || op.stages.includes(state.stage)) &&
-        (op.pathway !== 'path' || state.includePath)
-    );
+    if (!SUB_OPS[topicName]) return;
+    const { core, path, review } = subOpTiers(topicName, state.stage, state.includePath);
+    const visible = [...core, ...path, ...review];
     const id = 'topic-' + topicSlug(topicName);
     const parentEl = document.getElementById(id);
     if (!parentEl) return;
-    let checked = 0;
-    ops.forEach(op => {
+    const isChecked = op => {
         const el = document.getElementById('subop-' + topicSlug(topicName) + '-' + op.key);
-        if (el && el.checked) checked++;
-    });
+        return !!(el && el.checked);
+    };
+    const checked = visible.filter(isChecked).length;
+    // Indeterminate is judged on the default basis (Core and Path ops; review
+    // ops only for a topic that has nothing else), so unticked review ops do
+    // not make a fully-default topic look partial.
+    const basis = core.length + path.length > 0 ? [...core, ...path] : review;
+    const basisChecked = basis.filter(isChecked).length;
     parentEl.checked = checked > 0;
-    parentEl.indeterminate = checked > 0 && checked < ops.length;
+    parentEl.indeterminate = checked > 0 && basisChecked < basis.length;
     state.selectedTopics[topicName] = checked > 0;
 }
 
@@ -985,24 +994,24 @@ function _updateAllParentCheckboxes() {
 }
 
 function _updateSubOpBadge(topicName) {
-    const allOps = SUB_OPS[topicName];
-    if (!allOps) return;
+    if (!SUB_OPS[topicName]) return;
     const topicId = topicSlug(topicName);
     const badgeEl = document.getElementById('sub-badge-' + topicId);
     if (!badgeEl) return;
-    const ops = allOps.filter(op =>
-        (!op.stages || op.stages.includes(state.stage)) &&
-        (op.pathway !== 'path' || state.includePath)
-    );
-    if (ops.length === 0) { badgeEl.hidden = true; return; }
-    const enabledOps = state.selectedSubOps[topicName];
-    const enabled = enabledOps ? enabledOps.length : ops.length;
-    if (enabled >= ops.length) {
+    const { core, path, review } = subOpTiers(topicName, state.stage, state.includePath);
+    const visible = [...core, ...path, ...review];
+    if (visible.length === 0) { badgeEl.hidden = true; return; }
+    // Show the count only when the selection differs from the stage default.
+    const effective = _effectiveSubOpKeys(topicName);
+    const defaults = defaultSubOpKeys(topicName, state.stage, state.includePath);
+    const same = effective.length === defaults.length && defaults.every(k => effective.includes(k));
+    const enabled = visible.filter(op => effective.includes(op.key)).length;
+    if (same) {
         badgeEl.hidden = true;
     } else {
-        badgeEl.textContent = `${enabled}/${ops.length}`;
+        badgeEl.textContent = `${enabled}/${visible.length}`;
         badgeEl.hidden = false;
-        badgeEl.title = `${enabled} of ${ops.length} sub-operations enabled`;
+        badgeEl.title = `${enabled} of ${visible.length} sub-operations enabled`;
     }
 }
 
@@ -1043,22 +1052,18 @@ function _updateTopicWarnings(sets) {
 function _buildSubOpsPanels() {
     const stageTopics = getTopicsForStage(state.stage);
     stageTopics.forEach(t => {
-        const allOps = SUB_OPS[t] || [];
-        const ops = allOps.filter(op =>
-            (!op.stages || op.stages.includes(state.stage)) &&
-            (op.pathway !== 'path' || state.includePath)
-        );
+        const { core, path, review } = subOpTiers(t, state.stage, state.includePath);
         const topicId = topicSlug(t);
         const container = document.getElementById('subs-' + topicId);
         if (!container) return;
 
         let html = '';
-        if (ops.length > 0) {
-            const enabledOps = state.selectedSubOps[t];
+        if (core.length + path.length + review.length > 0) {
+            const effective = _effectiveSubOpKeys(t);
             const renderRow = op => {
-                const checked = enabledOps ? enabledOps.includes(op.key) : true;
+                const checked = effective.includes(op.key);
                 const pathBadge = op.pathway === 'path'
-                    ? ' <span class="path-badge" title="Stage 5.3 Path content">5.3</span>'
+                    ? ' <span class="path-badge" title="Path content: NESA 2022 Stage 5 Path focus area ' + op.outcome + '">Path</span>'
                     : '';
                 return `<label class="sub-op-row">
                     <input type="checkbox" id="subop-${topicId}-${op.key}" ${checked ? 'checked' : ''}
@@ -1067,20 +1072,21 @@ function _buildSubOpsPanels() {
                 </label>`;
             };
 
-            // Separate NESA Core content from Stage 5.3 Path content so the
-            // syllabus split is explicit. Path ops only survive the filter above
-            // when state.includePath is on.
-            const coreOps = ops.filter(op => op.pathway !== 'path');
-            const pathOps = ops.filter(op => op.pathway === 'path');
-            // Optional `group` metadata (generators/subOps.js) adds sub-headings.
+            // Core, then Path (when the Path switch is on), then Stage 4 review
+            // ops (Stage 5 only, unticked by default). Optional `group` metadata
+            // (generators/subOps.js) adds sub-headings within each tier.
             const renderList = list => groupSubOps(list).map(run =>
                 (run.group ? `<div class="subop-group-heading">${esc(run.group)}</div>` : '') +
                 run.ops.map(renderRow).join('')
             ).join('');
-            html += renderList(coreOps);
-            if (pathOps.length > 0) {
-                html += `<div class="subop-path-divider"><i class="fas fa-road"></i>Stage 5.3 Path</div>`;
-                html += renderList(pathOps);
+            html += renderList(core);
+            if (path.length > 0) {
+                html += `<div class="subop-path-divider"><i class="fas fa-road"></i>Path</div>`;
+                html += renderList(path);
+            }
+            if (review.length > 0) {
+                html += `<div class="subop-review-divider"><i class="fas fa-rotate-left"></i>Stage 4 review</div>`;
+                html += renderList(review);
             }
         }
 
@@ -1101,8 +1107,10 @@ function _strandSlug(strand) {
 // keeps the counts live. Called from updateTopicCount().
 function _updateStrandCounts() {
     const stageTopics = getTopicsForStage(state.stage);
-    STRANDS.forEach(strand => {
-        const inStrand = stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand);
+    const reviewTopics = _stage4ReviewTopics(stageTopics);
+    const groups = STRANDS.map(strand => [strand, stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand && !reviewTopics.includes(t))]);
+    if (reviewTopics.length) groups.push([STAGE4_REVIEW_GROUP, reviewTopics]);
+    groups.forEach(([strand, inStrand]) => {
         if (inStrand.length === 0) return;
         const el = document.getElementById('strand-count-' + _strandSlug(strand));
         if (!el) return;
@@ -1110,6 +1118,13 @@ function _updateStrandCounts() {
         el.textContent = `${sel}/${inStrand.length}`;
         el.title = `${sel} of ${inStrand.length} topics selected in this strand`;
     });
+}
+
+// Stage 5 lists the topics made only of Stage 4 content in a "Stage 4 review"
+// group at the end of the topic list (unticked by default).
+const STAGE4_REVIEW_GROUP = 'Stage 4 review';
+function _stage4ReviewTopics(stageTopics) {
+    return state.stage === 'Stage 5' ? stageTopics.filter(t => isReviewOnlyTopic(t)) : [];
 }
 
 // Strands the user has collapsed in the topic list. Module-level so the state
@@ -1135,8 +1150,10 @@ function renderTopicTogglesByStrand() {
 
     let html = '<div class="topic-toggles">';
 
-    STRANDS.forEach(strand => {
-        const topicsInStrand = stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand);
+    const reviewTopics = _stage4ReviewTopics(stageTopics);
+    const groups = STRANDS.map(strand => [strand, stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand && !reviewTopics.includes(t))]);
+    if (reviewTopics.length) groups.push([STAGE4_REVIEW_GROUP, reviewTopics]);
+    groups.forEach(([strand, topicsInStrand]) => {
         if (topicsInStrand.length === 0) return;
 
         const sel = topicsInStrand.filter(t => state.selectedTopics[t]).length;
@@ -1208,6 +1225,16 @@ function setStage(newStage) {
         }
     });
 
+    // Topics made only of Stage 4 content sit in Stage 5's "Stage 4 review"
+    // group, unticked: a teacher ticks them deliberately. Back in Stage 4 they
+    // are core content again, so they come back ticked.
+    getTopicsForStage(newStage).filter(t => isReviewOnlyTopic(t)).forEach(t => {
+        // An explicit empty list, not "default": a review-only topic's
+        // default is all its review ops, which would tick it straight back.
+        if (newStage === 'Stage 5') { state.selectedSubOps[t] = []; delete state.selectedTopics[t]; }
+        else { delete state.selectedSubOps[t]; state.selectedTopics[t] = true; }
+    });
+
     state.stage = newStage;
     state.includePath = false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
@@ -1256,26 +1283,17 @@ function setNesaMode(on) {
 
 function setIncludePath(checked) {
     if (!checked) {
-        // Remove any currently selected path-only ops
+        // Remove any currently selected Path ops (saved as an explicit list so
+        // a later switch-on does not re-tick them)
         const stageTopics = getTopicsForStage(state.stage);
         stageTopics.forEach(t => {
-            const allOps  = SUB_OPS[t] || [];
-            const pathKeys = allOps.filter(op => op.pathway === 'path').map(op => op.key);
+            const pathKeys = (SUB_OPS[t] || []).filter(op => op.pathway === 'path').map(op => op.key);
             if (pathKeys.length === 0) return;
-
-            if (!state.selectedSubOps[t]) {
-                // Was "all ops selected" — now we must exclude path ops explicitly
-                const coreKeys = allOps
-                    .filter(op => (!op.stages || op.stages.includes(state.stage)) && op.pathway !== 'path')
-                    .map(op => op.key);
-                state.selectedSubOps[t] = coreKeys;
-                showToast(`Stage 5 Path operations removed from ${t}`, 'info');
-            } else {
-                const before = state.selectedSubOps[t].length;
-                state.selectedSubOps[t] = state.selectedSubOps[t].filter(k => !pathKeys.includes(k));
-                if (state.selectedSubOps[t].length < before) {
-                    showToast(`Stage 5 Path operations removed from ${t}`, 'info');
-                }
+            const current = _effectiveSubOpKeys(t);
+            const next = current.filter(k => !pathKeys.includes(k));
+            if (next.length < current.length) {
+                state.selectedSubOps[t] = next;
+                showToast(`Path operations removed from ${t}`, 'info');
             }
         });
     }

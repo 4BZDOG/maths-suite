@@ -133,7 +133,7 @@ maths-suite/
 - `FORMULA_GROUPS` — the formula-sheet group ids (used by both sync functions)
 
 **Top-level state keys** (outside `settings`): `selectedTopics`, `selectedSubOps`,
-`stage` (`'Stage 4'`/`'Stage 5'`), `includePath` (5.3 Path), `selectedOutcomes`
+`stage` (`'Stage 4'`/`'Stage 5'`), `includePath` (Path content, 2022 syllabus), `selectedOutcomes`
 (outcome filter), `questionsPerSet` (pages per band, 1 or 2), `generatedSets`,
 `activePage`, `currentZoom`, `watermarkSrc`.
 
@@ -186,7 +186,7 @@ All public functions are added to the `window._puzzleApp` object (~line 1404); a
   `questionsPerSet`, `stage`, `includePath` and `selectedOutcomes`
   (`core/historyCore.js`). **Call `pushHistory()` AFTER a mutation** (it records the
   state as it is now; the first record is the init state). On restore,
-  `core/history.js` resets the stage radio / 5.3 path toggle / pages control and
+  `core/history.js` resets the stage radio / Path toggle / pages control and
   `_afterHistoryRestore()` (main.js) rebuilds the topic list, sub-ops and outcome
   chips, then regenerates. The subtitle auto-updated on a stage switch is not undone.
 - `toggleDarkMode()`, `adjustZoom(d)`, `switchTab(t)` — UI controls
@@ -311,7 +311,9 @@ themes for visual QA.
 ### Question Generation (`generators/mathsQuestionGen.js`)
 - **Seeded PRNG**: Mulberry32 — deterministic and reproducible
 - **13 topics**: Integers, Decimals, Rounding, Fractions, Percentages, Ratios & Rates, Algebra, Geometry, Statistics, Probability, Financial Maths, Trigonometry, Non-linear Relationships
-- **2–8 sub-operations per topic** defined in the exported `SUB_OPS` table; some are gated by `stages: ['Stage 5']` or `pathway: 'path'` (Stage 5.3)
+- **2–8 sub-operations per topic** defined in the exported `SUB_OPS` table (`generators/subOps.js`). Each op has `key` (persisted, never rename), `label`, optional `group`, optional `stages` (omitted = both stages; `['Stage 5']` = Stage 5 only; `['Stage 4']` = Stage 4 only, shown in Stage 5 as "Stage 4 review"), `outcome` (the NESA focus-area code it teaches, `MA4-…` or `MA5-…`, tested against `core/outcomes.js`), and for Path ops `pathway: 'path'` (iff the outcome contains `-P-`) plus `pathTags` (`Stn`/`Adv`/`Ext`)
+- **Path** = the NESA 2022 Stage 5 Path focus areas (Stage 6 Standard / Advanced / Extension pathways), hidden behind the "Include Path content" switch. **Stage 4 review** = Stage 4 content offered in Stage 5 under its own sidebar group, unticked by default; it generates only when ticked explicitly (`isSubOpAllowed(op, stage, includePath, explicit)`). A review-only topic (e.g. Integers in Stage 5) ticks its review ops by default
+- Outcome chips use the op's own `outcome` (`getQuestionOutcomeCodes(item, stage)`); `test/stage5-syllabus.test.mjs` pins the alignment rules
 - Each question: `{id, topic, difficulty, clue, answer, answerDisplay, notes, diagram?}`
 - Difficulty controls working lines: Easy=0, Medium=1, Hard=2
 - NESA-aligned language using `CALC_VERBS`/`MULT_VERBS`/`DIV_VERBS`/`BODMAS_VERBS`/`SOLVE_VERBS` constants
@@ -364,7 +366,8 @@ themes for visual QA.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;
-  `state.includePath` toggles Stage 5.3 *Path* content
+  `state.includePath` toggles the NESA 2022 Stage 5 *Path* focus areas (labelled "Path" in the UI)
+- Stage 5 outcomes are the 41 `MA5-*` focus-area codes with their verbatim statements, plus the shared `MAO-WM-01`. `TOPIC_OUTCOME_MAP` derives each topic's Stage 5 outcomes from its ops; Stage 4 stays a manual map. `getOutcomesForTopics(topics, stage, includePath)` adds Stage 4 review outcomes (flagged `review: true`) when Stage 5 is selected
 
 ### Feature Flag System (`payments/config.js` + `payments/access.js`)
 Features are gated by tier (`free`, `pro`, `admin`) and can be overridden per-session by an admin.

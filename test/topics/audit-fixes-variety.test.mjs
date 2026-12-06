@@ -149,13 +149,14 @@ test('measurement-error Easy: absolute error is half the stated precision, and t
 });
 
 // ---------------------------------------------------------------
-// 5. identify-graph Easy, Medium and Hard
+// 5. identify-graph (Core: three types) Easy, Medium and Hard. A fair share is 33%, so the
+//    guard allows sampling noise up to 40%; the old 35% was set for four types.
 // ---------------------------------------------------------------
 for (const difficulty of ['Easy', 'Medium', 'Hard']) {
-    test(`identify-graph ${difficulty}: no graph type above 35%`, () => {
+    test(`identify-graph ${difficulty}: no graph type above 40%`, () => {
         const qs = questionsFor('Non-linear Relationships', 'identify-graph', difficulty);
         const share = maxShare(qs);
-        assert.ok(share <= 0.35, `identify-graph ${difficulty}: top type share ${(share * 100).toFixed(1)}%`);
+        assert.ok(share <= 0.40, `identify-graph ${difficulty}: top type share ${(share * 100).toFixed(1)}%`);
     });
 }
 
@@ -163,8 +164,11 @@ test('identify-graph: straight-line answers are exactly the y = mx + c equations
     let lines = 0;
     for (const difficulty of ['Easy', 'Medium', 'Hard']) {
         for (const q of questionsFor('Non-linear Relationships', 'identify-graph', difficulty)) {
+            // Hard is multiple choice (answer is a letter) and Medium gives points; both are checked in
+            // test/topics/stage5-split-ops.test.mjs. This test covers the Easy equations.
+            if (/\(A\) /.test(q.clue)) continue;
             const eq = q.clue.match(/\$([^$]+)\$/)?.[1];
-            assert.ok(eq, `identify-graph: no equation in "${q.clue}"`);
+            if (!eq || !/^y = /.test(eq)) continue;
             const isLine = /^y = -?\d*x( [+-] \d+)?$/.test(eq);
             assert.equal(q.answer === 'straight line', isLine, `identify-graph: "${eq}" answered ${q.answer}`);
             if (isLine) lines++;
