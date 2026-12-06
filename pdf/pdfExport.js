@@ -562,8 +562,8 @@ function _measureQuestion(ctx, m, item) {
             : (clueLines.length + extraFractionLines * 2) * 4.5 * pScale;
     }
 
+    const workingCount = item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1;
     // Look outcomes up by item.notes (the sub-topic key); item.category is only the pill colour group
-    // Use item.notes (specific sub-topic key) for outcome lookup — item.topic is broad category
     const itemCodes = m.showOutcomeChips && item.notes ? getTopicOutcomeCodes(item.notes, stage) : [];
     const hasMeta = (m.showTopic && item.topic) || itemCodes.length > 0;
     const metaH = hasMeta ? _measureMetaH(ctx, m, item, itemCodes) : 0;
