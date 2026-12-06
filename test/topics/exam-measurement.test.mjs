@@ -274,7 +274,7 @@ test('exam extra Pythagoras hypotenuse: diagram sides satisfy a²+b²=c²', () =
     for (const difficulty of ['Medium', 'Hard']) {
         for (let seed = 1; seed <= 50; seed++) {
             const q = EXAM_OPS["Pythagoras' Theorem"].hypotenuse.fn(mulberry32(seed), difficulty, {});
-            if (!q) continue;
+            if (!q || !q.diagram) continue; // surd-bounds items have no diagram
             const { a, b, c } = q.diagram;
             assert.ok(Math.abs(a * a + b * b - c * c) < 1e-6, `${difficulty}/seed${seed}: a²+b²≠c²`);
         }

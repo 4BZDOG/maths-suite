@@ -82,7 +82,9 @@ test("Pythagoras' Theorem: sides satisfy a² + b² = c²", () => {
             }
         }
     }
-    assert.ok(checked > 100, `only ${checked} Pythagoras questions verified`);
+    // Easy Pythagoras now also draws diagram-less naming / surd-estimate extras (exam-measurement),
+    // which this checker does not parse, so the floor is lower than the diagram-only count.
+    assert.ok(checked > 80, `only ${checked} Pythagoras questions verified`);
 });
 
 // ---- Time: 12-hour pm converts to +12 in 24-hour time ---------

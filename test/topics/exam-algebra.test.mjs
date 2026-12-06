@@ -152,6 +152,14 @@ const VERIFY = {
             const s = n + (n + Number(m[2])) + (n + Number(m[3])) + (2 * n + Number(m[4]));
             return s === Number(m[1]) ? null : 'quadrilateral (reordered)';
         }
+        // Hard break-even, all contexts: "X charges [a <fee> of $F plus] $r per <unit>", two firms.
+        if (/After how many|For how many/.test(clue) && /charges/.test(clue)) {
+            const firms = [...clue.matchAll(/charges (?:an? [\w-]+ fee of \$\\\$(\d+)\$ plus )?\$\\\$(\d+)\$/g)]
+                .map((m) => ({ fee: Number(m[1] || 0), rate: Number(m[2]) }));
+            if (firms.length === 2) {
+                return firms[0].fee + firms[0].rate * n === firms[1].fee + firms[1].rate * n ? null : 'break-even (all contexts)';
+            }
+        }
         return `unrecognised word problem: ${clue}`;
     },
 
