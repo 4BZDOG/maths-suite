@@ -1,153 +1,171 @@
 // ============================================================
 // SUB_OPS metadata — the selectable sub-operations of each topic.
 //
-// Each entry: { key, label, group?, stages?, pathway? }
-//   key     - stable id persisted in localStorage / exported .json configs
-//             and consumed by the generators. NEVER rename a key.
-//   label   - text shown in the sidebar (safe to reword).
-//   group   - optional sub-heading shown in the sidebar panel. Members of a
-//             group must be contiguous within their topic's list.
-//   stages  - which stages include this op (default: both)
-//   pathway - 'path' means Stage 5.3 Path only; omit for core
+// Each entry: { key, label, group?, stages?, pathway?, outcome, pathTags? }
+//   key      - stable id persisted in localStorage / exported .json configs
+//              and consumed by the generators. NEVER rename a key.
+//   label    - text shown in the sidebar (safe to reword).
+//   group    - optional sub-heading shown in the sidebar panel. Members of a
+//              group must be contiguous within their topic's list.
+//   stages   - which stages include this op. Omitted = both stages.
+//              ['Stage 5'] = Stage 5 content only.
+//              ['Stage 4'] = Stage 4 content only. In Stage 5 these are shown
+//              in a "Stage 4 review" group, unticked by default, and generate
+//              only when ticked explicitly (see isSubOpAllowed()).
+//   pathway  - 'path' IFF the op's outcome is a Path focus area (its code
+//              contains '-P-'). Path = the NESA 2022 Stage 5 Path focus areas
+//              (Standard / Advanced / Extension pathways to Stage 6), shown
+//              behind the "Include Path content" switch. Omit for Core.
+//   outcome  - the NESA focus-area code the op teaches (one string). Stage 5
+//              ops use MA5-…; Stage 4 review ops use MA4-…. Must exist in the
+//              matching stage list in core/outcomes.js (tested).
+//   pathTags - Path ops only: the Stage 6 pathways the focus area serves,
+//              from the 2022 syllabus: 'Stn' (Standard), 'Adv' (Advanced),
+//              'Ext' (Extension). Kept for a future split of the switch.
 //
-// ORDER IS MEANINGFUL: within each topic, ops follow the NSW NESA Mathematics
-// K-10 teaching sequence — foundational → advanced, Stage 4 before Stage 5,
-// 5.1 → 5.2 core content before the 5.3 Path ops (which the sidebar renders
-// under their own divider). Topic (object-key) order is unchanged; the
-// generator's ALL_SUBTOPICS comes from its own GENERATORS table.
+// ORDER IS MEANINGFUL: within each topic, ops follow the NESA K-10 teaching
+// sequence. The sidebar renders three tiers under the topic: Core ops (in this
+// order), then the Path ops under a "Path" divider, then Stage 4 review ops
+// under a "Stage 4 review" divider (Stage 5 only).
 //
-// Note: generateMathsQuestions() hands each generator the stage-permitted keys
-// in this order, and Algebra builds its pick pool from that list. Reordering
-// therefore changes which question a given seed yields for Algebra only (see
+// Note: generateMathsQuestions() hands each generator the allowed keys in this
+// order, and Algebra builds its pick pool from that list. Reordering therefore
+// changes which question a given seed yields for Algebra only (see
 // test/subops.test.mjs, which pins correctness rather than seed output).
+//
+// Outcome tags are judged from what each generator actually produces (sampled
+// at Easy / Medium / Hard). Where one op mixes Core and Path content, it is
+// tagged by its majority content and listed in the review notes, pending a
+// split (generator bodies are not changed here).
 // ============================================================
 export const SUB_OPS = {
     'Integers': [
-        { key: 'order-compare', label: 'Order / compare integers' },
-        { key: 'add',      label: 'Add (+)' },
-        { key: 'subtract', label: 'Subtract (−)' },
-        { key: 'multiply', label: 'Multiply (×)' },
-        { key: 'divide',   label: 'Divide (÷)' },
-        { key: 'bodmas',   label: 'BODMAS' },
-        { key: 'directed-context', label: 'Directed numbers in context' },
+        { key: 'order-compare', label: 'Order / compare integers', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
+        { key: 'add',      label: 'Add (+)', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
+        { key: 'subtract', label: 'Subtract (−)', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
+        { key: 'multiply', label: 'Multiply (×)', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
+        { key: 'divide',   label: 'Divide (÷)', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
+        { key: 'bodmas',   label: 'BODMAS', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
+        { key: 'directed-context', label: 'Directed numbers in context', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
     ],
     'Decimals': [
-        { key: 'place-value',    label: 'Place value / order decimals' },
-        { key: 'add-subtract',   label: 'Add / Subtract' },
-        { key: 'multiply-divide', label: 'Multiply / Divide' },
+        { key: 'place-value',    label: 'Place value / order decimals', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'add-subtract',   label: 'Add / Subtract', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'multiply-divide', label: 'Multiply / Divide', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
     ],
     'Rounding': [
-        { key: 'nearest',        label: 'Nearest 10 / 100 / 1000' },
-        { key: 'decimal-places', label: 'Decimal places' },
-        { key: 'sig-figs',       label: 'Significant figures' },
-        { key: 'sci-notation',     label: 'Scientific notation',  stages: ['Stage 5'] },
-        { key: 'measurement-error', label: 'Measurement error / limits', stages: ['Stage 5'] },
+        { key: 'nearest',        label: 'Nearest 10 / 100 / 1000', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'decimal-places', label: 'Decimal places', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'sig-figs',       label: 'Significant figures', outcome: 'MA5-MAG-C-01' },
+        { key: 'sci-notation',     label: 'Scientific notation',  stages: ['Stage 5'], outcome: 'MA5-MAG-C-01' },
+        { key: 'measurement-error', label: 'Measurement error / limits', stages: ['Stage 5'], outcome: 'MA5-MAG-C-01' },
     ],
     'Fractions': [
-        { key: 'simplify-convert', label: 'Simplify / Convert' },
-        { key: 'fraction-of',     label: 'Fraction of amount' },
-        { key: 'add-subtract',    label: 'Add / Subtract' },
-        { key: 'multiply-divide', label: 'Multiply / Divide' },
+        { key: 'simplify-convert', label: 'Simplify / Convert', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'fraction-of',     label: 'Fraction of amount', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'add-subtract',    label: 'Add / Subtract', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'multiply-divide', label: 'Multiply / Divide', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
     ],
     'Percentages': [
-        { key: 'fdp-convert-order', label: 'Convert / order fractions, decimals, %' },
-        { key: 'find-pct',        label: 'Find percentage' },
-        { key: 'increase-decrease', label: 'Increase / Decrease' },
-        { key: 'reverse-change',  label: 'Reverse / % change' },
+        { key: 'fdp-convert-order', label: 'Convert / order fractions, decimals, %', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'find-pct',        label: 'Find percentage', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'increase-decrease', label: 'Increase / Decrease', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'reverse-change',  label: 'Reverse / % change', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
     ],
     'Algebra': [
-        { key: 'terminology',     label: 'Terms, coefficients, constants', group: 'Forming and evaluating' },
-        { key: 'word-expression', label: 'Expression from words',  group: 'Forming and evaluating' },
-        { key: 'substitution',    label: 'Substitution',           group: 'Forming and evaluating' },
-        { key: 'like-terms',      label: 'Add / subtract like terms', group: 'Simplifying' },
-        { key: 'multiply-terms',  label: 'Multiply / divide terms', group: 'Simplifying' },
-        { key: 'indices-laws',    label: 'Index laws',             group: 'Simplifying', stages: ['Stage 5'] },
-        { key: 'expand-simplify', label: 'Expand and simplify',    group: 'Expanding' },
-        { key: 'expand',          label: 'Expand expressions',     group: 'Expanding', stages: ['Stage 5'] },
-        { key: 'factorise-hcf',   label: 'Factorise (HCF)',        group: 'Factorising' },
-        { key: 'factorise-bracket', label: 'Factorise (common bracket)', group: 'Factorising', stages: ['Stage 5'] },
-        { key: 'factorise-grouping', label: 'Factorise (grouping)', group: 'Factorising', stages: ['Stage 5'] },
-        { key: 'factorise',       label: 'Factorise (monic quadratics)', group: 'Factorising', stages: ['Stage 5'] },
-        { key: 'factorise-nonmonic', label: 'Factorise (non-monic)', group: 'Factorising', stages: ['Stage 5'] },
-        { key: 'alg-fractions',   label: 'Algebraic fractions',    group: 'Algebraic fractions', stages: ['Stage 5'] },
-        { key: 'solve',           label: 'Solve equations',        group: 'Equations' },
-        { key: 'quadratic-solve', label: 'Solve quadratics',       group: 'Equations', stages: ['Stage 5'] },
-        // Stage 5 Path
-        { key: 'simultaneous',   label: 'Simultaneous equations', group: 'Equations', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'surds-simplify', label: 'Simplify surds',         group: 'Surds', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'surds-operate',  label: 'Add / Multiply surds',   group: 'Surds', stages: ['Stage 5'], pathway: 'path' },
+        { key: 'terminology',     label: 'Terms, coefficients, constants', group: 'Forming and evaluating', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
+        { key: 'word-expression', label: 'Expression from words',  group: 'Forming and evaluating', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
+        { key: 'substitution',    label: 'Substitution',           group: 'Forming and evaluating', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
+        { key: 'like-terms',      label: 'Add / subtract like terms', group: 'Simplifying', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
+        { key: 'multiply-terms',  label: 'Multiply / divide terms', group: 'Simplifying', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
+        { key: 'indices-laws',    label: 'Index laws',             group: 'Simplifying', stages: ['Stage 5'], outcome: 'MA5-IND-C-01' },
+        { key: 'expand-simplify', label: 'Expand and simplify',    group: 'Expanding', outcome: 'MA5-ALG-C-01' },
+        { key: 'expand',          label: 'Expand expressions',     group: 'Expanding', stages: ['Stage 5'], outcome: 'MA5-ALG-C-01' },
+        { key: 'factorise-hcf',   label: 'Factorise (HCF)',        group: 'Factorising', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
+        { key: 'factorise-bracket', label: 'Factorise (common bracket)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
+        { key: 'factorise-grouping', label: 'Factorise (grouping)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-02', pathTags: ['Adv'] },
+        { key: 'factorise',       label: 'Factorise (monic quadratics)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
+        { key: 'factorise-nonmonic', label: 'Factorise (non-monic)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-02', pathTags: ['Adv'] },
+        { key: 'alg-fractions',   label: 'Algebraic fractions',    group: 'Algebraic fractions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
+        { key: 'solve',           label: 'Solve equations',        group: 'Equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'quadratic-solve', label: 'Solve quadratics',       group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'simultaneous',   label: 'Simultaneous equations', group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'surds-simplify', label: 'Simplify surds',         group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
+        { key: 'surds-operate',  label: 'Add / Multiply surds',   group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
     ],
     'Geometry': [
-        { key: 'angles',            label: 'Angles' },
-        { key: 'area-perimeter',    label: 'Area / Perimeter' },
-        { key: 'circles',           label: 'Circles' },
-        { key: 'pythagoras',        label: 'Pythagoras' },
-        { key: 'surface-area',      label: 'Surface area' },
-        { key: 'composite-volume',  label: 'Composite volume',       stages: ['Stage 5'] },
-        { key: 'similar-triangles', label: 'Similar triangles',      stages: ['Stage 5'] },
+        { key: 'angles',            label: 'Angles', outcome: 'MA5-GEO-C-01' },
+        { key: 'area-perimeter',    label: 'Area / Perimeter', outcome: 'MA5-ARE-C-01' },
+        { key: 'circles',           label: 'Circles', outcome: 'MA5-ARE-C-01' },
+        { key: 'pythagoras',        label: 'Pythagoras', stages: ['Stage 4'], outcome: 'MA4-PYT-C-01' },
+        { key: 'surface-area',      label: 'Surface area', outcome: 'MA5-ARE-C-01' },
+        { key: 'composite-volume',  label: 'Composite volume',       stages: ['Stage 5'], outcome: 'MA5-VOL-C-01' },
+        { key: 'similar-triangles', label: 'Similar triangles',      stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
     ],
     'Statistics': [
-        { key: 'mode-range',  label: 'Mode / Range',        group: 'Centre and display' },
-        { key: 'mean-median', label: 'Mean / Median',       group: 'Centre and display' },
-        { key: 'stem-leaf',   label: 'Stem-and-leaf plot',  group: 'Centre and display' },
-        { key: 'iqr',         label: 'Interquartile range', group: 'Spread and quartiles' },
+        { key: 'mode-range',  label: 'Mode / Range',        group: 'Centre and display', stages: ['Stage 4'], outcome: 'MA4-DAT-C-02' },
+        { key: 'mean-median', label: 'Mean / Median',       group: 'Centre and display', stages: ['Stage 4'], outcome: 'MA4-DAT-C-02' },
+        { key: 'stem-leaf',   label: 'Stem-and-leaf plot',  group: 'Centre and display', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
+        { key: 'iqr',         label: 'Interquartile range', group: 'Spread and quartiles', outcome: 'MA5-DAT-C-01' },
         // Stage 5
-        { key: 'five-number-summary', label: 'Five-number summary', group: 'Spread and quartiles', stages: ['Stage 5'] },
-        { key: 'box-plot',            label: 'Box plots / outliers', group: 'Spread and quartiles', stages: ['Stage 5'] },
-        { key: 'std-dev',             label: 'Standard deviation',  group: 'Spread and quartiles', stages: ['Stage 5'] },
-        { key: 'bivariate',           label: 'Bivariate data',      group: 'Bivariate data', stages: ['Stage 5'] },
+        { key: 'five-number-summary', label: 'Five-number summary', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
+        { key: 'box-plot',            label: 'Box plots / outliers', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
+        { key: 'std-dev',             label: 'Standard deviation',  group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
+        { key: 'bivariate',           label: 'Bivariate data',      group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
     ],
     'Financial Maths': [
-        { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling' },
-        { key: 'gst',               label: 'GST',                        group: 'Buying and selling' },
-        { key: 'currency',          label: 'Currency conversion',        group: 'Buying and selling' },
-        { key: 'wages',           label: 'Wages / overtime / loading', group: 'Earning', stages: ['Stage 5'] },
-        { key: 'commission',      label: 'Commission / PAYG tax',      group: 'Earning', stages: ['Stage 5'] },
-        { key: 'simple-interest',   label: 'Simple interest',          group: 'Interest' },
-        { key: 'compound-interest', label: 'Compound interest',        group: 'Interest' },
-        { key: 'compound-period', label: 'Compound (periods)',         group: 'Interest', stages: ['Stage 5'] },
-        { key: 'depreciation',    label: 'Depreciation',               group: 'Depreciation and loans', stages: ['Stage 5'] },
-        { key: 'term-payments',   label: 'Term payments',              group: 'Depreciation and loans', stages: ['Stage 5'] },
+        { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
+        { key: 'gst',               label: 'GST',                        group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
+        { key: 'currency',          label: 'Currency conversion',        group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
+        { key: 'wages',           label: 'Wages / overtime / loading', group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
+        { key: 'commission',      label: 'Commission / PAYG tax',      group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
+        { key: 'simple-interest',   label: 'Simple interest',          group: 'Interest', outcome: 'MA5-FIN-C-01' },
+        { key: 'compound-interest', label: 'Compound interest',        group: 'Interest', outcome: 'MA5-FIN-C-02' },
+        { key: 'compound-period', label: 'Compound (periods)',         group: 'Interest', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
+        { key: 'depreciation',    label: 'Depreciation',               group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
+        { key: 'term-payments',   label: 'Term payments',              group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
     ],
     // Right-Angled Triangles — trig intro (Stage 4) extending to applications
     // (angles of elevation/depression) and non-right triangles (Stage 5 Path)
     'Trigonometry': [
-        { key: 'find-side',    label: 'Find a side (SOHCAHTOA)', group: 'Right-angled triangles' },
-        { key: 'find-angle',   label: 'Find an angle',           group: 'Right-angled triangles' },
-        { key: 'applications', label: 'Elevation / depression',  group: 'Right-angled triangles', stages: ['Stage 5'] },
-        { key: 'exact-values', label: 'Exact values',            group: 'Right-angled triangles', stages: ['Stage 5'] },
-        { key: 'sine-rule',    label: 'Sine rule',               group: 'Non-right-angled triangles', stages: ['Stage 5'] },
-        { key: 'cosine-rule',  label: 'Cosine rule',             group: 'Non-right-angled triangles', stages: ['Stage 5'] },
-        { key: 'area-rule',    label: 'Area (½ab sinC)',         group: 'Non-right-angled triangles', stages: ['Stage 5'] },
-        // Path
-        { key: 'bearings',      label: 'Bearings (true)',   group: 'Applications', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'trig-3d',       label: '3D trigonometry',   group: 'Applications', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'obtuse-angles', label: 'Obtuse angles',     group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'trig-equations', label: 'Trig equations',   group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path' },
+        { key: 'find-side',    label: 'Find a side (SOHCAHTOA)', group: 'Right-angled triangles', outcome: 'MA5-TRG-C-01' },
+        { key: 'find-angle',   label: 'Find an angle',           group: 'Right-angled triangles', outcome: 'MA5-TRG-C-01' },
+        { key: 'applications', label: 'Elevation / depression',  group: 'Right-angled triangles', stages: ['Stage 5'], outcome: 'MA5-TRG-C-02' },
+        { key: 'exact-values', label: 'Exact values',            group: 'Right-angled triangles', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
+        { key: 'sine-rule',    label: 'Sine rule',               group: 'Non-right-angled triangles', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
+        { key: 'cosine-rule',  label: 'Cosine rule',             group: 'Non-right-angled triangles', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
+        { key: 'area-rule',    label: 'Area (½ab sinC)',         group: 'Non-right-angled triangles', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
+        // Applications: right-angled bearings are Core; the non-right items
+        // (Hard) are Path. Mixed op, tagged by majority (see review notes).
+        { key: 'bearings',      label: 'Bearings (true)',   group: 'Applications', stages: ['Stage 5'], outcome: 'MA5-TRG-C-02' },
+        { key: 'trig-3d',       label: '3D trigonometry',   group: 'Applications', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
+        { key: 'obtuse-angles', label: 'Obtuse angles',     group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
+        { key: 'trig-equations', label: 'Trig equations',   group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
     ],
     'Non-linear Relationships': [
-        { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'] },
-        // Path
-        { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], pathway: 'path' },
-        { key: 'parabola-sketch',   label: 'Parabola: sketch',      stages: ['Stage 5'], pathway: 'path' },
+        { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
+        // Mixed: linear / hyperbola / cubic identification (Path) with
+        // quadratic and exponential identification (Core). Majority Path.
+        { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
+        { key: 'parabola-sketch',   label: 'Parabola: sketch',      stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
     ],
     'Probability': [
-        { key: 'theoretical',   label: 'Theoretical probability' },
-        { key: 'experimental',  label: 'Experimental / relative frequency' },
-        { key: 'complementary', label: 'Complementary events' },
-        { key: 'multi-event',   label: 'Multi-event / Mutually exclusive' },
-        { key: 'venn',          label: 'Venn diagrams',           stages: ['Stage 5'] },
-        { key: 'two-way',       label: 'Two-way tables',          stages: ['Stage 5'] },
-        { key: 'conditional',   label: 'Conditional probability', stages: ['Stage 5'] },
+        { key: 'theoretical',   label: 'Theoretical probability', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
+        { key: 'experimental',  label: 'Experimental / relative frequency', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
+        { key: 'complementary', label: 'Complementary events', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
+        { key: 'multi-event',   label: 'Multi-event / Mutually exclusive', outcome: 'MA5-PRO-C-01' },
+        { key: 'venn',          label: 'Venn diagrams',           stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
+        { key: 'two-way',       label: 'Two-way tables',          stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
+        { key: 'conditional',   label: 'Conditional probability', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
     ],
     'Ratios & Rates': [
-        { key: 'simplify',     label: 'Simplify a ratio',            group: 'Ratios' },
-        { key: 'equivalent',   label: 'Equivalent ratios',           group: 'Ratios' },
-        { key: 'unit-ratio',   label: 'Ratios with unit conversion', group: 'Ratios' },
-        { key: 'divide-ratio', label: 'Divide in a ratio',           group: 'Ratios' },
-        { key: 'map-scale',    label: 'Map scales',                  group: 'Ratios' },
-        { key: 'unit-rate',    label: 'Unit rate',                   group: 'Rates' },
-        { key: 'speed',        label: 'Speed / Distance / Time',     group: 'Rates' },
+        { key: 'simplify',     label: 'Simplify a ratio',            group: 'Ratios', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
+        { key: 'equivalent',   label: 'Equivalent ratios',           group: 'Ratios', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
+        { key: 'unit-ratio',   label: 'Ratios with unit conversion', group: 'Ratios', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
+        { key: 'divide-ratio', label: 'Divide in a ratio',           group: 'Ratios', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
+        { key: 'map-scale',    label: 'Map scales',                  group: 'Ratios', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
+        { key: 'unit-rate',    label: 'Unit rate',                   group: 'Rates', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
+        { key: 'speed',        label: 'Speed / Distance / Time',     group: 'Rates', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
     ],
     // ─── 2022-syllabus focus areas added as standalone topics ───────────
     // These mirror the NESA Mathematics K-10 (2022) focus areas that aren't
@@ -155,137 +173,196 @@ export const SUB_OPS = {
     // who already had Algebra/Geometry selected keep those — the new topics
     // are purely additive.
     'Indices': [
-        { key: 'divisibility',     label: 'Divisibility tests',           group: 'Factors and primes' },
-        { key: 'primes',           label: 'Primes / prime factorisation', group: 'Factors and primes' },
-        { key: 'hcf-lcm',          label: 'HCF and LCM',                  group: 'Factors and primes' },
-        { key: 'indices-evaluate', label: 'Evaluate a power',             group: 'Index notation and laws' },
-        { key: 'indices-multiply', label: 'Multiply (same base)',         group: 'Index notation and laws' },
-        { key: 'indices-divide',   label: 'Divide (same base)',           group: 'Index notation and laws' },
-        { key: 'indices-power',    label: 'Power of a power',             group: 'Index notation and laws' },
-        { key: 'indices-zero',     label: 'Zero index',       group: 'Extended indices', stages: ['Stage 5'] },
-        { key: 'indices-negative', label: 'Negative index',   group: 'Extended indices', stages: ['Stage 5'] },
-        { key: 'indices-fraction', label: 'Fractional index', group: 'Extended indices', stages: ['Stage 5'] },
+        { key: 'divisibility',     label: 'Divisibility tests',           group: 'Factors and primes', stages: ['Stage 4'], outcome: 'MA4-IND-C-01' },
+        { key: 'primes',           label: 'Primes / prime factorisation', group: 'Factors and primes', stages: ['Stage 4'], outcome: 'MA4-IND-C-01' },
+        { key: 'hcf-lcm',          label: 'HCF and LCM',                  group: 'Factors and primes', stages: ['Stage 4'], outcome: 'MA4-IND-C-01' },
+        { key: 'indices-evaluate', label: 'Evaluate a power',             group: 'Index notation and laws', outcome: 'MA5-IND-C-01' },
+        { key: 'indices-multiply', label: 'Multiply (same base)',         group: 'Index notation and laws', outcome: 'MA5-IND-C-01' },
+        { key: 'indices-divide',   label: 'Divide (same base)',           group: 'Index notation and laws', outcome: 'MA5-IND-C-01' },
+        { key: 'indices-power',    label: 'Power of a power',             group: 'Index notation and laws', outcome: 'MA5-IND-C-01' },
+        { key: 'indices-zero',     label: 'Zero index',       group: 'Extended indices', stages: ['Stage 5'], outcome: 'MA5-IND-C-01' },
+        { key: 'indices-negative', label: 'Negative index',   group: 'Extended indices', stages: ['Stage 5'], outcome: 'MA5-IND-C-01' },
+        { key: 'indices-fraction', label: 'Fractional index', group: 'Extended indices', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
     ],
     'Algebraic Indices': [
-        { key: 'alg-multiply',     label: 'Multiply (same base)' },
-        { key: 'alg-divide',       label: 'Divide (same base)' },
-        { key: 'alg-power',        label: 'Power of a power' },
-        { key: 'alg-coefficients', label: 'With coefficients' },
-        { key: 'alg-zero',         label: 'Zero index',     stages: ['Stage 5'] },
-        { key: 'alg-negative',     label: 'Negative index', stages: ['Stage 5'] },
-        { key: 'alg-fraction',     label: 'Fractional index', stages: ['Stage 5'] },
+        { key: 'alg-multiply',     label: 'Multiply (same base)', outcome: 'MA5-IND-C-01' },
+        { key: 'alg-divide',       label: 'Divide (same base)', outcome: 'MA5-IND-C-01' },
+        { key: 'alg-power',        label: 'Power of a power', outcome: 'MA5-IND-C-01' },
+        { key: 'alg-coefficients', label: 'With coefficients', outcome: 'MA5-IND-C-01' },
+        { key: 'alg-zero',         label: 'Zero index',     stages: ['Stage 5'], outcome: 'MA5-IND-C-01' },
+        { key: 'alg-negative',     label: 'Negative index', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-01', pathTags: ['Adv'] },
+        { key: 'alg-fraction',     label: 'Fractional index', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
     ],
     'Equations': [
-        { key: 'one-step',     label: 'One-step',                group: 'Linear equations' },
-        { key: 'two-step',     label: 'Two-step',                group: 'Linear equations' },
-        { key: 'brackets',     label: 'With brackets',           group: 'Linear equations' },
-        { key: 'both-sides',   label: 'Variables on both sides', group: 'Linear equations' },
-        { key: 'fractions',    label: 'With fractions',          group: 'Linear equations' },
-        { key: 'substitution', label: 'With substitution',       group: 'Linear equations' },
-        { key: 'word-problems', label: 'Form and solve (worded)', group: 'Linear equations' },
+        { key: 'one-step',     label: 'One-step',                group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'two-step',     label: 'Two-step',                group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'brackets',     label: 'With brackets',           group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'both-sides',   label: 'Variables on both sides', group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'fractions',    label: 'With fractions',          group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        // Mixed: simple substitution (Core) and change of subject (Path).
+        // Kept Core: Path-tagging would hide the Stage 4 substitution ops
+        // when Path is off. Listed in the review notes for a later split.
+        { key: 'substitution', label: 'With substitution',       group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'word-problems', label: 'Form and solve (worded)', group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
         // Stage 5: Equations and Inequalities
-        { key: 'inequalities', label: 'Linear inequalities',     group: 'Inequalities', stages: ['Stage 5'] },
-        { key: 'simultaneous', label: 'Simultaneous equations',  group: 'Simultaneous equations', stages: ['Stage 5'] },
-        { key: 'quadratic-square', label: 'Solve x² = a',        group: 'Quadratic equations' },
-        { key: 'complete-square', label: 'Completing the square', group: 'Quadratic equations', stages: ['Stage 5'] },
-        { key: 'quad-formula',    label: 'Quadratic formula',     group: 'Quadratic equations', stages: ['Stage 5'] },
-        { key: 'simultaneous-nonlinear', label: 'Simultaneous (line & curve)', group: 'Line and curve', stages: ['Stage 5'] },
+        { key: 'inequalities', label: 'Linear inequalities',     group: 'Inequalities', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-01', pathTags: ['Adv'] },
+        { key: 'simultaneous', label: 'Simultaneous equations',  group: 'Simultaneous equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'quadratic-square', label: 'Solve x² = a',        group: 'Quadratic equations', stages: ['Stage 4'], outcome: 'MA4-EQU-C-01' },
+        { key: 'complete-square', label: 'Completing the square', group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'quad-formula',    label: 'Quadratic formula',     group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'simultaneous-nonlinear', label: 'Simultaneous (line & curve)', group: 'Line and curve', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
     ],
     'Linear Relationships': [
-        { key: 'pattern-rule',      label: 'Number pattern rule',        group: 'Graphing lines' },
-        { key: 'plot-line',         label: 'Plot points on y = mx + c',  group: 'Graphing lines' },
-        { key: 'intercepts',        label: 'Find intercepts',            group: 'Graphing lines' },
-        { key: 'linear-models',     label: 'Linear models in context',   group: 'Graphing lines' },
-        { key: 'gradient-two-points', label: 'Gradient from two points', group: 'Coordinate geometry' },
-        { key: 'midpoint',          label: 'Midpoint of two points',     group: 'Coordinate geometry' },
-        { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'] },
-        { key: 'equation-from-gp',  label: 'Equation from gradient + point', group: 'Equations of lines', stages: ['Stage 5'] },
-        { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'] },
-        { key: 'parallel-perp',     label: 'Parallel / perpendicular lines', group: 'Equations of lines', stages: ['Stage 5'] },
+        { key: 'pattern-rule',      label: 'Number pattern rule',        group: 'Graphing lines', stages: ['Stage 4'], outcome: 'MA4-LIN-C-01' },
+        { key: 'plot-line',         label: 'Plot points on y = mx + c',  group: 'Graphing lines', outcome: 'MA5-LIN-C-01' },
+        { key: 'intercepts',        label: 'Find intercepts',            group: 'Graphing lines', outcome: 'MA5-LIN-C-01' },
+        { key: 'linear-models',     label: 'Linear models in context',   group: 'Graphing lines', outcome: 'MA5-LIN-C-01' },
+        { key: 'gradient-two-points', label: 'Gradient from two points', group: 'Coordinate geometry', outcome: 'MA5-LIN-C-01' },
+        { key: 'midpoint',          label: 'Midpoint of two points',     group: 'Coordinate geometry', outcome: 'MA5-LIN-C-01' },
+        { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
+        // Mixed: gradient-intercept (Core) and point-gradient (Path). Majority Path.
+        { key: 'equation-from-gp',  label: 'Equation from gradient + point', group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
+        // Mixed: general <-> gradient-intercept conversions. Majority Core.
+        { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
+        { key: 'parallel-perp',     label: 'Parallel / perpendicular lines', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
     ],
     'Properties of Geometrical Figures': [
-        { key: 'angles',            label: 'Angle relationships' },
-        { key: 'classify-shapes',   label: 'Classify triangles / quadrilaterals' },
-        { key: 'quad-properties',   label: 'Quadrilateral properties', stages: ['Stage 5'] },
-        { key: 'congruent-tests',   label: 'Congruence tests',   stages: ['Stage 5'] },
-        { key: 'similar-ratio',     label: 'Similarity scale factor', stages: ['Stage 5'] },
+        { key: 'angles',            label: 'Angle relationships', outcome: 'MA5-GEO-C-01' },
+        { key: 'classify-shapes',   label: 'Classify triangles / quadrilaterals', outcome: 'MA5-GEO-C-01' },
+        { key: 'quad-properties',   label: 'Quadrilateral properties', stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
+        { key: 'congruent-tests',   label: 'Congruence tests', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
+        // Mixed: similar-figure scale factors (Core) and area / volume ratios k², k³ (Path).
+        { key: 'similar-ratio',     label: 'Similarity scale factor', stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
     ],
     'Variation & Rates of Change': [
-        { key: 'direct-variation',   label: 'Direct variation  y = kx', stages: ['Stage 5'] },
-        { key: 'inverse-variation',  label: 'Inverse variation  y = k/x', stages: ['Stage 5'] },
+        { key: 'direct-variation',   label: 'Direct variation  y = kx', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
+        { key: 'inverse-variation',  label: 'Inverse variation  y = k/x', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
     ],
     // ─── Measurement & Space focus areas (NESA structure) ───────────────
     'Length': [
-        { key: 'unit-convert',  label: 'Unit conversion' },
-        { key: 'perimeter',     label: 'Perimeter' },
-        { key: 'circumference', label: 'Circumference' },
+        { key: 'unit-convert',  label: 'Unit conversion', stages: ['Stage 4'], outcome: 'MA4-LEN-C-01' },
+        { key: 'perimeter',     label: 'Perimeter', stages: ['Stage 4'], outcome: 'MA4-LEN-C-01' },
+        { key: 'circumference', label: 'Circumference', stages: ['Stage 4'], outcome: 'MA4-LEN-C-01' },
     ],
     'Area': [
-        { key: 'area-perimeter', label: 'Area of plane shapes' },
-        { key: 'circles',        label: 'Area of circles' },
-        { key: 'area-units',     label: 'Area unit conversion' },
-        { key: 'surface-area',   label: 'Surface area', stages: ['Stage 5'] },
+        { key: 'area-perimeter', label: 'Area of plane shapes', outcome: 'MA5-ARE-C-01' },
+        { key: 'circles',        label: 'Area of circles', outcome: 'MA5-ARE-C-01' },
+        { key: 'area-units',     label: 'Area unit conversion', stages: ['Stage 4'], outcome: 'MA4-ARE-C-01' },
+        { key: 'surface-area',   label: 'Surface area', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },
     ],
     'Volume': [
-        { key: 'prism',    label: 'Prisms' },
-        { key: 'capacity', label: 'Volume / Capacity' },
-        { key: 'cylinder', label: 'Cylinders' },
-        { key: 'pyramid',  label: 'Pyramids',         stages: ['Stage 5'] },
-        { key: 'cone',     label: 'Cones',            stages: ['Stage 5'] },
-        { key: 'sphere',   label: 'Spheres',          stages: ['Stage 5'] },
+        { key: 'prism',    label: 'Prisms', outcome: 'MA5-VOL-C-01' },
+        { key: 'capacity', label: 'Volume / Capacity', outcome: 'MA5-VOL-C-01' },
+        { key: 'cylinder', label: 'Cylinders', outcome: 'MA5-VOL-C-01' },
+        { key: 'pyramid',  label: 'Pyramids', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-VOL-P-01', pathTags: ['Stn', 'Adv'] },
+        { key: 'cone',     label: 'Cones', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-VOL-P-01', pathTags: ['Stn', 'Adv'] },
+        { key: 'sphere',   label: 'Spheres', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-VOL-P-01', pathTags: ['Stn', 'Adv'] },
     ],
     'Time': [
-        { key: 'convert',  label: '24-hour time' },
-        { key: 'duration', label: 'Elapsed time' },
-        { key: 'zones',    label: 'Time zones' },
+        { key: 'convert',  label: '24-hour time', stages: ['Stage 4'], outcome: 'MA4-TIM-C-01' },
+        { key: 'duration', label: 'Elapsed time', stages: ['Stage 4'], outcome: 'MA4-TIM-C-01' },
+        { key: 'zones',    label: 'Time zones', stages: ['Stage 4'], outcome: 'MA4-TIM-C-01' },
     ],
     "Pythagoras' Theorem": [
-        { key: 'identify',    label: 'Identify & define the theorem' },
-        { key: 'hypotenuse',  label: 'Finding the Hypotenuse' },
-        { key: 'short-side',  label: 'Finding a short side' },
-        { key: 'triads',      label: 'Prove Pythagorean triads' },
+        { key: 'identify',    label: 'Identify & define the theorem', stages: ['Stage 4'], outcome: 'MA4-PYT-C-01' },
+        { key: 'hypotenuse',  label: 'Finding the Hypotenuse', stages: ['Stage 4'], outcome: 'MA4-PYT-C-01' },
+        { key: 'short-side',  label: 'Finding a short side', stages: ['Stage 4'], outcome: 'MA4-PYT-C-01' },
+        { key: 'triads',      label: 'Prove Pythagorean triads', stages: ['Stage 4'], outcome: 'MA4-PYT-C-01' },
     ],
     // ─── Statistics & Probability focus areas (NESA structure) ──────────
     'Data Classification and Visualisation': [
-        { key: 'data-type',       label: 'Categorical / numerical' },
-        { key: 'tally',           label: 'Tally charts' },
-        { key: 'frequency-total', label: 'Frequency tables' },
-        { key: 'dot-plot-read',   label: 'Read a dot plot' },
-        { key: 'graph-choice',    label: 'Choosing a display' },
+        { key: 'data-type',       label: 'Categorical / numerical', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
+        { key: 'tally',           label: 'Tally charts', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
+        { key: 'frequency-total', label: 'Frequency tables', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
+        { key: 'dot-plot-read',   label: 'Read a dot plot', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
+        { key: 'graph-choice',    label: 'Choosing a display', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
     ],
-    // ─── Stage 5 Path new topics (all pathway:'path') ──────────────────
+    // ─── Stage 5 Path focus areas with no Core counterpart (all Stage 5, Path) ──
     'Networks': [
-        { key: 'degree-sum',  label: 'Degree / edges',   stages: ['Stage 5'], pathway: 'path' },
-        { key: 'euler-trail', label: 'Eulerian trails',  stages: ['Stage 5'], pathway: 'path' },
-        { key: 'euler',       label: "Euler's formula",  stages: ['Stage 5'], pathway: 'path' },
+        { key: 'degree-sum',  label: 'Degree / edges',   stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NET-P-01', pathTags: ['Stn'] },
+        { key: 'euler-trail', label: 'Eulerian trails',  stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NET-P-01', pathTags: ['Stn'] },
+        { key: 'euler',       label: "Euler's formula",  stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NET-P-01', pathTags: ['Stn'] },
     ],
     'Polynomials': [
-        { key: 'degree',         label: 'Degree / coefficients', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'remainder',      label: 'Remainder theorem',     stages: ['Stage 5'], pathway: 'path' },
-        { key: 'factor-theorem', label: 'Factor theorem',        stages: ['Stage 5'], pathway: 'path' },
+        { key: 'degree',         label: 'Degree / coefficients', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-POL-P-01', pathTags: ['Adv', 'Ext'] },
+        { key: 'remainder',      label: 'Remainder theorem',     stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-POL-P-01', pathTags: ['Adv', 'Ext'] },
+        { key: 'factor-theorem', label: 'Factor theorem',        stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-POL-P-01', pathTags: ['Adv', 'Ext'] },
     ],
     'Logarithms': [
-        { key: 'evaluate', label: 'Evaluate logarithms', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'laws',     label: 'Logarithm laws',      stages: ['Stage 5'], pathway: 'path' },
-        { key: 'solve',    label: 'Solve log / index equations', stages: ['Stage 5'], pathway: 'path' },
+        { key: 'evaluate', label: 'Evaluate logarithms', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LOG-P-01', pathTags: ['Adv'] },
+        { key: 'laws',     label: 'Logarithm laws',      stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LOG-P-01', pathTags: ['Adv'] },
+        { key: 'solve',    label: 'Solve log / index equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LOG-P-01', pathTags: ['Adv'] },
     ],
     'Functions': [
-        { key: 'evaluate',     label: 'Function notation',   stages: ['Stage 5'], pathway: 'path' },
-        { key: 'domain-range', label: 'Domain & range',      stages: ['Stage 5'], pathway: 'path' },
-        { key: 'hyperbola',    label: 'Hyperbola asymptotes', stages: ['Stage 5'], pathway: 'path' },
-        { key: 'circle',       label: 'Circle (complete square)', stages: ['Stage 5'], pathway: 'path' },
+        { key: 'evaluate',     label: 'Function notation',   stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
+        { key: 'domain-range', label: 'Domain & range',      stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
+        { key: 'hyperbola',    label: 'Hyperbola asymptotes', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
+        { key: 'circle',       label: 'Circle (complete square)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
     ],
 };
 
-/** True when `op` is offered for the given stage / Path setting. */
+/** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */
+export function isStage4Only(op) {
+    return !!op.stages && op.stages.includes('Stage 4') && !op.stages.includes('Stage 5');
+}
+
+/**
+ * True when the op is a Stage 4 review op as seen from `stage`: Stage 4 only
+ * content shown in Stage 5 under "Stage 4 review" (unticked by default).
+ */
+export function isReviewOp(op, stage) {
+    return stage === 'Stage 5' && isStage4Only(op);
+}
+
+/** True when `op` is offered for the given stage / Path setting (review ops excluded). */
 export function isSubOpActive(op, stage, includePath) {
     return (!op.stages || op.stages.includes(stage)) &&
            (op.pathway !== 'path' || !!includePath);
 }
 
-/** The ops of `topic` available for the stage / Path setting, in teaching order. */
+/**
+ * True when the op may generate. Review ops (Stage 4 only, seen from Stage 5)
+ * generate only when the caller names them explicitly (`explicit`).
+ */
+export function isSubOpAllowed(op, stage, includePath, explicit = false) {
+    return isSubOpActive(op, stage, includePath) || (!!explicit && isReviewOp(op, stage));
+}
+
+/** The ops of `topic` available for the stage / Path setting, in teaching order (review ops excluded). */
 export function activeSubOps(topic, stage, includePath) {
     return (SUB_OPS[topic] || []).filter(op => isSubOpActive(op, stage, includePath));
+}
+
+/**
+ * The sidebar tiers of `topic` for a stage / Path setting:
+ * { core, path, review } — each a teaching-ordered op list. `review` is only
+ * non-empty in Stage 5.
+ */
+export function subOpTiers(topic, stage, includePath) {
+    const ops = SUB_OPS[topic] || [];
+    return {
+        core:   ops.filter(op => isSubOpActive(op, stage, includePath) && op.pathway !== 'path'),
+        path:   ops.filter(op => isSubOpActive(op, stage, includePath) && op.pathway === 'path'),
+        review: ops.filter(op => isReviewOp(op, stage)),
+    };
+}
+
+/** True when every op of `topic` is Stage 4 content only (e.g. Integers, Decimals). */
+export function isReviewOnlyTopic(topic) {
+    const ops = SUB_OPS[topic] || [];
+    return ops.length > 0 && ops.every(isStage4Only);
+}
+
+/**
+ * Keys ticked by default when a topic is selected: its active Core and Path
+ * ops; review ops are unticked. A topic with no active non-review ops (e.g.
+ * Integers in Stage 5) ticks its review ops, since they are all it can make.
+ */
+export function defaultSubOpKeys(topic, stage, includePath) {
+    const { core, path, review } = subOpTiers(topic, stage, includePath);
+    const keys = [...core, ...path].map(op => op.key);
+    if (keys.length === 0) return review.map(op => op.key);
+    return keys;
 }
 
 /**

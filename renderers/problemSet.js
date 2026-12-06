@@ -1,7 +1,7 @@
 // renderers/problemSet.js — Renders a set of maths questions (Easy/Medium/Hard)
 import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
-import { getTopicOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
+import { getQuestionOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 
@@ -65,8 +65,9 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
 
         // item.notes holds the specific sub-topic key (e.g. 'Integers') which maps to outcomes;
         // item.topic is the display category ('Number') which does not match TOPIC_OUTCOME_MAP keys.
+        // The chip is the outcome of the op that made the question, when it has one.
         const outcomeCodes = showOutcomeChips && item.notes
-            ? getTopicOutcomeCodes(item.notes, stage)
+            ? getQuestionOutcomeCodes(item, stage)
             : [];
         const outcomeChipsHtml = outcomeCodes.map(c => `<span class="q-outcome-chip">${esc(c)}</span>`).join('');
 

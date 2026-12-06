@@ -3399,6 +3399,23 @@ table.mode-cw td.cell.empty {
     border-top-color: rgba(165,180,252,0.30);
 }
 
+/* Stage 4 review divider (Stage 5 only): Stage 4 ops, unticked by default.
+   Neutral text so it reads as a reference section rather than Path content. */
+.subop-review-divider {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 2px;
+    padding: 3px 8px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted, #64748b);
+    border-top: 1px dashed var(--border-control, #94a3b8);
+}
+.subop-review-divider i { font-size: 9px; opacity: 0.8; }
+
 /* Sub-op group heading (e.g. "Factorising") — optional `group` metadata in
    generators/subOps.js. Sits in the same layer as the path divider above. */
 .subop-group-heading {

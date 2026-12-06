@@ -9,7 +9,7 @@ import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawEx
 import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
-import { getOutcomesForTopics, getTopicOutcomeCodes } from '../core/outcomes.js';
+import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
 import { drawPrimDiagramPDF } from './pdfPrims.js';
 import { preferredHeightMM } from '../renderers/diagramPrims.js';
@@ -564,7 +564,7 @@ function _measureQuestion(ctx, m, item) {
 
     const workingCount = item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1;
     // Use item.notes (specific sub-topic key) for outcome lookup — item.topic is broad category
-    const itemCodes = m.showOutcomeChips && item.notes ? getTopicOutcomeCodes(item.notes, stage) : [];
+    const itemCodes = m.showOutcomeChips && item.notes ? getQuestionOutcomeCodes(item, stage) : [];
     const hasMeta = (m.showTopic && item.topic) || itemCodes.length > 0;
     const metaH = hasMeta ? _measureMetaH(ctx, m, item, itemCodes) : 0;
 
