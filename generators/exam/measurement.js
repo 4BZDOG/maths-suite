@@ -144,37 +144,97 @@ function mapScale(rng, diff) {
     };
 }
 
-// 'unit-rate' (extra): fuel economy, cost per m², pay-rate comparison, combined work rate.
+// 'unit-rate' (extra): fuel economy (km/L, L/100 km), fuel cost, cost per m², pay-rate comparison,
+// combined work rate.
 function unitRate(rng, diff) {
-    if (diff === 'Easy') {
-        if (rng() < 0.5) {
-            const r = rc(rng, [8, 9, 10, 12, 14]);
-            const v = ri(rng, 20, 45);
-            return {
-                clue: `${pickName(rng)}'s car uses fuel at $${r}$ km/L. How far can it travel on $${v}$ L?`,
-                answer: String(r * v), answerDisplay: `$${r * v}$ km`,
-                worked: `$${r} \\times ${v} = ${r * v}$ km`,
-            };
-        }
-        const r = rc(rng, [9, 10, 12, 15]);
-        const k = ri(rng, 3, 9);
-        return {
-            clue: `${pickName(rng)}'s car travels $${r}$ km per litre. How much fuel is needed for $${r * k}$ km?`,
-            answer: String(k), answerDisplay: `$${k}$ L`,
-            worked: `$${r * k} \\div ${r} = ${k}$ L`,
-        };
-    }
+    if (diff === 'Easy') return fuelEasy(rng);
     if (diff === 'Medium') {
-        const p = rc(rng, [3.5, 4.95, 6.25, 2.4]);
-        const q = rc(rng, [50, 100, 200, 250]);
-        const cost = round(p * q, 2);
-        return {
-            clue: `Grass costs $\\$${money(p)}$ per m². Find the cost to cover $${q}$ m².`,
-            answer: String(cost), answerDisplay: `$\\$${money(cost)}$`,
-            worked: `$${money(p)} \\times ${q} = ${money(cost)}$`,
-        };
+        const k = rng();
+        if (k < 1 / 3) return grassCost(rng);
+        if (k < 2 / 3) return fuelPer100(rng);
+        return fuelCost(rng);
     }
     return null;
+}
+
+// Easy fuel: km per litre (distance from fuel, or fuel from distance), several wordings.
+function fuelEasy(rng) {
+    if (rng() < 0.5) {
+        const r = rc(rng, [8, 9, 10, 12, 14]);
+        const v = ri(rng, 20, 45);
+        const n = pickName(rng);
+        return {
+            clue: rc(rng, [
+                `${n}'s car uses fuel at $${r}$ km/L. How far can it travel on $${v}$ L?`,
+                `${n}'s car does $${r}$ km per litre. How far can it go on $${v}$ L of fuel?`,
+                `A ute travels $${r}$ km on each litre of fuel. How far can it travel on $${v}$ L?`,
+                `A motorbike uses fuel at $${r}$ km/L. How far can it travel on $${v}$ L?`,
+            ]),
+            answer: String(r * v), answerDisplay: `$${r * v}$ km`,
+            worked: `$${r} \\times ${v} = ${r * v}$ km`,
+        };
+    }
+    const r = rc(rng, [9, 10, 12, 15]);
+    const k = ri(rng, 3, 9);
+    const n = pickName(rng);
+    return {
+        clue: rc(rng, [
+            `${n}'s car travels $${r}$ km per litre. How much fuel is needed for $${r * k}$ km?`,
+            `A car travels $${r}$ km per litre. How many litres are needed to travel $${r * k}$ km?`,
+            `${n} drives $${r * k}$ km in a car that uses fuel at $${r}$ km/L. How many litres of fuel are used?`,
+        ]),
+        answer: String(k), answerDisplay: `$${k}$ L`,
+        worked: `$${r * k} \\div ${r} = ${k}$ L`,
+    };
+}
+
+// Medium: cost to cover an area of grass at a price per m².
+function grassCost(rng) {
+    const p = rc(rng, [3.5, 4.95, 6.25, 2.4]);
+    const q = rc(rng, [50, 100, 200, 250]);
+    const cost = round(p * q, 2);
+    return {
+        clue: `Grass costs $\\$${money(p)}$ per m². Find the cost to cover $${q}$ m².`,
+        answer: String(cost), answerDisplay: `$\\$${money(cost)}$`,
+        worked: `$${money(p)} \\times ${q} = ${money(cost)}$`,
+    };
+}
+
+// Medium: fuel use in L/100 km. The trip is a multiple of 10 km, so L = x × d / 1000 has at most 2 dp.
+function fuelPer100(rng) {
+    const u = rc(rng, [5.5, 6.2, 6.8, 7.5, 8.4, 9.6]);
+    const d = 10 * ri(rng, 12, 50);
+    const ans = round(u * d / 100, 2);
+    const n = pickName(rng);
+    return {
+        clue: rc(rng, [
+            `${n}'s car uses $${u}$ L of fuel per $100$ km. How much fuel is needed for a $${d}$ km trip?`,
+            `A car uses $${u}$ L per $100$ km. How many litres are needed to drive $${d}$ km?`,
+            `A car's fuel use is $${u}$ L/100 km. How much fuel does it use on a $${d}$ km journey?`,
+            `${n} drives $${d}$ km in a car that uses $${u}$ L for every $100$ km. How many litres are used?`,
+        ]),
+        answer: String(ans), answerDisplay: `$${ans}$ L`,
+        worked: `$${d} \\div 100 = ${d / 100}$, and $${d / 100} \\times ${u} = ${ans}$ L`,
+    };
+}
+
+// Medium: cost of the fuel for a trip, from a price per litre and a L/100 km rate (whole-number trip units of 100 km).
+function fuelCost(rng) {
+    const p = rc(rng, [1.65, 1.79, 1.85, 1.89, 1.92, 2.05]);
+    const u = rc(rng, [6, 7, 8, 9, 10, 12]);
+    const k = ri(rng, 1, 8);
+    const d = 100 * k;
+    const ans = round(p * u * k, 2);
+    const n = pickName(rng);
+    return {
+        clue: rc(rng, [
+            `Petrol costs $\\$${money(p)}$ per litre. A car uses $${u}$ L per $100$ km. What does the fuel cost for a $${d}$ km trip?`,
+            `Fuel costs $\\$${money(p)}$ per litre. A car uses $${u}$ L for every $100$ km. Find the cost of the fuel for a $${d}$ km trip.`,
+            `${n}'s car uses $${u}$ L per $100$ km. If petrol costs $\\$${money(p)}$ per litre, how much does the fuel for a $${d}$ km trip cost?`,
+        ]),
+        answer: String(ans), answerDisplay: `$\\$${money(ans)}$`,
+        worked: `$${u} \\times ${k} = ${u * k}$ L, and $${u * k} \\times ${money(p)} = ${money(ans)}$`,
+    };
 }
 
 // Pay-rate comparison (Medium) and combined work (Hard) are generated below.
@@ -207,18 +267,93 @@ function combinedWork(rng) {
     };
 }
 
-// 'speed' (extra): walking speed in km/h from metres and minutes.
-function speedKmh(rng, diff) {
-    if (diff === 'Easy') return null;
-    // Walking pace, 3–5.4 km/h: [metres, minutes].
-    const PAIRS = [[600, 10], [900, 12], [1500, 20], [1000, 15], [2000, 30], [2500, 30], [1800, 20], [3000, 40], [1200, 18], [4500, 50]];
-    const [d, t] = rc(rng, PAIRS);
-    const ans = round((d / 1000) / (t / 60), 2);
+// 'speed' (extra): km/h from metres and minutes (walk, jog, cycle), m/s → km/h, and km with
+// hours and minutes. Answers are kept exact: a case is only drawn when it has a finite decimal.
+const SPEED_MIN_CTX = {
+    walk: { verb: 'walks', noun: 'walk', lo: 3, hi: 5.5 },
+    jog: { verb: 'jogs', noun: 'jog', lo: 7, hi: 11 },
+    cycle: { verb: 'cycles', noun: 'ride', lo: 12, hi: 25 },
+};
+const SPEED_TIMES = [5, 10, 12, 15, 18, 20, 24, 25, 30, 36, 40, 45, 50, 60];
+const _speedCache = new Map();
+// [metres, minutes, km/h] triples in [lo, hi] km/h whose km/h value is exact to 2 dp.
+function speedMinCandidates(lo, hi) {
+    const key = `${lo}-${hi}`;
+    if (!_speedCache.has(key)) {
+        const out = [];
+        for (let d = 50; d <= 30000; d += 50) {
+            for (const t of SPEED_TIMES) {
+                const v = d * 60 / (1000 * t);
+                if (v >= lo && v <= hi && Math.abs(v * 100 - Math.round(v * 100)) < 1e-9) out.push([d, t, round(v, 2)]);
+            }
+        }
+        _speedCache.set(key, out);
+    }
+    return _speedCache.get(key);
+}
+
+function speedMinutes(rng, kind) {
+    const ctx = SPEED_MIN_CTX[kind];
+    const [d, t, ans] = rc(rng, speedMinCandidates(ctx.lo, ctx.hi));
+    const n = pickName(rng);
     return {
-        clue: `${pickName(rng)} walks $${d}$ m in $${t}$ minutes. Find the speed in km/h.`,
+        clue: rc(rng, [
+            `${n} ${ctx.verb} $${d}$ m in $${t}$ minutes. Find the speed in km/h.`,
+            `${n} ${ctx.verb} $${d}$ m in $${t}$ minutes. Find the average speed in km/h.`,
+            `In $${t}$ minutes, ${n} ${ctx.verb} $${d}$ m. What is the speed in km/h?`,
+            `Over a $${t}$-minute ${ctx.noun}, ${n} covers $${d}$ m. Calculate the speed in km/h.`,
+        ]),
         answer: String(ans), answerDisplay: `$${ans}$ km/h`,
         worked: `$${d} \\div 1000 = ${d / 1000}$ km, $${t} \\div 60 = ${round(t / 60, 4)}$ h, $${ans}$ km/h`,
     };
+}
+
+// Hard: metres per second to km/h (× 3.6). Speeds carry one decimal, so the answer is exact to 2 dp.
+function speedMs(rng) {
+    const v = rc(rng, [3, 4, 4.5, 5, 6.5, 7.5, 8.3, 10, 12.5, 15, 18, 20.5]);
+    const ans = round(v * 3.6, 2);
+    const n = pickName(rng);
+    return {
+        clue: rc(rng, [
+            `${n} rides a bike at $${v}$ m/s. Find the speed in km/h.`,
+            `A tram travels at a steady $${v}$ m/s. How fast is this in km/h?`,
+            `Convert a speed of $${v}$ m/s to km/h.`,
+            `${n} runs at $${v}$ m/s. What is this speed in km/h?`,
+        ]),
+        answer: String(ans), answerDisplay: `$${ans}$ km/h`,
+        worked: `$${v} \\times 3.6 = ${ans}$ km/h`,
+    };
+}
+
+// Hard: km and hours-and-minutes. Only totals whose km/h value has at most 1 dp are used.
+function speedHoursMinutes(rng) {
+    const TOTALS = [75, 80, 90, 100, 105, 110, 135, 150, 165, 195];
+    for (let tries = 0; tries < 200; tries++) {
+        const d = ri(rng, 2, 40), T = rc(rng, TOTALS);
+        const v = d * 60 / T;
+        if (v < 3 || v > 25 || Math.abs(v * 10 - Math.round(v * 10)) > 1e-9) continue;
+        const ans = round(v, 1), h = Math.floor(T / 60), m = T % 60;
+        const hw = h === 1 ? 'hour' : 'hours';
+        const n = pickName(rng);
+        return {
+            clue: rc(rng, [
+                `${n} covers $${d}$ km in $${h}$ ${hw} and $${m}$ minutes. Find the average speed in km/h.`,
+                `A runner completes a $${d}$ km course in $${h}$ ${hw} and $${m}$ minutes. What is the average speed in km/h?`,
+            ]),
+            answer: String(ans), answerDisplay: `$${ans}$ km/h`,
+            worked: `$${h}$ h $${m}$ min $= ${T}$ min, and $${d} \\times 60 \\div ${T} = ${ans}$ km/h`,
+        };
+    }
+    return null;
+}
+
+function speedKmh(rng, diff) {
+    if (diff === 'Easy') return null;
+    if (diff === 'Medium') return speedMinutes(rng, rng() < 0.5 ? 'walk' : 'jog');
+    const k = rng();
+    if (k < 1 / 3) return speedMinutes(rng, 'cycle');
+    if (k < 2 / 3) return speedMs(rng);
+    return speedHoursMinutes(rng);
 }
 
 // 'equivalent' (extra): worded equivalent ratios with a known count.
@@ -565,11 +700,58 @@ function angles(rng, diff) {
 
 const isSquare = (n) => Number.isInteger(Math.sqrt(n));
 
-// 'hypotenuse' (extra): navigation with rounding (Medium / Hard) and exact surd (Hard).
-// Each carries a right-triangle diagram so the diagram-based checks stay consistent.
+// Easy, no diagram: name the side opposite the right angle. The hypotenuse is the side joining
+// the two vertices that are not the right angle, written in the order they appear in the triangle name.
+const TRI_NAMES = [['A', 'B', 'C'], ['P', 'Q', 'R'], ['X', 'Y', 'Z'], ['L', 'M', 'N'], ['D', 'E', 'F'], ['K', 'L', 'M'], ['S', 'T', 'U']];
+function hypotenuseNaming(rng) {
+    const verts = rc(rng, TRI_NAMES);
+    const T = verts.join('');
+    const R = rc(rng, verts);
+    const others = verts.filter((v) => v !== R);
+    const H = others.join('');
+    if (rng() < 0.25) {
+        const legs = others.map((o) => `${R}${o}`);
+        const stem = `Triangle $${T}$ has a right angle at $${R}$. Which side is the hypotenuse?`;
+        return {
+            ...mcq(rng, stem, [`$${H}$`, `$${legs[0]}$`, `$${legs[1]}$`]),
+            worked: `The hypotenuse is opposite the right angle at ${R}, so it is ${H}.`,
+        };
+    }
+    return {
+        clue: rc(rng, [
+            `Triangle $${T}$ has a right angle at $${R}$. Which side is the hypotenuse?`,
+            `In triangle $${T}$, the right angle is at $${R}$. Name the hypotenuse using two vertex letters.`,
+            `Triangle $${T}$ is right-angled at $${R}$. Name the hypotenuse.`,
+            `The right angle of triangle $${T}$ is at $${R}$. Which two vertices form the hypotenuse?`,
+        ]),
+        answer: H, answerDisplay: `$${H}$`,
+        worked: `The hypotenuse is opposite the right angle at ${R}, so it is ${H}.`,
+    };
+}
+
+// Easy / Medium, no diagram: which two consecutive whole numbers a square root lies between.
+function surdBounds(rng) {
+    let n;
+    do { n = ri(rng, 2, 150); } while (isSquare(n));
+    const k = Math.floor(Math.sqrt(n));
+    return {
+        clue: rc(rng, [
+            `Between which two consecutive whole numbers does $\\sqrt{${n}}$ lie?`,
+            `Find the two consecutive whole numbers that $\\sqrt{${n}}$ lies between.`,
+            `Estimate: $\\sqrt{${n}}$ lies between which two consecutive whole numbers?`,
+            `Write down the consecutive whole numbers that $\\sqrt{${n}}$ is between.`,
+        ]),
+        answer: `${k} and ${k + 1}`, answerDisplay: `$${k}$ and $${k + 1}$`,
+        worked: `$${k}^2 = ${k * k}$ and $${k + 1}^2 = ${(k + 1) ** 2}$, so $\\sqrt{${n}}$ lies between $${k}$ and $${k + 1}$`,
+    };
+}
+
+// 'hypotenuse' (extra): naming / surd estimates (Easy, Medium), navigation with rounding (Medium)
+// and exact surd (Hard). Navigation and surd items carry a right-triangle diagram where they have sides.
 function hypotenuseExtra(rng, diff) {
-    if (diff === 'Easy') return null;
+    if (diff === 'Easy') return rng() < 0.5 ? hypotenuseNaming(rng) : surdBounds(rng);
     if (diff === 'Medium') {
+        if (rng() < 0.3) return surdBounds(rng);
         const a = ri(rng, 10, 90), b = ri(rng, 10, 90), s = a * a + b * b;
         if (isSquare(s)) return null;
         const c = Math.sqrt(s), ans = round(c, 1);

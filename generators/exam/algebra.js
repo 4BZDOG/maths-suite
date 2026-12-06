@@ -156,6 +156,38 @@ function _genMultiplyTerms(rng, diff) {
 }
 
 // ---- Equations / word-problems --------------------------------------
+// Hard break-even: two firms, each a fee plus a rate per unit (the fee may be 0). The firm with the
+// larger fee has the lower rate, so the two totals meet at a whole number h of units with h >= 2.
+const BREAK_CONTEXTS = [
+    { unit: 'hour', plural: 'hours', feeWord: 'call-out fee', per: 'per hour', labels: ['Plumber A', 'Plumber B'],
+        ask: 'After how many hours do they charge the same amount?', rate: [30, 70], gap: [5, 15], fees: [0, 30, 50] },
+    { unit: 'visit', plural: 'visits', feeWord: 'joining fee', per: 'per visit', labels: ['Gym A', 'Gym B'],
+        ask: 'After how many visits do the two gyms cost the same?', rate: [8, 20], gap: [2, 6], fees: [0, 5, 10, 20] },
+    { unit: 'GB', plural: 'GB', feeWord: 'monthly fee', per: 'per GB', labels: ['Plan A', 'Plan B'],
+        ask: 'For how many GB of data do both plans cost the same?', rate: [2, 8], gap: [1, 3], fees: [0, 5, 10, 15] },
+    { unit: 'day', plural: 'days', feeWord: 'booking fee', per: 'per day', labels: ['Firm A', 'Firm B'],
+        ask: 'After how many days do the two firms charge the same?', rate: [25, 80], gap: [8, 20], fees: [0, 40, 60] },
+];
+
+function _breakEvenHard(rng) {
+    const c = rc(rng, BREAK_CONTEXTS);
+    const h = ri(rng, 2, 10);
+    const gap = ri(rng, c.gap[0], c.gap[1]);
+    const rLow = ri(rng, c.rate[0], c.rate[1]), rHigh = rLow + gap;
+    const feeHigh = rc(rng, c.fees), feeLow = feeHigh + gap * h;
+    const low = { f: feeLow, r: rLow }, high = { f: feeHigh, r: rHigh };
+    const [p, q] = rng() < 0.5 ? [low, high] : [high, low];
+    const desc = (x, label) => (x.f > 0
+        ? `${label} charges a ${c.feeWord} of $\\$${x.f}$ plus $\\$${x.r}$ ${c.per}`
+        : `${label} charges $\\$${x.r}$ ${c.per}`);
+    const P = desc(p, c.labels[0]), Q = desc(q, c.labels[1]);
+    return {
+        clue: rc(rng, [`${P}. ${Q}. ${c.ask}`, `${P}, whereas ${Q}. ${c.ask}`]),
+        answer: String(h), answerDisplay: _P(h, c.unit, c.plural),
+        worked: `$${feeLow} + ${rLow}h = ${feeHigh} + ${rHigh}h$, so $${gap}h = ${feeLow - feeHigh}$ and $h = ${h}$`,
+    };
+}
+
 function _genWordProblem(rng, diff) {
     if (diff === 'Easy') {
         if (rng() < 0.4) return _wpEasyExtra(rng);
@@ -193,13 +225,7 @@ function _genWordProblem(rng, diff) {
                 `A rectangle is $${w}$ cm wide and $(${a}x + ${b})$ cm long. Its area is $${area}$ cm². Find $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$${w}(${a}x + ${b}) = ${area}$, so $${a}x = ${area / w - b}$ and $x = ${x}$` };
     }
-    if (pick === 1) {
-        const h = ri(rng, 1, 10), rA = ri(rng, 10, 60), gap = ri(rng, 5, 30);
-        const rB = rA + gap, F = gap * h;
-        return { clue: rc(rng, [`Company A charges $\\$${F}$ plus $\\$${rA}$ per hour. Company B charges $\\$${rB}$ per hour. After how many hours do they cost the same?`,
-                `Company B charges $\\$${rB}$ per hour. Company A charges a fee of $\\$${F}$ plus $\\$${rA}$ per hour. After how many hours do the two companies charge the same amount?`]),
-            answer: String(h), answerDisplay: _P(h, 'hour'), worked: `$${F} + ${rA}h = ${rB}h$, so $${gap}h = ${F}$ and $h = ${h}$` };
-    }
+    if (pick === 1) return _breakEvenHard(rng);
     const x = ri(rng, 2, 10), d1 = ri(rng, 1, 9), d2 = ri(rng, 1, 9), d3 = ri(rng, 1, 9);
     const P = 5 * x + d1 + d2 + d3;
     return { clue: rc(rng, [`A quadrilateral has sides $x$ cm, $(x + ${d1})$ cm, $(x + ${d2})$ cm and $(2x + ${d3})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
