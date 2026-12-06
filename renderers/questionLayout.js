@@ -1,0 +1,91 @@
+// =============================================================
+// renderers/questionLayout.js — pure layout helpers shared by the HTML
+// preview, the answer key and the PDF export. No DOM, no jsPDF.
+// =============================================================
+// Two decisions live here so the preview and the PDF agree:
+//   1. Multiple choice: a clue ending in four "(A) … (D) …" lines (as built by
+//      genUtils.mcq) is laid out as a 2×2 grid when every option is short.
+//   2. Answer key: a comma-list answer is split into separate maths spans (so
+//      KaTeX can break between them), and a long answer gets its own
+//      full-width line under the clue instead of a narrow marking rail.
+
+const OPTION_LINE = /^\(([A-D])\) (.*)$/;
+const LETTERS = 'ABCD';
+
+// Options at most this many plain-text characters may share a row of the grid.
+export const MCQ_GRID_MAX_CHARS = 18;
+// Answers longer than this (plain text) take their own full-width key line.
+export const KEY_LONG_ANSWER_CHARS = 14;
+
+/**
+ * Split an MCQ clue into its stem and four options. Returns null unless the
+ * clue's last four lines are exactly "(A) …", "(B) …", "(C) …", "(D) …".
+ * @param {string} clue
+ * @returns {{ stem: string, options: { letter: string, text: string }[] } | null}
+ */
+export function parseMcqOptions(clue) {
+    if (typeof clue !== 'string' || !clue.includes('\n')) return null;
+    const lines = clue.split('\n');
+    if (lines.length < 5) return null;
+    const tail = lines.slice(-4);
+    const options = [];
+    for (let i = 0; i < 4; i++) {
+        const m = tail[i].trim().match(OPTION_LINE);
+        if (!m || m[1] !== LETTERS[i]) return null;
+        options.push({ letter: m[1], text: m[2] });
+    }
+    const stem = lines.slice(0, -4).join('\n');
+    if (!stem.trim()) return null;
+    return { stem, options };
+}
+
+/**
+ * Plain-text length of a maths-bearing string: $ delimiters, LaTeX commands
+ * and grouping braces are dropped, so "$\frac{3}{4}$" counts as 3 and
+ * "$45\%$" as 3.
+ */
+export function plainLength(text) {
+    return String(text ?? '')
+        .replace(/\\\$/g, '')
+        .replace(/\$/g, '')
+        .replace(/\\[a-zA-Z]+/g, '')
+        .replace(/[{}\\^_]/g, '')
+        .trim().length;
+}
+
+/**
+ * True when the parsed options should be laid out as a 2×2 grid: all four
+ * options are short enough to share a row.
+ */
+export function isMcqGrid(parsed) {
+    return !!parsed && parsed.options.every(o => plainLength(o.text) <= MCQ_GRID_MAX_CHARS);
+}
+
+/**
+ * Split a single "$…$" answer holding a top-level comma list into one maths
+ * span per item: "$a, b, c$" → ["$a$", "$b$", "$c$"]. Commas inside braces
+ * (e.g. "\frac{1,2}") are not split. Returns null when the answer is not a
+ * single maths span with at least two top-level items.
+ * @param {string} answer
+ * @returns {string[] | null}
+ */
+export function splitAnswerList(answer) {
+    const m = String(answer ?? '').match(/^\$([^$]+)\$$/);
+    if (!m) return null;
+    const parts = [];
+    let depth = 0, cur = '';
+    for (const ch of m[1]) {
+        if (ch === '{') depth++;
+        else if (ch === '}') depth--;
+        if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; }
+        else cur += ch;
+    }
+    parts.push(cur.trim());
+    if (parts.length < 2 || parts.some(p => !p)) return null;
+    return parts.map(p => `$${p}$`);
+}
+
+/** True when a key answer is long enough to take its own full-width line. */
+export function isLongKeyAnswer(answer) {
+    return plainLength(answer) > KEY_LONG_ANSWER_CHARS;
+}

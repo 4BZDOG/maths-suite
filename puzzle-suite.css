@@ -2604,6 +2604,16 @@ table.mode-cw td.cell.empty {
     padding-left: 2px;
     font-size: 1.05em;
 }
+/* Multiple choice with short options: 2×2 grid (A B / C D) to save height */
+.clue-options--grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 16px;
+    margin-top: 3px;
+    padding-left: 2px;
+    font-size: 1.05em;
+}
+.clue-opt { white-space: nowrap; }
 .problem-working-area {
     display: flex;
     flex-direction: column;
@@ -3584,6 +3594,18 @@ table.mode-cw td.cell.empty {
     font-size: 11px;
     min-width: 28px;
     text-align: right;
+}
+
+/* Long answer (e.g. an ordering list): wraps onto its own full-width line
+   under the clue, aligned with the clue text, so it never squeezes the clue
+   into a narrow column. Items break between their own maths spans. */
+.key-item-row--long { flex-wrap: wrap; }
+.key-answer--long {
+    flex: 1 1 100%;
+    white-space: normal;
+    text-align: left;
+    padding-left: 22px;
+    line-height: 1.45;
 }
 
 /* Band row: outlined difficulty pill + 1/2/3 filled dots + the instruction,

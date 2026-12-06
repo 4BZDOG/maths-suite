@@ -61,6 +61,7 @@ maths-suite/
 │   ├── problemSet.js          # Maths question grid (difficulty bands, outcome chips)
 │   ├── katexRender.js         # KaTeX math rendering on .katex-target elements
 │   ├── htmlUtils.js           # esc() HTML escaping utility
+│   ├── questionLayout.js      # Pure: MCQ 2×2 grid detection, answer comma-list split, long-answer test
 │   ├── diagramSVG.js          # Inline SVG diagrams for geometry questions (12 shapes, ~646 lines)
 │   └── keys.js                # Answer key page renderer
 │
