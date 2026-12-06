@@ -6264,9 +6264,11 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right triangle has adjacent side $${adj}$ ${u} and hypotenuse $${hyp}$ ${u}. Calculate $\\theta$.`,
             ]);
         }
+        // Always show one decimal place (68.96° is "69.0°", not "69°").
+        const shown = theta.toFixed(1);
         return {
-            clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
-            worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${theta}°$`,
+            clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
+            worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${shown}°$`,
             diagram: { type: 'right-triangle-trig', opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
         };
     }
