@@ -1015,39 +1015,45 @@ function _genSciNotation(rng, diff) {
 
 // Measurement error & limits (MA5-MAG-C-01).
 function _genMeasurementError(rng, diff) {
-    // measured value to a stated precision → absolute error = half the unit
-    const precisions = [
-        { unit: 1, label: 'nearest whole unit' },
-        { unit: 0.1, label: 'nearest 0.1' },
-        { unit: 0.5, label: 'nearest 0.5' },
+    // measured value to a stated precision → absolute error = half the unit.
+    // Precision, quantity and unit all vary (Easy had only 3 distinct answers before).
+    const PRECISIONS = [1, 2, 5, 10, 50, 0.1, 0.2, 0.5, 0.01];
+    const QUANTITIES = [
+        { noun: 'length', u: 'cm' }, { noun: 'length', u: 'm' },
+        { noun: 'mass', u: 'kg' }, { noun: 'volume', u: 'mL' },
     ];
-    const { unit, label } = rc(rng, precisions);
-    const measured = round((ri(rng, 30, 250) / 10) * (rng() < 0.5 ? 1 : 1), 1);
-    const absErr = unit / 2;
+    const unit = rc(rng, PRECISIONS);
+    const { noun, u } = rc(rng, QUANTITIES);
+    const label = unit === 1 ? 'nearest whole unit' : `nearest ${unit}`;
+    // The measured value must carry the stated precision (e.g. a whole number to the nearest 1).
+    const dp = unit >= 1 ? 0 : String(unit).split('.')[1].length;
+    const [lo, hi] = unit < 1 ? [3, 25] : [30, 250];
+    const measured = round(Math.round((lo + rng() * (hi - lo)) / unit) * unit, dp);
+    const absErr = round(unit / 2, 3);
     if (diff === 'Easy' || (diff === 'Medium' && rng() < 0.5)) {
         const phAbs = rc(rng, [
-            `A length is measured as $${measured}\\text{ cm}$ to the ${label}. State the *absolute error* of this measurement.`,
-            `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Find the *absolute error*.`,
-            `A length is given as $${measured}\\text{ cm}$ to the ${label}. What is the *absolute error* of this measurement?`,
+            `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. State the *absolute error* of this measurement.`,
+            `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Find the *absolute error*.`,
+            `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. What is the *absolute error* of this measurement?`,
         ]);
         return { clue: phAbs,
-            answer: String(absErr), answerDisplay: `$${absErr}\\text{ cm}$`,
-            worked: `Absolute error $= \\tfrac{1}{2} \\times ${unit} = ${absErr}\\text{ cm}$` };
+            answer: String(absErr), answerDisplay: `$${absErr}\\text{ ${u}}$`,
+            worked: `Absolute error $= \\tfrac{1}{2} \\times ${unit} = ${absErr}\\text{ ${u}}$` };
     }
     if (diff !== 'Hard') {
         // upper / lower limits
         const lower = round(measured - absErr, 3);
-        return { clue: `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. State the *lower limit* of the true length.`,
-            answer: String(lower), answerDisplay: `$${lower}\\text{ cm}$`,
-            worked: `Lower limit $= ${measured} - ${absErr} = ${lower}\\text{ cm}$` };
+        return { clue: `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. State the *lower limit* of the true ${noun}.`,
+            answer: String(lower), answerDisplay: `$${lower}\\text{ ${u}}$`,
+            worked: `Lower limit $= ${measured} - ${absErr} = ${lower}\\text{ ${u}}$` };
     }
     // Hard: percentage error
     const pct = round(absErr / measured * 100, 2);
     const phPct = rc(rng, [
-        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
-        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Find the *percentage error*, correct to 2 d.p.`,
-        `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Work out the *percentage error* to 2 d.p.`,
-        `A length is given as $${measured}\\text{ cm}$ to the ${label}. Determine the *percentage error*, to 2 decimal places.`,
+        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
+        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Find the *percentage error*, correct to 2 d.p.`,
+        `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Work out the *percentage error* to 2 d.p.`,
+        `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. Determine the *percentage error*, to 2 decimal places.`,
     ]);
     return { clue: phPct,
         answer: String(pct), answerDisplay: `$${pct}\\%$`,
@@ -6032,13 +6038,23 @@ function genTrigonometry(rng, diff, allowedOps) {
     if (op === 'trig-3d' && diff === 'Hard') {
         // Hard: base dimensions and the body diagonal are given. The height is unknown:
         // find the base diagonal, then the height from the body diagonal, then the angle.
-        const BASE = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]];
-        const combos = [];
-        for (const [a, b, B] of BASE) for (let h = 3; h <= 40; h++) {
-            const D = Math.sqrt(B * B + h * h);
-            if (Number.isInteger(D)) combos.push([a, b, B, h, D]);
+        // Boxes whose base diagonal, height and body diagonal are all whole numbers. Boxes are
+        // grouped by answer and one answer is picked at random first, so the old base-triple
+        // list (which gave "67" in 44% of answers) cannot dominate: each answer is capped near 1/19.
+        const byAngle = new Map();
+        for (let l0 = 2; l0 <= 60; l0++) for (let w0 = l0; w0 <= 60; w0++) {
+            const B0 = Math.sqrt(l0 * l0 + w0 * w0);
+            if (!Number.isInteger(B0)) continue;
+            for (let h0 = 2; h0 <= 120; h0++) {
+                const D0 = Math.sqrt(B0 * B0 + h0 * h0);
+                if (!Number.isInteger(D0)) continue;
+                const ang0 = round(Math.atan2(h0, B0) * 180 / Math.PI, 0);
+                if (!byAngle.has(ang0)) byAngle.set(ang0, []);
+                byAngle.get(ang0).push([l0, w0, h0, D0]);
+            }
         }
-        const [l, w, B, h, D] = rc(rng, combos);
+        const [l, w, h, D] = rc(rng, rc(rng, [...byAngle.values()]));
+        const B = Math.sqrt(l * l + w * w);
         const angle = round(Math.atan2(h, B) * 180 / Math.PI, 0);
         const ph = rc(rng, [
             `A cuboid has a base of $${l}$ cm by $${w}$ cm and a body diagonal of $${D}$ cm. Find the angle the body diagonal makes with the base, to the nearest degree.`,
@@ -6050,7 +6066,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         ]);
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
-            worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${B}$. Height $h = \\sqrt{${D}^2 - ${B}^2} = ${h}$. $\\theta = \\tan^{-1}\\frac{${h}}{${B}} = ${angle}°$`,
+            worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${B}$. Height $h = \\sqrt{${D}^2 - ${l}^2 - ${w}^2} = ${h}$. $\\theta = \\tan^{-1}\\frac{${h}}{${B}} = ${angle}°$`,
             diagram: null };
     }
 
@@ -6201,19 +6217,37 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'right-triangle-trig', opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
             };
         }
-        const triple = rc(rng, TRIG_TRIPLES);
-        const scale = diff === 'Easy' ? ri(rng, 1, 3) : ri(rng, 2, 6);
-        const opp = triple.a * scale, adj = triple.b * scale, hyp = triple.c * scale;
-        const u = _geoUnit(hyp);
+        // Easy/Medium sides. The 3-4-5 family gives 36.9° for every ratio (it was ~45% of answers),
+        // so sides come from a wider set of Pythagorean triples (and doubles) or from non-triple
+        // integers. Only the two sides the chosen ratio names are drawn.
         const ratio = rc(rng, diff === 'Easy' ? ['tan', 'sin'] : ['tan', 'sin', 'cos']);
+        const FA_TRIPLES = [
+            { a: 3, b: 4, c: 5 }, { a: 5, b: 12, c: 13 }, { a: 8, b: 15, c: 17 }, { a: 7, b: 24, c: 25 },
+            { a: 20, b: 21, c: 29 }, { a: 9, b: 40, c: 41 }, { a: 12, b: 35, c: 37 },
+        ];
+        const ft = rc(rng, FA_TRIPLES);
+        const fk = rng() < 0.5 && ft.c * 2 <= 40 ? 2 : 1;
+        const fromTriple = rng() < 0.4;
+        const lim = diff === 'Easy' ? 12 : 20;
+        let opp, adj, hyp;
+        if (ratio === 'tan') {
+            opp = fromTriple ? ft.a * fk : ri(rng, 2, lim);
+            adj = fromTriple ? ft.b * fk : ri(rng, 2, lim);
+        } else {
+            hyp = fromTriple ? ft.c * fk : ri(rng, 5, lim + 5);
+            const leg = fromTriple ? (ratio === 'sin' ? ft.a : ft.b) * fk : ri(rng, 2, hyp - 1);
+            if (ratio === 'sin') opp = leg; else adj = leg;
+        }
+        const u = _geoUnit(ratio === 'tan' ? Math.max(opp, adj) : hyp);
         let theta, ph, ratioStr;
         if (ratio === 'tan') {
             theta = round(Math.atan2(opp, adj) * 180 / Math.PI, 1);
             ratioStr = `\\frac{${opp}}{${adj}}`;
+            // "smaller angle" is only the angle opposite the shorter leg when opp < adj
             ph = rc(rng, [
                 `Find the angle $\\theta$ in a right triangle with opposite $${opp}$ ${u} and adjacent $${adj}$ ${u}.`,
                 `Calculate the angle $\\theta$ given opposite $= ${opp}$ ${u} and adjacent $= ${adj}$ ${u} in a right triangle.`,
-                `A right triangle has legs $${opp}$ ${u} and $${adj}$ ${u}. Find the smaller angle $\\theta$.`,
+                ...(opp < adj ? [`A right triangle has legs $${opp}$ ${u} and $${adj}$ ${u}. Find the smaller angle $\\theta$.`] : []),
             ]);
         } else if (ratio === 'sin') {
             theta = round(Math.asin(opp / hyp) * 180 / Math.PI, 1);
@@ -6665,10 +6699,18 @@ function genNonLinear(rng, diff, allowedOps) {
 
     if (op === 'identify-graph') {
         // Dynamic generation instead of static list
-        const variant = ri(rng, 0, diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 5);
-        let eq, type;
-        if (variant <= 1) {
-            // Parabola
+        // One equal share per graph type (parabola used to take two of the four Easy variants,
+        // i.e. 36-55% of answers). Easy: 4 types, Medium: 5, Hard: 6.
+        const KINDS = ['parabola', 'exponential', 'hyperbola', 'straight line', 'cubic', 'square root'];
+        const type = rc(rng, KINDS.slice(0, diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 6));
+        let eq;
+        if (type === 'straight line') {
+            const m = rc(rng, [1, -1, 2, -2, 3]);
+            const c = ri(rng, -5, 5);
+            const mStr = m === 1 ? '' : m === -1 ? '-' : `${m}`;
+            const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+            eq = `y = ${mStr}x${cStr}`;
+        } else if (type === 'parabola') {
             const a = rc(rng, diff === 'Easy' ? [1, -1] : [1, -1, 2, -2, 3]);
             const c = ri(rng, -5, 5);
             const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
@@ -6680,30 +6722,21 @@ function genNonLinear(rng, diff, allowedOps) {
             } else {
                 eq = `y = ${aStr}x^2${cStr}`;
             }
-            type = 'parabola';
-        } else if (variant === 2) {
-            // Exponential
+        } else if (type === 'exponential') {
             const base = rc(rng, [2, 3, 4, 5, 10]);
             const neg = rng() < 0.3;
             const coeff = diff === 'Hard' && rng() < 0.3 ? rc(rng, [-1, 2, -2]) : null;
             const expPart = neg ? `${base}^{-x}` : `${base}^x`;
             eq = coeff ? `y = ${coeff === -1 ? '-' : coeff}${expPart}` : `y = ${expPart}`;
-            type = 'exponential';
-        } else if (variant === 3) {
-            // Hyperbola
+        } else if (type === 'hyperbola') {
             const k = rc(rng, diff === 'Easy' ? [1, 2, 4, 6] : [-8, -5, -3, -2, 2, 3, 5, 8, 10, 12]);
             eq = k > 0 ? `xy = ${k}` : `xy = ${k}`;
-            type = 'hyperbola';
-        } else if (variant === 4) {
-            // Cubic (Medium+)
+        } else if (type === 'cubic') {
             const a = rc(rng, [1, -1, 2]);
             const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
             eq = `y = ${aStr}x^3`;
-            type = 'cubic';
         } else {
-            // Square root (Hard)
             eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
-            type = 'square root';
         }
         const ph = rng() < 0.25
             ? rc(rng, [
@@ -6717,7 +6750,7 @@ function genNonLinear(rng, diff, allowedOps) {
                 `Name the graph: $${eq}$.`,
                 `Classify the relationship: $${eq}$.`,
             ]);
-        const hints = { parabola: '$x^2$ term', exponential: '$a^x$ form', hyperbola: '$xy = k$ form', cubic: '$x^3$ term', 'square root': '$\\sqrt{x}$ form' };
+        const hints = { parabola: '$x^2$ term', exponential: '$a^x$ form', hyperbola: '$xy = k$ form', 'straight line': '$mx + c$ form',cubic: '$x^3$ term', 'square root': '$\\sqrt{x}$ form' };
         return { clue: ph, answer: type, answerDisplay: type, worked: `${hints[type]} indicates a ${type}` };
     }
 
@@ -8250,7 +8283,13 @@ function genIndices(rng, diff, allowedOps) {
         const d = rc(rng, divisors);
         const lo = diff === 'Easy' ? 20 : diff === 'Medium' ? 100 : 1000;
         const hi = diff === 'Easy' ? 200 : diff === 'Medium' ? 2000 : 99999;
-        const n = ri(rng, lo, hi);
+        // Balance Yes and No: a uniform draw was divisible only 25-27% of the time at Easy/Medium.
+        let n;
+        if (rng() < 0.5) {
+            n = d * ri(rng, Math.ceil(lo / d), Math.floor(hi / d));
+        } else {
+            do { n = ri(rng, lo, hi); } while (n % d === 0);
+        }
         const yes = n % d === 0;
         const digitSum = String(n).split('').reduce((s, c) => s + Number(c), 0);
         let evidence = '';
