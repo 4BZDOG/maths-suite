@@ -3,6 +3,7 @@ import { renderKaTeX } from './katexRender.js';
 import { esc, formatClue } from './htmlUtils.js';
 import { getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
 import { ink } from '../core/ink.js';
+import { splitAnswerList, isLongKeyAnswer } from './questionLayout.js';
 
 // `startNums` maps each difficulty to its first question number so the key's
 // numbering matches the worksheet's continuous run (Easy 1.., Medium n+1..,
@@ -57,15 +58,20 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
             <div class="key-section-title" style="color:${ink(set.color)}; border-bottom: 2px solid ${set.color}40;"><i class="fas ${set.icon}" style="margin-right:5px; opacity:.85;"></i>${set.label}</div>
             <ol class="key-list" start="${set.start}">`;
         set.questions.forEach((q, i) => {
-            const ans = esc(q.answerDisplay || q.answer || '');
+            const rawAns = q.answerDisplay || q.answer || '';
+            // A comma list becomes one maths span per item so KaTeX can break
+            // between them; a long answer takes a full-width line under the clue.
+            const parts = splitAnswerList(rawAns);
+            const ans = parts ? parts.map(p => esc(p)).join(', ') : esc(rawAns);
+            const longAns = isLongKeyAnswer(rawAns);
             const workedHtml = showWorked && q.worked
                 ? `<div class="key-worked katex-target">${esc(q.worked)}</div>`
                 : '';
             html += `<li class="key-item">
-                <div class="key-item-row">
+                <div class="key-item-row${longAns ? ' key-item-row--long' : ''}">
                     <span class="key-num">${set.start + i}.</span>
-                    <span class="key-clue katex-target">${formatClue(q.clue)}</span>
-                    <span class="key-answer">${ans}</span>
+                    <span class="key-clue katex-target">${formatClue(q.clue, { mcqGrid: false })}</span>
+                    <span class="key-answer${longAns ? ' key-answer--long' : ''}">${ans}</span>
                 </div>
                 ${workedHtml}
             </li>`;

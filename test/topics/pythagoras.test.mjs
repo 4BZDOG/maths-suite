@@ -30,6 +30,26 @@ test("Pythagoras' Theorem 'Finding the Hypotenuse': answers are consistent", () 
                 subOpsFilter: { "Pythagoras' Theorem": ['hypotenuse'] },
             });
             for (const q of qs) {
+                // Easy extras with a non-numeric answer, recomputed here from the clue text:
+                // a surd estimate ("between which two consecutive whole numbers") and a
+                // context-free "which side is the hypotenuse" item (letters, or an MCQ letter).
+                if (/consecutive whole numbers/.test(q.clue)) {
+                    const n = Number(q.clue.match(/sqrt\{(\d+)\}/)[1]);
+                    const k = Math.floor(Math.sqrt(n));
+                    assert.equal(q.answer, `${k} and ${k + 1}`, `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
+                    continue;
+                }
+                if (/Which side is the hypotenuse|Name the hypotenuse|form the hypotenuse/.test(q.clue) && /\$[A-Z]{3}\$/.test(q.clue)) {
+                    const [, tri, right] = q.clue.match(/\$([A-Z]{3})\$.*?at \$([A-Z])\$/);
+                    const expected = tri.split('').filter((x) => x !== right).join('');
+                    if (/^\(A\) /m.test(q.clue)) {
+                        const opts = [...q.clue.matchAll(/^\([A-D]\) \$([A-Z]{2})\$$/gm)].map((m) => m[1]);
+                        assert.equal(opts['ABCD'.indexOf(q.answer)], expected, `${diff}/seed${seed}: MCQ "${q.clue}" → ${q.answer}`);
+                    } else {
+                        assert.equal(q.answer, expected, `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
+                    }
+                    continue;
+                }
                 const ans = Number(q.answer);
                 assert.ok(Number.isFinite(ans), `${diff}/seed${seed}: non-numeric answer "${q.answer}"`);
                 const d = q.diagram;
