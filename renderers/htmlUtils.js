@@ -1,4 +1,6 @@
 // renderers/htmlUtils.js — Shared HTML rendering utilities
+import { parseMcqOptions, isMcqGrid } from './questionLayout.js';
+
 export function esc(str) {
     if (!str) return '';
     return String(str)
@@ -119,11 +121,19 @@ function _formatOneLine(s) {
  *  - Leaves $...$ math segments untouched so KaTeX still renders them.
  *  - Lines separated by \n render as block elements (equation on new line).
  */
-export function formatClue(clue) {
+export function formatClue(clue, { mcqGrid = true } = {}) {
     if (!clue) return '';
     const s = String(clue);
     const nlIdx = s.indexOf('\n');
     if (nlIdx !== -1) {
+        // Short multiple-choice options share a 2×2 grid (A B / C D).
+        const parsed = mcqGrid ? parseMcqOptions(s) : null;
+        if (parsed && isMcqGrid(parsed)) {
+            return _formatOneLine(parsed.stem)
+                + '<div class="clue-options clue-options--grid">'
+                + parsed.options.map(o => `<span class="clue-opt">(${o.letter}) ${applyMarkdownEmphasis(esc(o.text))}</span>`).join('')
+                + '</div>';
+        }
         const stem = s.slice(0, nlIdx);
         const eqs  = s.slice(nlIdx + 1).split('\n');
         return _formatOneLine(stem)

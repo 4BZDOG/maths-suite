@@ -15,6 +15,7 @@ import { drawPrimDiagramPDF } from './pdfPrims.js';
 import { preferredHeightMM } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
 import { drawDiffIcon } from './pdfIcons.js';
+import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
 // fills; lettering takes the darker shade so it reads, and greys well, on paper.
@@ -491,6 +492,36 @@ function _measureMetaH(ctx, m, item, itemCodes) {
 }
 
 /**
+ * 2×2 layout for a multiple-choice clue whose options are all short (see
+ * renderers/questionLayout.js). Returns null when the clue is not a grid, or
+ * when an option is too wide for half the clue column. Row k holds options
+ * 2k and 2k+1; a row with a stacked fraction takes three line-heights, the
+ * same reservation the one-option-per-line path makes.
+ */
+function _mcqGridLayout(ctx, m, item) {
+    const parsed = parseMcqOptions(item.clue || '');
+    if (!parsed || !isMcqGrid(parsed)) return null;
+    const { doc, pdfFont } = ctx;
+    const { pScale, colW } = m;
+    const clueW = colW - 14;
+    const gap = 4 * pScale;
+    const cellW = (clueW - gap) / 2;
+    doc.setFont(pdfFont, 'normal');
+    doc.setFontSize(9 * pScale);
+    const fits = parsed.options.every(o => {
+        const w = doc.getTextWidth(`(${o.letter}) ${latexToText(o.text)}`);
+        return w + (hasFraction(o.text) ? 2 : 0) <= cellW - 1;
+    });
+    if (!fits) return null;
+    const stemLines = doc.splitTextToSize(latexToText(parsed.stem), clueW).length;
+    const rows = [0, 1].map(r => {
+        const opts = parsed.options.slice(r * 2, r * 2 + 2);
+        return { opts, frac: opts.some(o => hasFraction(o.text)) };
+    });
+    return { parsed, cellW, gap, rows, stemLines };
+}
+
+/**
  * Measure everything about one question that placement needs: clue lines,
  * fraction handling, working lines, meta row and diagram heights, and the
  * total estimated item height.
@@ -507,20 +538,29 @@ function _measureQuestion(ctx, m, item) {
     // font state, which would cause width calculation to use wrong metrics.
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(9 * pScale);
-    const clueText   = latexToText(item.clue || '');
-    const clueLines  = doc.splitTextToSize(clueText, colW - 14);
-    const isFraction = hasFraction(item.clue) && clueLines.length === 1;
-    // Multi-line clues (e.g. "Solve:\n$\dfrac{t}{9}=12$") can't take the
-    // single-line isFraction path above, but _drawClueInline still stacks
-    // any fraction-bearing equation line — each such line needs ~3
-    // line-heights (numerator+bar+denominator) instead of 1, same as the
-    // single-line case, or the diagram/working section below would
-    // overlap the denominator.
-    const extraFractionLines = isFraction ? 0
-        : (item.clue || '').split('\n').filter(l => hasFraction(l)).length;
-    const clueBlockH = isFraction
-        ? 3 * 4.5 * pScale
-        : (clueLines.length + extraFractionLines * 2) * 4.5 * pScale;
+    // Multiple choice with short options: stem, then a 2×2 grid of options.
+    const mcqGrid = _mcqGridLayout(ctx, m, item);
+    let isFraction = false;
+    let clueBlockH;
+    if (mcqGrid) {
+        const rowsH = mcqGrid.rows.reduce((s, r) => s + (r.frac ? 3 : 1), 0);
+        clueBlockH = (mcqGrid.stemLines + rowsH) * 4.5 * pScale;
+    } else {
+        const clueText  = latexToText(item.clue || '');
+        const clueLines = doc.splitTextToSize(clueText, colW - 14);
+        isFraction = hasFraction(item.clue) && clueLines.length === 1;
+        // Multi-line clues (e.g. "Solve:\n$\dfrac{t}{9}=12$") can't take the
+        // single-line isFraction path above, but _drawClueInline still stacks
+        // any fraction-bearing equation line — each such line needs ~3
+        // line-heights (numerator+bar+denominator) instead of 1, same as the
+        // single-line case, or the diagram/working section below would
+        // overlap the denominator.
+        const extraFractionLines = isFraction ? 0
+            : (item.clue || '').split('\n').filter(l => hasFraction(l)).length;
+        clueBlockH = isFraction
+            ? 3 * 4.5 * pScale
+            : (clueLines.length + extraFractionLines * 2) * 4.5 * pScale;
+    }
 
     const workingCount = item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1;
     // Use item.notes (specific sub-topic key) for outcome lookup — item.topic is broad category
@@ -537,13 +577,32 @@ function _measureQuestion(ctx, m, item) {
         + answerLineSpacing + SECTION_PAD + 6 * pScale
         + metaH + itemGap;
 
-    return { isFraction, clueBlockH, workingCount, itemCodes, hasMeta, hasDiagram, diagH, itemH };
+    return { isFraction, clueBlockH, workingCount, itemCodes, hasMeta, hasDiagram, diagH, itemH, mcqGrid };
 }
 
 /** Draw the clue text; returns the Y just below it. */
 function _drawClue(ctx, m, q, item, clueX, drawY) {
     const { doc, pdfFont } = ctx;
     const { pScale, colW } = m;
+    if (q.mcqGrid) {
+        // Stem, then the options two to a row. c tracks the last baseline, and
+        // each row advances exactly as _measureQuestion reserved (1 or 3 lines).
+        const g = q.mcqGrid;
+        const lineH = 4.5 * pScale;
+        const color = [15, 23, 42];
+        let c = _drawClueInline(doc, g.parsed.stem, clueX, drawY, colW - 14, 9 * pScale, pdfFont, color, lineH);
+        for (const row of g.rows) {
+            const b = c + (row.frac ? 2 : 1) * lineH;
+            row.opts.forEach((o, ci) => {
+                const x = clueX + ci * (g.cellW + g.gap);
+                const txt = `(${o.letter}) ${o.text}`;
+                if (hasFraction(o.text)) drawFractionClue(doc, txt, x, b, { fontSizePt: 9 * pScale, pdfFont, color });
+                else _drawClueInline(doc, txt, x, b, g.cellW, 9 * pScale, pdfFont, color, lineH);
+            });
+            c = b + (row.frac ? lineH : 0);
+        }
+        return c + 1.5 * pScale;
+    }
     // isFraction is true only when the clue fits on a single line AND
     // contains \frac — so long narrative fraction clues (e.g. probability
     // complementary questions) use the inline renderer which wraps text
@@ -956,30 +1015,39 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         sec.questions.forEach((q, i) => {
             if (ky + 6 * pScale > keyBottom) return;
 
-            const ansText  = latexToText(String(q.answerDisplay || q.answer || ''));
             const qNum = secStart + i;
+            const rawAns  = String(q.answerDisplay || q.answer || '');
+            const ansText = latexToText(rawAns);
+
+            // Measure the answer first: a long one (a comma list, or wider than
+            // the marking rail) takes the full column width under its clue
+            // instead of squeezing the clue into a narrow strip.
+            doc.setFont(pdfFont, 'bold');
+            doc.setFontSize(8 * pScale);
+            const ansW = measureSup(doc, ansText, 8 * pScale);
+            const longAns = isLongKeyAnswer(rawAns) || ansW > ansStripW - 1;
+            const ansLines = longAns ? doc.splitTextToSize(ansText, colW - 6 * pScale) : [];
 
             // Bold verb + *italic* emphasis + **bold** — matches the HTML answer key
             // and the PDF problem-set body. Returns how many lines it really drew,
             // which (not a plain-text estimate) decides the row height below.
             const linesDrawn = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', cx, ky, {
-                maxW: clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
+                maxW: longAns ? colW : clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
                 color: MUTED_INK, maxLines: keyMaxLines,
             });
 
             doc.setFont(pdfFont, 'bold');
             doc.setFontSize(8 * pScale);
             doc.setTextColor(...ink(sec.rgb));
-            // Right-align manually so superscript exponents (drawn smaller/raised
-            // to survive the font subset) still sit flush to the marking rail.
-            const ansW = measureSup(doc, ansText, 8 * pScale);
             let blockH = Math.max(linesDrawn * lineH, 5 * pScale);
-            if (ansW > ansStripW - 1) {
-                // Too wide for the marking rail: give the answer its own line under the clue
-                // instead of letting it run over the clue text.
-                drawSup(doc, ansText, cx + colW - ansW, ky + linesDrawn * lineH + 0.6 * pScale, 8 * pScale);
-                blockH += lineH + 0.6 * pScale;
+            if (longAns) {
+                // Full-width answer lines under the clue, indented to the clue text.
+                const ansY = ky + linesDrawn * lineH + 0.6 * pScale;
+                ansLines.forEach((line, li) => drawSup(doc, line, cx + 6 * pScale, ansY + li * lineH, 8 * pScale));
+                blockH += 0.6 * pScale + ansLines.length * lineH;
             } else {
+                // Right-align manually so superscript exponents (drawn smaller/raised
+                // to survive the font subset) still sit flush to the marking rail.
                 drawSup(doc, ansText, cx + colW - ansW, ky, 8 * pScale);
             }
 
