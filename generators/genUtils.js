@@ -95,6 +95,26 @@ export function simplify(n, d) {
     const g = gcd(Math.abs(n), Math.abs(d));
     return { n: n / g, d: d / g };
 }
+// Join worked-solution steps with " = ", leaving out any step identical to the
+// one before it. A step that is already in its final form (e.g. 5/6 after
+// 5/6) would otherwise print as "5/6 = 5/6" in the key.
+export function eqChain(...steps) {
+    const out = [];
+    for (const s of steps) if (out.length === 0 || out[out.length - 1] !== s) out.push(s);
+    return out.join(' = ');
+}
+
+// Safety net for worked text built elsewhere (e.g. the exam variants): inside
+// each $…$ span, drop any " = " step that repeats the step before it.
+export function dropRepeatedSteps(text) {
+    return text.replace(/\$([^$]*)\$/g, (whole, inner) => {
+        const parts = inner.split(' = ');
+        const out = [];
+        for (const p of parts) if (out.length === 0 || out[out.length - 1].trim() !== p.trim()) out.push(p);
+        return out.length === parts.length ? whole : `$${out.join(' = ')}$`;
+    });
+}
+
 // Random numerator in 1..d-1 coprime with d, so a clue's n/d is already in
 // simplest form (use when the question is not about simplifying).
 export function coprimeNum(rng, d) {
