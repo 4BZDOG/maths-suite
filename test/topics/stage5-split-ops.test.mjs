@@ -99,7 +99,8 @@ test('identify-graph (Core) Medium: the table of points is classified by its dif
     for (const q of sample(NLI, 'identify-graph', 'Medium', false)) {
         const pts = pointsIn(q.clue);
         assert.equal(pts.length, 5, `Medium: 5 points in "${q.clue}"`);
-        assert.deepEqual(pts.map(p => p[0]), [0, 1, 2, 3, 4], `Medium: x = 0..4 in "${q.clue}"`);
+        const x0 = pts[0][0];
+        assert.deepEqual(pts.map(p => p[0]), [0, 1, 2, 3, 4].map(i => x0 + i), `Medium: consecutive x in "${q.clue}"`);
         assert.equal(q.answer, typeFromPoints(pts), `Medium: ${q.clue} → ${q.answer}`);
         seen.add(q.answer);
     }

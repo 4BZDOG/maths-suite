@@ -6789,7 +6789,8 @@ function _identifyGraphCore(rng, diff) {
 
     if (diff === 'Medium') {
         const type = rc(rng, ['straight line', 'parabola', 'exponential']);
-        const xs = [0, 1, 2, 3, 4];
+        const x0 = rc(rng, [0, 0, 1]);
+        const xs = [0, 1, 2, 3, 4].map(i => x0 + i);
         let ys, worked;
         if (type === 'straight line') {
             const m = rc(rng, [-3, -2, -1, 1, 2, 3, 4]), c = ri(rng, -6, 6);
@@ -6802,15 +6803,21 @@ function _identifyGraphCore(rng, diff) {
             const d2 = d1.slice(1).map((d, i) => d - d1[i]);
             worked = `First differences ${d1.map(d => `$${d}$`).join(', ')} are not constant; second differences are all $${d2[0]}$ → parabola`;
         } else {
-            const base = rc(rng, [2, 3]);
-            ys = xs.map(x => base ** x);
-            worked = `Each $y$ is $${base}$ times the one before (constant ratio) → exponential`;
+            // Growth or decay, with a varied starting value, so the same five
+            // points rarely repeat on a page.
+            const base = rc(rng, [2, 3]), k = rc(rng, [1, 2, 3, 5]);
+            const decay = rng() < 0.4;
+            const pows = xs.map((_, i) => k * base ** i);
+            ys = decay ? pows.reverse() : pows;
+            worked = decay
+                ? `Each $y$ is $\\frac{1}{${base}}$ of the one before (constant ratio) → exponential`
+                : `Each $y$ is $${base}$ times the one before (constant ratio) → exponential`;
         }
         // The points are written in the clue (not only in a diagram) so each question's text is unique.
         const pts = xs.map((x, i) => `$(${x}, ${ys[i]})$`).join(', ');
         const ph = rc(rng, [
             `These points all lie on one type of graph: ${pts}. Identify the type of graph.`,
-            `Use the table of values to identify the type of graph: ${pts}.`,
+            `Use these points from a table of values to identify the type of graph: ${pts}.`,
             `A table of values gives the points ${pts}. Which type of graph do they lie on?`,
             `Which type of graph passes through all of the points ${pts}?`,
             `The points ${pts} lie on a single graph. Name the type of graph.`,
