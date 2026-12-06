@@ -689,7 +689,7 @@ function _drawMetaRow(ctx, m, item, q, itemX, y) {
     const gap   = 2;
     // Ordered pill list: topic first, then outcome chips
     const pills = _metaPills(ctx, m, item, q.itemCodes, 4, 4);
-    pills.forEach(p => { if (p.style === 'topic') p.rgb = TOPIC_COLOURS_RGB[item.topic] || [100, 116, 139]; });
+    pills.forEach(p => { if (p.style === 'topic') p.rgb = TOPIC_COLOURS_RGB[item.category || item.topic] || [100, 116, 139]; });
     // Wrap pills into rows, then centre each row in the column
     const colCenterX = itemX + colW / 2;
     const maxRowW    = colW - 4;
