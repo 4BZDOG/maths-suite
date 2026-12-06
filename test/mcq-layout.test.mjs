@@ -1,12 +1,13 @@
 // =============================================================
 // test/mcq-layout.test.mjs — pure layout helpers (renderers/questionLayout.js):
-// MCQ option detection (2×2 grid vs one-per-line) and answer-list splitting.
+// MCQ option detection (2×2 grid vs one-per-line), answer-list splitting and
+// splitting a plain number list in a clue into one maths span per item.
 // =============================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     parseMcqOptions, isMcqGrid, plainLength, splitAnswerList, isLongKeyAnswer,
-    MCQ_GRID_MAX_CHARS,
+    splitMathList, MCQ_GRID_MAX_CHARS,
 } from '../renderers/questionLayout.js';
 import { mcq, mulberry32 } from '../generators/genUtils.js';
 
@@ -76,4 +77,25 @@ test('splitAnswerList leaves commas inside braces alone and ignores non-lists', 
 test('isLongKeyAnswer: a five-item ordering list is long, a single value is not', () => {
     assert.equal(isLongKeyAnswer('$\\frac{2}{7}, 0.31, 45\\%, 1\\frac{1}{3}, 150\\%$'), true);
     assert.equal(isLongKeyAnswer('$50\\%$'), false);
+});
+
+test('splitMathList splits a plain number list into one maths span per item', () => {
+    assert.deepEqual(
+        splitMathList('$-10.1, 27.2, -3.1, 10.1, 19.6$'),
+        ['$-10.1$', '$27.2$', '$-3.1$', '$10.1$', '$19.6$'],
+    );
+    assert.deepEqual(splitMathList('$4, ?, 9$'), ['$4$', '$?$', '$9$']);
+    assert.deepEqual(splitMathList('$1\\,000, 2$'), ['$1\\,000$', '$2$']);
+});
+
+test('splitMathList leaves thousands separators, words and symbols alone', () => {
+    assert.equal(splitMathList('$1,000$'), null);
+    assert.equal(splitMathList('$1,000,000$'), null);
+    assert.equal(splitMathList('$50\\%$'), null);
+    assert.equal(splitMathList('$x, y$'), null);
+    assert.equal(splitMathList('$\\frac{2}{7}, 3$'), null);
+    assert.equal(splitMathList('$2, 3\\pi$'), null);
+    assert.equal(splitMathList('$4$'), null);
+    assert.equal(splitMathList('4, 5'), null);
+    assert.equal(splitMathList('$4, 5$ cm'), null);
 });

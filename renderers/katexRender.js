@@ -29,7 +29,11 @@ const _GLUE_MAX_CHARS = 20;
  */
 function _gluePunctuation(el) {
     for (const k of el.querySelectorAll('.katex')) {
-        const next = k.nextSibling;
+        // auto-render wraps each formula in a plain <span>; the punctuation
+        // follows that wrapper, so glue the wrapper rather than the .katex node.
+        const p = k.parentElement;
+        const host = p && p !== el && p.childNodes.length === 1 && !p.className ? p : k;
+        const next = host.nextSibling;
         if (!next || next.nodeType !== 3) continue;
         const m = next.nodeValue.match(_TRAILING_PUNCT);
         const annotation = k.querySelector('annotation');
@@ -37,8 +41,8 @@ function _gluePunctuation(el) {
         if (!m || len > _GLUE_MAX_CHARS) continue;
         const wrap = document.createElement('span');
         wrap.className = 'katex-nowrap';
-        k.parentNode.insertBefore(wrap, k);
-        wrap.appendChild(k);
+        host.parentNode.insertBefore(wrap, host);
+        wrap.appendChild(host);
         wrap.appendChild(document.createTextNode(m[0]));
         next.nodeValue = next.nodeValue.slice(m[0].length);
     }

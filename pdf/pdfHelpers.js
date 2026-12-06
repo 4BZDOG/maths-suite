@@ -489,13 +489,19 @@ export function drawFractionClue(doc, text, x, y, {
     const barY   = y - pt2mm(fontSizePt) * 0.40; // bar above baseline
 
     let curX = x;
+    const segs = _parseClueSegments(text);
+    // Punctuation that belongs to the fraction before it ("$\frac{1}{5}$.", "?").
+    const PUNCT_NEXT = /^\s*[.,;:?!)%]/;
 
-    for (const seg of _parseClueSegments(text)) {
+    segs.forEach((seg, i) => {
         if (seg.type === 'plain') {
+            // A fraction takes no space before the punctuation that follows it.
+            let value = seg.value;
+            if (i > 0 && segs[i - 1].type === 'frac' && PUNCT_NEXT.test(value)) value = value.replace(/^\s+/, '');
             // Plain text may carry **bold** / *italic* emphasis markers (incl.
             // the auto-bolded leading verb). Render each run in its own weight so
             // fraction-bearing clues bold their key words like every other clue.
-            curX = _drawEmphasisTokens(doc, seg.value, curX, y, fontSizePt, pdfFont, color);
+            curX = _drawEmphasisTokens(doc, value, curX, y, fontSizePt, pdfFont, color);
         } else if (seg.type === 'math') {
             doc.setFont(pdfFont, 'normal');
             doc.setFontSize(fontSizePt);
@@ -523,9 +529,11 @@ export function drawFractionClue(doc, text, x, y, {
             // Denominator — baseline below bar
             drawSup(doc, seg.den, curX + (fw - dW) / 2, barY + fracH + 0.5, fracPt);
 
-            curX += fw + 1.0;
+            const next = segs[i + 1];
+            const beforePunct = !!next && next.type === 'plain' && PUNCT_NEXT.test(next.value);
+            curX += fw + (beforePunct ? 0 : 1.0);
         }
-    }
+    });
 
     const topExt = pt2mm(fontSizePt) * 0.40 + 0.8 + fracH;  // above baseline
     const botExt = fracH + 0.5;                               // below baseline

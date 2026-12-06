@@ -85,6 +85,27 @@ export function splitAnswerList(answer) {
     return parts.map(p => `$${p}$`);
 }
 
+// One item of a plain number list: an optionally signed number (digits, a
+// decimal point or a "\," digit group), or a "?" placeholder.
+const PLAIN_LIST_ITEM = /^[-−+]?(?:\d|\\,|\.|\?)+$/;
+
+/**
+ * Split a clue's maths span holding a list of plain numbers or "?" placeholders
+ * into one maths span per item, so KaTeX can break the line between items:
+ * "$-10.1, 27.2, ?$" → ["$-10.1$", "$27.2$", "$?$"]. Only a comma followed by
+ * whitespace separates items, so a thousands separator ("$1,000$") is left
+ * alone, as is any span holding words, operators or other symbols.
+ * @param {string} span  a single "$…$" maths span
+ * @returns {string[] | null}
+ */
+export function splitMathList(span) {
+    const m = String(span ?? '').match(/^\$([^$]+)\$$/);
+    if (!m) return null;
+    const items = m[1].trim().split(/,\s+/).map(s => s.trim());
+    if (items.length < 2 || items.some(s => !PLAIN_LIST_ITEM.test(s))) return null;
+    return items.map(s => `$${s}$`);
+}
+
 /** True when a key answer is long enough to take its own full-width line. */
 export function isLongKeyAnswer(answer) {
     return plainLength(answer) > KEY_LONG_ANSWER_CHARS;
