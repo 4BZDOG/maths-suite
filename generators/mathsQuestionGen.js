@@ -9,7 +9,7 @@
 
 import { SUB_OPS } from './subOps.js';
 import {
-    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum,
+    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
 } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 
@@ -203,7 +203,9 @@ function endPunct(clue) {
     if (!t.trim()) return clue;
     if (/^\s*\$[^$]*\$\s*$/.test(t)) return clue;
     if (/^\([A-D]\) /.test(t)) return clue;  // multiple-choice option line (genUtils mcq): a full stop would join the option
-    if (/[.?:!)"'…]$/.test(t)) return clue;
+    // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
+    // litre)" still needs its full stop (MCQ option lines are caught above).
+    if (/[.?:!"'…]$/.test(t)) return clue;
     if (/\$$/.test(t)) return clue;      // ends on a maths expression: a full stop there reads as part of it
     lines[lines.length - 1] = t + '.';
     return lines.join('\n');
@@ -1015,39 +1017,45 @@ function _genSciNotation(rng, diff) {
 
 // Measurement error & limits (MA5-MAG-C-01).
 function _genMeasurementError(rng, diff) {
-    // measured value to a stated precision → absolute error = half the unit
-    const precisions = [
-        { unit: 1, label: 'nearest whole unit' },
-        { unit: 0.1, label: 'nearest 0.1' },
-        { unit: 0.5, label: 'nearest 0.5' },
+    // measured value to a stated precision → absolute error = half the unit.
+    // Precision, quantity and unit all vary (Easy had only 3 distinct answers before).
+    const PRECISIONS = [1, 2, 5, 10, 50, 0.1, 0.2, 0.5, 0.01];
+    const QUANTITIES = [
+        { noun: 'length', u: 'cm' }, { noun: 'length', u: 'm' },
+        { noun: 'mass', u: 'kg' }, { noun: 'volume', u: 'mL' },
     ];
-    const { unit, label } = rc(rng, precisions);
-    const measured = round((ri(rng, 30, 250) / 10) * (rng() < 0.5 ? 1 : 1), 1);
-    const absErr = unit / 2;
+    const unit = rc(rng, PRECISIONS);
+    const { noun, u } = rc(rng, QUANTITIES);
+    const label = unit === 1 ? 'nearest whole unit' : `nearest ${unit}`;
+    // The measured value must carry the stated precision (e.g. a whole number to the nearest 1).
+    const dp = unit >= 1 ? 0 : String(unit).split('.')[1].length;
+    const [lo, hi] = unit < 1 ? [3, 25] : [30, 250];
+    const measured = round(Math.round((lo + rng() * (hi - lo)) / unit) * unit, dp);
+    const absErr = round(unit / 2, 3);
     if (diff === 'Easy' || (diff === 'Medium' && rng() < 0.5)) {
         const phAbs = rc(rng, [
-            `A length is measured as $${measured}\\text{ cm}$ to the ${label}. State the *absolute error* of this measurement.`,
-            `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Find the *absolute error*.`,
-            `A length is given as $${measured}\\text{ cm}$ to the ${label}. What is the *absolute error* of this measurement?`,
+            `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. State the *absolute error* of this measurement.`,
+            `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Find the *absolute error*.`,
+            `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. What is the *absolute error* of this measurement?`,
         ]);
         return { clue: phAbs,
-            answer: String(absErr), answerDisplay: `$${absErr}\\text{ cm}$`,
-            worked: `Absolute error $= \\tfrac{1}{2} \\times ${unit} = ${absErr}\\text{ cm}$` };
+            answer: String(absErr), answerDisplay: `$${absErr}\\text{ ${u}}$`,
+            worked: `Absolute error $= \\tfrac{1}{2} \\times ${unit} = ${absErr}\\text{ ${u}}$` };
     }
     if (diff !== 'Hard') {
         // upper / lower limits
         const lower = round(measured - absErr, 3);
-        return { clue: `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. State the *lower limit* of the true length.`,
-            answer: String(lower), answerDisplay: `$${lower}\\text{ cm}$`,
-            worked: `Lower limit $= ${measured} - ${absErr} = ${lower}\\text{ cm}$` };
+        return { clue: `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. State the *lower limit* of the true ${noun}.`,
+            answer: String(lower), answerDisplay: `$${lower}\\text{ ${u}}$`,
+            worked: `Lower limit $= ${measured} - ${absErr} = ${lower}\\text{ ${u}}$` };
     }
     // Hard: percentage error
     const pct = round(absErr / measured * 100, 2);
     const phPct = rc(rng, [
-        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
-        `A length is measured as $${measured}\\text{ cm}$ to the ${label}. Find the *percentage error*, correct to 2 d.p.`,
-        `A length is recorded as $${measured}\\text{ cm}$ to the ${label}. Work out the *percentage error* to 2 d.p.`,
-        `A length is given as $${measured}\\text{ cm}$ to the ${label}. Determine the *percentage error*, to 2 decimal places.`,
+        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
+        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Find the *percentage error*, correct to 2 d.p.`,
+        `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Work out the *percentage error* to 2 d.p.`,
+        `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. Determine the *percentage error*, to 2 decimal places.`,
     ]);
     return { clue: phPct,
         answer: String(pct), answerDisplay: `$${pct}\\%$`,
@@ -1437,7 +1445,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 const { n: sn1, d: sd1 } = simplify(sumNum, ld);
                 const ans = sd1 === 1 ? String(sn1) : `$\\frac{${sn1}}{${sd1}}$`;
                 const inlineAns1 = sd1 === 1 ? String(sn1) : `\\frac{${sn1}}{${sd1}}`;
-                const worked = `$\\frac{${e1}}{${ld}} + \\frac{${n2}}{${ld}} = \\frac{${sumNum}}{${ld}} = ${inlineAns1}$`;
+                const worked = `$${eqChain(`\\frac{${e1}}{${ld}} + \\frac{${n2}}{${ld}}`, `\\frac{${sumNum}}{${ld}}`, inlineAns1)}$`;
                 return { clue: `${calcVerb} $\\frac{${n1}}{${sd}} + \\frac{${n2}}{${ld}}$`, answer: ans, worked };
             }
             const den = rc(rng, [3, 4, 5, 6, 8, 10, 12]);
@@ -1445,7 +1453,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const { n: sn1, d: sd1 } = simplify(n1 + n2, den);
             const ans = sd1 === 1 ? String(sn1) : `$\\frac{${sn1}}{${sd1}}$`;
             const inlineAns1 = sd1 === 1 ? String(sn1) : `\\frac{${sn1}}{${sd1}}`;
-            const worked = `$\\frac{${n1}}{${den}} + \\frac{${n2}}{${den}} = \\frac{${n1+n2}}{${den}} = ${inlineAns1}$`;
+            const worked = `$${eqChain(`\\frac{${n1}}{${den}} + \\frac{${n2}}{${den}}`, `\\frac{${n1+n2}}{${den}}`, inlineAns1)}$`;
             return { clue: `${calcVerb} $\\frac{${n1}}{${den}} + \\frac{${n2}}{${den}}$`, answer: ans, worked };
         }
         if (type === 2) {
@@ -1500,7 +1508,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 const { n: sn2, d: sd2 } = simplify(bigE - smE, l);
                 const ans = sd2 === 1 ? String(sn2) : `$\\frac{${sn2}}{${sd2}}$`;
                 const inlineAns2 = sd2 === 1 ? String(sn2) : `\\frac{${sn2}}{${sd2}}`;
-                const worked = `LCD $= ${l}$: $\\frac{${bigE}}{${l}} - \\frac{${smE}}{${l}} = \\frac{${bigE-smE}}{${l}} = ${inlineAns2}$`;
+                const worked = `LCD $= ${l}$: $${eqChain(`\\frac{${bigE}}{${l}} - \\frac{${smE}}{${l}}`, `\\frac{${bigE-smE}}{${l}}`, inlineAns2)}$`;
                 if (rng() < 0.25) {
                     const wp = rc(rng, [
                         `A tank is $\\frac{${bigN}}{${bigD}}$ full. $\\frac{${smN}}{${smD}}$ is drained. What fraction remains?`,
@@ -1514,7 +1522,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const { n: sn2, d: sd2 } = simplify(e1 + e2, l);
             const ans = sd2 === 1 ? String(sn2) : `$\\frac{${sn2}}{${sd2}}$`;
             const inlineAns2 = sd2 === 1 ? String(sn2) : `\\frac{${sn2}}{${sd2}}`;
-            const worked = `LCD $= ${l}$: $\\frac{${e1}}{${l}} + \\frac{${e2}}{${l}} = \\frac{${e1+e2}}{${l}} = ${inlineAns2}$`;
+            const worked = `LCD $= ${l}$: $${eqChain(`\\frac{${e1}}{${l}} + \\frac{${e2}}{${l}}`, `\\frac{${e1+e2}}{${l}}`, inlineAns2)}$`;
             if (rng() < 0.25) {
                 const wp = rc(rng, [
                     `A recipe uses $\\frac{${n1}}{${d1}}$ cup of sugar and $\\frac{${n2}}{${d2}}$ cup of flour. How much is used in total?`,
@@ -1537,7 +1545,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                     `A recipe needs $\\frac{${n1}}{${d1}}$ of a cup. You are making $\\frac{${n2}}{${d2}}$ of the recipe. How much do you need?`,
                     `$\\frac{${n1}}{${d1}}$ of the students are girls. $\\frac{${n2}}{${d2}}$ of them play sport. What fraction play sport?`,
                 ]);
-                return { clue: wp, answer: ans, worked: `$\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}} = \\frac{${n1*n2}}{${d1*d2}} = ${_inlineMul}$` };
+                return { clue: wp, answer: ans, worked: `$${eqChain(`\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}}`, `\\frac{${n1*n2}}{${d1*d2}}`, _inlineMul)}$` };
             }
             const ph = rc(rng, [
                 `${calcVerb} $\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}$`,
@@ -1545,7 +1553,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 `Find the product of $\\frac{${n1}}{${d1}}$ and $\\frac{${n2}}{${d2}}$`,
                 `What is $\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}$?`,
             ]);
-            return { clue: ph, answer: ans, worked: `$\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}} = \\frac{${n1*n2}}{${d1*d2}} = ${_inlineMul}$` };
+            return { clue: ph, answer: ans, worked: `$${eqChain(`\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}}`, `\\frac{${n1*n2}}{${d1*d2}}`, _inlineMul)}$` };
         }
         if (type === 2) {
             // ~35% mixed number → improper fraction variant
@@ -1616,7 +1624,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 `How many $\\frac{${n2}}{${d2}}$ L servings can be poured from $\\frac{${n1}}{${d1}}$ L?`,
                 `A shelf $\\frac{${n1}}{${d1}}$ m wide holds books $\\frac{${n2}}{${d2}}$ m thick. How many books fit?`,
             ]);
-            return { clue: wp, answer: ans, worked: `$\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}} = \\frac{${n1*d2}}{${d1*n2}} = ${_inlineDiv}$` };
+            return { clue: wp, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
         }
         const ph = rc(rng, [
             `${calcVerb} $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$`,
@@ -1624,7 +1632,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             `Find the quotient of $\\frac{${n1}}{${d1}}$ and $\\frac{${n2}}{${d2}}$`,
             `What is $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$?`,
         ]);
-        return { clue: ph, answer: ans, worked: `$\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}} = \\frac{${n1*d2}}{${d1*n2}} = ${_inlineDiv}$` };
+        return { clue: ph, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
     }
     if (type === 1) {
         // ~35% mixed number subtraction
@@ -1649,7 +1657,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             }
             const { n: _sn, d: _sd } = simplify(diff_num, l);
             const _inlineAns = _sd === 1 ? String(_sn) : `\\frac{${_sn}}{${_sd}}`;
-            return { clue: `${calcVerb} $${wA}\\frac{${nA}}{${denA}} - ${wB}\\frac{${nB}}{${denB}}$`, answer: displayAns, worked: `LCD = $${l}$: $\\frac{${totalA}}{${l}} - \\frac{${totalB}}{${l}} = \\frac{${diff_num}}{${l}} = ${_inlineAns}$` };
+            return { clue: `${calcVerb} $${wA}\\frac{${nA}}{${denA}} - ${wB}\\frac{${nB}}{${denB}}$`, answer: displayAns, worked: `LCD = $${l}$: $${eqChain(`\\frac{${totalA}}{${l}} - \\frac{${totalB}}{${l}}`, `\\frac{${diff_num}}{${l}}`, _inlineAns)}$` };
         }
         const dPool = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
         const d1 = rc(rng, dPool);
@@ -1663,7 +1671,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const ans = fracStr(numResult, l);
         const { n: _un, d: _ud } = simplify(numResult, l);
         const _inlineUnlike = _ud === 1 ? String(_un) : `\\frac{${_un}}{${_ud}}`;
-        return { clue: `${calcVerb} $\\frac{${bigN}}{${bigD}} - \\frac{${smN}}{${smD}}$`, answer: ans, worked: `LCD = $${l}$: $\\frac{${Math.max(a,b)}}{${l}} - \\frac{${Math.min(a,b)}}{${l}} = \\frac{${numResult}}{${l}} = ${_inlineUnlike}$` };
+        return { clue: `${calcVerb} $\\frac{${bigN}}{${bigD}} - \\frac{${smN}}{${smD}}$`, answer: ans, worked: `LCD = $${l}$: $${eqChain(`\\frac{${Math.max(a,b)}}{${l}} - \\frac{${Math.min(a,b)}}{${l}}`, `\\frac{${numResult}}{${l}}`, _inlineUnlike)}$` };
     }
     // type 2: simplify-convert — fraction→percentage (40%), recurring decimal (25%), clean decimal (35%)
     const convRoll = rng();
@@ -2279,7 +2287,7 @@ function _genCompleteSquare(rng, diff) {
         clue: `Solve by completing the square, leaving your answer in simplest surd form:\n$x^2 ${bStr}x ${cStr} = 0$`,
         answer: `-${half}±${k}√${rad}`,
         answerDisplay: `$x = -${half} \\pm ${_surdStr(k, rad)}$`,
-        worked: `$(x + ${half})^2 = ${half * half} - (${c}) = ${disc}$, so $x = -${half} \\pm \\sqrt{${disc}} = -${half} \\pm ${_surdStr(k, rad)}$`,
+        worked: `$(x + ${half})^2 = ${half * half} - (${c}) = ${disc}$, so $${eqChain('x', `-${half} \\pm \\sqrt{${disc}}`, `-${half} \\pm ${_surdStr(k, rad)}`)}$`,
     };
 }
 
@@ -4234,6 +4242,15 @@ const ALG_FRACTION_VERBS = ['Simplify', 'Simplify fully', 'Write as a single fra
     'Simplify the algebraic fraction', 'Combine and simplify', 'Write in simplest form', 'Give as a single simplified fraction',
     'Express as a single fraction, simplified'];
 
+// Linear expression k·x + e written in the house style: "x", "-x", "3x", "x + 4",
+// "-x - 6", or just the constant when k = 0.
+function _linearText(k, e) {
+    if (k === 0) return String(e);
+    const kx = k === 1 ? 'x' : k === -1 ? '-x' : `${k}x`;
+    if (e === 0) return kx;
+    return e > 0 ? `${kx} + ${e}` : `${kx} - ${-e}`;
+}
+
 function _genAlgebraOp(rng, diff, op) {
     const verb = rc(rng, EXPAND_VERBS) + ':';
 
@@ -4404,20 +4421,30 @@ function _genAlgebraOp(rng, diff, op) {
             const num = c1 * (L / p) + c2 * (L / q);
             const g = gcd(num, L);
             const n2 = num / g, d2 = L / g;
-            const ansDisp = d2 === 1 ? `${n2}x` : `\\frac{${n2}x}{${d2}}`;
+            const coef = n2 === 1 ? '' : String(n2);
+            const ansDisp = d2 === 1 ? `${coef}x` : `\\frac{${coef}x}{${d2}}`;
             return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$\\frac{${c1}x}{${p}} + \\frac{${c2}x}{${q}}$`,
-                answer: `${n2}x/${d2}`, answerDisplay: `$${ansDisp}$`,
-                worked: `Common denominator $${L}$: $\\frac{${c1 * (L / p)}x + ${c2 * (L / q)}x}{${L}} = ${d2 === 1 ? `${n2}x` : `\\frac{${n2}x}{${d2}}`}$` };
+                answer: `${coef}x/${d2}`, answerDisplay: `$${ansDisp}$`,
+                worked: `Common denominator $${L}$: $${eqChain(`\\frac{${c1 * (L / p)}x + ${c2 * (L / q)}x}{${L}}`, `\\frac{${num}x}{${L}}`, ansDisp)}$` };
         }
         if (diff === 'Medium') {
             // a/(x+m) - b/(x+n) → combined over (x+m)(x+n)
             const m = ri(rng, 1, 5), n = ri(rng, 1, 5);
             if (m === n) return _genAlgebraOp(rng, diff, op);
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6);
+            // a(x+n) − b(x+m) = (a−b)x + (an−bm). The collected numerator never shares
+            // a factor with (x+m)(x+n) (substituting either root gives a(n−m) or b(n−m) ≠ 0),
+            // so this is the simplest form.
+            // A negative x-term with a positive constant reads better as "2 - x" than "-x + 2".
+            const cx = a - b, c0 = a * n - b * m;
+            const numExp = cx < 0 && c0 > 0
+                ? `${c0} - ${cx === -1 ? '' : -cx}x`
+                : _linearText(cx, c0);
+            const den = `(x + ${m})(x + ${n})`;
             return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
                 answer: 'expression',
-                answerDisplay: `$\\dfrac{${a}(x + ${n}) - ${b}(x + ${m})}{(x + ${m})(x + ${n})}$`,
-                worked: `Common denominator $(x + ${m})(x + ${n})$ gives $\\dfrac{${a}(x+${n}) - ${b}(x+${m})}{(x+${m})(x+${n})}$.` };
+                answerDisplay: `$\\dfrac{${numExp}}{${den}}$`,
+                worked: `Common denominator $${den}$: $\\dfrac{${a}(x + ${n}) - ${b}(x + ${m})}{${den}} = \\dfrac{${numExp}}{${den}}$` };
         }
         // Hard: simplify (x² − a²) / (x² + (a+b)x + ab) = (x−a)/(x+b)
         const a = ri(rng, 2, 6); let b = ri(rng, 1, 6);
@@ -6032,13 +6059,23 @@ function genTrigonometry(rng, diff, allowedOps) {
     if (op === 'trig-3d' && diff === 'Hard') {
         // Hard: base dimensions and the body diagonal are given. The height is unknown:
         // find the base diagonal, then the height from the body diagonal, then the angle.
-        const BASE = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]];
-        const combos = [];
-        for (const [a, b, B] of BASE) for (let h = 3; h <= 40; h++) {
-            const D = Math.sqrt(B * B + h * h);
-            if (Number.isInteger(D)) combos.push([a, b, B, h, D]);
+        // Boxes whose base diagonal, height and body diagonal are all whole numbers. Boxes are
+        // grouped by answer and one answer is picked at random first, so the old base-triple
+        // list (which gave "67" in 44% of answers) cannot dominate: each answer is capped near 1/19.
+        const byAngle = new Map();
+        for (let l0 = 2; l0 <= 60; l0++) for (let w0 = l0; w0 <= 60; w0++) {
+            const B0 = Math.sqrt(l0 * l0 + w0 * w0);
+            if (!Number.isInteger(B0)) continue;
+            for (let h0 = 2; h0 <= 120; h0++) {
+                const D0 = Math.sqrt(B0 * B0 + h0 * h0);
+                if (!Number.isInteger(D0)) continue;
+                const ang0 = round(Math.atan2(h0, B0) * 180 / Math.PI, 0);
+                if (!byAngle.has(ang0)) byAngle.set(ang0, []);
+                byAngle.get(ang0).push([l0, w0, h0, D0]);
+            }
         }
-        const [l, w, B, h, D] = rc(rng, combos);
+        const [l, w, h, D] = rc(rng, rc(rng, [...byAngle.values()]));
+        const B = Math.sqrt(l * l + w * w);
         const angle = round(Math.atan2(h, B) * 180 / Math.PI, 0);
         const ph = rc(rng, [
             `A cuboid has a base of $${l}$ cm by $${w}$ cm and a body diagonal of $${D}$ cm. Find the angle the body diagonal makes with the base, to the nearest degree.`,
@@ -6050,7 +6087,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         ]);
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
-            worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${B}$. Height $h = \\sqrt{${D}^2 - ${B}^2} = ${h}$. $\\theta = \\tan^{-1}\\frac{${h}}{${B}} = ${angle}°$`,
+            worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${B}$. Height $h = \\sqrt{${D}^2 - ${l}^2 - ${w}^2} = ${h}$. $\\theta = \\tan^{-1}\\frac{${h}}{${B}} = ${angle}°$`,
             diagram: null };
     }
 
@@ -6201,19 +6238,37 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'right-triangle-trig', opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
             };
         }
-        const triple = rc(rng, TRIG_TRIPLES);
-        const scale = diff === 'Easy' ? ri(rng, 1, 3) : ri(rng, 2, 6);
-        const opp = triple.a * scale, adj = triple.b * scale, hyp = triple.c * scale;
-        const u = _geoUnit(hyp);
+        // Easy/Medium sides. The 3-4-5 family gives 36.9° for every ratio (it was ~45% of answers),
+        // so sides come from a wider set of Pythagorean triples (and doubles) or from non-triple
+        // integers. Only the two sides the chosen ratio names are drawn.
         const ratio = rc(rng, diff === 'Easy' ? ['tan', 'sin'] : ['tan', 'sin', 'cos']);
+        const FA_TRIPLES = [
+            { a: 3, b: 4, c: 5 }, { a: 5, b: 12, c: 13 }, { a: 8, b: 15, c: 17 }, { a: 7, b: 24, c: 25 },
+            { a: 20, b: 21, c: 29 }, { a: 9, b: 40, c: 41 }, { a: 12, b: 35, c: 37 },
+        ];
+        const ft = rc(rng, FA_TRIPLES);
+        const fk = rng() < 0.5 && ft.c * 2 <= 40 ? 2 : 1;
+        const fromTriple = rng() < 0.4;
+        const lim = diff === 'Easy' ? 12 : 20;
+        let opp, adj, hyp;
+        if (ratio === 'tan') {
+            opp = fromTriple ? ft.a * fk : ri(rng, 2, lim);
+            adj = fromTriple ? ft.b * fk : ri(rng, 2, lim);
+        } else {
+            hyp = fromTriple ? ft.c * fk : ri(rng, 5, lim + 5);
+            const leg = fromTriple ? (ratio === 'sin' ? ft.a : ft.b) * fk : ri(rng, 2, hyp - 1);
+            if (ratio === 'sin') opp = leg; else adj = leg;
+        }
+        const u = _geoUnit(ratio === 'tan' ? Math.max(opp, adj) : hyp);
         let theta, ph, ratioStr;
         if (ratio === 'tan') {
             theta = round(Math.atan2(opp, adj) * 180 / Math.PI, 1);
             ratioStr = `\\frac{${opp}}{${adj}}`;
+            // "smaller angle" is only the angle opposite the shorter leg when opp < adj
             ph = rc(rng, [
                 `Find the angle $\\theta$ in a right triangle with opposite $${opp}$ ${u} and adjacent $${adj}$ ${u}.`,
                 `Calculate the angle $\\theta$ given opposite $= ${opp}$ ${u} and adjacent $= ${adj}$ ${u} in a right triangle.`,
-                `A right triangle has legs $${opp}$ ${u} and $${adj}$ ${u}. Find the smaller angle $\\theta$.`,
+                ...(opp < adj ? [`A right triangle has legs $${opp}$ ${u} and $${adj}$ ${u}. Find the smaller angle $\\theta$.`] : []),
             ]);
         } else if (ratio === 'sin') {
             theta = round(Math.asin(opp / hyp) * 180 / Math.PI, 1);
@@ -6230,9 +6285,11 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right triangle has adjacent side $${adj}$ ${u} and hypotenuse $${hyp}$ ${u}. Calculate $\\theta$.`,
             ]);
         }
+        // Always show one decimal place (68.96° is "69.0°", not "69°").
+        const shown = theta.toFixed(1);
         return {
-            clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
-            worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${theta}°$`,
+            clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
+            worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${shown}°$`,
             diagram: { type: 'right-triangle-trig', opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
         };
     }
@@ -6556,7 +6613,7 @@ function genNonLinear(rng, diff, allowedOps) {
                     ]);
                 return {
                     clue: ph, answer: String(yInt), answerDisplay: `$y = ${yInt}$`,
-                    worked: `$y\\text{-int: set } x = 0: y = (0 ${h > 0 ? `- ${h}` : `+ ${Math.abs(h)}`})^2${kPart} = ${h * h}${kPart} = ${yInt}$`,
+                    worked: `$y\\text{-int: set } x = 0: ${eqChain(`y = (0 ${h > 0 ? `- ${h}` : `+ ${Math.abs(h)}`})^2${kPart}`, `${h * h}${kPart}`, `${yInt}`)}$`,
                     diagram: { type: 'parabola', h, k, a: 1 },
                 };
             }
@@ -6665,10 +6722,18 @@ function genNonLinear(rng, diff, allowedOps) {
 
     if (op === 'identify-graph') {
         // Dynamic generation instead of static list
-        const variant = ri(rng, 0, diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 5);
-        let eq, type;
-        if (variant <= 1) {
-            // Parabola
+        // One equal share per graph type (parabola used to take two of the four Easy variants,
+        // i.e. 36-55% of answers). Easy: 4 types, Medium: 5, Hard: 6.
+        const KINDS = ['parabola', 'exponential', 'hyperbola', 'straight line', 'cubic', 'square root'];
+        const type = rc(rng, KINDS.slice(0, diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 6));
+        let eq;
+        if (type === 'straight line') {
+            const m = rc(rng, [1, -1, 2, -2, 3]);
+            const c = ri(rng, -5, 5);
+            const mStr = m === 1 ? '' : m === -1 ? '-' : `${m}`;
+            const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+            eq = `y = ${mStr}x${cStr}`;
+        } else if (type === 'parabola') {
             const a = rc(rng, diff === 'Easy' ? [1, -1] : [1, -1, 2, -2, 3]);
             const c = ri(rng, -5, 5);
             const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
@@ -6680,30 +6745,21 @@ function genNonLinear(rng, diff, allowedOps) {
             } else {
                 eq = `y = ${aStr}x^2${cStr}`;
             }
-            type = 'parabola';
-        } else if (variant === 2) {
-            // Exponential
+        } else if (type === 'exponential') {
             const base = rc(rng, [2, 3, 4, 5, 10]);
             const neg = rng() < 0.3;
             const coeff = diff === 'Hard' && rng() < 0.3 ? rc(rng, [-1, 2, -2]) : null;
             const expPart = neg ? `${base}^{-x}` : `${base}^x`;
             eq = coeff ? `y = ${coeff === -1 ? '-' : coeff}${expPart}` : `y = ${expPart}`;
-            type = 'exponential';
-        } else if (variant === 3) {
-            // Hyperbola
+        } else if (type === 'hyperbola') {
             const k = rc(rng, diff === 'Easy' ? [1, 2, 4, 6] : [-8, -5, -3, -2, 2, 3, 5, 8, 10, 12]);
             eq = k > 0 ? `xy = ${k}` : `xy = ${k}`;
-            type = 'hyperbola';
-        } else if (variant === 4) {
-            // Cubic (Medium+)
+        } else if (type === 'cubic') {
             const a = rc(rng, [1, -1, 2]);
             const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
             eq = `y = ${aStr}x^3`;
-            type = 'cubic';
         } else {
-            // Square root (Hard)
             eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
-            type = 'square root';
         }
         const ph = rng() < 0.25
             ? rc(rng, [
@@ -6717,7 +6773,7 @@ function genNonLinear(rng, diff, allowedOps) {
                 `Name the graph: $${eq}$.`,
                 `Classify the relationship: $${eq}$.`,
             ]);
-        const hints = { parabola: '$x^2$ term', exponential: '$a^x$ form', hyperbola: '$xy = k$ form', cubic: '$x^3$ term', 'square root': '$\\sqrt{x}$ form' };
+        const hints = { parabola: '$x^2$ term', exponential: '$a^x$ form', hyperbola: '$xy = k$ form', 'straight line': '$mx + c$ form',cubic: '$x^3$ term', 'square root': '$\\sqrt{x}$ form' };
         return { clue: ph, answer: type, answerDisplay: type, worked: `${hints[type]} indicates a ${type}` };
     }
 
@@ -6897,7 +6953,7 @@ function genProbability(rng, diff, allowedOps) {
             const p = pf(pick.v, total);
             return { clue: `${lead} A student is chosen at random. Find the probability of choosing ${pick.d}.`,
                 answer: p.answer, answerDisplay: p.answerDisplay,
-                worked: `Total $= ${total}$; $P = \\frac{${pick.v}}{${total}} = \\frac{${p.s.n}}{${p.s.d}}$`, diagram: table };
+                worked: `Total $= ${total}$; $${eqChain('P', `\\frac{${pick.v}}{${total}}`, `\\frac{${p.s.n}}{${p.s.d}}`)}$`, diagram: table };
         }
         if (diff === 'Medium') {
             const cells = [
@@ -6922,7 +6978,7 @@ function genProbability(rng, diff, allowedOps) {
         const p = pf(pick.fav, pick.tot);
         return { clue: `${lead} ${pick.c}`,
             answer: p.answer, answerDisplay: p.answerDisplay,
-            worked: `Restrict to the given group of $${pick.tot}$ students: $P = \\frac{${pick.fav}}{${pick.tot}} = \\frac{${p.s.n}}{${p.s.d}}$`, diagram: table };
+            worked: `Restrict to the given group of $${pick.tot}$ students: $${eqChain('P', `\\frac{${pick.fav}}{${pick.tot}}`, `\\frac{${p.s.n}}{${p.s.d}}`)}$`, diagram: table };
     }
 
     // ---- experimental / relative frequency (MA4-PRO-C-01) ----
@@ -6954,7 +7010,7 @@ function genProbability(rng, diff, allowedOps) {
             clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Find the *relative frequency* (experimental probability) of "${labels[i]}".`,
             answer: fracStr(s.n, s.d),
             answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-            worked: `Relative frequency $= \\frac{\\text{frequency}}{\\text{total}} = \\frac{${fav}}{${total}} = \\frac{${s.n}}{${s.d}}$`,
+            worked: `Relative frequency $${eqChain('= \\frac{\\text{frequency}}{\\text{total}}', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
         };
     }
 
@@ -6972,7 +7028,7 @@ function genProbability(rng, diff, allowedOps) {
                     `There are $${fav}$ ${colour} and $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`,
                 ]);
                 return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                    worked: `$P = \\frac{${fav}}{${total}} = \\frac{${s.n}}{${s.d}}$` };
+                    worked: `$${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
             }
             if (variant === 1) {
                 const sides = rc(rng, [6, 8, 10]);
@@ -6988,7 +7044,7 @@ function genProbability(rng, diff, allowedOps) {
                     ? `A spinner has $${sides}$ equal sections numbered 1 to $${sides}$. Find P(${target}).`
                     : `A fair $${sides}$-sided die is rolled. Find P(${target}).`;
                 return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                    worked: `$P = \\frac{${fav}}{${sides}} = \\frac{${s.n}}{${s.d}}$`,
+                    worked: `$${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
                     diagram: spin ? { type: 'spinner', sectors: Array.from({ length: sides }, (_, i) => ({ label: i + 1 })) } : undefined };
             }
             // Coin / simple spinner
@@ -7000,7 +7056,7 @@ function genProbability(rng, diff, allowedOps) {
                 ? `A spinner has $${sections}$ equal sections, $${chosen}$ of which ${chosen === 1 ? 'is' : 'are'} shaded. Find the probability of landing on a shaded section.`
                 : `A wheel is divided into $${sections}$ equal parts. $${chosen}$ ${chosen === 1 ? 'is' : 'are'} coloured red. What is the probability of spinning red?`;
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$P = \\frac{${chosen}}{${sections}} = \\frac{${s.n}}{${s.d}}$`,
+                worked: `$${eqChain('P', `\\frac{${chosen}}{${sections}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
                 diagram: { type: 'spinner', sectors: Array.from({ length: sections }, (_, i) => ({ label: '', color: i < chosen ? (shadedVersion ? 'grey' : 'red') : 'white' })) } };
         }
         if (diff === 'Medium') {
@@ -7027,7 +7083,7 @@ function genProbability(rng, diff, allowedOps) {
                 ];
                 const phIdx = ri(rng, 0, phs.length - 1);
                 return { clue: phs[phIdx], answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                    worked: `$P = \\frac{${fav}}{${sides}} = \\frac{${s.n}}{${s.d}}$`,
+                    worked: `$${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
                     diagram: phIdx === 2 && sides <= 12 ? { type: 'spinner', sectors: Array.from({ length: sides }, (_, i) => ({ label: i + 1 })) } : undefined };
             }
             // 3-colour bag
@@ -7049,7 +7105,7 @@ function genProbability(rng, diff, allowedOps) {
                 `There are $${c1}$ ${col}, $${c2}$ ${col2} and $${c3}$ ${col3} balls in a bag. What is P(${target})?`,
             ]);
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$P = \\frac{${fav}}{${total}} = \\frac{${s.n}}{${s.d}}$` };
+                worked: `$${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
         // Hard
         const form = ri(rng, 0, 3);
@@ -7072,7 +7128,7 @@ function genProbability(rng, diff, allowedOps) {
                 `One card is drawn from a standard 52-card deck. What is P(${cond})?`,
             ]);
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$P = \\frac{${fav}}{52} = \\frac{${s.n}}{${s.d}}$` };
+                worked: `$${eqChain('P', `\\frac{${fav}}{52}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
         if (form === 1) {
             const c1 = ri(rng, 2, 8), c2 = ri(rng, 2, 8), c3 = ri(rng, 2, 6), c4 = ri(rng, 1, 5);
@@ -7088,7 +7144,7 @@ function genProbability(rng, diff, allowedOps) {
             const s = simplify(fav, total);
             const ph = `A bag has $${c1}$ ${col}, $${c2}$ ${col2}, $${c3}$ ${col3} and $${c4}$ ${col4} marbles. Find P(${target}).`;
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$P = \\frac{${fav}}{${total}} = \\frac{${s.n}}{${s.d}}$` };
+                worked: `$${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
         if (form === 2) {
             const sides = rc(rng, [8, 10, 12, 20]);
@@ -7109,7 +7165,7 @@ function genProbability(rng, diff, allowedOps) {
                 `A spinner has $${sides}$ equal sections numbered 1 to $${sides}$. Find P(${cond}).`,
             ]);
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$P = \\frac{${fav}}{${sides}} = \\frac{${s.n}}{${s.d}}$` };
+                worked: `$${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
         // form 3: frequency table
         const outcomes = ri(rng, 3, 5);
@@ -7121,7 +7177,7 @@ function genProbability(rng, diff, allowedOps) {
         const s = simplify(freqs[idx], total);
         const ph = `In an experiment, the outcomes and frequencies are: ${freqStr}. Find P(${labels[idx]}).`;
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-            worked: `$P = \\frac{${freqs[idx]}}{${total}} = \\frac{${s.n}}{${s.d}}$` };
+            worked: `$${eqChain('P', `\\frac{${freqs[idx]}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
     }
 
     if (op === 'complementary') {
@@ -7226,7 +7282,7 @@ function genProbability(rng, diff, allowedOps) {
                 `A bag has $${a}$ ${col1}, $${b}$ ${col2} and $${d - a - b}$ ${col3} marbles. One marble is drawn. What is P(${col1} or ${col2})?`,
             ]);
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$P = \\frac{${a} + ${b}}{${d}} = \\frac{${a + b}}{${d}} = \\frac{${s.n}}{${s.d}}$` };
+                worked: `$${eqChain('P', `\\frac{${a} + ${b}}{${d}}`, `\\frac{${a + b}}{${d}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
         // Two coin flips
         const ph = rc(rng, [
@@ -7251,7 +7307,7 @@ function genProbability(rng, diff, allowedOps) {
                 `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col2}) $= \\frac{${n2}}{${d2}}$. These are *independent*. Find P(${col1} and ${col2}).`,
             ]);
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$P = \\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}} = \\frac{${numProd}}{${denProd}} = \\frac{${s.n}}{${s.d}}$` };
+                worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
         // Die + coin
         const sides = rc(rng, [6, 8]);
@@ -7262,7 +7318,7 @@ function genProbability(rng, diff, allowedOps) {
             `A fair coin and a $${sides}$-sided die are used. What is P(heads and a $${target}$)?`,
         ]);
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-            worked: `$P = \\frac{1}{${sides}} \\times \\frac{1}{2} = \\frac{1}{${sides * 2}} = \\frac{${s.n}}{${s.d}}$` };
+            worked: `$${eqChain('P', `\\frac{1}{${sides}} \\times \\frac{1}{2}`, `\\frac{1}{${sides * 2}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
     }
     // Hard
     const form = ri(rng, 0, 2);
@@ -7277,7 +7333,7 @@ function genProbability(rng, diff, allowedOps) {
             `A spinner shows ${col1} with probability $\\frac{${n1}}{${d1}}$ and a die shows ${col2} with probability $\\frac{${n2}}{${d2}}$. Find P(both occur).`,
         ]);
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-            worked: `$P = \\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}} = \\frac{${numProd}}{${denProd}} = \\frac{${s.n}}{${s.d}}$` };
+            worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
     }
     if (form === 1) {
         // Without replacement
@@ -7294,7 +7350,7 @@ function genProbability(rng, diff, allowedOps) {
         const c0 = colour[0].toUpperCase();
         const nn = total - fav;
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-            worked: `$P = \\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}} = \\frac{${numProd}}{${denProd}} = \\frac{${s.n}}{${s.d}}$`,
+            worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
             diagram: { type: 'tree', first: [{ l: c0, p: `${fav}/${total}` }, { l: 'N', p: `${nn}/${total}` }],
                 second: [[{ l: c0, p: `${fav - 1}/${total - 1}` }, { l: 'N', p: `${nn}/${total - 1}` }],
                          [{ l: c0, p: `${fav}/${total - 1}` }, { l: 'N', p: `${nn - 1}/${total - 1}` }]] } };
@@ -7309,7 +7365,7 @@ function genProbability(rng, diff, allowedOps) {
         `P(A) $= \\frac{${n1}}{${d1}}$, P(B) $= \\frac{${n2}}{${d2}}$ and P(C) $= \\frac{${n3}}{${d3}}$. Events are *independent*. Find P(A and B and C).`,
     ]);
     return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-        worked: `$P = \\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}} \\times \\frac{${n3}}{${d3}} = \\frac{${numProd}}{${denProd}} = \\frac{${s.n}}{${s.d}}$` };
+        worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}} \\times \\frac{${n3}}{${d3}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
 }
 
 // ============================================================
@@ -7458,7 +7514,7 @@ function genRatiosRates(rng, diff, allowedOps) {
             }
             const ph = ratioStem(rng, diff, total, [a, b, c], unit);
             return { clue: ph, answer: `${A} : ${B} : ${C}`, answerDisplay: `$${A} : ${B} : ${C}$`,
-                worked: `$\\text{Total parts} = ${denom}, \\; \\text{each part} = ${share}$` };
+                worked: `$\\text{Total parts} = ${denom}, \\; \\text{each part} = ${share}, \\; ${A} : ${B} : ${C}$` };
         }
         const partsA = ri(rng, 1, diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4);
         const partsB = ri(rng, 1, diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4);
@@ -8111,7 +8167,7 @@ function genIndices(rng, diff, allowedOps) {
                 clue: phSum,
                 answer: String(sumP),
                 answerDisplay: `$${sumP}$`,
-                worked: `$${n} = ${idxForm(f, 'tex')}$, so the distinct primes add to $${f.map(({ p }) => p).join(' + ')} = ${sumP}$`,
+                worked: `$${n} = ${idxForm(f, 'tex')}$, so the distinct primes add to $${eqChain(f.map(({ p }) => p).join(' + '), String(sumP))}$`,
             };
         }
         // prime factorisation in index form (Medium)
@@ -8225,7 +8281,7 @@ function genIndices(rng, diff, allowedOps) {
             const full = build(x);
             const ph = rc(rng, [
                 `Find the smallest digit that can replace the ? in $${pat}$ so that the number is divisible by $${d}$.`,
-                `The number $${pat}$ has one missing digit, shown as ?. What is the smallest digit that makes the number divisible by $${d}$?`,
+                `The number $${pat}$ has one missing digit (the ?). What is the smallest digit that makes the number divisible by $${d}$?`,
                 `Find the smallest digit to put in place of the ? so that $${pat}$ is divisible by $${d}$.`,
                 `Which is the smallest digit that can replace the ? in $${pat}$ to make it divisible by $${d}$?`,
             ]);
@@ -8250,7 +8306,13 @@ function genIndices(rng, diff, allowedOps) {
         const d = rc(rng, divisors);
         const lo = diff === 'Easy' ? 20 : diff === 'Medium' ? 100 : 1000;
         const hi = diff === 'Easy' ? 200 : diff === 'Medium' ? 2000 : 99999;
-        const n = ri(rng, lo, hi);
+        // Balance Yes and No: a uniform draw was divisible only 25-27% of the time at Easy/Medium.
+        let n;
+        if (rng() < 0.5) {
+            n = d * ri(rng, Math.ceil(lo / d), Math.floor(hi / d));
+        } else {
+            do { n = ri(rng, lo, hi); } while (n % d === 0);
+        }
         const yes = n % d === 0;
         const digitSum = String(n).split('').reduce((s, c) => s + Number(c), 0);
         let evidence = '';
@@ -8848,7 +8910,7 @@ function genLinear(rng, diff, allowedOps) {
                 'Give a formula for the $n$th term of the pattern', 'Find the rule for the $n$th term of the number pattern'])} $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`,
             answer: `T=${fmtRule}`,
             answerDisplay: `$T_n = ${fmtRule}$`,
-            worked: `Common difference $= ${a}$, so $T_n = ${a}n${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${fmtRule}$`,
+            worked: `Common difference $= ${a}$, so $${eqChain('T_n', `${a}n${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`}`, fmtRule)}$`,
         };
     }
 
@@ -8950,7 +9012,7 @@ function genLinear(rng, diff, allowedOps) {
             clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
             answer: onLine ? 'Yes' : 'No',
             answerDisplay: onLine ? 'Yes' : 'No',
-            worked: `$y = ${m}(${px}) + ${c} = ${m * px + c}$. Since $${m * px + c} ${onLine ? '=' : '\\neq'} ${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
+            worked: `$y = ${m}(${px}) + ${c} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
         };
     }
 
@@ -11633,7 +11695,7 @@ function genPolynomials(rng, diff, allowedOps) {
         const clue = rc(rng, [
             `Test whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. Answer Yes or No.`,
             `Is $${_div(a)}$ a factor of $P(x) = ${pTxt}$? Answer Yes or No.`,
-            `Substitute to decide whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. (Yes/No)`,
+            `Substitute to decide whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. Answer Yes or No.`,
             `Does $${_div(a)}$ divide $P(x) = ${pTxt}$ exactly? Answer Yes or No.`,
         ]);
         const isFactor = Pa === 0;
@@ -11708,7 +11770,7 @@ function genPolynomials(rng, diff, allowedOps) {
     const Pk = a * k ** 3 + b * k ** 2 + c * k + dd;
     const poly2 = _poly(a, b, c, dd);
     const div = k < 0 ? `(x + ${-k})` : `(x - ${k})`;
-    return { clue: `Is $${div}$ a *factor* of $P(x) = ${poly2}$? (Yes/No, using the factor theorem.)`,
+    return { clue: `Using the factor theorem, is $${div}$ a *factor* of $P(x) = ${poly2}$? Answer Yes or No.`,
         answer: Pk === 0 ? 'Yes' : 'No', answerDisplay: Pk === 0 ? 'Yes' : 'No',
         worked: Pk === 0
             ? `$P(${k}) = 0$, so $${div}$ is a factor.`
@@ -12175,7 +12237,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
         q.clue = endPunct(tidyMath(q.clue));
         if (q.answerDisplay) q.answerDisplay = tidyMath(String(q.answerDisplay));
-        if (q.worked) q.worked = tidyMath(q.worked);
+        if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
         if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
 
         const ans = String(q.answer);

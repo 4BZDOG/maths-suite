@@ -86,7 +86,7 @@ test("Pythagoras' Theorem: sides satisfy a² + b² = c²", () => {
                 const named = q.clue.match(/\$([A-Z]{3})\$.*?right angle at \$([A-Z])\$/);
                 if (named && /hypotenuse/.test(q.clue)) {
                     const expected = named[1].split('').filter(x => x !== named[2]).join('');
-                    const opts = [...q.clue.matchAll(/^\([A-D]\) \$([A-Z]{2})\$$/gm)].map(m => m[1]);
+                    const opts = [...q.clue.matchAll(/^\([A-D]\) \$(.+)\$$/gm)].map(m => m[1]);
                     const got = opts.length ? opts['ABCD'.indexOf(q.answer)] : q.answer;
                     assert.equal(got, expected, `${q.clue} → ${q.answer}`);
                     checked++;

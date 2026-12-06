@@ -1,5 +1,5 @@
 // renderers/htmlUtils.js — Shared HTML rendering utilities
-import { parseMcqOptions, isMcqGrid } from './questionLayout.js';
+import { parseMcqOptions, isMcqGrid, splitMathList } from './questionLayout.js';
 
 export function esc(str) {
     if (!str) return '';
@@ -85,7 +85,11 @@ function applyMarkdownEmphasis(escaped) {
     // Split on math regions (preserves them as separate segments).
     const parts = escaped.split(/(\$[^$]+\$)/g);
     return parts.map(seg => {
-        if (seg.startsWith('$') && seg.endsWith('$')) return seg;
+        if (seg.startsWith('$') && seg.endsWith('$')) {
+            // A long list of numbers in one span cannot wrap; one span per item can.
+            const items = splitMathList(seg);
+            return items ? items.join(', ') : seg;
+        }
         return seg
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>');
@@ -131,7 +135,7 @@ export function formatClue(clue, { mcqGrid = true } = {}) {
         if (parsed && isMcqGrid(parsed)) {
             return _formatOneLine(parsed.stem)
                 + '<div class="clue-options clue-options--grid">'
-                + parsed.options.map(o => `<span class="clue-opt">(${o.letter}) ${applyMarkdownEmphasis(esc(o.text))}</span>`).join('')
+                + parsed.options.map(o => `<span class="clue-opt">(${o.letter})&nbsp;${applyMarkdownEmphasis(esc(o.text))}</span>`).join('')
                 + '</div>';
         }
         const stem = s.slice(0, nlIdx);

@@ -38,8 +38,8 @@ test('Pythagoras naming: the hypotenuse is the side joining the two non-right ve
             const expected = tri.split('').filter((x) => x !== right).join('');
             assert.ok(tri.includes(right), `seed${seed}: right-angle vertex ${right} not in ${tri}`);
             if (/^\(A\) /m.test(q.clue)) {
-                const opts = [...q.clue.matchAll(/^\([A-D]\) \$([A-Z]{2})\$$/gm)].map((m) => m[1]);
-                assert.equal(opts.length, 3, `seed${seed}: MCQ needs 3 options: "${q.clue}"`);
+                const opts = [...q.clue.matchAll(/^\([A-D]\) \$(.+)\$$/gm)].map((m) => m[1]);
+                assert.equal(opts.length, 4, `seed${seed}: MCQ needs 4 options (A)-(D): "${q.clue}"`);
                 assert.equal(opts['ABCD'.indexOf(q.answer)], expected, `seed${seed}: MCQ "${q.clue}" → ${q.answer}`);
                 assert.equal(opts.filter((o) => o === expected).length, 1, `seed${seed}: duplicate correct option`);
                 mcq++;
@@ -99,7 +99,7 @@ test('Pythagoras naming extra (direct): no diagram, answer is the side opposite 
         const right = q.clue.match(/at \$([A-Z])\$/)[1];
         const expected = tri.split('').filter((x) => x !== right).join('');
         const got = /^\(A\) /m.test(q.clue)
-            ? [...q.clue.matchAll(/^\([A-D]\) \$([A-Z]{2})\$$/gm)].map((m) => m[1])['ABCD'.indexOf(q.answer)]
+            ? [...q.clue.matchAll(/^\([A-D]\) \$(.+)\$$/gm)].map((m) => m[1])['ABCD'.indexOf(q.answer)]
             : q.answer;
         assert.equal(got, expected, `seed${seed}: "${q.clue}" → "${q.answer}"`);
         checked++;

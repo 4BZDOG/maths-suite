@@ -888,6 +888,61 @@ const cornerMarks = (x0, y0, dw, dh, s = 7) => [
 ];
 const dashG = { stroke: 'g', sw: 1.3, dash: true, op: 0.85 };
 
+// Clear space kept between a label's text and any stroke it names, in diagram
+// units. The PDF fits these diagrams at about 0.25 mm a unit, so 6 units is
+// roughly the 1.5 mm asked for; the preview scales the same way.
+const LABEL_GAP = 6;
+// Approximate text box of a label at (x, y) with the given anchor, as bboxOf()
+// measures it (the box is 0.55 em a character wide, 0.8 em above the baseline).
+function labelBox(s, size, x, y, anchor = 'middle') {
+    const w = String(s).length * size * 0.55;
+    const x0 = anchor === 'end' ? x - w : anchor === 'start' ? x : x - w / 2;
+    return { x0, x1: x0 + w, y0: y - size * 0.8, y1: y + size * 0.25 };
+}
+// Half-width and half-height of that box, for offsetting a label from a stroke.
+const labelHalf = (s, size) => ({ hw: String(s).length * size * 0.55 / 2, hh: size * 0.525 });
+// Baseline offset that centres the text's box on a point (the box centre sits
+// 0.275 em above the baseline).
+const centreBase = (size) => size * 0.275;
+// True when the segment a→b passes within `gap` of the box (sampled every half unit).
+function segNearBox(box, a, b, gap) {
+    const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
+    for (let i = 0; i <= n; i++) {
+        const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
+        if (x > box.x0 - gap && x < box.x1 + gap && y > box.y0 - gap && y < box.y1 + gap) return true;
+    }
+    return false;
+}
+// Position for a label centred on side P→Q, pushed off the side along its normal
+// (the normal that points away from `away`) so its text keeps LABEL_GAP clear.
+function sideLabelAt(P, Q, away, s, size) {
+    const mx = (P[0] + Q[0]) / 2, my = (P[1] + Q[1]) / 2;
+    const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
+    let nx = -(Q[1] - P[1]) / L, ny = (Q[0] - P[0]) / L;
+    if (nx * (away[0] - mx) + ny * (away[1] - my) > 0) { nx = -nx; ny = -ny; }
+    const { hw, hh } = labelHalf(s, size);
+    const d = hw * Math.abs(nx) + hh * Math.abs(ny) + LABEL_GAP;
+    return { x: mx + nx * d, y: my + ny * d + centreBase(size) };
+}
+// Position for an angle label at vertex V, on the bisector of the angle between
+// the rays to P and Q. It starts clear of the arc (radius arcR) and moves outward
+// only as far as needed to clear every side in `sides` (a list of [a, b] pairs).
+function bisectorLabelAt(V, P, Q, s, size, arcR, sides) {
+    const u = (p) => { const d = Math.hypot(p[0] - V[0], p[1] - V[1]) || 1; return [(p[0] - V[0]) / d, (p[1] - V[1]) / d]; };
+    const [u1, u2] = [u(P), u(Q)];
+    let bx = u1[0] + u2[0], by = u1[1] + u2[1];
+    const bl = Math.hypot(bx, by) || 1; bx /= bl; by /= bl;
+    const { hw, hh } = labelHalf(s, size);
+    const ext = hw * Math.abs(bx) + hh * Math.abs(by);
+    const at = (t) => ({ x: V[0] + bx * t, y: V[1] + by * t + centreBase(size) });
+    const t0 = arcR + ext + LABEL_GAP;
+    for (let t = t0; t < t0 + 400; t += 0.5) {
+        const p = at(t), box = labelBox(s, size, p.x, p.y);
+        if (!sides.some(([a, b]) => segNearBox(box, a, b, LABEL_GAP))) return p;
+    }
+    return at(t0);
+}
+
 // diagram: { type:'rectangle', l, w, missing:'area'|'perimeter' }
 function rectanglePrims({ l, w: wv, missing }) {
     const VW = 210, VH = 112, boxW = 122, boxH = 64;
@@ -953,9 +1008,8 @@ function generalTrianglePrims({ sides = {}, angles = {}, missing }) {
     const sideL = (k, P, Q) => {
         const val = k === missing ? '?' : (sides[k] != null ? sides[k] : null);
         if (val == null) return;
-        const mx = (P[0] + Q[0]) / 2, my = (P[1] + Q[1]) / 2;
-        let ox = mx - cen[0], oy = my - cen[1]; const L = Math.hypot(ox, oy) || 1; ox /= L; oy /= L;
-        items.push(lbl(mx + ox * 16, my + oy * 16 + 4, `${k} = ${val}`, { missing: k === missing }));
+        const at = sideLabelAt(P, Q, cen, `${k} = ${val}`, 11);
+        items.push(lbl(at.x, at.y, `${k} = ${val}`, { missing: k === missing }));
     };
     angL('A', A); angL('B', B); angL('C', C);
     sideL('a', B, C); sideL('b', A, C); sideL('c', A, B);
@@ -1028,18 +1082,20 @@ function rightTriangleTrigPrims({ opp, adj, hyp, angle, missing }) {
     const VH = 142, adjPx = 106, oppPx = 78;
     const A = [52, VH - 20], B = [A[0] + adjPx, A[1]], C = [A[0], A[1] - oppPx];
     const v = (k, val) => (missing === k ? '?' : (val == null ? null : String(val)));
-    const hl = Math.hypot(B[0] - C[0], B[1] - C[1]);
-    const nx = (B[1] - C[1]) / hl, ny = -(B[0] - C[0]) / hl;
     const arcR = 20;
-    const baL = Math.hypot(A[0] - B[0], A[1] - B[1]), bcL = Math.hypot(C[0] - B[0], C[1] - B[1]);
-    let bx = (A[0] - B[0]) / baL + (C[0] - B[0]) / bcL, by = (A[1] - B[1]) / baL + (C[1] - B[1]) / bcL;
-    const bl = Math.hypot(bx, by) || 1; bx /= bl; by /= bl;
+    // The angle label sits on the bisector at B, clear of the arc and both legs.
+    const angTxt = missing === 'angle' ? '?' : `${angle}°`;
+    const ap = bisectorLabelAt(B, A, C, angTxt, 11, arcR, [[A, B], [B, C], [C, A]]);
     const items = [poly([A, B, C]), rAng(A[0], A[1], 1, 0, 0, -1, 10, 1.5), ...arcAt(B, A, C, arcR),
-        lbl(B[0] + bx * (arcR + 13), B[1] + by * (arcR + 13) + 3, missing === 'angle' ? '?' : `${angle}°`, { missing: missing === 'angle' })];
+        lbl(ap.x, ap.y, angTxt, { missing: missing === 'angle' })];
     const al = v('adj', adj), ol = v('opp', opp), hl2 = v('hyp', hyp);
     if (al != null) items.push(lbl((A[0] + B[0]) / 2, A[1] + 17, `adj = ${al}`, { size: 10, missing: missing === 'adj' }));
     if (ol != null) items.push(lbl(A[0] - 8, (A[1] + C[1]) / 2 + 4, `opp = ${ol}`, { anchor: 'end', size: 10, missing: missing === 'opp' }));
-    if (hl2 != null) items.push(lbl((B[0] + C[0]) / 2 + nx * 26, (B[1] + C[1]) / 2 + ny * 26 + 4, `hyp = ${hl2}`, { size: 10, missing: missing === 'hyp' }));
+    if (hl2 != null) {
+        // The hypotenuse label sits off its outer side (away from the right angle at A).
+        const hp = sideLabelAt(B, C, A, `hyp = ${hl2}`, 10);
+        items.push(lbl(hp.x, hp.y, `hyp = ${hl2}`, { size: 10, missing: missing === 'hyp' }));
+    }
     return fitPrims(items, 5);
 }
 
