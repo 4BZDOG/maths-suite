@@ -3938,12 +3938,17 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const a = rc(rng, [38, 47, 53, 61, 74, 82, 119, 134]);
         const form = ri(rng, 0, 1);
         if (form === 0) {
+            // Two steps, and the answer is not the given angle: the corresponding angle at
+            // the lower intersection equals a, and its co-interior partner is 180° − a.
             const ph = rc(rng, [
-                `Two parallel lines are cut by a transversal. A *corresponding* angle is $${a}$°. Find the equal angle.`,
-                `State the *corresponding* angle to $${a}$° on a pair of parallel lines.`,
-                `Corresponding angles are equal. One is $${a}$°. What is the *other* corresponding angle?`,
+                `Two parallel lines are cut by a transversal. An angle of $${a}$° is marked at the upper intersection. Find the *co-interior* angle to the *corresponding* angle at the lower intersection.`,
+                `A transversal cuts two parallel lines, and one angle at the top intersection is $${a}$°. Find the angle co-interior to the angle corresponding to it at the bottom intersection.`,
+                `Parallel lines are cut by a transversal. The upper angle shown is $${a}$°. Calculate the *co-interior* angle to the *corresponding* angle below it.`,
+                `An angle of $${a}$° sits at the top of a transversal crossing two parallel lines. What is the angle co-interior to the angle corresponding to it at the bottom?`,
             ]);
-            return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
+            return { clue: ph, answer: String(180 - a), answerDisplay: `${180 - a}°`,
+                worked: `Corresponding angles are equal, so the lower corresponding angle is $${a}$°. Co-interior angles sum to $180$°, so the answer is $180 - ${a} = ${180 - a}$°`,
+                diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
         }
         const ph = rc(rng, [
             `Two parallel lines are cut by a transversal. An *alternate* angle is $${a}$°. Find the equal angle.`,
@@ -5004,13 +5009,19 @@ function _genStatisticsS5Op(rng, diff, op) {
         const iqr = q3 - q1;
         if (iqr <= 0) return null;
         const choices = diff === 'Easy'
-            ? ['Q1', 'Q3', 'median', 'min', 'max', 'range']
+            ? ['Q1', 'Q3', 'median', 'min', 'max', 'range', 'five']
             : diff === 'Medium'
-            ? ['Q1', 'Q3', 'median', 'IQR', 'min', 'max', 'range']
-            : ['IQR', 'Q1', 'Q3', 'min', 'max', 'range'];
+            ? ['Q1', 'Q3', 'median', 'IQR', 'min', 'max', 'range', 'five']
+            : ['IQR', 'Q1', 'Q3', 'min', 'max', 'range', 'five'];
         const choice = rc(rng, choices);
         let ans, clueQ, wk;
-        if (choice === 'Q1') { ans = q1; clueQ = 'Find **Q1** (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
+        if (choice === 'five') {
+            // The full summary, written in order: min, Q1, median, Q3, max.
+            ans = `${data[0]}, ${q1}, ${med}, ${q3}, ${data[n - 1]}`;
+            clueQ = 'Find the **five-number summary** (minimum, Q1, median, Q3 and maximum)';
+            wk = `Minimum $${data[0]}$, median $${med}$ and maximum $${data[n - 1]}$; Q_1 is the median of the lower half and Q_3 that of the upper half, giving $${ans}$.`;
+        }
+        else if (choice === 'Q1') { ans = q1; clueQ = 'Find **Q1** (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
         else if (choice === 'Q3') { ans = q3; clueQ = 'Find **Q3** (upper quartile)'; wk = `Upper half $${upper.join(', ')}$; its median $= ${q3}$, so $Q_3 = ${q3}$.`; }
         else if (choice === 'median') { ans = med; clueQ = 'Find the **median**'; wk = `Middle of the $${n}$ ordered values $${medArr.join(', ')}$, so median $= ${med}$.`; }
         else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the **interquartile range (IQR)**'; wk = `$\\text{IQR} = Q_3 - Q_1 = ${q3} - ${q1} = ${iqr}$`; }
@@ -5295,7 +5306,11 @@ function _genGeometryS5Op(rng, diff, op) {
         }
         // Medium: find the scale factor from one matching pair, then apply it.
         const scale = ri(rng, 2, 4);
-        const a = ri(rng, 3, 9), b = ri(rng, 3, 9);
+        const a = ri(rng, 3, 9);
+        let b = ri(rng, 3, 9);
+        // The asked side must differ from the given side, and its answer must not be a clue number.
+        for (let t = 0; t < 12 && (b === a || [a, a * scale].includes(b * scale)); t++) b = ri(rng, 3, 9);
+        if (b === a || [a, a * scale, b].includes(b * scale)) return null;
         const u = 'cm';
         const ph = rc(rng, [
             `Two similar triangles have corresponding sides. If one triangle has a side of $${a}$ ${u} and the *corresponding* side of the larger triangle is $${a * scale}$ ${u}, find the side corresponding to $${b}$ ${u}.`,
@@ -6199,7 +6214,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const u = _geoUnit(height);
                 const ph = rc(rng, [
                     `An isosceles triangle has a base of $${base}$ ${u} and a perpendicular height of $${height}$ ${u}. Find the apex angle $\\theta$ (to 1 d.p.).`,
-                    `The base of an isosceles triangle is $${base}$ ${u} long and its perpendicular height is $${height}$ ${u}. Calculate the angle $\\theta$ at the apex.`,
+                    `The base of an isosceles triangle is $${base}$ ${u} long and its perpendicular height is $${height}$ ${u}. Calculate the angle $\\theta$ at the apex (to 1 d.p.).`,
                 ]);
                 return {
                     clue: ph, answer: `${apex}°`, answerDisplay: `$\\theta = ${apex}$°`,
@@ -6214,7 +6229,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const theta = round(Math.atan2(h, d) * 180 / Math.PI, 1);
                 const ph = rc(rng, [
                     `A $${h}$ m tall tree casts a shadow $${d}$ m long on level ground. Find the angle of elevation of the sun, $\\theta$ (to 1 d.p.).`,
-                    `At one time of day, a $${h}$ m pole casts a shadow $${d}$ m long. Calculate the angle of elevation of the sun, $\\theta$.`,
+                    `At one time of day, a $${h}$ m pole casts a shadow $${d}$ m long. Calculate the angle of elevation of the sun, $\\theta$ (to 1 d.p.).`,
                 ]);
                 return {
                     clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
@@ -6229,7 +6244,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const u = _geoUnit(c);
             const ph = rc(rng, [
                 `A right-angled triangle has hypotenuse $${c}$ ${u} and a shorter leg of $${a}$ ${u}. Find the angle $\\theta$ opposite the longer leg (to 1 d.p.).`,
-                `In a right triangle the hypotenuse is $${c}$ ${u} and one leg is $${a}$ ${u}. Find the angle $\\theta$ opposite the leg you have not been given.`,
+                `In a right triangle the hypotenuse is $${c}$ ${u} and one leg is $${a}$ ${u}. Find the angle $\\theta$ opposite the unknown leg (to 1 d.p.).`,
             ]);
             return {
                 clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
@@ -6288,7 +6303,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         // Always show one decimal place (68.96° is "69.0°", not "69°").
         const shown = theta.toFixed(1);
         return {
-            clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
+            clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
             worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${shown}°$`,
             diagram: { type: 'right-triangle-trig', opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
         };
@@ -6369,7 +6384,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         ];
         const [sceneKind, ph] = rc(rng, scenes);
         return {
-            clue: ph, answer: `${angle}°`, answerDisplay: `${angle}°`,
+            clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${angle}°`, answerDisplay: `${angle}°`,
             worked: `$\\tan(\\theta) = \\frac{${height}}{${dist}} \\Rightarrow \\theta = ${angle}°$`,
             diagram: { type: 'scene', kind: sceneKind, height, dist, angle, missing: 'angle' },
         };
@@ -6429,17 +6444,19 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'general-triangle', sides: { a: aV, b: bV }, angles: { C }, missing: 'c' },
             };
         }
-        const aAngles = diff === 'Easy' ? [30, 45, 60] : [25, 30, 35, 40, 45, 50, 55, 60];
+        // Easy and Medium: every question has an OBTUSE angle (B, or the included angle C
+        // in the area branch), with A acute so that A + B < 180.
+        const aAngles = diff === 'Easy' ? [20, 25, 30, 35, 40] : [25, 30, 35, 40, 45, 50];
         const A = rc(rng, aAngles);
         const aVal = diff === 'Easy' ? ri(rng, 4, 10) : ri(rng, 5, 15);
-        // Medium: area of a triangle  A = ½·a·b·sin C  (acute included angle)
+        // Medium: area of a triangle  A = ½·a·b·sin C  (obtuse included angle, sin C = sin(180° − C))
         if (diff === 'Medium' && rng() < 0.35) {
             const a2 = ri(rng, 5, 14), b2 = ri(rng, 5, 14);
-            const C = rc(rng, [30, 45, 60, 75]);
+            const C = rc(rng, [100, 110, 120, 125, 135]);
             const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
             const ph = rc(rng, [
-                `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an *included* angle $C = ${C}$°. Find its area (to 1 d.p.).`,
-                `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and included angle $C = ${C}$°.`,
+                `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an *obtuse* included angle $C = ${C}$°. Find its area (to 1 d.p.).`,
+                `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and obtuse included angle $C = ${C}$° (to 1 d.p.).`,
             ]);
             return {
                 clue: ph, answer: String(area), answerDisplay: `${area} cm²`,
@@ -6447,12 +6464,12 @@ function genTrigonometry(rng, diff, allowedOps) {
                 diagram: { type: 'general-triangle', sides: { a: a2, b: b2 }, angles: { C } },
             };
         }
-        const bAngles = diff === 'Easy' ? [20, 35, 50, 80] : [20, 25, 35, 40, 50, 55, 70, 80, 100, 110, 120, 130, 135];
+        const bAngles = diff === 'Easy' ? [100, 110, 120, 130] : [100, 105, 110, 115, 120, 125];
         const B = rc(rng, bAngles);
         if (A + B >= 180) return null;
         const b = round(aVal * Math.sin(B * Math.PI / 180) / Math.sin(A * Math.PI / 180), 1);
         if (b < 1 || b > 40) return null;
-        const ph = rc(rng, [
+        const phSine = rc(rng, [
             `In a triangle, $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$.`,
             `Using the sine rule: $a = ${aVal}$ cm, $A = ${A}$°, $B = ${B}$°. Find $b$.`,
             `A triangle has $\\angle A = ${A}$°, $\\angle B = ${B}$° and side $a = ${aVal}$ cm. Calculate $b$ using the *sine rule*.`,
@@ -6462,7 +6479,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A triangle has side $a = ${aVal}$ cm opposite $\\angle A = ${A}$°, and $\\angle B = ${B}$°. Find side $b$ using the sine rule.`,
         ]);
         return {
-            clue: ph, answer: String(b), answerDisplay: `${b} cm`,
+            clue: phSine.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: String(b), answerDisplay: `${b} cm`,
             worked: `$\\frac{b}{\\sin(${B}°)} = \\frac{${aVal}}{\\sin(${A}°)} \\Rightarrow b = ${b}$ cm`,
             diagram: { type: 'general-triangle', sides: { a: aVal }, angles: { A, B }, missing: 'b' },
         };
@@ -6563,7 +6580,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const absE = Math.abs(eastward);
             const dir = eastward >= 0 ? 'east' : 'west';
             return {
-                clue: ph, answer: String(absE), answerDisplay: `${absE} km ${dir}`,
+                clue: `${ph} Give your answer to 1 decimal place.`, answer: String(absE), answerDisplay: `${absE} km ${dir}`,
                 worked: `$\\text{E/W} = ${dist} \\times \\sin(${bearing}°) = ${absE}$ km ${dir}`,
                 diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'east' },
             };
@@ -6577,7 +6594,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         const absN = Math.abs(northward);
         const dir = northward >= 0 ? 'north' : 'south';
         return {
-            clue: ph, answer: String(absN), answerDisplay: `${absN} km ${dir}`,
+            clue: `${ph} Give your answer to 1 decimal place.`, answer: String(absN), answerDisplay: `${absN} km ${dir}`,
             worked: `$\\text{N/S} = ${dist} \\times \\cos(${bearing}°) = ${absN}$ km ${dir}`,
             diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'north' },
         };
@@ -9306,7 +9323,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         const tests = [
             { name: 'SSS', desc: 'three pairs of equal sides' },
             { name: 'SAS', desc: 'two equal sides and the included angle' },
-            { name: 'AAS', desc: 'two equal angles and one corresponding side' },
+            { name: 'AAS', desc: 'two equal angles and a side that is not between them' },
             { name: 'RHS', desc: 'right angle, equal hypotenuse and one equal side' },
         ];
         if (diff === 'Easy') {
@@ -9353,9 +9370,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                     `Triangles ABC and DEF each have a right angle, at B and at E. In ABC, $AB = ${a}$ cm and $BC = ${b}$ cm. In DEF, $DE = ${a}$ cm and the hypotenuse $DF = ${c}$ cm. Are they congruent? State the test.`,
                     `Two right-angled triangles each have a hypotenuse of $${c}$ cm and a shorter side of $${a}$ cm. Are they congruent? State the test.`,
                 ]),
-                answer: 'RHS',
-                answerDisplay: 'RHS',
-                worked: `Both have a right angle, equal side ($${a}$ cm) and equal hypotenuse ($${c}$ cm) → RHS.`,
+                answer: 'Yes, RHS',
+                answerDisplay: 'Yes, RHS',
+                worked: `Both have a right angle, equal side ($${a}$ cm) and equal hypotenuse ($${c}$ cm) → RHS, so they are congruent.`,
             };
         }
         const ang = ri(rng, 30, 80);
@@ -9367,9 +9384,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 `Two triangles have a pair of sides $${a}$ cm and $${b}$ cm, with the angle of $${ang}$° held between them. What test, if any, shows they are congruent?`,
                 `Triangle LMN has $LM = ${a}$ cm and $MN = ${b}$ cm, with $\\angle M = ${ang}$°. Triangle RST has $RS = ${a}$ cm and $ST = ${b}$ cm, with $\\angle S = ${ang}$°. Are they congruent? State the test.`,
             ]),
-            answer: 'SAS',
-            answerDisplay: 'SAS',
-            worked: `Two equal sides ($${a}$ cm, $${b}$ cm) and the included angle ($${ang}°$) → SAS.`,
+            answer: 'Yes, SAS',
+            answerDisplay: 'Yes, SAS',
+            worked: `Two equal sides ($${a}$ cm, $${b}$ cm) and the included angle ($${ang}°$) → SAS, so they are congruent.`,
         };
     }
 
@@ -9397,13 +9414,16 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         }
         if (diff === 'Medium') {
             // Find the scale factor, then a missing side
+            // The asked side must be a different side of PQR from the given pair, and its
+            // matching length must not already appear in the clue (else the answer is given).
             const k = rc(rng, [2, 3, 4, 1.5, 2.5]);
             const a = ri(rng, 4, 10);
             const aImg = a * k;
-            if (!Number.isInteger(aImg)) return genPropsOfFigures(rng, diff, allowedOps);
-            const b = ri(rng, 3, 8);
+            if (!Number.isInteger(aImg)) return null;
+            let b = ri(rng, 3, 8);
+            for (let t = 0; t < 12 && (b === a || [a, aImg].includes(b * k) || !Number.isInteger(b * k)); t++) b = ri(rng, 3, 8);
             const bImg = b * k;
-            if (!Number.isInteger(bImg)) return genPropsOfFigures(rng, diff, allowedOps);
+            if (b === a || !Number.isInteger(bImg) || [a, aImg, b].includes(bImg)) return null;
             const ph = rc(rng, [
                 `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Find the side corresponding to $${b}$ cm.`,
                 `Two similar triangles have a pair of corresponding sides of $${a}$ cm and $${aImg}$ cm. What is the length of the side that corresponds to $${b}$ cm?`,
@@ -11417,9 +11437,13 @@ function genNetworks(rng, diff, allowedOps) {
     const op = rc(rng, pool);
 
     if (op === 'euler') {
-        // V + F - E = 2 for a connected planar graph
+        // V + F - E = 2 for a connected planar graph. A simple connected planar
+        // graph with V >= 3 has V - 1 <= E <= 3V - 6 (K5 has 10 edges and is not
+        // planar), so every drawn (V, E) pair must sit inside that band.
         const V = ri(rng, 4, diff === 'Easy' ? 7 : 10);
-        const E = ri(rng, V - 1 + (diff === 'Easy' ? 1 : 2), V + (diff === 'Hard' ? 8 : 5));
+        const eLo = V - 1 + (diff === 'Easy' ? 1 : 2);
+        const eHi = Math.min(V + (diff === 'Hard' ? 8 : 5), 3 * V - 6);
+        const E = ri(rng, eLo, eHi);
         const F = 2 - V + E;
         // Hard rearranges the formula (find V or E); Easy and Medium find F.
         const ask = diff === 'Hard' ? rc(rng, ['V', 'E']) : 'F';
@@ -11498,7 +11522,33 @@ function genNetworks(rng, diff, allowedOps) {
             worked: `Edges $= \\tfrac{1}{2}\\sum\\deg = \\tfrac{1}{2}(${sum}) = ${E}$`, diagram: dgm };
     }
 
-    // euler-trail: classify by the count of odd-degree vertices
+    if (diff === 'Hard') {
+        // Hard is a different question from Medium's classification: how many edges
+        // must be added so every vertex has even degree (an Eulerian circuit). Each
+        // added edge fixes two odd vertices, so the answer is (odd vertices) / 2.
+        const nH = ri(rng, 4, 6);
+        const oddH = rc(rng, [2, 4]);
+        const degH = [];
+        for (let i = 0; i < nH; i++) degH.push(i < oddH ? ri(rng, 1, 2) * 2 - 1 : ri(rng, 1, 3) * 2);
+        for (let i = degH.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [degH[i], degH[j]] = [degH[j], degH[i]]; }
+        const addH = oddH / 2;
+        const dgmH = _networkDiagram(degH);
+        const listH = degH.join(', ');
+        const clueH = dgmH
+            ? rc(rng, [
+                `The connected network drawn below has vertices of degree $${listH}$. What is the least number of *edges* that must be added so that it has an *Eulerian circuit*?`,
+                `Look at the network drawn below, whose vertices have degrees $${listH}$. Find the fewest *new edges* needed to make every vertex even, so that an *Eulerian circuit* exists.`,
+            ])
+            : rc(rng, [
+                `A connected network has vertices of degree $${listH}$. What is the least number of *edges* that must be added so that it has an *Eulerian circuit*?`,
+                `A connected network has vertices of degree $${listH}$. Find the fewest *new edges* needed to make every vertex even, so that an *Eulerian circuit* exists.`,
+            ]);
+        return { clue: clueH, answer: String(addH), answerDisplay: `$${addH}$`,
+            worked: `$${oddH}$ odd-degree vertices; each new edge joins two of them, so $\\tfrac{${oddH}}{2} = ${addH}$ edge${addH === 1 ? '' : 's'} must be added.`,
+            diagram: dgmH };
+    }
+
+    // euler-trail: classify by the count of odd-degree vertices (Easy and Medium)
     const n = diff === 'Easy' ? 4 : ri(rng, 4, 6);
     const kind = rc(rng, ['circuit', 'trail', 'neither']);
     // build a degree list with the required number of odd-degree vertices
@@ -12134,6 +12184,18 @@ const ALL_SUBTOPICS = Object.keys(GENERATORS);
  * @param {boolean} [opts.includePath] - include Stage 5 Path ops (default false)
  * @returns {Array} clue bank items
  */
+// A precision stated in the clue ("to 1 d.p.", "correct to 2 decimal places") fixes the
+// decimals every number in the displayed answer must show, trailing zeros included:
+// 16 cm -> 16.0 cm, 3.5 -> 3.50. Numbers inside maths powers, subscripts or braces
+// (x^2, \frac{3}{4}) are left alone.
+function _applyStatedDp(clue, display) {
+    const m = String(clue).match(/\b(\d+)\s*(?:d\.p\.|decimal places?)/i);
+    if (!m || display == null) return display;
+    const dp = Number(m[1]);
+    return String(display).replace(/(?<![A-Za-z_^{\\.\d])-?\d+(?:\.\d+)?(?!\d)/g,
+        (tok) => Number(tok).toFixed(dp));
+}
+
 export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
@@ -12236,12 +12298,12 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
         q.clue = endPunct(tidyMath(q.clue));
-        if (q.answerDisplay) q.answerDisplay = tidyMath(String(q.answerDisplay));
+        if (q.answerDisplay) q.answerDisplay = _applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
         if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
         if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
 
         const ans = String(q.answer);
-        const displayStr = String(q.answerDisplay || ans);
+        const displayStr = _applyStatedDp(q.clue, String(q.answerDisplay || ans));
         if (!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') continue;
 
         if (seenClues.has(q.clue)) continue;

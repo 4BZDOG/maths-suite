@@ -77,6 +77,11 @@ test('Networks degree/edges & Eulerian classification are correct', () => {
                             const list = q.diagram ? q.diagram.degrees : fromClue(/degrees \$([\d, ]+)\$/);
                             assert.equal(Number(q.answer), list.reduce((x, y) => x + y, 0) / 2, `${diff}/seed${seed}: ${q.clue}`);
                         }
+                    } else if (diff === 'Hard') {
+                        // Hard asks for the edges to add to reach an Eulerian circuit (checked in
+                        // test/topics/stage5-fixes-measure.test.mjs), not the classification.
+                        checked++;
+                        continue;
                     } else {
                         const list = q.diagram ? q.diagram.degrees : fromClue(/degree \$([\d, ]+)\$/);
                         const odd = list.filter(d => d % 2 === 1).length;

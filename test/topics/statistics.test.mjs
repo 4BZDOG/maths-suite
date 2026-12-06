@@ -177,6 +177,12 @@ test('Statistics (Stage 5) five-number-summary: every statistic matches', () => 
                 const data = parseDataList(q.clue);
                 if (!data) continue;
                 const f = five(data), a = Number(q.answer), c = q.clue;
+                // The full five-number summary asks for all five values, in order.
+                if (/five-number summary/.test(c)) {
+                    assert.equal(q.answer, [f.min, f.q1, f.med, f.q3, f.max].join(', '), `${diff}/seed${seed}: "${c.slice(0, 70)}…"`);
+                    checked++;
+                    continue;
+                }
                 let exp = null;
                 if (/interquartile|IQR/.test(c)) exp = f.iqr;
                 else if (/Q1|lower quartile/.test(c)) exp = f.q1;
