@@ -543,7 +543,7 @@ function _genAlgMultiplyExtra(rng, diff) {
     const ans = mono(1, [[v, a], [w, b]]);
     return { clue: `Write $${factors.join(' \\times ')}$ in index form.`,
         answer: ans, answerDisplay: `$${ans}$`,
-        worked: `Group the repeated factors: $${v}$ appears ${a} times and $${w}$ appears ${b} times, giving $${ans}$` };
+        worked: `Group the repeated factors: $${v}$ appears ${a} times and $${w}$ appears ${b === 1 ? 'once' : `${b} times`}, giving $${ans}$` };
 }
 
 export const EXAM_OPS = {

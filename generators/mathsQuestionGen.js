@@ -2165,6 +2165,20 @@ function _surdStr(k, rad) {
     return k === 1 ? `\\sqrt{${rad}}` : `${k}\\sqrt{${rad}}`;
 }
 
+// Roots (p ± k√rad)/a in fully reduced form: divide p, k and a by their common gcd,
+// then drop a denominator of 1. Returns the answer key string and the LaTeX.
+// Requires a > 0 and rad square-free (so √rad is already in simplest form).
+function _surdRoots(p, k, rad, a) {
+    const g = gcd(gcd(Math.abs(p), k), a);
+    const P = p / g, K = k / g, A = a / g;
+    const surd = _surdStr(K, rad);
+    const key = A === 1 ? `${P}±${K}√${rad}` : `(${P}±${K}√${rad})/${A}`;
+    const tex = A === 1
+        ? (P === 0 ? `\\pm ${surd}` : `${P} \\pm ${surd}`)
+        : `\\dfrac{${P === 0 ? '' : `${P} `}\\pm ${surd}}{${A}}`;
+    return { key, tex };
+}
+
 // "(2x - 3)" style binomial: coefficient of the variable (1 is implicit) and a
 // non-zero constant, with the sign spaced so it never prints as "+ -3".
 function _binomStr(coef, v, k) {
@@ -2337,12 +2351,14 @@ function _genQuadFormula(rng, diff) {
         } while ((disc <= 0 || Number.isInteger(Math.sqrt(disc))) && guard < 60);
         if (disc <= 0 || Number.isInteger(Math.sqrt(disc))) { b = 5; c = -2; disc = b * b - 4 * a * c; }
         const { k, rad } = _surd(disc);
-        const surdPart = rad === 1 ? `${k}` : _surdStr(k, rad);
+        const roots = _surdRoots(-b, k, rad, 2 * a);
+        // working: √disc → k√rad (simplest surd), then cancel the common factor
+        const simpleSurd = k === 1 ? `\\sqrt{${rad}}` : `${k}\\sqrt{${rad}}`;
         return {
             clue: `Use the quadratic formula to solve, giving exact answers:\n$${eqn(a, b, c)} = 0$`,
-            answer: `(${-b}±${k}√${rad})/${2 * a}`,
-            answerDisplay: `$x = \\dfrac{${-b} \\pm ${surdPart}}{${2 * a}}$`,
-            worked: `$x = \\dfrac{${-b} \\pm \\sqrt{${b}^2 - 4(${a})(${c})}}{2(${a})} = \\dfrac{${-b} \\pm \\sqrt{${disc}}}{${2 * a}}$`,
+            answer: roots.key,
+            answerDisplay: `$x = ${roots.tex}$`,
+            worked: `$x = \\dfrac{${-b} \\pm \\sqrt{(${b})^2 - 4(${a})(${c})}}{2(${a})} = \\dfrac{${-b} \\pm \\sqrt{${disc}}}{${2 * a}} = \\dfrac{${-b} \\pm ${simpleSurd}}{${2 * a}} = ${roots.tex}$`,
         };
     }
     if (diff === 'Medium') {
@@ -2568,6 +2584,101 @@ function _genSimultaneousNonlinear(rng, diff) {
     };
 }
 
+// Equations / simultaneous: set in contexts (the Algebra option keeps the bare pairs of
+// equations, so the two sets differ). Each kind keeps the clue shape the progression
+// tests parse: Easy = two linear equations, Medium = one equation multiplied first,
+// Hard = a worded set-up or a rearrangement / two-way multiplication.
+function _genEquationsSimultaneous(rng, diff) {
+    const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
+    const sgn = (k) => (k < 0 ? `- ${-k}` : `+ ${k}`);
+
+    if (diff === 'Easy') {
+        if (rng() < 0.3) {
+            // graphical: read the intersection of two plotted lines
+            const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
+            const SL = [-3, -2, -1, 1, 2, 3];
+            const m1 = rc(rng, SL);
+            let m2 = rc(rng, SL); if (m1 === m2) m2 = -m1;
+            const c1 = y - m1 * x, c2 = y - m2 * x;
+            if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return _genEquationsSimultaneous(rng, diff);
+            const e1 = _linEqStr(m1, c1).full, e2 = _linEqStr(m2, c2).full;
+            return { clue: `The lines $y = ${e1}$ and $y = ${e2}$ are plotted on the grid. Read the point where they meet to solve the pair of equations.`,
+                answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
+                worked: `The lines cross at $(${x}, ${y})$, so $x = ${x}$ and $y = ${y}$.`,
+                diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
+                    lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
+        }
+        if (rng() < 0.5) {
+            const x = ri(rng, 2, 9), y = ri(rng, 1, x - 1), a = x + y, b = x - y;
+            const lead = rc(rng, [
+                'A café sells muffins for $x$ dollars and scones for $y$ dollars. Find both prices:',
+                'Two prices, $x$ dollars (muffin) and $y$ dollars (scone), satisfy these equations. Solve them:',
+                'A bakery charges $x$ dollars per loaf and $y$ dollars per roll. Solve for both prices:',
+            ]);
+            return { clue: `${lead}\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
+                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
+        }
+        const x = ri(rng, 1, 8), c = ri(rng, 1, 6), y = x + c, a = x + y;
+        const lead = rc(rng, [
+            'A garden has $x$ rose bushes and $y$ tulip bushes. Solve for $x$ and $y$:',
+            'The numbers of two kinds of plant, $x$ and $y$, satisfy these equations. Solve them:',
+            'A class has $x$ boys and $y$ girls. Find the number of each:',
+        ]);
+        return { clue: `${lead}\n$y = x ${sgn(c)}$\n$x + y = ${a}$`, ...sol(x, y),
+            worked: `Substitute $y = x ${sgn(c)}$ into $x + y = ${a}$: $2x ${sgn(c)} = ${a}$, so $x = ${x}$ and $y = ${x} ${sgn(c)} = ${y}$` };
+    }
+
+    if (diff === 'Medium') {
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
+        const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 4, 5].filter(v => v !== k));
+        const P = a * x + k * y, Q = x + y;
+        const lead = rc(rng, [
+            'A shop sells pens for $x$ cents and pencils for $y$ cents. Solve:',
+            'A stall sells $x$ small bags and $y$ large bags. Solve:',
+            'A hall holds $x$ adults and $y$ children. Solve these simultaneous equations:',
+        ]);
+        const first = `$${a === 1 ? '' : a}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
+        const eqs = rng() < 0.5 ? `${second}\n${first}` : `${first}\n${second}`;
+        return { clue: `${lead}\n${eqs}`, ...sol(x, y),
+            worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; subtract from the first: $${a - k}x = ${P - k * Q}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+
+    // Hard: one of six set-ups
+    const kind = ri(rng, 0, 5);
+    if (kind === 0) {
+        const x = ri(rng, 2, 12), y = ri(rng, 2, 12);
+        const pA = rc(rng, [6, 8, 10, 12]), pS = rc(rng, [3, 4, 5]), N = x + y, T = pA * x + pS * y;
+        return { clue: `Adult tickets cost \\$${pA} and child tickets cost \\$${pS}. A total of ${N} tickets were sold for \\$${T}. Find the number of adult tickets, $x$, and child tickets, $y$.`,
+            ...sol(x, y), worked: `$x + y = ${N}$ and $${pA}x + ${pS}y = ${T}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 1) {
+        const x = ri(rng, 2, 9), y = ri(rng, 2, 9), N = x + y, V = 5 * x + 10 * y;
+        return { clue: `A purse holds ${N} coins, all of them 5 cent or 10 cent coins, worth ${V} cents in total. Find $x$, the number of 5 cent coins, and $y$, the number of 10 cent coins.`,
+            ...sol(x, y), worked: `$x + y = ${N}$ and $5x + 10y = ${V}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 2) {
+        const y = ri(rng, 4, 15), N = ri(rng, 1, 6), x = 2 * y + N, S = x + y;
+        return { clue: `The sum of their ages is ${S}. In ${N} ${N === 1 ? 'year' : 'years'}, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`,
+            ...sol(x, y), worked: `$x + y = ${S}$ and $x - 2y = ${N}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 3) {
+        const [a, b, L] = rc(rng, [[2, 3, 6], [3, 4, 12], [2, 5, 10]]);
+        const x = ri(rng, 1, 8), y = ri(rng, 1, 8), p = (L / a) * x + (L / b) * y, S = x + y;
+        return { clue: `Solve simultaneously:\n$\\dfrac{x}{${a}} + \\dfrac{y}{${b}} = \\dfrac{${p}}{${L}}$\n$x + y = ${S}$`,
+            ...sol(x, y), worked: `Multiply by ${L}: $${L / a}x + ${L / b}y = ${p}$ with $x + y = ${S}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    if (kind === 4) {
+        const x = ri(rng, 2, 6), m = rc(rng, [2, 3]), a = ri(rng, 1, m * x - 1), y = m * x - a, S = x + y;
+        return { clue: `Solve simultaneously:\n$y + ${a} = ${m}x$\n$x + y = ${S}$`,
+            ...sol(x, y), worked: `Rearrange the first equation to $y = ${m}x ${sgn(-a)}$, then substitute into $x + y = ${S}$: $${m + 1}x ${sgn(-a)} = ${S}$, so $x = ${x}$ and $y = ${y}$` };
+    }
+    const x = ri(rng, 1, 6), y = ri(rng, 1, 6);
+    const a = rc(rng, [2, 3, 4]), c = rc(rng, [2, 3]), b = rc(rng, [1, 2, 3]), d = rc(rng, [1, 2, 3]);
+    const P = a * x + b * y, Q = c * x - d * y;
+    return { clue: `Solve:\n$${a}x + ${b}y = ${P}$\n$${c}x - ${d}y = ${Q}$`, ...sol(x, y),
+        worked: `Multiply the first equation by ${c} and the second by ${a}: $${a * c}x + ${b * c}y = ${P * c}$ and $${a * c}x - ${a * d}y = ${Q * a}$; subtract, so $x = ${x}$ and $y = ${y}$` };
+}
+
 function genEquations(rng, diff, allowedOps) {
     const ALL = ['one-step', 'two-step', 'both-sides', 'brackets', 'substitution',
                  'fractions', 'quadratic-square', 'inequalities', 'simultaneous',
@@ -2575,8 +2686,8 @@ function genEquations(rng, diff, allowedOps) {
     const pool = ALL.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
-    // simultaneous equations reuse the tested Algebra implementation
-    if (op === 'simultaneous') return _genAlgebraOp(rng, diff, 'simultaneous');
+    // simultaneous equations in context (Algebra keeps the bare pairs)
+    if (op === 'simultaneous') return _genEquationsSimultaneous(rng, diff);
     if (op === 'complete-square') return _genCompleteSquare(rng, diff);
     if (op === 'quad-formula') return _genQuadFormula(rng, diff);
     if (op === 'simultaneous-nonlinear') return _genSimultaneousNonlinear(rng, diff);
@@ -3386,7 +3497,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const ph2 = rc(rng, [
             `An item costs $\\$${cost2}$. It is marked up by $${pct2}\\%$. Find the selling price.`,
             `Find the selling price of a $\\$${cost2}$ item after a $${pct2}\\%$ mark-up.`,
-            `A shopkeeper buys an item for $\\$${cost2}$ and adds $${pct2}\\%$ profit. What is the selling price?`,
+            `A shopkeeper buys an item for $\\$${cost2}$ and marks it up by $${pct2}\\%$ on cost. What is the selling price?`,
             `Calculate the selling price of an item costing $\\$${cost2}$ after a $${pct2}\\%$ mark-up.`,
             `An item costing $\\$${cost2}$ is marked up by $${pct2}\\%$. What is the selling price?`,
             `A $\\$${cost2}$ item is sold after a $${pct2}\\%$ mark-up is added to its cost. Determine the selling price.`,
@@ -3402,9 +3513,9 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const sell = round(cost * (1 + pctProfit / 100), 2);
             if (!Number.isInteger(sell)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
             const ph = rc(rng, [
-                `Find the selling price: cost $\\$${cost}$, mark-up $${pctProfit}\\%$`,
-                `An item costs $\\$${cost}$. Calculate the selling price after a $${pctProfit}\\%$ mark-up.`,
-                `Determine the selling price of a $\\$${cost}$ item with a $${pctProfit}\\%$ profit margin.`,
+                `Find the selling price: cost $\\$${cost}$, mark-up $${pctProfit}\\%$ on cost`,
+                `An item costs $\\$${cost}$. Calculate the selling price after a $${pctProfit}\\%$ mark-up on cost.`,
+                `Determine the selling price of a $\\$${cost}$ item marked up by $${pctProfit}\\%$ on cost.`,
             ]);
             return { clue: ph, answer: String(sell), answerDisplay: `$${money(sell)}`, worked: `$\\$${cost} \\times ${1 + pctProfit / 100} = \\$${sell}$` };
         }
@@ -4229,7 +4340,7 @@ function _genSimultaneous(rng, diff) {
     // worded: ages (x older, y younger); in N years x + N = 2(y + N), so x - 2y = N
     const yy = ri(rng, 3, 12), xx = 2 * yy + ri(rng, 1, 8);
     const S = xx + yy, N = xx - 2 * yy;
-    return { clue: `The sum of two people's ages is ${S}. In ${N} years, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`, ...sol(xx, yy),
+    return { clue: `The sum of two people's ages is ${S}. In ${N} ${N === 1 ? 'year' : 'years'}, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`, ...sol(xx, yy),
         worked: `The equations are $x + y = ${S}$ and $x - 2y = ${N}$; subtract: $3y = ${S - N}$, so $y = ${yy}$ and $x = ${S} - ${yy} = ${xx}$` };
 }
 
@@ -4619,13 +4730,19 @@ function _genAlgebraOp(rng, diff, op) {
         const n1 = rc(rng, [2, 3, 5]), n2 = rc(rng, [2, 3, 5, 6]);
         const prod = k1 * k2;
         const radicand = n1 * n2;
-        const sqPart = Math.floor(Math.sqrt(radicand));
-        if (sqPart * sqPart === radicand) {
-            return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: String(prod * sqPart), answerDisplay: `$${prod * sqPart}$`,
-                worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}} = ${prod} \\times ${sqPart} = ${prod * sqPart}$` };
+        // Simplest form: pull the largest square factor out of the radical (k·√r = (k·sq)·√rad).
+        const { k: sq, rad } = _surd(radicand);
+        const outer = prod * sq;
+        if (rad === 1) {
+            return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: String(outer), answerDisplay: `$${outer}$`,
+                worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}} = ${prod} \\times ${sq} = ${outer}$` };
         }
-        return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: `${prod}√${radicand}`, answerDisplay: `$${prod}\\sqrt{${radicand}}$`,
-            worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${prod}\\sqrt{${radicand}}$` };
+        const simplified = sq === 1
+            ? `${prod === 1 ? '' : prod}\\sqrt{${radicand}}`
+            : `${prod}\\sqrt{${radicand}} = ${prod} \\times ${sq}\\sqrt{${rad}} = ${outer}\\sqrt{${rad}}`;
+        return { clue: `${sv}\n$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}}$`, answer: outer === 1 ? `√${rad}` : `${outer}√${rad}`,
+            answerDisplay: outer === 1 ? `$\\sqrt{${rad}}$` : `$${outer}\\sqrt{${rad}}$`,
+            worked: `$${k1}\\sqrt{${n1}} \\times ${k2}\\sqrt{${n2}} = ${simplified}$` };
     }
 
     return null;
@@ -6672,6 +6789,7 @@ function genNonLinear(rng, diff, allowedOps) {
         const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
         const bStr = bCoeff > 0 ? `+ ${bCoeff}x` : bCoeff < 0 ? `- ${Math.abs(bCoeff)}x` : '';
         const cStr = cCoeff === 0 ? '' : (cCoeff > 0 ? ` + ${cCoeff}` : ` - ${Math.abs(cCoeff)}`);
+        const hp = h < 0 ? `(${h})` : `${h}`;   // bracket a negative vertex x-value: (−1)², never −1²
         if (rng() < 0.5) {
             const ph = `Find the *axis of symmetry* of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
             return {
@@ -6682,7 +6800,7 @@ function genNonLinear(rng, diff, allowedOps) {
         const ph = `Find the *vertex* of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
         return {
             clue: ph, answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
-            worked: `$x = -\\frac{${bCoeff}}{${2 * a}} = ${h}, \\; y = ${a === 1 ? '' : a + '\\times'}${h}^2 ${bStr.replace('x', `\\times ${h}`)}${cStr} = ${k}$`,
+            worked: `$x = -\\frac{${bCoeff}}{${2 * a}} = ${h}, \\; y = ${a === 1 ? '' : a + '\\times'}${hp}^2 ${bStr.replace('x', `\\times ${hp}`)}${cStr} = ${k}$`,
         };
     }
 
@@ -6699,6 +6817,8 @@ function genNonLinear(rng, diff, allowedOps) {
         const kPart = k2 === 0 ? '' : (k2 > 0 ? ` + ${k2}` : ` - ${Math.abs(k2)}`);
         const eq = `${aStr}${xPart}^2${kPart}`;
         const yIntercept = a * h2 * h2 + k2;
+        // y-intercept working substitutes x = 0 (not x = h): (0 - h)² for a shifted vertex
+        const at0 = h2 === 0 ? '0' : `(0 ${h2 > 0 ? `- ${h2}` : `+ ${-h2}`})`;
         if (diff === 'Hard') {
             const ph = rc(rng, [
                 `For $y = ${eq}$, state the vertex, direction it opens, and $y$-intercept.`,
@@ -6709,7 +6829,7 @@ function genNonLinear(rng, diff, allowedOps) {
             const answerDisplay = `Vertex $(${h2}, ${k2})$, opens ${opens}, $y$-int $= ${yIntercept}$`;
             const answer = `(${h2},${k2})${opens[0].toUpperCase()}y=${yIntercept}`;
             return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a },
-                worked: `$\\text{Vertex } (${h2}, ${k2}), \\text{ opens ${opens} (${maxMin})}, y\\text{-int} = ${a === 1 ? '' : a + ' \\times '}${h2}^2${kPart} = ${yIntercept}$` };
+                worked: `$\\text{Vertex } (${h2}, ${k2}), \\text{ opens ${opens} (${maxMin})}. \\text{Set } x = 0: y = ${a === 1 ? '' : a === -1 ? '-' : a + ' \\times '}${at0}^2${kPart} = ${yIntercept}$` };
         }
         const ph = rc(rng, [
             `For $y = ${eq}$, state the vertex and direction it opens.`,
@@ -6774,7 +6894,8 @@ function genNonLinear(rng, diff, allowedOps) {
                 `Classify the relationship: $${eq}$.`,
             ]);
         const hints = { parabola: '$x^2$ term', exponential: '$a^x$ form', hyperbola: '$xy = k$ form', 'straight line': '$mx + c$ form',cubic: '$x^3$ term', 'square root': '$\\sqrt{x}$ form' };
-        return { clue: ph, answer: type, answerDisplay: type, worked: `${hints[type]} indicates a ${type}` };
+        const article = /^[aeiou]/i.test(type) ? 'an' : 'a';
+        return { clue: ph, answer: type, answerDisplay: type, worked: `${hints[type]} indicates ${article} ${type}` };
     }
 
     return null;
@@ -8075,15 +8196,17 @@ function genIndices(rng, diff, allowedOps) {
             return { clue: `${verb}\n$${base}^0 + ${extra}$`, answer: String(ans), answerDisplay: `$${ans}$`,
                 worked: `$${base}^0 + ${extra} = 1 + ${extra} = ${ans}$` };
         }
-        // Hard
-        const base = ri(rng, 2, 10), k = ri(rng, 3, 8);
+        // Hard: a zero index and a negative index together, with a pronumeral to substitute
+        // (x⁰ = 1 and x⁻ⁿ = 1/xⁿ), so the working is more than Medium's numeric zero index
+        const hx = rc(rng, [2, 3, 4]), hm = ri(rng, 2, 6), ha = ri(rng, 2, 9);
         if (rng() < 0.5) {
-            const j = ri(rng, 1, k - 1);
-            return { clue: `${verb}\n$${k} \\times ${base}^0 - ${j}$`, answer: String(k - j), answerDisplay: `$${k - j}$`,
-                worked: `$${k} \\times 1 - ${j} = ${k - j}$` };
+            const coef = hm * hx * hx, ans = ha + hm;
+            return { clue: `${verb}\n$${ha}x^0 + ${coef}x^{-2}$, when $x = ${hx}$`, answer: String(ans), answerDisplay: `$${ans}$`,
+                worked: `$${ha} \\times ${hx}^0 + ${coef} \\times ${hx}^{-2} = ${ha} \\times 1 + \\dfrac{${coef}}{${hx * hx}} = ${ha} + ${hm} = ${ans}$` };
         }
-        return { clue: `${verb}\n$${k} \\times ${base}^0$`, answer: String(k), answerDisplay: `$${k}$`,
-            worked: `$${k} \\times ${base}^0 = ${k} \\times 1 = ${k}$` };
+        const coef1 = hm * hx, ans1 = ha + hm;
+        return { clue: `${verb}\n$${coef1}x^{-1} + ${ha}x^0$, when $x = ${hx}$`, answer: String(ans1), answerDisplay: `$${ans1}$`,
+            worked: `$${coef1} \\times ${hx}^{-1} + ${ha} \\times ${hx}^0 = \\dfrac{${coef1}}{${hx}} + ${ha} \\times 1 = ${hm} + ${ha} = ${ans1}$` };
     }
 
     // ---- Number properties (MA4-IND-C-01): primes / HCF·LCM / divisibility ----
@@ -8175,15 +8298,25 @@ function genIndices(rng, diff, allowedOps) {
         let n = ri(rng, lo, hi);
         while (isPrime(n)) n = ri(rng, lo, hi); // need a composite to factorise
         const f = factorise(n);
-        const phFactor = rc(rng, [
-            `Express $${n}$ as a product of its *prime factors* (use index notation).`,
-            `Express $${n}$ as a product of primes, using index notation.`,
-            `Express $${n}$ in index form as a product of its prime factors.`,
-            `Express $${n}$ as a product of prime numbers in index form.`,
-            `Express $${n}$ as a product of prime factors, using index notation.`,
-            `Write $${n}$ as a product of primes in index notation.`,
-            `What are the prime factors of $${n}$? Give your answer in index form.`,
-        ]);
+        // Index form only makes sense when some prime repeats (exponent ≥ 2); otherwise
+        // ask for the plain product of the prime factors.
+        const repeatedPrime = f.some(({ e }) => e >= 2);
+        const phFactor = repeatedPrime
+            ? rc(rng, [
+                `Express $${n}$ as a product of its *prime factors* (use index notation).`,
+                `Express $${n}$ as a product of primes, using index notation.`,
+                `Express $${n}$ in index form as a product of its prime factors.`,
+                `Express $${n}$ as a product of prime numbers in index form.`,
+                `Express $${n}$ as a product of prime factors, using index notation.`,
+                `Write $${n}$ as a product of primes in index notation.`,
+                `What are the prime factors of $${n}$? Give your answer in index form.`,
+            ])
+            : rc(rng, [
+                `Express $${n}$ as a product of its *prime factors*.`,
+                `Express $${n}$ as a product of primes.`,
+                `Write $${n}$ as a product of prime numbers.`,
+                `What are the prime factors of $${n}$? Write them as a product.`,
+            ]);
         return {
             clue: phFactor,
             answer: idxForm(f, 'plain'),
@@ -8420,7 +8553,18 @@ function genAlgebraicIndices(rng, diff, allowedOps) {
                 answer: `${v}^${s}`, answerDisplay: `$${P(v, s)}$`,
                 worked: `$${v}^{\\frac{${a}}{2}+\\frac{${b}}{2}} = ${v}^{\\frac{${a + b}}{2}} = ${P(v, s)}$` };
         }
-        // (k·x^p)^(1/n) where k is a perfect n-th power and p divisible by n
+        if (diff === 'Hard') {
+            // negative fractional index: (k·x^p)^(−1/n) = 1 / (k'·x^(p/n)), k a perfect n-th power
+            const hroots = [[2, [[4, 2], [9, 3], [16, 4], [25, 5]]], [3, [[8, 2], [27, 3], [64, 4]]]];
+            const [hn, hpool] = rc(rng, hroots);
+            const [hk, hkr] = rc(rng, hpool);
+            const hp = hn * ri(rng, 1, 3), houtP = hp / hn;
+            const hAns = houtP === 1 ? `1/${hkr}${v}` : `1/${hkr}${v}^${houtP}`;
+            return { clue: `${simp}\n$(${hk}${P(v, hp)})^{-\\frac{1}{${hn}}}$`,
+                answer: hAns, answerDisplay: `$\\dfrac{1}{${hkr}${P(v, houtP)}}$`,
+                worked: `A negative index means the reciprocal: $(${hk}${P(v, hp)})^{-\\frac{1}{${hn}}} = \\dfrac{1}{(${hk}${P(v, hp)})^{\\frac{1}{${hn}}}} = \\dfrac{1}{${hkr}${P(v, houtP)}}$` };
+        }
+        // (k·x^p)^(1/n) where k is a perfect n-th power and p divisible by n (Medium)
         const roots = [[2, [[4, 2], [9, 3], [16, 4], [25, 5]]], [3, [[8, 2], [27, 3], [64, 4]]]];
         const [n, pool2] = rc(rng, roots);
         const [k, kr] = rc(rng, pool2);
@@ -9798,18 +9942,21 @@ function genVariation(rng, diff, allowedOps) {
         };
     }
     if (hType === 1) {
-        const k = ri(rng, 2, 6);
-        const x1 = ri(rng, 2, 5), y1 = k * x1 * x1;
-        let x2v = ri(rng, 2, 6); if (x2v === x1) x2v = x1 + 1;
-        const y2 = k * x2v * x2v;
+        // y ∝ 1/√x: choose the root s1 and y1 so that k = y1·s1 is a whole number
+        const y1 = ri(rng, 2, 8), s1 = ri(rng, 2, 5);
+        const k = y1 * s1;
+        const sArr = [2, 3, 4, 5, 6, 8, 10].filter(s => s !== s1 && k % s === 0);
+        if (sArr.length === 0) return genVariation(rng, diff, allowedOps);
+        const s2 = rc(rng, sArr);
+        const y2 = k / s2;
         return {
             clue: rc(rng, [
-                `$y$ is **directly proportional** to $x^2$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
-                `$y \\propto x^2$. Given $y = ${y1}$ when $x = ${x1}$, find $x$ when $y = ${y2}$.`,
+                `$y$ is **inversely proportional** to $\\sqrt{x}$. When $x = ${s1 * s1}$, $y = ${y1}$. Find $y$ when $x = ${s2 * s2}$.`,
+                `$y \\propto \\dfrac{1}{\\sqrt{x}}$. Given $y = ${y1}$ when $x = ${s1 * s1}$, find $y$ when $x = ${s2 * s2}$.`,
             ]),
-            answer: String(x2v),
-            answerDisplay: `$x = ${x2v}$`,
-            worked: `$k = \\frac{${y1}}{${x1}^2} = ${k}$. $x^2 = \\frac{${y2}}{${k}} = ${x2v * x2v}$. $x = \\sqrt{${x2v * x2v}} = ${x2v}$`,
+            answer: String(y2),
+            answerDisplay: `$y = ${y2}$`,
+            worked: `$y = \\frac{k}{\\sqrt{x}}$. $k = ${y1} \\times \\sqrt{${s1 * s1}} = ${y1} \\times ${s1} = ${k}$. $y = \\frac{${k}}{\\sqrt{${s2 * s2}}} = \\frac{${k}}{${s2}} = ${y2}$`,
         };
     }
     // hType 2: y ∝ 1/x²
@@ -11870,16 +12017,25 @@ function genLogarithms(rng, diff, allowedOps) {
             answer: String(root), answerDisplay: `$x = ${root}$`,
             worked: `$x(x - ${k}) = ${b}^{${c}} = ${T} \\Rightarrow x = ${root}$ (reject the negative root).` };
     }
-    if (rng() < 0.5) {
+    if (diff === 'Easy') {
+        // exponential equation with a whole-number solution: b^x = b^k
         const x = ri(rng, 2, 5);
-        return { clue: rc(rng, [`Solve for $x$: $${base}^x = ${base ** x}$.`, `Find $x$ if $${base}^x = ${base ** x}$.`, `Solve $${base}^x = ${base ** x}$ for $x$.`]),
+        return { clue: rc(rng, [`Solve for $x$: $${base}^x = ${base ** x}$.`, `Find $x$ if $${base}^x = ${base ** x}$.`, `Solve $${base}^x = ${base ** x}$ for $x$.`,
+                `Solve the equation $${base}^x = ${base ** x}$.`, `Find the value of $x$ when $${base}^x = ${base ** x}$.`, `Determine $x$, given that $${base}^x = ${base ** x}$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`,
             worked: `$${base}^x = ${base}^{${x}} \\Rightarrow x = ${x}$.` };
     }
-    const n = ri(rng, 2, 4);
-    return { clue: rc(rng, [`Solve for $x$: $\\log_{${base}}(x) = ${n}$.`, `Find $x$ if $\\log_{${base}}(x) = ${n}$.`, `Solve $\\log_{${base}}(x) = ${n}$ for $x$.`]),
-        answer: String(base ** n), answerDisplay: `$x = ${base ** n}$`,
-        worked: `$x = ${base}^{${n}} = ${base ** n}$.` };
+    // Medium: a logarithm with a linear argument, log_b(ax + c) = n → write as an exponential first
+    const a = rc(rng, [1, 2, 3]), x0 = ri(rng, 1, 6), n = rc(rng, [2, 3]);
+    const N = base ** n, c = N - a * x0;
+    if (c === 0) return genLogarithms(rng, diff, allowedOps);
+    const arg = `${a === 1 ? '' : a}x ${c < 0 ? '-' : '+'} ${Math.abs(c)}`;
+    return { clue: rc(rng, [`Solve for $x$: $\\log_{${base}}(${arg}) = ${n}$.`, `Find $x$ if $\\log_{${base}}(${arg}) = ${n}$.`, `Solve $\\log_{${base}}(${arg}) = ${n}$ for $x$.`,
+            `Solve the equation $\\log_{${base}}(${arg}) = ${n}$.`, `Find the value of $x$ when $\\log_{${base}}(${arg}) = ${n}$.`, `Determine $x$, given that $\\log_{${base}}(${arg}) = ${n}$.`]),
+        answer: String(x0), answerDisplay: `$x = ${x0}$`,
+        worked: a === 1
+            ? `$${arg} = ${base}^{${n}} = ${N}$, so $x = ${x0}$.`
+            : `$${arg} = ${base}^{${n}} = ${N}$, so $${a}x = ${N - c}$ and $x = ${x0}$.` };
 }
 
 // ---- Functions: notation, domain/range, circles, hyperbolas ----
@@ -11900,18 +12056,14 @@ function genFunctions(rng, diff, allowedOps) {
             worked: `$f(${k}) = ${a}(${k}) ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${val}$.` };
     }
     if (op === 'evaluate' && diff === 'Hard') {
-        // an extra step: a composite g(k) fed into f, or an unknown input found from f(x) = v
-        const p = ri(rng, 1, 3), q = ri(rng, -3, 3), L = polyStr([[p, 'x'], [q, '']]);
-        if (rng() < 0.5) {
-            const k = rc(rng, [-3, -2, -1, 1, 2, 3]), g = k * k, val = p * g + q;
-            return { clue: rc(rng, [`If $f(x) = ${L}$ and $g(x) = x^2$, evaluate $f(g(${k}))$.`, `Given $f(x) = ${L}$ and $g(x) = x^2$, find $f(g(${k}))$.`]),
-                answer: String(val), answerDisplay: `$${val}$`,
-                worked: `$g(${k}) = ${g}$, so $f(${g}) = ${p}(${g}) ${q < 0 ? '-' : '+'} ${Math.abs(q)} = ${val}$.` };
-        }
-        const x0 = ri(rng, -4, 4), v = p * x0 + q;
-        return { clue: rc(rng, [`If $f(x) = ${L}$, find $x$ when $f(x) = ${v}$.`, `Given $f(x) = ${L}$, solve $f(x) = ${v}$ for $x$.`]),
-            answer: String(x0), answerDisplay: `$x = ${x0}$`,
-            worked: `$${p}x ${q < 0 ? '-' : '+'} ${Math.abs(q)} = ${v}$, so $${p}x = ${v - q}$ and $x = ${x0}$.` };
+        // composition f(g(k)) with g(x) = x²: square k, then substitute the result into a
+        // quadratic f (a different skill from evaluating one quadratic at k)
+        const a = rc(rng, [1, 2]), b = ri(rng, -3, 3), c = ri(rng, -3, 3), k = rc(rng, [-3, -2, -1, 1, 2, 3]);
+        const Lf = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]), G = k * k;
+        const val = a * G * G + b * G + c;
+        return { clue: rc(rng, [`If $f(x) = ${Lf}$ and $g(x) = x^2$, evaluate $f(g(${k}))$.`, `Given $f(x) = ${Lf}$ and $g(x) = x^2$, find $f(g(${k}))$.`]),
+            answer: String(val), answerDisplay: `$${val}$`,
+            worked: `$g(${k}) = ${G}$, so $f(${G}) = ${a}(${G})^2${b === 0 ? '' : ` ${b < 0 ? '-' : '+'} ${Math.abs(b)}(${G})`}${c === 0 ? '' : ` ${c < 0 ? '-' : '+'} ${Math.abs(c)}`} = ${val}$.` };
     }
     if (op === 'evaluate') {
         const a = ri(rng, 1, 3), b = ri(rng, -4, 4), c = ri(rng, -5, 5);
@@ -12253,7 +12405,8 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         seenClues.add(q.clue);
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
-            topic: TOPIC_MAP[st] || 'Number',
+            topic: st,                          // the topic the user selected (SUB_OPS key)
+            category: TOPIC_MAP[st] || 'Number', // colour group for the sheet's topic pill
             difficulty: diff,
             clue: q.clue || '',
             answer: ans,

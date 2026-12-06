@@ -58,7 +58,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     let html = outcomesHeaderHtml + `<div class="problem-set-grid" data-cols="${cols}">`;
 
     questions.forEach((item, i) => {
-        const topicColor = TOPIC_COLOURS[item.topic] || '#64748b';
+        const topicColor = TOPIC_COLOURS[item.category || item.topic] || '#64748b';
         const topicBadge = showTopic
             ? `<span class="problem-tag" style="background:${topicColor}18; color:${ink(topicColor)}; border:1px solid ${topicColor}35;">${esc(item.topic)}</span>`
             : '';
