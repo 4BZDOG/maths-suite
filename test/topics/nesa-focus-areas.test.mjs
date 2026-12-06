@@ -74,6 +74,24 @@ test("Pythagoras' Theorem: sides satisfy a² + b² = c²", () => {
                 // Only the two cm-leg templates are checked here; the richer
                 // families (rectangle diagonal, point distance, applied) are
                 // covered in test/topics/pythagoras.test.mjs via the diagram.
+                // Diagram-less exam extras (Easy / Medium): a surd estimate and naming the hypotenuse.
+                const surd = q.clue.match(/sqrt\{(\d+)\}.*consecutive whole numbers|consecutive whole numbers.*sqrt\{(\d+)\}/);
+                if (surd) {
+                    const n = Number(surd[1] ?? surd[2]), k = Math.floor(Math.sqrt(n));
+                    assert.ok(k * k < n && n < (k + 1) * (k + 1), `${q.clue}: ${n} is a perfect square`);
+                    assert.equal(q.answer, `${k} and ${k + 1}`, `${q.clue} → ${q.answer}`);
+                    checked++;
+                    continue;
+                }
+                const named = q.clue.match(/\$([A-Z]{3})\$.*?right angle at \$([A-Z])\$/);
+                if (named && /hypotenuse/.test(q.clue)) {
+                    const expected = named[1].split('').filter(x => x !== named[2]).join('');
+                    const opts = [...q.clue.matchAll(/^\([A-D]\) \$([A-Z]{2})\$$/gm)].map(m => m[1]);
+                    const got = opts.length ? opts['ABCD'.indexOf(q.answer)] : q.answer;
+                    assert.equal(got, expected, `${q.clue} → ${q.answer}`);
+                    checked++;
+                    continue;
+                }
                 if (/Find the hypotenuse of a right-angled triangle/.test(q.clue)) { [a, b] = nums; c = ans; }
                 else if (/has hypotenuse \$\d+\\text\{ cm\}\$ and one shorter side/.test(q.clue)) { [c, a] = nums; b = ans; }
                 else continue;
@@ -82,9 +100,7 @@ test("Pythagoras' Theorem: sides satisfy a² + b² = c²", () => {
             }
         }
     }
-    // Easy Pythagoras now also draws diagram-less naming / surd-estimate extras (exam-measurement),
-    // which this checker does not parse, so the floor is lower than the diagram-only count.
-    assert.ok(checked > 80, `only ${checked} Pythagoras questions verified`);
+    assert.ok(checked > 100, `only ${checked} Pythagoras questions verified`);
 });
 
 // ---- Time: 12-hour pm converts to +12 in 24-hour time ---------
