@@ -3808,18 +3808,19 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const form = ri(rng, 0, 1);
             if (form === 0) {
                 const ph = rc(rng, [
-                    `Two parallel lines are cut by a transversal. A *corresponding* angle is $${a}$°. Find the equal angle.`,
-                    `Corresponding angles are equal. One is $${a}$°. Find the *other* corresponding angle.`,
-                    `State the *corresponding* angle to $${a}$° on a pair of parallel lines.`,
+                    `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that *corresponds* to it, giving a reason.`,
+                    `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the *corresponding* angle $x$ and name the angle relationship.`,
+                    `On a pair of parallel lines, one angle is $${a}$°. Find the *corresponding* angle $x$, giving a reason.`,
                 ]);
-                return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
+                // The value equals the given angle, so the reason is what the question tests.
+                return { clue: ph, answer: String(a), answerDisplay: `${a}° (corresponding angles, parallel lines)`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
             }
             const ph = rc(rng, [
-                `Two parallel lines are cut by a transversal. An *alternate* angle is $${a}$°. Find the equal angle.`,
-                `Alternate angles are equal. One measures $${a}$°. Find its *alternate* angle.`,
-                `State the *alternate* angle to $${a}$° on a pair of parallel lines.`,
+                `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that is *alternate* to it, giving a reason.`,
+                `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the *alternate* angle $x$ and name the angle relationship.`,
+                `On a pair of parallel lines, one angle is $${a}$°. Find the *alternate* angle $x$, giving a reason.`,
             ]);
-            return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
+            return { clue: ph, answer: String(a), answerDisplay: `${a}° (alternate angles, parallel lines)`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
         }
         if (type === 5) {
             // find area of rectangle given perimeter and width (no diagram)
