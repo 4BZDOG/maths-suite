@@ -144,9 +144,10 @@ export const SUB_OPS = {
     ],
     'Non-linear Relationships': [
         { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
-        // Mixed: linear / hyperbola / cubic identification (Path) with
-        // quadratic and exponential identification (Core). Majority Path.
-        { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
+        // Core: straight line, parabola and exponential only.
+        { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
+        // Path: the wider set (cubic, hyperbola, square root, circle) with the Core types mixed in.
+        { key: 'identify-graph-path', label: 'Identify graph type (incl. cubic, hyperbola, circle)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
         { key: 'parabola-sketch',   label: 'Parabola: sketch',      stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
     ],
     'Probability': [
@@ -222,8 +223,7 @@ export const SUB_OPS = {
         { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
         // Mixed: gradient-intercept (Core) and point-gradient (Path). Majority Path.
         { key: 'equation-from-gp',  label: 'Equation from gradient + point', group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
-        // Mixed: general <-> gradient-intercept conversions. Majority Core.
-        { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
+        { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'parallel-perp',     label: 'Parallel / perpendicular lines', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
     ],
     'Properties of Geometrical Figures': [
@@ -231,8 +231,8 @@ export const SUB_OPS = {
         { key: 'classify-shapes',   label: 'Classify triangles / quadrilaterals', outcome: 'MA5-GEO-C-01' },
         { key: 'quad-properties',   label: 'Quadrilateral properties', stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
         { key: 'congruent-tests',   label: 'Congruence tests', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
-        // Mixed: similar-figure scale factors (Core) and area / volume ratios k², k³ (Path).
         { key: 'similar-ratio',     label: 'Similarity scale factor', stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
+        { key: 'similar-area-volume', label: 'Area & volume ratios (k², k³)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
     ],
     'Variation & Rates of Change': [
         { key: 'direct-variation',   label: 'Direct variation  y = kx', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },

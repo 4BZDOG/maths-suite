@@ -6721,9 +6721,201 @@ function genTrigonometry(rng, diff, allowedOps) {
     return null;
 }
 
+// ---- Identify graph type, Core (MA5-NLI-C-02): straight lines, parabolas and exponentials only ----
+//   Easy:   name the type from its equation.
+//   Medium: name the type from a table of values (constant first differences = straight line,
+//           constant second differences = parabola, constant ratio = exponential).
+//   Hard:   multiple choice on a feature of the graph or on the form of the equation.
+const _GRAPH_HINT = {
+    'straight line': '$mx + c$ form',
+    parabola: '$x^2$ term',
+    exponential: '$a^x$ form',
+    hyperbola: '$xy = k$ form',
+    cubic: '$x^3$ term',
+    'square root': '$\\sqrt{x}$ form',
+    circle: '$x^2 + y^2$ form',
+};
+const _article = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
+function _lineEq(m, c) {
+    const mStr = m === 1 ? '' : m === -1 ? '-' : `${m}`;
+    const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+    return `y = ${mStr}x${cStr}`;
+}
+
+function _quadEq(a, c) {
+    const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+    const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+    return `y = ${aStr}x^2${cStr}`;
+}
+
+// n distinct items from arr, in random order (Fisher-Yates on the seeded rng).
+function _pickN(rng, arr, n) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a.slice(0, n);
+}
+
+function _identifyGraphCore(rng, diff) {
+    if (diff === 'Easy') {
+        const type = rc(rng, ['straight line', 'parabola', 'exponential']);
+        let eq;
+        if (type === 'straight line') eq = _lineEq(rc(rng, [1, -1, 2, -2, 3]), ri(rng, -5, 5));
+        else if (type === 'parabola') eq = _quadEq(rc(rng, [1, -1, 2, -2]), ri(rng, -5, 5));
+        else {
+            const base = rc(rng, [2, 3, 4, 5, 10]);
+            eq = rng() < 0.3 ? `y = ${base}^{-x}` : `y = ${base}^x`;
+        }
+        const ph = rng() < 0.25
+            ? rc(rng, [
+                `A scientist models data with $${eq}$. What type of relationship is this?`,
+                `An engineer uses $${eq}$ to model a system. Classify the graph type.`,
+                `The equation $${eq}$ describes a pattern. What type of curve is it?`,
+            ])
+            : rc(rng, [
+                `Identify the type of graph represented by $${eq}$.`,
+                `What type of curve does $${eq}$ represent?`,
+                `Name the graph: $${eq}$.`,
+                `Classify the relationship: $${eq}$.`,
+            ]);
+        return {
+            clue: ph, answer: type, answerDisplay: type,
+            worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}`,
+        };
+    }
+
+    if (diff === 'Medium') {
+        const type = rc(rng, ['straight line', 'parabola', 'exponential']);
+        const xs = [0, 1, 2, 3, 4];
+        let ys, worked;
+        if (type === 'straight line') {
+            const m = rc(rng, [-3, -2, -1, 1, 2, 3, 4]), c = ri(rng, -6, 6);
+            ys = xs.map(x => m * x + c);
+            worked = `Each step in $x$ changes $y$ by $${m}$, so the first differences are constant → straight line`;
+        } else if (type === 'parabola') {
+            const a = rc(rng, [1, -1, 2, -2]), c = ri(rng, -6, 6);
+            ys = xs.map(x => a * x * x + c);
+            const d1 = ys.slice(1).map((y, i) => y - ys[i]);
+            const d2 = d1.slice(1).map((d, i) => d - d1[i]);
+            worked = `First differences ${d1.map(d => `$${d}$`).join(', ')} are not constant; second differences are all $${d2[0]}$ → parabola`;
+        } else {
+            const base = rc(rng, [2, 3]);
+            ys = xs.map(x => base ** x);
+            worked = `Each $y$ is $${base}$ times the one before (constant ratio) → exponential`;
+        }
+        // The points are written in the clue (not only in a diagram) so each question's text is unique.
+        const pts = xs.map((x, i) => `$(${x}, ${ys[i]})$`).join(', ');
+        const ph = rc(rng, [
+            `These points all lie on one type of graph: ${pts}. Identify the type of graph.`,
+            `Use the table of values to identify the type of graph: ${pts}.`,
+            `A table of values gives the points ${pts}. Which type of graph do they lie on?`,
+            `Which type of graph passes through all of the points ${pts}?`,
+            `The points ${pts} lie on a single graph. Name the type of graph.`,
+            `Classify the graph that passes through every one of the points ${pts}.`,
+        ]);
+        return { clue: ph, answer: type, answerDisplay: type, worked };
+    }
+
+    // Hard: multiple choice on a feature of the graph or on the form of the equation.
+    const variant = ri(rng, 0, 2);
+    if (variant === 0) {
+        // Only an exponential has the x-axis as an asymptote and a y-intercept of 1.
+        const correct = rc(rng, ['y = 2^x', 'y = 3^x', 'y = 5^x', 'y = 2^{-x}', 'y = 3^{-x}', 'y = (\\frac{1}{2})^x']);
+        const pick = _pickN(rng, ['y = x^2 + 1', 'y = 2x + 1', 'y = -x + 1', 'y = x^2 - 1'], 3);
+        const stem = rc(rng, [
+            'Which equation could describe a curve with a $y$-intercept of $1$ and the $x$-axis as an asymptote?',
+            'Which equation has a graph that crosses the $y$-axis at $1$ and approaches the $x$-axis as an asymptote?',
+        ]);
+        const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+            worked: 'Only an exponential ($a^x$) has the $x$-axis as an asymptote; parabolas and lines do not' };
+    }
+    if (variant === 1) {
+        // Only a parabola has a turning point.
+        const correct = _quadEq(rc(rng, [1, -1, 2, -2]), ri(rng, -6, 6));
+        const pool = ['y = 2^x', 'y = (\\frac{1}{2})^x', 'y = 3x + 2', 'y = -2x + 5', 'y = 10^{-x}'];
+        const pick = _pickN(rng, pool, 3);
+        const stem = rc(rng, [
+            'Which equation describes a graph with a turning point?',
+            'Which of these graphs has a maximum or minimum point?',
+        ]);
+        const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+            worked: 'Only a parabola ($ax^2 + c$) has a turning point; exponentials and lines do not' };
+    }
+    // Which equation is an exponential, including disguised forms with a negative exponent or a fraction base?
+    const correct = rc(rng, ['y = 2^{-x}', 'y = (\\frac{1}{2})^x', 'y = 5^x', 'y = 10^{-x}', 'y = 4^x']);
+    const pool = ['y = x^2 - 4', 'y = 5x + 2', 'y = x^2 + x', 'y = -3x + 1', 'y = 2x^2'];
+    const pick = _pickN(rng, pool, 3);
+    const stem = rc(rng, [
+        'Which of these is an exponential equation?',
+        'Which of these equations describes an exponential relationship?',
+    ]);
+    const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
+    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        worked: 'An exponential has the variable in the power ($a^x$); the others are parabolas or straight lines' };
+}
+
+// ---- Identify graph type, Path (MA5-NLI-P-01): cubic, hyperbola, square root and circle,
+//      with the Core types mixed in ----
+function _identifyGraphPath(rng, diff) {
+    // One equal share per graph type: Easy 4 types, Medium 5, Hard 7.
+    const KINDS = ['parabola', 'exponential', 'hyperbola', 'straight line', 'cubic', 'square root', 'circle'];
+    const type = rc(rng, KINDS.slice(0, diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 7));
+    let eq;
+    if (type === 'straight line') {
+        eq = _lineEq(rc(rng, [1, -1, 2, -2, 3]), ri(rng, -5, 5));
+    } else if (type === 'parabola') {
+        const a = rc(rng, diff === 'Easy' ? [1, -1] : [1, -1, 2, -2, 3]);
+        const c = ri(rng, -5, 5);
+        const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+        const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
+        if (rng() < 0.4 && diff !== 'Easy') {
+            const h = ri(rng, -3, 3);
+            const hPart = h > 0 ? `(x - ${h})` : h < 0 ? `(x + ${Math.abs(h)})` : 'x';
+            eq = `y = ${aStr}${hPart}^2${cStr}`;
+        } else {
+            eq = `y = ${aStr}x^2${cStr}`;
+        }
+    } else if (type === 'exponential') {
+        const base = rc(rng, [2, 3, 4, 5, 10]);
+        const neg = rng() < 0.3;
+        const coeff = diff === 'Hard' && rng() < 0.3 ? rc(rng, [-1, 2, -2]) : null;
+        const expPart = neg ? `${base}^{-x}` : `${base}^x`;
+        eq = coeff ? `y = ${coeff === -1 ? '-' : coeff}${expPart}` : `y = ${expPart}`;
+    } else if (type === 'hyperbola') {
+        const k = rc(rng, diff === 'Easy' ? [1, 2, 4, 6] : [-8, -5, -3, -2, 2, 3, 5, 8, 10, 12]);
+        eq = `xy = ${k}`;
+    } else if (type === 'cubic') {
+        const a = rc(rng, [1, -1, 2]);
+        const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+        eq = `y = ${aStr}x^3`;
+    } else if (type === 'circle') {
+        eq = `x^2 + y^2 = ${rc(rng, [4, 9, 16, 25, 36])}`;
+    } else {
+        eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
+    }
+    const ph = rng() < 0.25
+        ? rc(rng, [
+            `A scientist models data with $${eq}$. What type of relationship is this?`,
+            `An engineer uses $${eq}$ to model a system. Classify the graph type.`,
+            `The equation $${eq}$ describes a pattern. What type of curve is it?`,
+        ])
+        : rc(rng, [
+            `Identify the type of graph represented by $${eq}$.`,
+            `What type of curve does $${eq}$ represent?`,
+            `Name the graph: $${eq}$.`,
+            `Classify the relationship: $${eq}$.`,
+        ]);
+    return { clue: ph, answer: type, answerDisplay: type, worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}` };
+}
+
 // ---- Non-linear Relationships (Stage 5 new topic) -----------
 function genNonLinear(rng, diff, allowedOps) {
-    const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph'];
+    const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'identify-graph-path'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -6858,63 +7050,8 @@ function genNonLinear(rng, diff, allowedOps) {
         return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a }, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
     }
 
-    if (op === 'identify-graph') {
-        // Dynamic generation instead of static list
-        // One equal share per graph type (parabola used to take two of the four Easy variants,
-        // i.e. 36-55% of answers). Easy: 4 types, Medium: 5, Hard: 6.
-        const KINDS = ['parabola', 'exponential', 'hyperbola', 'straight line', 'cubic', 'square root'];
-        const type = rc(rng, KINDS.slice(0, diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 6));
-        let eq;
-        if (type === 'straight line') {
-            const m = rc(rng, [1, -1, 2, -2, 3]);
-            const c = ri(rng, -5, 5);
-            const mStr = m === 1 ? '' : m === -1 ? '-' : `${m}`;
-            const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
-            eq = `y = ${mStr}x${cStr}`;
-        } else if (type === 'parabola') {
-            const a = rc(rng, diff === 'Easy' ? [1, -1] : [1, -1, 2, -2, 3]);
-            const c = ri(rng, -5, 5);
-            const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
-            const cStr = c === 0 ? '' : (c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`);
-            if (rng() < 0.4 && diff !== 'Easy') {
-                const h = ri(rng, -3, 3);
-                const hPart = h > 0 ? `(x - ${h})` : h < 0 ? `(x + ${Math.abs(h)})` : 'x';
-                eq = `y = ${aStr}${hPart}^2${cStr}`;
-            } else {
-                eq = `y = ${aStr}x^2${cStr}`;
-            }
-        } else if (type === 'exponential') {
-            const base = rc(rng, [2, 3, 4, 5, 10]);
-            const neg = rng() < 0.3;
-            const coeff = diff === 'Hard' && rng() < 0.3 ? rc(rng, [-1, 2, -2]) : null;
-            const expPart = neg ? `${base}^{-x}` : `${base}^x`;
-            eq = coeff ? `y = ${coeff === -1 ? '-' : coeff}${expPart}` : `y = ${expPart}`;
-        } else if (type === 'hyperbola') {
-            const k = rc(rng, diff === 'Easy' ? [1, 2, 4, 6] : [-8, -5, -3, -2, 2, 3, 5, 8, 10, 12]);
-            eq = k > 0 ? `xy = ${k}` : `xy = ${k}`;
-        } else if (type === 'cubic') {
-            const a = rc(rng, [1, -1, 2]);
-            const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
-            eq = `y = ${aStr}x^3`;
-        } else {
-            eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
-        }
-        const ph = rng() < 0.25
-            ? rc(rng, [
-                `A scientist models data with $${eq}$. What type of relationship is this?`,
-                `An engineer uses $${eq}$ to model a system. Classify the graph type.`,
-                `The equation $${eq}$ describes a pattern. What type of curve is it?`,
-            ])
-            : rc(rng, [
-                `Identify the type of graph represented by $${eq}$.`,
-                `What type of curve does $${eq}$ represent?`,
-                `Name the graph: $${eq}$.`,
-                `Classify the relationship: $${eq}$.`,
-            ]);
-        const hints = { parabola: '$x^2$ term', exponential: '$a^x$ form', hyperbola: '$xy = k$ form', 'straight line': '$mx + c$ form',cubic: '$x^3$ term', 'square root': '$\\sqrt{x}$ form' };
-        const article = /^[aeiou]/i.test(type) ? 'an' : 'a';
-        return { clue: ph, answer: type, answerDisplay: type, worked: `${hints[type]} indicates ${article} ${type}` };
-    }
+    if (op === 'identify-graph') return _identifyGraphCore(rng, diff);
+    if (op === 'identify-graph-path') return _identifyGraphPath(rng, diff);
 
     return null;
 }
@@ -9454,12 +9591,211 @@ function genLinear(rng, diff, allowedOps) {
     };
 }
 
+// ---- Similar figures, Hard (Core, MA5-GEO-C-01): scale factors only, never area or volume ----
+//   Four routines, each a different kind of problem from Medium (find a side from two matching sides):
+//   a. two-step: the scale factor (as a fraction) is found from two matching sides, then used to reduce a side;
+//   b. the scale factor as a decimal from two matching sides (terminating decimals only);
+//   c. scale drawings / maps: 1 : n converted to a real distance, or a real distance to a map length;
+//   d. two-step similar triangles: a line parallel to the base across a triangle, with a part-length given.
+function _similarRatioHard(rng) {
+    const v = ri(rng, 0, 3);
+
+    if (v === 0) {
+        const [p, q] = rc(rng, [[1, 2], [1, 4], [3, 4], [2, 5], [3, 5], [1, 5], [3, 8], [5, 8], [3, 10], [7, 10], [2, 3], [3, 7]]);
+        for (let t = 0; t < 8; t++) {
+            const m = ri(rng, 2, 6);
+            const big = q * m, small = p * m;
+            const X = q * ri(rng, 2, 9);       // side on the large triangle, a multiple of q
+            const ans = X / q * p;
+            if ([big, small, X].includes(ans)) continue;
+            const ph = rc(rng, [
+                `A large triangle has a side of $${big}$ cm. A similar small triangle has the matching side $${small}$ cm. Using the scale factor from the large triangle to the small triangle, find the matching side on the small triangle for a side of $${X}$ cm on the large triangle.`,
+                `Two similar triangles have matching sides of $${big}$ cm (large) and $${small}$ cm (small). Find the scale factor from large to small, then use it to reduce a side of $${X}$ cm on the large triangle.`,
+                `A large figure is reduced to a similar small figure. A side of $${big}$ cm on the large figure matches a side of $${small}$ cm on the small figure. Work out the scale factor for the reduction, then find the small figure's length for a side of $${X}$ cm on the large figure.`,
+            ]);
+            return {
+                clue: ph, answer: String(ans), answerDisplay: `${ans} cm`,
+                worked: `Scale factor $= \\frac{${small}}{${big}} = \\frac{${p}}{${q}}$. Reduced side $= ${X} \\times \\frac{${p}}{${q}} = ${ans}$ cm.`,
+            };
+        }
+        return null;
+    }
+
+    if (v === 1) {
+        // Terminating decimal scale factors only (denominators 2, 4, 5, 8, 10, 20).
+        const [p, q] = rc(rng, [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [3, 8], [1, 8], [3, 10], [7, 10], [9, 10], [1, 20]]);
+        const m = ri(rng, 2, 6);
+        const big = q * m, small = p * m;
+        const ans = String(p / q);
+        const ph = rc(rng, [
+            `A large triangle has a side of $${big}$ cm. The matching side of a similar small triangle is $${small}$ cm. Find the scale factor from the large triangle to the small triangle as a decimal.`,
+            `Two similar figures have matching sides of $${big}$ cm and $${small}$ cm. Write the scale factor from the larger figure to the smaller figure as a decimal.`,
+            `A large shape is reduced to a similar small shape. A side of $${big}$ cm on the large shape matches a side of $${small}$ cm on the small shape. Give the scale factor of the reduction as a decimal.`,
+        ]);
+        return {
+            clue: ph, answer: ans, answerDisplay: ans,
+            worked: `Scale factor $= \\frac{${small}}{${big}} = \\frac{${p}}{${q}} = ${ans}$`,
+        };
+    }
+
+    if (v === 2) {
+        // Scale drawing or map: 1 : n. Every answer is a whole number or a terminating decimal.
+        // 1:100 000 is left out: there 1 cm = 1 km, so the answer would be printed in the question.
+        const n = rc(rng, [10000, 20000, 25000, 50000]);
+        if (rng() < 0.5) {
+            // Map length (cm, one decimal place) to actual distance (km).
+            const Lt = ri(rng, 12, 60);                 // map length in tenths of a cm
+            const cm = Lt * n / 10;                     // actual length in cm (whole)
+            const ans = Number((cm / 100000).toFixed(6));
+            const ph = rc(rng, [
+                `On a map drawn to a scale of $1:${n}$, two towns are $${Lt / 10}$ cm apart. Find the actual distance between the towns in km.`,
+                `A map has a scale of $1:${n}$. Two landmarks are $${Lt / 10}$ cm apart on the map. How far apart are they in real life, in km?`,
+                `Using a scale of $1:${n}$, a distance on a map is $${Lt / 10}$ cm. Calculate the real distance in kilometres.`,
+            ]);
+            return {
+                clue: ph, answer: String(ans), answerDisplay: `${ans} km`,
+                worked: `Actual distance $= ${Lt / 10} \\times ${n} = ${cm}$ cm, and $${cm} \\div 100\\,000 = ${ans}$ km.`,
+            };
+        }
+        // Real distance (km, one decimal place) to a map length (cm).
+        const Dt = ri(rng, 10, 90);                     // real distance in tenths of a km
+        const mapCm = Number((Dt * 10000 / n).toFixed(6));
+        const ph = rc(rng, [
+            `A road is $${Dt / 10}$ km long. How long is it on a map drawn to a scale of $1:${n}$? Give your answer in cm.`,
+            `A map is drawn to a scale of $1:${n}$. A walking track is $${Dt / 10}$ km long. Find its length on the map in cm.`,
+        ]);
+        return {
+            clue: ph, answer: String(mapCm), answerDisplay: `${mapCm} cm`,
+            worked: `$${Dt / 10}$ km $= ${Dt * 10000}$ cm, and $${Dt * 10000} \\div ${n} = ${mapCm}$ cm.`,
+        };
+    }
+
+    // Two-step similar triangles: DE is parallel to BC, with D on AB and E on AC.
+    const a = ri(rng, 2, 8), b = ri(rng, 2, 10), t = ri(rng, 2, 5);
+    const d = a * t, bc = t * (a + b);              // DE = a t, so BC = DE × (a + b) / a = t (a + b)
+    const ph = rc(rng, [
+        `In triangle $ABC$, $D$ is on $AB$ and $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = ${a}$ cm, $DB = ${b}$ cm and $DE = ${d}$ cm. Find the length of $BC$.`,
+        `Triangle $ABC$ has $DE$ parallel to $BC$, with $D$ on $AB$ and $E$ on $AC$. If $AD = ${a}$ cm, $DB = ${b}$ cm and $DE = ${d}$ cm, calculate $BC$.`,
+        `A line $DE$ is drawn parallel to the base $BC$ of triangle $ABC$, with $D$ on $AB$ and $E$ on $AC$. Given $AD = ${a}$ cm, $DB = ${b}$ cm and $DE = ${d}$ cm, find $BC$.`,
+    ]);
+    return {
+        clue: ph, answer: String(bc), answerDisplay: `${bc} cm`,
+        worked: `$AB = ${a} + ${b} = ${a + b}$ cm, so the scale factor is $\\frac{${a + b}}{${a}}$. $BC = ${d} \\times \\frac{${a + b}}{${a}} = ${bc}$ cm.`,
+    };
+}
+
+// ---- Similar figures: area and volume ratios (Path, MA5-GEO-P-01) ----
+//   Easy:   area of an enlargement from the linear scale factor k (answer k² × area).
+//   Medium: volume from k (answer k³ × volume), or the linear scale factor k from two areas.
+//   Hard:   go between area and volume ratios: area ratio -> volume, area ratio -> length,
+//           volume ratio -> area.
+function _similarAreaVolume(rng, diff) {
+    if (diff === 'Easy') {
+        const k = rc(rng, [2, 3, 4, 5]);
+        const areaSmall = ri(rng, 5, 20);
+        const areaLarge = areaSmall * k * k;
+        const ph = rc(rng, [
+            `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
+            `A figure is enlarged by a scale factor of $${k}$ to give a similar figure. If the smaller figure has an area of $${areaSmall}$ cm², what is the area of the larger figure?`,
+            `Two similar shapes have linear scale factor $${k}$. The smaller shape has area $${areaSmall}$ cm². Calculate the area of the larger shape.`,
+            `The area of a small figure is $${areaSmall}$ cm². A similar, larger figure has a linear scale factor of $${k}$. Find the area of the larger figure.`,
+            `A small figure has area $${areaSmall}$ cm². It is enlarged, with a linear scale factor of $${k}$, to a similar figure. What is the area of the enlarged figure?`,
+            `The linear scale factor between two similar figures is $${k}$. If the smaller figure has area $${areaSmall}$ cm², find the area of the larger figure.`,
+        ]);
+        return {
+            clue: ph, answer: String(areaLarge), answerDisplay: `$${areaLarge}$ cm²`,
+            worked: `Area ratio $= ${k}^2 = ${k * k}$. Larger area $= ${areaSmall} \\times ${k * k} = ${areaLarge}$ cm².`,
+        };
+    }
+
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // Volume from the linear scale factor.
+            const k = rc(rng, [2, 3, 4]);
+            const vSmall = ri(rng, 2, 20);
+            const vLarge = vSmall * k * k * k;
+            const ph = rc(rng, [
+                `Two similar prisms have a linear scale factor of $${k}$. The smaller prism has a volume of $${vSmall}$ cm³. Find the volume of the larger prism.`,
+                `A solid is enlarged by a linear scale factor of $${k}$ to give a similar solid. The original has a volume of $${vSmall}$ cm³. Calculate the volume of the enlarged solid.`,
+                `Two similar containers have a linear scale factor of $${k}$ between them. The smaller container holds $${vSmall}$ cm³. What is the volume of the larger container?`,
+                `The linear scale factor between two similar solids is $${k}$. If the smaller solid has a volume of $${vSmall}$ cm³, find the volume of the larger solid.`,
+                `A small model has a volume of $${vSmall}$ cm³. The full-size model is similar, with a linear scale factor of $${k}$. Find the volume of the full-size model.`,
+            ]);
+            return {
+                clue: ph, answer: String(vLarge), answerDisplay: `$${vLarge}$ cm³`,
+                worked: `Volume ratio $= ${k}^3 = ${k ** 3}$. Larger volume $= ${vSmall} \\times ${k ** 3} = ${vLarge}$ cm³.`,
+            };
+        }
+        // Linear scale factor from two areas: k = √(larger / smaller).
+        const k = rc(rng, [2, 3, 4, 5]);
+        const aSmall = ri(rng, 2, 20);
+        const aLarge = aSmall * k * k;
+        if (aSmall === k || aLarge === k) return null;
+        const ph = rc(rng, [
+            `Two similar figures have areas of $${aSmall}$ cm² and $${aLarge}$ cm². Find the linear scale factor from the smaller figure to the larger figure.`,
+            `The areas of two similar shapes are $${aSmall}$ cm² and $${aLarge}$ cm². What is the linear scale factor between the shapes?`,
+            `A shape with area $${aSmall}$ cm² is enlarged to a similar shape with area $${aLarge}$ cm². Find the linear scale factor of the enlargement.`,
+            `Two similar figures have areas $${aSmall}$ cm² and $${aLarge}$ cm². Calculate the linear scale factor from the smaller to the larger figure.`,
+        ]);
+        return {
+            clue: ph, answer: String(k), answerDisplay: String(k),
+            worked: `Area ratio $= \\frac{${aLarge}}{${aSmall}} = ${k * k}$, so the linear scale factor $= \\sqrt{${k * k}} = ${k}$.`,
+        };
+    }
+
+    // Hard
+    const v = ri(rng, 0, 2);
+    if (v === 0) {
+        // Ratio of areas p² : q² gives k = p / q; the volume of the larger solid is V × (q / p)³.
+        const [p, q] = rc(rng, [[2, 3], [2, 5], [3, 4], [3, 5], [4, 5], [5, 6], [3, 7]]);
+        const m = ri(rng, 1, 6);
+        const V = p ** 3 * m, ans = q ** 3 * m;
+        if ([V, p * p, q * q].includes(ans)) return null;
+        const ph = rc(rng, [
+            `Two similar prisms have surface areas in the ratio $${p * p} : ${q * q}$. The smaller prism has a volume of $${V}$ cm³. Find the volume of the larger prism.`,
+            `The surface areas of two similar solids are in the ratio $${p * p}:${q * q}$. If the smaller solid has a volume of $${V}$ cm³, calculate the volume of the larger solid.`,
+        ]);
+        return {
+            clue: ph, answer: String(ans), answerDisplay: `$${ans}$ cm³`,
+            worked: `Linear scale factor $= \\sqrt{\\frac{${p * p}}{${q * q}}} = \\frac{${p}}{${q}}$. Larger volume $= ${V} \\times \\frac{${q ** 3}}{${p ** 3}} = ${ans}$ cm³.`,
+        };
+    }
+    if (v === 1) {
+        // Ratio of areas p² : q² and a side of the smaller figure: the matching side is side × q / p.
+        const [p, q] = rc(rng, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6]]);
+        const s = ri(rng, 2, 9);
+        const side = p * s, ans = q * s;
+        if ([side, p * p, q * q].includes(ans)) return null;
+        const ph = rc(rng, [
+            `Two similar shapes have areas in the ratio $${p * p} : ${q * q}$. A side of the smaller shape is $${side}$ cm. Find the length of the matching side on the larger shape.`,
+            `The areas of two similar figures are in the ratio $${p * p}:${q * q}$. One side of the smaller figure measures $${side}$ cm. Calculate the matching side of the larger figure.`,
+        ]);
+        return {
+            clue: ph, answer: String(ans), answerDisplay: `${ans} cm`,
+            worked: `Length scale factor $= \\sqrt{\\frac{${p * p}}{${q * q}}} = \\frac{${p}}{${q}}$. Matching side $= ${side} \\times \\frac{${q}}{${p}} = ${ans}$ cm.`,
+        };
+    }
+    // Ratio of volumes p³ : q³ gives k = p / q; the area of the smaller solid is A × (p / q)².
+    const [p, q] = rc(rng, [[2, 3], [2, 5], [3, 4], [3, 5], [4, 5]]);
+    const m = ri(rng, 1, 6);
+    const A = q * q * m, ans = p * p * m;
+    if ([A, p ** 3, q ** 3].includes(ans)) return null;
+    const ph = rc(rng, [
+        `Two similar containers have volumes in the ratio $${p ** 3} : ${q ** 3}$. The larger container has a surface area of $${A}$ cm². Find the surface area of the smaller container.`,
+        `The volumes of two similar solids are in the ratio $${p ** 3}:${q ** 3}$. If the larger solid has a surface area of $${A}$ cm², calculate the surface area of the smaller solid.`,
+    ]);
+    return {
+        clue: ph, answer: String(ans), answerDisplay: `$${ans}$ cm²`,
+        worked: `Linear scale factor $= \\frac{${p}}{${q}}$. Smaller area $= ${A} \\times \\frac{${p * p}}{${q * q}} = ${ans}$ cm².`,
+    };
+}
+
 // ============================================================
 // PROPERTIES OF GEOMETRICAL FIGURES (Stage 5)
 // Congruence tests, similarity ratio, quadrilateral properties
 // ============================================================
 function genPropsOfFigures(rng, diff, allowedOps) {
-    const OPS = ['congruent-tests', 'similar-ratio', 'quad-properties'];
+    const OPS = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -9585,25 +9921,10 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 diagram: { type: 'similar', small: [`${a} cm`, `${b} cm`, ''], big: [`${aImg} cm`, '? cm', ''] },
             };
         }
-        // Hard: area ratio = k²
-        const k = rc(rng, [2, 3, 4, 5]);
-        const areaSmall = ri(rng, 5, 20);
-        const areaLarge = areaSmall * k * k;
-        const ph = rc(rng, [
-            `Two similar figures have a scale factor of $${k}$. The area of the smaller figure is $${areaSmall}$ cm². Find the area of the larger figure.`,
-            `A figure is enlarged by a scale factor of $${k}$ to give a similar figure. If the smaller figure has an area of $${areaSmall}$ cm², what is the area of the larger figure?`,
-            `Two similar shapes have linear scale factor $${k}$. The smaller shape has area $${areaSmall}$ cm². Calculate the area of the larger shape.`,
-            `The area of a small figure is $${areaSmall}$ cm². A similar, larger figure has a linear scale factor of $${k}$. Find the area of the larger figure.`,
-            `A small figure has area $${areaSmall}$ cm². It is enlarged, with a linear scale factor of $${k}$, to a similar figure. What is the area of the enlarged figure?`,
-            `The linear scale factor between two similar figures is $${k}$. If the smaller figure has area $${areaSmall}$ cm², find the area of the larger figure.`,
-        ]);
-        return {
-            clue: ph,
-            answer: String(areaLarge),
-            answerDisplay: `$${areaLarge}$ cm²`,
-            worked: `Area ratio $= ${k}^2 = ${k * k}$. Larger area $= ${areaSmall} \\times ${k * k} = ${areaLarge}$ cm².`,
-        };
+        return _similarRatioHard(rng);
     }
+
+    if (op === 'similar-area-volume') return _similarAreaVolume(rng, diff);
 
     // quad-properties
     const quads = [
@@ -11521,7 +11842,7 @@ function genPythagoras(rng, diff, allowedOps) {
 //      + congruence / similarity / quadrilateral properties (S5) ----
 function genProperties(rng, diff, allowedOps, opts = {}) {
     const GEO = ['angles'];
-    const PROP = ['congruent-tests', 'similar-ratio', 'quad-properties'];
+    const PROP = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties'];
     const a = allowedOps || [...GEO, ...PROP];
     const useGeo = GEO.filter(k => a.includes(k));
     const useProp = PROP.filter(k => a.includes(k));

@@ -226,7 +226,8 @@ test('Worked: identify-graph uses "an" before a vowel', () => {
     for (const diff of DIFFS) {
         for (const { q } of collect('Non-linear Relationships', 'identify-graph', diff, 80)) {
             assert.ok(!/\ba exponential/.test(q.worked), `article: ${q.worked}`);
-            if (q.answer === 'exponential') assert.match(q.worked, /indicates an exponential/);
+            // Easy names the type with "indicates an exponential"; Medium and Hard use other working.
+            if (q.answer === 'exponential' && /indicates/.test(q.worked)) assert.match(q.worked, /indicates an exponential/);
         }
     }
 });
