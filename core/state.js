@@ -8,6 +8,7 @@ import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 export { ALL_SUBTOPICS, SUB_OPS };
 import { STAGE_OUTCOMES } from './outcomes.js';
 export { STAGE_OUTCOMES };
+import { defaultSubOpKeys } from '../generators/subOps.js';
 
 // Canonical topic → DOM-id slug. Every element id derived from a topic name
 // ('topic-…', 'subop-…', 'subs-…', 'outcomes-for-…') MUST go through this —
@@ -204,21 +205,21 @@ export function syncSettingsFromDOM() {
         if (el) state.selectedTopics[t] = el.checked;
     });
 
-    // Sync selectedSubOps from checkboxes
+    // Sync selectedSubOps from checkboxes. A list is stored only when it differs
+    // from the stage's default (the default is "nothing saved"), so defaults
+    // stay defaults. A topic not on screen keeps its saved selection.
     ALL_SUBTOPICS.forEach(t => {
         const ops = SUB_OPS[t];
         if (!ops) return;
-        const enabled = [];
-        ops.forEach(op => {
-            const el = document.getElementById(subOpDomId(t, op.key));
-            if (el && el.checked) enabled.push(op.key);
-        });
-        // Only store if user has unchecked some ops (saves space)
-        if (enabled.length < ops.length) {
-            state.selectedSubOps[t] = enabled;
-        } else {
-            delete state.selectedSubOps[t]; // all enabled = default
-        }
+        const rendered = ops.filter(op => document.getElementById(subOpDomId(t, op.key)));
+        if (rendered.length === 0) return;
+        const enabled = rendered
+            .filter(op => document.getElementById(subOpDomId(t, op.key)).checked)
+            .map(op => op.key);
+        const defaults = defaultSubOpKeys(t, state.stage, state.includePath);
+        const isDefault = enabled.length === defaults.length && defaults.every(k => enabled.includes(k));
+        if (isDefault) delete state.selectedSubOps[t];
+        else state.selectedSubOps[t] = enabled;
     });
 
     // Selected outcomes are synced purely through toggleOutcomeFilter in main.js
@@ -260,10 +261,11 @@ export function applyStateToDOM(s) {
         ALL_SUBTOPICS.forEach(t => {
             const ops = SUB_OPS[t];
             if (!ops) return;
-            const enabledOps = state.selectedSubOps[t];
+            // Saved list, else the stage default (Stage 4 review ops start unticked)
+            const effective = state.selectedSubOps[t] ?? defaultSubOpKeys(t, state.stage, state.includePath);
             ops.forEach(op => {
                 const el = document.getElementById(subOpDomId(t, op.key));
-                if (el) el.checked = enabledOps ? enabledOps.includes(op.key) : true;
+                if (el) el.checked = effective.includes(op.key);
             });
         });
     }

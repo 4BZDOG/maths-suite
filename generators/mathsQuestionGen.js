@@ -7,7 +7,7 @@
 // geometry.
 // =============================================================
 
-import { SUB_OPS } from './subOps.js';
+import { SUB_OPS, isSubOpAllowed } from './subOps.js';
 import {
     mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
 } from './genUtils.js';
@@ -12362,14 +12362,13 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         subtopics = subTopic === 'All' ? ALL_SUBTOPICS : [subTopic];
     }
 
-    // Filter to topics that have at least one op available for the current stage
+    // Filter to topics that have at least one op available for the current stage.
+    // Stage 4 review ops (Stage 5 only) count only when named in subOpsFilter.
     subtopics = subtopics.filter(t => {
         const ops = SUB_OPS[t];
         if (!ops) return false;
-        return ops.some(op =>
-            (!op.stages || op.stages.includes(stage)) &&
-            (op.pathway !== 'path' || includePath)
-        );
+        const named = subOpsFilter?.[t] || [];
+        return ops.some(op => isSubOpAllowed(op, stage, includePath, named.includes(op.key)));
     });
 
     const diffs = difficulty === 'All' ? ['Easy', 'Medium', 'Hard'] : [difficulty];
@@ -12409,24 +12408,23 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const gen = GENERATORS[st];
         if (!gen) continue;
 
-        // Compute stage-allowed keys for this topic
+        // Compute stage-allowed keys for this topic. A Stage 4 review op is
+        // allowed only when the caller names it in subOpsFilter.
+        const userFilter = subOpsFilter?.[st] || null;
         const stageAllowedKeys = (SUB_OPS[st] || [])
-            .filter(op =>
-                (!op.stages || op.stages.includes(stage)) &&
-                (op.pathway !== 'path' || includePath)
-            )
+            .filter(op => isSubOpAllowed(op, stage, includePath, !!userFilter?.includes(op.key)))
             .map(op => op.key);
 
         // Intersect with user's sub-op filter if present.
         // Always pass an explicit list (never null) so wrappers don't
         // mis-detect "no filter" as "S4-only" for Stage 5 topics.
-        const userFilter = subOpsFilter?.[st] || null;
         const allowedOps = userFilter
             ? userFilter.filter(k => stageAllowedKeys.includes(k))
             : stageAllowedKeys;
         if (allowedOps.length === 0) continue;
 
         let q = null;
+        let pickedKey = null;
         try {
             // Pick one allowed op first, uniformly and in canonical (teaching)
             // order, so every ticked op gets a fair share of the page whatever
@@ -12441,6 +12439,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             //   second chance, so a difficulty only the exam module covers
             //   still fills the page.
             const key = rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)));
+            pickedKey = key;
             const entry = EXAM_OPS[st]?.[key] || null;
             let examTried = false;
             if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, { stage }); }
@@ -12475,6 +12474,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             answer: ans,
             answerDisplay: displayStr,
             notes: st,
+            subOp: pickedKey,
             diagram: q.diagram || null,
             worked: q.worked || null,
             unit: q.unit || null,
