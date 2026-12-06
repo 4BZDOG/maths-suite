@@ -713,7 +713,8 @@ function hypotenuseNaming(rng) {
         const legs = others.map((o) => `${R}${o}`);
         const stem = `Triangle $${T}$ has a right angle at $${R}$. Which side is the hypotenuse?`;
         return {
-            ...mcq(rng, stem, [`$${H}$`, `$${legs[0]}$`, `$${legs[1]}$`]),
+            // Fourth option: the right angle itself (mixing up "opposite" and "at").
+            ...mcq(rng, stem, [`$${H}$`, `$${legs[0]}$`, `$${legs[1]}$`, `$\\angle ${others[0]}${R}${others[1]}$`]),
             worked: `The hypotenuse is opposite the right angle at ${R}, so it is ${H}.`,
         };
     }

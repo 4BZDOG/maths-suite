@@ -43,7 +43,7 @@ test("Pythagoras' Theorem 'Finding the Hypotenuse': answers are consistent", () 
                     const [, tri, right] = q.clue.match(/\$([A-Z]{3})\$.*?at \$([A-Z])\$/);
                     const expected = tri.split('').filter((x) => x !== right).join('');
                     if (/^\(A\) /m.test(q.clue)) {
-                        const opts = [...q.clue.matchAll(/^\([A-D]\) \$([A-Z]{2})\$$/gm)].map((m) => m[1]);
+                        const opts = [...q.clue.matchAll(/^\([A-D]\) \$(.+)\$$/gm)].map((m) => m[1]);
                         assert.equal(opts['ABCD'.indexOf(q.answer)], expected, `${diff}/seed${seed}: MCQ "${q.clue}" → ${q.answer}`);
                     } else {
                         assert.equal(q.answer, expected, `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
