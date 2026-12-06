@@ -1225,6 +1225,16 @@ function setStage(newStage) {
         }
     });
 
+    // Topics made only of Stage 4 content sit in Stage 5's "Stage 4 review"
+    // group, unticked: a teacher ticks them deliberately. Back in Stage 4 they
+    // are core content again, so they come back ticked.
+    getTopicsForStage(newStage).filter(t => isReviewOnlyTopic(t)).forEach(t => {
+        // An explicit empty list, not "default": a review-only topic's
+        // default is all its review ops, which would tick it straight back.
+        if (newStage === 'Stage 5') { state.selectedSubOps[t] = []; delete state.selectedTopics[t]; }
+        else { delete state.selectedSubOps[t]; state.selectedTopics[t] = true; }
+    });
+
     state.stage = newStage;
     state.includePath = false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
