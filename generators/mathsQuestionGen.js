@@ -4435,7 +4435,11 @@ function _genAlgebraOp(rng, diff, op) {
             // a(x+n) − b(x+m) = (a−b)x + (an−bm). The collected numerator never shares
             // a factor with (x+m)(x+n) (substituting either root gives a(n−m) or b(n−m) ≠ 0),
             // so this is the simplest form.
-            const numExp = _linearText(a - b, a * n - b * m);
+            // A negative x-term with a positive constant reads better as "2 - x" than "-x + 2".
+            const cx = a - b, c0 = a * n - b * m;
+            const numExp = cx < 0 && c0 > 0
+                ? `${c0} - ${cx === -1 ? '' : -cx}x`
+                : _linearText(cx, c0);
             const den = `(x + ${m})(x + ${n})`;
             return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
                 answer: 'expression',
