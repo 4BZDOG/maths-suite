@@ -137,7 +137,7 @@ test('Percentages increase-decrease: recomputed result matches (all difficulties
                 assert.ok(Math.abs(Number(q.answer) - expected) < 1e-6,
                     `wrong answer (expected ${r6(expected)}) — ${label}`);
                 // Display value (what is printed on the key) must agree too.
-                const disp = Number(String(q.answerDisplay).replace(/[$,]/g, ''));
+                const disp = Number(String(q.answerDisplay).replace(/[$,\\]/g, ''));
                 assert.ok(Math.abs(disp - expected) < 1e-6, `wrong display (expected ${r6(expected)}) — ${label}`);
                 checked++;
             }
