@@ -255,6 +255,29 @@ calls `syncSettingsFromDOM()`, then renders all three difficulty bands
 returns the number of questions that fit; the key is then sliced to only those
 visible questions (see "Answer key cap" pitfall).
 
+### Question layout (`renderers/questionLayout.js`)
+Pure helpers (no DOM, no jsPDF; unit-tested in `test/mcq-layout.test.mjs`) so the
+preview and the PDF make the same layout decisions:
+- **Multiple choice 2×2 grid**: `parseMcqOptions(clue)` reads the clue's last
+  four "(A) …" to "(D) …" lines (null otherwise); `isMcqGrid()` is true when every
+  option is ≤ `MCQ_GRID_MAX_CHARS` (18) plain characters (`plainLength()` drops
+  `$`, LaTeX commands and braces). Preview: `formatClue(clue, { mcqGrid })`
+  (`renderers/htmlUtils.js`) emits `.clue-options--grid`; the answer key passes
+  `mcqGrid: false` and keeps one option per line. PDF: `_mcqGridLayout()`
+  (`pdf/pdfExport.js`) also requires each option to fit half the clue column,
+  else it falls back to one per line. `_measureQuestion()` reserves the grid's
+  height (1 line per row, 3 for a row with a stacked fraction) and disables the
+  whole-clue `isFraction` path, so measured and drawn heights agree.
+- **Long key answers**: `splitAnswerList()` splits a single `$a, b, c$` answer
+  into one maths span per top-level item (commas inside braces are kept), so
+  KaTeX can wrap between items. `isLongKeyAnswer()` (plain length >
+  `KEY_LONG_ANSWER_CHARS`, 14) puts the answer on its own full-width line under
+  the clue (`.key-answer--long` / `.key-item-row--long` in the preview;
+  `drawKeyPage()` in the PDF, which also does this when the answer is wider than
+  the marking rail) instead of squeezing the clue beside a narrow rail.
+- Generators never format for layout: change a threshold here, not in a
+  question's clue or answer string.
+
 ### Geometry Diagrams (`renderers/diagramSVG.js`)
 `renderDiagramSVG(diagram)` returns an inline SVG string for geometry questions.
 Dispatch lives in the `switch` near the bottom of the file. Supported types:
@@ -328,6 +351,8 @@ themes for visual QA.
   "(A) …" to "(D) …" one per line under the stem (so an option never wraps into
   the next); `endPunct()` leaves an option line alone. Degrees are written `$40$°` (outside the maths span) and area
   units as `cm²` (`latexToText` maps `^\circ` too, but keep to the convention).
+  The clue string always keeps one option per line; layout is decided at render
+  time (see "Question layout" below), so tests that parse clues never change.
 - Punctuation straight after maths stays on its line: the preview wraps short
   KaTeX + "," / "?" in `.katex-nowrap` (`renderers/katexRender.js`); the PDF
   folds it into the maths atom (`_convertMathAtomic`).
