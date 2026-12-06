@@ -252,9 +252,10 @@ const VERIFY = {
         const sp = spans(q.clue);
         const rounded = /decimal place/.test(q.clue);
         const tol = rounded ? 0.05 : 1e-9;
-        if (/percentage change from/.test(q.clue)) {
+        if (/percentage (?:increase|decrease) from/.test(q.clue)) {
             const a = digits(sp[0]), b = digits(sp[1]);
-            assert.ok(near(Number(q.answer), ((b - a) / a) * 100, tol), `percentage change: "${q.clue}"`);
+            assert.ok(near(Number(q.answer), (Math.abs(b - a) / a) * 100, tol), `percentage change: "${q.clue}"`);
+            assert.ok(Number(q.answer) >= 0, `negative percentage: "${q.clue}" → ${q.answer}`);
         } else if (/marked at/.test(q.clue)) {
             const mk = digits(sp[0]), s = digits(sp[1]);
             assert.ok(near(Number(q.answer), ((mk - s) / mk) * 100, tol), `discount: "${q.clue}"`);

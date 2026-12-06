@@ -317,8 +317,9 @@ function placeValue(rng, diff) {
 function fdpEasy(rng) {
     const k = rng();
     if (k < 0.4) {
+        // Numerator coprime with the denominator, so the clue's fraction is already in simplest form.
         const den = rc(rng, [2, 4, 5, 10, 20, 25, 50]);
-        const num = pick(rng, 1, den - 1);
+        const num = coprimeNum(rng, den);
         const pct = (num * 100) / den;
         const f = `$\\frac{${num}}{${den}}$`;
         return { clue: rc(rng, [`Change ${f} to a percentage.`, `Write ${f} as a percentage.`, `Express ${f} as a percentage.`]),
@@ -669,20 +670,24 @@ function pctReverse(rng, diff) {
     if (diff === 'Medium') {
         const a = pick(rng, 2, 20) * 5, b = pick(rng, 2, 40) * 5;
         if (a === b) return null;
-        const v = ((b - a) / a) * 100;
+        // The clue names the direction, so the answer is always a positive percentage.
+        const up = b > a;
+        const word = up ? 'increase' : 'decrease';
+        const v = (Math.abs(b - a) * 100) / a;
         const rounded = Number.isInteger(v) ? null : Number(v.toFixed(1));
         const tail = rounded === null ? '' : ' Give your answer correct to $1$ decimal place.';
         const phChange = rc(rng, [
-            `Calculate the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
-            `Find the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
-            `Determine the percentage change from $\\$${a}$ to $\\$${b}$.${tail}`,
-            `What is the percentage change from $\\$${a}$ to $\\$${b}$?${tail}`,
+            `Calculate the percentage ${word} from $\\$${a}$ to $\\$${b}$.${tail}`,
+            `Find the percentage ${word} from $\\$${a}$ to $\\$${b}$.${tail}`,
+            `Determine the percentage ${word} from $\\$${a}$ to $\\$${b}$.${tail}`,
+            `What is the percentage ${word} from $\\$${a}$ to $\\$${b}$?${tail}`,
         ]);
         const shown = rounded === null ? v : rounded;
+        const diffTxt = up ? `${b} - ${a}` : `${a} - ${b}`;
         return {
             clue: phChange,
             answer: String(shown), answerDisplay: `$${shown}\\%$`,
-            worked: `$\\frac{${b} - ${a}}{${a}} \\times 100 ${rounded === null ? '=' : '\\approx'} ${shown}\\%$`,
+            worked: `$\\frac{${diffTxt}}{${a}} \\times 100 ${rounded === null ? '=' : '\\approx'} ${shown}\\%$`,
         };
     }
     if (diff === 'Medium' || rng() < 0.5) {
@@ -715,7 +720,7 @@ function pctSuccessive(rng, diff) {
     const v = (P * (100 + up) * (100 - down)) / 10000;
     return {
         clue: `An investment of $\\$${P}$ increases by $${up}\\%$, then decreases by $${down}\\%$ the next month. What is it worth now?`,
-        answer: String(Number(v.toFixed(2))), answerDisplay: `$${money(v)}`,
+        answer: money(v), answerDisplay: `$\\$${money(v)}$`,
         worked: `$${P} \\times ${(100 + up) / 100} \\times ${(100 - down) / 100} = ${money(v)}$`,
     };
 }
