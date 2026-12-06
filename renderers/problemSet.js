@@ -64,7 +64,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             : '';
 
         // item.notes holds the specific sub-topic key (e.g. 'Integers') which maps to outcomes;
-        // item.topic is the display category ('Number') which does not match TOPIC_OUTCOME_MAP keys.
+        // (item.topic is the same key; item.category is only the colour group, e.g. 'Number').
         const outcomeCodes = showOutcomeChips && item.notes
             ? getTopicOutcomeCodes(item.notes, stage)
             : [];
