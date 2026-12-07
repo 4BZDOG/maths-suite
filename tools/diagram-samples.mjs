@@ -19,6 +19,7 @@ export const SAMPLES = [
     ['parabola (h=6, k=8)',       { type: 'parabola', h: 6, k: 8, a: 1 }],
     ['parabola (h=-5, k=8, a<0)', { type: 'parabola', h: -5, k: 8, a: -3 }],
     ['parabola (h=4, k=-8, a=2)', { type: 'parabola', h: 4, k: -8, a: 2 }],
+    ['parabola (vertex label hidden)', { type: 'parabola', h: 2, k: -3, a: 1, hideVertexLabel: true }],
     ['parallel (co-interior)',    { type: 'parallel-transversal', a: 110, angleType: 'co-interior' }],
     ['parallel (corresponding)',  { type: 'parallel-transversal', a: 70, angleType: 'corresponding' }],
     ['parallel (alternate)',      { type: 'parallel-transversal', a: 65, angleType: 'alternate' }],
