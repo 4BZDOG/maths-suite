@@ -14766,13 +14766,22 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             diagram: q.diagram || null,
             worked: q.worked || null,
             unit: q.unit || null,
-            ...(q.noWorking ? { noWorking: true } : {}),
+            ...noWorkingField(q),
         });
     }
 
     results._requested = count;
     results._failCount = count - results.length;
     return results;
+}
+
+/**
+ * Carries a generator's `noWorking: true` flag onto the dispatcher's question
+ * record. The field is spread in only when set, so other records are unchanged.
+ * noWorking means the question needs no working area (PDF and preview).
+ */
+export function noWorkingField(q) {
+    return q && q.noWorking ? { noWorking: true } : {};
 }
 
 export { ALL_SUBTOPICS };
