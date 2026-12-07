@@ -6007,6 +6007,7 @@ function _simpleVsCompound(rng, diff) {
 function _genFinancialS5Op(rng, diff, op) {
     if (!op) op = diff === 'Hard' ? 'compound-period' : 'depreciation';
     if (op === 'simple-vs-compound') return _simpleVsCompound(rng, diff);
+    if (op === 'loans-bnpl') return _genLoansBnpl(rng, diff);
 
     // ---- Earning money: wages, overtime, holiday loading (MA5-FIN-C-01) ----
     if (op === 'wages') {
@@ -12024,8 +12025,105 @@ function genGeometry(rng, diff, allowedOps, opts = {}, _depth = 0) {
     return _genGeometryCore(rng, diff, allowedOps, opts, _depth);
 }
 
+// ---- Loans & buy now pay later (MA5-FIN-C-01) ----
+// Easy: four equal fortnightly instalments, with or without a fixed fee on each.
+// Medium: flat-rate loans (I = Prn, total repaid, monthly repayment to the cent) and a
+// cash-versus-plan comparison. Hard: a missed-payment late fee against credit-card simple
+// interest, or the flat rate found from the repayments.
+function _genLoansBnpl(rng, diff) {
+    if (diff === 'Easy') {
+        const P = 4 * ri(rng, 20, 100);                 // $80–$400: each instalment is whole dollars
+        const inst = P / 4;
+        if (rng() < 0.5) {
+            return { clue: rc(rng, [
+                `A $\\$${P}$ purchase is paid for with buy now pay later in $4$ equal fortnightly instalments. Find the amount of each instalment.`,
+                `Buy now pay later splits a $\\$${P}$ purchase into $4$ equal fortnightly instalments. What is each instalment?`,
+                `An item costing $\\$${P}$ is paid off in $4$ equal fortnightly instalments. Calculate the size of each instalment.`,
+            ]),
+                answer: String(inst), answerDisplay: `$${money(inst)}`,
+                worked: `$\\$${P} \\div 4 = \\$${money(inst)}$ per instalment` };
+        }
+        const fee = ri(rng, 2, 10), total = P + 4 * fee;
+        return { clue: rc(rng, [
+            `A $\\$${P}$ purchase is paid with buy now pay later in $4$ equal fortnightly instalments. Each instalment includes a fixed fee of $\\$${fee}$. Find the total amount paid.`,
+            `Buy now pay later costs $\\$${P}$ for an item, paid in $4$ instalments, each with a $\\$${fee}$ fee. What is the total amount paid?`,
+            `An item priced at $\\$${P}$ is bought in $4$ fortnightly instalments, each with a fixed fee of $\\$${fee}$ added. Calculate the total paid.`,
+        ]),
+            answer: String(total), answerDisplay: `$${money(total)}`,
+            worked: `Fees $= 4 \\times \\$${fee} = \\$${4 * fee}$, so the total is $\\$${P} + \\$${4 * fee} = \\$${money(total)}$` };
+    }
+    if (diff === 'Medium') {
+        const kind = rng();
+        if (kind < 0.75) {
+            // flat-rate loan: P is a multiple of $100, so the interest is whole dollars
+            const P = 100 * ri(rng, 5, 60), r = ri(rng, 4, 12), t = rc(rng, [1, 2, 3, 4, 5]);
+            const I = P * r * t / 100, total = P + I, n = 12 * t;
+            const sub = rng();
+            if (sub < 0.25) {
+                return { clue: rc(rng, [
+                    `A $\\$${P}$ loan is charged flat-rate interest of $${r}\\%$ per annum for $${t}$ year${t === 1 ? '' : 's'}. Find the total interest paid.`,
+                    `Find the total interest on a $\\$${P}$ flat-rate loan at $${r}\\%$ per annum over $${t}$ year${t === 1 ? '' : 's'}.`,
+                    `A flat-rate loan of $\\$${P}$ runs for $${t}$ year${t === 1 ? '' : 's'} at $${r}\\%$ per annum. How much interest is charged?`,
+                ]),
+                    answer: String(I), answerDisplay: `$${money(I)}`,
+                    worked: `$I = Prn = ${P} \\times ${r}\\% \\times ${t} = \\$${money(I)}$` };
+            }
+            if (sub < 0.5) {
+                return { clue: rc(rng, [
+                    `A $\\$${P}$ loan at a flat rate of $${r}\\%$ per annum runs for $${t}$ year${t === 1 ? '' : 's'}. Find the total amount repaid.`,
+                    `Find the total repaid on a $\\$${P}$ flat-rate loan at $${r}\\%$ per annum over $${t}$ year${t === 1 ? '' : 's'}.`,
+                ]),
+                    answer: String(total), answerDisplay: `$${money(total)}`,
+                    worked: `$I = ${P} \\times ${r}\\% \\times ${t} = \\$${money(I)}$, so the total repaid is $\\$${P} + \\$${money(I)} = \\$${money(total)}$` };
+            }
+            if (sub < 0.75) {
+                const monthly = Math.round(total * 100 / n) / 100;
+                return { clue: rc(rng, [
+                    `A $\\$${P}$ flat-rate loan at $${r}\\%$ per annum is repaid in $${n}$ equal monthly repayments. Find each repayment, rounded to the nearest cent.`,
+                    `Find the monthly repayment on a $\\$${P}$ loan charged $${r}\\%$ flat per annum over $${t}$ year${t === 1 ? '' : 's'}. Round to the nearest cent.`,
+                ]),
+                    answer: String(monthly), answerDisplay: `$${money(monthly)}`,
+                    worked: `Total repaid $= \\$${money(total)}$, so $\\$${money(total)} \\div ${n} = \\$${(total / n).toFixed(4)}$, rounded to $\\$${money(monthly)}$` };
+            }
+        }
+        // cash price against a payment plan with a deposit, monthly payments and a fee
+        const C = 10 * ri(rng, 30, 200), D = 10 * ri(rng, 3, 15);
+        const M = Math.ceil((C - D) / 12) + ri(rng, 10, 30), F = rc(rng, [50, 75, 99, 120, 150]);
+        const planTotal = D + 12 * M + F, extra = planTotal - C;
+        return { clue: rc(rng, [
+            `A television costs $\\$${C}$ cash. A payment plan asks for a deposit of $\\$${D}$, then $12$ monthly payments of $\\$${M}$, plus a one-off plan fee of $\\$${F}$. How much more does the plan cost than paying cash?`,
+            `Paying cash for an item costs $\\$${C}$. Instead, a plan requires a $\\$${D}$ deposit, $12$ monthly payments of $\\$${M}$ and a $\\$${F}$ fee. Find how much extra the plan costs.`,
+        ]),
+            answer: String(extra), answerDisplay: `$${money(extra)}`,
+            worked: `Plan total $= ${D} + 12 \\times ${M} + ${F} = \\$${planTotal}$, and $${planTotal} - ${C} = \\$${money(extra)}$ more` };
+    }
+    // Hard
+    if (rng() < 0.5) {
+        // BNPL with one late fee, against a credit card at simple interest. Price is a multiple of
+        // $200 and the rate a multiple of 6%, so the card interest is whole dollars.
+        const j = ri(rng, 1, 10), P = 200 * j, r = rc(rng, [12, 18, 24]), m = rc(rng, [3, 6]);
+        const I = j * r * m / 6, L = I + ri(rng, 5, 30);
+        return { clue: rc(rng, [
+            `An item priced at $\\$${P}$ is bought with buy now pay later in $4$ equal instalments. One instalment is paid late, so a late fee of $\\$${L}$ is charged. The alternative is a credit card charging $${r}\\%$ simple interest per annum on the price for $${m}$ months. How much more does the buy now pay later option cost than the credit card (beyond the price)?`,
+            `Buy now pay later on a $\\$${P}$ item includes a $\\$${L}$ late fee for one missed instalment. A credit card at $${r}\\%$ simple interest per annum for $${m}$ months would charge interest on the $\\$${P}$ price. Find how much more the buy now pay later option costs.`,
+        ]),
+            answer: String(L - I), answerDisplay: `$${money(L - I)}`,
+            worked: `Card interest $= \\$${P} \\times ${r}\\% \\times \\frac{${m}}{12} = \\$${I}$, and the late fee is $\\$${L}$, so the difference is $\\$${L} - \\$${I} = \\$${money(L - I)}$` };
+    }
+    // flat rate from repayments: P = 1200qt, so the monthly repayment is q(100 + tr) (whole dollars)
+    const q = ri(rng, 1, 5), t = rc(rng, [1, 2]), r = ri(rng, 3, 15);
+    const P = 1200 * q * t, n = 12 * t, M = q * (100 + t * r);
+    return { clue: rc(rng, [
+        `A flat-rate loan of $\\$${P}$ is repaid over ${t === 1 ? '1 year' : '2 years'} in $${n}$ equal monthly repayments of $\\$${M}$. Find the flat interest rate per annum.`,
+        `A $\\$${P}$ loan is repaid in $${n}$ equal monthly repayments of $\\$${M}$ over ${t === 1 ? '1 year' : '2 years'}. Find the flat rate of interest per annum.`,
+        `Each monthly repayment on a flat-rate loan of $\\$${P}$ is $\\$${M}$, with $${n}$ repayments in total. What is the flat interest rate per annum?`,
+    ]),
+        answer: String(r), answerDisplay: `$${r}\\%$`,
+        worked: `Total repaid $= ${n} \\times \\$${M} = \\$${M * n}$, so $I = \\$${M * n - P}$ and $r = \\dfrac{${M * n - P} \\times 100}{${P} \\times ${t}} = ${r}\\%$` };
+}
+
 function genFinancial(rng, diff, allowedOps, opts = {}, _depth = 0) {
-    const S5_KEYS = ['depreciation', 'compound-period', 'wages', 'commission', 'term-payments', 'simple-vs-compound'];
+    const S5_KEYS = ['depreciation', 'compound-period', 'wages', 'commission', 'term-payments', 'simple-vs-compound', 'loans-bnpl'];
     const s5Active = S5_KEYS.filter(k => allowedOps && allowedOps.includes(k));
     const s4Active = ['simple-interest', 'compound-interest', 'markup-profit', 'gst'].filter(k => !allowedOps || allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
@@ -12263,11 +12361,79 @@ function _genLengthConvert(rng, diff) {
 }
 
 // ---- Volume: prisms, cylinders & capacity (S4); pyramids & spheres (S5) ----
+// ---- Composite solids with a part removed (MA5-VOL-C-01): right prisms and cylinders only ----
+// Easy: a rectangular hole through a cuboid (whole numbers). Medium: a cylindrical hole in a
+// cuboid, in terms of π or to 1 d.p. Hard: find the missing hole dimension from the remaining volume.
+function _genCompositeRemoved(rng, diff) {
+    if (diff === 'Easy') {
+        const L = ri(rng, 6, 12), W = ri(rng, 4, 9), H = ri(rng, 2, 8);
+        const l = ri(rng, 1, L - 2), w = ri(rng, 1, W - 2);
+        const outer = L * W * H, hole = l * w * H, V = outer - hole;
+        return { clue: rc(rng, [
+            `A solid rectangular prism measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A rectangular prism with cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is cut right through it, along the height. Find the volume of the remaining solid.`,
+            `A block measuring $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular channel of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ cut through its full height. What is the volume that remains?`,
+            `From a cuboid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$, a rectangular hole of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is removed through the full height. Calculate the remaining volume.`,
+            `A cuboid measuring $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular prism of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ taken out, running its full height. Work out the volume of the solid that remains.`,
+            `Find the volume left after a rectangular hole of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is drilled through a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ block along its height.`,
+            `A solid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular section of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ removed right through it, parallel to its height. Calculate the volume that is left.`,
+        ]),
+            answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
+            worked: `$V = ${L} \\times ${W} \\times ${H} - ${l} \\times ${w} \\times ${H} = ${outer} - ${hole} = ${V}\\text{ cm}^3$` };
+    }
+    if (diff === 'Medium') {
+        const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 3, 9), r = ri(rng, 1, 4);
+        const Vc = L * W * H, k = r * r * H;
+        const clueStem = `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A cylindrical hole of radius $${r}\\text{ cm}$ is drilled right through it, along the height`;
+        if (rng() < 0.5) {
+            return { clue: rc(rng, [
+                `${clueStem}. Find the volume of the remaining solid in terms of $\\pi$.`,
+                `${clueStem}. Give the remaining volume exactly, in terms of $\\pi$.`,
+                `${clueStem}. Express the remaining volume in terms of $\\pi$.`,
+                `${clueStem}. Leave your answer in terms of $\\pi$.`,
+            ]),
+                answer: `${Vc} - ${k}π`, answerDisplay: `$${Vc} - ${k}\\pi\\text{ cm}^3$`,
+                worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi\\text{ cm}^3$` };
+        }
+        const v = Vc - k * Math.PI;
+        return { clue: rc(rng, [
+            `${clueStem}. Find the volume of the remaining solid, giving your answer to 1 decimal place.`,
+            `${clueStem}. Calculate the remaining volume correct to 1 d.p.`,
+            `${clueStem}. Give the remaining volume to 1 decimal place.`,
+            `${clueStem}. Find the remaining volume, rounded to 1 d.p.`,
+        ]),
+            answer: v.toFixed(1), answerDisplay: `$${v.toFixed(1)}\\text{ cm}^3$`,
+            worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi = ${v.toFixed(1)}\\text{ cm}^3$ (1 d.p.)` };
+    }
+    // Hard: the missing dimension, from the remaining volume
+    const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 2, 8);
+    if (rng() < 0.5) {
+        const l = ri(rng, 1, L - 2), w = ri(rng, 1, W - 2), R = H * (L * W - l * w);
+        return { clue: rc(rng, [
+            `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A rectangular hole with cross-section $${l}\\text{ cm} \\times w\\text{ cm}$ is cut right through it, along the height. The remaining volume is $${R}\\text{ cm}^3$. Find $w$.`,
+            `A cuboid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular hole of width $w$ cm and length $${l}\\text{ cm}$ cut through its full height. The volume that remains is $${R}\\text{ cm}^3$. Calculate $w$.`,
+            `A block of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ is bored through its height with a rectangular hole of cross-section $${l}\\text{ cm} \\times w\\text{ cm}$, leaving a volume of $${R}\\text{ cm}^3$. Find $w$.`,
+            `Find $w$ when a rectangular hole of cross-section $${l}\\text{ cm} \\times w\\text{ cm}$ is cut through a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, and the volume left is $${R}\\text{ cm}^3$.`,
+        ]),
+            answer: String(w), answerDisplay: `$w = ${w}$`,
+            worked: `$${R} = ${H}(${L * W} - ${l}w)$, so $${l}w = ${L * W - R / H}$ and $w = ${w}\\text{ cm}$` };
+    }
+    const r = ri(rng, 1, 4), k = r * r * H, Vc = L * W * H;
+    return { clue: rc(rng, [
+        `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A cylindrical hole of height $${H}\\text{ cm}$ is drilled right through it, and the remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
+        `A cylinder-shaped hole is drilled along the height of a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid. The volume left, exactly, is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
+        `A $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid has a cylindrical hole of height $${H}\\text{ cm}$ drilled through it. Its remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Calculate the radius of the hole.`,
+        `Find the radius of a cylindrical hole drilled through a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, if the volume remaining is $${Vc} - ${k}\\pi\\text{ cm}^3$.`,
+    ]),
+        answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
+        worked: `$${k} = r^2 \\times ${H}$, so $r^2 = ${r * r}$ and $r = ${r}\\text{ cm}$` };
+}
+
 function genVolume(rng, diff, allowedOps) {
-    const OPS = ['prism', 'cylinder', 'capacity', 'pyramid', 'cone', 'sphere'];
+    const OPS = ['prism', 'cylinder', 'capacity', 'pyramid', 'cone', 'sphere', 'composite-removed'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+    if (op === 'composite-removed') return _genCompositeRemoved(rng, diff);
     const solid = (kind, dims, find, extra) => ({ type: 'solid', kind, dims, find, ...extra });
 
     // cone: V = ⅓πr²h (r²h divisible by 3 → integer coefficient of π). Easy: radius + height in terms of π;
@@ -13956,11 +14122,72 @@ function genPolynomials(rng, diff, allowedOps) {
 }
 
 // ---- Logarithms: evaluate, log laws, solve equations ----
+// ---- Exponential equations using logs (MA5-LOG-P-01) ----
+// Easy: isolate the power, then write x as a logarithm with an exact value.
+// Medium: b^x = N, x to 1 d.p. (N is not a power of b). Hard: a·b^x = c, x to 2 d.p.
+// (2^x = 10 is always possible). Rounded answers keep their trailing zeros.
+function _genExpLogs(rng, diff) {
+    if (diff === 'Easy') {
+        const b = rc(rng, [2, 3, 5]), x = ri(rng, 2, 4), a = rc(rng, [2, 3, 4, 5]), k = ri(rng, 1, 9);
+        const N = a * b ** x + k;
+        return { clue: rc(rng, [
+            `Solve for $x$: $${a}\\times ${b}^{x} + ${k} = ${N}$.`,
+            `Find $x$ if $${a}\\times ${b}^{x} + ${k} = ${N}$.`,
+            `Solve $${a}\\times ${b}^{x} + ${k} = ${N}$, writing $x$ as a logarithm where needed.`,
+            `Find the exact value of $x$ if $${a}\\times ${b}^{x} + ${k} = ${N}$.`,
+            `Determine $x$, given that $${a}\\times ${b}^{x} + ${k} = ${N}$.`,
+            `Solve $${a}\\times ${b}^{x} + ${k} = ${N}$ exactly, using logarithms.`,
+        ]),
+            answer: String(x), answerDisplay: `$x = ${x}$`,
+            worked: `$${a}\\times ${b}^{x} = ${N - k}$, so $${b}^{x} = ${b ** x}$ and $x = \\log_{${b}}(${b ** x}) = ${x}$` };
+    }
+    if (diff === 'Medium') {
+        for (;;) {
+            const b = rc(rng, [2, 3, 5]), N = ri(rng, 3, 80);
+            let p = 1; while (p < N) p *= b;
+            if (p === N) continue;                       // a power of b is an integer answer: Easy's job
+            const x = Math.log(N) / Math.log(b), s = x * 10;
+            if (Math.abs(s - Math.floor(s) - 0.5) < 0.01) continue;   // avoid a rounding tie
+            return { clue: rc(rng, [
+                `Solve $${b}^{x} = ${N}$, giving $x$ to 1 decimal place.`,
+                `Find $x$ if $${b}^{x} = ${N}$. Give your answer to 1 d.p.`,
+                `Solve for $x$: $${b}^{x} = ${N}$. Round your answer to 1 decimal place.`,
+                `Determine $x$, given $${b}^{x} = ${N}$, to 1 d.p.`,
+                `Solve $${b}^{x} = ${N}$, correct to 1 decimal place.`,
+                `Find the value of $x$ when $${b}^{x} = ${N}$, rounded to 1 decimal place.`,
+            ]),
+                answer: x.toFixed(1), answerDisplay: `$x = ${x.toFixed(1)}$`,
+                worked: `$x = \\dfrac{\\log ${N}}{\\log ${b}} = ${x.toFixed(1)}$ (1 d.p.)` };
+        }
+    }
+    // Hard: a·b^x = c with a non-integer answer to 2 d.p.
+    for (;;) {
+        const literal = rng() < 0.25;                    // 2^x = 10 on a quarter of the draws
+        const a = literal ? 1 : rc(rng, [1, 2, 3, 5]), b = literal ? 2 : rc(rng, [2, 3, 5, 10]);
+        const c = literal ? 10 : ri(rng, 2, 90);
+        const x = Math.log(c / a) / Math.log(b);
+        const isInt = Math.abs(x - Math.round(x)) < 1e-9;
+        const s = x * 100;
+        if (isInt || Math.abs(s - Math.floor(s) - 0.5) < 0.01) continue;
+        const lhs = a === 1 ? `${b}^{x}` : `${a}\\times ${b}^{x}`;
+        return { clue: rc(rng, [
+            `Solve $${lhs} = ${c}$ for $x$, giving your answer to 2 decimal places.`,
+            `Find $x$ if $${lhs} = ${c}$. Give $x$ correct to 2 d.p.`,
+            `Solve $${lhs} = ${c}$, rounding $x$ to 2 decimal places.`,
+        ]),
+            answer: x.toFixed(2), answerDisplay: `$x = ${x.toFixed(2)}$`,
+            worked: a === 1
+                ? `$${b}^{x} = ${c}$, so $x = \\dfrac{\\log ${c}}{\\log ${b}} = ${x.toFixed(2)}$ (2 d.p.)`
+                : `$${b}^{x} = \\dfrac{${c}}{${a}}$, so $x = \\dfrac{\\log\\left(\\frac{${c}}{${a}}\\right)}{\\log ${b}} = ${x.toFixed(2)}$ (2 d.p.)` };
+    }
+}
+
 function genLogarithms(rng, diff, allowedOps) {
-    const OPS = ['evaluate', 'laws', 'solve'];
+    const OPS = ['evaluate', 'laws', 'solve', 'exp-equations-logs'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+    if (op === 'exp-equations-logs') return _genExpLogs(rng, diff);
 
     if (op === 'evaluate') {
         const base = rc(rng, [2, 3, 5, 10]);
@@ -14070,12 +14297,64 @@ function genLogarithms(rng, diff, allowedOps) {
 }
 
 // ---- Functions: notation, domain/range, circles, hyperbolas ----
+// ---- Inverse & composite functions (MA5-FNC-P-01), linear f and g ----
+// Easy: f(g(k)) for a number k. Medium: the inverse f⁻¹(x) of f(x) = ax + b.
+// Hard: f(g(x)) as a linear expression, or solve f(g(x)) = k for x.
+function _genInverseComposite(rng, diff) {
+    const sg = (k) => (k < 0 ? `- ${-k}` : `+ ${k}`);
+    const nz = (lo, hi) => { let v = 0; while (v === 0) v = ri(rng, lo, hi); return v; };
+    const lin = (a, b) => polyStr([[a, 'x'], [b, '']]);
+    if (diff === 'Easy') {
+        const a = ri(rng, 1, 4), b = nz(-5, 5), c = ri(rng, 1, 4), d = nz(-5, 5), k = ri(rng, -2, 3);
+        const F = lin(a, b), G = lin(c, d), gk = c * k + d, val = a * gk + b;
+        return { clue: rc(rng, [
+            `If $f(x) = ${F}$ and $g(x) = ${G}$, find $f(g(${k}))$.`,
+            `Given $f(x) = ${F}$ and $g(x) = ${G}$, evaluate $f(g(${k}))$.`,
+            `Let $f(x) = ${F}$ and $g(x) = ${G}$. Find $f(g(${k}))$.`,
+        ]),
+            answer: String(val), answerDisplay: `$${val}$`,
+            worked: `$g(${k}) = ${gk}$, so $f(${gk}) = ${a}\\times(${gk}) ${sg(b)} = ${val}$` };
+    }
+    if (diff === 'Medium') {
+        const a = rc(rng, [2, 3, 4, 5, 6]), b = nz(-9, 9), F = lin(a, b);
+        return { clue: rc(rng, [
+            `If $f(x) = ${F}$, find the inverse function $f^{-1}(x)$.`,
+            `Find $f^{-1}(x)$ when $f(x) = ${F}$.`,
+            `Write down $f^{-1}(x)$ for $f(x) = ${F}$.`,
+            `The function $f(x) = ${F}$ has an inverse $f^{-1}$. Find $f^{-1}(x)$.`,
+        ]),
+            answer: `(x ${sg(-b)})/${a}`, answerDisplay: `$f^{-1}(x) = \\dfrac{x ${sg(-b)}}{${a}}$`,
+            worked: `Let $y = ${F}$. Swap to $x = ${a}y ${sg(b)}$, so $y = \\dfrac{x ${sg(-b)}}{${a}}$` };
+    }
+    const a = ri(rng, 1, 4), b = nz(-6, 6), c = ri(rng, 1, 4), d = nz(-6, 6);
+    const F = lin(a, b), G = lin(c, d), K = a * d + b;
+    if (rng() < 0.5) {
+        const ans = polyStr([[a * c, 'x'], [K, '']]);
+        return { clue: rc(rng, [
+            `If $f(x) = ${F}$ and $g(x) = ${G}$, find $f(g(x))$ in simplest form.`,
+            `Given $f(x) = ${F}$ and $g(x) = ${G}$, write $f(g(x))$ as a linear expression.`,
+            `Simplify $f(g(x))$ when $f(x) = ${F}$ and $g(x) = ${G}$.`,
+        ]),
+            answer: ans, answerDisplay: `$${ans}$`,
+            worked: `$f(g(x)) = ${a}(${G}) ${sg(b)} = ${ans}$` };
+    }
+    // solve f(g(x)) = k for an integer x
+    const x0 = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), kk = a * (c * x0 + d) + b;
+    return { clue: rc(rng, [
+        `If $f(x) = ${F}$ and $g(x) = ${G}$, solve $f(g(x)) = ${kk}$.`,
+        `Given $f(x) = ${F}$ and $g(x) = ${G}$, find $x$ if $f(g(x)) = ${kk}$.`,
+    ]),
+        answer: String(x0), answerDisplay: `$x = ${x0}$`,
+        worked: `$${a * c}x ${sg(K)} = ${kk}$, so $${a * c}x = ${kk - K}$ and $x = ${x0}$` };
+}
+
 function genFunctions(rng, diff, allowedOps) {
-    const OPS = ['evaluate', 'domain-range', 'circle', 'hyperbola'];
+    const OPS = ['evaluate', 'inverse-composite', 'domain-range', 'circle', 'hyperbola'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     const sgn = (k) => k < 0 ? `- ${-k}` : `+ ${k}`;
+    if (op === 'inverse-composite') return _genInverseComposite(rng, diff);
 
     if (op === 'evaluate' && diff === 'Easy') {
         // one direct step: substitute into a linear rule
