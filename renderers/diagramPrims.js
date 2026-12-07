@@ -1520,7 +1520,7 @@ function networkPrims({ degrees, edges }) {
 // index -1 means O. `v` is the label text ('?' is drawn in the missing colour).
 // Angle labels sit inside the angle at `at`, between the rays to `from` and `to`.
 function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] }) {
-    const cx = 92, cy = 84, R = 56;
+    const cx = 106, cy = 98, R = 70;
     const P = (i) => (i < 0 ? [cx, cy] : [cx + pts[i].x * R, cy - pts[i].y * R]);
     const unit = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
     const items = [circle(cx, cy, R, { fill: 'tint', sw: 1.8 })];
@@ -1598,6 +1598,19 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] })
         // Candidates: beside the chord's midpoint on the far side (away from the
         // reference point), then beside the perpendicular from O to the chord, which
         // is where a chord-length label belongs. Each must clear strokes and labels.
+        // The perpendicular from O to a chord (a right-angle mark at its foot) is
+        // short and has a radius on each side: a centred label sat across a
+        // radius. Set it tight against the dashed line, on the side away from
+        // the right-angle mark, reading outwards.
+        const foot = L.from === -1 ? L.to : L.to === -1 ? L.from : null;
+        const mark = foot === null ? null : angles.find(a => a.right && a.at === foot);
+        if (mark) {
+            const arm = [mark.from, mark.to].find(i => i !== -1);
+            const F = P(foot), Aw = P(arm);
+            const sx = F[0] - Aw[0] >= 0 ? 1 : -1;
+            items.push(lbl(M[0] + sx * 4, M[1] + centreBase(9), L.v, { missing: miss, size: 9, anchor: sx > 0 ? 'start' : 'end' }));
+            continue;
+        }
         const tg = [-n[1], n[0]];
         const cands = [];
         for (const d of [14, 18, 24]) cands.push({ x: M[0] + n[0] * d, y: M[1] + n[1] * d + centreBase(10) });
