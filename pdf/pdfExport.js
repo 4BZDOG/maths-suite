@@ -575,7 +575,7 @@ function _planClue(ctx, m, item) {
         const cellW = isMcqGrid(parsed) ? _mcqGridCellW(doc, parsed, m, pdfFont) : null;
         if (cellW !== null) {
             const gap = 4 * pScale;
-            for (let r = 0; r < 2; r++) {
+            for (let r = 0; r < Math.ceil(parsed.options.length / 2); r++) {
                 const opts = parsed.options.slice(r * 2, r * 2 + 2);
                 parts.push({
                     spec: { frac: opts.some(o => hasFraction(o.text)), lines: 1, minPitch: optPitch, gapBefore: r === 0 ? stemGap : 0 },

@@ -245,7 +245,7 @@ function _superscriptRuns(s) {
 // radical sign — legible on its own ahead of the "(…)" that already wraps the
 // radicand, without needing a font glyph or a full vinculum overline.
 function _radicalWidth(fontSizePt) {
-    return fontSizePt * 0.352778 * 0.40; // pt → mm, tuned to the stroke geometry below
+    return fontSizePt * 0.352778 * 0.56; // pt → mm: the stroke below plus a small gap
 }
 
 function _currentDrawColor(doc) {
@@ -266,8 +266,11 @@ function _drawRadical(doc, x, y, fontSizePt) {
     const [r, g, b] = _currentDrawColor(doc);
     doc.setDrawColor(r, g, b);
     doc.setLineWidth(Math.max(0.11, h * 0.06));
-    doc.line(x,            y - h * 0.20, x + h * 0.12, y + h * 0.06);
-    doc.line(x + h * 0.12, y + h * 0.06, x + h * 0.34, y - h * 0.62);
+    // A full-height radical: short tick, down to the baseline, up past cap height.
+    doc.line(x,            y - h * 0.30, x + h * 0.08, y - h * 0.34);
+    doc.line(x + h * 0.08, y - h * 0.34, x + h * 0.20, y + h * 0.04);
+    doc.line(x + h * 0.20, y + h * 0.04, x + h * 0.40, y - h * 0.80);
+    doc.line(x + h * 0.40, y - h * 0.80, x + h * 0.52, y - h * 0.80);
     return x + _radicalWidth(fontSizePt);
 }
 

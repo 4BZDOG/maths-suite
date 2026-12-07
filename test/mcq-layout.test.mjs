@@ -27,10 +27,17 @@ test('parseMcqOptions rejects non-MCQ clues', () => {
     assert.equal(parseMcqOptions('Solve:\n$x+1=2$'), null);
     // Wrong letter order.
     assert.equal(parseMcqOptions('Stem?\n(B) x\n(A) y\n(C) z\n(D) w'), null);
-    // Only three options.
-    assert.equal(parseMcqOptions('Stem?\n(A) x\n(B) y\n(C) z'), null);
+    // A single option is not multiple choice.
+    assert.equal(parseMcqOptions('Stem?\n(A) x'), null);
     // Options with no stem.
     assert.equal(parseMcqOptions('(A) x\n(B) y\n(C) z\n(D) w'), null);
+});
+
+test('parseMcqOptions accepts two or three options', () => {
+    assert.equal(parseMcqOptions('Which type?\n(A) Discrete\n(B) Continuous').options.length, 2);
+    const p = parseMcqOptions('Which graph?\n(A) Column\n(B) Sector\n(C) Line');
+    assert.equal(p.stem, 'Which graph?');
+    assert.deepEqual(p.options.map(o => o.letter), ['A', 'B', 'C']);
 });
 
 test('parseMcqOptions keeps a multi-line stem intact', () => {

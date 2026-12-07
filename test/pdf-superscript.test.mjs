@@ -162,7 +162,7 @@ test('drawSup draws √ as a real vector radical, not the ASCII word "sqrt"', ()
     const drawn = doc.calls.map(c => c.t).join('');
     assert.equal(drawn, '23', `expected the radical itself to be drawn as vector lines, not text: got "${drawn}"`);
     assert.ok(!/sqrt/i.test(drawn), `√ was spelled out as ASCII text instead of drawn as a symbol: "${drawn}"`);
-    assert.equal(doc.lines.length, 2, `expected 2 line strokes for the radical mark, got ${doc.lines.length}`);
+    assert.equal(doc.lines.length, 4, `expected 4 line strokes for the radical mark, got ${doc.lines.length}`);
 
     // The radical's strokes must sit between the "2" and the "3" — not
     // overlapping either, and not off at the wrong end of the string.

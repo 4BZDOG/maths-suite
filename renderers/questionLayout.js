@@ -26,15 +26,18 @@ export const KEY_LONG_ANSWER_CHARS = 14;
 export function parseMcqOptions(clue) {
     if (typeof clue !== 'string' || !clue.includes('\n')) return null;
     const lines = clue.split('\n');
-    if (lines.length < 5) return null;
-    const tail = lines.slice(-4);
+    // Two to four trailing "(A) …" lines, lettered in order from A
+    // (multiple choice with two or three options is allowed: "(A) Discrete (B) Continuous").
+    let n = 0;
+    while (n < 4 && n < lines.length - 1 && OPTION_LINE.test(lines[lines.length - 1 - n].trim())) n++;
+    if (n < 2) return null;
     const options = [];
-    for (let i = 0; i < 4; i++) {
-        const m = tail[i].trim().match(OPTION_LINE);
-        if (!m || m[1] !== LETTERS[i]) return null;
+    for (let i = 0; i < n; i++) {
+        const m = lines[lines.length - n + i].trim().match(OPTION_LINE);
+        if (m[1] !== LETTERS[i]) return null;
         options.push({ letter: m[1], text: m[2] });
     }
-    const stem = lines.slice(0, -4).join('\n');
+    const stem = lines.slice(0, -n).join('\n');
     if (!stem.trim()) return null;
     return { stem, options };
 }
