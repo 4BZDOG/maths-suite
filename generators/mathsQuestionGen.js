@@ -3897,7 +3897,7 @@ function _circleQuestion(rng, diff, opts) {
     ]);
     return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`,
         worked: `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`,
-        diagram: { type: 'circle', r, missing: 'circumference' } };
+        diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
 }
 
 // Algebra helpers for the Hard angle questions: a term "+ 5" / "- 5" / "" for a constant c.
@@ -3933,7 +3933,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                     `A parallelogram has base $${base}$ ${u} and height $${height}$ ${u}. Find its area.${pf}`,
                     `Calculate the *area* of a parallelogram: base $${base}$ ${u}, height $${height}$ ${u}.${pf}`,
                 ]);
-                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = ${base} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'parallelogram', base, height, missing: 'area' } };
+                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = ${base} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'parallelogram', unit: u, base, height, missing: 'area' } };
             }
             if (shapeForm === 2) {
                 const a = ri(rng, 2, 10) * 2, bTrap = ri(rng, a / 2 + 2, a + 8), height = ri(rng, 2, 10);
@@ -3947,7 +3947,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                     `Calculate the *area* of a trapezium: parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, height $${height}$ ${u}.${pf}`,
                 ]);
                 const diagA = Math.min(a, bTrap), diagB = Math.max(a, bTrap);
-                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', a: diagA, b: diagB, height, missing: 'area' } };
+                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', unit: u, a: diagA, b: diagB, height, missing: 'area' } };
             }
             const l = ri(rng, 2, 15), w = ri(rng, 2, 12);
             const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
@@ -3958,7 +3958,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its area.${pf}`,
                 `What is the *area* of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
             ]);
-            return { clue: ph, answer: String(l * w), answerDisplay: `${l * w} ${u}²`, unit: `${u}²`, worked: `$A = ${l} \\times ${w} = ${l * w}$ ${u}²`, diagram: { type: 'rectangle', l, w, missing: 'area' } };
+            return { clue: ph, answer: String(l * w), answerDisplay: `${l * w} ${u}²`, unit: `${u}²`, worked: `$A = ${l} \\times ${w} = ${l * w}$ ${u}²`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'area' } };
         }
         if (type === 2) {
             const a = ri(rng, 25, 155);
@@ -3990,7 +3990,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its perimeter.${pf}`,
                 `What is the *perimeter* of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
             ]);
-            return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', l, w, missing: 'perimeter' } };
+            return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'perimeter' } };
         }
         if (type === 4) return _circleQuestion(rng, diff, opts);
         if (type === 5) {
@@ -4011,7 +4011,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             ]);
             return { clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
                 worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
-                diagram: { type: 'right-triangle', a, b, c, missing: 'c' } };
+                diagram: { type: 'right-triangle', unit: u, a, b, c, missing: 'c' } };
         }
         // type 3: find length given area and width (no diagram)
         const w2 = ri(rng, 2, 10), l2 = ri(rng, w2 + 1, 15);
@@ -4038,7 +4038,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Calculate the *area* of a triangle: base $${b}$ ${u}, height $${h}$ ${u}.${pf}`,
                 `A triangle has base $${b}$ ${u} and height $${h}$ ${u}. Determine its area.${pf}`,
             ]);
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${ans}$ ${u}²`, diagram: { type: 'triangle-area', base: b, height: h } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${ans}$ ${u}²`, diagram: { type: 'triangle-area', unit: u, base: b, height: h } };
         }
         if (type === 1) {
             const triples = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [7, 24, 25]];
@@ -4060,7 +4060,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 return {
                     clue: ctx.ph, answer: String(C), answerDisplay: `${C} ${ctx.cu}`,
                     worked: `$c = \\sqrt{${A}^2 + ${B}^2} = \\sqrt{${A * A} + ${B * B}} = \\sqrt{${A * A + B * B}} = ${C}$ ${ctx.cu}`,
-                    diagram: { type: 'right-triangle', a: A, b: B, c: C, missing: 'c' },
+                    diagram: { type: 'right-triangle', unit: u, a: A, b: B, c: C, missing: 'c' },
                 };
             }
             const ph = rc(rng, [
@@ -4069,7 +4069,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Determine the *hypotenuse* given legs of $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
             ]);
             const worked = `$${a*scale}^2 + ${b*scale}^2 = ${(a*scale)**2} + ${(b*scale)**2} = ${(c*scale)**2}$, so $c = ${c*scale}$ ${u}`;
-            return { clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
+            return { clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
         }
         if (type === 2) {
             const angles = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90];
@@ -4142,7 +4142,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A ${shape} has diagonals of $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
                 `Calculate the *area* of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
             ]);
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, d1, d2, missing: 'area' } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
         }
         if (type === 8) return _circleQuestion(rng, diff, opts);
         // type 6: parallelogram — find base given area and height (inverse)
@@ -4173,7 +4173,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A circle has diameter $${d}$ ${u}. Find its area. Use $\\pi \\approx 3.14$.${pf}`,
             ]);
             const workedCircA = `$r = ${d} \\div 2 = ${r},\\; A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`;
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', r, missing: 'area' } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
         }
         const r = ri(rng, 2, 12);
         const u = _geoUnit(r);
@@ -4186,7 +4186,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Determine the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         const workedCircA = `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = 3.14 \\times ${r*r} = ${ans}$ ${u}²`;
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', r, missing: 'area' } };
+        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
     }
     if (type === 1) {
         const triples = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [9, 40, 41]];
@@ -4207,7 +4207,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             return {
                 clue: ctx.ph, answer: String(B), answerDisplay: `${B} ${ctx.cu}`,
                 worked: `$b = \\sqrt{${C}^2 - ${A}^2} = \\sqrt{${C * C} - ${A * A}} = \\sqrt{${C * C - A * A}} = ${B}$ ${ctx.cu}`,
-                diagram: { type: 'right-triangle', a: A, b: B, c: C, missing: 'b' },
+                diagram: { type: 'right-triangle', unit: u, a: A, b: B, c: C, missing: 'b' },
             };
         }
         const ph = rc(rng, [
@@ -4216,7 +4216,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Determine the **unknown** side of a right triangle with hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.${pf}`,
         ]);
         const worked2 = `$${c*scale}^2 - ${a*scale}^2 = ${(c*scale)**2} - ${(a*scale)**2} = ${(b*scale)**2}$, so $b = ${b*scale}$ ${u}`;
-        return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`, worked: worked2, diagram: { type: 'right-triangle', a: a * scale, b: b * scale, c: c * scale, missing: 'b' } };
+        return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`, worked: worked2, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'b' } };
     }
     if (type === 3) {
         const a = rc(rng, [35, 48, 52, 67, 73, 112, 127]);
@@ -4306,7 +4306,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A circle has diameter $${d}$ ${u}. Find its circumference. Use $\\pi \\approx 3.14$.${pf}`,
             ]);
             const workedCircC = `$C = \\pi d \\approx 3.14 \\times ${d} = ${ans}$ ${u}`;
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', r, missing: 'circumference' } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
         }
         const r = ri(rng, 2, 18);
         const u = _geoUnit(r);
@@ -4319,7 +4319,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Determine the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         const workedCircC = `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`;
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', r, missing: 'circumference' } };
+        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
     }
     if (type === 5) {
         // find radius given area
@@ -4364,7 +4364,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `A ${shape} has diagonals $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
             `Calculate the *area* of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
         ]);
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, d1, d2, missing: 'area' } };
+        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
     }
     if (type === 9) {
         // sector of a circle: area = (θ/360)·πr², arc length = (θ/360)·2πr
@@ -4378,14 +4378,14 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its *arc length*. Use $\\pi \\approx 3.14$.`,
                 `Find the *arc length* of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
             ]);
-            return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: `$\\ell = \\frac{${theta}}{360} \\times 2\\pi r \\approx \\frac{${theta}}{360} \\times 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`, diagram: { type: 'sector', r, theta, missing: 'arc' } };
+            return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: `$\\ell = \\frac{${theta}}{360} \\times 2\\pi r \\approx \\frac{${theta}}{360} \\times 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`, diagram: { type: 'sector', unit: u, r, theta, missing: 'arc' } };
         }
         const ans = round((theta / 360) * 3.14 * r * r, 2);
         const ph = rc(rng, [
             `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its *area*. Use $\\pi \\approx 3.14$.`,
             `Find the *area* of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
         ]);
-        return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{${theta}}{360} \\times \\pi r^2 \\approx \\frac{${theta}}{360} \\times 3.14 \\times ${r}^2 = ${ans}$ ${u}²`, diagram: { type: 'sector', r, theta, missing: 'area' } };
+        return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{${theta}}{360} \\times \\pi r^2 \\approx \\frac{${theta}}{360} \\times 3.14 \\times ${r}^2 = ${ans}$ ${u}²`, diagram: { type: 'sector', unit: u, r, theta, missing: 'area' } };
     }
     // type 7: composite shape — rectangle + triangle or two rectangles
     const compForm = ri(rng, 0, 1);
@@ -5798,7 +5798,7 @@ function _genGeometryS5Op(rng, diff, op) {
             ]);
             return { clue: ph, answer: String(v), answerDisplay: `${v} m³`,
                 worked: `$V = ${l1} \\times ${w1} \\times ${h1} + ${l2} \\times ${w2} \\times ${h2} = ${va} + ${vb} = ${v}$ m³`,
-                diagram: { type: 'composite-prism', a: { l: l1, w: w1, h: h1 }, b: { l: l2, w: w2, h: h2 } } };
+                diagram: { type: 'composite-prism', unit: 'm', a: { l: l1, w: w1, h: h1 }, b: { l: l2, w: w2, h: h2 } } };
         }
         if (diff === 'Hard') {
             // Reverse: the total volume is known, so one prism's height is the unknown.
@@ -6975,7 +6975,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
             worked: `$\\theta = \\tan^{-1}\\frac{${h}}{${c}} = ${angle}°$`,
-            diagram: { type: 'cuboid-diag', l: a, w: b, h } };
+            diagram: { type: 'cuboid-diag', unit: 'cm', l: a, w: b, h } };
     }
 
     if (op === 'trig-3d' && diff === 'Hard') {
@@ -7030,7 +7030,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
             worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${round(base, 2)}$. $\\theta = \\tan^{-1}\\frac{${h}}{${round(base, 2)}} = ${angle}°$`,
-            diagram: { type: 'cuboid-diag', l, w, h } };
+            diagram: { type: 'cuboid-diag', unit: 'cm', l, w, h } };
     }
 
     if (op === 'find-side') {
@@ -7079,7 +7079,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             return {
                 clue: _toNearestWhole(clue), answer: String(hyp2), answerDisplay: `${hyp2} ${u2}`,
                 worked: `$\\text{hyp} = \\frac{${opp2}}{\\sin(${angle2}°)} \\approx ${hyp2}$`,
-                diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'hyp' },
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'hyp' },
             };
         }
         const choice = rc(rng, ['sin', 'cos', 'tan']);
@@ -7093,7 +7093,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             return {
                 clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
                 worked: `$\\text{opp} = ${hyp2} \\times \\sin(${angle2}°) \\approx ${opp2}$`,
-                diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'opp' },
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'opp' },
             };
         }
         if (choice === 'cos') {
@@ -7106,7 +7106,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             return {
                 clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
                 worked: `$\\text{adj} = ${hyp2} \\times \\cos(${angle2}°) \\approx ${adj2}$`,
-                diagram: { type: 'right-triangle-trig', opp: null, adj: adj2, hyp: hyp2, angle: angle2, missing: 'adj' },
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: null, adj: adj2, hyp: hyp2, angle: angle2, missing: 'adj' },
             };
         }
         // tan: find opp from adj, or find adj from opp
@@ -7120,7 +7120,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             return {
                 clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
                 worked: `$\\text{adj} = \\frac{${opp2}}{\\tan(${angle2}°)} \\approx ${adj2}$`,
-                diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'adj' },
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'adj' },
             };
         }
         // Easy names the ratio in half the wordings so the tan method is explicit at the first band.
@@ -7136,7 +7136,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return {
             clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
             worked: `$\\text{opp} = ${adj2} \\times \\tan(${angle2}°) \\approx ${opp2}$`,
-            diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'opp' },
+            diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'opp' },
         };
     }
 
@@ -7172,7 +7172,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 return {
                     clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
                     worked: `$\\tan\\theta = \\frac{${h}}{${d}} \\Rightarrow \\theta = ${theta}°$`,
-                    diagram: { type: 'scene', kind: 'elevation', height: h, dist: d, angle: theta, missing: 'angle' },
+                    diagram: { type: 'scene', unit: 'm', kind: 'elevation', height: h, dist: d, angle: theta, missing: 'angle' },
                 };
             }
             // two-step: the unseen leg by Pythagoras, then the angle opposite it
@@ -7188,7 +7188,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
                 worked: `$b = \\sqrt{${c}^2 - ${a}^2} = ${b}$ ${u}. $\\sin\\theta = \\frac{${b}}{${c}} \\Rightarrow \\theta = ${theta}°$`,
                 // θ sits between the given leg (adj) and the hypotenuse; the unseen leg is not labelled
-                diagram: { type: 'right-triangle-trig', opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
+                diagram: { type: 'right-triangle-trig', unit: _geoUnit(c), opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
             };
         }
         // Easy/Medium sides. The 3-4-5 family gives 36.9° for every ratio (it was ~45% of answers),
@@ -7243,7 +7243,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return {
             clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
             worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${shown}°$`,
-            diagram: { type: 'right-triangle-trig', opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
+            diagram: { type: 'right-triangle-trig', unit: _geoUnit(ratio === 'tan' ? Math.max(opp, adj) : hyp), opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
         };
     }
 
@@ -7306,7 +7306,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 return {
                     clue: ph, answer: String(hReal), answerDisplay: `${hReal} m`,
                     worked: `$h = ${dist} \\times \\tan(${angle}°) \\approx ${hReal}$ m`,
-                    diagram: { type: 'scene', kind: 'elevation', height, dist, angle, missing: 'height' },
+                    diagram: { type: 'scene', unit: 'm', kind: 'elevation', height, dist, angle, missing: 'height' },
                 };
             }
             const dReal = Math.round(height / tanShown);
@@ -7314,7 +7314,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             return {
                 clue: ph, answer: String(dReal), answerDisplay: `${dReal} m`,
                 worked: `$d = \\frac{${height}}{\\tan(${angle}°)} \\approx ${dReal}$ m`,
-                diagram: { type: 'scene', kind: 'elevation', height, dist, angle, missing: 'dist' },
+                diagram: { type: 'scene', unit: 'm', kind: 'elevation', height, dist, angle, missing: 'dist' },
             };
         }
         const scenes = [
@@ -7329,7 +7329,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return {
             clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${angle}°`, answerDisplay: `${angle}°`,
             worked: `$\\tan(\\theta) = \\frac{${height}}{${dist}} \\Rightarrow \\theta = ${angle}°$`,
-            diagram: { type: 'scene', kind: sceneKind, height, dist, angle, missing: 'angle' },
+            diagram: { type: 'scene', unit: 'm', kind: sceneKind, height, dist, angle, missing: 'angle' },
         };
     }
 
@@ -7935,7 +7935,7 @@ function genNonLinear(rng, diff, allowedOps) {
             return {
                 clue: ph, answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
                 worked: `$y = (x ${h > 0 ? `- ${h}` : `+ ${Math.abs(h)}`})^2${kPart} \\Rightarrow \\text{vertex} = (${h}, ${k})$`,
-                diagram: { type: 'parabola', h, k, a: 1 },
+                diagram: { type: 'parabola', h, k, a: 1, hideVertexLabel: true },
             };
         }
         if (diff === 'Medium') {
@@ -7949,7 +7949,7 @@ function genNonLinear(rng, diff, allowedOps) {
                 return {
                     clue: ph, answer: `x=${h}`, answerDisplay: `$x = ${h}$`,
                     worked: `$y = (x ${h > 0 ? `- ${h}` : `+ ${Math.abs(h)}`})^2${kPart} \\Rightarrow x = ${h}$`,
-                    diagram: { type: 'parabola', h, k, a: 1 },
+                    diagram: { type: 'parabola', h, k, a: 1, hideVertexLabel: true },
                 };
             }
             if (variant === 1) {
@@ -8021,7 +8021,7 @@ function genNonLinear(rng, diff, allowedOps) {
             const maxMin = a > 0 ? 'minimum' : 'maximum';
             const answerDisplay = `Vertex $(${h2}, ${k2})$, ${maxMin} (opens ${opens}), $y$-int $${yIntercept}$`;
             const answer = `(${h2},${k2}) ${maxMin} (opens ${opens}), y=${yIntercept}`;
-            return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a },
+            return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a, hideVertexLabel: true },
                 worked: `$\\text{Vertex } (${h2}, ${k2}), \\text{ opens ${opens} (${maxMin})}. \\text{Set } x = 0: y = ${a === 1 ? '' : a === -1 ? '-' : a + ' \\times '}${at0}^2${kPart} = ${yIntercept}$` };
         }
         const ph = rc(rng, [
@@ -8030,7 +8030,7 @@ function genNonLinear(rng, diff, allowedOps) {
         ]);
         const answerDisplay = `Vertex $(${h2}, ${k2})$, opens ${opens}`;
         const answer = `(${h2},${k2})${opens[0].toUpperCase()}`;
-        return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a }, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
+        return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a, hideVertexLabel: true }, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
     }
 
     if (op === 'identify-graph') return _identifyGraphCore(rng, diff);
