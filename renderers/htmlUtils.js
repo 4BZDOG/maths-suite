@@ -132,9 +132,10 @@ export function formatClue(clue, { mcqGrid = true } = {}) {
     if (nlIdx !== -1) {
         // Short multiple-choice options share a 2×2 grid (A B / C D).
         const parsed = mcqGrid ? parseMcqOptions(s) : null;
-        if (parsed && isMcqGrid(parsed)) {
+        if (parsed && mcqGrid) {
+            const cls = isMcqGrid(parsed) ? 'clue-options clue-options--grid' : 'clue-options clue-options--list';
             return _formatOneLine(parsed.stem)
-                + '<div class="clue-options clue-options--grid">'
+                + `<div class="${cls}">`
                 + parsed.options.map(o => `<span class="clue-opt">(${o.letter})&nbsp;${applyMarkdownEmphasis(esc(o.text))}</span>`).join('')
                 + '</div>';
         }

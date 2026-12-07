@@ -82,7 +82,8 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             : '';
 
         // Working lines: Hard = 3, Medium = 2, Easy = 1
-        const workingCount = item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1;
+        // A question with noWorking: true has no working area at all.
+        const workingCount = item.noWorking ? 0 : item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1;
         const workingHtml = workingCount > 0
             ? `<div class="problem-working-area">
                 <span class="problem-working-label">Working:</span>
@@ -110,7 +111,6 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             <div class="problem-answer-box">
                 <span class="problem-answer-label">Answer:</span>
                 <span class="problem-answer-line"></span>
-                ${item.unit ? `<span class="problem-answer-unit">${esc(item.unit)}</span>` : ''}
             </div>
             ${metaRowHtml}
         </div>`;

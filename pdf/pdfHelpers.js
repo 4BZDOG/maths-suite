@@ -468,11 +468,48 @@ function _drawEmphasisTokens(doc, value, x, y, fontSizePt, pdfFont, color) {
     return curX;
 }
 
+// Stacked-fraction clearances at 9 pt (scaled with the clue font size).
+const FRAC_GAP_MM  = 1.5;   // bar to numerator baseline, and bar to denominator ink
+const FRAC_DESC_MM = 0.7;   // reserved under the denominator for descenders
+
+/**
+ * Vertical geometry of a stacked fraction, in mm relative to the clue baseline
+ * y. Shared by drawFractionClue and the PDF layout (pdfExport.js) so measured
+ * and drawn heights agree.
+ *   barUp   bar height above y
+ *   gap     clear space between the bar and each part
+ *   denBase denominator baseline, measured below the bar
+ *   above   ink above y (numerator, incl. superscripts)
+ *   below   ink below y (denominator, incl. superscripts and descenders)
+ */
+export function fracGeometry(fontSizePt = 9) {
+    const k      = fontSizePt / 9;
+    const pt2mm  = p => p * 0.352778;
+    const fs     = pt2mm(fontSizePt);
+    const fracPt = fontSizePt * 0.86;           // fraction numerals — 86% of main for readability
+    const fracH  = pt2mm(fracPt);
+    const digit  = 0.72 * fracH;                // numeral height
+    // A superscript on a part is raised by _SUP_RISE and is itself 70% size,
+    // so its ink reaches above the part's own baseline by more than a digit.
+    const supTop = fracPt * _SUP_RISE + 0.72 * _SUP_SCALE * fracH;
+    const ink    = Math.max(digit, supTop);
+    const barUp  = fs * 0.40;
+    const gap    = FRAC_GAP_MM * k;
+    return {
+        barUp,
+        gap,
+        denBase: gap + ink,
+        above:   barUp + gap + ink,
+        below:   gap + ink - barUp + FRAC_DESC_MM * k,
+    };
+}
+
 /**
  * Draw a clue inline, rendering \frac{n}{d} as a stacked fraction.
  * All plain/math text baselines are at y.
  * The fraction bar sits at y − 40% of the main font height, so fractions
- * straddle the text baseline the same way they do in KaTeX.
+ * straddle the text baseline the same way they do in KaTeX. Numerator and
+ * denominator keep FRAC_GAP_MM clear of the bar (see fracGeometry).
  *
  * @returns {{ height, belowBaseline }}
  *   height        — total vertical span (mm), for itemH row calculation
@@ -483,10 +520,9 @@ export function drawFractionClue(doc, text, x, y, {
     pdfFont    = 'helvetica',
     color      = [15, 23, 42],
 } = {}) {
-    const pt2mm  = p => p * 0.352778;
     const fracPt = fontSizePt * 0.86;          // fraction numerals — 86% of main for readability
-    const fracH  = pt2mm(fracPt);              // mm height of fraction font
-    const barY   = y - pt2mm(fontSizePt) * 0.40; // bar above baseline
+    const geo    = fracGeometry(fontSizePt);
+    const barY   = y - geo.barUp;              // bar above baseline
 
     let curX = x;
     const segs = _parseClueSegments(text);
@@ -519,7 +555,7 @@ export function drawFractionClue(doc, text, x, y, {
             const fw = Math.max(nW, dW) + 1.5;
 
             // Numerator — baseline just above bar
-            drawSup(doc, seg.num, curX + (fw - nW) / 2, barY - 0.8, fracPt);
+            drawSup(doc, seg.num, curX + (fw - nW) / 2, barY - geo.gap, fracPt);
 
             // Fraction bar
             doc.setDrawColor(...color);
@@ -527,7 +563,7 @@ export function drawFractionClue(doc, text, x, y, {
             doc.line(curX, barY, curX + fw, barY);
 
             // Denominator — baseline below bar
-            drawSup(doc, seg.den, curX + (fw - dW) / 2, barY + fracH + 0.5, fracPt);
+            drawSup(doc, seg.den, curX + (fw - dW) / 2, barY + geo.denBase, fracPt);
 
             const next = segs[i + 1];
             const beforePunct = !!next && next.type === 'plain' && PUNCT_NEXT.test(next.value);
@@ -535,9 +571,7 @@ export function drawFractionClue(doc, text, x, y, {
         }
     });
 
-    const topExt = pt2mm(fontSizePt) * 0.40 + 0.8 + fracH;  // above baseline
-    const botExt = fracH + 0.5;                               // below baseline
-    return { height: topExt + botExt, belowBaseline: botExt };
+    return { height: geo.above + geo.below, belowBaseline: geo.below };
 }
 
 // =============================================================

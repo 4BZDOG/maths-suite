@@ -2607,11 +2607,21 @@ table.mode-cw td.cell.empty {
 /* Multiple choice with short options: 2×2 grid (A B / C D) to save height */
 /* minmax(0, …) stops a wide option from stretching its column past the card;
    each cell may wrap between its maths spans and words. */
+/* Option rows sit about 1.4 line heights apart (the PDF uses the same pitch),
+   with a clear gap between the stem and the first option. */
 .clue-options--grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3px 16px;
-    margin-top: 3px;
+    gap: 0.5em 16px;
+    margin-top: 0.6em;
+    padding-left: 2px;
+    font-size: 1.05em;
+}
+.clue-options--list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    margin-top: 0.6em;
     padding-left: 2px;
     font-size: 1.05em;
 }
@@ -2658,13 +2668,6 @@ table.mode-cw td.cell.empty {
     height: 22px;
     border-bottom: 2px solid #cbd5e1;
     min-width: 60px;
-}
-.problem-answer-unit {
-    font-size: calc(0.75rem * var(--global-font-scale) * var(--page-scale));
-    font-weight: 600;
-    color: #64748b;
-    flex-shrink: 0;
-    font-family: 'Inter', sans-serif;
 }
 /* Geometry diagram — shown between question clue and working lines */
 .problem-diagram {
@@ -3632,6 +3635,8 @@ table.mode-cw td.cell.empty {
     padding-left: 22px;
     line-height: 1.45;
 }
+/* Simultaneous pair of equations: one row per equation under the clue. */
+.key-answer-row { display: block; }
 
 /* Band row: outlined difficulty pill + 1/2/3 filled dots + the instruction,
    in black ink like the sudoku sheet (reads in greyscale without hue). Paper
