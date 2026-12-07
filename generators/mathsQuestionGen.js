@@ -2681,10 +2681,144 @@ function _genEquationsSimultaneous(rng, diff) {
         worked: `Multiply the first equation by ${c} and the second by ${a}: $${a * c}x + ${b * c}y = ${P * c}$ and $${a * c}x - ${a * d}y = ${Q * a}$; subtract, so $x = ${x}$ and $y = ${y}$` };
 }
 
+// ---- Stage 5 Path: change of subject (MA5-EQU-P-02) ----------------------
+// Each formula carries its own rearrangement, so the answer is correct by
+// construction; test/topics/stage5-path-algebra.test.mjs substitutes numbers
+// into the clue and the answer to confirm it.
+function _genChangeSubject(rng, diff) {
+    const phrase = (v, f) => rc(rng, [
+        `Make $${v}$ the subject of $${f}$.`,
+        `Rearrange $${f}$ to make $${v}$ the subject.`,
+        `Change the subject of $${f}$ to $${v}$.`,
+        `Make $${v}$ the subject of the formula $${f}$.`,
+    ]);
+    const sgn = (n) => (n < 0 ? '-' : '+');
+    // t: { v: subject, f: formula TeX, a: plain answer, d: TeX of the right-hand side, w: working }
+    let t;
+    if (diff === 'Easy') {
+        // one operation
+        const k = ri(rng, 2, 9);
+        t = rc(rng, [
+            { v: 'r', f: 'C = 2\\pi r', a: 'r=C/(2π)', d: '\\dfrac{C}{2\\pi}', w: 'Divide both sides by $2\\pi$' },
+            { v: 'u', f: 'v = u + at', a: 'u=v-at', d: 'v - at', w: 'Subtract $at$ from both sides' },
+            { v: 'w', f: 'A = lw', a: 'w=A/l', d: '\\dfrac{A}{l}', w: 'Divide both sides by $l$' },
+            { v: 'R', f: 'V = IR', a: 'R=V/I', d: '\\dfrac{V}{I}', w: 'Divide both sides by $I$' },
+            { v: 'm', f: 'F = ma', a: 'm=F/a', d: '\\dfrac{F}{a}', w: 'Divide both sides by $a$' },
+            { v: 'c', f: 'y = mx + c', a: 'c=y-mx', d: 'y - mx', w: 'Subtract $mx$ from both sides' },
+            { v: 'x', f: `y = \\dfrac{x}{${k}}`, a: `x=${k}y`, d: `${k}y`, w: `Multiply both sides by $${k}$` },
+        ]);
+    } else if (diff === 'Medium') {
+        // two steps, including a squared or square-rooted variable
+        const p = ri(rng, 2, 9), q = ri(rng, 1, 12) * (rng() < 0.5 ? -1 : 1);
+        const step = q > 0 ? `Subtract $${q}$ from both sides` : `Add $${-q}$ to both sides`;
+        t = rc(rng, [
+            { v: 'x', f: `y = ${p}x ${sgn(q)} ${Math.abs(q)}`, a: `x=(y${q > 0 ? '-' : '+'}${Math.abs(q)})/${p}`,
+                d: `\\dfrac{y ${q > 0 ? '-' : '+'} ${Math.abs(q)}}{${p}}`, w: `${step}, then divide both sides by $${p}$` },
+            { v: 'r', f: 'A = \\pi r^2', a: 'r=√(A/π)', d: '\\sqrt{\\dfrac{A}{\\pi}}', w: 'Divide both sides by $\\pi$, then take the square root' },
+            { v: 'v', f: 'E = \\dfrac{1}{2}mv^2', a: 'v=√(2E/m)', d: '\\sqrt{\\dfrac{2E}{m}}', w: 'Multiply by $2$ and divide by $m$, then take the square root' },
+            { v: 's', f: 'v^2 = u^2 + 2as', a: 's=(v^2-u^2)/(2a)', d: '\\dfrac{v^2 - u^2}{2a}', w: 'Subtract $u^2$, then divide by $2a$' },
+            { v: 'h', f: 'V = \\pi r^2 h', a: 'h=V/(πr²)', d: '\\dfrac{V}{\\pi r^2}', w: 'Divide both sides by $\\pi r^2$' },
+            { v: 'C', f: 'F = \\dfrac{9}{5}C + 32', a: 'C=5(F-32)/9', d: '\\dfrac{5(F - 32)}{9}', w: 'Subtract $32$, then multiply by $\\dfrac{5}{9}$' },
+            { v: 'r', f: 'S = 4\\pi r^2', a: 'r=√(S/(4π))', d: '\\sqrt{\\dfrac{S}{4\\pi}}', w: 'Divide by $4\\pi$, then take the square root' },
+            { v: 'h', f: 'A = \\dfrac{1}{2}(a + b)h', a: 'h=2A/(a+b)', d: '\\dfrac{2A}{a + b}', w: 'Multiply by $2$, then divide by $a + b$' },
+        ]);
+    } else {
+        // Hard: the subject appears twice, or sits in a fraction
+        const a = ri(rng, 1, 6), b = ri(rng, 1, 6), m = ri(rng, 1, 6), kk = ri(rng, 2, 6);
+        const bY = b === 1 ? 'y' : `${b}y`, mY = m === 1 ? 'y' : `${m}y`;
+        const twice = rng() < 0.5
+            ? { A: 'a', B: 'b', C: 'c', D: 'd' } : { A: 'p', B: 'q', C: 'm', D: 'n' };
+        t = rc(rng, [
+            { v: 'x', f: `y = \\dfrac{x + ${a}}{x - ${b}}`, a: `x=(${bY}+${a})/(y-1)`, d: `\\dfrac{${bY} + ${a}}{y - 1}`,
+                w: `Cross-multiply: $y(x - ${b}) = x + ${a}$, so $x(y - 1) = ${bY} + ${a}$` },
+            { v: 'x', f: `${twice.A}x + ${twice.B} = ${twice.C}x + ${twice.D}`, a: `x=(${twice.D}-${twice.B})/(${twice.A}-${twice.C})`,
+                d: `\\dfrac{${twice.D} - ${twice.B}}{${twice.A} - ${twice.C}}`,
+                w: `Collect the $x$ terms: $(${twice.A} - ${twice.C})x = ${twice.D} - ${twice.B}$` },
+            { v: 'c', f: 'a = \\dfrac{b + c}{d}', a: 'c=ad-b', d: 'ad - b', w: 'Multiply both sides by $d$, then subtract $b$' },
+            { v: 'a', f: 's = ut + \\dfrac{1}{2}at^2', a: 'a=2(s-ut)/t^2', d: '\\dfrac{2(s - ut)}{t^2}',
+                w: 'Subtract $ut$, then multiply by $2$ and divide by $t^2$' },
+            { v: 'v', f: '\\dfrac{1}{f} = \\dfrac{1}{u} + \\dfrac{1}{v}', a: 'v=uf/(u-f)', d: '\\dfrac{uf}{u - f}',
+                w: 'Combine the right side: $\\dfrac{1}{v} = \\dfrac{u - f}{uf}$, then invert' },
+            { v: 'x', f: `y = \\dfrac{${kk}x}{x + ${m}}`, a: `x=${m}y/(${kk}-y)`, d: `\\dfrac{${mY}}{${kk} - y}`,
+                w: `Cross-multiply: $y(x + ${m}) = ${kk}x$, so $x(${kk} - y) = ${mY}$` },
+        ]);
+    }
+    return {
+        clue: phrase(t.v, t.f),
+        answer: t.a,
+        answerDisplay: `$${t.v} = ${t.d}$`,
+        worked: `${t.w}, so $${t.v} = ${t.d}$`,
+    };
+}
+
+// ---- Stage 5 Path: cubic equations ax³ = k (MA5-EQU-P-01) ------------------
+function _genCubic(rng, diff) {
+    const sv = rc(rng, _solveVerbsFor('x'));
+    if (diff === 'Easy') {
+        // x³ = k, perfect cubes including negatives
+        const n = rc(rng, [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]);
+        const k = n * n * n;
+        return { clue: `${sv}\n$x^3 = ${k}$`, answer: `x=${n}`, answerDisplay: `$x = ${n}$`,
+            worked: `$(${n})^3 = ${k}$, so $x = ${n}$` };
+    }
+    if (diff === 'Medium') {
+        // a x³ = k or a x³ + b = c, integer answers
+        const a = rc(rng, [2, 3, 4, 5, 6, -2, -3, -4]);
+        const n = rc(rng, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]);
+        const b = rng() < 0.5 ? 0 : rc(rng, [-9, -7, -5, -3, -1, 1, 3, 5, 7, 9]);
+        const cube = n * n * n, rhs = a * cube + b;
+        const lhs = b === 0 ? `${a}x^3` : `${a}x^3 ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
+        const aTex = a < 0 ? `(${a})` : `${a}`;
+        return { clue: `${sv}\n$${lhs} = ${rhs}$`, answer: `x=${n}`, answerDisplay: `$x = ${n}$`,
+            worked: b === 0
+                ? `$x^3 = ${rhs} \\div ${aTex} = ${cube}$, so $x = ${n}$`
+                : `$${a}x^3 = ${rhs} ${b > 0 ? '-' : '+'} ${Math.abs(b)} = ${a * cube}$, so $x^3 = ${cube}$ and $x = ${n}$` };
+    }
+    // Hard: non-perfect cube to 2 d.p. (trailing zeros kept), (x - p)³ = k, or a cube's side from its volume
+    const kind = ri(rng, 0, 2);
+    const roundable = (v) => !_nearTie(v);
+    if (kind === 2) {
+        let k = null;
+        for (let i = 0; i < 60 && k == null; i++) {
+            const c = ri(rng, 2, 999), r = Math.cbrt(c);
+            if (Math.round(r) ** 3 !== c && r >= 1.5 && roundable(r)) k = c;
+        }
+        if (k == null) return null;
+        const s = Math.cbrt(k).toFixed(2);
+        return { clue: `A cube has a volume of $${k}\\text{ cm}^3$. Find its side length, correct to 2 decimal places.`,
+            answer: s, answerDisplay: `$${s}\\text{ cm}$`,
+            worked: `Side $= \\sqrt[3]{${k}} \\approx ${s}$ cm` };
+    }
+    if (kind === 1) {
+        const p = rc(rng, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]);
+        let k = null, total = null;
+        for (let i = 0; i < 60 && k == null; i++) {
+            const c = ri(rng, 2, 500), r = Math.cbrt(c);
+            if (Math.round(r) ** 3 !== c && roundable(p + r)) { k = c; total = p + r; }
+        }
+        if (k == null) return null;
+        const s = total.toFixed(2);
+        return { clue: `${sv}\n$(x ${p < 0 ? '+' : '-'} ${Math.abs(p)})^3 = ${k}$\nGive your answer correct to 2 decimal places.`,
+            answer: `x=${s}`, answerDisplay: `$x \\approx ${s}$`,
+            worked: `$x = ${p} + \\sqrt[3]{${k}} \\approx ${s}$` };
+    }
+    let k = null;
+    for (let i = 0; i < 60 && k == null; i++) {
+        const c = ri(rng, 2, 999), r = Math.cbrt(c);
+        if (Math.round(r) ** 3 !== c && r >= 1.5 && roundable(r)) k = c;
+    }
+    if (k == null) return null;
+    const s = Math.cbrt(k).toFixed(2);
+    return { clue: `${sv}\n$x^3 = ${k}$\nGive your answer correct to 2 decimal places.`,
+        answer: `x=${s}`, answerDisplay: `$x \\approx ${s}$`,
+        worked: `$x = \\sqrt[3]{${k}} \\approx ${s}$` };
+}
+
 function genEquations(rng, diff, allowedOps) {
     const ALL = ['one-step', 'two-step', 'both-sides', 'brackets', 'substitution',
                  'fractions', 'quadratic-square', 'inequalities', 'simultaneous',
-                 'complete-square', 'quad-formula', 'simultaneous-nonlinear'];
+                 'complete-square', 'quad-formula', 'simultaneous-nonlinear',
+                 'change-subject', 'cubic-equations'];
     const pool = ALL.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -2693,6 +2827,8 @@ function genEquations(rng, diff, allowedOps) {
     if (op === 'complete-square') return _genCompleteSquare(rng, diff);
     if (op === 'quad-formula') return _genQuadFormula(rng, diff);
     if (op === 'simultaneous-nonlinear') return _genSimultaneousNonlinear(rng, diff);
+    if (op === 'change-subject') return _genChangeSubject(rng, diff);
+    if (op === 'cubic-equations') return _genCubic(rng, diff);
     const v = rc(rng, ALGEBRA_VARS);
     const sv = rc(rng, _solveVerbsFor(v));
     // render "+ n" / "- |n|" so a negative constant never prints as "+ -5"
@@ -11198,6 +11334,163 @@ function genVariation(rng, diff, allowedOps) {
     };
 }
 
+// ---- Stage 5 Path: special products (MA5-ALG-P-02) -------------------------
+// Easy: expand the identities in two pronumerals. Medium: the same identities
+// with coefficients. Hard: factorise with them, or evaluate a square / product
+// mentally (51², 49 × 51). Answers are built from the identity, so they are
+// correct by construction.
+function _genSpecialProducts(rng, diff) {
+    const expandVerb = rc(rng, EXPAND_VERBS) + ':';
+    const factVerb = rc(rng, FACTORISE_VERBS) + ':';
+    const [u, w] = rc(rng, [['x', 'y'], ['a', 'b'], ['m', 'n'], ['p', 'q']]);
+    const term = (c, v) => (c === 1 ? v : `${c}${v}`);   // "x^2", "9x^2", never "1x^2"
+    if (diff === 'Easy') {
+        const f = ri(rng, 0, 2);
+        if (f === 0) return { clue: `${expandVerb}\n$(${u} + ${w})^2$`,
+            answer: `${u}²+2${u}${w}+${w}²`, answerDisplay: `$${u}^2 + 2${u}${w} + ${w}^2$`,
+            worked: `$(${u} + ${w})(${u} + ${w}) = ${u}^2 + ${u}${w} + ${u}${w} + ${w}^2 = ${u}^2 + 2${u}${w} + ${w}^2$` };
+        if (f === 1) return { clue: `${expandVerb}\n$(${u} - ${w})^2$`,
+            answer: `${u}²-2${u}${w}+${w}²`, answerDisplay: `$${u}^2 - 2${u}${w} + ${w}^2$`,
+            worked: `$(${u} - ${w})(${u} - ${w}) = ${u}^2 - ${u}${w} - ${u}${w} + ${w}^2 = ${u}^2 - 2${u}${w} + ${w}^2$` };
+        return { clue: `${expandVerb}\n$(${u} + ${w})(${u} - ${w})$`,
+            answer: `${u}²-${w}²`, answerDisplay: `$${u}^2 - ${w}^2$`,
+            worked: `$${u}^2 - ${u}${w} + ${u}${w} - ${w}^2 = ${u}^2 - ${w}^2$` };
+    }
+    if (diff === 'Medium') {
+        // coefficients: (p u ± q w)² and (p u + q w)(p u − q w)
+        const p = ri(rng, 2, 5), q = ri(rng, 2, 5);
+        const A = `${p}${u}`, B = `${q}${w}`;
+        const f = ri(rng, 0, 2);
+        if (f === 0) return { clue: `${expandVerb}\n$(${A} - ${B})^2$`,
+            answer: `${p * p}${u}²-${2 * p * q}${u}${w}+${q * q}${w}²`,
+            answerDisplay: `$${p * p}${u}^2 - ${2 * p * q}${u}${w} + ${q * q}${w}^2$`,
+            worked: `Use $(A - B)^2 = A^2 - 2AB + B^2$ with $A = ${A}$ and $B = ${B}$` };
+        if (f === 1) return { clue: `${expandVerb}\n$(${A} + ${B})^2$`,
+            answer: `${p * p}${u}²+${2 * p * q}${u}${w}+${q * q}${w}²`,
+            answerDisplay: `$${p * p}${u}^2 + ${2 * p * q}${u}${w} + ${q * q}${w}^2$`,
+            worked: `Use $(A + B)^2 = A^2 + 2AB + B^2$ with $A = ${A}$ and $B = ${B}$` };
+        return { clue: `${expandVerb}\n$(${A} + ${B})(${A} - ${B})$`,
+            answer: `${p * p}${u}²-${q * q}${w}²`, answerDisplay: `$${p * p}${u}^2 - ${q * q}${w}^2$`,
+            worked: `Use $(A + B)(A - B) = A^2 - B^2$ with $A = ${A}$ and $B = ${B}$` };
+    }
+    // Hard: factorise with an identity, or evaluate mentally with one
+    if (rng() < 0.5) {
+        const f = ri(rng, 0, 2);
+        if (f === 0) {
+            // difference of two squares: 9x² − 25y² = (3x + 5y)(3x − 5y)
+            const p = ri(rng, 1, 6), q = ri(rng, 1, 6);
+            const P = term(p, u), Q = term(q, w);
+            return { clue: `${factVerb}\n$${term(p * p, `${u}^2`)} - ${term(q * q, `${w}^2`)}$`,
+                answer: `(${P}+${Q})(${P}-${Q})`, answerDisplay: `$(${P} + ${Q})(${P} - ${Q})$`,
+                worked: `Difference of squares: $A^2 - B^2 = (A + B)(A - B)$ with $A = ${P}$ and $B = ${Q}$` };
+        }
+        if (f === 1) {
+            // perfect square trinomial: x² + 10x + 25 = (x + 5)²
+            const a = ri(rng, 2, 9);
+            return { clue: `${factVerb}\n$${u}^2 + ${2 * a}${u} + ${a * a}$`,
+                answer: `(${u}+${a})²`, answerDisplay: `$(${u} + ${a})^2$`,
+                worked: `$${a} + ${a} = ${2 * a}$ and $${a} \\times ${a} = ${a * a}$, so $(${u} + ${a})^2$` };
+        }
+        // 4x² − 12xy + 9y² = (2x − 3y)²
+        const p = ri(rng, 2, 5), q = ri(rng, 2, 5);
+        return { clue: `${factVerb}\n$${p * p}${u}^2 - ${2 * p * q}${u}${w} + ${q * q}${w}^2$`,
+            answer: `(${p}${u}-${q}${w})²`, answerDisplay: `$(${p}${u} - ${q}${w})^2$`,
+            worked: `$${p}${u}$ and $${q}${w}$ are the roots of the square: $(${p}${u} - ${q}${w})^2$` };
+    }
+    // mental arithmetic: n = 10m ± d, so n² = (10m ± d)² and (10m − d)(10m + d) = 100m² − d²
+    const B = 10 * ri(rng, 3, 9), d = ri(rng, 1, 3);
+    if (rng() < 0.5) {
+        const sg = rng() < 0.5 ? '+' : '-';
+        const n = sg === '+' ? B + d : B - d;
+        const mid = sg === '+' ? `+ ${2 * B * d}` : `- ${2 * B * d}`;
+        return { clue: rc(rng, [`Evaluate $${n}^2$ mentally.`, `Find $${n}^2$ mentally, using a special product.`]),
+            answer: String(n * n), answerDisplay: `$${n * n}$`,
+            worked: `$${n}^2 = (${B} ${sg} ${d})^2 = ${B * B} ${mid} + ${d * d} = ${n * n}$` };
+    }
+    return { clue: rc(rng, [`Evaluate $${B - d} \\times ${B + d}$ mentally, using a special product.`, `Use a special product to find $${B - d} \\times ${B + d}$.`]),
+        answer: String(B * B - d * d), answerDisplay: `$${B * B - d * d}$`,
+        worked: `$(${B} - ${d})(${B} + ${d}) = ${B * B} - ${d * d} = ${B * B - d * d}$` };
+}
+
+// ---- Stage 5 Path: rationalising the denominator (MA5-IND-P-02) ------------
+// Easy: a/√b. Medium: a/(b√c) and (a + √b)/√c. Hard: binomial denominators,
+// k/(p ± √q) and k/(√a + √b), rationalised with the conjugate. Answers are in
+// simplest form (common factors cancelled, radicands square-free).
+const _SQFREE = [2, 3, 5, 6, 7, 10, 11, 13];
+function _genSurdsRationalise(rng, diff) {
+    const v = rc(rng, ['Rationalise the denominator:', 'Rationalise the denominator of:',
+        'Write with a rational denominator:', 'Express with a rational denominator, in simplest form:',
+        'Rationalise the denominator and simplify:', 'Simplify by rationalising the denominator:']);
+    const coef = (c) => (c === 1 ? '' : String(c));
+    const sqTeX = (c, r) => `${coef(c)}\\sqrt{${r}}`;
+    const sqPlain = (c, r) => `${coef(c)}√${r}`;
+    if (diff === 'Easy') {
+        // a/√b = a√b/b, reduced
+        const a = ri(rng, 1, 9), b = rc(rng, [2, 3, 5, 6, 7, 10, 11]);
+        const g = gcd(a, b), num = a / g, den = b / g;
+        const disp = den === 1 ? sqTeX(num, b) : `\\dfrac{${sqTeX(num, b)}}{${den}}`;
+        return {
+            clue: `${v}\n$\\dfrac{${a}}{\\sqrt{${b}}}$`,
+            answer: den === 1 ? sqPlain(num, b) : `${sqPlain(num, b)}/${den}`,
+            answerDisplay: `$${disp}$`,
+            worked: `Multiply top and bottom by $\\sqrt{${b}}$: $\\dfrac{${a}\\sqrt{${b}}}{${b}} = ${disp}$`,
+        };
+    }
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // a/(b√c) = a√c/(bc), reduced
+            const a = ri(rng, 1, 9), b = ri(rng, 2, 6), c = rc(rng, [2, 3, 5, 6, 7, 10]);
+            const g = gcd(a, b * c), num = a / g, den = (b * c) / g;
+            const disp = den === 1 ? sqTeX(num, c) : `\\dfrac{${sqTeX(num, c)}}{${den}}`;
+            return {
+                clue: `${v}\n$\\dfrac{${a}}{${b}\\sqrt{${c}}}$`,
+                answer: den === 1 ? sqPlain(num, c) : `${sqPlain(num, c)}/${den}`,
+                answerDisplay: `$${disp}$`,
+                worked: `Multiply top and bottom by $\\sqrt{${c}}$: $\\dfrac{${a}\\sqrt{${c}}}{${b} \\times ${c}} = ${disp}$`,
+            };
+        }
+        // (a + √b)/√c = (a√c + √(bc))/c, with bc square-free
+        const a = ri(rng, 1, 9), c = rc(rng, [2, 3, 5, 7]), b = rc(rng, [2, 3, 5, 7, 11].filter(x => x !== c));
+        const disp = `\\dfrac{${sqTeX(a, c)} + \\sqrt{${b * c}}}{${c}}`;
+        return {
+            clue: `${v}\n$\\dfrac{${a} + \\sqrt{${b}}}{\\sqrt{${c}}}$`,
+            answer: `(${sqPlain(a, c)}+√${b * c})/${c}`,
+            answerDisplay: `$${disp}$`,
+            worked: `Multiply top and bottom by $\\sqrt{${c}}$: $\\dfrac{${a}\\sqrt{${c}} + \\sqrt{${b}}\\sqrt{${c}}}{${c}} = ${disp}$`,
+        };
+    }
+    if (rng() < 0.5) {
+        // k/(p ± √q) → k(p ∓ √q)/(p² − q), reduced; p² > q keeps the denominator positive
+        const p = rc(rng, [2, 3, 4, 5, 6]), q = rc(rng, _SQFREE.filter(x => x < p * p));
+        const k = ri(rng, 1, 6), s = rng() < 0.5 ? 1 : -1;
+        const sgn = s > 0 ? '+' : '-', conj = s > 0 ? '-' : '+';
+        let A = k * p, B = -s * k, D = p * p - q;
+        const g = gcd(gcd(Math.abs(A), Math.abs(B)), D);
+        A /= g; B /= g; D /= g;
+        const numTeX = `${A} ${B < 0 ? '-' : '+'} ${sqTeX(Math.abs(B), q)}`;
+        const disp = D === 1 ? `$${numTeX}$` : `$\\dfrac{${numTeX}}{${D}}$`;
+        const numPlain = `${A}${B < 0 ? '-' : '+'}${sqPlain(Math.abs(B), q)}`;
+        return {
+            clue: `${v}\n$\\dfrac{${k}}{${p} ${sgn} \\sqrt{${q}}}$`,
+            answer: D === 1 ? numPlain : `(${numPlain})/${D}`,
+            answerDisplay: disp,
+            worked: `Multiply by the conjugate $${p} ${conj} \\sqrt{${q}}$: $\\dfrac{${k}(${p} ${conj} \\sqrt{${q}})}{${p * p} - ${q}} = ${disp.slice(1, -1)}$`,
+        };
+    }
+    // k/(√a + √b) → k(√a − √b)/(a − b), reduced; a > b, both square-free
+    const a = rc(rng, _SQFREE.slice(1)), b = rc(rng, _SQFREE.filter(x => x < a));
+    const k = ri(rng, 1, 4);
+    const D0 = a - b, g = gcd(k, D0), K = k / g, D = D0 / g;
+    const numTeX = `${coef(K)}\\sqrt{${a}} - ${coef(K)}\\sqrt{${b}}`;
+    const disp = D === 1 ? `$${numTeX}$` : `$\\dfrac{${numTeX}}{${D}}$`;
+    return {
+        clue: `${v}\n$\\dfrac{${k}}{\\sqrt{${a}} + \\sqrt{${b}}}$`,
+        answer: D === 1 ? `${coef(K)}√${a}-${coef(K)}√${b}` : `(${coef(K)}√${a}-${coef(K)}√${b})/${D}`,
+        answerDisplay: disp,
+        worked: `Multiply by $\\sqrt{${a}} - \\sqrt{${b}}$, using $(a + b)(a - b) = a^2 - b^2$: denominator $${a} - ${b} = ${D0}$, so $${disp.slice(1, -1)}$`,
+    };
+}
+
 // ---- Stage 5 wrappers for existing generators ---------------
 // Each public function delegates S5-only ops to the Stage 5 helper,
 // falling back to the original Stage 4 core for S4 ops.
@@ -11209,6 +11502,8 @@ function genAlgebra(rng, diff, allowedOps, opts = {}) {
         'factorise-hcf':     () => _genFactoriseHCF(rng, diff),
         'factorise-bracket': () => _genFactoriseBracket(rng, diff),
         'word-expression':   () => _genWordExpression(rng, diff),
+        'special-products':  () => _genSpecialProducts(rng, diff),
+        'surds-rationalise': () => _genSurdsRationalise(rng, diff),
     };
     // Existing Stage 5 quadratic/index/surd ops routed through _genAlgebraOp.
     const S5_KEYS = ['expand', 'factorise', 'factorise-nonmonic', 'factorise-grouping', 'alg-fractions', 'quadratic-solve', 'indices-laws', 'simultaneous', 'surds-simplify', 'surds-operate'];
