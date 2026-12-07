@@ -123,7 +123,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     const withLatex = latexToText(
         rawClue.replace(/\*\*([^*]+)\*\*/g, '\x01$1\x01')
                .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1\x02$2\x02')
-    )
+    , { draw: true })
     .replace(/\x01([^\x01]*)\x01/g, '**$1**')
     .replace(/\x02([^\x02]*)\x02/g, '*$1*');
 
@@ -208,7 +208,7 @@ function _convertMathAtomic(clue, open, close) {
         // Punctuation right after the maths joins the atom, so a line never
         // starts with the "," or "?" that belongs to it ("by $13{:}30$, what…").
         .replace(/\$([^$]+)\$([,.;:?!)%]*)/g, (_, inner, punct) =>
-            open + latexToText('$' + inner.split('\x00').join('\\$') + '$') + punct + close)
+            open + latexToText('$' + inner.split('\x00').join('\\$') + '$', { draw: true }) + punct + close)
         .split('\x00').join('$');
 }
 
@@ -281,7 +281,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
     // then parsed on the prepared string; a segment may interleave breakable
     // prose with atomic math runs.
     const ATOM_O = '\x03', ATOM_C = '\x04';
-    const prepared = pdfSafeText(_convertMathAtomic(rawClue, ATOM_O, ATOM_C));
+    const prepared = _convertMathAtomic(rawClue, ATOM_O, ATOM_C);
     const segs = _parseEmphasisSegments(prepared);
     let curX = x, curY = y;
 
@@ -337,7 +337,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
         for (const part of parts) {
             if (!part) continue;
             if (part.charCodeAt(0) === 3) drawUnit(part.slice(1, -1), seg);
-            else                          drawWrapped(part, seg);
+            else                          drawWrapped(part.replace(/[\x03\x04]/g, ''), seg);
         }
     }
     return curY;
@@ -1047,7 +1047,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             // are split on a newline or a LaTeX row break and each gets its own line.
             const rows     = rawAns.split(/\n|\\\\/).map(r => r.trim()).filter(Boolean);
             const multiRow = rows.length > 1;
-            const ansText  = latexToText(rawAns);
+            const ansText  = latexToText(rawAns, { draw: true });
 
             // Measure the answer first: a long one (a comma list, several rows, or
             // wider than the marking rail) takes the full column width under its
@@ -1057,7 +1057,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             const ansW = measureSup(doc, ansText, 8 * pScale);
             const longAns = multiRow || isLongKeyAnswer(rawAns) || ansW > ansStripW - 1;
             const ansLines = !longAns ? []
-                : multiRow ? rows.flatMap(r => doc.splitTextToSize(latexToText(r), colW - 6 * pScale))
+                : multiRow ? rows.flatMap(r => doc.splitTextToSize(latexToText(r, { draw: true }), colW - 6 * pScale))
                 : doc.splitTextToSize(ansText, colW - 6 * pScale);
 
             // Bold verb + *italic* emphasis + **bold** — matches the HTML answer key
@@ -1088,7 +1088,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             // so italic would fall back inconsistently — distinction comes from
             // the slate colour and indent instead.
             if (showWorkedPDF && q.worked) {
-                const workedText = latexToText(q.worked);
+                const workedText = latexToText(q.worked, { draw: true });
                 doc.setFont(pdfFont, 'normal');
                 doc.setFontSize(6.5 * pScale);
                 doc.setTextColor(71, 85, 105);          // slate-600 — legible

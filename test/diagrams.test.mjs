@@ -64,9 +64,13 @@ test('primitive diagrams keep every shape and label inside the canvas', () => {
     assert.ok(checked > 20, `only ${checked} primitive diagrams checked`);
 });
 
-test('PDF adapter draws every primitive diagram without throwing, in ASCII-safe text', () => {
+test('PDF adapter draws every primitive diagram without throwing, in font-safe text', () => {
     const calls = [];
-    const doc = new Proxy({}, { get: (_t, name) => (...args) => { calls.push([name, args]); } });
+    const doc = new Proxy({}, { get: (_t, name) => {
+        if (name === 'getFont') return () => ({ fontName: 'helvetica', fontStyle: 'normal' });
+        if (name === 'getTextWidth') return (t) => String(t).length * 2;
+        return (...args) => { calls.push([name, args]); };
+    } });
     for (const { q } of ALL) {
         if (!isPrimDiagram(q.diagram)) continue;
         calls.length = 0;

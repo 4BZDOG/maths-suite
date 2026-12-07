@@ -108,6 +108,9 @@ test('every generated multi-line fraction clue (Equations, Algebra, Indices) sta
                     // isFraction + drawFractionClue path (untouched here).
                     if (!clue.includes('\n')) continue;
                     if (!/\\d?frac\{/.test(clue)) continue;
+                    // A fraction used as an exponent (49^{\frac{1}{2}}) is a raised
+                    // "1/2", not a stacked fraction: it has no bar by design.
+                    if (/\^\s*\{\s*\\d?frac/.test(clue)) continue;
 
                     const doc = mockDoc();
                     _drawClueInline(doc, clue, 15, 20, 180, 11, 'helvetica', [15, 23, 42], 6);

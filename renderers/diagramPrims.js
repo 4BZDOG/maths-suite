@@ -9,7 +9,7 @@
 //   { t:'path',   pts, stroke, sw, dash }                open polyline
 //   { t:'circle', cx, cy, r, fill, stroke, sw }
 //   { t:'text',   x, y, s, p?, anchor, size, color, bold, op }
-//        `p` is an ASCII-safe alternative used by the PDF (helvetica has no π/θ).
+//        `p` is the plain-text form the PDF draws (drawSup supplies π, θ, ×; ℓ and subscripts have no glyph, so use l and d1).
 // Colour keys: g emerald (outline), m red (missing value), l label/ink, f faint.
 // Fill keys:   none | tint | gtint | mtint | white | g | m
 
@@ -91,12 +91,12 @@ function fitPrims(items, pad = 6) {
 //   given: text for a known quantity, e.g. "V = 120 cm³"
 
 const FORMULA = {
-    prism:      { V: ['V = l × w × h', 'V = l x w x h'],  SA: ['SA = 2(lw + lh + wh)', 'SA = 2(lw + lh + wh)'] },
-    'tri-prism': { V: ['V = ½bh × L', 'V = 1/2 b h x L'] },
-    cylinder:   { V: ['V = πr²h', 'V = pi r² h'],       SA: ['SA = 2πr² + 2πrh', 'SA = 2 pi r² + 2 pi r h'] },
-    cone:       { V: ['V = 1/3 πr²h', 'V = 1/3 pi r² h'] },
-    sphere:     { V: ['V = 4/3 πr³', 'V = 4/3 pi r³'] },
-    pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 x base x h'] },
+    prism:      { V: ['V = l × w × h', 'V = l × w × h'],  SA: ['SA = 2(lw + lh + wh)', 'SA = 2(lw + lh + wh)'] },
+    'tri-prism': { V: ['V = ½bh × L', 'V = ½ × b × h × L'] },
+    cylinder:   { V: ['V = πr²h', 'V = π × r² × h'],       SA: ['SA = 2πr² + 2πrh', 'SA = 2 × π × r² + 2 × π × r × h'] },
+    cone:       { V: ['V = 1/3 πr²h', 'V = 1/3 × π × r² × h'] },
+    sphere:     { V: ['V = 4/3 πr³', 'V = 4/3 × π × r³'] },
+    pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 × base × h'] },
 };
 
 function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true }) {
@@ -1073,7 +1073,7 @@ function circlePrims({ r, missing }) {
         text(cx - 7, cy + 13, 'O', { size: 10 }),
         text(cx + rPx / 2, cy - 8, `r = ${r}`, { size: 11 }),
         lbl(cx + rPx + 18, cy - 7, area ? 'A = ?' : 'C = ?', { anchor: 'start', missing: true, size: 14 }),
-        text(cx + rPx + 18, cy + 11, area ? 'A = πr²' : 'C = 2πr', { anchor: 'start', size: 9, op: 0.7, p: area ? 'A = pi r²' : 'C = 2 pi r' }),
+        text(cx + rPx + 18, cy + 11, area ? 'A = πr²' : 'C = 2πr', { anchor: 'start', size: 9, op: 0.7, p: area ? 'A = π × r²' : 'C = 2 × π × r' }),
     ], 5);
 }
 
@@ -1336,7 +1336,7 @@ function quadDiagonalsPrims({ type, d1, d2 }) {
         text(left[0] - 6, crossY + 3.5, `d₁ = ${d1}`, { anchor: 'end', size: 10, p: `d1 = ${d1}` }),
         text(top[0], top[1] - 6, `d₂ = ${d2}`, { size: 10, p: `d2 = ${d2}` }),
         lbl(right[0] + 16, crossY - 6, 'A = ?', { anchor: 'start', missing: true, size: 14 }),
-        text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = 1/2 d1 d2' }),
+        text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = ½ × d1 × d2' }),
     ], 5);
 }
 
@@ -1352,7 +1352,7 @@ function sectorPrims({ r, theta, missing }) {
         text(cx + rPx / 2, cy + 13, `r = ${r}`, { size: 10 }),
         text(cx + 16, cy - 7, `${theta}°`, { anchor: 'start', size: 10 }),
         lbl(cx + rPx + 18, cy - 6, isArc ? 'ℓ = ?' : 'A = ?', { anchor: 'start', missing: true, size: 14, p: isArc ? 'l = ?' : 'A = ?' }),
-        text(cx + rPx + 18, cy + 12, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = theta/360 x 2 pi r' : 'A = theta/360 x pi r²' }),
+        text(cx + rPx + 18, cy + 12, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
     ], 5);
 }
 

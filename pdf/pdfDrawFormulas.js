@@ -1,7 +1,7 @@
 // =============================================================
 // pdf/pdfDrawFormulas.js — Formula reference sheet for PDF export
 // =============================================================
-import { _winAnsiSafe, drawDisplayLine, PRINT_INK, PRINT_MUTED } from './pdfHelpers.js';
+import { latexToText, drawSup, drawDisplayLine, PRINT_INK, PRINT_MUTED } from './pdfHelpers.js';
 
 const FORMULA_CONTENT = {
     'Integers': [
@@ -117,7 +117,8 @@ export function drawFormulaSheet(ctx, activeTopics, pScale) {
     // formulas use (π, θ, √, ≤, sin⁻¹, →, …), so they silently vanish in the
     // PDF — not just on the helvetica fallback. Downgrade them to ASCII spellings
     // ("pi", "theta", "sin^-1") unconditionally so the sheet is always readable.
-    const safe = s => _winAnsiSafe(s);
+    // Draw mode: drawSup() renders π, θ, √, ≤, →, superscripts itself.
+    const safe = s => latexToText(String(s || ''), { draw: true });
 
     // Collect all formula cards for active topics first — bail out before
     // drawing anything if there's nothing to show.
@@ -198,7 +199,7 @@ export function drawFormulaSheet(ctx, activeTopics, pScale) {
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(titleFontPt);
         doc.setTextColor(..._HDR_CLR);
-        doc.text(safe(card.name), cx + cardPad + 1.5, iy);
+        drawSup(doc, safe(card.name), cx + cardPad + 1.5, iy, titleFontPt);
         iy += lineH * 0.2;
 
         // Formula lines
@@ -209,7 +210,7 @@ export function drawFormulaSheet(ctx, activeTopics, pScale) {
             const fLines = doc.splitTextToSize(safe(f), cw - cardPad * 2 - 1.5);
             fLines.forEach(line => {
                 iy += lineH;
-                doc.text(line, cx + cardPad + 1.5, iy);
+                drawSup(doc, line, cx + cardPad + 1.5, iy, formulaFontPt);
             });
         });
 
@@ -219,7 +220,7 @@ export function drawFormulaSheet(ctx, activeTopics, pScale) {
             doc.setFont(pdfFont, pdfFont === 'helvetica' ? 'italic' : 'normal');
             doc.setFontSize(hintFontPt);
             doc.setTextColor(..._HNT_CLR);
-            doc.text(safe(card.hint), cx + cardPad + 1.5, iy);
+            drawSup(doc, safe(card.hint), cx + cardPad + 1.5, iy, hintFontPt);
         }
     }
 

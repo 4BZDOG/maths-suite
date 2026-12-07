@@ -44,7 +44,9 @@ export function detectVerb(s) {
     const m1 = s.match(VERB_PHRASE_RE);
     // Reject a match that splits a $...$ math region (odd count of $ in prefix),
     // e.g. "Write $20 : 10$ ..." — bolding that prefix would break KaTeX.
-    if (m1 && (m1[1].match(/\$/g) || []).length % 2 === 0) return m1[1];
+    // An escaped \$ is a literal dollar, not a delimiter, so it is not counted:
+    // "Write the ratio $\$2 : 200$" must not bold up to the colon inside the maths.
+    if (m1 && (m1[1].replace(/\\\$/g, '').match(/\$/g) || []).length % 2 === 0) return m1[1];
     const m2 = s.match(IMPERATIVE_RE);
     if (m2) return m2[1];
     return null;
