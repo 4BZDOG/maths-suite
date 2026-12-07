@@ -287,6 +287,22 @@ function _drawBox(doc, x, y, fontSizePt) {
 }
 
 // Run the callback with jsPDF's built-in Symbol font, then restore the caller's font.
+// Advance widths (1/1000 em) from Adobe's Symbol AFM: jsPDF has no metrics for its
+// built-in Symbol font and returns one generic width, which left a gap before
+// "≈" and none after it. A small pad each side keeps a viewer's substitute font
+// clear of the neighbouring text.
+const _SYMBOL_AFM = {
+    'p': 549, '\xBB': 549, '\xA3': 549, '\xB3': 549, '\xB9': 549, '\xA5': 713,
+    '\xAE': 987, '\xDE': 987, '\xC8': 768, '\xC7': 768, '\xB5': 713, '\xD0': 768,
+    'q': 521, 'a': 631, 'b': 549, 'g': 411, 's': 603, 'S': 592, 'D': 612,
+};
+const _SYM_PAD_EM = 0.06;
+const _k = doc => doc.internal?.scaleFactor ?? 72 / 25.4;   // pt per user unit (mm)
+function _symPad(doc, fontSizePt) { return _SYM_PAD_EM * fontSizePt / _k(doc); }
+function _symWidth(doc, code, fontSizePt) {
+    return (_SYMBOL_AFM[code] ?? 600) / 1000 * fontSizePt / _k(doc) + 2 * _symPad(doc, fontSizePt);
+}
+
 function _withSymbolFont(doc, fn) {
     const prev = doc.getFont();
     doc.setFont('symbol', 'normal');
@@ -316,7 +332,7 @@ export function measureSup(doc, text, fontSizePt) {
         } else if (run.box) {
             w += _boxWidth(fontSizePt);
         } else if (run.sym) {
-            w += _withSymbolFont(doc, () => doc.getTextWidth(run.sym));
+            w += _symWidth(doc, run.sym, fontSizePt);
         } else if (run.sub) {
             doc.setFontSize(fontSizePt * _SUP_SCALE);
             w += doc.getTextWidth(run.text);
@@ -349,7 +365,8 @@ export function drawSup(doc, text, x, y, fontSizePt) {
         } else if (run.box) {
             cx = _drawBox(doc, cx, y, fontSizePt);
         } else if (run.sym) {
-            _withSymbolFont(doc, () => { doc.text(run.sym, cx, y); cx += doc.getTextWidth(run.sym); });
+            _withSymbolFont(doc, () => doc.text(run.sym, cx + _symPad(doc, fontSizePt), y));
+            cx += _symWidth(doc, run.sym, fontSizePt);
         } else if (run.sub) {
             doc.setFontSize(fontSizePt * _SUP_SCALE);
             doc.text(run.text, cx, y + fontSizePt * _SUB_DROP);
@@ -373,7 +390,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
 // A leading minus is not a term of its own, so "-√2" is still a single atom.
 function _isAtom(t) {
     const u = String(t).trim().replace(/^-/, '').replace(/\^\{[^{}]*\}|\^\w/g, '');
-    return /^(?:\d+(?:\.\d+)?|[A-Za-z]|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
+    return /^(?:\d+(?:\.\d+)?|[A-Za-z]|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
 }
 // Flattened fraction (key, worked lines, inline): compound parts get brackets,
 // so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
