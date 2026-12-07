@@ -5448,8 +5448,119 @@ function _genGeometryS5Op(rng, diff, op) {
 }
 
 // ---- Financial Stage 5 operations ---------------------------
+// ---- Simple vs compound interest (MA5-FIN-C-02, Core, up to 3 years) ----
+// Simple interest P·r·n; compound value by repeated multiplication, rounded to the
+// cent once (_compoundCents). Easy: both for 2 years. Medium: the gap, or which of
+// two options earns more. Hard: the first whole year compound overtakes a higher
+// simple rate, or which of two offers is better over n years.
+function _simpleVsCompound(rng, diff) {
+    const cents = (x) => money(x / 100);
+    if (diff === 'Easy') {
+        const P = ri(rng, 2, 20) * 100;
+        const r = rc(rng, [4, 5, 8, 10]);
+        const A2 = _compoundCents(P, r, 2);
+        if (A2 === null) return null;
+        const siC = P * r * 2;
+        const ciC = A2 - P * 100;
+        return { clue: rc(rng, [
+            `$\\$${P}$ is invested at $${r}\\%$ p.a. for $2$ years. Find the *simple interest* and the *compound interest* (compounded yearly).`,
+            `Calculate the simple interest and the yearly compound interest earned on $\\$${P}$ invested at $${r}\\%$ p.a. for $2$ years.`,
+            `Compare the simple and compound interest on $\\$${P}$ at $${r}\\%$ p.a. over $2$ years. Find both amounts of interest.`,
+            `A $\\$${P}$ deposit earns $${r}\\%$ p.a. for $2$ years. Find the *simple interest*, then the *compound interest* if interest is compounded yearly.`,
+            `Find the simple interest and the compound interest (compounded yearly) on $\\$${P}$ at $${r}\\%$ p.a. for $2$ years.`,
+            `What interest does $\\$${P}$ earn over $2$ years at $${r}\\%$ p.a.: simple interest, and then compound interest compounded yearly?`,
+        ]), answer: `SI=${cents(siC)}, CI=${cents(ciC)}`,
+            answerDisplay: `$\\text{SI} = ${cents(siC)}, \\; \\text{CI} = ${cents(ciC)}$`,
+            worked: `$SI = ${P} \\times \\frac{${r}}{100} \\times 2 = ${cents(siC)}$; $CI = ${P}\\left(1 + \\frac{${r}}{100}\\right)^2 - ${P} = ${cents(ciC)}$` };
+    }
+    if (diff === 'Medium') {
+        const P = ri(rng, 2, 20) * 100;
+        const r = rc(rng, [3, 4, 5, 6, 8, 10, 12]);
+        const n = rc(rng, [2, 3]);
+        const A = _compoundCents(P, r, n);
+        if (A === null) return null;
+        const siC = P * r * n;
+        if (rng() < 0.5) {
+            // the gap between compound and simple interest
+            const gap = (A - P * 100) - siC;
+            return { clue: rc(rng, [
+                `$\\$${P}$ is invested at $${r}\\%$ p.a. for $${n}$ years. Find the difference between the compound interest (compounded yearly) and the simple interest. Give your answer to the nearest cent.`,
+                `How much more interest does $\\$${P}$ earn over $${n}$ years at $${r}\\%$ p.a. compounded yearly than with simple interest? Round to the nearest cent.`,
+                `Find the difference between yearly compound interest and simple interest on $\\$${P}$ at $${r}\\%$ p.a. over $${n}$ years. Give the answer to the nearest cent.`,
+            ]), answer: cents(gap), answerDisplay: `$${cents(gap)}$`,
+                worked: `Compound: $${P}\\left(1 + \\frac{${r}}{100}\\right)^{${n}} = \\$${cents(A)}$; simple: $${P} \\times \\frac{${r}}{100} \\times ${n} = \\$${cents(siC)}$; difference $= \\$${cents(gap)}$` };
+        }
+        // which option earns more: A simple at rA, B compound at rB (same principal and period)
+        const rates = [4, 5, 6, 8, 10];
+        const rA = rc(rng, rates);
+        let rB = rc(rng, rates);
+        while (rB === rA) rB = rc(rng, rates);
+        const simpleTotal = P * 100 + P * rA * n;
+        const compoundTotal = _compoundCents(P, rB, n);
+        if (compoundTotal === null || compoundTotal === simpleTotal) return null;
+        const d = Math.abs(compoundTotal - simpleTotal);
+        const w = compoundTotal > simpleTotal ? 'B' : 'A';
+        return { clue: rc(rng, [
+            `Option A pays simple interest at $${rA}\\%$ p.a. and Option B pays compound interest at $${rB}\\%$ p.a., compounded yearly. Each option starts with $\\$${P}$ and runs for $${n}$ years. Which option earns more, and by how much? Round to the nearest cent.`,
+            `Two investments of $\\$${P}$ run for $${n}$ years. Option A earns simple interest at $${rA}\\%$ p.a.; Option B earns compound interest at $${rB}\\%$ p.a. Which option earns more, and by how much? Round to the nearest cent.`,
+            `Which earns more interest over $${n}$ years on $\\$${P}$: Option A, simple interest at $${rA}\\%$ p.a., or Option B, compound interest at $${rB}\\%$ p.a. (compounded yearly)? Give the difference to the nearest cent.`,
+        ]), answer: `Option ${w}, ${cents(d)}`,
+            answerDisplay: `$\\text{Option ${w}}, \\$${cents(d)}$`,
+            worked: `A: $${P} + ${P} \\times \\frac{${rA}}{100} \\times ${n} = \\$${cents(simpleTotal)}$; B: $${P}\\left(1 + \\frac{${rB}}{100}\\right)^{${n}} = \\$${cents(compoundTotal)}$; difference $= \\$${cents(d)}$` };
+    }
+    // Hard
+    if (rng() < 0.5) {
+        // first whole year in which compound interest (rC, yearly) exceeds simple interest (rS > rC)
+        let found = null;
+        for (let tries = 0; tries < 80 && !found; tries++) {
+            // compound grows exponentially, so it only overtakes a simple rate a little
+            // above it: a compound rate of 8–15% against a simple rate 1–4 points higher
+            const rC = rc(rng, [8, 10, 12, 15]);
+            const rS = rC + ri(rng, 1, 4);
+            const P = ri(rng, 1, 10) * 100;
+            for (let yr = 1; yr <= 10; yr++) {
+                const A = _compoundCents(P, rC, yr);
+                if (A === null) break;
+                if (A - P * 100 > P * rS * yr) {
+                    if (yr >= 2) found = { rS, rC, P, yr };
+                    break;
+                }
+            }
+        }
+        if (!found) return null;
+        const { rS, rC, P, yr } = found;
+        const ciPrev = _compoundCents(P, rC, yr - 1) - P * 100;
+        const ciCur = _compoundCents(P, rC, yr) - P * 100;
+        return { clue: rc(rng, [
+            `Option A pays simple interest at $${rS}\\%$ p.a. Option B pays compound interest at $${rC}\\%$ p.a., compounded yearly. Both start with $\\$${P}$. After how many whole years does Option B first earn more interest than Option A?`,
+            `An account pays $${rS}\\%$ p.a. simple interest, and another pays $${rC}\\%$ p.a. compound interest (compounded yearly). Each starts with $\\$${P}$. After how many whole years does the compound account first earn more interest?`,
+            `A $\\$${P}$ investment earns simple interest at $${rS}\\%$ p.a., while a rival earns compound interest at $${rC}\\%$ p.a., compounded yearly. Find the smallest whole number of years for which the rival earns more interest.`,
+        ]), answer: String(yr), answerDisplay: `$${yr}$`,
+            worked: `After ${yr - 1} year${yr - 1 > 1 ? 's' : ''}: CI $= \\$${cents(ciPrev)}$ < SI $= \\$${cents(P * rS * (yr - 1))}$; after ${yr} years: CI $= \\$${cents(ciCur)}$ > SI $= \\$${cents(P * rS * yr)}$` };
+    }
+    // which of two offers is better over n years (simple at rS vs yearly compound at rC), and by how much
+    const n = rc(rng, [4, 5, 6, 8, 10]);
+    const rS = rc(rng, [4, 5, 6, 8]);
+    const rC = rc(rng, [3, 4, 5, 6, 7]);
+    const P = ri(rng, 2, 20) * 100;
+    const A = _compoundCents(P, rC, n);
+    if (A === null) return null;
+    const simpleTotal = P * 100 + P * rS * n;
+    if (A === simpleTotal) return null;
+    const d = Math.abs(A - simpleTotal);
+    const label = A > simpleTotal ? 'Compound' : 'Simple';
+    return { clue: rc(rng, [
+        `Offer 1 pays simple interest at $${rS}\\%$ p.a. Offer 2 pays compound interest at $${rC}\\%$ p.a., compounded yearly. Each starts with $\\$${P}$. Over $${n}$ years, which offer is better, and by how much? Round to the nearest cent.`,
+        `Compare two offers on $\\$${P}$ for $${n}$ years: simple interest at $${rS}\\%$ p.a., or yearly compound interest at $${rC}\\%$ p.a. Which is better and by how much? Give the answer to the nearest cent.`,
+        `A bank offers $${rS}\\%$ p.a. simple interest, and a second bank offers $${rC}\\%$ p.a. compounded yearly. For a $\\$${P}$ deposit held for $${n}$ years, which bank gives more, and by how much? Round to the nearest cent.`,
+    ]), answer: `${label} offer, ${cents(d)}`,
+        answerDisplay: `$\\text{${label} offer}, \\$${cents(d)}$`,
+        worked: `Simple: $${P} + ${P} \\times \\frac{${rS}}{100} \\times ${n} = \\$${cents(simpleTotal)}$; compound: $${P}\\left(1 + \\frac{${rC}}{100}\\right)^{${n}} = \\$${cents(A)}$; difference $= \\$${cents(d)}$` };
+}
+
 function _genFinancialS5Op(rng, diff, op) {
     if (!op) op = diff === 'Hard' ? 'compound-period' : 'depreciation';
+    if (op === 'simple-vs-compound') return _simpleVsCompound(rng, diff);
 
     // ---- Earning money: wages, overtime, holiday loading (MA5-FIN-C-01) ----
     if (op === 'wages') {
@@ -6920,9 +7031,152 @@ function _identifyGraphPath(rng, diff) {
     return { clue: ph, answer: type, answerDisplay: type, worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}` };
 }
 
+// ---- Exponential graphs (MA5-NLI-C-02, Core) ----------------------
+// y = a^x and y = (1/a)^x only (k·a^x + c is Path). Facts taught: the
+// y-intercept is always 1, the asymptote is y = 0, growth or decay by a
+// base, table values, and doubling / tripling in context.
+function _exponentialGraph(rng, diff) {
+    if (diff === 'Easy') {
+        const kind = rc(rng, ['yint', 'asym', 'trend', 'eval']);
+        if (kind === 'eval') {
+            const b = rc(rng, [2, 3]);
+            const xv = rc(rng, [-2, -1, 0, 1, 2, 3]);
+            const ph = rc(rng, [
+                `Evaluate $y = ${b}^x$ when $x = ${xv}$.`,
+                `For $y = ${b}^x$, find $y$ when $x = ${xv}$.`,
+                `Find the value of $y$ on the graph of $y = ${b}^x$ when $x = ${xv}$.`,
+            ]);
+            if (xv < 0) {
+                const d = Math.pow(b, -xv);
+                return { clue: ph, answer: `1/${d}`, answerDisplay: `$y = \\frac{1}{${d}}$`,
+                    worked: `$${b}^{${xv}} = \\frac{1}{${b}^{${-xv}}} = \\frac{1}{${d}}$` };
+            }
+            const v = Math.pow(b, xv);
+            return { clue: ph, answer: String(v), answerDisplay: `$y = ${v}$`,
+                worked: `$${b}^{${xv}} = ${v}$` };
+        }
+        const b = rc(rng, [2, 3, 4, 5, 10]);
+        const flip = rng() < 0.5;
+        const eqB = flip ? `y = \\left(\\frac{1}{${b}}\\right)^x` : `y = ${b}^x`;
+        if (kind === 'yint') {
+            return { clue: rc(rng, [
+                `State the $y$-intercept of $${eqB}$.`,
+                `Find the $y$-intercept of the graph of $${eqB}$.`,
+            ]), answer: '1', answerDisplay: '$y = 1$',
+                worked: 'Any base to the power $0$ is $1$, so the $y$-intercept is $1$' };
+        }
+        if (kind === 'asym') {
+            return { clue: rc(rng, [
+                `State the equation of the horizontal asymptote of $${eqB}$.`,
+                `What is the horizontal asymptote of $${eqB}$?`,
+                `Find the equation of the asymptote of $${eqB}$.`,
+            ]), answer: 'y=0', answerDisplay: '$y = 0$',
+                worked: 'The graph approaches the $x$-axis but never touches it, so the asymptote is $y = 0$' };
+        }
+        // trend: base above 1 rises; base 1/b (below 1) falls
+        return { clue: rc(rng, [
+            `Is $${eqB}$ increasing or decreasing?`,
+            `State whether the graph of $${eqB}$ is increasing or decreasing.`,
+            `As $x$ increases, does $${eqB}$ increase or decrease?`,
+        ]), answer: flip ? 'decreasing' : 'increasing', answerDisplay: flip ? 'decreasing' : 'increasing',
+            worked: flip ? `Base $\\frac{1}{${b}} < 1$, so $y$ falls as $x$ increases`
+                         : `Base $${b} > 1$, so $y$ rises as $x$ increases` };
+    }
+
+    if (diff === 'Medium') {
+        const kind = rc(rng, ['table', 'check', 'growth']);
+        if (kind === 'table') {
+            const b = rc(rng, [2, 3, 4, 5]);
+            const x0 = rc(rng, [0, 1, 2]);
+            const xs = [0, 1, 2, 3].map(i => x0 + i);
+            const ys = xs.map(x => Math.pow(b, x));
+            const miss = rc(rng, [1, 2, 3]);
+            const row = ys.map((v, i) => (i === miss ? '?' : String(v))).join(', ');
+            return { clue: rc(rng, [
+                `Complete the table of values for $y = ${b}^x$. For $x = ${xs.join(', ')}$, the values of $y$ are $${row}$. Find the missing value of $y$.`,
+                `The table shows $y = ${b}^x$ for $x = ${xs.join(', ')}$, with $y = ${row}$. What is the missing $y$-value?`,
+            ]), answer: String(ys[miss]), answerDisplay: `$y = ${ys[miss]}$`,
+                worked: `$${b}^{${xs[miss]}} = ${ys[miss]}$, so the missing $y$-value is $${ys[miss]}$` };
+        }
+        if (kind === 'check') {
+            const b = rc(rng, [2, 3, 4, 5]);
+            const x = rc(rng, [1, 2, 3, 4]);
+            const bx = Math.pow(b, x);
+            const on = rng() < 0.5;
+            const y = on ? bx : bx + rc(rng, [1, -1, 2]);
+            return { clue: rc(rng, [
+                `Does the point $(${x}, ${y})$ lie on the graph of $y = ${b}^x$? Answer yes or no.`,
+                `Is $(${x}, ${y})$ a point on $y = ${b}^x$? Answer yes or no.`,
+            ]), answer: on ? 'Yes' : 'No', answerDisplay: on ? 'Yes' : 'No',
+                worked: `$${b}^{${x}} = ${bx}$, ${on ? `which matches $y = ${y}$` : `which does not equal $${y}$`}` };
+        }
+        // growth in context: value after n whole periods
+        const b = rc(rng, [2, 3]);
+        const P = rc(rng, [5, 10, 20, 25, 50, 100]);
+        let n = ri(rng, 2, 6);
+        while (P * Math.pow(b, n) > 10000) n--;
+        const A = P * Math.pow(b, n);
+        const verb = b === 2 ? 'doubles' : 'triples';
+        const unit = rc(rng, ['hour', 'day', 'year']);
+        return { clue: rc(rng, [
+            `A colony starts with $${P}$ bacteria and ${verb} every ${unit}. How many bacteria are there after $${n}$ ${unit}s?`,
+            `A sample starts with $${P}$ cells and ${verb} each ${unit}. Find the number of cells after $${n}$ ${unit}s.`,
+            `A quantity starts at $${P}$ and ${verb} every ${unit}. What is its value after $${n}$ ${unit}s?`,
+        ]), answer: String(A), answerDisplay: `$${A}$`,
+            worked: `$${P} \\times ${b}^{${n}} = ${A}$` };
+    }
+
+    // Hard: compare two curves, find where they meet, find the base from a point,
+    // or find when a doubling (or tripling) quantity first exceeds a value.
+    const kind = rc(rng, ['compare', 'meet', 'base', 'exceed']);
+    if (kind === 'compare' || kind === 'meet') {
+        const bases = [2, 3, 4, 5, 10];
+        const a = rc(rng, bases);
+        let b = rc(rng, bases);
+        while (b === a) b = rc(rng, bases);
+        const hi = Math.max(a, b), lo = Math.min(a, b);
+        if (kind === 'compare') {
+            return { clue: rc(rng, [
+                `The curves $y = ${a}^x$ and $y = ${b}^x$ both pass through $(0, 1)$. For $x > 0$, which curve is steeper?`,
+                `Both $y = ${a}^x$ and $y = ${b}^x$ pass through $(0, 1)$. Which curve rises more steeply for $x > 0$?`,
+            ]), answer: `y=${hi}^x`, answerDisplay: `$y = ${hi}^x$`,
+                worked: `For $x > 0$ the larger base grows faster, and $${hi} > ${lo}$` };
+        }
+        return { clue: rc(rng, [
+            `Find the coordinates of the point where $y = ${a}^x$ and $y = ${b}^x$ intersect.`,
+            `At what point do the graphs of $y = ${a}^x$ and $y = ${b}^x$ meet?`,
+        ]), answer: '(0,1)', answerDisplay: '$(0, 1)$',
+            worked: 'Both equal $1$ when $x = 0$, since any base to the power $0$ is $1$' };
+    }
+    if (kind === 'base') {
+        const x = rc(rng, [2, 3]);
+        const a = x === 2 ? ri(rng, 2, 10) : ri(rng, 2, 6);
+        const Y = Math.pow(a, x);
+        return { clue: rc(rng, [
+            `The curve $y = a^x$ passes through $(${x}, ${Y})$. Find the value of $a$.`,
+            `A curve of the form $y = a^x$ passes through $(${x}, ${Y})$. What is $a$?`,
+        ]), answer: `a=${a}`, answerDisplay: `$a = ${a}$`,
+            worked: `$a^{${x}} = ${Y}$, so $a = ${a}$` };
+    }
+    // exceed: first whole period at which the quantity is more than T
+    const P = rc(rng, [2, 3, 4, 5, 6]);
+    const b = rc(rng, [2, 3]);
+    const T = rc(rng, [50, 100, 200, 500, 1000, 2000]);
+    const unit = rc(rng, ['hour', 'day']);
+    const verb = b === 2 ? 'doubles' : 'triples';
+    let n = 1;
+    while (P * Math.pow(b, n) <= T) n++;
+    return { clue: rc(rng, [
+        `A culture starts with $${P}$ cells and ${verb} every ${unit}. After how many whole ${unit}s does it first contain more than $${T}$ cells?`,
+        `A quantity starts at $${P}$ and ${verb} each ${unit}. Find the smallest whole number of ${unit}s after which the quantity exceeds $${T}$.`,
+        `The number of items starts at $${P}$ and ${verb} every ${unit}. How many whole ${unit}s pass before there are more than $${T}$ items?`,
+    ]), answer: String(n), answerDisplay: `$${n}$`,
+        worked: `$${P} \\times ${b}^{${n - 1}} = ${P * Math.pow(b, n - 1)} \\le ${T}$, but $${P} \\times ${b}^{${n}} = ${P * Math.pow(b, n)} > ${T}$, so $n = ${n}$` };
+}
+
 // ---- Non-linear Relationships (Stage 5 new topic) -----------
 function genNonLinear(rng, diff, allowedOps) {
-    const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'identify-graph-path'];
+    const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'exponential-graph', 'identify-graph-path'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
@@ -7059,6 +7313,7 @@ function genNonLinear(rng, diff, allowedOps) {
 
     if (op === 'identify-graph') return _identifyGraphCore(rng, diff);
     if (op === 'identify-graph-path') return _identifyGraphPath(rng, diff);
+    if (op === 'exponential-graph') return _exponentialGraph(rng, diff);
 
     return null;
 }
@@ -8974,6 +9229,108 @@ function _generalForm(A, B, C, normalise = false) {
     return { A, B, C, tex, plain: tex.replace(/ /g, '') };
 }
 
+// Equation of a line, Core (MA5-LIN-C-02): horizontal y = c, vertical x = k and
+// y = mx + c. Point-gradient and two-point forms are Path (equation-from-gp) and are not used.
+function _genLineEquation(rng, diff) {
+    if (diff === 'Easy') {
+        const kind = rc(rng, ['horiz', 'vert', 'classify', 'grad']);
+        const x = ri(rng, -6, 6), y = ri(rng, -6, 6);
+        if (kind === 'horiz') {
+            return { clue: rc(rng, [
+                `Find the equation of the horizontal line through $(${x}, ${y})$.`,
+                `Write the equation of the line through $(${x}, ${y})$ that is parallel to the $x$-axis.`,
+            ]), answer: `y=${y}`, answerDisplay: `$y = ${y}$`,
+                worked: `A horizontal line keeps the same $y$-value, so $y = ${y}$` };
+        }
+        if (kind === 'vert') {
+            return { clue: rc(rng, [
+                `Find the equation of the vertical line through $(${x}, ${y})$.`,
+                `Write the equation of the line through $(${x}, ${y})$ that is parallel to the $y$-axis.`,
+            ]), answer: `x=${x}`, answerDisplay: `$x = ${x}$`,
+                worked: `A vertical line keeps the same $x$-value, so $x = ${x}$` };
+        }
+        if (kind === 'classify') {
+            const horiz = rng() < 0.5;
+            const k = ri(rng, -6, 6);
+            const eq = horiz ? `y = ${k}` : `x = ${k}`;
+            return { clue: rc(rng, [
+                `Is the line $${eq}$ horizontal or vertical?`,
+                `State whether $${eq}$ is a horizontal or a vertical line.`,
+            ]), answer: horiz ? 'horizontal' : 'vertical', answerDisplay: horiz ? 'horizontal' : 'vertical',
+                worked: horiz ? '$y = c$ has no $x$ term, so the line is horizontal'
+                              : '$x = k$ has no $y$ term, so the line is vertical' };
+        }
+        // gradient of a horizontal line (0) or a vertical line (undefined)
+        if (rng() < 0.5) {
+            return { clue: rc(rng, [
+                `What is the gradient of the line $y = ${y}$?`,
+                `Find the gradient of the horizontal line $y = ${y}$.`,
+            ]), answer: '0', answerDisplay: '$m = 0$',
+                worked: 'A horizontal line has no rise, so $m = 0$' };
+        }
+        return { clue: rc(rng, [
+            `What is the gradient of the line $x = ${x}$?`,
+            `Find the gradient of the vertical line $x = ${x}$.`,
+        ]), answer: 'undefined', answerDisplay: '$\\text{undefined}$',
+            worked: 'A vertical line has no run, so its gradient is not defined' };
+    }
+
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // write y = mx + c from a gradient (integer or fraction) and a y-intercept
+            const [n, d] = rc(rng, [[1, 1], [-1, 1], [2, 1], [-2, 1], [3, 1], [-3, 1], [1, 2], [-1, 2], [3, 2], [-3, 2],
+                                    [1, 3], [-1, 3], [2, 3], [-2, 3], [1, 4], [-1, 4], [3, 4], [-3, 4]]);
+            const c = ri(rng, -6, 6);
+            const gTxt = _ltxFrac(n, d);
+            const tex = _lineTex(n, d, c);
+            return { clue: rc(rng, [
+                `A line has gradient $${gTxt}$ and $y$-intercept $${c}$. Write its equation in the form $y = mx + c$.`,
+                `Find the equation of the line with gradient $${gTxt}$ and $y$-intercept $${c}$.`,
+                `Write the equation of the straight line with gradient $${gTxt}$ that crosses the $y$-axis at $(0, ${c})$.`,
+            ]), answer: _linePlain(n, d, c), answerDisplay: `$${tex}$`,
+                worked: `$m = ${gTxt}$ and $c = ${c}$, so $${tex}$` };
+        }
+        // state m and c from y = c ± kx
+        const k = rc(rng, [1, 2, 3, 4, 5, 6]);
+        const c = rc(rng, [-7, -5, -4, -3, -2, -1, 2, 3, 4, 5, 6, 7]);
+        const minus = rng() < 0.5;
+        const m = minus ? -k : k;
+        const kTxt = k === 1 ? '' : String(k);
+        const eq = `y = ${c} ${minus ? '-' : '+'} ${kTxt}x`;
+        const mStr = m === 1 ? '' : m === -1 ? '-' : String(m);
+        return { clue: rc(rng, [
+            `State the gradient and the $y$-intercept of $${eq}$.`,
+            `For the line $${eq}$, write down the gradient $m$ and the $y$-intercept $c$.`,
+            `Identify $m$ and $c$ in the equation $${eq}$.`,
+        ]), answer: `m=${m}, c=${c}`, answerDisplay: `$m = ${m}$, $c = ${c}$`,
+            worked: `Rewrite as $y = ${mStr}x ${c < 0 ? '-' : '+'} ${Math.abs(c)}$: gradient $${m}$, $y$-intercept $${c}$` };
+    }
+
+    // Hard: from a graph (number plane, one plotted point on the y-axis) or from a description.
+    const [n, d] = rc(rng, [[1, 1], [-1, 1], [2, 1], [-2, 1], [3, 1], [-3, 1], [1, 2], [-1, 2], [3, 2], [-3, 2],
+                            [2, 3], [-2, 3], [1, 3], [-1, 3]]);
+    const c = rc(rng, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]);
+    const cy = c + n;
+    const gTxt = _ltxFrac(n, d);
+    const tex = _lineTex(n, d, c);
+    const ans = _linePlain(n, d, c);
+    if (rng() < 0.5) {
+        return { clue: rc(rng, [
+            `The diagram shows a straight line through two marked points, one of which lies on the $y$-axis. Find the equation of the line in the form $y = mx + c$.`,
+            `Use the graph to find the equation of the line. Give your answer in the form $y = mx + c$.`,
+            `A straight line passes through the two plotted points. Write its equation in the form $y = mx + c$.`,
+        ]), answer: ans, answerDisplay: `$${tex}$`,
+            worked: `$y$-intercept $c = ${c}$; rise $${n}$ over run $${d}$ gives $m = ${gTxt}$, so $${tex}$`,
+            diagram: { type: 'number-plane', pts: [[0, c], [d, cy]], line: true } };
+    }
+    return { clue: rc(rng, [
+        `A line passes through $(0, ${c})$ and $(${d}, ${cy})$. Find its equation in the form $y = mx + c$.`,
+        `Find the equation of the straight line that passes through $(0, ${c})$ and $(${d}, ${cy})$.`,
+        `The line joins $(0, ${c})$ to $(${d}, ${cy})$. Write its equation as $y = mx + c$.`,
+    ]), answer: ans, answerDisplay: `$${tex}$`,
+        worked: `$c = ${c}$ from $(0, ${c})$; gradient $= \\frac{${cy} - (${c})}{${d} - 0} = ${gTxt}$, so $${tex}$` };
+}
+
 // Parallel / perpendicular lines (MA5-LIN-C-02). Each difficulty uses its own templates.
 // Easy: parallel through a point (one step: same gradient, then c).
 // Medium: perpendicular from a given gradient (negative reciprocal, then c).
@@ -9102,12 +9459,13 @@ function _genParallelPerp(rng, diff) {
 
 function genLinear(rng, diff, allowedOps) {
     const OPS = ['plot-line', 'pattern-rule', 'gradient-two-points', 'midpoint', 'intercepts',
-                 'distance', 'equation-from-gp', 'parallel-perp', 'general-form'];
+                 'distance', 'line-equation', 'equation-from-gp', 'parallel-perp', 'general-form'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 
     if (op === 'parallel-perp') return _genParallelPerp(rng, diff);
+    if (op === 'line-equation') return _genLineEquation(rng, diff);
 
     // ---- general form Ax + By + C = 0 (MA5-LIN-C-01) ----
     // Easy: y = mx + c → general form; Medium: intercepts / rearrange to y = mx + c;
@@ -10393,7 +10751,7 @@ function genGeometry(rng, diff, allowedOps, opts = {}, _depth = 0) {
 }
 
 function genFinancial(rng, diff, allowedOps, opts = {}, _depth = 0) {
-    const S5_KEYS = ['depreciation', 'compound-period', 'wages', 'commission', 'term-payments'];
+    const S5_KEYS = ['depreciation', 'compound-period', 'wages', 'commission', 'term-payments', 'simple-vs-compound'];
     const s5Active = S5_KEYS.filter(k => allowedOps && allowedOps.includes(k));
     const s4Active = ['simple-interest', 'compound-interest', 'markup-profit', 'gst'].filter(k => !allowedOps || allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
