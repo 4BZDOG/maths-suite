@@ -999,21 +999,26 @@ function _genSciNotation(rng, diff) {
     const mult = rng() < 0.5;
     let m = mult ? m1 * m2 : m1 / m2;
     let e = mult ? e1 + e2 : e1 - e2;
-    // normalise mantissa to [1,10)
+    // normalise mantissa to [1,10), then round to 3 s.f. (2 dp) and re-normalise
+    // in case rounding carried it up to 10.00
     while (m >= 10) { m /= 10; e += 1; }
     while (m < 1)  { m *= 10; e -= 1; }
     m = round(m, 2);
+    if (m >= 10) { m = round(m / 10, 2); e += 1; }
+    const mStr = m.toFixed(2);            // 3 s.f. always shows two decimals (4.50, not 4.5)
     const op = mult ? '\\times' : '\\div';
-    const opPlain = mult ? '×' : '÷';   // operator sits outside $…$, so use unicode
+    // Each power of ten is bracketed so the order of operations is unambiguous
+    // (otherwise "5 × 10³ ÷ 5.8 × 10⁴" reads left to right).
+    const bracket = (mm, ee) => `(${mm} \\times 10^{${ee}})`;
     const sciStem = rc(rng, [
         'Evaluate, giving your answer in scientific notation to 3 significant figures:',
         'Calculate, giving your answer in scientific notation correct to 3 significant figures:',
         'Work out the following. Write your answer in scientific notation to 3 significant figures:',
         'Simplify, giving your answer in scientific notation to 3 significant figures:',
     ]);
-    return { clue: `${sciStem}\n${fmt(m1, e1)} ${opPlain} ${fmt(m2, e2)}`,
-        answer: `${m}e${e}`, answerDisplay: fmt(m, e),
-        worked: `Mantissas: $${m1} ${op} ${m2}$; powers: $10^{${e1}} ${op} 10^{${e2}}$ $\\Rightarrow ${m} \\times 10^{${e}}$` };
+    return { clue: `${sciStem}\n$${bracket(m1, e1)} ${op} ${bracket(m2, e2)}$`,
+        answer: `${mStr}e${e}`, answerDisplay: `$${mStr} \\times 10^{${e}}$`,
+        worked: `Mantissas: $${m1} ${op} ${m2}$; powers: $10^{${e1}} ${op} 10^{${e2}}$ $\\Rightarrow ${mStr} \\times 10^{${e}}$` };
 }
 
 // Measurement error & limits (MA5-MAG-C-01).
@@ -2167,6 +2172,11 @@ function _surdStr(k, rad) {
     return k === 1 ? `\\sqrt{${rad}}` : `${k}\\sqrt{${rad}}`;
 }
 
+// Plain-text surd for answer keys: "√15" and "2√15" (never "1√15").
+function _surdPlain(k, rad) {
+    return k === 1 ? `√${rad}` : `${k}√${rad}`;
+}
+
 // Roots (p ± k√rad)/a in fully reduced form: divide p, k and a by their common gcd,
 // then drop a denominator of 1. Returns the answer key string and the LaTeX.
 // Requires a > 0 and rad square-free (so √rad is already in simplest form).
@@ -2286,7 +2296,7 @@ function _genCompleteSquare(rng, diff) {
         const num = -p * a;
         return {
             clue: `Solve by completing the square, leaving your answer in simplest surd form:\n$${polyStr([[a, 'x^2'], [b, 'x'], [c, '']])} = 0$`,
-            answer: `(${num}±${k}√${rad})/${a}`,
+            answer: `(${num} ± ${_surdPlain(k, rad)})/${a}`,
             answerDisplay: `$x = \\dfrac{${num} \\pm ${_surdStr(k, rad)}}{${a}}$`,
             worked: `Divide by $${a}$ and complete the square: $(x ${sgn(p)})^2 = \\dfrac{${D}}{${a}}$, so $x = ${-p} \\pm \\dfrac{\\sqrt{${a * D}}}{${a}} = \\dfrac{${num} \\pm ${_surdStr(k, rad)}}{${a}}$`,
         };
@@ -2301,7 +2311,7 @@ function _genCompleteSquare(rng, diff) {
     const bStr = `+ ${b}`, cStr = c < 0 ? `- ${-c}` : `+ ${c}`;
     return {
         clue: `Solve by completing the square, leaving your answer in simplest surd form:\n$x^2 ${bStr}x ${cStr} = 0$`,
-        answer: `-${half}±${k}√${rad}`,
+        answer: `-${half} ± ${_surdPlain(k, rad)}`,
         answerDisplay: `$x = -${half} \\pm ${_surdStr(k, rad)}$`,
         worked: `$(x + ${half})^2 = ${half * half} - (${c}) = ${disc}$, so $${eqChain('x', `-${half} \\pm \\sqrt{${disc}}`, `-${half} \\pm ${_surdStr(k, rad)}`)}$`,
     };
@@ -2611,20 +2621,22 @@ function _genEquationsSimultaneous(rng, diff) {
                     lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
         }
         if (rng() < 0.5) {
+            // Each equation has a meaning in the story: the pair costs $a altogether (x + y)
+            // and a muffin costs $b more than a scone (x - y).
             const x = ri(rng, 2, 9), y = ri(rng, 1, x - 1), a = x + y, b = x - y;
             const lead = rc(rng, [
-                'A café sells muffins for $x$ dollars and scones for $y$ dollars. Find both prices:',
-                'Two prices, $x$ dollars (muffin) and $y$ dollars (scone), satisfy these equations. Solve them:',
-                'A bakery charges $x$ dollars per loaf and $y$ dollars per roll. Solve for both prices:',
+                `A café sells muffins for $x$ dollars and scones for $y$ dollars. A muffin and a scone together cost $\\$${a}$, and a muffin costs $\\$${b}$ more than a scone. Find both prices:`,
+                `A muffin costs $x$ dollars and a scone costs $y$ dollars. Together they cost $\\$${a}$, and the muffin costs $\\$${b}$ more than the scone. Solve for both prices:`,
             ]);
             return { clue: `${lead}\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
                 worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
         }
         const x = ri(rng, 1, 8), c = ri(rng, 1, 6), y = x + c, a = x + y;
+        // Both equations mean something here: there are c more of the second kind than the first,
+        // and a in total.
         const lead = rc(rng, [
-            'A garden has $x$ rose bushes and $y$ tulip bushes. Solve for $x$ and $y$:',
-            'The numbers of two kinds of plant, $x$ and $y$, satisfy these equations. Solve them:',
-            'A class has $x$ boys and $y$ girls. Find the number of each:',
+            `A garden has $x$ rose bushes and $y$ tulip bushes. There are $${c}$ more tulip bushes than rose bushes, and $${a}$ bushes altogether. Solve for $x$ and $y$:`,
+            `A class has $x$ boys and $y$ girls. There are $${c}$ more girls than boys, and $${a}$ students altogether. Find the number of each:`,
         ]);
         return { clue: `${lead}\n$y = x ${sgn(c)}$\n$x + y = ${a}$`, ...sol(x, y),
             worked: `Substitute $y = x ${sgn(c)}$ into $x + y = ${a}$: $2x ${sgn(c)} = ${a}$, so $x = ${x}$ and $y = ${x} ${sgn(c)} = ${y}$` };
@@ -2634,10 +2646,11 @@ function _genEquationsSimultaneous(rng, diff) {
         const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
         const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 4, 5].filter(v => v !== k));
         const P = a * x + k * y, Q = x + y;
+        // No story here: the equations are abstract, so the clue just asks for the solution.
         const lead = rc(rng, [
-            'A shop sells pens for $x$ cents and pencils for $y$ cents. Solve:',
-            'A stall sells $x$ small bags and $y$ large bags. Solve:',
-            'A hall holds $x$ adults and $y$ children. Solve these simultaneous equations:',
+            'Solve these simultaneous equations:',
+            'Solve simultaneously:',
+            'Find $x$ and $y$ by solving these equations together:',
         ]);
         const first = `$${a === 1 ? '' : a}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
         const eqs = rng() < 0.5 ? `${second}\n${first}` : `${first}\n${second}`;
@@ -3570,6 +3583,13 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
 // and n years: A = P(1 + r/100)^n. Rounded half-up to the nearest cent ONCE, at the
 // end (no intermediate rounding). Returns null on an exact half-cent tie so the
 // generator never emits a value that float-based checks could round differently.
+// Half-up rounding of a money value to the cent. Float error can leave an exact
+// half-cent a fraction low (15000 × 0.85³ = 9211.875 printed as 9211.87), so the
+// value is cleaned to 12 significant figures before rounding.
+function _money2(x) {
+    return Math.round(Number((x * 100).toPrecision(12))) / 100;
+}
+
 function _compoundCents(P, r, n) {
     const num = P * Math.pow(100 + r, n);   // cents = num / 100^(n-1)
     const den = Math.pow(100, n - 1);
@@ -3877,7 +3897,7 @@ function _circleQuestion(rng, diff, opts) {
     ]);
     return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`,
         worked: `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`,
-        diagram: { type: 'circle', r, missing: 'circumference' } };
+        diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
 }
 
 // Algebra helpers for the Hard angle questions: a term "+ 5" / "- 5" / "" for a constant c.
@@ -3913,7 +3933,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                     `A parallelogram has base $${base}$ ${u} and height $${height}$ ${u}. Find its area.${pf}`,
                     `Calculate the *area* of a parallelogram: base $${base}$ ${u}, height $${height}$ ${u}.${pf}`,
                 ]);
-                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = ${base} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'parallelogram', base, height, missing: 'area' } };
+                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = ${base} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'parallelogram', unit: u, base, height, missing: 'area' } };
             }
             if (shapeForm === 2) {
                 const a = ri(rng, 2, 10) * 2, bTrap = ri(rng, a / 2 + 2, a + 8), height = ri(rng, 2, 10);
@@ -3927,7 +3947,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                     `Calculate the *area* of a trapezium: parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, height $${height}$ ${u}.${pf}`,
                 ]);
                 const diagA = Math.min(a, bTrap), diagB = Math.max(a, bTrap);
-                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', a: diagA, b: diagB, height, missing: 'area' } };
+                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', unit: u, a: diagA, b: diagB, height, missing: 'area' } };
             }
             const l = ri(rng, 2, 15), w = ri(rng, 2, 12);
             const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
@@ -3938,7 +3958,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its area.${pf}`,
                 `What is the *area* of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
             ]);
-            return { clue: ph, answer: String(l * w), answerDisplay: `${l * w} ${u}²`, unit: `${u}²`, worked: `$A = ${l} \\times ${w} = ${l * w}$ ${u}²`, diagram: { type: 'rectangle', l, w, missing: 'area' } };
+            return { clue: ph, answer: String(l * w), answerDisplay: `${l * w} ${u}²`, unit: `${u}²`, worked: `$A = ${l} \\times ${w} = ${l * w}$ ${u}²`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'area' } };
         }
         if (type === 2) {
             const a = ri(rng, 25, 155);
@@ -3970,7 +3990,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its perimeter.${pf}`,
                 `What is the *perimeter* of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
             ]);
-            return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', l, w, missing: 'perimeter' } };
+            return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'perimeter' } };
         }
         if (type === 4) return _circleQuestion(rng, diff, opts);
         if (type === 5) {
@@ -3991,7 +4011,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             ]);
             return { clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
                 worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
-                diagram: { type: 'right-triangle', a, b, c, missing: 'c' } };
+                diagram: { type: 'right-triangle', unit: u, a, b, c, missing: 'c' } };
         }
         // type 3: find length given area and width (no diagram)
         const w2 = ri(rng, 2, 10), l2 = ri(rng, w2 + 1, 15);
@@ -4018,7 +4038,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Calculate the *area* of a triangle: base $${b}$ ${u}, height $${h}$ ${u}.${pf}`,
                 `A triangle has base $${b}$ ${u} and height $${h}$ ${u}. Determine its area.${pf}`,
             ]);
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${ans}$ ${u}²`, diagram: { type: 'triangle-area', base: b, height: h } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${ans}$ ${u}²`, diagram: { type: 'triangle-area', unit: u, base: b, height: h } };
         }
         if (type === 1) {
             const triples = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [7, 24, 25]];
@@ -4040,7 +4060,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 return {
                     clue: ctx.ph, answer: String(C), answerDisplay: `${C} ${ctx.cu}`,
                     worked: `$c = \\sqrt{${A}^2 + ${B}^2} = \\sqrt{${A * A} + ${B * B}} = \\sqrt{${A * A + B * B}} = ${C}$ ${ctx.cu}`,
-                    diagram: { type: 'right-triangle', a: A, b: B, c: C, missing: 'c' },
+                    diagram: { type: 'right-triangle', unit: u, a: A, b: B, c: C, missing: 'c' },
                 };
             }
             const ph = rc(rng, [
@@ -4049,7 +4069,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Determine the *hypotenuse* given legs of $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
             ]);
             const worked = `$${a*scale}^2 + ${b*scale}^2 = ${(a*scale)**2} + ${(b*scale)**2} = ${(c*scale)**2}$, so $c = ${c*scale}$ ${u}`;
-            return { clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
+            return { clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
         }
         if (type === 2) {
             const angles = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90];
@@ -4122,7 +4142,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A ${shape} has diagonals of $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
                 `Calculate the *area* of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
             ]);
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, d1, d2, missing: 'area' } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
         }
         if (type === 8) return _circleQuestion(rng, diff, opts);
         // type 6: parallelogram — find base given area and height (inverse)
@@ -4153,7 +4173,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A circle has diameter $${d}$ ${u}. Find its area. Use $\\pi \\approx 3.14$.${pf}`,
             ]);
             const workedCircA = `$r = ${d} \\div 2 = ${r},\\; A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`;
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', r, missing: 'area' } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
         }
         const r = ri(rng, 2, 12);
         const u = _geoUnit(r);
@@ -4166,7 +4186,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Determine the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         const workedCircA = `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = 3.14 \\times ${r*r} = ${ans}$ ${u}²`;
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', r, missing: 'area' } };
+        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
     }
     if (type === 1) {
         const triples = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [9, 40, 41]];
@@ -4187,7 +4207,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             return {
                 clue: ctx.ph, answer: String(B), answerDisplay: `${B} ${ctx.cu}`,
                 worked: `$b = \\sqrt{${C}^2 - ${A}^2} = \\sqrt{${C * C} - ${A * A}} = \\sqrt{${C * C - A * A}} = ${B}$ ${ctx.cu}`,
-                diagram: { type: 'right-triangle', a: A, b: B, c: C, missing: 'b' },
+                diagram: { type: 'right-triangle', unit: u, a: A, b: B, c: C, missing: 'b' },
             };
         }
         const ph = rc(rng, [
@@ -4196,7 +4216,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Determine the **unknown** side of a right triangle with hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.${pf}`,
         ]);
         const worked2 = `$${c*scale}^2 - ${a*scale}^2 = ${(c*scale)**2} - ${(a*scale)**2} = ${(b*scale)**2}$, so $b = ${b*scale}$ ${u}`;
-        return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`, worked: worked2, diagram: { type: 'right-triangle', a: a * scale, b: b * scale, c: c * scale, missing: 'b' } };
+        return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`, worked: worked2, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'b' } };
     }
     if (type === 3) {
         const a = rc(rng, [35, 48, 52, 67, 73, 112, 127]);
@@ -4286,7 +4306,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A circle has diameter $${d}$ ${u}. Find its circumference. Use $\\pi \\approx 3.14$.${pf}`,
             ]);
             const workedCircC = `$C = \\pi d \\approx 3.14 \\times ${d} = ${ans}$ ${u}`;
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', r, missing: 'circumference' } };
+            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
         }
         const r = ri(rng, 2, 18);
         const u = _geoUnit(r);
@@ -4299,7 +4319,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `Determine the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         const workedCircC = `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`;
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', r, missing: 'circumference' } };
+        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
     }
     if (type === 5) {
         // find radius given area
@@ -4344,7 +4364,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `A ${shape} has diagonals $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
             `Calculate the *area* of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
         ]);
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, d1, d2, missing: 'area' } };
+        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
     }
     if (type === 9) {
         // sector of a circle: area = (θ/360)·πr², arc length = (θ/360)·2πr
@@ -4358,14 +4378,14 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its *arc length*. Use $\\pi \\approx 3.14$.`,
                 `Find the *arc length* of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
             ]);
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: `$\\ell = \\frac{${theta}}{360} \\times 2\\pi r \\approx \\frac{${theta}}{360} \\times 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`, diagram: { type: 'sector', r, theta, missing: 'arc' } };
+            return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: `$\\ell = \\frac{${theta}}{360} \\times 2\\pi r \\approx \\frac{${theta}}{360} \\times 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`, diagram: { type: 'sector', unit: u, r, theta, missing: 'arc' } };
         }
         const ans = round((theta / 360) * 3.14 * r * r, 2);
         const ph = rc(rng, [
             `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its *area*. Use $\\pi \\approx 3.14$.`,
             `Find the *area* of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
         ]);
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{${theta}}{360} \\times \\pi r^2 \\approx \\frac{${theta}}{360} \\times 3.14 \\times ${r}^2 = ${ans}$ ${u}²`, diagram: { type: 'sector', r, theta, missing: 'area' } };
+        return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{${theta}}{360} \\times \\pi r^2 \\approx \\frac{${theta}}{360} \\times 3.14 \\times ${r}^2 = ${ans}$ ${u}²`, diagram: { type: 'sector', unit: u, r, theta, missing: 'area' } };
     }
     // type 7: composite shape — rectangle + triangle or two rectangles
     const compForm = ri(rng, 0, 1);
@@ -4556,9 +4576,10 @@ function _genAlgebraOp(rng, diff, op) {
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a - b, last = -a * b;
             const midPart  = mid === 0 ? '' : (mid > 0 ? `+${mid}x` : `${mid}x`);
-            const midDisp  = mid === 0 ? '' : (mid > 0 ? ` + ${mid}x` : ` ${mid}x`);
+            // Display signs always have a space on both sides: "x² - 2x - 15", never "x² -2x -15".
+            const midDisp  = mid === 0 ? '' : (mid > 0 ? ` + ${mid}x` : ` - ${Math.abs(mid)}x`);
             const lStr = last >= 0 ? `+${last}` : `${last}`;
-            const lDisp = last >= 0 ? ` + ${last}` : ` ${last}`;
+            const lDisp = last >= 0 ? ` + ${last}` : ` - ${Math.abs(last)}`;
             return { clue: `${verb}\n$(x + ${a})(x - ${b})$`, answer: `x²${midPart}${lStr}`, answerDisplay: `$x^2${midDisp}${lDisp}$`,
                 worked: `$x^2 - ${b}x + ${a}x - ${a * b} = x^2${midDisp}${lDisp}$` };
         }
@@ -4574,7 +4595,8 @@ function _genAlgebraOp(rng, diff, op) {
         const lead = a * c, mid2 = a * d + b * c, last2 = b * d;
         const m2Str = mid2 >= 0 ? `+${mid2}` : `${mid2}`;
         const expandVerb = rc(rng, EXPAND_VERBS) + ':';
-        return { clue: `${expandVerb}\n$(${a}x + ${b})(${c}x + ${d})$`, answer: `${lead}x²${m2Str}x+${last2}`, answerDisplay: `$${lead}x^2 ${mid2 >= 0 ? '+' : ''}${mid2}x + ${last2}$`,
+        // "8x^2 + 28x + 24": a space after the sign as well as before it (a bare "+28x" read as a typo)
+        return { clue: `${expandVerb}\n$(${a}x + ${b})(${c}x + ${d})$`, answer: `${lead}x²${m2Str}x+${last2}`, answerDisplay: `$${lead}x^2 ${mid2 >= 0 ? '+' : '-'} ${Math.abs(mid2)}x + ${last2}$`,
             worked: `$${lead}x^2 + ${a * d}x + ${b * c}x + ${last2} = ${lead}x^2 + ${mid2}x + ${last2}$` };
     }
 
@@ -5334,17 +5356,19 @@ function _genScatter(rng, diff) {
         // effect (the 'none' pairs, such as siblings and sleep, have none).
         const [xName, yName] = ctx(rc(rng, ['pos', 'neg']));
         const askX = rng() < 0.5;
-        const clue = rc(rng, askX ? [
+        // Recall of a role, so a choice between the two variables (no working).
+        const stem = rc(rng, askX ? [
             `A researcher investigates the effect of ${xName} on ${yName}. Which is the independent variable?`,
-            `A student plots ${yName} against ${xName} on a scatter plot. Name the independent variable.`,
+            `A student plots ${yName} against ${xName} on a scatter plot. Which is the independent variable?`,
             `A study looks at how ${yName} changes with ${xName}. Which variable belongs on the horizontal axis of a scatter plot?`,
         ] : [
             `A researcher investigates the effect of ${xName} on ${yName}. Which is the dependent variable?`,
-            `A student plots ${yName} against ${xName} on a scatter plot. Name the dependent variable.`,
+            `A student plots ${yName} against ${xName} on a scatter plot. Which is the dependent variable?`,
             `A study looks at how ${yName} changes with ${xName}. Which variable belongs on the vertical axis of a scatter plot?`,
         ]);
         const ans = cap(askX ? xName : yName);
-        return { clue, answer: ans, answerDisplay: ans,
+        const m = mcq(rng, stem, [ans, cap(askX ? yName : xName)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: `The independent variable (horizontal axis) is ${xName}; the dependent variable (vertical axis) is ${yName}.` };
     }
 
@@ -5774,7 +5798,7 @@ function _genGeometryS5Op(rng, diff, op) {
             ]);
             return { clue: ph, answer: String(v), answerDisplay: `${v} m³`,
                 worked: `$V = ${l1} \\times ${w1} \\times ${h1} + ${l2} \\times ${w2} \\times ${h2} = ${va} + ${vb} = ${v}$ m³`,
-                diagram: { type: 'composite-prism', a: { l: l1, w: w1, h: h1 }, b: { l: l2, w: w2, h: h2 } } };
+                diagram: { type: 'composite-prism', unit: 'm', a: { l: l1, w: w1, h: h1 }, b: { l: l2, w: w2, h: h2 } } };
         }
         if (diff === 'Hard') {
             // Reverse: the total volume is known, so one prism's height is the unknown.
@@ -6256,7 +6280,7 @@ function _genFinancialS5Op(rng, diff, op) {
                 // value is exact to the cent for each rate / year pair.
                 const [rr, tt] = rc(rng, [[10, 2], [20, 2], [10, 3], [20, 3]]);
                 const P0 = tt === 2 ? ri(rng, 2, 30) * 100 : ri(rng, 2, 20) * 1000;
-                const V0 = round(P0 * Math.pow(1 - rr / 100, tt), 2);
+                const V0 = _money2(P0 * Math.pow(1 - rr / 100, tt));
                 if (Math.abs(V0 * 100 - Math.round(V0 * 100)) > 1e-6) return null;
                 const ph0 = rc(rng, [
                     `A machine depreciates at $${rr}\\%$ p.a. (reducing balance). After $${tt}$ years its value is $\\$${money(V0)}$. Find its *original* value.`,
@@ -6295,7 +6319,7 @@ function _genFinancialS5Op(rng, diff, op) {
                 worked: `$\\$${P} - ${t} \\times \\$${money(annualLoss)} = \\$${money(V)}$` };
         }
         // Reducing balance: V = P(1-r/100)^t
-        const V = round(P * Math.pow(1 - r / 100, t), 2);
+        const V = _money2(P * Math.pow(1 - r / 100, t));
         const ph = rc(rng, [
             `A machine worth $\\$${P}$ depreciates at $${r}\\%$ p.a. (reducing balance). Find its value after $${t}$ year${t > 1 ? 's' : ''}.`,
             `Using $V = P(1 - r)^n$, find the value of $\\$${P}$ after $${t}$ year${t > 1 ? 's' : ''} at $${r}\\%$ p.a. depreciation.`,
@@ -6361,7 +6385,7 @@ function _genFinancialS5Op(rng, diff, op) {
     const nPer = rc(rng, nPerPool);
     const periodLabel = nPer === 2 ? 'half-yearly' : nPer === 4 ? 'quarterly' : 'monthly';
     const t2 = ri(rng, 1, t2Hi);
-    const A = round(P2 * Math.pow(1 + rAnnual / 100 / nPer, nPer * t2), 2);
+    const A = _money2(P2 * Math.pow(1 + rAnnual / 100 / nPer, nPer * t2));
     const ph = rc(rng, [
         `$\\$${P2}$ is invested at $${rAnnual}\\%$ p.a. compounded ${periodLabel} for $${t2}$ year${t2 > 1 ? 's' : ''}. Find the total amount.`,
         `Find the future value of $\\$${P2}$ compounded ${periodLabel} at $${rAnnual}\\%$ p.a. over $${t2}$ year${t2 > 1 ? 's' : ''}.`,
@@ -6507,6 +6531,7 @@ function _genTrigGraphs(rng, diff) {
             ]),
             answer: sgn,
             answerDisplay: sgn.charAt(0).toUpperCase() + sgn.slice(1),
+            noWorking: true,
             worked: `${th}° lies in quadrant ${_trigQuadrant(th)}, where $\\${f}$ is ${sgn}.`,
         };
     }
@@ -6950,7 +6975,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
             worked: `$\\theta = \\tan^{-1}\\frac{${h}}{${c}} = ${angle}°$`,
-            diagram: { type: 'cuboid-diag', l: a, w: b, h } };
+            diagram: { type: 'cuboid-diag', unit: 'cm', l: a, w: b, h } };
     }
 
     if (op === 'trig-3d' && diff === 'Hard') {
@@ -7005,7 +7030,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
             worked: `Base diagonal $= \\sqrt{${l}^2 + ${w}^2} = ${round(base, 2)}$. $\\theta = \\tan^{-1}\\frac{${h}}{${round(base, 2)}} = ${angle}°$`,
-            diagram: { type: 'cuboid-diag', l, w, h } };
+            diagram: { type: 'cuboid-diag', unit: 'cm', l, w, h } };
     }
 
     if (op === 'find-side') {
@@ -7052,9 +7077,9 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right-angled triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Calculate the *hypotenuse*.`,
             ]);
             return {
-                clue, answer: String(hyp2), answerDisplay: `${hyp2} ${u2}`,
-                worked: `$\\text{hyp} = \\frac{${opp2}}{\\sin(${angle2}°)} = ${hyp2}$`,
-                diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'hyp' },
+                clue: _toNearestWhole(clue), answer: String(hyp2), answerDisplay: `${hyp2} ${u2}`,
+                worked: `$\\text{hyp} = \\frac{${opp2}}{\\sin(${angle2}°)} \\approx ${hyp2}$`,
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'hyp' },
             };
         }
         const choice = rc(rng, ['sin', 'cos', 'tan']);
@@ -7066,9 +7091,9 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Find the *opposite* side.`,
             ]);
             return {
-                clue, answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
-                worked: `$\\text{opp} = ${hyp2} \\times \\sin(${angle2}°) = ${opp2}$`,
-                diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'opp' },
+                clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
+                worked: `$\\text{opp} = ${hyp2} \\times \\sin(${angle2}°) \\approx ${opp2}$`,
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'opp' },
             };
         }
         if (choice === 'cos') {
@@ -7079,9 +7104,9 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Calculate the *adjacent* side.`,
             ]);
             return {
-                clue, answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
-                worked: `$\\text{adj} = ${hyp2} \\times \\cos(${angle2}°) = ${adj2}$`,
-                diagram: { type: 'right-triangle-trig', opp: null, adj: adj2, hyp: hyp2, angle: angle2, missing: 'adj' },
+                clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
+                worked: `$\\text{adj} = ${hyp2} \\times \\cos(${angle2}°) \\approx ${adj2}$`,
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: null, adj: adj2, hyp: hyp2, angle: angle2, missing: 'adj' },
             };
         }
         // tan: find opp from adj, or find adj from opp
@@ -7093,9 +7118,9 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Find the *adjacent* side.`,
             ]);
             return {
-                clue, answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
-                worked: `$\\text{adj} = \\frac{${opp2}}{\\tan(${angle2}°)} = ${adj2}$`,
-                diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'adj' },
+                clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
+                worked: `$\\text{adj} = \\frac{${opp2}}{\\tan(${angle2}°)} \\approx ${adj2}$`,
+                diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'adj' },
             };
         }
         // Easy names the ratio in half the wordings so the tan method is explicit at the first band.
@@ -7109,9 +7134,9 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
         ]);
         return {
-            clue, answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
-            worked: `$\\text{opp} = ${adj2} \\times \\tan(${angle2}°) = ${opp2}$`,
-            diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'opp' },
+            clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
+            worked: `$\\text{opp} = ${adj2} \\times \\tan(${angle2}°) \\approx ${opp2}$`,
+            diagram: { type: 'right-triangle-trig', unit: u2, opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'opp' },
         };
     }
 
@@ -7131,7 +7156,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 ]);
                 return {
                     clue: ph, answer: `${apex}°`, answerDisplay: `$\\theta = ${apex}$°`,
-                    worked: `$\\tan\\frac{\\theta}{2} = \\frac{${base / 2}}{${height}} \\Rightarrow \\theta = 2\\tan^{-1}\\left(\\frac{${base / 2}}{${height}}\\right) = ${apex}°$`,
+                    worked: `$\\tan\\left(\\frac{\\theta}{2}\\right) =\\frac{${base / 2}}{${height}} \\Rightarrow \\theta = 2\\tan^{-1}\\left(\\frac{${base / 2}}{${height}}\\right) = ${apex}°$`,
                     diagram: null,
                 };
             }
@@ -7147,7 +7172,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 return {
                     clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
                     worked: `$\\tan\\theta = \\frac{${h}}{${d}} \\Rightarrow \\theta = ${theta}°$`,
-                    diagram: { type: 'scene', kind: 'elevation', height: h, dist: d, angle: theta, missing: 'angle' },
+                    diagram: { type: 'scene', unit: 'm', kind: 'elevation', height: h, dist: d, angle: theta, missing: 'angle' },
                 };
             }
             // two-step: the unseen leg by Pythagoras, then the angle opposite it
@@ -7163,7 +7188,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 clue: ph, answer: `${theta}°`, answerDisplay: `$\\theta = ${theta}$°`,
                 worked: `$b = \\sqrt{${c}^2 - ${a}^2} = ${b}$ ${u}. $\\sin\\theta = \\frac{${b}}{${c}} \\Rightarrow \\theta = ${theta}°$`,
                 // θ sits between the given leg (adj) and the hypotenuse; the unseen leg is not labelled
-                diagram: { type: 'right-triangle-trig', opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
+                diagram: { type: 'right-triangle-trig', unit: _geoUnit(c), opp: null, adj: a, hyp: c, angle: null, missing: 'angle' },
             };
         }
         // Easy/Medium sides. The 3-4-5 family gives 36.9° for every ratio (it was ~45% of answers),
@@ -7218,7 +7243,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return {
             clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
             worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${shown}°$`,
-            diagram: { type: 'right-triangle-trig', opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
+            diagram: { type: 'right-triangle-trig', unit: _geoUnit(ratio === 'tan' ? Math.max(opp, adj) : hyp), opp: ratio === 'cos' ? null : opp, adj: ratio === 'sin' ? null : adj, hyp: ratio === 'tan' ? null : hyp, angle: theta, missing: 'angle' },
         };
     }
 
@@ -7269,22 +7294,27 @@ function genTrigonometry(rng, diff, allowedOps) {
                 };
             }
             // reverse: the height or distance is the unknown
+            // The key works from the angle as printed (rounded to 1 d.p.), not from the exact
+            // triangle, so the answer is rounded to the nearest metre and the clue says so.
+            const tanShown = Math.tan(angle * Math.PI / 180);
             if (rng() < 0.5) {
+                const hReal = Math.round(dist * tanShown);
                 const ph = rc(rng, [
-                    `From a point $${dist}$ m away from a tower, the *angle of elevation* to the top is $${angle}$°. Find the height of the tower.`,
-                    `A surveyor stands $${dist}$ m from a building. The *angle of elevation* to the roof is $${angle}$°. How tall is the building?`,
+                    `From a point $${dist}$ m away from a tower, the *angle of elevation* to the top is $${angle}$°. Find the height of the tower, to the nearest metre.`,
+                    `A surveyor stands $${dist}$ m from a building. The *angle of elevation* to the roof is $${angle}$°. How tall is the building, to the nearest metre?`,
                 ]);
                 return {
-                    clue: ph, answer: String(height), answerDisplay: `${height} m`,
-                    worked: `$h = ${dist} \\times \\tan(${angle}°) = ${height}$ m`,
-                    diagram: { type: 'scene', kind: 'elevation', height, dist, angle, missing: 'height' },
+                    clue: ph, answer: String(hReal), answerDisplay: `${hReal} m`,
+                    worked: `$h = ${dist} \\times \\tan(${angle}°) \\approx ${hReal}$ m`,
+                    diagram: { type: 'scene', unit: 'm', kind: 'elevation', height, dist, angle, missing: 'height' },
                 };
             }
-            const ph = `A tree is $${height}$ m tall. The *angle of elevation* from a point on the ground to the top is $${angle}$°. How far is the point from the base?`;
+            const dReal = Math.round(height / tanShown);
+            const ph = `A tree is $${height}$ m tall. The *angle of elevation* from a point on the ground to the top is $${angle}$°. How far is the point from the base, to the nearest metre?`;
             return {
-                clue: ph, answer: String(dist), answerDisplay: `${dist} m`,
-                worked: `$d = \\frac{${height}}{\\tan(${angle}°)} = ${dist}$ m`,
-                diagram: { type: 'scene', kind: 'elevation', height, dist, angle, missing: 'dist' },
+                clue: ph, answer: String(dReal), answerDisplay: `${dReal} m`,
+                worked: `$d = \\frac{${height}}{\\tan(${angle}°)} \\approx ${dReal}$ m`,
+                diagram: { type: 'scene', unit: 'm', kind: 'elevation', height, dist, angle, missing: 'dist' },
             };
         }
         const scenes = [
@@ -7299,7 +7329,7 @@ function genTrigonometry(rng, diff, allowedOps) {
         return {
             clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${angle}°`, answerDisplay: `${angle}°`,
             worked: `$\\tan(\\theta) = \\frac{${height}}{${dist}} \\Rightarrow \\theta = ${angle}°$`,
-            diagram: { type: 'scene', kind: sceneKind, height, dist, angle, missing: 'angle' },
+            diagram: { type: 'scene', unit: 'm', kind: sceneKind, height, dist, angle, missing: 'angle' },
         };
     }
 
@@ -7484,31 +7514,32 @@ function genTrigonometry(rng, diff, allowedOps) {
         const northward = round(dist * Math.cos(radians), 1);
         const bStr = pad3(bearing);
         if (rng() < 0.5) {
+            // The question asks for a distance and a direction, so the key states both.
             const ps = [
-                [`A ship travels $${dist}$ km on a bearing of $${bStr}$°T. How far *east* (or west) of its starting point is it?`, ['Port', 'Ship']],
-                [`From port, a vessel sails $${dist}$ km on a bearing of $${bStr}$°T. Find its *east/west* displacement.`, ['Port', 'Vessel']],
-                [`A hiker walks $${dist}$ km on a bearing of $${bStr}$°T. Find the *east/west* distance from the start.`, ['Start', 'Hiker']],
+                [`A ship travels $${dist}$ km on a bearing of $${bStr}$°T. How far east or west of its starting point is it?`, ['Port', 'Ship']],
+                [`From port, a vessel sails $${dist}$ km on a bearing of $${bStr}$°T. How far east or west of the port is the vessel?`, ['Port', 'Vessel']],
+                [`A hiker walks $${dist}$ km on a bearing of $${bStr}$°T from the start. How far east or west of the start is the hiker?`, ['Start', 'Hiker']],
             ];
             const [ph, names] = rc(rng, ps);
             const absE = Math.abs(eastward);
             const dir = eastward >= 0 ? 'east' : 'west';
             return {
-                clue: `${ph} Give your answer to 1 decimal place.`, answer: String(absE), answerDisplay: `${absE} km ${dir}`,
-                worked: `$\\text{E/W} = ${dist} \\times \\sin(${bearing}°) = ${absE}$ km ${dir}`,
+                clue: `${ph} Give the distance to 1 decimal place and the direction.`, answer: String(absE), answerDisplay: `${absE.toFixed(1)} km ${dir}`,
+                worked: `$\\text{E/W} = ${dist} \\times \\sin(${bearing}°) = ${absE.toFixed(1)}$ km ${dir}`,
                 diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'east' },
             };
         }
         const ps = [
-            [`A ship travels $${dist}$ km on a bearing of $${bStr}$°T. How far *north* (or south) of its starting point is it?`, ['Port', 'Ship']],
-            [`An aircraft flies $${dist}$ km on a bearing of $${bStr}$°T. Find its *north/south* displacement.`, ['Airport', 'Plane']],
-            [`A cyclist rides $${dist}$ km on a bearing of $${bStr}$°T. Find the *north/south* distance from the start.`, ['Start', 'Cyclist']],
+            [`A ship travels $${dist}$ km on a bearing of $${bStr}$°T. How far north or south of its starting point is it?`, ['Port', 'Ship']],
+            [`An aircraft flies $${dist}$ km on a bearing of $${bStr}$°T from an airport. How far north or south of the airport is the plane?`, ['Airport', 'Plane']],
+            [`A cyclist rides $${dist}$ km on a bearing of $${bStr}$°T from the start. How far north or south of the start is the cyclist?`, ['Start', 'Cyclist']],
         ];
         const [ph, names] = rc(rng, ps);
         const absN = Math.abs(northward);
         const dir = northward >= 0 ? 'north' : 'south';
         return {
-            clue: `${ph} Give your answer to 1 decimal place.`, answer: String(absN), answerDisplay: `${absN} km ${dir}`,
-            worked: `$\\text{N/S} = ${dist} \\times \\cos(${bearing}°) = ${absN}$ km ${dir}`,
+            clue: `${ph} Give the distance to 1 decimal place and the direction.`, answer: String(absN), answerDisplay: `${absN.toFixed(1)} km ${dir}`,
+            worked: `$\\text{N/S} = ${dist} \\times \\cos(${bearing}°) = ${absN.toFixed(1)}$ km ${dir}`,
             diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'north' },
         };
     }
@@ -7576,8 +7607,10 @@ function _identifyGraphCore(rng, diff) {
                 `Name the graph: $${eq}$.`,
                 `Classify the relationship: $${eq}$.`,
             ]);
+        // Name plus a reason, so the working area stays.
+        const named = `${type[0].toUpperCase()}${type.slice(1)}: it has the ${_GRAPH_HINT[type]}.`;
         return {
-            clue: ph, answer: type, answerDisplay: type,
+            clue: `${ph} Give a reason.`, answer: named, answerDisplay: named,
             worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}`,
         };
     }
@@ -7632,7 +7665,7 @@ function _identifyGraphCore(rng, diff) {
             'Which equation has a graph that crosses the $y$-axis at $1$ and approaches the $x$-axis as an asymptote?',
         ]);
         const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: 'Only an exponential ($a^x$) has the $x$-axis as an asymptote; parabolas and lines do not' };
     }
     if (variant === 1) {
@@ -7645,7 +7678,7 @@ function _identifyGraphCore(rng, diff) {
             'Which of these graphs has a maximum or minimum point?',
         ]);
         const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: 'Only a parabola ($ax^2 + c$) has a turning point; exponentials and lines do not' };
     }
     // Which equation is an exponential, including disguised forms with a negative exponent or a fraction base?
@@ -7657,7 +7690,7 @@ function _identifyGraphCore(rng, diff) {
         'Which of these equations describes an exponential relationship?',
     ]);
     const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
-    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
         worked: 'An exponential has the variable in the power ($a^x$); the others are parabolas or straight lines' };
 }
 
@@ -7712,7 +7745,10 @@ function _identifyGraphPath(rng, diff) {
             `Name the graph: $${eq}$.`,
             `Classify the relationship: $${eq}$.`,
         ]);
-    return { clue: ph, answer: type, answerDisplay: type, worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}` };
+    // Name plus a reason, so the working area stays.
+    const named = `${type[0].toUpperCase()}${type.slice(1)}: it has the ${_GRAPH_HINT[type]}.`;
+    return { clue: `${ph} Give a reason.`, answer: named, answerDisplay: named,
+        worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}` };
 }
 
 // ---- Exponential graphs (MA5-NLI-C-02, Core) ----------------------
@@ -7899,7 +7935,7 @@ function genNonLinear(rng, diff, allowedOps) {
             return {
                 clue: ph, answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
                 worked: `$y = (x ${h > 0 ? `- ${h}` : `+ ${Math.abs(h)}`})^2${kPart} \\Rightarrow \\text{vertex} = (${h}, ${k})$`,
-                diagram: { type: 'parabola', h, k, a: 1 },
+                diagram: { type: 'parabola', h, k, a: 1, hideVertexLabel: true },
             };
         }
         if (diff === 'Medium') {
@@ -7913,7 +7949,7 @@ function genNonLinear(rng, diff, allowedOps) {
                 return {
                     clue: ph, answer: `x=${h}`, answerDisplay: `$x = ${h}$`,
                     worked: `$y = (x ${h > 0 ? `- ${h}` : `+ ${Math.abs(h)}`})^2${kPart} \\Rightarrow x = ${h}$`,
-                    diagram: { type: 'parabola', h, k, a: 1 },
+                    diagram: { type: 'parabola', h, k, a: 1, hideVertexLabel: true },
                 };
             }
             if (variant === 1) {
@@ -7980,10 +8016,12 @@ function genNonLinear(rng, diff, allowedOps) {
                 `Describe the key features of $y = ${eq}$: vertex, direction, and $y$-intercept.`,
                 `For $y = ${eq}$, state the vertex, whether it has a maximum or minimum, and the $y$-intercept.`,
             ]);
+            // The key answers every wording above: the turning point is a minimum when the
+            // parabola opens upward (a > 0) and a maximum when it opens downward.
             const maxMin = a > 0 ? 'minimum' : 'maximum';
-            const answerDisplay = `Vertex $(${h2}, ${k2})$, opens ${opens}, $y$-int $= ${yIntercept}$`;
-            const answer = `(${h2},${k2})${opens[0].toUpperCase()}y=${yIntercept}`;
-            return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a },
+            const answerDisplay = `Vertex $(${h2}, ${k2})$, ${maxMin} (opens ${opens}), $y$-int $${yIntercept}$`;
+            const answer = `(${h2},${k2}) ${maxMin} (opens ${opens}), y=${yIntercept}`;
+            return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a, hideVertexLabel: true },
                 worked: `$\\text{Vertex } (${h2}, ${k2}), \\text{ opens ${opens} (${maxMin})}. \\text{Set } x = 0: y = ${a === 1 ? '' : a === -1 ? '-' : a + ' \\times '}${at0}^2${kPart} = ${yIntercept}$` };
         }
         const ph = rc(rng, [
@@ -7992,7 +8030,7 @@ function genNonLinear(rng, diff, allowedOps) {
         ]);
         const answerDisplay = `Vertex $(${h2}, ${k2})$, opens ${opens}`;
         const answer = `(${h2},${k2})${opens[0].toUpperCase()}`;
-        return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a }, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
+        return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a, hideVertexLabel: true }, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
     }
 
     if (op === 'identify-graph') return _identifyGraphCore(rng, diff);
@@ -8221,7 +8259,7 @@ function genProbability(rng, diff, allowedOps) {
             const N = ri(rng, 2, 6) * 100;
             const expected = Math.round((fav / total) * N);
             return {
-                clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Based on this, how many times would you *expect* "${labels[i]}" in the next $${N}$ trials?`,
+                clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Based on this, how many times would you *expect* "${labels[i]}" in the next $${N}$ trials? Give your answer to the nearest whole number.`,
                 answer: String(expected),
                 answerDisplay: `$${expected}$`,
                 worked: `Relative frequency $= \\frac{${fav}}{${total}}$, so expected $= \\frac{${fav}}{${total}} \\times ${N} \\approx ${expected}$`,
@@ -9742,7 +9780,7 @@ function genAlgebraicIndices(rng, diff, allowedOps) {
             const [hn, hpool] = rc(rng, hroots);
             const [hk, hkr] = rc(rng, hpool);
             const hp = hn * ri(rng, 1, 3), houtP = hp / hn;
-            const hAns = houtP === 1 ? `1/${hkr}${v}` : `1/${hkr}${v}^${houtP}`;
+            const hAns = houtP === 1 ? `1/(${hkr}${v})` : `1/(${hkr}${v}^${houtP})`;
             return { clue: `${simp}\n$(${hk}${P(v, hp)})^{-\\frac{1}{${hn}}}$`,
                 answer: hAns, answerDisplay: `$\\dfrac{1}{${hkr}${P(v, houtP)}}$`,
                 worked: `A negative index means the reciprocal: $(${hk}${P(v, hp)})^{-\\frac{1}{${hn}}} = \\dfrac{1}{(${hk}${P(v, hp)})^{\\frac{1}{${hn}}}} = \\dfrac{1}{${hkr}${P(v, houtP)}}$` };
@@ -10025,7 +10063,7 @@ function _genLineEquation(rng, diff) {
                 `Is the line $${eq}$ horizontal or vertical?`,
                 `State whether $${eq}$ is a horizontal or a vertical line.`,
             ]), answer: horiz ? 'horizontal' : 'vertical', answerDisplay: horiz ? 'horizontal' : 'vertical',
-                worked: horiz ? '$y = c$ has no $x$ term, so the line is horizontal'
+                noWorking: true, worked: horiz ? '$y = c$ has no $x$ term, so the line is horizontal'
                               : '$x = k$ has no $y$ term, so the line is vertical' };
         }
         // gradient of a horizontal line (0) or a vertical line (undefined)
@@ -10034,13 +10072,13 @@ function _genLineEquation(rng, diff) {
                 `What is the gradient of the line $y = ${y}$?`,
                 `Find the gradient of the horizontal line $y = ${y}$.`,
             ]), answer: '0', answerDisplay: '$m = 0$',
-                worked: 'A horizontal line has no rise, so $m = 0$' };
+                noWorking: true, worked: 'A horizontal line has no rise, so $m = 0$' };
         }
         return { clue: rc(rng, [
             `What is the gradient of the line $x = ${x}$?`,
             `Find the gradient of the vertical line $x = ${x}$.`,
         ]), answer: 'undefined', answerDisplay: '$\\text{undefined}$',
-            worked: 'A vertical line has no run, so its gradient is not defined' };
+            noWorking: true, worked: 'A vertical line has no run, so its gradient is not defined' };
     }
 
     if (diff === 'Medium') {
@@ -11152,6 +11190,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
+                noWorking: true,
                 worked: `${t.desc} → ${t.name}`,
                 diagram: { type: 'congruent', test: t.name },
             };
@@ -11277,7 +11316,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             `Which quadrilateral has ${q.desc}?`,
             `Identify the quadrilateral that has ${q.desc}.`,
         ]);
-        return { clue: ph, answer: q.name, answerDisplay: q.name, worked: `${q.desc} → ${q.name}` };
+        return { clue: ph, answer: q.name, answerDisplay: q.name, noWorking: true, worked: `${q.desc} → ${q.name}` };
     }
     if (diff === 'Medium') {
         const q = rc(rng, quads);
@@ -11290,6 +11329,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             clue: ph,
             answer: String(q.sym),
             answerDisplay: `${q.sym}`,
+            noWorking: true,
             worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
         };
     }
@@ -12365,26 +12405,35 @@ function _genLengthConvert(rng, diff) {
 // Easy: a rectangular hole through a cuboid (whole numbers). Medium: a cylindrical hole in a
 // cuboid, in terms of π or to 1 d.p. Hard: find the missing hole dimension from the remaining volume.
 const _aBefore = n => ([8, 11, 18].includes(n) || String(n).startsWith('8') ? 'an' : 'a');   // "an 8 cm", "an 11 cm"
+// Composite solids with a part removed. Every clue names its three dimensions
+// (length, width, height) so the hole's orientation is never ambiguous; the hole
+// is always a length × width rectangle that fits the base with walls left.
+const _removedDims = (L, W, H) =>
+    `length $${L}\\text{ cm}$, width $${W}\\text{ cm}$ and height $${H}\\text{ cm}$`;
+
 function _genCompositeRemoved(rng, diff) {
     if (diff === 'Easy') {
         const L = ri(rng, 6, 12), W = ri(rng, 4, 9), H = ri(rng, 2, 8);
         const l = ri(rng, 1, L - 2), w = ri(rng, 1, W - 2);
         const outer = L * W * H, hole = l * w * H, V = outer - hole;
+        const DIMS = _removedDims(L, W, H);
         return { clue: rc(rng, [
-            `A solid rectangular prism measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A rectangular prism with cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is cut right through it, along the height. Find the volume of the remaining solid.`,
-            `A block measuring $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular channel of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ cut through its full height. What is the volume that remains?`,
-            `From a cuboid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$, a rectangular hole of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is removed through the full height. Calculate the remaining volume.`,
-            `A cuboid measuring $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular prism of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ taken out, running its full height. Work out the volume of the solid that remains.`,
-            `Find the volume left after a rectangular hole of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is drilled through ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ block along its height.`,
-            `A solid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular section of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ removed right through it, parallel to its height. Calculate the volume that is left.`,
+            `A solid cuboid has ${DIMS}. A rectangular hole of length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$ is cut right through it, along the height. Find the volume of the remaining solid.`,
+            `A block has ${DIMS}. A rectangular channel of length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$ is cut through its full height. What volume remains?`,
+            `From a cuboid with ${DIMS}, a rectangular hole of length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$ is removed through the full height. Calculate the remaining volume.`,
+            `A cuboid with ${DIMS} has a rectangular prism of length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$ taken out, running its full height. Work out the volume of the solid that remains.`,
+            `Find the volume left after a rectangular hole of length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$ is drilled through a solid with ${DIMS}, running along its height.`,
+            `A solid with ${DIMS} has a rectangular section of length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$ removed right through it, parallel to its height. Calculate the volume that is left.`,
         ]),
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = ${L} \\times ${W} \\times ${H} - ${l} \\times ${w} \\times ${H} = ${outer} - ${hole} = ${V}\\text{ cm}^3$` };
     }
     if (diff === 'Medium') {
-        const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 3, 9), r = ri(rng, 1, 4);
+        const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 3, 9);
+        // the circular hole must fit the base (diameter 2r within the shorter side, with walls left)
+        const r = ri(rng, 1, Math.min(4, Math.floor((Math.min(L, W) - 2) / 2)));
         const Vc = L * W * H, k = r * r * H;
-        const clueStem = `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A cylindrical hole of radius $${r}\\text{ cm}$ is drilled right through it, along the height`;
+        const clueStem = `A solid cuboid has ${_removedDims(L, W, H)}. A cylindrical hole of radius $${r}\\text{ cm}$ is drilled right through it, along the height`;
         if (rng() < 0.5) {
             return { clue: rc(rng, [
                 `${clueStem}. Find the volume of the remaining solid in terms of $\\pi$.`,
@@ -12409,23 +12458,26 @@ function _genCompositeRemoved(rng, diff) {
     const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 2, 8);
     if (rng() < 0.5) {
         const l = ri(rng, 1, L - 2), w = ri(rng, 1, W - 2), R = H * (L * W - l * w);
+        const DIMS = _removedDims(L, W, H);
         return { clue: rc(rng, [
-            `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A rectangular hole with cross-section $${l}\\text{ cm} \\times w\\text{ cm}$ is cut right through it, along the height. The remaining volume is $${R}\\text{ cm}^3$. Find $w$.`,
-            `A cuboid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular hole of width $w$ cm and length $${l}\\text{ cm}$ cut through its full height. The volume that remains is $${R}\\text{ cm}^3$. Calculate $w$.`,
-            `A block of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ is bored through its height with a rectangular hole of cross-section $${l}\\text{ cm} \\times w\\text{ cm}$, leaving a volume of $${R}\\text{ cm}^3$. Find $w$.`,
-            `Find $w$ when a rectangular hole of cross-section $${l}\\text{ cm} \\times w\\text{ cm}$ is cut through ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, and the volume left is $${R}\\text{ cm}^3$.`,
+            `A solid cuboid has ${DIMS}. A rectangular hole of length $${l}\\text{ cm}$ and width $w\\text{ cm}$ is cut right through it, along the height. The remaining volume is $${R}\\text{ cm}^3$. Find $w$.`,
+            `A cuboid with ${DIMS} has a rectangular hole of length $${l}\\text{ cm}$ and width $w\\text{ cm}$ cut through its full height. The volume that remains is $${R}\\text{ cm}^3$. Calculate $w$.`,
+            `A block with ${DIMS} is bored through its height with a rectangular hole of length $${l}\\text{ cm}$ and width $w\\text{ cm}$, leaving a volume of $${R}\\text{ cm}^3$. Find $w$.`,
+            `Find $w$ when a rectangular hole of length $${l}\\text{ cm}$ and width $w\\text{ cm}$ is cut through a solid with ${DIMS}, running along its height, and the volume left is $${R}\\text{ cm}^3$.`,
         ]),
-            answer: String(w), answerDisplay: `$w = ${w}$`,
+            answer: String(w), answerDisplay: `$w = ${w}\\text{ cm}$`,
             worked: `$${R} = ${H}(${L * W} - ${l}w)$, so $${l}w = ${L * W - R / H}$ and $w = ${w}\\text{ cm}$` };
     }
-    const r = ri(rng, 1, 4), k = r * r * H, Vc = L * W * H;
+    // the hole's diameter must fit the shorter base side, with walls left (as in Medium)
+    const r = ri(rng, 1, Math.min(4, Math.floor((Math.min(L, W) - 2) / 2))), k = r * r * H, Vc = L * W * H;
+    const DIMS = _removedDims(L, W, H);
     return { clue: rc(rng, [
-        `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A cylindrical hole of height $${H}\\text{ cm}$ is drilled right through it, and the remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
-        `A cylinder-shaped hole is drilled along the height of ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid. The volume left, exactly, is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
-        `A $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid has a cylindrical hole of height $${H}\\text{ cm}$ drilled through it. Its remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Calculate the radius of the hole.`,
-        `Find the radius of a cylindrical hole drilled through ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, if the volume remaining is $${Vc} - ${k}\\pi\\text{ cm}^3$.`,
+        `A solid cuboid has ${DIMS}. A cylindrical hole of height $${H}\\text{ cm}$ is drilled right through it, and the remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
+        `A solid with ${DIMS} has a cylindrical hole drilled along its height. The volume left, exactly, is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
+        `A cuboid with ${DIMS} has a cylindrical hole of height $${H}\\text{ cm}$ drilled through it. Its remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Calculate the radius of the hole.`,
+        `Find the radius of a cylindrical hole drilled through a cuboid with ${DIMS}, along its height, if the volume remaining is $${Vc} - ${k}\\pi\\text{ cm}^3$.`,
     ]),
-        answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
+        answer: String(r), answerDisplay: `$r = ${r}\\text{ cm}$`,
         worked: `$${k} = r^2 \\times ${H}$, so $r^2 = ${r * r}$ and $r = ${r}\\text{ cm}$` };
 }
 
@@ -13208,6 +13260,7 @@ function genDataViz(rng, diff, allowedOps) {
             worked: `Dots at $${pa}$: $${counts[pa] || 0}$; dots at $${pb}$: $${counts[pb] || 0}$; difference $= ${gap}$.`, diagram: plot };
     }
 
+    const graphLabel = t => t[0].toUpperCase() + t.slice(1);
     if (op === 'graph-choice' && diff === 'Easy') {
         // one direct step: a familiar purpose matched to its graph (three types)
         const c = rc(rng, [
@@ -13219,8 +13272,10 @@ function genDataViz(rng, diff, allowedOps) {
             ['the share of a budget spent in each category', 'sector (pie) graph'],
         ]);
         const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'What type of graph best shows']);
-        return { clue: `${ask} *${c[0]}*?`,
-            answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
+        // A choice between three graph types, so nothing to work out.
+        const m = mcq(rng, `${ask} *${c[0]}*?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph'].filter(t => t !== c[1])].map(graphLabel));
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
+            worked: `A ${c[1]} is the most appropriate display here.` };
     }
     if (op === 'graph-choice' && diff === 'Hard') {
         // worded purpose, no graph named: the student reasons from what the graph must show
@@ -13242,7 +13297,7 @@ function genDataViz(rng, diff, allowedOps) {
         ]);
         const TYPES = ['column graph', 'sector (pie) graph', 'line graph', 'dot plot'];
         const m = mcq(rng, stem, [type, ...TYPES.filter(t => t !== type)]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: `${why}, so a ${type} is the best choice.` };
     }
     if (op === 'graph-choice') {
@@ -13265,61 +13320,68 @@ function genDataViz(rng, diff, allowedOps) {
             ['the minutes each student spent on homework last night', 'dot plot'],
         ]);
         const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'Which graph would be the best choice to display']);
-        return { clue: `${ask} *${c[0]}*?`,
-            answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
+        // A choice between the four graph types, so nothing to work out.
+        const m = mcq(rng, `${ask} *${c[0]}*?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph', 'dot plot'].filter(t => t !== c[1])].map(graphLabel));
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
+            worked: `A ${c[1]} is the most appropriate display here.` };
     }
 
-    // data-type. Hard: numerical data is sorted further as discrete (counted)
-    // or continuous (measured). Easy and Medium: categorical or numerical.
-    if (diff === 'Hard') {
-        const [item, kind] = rc(rng, [
-            ['the number of siblings a student has', 'discrete'],
-            ['the number of goals scored in a match', 'discrete'],
-            ['the number of books read by a student this term', 'discrete'],
-            ['the number of pets a family owns', 'discrete'],
-            ['the mass of a parcel in kg', 'continuous'],
-            ['the time taken to finish a puzzle', 'continuous'],
-            ['the height of a plant in cm', 'continuous'],
-            ['the temperature of a room in degrees Celsius', 'continuous'],
-        ]);
-        const clue = rc(rng, [
-            `The data *${item}* is numerical. Is it *discrete* or *continuous*?`,
-            `Is the numerical data *${item}* discrete or continuous?`,
-            `Classify the numerical data *${item}* as discrete or continuous.`,
-            `State whether the numerical data *${item}* is discrete or continuous.`,
-        ]);
-        return { clue, answer: kind, answerDisplay: kind,
-            worked: kind === 'discrete'
-                ? 'This data is counted in whole numbers, so it is discrete.'
-                : 'This data is measured on a continuous scale, so it is continuous.' };
+    // data-type. Easy and Medium: categorical or numerical. Hard: numerical
+    // data sorted further as discrete (counted) or continuous (measured).
+    // Each question is either multiple choice (noWorking: nothing to work out)
+    // or asks for the classification and a reason (the working area stays).
+    const DATA_ITEMS = diff === 'Hard' ? [
+        ['the number of siblings a student has', 'discrete', 'siblings are counted in whole numbers'],
+        ['the number of goals scored in a match', 'discrete', 'goals are counted in whole numbers'],
+        ['the number of books read by a student this term', 'discrete', 'books are counted in whole numbers'],
+        ['the number of pets a family owns', 'discrete', 'pets are counted in whole numbers'],
+        ['the mass of a parcel in kg', 'continuous', 'mass is measured and can take any value'],
+        ['the time taken to finish a puzzle', 'continuous', 'time is measured and can take any value'],
+        ['the height of a plant in cm', 'continuous', 'height is measured and can take any value'],
+        ['the temperature of a room in degrees Celsius', 'continuous', 'temperature is measured on a smooth scale'],
+    ] : [
+        ['a person’s eye colour', 'categorical', 'eye colours are labels, such as brown or blue'],
+        ['the brand of a car', 'categorical', 'car brands are names, not amounts'],
+        ['a student’s favourite sport', 'categorical', 'sports are named categories, not amounts'],
+        ['the postcode someone lives in', 'categorical', 'a postcode is a label for a place'],
+        ['the type of pet a family owns', 'categorical', 'pet types are names, such as dog or cat'],
+        ['the number of siblings a student has', 'numerical', 'the number of siblings is a count'],
+        ['the mass of a parcel in kg', 'numerical', 'mass is measured, so it is an amount'],
+        ['the number of goals scored in a match', 'numerical', 'goals are counted in whole numbers'],
+        ['the time taken to finish a puzzle', 'numerical', 'time is measured, so it is an amount'],
+        ['the height of a plant in cm', 'numerical', 'height is measured, so it is an amount'],
+    ];
+    const [item, kind, clause] = rc(rng, DATA_ITEMS);
+    const cap = s => s[0].toUpperCase() + s.slice(1);
+    const worked = `This data is ${kind}, because ${clause}.`;
+    // Two options, the correct one first (mcq() shuffles them onto A-B).
+    const other = kind === 'discrete' ? 'continuous' : kind === 'continuous' ? 'discrete'
+        : kind === 'categorical' ? 'numerical' : 'categorical';
+    const survey = diff === 'Medium';
+    if (rng() < 0.5) {
+        const stem = diff === 'Hard'
+            ? rc(rng, [`Which type of numerical data is *${item}*?`,
+                `Is the numerical data *${item}* discrete or continuous? Choose one.`])
+            : survey
+                ? rc(rng, [`A class survey records *${item}*. Which type of data is this?`,
+                    `A researcher collects data on *${item}*. Which type of data is it?`])
+                : rc(rng, [`Which type of data is *${item}*?`, `Choose the correct type of data for *${item}*.`]);
+        const m = mcq(rng, stem, [cap(kind), cap(other)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true, worked };
     }
-    const item = rc(rng, [
-        ['the number of siblings a student has', 'numerical'],
-        ['the mass of a parcel in kg', 'numerical'],
-        ['the number of goals scored in a match', 'numerical'],
-        ['the time taken to finish a puzzle', 'numerical'],
-        ['a person’s eye colour', 'categorical'],
-        ['the brand of a car', 'categorical'],
-        ['a student’s favourite sport', 'categorical'],
-        ['the postcode someone lives in', 'categorical'],
-        ['the type of pet a family owns', 'categorical'],
-        ['the height of a plant in cm', 'numerical'],
-    ]);
-    if (diff === 'Easy') {
-        return { clue: rc(rng, [
-            `Classify the data *${item[0]}* as categorical or numerical.`,
-            `Is the data *${item[0]}* categorical or numerical?`,
-            `State whether the data *${item[0]}* is categorical or numerical.`,
-            `Is *${item[0]}* categorical or numerical data?`,
-        ]), answer: item[1], answerDisplay: item[1], worked: `This data is ${item[1]}.` };
-    }
-    // Medium: the same classification, framed as a variable a survey records
-    return { clue: rc(rng, [
-        `A class survey records *${item[0]}*. Is this categorical or numerical data?`,
-        `A researcher collects data on *${item[0]}*. Is the data categorical or numerical?`,
-        `A survey records *${item[0]}*. Is this data categorical or numerical?`,
-        `A class collects information on *${item[0]}*. Is it categorical or numerical data?`,
-    ]), answer: item[1], answerDisplay: item[1], worked: `This data is ${item[1]}.` };
+    const clueText = diff === 'Hard'
+        ? rc(rng, [`Classify the numerical data *${item}* as discrete or continuous, and give a reason.`,
+            `State whether the numerical data *${item}* is discrete or continuous, and give a reason.`,
+            `Is the numerical data *${item}* discrete or continuous? Give a reason.`])
+        : survey
+            ? rc(rng, [`A class survey records *${item}*. Is this data categorical or numerical? Give a reason.`,
+                `A researcher collects data on *${item}*. State whether it is categorical or numerical, and give a reason.`])
+            : rc(rng, [`Classify the data *${item}* as categorical or numerical. Give a reason.`,
+                `Is the data *${item}* categorical or numerical? Give a reason.`,
+                `State whether the data *${item}* is categorical or numerical, and give a reason.`]);
+    // The answer gives the classification and a short model reason (at most 60 characters).
+    const full = `${cap(kind)}: ${clause}.`;
+    return { clue: clueText, answer: full, answerDisplay: full, worked };
 }
 
 // ---- Pythagoras' Theorem ----
@@ -13370,7 +13432,7 @@ function _genPythagIdentify(rng, diff) {
             `A right-angled triangle $${tri}$ has its right angle at $${right}$. Give the hypotenuse, using two of its vertex letters.`,
         ]);
         return { clue: ph,
-            answer: hyp, answerDisplay: hyp,
+            answer: hyp, answerDisplay: hyp, noWorking: true,
             worked: `The right angle is at $${right}$, so the hypotenuse is the side opposite it, $${hyp}$.` };
     }
     if (diff === 'Hard') {
@@ -13936,7 +13998,7 @@ function genPolynomials(rng, diff, allowedOps) {
         const worked = ask === 'degree' ? `The highest power of $x$ is $x^{${n}}$, so the degree is $${n}$.`
             : ask === 'leading coefficient' ? `The coefficient of $x^{${n}}$ is $${cs[0]}$.`
             : `The term with no $x$ is $${cs[cs.length - 1]}$.`;
-        return { clue, answer: String(ans), answerDisplay: `$${ans}$`, worked };
+        return { clue, answer: String(ans), answerDisplay: `$${ans}$`, noWorking: true, worked };
     }
 
     if (diff === 'Hard' && op === 'degree') {
@@ -14583,6 +14645,40 @@ const TOPIC_MAP = {
     'Functions':                'Algebra',
 };
 
+// ---- Stated rounding -------------------------------------------------------
+// A decimal answer must say how it was rounded: a student cannot match a key
+// that was rounded without being told the accuracy. Topics whose answers are
+// rounded (money, rates, trig, statistics and the like) pass through
+// _stateRounding(): when the answer is a decimal and the clue states no accuracy,
+// the clue gets "Give your answer to the nearest cent." (money) or
+// "Give your answer to n decimal place(s)." (n = the key's decimal places).
+// Clue-specific wording (a whole-number rounding, a trig reverse calculation)
+// is written in its generator instead.
+const STATED_ROUNDING = /nearest|decimal place|d\.p\.|significant figure|s\.f\.|correct to|whole number/i;
+const ROUNDING_TOPICS = ['Financial Maths', 'Trigonometry', 'Ratios & Rates', 'Statistics',
+    'Volume', "Pythagoras' Theorem", 'Equations', 'Linear Relationships',
+    'Variation & Rates of Change', 'Logarithms'];
+
+// Trig side questions use a Pythagorean triple with the angle rounded to 1 d.p., so the
+// side they ask for is the exact length rounded to a whole number: say so in the clue.
+function _toNearestWhole(clue) {
+    const base = clue.replace(/\s+$/, '');
+    return `${/[.?!:]$/.test(base) ? base : base + '.'} Give your answer to the nearest whole number.`;
+}
+
+function _stateRounding(q) {
+    if (!q || typeof q.clue !== 'string' || q.answer == null) return q;
+    const dp = String(q.answer).match(/\d\.(\d+)/);
+    if (!dp || STATED_ROUNDING.test(q.clue) || /\n\([A-D]\) /.test(q.clue)) return q;
+    if (/\\sqrt|surd/.test(String(q.answerDisplay || ''))) return q;       // an exact surd, not a rounded value
+    const money = /\\\$/.test(q.clue) || /\$/.test(String(q.answerDisplay || ''));
+    const note = money && dp[1].length <= 2
+        ? 'Give your answer to the nearest cent.'
+        : `Give your answer to ${dp[1].length} decimal place${dp[1].length === 1 ? '' : 's'}.`;
+    const base = q.clue.replace(/\s+$/, '');
+    return { ...q, clue: `${/[.?!:]$/.test(base) ? base : base + '.'} ${note}` };
+}
+
 const ALL_SUBTOPICS = Object.keys(GENERATORS);
 
 /**
@@ -14708,6 +14804,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             if (!q && entry && !examTried) q = entry.fn(rng, diff, { stage });
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
+        if (ROUNDING_TOPICS.includes(st)) q = _stateRounding(q);
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
         q.clue = endPunct(tidyMath(q.clue));
@@ -14746,12 +14843,22 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             diagram: q.diagram || null,
             worked: q.worked || null,
             unit: q.unit || null,
+            ...noWorkingField(q),
         });
     }
 
     results._requested = count;
     results._failCount = count - results.length;
     return results;
+}
+
+/**
+ * Carries a generator's `noWorking: true` flag onto the dispatcher's question
+ * record. The field is spread in only when set, so other records are unchanged.
+ * noWorking means the question needs no working area (PDF and preview).
+ */
+export function noWorkingField(q) {
+    return q && q.noWorking ? { noWorking: true } : {};
 }
 
 export { ALL_SUBTOPICS };

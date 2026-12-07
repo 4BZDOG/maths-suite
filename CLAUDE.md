@@ -503,6 +503,11 @@ Recommended follow-ups from the 2026-06 technical audit, not yet done:
   DOM-free under Node jsPDF, then golden-test page counts for fixed seeds.
 - **Decompose `drawQuestionPage()`** into header/measure/placement/meta-row
   helpers once the tests above exist.
+- **Set source labels**: every export numbers its sets SET 1, SET 2, …, so two
+  exports handed out together are easy to mix up. Label each set with where it
+  came from, e.g. "Stage 4 · Integers, Fractions, Ratios & Rates" (the stage and
+  the topics selected), on the page head and footer in the preview and the PDF.
+  Teacher request (2026-12); set numbering itself stays as it is.
 - **Stripe**: the free monthly export cap is a soft KV counter (not atomic) and
   anonymous ids are only IP-rate-limited when minted; for a hard guarantee move
   the counter to a Durable Object.

@@ -26,9 +26,9 @@ import { SCENARIOS } from './_pdfScenarios.mjs';
 const GOLDEN = {
     "core a4 2col default": { total: 4, q: [9, 10, 8, 0] },
     "core a4 1col": { total: 4, q: [4, 5, 4, 0] },
-    "core letter 2col": { total: 4, q: [8, 10, 8, 0] },
+    "core letter 2col": { total: 4, q: [9, 10, 8, 0] },
     "core letter 1col": { total: 4, q: [4, 5, 4, 0] },
-    "core 2 pages per band": { total: 7, q: [9, 10, 10, 10, 8, 8, 0] },
+    "core 2 pages per band": { total: 7, q: [9, 11, 10, 10, 8, 8, 0] },
     "core 2 pages per band 1col": { total: 7, q: [4, 6, 5, 5, 4, 5, 0] },
     "core second seed group": { total: 8, q: [9, 10, 8, 0, 10, 10, 9, 0] },
     "core large font 1.3": { total: 4, q: [7, 8, 6, 0] },
@@ -47,7 +47,7 @@ const GOLDEN = {
     "stats dense 2col": { total: 4, q: [7, 7, 6, 0] },
     "stats 2 pages 1col": { total: 7, q: [5, 4, 3, 4, 2, 4, 0] },
     "stage5 2col": { total: 4, q: [6, 6, 6, 1] },
-    "stage5 2 pages font 1.15": { total: 7, q: [6, 4, 6, 5, 6, 5, 0] },
+    "stage5 2 pages font 1.15": { total: 7, q: [5, 5, 6, 4, 6, 5, 0] },
     "duplex off 3 copies (5 pages)": { total: 12, q: [9, 10, 8, 0, 10, 10, 9, 0, 9, 10, 8, 0] },
     "duplex odd, even set (4 pages)": { total: 12, q: [9, 10, 8, 0, 10, 10, 9, 0, 9, 10, 8, 0] },
     "duplex odd, odd set (3 pages)": { total: 11, q: [9, 10, 0, 0, 10, 10, 0, 0, 9, 10, 0] },
@@ -77,7 +77,7 @@ test('pdf golden: question numbering is continuous across bands and pages', () =
     // itself a bare number ("18.") can look like a label, so match 1, 2, 3... as a subsequence.
     let want = 1;
     r.pages.slice(0, -1).forEach(p => p.text.forEach(t => { if (t === `${want}.`) want++; }));
-    assert.equal(want - 1, 55, 'labels 1..55 appear in order across the six band pages');
+    assert.equal(want - 1, 56, 'labels 1..56 appear in order across the six band pages');
 });
 
 test('pdf golden: duplex padding never follows the final set', () => {

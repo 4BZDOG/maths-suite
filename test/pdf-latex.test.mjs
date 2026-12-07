@@ -82,13 +82,16 @@ test('latexToText: known commands map to the expected unicode', () => {
         // capture fails to match and silently drops it ("d⁸d⁵").
         ['$\\dfrac{d^{8}}{d^{5}}$',    'd⁸/d⁵'],
         ['$\\frac{p^{9}}{p^{5}}$',     'p⁹/p⁵'],
-        ['$\\dfrac{15d^{6}}{3d^{2}}$', '15d⁶/3d²'],
-        ['$\\sqrt{16}$',               '√(16)'],
+        // Compound fraction parts keep their grouping; single atoms stay bare.
+        ['$\\dfrac{15d^{6}}{3d^{2}}$', '(15d⁶)/(3d²)'],
+        ['$\\frac{3 + \\sqrt{3}}{3}$', '(3 + √3)/3'],
+        ['$\\sqrt{16}$',               '√16'],
         // Indexed roots — cube root must not leak its "[3]" index (regression:
         // "\sqrt[3]{216}" printed as "[3]216" when the index rule was missing).
-        ['$\\sqrt[3]{216}$',           '³√(216)'],
-        ['Find $\\sqrt[3]{27}$',       'Find ³√(27)'],
-        ['$\\sqrt[4]{81}$',            '⁴√(81)'],
+        ['$\\sqrt[3]{216}$',           '³√216'],
+        ['Find $\\sqrt[3]{27}$',       'Find ³√27'],
+        ['$\\sqrt[4]{81}$',            '⁴√81'],
+        ['$\\sqrt{x + 1}$',            '√(x + 1)'],
         ['$\\pi r^2$',                 'π r²'],
         ['$x \\approx 3$',             'x ≈ 3'],
     ];
@@ -252,7 +255,7 @@ test('latexToText: glyph fallback maps only what the loaded font cannot draw', (
         assert.equal(latexToText('$\\Delta = 25$'), 'Delta = 25');
         assert.equal(latexToText('$5 + \\square = 9$'), '5 + [ ] = 9');
         // drawSup() draws superscripts and the radical itself: they stay.
-        assert.equal(latexToText('$x^6$, $\\sqrt{5}$, $8\\text{ cm}^2$'), 'x⁶, √(5), 8 cm²');
+        assert.equal(latexToText('$x^6$, $\\sqrt{5}$, $8\\text{ cm}^2$'), 'x⁶, √5, 8 cm²');
         // The standard font (no embedded glyphs at all) maps superscripts too.
         setLatexAsciiFallback(true);
         assert.equal(latexToText('$x^6$ and $\\pi$'), 'x^6 and pi');

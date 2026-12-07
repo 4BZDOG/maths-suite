@@ -9,7 +9,7 @@
 //   { t:'path',   pts, stroke, sw, dash }                open polyline
 //   { t:'circle', cx, cy, r, fill, stroke, sw }
 //   { t:'text',   x, y, s, p?, anchor, size, color, bold, op }
-//        `p` is an ASCII-safe alternative used by the PDF (helvetica has no π/θ).
+//        `p` is the plain-text form the PDF draws (drawSup supplies π, θ, ×; ℓ and subscripts have no glyph, so use l and d1).
 // Colour keys: g emerald (outline), m red (missing value), l label/ink, f faint.
 // Fill keys:   none | tint | gtint | mtint | white | g | m
 
@@ -91,12 +91,12 @@ function fitPrims(items, pad = 6) {
 //   given: text for a known quantity, e.g. "V = 120 cm³"
 
 const FORMULA = {
-    prism:      { V: ['V = l × w × h', 'V = l x w x h'],  SA: ['SA = 2(lw + lh + wh)', 'SA = 2(lw + lh + wh)'] },
-    'tri-prism': { V: ['V = ½bh × L', 'V = 1/2 b h x L'] },
-    cylinder:   { V: ['V = πr²h', 'V = pi r² h'],       SA: ['SA = 2πr² + 2πrh', 'SA = 2 pi r² + 2 pi r h'] },
-    cone:       { V: ['V = 1/3 πr²h', 'V = 1/3 pi r² h'] },
-    sphere:     { V: ['V = 4/3 πr³', 'V = 4/3 pi r³'] },
-    pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 x base x h'] },
+    prism:      { V: ['V = l × w × h', 'V = l × w × h'],  SA: ['SA = 2(lw + lh + wh)', 'SA = 2(lw + lh + wh)'] },
+    'tri-prism': { V: ['V = ½bh × L', 'V = ½ × b × h × L'] },
+    cylinder:   { V: ['V = πr²h', 'V = π × r² × h'],       SA: ['SA = 2πr² + 2πrh', 'SA = 2 × π × r² + 2 × π × r × h'] },
+    cone:       { V: ['V = 1/3 πr²h', 'V = 1/3 × π × r² × h'] },
+    sphere:     { V: ['V = 4/3 πr³', 'V = 4/3 × π × r³'] },
+    pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 × base × h'] },
 };
 
 function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true }) {
@@ -463,20 +463,32 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
     const dLab = missing === 'dist' ? { s: 'd = ?', color: 'm', bold: true } : { s: `d = ${dist} ${unit}` };
     const aLab = missing === 'angle' ? { s: '?', color: 'm', bold: true, size: 14 } : { s: `${angle}°` };
     const ground = (xa, xb) => items.push(line([xa, gy], [xb, gy], { stroke: 'l', sw: 1.4, op: 0.8 }));
+    // Free-spot placement: each label takes the first candidate that clears every
+    // stroke and every label already drawn (see freeSpot).
+    const placeLabel = (s, o, cands) => {
+        const at = freeSpot(cands, s, o.size, o.anchor || 'middle', obstaclesOf(items));
+        items.push(text(at.x, at.y, s, { anchor: 'middle', ...o, size: o.size }));
+    };
     const angle_at = (vx, vy, dirA, dirB, r = 26) => {
         const arc = angArc(vx, vy, r, dirA, dirB);
         items.push(path(arc.pts, { sw: 1.5 }));
-        const span = Math.abs(Math.atan2(dirB[1], dirB[0]) - Math.atan2(dirA[1], dirA[0]));
-        if (Math.min(span, 2 * Math.PI - span) < 0.5) {
-            // Narrow angle: a label at the arc's mid-angle would sit on the sloping line,
-            // so put it on the reference line's far side instead.
-            const ux = dirA[0] / Math.hypot(...dirA), below = dirB[1] < 0;
-            items.push(text(vx + ux * (r + 16), vy + (below ? 14 : -6), aLab.s, { size: 11, ...aLab }));
-        } else {
-            items.push(text(vx + (r + 12) * Math.cos(arc.mid), vy + (r + 12) * Math.sin(arc.mid) + 4, aLab.s, { size: 11, ...aLab }));
-        }
+        const asz = aLab.size || 11;
+        const cands = [];
+        // inside the angle, on its bisector, outward from the arc
+        for (const d of [10, 14, 18, 24]) cands.push({ x: vx + (r + d) * Math.cos(arc.mid), y: vy + (r + d) * Math.sin(arc.mid) + centreBase(asz) });
+        // narrow angle: beside the reference line, on either side of it
+        const ux = dirA[0] / Math.hypot(...dirA);
+        for (const dy of [14, -6]) for (const dd of [16, 26]) cands.push({ x: vx + ux * (r + dd), y: vy + dy });
+        placeLabel(aLab.s, { size: asz, ...aLab }, cands);
     };
-    const distLabel = (xa, xb) => items.push(text((xa + xb) / 2, gy + 16, dLab.s, { size: 10, ...dLab }));
+    const distLabel = (xa, xb) => placeLabel(dLab.s, { size: 10, ...dLab }, [16, 20, 24].map(d => ({ x: (xa + xb) / 2, y: gy + d })));
+    // Height label beside the vertical side at x = ax (anchor start/end), nudged if needed.
+    const hSide = (ax, anchor) => {
+        const my = (gy + gy - Hp) / 2;
+        const cands = [];
+        for (const dx of [0, 6, 12]) for (const dy of [0, 10, -10]) cands.push({ x: ax + (anchor === 'end' ? -dx : dx), y: my + 4 + dy });
+        placeLabel(hLab.s, { size: 10, anchor, ...hLab }, cands);
+    };
 
     if (kind === 'elevation' || kind === 'ladder' || kind === 'ramp') {
         const O = [x0, gy], B = [x0 + W, gy], T = [x0 + W, gy - Hp];
@@ -496,7 +508,7 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
         items.push(rightMark(B[0], gy, -1, 0, 0, -1));
         angle_at(O[0], O[1], [1, 0], [T[0] - O[0], T[1] - O[1]]);
         distLabel(O[0], B[0]);
-        items.push(text(B[0] + (kind === 'ladder' ? 18 : 24), (gy + T[1]) / 2 + 4, hLab.s, { anchor: 'start', size: 10, ...hLab }));
+        hSide(B[0] + (kind === 'ladder' ? 18 : 24), 'start');
     } else if (kind === 'wire') {
         const T = [x0, gy - Hp], A = [x0 + W, gy];
         items.push(poly([[x0 - 4, gy], [x0 + 4, gy], [x0 + 4, T[1]], [x0 - 4, T[1]]], { fill: 'tint' }));
@@ -505,7 +517,7 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
         items.push(rightMark(x0 + 4, gy, 1, 0, 0, -1));
         angle_at(A[0], A[1], [-1, 0], [T[0] - A[0], T[1] - A[1]]);
         distLabel(x0, A[0]);
-        items.push(text(x0 - 12, (gy + T[1]) / 2 + 4, hLab.s, { anchor: 'end', size: 10, ...hLab }));
+        hSide(x0 - 12, 'end');
     } else {   // depression / drone
         const T = [x0, gy - Hp], P = [x0 + W, gy];
         if (kind === 'depression') {
@@ -525,7 +537,7 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
         items.push(rightMark(x0, gy, 1, 0, 0, -1));
         angle_at(T[0], T[1], [1, 0], [P[0] - T[0], P[1] - T[1]], 30);
         distLabel(x0, P[0]);
-        items.push(text(x0 - (kind === 'depression' ? 26 : 8), (gy + T[1]) / 2 + 4, hLab.s, { anchor: 'end', size: 10, ...hLab }));
+        hSide(x0 - (kind === 'depression' ? 26 : 8), 'end');
     }
     return fitPrims(items, 6);
 }
@@ -572,14 +584,22 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
     if (back || closing) sample(Q[Q.length - 1], Q[0]);
     if (back) for (let t = 0; t <= 36; t += 4) obstacles.push([Q[Q.length - 1][0], Q[Q.length - 1][1] - t]);
 
+    let askLabel = null;
     if (ask) {   // right-triangle components of a single leg
         const [a, b] = [Q[0], Q[1]];
         const corner = [a[0], b[1]];
         items.push(line(a, corner, { dash: true, sw: 1.3, op: 0.8 }), line(corner, b, { dash: true, sw: 1.3, op: 0.8 }));
         sample(a, corner); sample(corner, b);
-        const lbl = (x, y, anchor) => items.push(text(x, y, '? ' + unit, { size: 10, color: 'm', bold: true, anchor }));
-        if (ask === 'east') lbl((corner[0] + b[0]) / 2, a[1] < b[1] ? corner[1] + 14 : corner[1] - 6, 'middle');
-        else lbl(b[0] < a[0] ? a[0] + 6 : a[0] - 6, (a[1] + corner[1]) / 2 + 4, b[0] < a[0] ? 'start' : 'end');
+        // the "?" label is placed after the legs and north arrows are drawn (see below)
+        const cands = [];
+        if (ask === 'east') {
+            const y0 = a[1] < b[1] ? corner[1] + 14 : corner[1] - 6;
+            for (const dy of [0, 8, -8, 16, -16]) cands.push({ x: (corner[0] + b[0]) / 2, y: y0 + dy, anchor: 'middle' });
+        } else {
+            const anc = b[0] < a[0] ? 'start' : 'end', x0 = b[0] < a[0] ? a[0] + 6 : a[0] - 6;
+            for (const dx of [0, 8, 16]) for (const dy of [0, 10, -10]) cands.push({ x: x0 + (anc === 'start' ? dx : -dx), y: (a[1] + corner[1]) / 2 + 4 + dy, anchor: anc });
+        }
+        askLabel = { cands };
     }
     for (let i = 0; i < legs.length; i++) {
         const a = Q[i], b = Q[i + 1];
@@ -597,16 +617,19 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
             const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
             const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
             const nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L;     // left normal
-            // put the distance on whichever side of the leg has more free space
-            const off = Math.abs(nx) > 0.5 ? 22 : 14;
-            const clear = (sd) => {
-                const px = mx + nx * off * sd, py = my + ny * off * sd;
-                return Math.min(...obstacles.filter(o => Math.hypot(o[0] - mx, o[1] - my) > 3 && Math.abs((o[0] - mx) * ny - (o[1] - my) * nx) > 3).map(o => Math.hypot(o[0] - px, o[1] - py)), 99);
-            };
-            const side = clear(1) >= clear(-1) ? 1 : -1;
-            const off2 = side * off;
-            items.push(text(mx + nx * off2, my + ny * off2 + 4, dl.s, { size: 10, ...dl }));
+            // The distance goes on whichever side of the leg is clear of strokes and
+            // labels, pushed out until its text clears the leg (LABEL_GAP).
+            const cands = [];
+            for (const off of [14, 18, 22, 26, 30]) for (const sd of [1, -1]) {
+                cands.push({ x: mx + nx * off * sd, y: my + ny * off * sd + centreBase(10) });
+            }
+            const at = freeSpot(cands, dl.s, 10, 'middle', obstaclesOf(items));
+            items.push(text(at.x, at.y, dl.s, { size: 10, ...dl }));
         }
+    }
+    if (askLabel) {
+        const at = freeSpot(askLabel.cands, '? ' + unit, 10, askLabel.cands[0].anchor, obstaclesOf(items));
+        items.push(text(at.x, at.y, '? ' + unit, { size: 10, color: 'm', bold: true, anchor: askLabel.cands[0].anchor }));
     }
     if (closing) {
         const a = Q[Q.length - 1], b = Q[0];
@@ -627,16 +650,31 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
         for (let t = 0; t <= 2 * Math.PI; t += 0.3) if (t <= bt) obstacles.push([a[0] + 17 * Math.cos(-Math.PI / 2 + t), a[1] + 17 * Math.sin(-Math.PI / 2 + t)]);
     }
     // Vertex dots and names; each name takes the free spot (of 8) furthest from lines, arrows and labels.
-    const CAND = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]);
+    // Each name goes to the first clear spot on rings round its vertex, tried in
+    // order of how far it lies from the direction away from the vertex's legs.
+    const ring = [];
+    for (let k = 0; k < 16; k++) for (const r of [18, 24, 30]) ring.push({ k, r, d: [Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)] });
+    const segsAt = (i) => {
+        const out = [];
+        if (i > 0) out.push([Q[i - 1], Q[i]]);
+        if (i < Q.length - 1) out.push([Q[i], Q[i + 1]]);
+        if ((back || closing) && (i === 0 || i === Q.length - 1)) out.push([Q[Q.length - 1], Q[0]]);
+        return out;
+    };
     Q.forEach((q, i) => {
         items.push(circle(q[0], q[1], 3.2, { fill: 'g', stroke: 'g', sw: 0 }));
-        let best = null, bestScore = -1;
-        for (const [cx, cy] of CAND) {
-            const px = q[0] + cx * 17, py = q[1] + cy * 17;
-            const score = Math.min(...obstacles.filter(o => Math.hypot(o[0] - q[0], o[1] - q[1]) > 4).map(o => Math.hypot(o[0] - px, o[1] - py)), 99);
-            if (score > bestScore) { bestScore = score; best = [px, py]; }
+        let sx = 0, sy = 0;
+        for (const [a, b] of segsAt(i)) {
+            const o = a === q ? b : a;
+            const L = Math.hypot(o[0] - q[0], o[1] - q[1]) || 1;
+            sx += (o[0] - q[0]) / L; sy += (o[1] - q[1]) / L;
         }
-        items.push(text(best[0], best[1] + 4.5, nm(i), { size: 12, bold: true }));
+        const away = Math.hypot(sx, sy) < 1e-6 ? [0, 1] : [-sx / Math.hypot(sx, sy), -sy / Math.hypot(sx, sy)];
+        const order = ring.map(c => ({ ...c, pref: c.d[0] * away[0] + c.d[1] * away[1] }))
+            .sort((p, r) => r.pref - p.pref || p.r - r.r);
+        const cands = order.map(c => ({ x: q[0] + c.d[0] * c.r, y: q[1] + c.d[1] * c.r + centreBase(12) }));
+        const at = freeSpot(cands, nm(i), 12, 'middle', obstaclesOf(items));
+        items.push(text(at.x, at.y, nm(i), { size: 12, bold: true }));
     });
     return fitPrims(items, 6);
 }
@@ -658,7 +696,11 @@ function cuboidDiagPrims({ l, w, h, unit = 'cm', angle }) {
     const arc = angArc(FBL[0], FBL[1], 26, [BBR[0] - FBL[0], BBR[1] - FBL[1]], [BTR[0] - FBL[0], BTR[1] - FBL[1]]);
     items.push(path(arc.pts, { sw: 1.6, stroke: 'm' }));
     const al = angle != null ? { s: `${angle}°` } : { s: '?', color: 'm', bold: true };
-    items.push(text(FBL[0] + 44 * Math.cos(arc.mid) + 4, FBL[1] + 44 * Math.sin(arc.mid) + 4, al.s, { size: 11, ...al }));
+    // angle label on the bisector, pushed outward until it clears the diagonals
+    const acands = [];
+    for (const r of [36, 42, 48, 56, 64]) acands.push({ x: FBL[0] + r * Math.cos(arc.mid), y: FBL[1] + r * Math.sin(arc.mid) + centreBase(11) });
+    const aAt = freeSpot(acands, al.s, 11, 'middle', obstaclesOf(items));
+    items.push(text(aAt.x, aAt.y, al.s, { size: 11, ...al }));
     items.push(text((FBL[0] + FBR[0]) / 2, yb + 14, `${l} ${unit}`, { size: 10 }));
     items.push(text(x - 6, yb - Hp / 2 + 4, `${h} ${unit}`, { anchor: 'end', size: 10 }));
     items.push(text((FBR[0] + BBR[0]) / 2 + 8, (FBR[1] + BBR[1]) / 2 + 14, `${w} ${unit}`, { anchor: 'start', size: 10 }));
@@ -696,7 +738,8 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery }) {
     const ax = xMin <= 0 && xMax >= 0 ? X(0) : px0, ay = yMin <= 0 && yMax >= 0 ? Y(0) : py1;
     items.push(line([px0, ay], [px1, ay], { stroke: 'l', sw: 1.4, op: 0.85 }), line([ax, py0], [ax, py1], { stroke: 'l', sw: 1.4, op: 0.85 }));
     items.push(poly([[px1 + 1, ay], [px1 - 5, ay - 3], [px1 - 5, ay + 3]], { fill: 'l', stroke: 'l', sw: 0.5 }), poly([[ax, py0 - 1], [ax - 3, py0 + 5], [ax + 3, py0 + 5]], { fill: 'l', stroke: 'l', sw: 0.5 }));
-    items.push(text(px1 - 2, ay - 6, 'x', { size: 10, anchor: 'end' }), text(ax + 6, py0 + 9, 'y', { size: 10, anchor: 'start' }));
+    // axis names outside the plot: x past the arrow tip, y above the top arrow
+    items.push(text(px1 + 6, ay + 4, 'x', { size: 10, anchor: 'start' }), text(ax, py0 - 6, 'y', { size: 10, anchor: 'middle' }));
     for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0 && v % lab === 0) items.push(text(X(v), ay + 11, String(v), { size: 8.5, op: 0.85 }));
     for (let v = Math.ceil(yMin); v <= yMax; v++) if (v !== 0 && v % lab === 0) items.push(text(ax - 4, Y(v) + 3, String(v), { size: 8.5, anchor: 'end', op: 0.85 }));
     return { items, X, Y, px0, px1, py0, py1, sc };
@@ -723,7 +766,20 @@ function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], 
         const s = lb === 'coords' ? `(${x}, ${y})` : lb;
         const isQ = lb === '?';
         const rising = lines.length ? lines[0].m > 0 : true;
-        items.push(text(f.X(x) + (isQ ? 7 : 8), f.Y(y) + (isQ || !rising ? -7 : 15), s, { anchor: 'start', size: isQ ? 13 : 10, bold: true, color: 'm' }));
+        const sz = isQ ? 13 : 10, px = f.X(x), py = f.Y(y);
+        // default spot first (right of the point), then the other three quadrants
+        const cands = [
+            { x: px + 8, y: py + (isQ || !rising ? -7 : 15), anchor: 'start' },
+            { x: px - 8, y: py + (isQ || !rising ? -7 : 15), anchor: 'end' },
+            { x: px + 8, y: py + 15, anchor: 'start' },
+            { x: px - 8, y: py - 7, anchor: 'end' },
+        ];
+        const ob = obstaclesOf(items);
+        const pick = cands.find(c => {
+            const box = labelBox(s, sz, c.x, c.y, c.anchor);
+            return !ob.segs.some(([a, b]) => segNearBox(box, a, b, 2)) && !ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2);
+        }) || cands[0];
+        items.push(text(pick.x, pick.y, s, { anchor: pick.anchor, size: sz, bold: true, color: 'm' }));
     }
     return fitPrims(items, 4);
 }
@@ -868,6 +924,8 @@ function fractionPrims({ kind, parts, shaded }) {
 // Label helper: a missing value renders red + bold.
 const lbl = (x, y, s, { missing = false, size = 11, ...o } = {}) =>
     text(x, y, s, { size, ...(missing ? { color: 'm', bold: true } : {}), ...o });
+// Unit suffix for a measurement label (" cm"), or '' when the generator gave none.
+const sfx = (unit) => (unit ? ` ${unit}` : '');
 // Right-angle corner mark: legs go from (vx,vy) along unit directions a and b.
 const rAng = (vx, vy, ax, ay, bx, by, s = 7, sw = 1.3) =>
     path([[vx + ax * s, vy + ay * s], [vx + (ax + bx) * s, vy + (ay + by) * s], [vx + bx * s, vy + by * s]], { sw });
@@ -913,6 +971,38 @@ function segNearBox(box, a, b, gap) {
     }
     return false;
 }
+// Strokes (as segments) and text boxes already drawn in `items`: the obstacles a
+// new label must keep clear of. Circles contribute their outline.
+function obstaclesOf(items) {
+    const segs = [], boxes = [];
+    for (const it of items) {
+        if (it.t === 'poly' || it.t === 'path') {
+            const p = it.pts;
+            for (let i = 0; i < p.length - 1; i++) segs.push([p[i], p[i + 1]]);
+            if (it.t === 'poly' && p.length > 2) segs.push([p[p.length - 1], p[0]]);
+        } else if (it.t === 'circle') {
+            let prev = null;
+            for (let i = 0; i <= 48; i++) {
+                const a = (i / 48) * Math.PI * 2, q = [it.cx + it.r * Math.cos(a), it.cy + it.r * Math.sin(a)];
+                if (prev) segs.push([prev, q]);
+                prev = q;
+            }
+        } else if (it.t === 'text') boxes.push(labelBox(it.s, it.size, it.x, it.y, it.anchor));
+    }
+    return { segs, boxes };
+}
+// First candidate centre (cx, cy) whose text box clears every stroke and every
+// existing label. Falls back to the first candidate when none is clear.
+function freeSpot(cands, s, size, anchor, ob) {
+    for (const c of cands) {
+        const box = labelBox(s, size, c.x, c.y, anchor);
+        if (ob.segs.some(([a, b]) => segNearBox(box, a, b, LABEL_GAP))) continue;
+        if (ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2)) continue;
+        return c;
+    }
+    return cands[0];
+}
+
 // Position for a label centred on side P→Q, pushed off the side along its normal
 // (the normal that points away from `away`) so its text keeps LABEL_GAP clear.
 function sideLabelAt(P, Q, away, s, size) {
@@ -944,7 +1034,7 @@ function bisectorLabelAt(V, P, Q, s, size, arcR, sides) {
 }
 
 // diagram: { type:'rectangle', l, w, missing:'area'|'perimeter' }
-function rectanglePrims({ l, w: wv, missing }) {
+function rectanglePrims({ l, w: wv, missing, unit }) {
     const VW = 210, VH = 112, boxW = 122, boxH = 64;
     const aspect = l / wv;
     let dw = aspect >= boxW / boxH ? boxW : boxH * aspect;
@@ -955,22 +1045,22 @@ function rectanglePrims({ l, w: wv, missing }) {
         poly([[x0, y0], [x0 + dw, y0], [x0 + dw, y0 + dh], [x0, y0 + dh]]),
         ...cornerMarks(x0, y0, dw, dh),
         ...dimTicks([x0 + 4, y0 + dh + 10], [x0 + dw - 4, y0 + dh + 10], 3),
-        text(x0 + dw / 2, y0 + dh + 22, `l = ${l}`, { size: 11 }),
+        text(x0 + dw / 2, y0 + dh + 22, `l = ${l}${sfx(unit)}`, { size: 11 }),
         ...dimTicks([x0 - 10, y0 + 4], [x0 - 10, y0 + dh - 4], 3),
-        text(x0 - 16, y0 + dh / 2 + 4, `w = ${wv}`, { anchor: 'end', size: 11 }),
+        text(x0 - 16, y0 + dh / 2 + 4, `w = ${wv}${sfx(unit)}`, { anchor: 'end', size: 11 }),
         lbl(x0 + dw / 2, y0 + dh / 2 + 5, missing === 'area' ? 'A = ?' : 'P = ?', { missing: true, size: 14 }),
     ], 5);
 }
 
 // diagram: { type:'right-triangle', a, b, c, missing:'a'|'b'|'c' } — right angle bottom-left
-function rightTrianglePrims({ a, b, c, missing }) {
+function rightTrianglePrims({ a, b, c, missing, unit }) {
     const VH = 130, maxW = 110, maxH = 86;
     const sc = Math.min(maxW / a, maxH / b);
     const aPx = Math.max(46, Math.min(maxW, a * sc)), bPx = Math.max(32, Math.min(maxH, b * sc));
     const A = [50, VH - 18], B = [50 + aPx, A[1]], C = [50, A[1] - bPx];
     const hl = Math.hypot(B[0] - C[0], B[1] - C[1]);
     const nx = (B[1] - C[1]) / hl, ny = -(B[0] - C[0]) / hl;
-    const v = (k, val) => (missing === k ? '?' : String(val));
+    const v = (k, val) => (missing === k ? '?' : `${val}${sfx(unit)}`);
     return fitPrims([
         poly([A, B, C]),
         rAng(A[0], A[1], 1, 0, 0, -1, 10, 1.5),
@@ -993,7 +1083,7 @@ function triangleAnglesPrims({ a1, a2, a3, missing }) {
 }
 
 // diagram: { type:'general-triangle', sides:{a,b,c}, angles:{A,B,C}, missing:'b'|'c' } (not to scale)
-function generalTrianglePrims({ sides = {}, angles = {}, missing }) {
+function generalTrianglePrims({ sides = {}, angles = {}, missing, unit }) {
     const A = [26, 110], B = [174, 110], C = [72, 20];
     const cen = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
     const items = [poly([A, B, C])];
@@ -1006,7 +1096,7 @@ function generalTrianglePrims({ sides = {}, angles = {}, missing }) {
         items.push(lbl(V[0] + ox * 24, V[1] + oy * 24 + 4, `${angles[k]}°`, { size: 10 }));
     };
     const sideL = (k, P, Q) => {
-        const val = k === missing ? '?' : (sides[k] != null ? sides[k] : null);
+        const val = k === missing ? '?' : (sides[k] != null ? `${sides[k]}${sfx(unit)}` : null);
         if (val == null) return;
         const at = sideLabelAt(P, Q, cen, `${k} = ${val}`, 11);
         items.push(lbl(at.x, at.y, `${k} = ${val}`, { missing: k === missing }));
@@ -1017,35 +1107,36 @@ function generalTrianglePrims({ sides = {}, angles = {}, missing }) {
 }
 
 // Oblique (cabinet) box with l/w/h labels; hidden edges dashed.
-function obliqueBox(x, y, wPx, hPx, d, e, dims, name) {
+function obliqueBox(x, y, wPx, hPx, d, e, dims, name, unit) {
     const FTL = [x, y], FTR = [x + wPx, y], FBR = [x + wPx, y + hPx], FBL = [x, y + hPx];
     const BTL = [x + d, y - e], BTR = [x + wPx + d, y - e], BBR = [x + wPx + d, y + hPx - e], BBL = [x + d, y + hPx - e];
     const it = [line(BBL, BTL, { dash: true, op: 0.55 }), line(BBL, BBR, { dash: true, op: 0.55 }), line(BBL, FBL, { dash: true, op: 0.55 }),
         poly([FTL, FTR, FBR, FBL]), poly([FTL, FTR, BTR, BTL]), poly([FTR, FBR, BBR, BTR]),
-        text((FBL[0] + FBR[0]) / 2, FBL[1] + 12, `${dims.l}`, { size: 9 }),
-        text(FTL[0] - 6, (FTL[1] + FBL[1]) / 2 + 3, `${dims.h}`, { anchor: 'end', size: 9 }),
-        text((FTR[0] + BTR[0]) / 2 + 6, (FTR[1] + BTR[1]) / 2 - 1, `${dims.w}`, { anchor: 'start', size: 9 })];
+        text((FBL[0] + FBR[0]) / 2, FBL[1] + 12, `${dims.l}${sfx(unit)}`, { size: 9 }),
+        text(FTL[0] - 6, (FTL[1] + FBL[1]) / 2 + 3, `${dims.h}${sfx(unit)}`, { anchor: 'end', size: 9 }),
+        text((FTR[0] + BTR[0]) / 2 + 6, (FTR[1] + BTR[1]) / 2 - 1, `${dims.w}${sfx(unit)}`, { anchor: 'start', size: 9 })];
     if (name) it.push(text((FTL[0] + FBR[0]) / 2, (FTL[1] + FBR[1]) / 2 + 3, name, { size: 11 }));
     return it;
 }
 // diagram: { type:'composite-prism', a:{l,w,h}, b:{l,w,h} } (not to scale)
-function compositePrismPrims({ a, b }) {
-    const VH = 142, cellW = 96, cellH = 100;
+function compositePrismPrims({ a, b, unit }) {
+    // Room below each box for its length label, then the "Prism X" caption.
+    const VH = 152, cellW = 96, cellH = 112;
     const cells = [{ d: a, x: 16, name: 'A' }, { d: b, x: 138, name: 'B' }];
     let sc = Infinity;
-    for (const c of cells) sc = Math.min(sc, (cellW - 26) / (c.d.l + 0.45 * c.d.w), (cellH - 22) / (c.d.h + 0.45 * c.d.w));
+    for (const c of cells) sc = Math.min(sc, (cellW - 26) / (c.d.l + 0.45 * c.d.w), (cellH - 34) / (c.d.h + 0.45 * c.d.w));
     sc = Math.max(3, Math.min(sc, 11));
     const items = [];
     for (const c of cells) {
         const d = c.d, wPx = d.l * sc, hPx = d.h * sc, depth = 0.45 * d.w * sc;
-        items.push(...obliqueBox(c.x + 12, VH - 24 - hPx, wPx, hPx, depth, depth * 0.72, d, c.name));
-        items.push(text(c.x + 12 + wPx / 2, VH - 7, `Prism ${c.name}`, { size: 9, op: 0.8 }));
+        items.push(...obliqueBox(c.x + 12, VH - 36 - hPx, wPx, hPx, depth, depth * 0.72, d, c.name, unit));
+        items.push(text(c.x + 12 + wPx / 2, VH - 4, `Prism ${c.name}`, { size: 9, op: 0.8 }));
     }
     return fitPrims(items, 5);
 }
 
 // diagram: { type:'triangle-area', base, height }
-function triangleAreaPrims({ base, height }) {
+function triangleAreaPrims({ base, height, unit }) {
     const VW = 220, VH = 124, bPx = 128;
     const hPx = Math.max(38, Math.min(76, bPx * (height / base) * 0.68));
     const cx = VW / 2 - 16, y0 = VH - 18;
@@ -1056,14 +1147,14 @@ function triangleAreaPrims({ base, height }) {
         line(ap, [ap[0], y0], { ...dashG, op: 0.8 }),
         rAng(ap[0], y0, 1, 0, 0, -1, 7),
         ...dimTicks([lx, ap[1]], [lx, y0], 4),
-        text(cx, y0 + 17, `b = ${base}`, { size: 11 }),
-        text(lx + 6, (ap[1] + y0) / 2 + 4, `h = ${height}`, { anchor: 'start', size: 11 }),
+        text(cx, y0 + 17, `b = ${base}${sfx(unit)}`, { size: 11 }),
+        text(lx + 6, (ap[1] + y0) / 2 + 4, `h = ${height}${sfx(unit)}`, { anchor: 'start', size: 11 }),
         lbl(cx - 22, y0 - 6, 'A = ?', { missing: true, size: 13 }),
     ], 5);
 }
 
 // diagram: { type:'circle', r, missing:'area'|'circumference' }
-function circlePrims({ r, missing }) {
+function circlePrims({ r, missing, unit }) {
     const cx = 74, cy = 66, rPx = Math.min(56, Math.max(38, r * 4.5));
     const area = missing === 'area';
     return fitPrims([
@@ -1071,17 +1162,17 @@ function circlePrims({ r, missing }) {
         line([cx, cy], [cx + rPx, cy], { dash: true }),
         circle(cx, cy, 2.8, { fill: 'g', stroke: 'g', sw: 0 }),
         text(cx - 7, cy + 13, 'O', { size: 10 }),
-        text(cx + rPx / 2, cy - 8, `r = ${r}`, { size: 11 }),
+        text(cx + rPx / 2, cy - 8, `r = ${r}${sfx(unit)}`, { size: 11 }),
         lbl(cx + rPx + 18, cy - 7, area ? 'A = ?' : 'C = ?', { anchor: 'start', missing: true, size: 14 }),
-        text(cx + rPx + 18, cy + 11, area ? 'A = πr²' : 'C = 2πr', { anchor: 'start', size: 9, op: 0.7, p: area ? 'A = pi r²' : 'C = 2 pi r' }),
+        text(cx + rPx + 18, cy + 11, area ? 'A = πr²' : 'C = 2πr', { anchor: 'start', size: 9, op: 0.7, p: area ? 'A = π × r²' : 'C = 2 × π × r' }),
     ], 5);
 }
 
 // diagram: { type:'right-triangle-trig', opp, adj, hyp, angle, missing:'opp'|'adj'|'hyp'|'angle' }
-function rightTriangleTrigPrims({ opp, adj, hyp, angle, missing }) {
+function rightTriangleTrigPrims({ opp, adj, hyp, angle, missing, unit }) {
     const VH = 142, adjPx = 106, oppPx = 78;
     const A = [52, VH - 20], B = [A[0] + adjPx, A[1]], C = [A[0], A[1] - oppPx];
-    const v = (k, val) => (missing === k ? '?' : (val == null ? null : String(val)));
+    const v = (k, val) => (missing === k ? '?' : (val == null ? null : `${val}${sfx(unit)}`));
     const arcR = 20;
     // The angle label sits on the bisector at B, clear of the arc and both legs.
     const angTxt = missing === 'angle' ? '?' : `${angle}°`;
@@ -1122,13 +1213,16 @@ function framedWindow({ xMin, xMax, yMin, yMax, mapX, mapY, L, T, R, Bm, xStep, 
     if (yMin < 0 && yMax > 0) items.push(gridLine([L, mapY(0)], [R, mapY(0)], 1.2, 0.5));
     return items;
 }
+// Axis titles sit outside the plot: "x" just past the right end of the x-axis,
+// "y" just above the top of the y-axis, so they never sit on the curve.
 const axisTitles = (L, T, R, Bm) => [
-    text(R - 2, Bm - 3, 'x', { anchor: 'end', size: 9, op: 0.7 }),
-    text(L + 3, T + 8, 'y', { anchor: 'start', size: 9, op: 0.7 }),
+    text(R + 5, Bm + 3, 'x', { anchor: 'start', size: 9, op: 0.7 }),
+    text(L, T - 5, 'y', { anchor: 'middle', size: 9, op: 0.7 }),
 ];
 
-// diagram: { type:'parabola', h, k, a } — window auto-frames the vertex
-function parabolaPrims({ h, k, a }) {
+// diagram: { type:'parabola', h, k, a, hideVertexLabel? } — window auto-frames the vertex.
+// hideVertexLabel: draw the turning point but not its coordinates (when the question asks for them).
+function parabolaPrims({ h, k, a, hideVertexLabel }) {
     a = a || 1;
     const VW = 196, VH = 150, pl = 20, pr = VW - 10, pt = 12, pb = VH - 20;
     const aAbs = Math.abs(a), V = 7;
@@ -1153,13 +1247,13 @@ function parabolaPrims({ h, k, a }) {
     items.push(...axisTitles(pl, pt, pr, pb));
     if (pts.length > 1) items.push(path(pts, { sw: 2.2 }));
     const vx = mapX(h), vy = mapY(k), right = vx < pr - 44;
-    items.push(circle(vx, vy, 3.6, { fill: 'm', stroke: 'm', sw: 0 }),
-        lbl(right ? vx + 8 : vx - 8, a > 0 ? vy + 12 : vy - 7, `(${h}, ${k})`, { anchor: right ? 'start' : 'end', missing: true, size: 9 }));
+    items.push(circle(vx, vy, 3.6, { fill: 'm', stroke: 'm', sw: 0 }));
+    if (!hideVertexLabel) items.push(lbl(right ? vx + 8 : vx - 8, a > 0 ? vy + 12 : vy - 7, `(${h}, ${k})`, { anchor: right ? 'start' : 'end', missing: true, size: 9 }));
     return fitPrims(items, 4);
 }
 
 // diagram: { type:'parallelogram', base, height, missing:'area'|'perimeter' }
-function parallelogramPrims({ base, height, missing }) {
+function parallelogramPrims({ base, height, missing, unit }) {
     const VW = 220, VH = 120, skew = 20;
     const bPx = Math.max(70, Math.min(130, base * 7)), hPx = Math.max(30, Math.min(65, height * 6));
     const x0 = (VW - bPx - skew - 28) / 2, y0 = (VH - hPx) / 2 - 4;
@@ -1168,16 +1262,16 @@ function parallelogramPrims({ base, height, missing }) {
         poly([[x0, y0 + hPx], [x0 + bPx, y0 + hPx], [x0 + bPx + skew, y0], [x0 + skew, y0]]),
         line([intX, y0], [intX, y0 + hPx], dashG), rAng(intX, y0 + hPx, 1, 0, 0, -1, 7),
         line([x0 + 4, y0 + hPx + 10], [x0 + bPx - 4, y0 + hPx + 10], { stroke: 'g', sw: 1, op: 0.5 }),
-        text(x0 + bPx / 2, y0 + hPx + 22, `b = ${base}`, { size: 11 }),
+        text(x0 + bPx / 2, y0 + hPx + 22, `b = ${base}${sfx(unit)}`, { size: 11 }),
         line([hx, y0], [hx, y0 + hPx], dashG),
         line([hx - 4, y0], [hx + 4, y0], { stroke: 'g', sw: 1.2, op: 0.85 }), line([hx - 4, y0 + hPx], [hx + 4, y0 + hPx], { stroke: 'g', sw: 1.2, op: 0.85 }),
-        text(hx + 6, y0 + hPx / 2 + 4, `h = ${height}`, { anchor: 'start', size: 10 }),
+        text(hx + 6, y0 + hPx / 2 + 4, `h = ${height}${sfx(unit)}`, { anchor: 'start', size: 10 }),
         lbl(x0 + bPx / 2 + skew / 2, y0 + hPx / 2 + 5, missing === 'area' ? 'A = ?' : 'P = ?', { missing: true, size: 13 }),
     ], 5);
 }
 
 // diagram: { type:'trapezium', a, b, height, missing:'area' }
-function trapeziumPrims({ a, b, height, missing }) {
+function trapeziumPrims({ a, b, height, missing, unit }) {
     const VW = 220, VH = 120;
     const bPx = Math.max(80, Math.min(130, b * 7)), hPx = Math.max(32, Math.min(62, height * 6));
     const aPx = Math.max(30, Math.min(bPx - 10, a * 7));
@@ -1187,11 +1281,11 @@ function trapeziumPrims({ a, b, height, missing }) {
         poly([[x0, y0 + hPx], [x0 + bPx, y0 + hPx], [x0 + bPx - off, y0], [x0 + off, y0]]),
         line([intX, y0], [intX, y0 + hPx], dashG), rAng(intX, y0 + hPx, 1, 0, 0, -1, 7),
         line([x0 + 4, y0 + hPx + 10], [x0 + bPx - 4, y0 + hPx + 10], { stroke: 'g', sw: 1, op: 0.5 }),
-        text(cx, y0 + hPx + 22, `b = ${b}`, { size: 11 }),
-        text(cx, y0 - 6, `a = ${a}`, { size: 11 }),
+        text(cx, y0 + hPx + 22, `b = ${b}${sfx(unit)}`, { size: 11 }),
+        text(cx, y0 - 6, `a = ${a}${sfx(unit)}`, { size: 11 }),
         line([hx, y0], [hx, y0 + hPx], dashG),
         line([hx - 4, y0], [hx + 4, y0], { stroke: 'g', sw: 1.2, op: 0.85 }), line([hx - 4, y0 + hPx], [hx + 4, y0 + hPx], { stroke: 'g', sw: 1.2, op: 0.85 }),
-        text(hx + 6, y0 + hPx / 2 + 4, `h = ${height}`, { anchor: 'start', size: 10 }),
+        text(hx + 6, y0 + hPx / 2 + 4, `h = ${height}${sfx(unit)}`, { anchor: 'start', size: 10 }),
         lbl(cx, y0 + hPx / 2 + 5, missing === 'area' ? 'A = ?' : '?', { missing: true, size: 13 }),
     ], 5);
 }
@@ -1322,7 +1416,7 @@ function numberPlanePrims({ pts, line: showLine, mid, tri }) {
 }
 
 // diagram: { type:'rhombus'|'kite', d1, d2, missing:'area' }
-function quadDiagonalsPrims({ type, d1, d2 }) {
+function quadDiagonalsPrims({ type, d1, d2, unit }) {
     const cx = 104, cy = 62;
     const hw = Math.max(32, Math.min(60, d1 * 4)), hh = Math.max(26, Math.min(44, d2 * 4));
     const kite = type === 'kite';
@@ -1333,15 +1427,15 @@ function quadDiagonalsPrims({ type, d1, d2 }) {
         poly([top, right, bot, left]),
         line(left, right, dashG), line(top, bot, dashG),
         rAng(cx, crossY, 1, 0, 0, -1, 5),
-        text(left[0] - 6, crossY + 3.5, `d₁ = ${d1}`, { anchor: 'end', size: 10, p: `d1 = ${d1}` }),
-        text(top[0], top[1] - 6, `d₂ = ${d2}`, { size: 10, p: `d2 = ${d2}` }),
+        text(left[0] - 6, crossY + 3.5, `d₁ = ${d1}${sfx(unit)}`, { anchor: 'end', size: 10, p: `d1 = ${d1}${sfx(unit)}` }),
+        text(top[0], top[1] - 6, `d₂ = ${d2}${sfx(unit)}`, { size: 10, p: `d2 = ${d2}${sfx(unit)}` }),
         lbl(right[0] + 16, crossY - 6, 'A = ?', { anchor: 'start', missing: true, size: 14 }),
-        text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = 1/2 d1 d2' }),
+        text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = ½ × d1 × d2' }),
     ], 5);
 }
 
 // diagram: { type:'sector', r, theta, missing:'area'|'arc' }
-function sectorPrims({ r, theta, missing }) {
+function sectorPrims({ r, theta, missing, unit }) {
     const cx = 78, cy = 78, rPx = Math.min(58, Math.max(40, r * 4));
     const arc = [];
     for (let i = 0; i <= 40; i++) { const a = (theta * Math.PI / 180) * (i / 40); arc.push([cx + rPx * Math.cos(a), cy - rPx * Math.sin(a)]); }
@@ -1349,10 +1443,10 @@ function sectorPrims({ r, theta, missing }) {
     return fitPrims([
         poly([[cx, cy], ...arc], { sw: 2 }),
         circle(cx, cy, 2.6, { fill: 'g', stroke: 'g', sw: 0 }),
-        text(cx + rPx / 2, cy + 13, `r = ${r}`, { size: 10 }),
+        text(cx + rPx / 2, cy + 13, `r = ${r}${sfx(unit)}`, { size: 10 }),
         text(cx + 16, cy - 7, `${theta}°`, { anchor: 'start', size: 10 }),
         lbl(cx + rPx + 18, cy - 6, isArc ? 'ℓ = ?' : 'A = ?', { anchor: 'start', missing: true, size: 14, p: isArc ? 'l = ?' : 'A = ?' }),
-        text(cx + rPx + 18, cy + 12, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = theta/360 x 2 pi r' : 'A = theta/360 x pi r²' }),
+        text(cx + rPx + 18, cy + 12, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
     ], 5);
 }
 
@@ -1426,7 +1520,7 @@ function networkPrims({ degrees, edges }) {
 // index -1 means O. `v` is the label text ('?' is drawn in the missing colour).
 // Angle labels sit inside the angle at `at`, between the rays to `from` and `to`.
 function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] }) {
-    const cx = 92, cy = 84, R = 56;
+    const cx = 106, cy = 98, R = 70;
     const P = (i) => (i < 0 ? [cx, cy] : [cx + pts[i].x * R, cy - pts[i].y * R]);
     const unit = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
     const items = [circle(cx, cy, R, { fill: 'tint', sw: 1.8 })];
@@ -1501,7 +1595,29 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] })
         let n = unit([-(B[1] - A[1]), B[0] - A[0]]);
         if (n[0] * (M[0] - Rf[0]) + n[1] * (M[1] - Rf[1]) < 0) n = [-n[0], -n[1]];
         const miss = String(L.v).includes('?');
-        items.push(lbl(M[0] + n[0] * 14, M[1] + n[1] * 14 + 4, L.v, { missing: miss, size: 10 }));
+        // Candidates: beside the chord's midpoint on the far side (away from the
+        // reference point), then beside the perpendicular from O to the chord, which
+        // is where a chord-length label belongs. Each must clear strokes and labels.
+        // The perpendicular from O to a chord (a right-angle mark at its foot) is
+        // short and has a radius on each side: a centred label sat across a
+        // radius. Set it tight against the dashed line, on the side away from
+        // the right-angle mark, reading outwards.
+        const foot = L.from === -1 ? L.to : L.to === -1 ? L.from : null;
+        const mark = foot === null ? null : angles.find(a => a.right && a.at === foot);
+        if (mark) {
+            const arm = [mark.from, mark.to].find(i => i !== -1);
+            const F = P(foot), Aw = P(arm);
+            const sx = F[0] - Aw[0] >= 0 ? 1 : -1;
+            items.push(lbl(M[0] + sx * 4, M[1] + centreBase(9), L.v, { missing: miss, size: 9, anchor: sx > 0 ? 'start' : 'end' }));
+            continue;
+        }
+        const tg = [-n[1], n[0]];
+        const cands = [];
+        for (const d of [14, 18, 24]) cands.push({ x: M[0] + n[0] * d, y: M[1] + n[1] * d + centreBase(10) });
+        const Mid = [(Rf[0] + M[0]) / 2, (Rf[1] + M[1]) / 2];
+        for (const d of [12, 16, 20]) for (const sd of [1, -1]) cands.push({ x: Mid[0] + tg[0] * d * sd, y: Mid[1] + tg[1] * d * sd + centreBase(10) });
+        const at = freeSpot(cands, L.v, 10, 'middle', obstaclesOf(items));
+        items.push(lbl(at.x, at.y, L.v, { missing: miss, size: 10 }));
     }
     return fitPrims(items, 6);
 }

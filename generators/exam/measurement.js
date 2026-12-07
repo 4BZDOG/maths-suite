@@ -591,13 +591,13 @@ function classifyShapes(rng, diff) {
             const SETS = [[4, 4, 4], [3, 3, 5], [6, 6, 2], [5, 5, 8], [3, 4, 5], [5, 7, 9], [4, 6, 7]];
             const [x, y, z] = rc(rng, SETS);
             const word = x === y && y === z ? 'equilateral' : (x === y || y === z || x === z) ? 'isosceles' : 'scalene';
-            return { clue: rc(rng, TRI_SIDES_Q)(x, y, z), answer: word, answerDisplay: word,
+            return { clue: rc(rng, TRI_SIDES_Q)(x, y, z), answer: word, answerDisplay: word, noWorking: true,
                 worked: `Two equal sides: isosceles. Three equal: equilateral. No equal sides: scalene.` };
         }
         const SETS = [[30, 60, 90], [45, 45, 90], [50, 60, 70], [100, 40, 40], [20, 30, 130]];
         const [x, y, z] = rc(rng, SETS);
         const word = Math.max(x, y, z) > 90 ? 'obtuse' : Math.max(x, y, z) === 90 ? 'right-angled' : 'acute';
-        return { clue: rc(rng, TRI_ANGLES_Q)(x, y, z), answer: word, answerDisplay: word,
+        return { clue: rc(rng, TRI_ANGLES_Q)(x, y, z), answer: word, answerDisplay: word, noWorking: true,
             worked: `Largest angle $${Math.max(x, y, z)}$°, so the triangle is ${word}.` };
     }
     if (diff === 'Medium') {
@@ -615,7 +615,7 @@ function classifyShapes(rng, diff) {
                 worked: `Third angle $= 180 - ${a} - ${b} = ${third}$°, so the triangle is ${word}.` };
         }
         const q = rc(rng, QUADS);
-        return { clue: q.s, answer: q.n, answerDisplay: q.n, worked: `The ${q.n} is the only quadrilateral with these properties.` };
+        return { clue: q.s, answer: q.n, answerDisplay: q.n, noWorking: true, worked: `The ${q.n} is the only quadrilateral with these properties.` };
     }
     // Hard: multiple choice.
     if (rng() < 0.5) {
@@ -642,7 +642,7 @@ function classifyShapes(rng, diff) {
     while (wrong.length < 3) { const f = rc(rng, FALSE); if (!wrong.includes(f)) wrong.push(f); }
     const truth = rc(rng, TRUE);
     const res = mcq(rng, 'Which statement is always true?', [truth, ...wrong]);
-    return { ...res, worked: `(${res.answer}) is true: ${TRUE_WHY[truth]}.` };
+    return { ...res, noWorking: true, worked: `(${res.answer}) is true: ${TRUE_WHY[truth]}.` };
 }
 
 // 'angles' (extra, registered under Geometry and Properties of Geometrical Figures).
@@ -665,7 +665,7 @@ function angles(rng, diff) {
             [ri(rng, 181, 359), 'reflex', 'between $180$° and $360$°'],
             [360, 'revolution', 'exactly $360$°'],
         ]);
-        return { clue: `An angle measures $${v}$°. Name the type of angle.`, answer: word, answerDisplay: word,
+        return { clue: `An angle measures $${v}$°. Name the type of angle.`, answer: word, answerDisplay: word, noWorking: true,
             worked: `It is ${why}, so it is ${word === 'right' || word === 'straight' ? `a ${word} angle` : word === 'revolution' ? 'a revolution' : `an ${word} angle`}.` };
     }
     if (diff === 'Medium') {

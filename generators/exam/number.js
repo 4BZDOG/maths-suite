@@ -603,7 +603,7 @@ function fracImproper(rng) {
         wrong.push(s);
     }
     const q = mcq(rng, 'Which of these is an improper fraction?', [`$\\frac{${n}}{${d}}$`, ...wrong]);
-    return { ...q, worked: `$\\frac{${n}}{${d}}$ is improper: the numerator ${n} is greater than the denominator ${d}` };
+    return { ...q, noWorking: true, worked: `$\\frac{${n}}{${d}}$ is improper: the numerator ${n} is greater than the denominator ${d}` };
 }
 function fractionsSimplifyConvert(rng, diff) {
     if (diff === 'Easy' && rng() < 0.5) return fracImproper(rng);

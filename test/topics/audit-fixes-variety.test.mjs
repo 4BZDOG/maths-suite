@@ -14,6 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { answerWord } from '../_helpers.mjs';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => (i + 1) * 7919);
 const COUNT = 12;
@@ -170,7 +171,7 @@ test('identify-graph: straight-line answers are exactly the y = mx + c equations
             const eq = q.clue.match(/\$([^$]+)\$/)?.[1];
             if (!eq || !/^y = /.test(eq)) continue;
             const isLine = /^y = -?\d*x( [+-] \d+)?$/.test(eq);
-            assert.equal(q.answer === 'straight line', isLine, `identify-graph: "${eq}" answered ${q.answer}`);
+            assert.equal(answerWord(q) === 'straight line', isLine, `identify-graph: "${eq}" answered ${q.answer}`);
             if (isLine) lines++;
         }
     }

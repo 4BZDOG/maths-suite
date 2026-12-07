@@ -61,9 +61,14 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
             const rawAns = q.answerDisplay || q.answer || '';
             // A comma list becomes one maths span per item so KaTeX can break
             // between them; a long answer takes a full-width line under the clue.
-            const parts = splitAnswerList(rawAns);
-            const ans = parts ? parts.map(p => esc(p)).join(', ') : esc(rawAns);
-            const longAns = isLongKeyAnswer(rawAns);
+            // Two or more equations (a simultaneous pair) are split on a newline or
+            // a LaTeX row break and each sits on its own line.
+            const rows = rawAns.split(/\n|\\\\/).map(r => r.trim()).filter(Boolean);
+            const parts = rows.length > 1 ? null : splitAnswerList(rawAns);
+            const ans = rows.length > 1
+                ? rows.map(r => `<span class="key-answer-row">${esc(r)}</span>`).join('')
+                : parts ? parts.map(p => esc(p)).join(', ') : esc(rawAns);
+            const longAns = rows.length > 1 || isLongKeyAnswer(rawAns);
             const workedHtml = showWorked && q.worked
                 ? `<div class="key-worked katex-target">${esc(q.worked)}</div>`
                 : '';

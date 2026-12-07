@@ -7,7 +7,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, DIFFS, checkStructure } from '../_helpers.mjs';
+import { gen, DIFFS, checkStructure, answerWord } from '../_helpers.mjs';
 
 const TOPIC = 'Data Classification and Visualisation';
 const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
@@ -88,11 +88,11 @@ test('DataViz: recomputed answers match the generator', () => {
                     }
                 }
                 if (/Which graph best displays/.test(c)) {
-                    assert.ok(['column graph', 'sector (pie) graph', 'line graph', 'dot plot'].includes(a), L);
+                    assert.ok(['column graph', 'sector (pie) graph', 'line graph', 'dot plot'].includes(answerWord(q)), L);
                     checked++; continue;
                 }
                 if (/Classify the data/.test(c)) {
-                    assert.ok(['categorical', 'numerical'].includes(a), L);
+                    assert.ok(['categorical', 'numerical'].includes(answerWord(q)), L);
                     checked++; continue;
                 }
             }

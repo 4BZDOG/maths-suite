@@ -13,7 +13,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, genStage5, approxEqual, checkStructure } from '../_helpers.mjs';
+import { gen, genStage5, approxEqual, checkStructure, answerWord } from '../_helpers.mjs';
 
 const SEEDS = 120;
 const shapeOf = (c) => c.replace(/\d+(\.\d+)?/g, '#');
@@ -83,7 +83,7 @@ test('data-type: Easy and Medium classify categorical vs numerical; Hard discret
             const k = keyOf(q.clue, [...CATEGORICAL, ...NUMERICAL_ANY]);
             assert.ok(k, `${diff}/seed${seed}: unknown item in ${q.clue}`);
             const want = CATEGORICAL.includes(k) ? 'categorical' : 'numerical';
-            assert.equal(q.answer, want, `${diff}/seed${seed}: ${q.clue}`);
+            assert.equal(answerWord(q), want, `${diff}/seed${seed}: ${q.clue}`);
             checked++;
         }
     }
@@ -92,7 +92,7 @@ test('data-type: Easy and Medium classify categorical vs numerical; Hard discret
         const k = keyOf(q.clue, [...DISCRETE, ...CONTINUOUS]);
         assert.ok(k, `Hard/seed${seed}: unknown item in ${q.clue}`);
         const want = DISCRETE.includes(k) ? 'discrete' : 'continuous';
-        assert.equal(q.answer, want, `Hard/seed${seed}: ${q.clue}`);
+        assert.equal(answerWord(q), want, `Hard/seed${seed}: ${q.clue}`);
         checked++;
     }
     assert.ok(checked > 200, `only ${checked} data-type questions verified`);
@@ -136,7 +136,7 @@ test('graph-choice: Easy names the graph for a familiar purpose; Hard matches th
     for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'graph-choice', 'Easy')) {
         const hit = EASY.find(([p]) => q.clue.includes(p));
         assert.ok(hit, `Easy/seed${seed}: no purpose in ${q.clue}`);
-        assert.equal(q.answer, hit[1], `Easy/seed${seed}: ${q.clue}`);
+        assert.equal(answerWord(q), hit[1], `Easy/seed${seed}: ${q.clue}`);
         checked++;
     }
     for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'graph-choice', 'Hard')) {

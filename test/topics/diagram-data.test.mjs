@@ -136,8 +136,16 @@ test('Trig applications: scene diagrams carry the numbers the answer is built fr
         assert.ok(nums.includes(d.dist) || d.missing === 'dist', `${q.clue}: dist ${d.dist} not in clue`);
         const deg = Math.atan2(d.height, d.dist) * 180 / Math.PI;
         if (d.missing === 'angle') assert.ok(Math.abs(parseFloat(q.answer) - deg) < 0.06, `${q.clue} → ${q.answer} (expected ${deg.toFixed(1)})`);
-        if (d.missing === 'height') assert.ok(Math.abs(Number(q.answer) - d.height) < 1e-9, q.clue);
-        if (d.missing === 'dist') assert.ok(Math.abs(Number(q.answer) - d.dist) < 1e-9, q.clue);
+        // Reverse questions are worked from the angle as printed (1 d.p.), to the nearest metre
+        const tanShown = Math.tan(d.angle * Math.PI / 180);
+        if (d.missing === 'height') {
+            assert.equal(Number(q.answer), Math.round(d.dist * tanShown), q.clue);
+            assert.match(q.clue, /nearest metre/, q.clue);
+        }
+        if (d.missing === 'dist') {
+            assert.equal(Number(q.answer), Math.round(d.height / tanShown), q.clue);
+            assert.match(q.clue, /nearest metre/, q.clue);
+        }
         checked++;
     }
     assert.ok(checked > 60, `only ${checked} application scenes verified`);
