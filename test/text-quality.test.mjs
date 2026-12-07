@@ -106,7 +106,7 @@ test('Text quality: clues end like sentences or prompts', () => {
         const last = t.trim().split('\n').pop().trim();
         // a bare equation/expression line (after a prompt) is fine; a prose line must end in . ? : ) ! or maths
         if (/\$[.?:)]?$/.test(last)) return null;          // ends with a maths expression
-        if (/^\(D\) /.test(last)) return null;   // multiple-choice option line
+        if (/^\([A-D]\) /.test(last)) return null;   // multiple-choice option line (2-, 3- or 4-option MCQs)
         return /[.?:!)"'*]$/.test(last) ? null : `ends "…${last.slice(-18)}"`;
     });
 });

@@ -95,6 +95,16 @@ export function checkStructure(q, label, assert) {
     }
 }
 
+// A question's answer as a plain lowercase word, for comparing with a classification.
+// Multiple choice: the text of the correct option (answer is a letter). A "name and a
+// reason" answer ("Numerical: the number of siblings is a count."): the part before the colon.
+export function answerWord(q) {
+    if (/\n\([A-D]\) /.test(String(q.clue))) {
+        return String(q.answerDisplay).replace(/^\([A-D]\)\s*/, '').trim().toLowerCase();
+    }
+    return String(q.answer).split(':')[0].trim().toLowerCase();
+}
+
 // Parse the FIRST integer-list inline math span like "$3, 5, 7, 8$" → [3,5,7,8].
 // Returns null if no such span exists.
 export function parseDataList(clue) {

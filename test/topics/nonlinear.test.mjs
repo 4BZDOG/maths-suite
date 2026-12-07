@@ -7,7 +7,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen } from '../_helpers.mjs';
+import { gen, answerWord } from '../_helpers.mjs';
 
 function classify(eq) {
     if (/xy\s*=/.test(eq)) return 'hyperbola';
@@ -32,7 +32,7 @@ test('Non-linear identify-graph: classification matches the equation form', () =
             if (!m) continue;
             const expected = classify(m[1]);
             if (expected === null) continue;
-            assert.equal(q.answer, expected,
+            assert.equal(answerWord(q), expected,
                 `seed${seed}: ${m[1]} → "${q.answer}" (expected "${expected}")`);
             checked++;
         }
