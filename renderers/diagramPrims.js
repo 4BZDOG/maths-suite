@@ -1434,13 +1434,43 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] })
         items.push(path([P(i), P(j)], { sw: 1.5, ...(style === 'dash' ? { dash: true } : {}) }));
     }
     items.push(circle(cx, cy, 2.4, { fill: 'g', stroke: 'g', sw: 0 }));
-    items.push(text(cx - 9, cy + 13, 'O', { size: 10 }));
+    // Neighbour directions of a point, and the label direction: away from every
+    // segment that meets the point (opposite the sum of the unit vectors).
+    const dirTo = (i, j) => unit([P(j)[0] - P(i)[0], P(j)[1] - P(i)[1]]);
+    const nbrs = (i) => edges.flatMap(([a, b]) => (a === i ? [dirTo(i, b)] : b === i ? [dirTo(i, a)] : []));
+    const awayDir = (i) => {
+        const s = nbrs(i).reduce((acc, v) => [acc[0] + v[0], acc[1] + v[1]], [0, 0]);
+        if (Math.hypot(s[0], s[1]) < 1e-6) return i < 0 ? [0, -1] : unit([P(i)[0] - cx, P(i)[1] - cy]);
+        return unit([-s[0], -s[1]]);
+    };
+    // Distance from a point to a segment, and the clearest candidate position
+    // for a label: the one whose centre is farthest from every segment.
+    const segDist = (q, a, b) => {
+        const vx = b[0] - a[0], vy = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / ((vx * vx + vy * vy) || 1)));
+        return Math.hypot(q[0] - a[0] - t * vx, q[1] - a[1] - t * vy);
+    };
+    const clearance = (q) => Math.min(...edges.map(([i, j]) => segDist(q, P(i), P(j))));
+    const clearDir = (i, r) => {
+        const [px, py] = P(i), base = awayDir(i);
+        let best = [0, -1], bestS = -Infinity;
+        for (let k = 0; k < 24; k++) {
+            const th = k * Math.PI / 12, d = [Math.cos(th), Math.sin(th)];
+            const sc = clearance([px + d[0] * r, py + d[1] * r]) + 3 * (d[0] * base[0] + d[1] * base[1]);
+            if (sc > bestS) { bestS = sc; best = d; }
+        }
+        return best;
+    };
+    const dO = clearDir(-1, 12);
+    items.push(text(cx + dO[0] * 12, cy + dO[1] * 12 + 4, 'O', { size: 10 }));
+    const taken = [[cx + dO[0] * 12, cy + dO[1] * 12]];   // label centres, for the angle labels
     pts.forEach((p, i) => {
         const [px, py] = P(i);
         items.push(circle(px, py, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
         if (!p.n) return;
-        const d = unit([px - cx, py - cy]);
-        items.push(lbl(px + d[0] * 13, py + d[1] * 13 + 4, p.n, { size: 11 }));
+        const d = clearDir(i, 14);
+        taken.push([px + d[0] * 14, py + d[1] * 14]);
+        items.push(lbl(px + d[0] * 14, py + d[1] * 14 + 4, p.n, { size: 11 }));
     });
     for (const a of angles) {
         const V = P(a.at), A = P(a.from), B = P(a.to);
@@ -1450,17 +1480,28 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] })
         if (a.v === undefined) continue;   // a right-angle mark needs no label
         let b = unit([u1[0] + u2[0], u1[1] + u2[1]]);
         if (Math.hypot(u1[0] + u2[0], u1[1] + u2[1]) < 1e-6) b = [-u1[1], u1[0]];
-        const off = a.at < 0 ? 20 : 22;
+        // Candidates along the bisector (and beside it, when a segment lies on the
+        // bisector); keep the one clearest of every segment and outside the arc.
         const miss = String(a.v).includes('?');
-        items.push(lbl(V[0] + b[0] * off, V[1] + b[1] * off + 4, a.v, { missing: miss, size: 11 }));
+        const perp = [-b[1], b[0]];
+        let best = null, bestS = -Infinity;
+        for (const s of [24, 28, 32, -24]) for (const t of [0, 7, -7]) {
+            const q = [V[0] + b[0] * s + perp[0] * t, V[1] + b[1] * s + perp[1] * t];
+            const crowded = taken.some(([x, y]) => Math.hypot(x - q[0], y - q[1]) < 14);
+            const sc = clearance(q) - (s < 0 ? 3 : 0) - Math.abs(t) * 0.1 - (crowded ? 50 : 0);
+            if (sc > bestS) { bestS = sc; best = q; }
+        }
+        items.push(lbl(best[0], best[1] + 4, a.v, { missing: miss, size: 11 }));
     }
     for (const L of lengths) {
         const A = P(L.from), B = P(L.to);
         const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+        // Offset to the side away from the reference point (default: the centre O)
+        const Rf = P(L.away ?? -1);
         let n = unit([-(B[1] - A[1]), B[0] - A[0]]);
-        if (n[0] * (M[0] - cx) + n[1] * (M[1] - cy) < 0) n = [-n[0], -n[1]];
+        if (n[0] * (M[0] - Rf[0]) + n[1] * (M[1] - Rf[1]) < 0) n = [-n[0], -n[1]];
         const miss = String(L.v).includes('?');
-        items.push(lbl(M[0] + n[0] * 12, M[1] + n[1] * 12 + 4, L.v, { missing: miss, size: 10 }));
+        items.push(lbl(M[0] + n[0] * 14, M[1] + n[1] * 14 + 4, L.v, { missing: miss, size: 10 }));
     }
     return fitPrims(items, 6);
 }

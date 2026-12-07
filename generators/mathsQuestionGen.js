@@ -10942,7 +10942,8 @@ function _genCircleGeometry(rng, diff) {
     }
 
     // Hard: a chord and Pythagoras, or a tangent length and Pythagoras
-    const [a, b, c] = rc(rng, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]);
+    // Triples with a/c >= 0.3, so the drawn chord keeps clear of the centre
+    const [a, b, c] = rc(rng, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [20, 21, 29]]);
     const kk = rc(rng, [1, 2]);
     if (rng() < 0.5) {
         // Chord: radius c, distance a from the centre to the chord, half-chord b (Pythagoras)
@@ -10961,7 +10962,7 @@ function _genCircleGeometry(rng, diff) {
                 pts: [{ n: 'A', x: -b / c, y: -a / c }, { n: 'B', x: b / c, y: -a / c }, { n: '', x: 0, y: -a / c }],
                 edges: [[-1, 0], [-1, 1], [-1, 2, 'dash'], [0, 1]],
                 angles: [{ at: 2, from: -1, to: 0, right: true }],
-                lengths: [{ from: -1, to: 0, v: `${R} cm` }, { from: -1, to: 2, v: `${dist} cm` }, { from: 0, to: 1, v: '?' }] },
+                lengths: [{ from: -1, to: 0, v: `${R} cm`, away: 2 }, { from: -1, to: 2, v: `${dist} cm`, away: 0 }, { from: 0, to: 1, v: '?' }] },
         };
     }
     // Tangent: radius a, centre-to-point distance c, tangent length b (Pythagoras)
@@ -10980,7 +10981,7 @@ function _genCircleGeometry(rng, diff) {
             pts: [{ n: 'T', x: a / c, y: b / c }, { n: 'P', x: c / a, y: 0 }],
             edges: [[-1, 0], [0, 1], [-1, 1, 'dash']],
             angles: [{ at: 0, from: -1, to: 1, right: true }],
-            lengths: [{ from: -1, to: 0, v: `${r} cm` }, { from: -1, to: 1, v: `${OP} cm` }, { from: 0, to: 1, v: '?' }] },
+            lengths: [{ from: -1, to: 0, v: `${r} cm`, away: 1 }, { from: -1, to: 1, v: `${OP} cm`, away: 0 }, { from: 0, to: 1, v: '?' }] },
     };
 }
 
