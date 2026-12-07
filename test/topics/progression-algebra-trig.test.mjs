@@ -154,10 +154,11 @@ test('Equations complete-square: every form is algebraically correct', () => {
                 assert.equal(roots.length, 2);
                 seen.mSolve++;
             } else {
-                const m = q.answer.match(/^\((-?\d+)±(\d+)√(\d+)\)\/(\d+)$/);
-                const m2 = q.answer.match(/^(-?\d+)±(\d+)√(\d+)$/);
-                if (m) { roots = [(+m[1] + m[2] * Math.sqrt(+m[3])) / +m[4], (+m[1] - m[2] * Math.sqrt(+m[3])) / +m[4]]; seen.hSurdA++; assert.ok(/^\d/.test(lhs) && +lhs.match(/^\d+/)[0] > 1, tag(item)); }
-                else { assert.ok(m2, tag(item)); roots = [+m2[1] + m2[2] * Math.sqrt(+m2[3]), +m2[1] - m2[2] * Math.sqrt(+m2[3])]; seen.hSurdMonic++; }
+                // keys read "(-6 ± √15)/2" or "-4 ± 2√3": the coefficient of 1 is implied
+                const m = q.answer.match(/^\((-?\d+) ?± ?(\d*)√(\d+)\)\/(\d+)$/);
+                const m2 = q.answer.match(/^(-?\d+) ?± ?(\d*)√(\d+)$/);
+                if (m) { const k = +m[2] || 1; roots = [(+m[1] + k * Math.sqrt(+m[3])) / +m[4], (+m[1] - k * Math.sqrt(+m[3])) / +m[4]]; seen.hSurdA++; assert.ok(/^\d/.test(lhs) && +lhs.match(/^\d+/)[0] > 1, tag(item)); }
+                else { assert.ok(m2, tag(item)); const k = +m2[2] || 1; roots = [+m2[1] + k * Math.sqrt(+m2[3]), +m2[1] - k * Math.sqrt(+m2[3])]; seen.hSurdMonic++; }
                 assert.equal(diff, 'Hard', tag(item));
             }
             for (const r of roots) assert.ok(close(evalAlg(lhs, { x: r }), 0, 1e-9), `root ${r}: ${tag(item)}`);

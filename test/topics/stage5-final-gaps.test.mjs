@@ -164,12 +164,15 @@ function checkInverseComposite(q, difficulty) {
 // ---- Volume: composite-removed --------------------------------------------
 function checkCompositeRemoved(q, difficulty) {
     const c = q.clue;
-    const box = c.match(/\$(\d+)\\text\{ cm\} \\times (\d+)\\text\{ cm\} \\times (\d+)/);
+    // every clue names the three dimensions, and the hole is "length $l … and width $w"
+    const box = c.match(/length \$(\d+)\\text\{ cm\}\$, width \$(\d+)\\text\{ cm\}\$ and height \$(\d+)\\text\{ cm\}\$/);
+    assert.ok(box, `dimensions named (length, width, height): ${c}`);
     const [L, W, H] = box.slice(1).map(Number);
+    const hole = c.match(/length \$(\d+)\\text\{ cm\}\$ and width \$(?:(\d+)\\text\{ cm\}\$)?/);
     if (difficulty === 'Easy') {
-        const cs = c.match(/cross-section \$(\d+)\\text\{ cm\} \\times (\d+)/);
-        const [l, w] = cs.slice(1).map(Number);
+        const [l, w] = [Number(hole[1]), Number(hole[2])];
         assert.equal(q.answer, String(L * W * H - l * w * H), `Easy remaining: ${c}`);
+        assert.ok(l <= L - 2 && w <= W - 2, `hole leaves walls: ${c}`);
         return;
     }
     if (difficulty === 'Medium') {
@@ -189,12 +192,15 @@ function checkCompositeRemoved(q, difficulty) {
         const m = c.match(/\$(\d+) - (\d+)\\pi/);
         const k = Number(m[2]);
         assert.equal(k, Number(q.answer) ** 2 * H, `Hard radius: ${c} → ${q.answer}`);
+        assert.match(q.answerDisplay, /^\$r = \d+\\text\{ cm\}\$$/, `Hard radius key says "r = n cm": ${q.answerDisplay}`);
+        assert.ok(Number(q.answer) * 2 <= Math.min(L, W) - 2, `radius hole fits the base with walls: ${c}`);
         return;
     }
-    const l = Number(c.match(/(?:cross-section|length) \$(\d+)/)[1]);
+    const l = Number(hole[1]);
     const R = Number(c.match(/(?:remaining volume is|remains is|leaving a volume of|volume left is) \$(\d+)/)[1]);
     const w = Number(q.answer);
     assert.equal(R, H * (L * W - l * w), `Hard width: ${c} → ${q.answer}`);
+    assert.match(q.answerDisplay, /^\$w = \d+\\text\{ cm\}\$$/, `Hard width key says "w = n cm": ${q.answerDisplay}`);
 }
 
 const CHECKS = {

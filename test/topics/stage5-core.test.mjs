@@ -98,10 +98,10 @@ test('Equations complete-square: stated roots satisfy the equation', () => {
                 subOpsFilter: { Equations: ['complete-square'] } });
             for (const q of qs) {
                 const em = q.clue.match(/x\^2 \+ (\d+)x ([+-]) (\d+) = 0/);
-                const am = q.answer.match(/^(-?\d+)±(\d+)√(\d+)$/);
+                const am = q.answer.match(/^(-?\d+) ?± ?(\d*)√(\d+)$/);   // "-4 ± √15" or "-4 ± 2√3"
                 if (!em || !am) continue;
                 const b = +em[1], c = (em[2] === '-' ? -1 : 1) * +em[3];
-                const h = +am[1], k = +am[2], rad = +am[3];
+                const h = +am[1], k = +am[2] || 1, rad = +am[3];
                 for (const root of [h + k * Math.sqrt(rad), h - k * Math.sqrt(rad)]) {
                     assert.ok(approxEqual(root * root + b * root + c, 0, 1e-6),
                         `${diff}/seed${seed}: root ${root} fails ${q.clue}`);
