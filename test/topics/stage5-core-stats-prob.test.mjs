@@ -152,9 +152,15 @@ for (const difficulty of ['Easy', 'Medium', 'Hard']) {
 
 function checkEasy(q) {
     const opts = optionText(q.clue);
-    if (/independent variable/.test(q.clue)) {
-        const name = q.clue.match(/against their (.*?)\. Which/)[1];
-        assert.equal(opts[q.answer].toLowerCase(), name.toLowerCase(), `wrong independent variable: ${q.clue}`);
+    if (/Which is the (in)?dependent variable\?|Name the (in)?dependent variable\.|axis of a scatter plot\?/.test(q.clue)) {
+        let x, y, m;
+        if ((m = q.clue.match(/the effect of (.*?) on (.*?)\. Which/))) [x, y] = [m[1], m[2]];
+        else if ((m = q.clue.match(/plots (.*?) against (.*?) on a scatter plot/))) [y, x] = [m[1], m[2]];
+        else if ((m = q.clue.match(/how (.*?) changes with (.*?)\. Which/))) [y, x] = [m[1], m[2]];
+        assert.ok(m, `unparsed variable question: ${q.clue}`);
+        const wantX = /independent variable|horizontal axis/.test(q.clue);
+        assert.equal(q.answer.toLowerCase(), (wantX ? x : y).toLowerCase(), `wrong variable: ${q.clue}`);
+        assert.ok(!/siblings|shoe size/.test(q.clue), `no cause and effect in: ${q.clue}`);
         return;
     }
     const phrase = q.clue.match(/the points (.*?)\. Which best/)[1];

@@ -5168,17 +5168,22 @@ function _genScatter(rng, diff) {
                     ? 'The points show no pattern, so there is no association.'
                     : `As $x$ increases, $y$ ${dir > 0 ? 'increases' : 'decreases'} and the trend is ${strength}, so the association is ${label.toLowerCase()}.` };
         }
-        // Identify the independent variable.
-        const [xName, yName] = ctx(rc(rng, ['pos', 'neg', 'none']));
-        const others = [];
-        while (others.length < 2) {
-            const v = ctx(rc(rng, ['pos', 'neg', 'none', 'curve']))[rng() < 0.5 ? 0 : 1];
-            if (v !== xName && v !== yName && !others.includes(v)) others.push(v);
-        }
-        const m = mcq(rng, `A scatter plot shows the ${yName} of each person in a sample against their ${xName}. Which variable is the independent variable?`,
-            [cap(xName), cap(yName), cap(others[0]), cap(others[1])]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
-            worked: `The independent variable is on the horizontal ($x$) axis: ${xName}. ${cap(yName)} is the dependent variable.` };
+        // Independent vs dependent variable, from a context with a real cause and
+        // effect (the 'none' pairs, such as siblings and sleep, have none).
+        const [xName, yName] = ctx(rc(rng, ['pos', 'neg']));
+        const askX = rng() < 0.5;
+        const clue = rc(rng, askX ? [
+            `A researcher investigates the effect of ${xName} on ${yName}. Which is the independent variable?`,
+            `A student plots ${yName} against ${xName} on a scatter plot. Name the independent variable.`,
+            `A study looks at how ${yName} changes with ${xName}. Which variable belongs on the horizontal axis of a scatter plot?`,
+        ] : [
+            `A researcher investigates the effect of ${xName} on ${yName}. Which is the dependent variable?`,
+            `A student plots ${yName} against ${xName} on a scatter plot. Name the dependent variable.`,
+            `A study looks at how ${yName} changes with ${xName}. Which variable belongs on the vertical axis of a scatter plot?`,
+        ]);
+        const ans = cap(askX ? xName : yName);
+        return { clue, answer: ans, answerDisplay: ans,
+            worked: `The independent variable (horizontal axis) is ${xName}; the dependent variable (vertical axis) is ${yName}.` };
     }
 
     if (diff === 'Medium') {
