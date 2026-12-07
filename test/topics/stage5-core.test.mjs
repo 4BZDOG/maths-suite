@@ -239,12 +239,25 @@ test('Statistics std-dev: matches recomputed population σ', () => {
         for (let seed = 1; seed <= 120; seed++) {
             const qs = genStage5({ topic: 'Statistics', difficulty: diff, count: 4, seed,
                 subOpsFilter: { Statistics: ['std-dev'] } });
+            const popSd = (data) => {
+                const mean = data.reduce((a, b) => a + b, 0) / data.length;
+                return Math.sqrt(data.reduce((s, x) => s + (x - mean) ** 2, 0) / data.length);
+            };
+            const sets = (clue) => [...clue.matchAll(/\$([\d, ]+)\$/g)].map(m => m[1].split(',').map(Number));
             for (const q of qs) {
+                // Hard two-set wording: the answer is the difference of the two σ values
+                if (/Set A/.test(q.clue)) {
+                    const [A, B] = sets(q.clue);
+                    const gap = Math.abs(popSd(A) - popSd(B));
+                    assert.ok(approxEqual(Number(q.answer), Math.round(gap * 100) / 100, 0.011),
+                        `${diff}/seed${seed}: ${q.clue} → ${q.answer} (expected ${gap})`);
+                    checked++;
+                    continue;
+                }
                 const m = q.clue.match(/\$([\d, ]+)\$/);
                 if (!m) continue;
                 const data = m[1].split(',').map(Number);
-                const mean = data.reduce((a, b) => a + b, 0) / data.length;
-                const sd = Math.sqrt(data.reduce((s, x) => s + (x - mean) ** 2, 0) / data.length);
+                const sd = popSd(data);
                 assert.ok(approxEqual(Number(q.answer), Math.round(sd * 100) / 100, 0.011),
                     `${diff}/seed${seed}: ${q.clue} → ${q.answer} (expected ${sd})`);
                 checked++;

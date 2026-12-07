@@ -37,6 +37,18 @@ test('Financial: SI, GST, markup, discount, compound answers match recomputed va
                         checked++; continue;
                     }
                 }
+                // --- Hard GST two-step: two GST-inclusive items, the GST in the total is sum ÷ 11
+                if (/printer costs/.test(c) && D.length >= 2) {
+                    const exp = Math.round((D[0] + D[1]) / 11 * 100) / 100;
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: GST pair "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
+                // --- Hard GST two-step: a GST-inclusive sale price (marked − reduction), then ÷ 1.1
+                if (/is reduced by/.test(c) && D.length >= 2) {
+                    const exp = Math.round((D[0] - D[1]) / 1.1 * 100) / 100;
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: GST sale "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
                 // --- Pre-GST: pre = total / 1.1.  Discriminator: the question asks
                 // for the pre-GST / *before* GST price explicitly. Check this FIRST
                 // because the "before GST" setup also appears in GST-add clues.
@@ -72,6 +84,18 @@ test('Financial: SI, GST, markup, discount, compound answers match recomputed va
                     assert.ok(approxEqual(ans, exp),
                         `${diff}/seed${seed}: discount "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
                     checked++; continue;
+                }
+                // --- Compound interest, reverse: the final amount is given, P = A / (1+r/100)^n
+                if (/compound/i.test(c) && /principal|originally invested|original amount|sum of money/i.test(c)
+                    && D.length >= 1 && P.length >= 1) {
+                    const tm = c.match(/(?:for|after|After) \$(\d+)\$ year/);
+                    if (tm) {
+                        const A = D[0], r = P[0], t = +tm[1];
+                        const exp = Math.round(A / Math.pow(1 + r / 100, t) * 100) / 100;
+                        assert.ok(approxEqual(ans, exp, 0.011),
+                            `${diff}/seed${seed}: compound principal "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                        checked++; continue;
+                    }
                 }
                 // --- Compound interest amount: A = P(1+r/100)^n
                 if (/compound/i.test(c) && /total amount|final value/i.test(c)

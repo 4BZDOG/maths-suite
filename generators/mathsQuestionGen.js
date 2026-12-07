@@ -12,6 +12,7 @@ import {
     mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
 } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
+import { repeatKey } from './repeatKey.js';
 
 
 
@@ -2105,18 +2106,14 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         ]);
         return { clue: subVerb, answer: String(a4 * n4 + b4), worked: `$${fv} = ${a4}(${n4}) + ${b4} = ${a4 * n4} + ${b4} = ${a4 * n4 + b4}$` };
     }
-    // Hard
+    // Hard (Core, up to 3 steps): unknowns on both sides with brackets, a bracket
+    // equation, or one algebraic fraction. Negative solutions come from the signs.
     if (type === 0) {
-        const ans = ri(rng, 1, 12);
-        const a = ri(rng, 3, 9), c = ri(rng, 1, a - 1), b = ri(rng, 1, 30);
-        const d = (a - c) * ans + b;
-        // ~30% bracket form: a(v + b) = cv + d
-        if (rng() < 0.3) {
-            const ab = ri(rng, 1, 8);
-            const db = a * ab + (a - c) * ans;
-            return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${c}${v} + ${db}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${c}${v} + ${db}$. $${a - c}${v} = ${db} - ${a * ab} = ${db - a * ab}$. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$` };
-        }
-        return { clue: `${solveVerb}\n$${a}${v} + ${b} = ${c}${v} + ${d}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$. $${v} = ${d - b} \\div ${a - c} = ${ans}$` };
+        // unknowns on both sides, with a bracket on the left: a(v + b) = cv + d
+        const ans = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 12);
+        const a = ri(rng, 3, 9), c = ri(rng, 1, a - 1), ab = ri(rng, 1, 8);
+        const db = a * ab + (a - c) * ans;
+        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${c}${v} + ${db}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${c}${v} + ${db}$. $${a - c}${v} = ${db} - ${a * ab} = ${db - a * ab}$. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$` };
     }
     if (type === 1) {
         // bracket equation: a(v + b) = c
@@ -2125,10 +2122,15 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         return { clue: `${solveVerb}\n$${a1}(${v} + ${b1}) = ${rhs}$`, answer: String(ans1), answerDisplay: `$${v} = ${ans1}$`, worked: `$${v} + ${b1} = ${rhs} \\div ${a1} = ${ans1 + b1}$. $${v} = ${ans1 + b1} - ${b1} = ${ans1}$` };
     }
     if (type === 2) {
-        // negative solution: av + ab = 0
-        const a2 = ri(rng, 2, 7), bMult = ri(rng, 1, 12);
-        const ans2 = -bMult;
-        return { clue: `${solveVerb}\n$${a2}${v} + ${a2 * bMult} = 0$`, answer: String(ans2), answerDisplay: `$${v} = ${ans2}$`, worked: `$${a2}${v} = 0 - ${a2 * bMult} = -${a2 * bMult}$. $${v} = -${a2 * bMult} \\div ${a2} = ${ans2}$` };
+        // one algebraic fraction: (k v + b) / a = c, so k v = a c - b, then v = (a c - b) / k
+        const k = ri(rng, 2, 5), a2 = ri(rng, 2, 6), ans2 = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 12);
+        const c2 = ri(rng, -6, 10);
+        const b2 = a2 * c2 - k * ans2;
+        if (b2 === 0) return null;
+        const bs = b2 < 0 ? `- ${-b2}` : `+ ${b2}`;
+        const ac = a2 * c2;
+        return { clue: `${solveVerb}\n$\\dfrac{${k}${v} ${bs}}{${a2}} = ${c2}$`, answer: String(ans2), answerDisplay: `$${v} = ${ans2}$`,
+            worked: `Multiply by $${a2}$: $${k}${v} ${bs} = ${ac}$. Then $${k}${v} = ${ac} ${b2 < 0 ? `+ ${-b2}` : `- ${b2}`} = ${k * ans2}$, so $${v} = ${ans2}$` };
     }
     // type 3: quadratic substitution
     const [fv, iv] = rc(rng, SUBST_PAIRS);
@@ -2739,14 +2741,28 @@ function genEquations(rng, diff, allowedOps) {
             return { clue: `${sv}\n$\\dfrac{${v}}{${a}} = ${ans}$`, answer: String(a * ans),
                 answerDisplay: `$${v} = ${a * ans}$`, worked: `$${v} = ${ans} \\times ${a} = ${a * ans}$` };
         }
-        // Hard: negative solution
+        // Hard: the unknown is on the right, or the coefficient is negative, so
+        // the answer can be negative. Forms: x + a = b (negative answer),
+        // -ax = b, b = -ax (unknown on the right) and b = x / a (a negative
+        // answer from a division on the right).
         const ans = ri(rng, 1, 12), a = ri(rng, 2, 9);
-        if (rng() < 0.5) {
+        const form = ri(rng, 0, 3);
+        if (form === 0) {
             return { clue: `${sv}\n$${v} + ${a} = ${a - ans}$`, answer: String(-ans),
                 answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a - ans} - ${a} = ${-ans}$` };
         }
-        return { clue: `${sv}\n$-${a}${v} = ${a * ans}$`, answer: String(-ans),
-            answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
+        if (form === 1) {
+            return { clue: `${sv}\n$-${a}${v} = ${a * ans}$`, answer: String(-ans),
+                answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
+        }
+        if (form === 2) {
+            // unknown on the right: the constant is first, with a negative coefficient
+            return { clue: `${sv}\n$${-a * ans} = -${a}${v}$`, answer: String(ans),
+                answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${-a * ans} \\div (-${a}) = ${ans}$` };
+        }
+        // unknown on the right of a division by a negative number
+        return { clue: `${sv}\n$${-ans} = \\dfrac{${v}}{${-a}}$`, answer: String(-ans * -a),
+            answerDisplay: `$${v} = ${-ans * -a}$`, worked: `$${v} = ${-ans} \\times (-${a}) = ${-ans * -a}$` };
     }
 
     // -------- two-step:  ax + b = c,  x/a + b = c --------
@@ -3589,30 +3605,40 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     }
     // Hard
     if (type === 0) {
-        // compound interest — try a wider rate pool, fall back to a clean case
-        const P = ri(rng, 2, 10) * 1000, r = rc(rng, [4, 5, 8, 10]), t = ri(rng, 2, 4);
-        const A = round(P * Math.pow(1 + r / 100, t), 2);
-        if (!Number.isInteger(A)) {
-            const P2 = ri(rng, 1, 5) * 2000, r2 = 10, t2 = ri(rng, 2, 3);
-            const A2 = round(P2 * Math.pow(1 + r2 / 100, t2), 2);
-            const fOn = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $A = P(1+r)^n$.' : '';
+        const fOnH = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
+        const pfH = fOnH ? ' Use $A = P(1+r)^n$.' : '';
+        if (rng() < 0.5) {
+            // Reverse: the final amount is given, find the principal. P is a multiple of
+            // 100, so A is exact to the cent for every rate / year pair below.
+            const [r, t] = rc(rng, [[10, 2], [20, 2], [5, 2], [8, 2], [10, 3]]);
+            const P = ri(rng, 2, 20) * 100;
+            const A = round(P * Math.pow(1 + r / 100, t), 2);
+            if (Math.abs(A * 100 - Math.round(A * 100)) > 1e-6) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            const yrsH = `$${t}$ years`;
             const ph = rc(rng, [
-                `Calculate the total amount after compound interest: $\\$${P2}$ at $${r2}\\%$ p.a. for $${t2}$ year${t2 > 1 ? 's' : ''}.${pf}`,
-                `$\\$${P2}$ is invested at $${r2}\\%$ p.a. compound interest for $${t2}$ year${t2 > 1 ? 's' : ''}. Find the total amount.${pf}`,
+                `An investment earns $${r}\\%$ p.a. compound interest for ${yrsH}. Its total amount at the end is $\\$${money(A)}$. Find the *principal* (the amount originally invested).${pfH}`,
+                `After ${yrsH} at $${r}\\%$ p.a. compound interest, an investment is worth $\\$${money(A)}$. Calculate the *original amount* invested.${pfH}`,
+                `$\\$${money(A)}$ is the total amount after ${yrsH} of compound interest at $${r}\\%$ p.a. Find the *principal*.${pfH}`,
+                `What sum of money, invested at $${r}\\%$ p.a. compound interest for ${yrsH}, grows to $\\$${money(A)}$? Find the *principal*.${pfH}`,
+                `A lump sum earns $${r}\\%$ p.a. compound interest over ${yrsH} and is then worth $\\$${money(A)}$. How much was originally invested?${pfH}`,
             ]);
-            return { clue: ph, answer: String(A2), answerDisplay: `$${money(A2)}`, worked: `$A = ${P2}(1 + ${r2 / 100})^{${t2}} = ${P2} \\times ${1 + r2 / 100}^{${t2}} = \\$${A2}$` };
+            return { clue: ph, answer: String(P), answerDisplay: `$${money(P)}`,
+                worked: `$P = \\dfrac{A}{(1+r)^n} = \\dfrac{${money(A)}}{${1 + r / 100}^{${t}}} = \\$${money(P)}$` };
         }
-        const fOn = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $A = P(1+r)^n$.' : '';
+        // Compare two accounts: the same principal and time at two rates, the difference in interest.
+        const P = ri(rng, 2, 20) * 500, t = ri(rng, 2, 3);
+        const [rHi, rLo] = rc(rng, [[10, 5], [8, 4], [10, 6], [6, 4]]);
+        const cHi = _compoundCents(P, rHi, t), cLo = _compoundCents(P, rLo, t);
+        if (cHi === null || cLo === null) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+        const gap = round((cHi - cLo) / 100, 2);
         const ph = rc(rng, [
-            `Calculate the total amount after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}.${pf}`,
-            `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${t}$ year${t > 1 ? 's' : ''}. Determine the total amount.${pf}`,
-            `Find the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}.${pf}`,
-            `What is the total amount after compound interest on $\\$${P}$ at $${r}\\%$ p.a. over $${t}$ year${t > 1 ? 's' : ''}?${pf}`,
-            `$\\$${P}$ earns compound interest at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}. Calculate the total amount.${pf}`,
+            `Account X pays $${rHi}\\%$ p.a. compound interest and Account Y pays $${rLo}\\%$ p.a. compound interest. Each account starts with $\\$${P}$ and is left for $${t}$ years. How much more interest does the better account earn? Give your answer to the nearest cent.${pfH}`,
+            `$\\$${P}$ is invested for $${t}$ years. Option 1 pays $${rHi}\\%$ p.a. compound interest and Option 2 pays $${rLo}\\%$ p.a. compound interest. Find the difference in the interest earned, to the nearest cent.${pfH}`,
+            `Two savers each invest $\\$${P}$ for $${t}$ years. Saver A earns $${rHi}\\%$ p.a. compound interest and Saver B earns $${rLo}\\%$ p.a. compound interest. How much more interest does Saver A earn than Saver B? Give your answer to the nearest cent.${pfH}`,
+            `A bank offers $${rHi}\\%$ p.a. or $${rLo}\\%$ p.a. compound interest on $\\$${P}$ held for $${t}$ years. Find how much extra interest the higher rate earns, to the nearest cent.${pfH}`,
         ]);
-        return { clue: ph, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P}(1 + ${r / 100})^{${t}} = ${P} \\times ${1 + r / 100}^{${t}} = \\$${A}$` };
+        return { clue: ph, answer: money(gap), answerDisplay: `$${money(gap)}`,
+            worked: `$A_1 = ${P}(1 + ${rHi / 100})^{${t}} = \\$${money(cHi / 100)}$; $A_2 = ${P}(1 + ${rLo / 100})^{${t}} = \\$${money(cLo / 100)}$; difference $= \\$${money(gap)}$` };
     }
     if (type === 1) {
         // percentage profit given cost and selling price
@@ -3685,7 +3711,7 @@ function _geoUnit(maxVal) {
 // Compact circle area/circumference question for the Easy & Medium bands
 // (the Hard band has its own richer circle types). π ≈ 3.14, answers to 2 dp.
 function _circleQuestion(rng, diff, opts) {
-    const r = ri(rng, 2, diff === 'Easy' ? 9 : 14);
+    const r = ri(rng, 2, diff === 'Easy' ? 13 : 14);   // Easy: 12 radii, so 12 distinct questions
     const u = _geoUnit(r);
     const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
     const pickArea = rng() < 0.5;
@@ -3813,7 +3839,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         if (type === 4) return _circleQuestion(rng, diff, opts);
         if (type === 5) {
             // Easy Pythagoras: hypotenuse from a Pythagorean triad, so the answer is a whole number.
-            const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [9, 12, 15], [5, 12, 13], [8, 15, 17]]);
+            const [a, b, c] = rc(rng, EASY_TRIPLES);
             const u = 'cm';
             const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
@@ -4694,7 +4720,7 @@ function _genAlgebraOp(rng, diff, op) {
         }
         // Difficulty scaling: Easy k=2-3, Medium k=2-5, Hard k=3-7
         const [kLo, kHi, nPool] = diff === 'Easy'
-            ? [2, 3, [2, 3, 5]]
+            ? [2, 4, [2, 3, 5, 6, 7]]
             : diff === 'Medium'
             ? [2, 5, [2, 3, 5, 6, 7]]
             : [3, 7, [2, 3, 5, 6, 7, 10, 11]];
@@ -5266,7 +5292,32 @@ function _genScatter(rng, diff) {
 function _genStatisticsS5Op(rng, diff, op) {
     // population standard deviation (MA5-DAT-C-01), to 2 d.p.
     if (op === 'std-dev') {
-        const n = diff === 'Easy' ? 5 : diff === 'Medium' ? 6 : 8;
+        const sdOf = (xs) => {
+            const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+            return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / xs.length);
+        };
+        if (diff === 'Hard') {
+            // Hard is a step beyond one data set: compare the spread of two sets, or see
+            // that adding a constant to every value leaves the standard deviation unchanged.
+            if (rng() < 0.5) {
+                const A = Array.from({ length: 6 }, () => ri(rng, 2, 30));
+                const B = Array.from({ length: 6 }, () => ri(rng, 2, 30));
+                const gapSd = Math.abs(sdOf(A) - sdOf(B));
+                if (gapSd < 0.05) return null;
+                const dctx = rc(rng, DATA_CONTEXTS);
+                return { clue: `Set A and Set B show ${dctx}. Set A is $${A.join(', ')}$ and Set B is $${B.join(', ')}$. Find the difference between their *population standard deviations*, to 2 d.p.`,
+                    answer: gapSd.toFixed(2), answerDisplay: `$${gapSd.toFixed(2)}$`,
+                    worked: `$\\sigma_A = ${sdOf(A).toFixed(3)}$, $\\sigma_B = ${sdOf(B).toFixed(3)}$; difference $= ${gapSd.toFixed(2)}$` };
+            }
+            const C = Array.from({ length: 6 }, () => ri(rng, 2, 20));
+            const addc = ri(rng, 2, 12);
+            const sdC = sdOf(C);
+            const dctx2 = rc(rng, DATA_CONTEXTS);
+            return { clue: `The ${dctx2} $${C.join(', ')}$ are each increased by $${addc}$. Find the *population standard deviation* of the new values, to 2 d.p.`,
+                answer: sdC.toFixed(2), answerDisplay: `$${sdC.toFixed(2)}$`,
+                worked: `Adding $${addc}$ to every value shifts the mean by $${addc}$ but leaves the spread unchanged, so $\\sigma = ${sdC.toFixed(2)}$.` };
+        }
+        const n = diff === 'Easy' ? 5 : 6;
         const data = Array.from({ length: n }, () => ri(rng, 2, diff === 'Hard' ? 30 : 15));
         const mean = data.reduce((a, b) => a + b, 0) / n;
         const variance = data.reduce((s, x) => s + (x - mean) ** 2, 0) / n;
@@ -5468,6 +5519,34 @@ function _genStatisticsS5Op(rng, diff, op) {
 // ---- Geometry Stage 5 operations ----------------------------
 function _genGeometryS5Op(rng, diff, op) {
     if (op === 'surface-area') {
+        if (diff === 'Hard') {
+            // Hard works backwards: the total surface area is given and a height is missing
+            // (right prism, exact; or cylinder, to 1 d.p.). Core, MA5-ARE-C-01.
+            if (rng() < 0.5) {
+                const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 12);
+                const S = 2 * (l * w + l * h + w * h);
+                const ph = rc(rng, [
+                    `A rectangular prism has length $${l}$ cm and width $${w}$ cm. Its total surface area is $${S}$ cm². Find its height.`,
+                    `A closed rectangular box measures $${l}$ cm by $${w}$ cm by an unknown height. Its total surface area is $${S}$ cm². Calculate the height of the box.`,
+                    `The total surface area of a rectangular prism with length $${l}$ cm and width $${w}$ cm is $${S}$ cm². Determine the prism's height.`,
+                    `A cuboid has a base measuring $${l}$ cm by $${w}$ cm and a total surface area of $${S}$ cm². What is its height?`,
+                    `A rectangular prism with a total surface area of $${S}$ cm² has length $${l}$ cm and width $${w}$ cm. Work out its height.`,
+                ]);
+                return { clue: ph, answer: String(h), answerDisplay: `${h} cm`,
+                    worked: `$2(${l} \\times ${w}) + 2h(${l} + ${w}) = ${S}$, so $2h(${l + w}) = ${S - 2 * l * w}$ and $h = ${h}$ cm` };
+            }
+            const r = ri(rng, 2, 8), hc = ri(rng, 3, 12);
+            const S1 = round(2 * Math.PI * r * r + 2 * Math.PI * r * hc, 1);
+            const hAns = (S1 / (2 * Math.PI * r) - r).toFixed(1);
+            const ph = rc(rng, [
+                `A cylinder has radius $${r}$ cm and total surface area $${S1.toFixed(1)}$ cm². Find its height, correct to 1 decimal place.`,
+                `The total surface area of a cylinder with radius $${r}$ cm is $${S1.toFixed(1)}$ cm². Calculate its height, giving your answer to 1 decimal place.`,
+                `A cylindrical tin has radius $${r}$ cm. Its total surface area is $${S1.toFixed(1)}$ cm². Find the height of the tin, to 1 decimal place.`,
+                `Find the height of a cylinder with radius $${r}$ cm whose total surface area is $${S1.toFixed(1)}$ cm². Round your answer to 1 decimal place.`,
+            ]);
+            return { clue: ph, answer: hAns, answerDisplay: `${hAns} cm`,
+                worked: `$h = \\dfrac{SA}{2\\pi r} - r = \\dfrac{${S1.toFixed(1)}}{2\\pi(${r})} - ${r} \\approx ${hAns}$ cm` };
+        }
         const type = ri(rng, 0, 1);   // 0 = rectangular prism, 1 = cylinder (all bands)
         if (type === 0) {
             // Rectangular prism
@@ -6033,6 +6112,41 @@ function _genFinancialS5Op(rng, diff, op) {
             return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}`,
                 worked: `$\\$${P} \\times ${r}\\% = \\$${money(annualLoss)}$` };
         }
+        if (diff === 'Hard') {
+            // Working backwards and searching, both reducing balance (Core, MA5-FIN-C-02).
+            if (rng() < 0.5) {
+                // Find the original value from the value after t years. P is chosen so the
+                // value is exact to the cent for each rate / year pair.
+                const [rr, tt] = rc(rng, [[10, 2], [20, 2], [10, 3], [20, 3]]);
+                const P0 = tt === 2 ? ri(rng, 2, 30) * 100 : ri(rng, 2, 20) * 1000;
+                const V0 = round(P0 * Math.pow(1 - rr / 100, tt), 2);
+                if (Math.abs(V0 * 100 - Math.round(V0 * 100)) > 1e-6) return null;
+                const ph0 = rc(rng, [
+                    `A machine depreciates at $${rr}\\%$ p.a. (reducing balance). After $${tt}$ years its value is $\\$${money(V0)}$. Find its *original* value.`,
+                    `An asset loses $${rr}\\%$ of its value each year (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. What was its *original* price?`,
+                    `Find the purchase price of a vehicle that depreciates at $${rr}\\%$ p.a. on a reducing-balance basis, if its value after $${tt}$ years is $\\$${money(V0)}$.`,
+                    `A piece of equipment depreciates at $${rr}\\%$ p.a. (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. Calculate the price it was bought for.`,
+                ]);
+                return { clue: ph0, answer: String(P0), answerDisplay: `$${money(P0)}`,
+                    worked: `$P = \\dfrac{V}{(1 - r)^n} = \\dfrac{${money(V0)}}{${1 - rr / 100}^{${tt}}} = \\$${money(P0)}$` };
+            }
+            // The first whole number of years after which the value is below a threshold X
+            const rS = rc(rng, [10, 15, 20, 25]), P1 = ri(rng, 3, 25) * 1000;
+            const vals = [];
+            for (let n = 0; n <= 8; n++) vals.push(P1 * Math.pow(1 - rS / 100, n));
+            // the threshold sits midway between the values after kS-1 and kS years, so the
+            // first year below it is kS (both values are at least $40 apart)
+            const kS = ri(rng, 2, 6);
+            const X = Math.round((vals[kS - 1] + vals[kS]) / 2);
+            const ph1 = rc(rng, [
+                `A vehicle worth $\\$${P1}$ depreciates by $${rS}\\%$ p.a. (reducing balance). After how many *whole* years will its value first be less than $\\$${X}$?`,
+                `A machine bought for $\\$${P1}$ loses $${rS}\\%$ of its value each year (reducing balance). Find the first whole number of years after which its value is below $\\$${X}$.`,
+                `An item costing $\\$${P1}$ depreciates by $${rS}\\%$ each year on a reducing-balance basis. How many whole years pass before its value drops below $\\$${X}$?`,
+            ]);
+            const steps = vals.slice(1, kS + 1).map((v, i) => `V_{${i + 1}} = ${money(v)}`).join(',\\; ');
+            return { clue: ph1, answer: String(kS), answerDisplay: `${kS} years`,
+                worked: `$${steps}$; the first value below $\\$${X}$ is after ${kS} years` };
+        }
         if (diff === 'Medium' && rng() < 0.5) {
             // Straight-line book value after t years: V = P − (P·r%)·t
             const annualLoss = P * r / 100, V = P - annualLoss * t;
@@ -6056,10 +6170,55 @@ function _genFinancialS5Op(rng, diff, op) {
     }
 
     // compound-period: compounding more than once per year
+    if (diff === 'Hard') {
+        // Hard works with the compounding period itself: the rate per period, the
+        // principal from a quarterly / monthly final amount, or the gain on yearly
+        // compounding (Core, MA5-FIN-C-02).
+        const kindH = rng();
+        if (kindH < 0.25) {
+            // rate per period: the annual rate divided by the periods per year
+            const nH = rc(rng, [2, 4]);
+            const rH = nH === 2 ? rc(rng, [4, 6, 8, 10, 12]) : rc(rng, [4, 8, 12, 16, 20]);
+            const per = nH === 2 ? 'half-yearly' : 'quarterly';
+            const phRP = rc(rng, [
+                `An investment earns $${rH}\\%$ p.a., compounded ${per}. What is the interest rate *per compounding period*? Give your answer as a percentage.`,
+                `Interest of $${rH}\\%$ per year is compounded ${per}. Find the rate charged in each compounding period, as a percentage.`,
+            ]);
+            return { clue: phRP, answer: String(rH / nH), answerDisplay: `${rH / nH}%`,
+                worked: `$\\frac{${rH}}{${nH}} = ${rH / nH}\\%$ per period` };
+        }
+        if (kindH < 0.6) {
+            // the principal from the final amount (the factor is applied with the period count)
+            const nH = rc(rng, [4, 12]), rH = rc(rng, [4, 8, 12]), tH = rc(rng, [1, 2]);
+            const factor = Math.pow(1 + rH / (100 * nH), nH * tH);
+            const PH = ri(rng, 2, 20) * 500;
+            const AH = round(PH * factor, 2);
+            const perH = nH === 4 ? 'quarterly' : 'monthly';
+            const phPH = rc(rng, [
+                `An investment earns $${rH}\\%$ p.a., compounded ${perH}. After $${tH}$ year${tH > 1 ? 's' : ''} its total value is $\\$${money(AH)}$. Find the original *principal*, to the nearest cent.`,
+                `$\\$${money(AH)}$ is the total value after $${tH}$ year${tH > 1 ? 's' : ''} of an investment earning $${rH}\\%$ p.a. compounded ${perH}. Calculate the *principal*, to the nearest cent.`,
+            ]);
+            const PHans = round(AH / factor, 2);
+            return { clue: phPH, answer: money(PHans), answerDisplay: `$${money(PHans)}`,
+                worked: `$${nH * tH}$ periods: $P = \\dfrac{${money(AH)}}{\\left(1 + \\frac{${rH}}{${100 * nH}}\\right)^{${nH * tH}}} = \\$${money(PHans)}$` };
+        }
+        // the extra amount from compounding nH times a year instead of yearly
+        const nH = rc(rng, [2, 4, 12]), rH = rc(rng, [6, 8, 10, 12]), tH = ri(rng, 1, 3);
+        const PH = ri(rng, 2, 20) * 1000;
+        const perH = nH === 2 ? 'half-yearly' : nH === 4 ? 'quarterly' : 'monthly';
+        const yearly = PH * Math.pow(1 + rH / 100, tH);
+        const periodic = PH * Math.pow(1 + rH / (100 * nH), nH * tH);
+        const gapH = round(periodic - yearly, 2);
+        const phG = rc(rng, [
+            `$\\$${PH}$ is invested at $${rH}\\%$ p.a. for $${tH}$ year${tH > 1 ? 's' : ''}. How much more is it worth if the interest is compounded ${perH} rather than yearly? Give your answer to the nearest cent.`,
+            `Compare $\\$${PH}$ invested for $${tH}$ year${tH > 1 ? 's' : ''} at $${rH}\\%$ p.a. compounded yearly with the same investment compounded ${perH}. What is the difference in the final values, to the nearest cent?`,
+        ]);
+        return { clue: phG, answer: money(gapH), answerDisplay: `$${money(gapH)}`,
+            worked: `Yearly: $${PH}(1 + ${rH / 100})^{${tH}}$; ${perH}: $${PH}\\left(1 + \\frac{${rH}}{${100 * nH}}\\right)^{${nH * tH}}$; difference $= \\$${money(gapH)}$` };
+    }
     const [P2Lo, P2Hi, nPerPool, t2Hi] =
         diff === 'Easy'   ? [1, 5,  [2, 4],     1] :
-        diff === 'Medium' ? [2, 10, [2, 4, 12], 2] :
-                            [5, 20, [4, 12],    3];
+                            [2, 10, [2, 4, 12], 2];
     const P2 = ri(rng, P2Lo, P2Hi) * 1000;
     const rAnnual = rc(rng, [4, 5, 6, 8, 10, 12]);
     const nPer = rc(rng, nPerPool);
@@ -6415,16 +6574,17 @@ function genTrigonometry(rng, diff, allowedOps) {
             worked: `$${exprTex} = ${_evFmt(v, true)}$`,
         });
         if (diff === 'Easy') {
-            const f = rc(rng, FN), ang = rc(rng, ACUTE);
-            const v = _exactTrig(f, ang);
+            // Acute angles only; a coefficient of 1 or 2 gives 9 x 2 = 18 distinct questions.
+            const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2]);
+            const v = _evScale(_exactTrig(f, ang), c);
             const ph = rc(rng, [
-                `Write the *exact value* of $\\${f} ${ang}°$.`,
-                `State the *exact value* of $\\${f} ${ang}°$.`,
-                `Find the *exact value* of $\\${f} ${ang}°$.`,
+                `Write the *exact value* of $${t(c, f, ang)}$.`,
+                `State the *exact value* of $${t(c, f, ang)}$.`,
+                `Find the *exact value* of $${t(c, f, ang)}$.`,
             ]);
             return { clue: ph,
                 answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
-                worked: `$\\${f} ${ang}° = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
+                worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
         }
         if (diff === 'Medium') {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
@@ -6590,6 +6750,37 @@ function genTrigonometry(rng, diff, allowedOps) {
         const triple = rc(rng, TRIG_TRIPLES);
         const scale = diff === 'Easy' ? ri(rng, 1, 3) : diff === 'Medium' ? ri(rng, 2, 7) : ri(rng, 3, 10);
         const angle2 = round(Math.atan2(triple.a, triple.b) * 180 / Math.PI, 1);
+        if (diff === 'Hard') {
+            // Hard: a two-step area from the hypotenuse, or the hypotenuse with the unknown
+            // as the denominator (opposite ÷ sin θ, adjacent ÷ cos θ). Answers to 1 d.p.
+            const th = angle2 * Math.PI / 180;
+            if (rng() < 0.5) {
+                const hyp3 = triple.c * scale, u3 = _geoUnit(hyp3);
+                const opp3 = hyp3 * Math.sin(th), adj3 = hyp3 * Math.cos(th);
+                const area3 = (0.5 * opp3 * adj3).toFixed(1);
+                return {
+                    clue: `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Find its *area*, correct to 1 decimal place.`,
+                    answer: area3, answerDisplay: `${area3} ${u3}²`,
+                    worked: `$\\text{opp} = ${hyp3}\\sin(${angle2}°) \\approx ${opp3.toFixed(2)}$, $\\text{adj} = ${hyp3}\\cos(${angle2}°) \\approx ${adj3.toFixed(2)}$; $A = \\frac{1}{2} \\times \\text{opp} \\times \\text{adj} \\approx ${area3}$ ${u3}²`,
+                };
+            }
+            if (rng() < 0.5) {
+                const opp3 = triple.a * scale, u3 = _geoUnit(triple.c * scale);
+                const hyp3 = (opp3 / Math.sin(th)).toFixed(1);
+                return {
+                    clue: `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
+                    answer: hyp3, answerDisplay: `${hyp3} ${u3}`,
+                    worked: `$\\text{hyp} = \\frac{${opp3}}{\\sin(${angle2}°)} \\approx ${hyp3}$ ${u3}`,
+                };
+            }
+            const adj3 = triple.b * scale, u3 = _geoUnit(triple.c * scale);
+            const hyp4 = (adj3 / Math.cos(th)).toFixed(1);
+            return {
+                clue: `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
+                answer: hyp4, answerDisplay: `${hyp4} ${u3}`,
+                worked: `$\\text{hyp} = \\frac{${adj3}}{\\cos(${angle2}°)} \\approx ${hyp4}$ ${u3}`,
+            };
+        }
         // Find-hypotenuse variant (Medium/Hard, 25%)
         if (diff !== 'Easy' && rng() < 0.25) {
             const opp2 = triple.a * scale, hyp2 = triple.c * scale;
@@ -8827,8 +9018,9 @@ function genIndices(rng, diff, allowedOps) {
 
     if (op === 'indices-power') {
         if (diff === 'Easy') {
-            const base = ri(rng, 2, 3);
-            const m = ri(rng, 2, 3), n = 2;
+            // 4 x 3 = 12 (base, m) pairs, so a page can hold 12 different questions.
+            const base = ri(rng, 2, 5);
+            const m = ri(rng, 2, 4), n = 2;
             const prod = m * n;
             const ans = Math.pow(base, prod);
             if (ans > 999999) return null;
@@ -9227,7 +9419,7 @@ function genIndices(rng, diff, allowedOps) {
 
     // indices-negative: a^(-n) = 1/a^n, plus reciprocal-base evaluation
     if (diff === 'Easy') {
-        const base = ri(rng, 2, 4);
+        const base = ri(rng, 2, 9);   // 8 bases x 2 forms = 16 distinct questions
         if (rng() < 0.5) {
             // reciprocal base: (1/a)^(-1) = a
             return { clue: `${verb}\n$\\left(\\frac{1}{${base}}\\right)^{-1}$`, answer: String(base), answerDisplay: `$${base}$`,
@@ -9438,11 +9630,13 @@ function genAlgebraicIndices(rng, diff, allowedOps) {
     // -------- zero index (Stage 5): x^0 = 1 --------
     if (op === 'alg-zero') {
         if (diff === 'Easy') {
+            // A letter or a number base: each base gives a different question.
+            const base = rng() < 0.5 ? v : String(ri(rng, 2, 9));
             return {
-                clue: `${simp}\n$${v}^{0}$`,
+                clue: `${simp}\n$${base}^{0}$`,
                 answer: '1',
                 answerDisplay: '$1$',
-                worked: `Any non-zero base to the power $0$ equals $1$, so $${v}^0 = 1$.`,
+                worked: `Any non-zero base to the power $0$ equals $1$, so $${base}^0 = 1$.`,
             };
         }
         if (diff === 'Medium') {
@@ -10486,11 +10680,16 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         ];
         if (diff === 'Easy') {
             const t = rc(rng, tests);
+            // Named wordings: the triangle names are maths, so each name pair is its own question
+            // (4 pairs x 4 tests = 16), on top of the four unnamed wordings.
+            const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
             return {
                 clue: rc(rng, [
                     `Two triangles share ${t.desc}. State the *congruence test* that applies.`,
                     `Two triangles have ${t.desc}. Which *congruence test* applies?`,
                     `Two triangles have ${t.desc}. Name the test that proves they are congruent.`,
+                    `Triangles $${n1}$ and $${n2}$ share ${t.desc}. State the *congruence test* that applies.`,
+                    `Triangles $${n1}$ and $${n2}$ have ${t.desc}. Which *congruence test* applies?`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -10506,9 +10705,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 clue: rc(rng, [
                     'The markings show the equal sides and angles in two triangles. Which *congruence test* proves the triangles are congruent?',
                     'Equal sides and angles are marked on each triangle. State the *congruence test* that proves they are congruent.',
-                    `Triangles ${n1} and ${n2} are marked as shown. Which *congruence test* proves they are congruent?`,
-                    `Triangles ${n1} and ${n2} have equal parts marked. State the *congruence test* that proves they are congruent.`,
-                    `Use the markings on triangles ${n1} and ${n2} to name the *congruence test* that proves they are congruent.`,
+                    `Triangles $${n1}$ and $${n2}$ are marked as shown. Which *congruence test* proves they are congruent?`,
+                    `Triangles $${n1}$ and $${n2}$ have equal parts marked. State the *congruence test* that proves they are congruent.`,
+                    `Use the markings on triangles $${n1}$ and $${n2}$ to name the *congruence test* that proves they are congruent.`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -11598,7 +11797,10 @@ function genVolume(rng, diff, allowedOps) {
 
     // sphere: V = 4/3 π r³ (r a multiple of 3 → integer coefficient of π).
     // Easy: radius; Medium: diameter, or numeric with π ≈ 3.14; Hard: hemisphere, or find the radius from the volume.
-    const r = rc(rng, [3, 6, 9, 12]), coeff = 4 * r * r * r / 3;
+    // r a multiple of 3 (so the π coefficient is whole); twelve radii give twelve distinct questions.
+    // Easy keeps the radius small (≤ 18) and varies the unit so a page has 12
+    // different spheres; Medium and Hard go up to 24.
+    const r = rc(rng, diff === 'Easy' ? [3, 6, 9, 12, 15, 18] : [3, 6, 9, 12, 15, 18, 21, 24]), coeff = 4 * r * r * r / 3;
     if (diff === 'Hard') {
         if (rng() < 0.5) {
             const hc = 2 * r * r * r / 3;
@@ -11643,20 +11845,21 @@ function genVolume(rng, diff, allowedOps) {
             worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${r * r * r} = ${num}\\text{ cm}^3$`,
             diagram: solid('sphere', { r }, 'V') };
     }
+    const u = rc(rng, ['mm', 'cm', 'm']);
     const sphClue = rc(rng, [
-        `Find the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-        `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-        `Determine the volume of a sphere of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-        `What is the volume of a sphere with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
-        `A sphere has a radius of $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
-        `A spherical ball has radius $${r}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
-        `What is the volume of a sphere of radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
-        `A sphere has a radius of $${r}\\text{ cm}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
+        `Find the volume of a sphere with radius $${r}\\text{ ${u}}$. Leave your answer in terms of $\\pi$.`,
+        `Calculate the volume of a sphere with radius $${r}\\text{ ${u}}$. Leave your answer in terms of $\\pi$.`,
+        `Determine the volume of a sphere of radius $${r}\\text{ ${u}}$. Leave your answer in terms of $\\pi$.`,
+        `What is the volume of a sphere with radius $${r}\\text{ ${u}}$? Leave your answer in terms of $\\pi$.`,
+        `A sphere has a radius of $${r}\\text{ ${u}}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+        `A spherical ball has radius $${r}\\text{ ${u}}$. Calculate its volume in terms of $\\pi$.`,
+        `What is the volume of a sphere of radius $${r}\\text{ ${u}}$? Leave your answer in terms of $\\pi$.`,
+        `A sphere has a radius of $${r}\\text{ ${u}}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
     ]);
     return { clue: sphClue,
-        answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
-        worked: `$V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\times ${r * r * r} = ${coeff}\\pi\\text{ cm}^3$`,
-        diagram: solid('sphere', { r }, 'V') };
+        answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ ${u}}^3$`,
+        worked: `$V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\times ${r * r * r} = ${coeff}\\pi\\text{ ${u}}^3$`,
+        diagram: solid('sphere', { r }, 'V', { unit: u }) };
 }
 
 // ---- Time: 24-hour conversion, elapsed time, time zones ----
@@ -12198,6 +12401,13 @@ function genDataViz(rng, diff, allowedOps) {
 //                  context-free "square, add, root" warm-up.
 //   'short-side' — find a or b (applied ladder, two-step area).
 //   'triads'     — verify whether 3 given side lengths satisfy a²+b²=c².
+// Fixed triples (a, b, c), a < b < c, each checked as a²+b²=c². Easy uses the
+// first 13 (c ≤ 35); Medium uses all of them. Each triple is a distinct question,
+// so a page can fill 12 without repeating a question.
+const EASY_TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25],
+    [15, 20, 25], [10, 24, 26], [18, 24, 30], [20, 21, 29], [21, 28, 35], [16, 30, 34]];
+const TRIPLES = [...EASY_TRIPLES, [9, 40, 41], [11, 60, 61], [16, 63, 65], [20, 48, 52], [28, 45, 53]];
+
 function _pythagTriple(rng, maxM) {
     // m > n > 0 → a = m²−n², b = 2mn, c = m²+n² is always a Pythagorean triple.
     for (let t = 0; t < 30; t++) {
@@ -12267,7 +12477,7 @@ function _genPythagIdentify(rng, diff) {
             worked: `Pythagoras' theorem: $a^2+b^2=c^2$.` };
     }
     // The triangle clue states its side lengths so each wording is a distinct question.
-    const [a, b, c] = _pythagTriple(rng, 4);
+    const [a, b, c] = rc(rng, EASY_TRIPLES);
     const hypClue = rc(rng, [
         `The right-angled triangle shown has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
         `A right-angled triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
@@ -12314,8 +12524,16 @@ function _genPythagTriad(rng, diff) {
 
     // Easy: small triples, longest side last. Medium: the same check, but the three sides are
     // listed in a shuffled order, so the longest side has to be identified before comparing.
-    let [a, b, c] = _pythagTriple(rng, diff === 'Easy' ? 3 : 5);
-    if (rng() < 0.5) c += ri(rng, 1, 2);
+    let a, b, c;
+    if (diff === 'Easy') {
+        // Easy: sides at most 15. Half the time a Pythagorean triple, otherwise a near miss
+        // with fresh whole numbers, so each question has its own sides.
+        if (rng() < 0.5) [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15]]);
+        else { a = ri(rng, 3, 12); b = ri(rng, a + 1, 13); c = ri(rng, b + 1, 15); }
+    } else {
+        [a, b, c] = _pythagTriple(rng, 5);
+        if (rng() < 0.5) c += ri(rng, 1, 2);
+    }
     let sides = [a, b, c];
     if (diff === 'Medium') {
         for (let i = sides.length - 1; i > 0; i--) { const j = ri(rng, 0, i); [sides[i], sides[j]] = [sides[j], sides[i]]; }
@@ -12452,8 +12670,8 @@ function _pythagLegClue(rng, a, c) {
 
 function _genPythagShortSide(rng, diff) {
     if (diff === 'Easy') {
-        // Small Pythagorean triples (c at most 25), so Easy has enough distinct questions.
-        const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]]);
+        // Small Pythagorean triples (c at most 35), so Easy has enough distinct questions.
+        const [a, b, c] = rc(rng, EASY_TRIPLES);
         return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
@@ -12461,7 +12679,7 @@ function _genPythagShortSide(rng, diff) {
     }
 
     if (diff === 'Medium') {
-        const [a, b, c] = _pythagTriple(rng, 4);
+        const [a, b, c] = rc(rng, TRIPLES);
         return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
@@ -12634,7 +12852,8 @@ function genNetworks(rng, diff, allowedOps) {
         const degrees = Array.from({ length: n }, () => ri(rng, 1, 5));
         let sum = degrees.reduce((a, b) => a + b, 0);
         if (sum % 2 !== 0) { degrees[0] += 1; sum += 1; }   // even sum ⇒ whole edges
-        const E = sum / 2;
+        // Easy gives the edge count directly (3-16 gives 14 distinct questions).
+        const E = diff === 'Easy' ? ri(rng, 3, 16) : sum / 2;
         if (diff === 'Easy') {
             return { clue: rc(rng, [
                     `A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
@@ -13124,8 +13343,8 @@ function genFunctions(rng, diff, allowedOps) {
     }
 
     if (op === 'domain-range' && diff === 'Easy') {
-        // one direct step: the denominator cannot be zero
-        const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+        // one direct step: the denominator cannot be zero (12 values of h, so 12 distinct questions)
+        const h = rc(rng, [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]);
         return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
                 `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
@@ -13387,6 +13606,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
     const results = [];
     const seenClues = new Set();
+    const seenRepeatKeys = new Set();   // maths key + answer of each accepted question
     const shapeCount = {};
     // Variety floor: at most 3 questions per "shape" (clue with digits
     // wildcarded) per set, so one template can't dominate a page. 3 balances
@@ -13458,11 +13678,18 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         if (seenClues.has(q.clue)) continue;
 
+        // Same maths and same answer as a question already on the page (e.g.
+        // "Evaluate $5^0$" and "Find the value of $5^0$"): redraw. Bounded by
+        // maxAttempts, so a small pool yields a shorter page instead of looping.
+        const rk = repeatKey({ clue: q.clue, answer: ans, answerDisplay: displayStr, diagram: q.diagram });
+        if (rk != null && seenRepeatKeys.has(rk)) continue;
+
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
         shapeCount[shape] = (shapeCount[shape] || 0) + 1;
         if (shapeCount[shape] > MAX_SAME_SHAPE) continue;
 
         seenClues.add(q.clue);
+        if (rk != null) seenRepeatKeys.add(rk);
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
             topic: st,                          // the topic the user selected (SUB_OPS key)
