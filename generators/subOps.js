@@ -143,6 +143,7 @@ export const SUB_OPS = {
         { key: 'trig-3d',       label: '3D trigonometry',   group: 'Applications', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'obtuse-angles', label: 'Obtuse angles',     group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
         { key: 'trig-equations', label: 'Trig equations',   group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
+        { key: 'trig-graphs',   label: 'Unit circle & trig graphs', group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
     ],
     'Non-linear Relationships': [
         { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
@@ -238,10 +239,12 @@ export const SUB_OPS = {
         { key: 'congruent-tests',   label: 'Congruence tests', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
         { key: 'similar-ratio',     label: 'Similarity scale factor', stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
         { key: 'similar-area-volume', label: 'Area & volume ratios (k², k³)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
+        { key: 'circle-geometry',   label: 'Circle geometry', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-CIR-P-01', pathTags: ['Ext'] },
     ],
     'Variation & Rates of Change': [
         { key: 'direct-variation',   label: 'Direct variation  y = kx', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'inverse-variation',  label: 'Inverse variation  y = k/x', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
+        { key: 'rates-of-change',    label: 'Rates of change & distance–time graphs', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-02', pathTags: ['Stn', 'Adv'] },
     ],
     // ─── Measurement & Space focus areas (NESA structure) ───────────────
     'Length': [

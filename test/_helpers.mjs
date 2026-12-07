@@ -30,6 +30,7 @@ export const VALID_DIAGRAMS = new Set([
     'coord-circle', 'semicircle', 'hyperbola', 'network', 'solid',
     'stem-leaf', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'dot-plot', 'scatter',
     'scene', 'bearing', 'cuboid-diag', 'line-graph', 'similar', 'congruent', 'quad-angles', 'clock', 'fraction',
+    'circle-theorem', 'distance-time',
 ]);
 
 // Generate with the right stage / includePath for the given topic.

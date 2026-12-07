@@ -6330,12 +6330,137 @@ function _trigSolutions(f, neg, alpha) {
 const _toRad = (d) => d * Math.PI / 180;
 const _toDeg = (r) => r * 180 / Math.PI;
 
+// ============================================================
+// UNIT CIRCLE & TRIG GRAPHS (Stage 5 Path, MA5-TRG-P-02)
+//   Easy   — coordinates on the unit circle, or the sign of a ratio in a quadrant
+//   Medium — features of y = a sin x + c and y = a cos x + c for 0° ≤ x ≤ 360°
+//   Hard   — the x-values where a sine or cosine graph meets a horizontal line
+// ============================================================
+function _trigQuadrant(th) { return th < 90 ? 1 : th < 180 ? 2 : th < 270 ? 3 : 4; }
+
+function _genTrigGraphs(rng, diff) {
+    if (diff === 'Easy') {
+        if (rng() < 0.5) {
+            // The point on the unit circle at 0°, 90°, 180°, 270°, 360° is (cos θ, sin θ)
+            const th = rc(rng, [0, 90, 180, 270, 360]);
+            const axis = rc(rng, ['x', 'y']);
+            const rad = th * Math.PI / 180;
+            const val = Math.round(axis === 'x' ? Math.cos(rad) : Math.sin(rad)) || 0;
+            return {
+                clue: rc(rng, [
+                    `A point $P$ lies on the unit circle at angle $${th}$° measured anticlockwise from the positive $x$-axis. Find the $${axis}$-coordinate of $P$.`,
+                    `The unit circle has centre $O$. Point $P$ is at $${th}$° anticlockwise from the positive $x$-axis. What is the $${axis}$-coordinate of $P$?`,
+                ]),
+                answer: String(val),
+                answerDisplay: `$${val}$`,
+                worked: `$P = (\\cos ${th}°, \\sin ${th}°)$, so the ${axis}-coordinate is ${val}.`,
+            };
+        }
+        // Sign of a trig ratio from the quadrant (θ is never a multiple of 90°)
+        const th = ri(rng, 91, 359);
+        if (th % 90 === 0) return _genTrigGraphs(rng, diff);
+        const f = rc(rng, ['sin', 'cos', 'tan']);
+        const rad = th * Math.PI / 180;
+        const v = f === 'sin' ? Math.sin(rad) : f === 'cos' ? Math.cos(rad) : Math.tan(rad);
+        const sgn = v > 0 ? 'positive' : 'negative';
+        return {
+            clue: rc(rng, [
+                `State whether $\\${f} ${th}$° is positive or negative.`,
+                `Is $\\${f} ${th}$° positive or negative?`,
+            ]),
+            answer: sgn,
+            answerDisplay: sgn.charAt(0).toUpperCase() + sgn.slice(1),
+            worked: `${th}° lies in quadrant ${_trigQuadrant(th)}, where $\\${f}$ is ${sgn}.`,
+        };
+    }
+
+    if (diff === 'Medium') {
+        const f = rc(rng, ['sin', 'cos']);
+        const a = ri(rng, 2, 6), c = ri(rng, -4, 4);
+        const fn = `$y = ${a}\\${f} x${_algTerm(c)}$`;
+        const ff = `$y = \\${f} x$`;
+        const fam = rc(rng, ['max', 'min', 'xmax', 'xmin', 'xint', 'amp']);
+        const dom = '$0° \\le x \\le 360°$';
+        if (fam === 'max') {
+            return {
+                clue: rc(rng, [`Find the maximum value of ${fn} for ${dom}.`, `State the greatest value of ${fn} for ${dom}.`]),
+                answer: String(a + c), answerDisplay: `${a + c}`,
+                worked: `The largest value of $\\${f} x$ is $1$, so the largest $y$ is $${a} \\times 1 ${c < 0 ? '-' : '+'} ${Math.abs(c)} = ${a + c}$.`,
+            };
+        }
+        if (fam === 'min') {
+            return {
+                clue: rc(rng, [`Find the minimum value of ${fn} for ${dom}.`, `State the least value of ${fn} for ${dom}.`]),
+                answer: String(c - a), answerDisplay: `${c - a}`,
+                worked: `The smallest value of $\\${f} x$ is $-1$, so the smallest $y$ is $${a} \\times (-1) ${c < 0 ? '-' : '+'} ${Math.abs(c)} = ${c - a}$.`,
+            };
+        }
+        if (fam === 'xmax' || fam === 'xmin') {
+            const hi = fam === 'xmax';
+            const ans = f === 'sin' ? (hi ? 90 : 270) : (hi ? 0 : 180);
+            return {
+                clue: rc(rng, [
+                    `For ${dom}, find the smallest value of $x$ at which ${fn} reaches its ${hi ? 'maximum' : 'minimum'} value.`,
+                    `On ${dom}, at what value of $x$ does ${fn} first reach its ${hi ? 'greatest' : 'least'} value?`,
+                ]),
+                answer: String(ans), answerDisplay: `$${ans}$°`,
+                worked: `$\\${f} x$ is ${hi ? 'largest' : 'smallest'} at $x = ${ans}°$ in this range.`,
+            };
+        }
+        if (fam === 'xint') {
+            const n = f === 'sin' ? 3 : 2;
+            return {
+                clue: rc(rng, [
+                    `How many $x$-intercepts does ${ff} have for ${dom}?`,
+                    `Count the points where ${ff} crosses the $x$-axis for ${dom}.`,
+                ]),
+                answer: String(n), answerDisplay: `${n}`,
+                worked: f === 'sin' ? `Sine is zero at $0°$, $180°$ and $360°$, so there are ${n} intercepts.` : `Cosine is zero at $90°$ and $270°$, so there are ${n} intercepts.`,
+            };
+        }
+        return {
+            clue: rc(rng, [`State the amplitude of ${fn}.`, `What is the amplitude of ${fn}?`]),
+            answer: String(a), answerDisplay: `${a}`,
+            worked: `The amplitude of $a\\${f} x + c$ is $|a| = ${a}$; the shift $c$ does not change it.`,
+        };
+    }
+
+    // Hard: solve f(x) = k on the graph for 0° ≤ x ≤ 360° (two solutions)
+    const f = rc(rng, ['sin', 'cos']);
+    const neg = rng() < 0.5;
+    let rhs, sols, alphaTxt;
+    if (rng() < 0.4) {
+        const alpha = rc(rng, [30, 45, 60]);
+        sols = _trigSolutions(f, neg, alpha);
+        rhs = `${neg ? '-' : ''}${_EX_RATIO_TEX[f][alpha]}`;
+        alphaTxt = `${alpha}`;
+    } else {
+        const v = ri(rng, 10, 95) / 100;
+        const alpha = _toDeg(f === 'sin' ? Math.asin(v) : Math.acos(v));
+        if (Math.abs(alpha - Math.floor(alpha) - 0.5) < 0.05) return _genTrigGraphs(rng, diff);
+        sols = _trigSolutions(f, neg, alpha).map(x => Math.round(x));
+        rhs = `${neg ? '-' : ''}${v}`;
+        alphaTxt = `${round(alpha, 1)}`;
+    }
+    return {
+        clue: rc(rng, [
+            `The graph of $y = \\${f} x$ for $0° \\le x \\le 360°$ meets the line $y = ${rhs}$ at two points. Find the $x$-coordinate of each point, smaller first, to the nearest degree.`,
+            `Solve $\\${f} x = ${rhs}$ for $0° \\le x \\le 360°$, giving both answers to the nearest degree.`,
+        ]),
+        answer: sols.join(','),
+        answerDisplay: `$x = ${sols.join('°, ')}°$`,
+        worked: `The reference angle is $${alphaTxt}°$. Using symmetry of the ${f} graph, $x = ${sols.join('°$ and $x = ')}°$.`,
+    };
+}
+
 function genTrigonometry(rng, diff, allowedOps) {
     const OPS = ['find-side', 'find-angle', 'applications', 'sine-rule', 'cosine-rule',
-                 'area-rule', 'exact-values', 'trig-equations', 'trig-3d', 'obtuse-angles', 'bearings'];
+                 'area-rule', 'exact-values', 'trig-equations', 'trig-3d', 'obtuse-angles', 'bearings',
+                 'trig-graphs'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+    if (op === 'trig-graphs') return _genTrigGraphs(rng, diff);
 
     // ---- Sine rule (MA5-TRG-C-02) ----
     //   Easy   — two angles and a side: find a side
@@ -10665,11 +10790,207 @@ function _similarAreaVolume(rng, diff) {
 // PROPERTIES OF GEOMETRICAL FIGURES (Stage 5)
 // Congruence tests, similarity ratio, quadrilateral properties
 // ============================================================
+// ============================================================
+// CIRCLE GEOMETRY (Stage 5 Path, MA5-CIR-P-01)
+// Circle theorems. Diagrams are drawn in units of the radius with centre O at (0,0);
+// point index -1 in a diagram means O. Every answer gives the angle (or length) and
+// the theorem that justifies it.
+// ============================================================
+const _onCirc = (deg) => ({ x: Math.cos(deg * Math.PI / 180), y: Math.sin(deg * Math.PI / 180) });
+
+function _genCircleGeometry(rng, diff) {
+    if (diff === 'Easy') {
+        const k = ri(rng, 0, 3);
+        if (k === 0) {
+            // Angle at the centre is twice the angle at the circumference (one step)
+            const t = ri(rng, 20, 75);
+            const A = 200, B = 200 + 2 * t, C = 20 + t;
+            const pA = _onCirc(A), pB = _onCirc(B), pC = _onCirc(C);
+            return {
+                clue: rc(rng, [
+                    `$A$, $B$ and $C$ lie on a circle with centre $O$, and $\\angle ACB = ${t}$°. Find $\\angle AOB$.`,
+                    `Points $A$, $B$ and $C$ are on a circle with centre $O$. $\\angle ACB = ${t}$°. Calculate $\\angle AOB$.`,
+                    `The circle has centre $O$. $\\angle ACB = ${t}$° where $C$ is on the circle. Find $\\angle AOB$, the angle at the centre standing on the same arc $AB$.`,
+                ]),
+                answer: String(2 * t),
+                answerDisplay: `$${2 * t}$° (angle at centre = 2 × circumference angle)`,
+                worked: `Angle at the centre is twice the angle at the circumference: $\\angle AOB = 2 \\times ${t}° = ${2 * t}°$.`,
+                diagram: { type: 'circle-theorem', essential: true,
+                    pts: [{ n: 'A', ...pA }, { n: 'B', ...pB }, { n: 'C', ...pC }],
+                    edges: [[0, 2], [2, 1], [-1, 0], [-1, 1]],
+                    angles: [{ at: -1, from: 0, to: 1, v: '?' }, { at: 2, from: 0, to: 1, v: `${t}°` }] },
+            };
+        }
+        if (k === 1) {
+            // Angle in a semicircle is 90° (one step)
+            const c = ri(rng, 50, 130);
+            return {
+                clue: rc(rng, [
+                    `$AB$ is a diameter of a circle with centre $O$, and $C$ is another point on the circle. Find $\\angle ACB$.`,
+                    `Points $A$, $B$ and $C$ lie on a circle. $AB$ is a diameter. Find $\\angle ACB$.`,
+                    `$AB$ is a diameter of the circle, centre $O$. $C$ is any point on the circle, not $A$ or $B$. Find $\\angle ACB$.`,
+                ]),
+                answer: '90',
+                answerDisplay: '$90$° (angle in a semicircle)',
+                worked: 'An angle in a semicircle is a right angle, so $\\angle ACB = 90°$.',
+                diagram: { type: 'circle-theorem', essential: true,
+                    pts: [{ n: 'A', x: -1, y: 0 }, { n: 'B', x: 1, y: 0 }, { n: 'C', ..._onCirc(c) }],
+                    edges: [[0, 1], [0, 2], [2, 1]],
+                    angles: [{ at: 2, from: 0, to: 1, v: '?' }] },
+            };
+        }
+        if (k === 2) {
+            // Opposite angles of a cyclic quadrilateral are supplementary (one step)
+            const a = ri(rng, 60, 120);
+            const x4 = Math.round((360 - 2 * a) * 0.4), x1 = Math.round(a * 0.6), x2 = 2 * a - x1;
+            const pA = 200, pB = pA + x4, pC = pB + x1, pD = pC + x2;
+            return {
+                clue: rc(rng, [
+                    `$ABCD$ is a cyclic quadrilateral (all four vertices lie on a circle). $\\angle DAB = ${a}$°. Find $\\angle BCD$.`,
+                    `Quadrilateral $ABCD$ has all its vertices on a circle. $\\angle DAB = ${a}$°. Calculate $\\angle BCD$.`,
+                    `$A$, $B$, $C$ and $D$ lie on a circle, in that order. $\\angle DAB = ${a}$°. Find the angle $\\angle BCD$.`,
+                ]),
+                answer: String(180 - a),
+                answerDisplay: `$${180 - a}$° (opposite angles of a cyclic quad sum to 180°)`,
+                worked: `Opposite angles of a cyclic quadrilateral add to $180°$: $\\angle BCD = 180 - ${a} = ${180 - a}°$.`,
+                diagram: { type: 'circle-theorem', essential: true,
+                    pts: [{ n: 'A', ..._onCirc(pA) }, { n: 'B', ..._onCirc(pB) }, { n: 'C', ..._onCirc(pC) }, { n: 'D', ..._onCirc(pD) }],
+                    edges: [[0, 1], [1, 2], [2, 3], [3, 0]],
+                    angles: [{ at: 0, from: 3, to: 1, v: `${a}°` }, { at: 2, from: 1, to: 3, v: '?' }] },
+            };
+        }
+        // Angles in the same segment are equal (one step)
+        // Chord AB subtends 2t on the minor arc, so C and D (on the major arc) both see it at t
+        const t = ri(rng, 25, 75);
+        const pA = 200, pB = 200 + 2 * t, major = 360 - 2 * t;
+        const pC = pB + ri(rng, Math.round(major * 0.15), Math.round(major * 0.4));
+        const pD = pB + ri(rng, Math.round(major * 0.6), Math.round(major * 0.85));
+        return {
+            clue: rc(rng, [
+                `$A$, $B$, $C$ and $D$ lie on a circle, and $\\angle ACB = ${t}$°. Find $\\angle ADB$.`,
+                `Points $A$, $B$, $C$ and $D$ are on the same circle. $\\angle ACB = ${t}$°. Calculate $\\angle ADB$.`,
+                `$C$ and $D$ are both on the same arc $AB$ of a circle. $\\angle ACB = ${t}$°. Find $\\angle ADB$.`,
+            ]),
+            answer: String(t),
+            answerDisplay: `$${t}$° (angles in the same segment are equal)`,
+            worked: `Angles subtended by the same arc $AB$ are equal, so $\\angle ADB = \\angle ACB = ${t}°$.`,
+            diagram: { type: 'circle-theorem', essential: true,
+                pts: [{ n: 'A', ..._onCirc(pA) }, { n: 'B', ..._onCirc(pB) }, { n: 'C', ..._onCirc(pC) }, { n: 'D', ..._onCirc(pD) }],
+                edges: [[0, 1], [0, 2], [2, 1], [0, 3], [3, 1]],
+                angles: [{ at: 2, from: 0, to: 1, v: `${t}°` }, { at: 3, from: 0, to: 1, v: '?' }] },
+        };
+    }
+
+    if (diff === 'Medium') {
+        const k = ri(rng, 0, 2);
+        if (k === 0) {
+            // Isosceles triangle from two radii, then the angle at the circumference (two steps)
+            const t = ri(rng, 15, 70);
+            const a0 = ri(rng, 0, 359), arc = 180 - 2 * t;
+            const bDeg = a0 + arc, cDeg = (bDeg + a0 + 360) / 2;
+            return {
+                clue: rc(rng, [
+                    `$O$ is the centre of a circle, and $A$, $B$ and $C$ are points on it, with $C$ on the major arc $AB$. $OA$ and $OB$ are radii and $\\angle OAB = ${t}$°. Find $\\angle ACB$.`,
+                    `The centre of a circle is $O$. $C$ lies on the major arc $AB$. Given $\\angle OAB = ${t}$° and $OA = OB$ (radii), find $\\angle ACB$.`,
+                ]),
+                answer: String(90 - t),
+                answerDisplay: `$${90 - t}$° (half the angle at the centre)`,
+                worked: `Triangle $OAB$ is isosceles, so $\\angle AOB = 180 - 2 \\times ${t} = ${arc}°$. Then $\\angle ACB = \\frac{1}{2} \\times ${arc} = ${90 - t}°$.`,
+                diagram: { type: 'circle-theorem', essential: true,
+                    pts: [{ n: 'A', ..._onCirc(a0) }, { n: 'B', ..._onCirc(bDeg) }, { n: 'C', ..._onCirc(cDeg) }],
+                    edges: [[-1, 0], [-1, 1], [0, 1], [0, 2], [2, 1]],
+                    angles: [{ at: 0, from: -1, to: 1, v: `${t}°` }, { at: 2, from: 0, to: 1, v: '?' }] },
+            };
+        }
+        if (k === 1) {
+            // Tangent is perpendicular to the radius, then the angle sum of triangle OAT (two steps)
+            const t = ri(rng, 25, 55), a0 = ri(rng, 0, 359);
+            const cs = Math.cos(t * Math.PI / 180);
+            const T = { x: Math.cos((a0 + t) * Math.PI / 180) / cs, y: Math.sin((a0 + t) * Math.PI / 180) / cs };
+            const A = _onCirc(a0);
+            return {
+                clue: rc(rng, [
+                    `$AT$ is a tangent to a circle with centre $O$, touching the circle at $A$. $\\angle AOT = ${t}$°. Find $\\angle ATO$.`,
+                    `$T$ is a point outside a circle with centre $O$. $TA$ is a tangent touching the circle at $A$. $\\angle AOT = ${t}$°. Calculate $\\angle ATO$.`,
+                ]),
+                answer: String(90 - t),
+                answerDisplay: `$${90 - t}$° (tangent is perpendicular to the radius)`,
+                worked: `The tangent is perpendicular to the radius, so $\\angle OAT = 90°$. Then $\\angle ATO = 180 - 90 - ${t} = ${90 - t}°$.`,
+                diagram: { type: 'circle-theorem', essential: true,
+                    pts: [{ n: 'A', ...A }, { n: 'T', ...T }],
+                    edges: [[-1, 0], [0, 1], [-1, 1]],
+                    angles: [{ at: 0, from: -1, to: 1, right: true }, { at: -1, from: 0, to: 1, v: `${t}°` }, { at: 1, from: -1, to: 0, v: '?' }] },
+            };
+        }
+        // Two tangents from an external point are equal: kite OAPB has right angles (two steps)
+        const p = ri(rng, 60, 120), c = 180 - p, h = c / 2;
+        const pP = { x: 1 / Math.cos(h * Math.PI / 180), y: 0 };
+        return {
+            clue: rc(rng, [
+                `$PA$ and $PB$ are tangents to a circle with centre $O$, touching the circle at $A$ and $B$. $\\angle APB = ${p}$°. Find $\\angle AOB$.`,
+                `Two tangents from the point $P$ touch a circle, centre $O$, at $A$ and $B$. $\\angle APB = ${p}$°. Calculate $\\angle AOB$.`,
+            ]),
+            answer: String(c),
+            answerDisplay: `$${c}$° (quadrilateral OAPB, right angles at A and B)`,
+            worked: `Quadrilateral $OAPB$ has right angles at $A$ and $B$ (tangent perpendicular to radius), so $\\angle AOB = 360 - 90 - 90 - ${p} = ${c}°$.`,
+            diagram: { type: 'circle-theorem', essential: true,
+                pts: [{ n: 'A', ..._onCirc(-h) }, { n: 'B', ..._onCirc(h) }, { n: 'P', ...pP }],
+                edges: [[-1, 0], [-1, 1], [2, 0], [2, 1], [-1, 2, 'dash']],
+                angles: [{ at: 0, from: -1, to: 2, right: true }, { at: 1, from: -1, to: 2, right: true },
+                    { at: 2, from: 0, to: 1, v: `${p}°` }, { at: -1, from: 0, to: 1, v: '?' }] },
+        };
+    }
+
+    // Hard: a chord and Pythagoras, or a tangent length and Pythagoras
+    const [a, b, c] = rc(rng, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]);
+    const kk = rc(rng, [1, 2]);
+    if (rng() < 0.5) {
+        // Chord: radius c, distance a from the centre to the chord, half-chord b (Pythagoras)
+        const R = c * kk, dist = a * kk, half = b * kk;
+        return {
+            clue: rc(rng, [
+                `A circle has centre $O$ and radius $${R}$ cm. A chord $AB$ is $${dist}$ cm from $O$, measured along the perpendicular from $O$ to the chord, which meets it at $M$. Find the length of $AB$.`,
+                `The radius of a circle, centre $O$, is $${R}$ cm. The perpendicular from $O$ to the chord $AB$ has length $${dist}$ cm. Calculate the length of $AB$.`,
+                `Chord $AB$ of a circle with centre $O$ is bisected by the perpendicular from $O$, which has length $${dist}$ cm. If the radius is $${R}$ cm, find the length of $AB$.`,
+                `A chord $AB$ is $${dist}$ cm from the centre $O$ of a circle of radius $${R}$ cm. Find the full length of the chord $AB$.`,
+            ]),
+            answer: String(2 * half),
+            answerDisplay: `${2 * half} cm`,
+            worked: `The perpendicular from $O$ bisects the chord, so $\\frac{AB}{2} = \\sqrt{${R}^2 - ${dist}^2} = ${half}$ cm, and $AB = ${2 * half}$ cm.`,
+            diagram: { type: 'circle-theorem', essential: true,
+                pts: [{ n: 'A', x: -b / c, y: -a / c }, { n: 'B', x: b / c, y: -a / c }, { n: '', x: 0, y: -a / c }],
+                edges: [[-1, 0], [-1, 1], [-1, 2, 'dash'], [0, 1]],
+                angles: [{ at: 2, from: -1, to: 0, right: true }],
+                lengths: [{ from: -1, to: 0, v: `${R} cm` }, { from: -1, to: 2, v: `${dist} cm` }, { from: 0, to: 1, v: '?' }] },
+        };
+    }
+    // Tangent: radius a, centre-to-point distance c, tangent length b (Pythagoras)
+    const r = a * kk, OP = c * kk, tl = b * kk;
+    return {
+        clue: rc(rng, [
+            `$PT$ is a tangent to a circle with centre $O$, touching the circle at $T$. The radius is $${r}$ cm and $OP = ${OP}$ cm. Find the length of the tangent $PT$.`,
+            `A tangent $PT$ touches a circle, centre $O$, at $T$. If $OT = ${r}$ cm and $OP = ${OP}$ cm, calculate $PT$.`,
+            `From an external point $P$, a tangent $PT$ touches a circle with centre $O$ at $T$. Given $OT = ${r}$ cm and $OP = ${OP}$ cm, find the tangent length $PT$.`,
+            `$P$ is $${OP}$ cm from the centre $O$ of a circle of radius $${r}$ cm. Find the length of the tangent from $P$ to the circle.`,
+        ]),
+        answer: String(tl),
+        answerDisplay: `${tl} cm`,
+        worked: `The tangent is perpendicular to the radius, so $PT = \\sqrt{${OP}^2 - ${r}^2} = ${tl}$ cm.`,
+        diagram: { type: 'circle-theorem', essential: true,
+            pts: [{ n: 'T', x: a / c, y: b / c }, { n: 'P', x: c / a, y: 0 }],
+            edges: [[-1, 0], [0, 1], [-1, 1, 'dash']],
+            angles: [{ at: 0, from: -1, to: 1, right: true }],
+            lengths: [{ from: -1, to: 0, v: `${r} cm` }, { from: -1, to: 1, v: `${OP} cm` }, { from: 0, to: 1, v: '?' }] },
+    };
+}
+
 function genPropsOfFigures(rng, diff, allowedOps) {
-    const OPS = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties'];
+    const OPS = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties', 'circle-geometry'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+
+    if (op === 'circle-geometry') return _genCircleGeometry(rng, diff);
 
     if (op === 'congruent-tests') {
         const tests = [
@@ -10861,11 +11182,157 @@ function genPropsOfFigures(rng, diff, allowedOps) {
 // VARIATION & RATES OF CHANGE (Stage 5)
 // Direct: y = kx ; Inverse: y = k/x
 // ============================================================
+// ============================================================
+// RATES OF CHANGE & DISTANCE–TIME GRAPHS (Stage 5 Path, MA5-RAT-P-02)
+// Speed is the gradient of a distance–time graph; a stationary section has zero
+// gradient; a curve's rate is read from its successive differences.
+// ============================================================
+const _RATE_PHRASES = {
+    iir: 'increasing at an increasing rate',
+    idr: 'increasing at a decreasing rate',
+    con: 'increasing at a constant rate',
+    dec: 'decreasing at a constant rate',
+};
+
+function _genRatesChange(rng, diff) {
+    if (diff === 'Easy') {
+        if (rng() < 0.5) {
+            // Speed on one straight section of a journey graph (gradient = speed)
+            const t1 = ri(rng, 1, 2), dt = ri(rng, 1, 2), t2 = t1 + dt;
+            const v = rc(rng, [20, 40, 60]);
+            const d1 = rc(rng, [20, 40]), d2 = d1 + v * dt;
+            if (d2 > 120) return _genRatesChange(rng, diff);
+            const dEnd = Math.min(120, d2 + rc(rng, [0, 20]));
+            return {
+                clue: rc(rng, [
+                    `The distance–time graph shows a journey. Find the speed, in km/h, between $${t1}$ h and $${t2}$ h.`,
+                    `The graph shows the distance travelled over time. Calculate the speed in km/h from $t = ${t1}$ h to $t = ${t2}$ h.`,
+                    `Use the distance–time graph to find the average speed (km/h) on the section from $${t1}$ h to $${t2}$ h.`,
+                ]),
+                answer: String(v),
+                answerDisplay: `${v} km/h`,
+                worked: `Speed $=$ gradient $= \\frac{${d2} - ${d1}}{${t2} - ${t1}} = ${v}$ km/h.`,
+                diagram: { type: 'distance-time', essential: true, xMax: 6, yMax: 120,
+                    pts: [[0, 0], [t1, d1], [t2, d2], [6, dEnd]] },
+            };
+        }
+        // Rate of change of a linear table of values
+        const v = rc(rng, [2, 3, 4, 5, 6]), d0 = rc(rng, [0, 5, 10]);
+        const rows = [0, 1, 2, 3, 4].map(t => [t, d0 + v * t]);
+        const t1 = ri(rng, 0, 1), t2 = t1 + ri(rng, 2, 3);
+        const rate = (d0 + v * t2 - (d0 + v * t1)) / (t2 - t1);
+        return {
+            clue: rc(rng, [
+                `The table shows the distance, $d$ km, travelled after $t$ hours. Find the rate of change of distance, in km/h, from $t = ${t1}$ to $t = ${t2}$.`,
+                `The table gives distance against time for a cyclist. Find the average rate of change of distance between $t = ${t1}$ h and $t = ${t2}$ h.`,
+                `Using the table, calculate the gradient of the distance–time relationship between $t = ${t1}$ and $t = ${t2}$ (in km/h).`,
+            ]),
+            answer: String(rate),
+            answerDisplay: `${rate} km/h`,
+            worked: `Rate $= \\frac{\\Delta d}{\\Delta t} = \\frac{${d0 + v * t2} - ${d0 + v * t1}}{${t2} - ${t1}} = ${rate}$ km/h.`,
+            diagram: { type: 'table', essential: true, head: ['Time (h)', 'Distance (km)'], rows },
+        };
+    }
+
+    if (diff === 'Medium') {
+        // A multi-stage journey: moving, stationary, faster section, moving slowly
+        const a = ri(rng, 1, 2), st = ri(rng, 1, 2), b = a + st, m = ri(rng, 1, 2), c = b + m;
+        // The last leg always moves, so the only stationary time is the stop at b
+        const d1 = rc(rng, [20, 40, 60]), d2 = d1 + 20 * ri(rng, 1, 3), dEnd = d2 + 20 * ri(rng, 1, 2);
+        if (dEnd > 120 || c >= 6) return _genRatesChange(rng, diff);
+        const s1 = d1 / a, s3 = (d2 - d1) / m, s5 = (dEnd - d2) / (6 - c);
+        const fastest = Math.max(s1, s3, s5);
+        if ([s1, s3, s5].filter(s => s === fastest).length !== 1) return _genRatesChange(rng, diff);
+        const pts = [[0, 0], [a, d1], [b, d1], [c, d2], [6, dEnd]];
+        const diagram = { type: 'distance-time', essential: true, xMax: 6, yMax: 120, pts };
+        const variant = rc(rng, ['avg', 'avg', 'stop', 'fast']);
+        if (variant === 'avg') {
+            const avg = (dEnd / 6).toFixed(1);
+            return {
+                clue: rc(rng, [
+                    `The graph shows a cyclist's journey covering $${dEnd}$ km in 6 hours. Find the average speed for the whole journey, in km/h (to 1 d.p.).`,
+                    `A cyclist covers $${dEnd}$ km in 6 hours, as shown on the distance–time graph. Calculate the average speed over the whole journey, to 1 decimal place.`,
+                ]),
+                answer: avg, answerDisplay: `${avg} km/h`,
+                worked: `Average speed $= \\frac{\\text{total distance}}{\\text{total time}} = \\frac{${dEnd}}{6} = ${avg}$ km/h.`,
+                diagram,
+            };
+        }
+        if (variant === 'stop') {
+            return {
+                clue: rc(rng, [
+                    `The graph shows a cyclist's journey of $${dEnd}$ km. For how many hours was the cyclist stationary?`,
+                    `Use the distance–time graph of the $${dEnd}$ km trip to find how many hours the cyclist did not move.`,
+                ]),
+                answer: String(st), answerDisplay: `${st} h`,
+                worked: `The graph is horizontal from $t = ${a}$ h to $t = ${b}$ h, so the stop lasts ${st} h.`,
+                diagram,
+            };
+        }
+        const fast = Number.isInteger(fastest) ? String(fastest) : fastest.toFixed(1);
+        return {
+            clue: rc(rng, [
+                `The distance–time graph shows a $${dEnd}$ km journey. Find the speed, in km/h, of the fastest section.`,
+                `Find the greatest speed (km/h) reached during the $${dEnd}$ km journey shown on the distance–time graph.`,
+            ]),
+            answer: fast, answerDisplay: `${fast} km/h`,
+            worked: `Section speeds: ${s1}, ${s3}, ${s5} km/h (stopped sections are 0), so the fastest is ${fast} km/h.`,
+            diagram,
+        };
+    }
+
+    // Hard: two travellers meet, or read the rate of change from a table of values
+    if (rng() < 0.5) {
+        // Sam leaves A at 10:00; Ben leaves B at 11:00 towards A. Meeting time tm (hours after 10:00).
+        const v1 = rc(rng, [20, 30, 40, 50, 60]), v2 = rc(rng, [20, 30, 40]), tm = ri(rng, 2, 4);
+        const D = v1 * tm + v2 * (tm - 1);
+        const ask = rng() < 0.5;
+        const lead = rc(rng, [`Towns $A$ and $B$ are $${D}$ km apart.`, `The distance from $A$ to $B$ is $${D}$ km.`]);
+        const clue = `${lead} Sam leaves $A$ at 10:00 and cycles towards $B$ at $${v1}$ km/h. Ben leaves $B$ at 11:00 and rides towards $A$ at $${v2}$ km/h. ` +
+            (ask ? `How far from $A$ do they meet, in km?` : `At what time (24-hour clock) do they meet?`);
+        if (ask) {
+            return {
+                clue, answer: String(v1 * tm), answerDisplay: `${v1 * tm} km`,
+                worked: `Sam's distance from $A$ is $${v1}t$ and Ben's is $${D} - ${v2}(t - 1)$. Equal when $t = ${tm}$, so they meet ${v1 * tm} km from $A$.`,
+            };
+        }
+        const hh = String(10 + tm).padStart(2, '0') + ':00';
+        return {
+            clue, answer: hh, answerDisplay: hh,
+            worked: `Equal distances from $A$ when $${v1}t = ${D} - ${v2}(t - 1)$, giving $t = ${tm}$, so they meet at ${hh}.`,
+        };
+    }
+    // Table of values: which phrase describes how the quantity is increasing
+    const kind = rc(rng, ['iir', 'idr', 'con']);
+    const x = ri(rng, 1, 2), s = ri(rng, 1, 2);
+    const diffs = kind === 'iir' ? [x, x + s, x + 2 * s, x + 3 * s]
+        : kind === 'idr' ? [x + 3 * s, x + 2 * s, x + s, x]
+        : [x + s, x + s, x + s, x + s];
+    const vols = [0];
+    for (const dv of diffs) vols.push(vols[vols.length - 1] + dv);
+    const rows = vols.map((vv, t) => [t, vv]);
+    const correct = _RATE_PHRASES[kind];
+    const others = ['iir', 'idr', 'con', 'dec'].filter(k => k !== kind).map(k => _RATE_PHRASES[k]);
+    const why = kind === 'iir' ? 'the increases get larger' : kind === 'idr' ? 'the increases get smaller' : 'the increases are the same';
+    const q = mcq(rng, rc(rng, [
+        'The table shows the volume, $V$ litres, of water in a tank after $t$ minutes. Which best describes how the volume is changing?',
+        'The table gives the volume $V$ (litres) at time $t$ (minutes). Which statement describes how the volume is changing?',
+        'Volume $V$ (litres) is recorded at each time $t$ (minutes) in the table. Describe how the volume is changing.',
+        'Study the table of volume $V$ against time $t$. Which statement best describes the rate at which the volume is changing?',
+    ]), [correct, ...others]);
+    return {
+        ...q,
+        worked: `The increases between readings are ${diffs.join(', ')}: ${why}, so the volume is ${correct}.`,
+        diagram: { type: 'table', essential: true, head: ['Time (min)', 'Volume (L)'], rows },
+    };
+}
+
 function genVariation(rng, diff, allowedOps) {
-    const OPS = ['direct-variation', 'inverse-variation'];
+    const OPS = ['direct-variation', 'inverse-variation', 'rates-of-change'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+    if (op === 'rates-of-change') return _genRatesChange(rng, diff);
 
     if (op === 'direct-variation') {
         if (diff === 'Easy') {
@@ -12737,7 +13204,7 @@ function genPythagoras(rng, diff, allowedOps) {
 //      + congruence / similarity / quadrilateral properties (S5) ----
 function genProperties(rng, diff, allowedOps, opts = {}) {
     const GEO = ['angles'];
-    const PROP = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties'];
+    const PROP = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties', 'circle-geometry'];
     const a = allowedOps || [...GEO, ...PROP];
     const useGeo = GEO.filter(k => a.includes(k));
     const useProp = PROP.filter(k => a.includes(k));
