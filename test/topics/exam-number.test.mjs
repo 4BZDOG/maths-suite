@@ -296,7 +296,20 @@ const VERIFY = {
         assert.ok(dpOf(q.answer) <= 2, `cents: "${q.answer}"`);
     },
     'Financial Maths/gst': (q) => {
-        const incl = digits(spans(q.clue)[0]);
+        const sp = spans(q.clue);
+        // dollar amounts only (the "10%" GST span is not a price)
+        const cash = [...q.clue.matchAll(/\\\$(\d+(?:\.\d+)?)\$/g)].map(m => Number(m[1]));
+        if (/printer costs/.test(q.clue)) {
+            // two GST-inclusive items: the GST in the total is (sum) ÷ 11
+            assert.ok(near(Number(q.answer), (cash[0] + cash[1]) / 11, 1e-9), `GST pair: "${q.clue}"`);
+            return;
+        }
+        if (/is reduced by/.test(q.clue)) {
+            // GST-inclusive sale price (marked − reduction), then the pre-GST price ÷ 1.1
+            assert.ok(near(Number(q.answer), (cash[0] - cash[1]) / 1.1, 1e-9), `GST sale: "${q.clue}"`);
+            return;
+        }
+        const incl = digits(sp[0]);
         if (/excluding GST/.test(q.clue)) assert.ok(near(Number(q.answer), incl / 1.1, 1e-9), `ex GST: "${q.clue}"`);
         else assert.ok(near(Number(q.answer), incl / 11, 1e-9), `GST component: "${q.clue}"`);
     },
