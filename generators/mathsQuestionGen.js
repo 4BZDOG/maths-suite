@@ -5334,17 +5334,19 @@ function _genScatter(rng, diff) {
         // effect (the 'none' pairs, such as siblings and sleep, have none).
         const [xName, yName] = ctx(rc(rng, ['pos', 'neg']));
         const askX = rng() < 0.5;
-        const clue = rc(rng, askX ? [
+        // Recall of a role, so a choice between the two variables (no working).
+        const stem = rc(rng, askX ? [
             `A researcher investigates the effect of ${xName} on ${yName}. Which is the independent variable?`,
-            `A student plots ${yName} against ${xName} on a scatter plot. Name the independent variable.`,
+            `A student plots ${yName} against ${xName} on a scatter plot. Which is the independent variable?`,
             `A study looks at how ${yName} changes with ${xName}. Which variable belongs on the horizontal axis of a scatter plot?`,
         ] : [
             `A researcher investigates the effect of ${xName} on ${yName}. Which is the dependent variable?`,
-            `A student plots ${yName} against ${xName} on a scatter plot. Name the dependent variable.`,
+            `A student plots ${yName} against ${xName} on a scatter plot. Which is the dependent variable?`,
             `A study looks at how ${yName} changes with ${xName}. Which variable belongs on the vertical axis of a scatter plot?`,
         ]);
         const ans = cap(askX ? xName : yName);
-        return { clue, answer: ans, answerDisplay: ans,
+        const m = mcq(rng, stem, [ans, cap(askX ? yName : xName)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: `The independent variable (horizontal axis) is ${xName}; the dependent variable (vertical axis) is ${yName}.` };
     }
 
@@ -6507,6 +6509,7 @@ function _genTrigGraphs(rng, diff) {
             ]),
             answer: sgn,
             answerDisplay: sgn.charAt(0).toUpperCase() + sgn.slice(1),
+            noWorking: true,
             worked: `${th}° lies in quadrant ${_trigQuadrant(th)}, where $\\${f}$ is ${sgn}.`,
         };
     }
@@ -7576,8 +7579,10 @@ function _identifyGraphCore(rng, diff) {
                 `Name the graph: $${eq}$.`,
                 `Classify the relationship: $${eq}$.`,
             ]);
+        // Name plus a reason, so the working area stays.
+        const named = `${type[0].toUpperCase()}${type.slice(1)}: it has the ${_GRAPH_HINT[type]}.`;
         return {
-            clue: ph, answer: type, answerDisplay: type,
+            clue: `${ph} Give a reason.`, answer: named, answerDisplay: named,
             worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}`,
         };
     }
@@ -7632,7 +7637,7 @@ function _identifyGraphCore(rng, diff) {
             'Which equation has a graph that crosses the $y$-axis at $1$ and approaches the $x$-axis as an asymptote?',
         ]);
         const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: 'Only an exponential ($a^x$) has the $x$-axis as an asymptote; parabolas and lines do not' };
     }
     if (variant === 1) {
@@ -7645,7 +7650,7 @@ function _identifyGraphCore(rng, diff) {
             'Which of these graphs has a maximum or minimum point?',
         ]);
         const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: 'Only a parabola ($ax^2 + c$) has a turning point; exponentials and lines do not' };
     }
     // Which equation is an exponential, including disguised forms with a negative exponent or a fraction base?
@@ -7657,7 +7662,7 @@ function _identifyGraphCore(rng, diff) {
         'Which of these equations describes an exponential relationship?',
     ]);
     const m = mcq(rng, stem, [`$${correct}$`, ...pick.map(p => `$${p}$`)]);
-    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
         worked: 'An exponential has the variable in the power ($a^x$); the others are parabolas or straight lines' };
 }
 
@@ -7712,7 +7717,10 @@ function _identifyGraphPath(rng, diff) {
             `Name the graph: $${eq}$.`,
             `Classify the relationship: $${eq}$.`,
         ]);
-    return { clue: ph, answer: type, answerDisplay: type, worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}` };
+    // Name plus a reason, so the working area stays.
+    const named = `${type[0].toUpperCase()}${type.slice(1)}: it has the ${_GRAPH_HINT[type]}.`;
+    return { clue: `${ph} Give a reason.`, answer: named, answerDisplay: named,
+        worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}` };
 }
 
 // ---- Exponential graphs (MA5-NLI-C-02, Core) ----------------------
@@ -10025,7 +10033,7 @@ function _genLineEquation(rng, diff) {
                 `Is the line $${eq}$ horizontal or vertical?`,
                 `State whether $${eq}$ is a horizontal or a vertical line.`,
             ]), answer: horiz ? 'horizontal' : 'vertical', answerDisplay: horiz ? 'horizontal' : 'vertical',
-                worked: horiz ? '$y = c$ has no $x$ term, so the line is horizontal'
+                noWorking: true, worked: horiz ? '$y = c$ has no $x$ term, so the line is horizontal'
                               : '$x = k$ has no $y$ term, so the line is vertical' };
         }
         // gradient of a horizontal line (0) or a vertical line (undefined)
@@ -10034,13 +10042,13 @@ function _genLineEquation(rng, diff) {
                 `What is the gradient of the line $y = ${y}$?`,
                 `Find the gradient of the horizontal line $y = ${y}$.`,
             ]), answer: '0', answerDisplay: '$m = 0$',
-                worked: 'A horizontal line has no rise, so $m = 0$' };
+                noWorking: true, worked: 'A horizontal line has no rise, so $m = 0$' };
         }
         return { clue: rc(rng, [
             `What is the gradient of the line $x = ${x}$?`,
             `Find the gradient of the vertical line $x = ${x}$.`,
         ]), answer: 'undefined', answerDisplay: '$\\text{undefined}$',
-            worked: 'A vertical line has no run, so its gradient is not defined' };
+            noWorking: true, worked: 'A vertical line has no run, so its gradient is not defined' };
     }
 
     if (diff === 'Medium') {
@@ -11152,6 +11160,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
+                noWorking: true,
                 worked: `${t.desc} → ${t.name}`,
                 diagram: { type: 'congruent', test: t.name },
             };
@@ -11277,7 +11286,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             `Which quadrilateral has ${q.desc}?`,
             `Identify the quadrilateral that has ${q.desc}.`,
         ]);
-        return { clue: ph, answer: q.name, answerDisplay: q.name, worked: `${q.desc} → ${q.name}` };
+        return { clue: ph, answer: q.name, answerDisplay: q.name, noWorking: true, worked: `${q.desc} → ${q.name}` };
     }
     if (diff === 'Medium') {
         const q = rc(rng, quads);
@@ -11290,6 +11299,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             clue: ph,
             answer: String(q.sym),
             answerDisplay: `${q.sym}`,
+            noWorking: true,
             worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
         };
     }
@@ -13208,6 +13218,7 @@ function genDataViz(rng, diff, allowedOps) {
             worked: `Dots at $${pa}$: $${counts[pa] || 0}$; dots at $${pb}$: $${counts[pb] || 0}$; difference $= ${gap}$.`, diagram: plot };
     }
 
+    const graphLabel = t => t[0].toUpperCase() + t.slice(1);
     if (op === 'graph-choice' && diff === 'Easy') {
         // one direct step: a familiar purpose matched to its graph (three types)
         const c = rc(rng, [
@@ -13219,8 +13230,10 @@ function genDataViz(rng, diff, allowedOps) {
             ['the share of a budget spent in each category', 'sector (pie) graph'],
         ]);
         const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'What type of graph best shows']);
-        return { clue: `${ask} *${c[0]}*?`,
-            answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
+        // A choice between three graph types, so nothing to work out.
+        const m = mcq(rng, `${ask} *${c[0]}*?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph'].filter(t => t !== c[1])].map(graphLabel));
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
+            worked: `A ${c[1]} is the most appropriate display here.` };
     }
     if (op === 'graph-choice' && diff === 'Hard') {
         // worded purpose, no graph named: the student reasons from what the graph must show
@@ -13242,7 +13255,7 @@ function genDataViz(rng, diff, allowedOps) {
         ]);
         const TYPES = ['column graph', 'sector (pie) graph', 'line graph', 'dot plot'];
         const m = mcq(rng, stem, [type, ...TYPES.filter(t => t !== type)]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: `${why}, so a ${type} is the best choice.` };
     }
     if (op === 'graph-choice') {
@@ -13265,61 +13278,68 @@ function genDataViz(rng, diff, allowedOps) {
             ['the minutes each student spent on homework last night', 'dot plot'],
         ]);
         const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'Which graph would be the best choice to display']);
-        return { clue: `${ask} *${c[0]}*?`,
-            answer: c[1], answerDisplay: c[1], worked: `A ${c[1]} is the most appropriate display here.` };
+        // A choice between the four graph types, so nothing to work out.
+        const m = mcq(rng, `${ask} *${c[0]}*?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph', 'dot plot'].filter(t => t !== c[1])].map(graphLabel));
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
+            worked: `A ${c[1]} is the most appropriate display here.` };
     }
 
-    // data-type. Hard: numerical data is sorted further as discrete (counted)
-    // or continuous (measured). Easy and Medium: categorical or numerical.
-    if (diff === 'Hard') {
-        const [item, kind] = rc(rng, [
-            ['the number of siblings a student has', 'discrete'],
-            ['the number of goals scored in a match', 'discrete'],
-            ['the number of books read by a student this term', 'discrete'],
-            ['the number of pets a family owns', 'discrete'],
-            ['the mass of a parcel in kg', 'continuous'],
-            ['the time taken to finish a puzzle', 'continuous'],
-            ['the height of a plant in cm', 'continuous'],
-            ['the temperature of a room in degrees Celsius', 'continuous'],
-        ]);
-        const clue = rc(rng, [
-            `The data *${item}* is numerical. Is it *discrete* or *continuous*?`,
-            `Is the numerical data *${item}* discrete or continuous?`,
-            `Classify the numerical data *${item}* as discrete or continuous.`,
-            `State whether the numerical data *${item}* is discrete or continuous.`,
-        ]);
-        return { clue, answer: kind, answerDisplay: kind,
-            worked: kind === 'discrete'
-                ? 'This data is counted in whole numbers, so it is discrete.'
-                : 'This data is measured on a continuous scale, so it is continuous.' };
+    // data-type. Easy and Medium: categorical or numerical. Hard: numerical
+    // data sorted further as discrete (counted) or continuous (measured).
+    // Each question is either multiple choice (noWorking: nothing to work out)
+    // or asks for the classification and a reason (the working area stays).
+    const DATA_ITEMS = diff === 'Hard' ? [
+        ['the number of siblings a student has', 'discrete', 'siblings are counted in whole numbers'],
+        ['the number of goals scored in a match', 'discrete', 'goals are counted in whole numbers'],
+        ['the number of books read by a student this term', 'discrete', 'books are counted in whole numbers'],
+        ['the number of pets a family owns', 'discrete', 'pets are counted in whole numbers'],
+        ['the mass of a parcel in kg', 'continuous', 'mass is measured and can take any value'],
+        ['the time taken to finish a puzzle', 'continuous', 'time is measured and can take any value'],
+        ['the height of a plant in cm', 'continuous', 'height is measured and can take any value'],
+        ['the temperature of a room in degrees Celsius', 'continuous', 'temperature is measured on a smooth scale'],
+    ] : [
+        ['a person’s eye colour', 'categorical', 'eye colours are labels, such as brown or blue'],
+        ['the brand of a car', 'categorical', 'car brands are names, not amounts'],
+        ['a student’s favourite sport', 'categorical', 'sports are named categories, not amounts'],
+        ['the postcode someone lives in', 'categorical', 'a postcode is a label for a place'],
+        ['the type of pet a family owns', 'categorical', 'pet types are names, such as dog or cat'],
+        ['the number of siblings a student has', 'numerical', 'the number of siblings is a count'],
+        ['the mass of a parcel in kg', 'numerical', 'mass is measured, so it is an amount'],
+        ['the number of goals scored in a match', 'numerical', 'goals are counted in whole numbers'],
+        ['the time taken to finish a puzzle', 'numerical', 'time is measured, so it is an amount'],
+        ['the height of a plant in cm', 'numerical', 'height is measured, so it is an amount'],
+    ];
+    const [item, kind, clause] = rc(rng, DATA_ITEMS);
+    const cap = s => s[0].toUpperCase() + s.slice(1);
+    const worked = `This data is ${kind}, because ${clause}.`;
+    // Two options, the correct one first (mcq() shuffles them onto A-B).
+    const other = kind === 'discrete' ? 'continuous' : kind === 'continuous' ? 'discrete'
+        : kind === 'categorical' ? 'numerical' : 'categorical';
+    const survey = diff === 'Medium';
+    if (rng() < 0.5) {
+        const stem = diff === 'Hard'
+            ? rc(rng, [`Which type of numerical data is *${item}*?`,
+                `Is the numerical data *${item}* discrete or continuous? Choose one.`])
+            : survey
+                ? rc(rng, [`A class survey records *${item}*. Which type of data is this?`,
+                    `A researcher collects data on *${item}*. Which type of data is it?`])
+                : rc(rng, [`Which type of data is *${item}*?`, `Choose the correct type of data for *${item}*.`]);
+        const m = mcq(rng, stem, [cap(kind), cap(other)]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true, worked };
     }
-    const item = rc(rng, [
-        ['the number of siblings a student has', 'numerical'],
-        ['the mass of a parcel in kg', 'numerical'],
-        ['the number of goals scored in a match', 'numerical'],
-        ['the time taken to finish a puzzle', 'numerical'],
-        ['a person’s eye colour', 'categorical'],
-        ['the brand of a car', 'categorical'],
-        ['a student’s favourite sport', 'categorical'],
-        ['the postcode someone lives in', 'categorical'],
-        ['the type of pet a family owns', 'categorical'],
-        ['the height of a plant in cm', 'numerical'],
-    ]);
-    if (diff === 'Easy') {
-        return { clue: rc(rng, [
-            `Classify the data *${item[0]}* as categorical or numerical.`,
-            `Is the data *${item[0]}* categorical or numerical?`,
-            `State whether the data *${item[0]}* is categorical or numerical.`,
-            `Is *${item[0]}* categorical or numerical data?`,
-        ]), answer: item[1], answerDisplay: item[1], worked: `This data is ${item[1]}.` };
-    }
-    // Medium: the same classification, framed as a variable a survey records
-    return { clue: rc(rng, [
-        `A class survey records *${item[0]}*. Is this categorical or numerical data?`,
-        `A researcher collects data on *${item[0]}*. Is the data categorical or numerical?`,
-        `A survey records *${item[0]}*. Is this data categorical or numerical?`,
-        `A class collects information on *${item[0]}*. Is it categorical or numerical data?`,
-    ]), answer: item[1], answerDisplay: item[1], worked: `This data is ${item[1]}.` };
+    const clueText = diff === 'Hard'
+        ? rc(rng, [`Classify the numerical data *${item}* as discrete or continuous, and give a reason.`,
+            `State whether the numerical data *${item}* is discrete or continuous, and give a reason.`,
+            `Is the numerical data *${item}* discrete or continuous? Give a reason.`])
+        : survey
+            ? rc(rng, [`A class survey records *${item}*. Is this data categorical or numerical? Give a reason.`,
+                `A researcher collects data on *${item}*. State whether it is categorical or numerical, and give a reason.`])
+            : rc(rng, [`Classify the data *${item}* as categorical or numerical. Give a reason.`,
+                `Is the data *${item}* categorical or numerical? Give a reason.`,
+                `State whether the data *${item}* is categorical or numerical, and give a reason.`]);
+    // The answer gives the classification and a short model reason (at most 60 characters).
+    const full = `${cap(kind)}: ${clause}.`;
+    return { clue: clueText, answer: full, answerDisplay: full, worked };
 }
 
 // ---- Pythagoras' Theorem ----
@@ -13370,7 +13390,7 @@ function _genPythagIdentify(rng, diff) {
             `A right-angled triangle $${tri}$ has its right angle at $${right}$. Give the hypotenuse, using two of its vertex letters.`,
         ]);
         return { clue: ph,
-            answer: hyp, answerDisplay: hyp,
+            answer: hyp, answerDisplay: hyp, noWorking: true,
             worked: `The right angle is at $${right}$, so the hypotenuse is the side opposite it, $${hyp}$.` };
     }
     if (diff === 'Hard') {
@@ -13936,7 +13956,7 @@ function genPolynomials(rng, diff, allowedOps) {
         const worked = ask === 'degree' ? `The highest power of $x$ is $x^{${n}}$, so the degree is $${n}$.`
             : ask === 'leading coefficient' ? `The coefficient of $x^{${n}}$ is $${cs[0]}$.`
             : `The term with no $x$ is $${cs[cs.length - 1]}$.`;
-        return { clue, answer: String(ans), answerDisplay: `$${ans}$`, worked };
+        return { clue, answer: String(ans), answerDisplay: `$${ans}$`, noWorking: true, worked };
     }
 
     if (diff === 'Hard' && op === 'degree') {
@@ -14746,6 +14766,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             diagram: q.diagram || null,
             worked: q.worked || null,
             unit: q.unit || null,
+            ...(q.noWorking ? { noWorking: true } : {}),
         });
     }
 

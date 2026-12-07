@@ -13,7 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
-import { DIFFS } from '../_helpers.mjs';
+import { DIFFS, answerWord } from '../_helpers.mjs';
 
 const NLI = 'Non-linear Relationships';
 const GEO = 'Properties of Geometrical Figures';
@@ -74,8 +74,8 @@ test('identify-graph (Core) Easy: the named type matches the equation, and all t
     const seen = new Set();
     for (const q of sample(NLI, 'identify-graph', 'Easy', false)) {
         const eq = firstMaths(q.clue);
-        assert.equal(q.answer, family(eq), `Easy: ${q.clue} → ${q.answer}`);
-        seen.add(q.answer);
+        assert.equal(answerWord(q), family(eq), `Easy: ${q.clue} → ${q.answer}`);
+        seen.add(answerWord(q));
     }
     assert.deepEqual([...seen].sort(), ['exponential', 'parabola', 'straight line']);
 });
@@ -139,14 +139,14 @@ test('identify-graph (Core) Hard: exactly one option fits the stem, and it is th
 test('identify-graph-path (Path): the answer is the family of the equation, at every difficulty', () => {
     for (const diff of DIFFS) {
         for (const q of sample(NLI, 'identify-graph-path', diff)) {
-            assert.equal(q.answer, family(firstMaths(q.clue)), `${diff}: ${q.clue} → ${q.answer}`);
+            assert.equal(answerWord(q), family(firstMaths(q.clue)), `${diff}: ${q.clue} → ${q.answer}`);
             assert.ok(q.worked && !q.worked.includes('\n'), `${diff}: one-line worked`);
         }
     }
 });
 
 test('identify-graph-path Hard: circles, cubics and square roots are all in the mix', () => {
-    const seen = new Set(sample(NLI, 'identify-graph-path', 'Hard').map(q => q.answer));
+    const seen = new Set(sample(NLI, 'identify-graph-path', 'Hard').map(answerWord));
     for (const t of ['circle', 'cubic', 'square root', 'hyperbola']) assert.ok(seen.has(t), `Hard missing ${t}`);
 });
 

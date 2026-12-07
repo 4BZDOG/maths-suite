@@ -9,6 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { answerWord } from '../_helpers.mjs';
 
 const COUNT = 80;
 const SEEDS = [11, 4242, 90210];
@@ -159,7 +160,7 @@ function checkEasy(q) {
         else if ((m = q.clue.match(/how (.*?) changes with (.*?)\. Which/))) [y, x] = [m[1], m[2]];
         assert.ok(m, `unparsed variable question: ${q.clue}`);
         const wantX = /independent variable|horizontal axis/.test(q.clue);
-        assert.equal(q.answer.toLowerCase(), (wantX ? x : y).toLowerCase(), `wrong variable: ${q.clue}`);
+        assert.equal(answerWord(q), (wantX ? x : y).toLowerCase(), `wrong variable: ${q.clue}`);
         assert.ok(!/siblings|shoe size/.test(q.clue), `no cause and effect in: ${q.clue}`);
         return;
     }
