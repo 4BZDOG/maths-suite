@@ -12364,6 +12364,7 @@ function _genLengthConvert(rng, diff) {
 // ---- Composite solids with a part removed (MA5-VOL-C-01): right prisms and cylinders only ----
 // Easy: a rectangular hole through a cuboid (whole numbers). Medium: a cylindrical hole in a
 // cuboid, in terms of π or to 1 d.p. Hard: find the missing hole dimension from the remaining volume.
+const _aBefore = n => ([8, 11, 18].includes(n) || String(n).startsWith('8') ? 'an' : 'a');   // "an 8 cm", "an 11 cm"
 function _genCompositeRemoved(rng, diff) {
     if (diff === 'Easy') {
         const L = ri(rng, 6, 12), W = ri(rng, 4, 9), H = ri(rng, 2, 8);
@@ -12374,7 +12375,7 @@ function _genCompositeRemoved(rng, diff) {
             `A block measuring $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular channel of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ cut through its full height. What is the volume that remains?`,
             `From a cuboid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$, a rectangular hole of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is removed through the full height. Calculate the remaining volume.`,
             `A cuboid measuring $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular prism of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ taken out, running its full height. Work out the volume of the solid that remains.`,
-            `Find the volume left after a rectangular hole of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is drilled through a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ block along its height.`,
+            `Find the volume left after a rectangular hole of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ is drilled through ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ block along its height.`,
             `A solid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular section of cross-section $${l}\\text{ cm} \\times ${w}\\text{ cm}$ removed right through it, parallel to its height. Calculate the volume that is left.`,
         ]),
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
@@ -12412,7 +12413,7 @@ function _genCompositeRemoved(rng, diff) {
             `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A rectangular hole with cross-section $${l}\\text{ cm} \\times w\\text{ cm}$ is cut right through it, along the height. The remaining volume is $${R}\\text{ cm}^3$. Find $w$.`,
             `A cuboid of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ has a rectangular hole of width $w$ cm and length $${l}\\text{ cm}$ cut through its full height. The volume that remains is $${R}\\text{ cm}^3$. Calculate $w$.`,
             `A block of size $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ is bored through its height with a rectangular hole of cross-section $${l}\\text{ cm} \\times w\\text{ cm}$, leaving a volume of $${R}\\text{ cm}^3$. Find $w$.`,
-            `Find $w$ when a rectangular hole of cross-section $${l}\\text{ cm} \\times w\\text{ cm}$ is cut through a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, and the volume left is $${R}\\text{ cm}^3$.`,
+            `Find $w$ when a rectangular hole of cross-section $${l}\\text{ cm} \\times w\\text{ cm}$ is cut through ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, and the volume left is $${R}\\text{ cm}^3$.`,
         ]),
             answer: String(w), answerDisplay: `$w = ${w}$`,
             worked: `$${R} = ${H}(${L * W} - ${l}w)$, so $${l}w = ${L * W - R / H}$ and $w = ${w}\\text{ cm}$` };
@@ -12420,9 +12421,9 @@ function _genCompositeRemoved(rng, diff) {
     const r = ri(rng, 1, 4), k = r * r * H, Vc = L * W * H;
     return { clue: rc(rng, [
         `A solid cuboid measures $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$. A cylindrical hole of height $${H}\\text{ cm}$ is drilled right through it, and the remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
-        `A cylinder-shaped hole is drilled along the height of a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid. The volume left, exactly, is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
+        `A cylinder-shaped hole is drilled along the height of ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid. The volume left, exactly, is $${Vc} - ${k}\\pi\\text{ cm}^3$. Find the radius of the hole.`,
         `A $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid has a cylindrical hole of height $${H}\\text{ cm}$ drilled through it. Its remaining volume is $${Vc} - ${k}\\pi\\text{ cm}^3$. Calculate the radius of the hole.`,
-        `Find the radius of a cylindrical hole drilled through a $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, if the volume remaining is $${Vc} - ${k}\\pi\\text{ cm}^3$.`,
+        `Find the radius of a cylindrical hole drilled through ${_aBefore(L)} $${L}\\text{ cm} \\times ${W}\\text{ cm} \\times ${H}\\text{ cm}$ cuboid along its height, if the volume remaining is $${Vc} - ${k}\\pi\\text{ cm}^3$.`,
     ]),
         answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
         worked: `$${k} = r^2 \\times ${H}$, so $r^2 = ${r * r}$ and $r = ${r}\\text{ cm}$` };
