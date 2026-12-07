@@ -62,7 +62,8 @@ maths-suite/
 │   ├── katexRender.js         # KaTeX math rendering on .katex-target elements
 │   ├── htmlUtils.js           # esc() HTML escaping utility
 │   ├── questionLayout.js      # Pure: MCQ 2×2 grid detection, answer comma-list split, long-answer test
-│   ├── diagramSVG.js          # Inline SVG diagrams for geometry questions (12 shapes, ~646 lines)
+│   ├── diagramPrims.js        # Every diagram type as shared drawing primitives (BUILDERS table)
+│   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
 ├── pdf/                       # PDF export pipeline
@@ -70,7 +71,8 @@ maths-suite/
 │   ├── pdfHelpers.js          # Shared drawing utilities, emoji canvas fallback (~413 lines)
 │   ├── pdfFonts.js            # Lazy font loader from CDN (~94 lines)
 │   ├── pdfDrawFormulas.js     # Formula sheet page drawing (~270 lines)
-│   └── pdfIcons.js            # Seedling / bolt / fire difficulty icons as vector paths
+│   ├── pdfIcons.js            # Seedling / bolt / fire difficulty icons as vector paths
+│   └── pdfPrims.js            # Draws the shared diagram primitives (renderers/diagramPrims.js) in jsPDF
 │
 ├── ui/
 │   ├── sidebar.js             # Resizable sidebar (300–650 px), tab switching
@@ -85,7 +87,8 @@ maths-suite/
 ├── generators/
 │   ├── mathsQuestionGen.js    # Topic generators + generateMathsQuestions() dispatcher (~9700 lines)
 │   ├── genUtils.js            # Shared helpers: Mulberry32 PRNG, ri/rc/rcFresh, gcd/fracStr, verb pools, mcq()
-│   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating)
+│   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating, outcomes)
+│   ├── repeatKey.js           # mathsKey()/answerIdentity(): no repeated maths on a page
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js
@@ -278,31 +281,33 @@ preview and the PDF make the same layout decisions:
 - Generators never format for layout: change a threshold here, not in a
   question's clue or answer string.
 
-### Geometry Diagrams (`renderers/diagramSVG.js`)
-`renderDiagramSVG(diagram)` returns an inline SVG string for geometry questions.
-Dispatch lives in the `switch` near the bottom of the file. Supported types:
-- `rectangle`, `parallelogram`, `trapezium` — labelled dimensions, `?` for the missing measure
-- `right-triangle` — Pythagoras layout with right-angle mark, missing side as `?`
-- `right-triangle-trig` — labelled angle/side for trig ratios
-- `triangle-angles` — two known angles, third as `?`
-- `general-triangle` — non-right (scalene) triangle for the sine/cosine rule and
-  ½·ab·sinC area; `{sides:{a,b,c}, angles:{A,B,C}, missing}` labels only the
-  given parts (sides a/b/c opposite A/B/C), missing side shown as `?` (not to scale)
-- `composite-prism` — two labelled oblique (cabinet-projection) cuboids for
-  combined-volume questions; `{a:{l,w,h}, b:{l,w,h}}`, hidden edges dashed (not to scale)
-- `triangle-area` — dashed height line and right-angle mark
-- `circle` — radius line with missing area or circumference label
-- `parabola` — non-linear plot; the viewing window **auto-frames the vertex**
-  (vertex can be far from the origin) with gridlines + axes drawn where in view
-- `number-plane` — two plotted points + segment for coordinate geometry
-  (gradient / midpoint / distance); auto-frames the points at equal x/y scale
-- `parallel-transversal`, `straight-line-angles`, `vertically-opposite` — angle configurations
+### Diagrams (`renderers/diagramPrims.js`)
+Every diagram is built once as drawing primitives: `buildPrims(diagram)` looks
+up `diagram.type` in the `BUILDERS` table at the bottom of
+`renderers/diagramPrims.js`. The preview turns them into SVG
+(`renderDiagramSVG()` in `renderers/diagramSVG.js` → `primsToSVG()`), and the
+PDF draws the same primitives (`pdf/pdfPrims.js`), so the two cannot drift.
+`test/diagram-parity.test.mjs` requires every type in `BUILDERS` to have a
+sample in `tools/diagram-samples.mjs`; add one there, and add the type to
+`VALID_DIAGRAMS` in `test/_helpers.mjs`, when you add a builder.
+
+Types cover shapes and solids (`rectangle`, `right-triangle`, `general-triangle`,
+`circle`, `sector`, `solid`, `composite-prism`, …), angle figures
+(`parallel-transversal`, `triangle-angles`, `circle-theorem`, …), graphs
+(`number-plane`, `parabola`, `hyperbola`, `line-graph`, `distance-time`, …) and
+statistics and probability (`scatter`, `box-plot`, `dot-plot`, `stem-leaf`,
+`venn`, `tree`, `table`, …); read `BUILDERS` for the full list. Graphs
+auto-frame their data. `circle-theorem` places each label clear of every
+segment and of the other labels.
+
+A diagram is hidden when "Show diagrams" is off, unless it carries
+`essential: true`. Set that when the question can't be answered without the
+diagram, e.g. reading a line's equation from a graph.
 
 Shape outlines use `#047857` (emerald 700, `GC`); missing values use `#b91c1c`
-(red 700, `MC`) — both in `renderers/diagramPrims.js`, dark enough for labels to
-print legibly in greyscale. The PDF passes every label colour through `ink()`. Labels use `currentColor` so they adapt to light/dark mode automatically.
-The auto-framing graph diagrams (`parabola`, `number-plane`) share a `_niceStep`
-tick helper (one copy in `diagramSVG.js`, one `_niceStepPDF` in `pdfExport.js`).
+(red 700, `MC`), both dark enough to print legibly in greyscale. The PDF passes
+every label colour through `ink()`. Labels use `currentColor`, so they adapt to
+light and dark mode.
 
 A dev-only gallery (`node tools/diagram-gallery.mjs` → gitignored
 `tools/diagram-gallery.html`) renders every diagram type across light/dark
@@ -310,7 +315,11 @@ themes for visual QA.
 
 ### Question Generation (`generators/mathsQuestionGen.js`)
 - **Seeded PRNG**: Mulberry32 — deterministic and reproducible
-- **13 topics**: Integers, Decimals, Rounding, Fractions, Percentages, Ratios & Rates, Algebra, Geometry, Statistics, Probability, Financial Maths, Trigonometry, Non-linear Relationships
+- **29 topics** (the keys of `SUB_OPS`): the original Stage 4 strands (Integers,
+  Decimals, Fractions, Algebra, Geometry, Statistics, Probability…) plus the
+  Stage 5 focus-area topics (Indices, Equations, Linear and Non-linear
+  Relationships, Properties of Geometrical Figures, Variation & Rates of
+  Change, Networks, Polynomials, Logarithms, Functions…)
 - **2–8 sub-operations per topic** defined in the exported `SUB_OPS` table (`generators/subOps.js`). Each op has `key` (persisted, never rename), `label`, optional `group`, optional `stages` (omitted = both stages; `['Stage 5']` = Stage 5 only; `['Stage 4']` = Stage 4 only, shown in Stage 5 as "Stage 4 review"), `outcome` (the NESA focus-area code it teaches, `MA4-…` or `MA5-…`, tested against `core/outcomes.js`), and for Path ops `pathway: 'path'` (iff the outcome contains `-P-`) plus `pathTags` (`Stn`/`Adv`/`Ext`)
 - **Path** = the NESA 2022 Stage 5 Path focus areas (Stage 6 Standard / Advanced / Extension pathways), hidden behind the "Include Path content" switch. **Stage 4 review** = Stage 4 content offered in Stage 5 under its own sidebar group, unticked by default; it generates only when ticked explicitly (`isSubOpAllowed(op, stage, includePath, explicit)`). A review-only topic (e.g. Integers in Stage 5) ticks its review ops by default
 - Outcome chips use the op's own `outcome` (`getQuestionOutcomeCodes(item, stage)`); `test/stage5-syllabus.test.mjs` pins the alignment rules
@@ -339,6 +348,13 @@ themes for visual QA.
   `test/topics/worked-*.test.mjs` check every sub-op × difficulty.
 - **Easy and Hard differ in kind**, not just number size (see
   `test/topics/difficulty-progression.test.mjs` and `progression-*.test.mjs`).
+- **No repeated maths on a page**: the dispatcher skips a candidate whose maths
+  key and answer match a question already on the page
+  (`generators/repeatKey.js`: the key is every `$…$` span, or the diagram's
+  data when the clue has no maths, and for multiple choice the answer is the
+  correct option's text). So every option needs ≥ 12 distinct questions per
+  difficulty; `test/topics/page-repeats.test.mjs` checks every option ×
+  difficulty in both stages.
 - Each worksheet allows at most 3 questions per clue *shape* (digits
   wildcarded), so an option needs ≥ 4 distinct wordings per difficulty to fill
   a 12-question page. `test/topics/clue-variety.test.mjs` asks for ≥ 6 distinct
