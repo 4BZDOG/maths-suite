@@ -128,6 +128,7 @@ export const SUB_OPS = {
         { key: 'compound-period', label: 'Compound (periods)',         group: 'Interest', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'depreciation',    label: 'Depreciation',               group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'term-payments',   label: 'Term payments',              group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
+        { key: 'loans-bnpl',      label: 'Loans & buy now pay later',  group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
     ],
     // Right-Angled Triangles — trig intro (Stage 4) extending to applications
     // (angles of elevation/depression) and non-right triangles (Stage 5 Path)
@@ -266,6 +267,7 @@ export const SUB_OPS = {
         { key: 'prism',    label: 'Prisms', outcome: 'MA5-VOL-C-01' },
         { key: 'capacity', label: 'Volume / Capacity', outcome: 'MA5-VOL-C-01' },
         { key: 'cylinder', label: 'Cylinders', outcome: 'MA5-VOL-C-01' },
+        { key: 'composite-removed', label: 'Composite solids (part removed)', stages: ['Stage 5'], outcome: 'MA5-VOL-C-01' },
         { key: 'pyramid',  label: 'Pyramids', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-VOL-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'cone',     label: 'Cones', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-VOL-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'sphere',   label: 'Spheres', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-VOL-P-01', pathTags: ['Stn', 'Adv'] },
@@ -304,9 +306,11 @@ export const SUB_OPS = {
         { key: 'evaluate', label: 'Evaluate logarithms', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LOG-P-01', pathTags: ['Adv'] },
         { key: 'laws',     label: 'Logarithm laws',      stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LOG-P-01', pathTags: ['Adv'] },
         { key: 'solve',    label: 'Solve log / index equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LOG-P-01', pathTags: ['Adv'] },
+        { key: 'exp-equations-logs', label: 'Exponential equations using logs', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LOG-P-01', pathTags: ['Adv'] },
     ],
     'Functions': [
         { key: 'evaluate',     label: 'Function notation',   stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
+        { key: 'inverse-composite', label: 'Inverse & composite functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
         { key: 'domain-range', label: 'Domain & range',      stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
         { key: 'hyperbola',    label: 'Hyperbola asymptotes', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
         { key: 'circle',       label: 'Circle (complete square)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
