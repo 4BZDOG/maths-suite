@@ -12,6 +12,7 @@ import {
     mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
 } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
+import { repeatKey } from './repeatKey.js';
 
 
 
@@ -3685,7 +3686,7 @@ function _geoUnit(maxVal) {
 // Compact circle area/circumference question for the Easy & Medium bands
 // (the Hard band has its own richer circle types). π ≈ 3.14, answers to 2 dp.
 function _circleQuestion(rng, diff, opts) {
-    const r = ri(rng, 2, diff === 'Easy' ? 9 : 14);
+    const r = ri(rng, 2, diff === 'Easy' ? 13 : 14);   // Easy: 12 radii, so 12 distinct questions
     const u = _geoUnit(r);
     const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
     const pickArea = rng() < 0.5;
@@ -3813,7 +3814,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         if (type === 4) return _circleQuestion(rng, diff, opts);
         if (type === 5) {
             // Easy Pythagoras: hypotenuse from a Pythagorean triad, so the answer is a whole number.
-            const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [9, 12, 15], [5, 12, 13], [8, 15, 17]]);
+            const [a, b, c] = rc(rng, EASY_TRIPLES);
             const u = 'cm';
             const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
@@ -4694,7 +4695,7 @@ function _genAlgebraOp(rng, diff, op) {
         }
         // Difficulty scaling: Easy k=2-3, Medium k=2-5, Hard k=3-7
         const [kLo, kHi, nPool] = diff === 'Easy'
-            ? [2, 3, [2, 3, 5]]
+            ? [2, 4, [2, 3, 5, 6, 7]]
             : diff === 'Medium'
             ? [2, 5, [2, 3, 5, 6, 7]]
             : [3, 7, [2, 3, 5, 6, 7, 10, 11]];
@@ -6415,16 +6416,17 @@ function genTrigonometry(rng, diff, allowedOps) {
             worked: `$${exprTex} = ${_evFmt(v, true)}$`,
         });
         if (diff === 'Easy') {
-            const f = rc(rng, FN), ang = rc(rng, ACUTE);
-            const v = _exactTrig(f, ang);
+            // Acute angles only; a coefficient of 1 or 2 gives 9 x 2 = 18 distinct questions.
+            const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2]);
+            const v = _evScale(_exactTrig(f, ang), c);
             const ph = rc(rng, [
-                `Write the *exact value* of $\\${f} ${ang}°$.`,
-                `State the *exact value* of $\\${f} ${ang}°$.`,
-                `Find the *exact value* of $\\${f} ${ang}°$.`,
+                `Write the *exact value* of $${t(c, f, ang)}$.`,
+                `State the *exact value* of $${t(c, f, ang)}$.`,
+                `Find the *exact value* of $${t(c, f, ang)}$.`,
             ]);
             return { clue: ph,
                 answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
-                worked: `$\\${f} ${ang}° = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
+                worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
         }
         if (diff === 'Medium') {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
@@ -8827,8 +8829,9 @@ function genIndices(rng, diff, allowedOps) {
 
     if (op === 'indices-power') {
         if (diff === 'Easy') {
-            const base = ri(rng, 2, 3);
-            const m = ri(rng, 2, 3), n = 2;
+            // 4 x 3 = 12 (base, m) pairs, so a page can hold 12 different questions.
+            const base = ri(rng, 2, 5);
+            const m = ri(rng, 2, 4), n = 2;
             const prod = m * n;
             const ans = Math.pow(base, prod);
             if (ans > 999999) return null;
@@ -9227,7 +9230,7 @@ function genIndices(rng, diff, allowedOps) {
 
     // indices-negative: a^(-n) = 1/a^n, plus reciprocal-base evaluation
     if (diff === 'Easy') {
-        const base = ri(rng, 2, 4);
+        const base = ri(rng, 2, 9);   // 8 bases x 2 forms = 16 distinct questions
         if (rng() < 0.5) {
             // reciprocal base: (1/a)^(-1) = a
             return { clue: `${verb}\n$\\left(\\frac{1}{${base}}\\right)^{-1}$`, answer: String(base), answerDisplay: `$${base}$`,
@@ -9438,11 +9441,13 @@ function genAlgebraicIndices(rng, diff, allowedOps) {
     // -------- zero index (Stage 5): x^0 = 1 --------
     if (op === 'alg-zero') {
         if (diff === 'Easy') {
+            // A letter or a number base: each base gives a different question.
+            const base = rng() < 0.5 ? v : String(ri(rng, 2, 9));
             return {
-                clue: `${simp}\n$${v}^{0}$`,
+                clue: `${simp}\n$${base}^{0}$`,
                 answer: '1',
                 answerDisplay: '$1$',
-                worked: `Any non-zero base to the power $0$ equals $1$, so $${v}^0 = 1$.`,
+                worked: `Any non-zero base to the power $0$ equals $1$, so $${base}^0 = 1$.`,
             };
         }
         if (diff === 'Medium') {
@@ -10486,11 +10491,16 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         ];
         if (diff === 'Easy') {
             const t = rc(rng, tests);
+            // Named wordings: the triangle names are maths, so each name pair is its own question
+            // (4 pairs x 4 tests = 16), on top of the four unnamed wordings.
+            const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
             return {
                 clue: rc(rng, [
                     `Two triangles share ${t.desc}. State the *congruence test* that applies.`,
                     `Two triangles have ${t.desc}. Which *congruence test* applies?`,
                     `Two triangles have ${t.desc}. Name the test that proves they are congruent.`,
+                    `Triangles $${n1}$ and $${n2}$ share ${t.desc}. State the *congruence test* that applies.`,
+                    `Triangles $${n1}$ and $${n2}$ have ${t.desc}. Which *congruence test* applies?`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -10506,9 +10516,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 clue: rc(rng, [
                     'The markings show the equal sides and angles in two triangles. Which *congruence test* proves the triangles are congruent?',
                     'Equal sides and angles are marked on each triangle. State the *congruence test* that proves they are congruent.',
-                    `Triangles ${n1} and ${n2} are marked as shown. Which *congruence test* proves they are congruent?`,
-                    `Triangles ${n1} and ${n2} have equal parts marked. State the *congruence test* that proves they are congruent.`,
-                    `Use the markings on triangles ${n1} and ${n2} to name the *congruence test* that proves they are congruent.`,
+                    `Triangles $${n1}$ and $${n2}$ are marked as shown. Which *congruence test* proves they are congruent?`,
+                    `Triangles $${n1}$ and $${n2}$ have equal parts marked. State the *congruence test* that proves they are congruent.`,
+                    `Use the markings on triangles $${n1}$ and $${n2}$ to name the *congruence test* that proves they are congruent.`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -11598,7 +11608,8 @@ function genVolume(rng, diff, allowedOps) {
 
     // sphere: V = 4/3 π r³ (r a multiple of 3 → integer coefficient of π).
     // Easy: radius; Medium: diameter, or numeric with π ≈ 3.14; Hard: hemisphere, or find the radius from the volume.
-    const r = rc(rng, [3, 6, 9, 12]), coeff = 4 * r * r * r / 3;
+    // r a multiple of 3 (so the π coefficient is whole); twelve radii give twelve distinct questions.
+    const r = rc(rng, [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36]), coeff = 4 * r * r * r / 3;
     if (diff === 'Hard') {
         if (rng() < 0.5) {
             const hc = 2 * r * r * r / 3;
@@ -12198,6 +12209,13 @@ function genDataViz(rng, diff, allowedOps) {
 //                  context-free "square, add, root" warm-up.
 //   'short-side' — find a or b (applied ladder, two-step area).
 //   'triads'     — verify whether 3 given side lengths satisfy a²+b²=c².
+// Fixed triples (a, b, c), a < b < c, each checked as a²+b²=c². Easy uses the
+// first 13 (c ≤ 35); Medium uses all of them. Each triple is a distinct question,
+// so a page can fill 12 without repeating a question.
+const EASY_TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25],
+    [15, 20, 25], [10, 24, 26], [18, 24, 30], [20, 21, 29], [21, 28, 35], [16, 30, 34]];
+const TRIPLES = [...EASY_TRIPLES, [9, 40, 41], [11, 60, 61], [16, 63, 65], [20, 48, 52], [28, 45, 53]];
+
 function _pythagTriple(rng, maxM) {
     // m > n > 0 → a = m²−n², b = 2mn, c = m²+n² is always a Pythagorean triple.
     for (let t = 0; t < 30; t++) {
@@ -12267,7 +12285,7 @@ function _genPythagIdentify(rng, diff) {
             worked: `Pythagoras' theorem: $a^2+b^2=c^2$.` };
     }
     // The triangle clue states its side lengths so each wording is a distinct question.
-    const [a, b, c] = _pythagTriple(rng, 4);
+    const [a, b, c] = rc(rng, EASY_TRIPLES);
     const hypClue = rc(rng, [
         `The right-angled triangle shown has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
         `A right-angled triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
@@ -12314,8 +12332,16 @@ function _genPythagTriad(rng, diff) {
 
     // Easy: small triples, longest side last. Medium: the same check, but the three sides are
     // listed in a shuffled order, so the longest side has to be identified before comparing.
-    let [a, b, c] = _pythagTriple(rng, diff === 'Easy' ? 3 : 5);
-    if (rng() < 0.5) c += ri(rng, 1, 2);
+    let a, b, c;
+    if (diff === 'Easy') {
+        // Easy: sides at most 15. Half the time a Pythagorean triple, otherwise a near miss
+        // with fresh whole numbers, so each question has its own sides.
+        if (rng() < 0.5) [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15]]);
+        else { a = ri(rng, 3, 12); b = ri(rng, a + 1, 13); c = ri(rng, b + 1, 15); }
+    } else {
+        [a, b, c] = _pythagTriple(rng, 5);
+        if (rng() < 0.5) c += ri(rng, 1, 2);
+    }
     let sides = [a, b, c];
     if (diff === 'Medium') {
         for (let i = sides.length - 1; i > 0; i--) { const j = ri(rng, 0, i); [sides[i], sides[j]] = [sides[j], sides[i]]; }
@@ -12452,8 +12478,8 @@ function _pythagLegClue(rng, a, c) {
 
 function _genPythagShortSide(rng, diff) {
     if (diff === 'Easy') {
-        // Small Pythagorean triples (c at most 25), so Easy has enough distinct questions.
-        const [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]]);
+        // Small Pythagorean triples (c at most 35), so Easy has enough distinct questions.
+        const [a, b, c] = rc(rng, EASY_TRIPLES);
         return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
@@ -12461,7 +12487,7 @@ function _genPythagShortSide(rng, diff) {
     }
 
     if (diff === 'Medium') {
-        const [a, b, c] = _pythagTriple(rng, 4);
+        const [a, b, c] = rc(rng, TRIPLES);
         return { clue: _pythagLegClue(rng, a, c),
             answer: String(b), answerDisplay: `$${b}\\text{ cm}$`,
             worked: `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} = ${b}\\text{ cm}$`,
@@ -12634,7 +12660,8 @@ function genNetworks(rng, diff, allowedOps) {
         const degrees = Array.from({ length: n }, () => ri(rng, 1, 5));
         let sum = degrees.reduce((a, b) => a + b, 0);
         if (sum % 2 !== 0) { degrees[0] += 1; sum += 1; }   // even sum ⇒ whole edges
-        const E = sum / 2;
+        // Easy gives the edge count directly (3-16 gives 14 distinct questions).
+        const E = diff === 'Easy' ? ri(rng, 3, 16) : sum / 2;
         if (diff === 'Easy') {
             return { clue: rc(rng, [
                     `A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
@@ -13124,8 +13151,8 @@ function genFunctions(rng, diff, allowedOps) {
     }
 
     if (op === 'domain-range' && diff === 'Easy') {
-        // one direct step: the denominator cannot be zero
-        const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+        // one direct step: the denominator cannot be zero (12 values of h, so 12 distinct questions)
+        const h = rc(rng, [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]);
         return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
                 `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
@@ -13387,6 +13414,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
     const results = [];
     const seenClues = new Set();
+    const seenRepeatKeys = new Set();   // maths key + answer of each accepted question
     const shapeCount = {};
     // Variety floor: at most 3 questions per "shape" (clue with digits
     // wildcarded) per set, so one template can't dominate a page. 3 balances
@@ -13458,11 +13486,18 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         if (seenClues.has(q.clue)) continue;
 
+        // Same maths and same answer as a question already on the page (e.g.
+        // "Evaluate $5^0$" and "Find the value of $5^0$"): redraw. Bounded by
+        // maxAttempts, so a small pool yields a shorter page instead of looping.
+        const rk = repeatKey({ clue: q.clue, answer: ans, answerDisplay: displayStr, diagram: q.diagram });
+        if (rk != null && seenRepeatKeys.has(rk)) continue;
+
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
         shapeCount[shape] = (shapeCount[shape] || 0) + 1;
         if (shapeCount[shape] > MAX_SAME_SHAPE) continue;
 
         seenClues.add(q.clue);
+        if (rk != null) seenRepeatKeys.add(rk);
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
             topic: st,                          // the topic the user selected (SUB_OPS key)
