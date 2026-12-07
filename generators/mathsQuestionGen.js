@@ -5033,6 +5033,231 @@ function _plainExpr(s) {
 }
 
 // ---- Statistics Stage 5 operations -------------------------
+// ---- Scatter plots & association (MA5-DAT-C-02) ----------------------
+// Data are built from a line (or a curve) plus controlled noise. r is computed
+// here only to pick the strength category; it is never written into a clue.
+// Categories: strong |r| >= 0.8, moderate 0.5-0.8, weak 0.2-0.5, none < 0.2.
+// Generated data sit well inside each band so the category is unambiguous.
+const _SCATTER_BAND = { strong: [0.85, 0.99], moderate: [0.55, 0.75], weak: [0.25, 0.45], none: [0, 0.12] };
+const _SCATTER_CTX = {
+    pos: [['hours of study', 'test score'], ['hours of training each week', 'fitness score'],
+          ['number of bedrooms', 'house price (thousands of dollars)'], ['age of a child (years)', 'height (cm)'],
+          ['size of a family', 'weekly grocery bill (dollars)']],
+    neg: [['age of a car (years)', 'resale value (thousands of dollars)'],
+          ['hours of television each day', 'reading time (minutes)'],
+          ['distance from the city centre (km)', 'weekly rent (dollars)'],
+          ['minutes of exercise each day', 'resting heart rate']],
+    none: [['shoe size', 'score on a memory test'], ['hours of sleep', 'number of siblings']],
+    curve: [['speed of a car (km/h)', 'braking distance (metres)'], ['side length of a square (cm)', 'area (cm²)']],
+};
+
+function _pearsonR(pts) {
+    const n = pts.length;
+    const mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }
+    return sxy / Math.sqrt(sxx * syy);
+}
+function _assocClass(r) {
+    const a = Math.abs(r);
+    return a >= 0.8 ? 'strong' : a >= 0.5 ? 'moderate' : a >= 0.2 ? 'weak' : 'none';
+}
+// Sum of squared residuals of the least-squares line through pts.
+function _lsSSE(pts) {
+    const n = pts.length;
+    const mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+    let sxy = 0, sxx = 0;
+    for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; }
+    const b = sxy / sxx, a = my - b * mx;
+    return pts.reduce((s, [x, y]) => s + (y - (a + b * x)) ** 2, 0);
+}
+// n distinct x-values from 1..xHi, sorted.
+function _scatterXs(rng, n, xHi) {
+    const pool = Array.from({ length: xHi }, (_, i) => i + 1), xs = [];
+    while (xs.length < n) xs.push(pool.splice(ri(rng, 0, pool.length - 1), 1)[0]);
+    return xs.sort((a, b) => a - b);
+}
+// Linear cloud with the requested strength band and direction (dir = +1 / -1),
+// or a random cloud for 'none'. Rejection-samples the noise; null if it fails.
+function _scatterLinearPts(rng, n, xHi, strength, dir) {
+    const band = _SCATTER_BAND[strength];
+    for (let t = 0; t < 300; t++) {
+        const xs = _scatterXs(rng, n, xHi);
+        let ys;
+        if (strength === 'none') {
+            ys = xs.map(() => ri(rng, 1, 25));
+        } else {
+            const m = dir * ri(rng, 2, 4), c = ri(rng, 2, 8), A = ri(rng, 1, 25);
+            ys = xs.map(x => m * x + c + ri(rng, -A, A));
+            const lo = Math.min(...ys);
+            if (lo < 1) ys = ys.map(v => v + (1 - lo));
+        }
+        if (Math.max(...ys) > 60) continue;
+        const pts = xs.map((x, i) => [x, ys[i]]);
+        const r = _pearsonR(pts), a = Math.abs(r);
+        if (a < band[0] || a > band[1]) continue;
+        // Noise can flip the sign of a weak trend: the stated direction must match the data.
+        if (strength !== 'none' && Math.sign(r) !== dir) continue;
+        return pts;
+    }
+    return null;
+}
+// y = x^2 + c for x = 1..n: a clear non-linear (curved) association.
+function _scatterCurvePts(rng) {
+    const n = ri(rng, 6, 7), c = ri(rng, 0, 5);
+    return Array.from({ length: n }, (_, i) => [i + 1, (i + 1) * (i + 1) + c]);
+}
+// A near-linear cloud with one far point. The outlier is the point whose
+// removal leaves the best-fitting line (checked by residuals, so it is unambiguous).
+function _scatterOutlierPts(rng) {
+    for (let t = 0; t < 200; t++) {
+        const n = ri(rng, 7, 8), xs = _scatterXs(rng, n, 12);
+        const m = ri(rng, 2, 4), c = ri(rng, 2, 8);
+        const ys = xs.map(x => m * x + c + ri(rng, -1, 1));
+        const i = ri(rng, 0, n - 1);
+        ys[i] += (rng() < 0.5 ? 1 : -1) * ri(rng, 10, 14);
+        const lo = Math.min(...ys);
+        const pts = xs.map((x, k) => [x, ys[k] + (lo < 1 ? 1 - lo : 0)]);
+        if (Math.max(...pts.map(p => p[1])) > 60) continue;
+        const sse = pts.map((_, k) => _lsSSE(pts.filter((_, j) => j !== k)));
+        if (sse.indexOf(Math.min(...sse)) !== i) continue;
+        if (sse[i] * 4 > Math.min(...sse.filter((_, k) => k !== i))) continue;
+        return { pts, outlier: pts[i] };
+    }
+    return null;
+}
+
+function _genScatter(rng, diff) {
+    const cap = (w) => w[0].toUpperCase() + w.slice(1);
+    const ctx = (group) => rc(rng, _SCATTER_CTX[group]);
+    const xyList = (pts) => pts.map(([x, y]) => `(${x}, ${y})`).join(', ');
+    const diagram = (pts) => ({
+        type: 'scatter', pts,
+        xMax: Math.ceil((Math.max(...pts.map(p => p[0])) + 1) / 2) * 2,
+        yMax: Math.ceil((Math.max(...pts.map(p => p[1])) * 1.1) / 5) * 5,
+        xTitle: 'x', yTitle: 'y',
+    });
+    const STRENGTH_PHRASE = {
+        strong: 'lie very close to a straight line',
+        moderate: 'follow a straight-line trend with some spread',
+        weak: 'show only a faint trend, with the points widely spread',
+    };
+    const ALL_LABELS = ['Strong positive', 'Strong negative', 'Moderate positive', 'Moderate negative',
+                        'Weak positive', 'Weak negative', 'No association'];
+    const threeWrong = (correct, pool) => {
+        const wrong = [];
+        const others = pool.filter(l => l !== correct);
+        while (wrong.length < 3) { const v = rc(rng, others); if (!wrong.includes(v)) wrong.push(v); }
+        return wrong;
+    };
+
+    if (diff === 'Easy') {
+        if (rng() < 0.5) {
+            // Describe a scatter plot in words; choose the association from four options.
+            const strength = rc(rng, ['strong', 'moderate', 'weak', 'none']);
+            const dir = strength === 'none' ? 0 : rc(rng, [1, -1]);
+            const [xName, yName] = ctx(dir > 0 ? 'pos' : dir < 0 ? 'neg' : 'none');
+            const desc = strength === 'none'
+                ? 'show no pattern at all'
+                : `${dir > 0 ? 'rise' : 'fall'} from left to right and ${STRENGTH_PHRASE[strength]}`;
+            const label = strength === 'none' ? 'No association' : `${cap(strength)} ${dir > 0 ? 'positive' : 'negative'}`;
+            const m = mcq(rng, `On a scatter plot of ${yName} against ${xName}, the points ${desc}. Which best describes the association?`,
+                [label, ...threeWrong(label, ALL_LABELS)]);
+            return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+                worked: strength === 'none'
+                    ? 'The points show no pattern, so there is no association.'
+                    : `As $x$ increases, $y$ ${dir > 0 ? 'increases' : 'decreases'} and the trend is ${strength}, so the association is ${label.toLowerCase()}.` };
+        }
+        // Identify the independent variable.
+        const [xName, yName] = ctx(rc(rng, ['pos', 'neg', 'none']));
+        const others = [];
+        while (others.length < 2) {
+            const v = ctx(rc(rng, ['pos', 'neg', 'none', 'curve']))[rng() < 0.5 ? 0 : 1];
+            if (v !== xName && v !== yName && !others.includes(v)) others.push(v);
+        }
+        const m = mcq(rng, `A scatter plot shows the ${yName} of each person in a sample against their ${xName}. Which variable is the independent variable?`,
+            [cap(xName), cap(yName), cap(others[0]), cap(others[1])]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+            worked: `The independent variable is on the horizontal ($x$) axis: ${xName}. ${cap(yName)} is the dependent variable.` };
+    }
+
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // Direction and strength from a table of points written in the clue.
+            const strength = rc(rng, ['strong', 'moderate', 'weak']);
+            const dir = rc(rng, [1, -1]);
+            const pts = _scatterLinearPts(rng, ri(rng, 6, 8), 12, strength, dir);
+            if (!pts) return null;
+            const [xName, yName] = ctx(dir > 0 ? 'pos' : 'neg');
+            const label = `${cap(strength)} ${dir > 0 ? 'positive' : 'negative'}`;
+            return { clue: `A sample of people gave their ${xName} ($x$) and ${yName} ($y$) as the pairs $${xyList(pts)}$. Describe the direction and strength of the association between $x$ and $y$.`,
+                answer: label, answerDisplay: label,
+                worked: `As $x$ increases, $y$ ${dir > 0 ? 'increases' : 'decreases'}; the points ${STRENGTH_PHRASE[strength]}, so the association is ${label.toLowerCase()}.`,
+                diagram: diagram(pts) };
+        }
+        // Predict from a given line of best fit; say interpolation or extrapolation.
+        const m = ri(rng, 2, 5), c = ri(rng, 1, 9), a = ri(rng, 2, 5), b = a + ri(rng, 5, 9);
+        const inside = rng() < 0.5;
+        const p = inside ? ri(rng, a + 1, b - 1) : b + ri(rng, 2, 8);
+        const y = m * p + c, kind = inside ? 'interpolation' : 'extrapolation';
+        const cStr = ` + ${c}`;
+        return { clue: `The line of best fit for a set of data is $y = ${m}x${cStr}$. The $x$-values in the data ranged from $${a}$ to $${b}$. Use the line to predict $y$ when $x = ${p}$, and state whether this prediction is interpolation or extrapolation.`,
+            answer: `y = ${y}; ${kind}`, answerDisplay: `$y = ${y}$; ${kind}`,
+            worked: `$y = ${m}(${p})${cStr} = ${y}$; $x = ${p}$ is ${inside ? 'within' : 'outside'} the data range ${a} to ${b}, so this is ${kind}.` };
+    }
+
+    // Hard
+    const kind = ri(rng, 0, 2);
+    if (kind === 0) {
+        // Judge reliability of a prediction from its position relative to the data range.
+        const m = ri(rng, 2, 5), c = ri(rng, 1, 9), a = ri(rng, 2, 5), b = a + ri(rng, 5, 9);
+        const inside = rng() < 0.5;
+        const p = inside ? ri(rng, a + 1, b - 1) : b + ri(rng, 2, 8);
+        const y = m * p + c;
+        const ans = inside
+            ? 'More reliable: interpolation, as the prediction is within the data range'
+            : 'Less reliable: extrapolation, as the prediction is outside the data range';
+        const stem = rc(rng, [
+            `A line of best fit $y = ${m}x + ${c}$ was drawn from data with $x$-values between $${a}$ and $${b}$. Use the line to predict $y$ when $x = ${p}$. Is this prediction reliable? Give a reason.`,
+            `The line of best fit $y = ${m}x + ${c}$ was found from data where $x$ ranged from $${a}$ to $${b}$. Predict $y$ when $x = ${p}$, then judge how reliable the prediction is.`,
+        ]);
+        return { clue: stem, answer: ans, answerDisplay: ans,
+            worked: `$y = ${m}(${p}) + ${c} = ${y}$. Since $x = ${p}$ is ${inside ? 'inside' : 'outside'} ${a} to ${b}, this is ${inside ? 'interpolation' : 'extrapolation'}.` };
+    }
+    if (kind === 1) {
+        // Outlier: removing it leaves the best-fitting line.
+        const d = _scatterOutlierPts(rng);
+        if (!d) return null;
+        const [px, py] = d.outlier;
+        return { clue: `The table shows the data for $${d.pts.length}$ people as the pairs $${xyList(d.pts)}$. One point is an outlier. Identify the outlier.`,
+            answer: `(${px}, ${py})`, answerDisplay: `$(${px}, ${py})$`,
+            worked: `The other points lie close to one straight line; the point $(${px}, ${py})$ lies far from it, so it is the outlier.`,
+            diagram: diagram(d.pts) };
+    }
+    // Choose the description that fits a scatter plot.
+    const linear = rng() < 0.75;
+    let pts, label, worked, xName, yName;
+    if (linear) {
+        const strength = rc(rng, ['strong', 'moderate', 'weak']);
+        const dir = rc(rng, [1, -1]);
+        pts = _scatterLinearPts(rng, ri(rng, 6, 8), 12, strength, dir);
+        if (!pts) return null;
+        [xName, yName] = ctx(dir > 0 ? 'pos' : 'neg');
+        label = `${cap(strength)}, ${dir > 0 ? 'positive' : 'negative'}, linear`;
+        worked = `The points ${dir > 0 ? 'rise' : 'fall'} from left to right ${strength === 'strong' ? 'in a tight band' : strength === 'moderate' ? 'in a fairly tight band' : 'in a loose band'}, so the association is ${label.toLowerCase()}.`;
+    } else {
+        pts = _scatterCurvePts(rng);
+        [xName, yName] = ctx('curve');
+        label = 'Non-linear, positive';
+        worked = 'The points curve upwards and get steeper as $x$ increases, so the association is non-linear and positive.';
+    }
+    const LINEAR_POOL = ['Strong, positive, linear', 'Strong, negative, linear', 'Moderate, positive, linear',
+                         'Moderate, negative, linear', 'Weak, positive, linear', 'Weak, negative, linear', 'Non-linear, positive'];
+    const m = mcq(rng, `The scatter plot shows data for $${pts.length}$ people as the pairs $${xyList(pts)}$, where $x$ is the ${xName} and $y$ is the ${yName}. Which description best fits the association?`,
+        [label, ...threeWrong(label, LINEAR_POOL)]);
+    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, worked, diagram: diagram(pts) };
+}
+
 function _genStatisticsS5Op(rng, diff, op) {
     // population standard deviation (MA5-DAT-C-01), to 2 d.p.
     if (op === 'std-dev') {
@@ -5155,6 +5380,7 @@ function _genStatisticsS5Op(rng, diff, op) {
         return { clue, answer: String(ans), worked: wk };
     }
 
+    if (op === 'scatter') return _genScatter(rng, diff);
     if (op === 'bivariate') {
         // Line of best fit questions — operand ranges scale with difficulty.
         const [mHi, cLo, cHi, xHi] = diff === 'Easy'   ? [3, 0,   8,  6]
@@ -7067,7 +7293,7 @@ function genNonLinear(rng, diff, allowedOps) {
 // PROBABILITY
 // ============================================================
 function genProbability(rng, diff, allowedOps) {
-    const OPS = ['theoretical', 'experimental', 'complementary', 'multi-event',
+    const OPS = ['theoretical', 'experimental', 'complementary', 'multi-event', 'replacement',
                  'conditional', 'venn', 'two-way'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
@@ -7548,6 +7774,87 @@ function genProbability(rng, diff, allowedOps) {
         ]);
         return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
             worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
+    }
+
+    // ---- with / without replacement (MA5-PRO-C-01): one bag, two draws ----
+    if (op === 'replacement') {
+        const [c1, c2] = rc(rng, [['red', 'blue'], ['green', 'yellow'], ['white', 'black'], ['orange', 'purple']]);
+        const other = rc(rng, ['green', 'pink', 'grey', 'brown'].filter(c => c !== c1 && c !== c2));
+        const T = ri(rng, 8, 14);
+        const r = ri(rng, 2, T - 2);              // c1 counters (at least 2 so "both c1" is possible)
+        const b = ri(rng, 1, T - r - 1);          // c2 counters
+        const o = T - r - b;                      // other counters (at least 1)
+        const bag = `A bag contains $${T}$ counters: $${r}$ ${c1}, $${b}$ ${c2} and $${o}$ ${other}`;
+        const rep = rng() < 0.5;
+
+        if (diff === 'Easy') {
+            // With replacement: the second draw has the same probabilities as the first.
+            const both = rng() < 0.5;
+            const fav = both ? r * r : r * b, tot = T * T;
+            const s = simplify(fav, tot);
+            const ask = both ? `P(both ${c1})` : `P(${c1} then ${c2})`;
+            const lead = rc(rng, [
+                `${bag}. A counter is taken at random, its colour is noted and it is put back. A second counter is then taken at random.`,
+                `${bag}. One counter is drawn, its colour recorded and then replaced. A second counter is drawn in the same way.`,
+            ]);
+            const second = both ? r : b;
+            return { clue: `${lead} Find ${ask}.`,
+                answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+                worked: `$${eqChain('P', `\\frac{${r}}{${T}} \\times \\frac{${second}}{${T}}`, `\\frac{${fav}}{${tot}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+        }
+
+        if (diff === 'Medium') {
+            // Without replacement: the bag has one fewer counter for the second draw.
+            const both = rng() < 0.5;
+            const fav = both ? r * (r - 1) : r * b, tot = T * (T - 1);
+            const s = simplify(fav, tot);
+            const ask = both ? `P(both ${c1})` : `P(${c1} then ${c2})`;
+            const second = both ? r - 1 : b;
+            return { clue: `${bag}. Two counters are drawn at random, one after the other, *without replacement*: the first counter is not put back. Find ${ask}.`,
+                answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+                worked: `$${eqChain('P', `\\frac{${r}}{${T}} \\times \\frac{${second}}{${T - 1}}`, `\\frac{${fav}}{${tot}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+        }
+
+        // Hard
+        const drawNote = rep ? 'The first counter is put back before the second is drawn.'
+                             : 'The first counter is not put back before the second is drawn.';
+        const kind = ri(rng, 0, 2);
+        if (kind === 0) {
+            // One of each colour, in either order.
+            const T2 = rep ? T : T - 1;
+            const fav = 2 * r * b, tot = T * T2;
+            const s = simplify(fav, tot);
+            return { clue: `${bag}. Two counters are drawn one after the other. ${drawNote} Find the probability of getting one ${c1} and one ${c2}, in either order.`,
+                answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+                worked: `Two orders, ${c1} then ${c2} or ${c2} then ${c1}: $${eqChain('P', `2 \\times \\frac{${r}}{${T}} \\times \\frac{${b}}{${T2}}`, `\\frac{${fav}}{${tot}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+        }
+        if (kind === 1) {
+            // At least one c1, by the complement (no c1 on either draw).
+            const nn = rep ? (T - r) * (T - r) : (T - r) * (T - r - 1);
+            const tot = rep ? T * T : T * (T - 1);
+            const fav = tot - nn;
+            const s = simplify(fav, tot);
+            return { clue: `${bag}. Two counters are drawn one after the other. ${drawNote} Find P(at least one ${c1}).`,
+                answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+                worked: `Complement: $${eqChain('P', `1 - \\frac{${nn}}{${tot}}`, `\\frac{${fav}}{${tot}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+        }
+        // Independent or dependent, with a reason.
+        const correct = rep
+            ? 'Independent, because the first counter is put back, so the second draw has the same chances'
+            : 'Dependent, because removing the first counter changes the chances for the second draw';
+        const wrong = rep
+            ? ['Dependent, because the first draw changes the number of counters left in the bag',
+               'Dependent, because the second draw depends on the colour of the first',
+               'Dependent, because the bag does not hold the same number of each colour']
+            : ['Independent, because the first counter is put back before the second draw',
+               'Independent, because the two draws come from the same bag',
+               'Independent, because each counter is equally likely to be drawn'];
+        const m = mcq(rng, `${bag}. Two counters are drawn one after the other. ${drawNote} Let event A be "the first counter is ${c1}" and event B be "the second counter is ${c1}". Are A and B independent or dependent?`,
+            [correct, ...wrong]);
+        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay,
+            worked: rep
+                ? 'The first counter goes back, so the bag is unchanged for the second draw and the events are independent.'
+                : 'The bag changes after the first draw, so the chance for the second draw depends on the first: the events are dependent.' };
     }
 
     // op === 'multi-event'
@@ -10369,7 +10676,7 @@ function genArea(rng, diff, allowedOps, opts = {}) {
 }
 
 function genStatistics(rng, diff, allowedOps, opts = {}, _depth = 0) {
-    const S5_KEYS = ['five-number-summary', 'std-dev', 'box-plot', 'bivariate'];
+    const S5_KEYS = ['five-number-summary', 'std-dev', 'box-plot', 'bivariate', 'scatter'];
     const s5Active = S5_KEYS.filter(k => allowedOps && allowedOps.includes(k));
     const s4Active = ['mean-median', 'mode-range', 'iqr'].filter(k => !allowedOps || allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {

@@ -112,6 +112,7 @@ export const SUB_OPS = {
         { key: 'box-plot',            label: 'Box plots / outliers', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'std-dev',             label: 'Standard deviation',  group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'bivariate',           label: 'Bivariate data',      group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
+        { key: 'scatter',            label: 'Scatter plots & association', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
     ],
     'Financial Maths': [
         { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
@@ -155,6 +156,7 @@ export const SUB_OPS = {
         { key: 'experimental',  label: 'Experimental / relative frequency', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
         { key: 'complementary', label: 'Complementary events', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
         { key: 'multi-event',   label: 'Multi-event / Mutually exclusive', outcome: 'MA5-PRO-C-01' },
+        { key: 'replacement',   label: 'With / without replacement', stages: ['Stage 5'], outcome: 'MA5-PRO-C-01' },
         { key: 'venn',          label: 'Venn diagrams',           stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
         { key: 'two-way',       label: 'Two-way tables',          stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
         { key: 'conditional',   label: 'Conditional probability', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
