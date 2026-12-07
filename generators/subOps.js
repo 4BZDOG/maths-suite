@@ -122,6 +122,7 @@ export const SUB_OPS = {
         { key: 'commission',      label: 'Commission / PAYG tax',      group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'simple-interest',   label: 'Simple interest',          group: 'Interest', outcome: 'MA5-FIN-C-01' },
         { key: 'compound-interest', label: 'Compound interest',        group: 'Interest', outcome: 'MA5-FIN-C-02' },
+        { key: 'simple-vs-compound', label: 'Simple vs compound interest', group: 'Interest', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'compound-period', label: 'Compound (periods)',         group: 'Interest', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'depreciation',    label: 'Depreciation',               group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'term-payments',   label: 'Term payments',              group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
@@ -147,6 +148,7 @@ export const SUB_OPS = {
         { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
         // Core: straight line, parabola and exponential only.
         { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
+        { key: 'exponential-graph', label: 'Exponential graphs', stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
         // Path: the wider set (cubic, hyperbola, square root, circle) with the Core types mixed in.
         { key: 'identify-graph-path', label: 'Identify graph type (incl. cubic, hyperbola, circle)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
         { key: 'parabola-sketch',   label: 'Parabola: sketch',      stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
@@ -224,6 +226,7 @@ export const SUB_OPS = {
         { key: 'midpoint',          label: 'Midpoint of two points',     group: 'Coordinate geometry', outcome: 'MA5-LIN-C-01' },
         { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
         // Mixed: gradient-intercept (Core) and point-gradient (Path). Majority Path.
+        { key: 'line-equation', label: 'Equation of a line (incl. horizontal & vertical)', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
         { key: 'equation-from-gp',  label: 'Equation from gradient + point', group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'parallel-perp',     label: 'Parallel / perpendicular lines', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
