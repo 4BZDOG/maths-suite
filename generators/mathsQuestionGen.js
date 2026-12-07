@@ -11609,7 +11609,9 @@ function genVolume(rng, diff, allowedOps) {
     // sphere: V = 4/3 π r³ (r a multiple of 3 → integer coefficient of π).
     // Easy: radius; Medium: diameter, or numeric with π ≈ 3.14; Hard: hemisphere, or find the radius from the volume.
     // r a multiple of 3 (so the π coefficient is whole); twelve radii give twelve distinct questions.
-    const r = rc(rng, [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36]), coeff = 4 * r * r * r / 3;
+    // Easy keeps the radius small (≤ 18) and varies the unit so a page has 12
+    // different spheres; Medium and Hard go up to 24.
+    const r = rc(rng, diff === 'Easy' ? [3, 6, 9, 12, 15, 18] : [3, 6, 9, 12, 15, 18, 21, 24]), coeff = 4 * r * r * r / 3;
     if (diff === 'Hard') {
         if (rng() < 0.5) {
             const hc = 2 * r * r * r / 3;
@@ -11654,20 +11656,21 @@ function genVolume(rng, diff, allowedOps) {
             worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${r * r * r} = ${num}\\text{ cm}^3$`,
             diagram: solid('sphere', { r }, 'V') };
     }
+    const u = rc(rng, ['mm', 'cm', 'm']);
     const sphClue = rc(rng, [
-        `Find the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-        `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-        `Determine the volume of a sphere of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-        `What is the volume of a sphere with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
-        `A sphere has a radius of $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
-        `A spherical ball has radius $${r}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
-        `What is the volume of a sphere of radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
-        `A sphere has a radius of $${r}\\text{ cm}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
+        `Find the volume of a sphere with radius $${r}\\text{ ${u}}$. Leave your answer in terms of $\\pi$.`,
+        `Calculate the volume of a sphere with radius $${r}\\text{ ${u}}$. Leave your answer in terms of $\\pi$.`,
+        `Determine the volume of a sphere of radius $${r}\\text{ ${u}}$. Leave your answer in terms of $\\pi$.`,
+        `What is the volume of a sphere with radius $${r}\\text{ ${u}}$? Leave your answer in terms of $\\pi$.`,
+        `A sphere has a radius of $${r}\\text{ ${u}}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+        `A spherical ball has radius $${r}\\text{ ${u}}$. Calculate its volume in terms of $\\pi$.`,
+        `What is the volume of a sphere of radius $${r}\\text{ ${u}}$? Leave your answer in terms of $\\pi$.`,
+        `A sphere has a radius of $${r}\\text{ ${u}}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
     ]);
     return { clue: sphClue,
-        answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
-        worked: `$V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\times ${r * r * r} = ${coeff}\\pi\\text{ cm}^3$`,
-        diagram: solid('sphere', { r }, 'V') };
+        answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ ${u}}^3$`,
+        worked: `$V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\times ${r * r * r} = ${coeff}\\pi\\text{ ${u}}^3$`,
+        diagram: solid('sphere', { r }, 'V', { unit: u }) };
 }
 
 // ---- Time: 24-hour conversion, elapsed time, time zones ----
