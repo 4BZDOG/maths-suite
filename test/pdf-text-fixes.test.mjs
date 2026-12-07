@@ -155,3 +155,13 @@ test('every diagram text item draws with the Symbol font or Latin-1 body text', 
         }
     }
 });
+
+test('\\tfrac is drawn as a fraction, not run-together digits', () => {
+    // Triangle-area, cone and sphere working lines write "\tfrac{1}{2}".
+    assert.equal(latexToText('$V = \\tfrac{1}{2} \\times 8 \\times 5 \\times 12$'), 'V = 1/2 × 8 × 5 × 12');
+    assert.equal(latexToText('$\\tfrac{4}{3}\\pi r^3$', { draw: true }).startsWith('4/3'), true);
+});
+
+test('θ is a single term, so tan(θ/2) keeps its grouping', () => {
+    assert.equal(latexToText('$\\tan\\left(\\frac{\\theta}{2}\\right) = \\frac{15}{20}$'), 'tan(θ/2) = 15/20');
+});

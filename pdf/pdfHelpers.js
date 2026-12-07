@@ -393,7 +393,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
 // A leading minus is not a term of its own, so "-√2" is still a single atom.
 function _isAtom(t) {
     const u = String(t).trim().replace(/^-/, '').replace(/\^\{[^{}]*\}|\^\w/g, '');
-    return /^(?:\d+(?:\.\d+)?|[A-Za-z]|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
+    return /^(?:\d+(?:\.\d+)?|[A-Za-zθπαβ]|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
 }
 // Flattened fraction (key, worked lines, inline): compound parts get brackets,
 // so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
@@ -413,7 +413,7 @@ function _expFrac(s) {
 function _parseLatex(s) {
     return _expFrac(s)
         // Normalise display-fraction to inline-fraction before other rules
-        .replace(/\\dfrac/g, '\\frac')
+        .replace(/\\[dt]frac/g, '\\frac')
         // Escaped special chars (must come first)
         .replace(/\\\$/g,     '$')   // \$ → literal dollar sign
         .replace(/\\%/g,      '%')   // \% → literal percent sign

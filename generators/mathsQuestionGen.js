@@ -7134,7 +7134,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 ]);
                 return {
                     clue: ph, answer: `${apex}°`, answerDisplay: `$\\theta = ${apex}$°`,
-                    worked: `$\\tan\\frac{\\theta}{2} = \\frac{${base / 2}}{${height}} \\Rightarrow \\theta = 2\\tan^{-1}\\left(\\frac{${base / 2}}{${height}}\\right) = ${apex}°$`,
+                    worked: `$\\tan\\left(\\frac{\\theta}{2}\\right) =\\frac{${base / 2}}{${height}} \\Rightarrow \\theta = 2\\tan^{-1}\\left(\\frac{${base / 2}}{${height}}\\right) = ${apex}°$`,
                     diagram: null,
                 };
             }
