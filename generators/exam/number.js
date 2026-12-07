@@ -726,21 +726,28 @@ function pctSuccessive(rng, diff) {
 }
 
 // ── Financial Maths / gst (extra: Hard) ───────────────────────────────────────
+// Hard works one step beyond the Medium pre-GST price (Core, MA5-FIN-C-01):
+// the GST in a two-item total (sum, then ÷ 11), or a GST-inclusive sale price
+// (subtract the reduction, then take the pre-GST price).
 function gstHard(rng, diff) {
     if (diff !== 'Hard') return null;
     const item = rcFresh(rng, ['laptop', 'bicycle', 'desk', 'camera', 'sofa'], 'gst-items');
-    const k = pick(rng, 50, 800);       // ex-GST = 10k, GST = k, inclusive = 11k
-    if (rng() < 0.6) {
+    if (rng() < 0.5) {
+        const k1 = pick(rng, 20, 300), k2 = pick(rng, 20, 300);   // inclusive prices 11k1 and 11k2
+        const a = 11 * k1, b = 11 * k2, total = a + b;
         return {
-            clue: `A ${item} costs $\\$${11 * k}$, which includes $10\\%$ GST. Find the price excluding GST.`,
-            answer: String(10 * k), answerDisplay: `$\\$${10 * k}$`,
-            worked: `$\\$${11 * k} \\div 1.1 = \\$${10 * k}$`,
+            clue: `A ${item} costs $\\$${a}$ and a printer costs $\\$${b}$, both including $10\\%$ GST. How much of the total cost is GST?`,
+            answer: String(k1 + k2), answerDisplay: `$\\$${k1 + k2}$`,
+            worked: `Total $= \\$${total}$; GST $= \\$${total} \\div 11 = \\$${k1 + k2}$`,
         };
     }
+    const k = pick(rng, 30, 300);       // sale price (incl. GST) = 11k, so pre-GST = 10k
+    const cut = 11 * pick(rng, 5, 60);  // reduction, also GST-inclusive
+    const marked = 11 * k + cut;
     return {
-        clue: `A ${item} costs $\\$${11 * k}$, which includes $10\\%$ GST. How much of the price is GST?`,
-        answer: String(k), answerDisplay: `$\\$${k}$`,
-        worked: `GST $= \\$${11 * k} - \\$${10 * k} = \\$${k}$`,
+        clue: `A ${item} is priced at $\\$${marked}$ including $10\\%$ GST. It is reduced by $\\$${cut}$ (including GST). Find the *pre-GST* price of the sale price.`,
+        answer: String(10 * k), answerDisplay: `$\\$${10 * k}$`,
+        worked: `Sale price $= \\$${marked} - \\$${cut} = \\$${11 * k}$ (including GST); pre-GST $= \\$${11 * k} \\div 1.1 = \\$${10 * k}$`,
     };
 }
 

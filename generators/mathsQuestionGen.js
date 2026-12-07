@@ -2105,18 +2105,14 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         ]);
         return { clue: subVerb, answer: String(a4 * n4 + b4), worked: `$${fv} = ${a4}(${n4}) + ${b4} = ${a4 * n4} + ${b4} = ${a4 * n4 + b4}$` };
     }
-    // Hard
+    // Hard (Core, up to 3 steps): unknowns on both sides with brackets, a bracket
+    // equation, or one algebraic fraction. Negative solutions come from the signs.
     if (type === 0) {
-        const ans = ri(rng, 1, 12);
-        const a = ri(rng, 3, 9), c = ri(rng, 1, a - 1), b = ri(rng, 1, 30);
-        const d = (a - c) * ans + b;
-        // ~30% bracket form: a(v + b) = cv + d
-        if (rng() < 0.3) {
-            const ab = ri(rng, 1, 8);
-            const db = a * ab + (a - c) * ans;
-            return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${c}${v} + ${db}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${c}${v} + ${db}$. $${a - c}${v} = ${db} - ${a * ab} = ${db - a * ab}$. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$` };
-        }
-        return { clue: `${solveVerb}\n$${a}${v} + ${b} = ${c}${v} + ${d}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$. $${v} = ${d - b} \\div ${a - c} = ${ans}$` };
+        // unknowns on both sides, with a bracket on the left: a(v + b) = cv + d
+        const ans = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 12);
+        const a = ri(rng, 3, 9), c = ri(rng, 1, a - 1), ab = ri(rng, 1, 8);
+        const db = a * ab + (a - c) * ans;
+        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${c}${v} + ${db}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${c}${v} + ${db}$. $${a - c}${v} = ${db} - ${a * ab} = ${db - a * ab}$. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$` };
     }
     if (type === 1) {
         // bracket equation: a(v + b) = c
@@ -2125,10 +2121,15 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         return { clue: `${solveVerb}\n$${a1}(${v} + ${b1}) = ${rhs}$`, answer: String(ans1), answerDisplay: `$${v} = ${ans1}$`, worked: `$${v} + ${b1} = ${rhs} \\div ${a1} = ${ans1 + b1}$. $${v} = ${ans1 + b1} - ${b1} = ${ans1}$` };
     }
     if (type === 2) {
-        // negative solution: av + ab = 0
-        const a2 = ri(rng, 2, 7), bMult = ri(rng, 1, 12);
-        const ans2 = -bMult;
-        return { clue: `${solveVerb}\n$${a2}${v} + ${a2 * bMult} = 0$`, answer: String(ans2), answerDisplay: `$${v} = ${ans2}$`, worked: `$${a2}${v} = 0 - ${a2 * bMult} = -${a2 * bMult}$. $${v} = -${a2 * bMult} \\div ${a2} = ${ans2}$` };
+        // one algebraic fraction: (k v + b) / a = c, so k v = a c - b, then v = (a c - b) / k
+        const k = ri(rng, 2, 5), a2 = ri(rng, 2, 6), ans2 = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 12);
+        const c2 = ri(rng, -6, 10);
+        const b2 = a2 * c2 - k * ans2;
+        if (b2 === 0) return null;
+        const bs = b2 < 0 ? `- ${-b2}` : `+ ${b2}`;
+        const ac = a2 * c2;
+        return { clue: `${solveVerb}\n$\\dfrac{${k}${v} ${bs}}{${a2}} = ${c2}$`, answer: String(ans2), answerDisplay: `$${v} = ${ans2}$`,
+            worked: `Multiply by $${a2}$: $${k}${v} ${bs} = ${ac}$. Then $${k}${v} = ${ac} ${b2 < 0 ? `+ ${-b2}` : `- ${b2}`} = ${k * ans2}$, so $${v} = ${ans2}$` };
     }
     // type 3: quadratic substitution
     const [fv, iv] = rc(rng, SUBST_PAIRS);
@@ -2739,14 +2740,28 @@ function genEquations(rng, diff, allowedOps) {
             return { clue: `${sv}\n$\\dfrac{${v}}{${a}} = ${ans}$`, answer: String(a * ans),
                 answerDisplay: `$${v} = ${a * ans}$`, worked: `$${v} = ${ans} \\times ${a} = ${a * ans}$` };
         }
-        // Hard: negative solution
+        // Hard: the unknown is on the right, or the coefficient is negative, so
+        // the answer can be negative. Forms: x + a = b (negative answer),
+        // -ax = b, b = -ax (unknown on the right) and b = x / a (a negative
+        // answer from a division on the right).
         const ans = ri(rng, 1, 12), a = ri(rng, 2, 9);
-        if (rng() < 0.5) {
+        const form = ri(rng, 0, 3);
+        if (form === 0) {
             return { clue: `${sv}\n$${v} + ${a} = ${a - ans}$`, answer: String(-ans),
                 answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a - ans} - ${a} = ${-ans}$` };
         }
-        return { clue: `${sv}\n$-${a}${v} = ${a * ans}$`, answer: String(-ans),
-            answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
+        if (form === 1) {
+            return { clue: `${sv}\n$-${a}${v} = ${a * ans}$`, answer: String(-ans),
+                answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
+        }
+        if (form === 2) {
+            // unknown on the right: the constant is first, with a negative coefficient
+            return { clue: `${sv}\n$${-a * ans} = -${a}${v}$`, answer: String(ans),
+                answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${-a * ans} \\div (-${a}) = ${ans}$` };
+        }
+        // unknown on the right of a division by a negative number
+        return { clue: `${sv}\n$${-ans} = \\dfrac{${v}}{${-a}}$`, answer: String(-ans * -a),
+            answerDisplay: `$${v} = ${-ans * -a}$`, worked: `$${v} = ${-ans} \\times (-${a}) = ${-ans * -a}$` };
     }
 
     // -------- two-step:  ax + b = c,  x/a + b = c --------
@@ -3589,30 +3604,40 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     }
     // Hard
     if (type === 0) {
-        // compound interest — try a wider rate pool, fall back to a clean case
-        const P = ri(rng, 2, 10) * 1000, r = rc(rng, [4, 5, 8, 10]), t = ri(rng, 2, 4);
-        const A = round(P * Math.pow(1 + r / 100, t), 2);
-        if (!Number.isInteger(A)) {
-            const P2 = ri(rng, 1, 5) * 2000, r2 = 10, t2 = ri(rng, 2, 3);
-            const A2 = round(P2 * Math.pow(1 + r2 / 100, t2), 2);
-            const fOn = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $A = P(1+r)^n$.' : '';
+        const fOnH = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
+        const pfH = fOnH ? ' Use $A = P(1+r)^n$.' : '';
+        if (rng() < 0.5) {
+            // Reverse: the final amount is given, find the principal. P is a multiple of
+            // 100, so A is exact to the cent for every rate / year pair below.
+            const [r, t] = rc(rng, [[10, 2], [20, 2], [5, 2], [8, 2], [10, 3]]);
+            const P = ri(rng, 2, 20) * 100;
+            const A = round(P * Math.pow(1 + r / 100, t), 2);
+            if (Math.abs(A * 100 - Math.round(A * 100)) > 1e-6) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            const yrsH = `$${t}$ years`;
             const ph = rc(rng, [
-                `Calculate the total amount after compound interest: $\\$${P2}$ at $${r2}\\%$ p.a. for $${t2}$ year${t2 > 1 ? 's' : ''}.${pf}`,
-                `$\\$${P2}$ is invested at $${r2}\\%$ p.a. compound interest for $${t2}$ year${t2 > 1 ? 's' : ''}. Find the total amount.${pf}`,
+                `An investment earns $${r}\\%$ p.a. compound interest for ${yrsH}. Its total amount at the end is $\\$${money(A)}$. Find the *principal* (the amount originally invested).${pfH}`,
+                `After ${yrsH} at $${r}\\%$ p.a. compound interest, an investment is worth $\\$${money(A)}$. Calculate the *original amount* invested.${pfH}`,
+                `$\\$${money(A)}$ is the total amount after ${yrsH} of compound interest at $${r}\\%$ p.a. Find the *principal*.${pfH}`,
+                `What sum of money, invested at $${r}\\%$ p.a. compound interest for ${yrsH}, grows to $\\$${money(A)}$? Find the *principal*.${pfH}`,
+                `A lump sum earns $${r}\\%$ p.a. compound interest over ${yrsH} and is then worth $\\$${money(A)}$. How much was originally invested?${pfH}`,
             ]);
-            return { clue: ph, answer: String(A2), answerDisplay: `$${money(A2)}`, worked: `$A = ${P2}(1 + ${r2 / 100})^{${t2}} = ${P2} \\times ${1 + r2 / 100}^{${t2}} = \\$${A2}$` };
+            return { clue: ph, answer: String(P), answerDisplay: `$${money(P)}`,
+                worked: `$P = \\dfrac{A}{(1+r)^n} = \\dfrac{${money(A)}}{${1 + r / 100}^{${t}}} = \\$${money(P)}$` };
         }
-        const fOn = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $A = P(1+r)^n$.' : '';
+        // Compare two accounts: the same principal and time at two rates, the difference in interest.
+        const P = ri(rng, 2, 20) * 500, t = ri(rng, 2, 3);
+        const [rHi, rLo] = rc(rng, [[10, 5], [8, 4], [10, 6], [6, 4]]);
+        const cHi = _compoundCents(P, rHi, t), cLo = _compoundCents(P, rLo, t);
+        if (cHi === null || cLo === null) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+        const gap = round((cHi - cLo) / 100, 2);
         const ph = rc(rng, [
-            `Calculate the total amount after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}.${pf}`,
-            `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${t}$ year${t > 1 ? 's' : ''}. Determine the total amount.${pf}`,
-            `Find the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}.${pf}`,
-            `What is the total amount after compound interest on $\\$${P}$ at $${r}\\%$ p.a. over $${t}$ year${t > 1 ? 's' : ''}?${pf}`,
-            `$\\$${P}$ earns compound interest at $${r}\\%$ p.a. for $${t}$ year${t > 1 ? 's' : ''}. Calculate the total amount.${pf}`,
+            `Account X pays $${rHi}\\%$ p.a. compound interest and Account Y pays $${rLo}\\%$ p.a. compound interest. Each account starts with $\\$${P}$ and is left for $${t}$ years. How much more interest does the better account earn? Give your answer to the nearest cent.${pfH}`,
+            `$\\$${P}$ is invested for $${t}$ years. Option 1 pays $${rHi}\\%$ p.a. compound interest and Option 2 pays $${rLo}\\%$ p.a. compound interest. Find the difference in the interest earned, to the nearest cent.${pfH}`,
+            `Two savers each invest $\\$${P}$ for $${t}$ years. Saver A earns $${rHi}\\%$ p.a. compound interest and Saver B earns $${rLo}\\%$ p.a. compound interest. How much more interest does Saver A earn than Saver B? Give your answer to the nearest cent.${pfH}`,
+            `A bank offers $${rHi}\\%$ p.a. or $${rLo}\\%$ p.a. compound interest on $\\$${P}$ held for $${t}$ years. Find how much extra interest the higher rate earns, to the nearest cent.${pfH}`,
         ]);
-        return { clue: ph, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P}(1 + ${r / 100})^{${t}} = ${P} \\times ${1 + r / 100}^{${t}} = \\$${A}$` };
+        return { clue: ph, answer: money(gap), answerDisplay: `$${money(gap)}`,
+            worked: `$A_1 = ${P}(1 + ${rHi / 100})^{${t}} = \\$${money(cHi / 100)}$; $A_2 = ${P}(1 + ${rLo / 100})^{${t}} = \\$${money(cLo / 100)}$; difference $= \\$${money(gap)}$` };
     }
     if (type === 1) {
         // percentage profit given cost and selling price
@@ -5266,7 +5291,32 @@ function _genScatter(rng, diff) {
 function _genStatisticsS5Op(rng, diff, op) {
     // population standard deviation (MA5-DAT-C-01), to 2 d.p.
     if (op === 'std-dev') {
-        const n = diff === 'Easy' ? 5 : diff === 'Medium' ? 6 : 8;
+        const sdOf = (xs) => {
+            const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+            return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / xs.length);
+        };
+        if (diff === 'Hard') {
+            // Hard is a step beyond one data set: compare the spread of two sets, or see
+            // that adding a constant to every value leaves the standard deviation unchanged.
+            if (rng() < 0.5) {
+                const A = Array.from({ length: 6 }, () => ri(rng, 2, 30));
+                const B = Array.from({ length: 6 }, () => ri(rng, 2, 30));
+                const gapSd = Math.abs(sdOf(A) - sdOf(B));
+                if (gapSd < 0.05) return null;
+                const dctx = rc(rng, DATA_CONTEXTS);
+                return { clue: `Set A and Set B show ${dctx}. Set A is $${A.join(', ')}$ and Set B is $${B.join(', ')}$. Find the difference between their *population standard deviations*, to 2 d.p.`,
+                    answer: gapSd.toFixed(2), answerDisplay: `$${gapSd.toFixed(2)}$`,
+                    worked: `$\\sigma_A = ${sdOf(A).toFixed(3)}$, $\\sigma_B = ${sdOf(B).toFixed(3)}$; difference $= ${gapSd.toFixed(2)}$` };
+            }
+            const C = Array.from({ length: 6 }, () => ri(rng, 2, 20));
+            const addc = ri(rng, 2, 12);
+            const sdC = sdOf(C);
+            const dctx2 = rc(rng, DATA_CONTEXTS);
+            return { clue: `The ${dctx2} $${C.join(', ')}$ are each increased by $${addc}$. Find the *population standard deviation* of the new values, to 2 d.p.`,
+                answer: sdC.toFixed(2), answerDisplay: `$${sdC.toFixed(2)}$`,
+                worked: `Adding $${addc}$ to every value shifts the mean by $${addc}$ but leaves the spread unchanged, so $\\sigma = ${sdC.toFixed(2)}$.` };
+        }
+        const n = diff === 'Easy' ? 5 : 6;
         const data = Array.from({ length: n }, () => ri(rng, 2, diff === 'Hard' ? 30 : 15));
         const mean = data.reduce((a, b) => a + b, 0) / n;
         const variance = data.reduce((s, x) => s + (x - mean) ** 2, 0) / n;
@@ -5468,6 +5518,34 @@ function _genStatisticsS5Op(rng, diff, op) {
 // ---- Geometry Stage 5 operations ----------------------------
 function _genGeometryS5Op(rng, diff, op) {
     if (op === 'surface-area') {
+        if (diff === 'Hard') {
+            // Hard works backwards: the total surface area is given and a height is missing
+            // (right prism, exact; or cylinder, to 1 d.p.). Core, MA5-ARE-C-01.
+            if (rng() < 0.5) {
+                const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 12);
+                const S = 2 * (l * w + l * h + w * h);
+                const ph = rc(rng, [
+                    `A rectangular prism has length $${l}$ cm and width $${w}$ cm. Its total surface area is $${S}$ cm². Find its height.`,
+                    `A closed rectangular box measures $${l}$ cm by $${w}$ cm by an unknown height. Its total surface area is $${S}$ cm². Calculate the height of the box.`,
+                    `The total surface area of a rectangular prism with length $${l}$ cm and width $${w}$ cm is $${S}$ cm². Determine the prism's height.`,
+                    `A cuboid has a base measuring $${l}$ cm by $${w}$ cm and a total surface area of $${S}$ cm². What is its height?`,
+                    `A rectangular prism with a total surface area of $${S}$ cm² has length $${l}$ cm and width $${w}$ cm. Work out its height.`,
+                ]);
+                return { clue: ph, answer: String(h), answerDisplay: `${h} cm`,
+                    worked: `$2(${l} \\times ${w}) + 2h(${l} + ${w}) = ${S}$, so $2h(${l + w}) = ${S - 2 * l * w}$ and $h = ${h}$ cm` };
+            }
+            const r = ri(rng, 2, 8), hc = ri(rng, 3, 12);
+            const S1 = round(2 * Math.PI * r * r + 2 * Math.PI * r * hc, 1);
+            const hAns = (S1 / (2 * Math.PI * r) - r).toFixed(1);
+            const ph = rc(rng, [
+                `A cylinder has radius $${r}$ cm and total surface area $${S1.toFixed(1)}$ cm². Find its height, correct to 1 decimal place.`,
+                `The total surface area of a cylinder with radius $${r}$ cm is $${S1.toFixed(1)}$ cm². Calculate its height, giving your answer to 1 decimal place.`,
+                `A cylindrical tin has radius $${r}$ cm. Its total surface area is $${S1.toFixed(1)}$ cm². Find the height of the tin, to 1 decimal place.`,
+                `Find the height of a cylinder with radius $${r}$ cm whose total surface area is $${S1.toFixed(1)}$ cm². Round your answer to 1 decimal place.`,
+            ]);
+            return { clue: ph, answer: hAns, answerDisplay: `${hAns} cm`,
+                worked: `$h = \\dfrac{SA}{2\\pi r} - r = \\dfrac{${S1.toFixed(1)}}{2\\pi(${r})} - ${r} \\approx ${hAns}$ cm` };
+        }
         const type = ri(rng, 0, 1);   // 0 = rectangular prism, 1 = cylinder (all bands)
         if (type === 0) {
             // Rectangular prism
@@ -6033,6 +6111,41 @@ function _genFinancialS5Op(rng, diff, op) {
             return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}`,
                 worked: `$\\$${P} \\times ${r}\\% = \\$${money(annualLoss)}$` };
         }
+        if (diff === 'Hard') {
+            // Working backwards and searching, both reducing balance (Core, MA5-FIN-C-02).
+            if (rng() < 0.5) {
+                // Find the original value from the value after t years. P is chosen so the
+                // value is exact to the cent for each rate / year pair.
+                const [rr, tt] = rc(rng, [[10, 2], [20, 2], [10, 3], [20, 3]]);
+                const P0 = tt === 2 ? ri(rng, 2, 30) * 100 : ri(rng, 2, 20) * 1000;
+                const V0 = round(P0 * Math.pow(1 - rr / 100, tt), 2);
+                if (Math.abs(V0 * 100 - Math.round(V0 * 100)) > 1e-6) return null;
+                const ph0 = rc(rng, [
+                    `A machine depreciates at $${rr}\\%$ p.a. (reducing balance). After $${tt}$ years its value is $\\$${money(V0)}$. Find its *original* value.`,
+                    `An asset loses $${rr}\\%$ of its value each year (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. What was its *original* price?`,
+                    `Find the purchase price of a vehicle that depreciates at $${rr}\\%$ p.a. on a reducing-balance basis, if its value after $${tt}$ years is $\\$${money(V0)}$.`,
+                    `A piece of equipment depreciates at $${rr}\\%$ p.a. (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. Calculate the price it was bought for.`,
+                ]);
+                return { clue: ph0, answer: String(P0), answerDisplay: `$${money(P0)}`,
+                    worked: `$P = \\dfrac{V}{(1 - r)^n} = \\dfrac{${money(V0)}}{${1 - rr / 100}^{${tt}}} = \\$${money(P0)}$` };
+            }
+            // The first whole number of years after which the value is below a threshold X
+            const rS = rc(rng, [10, 15, 20, 25]), P1 = ri(rng, 3, 25) * 1000;
+            const vals = [];
+            for (let n = 0; n <= 8; n++) vals.push(P1 * Math.pow(1 - rS / 100, n));
+            // the threshold sits midway between the values after kS-1 and kS years, so the
+            // first year below it is kS (both values are at least $40 apart)
+            const kS = ri(rng, 2, 6);
+            const X = Math.round((vals[kS - 1] + vals[kS]) / 2);
+            const ph1 = rc(rng, [
+                `A vehicle worth $\\$${P1}$ depreciates by $${rS}\\%$ p.a. (reducing balance). After how many *whole* years will its value first be less than $\\$${X}$?`,
+                `A machine bought for $\\$${P1}$ loses $${rS}\\%$ of its value each year (reducing balance). Find the first whole number of years after which its value is below $\\$${X}$.`,
+                `An item costing $\\$${P1}$ depreciates by $${rS}\\%$ each year on a reducing-balance basis. How many whole years pass before its value drops below $\\$${X}$?`,
+            ]);
+            const steps = vals.slice(1, kS + 1).map((v, i) => `V_{${i + 1}} = ${money(v)}`).join(',\\; ');
+            return { clue: ph1, answer: String(kS), answerDisplay: `${kS} years`,
+                worked: `$${steps}$; the first value below $\\$${X}$ is after ${kS} years` };
+        }
         if (diff === 'Medium' && rng() < 0.5) {
             // Straight-line book value after t years: V = P − (P·r%)·t
             const annualLoss = P * r / 100, V = P - annualLoss * t;
@@ -6056,10 +6169,55 @@ function _genFinancialS5Op(rng, diff, op) {
     }
 
     // compound-period: compounding more than once per year
+    if (diff === 'Hard') {
+        // Hard works with the compounding period itself: the rate per period, the
+        // principal from a quarterly / monthly final amount, or the gain on yearly
+        // compounding (Core, MA5-FIN-C-02).
+        const kindH = rng();
+        if (kindH < 0.25) {
+            // rate per period: the annual rate divided by the periods per year
+            const nH = rc(rng, [2, 4]);
+            const rH = nH === 2 ? rc(rng, [4, 6, 8, 10, 12]) : rc(rng, [4, 8, 12, 16, 20]);
+            const per = nH === 2 ? 'half-yearly' : 'quarterly';
+            const phRP = rc(rng, [
+                `An investment earns $${rH}\\%$ p.a., compounded ${per}. What is the interest rate *per compounding period*? Give your answer as a percentage.`,
+                `Interest of $${rH}\\%$ per year is compounded ${per}. Find the rate charged in each compounding period, as a percentage.`,
+            ]);
+            return { clue: phRP, answer: String(rH / nH), answerDisplay: `${rH / nH}%`,
+                worked: `$\\frac{${rH}}{${nH}} = ${rH / nH}\\%$ per period` };
+        }
+        if (kindH < 0.6) {
+            // the principal from the final amount (the factor is applied with the period count)
+            const nH = rc(rng, [4, 12]), rH = rc(rng, [4, 8, 12]), tH = rc(rng, [1, 2]);
+            const factor = Math.pow(1 + rH / (100 * nH), nH * tH);
+            const PH = ri(rng, 2, 20) * 500;
+            const AH = round(PH * factor, 2);
+            const perH = nH === 4 ? 'quarterly' : 'monthly';
+            const phPH = rc(rng, [
+                `An investment earns $${rH}\\%$ p.a., compounded ${perH}. After $${tH}$ year${tH > 1 ? 's' : ''} its total value is $\\$${money(AH)}$. Find the original *principal*, to the nearest cent.`,
+                `$\\$${money(AH)}$ is the total value after $${tH}$ year${tH > 1 ? 's' : ''} of an investment earning $${rH}\\%$ p.a. compounded ${perH}. Calculate the *principal*, to the nearest cent.`,
+            ]);
+            const PHans = round(AH / factor, 2);
+            return { clue: phPH, answer: money(PHans), answerDisplay: `$${money(PHans)}`,
+                worked: `$${nH * tH}$ periods: $P = \\dfrac{${money(AH)}}{\\left(1 + \\frac{${rH}}{${100 * nH}}\\right)^{${nH * tH}}} = \\$${money(PHans)}$` };
+        }
+        // the extra amount from compounding nH times a year instead of yearly
+        const nH = rc(rng, [2, 4, 12]), rH = rc(rng, [6, 8, 10, 12]), tH = ri(rng, 1, 3);
+        const PH = ri(rng, 2, 20) * 1000;
+        const perH = nH === 2 ? 'half-yearly' : nH === 4 ? 'quarterly' : 'monthly';
+        const yearly = PH * Math.pow(1 + rH / 100, tH);
+        const periodic = PH * Math.pow(1 + rH / (100 * nH), nH * tH);
+        const gapH = round(periodic - yearly, 2);
+        const phG = rc(rng, [
+            `$\\$${PH}$ is invested at $${rH}\\%$ p.a. for $${tH}$ year${tH > 1 ? 's' : ''}. How much more is it worth if the interest is compounded ${perH} rather than yearly? Give your answer to the nearest cent.`,
+            `Compare $\\$${PH}$ invested for $${tH}$ year${tH > 1 ? 's' : ''} at $${rH}\\%$ p.a. compounded yearly with the same investment compounded ${perH}. What is the difference in the final values, to the nearest cent?`,
+        ]);
+        return { clue: phG, answer: money(gapH), answerDisplay: `$${money(gapH)}`,
+            worked: `Yearly: $${PH}(1 + ${rH / 100})^{${tH}}$; ${perH}: $${PH}\\left(1 + \\frac{${rH}}{${100 * nH}}\\right)^{${nH * tH}}$; difference $= \\$${money(gapH)}$` };
+    }
     const [P2Lo, P2Hi, nPerPool, t2Hi] =
         diff === 'Easy'   ? [1, 5,  [2, 4],     1] :
-        diff === 'Medium' ? [2, 10, [2, 4, 12], 2] :
-                            [5, 20, [4, 12],    3];
+                            [2, 10, [2, 4, 12], 2];
     const P2 = ri(rng, P2Lo, P2Hi) * 1000;
     const rAnnual = rc(rng, [4, 5, 6, 8, 10, 12]);
     const nPer = rc(rng, nPerPool);
@@ -6590,6 +6748,37 @@ function genTrigonometry(rng, diff, allowedOps) {
         const triple = rc(rng, TRIG_TRIPLES);
         const scale = diff === 'Easy' ? ri(rng, 1, 3) : diff === 'Medium' ? ri(rng, 2, 7) : ri(rng, 3, 10);
         const angle2 = round(Math.atan2(triple.a, triple.b) * 180 / Math.PI, 1);
+        if (diff === 'Hard') {
+            // Hard: a two-step area from the hypotenuse, or the hypotenuse with the unknown
+            // as the denominator (opposite ÷ sin θ, adjacent ÷ cos θ). Answers to 1 d.p.
+            const th = angle2 * Math.PI / 180;
+            if (rng() < 0.5) {
+                const hyp3 = triple.c * scale, u3 = _geoUnit(hyp3);
+                const opp3 = hyp3 * Math.sin(th), adj3 = hyp3 * Math.cos(th);
+                const area3 = (0.5 * opp3 * adj3).toFixed(1);
+                return {
+                    clue: `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Find its *area*, correct to 1 decimal place.`,
+                    answer: area3, answerDisplay: `${area3} ${u3}²`,
+                    worked: `$\\text{opp} = ${hyp3}\\sin(${angle2}°) \\approx ${opp3.toFixed(2)}$, $\\text{adj} = ${hyp3}\\cos(${angle2}°) \\approx ${adj3.toFixed(2)}$; $A = \\frac{1}{2} \\times \\text{opp} \\times \\text{adj} \\approx ${area3}$ ${u3}²`,
+                };
+            }
+            if (rng() < 0.5) {
+                const opp3 = triple.a * scale, u3 = _geoUnit(triple.c * scale);
+                const hyp3 = (opp3 / Math.sin(th)).toFixed(1);
+                return {
+                    clue: `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
+                    answer: hyp3, answerDisplay: `${hyp3} ${u3}`,
+                    worked: `$\\text{hyp} = \\frac{${opp3}}{\\sin(${angle2}°)} \\approx ${hyp3}$ ${u3}`,
+                };
+            }
+            const adj3 = triple.b * scale, u3 = _geoUnit(triple.c * scale);
+            const hyp4 = (adj3 / Math.cos(th)).toFixed(1);
+            return {
+                clue: `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
+                answer: hyp4, answerDisplay: `${hyp4} ${u3}`,
+                worked: `$\\text{hyp} = \\frac{${adj3}}{\\cos(${angle2}°)} \\approx ${hyp4}$ ${u3}`,
+            };
+        }
         // Find-hypotenuse variant (Medium/Hard, 25%)
         if (diff !== 'Easy' && rng() < 0.25) {
             const opp2 = triple.a * scale, hyp2 = triple.c * scale;
