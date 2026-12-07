@@ -41,7 +41,18 @@ export function buildCtx(doc, pdfFont, wmImg, scale, { PAGE_WIDTH, PAGE_HEIGHT, 
 // LaTeX commands to their Unicode equivalents so jsPDF can
 // render math as plain text (no rasterisation required).
 
-export function latexToText(str) {
+/**
+ * LaTeX → plain text for the PDF.
+ *
+ * Default (`draw: false`): every glyph the PDF font cannot draw is mapped to
+ * an ASCII spelling. Use this for text that is only measured or wrapped.
+ *
+ * `draw: true`: the string is about to be drawn with drawSup() (or drawText(),
+ * which uses it), so π, ≈, □ and the other symbols are kept. drawSup() draws
+ * them itself, with the Symbol font or a vector box, so they print as real
+ * symbols rather than "pi" or "[ ]".
+ */
+export function latexToText(str, { draw = false } = {}) {
     if (!str) return str;
     // Protect escaped dollar signs (\$) before splitting on $ delimiters
     let s = _protectEscapedDollars(str);
@@ -59,7 +70,9 @@ export function latexToText(str) {
         .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1$2');
     // Characters the PDF font can't draw become readable ASCII ("pi", "x^6"),
     // so the worksheet stays correct instead of printing a gap or garbage.
-    return pdfSafeText(s);
+    // Measurement-only text: a lowered log base is written inline ("log5(125)").
+    if (!draw) s = s.replace(/_\(([^()]*)\)/g, '$1');
+    return pdfSafeText(s, { draw });
 }
 
 // ─── Glyph fallback safety ──────────────────────────────────────────────────
@@ -74,9 +87,12 @@ export function latexToText(str) {
 let _asciiFallback = false;
 export function setLatexAsciiFallback(on) { _asciiFallback = typeof on === 'function' ? on : !!on; }
 
-/** Apply the active glyph fallback to text about to be drawn in the PDF. */
-export function pdfSafeText(s) {
-    if (!_asciiFallback || !s) return s;
+/**
+ * Apply the active glyph fallback to text about to be measured or drawn.
+ * With `draw: true` nothing is mapped: drawSup() draws every symbol itself.
+ */
+export function pdfSafeText(s, { draw = false } = {}) {
+    if (draw || !_asciiFallback || !s) return s;
     return _winAnsiSafe(s, typeof _asciiFallback === 'function' ? _asciiFallback : null);
 }
 
@@ -111,6 +127,24 @@ const _WINANSI_MAP = {
     '→':'->',   // U+2192 rightwards arrow
     '□':'[ ]',  // U+25A1 fill-in-the-box placeholder
     '̄':'-bar', // combining macron (overline, e.g. x̄) → "x-bar"; the glyph is not in the font
+};
+/**
+ * drawSup() with jsPDF-style alignment ('left' | 'center' | 'right') about x.
+ * Use for any text that may carry symbols, superscripts or a box.
+ * @returns {number} the X position after the last glyph.
+ */
+export function drawSupAligned(doc, text, x, y, fontSizePt, align = 'left') {
+    const w = measureSup(doc, text, fontSizePt);
+    const left = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+    return drawSup(doc, text, left, y, fontSizePt);
+}
+
+// Symbols the embedded latin subset lacks, drawn with jsPDF's built-in Symbol
+// font (always available, no embedding). Values are Adobe Symbol encoding codes.
+const SYMBOL_FONT_CODE = {
+    'π': 'p', '≈': '\xBB', '≤': '\xA3', '≥': '\xB3', '≠': '\xB9', '∞': '\xA5',
+    '→': '\xAE', '⇒': '\xDE', '∪': '\xC8', '∩': '\xC7', '∝': '\xB5', '∠': '\xD0',
+    'θ': 'q', 'α': 'a', 'β': 'b', 'γ': 'g', 'σ': 's', 'Σ': 'S', 'Δ': 'D',
 };
 // hasGlyph(codePoint), when given (an embedded font is loaded), keeps every
 // character the font can draw, plus superscripts and √: drawSup() draws those
@@ -157,8 +191,15 @@ const _CARET_RE = /\^\(/;
 // small vector tick (see _drawRadical below) — real vector strokes need no font
 // glyph at all, so the actual radical symbol survives even though the font can't
 // render it as text.
-const _SYMBOL_RE = /[π≈≤≥≠√∞θαβγσΣ∠→⇒∪∩∝□]|\u0304/;
-const _needsRich = s => _SUP_RE.test(s || '') || _CARET_RE.test(s || '') || _SYMBOL_RE.test(s || '');
+// Every character drawSup() draws itself (Symbol font, vector box or radical,
+// or an ASCII spelling from _WINANSI_MAP). If a string holds any of them it must
+// go through the run splitter, or the raw glyph reaches doc.text and prints blank.
+const _escRe = c => c.replace(/[\]\\^\-[]/g, '\\$&');
+const _SYMBOL_RE = new RegExp(
+    '[' + [...new Set([...Object.keys(SYMBOL_FONT_CODE), ...Object.keys(_WINANSI_MAP), '□', '√'])].map(_escRe).join('') + ']|\\u0304'
+);
+const _SUB_RE = /_\(/;
+const _needsRich = s => _SUP_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '');
 
 /** True when the string contains a superscript glyph or a "^(…)" caret run. */
 export function hasSuperscript(s) { return _SUP_RE.test(s || '') || _CARET_RE.test(s || ''); }
@@ -183,7 +224,14 @@ function _superscriptRuns(s) {
             const close = s.indexOf(')', i + 2);
             if (close !== -1) { push(true, s.slice(i + 2, close)); i = close; continue; }
         }
+        // "_(…)" is a lowered subscript (log bases: log_(5)).
+        if (ch === '_' && s[i + 1] === '(') {
+            const close = s.indexOf(')', i + 2);
+            if (close !== -1) { flush(); runs.push({ sub: true, text: s.slice(i + 2, close) }); i = close; continue; }
+        }
         if (ch === '√') { flush(); runs.push({ radical: true }); continue; }
+        if (ch === '□') { flush(); runs.push({ box: true }); continue; }
+        if (ch in SYMBOL_FONT_CODE) { flush(); runs.push({ sym: SYMBOL_FONT_CODE[ch] }); continue; }
         const isSup = _SUP_RE.test(ch);
         if (isSup) { push(true, _SUP_DOWN[ch] || ch); }
         else       { push(false, ch in _WINANSI_MAP ? _WINANSI_MAP[ch] : ch); }
@@ -223,6 +271,31 @@ function _drawRadical(doc, x, y, fontSizePt) {
     return x + _radicalWidth(fontSizePt);
 }
 
+// Vector placeholder box for the missing-number symbol (□). The embedded font
+// has no U+25A1 glyph, so the box is stroked: a square of cap height with a
+// small gap either side, sized to read as a blank for a student to write in.
+const _CAP = 0.72;   // cap height as a fraction of the font size
+function _boxSide(fontSizePt) { return fontSizePt * 0.352778 * _CAP; }
+function _boxWidth(fontSizePt) { const h = _boxSide(fontSizePt); return h + 2 * h * 0.2; }
+function _drawBox(doc, x, y, fontSizePt) {
+    const h = _boxSide(fontSizePt), gap = h * 0.2;
+    const [r, g, b] = _currentDrawColor(doc);
+    doc.setDrawColor(r, g, b);
+    doc.setLineWidth(Math.max(0.14, h * 0.1));
+    doc.rect(x + gap, y - h, h, h, 'S');
+    return x + h + 2 * gap;
+}
+
+// Run the callback with jsPDF's built-in Symbol font, then restore the caller's font.
+function _withSymbolFont(doc, fn) {
+    const prev = doc.getFont();
+    doc.setFont('symbol', 'normal');
+    try { return fn(); } finally { doc.setFont(prev.fontName, prev.fontStyle); }
+}
+
+// Lowered subscript: 70% size, dropped below the baseline (log bases).
+const _SUB_DROP = 0.352778 * 0.2;
+
 // Superscript glyphs render at 70% size; the raised runs sit ~32% of the cap
 // height above the baseline (pt → mm via 0.352778).
 const _SUP_SCALE = 0.7;
@@ -240,6 +313,14 @@ export function measureSup(doc, text, fontSizePt) {
     for (const run of _superscriptRuns(text)) {
         if (run.radical) {
             w += _radicalWidth(fontSizePt);
+        } else if (run.box) {
+            w += _boxWidth(fontSizePt);
+        } else if (run.sym) {
+            w += _withSymbolFont(doc, () => doc.getTextWidth(run.sym));
+        } else if (run.sub) {
+            doc.setFontSize(fontSizePt * _SUP_SCALE);
+            w += doc.getTextWidth(run.text);
+            doc.setFontSize(fontSizePt);
         } else if (run.sup) {
             doc.setFontSize(fontSizePt * _SUP_SCALE);
             w += doc.getTextWidth(run.text);
@@ -265,6 +346,15 @@ export function drawSup(doc, text, x, y, fontSizePt) {
     for (const run of _superscriptRuns(text)) {
         if (run.radical) {
             cx = _drawRadical(doc, cx, y, fontSizePt);
+        } else if (run.box) {
+            cx = _drawBox(doc, cx, y, fontSizePt);
+        } else if (run.sym) {
+            _withSymbolFont(doc, () => { doc.text(run.sym, cx, y); cx += doc.getTextWidth(run.sym); });
+        } else if (run.sub) {
+            doc.setFontSize(fontSizePt * _SUP_SCALE);
+            doc.text(run.text, cx, y + fontSizePt * _SUB_DROP);
+            cx += doc.getTextWidth(run.text);
+            doc.setFontSize(fontSizePt);
         } else if (run.sup) {
             doc.setFontSize(fontSizePt * _SUP_SCALE);
             doc.text(run.text, cx, y - rise);
@@ -278,8 +368,30 @@ export function drawSup(doc, text, x, y, fontSizePt) {
     return cx;
 }
 
+// A single term (a number, a letter, optionally with an exponent, or a surd of
+// one of those) needs no brackets around it when it is a fraction part or radicand.
+// A leading minus is not a term of its own, so "-√2" is still a single atom.
+function _isAtom(t) {
+    const u = String(t).trim().replace(/^-/, '').replace(/\^\{[^{}]*\}|\^\w/g, '');
+    return /^(?:\d+(?:\.\d+)?|[A-Za-z]|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
+}
+// Flattened fraction (key, worked lines, inline): compound parts get brackets,
+// so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
+function _fracFlat(num, den) {
+    const part = t => (_isAtom(t) ? t : `(${t})`);
+    return `${part(num)}/${part(den)}`;
+}
+// Radicand: bracket only a multi-term radicand (√8, 2√2, but √(x + 1)).
+function _rad(x) { return _isAtom(x) ? x : `(${x})`; }
+// A fraction used as an exponent ("49^{\frac{1}{2}}") is not a stacked fraction:
+// it becomes a raised "1/2" via the caret run that drawSup draws smaller and higher.
+function _expFrac(s) {
+    return String(s || '').replace(/\^\s*\{\s*\\d?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}\s*\}/g,
+        (_, n, d) => `^(${n}/${d})`);
+}
+
 function _parseLatex(s) {
-    return s
+    return _expFrac(s)
         // Normalise display-fraction to inline-fraction before other rules
         .replace(/\\dfrac/g, '\\frac')
         // Escaped special chars (must come first)
@@ -338,9 +450,9 @@ function _parseLatex(s) {
         // handled before the plain \sqrt{x} rule below — otherwise the [n] index
         // is left behind and the catch-all \command strip turns "\sqrt[3]{216}"
         // into "[3]216".
-        .replace(/\\sqrt\s*\[([^\]]+)\]\s*\{([^}]+)\}/g, (_, idx, x) => _toSuperscript(idx) + '√(' + x + ')')
-        // Square root: \sqrt{x} → √(x)
-        .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+        .replace(/\\sqrt\s*\[([^\]]+)\]\s*\{([^}]+)\}/g, (_, idx, x) => _toSuperscript(idx) + '√' + _rad(x))
+        // Square root: \sqrt{8} → √8, \sqrt{x + 1} → √(x + 1)
+        .replace(/\\sqrt\{([^}]+)\}/g, (_, x) => '√' + _rad(x))
         .replace(/\\sqrt\s+(\S+)/g,    '√$1')
         // Mixed numbers: "2\frac{2}{63}" must keep a gap between the whole number
         // and the numerator, or the \frac rule below collapses it to "22/63" and
@@ -353,13 +465,17 @@ function _parseLatex(s) {
         // capture must allow one level of nesting — a plain [^}]+ stops at the
         // first inner "}" and the whole \frac then fails to match, silently
         // dropping the bar and printing "d⁸d⁵" with no division sign.
-        .replace(/\\frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$1/$2')
+        .replace(/\\frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g, (_, n, d) => _fracFlat(n, d))
         // Superscripts: convert to Unicode superscript characters
         .replace(/\^\{([^}]+)\}/g,  (_, inner) => _toSuperscript(inner))
         .replace(/\^(\w+)/g,        (_, exp)   => _toSuperscript(exp))
         // Subscripts: the embedded font subset has no subscript glyphs (U+2080 block), so
         // a short subscript is written inline (Q_1 / Q_{1} → Q1, x_{n} → xn) and a longer
         // one in brackets (a_{max} → a(max)).
+        // Log bases are lowered: \log_5(125) → log_(5)(125), drawn as a small
+        // subscript under the baseline (the PDF's ASCII fallback writes log5).
+        .replace(/\\log_\{([^{}]+)\}/g, (_, b) => `log_(${b})`)
+        .replace(/\\log_(\w)/g, (_, b) => `log_(${b})`)
         .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^[A-Za-z0-9]{1,2}$/.test(t) ? t : `(${t})`))
         .replace(/([A-Za-z0-9)])_([A-Za-z0-9])/g, '$1$2')
         // Trig functions: keep as-is but remove backslash
@@ -415,7 +531,7 @@ function _parseClueSegments(text) {
         // exponent (\dfrac{d^{8}}{d^{5}}) is matched whole instead of slipping
         // through as plain text. num/den are run through _parseLatex so their
         // exponents become superscripts before the stacked drawer renders them.
-        const mathStr = _restoreDollars(m[1]);
+        const mathStr = _expFrac(_restoreDollars(m[1]));
         const fracRe = /\\d?frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
         let ml = 0, fm;
         while ((fm = fracRe.exec(mathStr)) !== null) {
@@ -602,8 +718,8 @@ function textToImgPDF(text, { fontSizePt, bold = false, italic = false, color = 
 export function drawText(doc, text, x, y, { fontSizePt, bold = false, italic = false, color = [0, 0, 0], pdfFont = 'helvetica', align = 'left' }) {
     if (!text) return;
 
-    // Convert LaTeX math to unicode text for PDF rendering
-    let renderText = latexToText(text);
+    // Convert LaTeX math to unicode text for PDF rendering (symbols kept: drawSup draws them)
+    let renderText = latexToText(text, { draw: true });
     // No canvas outside the browser (Node test harness): drop the emoji and draw plain text.
     const canRasterise = typeof document !== 'undefined';
     if (!canRasterise) renderText = renderText.replace(/\p{Emoji_Presentation}|\p{Extended_Pictographic}|\uFE0F/gu, '').trim();

@@ -16,10 +16,29 @@ import { VALID_DIAGRAMS } from './_helpers.mjs';
 
 const decode = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const svgLabels = (svg) => [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => decode(m[1]));
+// Records every doc call. getFont/getTextWidth answer like jsPDF (drawSup asks for them).
 function recordingDoc() {
     const calls = [];
-    const doc = new Proxy({}, { get: (_t, name) => (...args) => { calls.push([name, args]); } });
+    const doc = new Proxy({}, { get: (_t, name) => {
+        if (name === 'getFont') return () => ({ fontName: 'helvetica', fontStyle: 'normal' });
+        if (name === 'getTextWidth') return (t) => String(t).length * 2;
+        return (...args) => { calls.push([name, args]); };
+    } });
     return { doc, calls };
+}
+
+// Symbol-font codes back to the characters they draw, and superscript glyphs back to digits.
+const SYMBOL_BACK = { p: 'π', '\xBB': '≈', '\xA3': '≤', '\xB3': '≥', '\xB9': '≠', '\xA5': '∞', '\xAE': '→', '\xDE': '⇒', '\xC8': '∪', '\xC7': '∩', '\xB5': '∝', '\xD0': '∠', q: 'θ', a: 'α', b: 'β', g: 'γ', s: 'σ', S: 'Σ', D: 'Δ' };
+const SUPER_DIGIT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+const plainLabel = s => [...s].map(c => SUPER_DIGIT[c] ?? c).join('');
+// The text a recording doc drew, in order, reading the font that each call used.
+function drawnText(calls) {
+    let font = 'helvetica', out = '';
+    for (const [name, args] of calls) {
+        if (name === 'setFont') font = args[0];
+        else if (name === 'text') out += font === 'symbol' ? (SYMBOL_BACK[args[0]] ?? args[0]) : args[0];
+    }
+    return out;
 }
 
 test('every diagram type is primitive-built and has a parity sample', () => {
@@ -37,8 +56,8 @@ test('SVG and PDF show the same labels for every sample diagram', () => {
         const texts = buildPrims(d).items.filter(i => i.t === 'text');
         const { doc, calls } = recordingDoc();
         drawPrimDiagramPDF(doc, d, 0, 0, 80, 50, 1, 'helvetica');
-        // PDF uses the ASCII-safe alternative `p` where one exists.
-        assert.deepEqual(calls.filter(c => c[0] === 'text').map(c => c[1][0]), texts.map(i => (i.p != null ? i.p : i.s)), `${name}: PDF labels`);
+        // PDF draws the plain-text form `p` where one exists, through drawSup.
+        assert.equal(drawnText(calls), texts.map(i => plainLabel(i.p != null ? i.p : i.s)).join(''), `${name}: PDF labels`);
         assert.deepEqual(svgLabels(renderDiagramSVG(d)), texts.map(i => i.s), `${name}: SVG labels`);
     }
 });

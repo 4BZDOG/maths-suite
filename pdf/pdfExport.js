@@ -5,7 +5,7 @@ import { state, syncSettingsFromDOM } from '../core/state.js';
 import { showToast } from '../ui/toast.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, fontGlyphTest, pdfSafeText, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
+import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
 import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
@@ -123,7 +123,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     const withLatex = latexToText(
         rawClue.replace(/\*\*([^*]+)\*\*/g, '\x01$1\x01')
                .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1\x02$2\x02')
-    )
+    , { draw: true })
     .replace(/\x01([^\x01]*)\x01/g, '**$1**')
     .replace(/\x02([^\x02]*)\x02/g, '*$1*');
 
@@ -208,7 +208,7 @@ function _convertMathAtomic(clue, open, close) {
         // Punctuation right after the maths joins the atom, so a line never
         // starts with the "," or "?" that belongs to it ("by $13{:}30$, what…").
         .replace(/\$([^$]+)\$([,.;:?!)%]*)/g, (_, inner, punct) =>
-            open + latexToText('$' + inner.split('\x00').join('\\$') + '$') + punct + close)
+            open + latexToText('$' + inner.split('\x00').join('\\$') + '$', { draw: true }) + punct + close)
         .split('\x00').join('$');
 }
 
@@ -281,7 +281,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
     // then parsed on the prepared string; a segment may interleave breakable
     // prose with atomic math runs.
     const ATOM_O = '\x03', ATOM_C = '\x04';
-    const prepared = pdfSafeText(_convertMathAtomic(rawClue, ATOM_O, ATOM_C));
+    const prepared = _convertMathAtomic(rawClue, ATOM_O, ATOM_C);
     const segs = _parseEmphasisSegments(prepared);
     let curX = x, curY = y;
 
@@ -337,7 +337,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
         for (const part of parts) {
             if (!part) continue;
             if (part.charCodeAt(0) === 3) drawUnit(part.slice(1, -1), seg);
-            else                          drawWrapped(part, seg);
+            else                          drawWrapped(part.replace(/[\x03\x04]/g, ''), seg);
         }
     }
     return curY;
@@ -653,7 +653,7 @@ function _drawAnswerTrack(ctx, m, item, itemX, y) {
     // item.unit is only populated for Easy measurement questions in
     // the generator; printing it as a hint after the answer line tells
     // students whether to write cm² / m / ° / etc.
-    const unitText  = item.unit ? ` ${latexToText(item.unit)}` : '';
+    const unitText  = item.unit ? ` ${latexToText(item.unit, { draw: true })}` : '';
     const unitW     = unitText ? measureSup(doc, unitText, 8 * pScale) + 1 : 0;
     // Right edge of the line is the column edge; label sits to the
     // left of a fixed-length track so teachers can scan answers in a
@@ -1017,7 +1017,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
             const qNum = secStart + i;
             const rawAns  = String(q.answerDisplay || q.answer || '');
-            const ansText = latexToText(rawAns);
+            const ansText = latexToText(rawAns, { draw: true });
 
             // Measure the answer first: a long one (a comma list, or wider than
             // the marking rail) takes the full column width under its clue
@@ -1056,7 +1056,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             // so italic would fall back inconsistently — distinction comes from
             // the slate colour and indent instead.
             if (showWorkedPDF && q.worked) {
-                const workedText = latexToText(q.worked);
+                const workedText = latexToText(q.worked, { draw: true });
                 doc.setFont(pdfFont, 'normal');
                 doc.setFontSize(6.5 * pScale);
                 doc.setTextColor(71, 85, 105);          // slate-600 — legible

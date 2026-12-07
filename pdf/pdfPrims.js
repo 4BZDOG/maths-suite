@@ -3,6 +3,7 @@
 // renderers/diagramPrims.js — draws exactly what the on-screen SVG shows.
 import { buildPrims, GC, MC } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
+import { drawSupAligned } from './pdfHelpers.js';
 
 const hexRGB = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const RGB = {
@@ -75,7 +76,9 @@ export function drawPrimDiagramPDF(doc, diagram, x0, y0, w, h, ps, font) {
             // A faded label (axis numbers, formula hints) keeps its lighter tone
             // but never drops below 4.7:1 on paper: ink() darkens it if it would.
             doc.setTextColor(...ink(col.map(c => Math.round(255 - (255 - c) * a))));
-            doc.text(it.p != null ? it.p : it.s, X(it.x), Y(it.y), { align: it.anchor === 'end' ? 'right' : it.anchor === 'start' ? 'left' : 'center' });
+            // drawSup draws the symbols (π, θ, ×, superscripts) that the font lacks.
+            drawSupAligned(doc, it.p != null ? it.p : it.s, X(it.x), Y(it.y), Math.max(5.5, it.size * k * PT_PER_MM),
+                it.anchor === 'end' ? 'right' : it.anchor === 'start' ? 'left' : 'center');
         }
     }
     doc.setLineDashPattern([], 0);
