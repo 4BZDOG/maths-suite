@@ -7077,8 +7077,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right-angled triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Calculate the *hypotenuse*.`,
             ]);
             return {
-                clue, answer: String(hyp2), answerDisplay: `${hyp2} ${u2}`,
-                worked: `$\\text{hyp} = \\frac{${opp2}}{\\sin(${angle2}°)} = ${hyp2}$`,
+                clue: _toNearestWhole(clue), answer: String(hyp2), answerDisplay: `${hyp2} ${u2}`,
+                worked: `$\\text{hyp} = \\frac{${opp2}}{\\sin(${angle2}°)} \\approx ${hyp2}$`,
                 diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'hyp' },
             };
         }
@@ -7091,8 +7091,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Find the *opposite* side.`,
             ]);
             return {
-                clue, answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
-                worked: `$\\text{opp} = ${hyp2} \\times \\sin(${angle2}°) = ${opp2}$`,
+                clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
+                worked: `$\\text{opp} = ${hyp2} \\times \\sin(${angle2}°) \\approx ${opp2}$`,
                 diagram: { type: 'right-triangle-trig', opp: opp2, adj: null, hyp: hyp2, angle: angle2, missing: 'opp' },
             };
         }
@@ -7104,8 +7104,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Calculate the *adjacent* side.`,
             ]);
             return {
-                clue, answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
-                worked: `$\\text{adj} = ${hyp2} \\times \\cos(${angle2}°) = ${adj2}$`,
+                clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
+                worked: `$\\text{adj} = ${hyp2} \\times \\cos(${angle2}°) \\approx ${adj2}$`,
                 diagram: { type: 'right-triangle-trig', opp: null, adj: adj2, hyp: hyp2, angle: angle2, missing: 'adj' },
             };
         }
@@ -7118,8 +7118,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 `A right triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Find the *adjacent* side.`,
             ]);
             return {
-                clue, answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
-                worked: `$\\text{adj} = \\frac{${opp2}}{\\tan(${angle2}°)} = ${adj2}$`,
+                clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
+                worked: `$\\text{adj} = \\frac{${opp2}}{\\tan(${angle2}°)} \\approx ${adj2}$`,
                 diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'adj' },
             };
         }
@@ -7134,8 +7134,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
         ]);
         return {
-            clue, answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
-            worked: `$\\text{opp} = ${adj2} \\times \\tan(${angle2}°) = ${opp2}$`,
+            clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
+            worked: `$\\text{opp} = ${adj2} \\times \\tan(${angle2}°) \\approx ${opp2}$`,
             diagram: { type: 'right-triangle-trig', opp: opp2, adj: adj2, hyp: null, angle: angle2, missing: 'opp' },
         };
     }
@@ -14658,6 +14658,13 @@ const STATED_ROUNDING = /nearest|decimal place|d\.p\.|significant figure|s\.f\.|
 const ROUNDING_TOPICS = ['Financial Maths', 'Trigonometry', 'Ratios & Rates', 'Statistics',
     'Volume', "Pythagoras' Theorem", 'Equations', 'Linear Relationships',
     'Variation & Rates of Change', 'Logarithms'];
+
+// Trig side questions use a Pythagorean triple with the angle rounded to 1 d.p., so the
+// side they ask for is the exact length rounded to a whole number: say so in the clue.
+function _toNearestWhole(clue) {
+    const base = clue.replace(/\s+$/, '');
+    return `${/[.?!:]$/.test(base) ? base : base + '.'} Give your answer to the nearest whole number.`;
+}
 
 function _stateRounding(q) {
     if (!q || typeof q.clue !== 'string' || q.answer == null) return q;
