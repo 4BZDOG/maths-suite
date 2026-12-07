@@ -17,7 +17,7 @@ const EXPECTED_ORDER = {
     'Algebra': ['terminology', 'word-expression', 'substitution', 'like-terms', 'multiply-terms', 'indices-laws', 'expand-simplify', 'expand', 'special-products', 'factorise-hcf', 'factorise-bracket', 'factorise-grouping', 'factorise', 'factorise-nonmonic', 'alg-fractions', 'solve', 'quadratic-solve', 'simultaneous', 'surds-simplify', 'surds-operate', 'surds-rationalise'],
     'Geometry': ['angles', 'area-perimeter', 'circles', 'pythagoras', 'surface-area', 'composite-volume', 'similar-triangles'],
     'Statistics': ['mode-range', 'mean-median', 'stem-leaf', 'iqr', 'five-number-summary', 'box-plot', 'std-dev', 'bivariate', 'scatter'],
-    'Financial Maths': ['markup-profit', 'gst', 'currency', 'wages', 'commission', 'simple-interest', 'compound-interest', 'simple-vs-compound', 'compound-period', 'depreciation', 'term-payments'],
+    'Financial Maths': ['markup-profit', 'gst', 'currency', 'wages', 'commission', 'simple-interest', 'compound-interest', 'simple-vs-compound', 'compound-period', 'depreciation', 'term-payments', 'loans-bnpl'],
     'Trigonometry': ['find-side', 'find-angle', 'applications', 'exact-values', 'sine-rule', 'cosine-rule', 'area-rule', 'bearings', 'trig-3d', 'obtuse-angles', 'trig-equations', 'trig-graphs'],
     'Non-linear Relationships': ['parabola-features', 'identify-graph', 'exponential-graph', 'identify-graph-path', 'parabola-sketch'],
     'Probability': ['theoretical', 'experimental', 'complementary', 'multi-event', 'replacement', 'venn', 'two-way', 'conditional'],
@@ -30,14 +30,14 @@ const EXPECTED_ORDER = {
     'Variation & Rates of Change': ['direct-variation', 'inverse-variation', 'rates-of-change'],
     'Length': ['unit-convert', 'perimeter', 'circumference'],
     'Area': ['area-perimeter', 'circles', 'area-units', 'surface-area'],
-    'Volume': ['prism', 'capacity', 'cylinder', 'pyramid', 'cone', 'sphere'],
+    'Volume': ['prism', 'capacity', 'cylinder', 'composite-removed', 'pyramid', 'cone', 'sphere'],
     'Time': ['convert', 'duration', 'zones'],
     "Pythagoras' Theorem": ['identify', 'hypotenuse', 'short-side', 'triads'],
     'Data Classification and Visualisation': ['data-type', 'tally', 'frequency-total', 'dot-plot-read', 'graph-choice'],
     'Networks': ['degree-sum', 'euler-trail', 'euler'],
     'Polynomials': ['degree', 'remainder', 'factor-theorem'],
-    'Logarithms': ['evaluate', 'laws', 'solve'],
-    'Functions': ['evaluate', 'domain-range', 'hyperbola', 'circle'],
+    'Logarithms': ['evaluate', 'laws', 'solve', 'exp-equations-logs'],
+    'Functions': ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops
@@ -52,7 +52,7 @@ const EXPECTED_GATING = {
     'Algebra': { s5: ['indices-laws', 'expand', 'special-products', 'factorise-bracket', 'factorise-grouping', 'factorise', 'factorise-nonmonic', 'alg-fractions', 'quadratic-solve', 'simultaneous', 'surds-simplify', 'surds-operate', 'surds-rationalise'], s4: ['terminology', 'word-expression', 'substitution', 'like-terms', 'multiply-terms', 'factorise-hcf'], path: ['special-products', 'factorise-bracket', 'factorise-grouping', 'factorise', 'factorise-nonmonic', 'alg-fractions', 'quadratic-solve', 'simultaneous', 'surds-simplify', 'surds-operate', 'surds-rationalise'] },
     'Geometry': { s5: ['composite-volume', 'similar-triangles'], s4: ['pythagoras'], path: [] },
     'Statistics': { s5: ['five-number-summary', 'box-plot', 'std-dev', 'bivariate', 'scatter'], s4: ['mode-range', 'mean-median', 'stem-leaf'], path: [] },
-    'Financial Maths': { s5: ['wages', 'commission', 'simple-vs-compound', 'compound-period', 'depreciation', 'term-payments'], s4: [], path: [] },
+    'Financial Maths': { s5: ['wages', 'commission', 'simple-vs-compound', 'compound-period', 'depreciation', 'term-payments', 'loans-bnpl'], s4: [], path: [] },
     'Trigonometry': { s5: ['applications', 'exact-values', 'sine-rule', 'cosine-rule', 'area-rule', 'bearings', 'trig-3d', 'obtuse-angles', 'trig-equations', 'trig-graphs'], s4: [], path: ['exact-values', 'sine-rule', 'cosine-rule', 'area-rule', 'trig-3d', 'obtuse-angles', 'trig-equations', 'trig-graphs'] },
     'Non-linear Relationships': { s5: ['parabola-features', 'identify-graph', 'exponential-graph', 'identify-graph-path', 'parabola-sketch'], s4: [], path: ['parabola-features', 'identify-graph-path'] },
     'Probability': { s5: ['replacement', 'venn', 'two-way', 'conditional'], s4: ['theoretical', 'experimental', 'complementary'], path: ['venn', 'two-way', 'conditional'] },
@@ -65,14 +65,14 @@ const EXPECTED_GATING = {
     'Variation & Rates of Change': { s5: ['direct-variation', 'inverse-variation', 'rates-of-change'], s4: [], path: ['direct-variation', 'inverse-variation', 'rates-of-change'] },
     'Length': { s5: [], s4: ['unit-convert', 'perimeter', 'circumference'], path: [] },
     'Area': { s5: ['surface-area'], s4: ['area-units'], path: [] },
-    'Volume': { s5: ['pyramid', 'cone', 'sphere'], s4: [], path: ['pyramid', 'cone', 'sphere'] },
+    'Volume': { s5: ['composite-removed', 'pyramid', 'cone', 'sphere'], s4: [], path: ['pyramid', 'cone', 'sphere'] },
     'Time': { s5: [], s4: ['convert', 'duration', 'zones'], path: [] },
     "Pythagoras' Theorem": { s5: [], s4: ['identify', 'hypotenuse', 'short-side', 'triads'], path: [] },
     'Data Classification and Visualisation': { s5: [], s4: ['data-type', 'tally', 'frequency-total', 'dot-plot-read', 'graph-choice'], path: [] },
     'Networks': { s5: ['degree-sum', 'euler-trail', 'euler'], s4: [], path: ['degree-sum', 'euler-trail', 'euler'] },
     'Polynomials': { s5: ['degree', 'remainder', 'factor-theorem'], s4: [], path: ['degree', 'remainder', 'factor-theorem'] },
-    'Logarithms': { s5: ['evaluate', 'laws', 'solve'], s4: [], path: ['evaluate', 'laws', 'solve'] },
-    'Functions': { s5: ['evaluate', 'domain-range', 'hyperbola', 'circle'], s4: [], path: ['evaluate', 'domain-range', 'hyperbola', 'circle'] },
+    'Logarithms': { s5: ['evaluate', 'laws', 'solve', 'exp-equations-logs'], s4: [], path: ['evaluate', 'laws', 'solve', 'exp-equations-logs'] },
+    'Functions': { s5: ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'], s4: [], path: ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'] },
 };
 
 const sorted = (a) => [...a].sort();
