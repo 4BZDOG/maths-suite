@@ -81,6 +81,7 @@ export const SUB_OPS = {
         { key: 'indices-laws',    label: 'Index laws',             group: 'Simplifying', stages: ['Stage 5'], outcome: 'MA5-IND-C-01' },
         { key: 'expand-simplify', label: 'Expand and simplify',    group: 'Expanding', outcome: 'MA5-ALG-C-01' },
         { key: 'expand',          label: 'Expand expressions',     group: 'Expanding', stages: ['Stage 5'], outcome: 'MA5-ALG-C-01' },
+        { key: 'special-products', label: 'Special products', group: 'Expanding', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-02', pathTags: ['Adv'] },
         { key: 'factorise-hcf',   label: 'Factorise (HCF)',        group: 'Factorising', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
         { key: 'factorise-bracket', label: 'Factorise (common bracket)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
         { key: 'factorise-grouping', label: 'Factorise (grouping)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-02', pathTags: ['Adv'] },
@@ -92,6 +93,7 @@ export const SUB_OPS = {
         { key: 'simultaneous',   label: 'Simultaneous equations', group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'surds-simplify', label: 'Simplify surds',         group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
         { key: 'surds-operate',  label: 'Add / Multiply surds',   group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
+        { key: 'surds-rationalise', label: 'Rationalise the denominator', group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
     ],
     'Geometry': [
         { key: 'angles',            label: 'Angles', outcome: 'MA5-GEO-C-01' },
@@ -216,6 +218,8 @@ export const SUB_OPS = {
         { key: 'complete-square', label: 'Completing the square', group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'quad-formula',    label: 'Quadratic formula',     group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'simultaneous-nonlinear', label: 'Simultaneous (line & curve)', group: 'Line and curve', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'change-subject', label: 'Change the subject', group: 'Changing the subject', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'cubic-equations', label: 'Cubic equations ax³ = k', group: 'Cubic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-01', pathTags: ['Adv'] },
     ],
     'Linear Relationships': [
         { key: 'pattern-rule',      label: 'Number pattern rule',        group: 'Graphing lines', stages: ['Stage 4'], outcome: 'MA4-LIN-C-01' },
