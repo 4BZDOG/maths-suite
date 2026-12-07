@@ -1419,8 +1419,105 @@ function networkPrims({ degrees, edges }) {
     return fitPrims(items, 5);
 }
 
+// ─── Stage 5 Path: circle theorems and distance–time graphs ─────────────────
+// diagram: { type:'circle-theorem', pts:[{n, x, y}], edges:[[i,j]|[i,j,'dash']],
+//   angles:[{at, from, to, v, right?}], lengths:[{from, to, v}], essential? }
+// Point coordinates x, y are in units of the circle's radius, centre O at (0,0);
+// index -1 means O. `v` is the label text ('?' is drawn in the missing colour).
+// Angle labels sit inside the angle at `at`, between the rays to `from` and `to`.
+function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] }) {
+    const cx = 92, cy = 84, R = 56;
+    const P = (i) => (i < 0 ? [cx, cy] : [cx + pts[i].x * R, cy - pts[i].y * R]);
+    const unit = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+    const items = [circle(cx, cy, R, { fill: 'tint', sw: 1.8 })];
+    for (const [i, j, style] of edges) {
+        items.push(path([P(i), P(j)], { sw: 1.5, ...(style === 'dash' ? { dash: true } : {}) }));
+    }
+    items.push(circle(cx, cy, 2.4, { fill: 'g', stroke: 'g', sw: 0 }));
+    // Neighbour directions of a point, and the label direction: away from every
+    // segment that meets the point (opposite the sum of the unit vectors).
+    const dirTo = (i, j) => unit([P(j)[0] - P(i)[0], P(j)[1] - P(i)[1]]);
+    const nbrs = (i) => edges.flatMap(([a, b]) => (a === i ? [dirTo(i, b)] : b === i ? [dirTo(i, a)] : []));
+    const awayDir = (i) => {
+        const s = nbrs(i).reduce((acc, v) => [acc[0] + v[0], acc[1] + v[1]], [0, 0]);
+        if (Math.hypot(s[0], s[1]) < 1e-6) return i < 0 ? [0, -1] : unit([P(i)[0] - cx, P(i)[1] - cy]);
+        return unit([-s[0], -s[1]]);
+    };
+    // Distance from a point to a segment, and the clearest candidate position
+    // for a label: the one whose centre is farthest from every segment.
+    const segDist = (q, a, b) => {
+        const vx = b[0] - a[0], vy = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / ((vx * vx + vy * vy) || 1)));
+        return Math.hypot(q[0] - a[0] - t * vx, q[1] - a[1] - t * vy);
+    };
+    const clearance = (q) => Math.min(...edges.map(([i, j]) => segDist(q, P(i), P(j))));
+    const clearDir = (i, r) => {
+        const [px, py] = P(i), base = awayDir(i);
+        let best = [0, -1], bestS = -Infinity;
+        for (let k = 0; k < 24; k++) {
+            const th = k * Math.PI / 12, d = [Math.cos(th), Math.sin(th)];
+            const sc = clearance([px + d[0] * r, py + d[1] * r]) + 3 * (d[0] * base[0] + d[1] * base[1]);
+            if (sc > bestS) { bestS = sc; best = d; }
+        }
+        return best;
+    };
+    const dO = clearDir(-1, 12);
+    items.push(text(cx + dO[0] * 12, cy + dO[1] * 12 + 4, 'O', { size: 10 }));
+    const taken = [[cx + dO[0] * 12, cy + dO[1] * 12]];   // label centres, for the angle labels
+    pts.forEach((p, i) => {
+        const [px, py] = P(i);
+        items.push(circle(px, py, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
+        if (!p.n) return;
+        const d = clearDir(i, 14);
+        taken.push([px + d[0] * 14, py + d[1] * 14]);
+        items.push(lbl(px + d[0] * 14, py + d[1] * 14 + 4, p.n, { size: 11 }));
+    });
+    for (const a of angles) {
+        const V = P(a.at), A = P(a.from), B = P(a.to);
+        const u1 = unit([A[0] - V[0], A[1] - V[1]]), u2 = unit([B[0] - V[0], B[1] - V[1]]);
+        if (a.right) items.push(rAng(V[0], V[1], u1[0], u1[1], u2[0], u2[1], 7));
+        else items.push(...arcAt(V, A, B, 11));
+        if (a.v === undefined) continue;   // a right-angle mark needs no label
+        let b = unit([u1[0] + u2[0], u1[1] + u2[1]]);
+        if (Math.hypot(u1[0] + u2[0], u1[1] + u2[1]) < 1e-6) b = [-u1[1], u1[0]];
+        // Candidates along the bisector (and beside it, when a segment lies on the
+        // bisector); keep the one clearest of every segment and outside the arc.
+        const miss = String(a.v).includes('?');
+        const perp = [-b[1], b[0]];
+        let best = null, bestS = -Infinity;
+        for (const s of [24, 28, 32, -24]) for (const t of [0, 7, -7]) {
+            const q = [V[0] + b[0] * s + perp[0] * t, V[1] + b[1] * s + perp[1] * t];
+            const crowded = taken.some(([x, y]) => Math.hypot(x - q[0], y - q[1]) < 14);
+            const sc = clearance(q) - (s < 0 ? 3 : 0) - Math.abs(t) * 0.1 - (crowded ? 50 : 0);
+            if (sc > bestS) { bestS = sc; best = q; }
+        }
+        items.push(lbl(best[0], best[1] + 4, a.v, { missing: miss, size: 11 }));
+    }
+    for (const L of lengths) {
+        const A = P(L.from), B = P(L.to);
+        const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+        // Offset to the side away from the reference point (default: the centre O)
+        const Rf = P(L.away ?? -1);
+        let n = unit([-(B[1] - A[1]), B[0] - A[0]]);
+        if (n[0] * (M[0] - Rf[0]) + n[1] * (M[1] - Rf[1]) < 0) n = [-n[0], -n[1]];
+        const miss = String(L.v).includes('?');
+        items.push(lbl(M[0] + n[0] * 14, M[1] + n[1] * 14 + 4, L.v, { missing: miss, size: 10 }));
+    }
+    return fitPrims(items, 6);
+}
+
+// diagram: { type:'distance-time', pts:[[t, d], …], xMax, yMax, essential? }
+// A journey as straight segments joining the points (time in hours, distance in km).
+function distanceTimePrims({ pts = [], xMax = 6, yMax = 120 }) {
+    const fr = axesFrame({ xMin: 0, xMax, yMin: 0, yMax, W: 250, H: 170, xTitle: 'Time (h)', yTitle: 'Distance (km)' });
+    const items = [...fr.items];
+    items.push(path(pts.map(([t, d]) => [fr.X(t), fr.Y(d)]), { sw: 2.2 }));
+    for (const [t, d] of pts) items.push(circle(fr.X(t), fr.Y(d), 2.8, { fill: 'g', stroke: 'g', sw: 0 }));
+    return fitPrims(items, 4);
+}
+
 // ─── public entry points ─────────────────────────────────────────────────────
-const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims };
+const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremPrims, 'distance-time': distanceTimePrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 /** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
 export function preferredHeightMM(diagram, wMM, ps, base) {

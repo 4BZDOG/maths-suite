@@ -81,4 +81,9 @@ export const SAMPLES = [
     ['fraction pie',              { type: 'fraction', kind: 'pie', parts: 6, shaded: 4 }],
     ['hundred grid',              { type: 'fraction', kind: 'grid', shaded: 37 }],
     ['network (3,3,2,2)',         { type: 'network', degrees: [3, 3, 2, 2], edges: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3]] }],
+    ['circle theorem: centre angle', { type: 'circle-theorem', pts: [{ n: 'A', x: -0.94, y: -0.34 }, { n: 'B', x: 0.94, y: -0.34 }, { n: 'C', x: 0, y: 1 }],
+        edges: [[0, 2], [2, 1], [-1, 0], [-1, 1]], angles: [{ at: -1, from: 0, to: 1, v: '?' }, { at: 2, from: 0, to: 1, v: '34°' }] }],
+    ['circle theorem: tangent + right angle', { type: 'circle-theorem', pts: [{ n: 'A', x: 0.6, y: 0.8 }, { n: 'T', x: 1.6, y: 0 }], edges: [[-1, 0], [0, 1], [-1, 1, 'dash']],
+        angles: [{ at: 0, from: -1, to: 1, right: true }], lengths: [{ from: -1, to: 0, v: '5 cm' }, { from: 0, to: 1, v: '?' }] }],
+    ['distance-time journey',     { type: 'distance-time', xMax: 6, yMax: 120, pts: [[0, 0], [1, 40], [2, 40], [3, 80], [6, 100]] }],
 ];
