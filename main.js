@@ -1533,6 +1533,9 @@ window._puzzleApp = {
             showToast(`Monthly free export limit reached (${r.limit}). Upgrade to Pro for unlimited exports.`, 'warning');
             return;
         }
+        // Topics or options changed since the last "Regenerate": export what is
+        // ticked now, not the stale preview (a PDF of unticked topics otherwise).
+        if (_pendingTopicChange) generateAll();
         return exportPDF(...args);
     },
     closeSidebarOnNarrow,
