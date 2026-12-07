@@ -112,6 +112,7 @@ export const SUB_OPS = {
         { key: 'box-plot',            label: 'Box plots / outliers', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'std-dev',             label: 'Standard deviation',  group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'bivariate',           label: 'Bivariate data',      group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
+        { key: 'scatter',            label: 'Scatter plots & association', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
     ],
     'Financial Maths': [
         { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
@@ -121,6 +122,7 @@ export const SUB_OPS = {
         { key: 'commission',      label: 'Commission / PAYG tax',      group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'simple-interest',   label: 'Simple interest',          group: 'Interest', outcome: 'MA5-FIN-C-01' },
         { key: 'compound-interest', label: 'Compound interest',        group: 'Interest', outcome: 'MA5-FIN-C-02' },
+        { key: 'simple-vs-compound', label: 'Simple vs compound interest', group: 'Interest', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'compound-period', label: 'Compound (periods)',         group: 'Interest', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'depreciation',    label: 'Depreciation',               group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-02' },
         { key: 'term-payments',   label: 'Term payments',              group: 'Depreciation and loans', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
@@ -146,6 +148,7 @@ export const SUB_OPS = {
         { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
         // Core: straight line, parabola and exponential only.
         { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
+        { key: 'exponential-graph', label: 'Exponential graphs', stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
         // Path: the wider set (cubic, hyperbola, square root, circle) with the Core types mixed in.
         { key: 'identify-graph-path', label: 'Identify graph type (incl. cubic, hyperbola, circle)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
         { key: 'parabola-sketch',   label: 'Parabola: sketch',      stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
@@ -155,6 +158,7 @@ export const SUB_OPS = {
         { key: 'experimental',  label: 'Experimental / relative frequency', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
         { key: 'complementary', label: 'Complementary events', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
         { key: 'multi-event',   label: 'Multi-event / Mutually exclusive', outcome: 'MA5-PRO-C-01' },
+        { key: 'replacement',   label: 'With / without replacement', stages: ['Stage 5'], outcome: 'MA5-PRO-C-01' },
         { key: 'venn',          label: 'Venn diagrams',           stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
         { key: 'two-way',       label: 'Two-way tables',          stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
         { key: 'conditional',   label: 'Conditional probability', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
@@ -222,6 +226,7 @@ export const SUB_OPS = {
         { key: 'midpoint',          label: 'Midpoint of two points',     group: 'Coordinate geometry', outcome: 'MA5-LIN-C-01' },
         { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
         // Mixed: gradient-intercept (Core) and point-gradient (Path). Majority Path.
+        { key: 'line-equation', label: 'Equation of a line (incl. horizontal & vertical)', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
         { key: 'equation-from-gp',  label: 'Equation from gradient + point', group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'parallel-perp',     label: 'Parallel / perpendicular lines', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
