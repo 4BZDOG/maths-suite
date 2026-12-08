@@ -289,6 +289,35 @@ function largestOrSmallest(rng, wantMax) {
         [`$${best.txt}$`, ...vals.filter(x => x !== best).map(x => `$${x.txt}$`)]);
     return { ...mc, worked: `Compare digits place by place: $${best.txt}$ is the ${wantMax ? 'largest' : 'smallest'}, so answer ${mc.answer}` };
 }
+// Hard place value: counting units of a place, adding hundredths and finding a decimal
+// halfway between two others. Medium digit and ordering wordings are not used here.
+function countUnits(rng) {
+    if (rng() < 0.5) {
+        const N = pick(rng, 101, 9999);                 // thousandths
+        const txt = decStr(N, -3);
+        return { clue: rc(rng, [`How many thousandths are in $${txt}$?`, `How many thousandths make up $${txt}$?`]),
+            answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 1000 = ${N}$` };
+    }
+    const N = pick(rng, 101, 999);                      // hundredths
+    const txt = decStr(N, -2);
+    return { clue: rc(rng, [`How many hundredths are in $${txt}$?`, `How many hundredths make up $${txt}$?`]),
+        answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 100 = ${N}$` };
+}
+function addHundredths(rng) {
+    const X = pick(rng, 101, 9999), k = pick(rng, 2, 99);   // X hundredths plus k hundredths
+    const sum = (X + k) / 100;
+    return { clue: `What is $${decStr(X, -2)}$ plus $${k}$ hundredths?`, answer: String(sum), answerDisplay: `$${sum}$`,
+        worked: `$${decStr(X, -2)} + ${decStr(k, -2)} = ${sum}$` };
+}
+function halfwayDecimal(rng) {
+    const A = pick(rng, 101, 9899), B = pick(rng, 101, 9899);
+    if (A === B) return null;
+    const a = Math.min(A, B), b = Math.max(A, B);
+    const mid = (a + b) / 200;                          // exact to three decimal places
+    return { clue: `What decimal is exactly halfway between $${decStr(a, -2)}$ and $${decStr(b, -2)}$?`,
+        answer: String(mid), answerDisplay: `$${mid}$`,
+        worked: `$(${decStr(a, -2)} + ${decStr(b, -2)}) \\div 2 = ${mid}$` };
+}
 function placeValue(rng, diff) {
     if (diff === 'Easy') {
         const k = rng();
@@ -303,13 +332,14 @@ function placeValue(rng, diff) {
         const q = k < 0.7 ? digitQuestion(rng, [-2, -3, 2], 'value') : digitQuestion(rng, [-2, -3, 2], 'name');
         return q || orderDecimals(rng, 1, 4, false);
     }
-    // Hard: largest / smallest (multiple choice), ordering both ways, and a thousandths digit.
+    // Hard: largest / smallest (multiple choice), counting units of a place, adding hundredths,
+    // and a decimal halfway between two others.
     const k = rng();
     if (k < 0.2) return largestOrSmallest(rng, true);
     if (k < 0.4) return largestOrSmallest(rng, false);
-    if (k < 0.6) return orderDecimals(rng, 1, 3, false);
-    if (k < 0.8) return orderDecimals(rng, 1, 3, true);
-    return digitQuestion(rng, [-3], 'value') || orderDecimals(rng, 1, 3, false);
+    if (k < 0.55) return countUnits(rng);
+    if (k < 0.7) return addHundredths(rng);
+    return halfwayDecimal(rng) || countUnits(rng);
 }
 
 // ── Percentages / fdp-convert-order (exclusive) ───────────────────────────────
