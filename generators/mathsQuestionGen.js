@@ -10764,19 +10764,33 @@ function genLinear(rng, diff, allowedOps) {
                 worked: `$m = \\frac{${y1} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{0}{${x2 - x1}} = 0$`,
             };
         }
-        // Hard
-        const type = ri(rng, 0, 1);
-        if (type === 0) {
-            // Steep/negative gradient with larger coords
+        // Hard: work backwards from the gradient to a missing coordinate, or find a
+        // perpendicular gradient (the Medium gradient sentence is not used here).
+        const hv = ri(rng, 0, 2);
+        if (hv === 0 || hv === 1) {
             const x1 = ri(rng, -8, 8), y1 = ri(rng, -8, 8);
             const dx = ri(rng, 1, 6);
             const m = ri(rng, -5, 5) || -2;
             const x2 = x1 + dx, y2 = y1 + m * dx;
+            if (hv === 0) {
+                return {
+                    clue: rc(rng, [
+                        `A line with gradient $${m}$ passes through $(${x1}, ${y1})$ and $(${x2}, ?)$. Find the missing $y$-coordinate.`,
+                        `The line through $(${x1}, ${y1})$ has gradient $${m}$. Find the $y$-value of its point with $x = ${x2}$.`,
+                    ]),
+                    answer: String(y2),
+                    answerDisplay: `$y = ${y2}$`,
+                    worked: `$m = \\frac{y - ${par(y1)}}{${x2} - ${par(x1)}} = ${m}$, so $y - ${par(y1)} = ${m * dx}$ and $y = ${y2}$`,
+                };
+            }
             return {
-                clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
-                answer: String(m),
-                answerDisplay: `$m = ${m}$`,
-                worked: `$m = \\frac{${y2} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{${y2 - y1}}{${dx}} = ${m}$`,
+                clue: rc(rng, [
+                    `A line with gradient $${m}$ passes through $(${x1}, ${y1})$ and $(?, ${y2})$. Find the missing $x$-coordinate.`,
+                    `The line through $(${x1}, ${y1})$ has gradient $${m}$. Find the $x$-value of its point with $y = ${y2}$.`,
+                ]),
+                answer: String(x2),
+                answerDisplay: `$x = ${x2}$`,
+                worked: `$m = \\frac{${y2} - ${par(y1)}}{x - ${par(x1)}} = ${m}$, so $x - ${par(x1)} = ${dx}$ and $x = ${x2}$`,
             };
         }
         // Perpendicular gradient
