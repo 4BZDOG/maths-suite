@@ -132,7 +132,14 @@ test('Financial commission: answers recompute; difficulty changes the question t
         for (const { q, seed } of collect(genStage5, 'Financial Maths', 'commission', diff, 250, 6)) {
             const c = q.clue, n = nums(c), a = Number(q.answer), L = `${diff}/seed${seed}: ${c} → ${q.answer}`;
             let exp, type;
-            if (/base salary of .* (?:How much must they sell|sales needed)/.test(c)) { const [B, r, E] = n; exp = cents((E - B) * 100 / r); type = 'sales-needed'; }
+            // Sliding scale (generators/exam/finance.js): 6% to $2000, 3.5% to $3000, 2% above, quoted in the clue.
+            const slide = (S) => cents(Math.min(S, 2000) * 0.06 + Math.max(0, Math.min(S, 3000) - 2000) * 0.035 + Math.max(0, S - 3000) * 0.02);
+            if (/sliding scale/.test(c)) {
+                if (/plus commission|base of|base wage/.test(c)) { assert.ok(approxEqual(n[0] + slide(a), n[n.length - 1], 0.006), L); exp = a; type = 'sliding-base'; }
+                else if (/Find the total sales|Calculate the sales that produced/.test(c)) { assert.ok(approxEqual(slide(a), n[0], 0.006), L); exp = a; type = 'sliding-alone'; }
+                else { exp = slide(n[n.length - 1]); type = 'sliding-scale'; }
+            }
+            else if (/base salary of .* (?:How much must they sell|sales needed)/.test(c)) { const [B, r, E] = n; exp = cents((E - B) * 100 / r); type = 'sales-needed'; }
             else if (/in commission on sales of/.test(c)) { const [C, S] = n; exp = cents(C / S * 100); type = 'find-rate'; }
             else if (/commission earned was/.test(c)) { const [r, T, C] = n; exp = cents(T + C * 100 / r); type = 'threshold-sales'; }
             else if (/PAYG tax/.test(c)) { const [r, S, tax] = n; exp = cents(S * r / 100 * (1 - tax / 100)); type = 'net-payg'; }
@@ -144,7 +151,7 @@ test('Financial commission: answers recompute; difficulty changes the question t
         }
     }
     assert.deepEqual([...types.Easy], ['fixed-pct']);
-    assert.deepEqual([...types.Medium].sort(), ['base-plus', 'over-threshold']);
+    assert.deepEqual([...types.Medium].sort(), ['base-plus', 'over-threshold', 'sliding-scale']);
     for (const t of ['sales-needed', 'find-rate', 'threshold-sales', 'net-payg']) assert.ok(types.Hard.has(t), `Hard never produced ${t}`);
 });
 

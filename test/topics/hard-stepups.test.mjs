@@ -84,6 +84,15 @@ function solve(clue) {
 
 function compoundInterest(clue) {
     const c = cashes(clue), p = pcts(clue), t = years(clue);
+    // exam-style variants (generators/exam/finance.js): whole years to exceed a target,
+    // and the annual rate from the present and future values (1 d.p.)
+    if (/whole number of years|whole years|complete years/.test(clue) && c.length >= 2 && p.length >= 1) {
+        for (let n = 1; n < 60; n++) if (c[0] * Math.pow(1 + p[0] / 100, n) > c[1]) return n;
+        return undefined;
+    }
+    if (/interest rate|rate per annum/.test(clue) && p.length === 0 && c.length === 2 && t !== undefined) {
+        return Math.round((Math.pow(c[1] / c[0], 1 / t) - 1) * 1000) / 10;
+    }
     if (c.length === 0 || p.length === 0 || t === undefined) return undefined;
     if (/principal|original|sum of money|lump sum/i.test(clue)) {
         return c[0] / Math.pow(1 + p[0] / 100, t);                       // P = A / (1 + r)^n
