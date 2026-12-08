@@ -8260,6 +8260,42 @@ function genProbability(rng, diff, allowedOps) {
         const i = ri(rng, 0, labels.length - 1);
         const fav = freqs[i];
         const tableRows = labels.map((l, k) => `${l}: $${freqs[k]}$`).join(', ');
+        if (diff === 'Hard') {
+            // Hard: reverse (find the number of trials from a given relative frequency) or
+            // multi-step (update the relative frequency after more trials). Neither is the
+            // Medium table or expected-count wording.
+            if (rng() < 0.5) {
+                let q = ri(rng, 2, 9), p = ri(rng, 1, q - 1), guard = 0;
+                while (simplify(p, q).d !== q && guard++ < 50) { q = ri(rng, 2, 9); p = ri(rng, 1, q - 1); }
+                const k = ri(rng, 3, 15);
+                const trials = q * k, count = p * k;
+                const phR = rc(rng, [
+                    `In an experiment, the outcome "${labels[i]}" occurred $${count}$ times. Its relative frequency was $\\frac{${p}}{${q}}$. How many trials were carried out altogether?`,
+                    `"${labels[i]}" came up $${count}$ times in an experiment. If its relative frequency was $\\frac{${p}}{${q}}$, find the total number of trials.`,
+                    `A relative frequency of $\\frac{${p}}{${q}}$ was recorded for "${labels[i]}", which occurred $${count}$ times. Find the number of trials in the experiment.`,
+                ]);
+                return {
+                    clue: phR,
+                    answer: String(trials),
+                    answerDisplay: `$${trials}$`,
+                    worked: `Total $= \\frac{${count}}{\\frac{${p}}{${q}}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
+                };
+            }
+            const N = ri(rng, 2, 6) * 10, M = ri(rng, 1, N - 1);
+            const T2 = total + N, F2 = fav + M;
+            const sH = simplify(F2, T2);
+            const phU = rc(rng, [
+                `"${labels[i]}" occurred $${fav}$ times in $${total}$ trials. In $${N}$ more trials it occurred $${M}$ more times. Find the overall relative frequency of "${labels[i]}" as a fraction in simplest form.`,
+                `After $${total}$ trials, "${labels[i]}" had appeared $${fav}$ times. A further $${N}$ trials produced $${M}$ more "${labels[i]}". Give the new relative frequency as a fraction in simplest form.`,
+                `An experiment has run $${total}$ trials, with "${labels[i]}" appearing $${fav}$ times. Then $${N}$ more trials are done and "${labels[i]}" appears $${M}$ times. Write the overall relative frequency as a simplified fraction.`,
+            ]);
+            return {
+                clue: phU,
+                answer: fracStr(sH.n, sH.d),
+                answerDisplay: `$\\frac{${sH.n}}{${sH.d}}$`,
+                worked: `New total $= ${total} + ${N} = ${T2}$; new frequency $= ${fav} + ${M} = ${F2}$; $\\frac{${F2}}{${T2}} = \\frac{${sH.n}}{${sH.d}}$`,
+            };
+        }
         if (diff !== 'Easy' && rng() < 0.5) {
             // expected count in N further trials using the relative frequency
             const N = ri(rng, 2, 6) * 100;

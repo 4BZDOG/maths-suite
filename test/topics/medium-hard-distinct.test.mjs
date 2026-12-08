@@ -47,7 +47,6 @@ const KNOWN_OTHER = new Set([
     'Statistics/bivariate',
     'Trigonometry/trig-equations',
     'Non-linear Relationships/identify-graph-path',
-    'Probability/experimental',
     'Equations/both-sides',
     'Equations/one-step',
     'Linear Relationships/pattern-rule',
