@@ -5370,7 +5370,7 @@ function _genScatter(rng, diff) {
             if (!pts) return null;
             const [xName, yName] = ctx(dir > 0 ? 'pos' : 'neg');
             const label = `${cap(strength)} ${dir > 0 ? 'positive' : 'negative'}`;
-            return { clue: `A sample of people gave their ${xName} ($x$) and ${yName} ($y$) as the pairs $${xyList(pts)}$. Describe the direction and strength of the association between $x$ and $y$.`,
+            return { clue: `${cap(xName)} ($x$) and ${yName} ($y$) for some people: $${xyList(pts)}$. Describe the direction and strength of the association.`,
                 answer: label, answerDisplay: label,
                 worked: `As $x$ increases, $y$ ${dir > 0 ? 'increases' : 'decreases'}; the points ${STRENGTH_PHRASE[strength]}, so the association is ${label.toLowerCase()}.`,
                 diagram: diagram(pts) };
@@ -5409,7 +5409,7 @@ function _genScatter(rng, diff) {
         const d = _scatterOutlierPts(rng);
         if (!d) return null;
         const [px, py] = d.outlier;
-        return { clue: `The table shows the data for $${d.pts.length}$ people as the pairs $${xyList(d.pts)}$. One point is an outlier. Identify the outlier.`,
+        return { clue: `Data for $${d.pts.length}$ people: $${xyList(d.pts)}$. One point is an outlier. Identify the outlier.`,
             answer: `(${px}, ${py})`, answerDisplay: `$(${px}, ${py})$`,
             worked: `The other points lie close to one straight line; the point $(${px}, ${py})$ lies far from it, so it is the outlier.`,
             diagram: diagram(d.pts) };
@@ -5433,7 +5433,7 @@ function _genScatter(rng, diff) {
     }
     const LINEAR_POOL = ['Strong, positive, linear', 'Strong, negative, linear', 'Moderate, positive, linear',
                          'Moderate, negative, linear', 'Weak, positive, linear', 'Weak, negative, linear', 'Non-linear, positive'];
-    const m = mcq(rng, `The scatter plot shows data for $${pts.length}$ people as the pairs $${xyList(pts)}$, where $x$ is the ${xName} and $y$ is the ${yName}. Which description best fits the association?`,
+    const m = mcq(rng, `${cap(xName)} ($x$) and ${yName} ($y$) for $${pts.length}$ people: $${xyList(pts)}$. Which description best fits the association?`,
         [label, ...threeWrong(label, LINEAR_POOL)]);
     return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, worked, diagram: diagram(pts) };
 }
