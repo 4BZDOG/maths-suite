@@ -1121,6 +1121,59 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
 // ROUNDING
 // ============================================================
 // Scientific notation (MA5-MAG-C-01): write / convert / operate.
+// Hard scientific notation: error-spotting on a product or quotient that needs
+// renormalising, and a rate in a worded context. Powers of ten stay bracketed.
+// Medium keeps the single product or quotient of two numbers below.
+function _sciHard(rng) {
+    const form = ri(rng, 0, 3);
+    if (form <= 1) {
+        // Sam multiplies the mantissas but does not renormalise: the product is >= 10.
+        let M1, M2;
+        do { M1 = ri(rng, 12, 95); M2 = ri(rng, 12, 95); } while (M1 * M2 < 1000);
+        const e1 = ri(rng, 3, 7), e2 = ri(rng, 2, 6);
+        const P = (M1 * M2) / 100, e = e1 + e2;           // mantissa product, two decimals
+        const mant = round(P / 10, 2), e3 = e + 1;
+        const who = form === 0 ? 'Sam' : 'Ali';
+        return {
+            clue: `${who} calculates $(${M1 / 10} \\times 10^{${e1}}) \\times (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${P.toFixed(2)} \\times 10^{${e}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${mant.toFixed(2)}e${e3}`,
+            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e3}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${P.toFixed(2)} \\times 10^{${e}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e3}}$`,
+        };
+    }
+    if (form === 2) {
+        // Sam divides the mantissas and gets a value below 1, so the power of ten is one short.
+        const M1 = ri(rng, 12, 60), M2 = ri(rng, 62, 95);
+        const e1 = ri(rng, 4, 8), e2 = ri(rng, 2, 6);
+        const q = M1 / M2;                                // < 1
+        const mant = round(q * 10, 2), e = e1 - e2 - 1;
+        return {
+            clue: `Sam calculates $(${M1 / 10} \\times 10^{${e1}}) \\div (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${q.toFixed(3)} \\times 10^{${e1 - e2}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${mant.toFixed(2)}e${e}`,
+            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${q.toFixed(3)} \\times 10^{${e1 - e2}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$`,
+        };
+    }
+    // A signal travels a distance at a speed, both in scientific notation: find the time.
+    const Mv = ri(rng, 15, 95), Md = ri(rng, 12, 95);
+    const ev = ri(rng, 6, 8), ed = ri(rng, 9, 12);
+    let mant = Md / Mv, e = ed - ev;
+    while (mant >= 10) { mant /= 10; e += 1; }
+    while (mant < 1) { mant *= 10; e -= 1; }
+    mant = round(mant, 2);
+    const dist = `${Md / 10} \\times 10^{${ed}}`, speed = `${Mv / 10} \\times 10^{${ev}}`;
+    const clue = rc(rng, [
+        `A signal travels $${dist}$ m at $${speed}$ m/s. Calculate $(${dist}) \\div (${speed})$ to find the time in seconds, in scientific notation to 3 significant figures.`,
+        `A pulse moves $${speed}$ m each second over a distance of $${dist}$ m. Work out $(${dist}) \\div (${speed})$ to find the time in seconds, giving your answer in scientific notation to 3 significant figures.`,
+    ]);
+    return {
+        clue,
+        answer: `${mant.toFixed(2)}e${e}`,
+        answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
+        worked: `Time: $(${dist}) \\div (${speed}) \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$ s`,
+    };
+}
+
 function _genSciNotation(rng, diff) {
     const fmt = (m, e) => `$${m} \\times 10^{${e}}$`;
     if (diff === 'Easy') {
@@ -1153,7 +1206,8 @@ function _genSciNotation(rng, diff) {
             answer: String(num), answerDisplay: `$${num}$`,
             worked: `$${m} \\times 10^{${e}} = ${num}$` };
     }
-    // Medium/Hard: multiply/divide two numbers in scientific notation (3 s.f.)
+    if (diff === 'Hard') return _sciHard(rng);
+    // Medium: multiply/divide two numbers in scientific notation (3 s.f.)
     const m1 = ri(rng, 12, 95) / 10, e1 = ri(rng, 3, 8);
     const m2 = ri(rng, 12, 95) / 10, e2 = (rng() < 0.5 ? 1 : -1) * ri(rng, 2, 6);
     const mult = rng() < 0.5;
