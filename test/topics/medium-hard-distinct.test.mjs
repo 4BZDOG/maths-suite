@@ -44,7 +44,6 @@ const KNOWN_NUMBER = new Set([
 const KNOWN_OTHER = new Set([
     'Trigonometry/trig-equations',
     'Non-linear Relationships/identify-graph-path',
-    'Data Classification and Visualisation/frequency-total',
 ]);
 
 const shape = (c) => c.replace(/-?\d+(\.\d+)?/g, '#');

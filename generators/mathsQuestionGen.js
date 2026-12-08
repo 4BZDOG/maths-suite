@@ -13314,6 +13314,25 @@ function genDataViz(rng, diff, allowedOps) {
         const cats = catSet.slice(0, n);
         const header = rc(rng, [['Category', 'Frequency'], ['Favourite', 'Frequency'], ['Item', 'Number of students']]);
         const freqTable = { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, freqs[i]]) };
+        if (diff === 'Hard' && r < 0.33) {
+            // Hard: the gap between the most and least popular categories (two reads, one subtraction).
+            const maxF = Math.max(...freqs), minF = Math.min(...freqs);
+            if (freqs.filter(f => f === maxF).length === 1 && freqs.filter(f => f === minF).length === 1) {
+                const cMax = cats[freqs.indexOf(maxF)], cMin = cats[freqs.indexOf(minF)];
+                return { clue: `The frequency table shows ${ctx}. How many more responses does the most popular category have than the least popular category?`,
+                    answer: String(maxF - minF), answerDisplay: `$${maxF - minF}$`,
+                    worked: `Most: $${maxF}$ (${cMax}); least: $${minF}$ (${cMin}). Difference $= ${maxF} - ${minF} = ${maxF - minF}$`, diagram: freqTable };
+            }
+        }
+        if (diff === 'Hard' && r >= 0.66) {
+            // Hard: one frequency is blank and the total is given; work it out.
+            const mi = ri(rng, 0, n - 1);
+            const others = freqs.filter((_, i) => i !== mi);
+            return { clue: `The frequency table shows ${ctx}, but one frequency is missing. The total number of responses is $${total}$. Find the missing frequency for *${cats[mi]}*.`,
+                answer: String(freqs[mi]), answerDisplay: `$${freqs[mi]}$`,
+                worked: `$${total} - (${others.join(' + ')}) = ${freqs[mi]}$`,
+                diagram: { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, i === mi ? '?' : freqs[i]]) } };
+        }
         if (diff !== 'Easy' && r < 0.33) {
             // which category has the highest frequency (the mode)?
             const maxF = Math.max(...freqs);
