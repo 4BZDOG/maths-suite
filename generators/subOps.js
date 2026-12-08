@@ -157,6 +157,10 @@ export const SUB_OPS = {
     ],
     'Non-linear Relationships': [
         { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
+        // Core, MA5-NLI-C-01: tables ↔ equations, exponential models, graphs ↔ equations (generators/exam/nonlinear.js).
+        { key: 'table-equation', label: 'Tables of values & equations', stages: ['Stage 5'], outcome: 'MA5-NLI-C-01' },
+        { key: 'growth-decay',   label: 'Exponential growth & decay',   stages: ['Stage 5'], outcome: 'MA5-NLI-C-01' },
+        { key: 'match-graph',    label: 'Match graphs & equations',     stages: ['Stage 5'], outcome: 'MA5-NLI-C-01' },
         // Core: straight line, parabola and exponential only.
         { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
         { key: 'exponential-graph', label: 'Exponential graphs', stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
