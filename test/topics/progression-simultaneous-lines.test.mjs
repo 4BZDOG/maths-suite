@@ -219,6 +219,11 @@ function recomputeParallelPerp(q) {
     return { kind: 'perp-line', mGiven: given.m, pt: [x1, y1] };
 }
 
+// The line an answer gives: a typed "y=mx+c" answer, or the chosen option of a multiple-choice item.
+const answerLine = (q) => (/^[A-D]$/.test(q.answer)
+    ? q.answerDisplay.replace(/^\([A-D]\) /, '').replace(/\$/g, '')
+    : q.answer.replace(/^y=/, 'y = '));
+
 test('Linear Relationships parallel-perp: every answer is recomputed from its clue', () => {
     for (const diff of DIFFS) {
         for (const item of collect('Linear Relationships', 'parallel-perp', diff)) {
@@ -227,7 +232,7 @@ test('Linear Relationships parallel-perp: every answer is recomputed from its cl
             const [x0, y0] = r.pt;
             const label = tag(item, diff);
             if (r.kind === 'parallel') {
-                const a = lineOf(q.answer.replace(/^y=/, 'y = '));
+                const a = lineOf(answerLine(q));
                 assert.ok(near(a.m, r.mGiven), `parallel gradient: ${label}`);
                 assert.ok(near(y0, a.m * x0 + a.c), `through point: ${label}`);
                 assert.match(q.clue, /parallel|same gradient/, label);
