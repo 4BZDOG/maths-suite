@@ -294,12 +294,242 @@ function _pickType(rng, filtered, max) {
 // ============================================================
 // INTEGER arithmetic
 // ============================================================
+// Hard integer forms: missing values, multi-step contexts, error-spotting and
+// explain-why items. Easy and Medium keep the direct calculations in genIntegers.
+function genIntegersHard(rng, op) {
+    if (op === '+') {
+        const p = ri(rng, 2, 60), q = ri(rng, 2, 60), r = ri(rng, 2, 40);
+        const form = ri(rng, 0, 4);
+        if (form === 0) {
+            const m = ri(rng, 1, 80), t = m - p;          // -p + box = t, so box = m
+            const clue = rc(rng, [
+                `The box hides a number. Complete the number sentence: $-${p} + \\square = ${t}$`,
+                `Find the hidden number that makes this true: $-${p} + \\square = ${t}$`,
+            ]);
+            return { clue, answer: String(m), worked: `$${t} - (-${p}) = ${t} + ${p} = ${m}$` };
+        }
+        if (form === 1) {
+            const ans = q - p - r;
+            const clue = rc(rng, [
+                `The temperature at midnight was $-${p}$°C. It rose ${q}°C by morning, then fell ${r}°C by noon. What was the temperature at noon?`,
+                `Maya's bank account is overdrawn: its balance is $-${p}$ dollars. She deposits $${q}$ dollars, then pays a bill of $${r}$ dollars. What is her new balance?`,
+            ]);
+            return { clue, answer: String(ans), worked: `$-${p} + ${q} - ${r} = ${ans}$` };
+        }
+        if (form === 2) {
+            const ans = q - p;
+            return {
+                clue: `Sam says $-${p} + ${q} = ${-p - q}$. Explain Sam's mistake, then give the correct answer.`,
+                answer: String(ans),
+                worked: `Sam treated $+${q}$ as $-${q}$: $-${p} + ${q} = ${ans}$`,
+            };
+        }
+        if (form === 3) {
+            let A = q - p;
+            let B = ri(rng, 2, 60) - ri(rng, 2, 60);
+            if (A === B) { A += 1; B -= 1; }
+            const max = Math.max(A, B);
+            const Bstr = B < 0 ? `(${B})` : String(B);
+            return {
+                clue: `Which is larger: $A = -${p} + ${q}$ or $B = ${Bstr}$? Give the value of the larger one.`,
+                answer: String(max),
+                worked: `Compare $${A}$ and $${B}$: the larger is $${max}$`,
+            };
+        }
+        const ans = q - p - r;
+        return {
+            clue: `A lift starts on level $-${p}$ (below ground). It goes up ${q} levels, then down ${r} levels. Estimate first, then state the level it stops on.`,
+            answer: String(ans),
+            worked: `$-${p} + ${q} - ${r} = ${ans}$`,
+        };
+    }
+    if (op === '-') {
+        const a = ri(rng, 2, 60), b = ri(rng, 2, 60), c = ri(rng, 2, 40);
+        const form = ri(rng, 0, 5);
+        if (form === 0) {
+            const x = ri(rng, -40, 60), t = x + a;       // x - (-a) = t, so box = x
+            return {
+                clue: `The box hides a number. Complete the number sentence: $\\square - (-${a}) = ${t}$`,
+                answer: String(x),
+                worked: `$\\square = ${t} - ${a} = ${x}$`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: `Alex says $${a} - (-${b}) = ${a - b}$. Explain the error, then give the correct answer.`,
+                answer: String(a + b),
+                worked: `Subtracting a negative adds: $${a} - (-${b}) = ${a} + ${b} = ${a + b}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `At night the temperature was $-${a}$°C. In the afternoon it was $${b}$°C. By how many degrees did it rise?`,
+                answer: String(a + b),
+                worked: `$${b} - (-${a}) = ${b} + ${a} = ${a + b}$`,
+            };
+        }
+        if (form === 3) {
+            const s = ri(rng, 2, 60);
+            let e = ri(rng, 2, 60);
+            if (e === s) e += 1;
+            const from = -s, to = -e;                    // finish minus start
+            const ans = to - from;
+            return {
+                clue: `A submarine moves from depth $${from}$ m to depth $${to}$ m. What is the change in its position (finish minus start)?`,
+                answer: String(ans),
+                worked: `$${to} - (${from}) = ${to} + ${s} = ${ans}$`,
+            };
+        }
+        if (form === 4) {
+            return {
+                clue: `Start at $${a}$. Subtract $-${b}$, then subtract $${c}$. What number do you finish on?`,
+                answer: String(a + b - c),
+                worked: `$${a} - (-${b}) - ${c} = ${a + b} - ${c} = ${a + b - c}$`,
+            };
+        }
+        const d = ri(rng, 2, 60);
+        return {
+            clue: `What must be subtracted from $${a}$ to give $${d}$?`,
+            answer: String(a - d),
+            worked: `$x = ${a} - ${d} = ${a - d}$`,
+        };
+    }
+    if (op === '×') {
+        const a = ri(rng, 2, 12), b = ri(rng, 2, 12), c = ri(rng, 2, 12);
+        const form = ri(rng, 0, 5);
+        if (form === 5) {
+            return {
+                clue: `Find the product $(-${a}) \\times (-${b}) \\times (-${c})$.`,
+                answer: String(-a * b * c),
+                worked: `$(-${a}) \\times (-${b}) = ${a * b}$, then $${a * b} \\times (-${c}) = ${-a * b * c}$`,
+            };
+        }
+        if (form === 0) {
+            return {
+                clue: `Sam says $(-${a}) \\times (-${b}) = ${-a * b}$. Explain the sign error, then give the correct answer.`,
+                answer: String(a * b),
+                worked: `Two negatives make a positive: $(-${a}) \\times (-${b}) = ${a * b}$`,
+            };
+        }
+        if (form === 1) {
+            const x = ri(rng, 2, 30);
+            return {
+                clue: `What number multiplied by $(-${a})$ gives $${-a * x}$?`,
+                answer: String(x),
+                worked: `$${-a * x} \\div (-${a}) = ${x}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `The temperature drops by ${a}°C every hour for ${b} hours. What is the total change in temperature?`,
+                answer: String(-a * b),
+                worked: `$-${a} \\times ${b} = ${-a * b}$`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: `Find the product $(-${a}) \\times ${b} \\times (-${c})$.`,
+                answer: String(a * b * c),
+                worked: `$(-${a}) \\times ${b} = ${-a * b}$, then $${-a * b} \\times (-${c}) = ${a * b * c}$`,
+            };
+        }
+        return {
+            clue: `Evaluate $(-${a})^2 \\times (-${b})$.`,
+            answer: String(-a * a * b),
+            worked: `$(-${a})^2 = ${a * a}$, then $${a * a} \\times (-${b}) = ${-a * a * b}$`,
+        };
+    }
+    if (op === '÷') {
+        const a = ri(rng, 2, 12), b = ri(rng, 2, 12), c = ri(rng, 2, 12);
+        const form = ri(rng, 0, 4);
+        if (form === 0) {
+            return {
+                clue: `Ben says $${-a * b} \\div (-${b}) = ${-a}$. Is he correct? If not, give the correct answer.`,
+                answer: String(a),
+                worked: `A negative divided by a negative is positive: $${-a * b} \\div (-${b}) = ${a}$`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: `What number must $${-a * b}$ be divided by to give $${-a}$?`,
+                answer: String(b),
+                worked: `$${-a * b} \\div (${-a}) = ${b}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `A bank balance changes by $-${a * b}$ dollars over ${b} equal months. What is the change each month?`,
+                answer: String(-a),
+                worked: `$-${a * b} \\div ${b} = ${-a}$`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: `Find $(-${a * b}) \\div ${b}$, then subtract $${c}$.`,
+                answer: String(-a - c),
+                worked: `$-${a * b} \\div ${b} = ${-a}$, then $${-a} - ${c} = ${-a - c}$`,
+            };
+        }
+        return {
+            clue: `What number divided by $(-${b})$ gives $${a}$?`,
+            answer: String(-a * b),
+            worked: `$${a} \\times (-${b}) = ${-a * b}$`,
+        };
+    }
+    // bodmas
+    const a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9), d = ri(rng, 2, 9), e = ri(rng, 2, 9);
+    const form = ri(rng, 0, 5);
+    if (form === 5) {
+        const c2 = ri(rng, 2, 6), b2 = c2 + ri(rng, 1, 6);
+        return {
+            clue: `Evaluate $${a} \\times (${b2} - ${c2})^{2} + ${d}$`,
+            answer: String(a * (b2 - c2) ** 2 + d),
+            worked: `$${a} \\times (${b2} - ${c2})^2 + ${d} = ${a} \\times ${(b2 - c2) ** 2} + ${d} = ${a * (b2 - c2) ** 2 + d}$`,
+        };
+    }
+    if (form === 0) {
+        return {
+            clue: `Insert one pair of brackets so this is true: $${a} + ${b} \\times ${c} = ${(a + b) * c}$`,
+            answer: `(${a} + ${b}) × ${c}`,
+            worked: `$(${a} + ${b}) \\times ${c} = ${a + b} \\times ${c} = ${(a + b) * c}$`,
+        };
+    }
+    if (form === 1) {
+        return {
+            clue: `Sam says $${a} + ${b} \\times ${c} = ${(a + b) * c}$. Explain the error, then give the correct answer.`,
+            answer: String(a + b * c),
+            worked: `Multiplication first: $${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$`,
+        };
+    }
+    if (form === 2) {
+        const s = ri(rng, 5, 12);
+        return {
+            clue: `Evaluate $${s}^{2} - ${b} \\times (${c} + ${d})$`,
+            answer: String(s * s - b * (c + d)),
+            worked: `$${s}^{2} - ${b} \\times (${c} + ${d}) = ${s * s} - ${b * (c + d)} = ${s * s - b * (c + d)}$`,
+        };
+    }
+    if (form === 3) {
+        return {
+            clue: `Tickets cost $${a}$ each for adults and $${b}$ each for children. What is the total cost for ${c} adults and ${d} children?`,
+            answer: String(a * c + b * d),
+            worked: `$${a} \\times ${c} + ${b} \\times ${d} = ${a * c} + ${b * d} = ${a * c + b * d}$`,
+        };
+    }
+    return {
+        clue: `Estimate, then calculate exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+        answer: String(a * b - c * d + e),
+        worked: `$${a} \\times ${b} - ${c} \\times ${d} + ${e} = ${a * b} - ${c * d} + ${e} = ${a * b - c * d + e}$`,
+    };
+}
+
 function genIntegers(rng, diff, allowedOps) {
     const OP_MAP = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide', 'bodmas': 'bodmas' };
     let pool = diff === 'Easy' ? ['+', '-', '×', '÷'] : ['+', '-', '×', '÷', 'bodmas'];
     if (allowedOps) pool = pool.filter(op => allowedOps.includes(OP_MAP[op]));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+    if (diff === 'Hard') return genIntegersHard(rng, op);
 
     if (op === '+') {
         // ~22% chance: missing-number (inverse) variant — □ + b = total
@@ -574,76 +804,6 @@ function genIntegers(rng, diff, allowedOps) {
             const d = ri(rng, 2, 15);
             return { clue: `${verb}\n$${c} \\div ${a} + ${d}$`, answer: String(b + d), worked: `$${c} \\div ${a} + ${d} = ${b} + ${d} = ${b + d}$` };
         }
-        // Hard: forms 0–12 — exponents, nested brackets, larger operands, multi-step
-        const form = ri(rng, 0, 12);
-        if (form === 0) {
-            const a = ri(rng, 5, 30), b = ri(rng, 3, 15), c = ri(rng, 3, 12);
-            return { clue: `${verb}\n$${a} + ${b} \\times ${c}$`, answer: String(a + b * c), worked: `$${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$` };
-        }
-        if (form === 1) {
-            const a = ri(rng, 5, 15), b = ri(rng, 3, 12), c = ri(rng, 3, 10);
-            return { clue: `${verb}\n$(${a} + ${b}) \\times ${c}$`, answer: String((a + b) * c), worked: `$(${a} + ${b}) \\times ${c} = ${a + b} \\times ${c} = ${(a + b) * c}$` };
-        }
-        if (form === 2) {
-            // a × b + c × d with larger operands
-            const a = ri(rng, 3, 12), b = ri(rng, 3, 12), c = ri(rng, 3, 10), d = ri(rng, 3, 10);
-            return { clue: `${verb}\n$${a} \\times ${b} + ${c} \\times ${d}$`, answer: String(a * b + c * d), worked: `$${a} \\times ${b} + ${c} \\times ${d} = ${a * b} + ${c * d} = ${a * b + c * d}$` };
-        }
-        if (form === 3) {
-            // a^n + b  (n = 2 or 3)
-            const base = ri(rng, 2, 7), exp = ri(rng, 2, 3), add = ri(rng, 2, 20);
-            return { clue: `${verb}\n$${base}^{${exp}} + ${add}$`, answer: String(base ** exp + add), worked: `$${base}^{${exp}} + ${add} = ${base ** exp} + ${add} = ${base ** exp + add}$` };
-        }
-        if (form === 4) {
-            // (a + b)^2
-            const a = ri(rng, 2, 8), b = ri(rng, 2, 8);
-            return { clue: `${verb}\n$(${a} + ${b})^2$`, answer: String((a + b) ** 2), worked: `$(${a} + ${b})^2 = ${a + b}^2 = ${(a + b) ** 2}$` };
-        }
-        if (form === 5) {
-            // (a − b)^2
-            const b = ri(rng, 1, 7), a = ri(rng, b + 1, b + 8);
-            return { clue: `${verb}\n$(${a} - ${b})^2$`, answer: String((a - b) ** 2), worked: `$(${a} - ${b})^2 = ${a - b}^2 = ${(a - b) ** 2}$` };
-        }
-        if (form === 6) {
-            // a^2 + b × c
-            const a = ri(rng, 2, 9), b = ri(rng, 2, 8), c = ri(rng, 2, 7);
-            return { clue: `${verb}\n$${a}^2 + ${b} \\times ${c}$`, answer: String(a ** 2 + b * c), worked: `$${a}^2 + ${b} \\times ${c} = ${a ** 2} + ${b * c} = ${a ** 2 + b * c}$` };
-        }
-        if (form === 7) {
-            // a × (b^2 − c)  where b^2 > c
-            const b = ri(rng, 3, 7), c = ri(rng, 1, b * b - 2), a = ri(rng, 2, 8);
-            return { clue: `${verb}\n$${a} \\times (${b}^2 - ${c})$`, answer: String(a * (b ** 2 - c)), worked: `$${a} \\times (${b ** 2} - ${c}) = ${a} \\times ${b ** 2 - c} = ${a * (b ** 2 - c)}$` };
-        }
-        if (form === 8) {
-            // (a + b)^2 − c × d
-            const a = ri(rng, 2, 6), b = ri(rng, 2, 6), c = ri(rng, 2, 5), d = ri(rng, 2, 5);
-            return { clue: `${verb}\n$(${a} + ${b})^2 - ${c} \\times ${d}$`, answer: String((a + b) ** 2 - c * d), worked: `$(${a} + ${b})^2 - ${c} \\times ${d} = ${(a + b) ** 2} - ${c * d} = ${(a + b) ** 2 - c * d}$` };
-        }
-        if (form === 9) {
-            // nested brackets: a × ((b + c) × d − e)
-            const b = ri(rng, 2, 6), c = ri(rng, 2, 6), d = ri(rng, 2, 4);
-            const inner = (b + c) * d;
-            const e = ri(rng, 1, inner - 1);
-            const a = ri(rng, 2, 5);
-            return { clue: `${verb}\n$${a} \\times ((${b} + ${c}) \\times ${d} - ${e})$`, answer: String(a * (inner - e)), worked: `$${a} \\times ((${b} + ${c}) \\times ${d} - ${e}) = ${a} \\times (${inner} - ${e}) = ${a * (inner - e)}$` };
-        }
-        if (form === 10) {
-            // division within BODMAS: (a × b + c) ÷ d
-            const d = ri(rng, 2, 6), q = ri(rng, 3, 15);
-            const total = d * q;
-            const a = ri(rng, 2, 8), bProd = ri(rng, 2, 6);
-            const c = total - a * bProd;
-            if (c < 1 || c > 50) return genIntegers(rng, diff, allowedOps);
-            return { clue: `${verb}\n$(${a} \\times ${bProd} + ${c}) \\div ${d}$`, answer: String(q), worked: `$(${a} \\times ${bProd} + ${c}) \\div ${d} = ${total} \\div ${d} = ${q}$` };
-        }
-        if (form === 11) {
-            // a^2 − b^2 (difference of squares, larger numbers)
-            const a = ri(rng, 4, 12), b = ri(rng, 1, a - 1);
-            return { clue: `${verb}\n$${a}^2 - ${b}^2$`, answer: String(a ** 2 - b ** 2), worked: `$${a}^2 - ${b}^2 = ${a ** 2} - ${b ** 2} = ${a ** 2 - b ** 2}$` };
-        }
-        // form 12: a^3 − b × c
-        const a = ri(rng, 2, 5), b = ri(rng, 2, 8), c = ri(rng, 2, 6);
-        return { clue: `${verb}\n$${a}^{3} - ${b} \\times ${c}$`, answer: String(a ** 3 - b * c), worked: `$${a}^{3} - ${b} \\times ${c} = ${a ** 3} - ${b * c} = ${a ** 3 - b * c}$` };
     }
 }
 
@@ -901,23 +1061,28 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: String(ans), worked: `$${a} \\div ${b} = ${ans}$` };
     }
     if (type === 2) {
+        // Hard decimal subtraction: a missing addend, how much more, or Sam's error to explain.
         const a = ri(rng, 101, 999) / 100, b = ri(rng, 100, Math.floor(a * 100) - 1) / 100;
-        const ansH2 = round(a - b, 2);
-        if (rng() < 0.25) {
-            const ctx = rc(rng, [
-                `A container holds $${a}$ L. After pouring out $${b}$ L, how much is left?`,
-                `A rod is $${a}$ m long. A section of $${b}$ m is removed. What length remains?`,
-                `An account has $\\$${money(a)}$. After spending $\\$${money(b)}$, what is the balance?`,
-            ]);
-            return { clue: ctx, answer: String(ansH2), ...moneyAnswer(ctx, ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
+        const diffH2 = round(a - b, 2);
+        const k2 = rng();
+        if (k2 < 0.3) {
+            const sumH2 = round(a + b, 2);
+            return { clue: `The box hides a decimal. Find it: $${a} + \\square = ${sumH2}$`, answer: String(b),
+                worked: `$${sumH2} - ${a} = ${b}$` };
         }
-        const ph = rc(rng, [
-            `${rc(rng, CALC_VERBS)} $${a} - ${b}$`,
-            `Subtract $${b}$ from $${a}$`,
-            `Find the difference of $${a}$ and $${b}$`,
-            `What is $${a} - ${b}$?`,
-        ]);
-        return { clue: ph, answer: String(ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
+        if (k2 < 0.65) {
+            const ctx = rc(rng, [
+                `How much more is $${a}$ kg than $${b}$ kg?`,
+                `A rope is $${a}$ m long and a second rope is $${b}$ m. By how many metres is the first rope longer?`,
+            ]);
+            return { clue: ctx, answer: String(diffH2), worked: `$${a} - ${b} = ${diffH2}$` };
+        }
+        const wrongH2 = round(diffH2 + 0.1, 2);
+        return {
+            clue: `Sam says $${a} - ${b} = ${wrongH2}$. Explain his error, then give the correct answer.`,
+            answer: String(diffH2),
+            worked: `Sam's answer is $0.1$ too large: $${a} - ${b} = ${diffH2}$`,
+        };
     }
     if (type === 4) {
         // two-decimal-place number × small integer (exact, larger operands)
@@ -962,6 +1127,59 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
 // ROUNDING
 // ============================================================
 // Scientific notation (MA5-MAG-C-01): write / convert / operate.
+// Hard scientific notation: error-spotting on a product or quotient that needs
+// renormalising, and a rate in a worded context. Powers of ten stay bracketed.
+// Medium keeps the single product or quotient of two numbers below.
+function _sciHard(rng) {
+    const form = ri(rng, 0, 3);
+    if (form <= 1) {
+        // Sam multiplies the mantissas but does not renormalise: the product is >= 10.
+        let M1, M2;
+        do { M1 = ri(rng, 12, 95); M2 = ri(rng, 12, 95); } while (M1 * M2 < 1000);
+        const e1 = ri(rng, 3, 7), e2 = ri(rng, 2, 6);
+        const P = (M1 * M2) / 100, e = e1 + e2;           // mantissa product, two decimals
+        const mant = round(P / 10, 2), e3 = e + 1;
+        const who = form === 0 ? 'Sam' : 'Ali';
+        return {
+            clue: `${who} calculates $(${M1 / 10} \\times 10^{${e1}}) \\times (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${P.toFixed(2)} \\times 10^{${e}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${mant.toFixed(2)}e${e3}`,
+            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e3}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${P.toFixed(2)} \\times 10^{${e}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e3}}$`,
+        };
+    }
+    if (form === 2) {
+        // Sam divides the mantissas and gets a value below 1, so the power of ten is one short.
+        const M1 = ri(rng, 12, 60), M2 = ri(rng, 62, 95);
+        const e1 = ri(rng, 4, 8), e2 = ri(rng, 2, 6);
+        const q = M1 / M2;                                // < 1
+        const mant = round(q * 10, 2), e = e1 - e2 - 1;
+        return {
+            clue: `Sam calculates $(${M1 / 10} \\times 10^{${e1}}) \\div (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${q.toFixed(3)} \\times 10^{${e1 - e2}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${mant.toFixed(2)}e${e}`,
+            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${q.toFixed(3)} \\times 10^{${e1 - e2}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$`,
+        };
+    }
+    // A signal travels a distance at a speed, both in scientific notation: find the time.
+    const Mv = ri(rng, 15, 95), Md = ri(rng, 12, 95);
+    const ev = ri(rng, 6, 8), ed = ri(rng, 9, 12);
+    let mant = Md / Mv, e = ed - ev;
+    while (mant >= 10) { mant /= 10; e += 1; }
+    while (mant < 1) { mant *= 10; e -= 1; }
+    mant = round(mant, 2);
+    const dist = `${Md / 10} \\times 10^{${ed}}`, speed = `${Mv / 10} \\times 10^{${ev}}`;
+    const clue = rc(rng, [
+        `A signal travels $${dist}$ m at $${speed}$ m/s. Calculate $(${dist}) \\div (${speed})$ to find the time in seconds, in scientific notation to 3 significant figures.`,
+        `A pulse moves $${speed}$ m each second over a distance of $${dist}$ m. Work out $(${dist}) \\div (${speed})$ to find the time in seconds, giving your answer in scientific notation to 3 significant figures.`,
+    ]);
+    return {
+        clue,
+        answer: `${mant.toFixed(2)}e${e}`,
+        answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
+        worked: `Time: $(${dist}) \\div (${speed}) \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$ s`,
+    };
+}
+
 function _genSciNotation(rng, diff) {
     const fmt = (m, e) => `$${m} \\times 10^{${e}}$`;
     if (diff === 'Easy') {
@@ -994,7 +1212,8 @@ function _genSciNotation(rng, diff) {
             answer: String(num), answerDisplay: `$${num}$`,
             worked: `$${m} \\times 10^{${e}} = ${num}$` };
     }
-    // Medium/Hard: multiply/divide two numbers in scientific notation (3 s.f.)
+    if (diff === 'Hard') return _sciHard(rng);
+    // Medium: multiply/divide two numbers in scientific notation (3 s.f.)
     const m1 = ri(rng, 12, 95) / 10, e1 = ri(rng, 3, 8);
     const m2 = ri(rng, 12, 95) / 10, e2 = (rng() < 0.5 ? 1 : -1) * ri(rng, 2, 6);
     const mult = rng() < 0.5;
@@ -1305,16 +1524,26 @@ function genRounding(rng, diff, allowedOps) {
     }
     // Hard
     if (type === 0) {
-        const n = ri(rng, 10000, 999999);
+        // Round to the nearest 1000 in a report, or explain a wrong rounding (Sam) and correct it.
+        let n = ri(rng, 10000, 999999);
+        while (n % 1000 === 0) n = ri(rng, 10000, 999999);
         const ans = Math.round(n / 1000) * 1000;
         const dH0 = Math.floor(n / 100) % 10;
         const dirH0 = dH0 >= 5 ? '≥ 5, round up' : '< 5, round down';
+        if (rng() < 0.4) {
+            const floor = Math.floor(n / 1000) * 1000;
+            const wrong = ans === floor ? floor + 1000 : floor;
+            return {
+                clue: `Sam rounds $${n}$ to the nearest $1000$ and gets $${wrong}$. Explain his error, then give the correct answer.`,
+                answer: String(ans),
+                worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0}); Sam rounded the wrong way`,
+            };
+        }
         const ph = rc(rng, [
-            `Round $${n}$ to the nearest $1000$`,
-            `Write $${n}$ correct to the nearest $1000$`,
-            `Approximate $${n}$ to the nearest $1000$`,
+            `A report says a town has about $${n}$ people. Round this to the nearest $1000$, naming the digit that decides it`,
+            `The budget is $\\$${n}$. Give it correct to the nearest $1000$ for the summary page`,
         ]);
-        return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
+        return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans, { whole: true }), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
     }
     if (type === 1) {
         // round to 3 or 4 decimal places (the source value carries one extra place)
@@ -1352,45 +1581,37 @@ function genRounding(rng, diff, allowedOps) {
         return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (next digit $${decidingSf}$ ${dirSf})` };
     }
     if (type === 4) {
-        // Estimation: round each number to the nearest 100, then add or multiply.
-        const useProduct = rng() < 0.5;
-        if (useProduct) {
-            const a = ri(rng, 110, 890), b = ri(rng, 11, 89);
-            const ra = Math.round(a / 100) * 100, rb = Math.round(b / 10) * 10;
-            const ans = ra * rb;
+        // Multi-step estimate: round every number to the nearest 10 or 100 first.
+        if (rng() < 0.5) {
+            const a = ri(rng, 11, 89), b = ri(rng, 11, 89), c = ri(rng, 101, 899);
+            const ra = Math.round(a / 10) * 10, rb = Math.round(b / 10) * 10, rcc = Math.round(c / 10) * 10;
+            const ans = ra * rb + rcc;
             const ph = rc(rng, [
-                `*Estimate* $${a} \\times ${b}$ by rounding to the nearest $100$ and $10$`,
-                `Use rounding to *estimate* the product $${a} \\times ${b}$`,
+                `*Estimate* $${a} \\times ${b} + ${c}$ by rounding each number to the nearest $10$`,
+                `Use rounding to *estimate* the value of $${a} \\times ${b} + ${c}$, rounding each number to the nearest $10$ first`,
             ]);
-            const worked = `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$`;
-            return { clue: ph, answer: String(ans), worked };
+            return { clue: ph, answer: String(ans), worked: `$${a} \\times ${b} + ${c} \\approx ${ra} \\times ${rb} + ${rcc} = ${ans}$` };
         }
-        const a = ri(rng, 150, 4850), b = ri(rng, 150, 4850), c = ri(rng, 150, 4850);
-        const ra = Math.round(a / 100) * 100, rb = Math.round(b / 100) * 100, rc2 = Math.round(c / 100) * 100;
-        const ans = ra + rb + rc2;
-        const ph = rc(rng, [
-            `*Estimate* $${a} + ${b} + ${c}$ by rounding each to the nearest $100$`,
-            `By rounding each number to the nearest $100$, estimate $${a} + ${b} + ${c}$`,
-        ]);
-        const worked = `$\\approx ${ra} + ${rb} + ${rc2} = ${ans}$`;
-        return { clue: ph, answer: String(ans), worked };
+        // A stadium context: rows times seats, rounded to the nearest 10 before multiplying.
+        const rows = ri(rng, 11, 89), seats = ri(rng, 101, 899);
+        const rr = Math.round(rows / 10) * 10, rs = Math.round(seats / 100) * 100;
+        const ans = rr * rs;
+        const ctx = `A stadium has $${rows}$ rows with $${seats}$ seats in each row. Estimate the total number of seats by rounding the rows to the nearest $10$ and the seats to the nearest $100$`;
+        return { clue: ctx, answer: String(ans), worked: `$${rows} \\times ${seats} \\approx ${rr} \\times ${rs} = ${ans}$` };
     }
     if (type === 5) {
-        // Estimation by division. Round dividend and divisor sensibly, then divide.
-        // Pick a divisor and a dividend designed to give a clean integer ratio
-        // after rounding (so the answer is a tidy number to compute mentally).
-        const divisor = rc(rng, [10, 20, 25, 50, 100]);
-        const quotient = ri(rng, 4, 30);
-        const noise = ri(rng, -divisor / 4 | 0, divisor / 4 | 0);
-        const dividend = divisor * quotient + noise;
-        const roundedD = Math.round(dividend / divisor) * divisor;
-        const ans = roundedD / divisor;
+        // Estimate a division by rounding both numbers to 1 significant figure.
+        const j = rc(rng, [2, 3, 4, 5]);
+        const q = ri(rng, 1, Math.floor(9 / j));
+        const D = j * q * 100 + ri(rng, 0, 49);       // 1 s.f. of D is j*q*100
+        const d = j * 10 + ri(rng, 0, 4);             // 1 s.f. of d is j*10
+        const rD = j * q * 100, rd = j * 10;
+        const ans = rD / rd;
         const ph = rc(rng, [
-            `*Estimate* $${dividend} \\div ${divisor}$ by rounding $${dividend}$ first.`,
-            `Use rounding to *estimate* $${dividend} \\div ${divisor}$.`,
+            `*Estimate* $${D} \\div ${d}$ by first rounding each number to 1 significant figure`,
+            `Round $${D}$ and $${d}$ to 1 significant figure, then estimate $${D} \\div ${d}$`,
         ]);
-        const worked = `$\\approx ${roundedD} \\div ${divisor} = ${ans}$`;
-        return { clue: ph, answer: String(ans), worked };
+        return { clue: ph, answer: String(ans), worked: `$${D} \\to ${rD}$ and $${d} \\to ${rd}$, so $\\approx ${rD} \\div ${rd} = ${ans}$` };
     }
     // type 3: 3 significant figures
     const n3sf = ri(rng, 10000, 999999);
@@ -1642,80 +1863,85 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
     }
     if (type === 1) {
-        // ~35% mixed number subtraction
-        if (rng() < 0.35) {
-            const denA = rc(rng, [3, 4, 5, 6, 7, 8, 9]);
-            const denB = rc(rng, [3, 4, 5, 6, 7, 8, 9].filter(d => d !== denA));
-            const wA = ri(rng, 2, 5), nA = coprimeNum(rng, denA);
-            const wB = ri(rng, 1, wA - 1), nB = coprimeNum(rng, denB);
-            const l = lcm(denA, denB);
-            const totalA = (wA * denA + nA) * (l / denA);
-            const totalB = (wB * denB + nB) * (l / denB);
-            if (totalA <= totalB) return genFractions(rng, diff, allowedOps, _depth + 1);
-            const diff_num = totalA - totalB;
-            const ans = fracStr(diff_num, l);
-            // If result > 1 show as mixed number
-            const wholeRes = Math.floor(diff_num / l);
-            const remRes = diff_num % l;
-            let displayAns = ans;
-            if (wholeRes > 0 && remRes > 0) {
-                const { n: rn, d: rd } = simplify(remRes, l);
-                displayAns = `$${wholeRes}\\frac{${rn}}{${rd}}$`;
-            }
-            const { n: _sn, d: _sd } = simplify(diff_num, l);
-            const _inlineAns = _sd === 1 ? String(_sn) : `\\frac{${_sn}}{${_sd}}`;
-            return { clue: `${calcVerb} $${wA}\\frac{${nA}}{${denA}} - ${wB}\\frac{${nB}}{${denB}}$`, answer: displayAns, worked: `LCD = $${l}$: $${eqChain(`\\frac{${totalA}}{${l}} - \\frac{${totalB}}{${l}}`, `\\frac{${diff_num}}{${l}}`, _inlineAns)}$` };
+        // Hard add-subtract: a missing fraction, Sam's error to explain, or how much more one person ate.
+        const dPoolH = [3, 4, 5, 6, 7, 8, 9, 10, 12];
+        const dA = rc(rng, dPoolH), dB = rc(rng, dPoolH.filter(d => d !== dA));
+        const nA = coprimeNum(rng, dA), nB = coprimeNum(rng, dB);
+        if (nA * dB === nB * dA) return genFractions(rng, diff, allowedOps, _depth + 1);
+        const [nBig, dBig, nSm, dSm] = nA * dB > nB * dA ? [nA, dA, nB, dB] : [nB, dB, nA, dA];
+        const numH = nBig * dSm - nSm * dBig, denH = dBig * dSm;
+        const sH = simplify(numH, denH);
+        const inlH = sH.d === 1 ? String(sH.n) : `\\frac{${sH.n}}{${sH.d}}`;
+        const ansH = fracStr(numH, denH);
+        const bigS = `\\frac{${nBig}}{${dBig}}`, smS = `\\frac{${nSm}}{${dSm}}`;
+        const kH = rng();
+        if (kH < 0.3) {
+            const clue = rc(rng, [
+                `The box hides a fraction. Find it: $${smS} + \\square = ${bigS}$`,
+                `Find the missing fraction: $${smS} + \\square = ${bigS}$`,
+            ]);
+            return { clue, answer: ansH, worked: `$${bigS} - ${smS} = ${inlH}$` };
         }
-        const dPool = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-        const d1 = rc(rng, dPool);
-        const d2 = rc(rng, dPool.filter(d => d !== d1));
-        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
-        const l = lcm(d1, d2);
-        const a = n1 * (l / d1), b = n2 * (l / d2);
-        const [bigN, bigD, smN, smD] = a > b ? [n1, d1, n2, d2] : [n2, d2, n1, d1];
-        const numResult = Math.abs(a - b);
-        if (numResult === 0) return genFractions(rng, diff, allowedOps, _depth + 1);
-        const ans = fracStr(numResult, l);
-        const { n: _un, d: _ud } = simplify(numResult, l);
-        const _inlineUnlike = _ud === 1 ? String(_un) : `\\frac{${_un}}{${_ud}}`;
-        return { clue: `${calcVerb} $\\frac{${bigN}}{${bigD}} - \\frac{${smN}}{${smD}}$`, answer: ans, worked: `LCD = $${l}$: $${eqChain(`\\frac{${Math.max(a,b)}}{${l}} - \\frac{${Math.min(a,b)}}{${l}}`, `\\frac{${numResult}}{${l}}`, _inlineUnlike)}$` };
-    }
-    // type 2: simplify-convert — fraction→percentage (40%), recurring decimal (25%), clean decimal (35%)
-    const convRoll = rng();
-    if (convRoll < 0.4) {
-        const den = rc(rng, [4, 5, 8, 16, 20, 25, 40, 50, 80]);
-        const num = ri(rng, 1, den - 1);
-        const pct = round((num / den) * 100, 2);
-        const ph = rc(rng, [
-            `Convert $\\frac{${num}}{${den}}$ to a *percentage*`,
-            `Express $\\frac{${num}}{${den}}$ as a *percentage*`,
-            `Write $\\frac{${num}}{${den}}$ as a *percentage*`,
+        if (kH < 0.65 && nBig > nSm && dBig > dSm) {
+            // Sam subtracts the tops and the bottoms; his fraction is not the true difference.
+            const wrongTop = nBig - nSm, wrongBottom = dBig - dSm;
+            const clue = rc(rng, [
+                `Sam says $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain his error, then give the correct answer.`,
+                `Sam works out $${bigS} - ${smS}$ as $\\frac{${wrongTop}}{${wrongBottom}}$. Explain the mistake and find the correct answer.`,
+            ]);
+            return { clue, answer: ansH, worked: `Subtract over a common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
+        }
+        const clue = rc(rng, [
+            `Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`,
+            `Ali eats $${bigS}$ of a cake and Ben eats $${smS}$ of it. How much more of the cake did Ali eat?`,
         ]);
-        return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${num}}{${den}} \\times 100 = ${pct}\\%$` };
+        return { clue, answer: ansH, worked: `Common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
     }
-    if (convRoll < 0.65) {
-        // recurring decimal: denominators that don't divide powers of 10
-        const den = rc(rng, [3, 6, 7, 9, 11, 12]);
-        const num = ri(rng, 1, den - 1);
-        if (gcd(num, den) > 1) return genFractions(rng, diff, allowedOps, _depth + 1);
-        const ans = round(num / den, 4);
-        const ph = rc(rng, [
-            `Convert $\\frac{${num}}{${den}}$ to a *decimal* (round to 4 d.p.)`,
-            `Express $\\frac{${num}}{${den}}$ as a *decimal* (4 decimal places)`,
-            `Write $\\frac{${num}}{${den}}$ as a *decimal*, rounding to 4 d.p.`,
+    // type 2 (Hard): compare two fractions as percentages, order three fractions by their
+    // percentages, or write a mixed number as a decimal correct to 2 d.p.
+    const H2_DENS = [2, 4, 5, 8, 10, 20, 25, 50];   // percentages of these are exact
+    const kind2 = rng();
+    if (kind2 < 0.4) {
+        const d1 = rc(rng, H2_DENS), d2 = rc(rng, H2_DENS);
+        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const p1 = n1 * 100 / d1, p2 = n2 * 100 / d2;
+        if (p1 === p2) return genFractions(rng, diff, allowedOps, _depth + 1);
+        const [nL, dL, pL] = p1 > p2 ? [n1, d1, p1] : [n2, d2, p2];
+        const [nA, dA, nB, dB] = [n1, d1, n2, d2];
+        const clue = rc(rng, [
+            `Which is larger, $\\frac{${nA}}{${dA}}$ or $\\frac{${nB}}{${dB}}$? Give the larger one as a percentage.`,
+            `Which fraction is greater, $\\frac{${nA}}{${dA}}$ or $\\frac{${nB}}{${dB}}$? Write the greater one as a percentage.`,
         ]);
-        return { clue: ph, answer: String(ans), worked: `$${num} \\div ${den} = ${ans}$` };
+        return { clue, answer: String(pL), answerDisplay: `${pL}%`,
+            worked: `$\\frac{${nL}}{${dL}} \\times 100 = ${pL}$` };
     }
-    const denH = rc(rng, [2, 4, 5, 8, 10, 16, 20, 25, 40]);
-    const numH = ri(rng, 1, denH - 1);
-    const ansH = round(numH / denH, 4);
-    const phH = rc(rng, [
-        `Convert $\\frac{${numH}}{${denH}}$ to a *decimal*`,
-        `Express $\\frac{${numH}}{${denH}}$ as a *decimal*`,
-        `Write $\\frac{${numH}}{${denH}}$ as a *decimal number*`,
+    if (kind2 < 0.7) {
+        const fr = [];
+        while (fr.length < 3) {
+            const d = rc(rng, H2_DENS), n = ri(rng, 1, d - 1);
+            if (fr.some(f => f.p === n * 100 / d)) continue;
+            fr.push({ n, d, p: n * 100 / d });
+        }
+        fr.sort((x, y) => x.p - y.p);
+        const list = fr.map(f => `\\frac{${f.n}}{${f.d}}`).join(', ');
+        const clue = rc(rng, [
+            `Order these fractions from smallest to largest: $${list}$`,
+            `Arrange $${list}$ in order, smallest first.`,
+        ]);
+        return { clue, answer: `$${list}$`, answerDisplay: `$${list}$`,
+            worked: `As percentages: ${fr.map(f => `${f.p}%`).join(', ')}` };
+    }
+    const w = ri(rng, 1, 9), den = rc(rng, [3, 4, 6, 7, 9, 11, 12]), num = ri(rng, 1, den - 1);
+    const val = w + num / den;
+    const ans2 = val.toFixed(2);
+    const clue = rc(rng, [
+        `Convert $${w}\\frac{${num}}{${den}}$ to a decimal, correct to 2 decimal places.`,
+        `Write $${w}\\frac{${num}}{${den}}$ as a decimal rounded to 2 d.p.`,
     ]);
-    return { clue: phH, answer: String(ansH), worked: `$${numH} \\div ${denH} = ${ansH}$` };
+    return { clue, answer: ans2, answerDisplay: `$${ans2}$`,
+        worked: `$${w}\\frac{${num}}{${den}} \\approx ${ans2}$` };
 }
+
 
 // ============================================================
 // PERCENTAGES
@@ -1961,26 +2187,47 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${change}}{${orig}} \\times 100 = ${pct}\\%$` };
     }
     if (type === 2) {
-        // find an awkward percentage of a larger number (genuinely harder mental work)
-        const pct = rc(rng, [5, 15, 35, 45, 55, 65, 85, 12.5, 37.5, 62.5]);
-        const candidates = [80, 120, 160, 200, 240, 320, 400, 600, 800, 1000, 1200];
-        for (let i = 0; i < 25; i++) {
-            const whole = rc(rng, candidates);
-            const ans = (pct / 100) * whole;
-            if (Number.isInteger(ans)) {
-                const ph = rc(rng, [
-                    `Find $${pct}\\%$ of $${whole}$`,
-                    `Calculate $${pct}\\%$ of $${whole}$`,
-                    `Determine $${pct}\\%$ of $${whole}$`,
-                    `What is $${pct}\\%$ of $${whole}$?`,
-                    `Work out $${pct}\\%$ of $${whole}$`,
-                    `Evaluate $${pct}\\%$ of $${whole}$.`,
-                    `Work out what $${pct}\\%$ of $${whole}$ is.`,
-                ]);
-                return { clue: ph, answer: String(ans), worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
-            }
+        // Hard percentages of amounts: a percentage of a percentage, which of two amounts is greater,
+        // Sam's error to explain, and a decimal rate on a money amount.
+        const k = rng();
+        if (k < 0.3) {
+            const a = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75]), b = rc(rng, [10, 20, 25, 40, 50, 60, 80]);
+            const N = rc(rng, [1000, 2000, 4000, 5000, 8000]);
+            const mid = (b / 100) * N, ans = (a / 100) * mid;
+            if (!Number.isInteger(ans)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            const clue = rc(rng, [
+                `Find $${a}\\%$ of $${b}\\%$ of $${N}$`,
+                `Calculate $${a}\\%$ of $${b}\\%$ of $${N}$`,
+            ]);
+            return { clue, answer: String(ans), worked: `$\\frac{${b}}{100} \\times ${N} = ${mid}$, then $\\frac{${a}}{100} \\times ${mid} = ${ans}$` };
         }
-        return genPercentages(rng, diff, allowedOps, _depth + 1);
+        if (k < 0.55) {
+            const p1 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w1 = rc(rng, [200, 400, 600, 800, 1000]);
+            const p2 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w2 = rc(rng, [200, 400, 600, 800, 1000]);
+            const v1 = (p1 * w1) / 100, v2 = (p2 * w2) / 100;
+            if (v1 === v2) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            const [pG, wG, vG] = v1 > v2 ? [p1, w1, v1] : [p2, w2, v2];
+            const clue = rc(rng, [
+                `Which is greater: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the greater amount.`,
+                `Find the larger amount, $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$.`,
+            ]);
+            return { clue, answer: String(vG), worked: `$\\frac{${pG}}{100} \\times ${wG} = ${vG}$` };
+        }
+        if (k < 0.75) {
+            const p = rc(rng, [20, 30, 40, 60, 70, 80]), w = rc(rng, [200, 300, 350, 400, 500, 600]);
+            const ans = (p * w) / 100;
+            const clue = rc(rng, [
+                `Sam says $${p}\\%$ of $${w}$ is $${w / 10}$. Explain his error, then find the correct value.`,
+                `Sam works out $${p}\\%$ of $${w}$ as $${w / 10}$. Explain the mistake and give the correct value.`,
+            ]);
+            return { clue, answer: String(ans), worked: `Sam found $10\\%$ of $${w}$ instead: $\\frac{${p}}{100} \\times ${w} = ${ans}$` };
+        }
+        const r = rc(rng, [0.5, 1.5, 2.5, 3.5, 7.5, 12.5]), P = rc(rng, [400, 600, 800, 1200, 2000]);
+        const ansR = Math.round((r * P) / 100 * 100) / 100;
+        if (!Number.isInteger(ansR)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+        const clueR = `A bank pays interest of $${r}\\%$ per year on $\\$${P}$. How much interest is earned in one year?`;
+        return { clue: clueR, answer: String(ansR), ...moneyAnswer(clueR, ansR, { whole: true }),
+            worked: `$\\frac{${r}}{100} \\times ${P} = ${ansR}$` };
     }
     if (type === 3) {
         // successive percentage change — multi-step
@@ -9497,16 +9744,22 @@ function genIndices(rng, diff, allowedOps) {
         // Hard
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 9);
-            const n = ri(rng, 2, 5), extra = ri(rng, 2, 5);
-            const m = n + extra;
-            const ans = Math.pow(base, extra);
+            // Sam divides the indices instead of subtracting them: he writes a^k for a^(m - n).
+            const base = ri(rng, 2, 5);
+            const n = ri(rng, 2, 3), k = ri(rng, 2, 4);
+            const m = n * k, correct = m - n;
+            if (correct === k) return null;
+            const ans = Math.pow(base, correct);
             if (ans > 999999) return null;
+            const clue = rc(rng, [
+                `Sam says $${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${k}}$. Explain his error, then give the correct answer as a number.`,
+                `Sam divides ${base} to the power ${m} by ${base} to the power ${n} and gets ${base} to the power ${k}. Explain his mistake, then find the correct value.`,
+            ]);
             return {
-                clue: `${verb}\n$${base}^{${m}} \\div ${base}^{${n}}$`,
+                clue,
                 answer: String(ans),
-                answerDisplay: `$${base}^{${extra}} = ${ans}$`,
-                worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${extra}} = ${ans}$`,
+                answerDisplay: `$${ans}$`,
+                worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }
         if (type === 1) {
@@ -9575,16 +9828,22 @@ function genIndices(rng, diff, allowedOps) {
         // Hard
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 5);
-            const m = ri(rng, 2, 4), n = ri(rng, 2, 3);
-            const prod = m * n;
-            const ans = Math.pow(base, prod);
+            // Sam adds the indices instead of multiplying them: he writes a^(m + n) for a^(mn).
+            const base = ri(rng, 2, 4);
+            const m = ri(rng, 2, 3), n = ri(rng, 2, 3);
+            const correct = m * n;
+            if (correct === m + n) return null;
+            const ans = Math.pow(base, correct);
             if (ans > 999999) return null;
+            const clue = rc(rng, [
+                `Sam says $(${base}^{${m}})^{${n}} = ${base}^{${m + n}}$. Explain his error, then give the correct answer as a number.`,
+                `Sam works out $(${base}^{${m}})^{${n}}$ and says the answer is ${base} to the power ${m + n}. Explain the mistake and find the correct value.`,
+            ]);
             return {
-                clue: `${verb}\n$(${base}^{${m}})^{${n}}$`,
+                clue,
                 answer: String(ans),
-                answerDisplay: `$${base}^{${prod}} = ${ans}$`,
-                worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${prod}} = ${ans}$`,
+                answerDisplay: `$${ans}$`,
+                worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }
         if (type === 1) {
@@ -13317,13 +13576,28 @@ function genTime(rng, diff, allowedOps) {
                 answer: '12:00 am', answerDisplay: '$12{:}00\\text{ am}$',
                 worked: '$24{:}00$ is the same moment as $00{:}00$ (midnight) $\\rightarrow 12{:}00\\text{ am}$' };
         }
-        // elapsed time between two 12-hour times where one is 12:xx (crossing noon or midnight)
-        const dur = 5 * ri(rng, 4, 80);
-        let startM, endM;
-        if (rng() < 0.5) { startM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11); endM = startM + dur; }
-        else { endM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11); startM = endM - dur; }
-        const crosses = norm(startM) + dur >= 1440;
-        return { clue: `A shift starts at ${d12(startM)} and finishes at ${d12(endM)}${crosses ? ' the next day' : ''}. Convert both times to 24-hour time, then calculate how many minutes the shift lasts.`,
+        const r2 = rng();
+        if (r2 < 0.5) {
+            // Sam's noon / midnight mistake: the student explains and corrects it.
+            const min = ri(rng, 0, 59);
+            if (rng() < 0.5) {
+                return { clue: `Sam says $12{:}${pad(min)}\\text{ pm}$ is $00{:}${pad(min)}$ in 24-hour time. Explain his error, then give the correct 24-hour time.`,
+                    answer: `12:${pad(min)}`, answerDisplay: `$12{:}${pad(min)}$`,
+                    worked: `12 pm is noon, so the hour stays $12$ $\\rightarrow 12{:}${pad(min)}$` };
+            }
+            return { clue: `Ali says $12{:}${pad(min)}\\text{ am}$ is $12{:}${pad(min)}$ in 24-hour time. Explain why he is wrong and give the correct 24-hour time.`,
+                answer: `00:${pad(min)}`, answerDisplay: `$00{:}${pad(min)}$`,
+                worked: `12 am is just after midnight, so the hour becomes $00$ $\\rightarrow 00{:}${pad(min)}$` };
+        }
+        // Elapsed time where one end is 12:xx am or 12:xx pm (the trip crosses noon or midnight).
+        const endM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 12, 40);
+        const startM = norm(endM - dur), crosses = startM + dur >= 1440;
+        const nd = crosses ? ' the next day' : '';
+        return { clue: rc(rng, [
+                `A bus leaves at ${disp(startM)} and arrives at ${d12(endM)}${nd}. How many minutes does the trip take?`,
+                `A train departs at ${disp(startM)} and reaches its stop at ${d12(endM)}${nd}. How long is the journey in minutes?`,
+                `Sam's coach leaves at ${disp(startM)} and arrives at ${d12(endM)}${nd}. How many minutes is the journey?`,
+            ]),
             answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
             worked: `${disp(startM)} to ${disp(endM)} $= ${dur}$ minutes` };
     }
@@ -13393,6 +13667,40 @@ function genTime(rng, diff, allowedOps) {
                 : `Morning hours are unchanged $\\rightarrow ${h12}{:}${pad(min)}\\text{ am}$` };
     }
 
+    // ---- Hard: two-part trips, a missing start time, and Sam's wrong length (not the Medium film / lesson wordings) ----
+    if (op === 'duration' && diff === 'Hard') {
+        const r = rng();
+        if (r < 0.35) {
+            const a = 5 * ri(rng, 4, 20), H = ri(rng, 1, 3), M = 5 * ri(rng, 1, 11), total = a + 60 * H + M;
+            return { clue: rc(rng, [
+                    `A trip has two parts. The first part takes $${a}$ minutes and the second part takes $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. How many minutes is the whole trip?`,
+                    `Sam's journey has two legs: $${a}$ minutes, then $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. How many minutes does the whole journey take?`,
+                    `A two-part tour takes $${a}$ minutes for the first part and $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes for the second. What is the total time in minutes?`,
+                ]),
+                answer: String(total), answerDisplay: `$${total}\\text{ min}$`,
+                worked: `$${a} + ${60 * H} + ${M} = ${total}$ minutes` };
+        }
+        if (r < 0.7) {
+            const H = ri(rng, 1, 3), M = 5 * ri(rng, 1, 11), dur = 60 * H + M;
+            const endM = ri(rng, 7, 22) * 60 + 5 * ri(rng, 0, 11), startM = endM - dur;
+            return { clue: rc(rng, [
+                    `Ali finished his run at ${disp(endM)} after running for $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. What time did he start?`,
+                    `A tour ends at ${disp(endM)}. It lasted $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. At what time did it start?`,
+                    `A concert finished at ${disp(endM)}. The concert lasted $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. What time did it begin?`,
+                ]),
+                answer: hm(startM), answerDisplay: disp(startM),
+                worked: `${disp(endM)} $- ${dur}\\text{ min} = $ ${disp(startM)}` };
+        }
+        const s = ri(rng, 6, 19) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 7, 48), e = s + dur;
+        const wrongLen = dur + rc(rng, [40, 20, -20]);
+        return { clue: rc(rng, [
+                `Sam says the film from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain his mistake, then give the correct length of the film in minutes.`,
+                `Mia works out that the lesson from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain her error and give the correct number of minutes.`,
+            ]),
+            answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
+            worked: `${disp(s)} to ${disp(e)} $= ${dur}$ minutes` };
+    }
+
     if (op === 'duration' && rng() < 0.35) {
         // Two analogue clocks: how long between the start and finish times?
         const startH = ri(rng, 1, 9), startM = 5 * ri(rng, 0, 11);
@@ -13449,32 +13757,51 @@ function genTime(rng, diff, allowedOps) {
             worked: `$${addMin}\\text{ minutes}$` };
     }
 
-    // zones — offset stated explicitly; the asked city is tagged ahead/behind.
-    const PAIRS = diff === 'Easy'
-        ? [['Sydney', 'Perth', 180], ['Sydney', 'Brisbane', 60], ['Sydney', 'Darwin', 90]]
-        : [['Sydney', 'Perth', 180], ['Sydney', 'Brisbane', 60], ['Sydney', 'Adelaide', 30],
-           ['Adelaide', 'Perth', 90], ['Sydney', 'Darwin', 90]];
+    // zones — standard time throughout (no daylight saving, so every offset is fixed):
+    // Sydney is 2 h ahead of Perth, 30 min ahead of Adelaide and Darwin, and Adelaide is 1.5 h ahead of Perth.
+    const PAIRS = [['Sydney', 'Perth', 120], ['Sydney', 'Adelaide', 30], ['Sydney', 'Darwin', 30], ['Adelaide', 'Perth', 90]];
     const [cityA, cityB, offMin] = rc(rng, PAIRS);   // A is offMin minutes ahead of B
     const offTxt = offMin % 60 === 0 ? `$${offMin / 60}$ ${offMin === 60 ? 'hour' : 'hours'}` : `$${offMin}$ minutes`;
-    const baseM = ri(rng, 6, 20) * 60 + (offMin % 60 === 0 ? 0 : rc(rng, [0, 30]));
+    const STD = ' (standard time)';
 
-    if (diff === 'Hard' && rng() < 0.5) {
-        // flight: depart A, fly D hours, destination B is "behind" → arrival local
-        const askAhead = rng() < 0.5;            // destination ahead(+) or behind(−)
+    if (diff === 'Hard') {
+        const askAhead = rng() < 0.5;            // destination ahead (+) or behind (−) the given city
         const given = askAhead ? cityB : cityA;
         const dest = askAhead ? cityA : cityB;
-        const D = ri(rng, 2, 6);
-        const arrM = baseM + D * 60 + (askAhead ? offMin : -offMin);
-        return { clue: `A flight leaves ${given} at ${disp(baseM)} and lasts $${D}$ hours. ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}. What is the local arrival time in ${dest}?`,
-            answer: hm(arrM), answerDisplay: disp(arrM),
-            worked: `${disp(baseM)} $+ ${D}\\text{ h} ${askAhead ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(arrM)}` };
+        const sign = askAhead ? 1 : -1;
+        if (rng() < 0.6) {
+            // flight with hours and minutes, departing late enough to cross midnight in some cases
+            const startM = ri(rng, 6, 23) * 60 + 5 * ri(rng, 0, 11);
+            const flightMin = 60 * ri(rng, 2, 6) + 5 * ri(rng, 0, 11);
+            const arrM = startM + flightMin + sign * offMin;
+            const fTxt = `$${Math.floor(flightMin / 60)}$ hours${flightMin % 60 ? ` $${flightMin % 60}$ minutes` : ''}`;
+            const clue = rc(rng, [
+                `A flight leaves ${given} at ${disp(startM)} and lasts ${fTxt}. ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}. What is the local arrival time in ${dest}?`,
+                `A plane takes off from ${given} at ${disp(startM)}. The flight time is ${fTxt} and ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}. Give the local arrival time in ${dest} in 24-hour time.`,
+                `A flight departs ${given} at ${disp(startM)} and flies for ${fTxt}. Allowing for the time difference (${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}), what is the arrival time in ${dest}?`,
+            ]);
+            return { clue, answer: hm(arrM), answerDisplay: disp(arrM),
+                worked: `${disp(startM)} $+ ${flightMin}\\text{ min} = $ ${disp(startM + flightMin)}, then $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(arrM)}` };
+        }
+        // Sam uses the wrong offset (an hour out): he has to be corrected.
+        const T = ri(rng, 6, 22) * 60 + 5 * ri(rng, 0, 11);
+        const correct = T + sign * offMin;
+        const wrong = correct + rc(rng, [60, -60]);
+        const clue = rc(rng, [
+            `Sam says that when it is ${disp(T)} in ${given}, it is ${disp(wrong)} in ${dest}${STD}. Explain his error, then give the correct time in ${dest} in 24-hour time.`,
+            `Alex works out the time in ${dest} as ${disp(wrong)} when it is ${disp(T)} in ${given}${STD}. Explain the mistake and give the correct time in ${dest}.`,
+            `A call is made from ${given} at ${disp(T)}. Jo says the time in ${dest} is ${disp(wrong)}${STD}. Explain why Jo is wrong and give the correct time in ${dest}.`,
+        ]);
+        return { clue, answer: hm(correct), answerDisplay: disp(correct),
+            worked: `${disp(T)} $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(correct)}; the time given is one hour out` };
     }
 
     const askAhead = rng() < 0.5;
     const given = askAhead ? cityB : cityA;
     const asked = askAhead ? cityA : cityB;
+    const baseM = ri(rng, 6, 20) * 60 + (offMin % 60 === 0 ? 0 : rc(rng, [0, 30]));
     const targetM = baseM + (askAhead ? offMin : -offMin);
-    return { clue: `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}?`,
+    return { clue: `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}?`,
         answer: hm(targetM), answerDisplay: disp(targetM),
         worked: `${disp(baseM)} ${askAhead ? '+' : '-'} ${offTxt} $= $ ${disp(targetM)}` };
 }

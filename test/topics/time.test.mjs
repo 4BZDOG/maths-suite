@@ -44,6 +44,43 @@ test('Time: recomputed answers match the generator', () => {
                 const a = String(q.answer);
                 const L = `${diff}/seed${seed}: "${c.slice(0, 70)}…" → ${a}`;
 
+                // Hard: Sam / Ali get noon or midnight wrong; the answer is the corrected 24-hour time
+                const sam = c.match(/^(?:Sam|Ali) says \$12\{:\}(\d{2})\\text\{ (am|pm)\}\$ is \$(\d{2})\{:\}(\d{2})\$/);
+                if (sam) {
+                    const wantH = sam[2] === 'pm' ? '12' : '00';
+                    assert.equal(a, `${wantH}:${sam[1]}`, L);
+                    checked++; continue;
+                }
+                // Hard duration: two-part trip (minutes, then hours and minutes) → total minutes
+                if (/two parts|two legs|two-part tour/.test(c)) {
+                    const first = Number(c.match(/\$(\d+)\$ minutes/)[1]);
+                    const [, H, M] = c.match(/\$(\d+)\$ hours? \$(\d+)\$ minutes/);
+                    assert.equal(Number(a), first + Number(H) * 60 + Number(M), L);
+                    checked++; continue;
+                }
+                // Hard duration: missing start time (finish time minus a duration in hours and minutes)
+                if (/What time did he start|At what time did it start|What time did it begin/.test(c)) {
+                    const end = times(c)[0];
+                    const [, H, M] = c.match(/\$(\d+)\$ hours? \$(\d+)\$ minutes/);
+                    assert.equal(a, hm(end - (Number(H) * 60 + Number(M))), L);
+                    checked++; continue;
+                }
+                // Hard duration: Sam / Mia's wrong length; the answer is the true elapsed time
+                if (/^(?:Sam says the film|Mia works out that the lesson) from/.test(c)) {
+                    const [s, e] = times(c);
+                    assert.equal(Number(a), norm(e - s), L);
+                    checked++; continue;
+                }
+
+                // Hard: elapsed time from a 24-hour departure to a 12-hour arrival (crossing noon or midnight)
+                if (/How many minutes|How long is the journey in minutes/.test(c) && /\\text\{ (am|pm)\}/.test(c)) {
+                    const [dep, arr] = [...c.matchAll(/\$(\d{1,2})\{:\}(\d{2})(\\text\{ (am|pm)\})?\$/g)];
+                    const s = Number(dep[1]) * 60 + Number(dep[2]);
+                    const e = (Number(arr[1]) % 12 + (arr[4] === 'pm' ? 12 : 0)) * 60 + Number(arr[2]);
+                    assert.equal(Number(a), norm(e - s), L);
+                    checked++; continue;
+                }
+
                 // convert 12h → 24h
                 let m = c.match(/\$(\d{1,2})\{:\}(\d{2})\\text\{ (am|pm)\}\$ in 24-hour/);
                 if (m) {
@@ -84,7 +121,8 @@ test('Time: recomputed answers match the generator', () => {
                 if (/A flight leaves/.test(c)) {
                     const base = times(c)[0];
                     const D = Number(c.match(/lasts \$(\d+)\$ hours/)[1]);
-                    assert.equal(a, hm(base + D * 60 + offset(c)), L);
+                    const extra = c.match(/lasts \$\d+\$ hours \$(\d+)\$ minutes/);   // "lasts $3$ hours $20$ minutes"
+                    assert.equal(a, hm(base + D * 60 + (extra ? Number(extra[1]) : 0) + offset(c)), L);
                     checked++; continue;
                 }
                 // zones: simple offset

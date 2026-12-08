@@ -229,6 +229,13 @@ test('Time convert: every variant recomputes (12 am = 00:00, 12 pm = 12:00, 24:0
                 const [s, e] = t12(c);
                 assert.equal(Number(a), norm(e - s), L);
                 assert.equal(/the next day/.test(c), e < s, `${L}: "next day" wording must match crossing midnight`);
+            } else if (/^(?:Sam|Ali) says \$12\{:\}\d{2}\\text\{ (am|pm)\}\$ is/.test(c)) {
+                const [, ampm] = c.match(/^(?:Sam|Ali) says \$12\{:\}\d{2}\\text\{ (am|pm)\}\$/);
+                assert.equal(a.slice(0, 2), ampm === 'pm' ? '12' : '00', L);
+            } else if (/(arrives|reaches its stop) at .*(How many minutes|How long is the journey)/.test(c)) {
+                const s = t24(c)[0], e = t12(c)[0];
+                assert.equal(Number(a), norm(e - s), L);
+                assert.equal(/the next day/.test(c), e < s, `${L}: "next day" wording must match crossing midnight`);
             } else assert.fail(`unrecognised Time convert clue: ${c}`);
         }
     }
