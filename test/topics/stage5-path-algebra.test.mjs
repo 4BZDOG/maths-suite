@@ -83,6 +83,14 @@ const close = (a, b) => Number.isFinite(a) && Number.isFinite(b)
     && Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
 const spansOf = (s) => [...String(s).matchAll(/\$([^$]+)\$/g)].map(m => m[1]);
 const stripDollars = (s) => String(s).replace(/^\$|\$$/g, '');
+// A multiple-choice question: the stem, then one "(A) …" line per option.
+const isMultipleChoice = (q) => /\n\(A\) /.test(q.clue);
+// The printed text of the correct option of a multiple-choice question, e.g. "2(s - ut)/t^2".
+const correctOption = (q) => {
+    const m = q.clue.match(new RegExp(`\\n\\(${q.answer}\\) \\$([^$]*)\\$`));
+    assert.ok(m, `correct option ${q.answer} is printed: "${q.clue}"`);
+    return m[1];
+};
 const letters = (tex) => [...new Set(tex.replace(/\\[a-zA-Z]+/g, '').match(/[A-Za-z]/g) || [])];
 // Random positive values for every letter in the given TeX strings. Non-integer
 // values make accidental division by zero (or equal coefficients) very unlikely.
@@ -113,9 +121,11 @@ test('new Stage 5 Path algebra sub-ops: structurally valid, ~80 per difficulty, 
                 assert.ok(q.worked && !q.worked.includes('\n'), `${label}: missing one-line worked: "${q.clue}"`);
                 // never put the answer in the question
                 // (surds-rationalise rewrites the clue's own surd, e.g. 7/√7 = √7, so it is
-                // checked by value in its own test instead)
+                // checked by value in its own test instead). A multiple-choice question prints
+                // its correct option by design, so there the stem (before the options) is checked.
                 if (key !== 'surds-rationalise') {
-                    assert.ok(!q.clue.includes(stripDollars(q.answerDisplay)) || stripDollars(q.answerDisplay).length < 3,
+                    const stem = isMultipleChoice(q) ? q.clue.split('\n')[0] : q.clue;
+                    assert.ok(!stem.includes(stripDollars(q.answerDisplay)) || stripDollars(q.answerDisplay).length < 3,
                         `${label}: answer appears in clue "${q.clue}"`);
                 }
             }
@@ -133,8 +143,15 @@ test('change-subject: the rearranged formula holds for random values', () => {
             const formula = spans.find(s => s.includes('='));
             const subject = spans.find(s => /^[A-Za-z]$/.test(s));
             assert.ok(formula && subject, `${diff}: cannot parse "${q.clue}"`);
-            const [lhs, rhs] = stripDollars(q.answerDisplay).split(' = ');
-            assert.equal(lhs.trim(), subject, `${diff}: answer subject ≠ asked subject in "${q.clue}"`);
+            // Free answers read "a = …"; multiple choice gives the right-hand side as the correct option.
+            let rhs;
+            if (isMultipleChoice(q)) {
+                rhs = correctOption(q);
+            } else {
+                const [lhs, r] = stripDollars(q.answerDisplay).split(' = ');
+                assert.equal(lhs.trim(), subject, `${diff}: answer subject ≠ asked subject in "${q.clue}"`);
+                rhs = r;
+            }
             assert.ok(!letters(rhs).includes(subject), `${diff}: subject appears on the right in "${q.answerDisplay}"`);
             const [L, R] = formula.split('=').map(s => s.trim());
             for (let trial = 0; trial < 4; trial++) {
