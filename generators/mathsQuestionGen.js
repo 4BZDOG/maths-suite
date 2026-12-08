@@ -510,10 +510,13 @@ function genIntegersHard(rng, op) {
         };
     }
     if (form === 3) {
+        // Adult tickets cost more than child tickets; prices carry a dollar sign.
+        const ad = Math.max(a, b) + 6, ch = Math.min(a, b);
+        const tot = ad * c + ch * d;
         return {
-            clue: `Tickets cost $${a}$ each for adults and $${b}$ each for children. What is the total cost for ${c} adults and ${d} children?`,
-            answer: String(a * c + b * d),
-            worked: `$${a} \\times ${c} + ${b} \\times ${d} = ${a * c} + ${b * d} = ${a * c + b * d}$`,
+            clue: `Tickets cost $\\$${ad}$ each for adults and $\\$${ch}$ each for children. What is the total cost for $${c}$ adults and $${d}$ children?`,
+            answer: String(tot), answerDisplay: `$\\$${tot}$`,
+            worked: `$${ad} \\times ${c} + ${ch} \\times ${d} = ${ad * c} + ${ch * d} = ${tot}$`,
         };
     }
     return {
