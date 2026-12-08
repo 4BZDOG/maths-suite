@@ -255,13 +255,17 @@ test('Statistics std-dev Hard: recomputes the spread difference and the unchange
 });
 
 // ---- Geometry / surface-area ---------------------------------------------
+// Exam-style surface-area variants (generators/exam/measurement.js) ask for a total surface
+// area, not a missing height; they are verified in test/topics/exam-measurement-core.test.mjs.
+const EXAM_SA = /half-cylinder|isosceles|right-angled|no lid|open at the top|with no top/;
+const heightOnly = (qs) => qs.filter(q => !EXAM_SA.test(q.clue));
 test('Geometry surface-area Hard: recomputes missing heights from a given surface area', () => {
     const hard = make('Geometry', 'surface-area', 'Hard');
-    verifyAll('surface-area Hard', hard, surfaceArea, 0.0501);
+    verifyAll('surface-area Hard', heightOnly(hard), surfaceArea, 0.0501);
     const medium = make('Geometry', 'surface-area', 'Medium');
-    assert.ok(hard.every(q => /height/.test(q.clue)), 'every Hard surface-area clue asks for a height');
+    assert.ok(heightOnly(hard).every(q => /height/.test(q.clue)), 'every Hard surface-area clue asks for a height');
     assert.ok(has(hard, /radius/), 'Hard includes a cylinder');
-    assert.ok(none(medium, /height of|its height|the height/), 'Medium never asks for a height');
+    assert.ok(none(heightOnly(medium), /height of|its height|the height/), 'Medium never asks for a height');
 });
 
 // ---- Trigonometry / find-side --------------------------------------------

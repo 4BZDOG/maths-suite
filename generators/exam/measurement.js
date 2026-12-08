@@ -775,9 +775,262 @@ function hypotenuseExtra(rng, diff) {
     };
 }
 
+// ── Composite area and perimeter (Area / Geometry) ───────────────────────────
+
+// Composite shapes: an outer rectangle with a rectangular notch removed from one corner.
+// Easy: perimeter of an L-shape from its six listed edges. Medium: area of a square-notched
+// rectangle, or of an L-shape. Hard: a missing side is found first, then the perimeter; or a
+// backyard's lawn is what is left after paving.
+function compositeArea(rng, diff) {
+    if (diff === 'Easy') {
+        const W = ri(rng, 6, 14), H = ri(rng, 5, 12), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3);
+        const per = 2 * (W + H);
+        return {
+            clue: rc(rng, [
+                `An L-shaped garden has six straight outside edges measuring $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Find its perimeter.`,
+                `The outline of an L-shaped paddock has sides $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. What is its perimeter?`,
+                `Find the perimeter of an L-shaped floor whose six edges are $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m long.`,
+                `An L-shaped shed has walls of $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Calculate the total length of all the walls.`,
+                `The boundary of an L-shaped lot is made of six straight fences: $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. How much fencing is needed to enclose it?`,
+                `Six straight edges make up an L-shaped table top: $${W}$ cm, $${H - q}$ cm, $${p}$ cm, $${q}$ cm, $${W - p}$ cm and $${H}$ cm. Find its perimeter.`,
+            ]),
+            answer: String(per), answerDisplay: `${per} m`,
+            worked: `$${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ m`,
+        };
+    }
+    if (diff === 'Medium') {
+        if (rng() < 0.5) {
+            // Rectangle with a square cut from one corner: area = WH − s².
+            const W = ri(rng, 8, 20), H = ri(rng, 6, 15), s = ri(rng, 2, Math.min(W, H) - 3);
+            const area = W * H - s * s;
+            return {
+                clue: rc(rng, [
+                    `A rectangular sheet measures $${W}$ cm by $${H}$ cm. A square of side $${s}$ cm is cut from one corner. Find the area of the remaining piece.`,
+                    `A rectangular tile is $${W}$ cm by $${H}$ cm. A square piece with sides of $${s}$ cm is removed from a corner. What area is left?`,
+                    `A $${W}$ cm by $${H}$ cm rectangle has a $${s}$ cm by $${s}$ cm square cut out of one corner. Find the area of the shape that remains.`,
+                ]),
+                answer: String(area), answerDisplay: `${area} cm²`,
+                worked: `$${W} \\times ${H} - ${s} \\times ${s} = ${W * H} - ${s * s} = ${area}$ cm²`,
+            };
+        }
+        // L-shape: a p by q corner removed from a W by H rectangle.
+        const W = ri(rng, 6, 14), H = ri(rng, 6, 14), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3);
+        const area = W * H - p * q;
+        return {
+            clue: rc(rng, [
+                `An L-shaped room is a rectangle $${W}$ m by $${H}$ m with a $${p}$ m by $${q}$ m rectangle removed from one corner. Find its floor area.`,
+                `An L-shaped courtyard is made by cutting a $${p}$ m by $${q}$ m corner out of a $${W}$ m by $${H}$ m rectangle. Calculate its area.`,
+                `A block of land is $${W}$ m by $${H}$ m, with a $${p}$ m by $${q}$ m corner missing, so it is L-shaped. What is the area of the block?`,
+            ]),
+            answer: String(area), answerDisplay: `${area} m²`,
+            worked: `$${W} \\times ${H} - ${p} \\times ${q} = ${W * H} - ${p * q} = ${area}$ m²`,
+        };
+    }
+    // Hard
+    if (rng() < 0.5) {
+        // Missing side first (x = H − (H − q) = q), then the perimeter from the six edges.
+        const W = ri(rng, 6, 14), H = ri(rng, 8, 16), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3);
+        const per = 2 * (W + H);
+        return {
+            clue: rc(rng, [
+                `An L-shaped garden has these outside edges, moving clockwise from the bottom-left corner: $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Find the value of $x$, then the perimeter of the garden.`,
+                `An L-shaped paddock is bounded by fences that, going clockwise from the bottom-left corner, measure $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Find $x$, then the total length of fencing.`,
+                `Going clockwise from its bottom-left corner, the outline of an L-shaped slab has edges $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Work out $x$, then the perimeter of the slab.`,
+            ]),
+            answer: String(per), answerDisplay: `${per} m`,
+            worked: `$x = ${H} - ${H - q} = ${q}$ m; $${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ m`,
+        };
+    }
+    // Backyard: lawn = total − patio − path (paved areas do not overlap).
+    const LL = ri(rng, 12, 25), WW = ri(rng, 8, 18), a = ri(rng, 3, 6), b = ri(rng, 2, 5), c = ri(rng, 1, 2), d = ri(rng, 4, WW);
+    const total = LL * WW, paved = a * b + c * d, lawn = total - paved;
+    return {
+        clue: rc(rng, [
+            `A rectangular backyard measures $${LL}$ m by $${WW}$ m. A patio measuring $${a}$ m by $${b}$ m and a path measuring $${c}$ m by $${d}$ m are paved. The paved areas do not overlap. Find the area of lawn that remains.`,
+            `The backyard is $${LL}$ m by $${WW}$ m. Paving covers a $${a}$ m by $${b}$ m patio and a $${c}$ m by $${d}$ m path, with no overlap. How many square metres of lawn are left?`,
+            `A backyard is $${LL}$ m long and $${WW}$ m wide. A $${a}$ m × $${b}$ m patio and a $${c}$ m × $${d}$ m path are paved, without overlapping. Calculate the lawn area in m².`,
+        ]),
+        answer: String(lawn), answerDisplay: `${lawn} m²`,
+        worked: `$${LL} \\times ${WW} = ${total}$ m², $${a} \\times ${b} + ${c} \\times ${d} = ${paved}$ m², $${total} - ${paved} = ${lawn}$ m²`,
+    };
+}
+
+// 'area-perimeter' (extra, Area and Geometry): the existing two-rectangle / triangle variants
+// (areaPerimeter) are kept; composite shapes are added alongside them.
+function areaPerimeterSuite(rng, diff) {
+    if (rng() < 0.5) {
+        const old = areaPerimeter(rng, diff);
+        if (old) return old;
+    }
+    return compositeArea(rng, diff);
+}
+
+// ── Surface area (Area: Stage 5; Geometry: both stages) ──────────────────────
+
+// Right-angled cross-sections as [short side, long side, hypotenuse].
+const RIGHT_TRIPLES = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [7, 24, 25], [9, 12, 15]];
+// Isosceles cross-sections as [half-base, height, sloping side]; half-base² + height² = side².
+const SLOPE_TRIPLES = [[3, 4, 5], [4, 3, 5], [6, 8, 10], [5, 12, 13], [8, 6, 10], [9, 12, 15], [12, 5, 13]];
+
+// Easy: cube or cuboid, all six faces from its dimensions.
+function cubeOrCuboidSA(rng) {
+    if (rng() < 0.4) {
+        const e = ri(rng, 2, 9), sa = 6 * e * e;
+        return {
+            clue: rc(rng, [
+                `A cube has edges of length $${e}$ cm. Find its total surface area.`,
+                `Each edge of a cube is $${e}$ cm long. What is the total surface area of the cube?`,
+                `Find the surface area of a cube with side length $${e}$ cm.`,
+                `A cube has a side length of $${e}$ cm. Calculate the total area of its six faces.`,
+            ]),
+            answer: String(sa), answerDisplay: `${sa} cm²`,
+            worked: `$SA = 6 \\times ${e}^2 = ${sa}$ cm²`,
+            diagram: { type: 'solid', kind: 'prism', dims: { l: e, w: e, h: e }, unit: 'cm', find: 'SA' },
+        };
+    }
+    const l = ri(rng, 2, 9), w = ri(rng, 2, 7), h = ri(rng, 2, 6);
+    const sa = 2 * (l * w + l * h + w * h);
+    return {
+        clue: rc(rng, [
+            `A cuboid is $${l}$ cm long, $${w}$ cm wide and $${h}$ cm high. Find the total area of its six faces.`,
+            `What is the total surface area of a rectangular prism measuring $${l}$ cm by $${w}$ cm by $${h}$ cm?`,
+            `Find the total area of all six faces of a box that is $${l}$ cm long, $${w}$ cm wide and $${h}$ cm high.`,
+        ]),
+        answer: String(sa), answerDisplay: `${sa} cm²`,
+        worked: `$SA = 2(${l * w} + ${l * h} + ${w * h}) = ${sa}$ cm²`,
+        diagram: { type: 'solid', kind: 'prism', dims: { l, w, h }, unit: 'cm', find: 'SA' },
+    };
+}
+
+// Medium: triangular prism with a right-angled cross-section, SA = pq + (p + q + c)L.
+// No diagram: the isosceles tri-prism cannot show the right angle.
+function rightPrismSA(rng) {
+    const [p0, q0, c0] = rc(rng, RIGHT_TRIPLES), k = rc(rng, [1, 1, 2]);
+    const p = p0 * k, q = q0 * k, c = c0 * k, L = ri(rng, 3, 12);
+    const sa = p * q + (p + q + c) * L;
+    return {
+        clue: rc(rng, [
+            `A triangular prism has a right-angled triangular cross-section with shorter sides $${p}$ cm and $${q}$ cm, and a hypotenuse of $${c}$ cm. The prism is $${L}$ cm long. Find its total surface area.`,
+            `The cross-section of a triangular prism is a right-angled triangle with sides $${p}$ cm, $${q}$ cm and $${c}$ cm. The length of the prism is $${L}$ cm. Calculate the total surface area of the prism.`,
+            `A triangular prism is $${L}$ cm long. Its cross-section is a right-angled triangle with shorter sides $${p}$ cm and $${q}$ cm and hypotenuse $${c}$ cm. Find the total surface area.`,
+            `Find the total surface area of a triangular prism whose right-angled cross-section has sides $${p}$ cm, $${q}$ cm and $${c}$ cm, and whose length is $${L}$ cm.`,
+        ]),
+        answer: String(sa), answerDisplay: `${sa} cm²`,
+        worked: `$SA = ${p} \\times ${q} + (${p} + ${q} + ${c}) \\times ${L} = ${p * q} + ${(p + q + c) * L} = ${sa}$ cm²`,
+    };
+}
+
+// Medium: open cylinder (no lid), SA = πr² + 2πrh, to 2 d.p. No diagram: the cylinder
+// diagram draws a closed top.
+function openCylinderSA(rng) {
+    const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
+    const s = (Math.PI * r * r + 2 * Math.PI * r * h).toFixed(2);
+    return {
+        clue: rc(rng, [
+            `An open cylindrical bucket has no lid. It has a radius of $${r}$ cm and a height of $${h}$ cm. Find its total surface area, giving your answer to 2 decimal places.`,
+            `A cylindrical tank with no top has radius $${r}$ cm and height $${h}$ cm. Calculate its surface area, correct to 2 decimal places.`,
+            `A cylinder is open at the top. Its radius is $${r}$ cm and its height is $${h}$ cm. Find its total surface area to 2 decimal places.`,
+        ]),
+        answer: s, answerDisplay: `${s} cm²`,
+        worked: `$SA = \\pi r^2 + 2\\pi rh = \\pi(${r})^2 + 2\\pi(${r})(${h}) \\approx ${s}$ cm²`,
+    };
+}
+
+// Hard: half-cylinder including its rectangular base, SA = πrL + πr² + 2rL, to 2 d.p.
+function halfCylinderSA(rng) {
+    const r = ri(rng, 2, 8), L = ri(rng, 4, 15);
+    const s = (Math.PI * r * L + Math.PI * r * r + 2 * r * L).toFixed(2);
+    return {
+        clue: rc(rng, [
+            `A half-cylinder has a radius of $${r}$ m and a length of $${L}$ m. It is cut along its length so that it sits on a flat rectangular base. Find its total surface area, including the rectangular base, correct to 2 decimal places.`,
+            `A solid half-cylinder has radius $${r}$ m and length $${L}$ m. Calculate its total surface area, including the flat rectangular face, to 2 decimal places.`,
+            `A half-cylinder with radius $${r}$ m and length $${L}$ m is made by cutting a solid cylinder in half lengthwise. Find its total surface area, including the rectangular base, to 2 decimal places.`,
+        ]),
+        answer: s, answerDisplay: `${s} m²`,
+        worked: `$SA = \\pi r L + \\pi r^2 + 2rL = \\pi(${r})(${L}) + \\pi(${r})^2 + 2(${r})(${L}) \\approx ${s}$ m²`,
+    };
+}
+
+// Hard: isosceles triangular prism; the sloping side must first be found by Pythagoras.
+// SA = b × ht + (b + 2s) × L.
+function slopePrismSA(rng) {
+    const [a, ht, s] = rc(rng, SLOPE_TRIPLES);
+    const b = 2 * a, L = ri(rng, 4, 15);
+    const sa = b * ht + (b + 2 * s) * L;
+    return {
+        clue: rc(rng, [
+            `A triangular prism has an isosceles cross-section with base $${b}$ cm and perpendicular height $${ht}$ cm. The two sloping sides are equal. The prism is $${L}$ cm long. Find its total surface area.`,
+            `The cross-section of a triangular prism is an isosceles triangle with base $${b}$ cm and perpendicular height $${ht}$ cm. The prism is $${L}$ cm long. Calculate its total surface area.`,
+            `An isosceles triangular prism has a base of $${b}$ cm and a height of $${ht}$ cm on its cross-section. Its length is $${L}$ cm. Find the total surface area.`,
+        ]),
+        answer: String(sa), answerDisplay: `${sa} cm²`,
+        worked: `$s = \\sqrt{${a}^2 + ${ht}^2} = ${s}$ cm; $SA = ${b} \\times ${ht} + (${b} + 2 \\times ${s}) \\times ${L} = ${sa}$ cm²`,
+        diagram: { type: 'solid', kind: 'tri-prism', dims: { b, ht, L }, unit: 'cm', find: 'SA' },
+    };
+}
+
+function surfaceArea(rng, diff) {
+    if (diff === 'Easy') return cubeOrCuboidSA(rng);
+    if (diff === 'Medium') return rng() < 0.5 ? rightPrismSA(rng) : openCylinderSA(rng);
+    return rng() < 0.5 ? halfCylinderSA(rng) : slopePrismSA(rng);
+}
+
+// ── Volume (Volume: prism, cylinder) ─────────────────────────────────────────
+
+// 'prism' (extra): trapezium cross-section, V = ½(a + b) × h × length.
+// Medium: a trough in cm. Hard: a temple ramp in decimal metres, answer in litres.
+function trapeziumPrism(rng, diff) {
+    if (diff === 'Medium') {
+        const a = ri(rng, 3, 12), b = a + 2 * ri(rng, 1, 6), h = ri(rng, 3, 10), L = ri(rng, 4, 15);
+        const V = ((a + b) / 2) * h * L;
+        return {
+            clue: rc(rng, [
+                `A trough has a cross-section shaped like a trapezium. Its parallel sides are $${a}$ cm and $${b}$ cm, the perpendicular height is $${h}$ cm, and the trough is $${L}$ cm long. Find its volume.`,
+                `The end of a concrete trough is a trapezium with parallel sides $${a}$ cm and $${b}$ cm and a perpendicular height of $${h}$ cm. The trough is $${L}$ cm long. Calculate its volume in cm³.`,
+                `A trapezoidal prism has parallel sides $${a}$ cm and $${b}$ cm, a perpendicular height of $${h}$ cm and a length of $${L}$ cm. Find its volume.`,
+            ]),
+            answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
+            worked: `$V = \\tfrac{1}{2}(${a} + ${b}) \\times ${h} \\times ${L} = ${(a + b) / 2} \\times ${h} \\times ${L} = ${V}\\text{ cm}^3$`,
+        };
+    }
+    if (diff !== 'Hard') return null;
+    // Decimal metres in tenths, so the litre answer is always a whole number.
+    const a10 = ri(rng, 2, 9), b10 = ri(rng, 10, 24), h10 = ri(rng, 3, 9), L = ri(rng, 2, 8);
+    const am = a10 / 10, bm = b10 / 10, hm = h10 / 10;
+    const m3 = round((a10 + b10) * h10 * L / 200, 3);
+    const litres = (a10 + b10) * h10 * L * 5;
+    return {
+        clue: rc(rng, [
+            `A stone ramp at a temple has a cross-section shaped like a trapezium. Its parallel sides are $${am}$ m and $${bm}$ m, its perpendicular height is $${hm}$ m, and it is $${L}$ m long. Find the volume of the ramp in litres.`,
+            `The ramp leading into a temple is a trapezoidal prism. Its parallel sides are $${am}$ m and $${bm}$ m, its perpendicular height is $${hm}$ m and its length is $${L}$ m. Calculate its volume in litres (1 m³ = 1000 L).`,
+        ]),
+        answer: String(litres), answerDisplay: `$${litres}\\text{ L}$`,
+        worked: `$V = \\tfrac{1}{2}(${am} + ${bm}) \\times ${hm} \\times ${L} = ${m3}$ m³ $= ${litres}$ L`,
+    };
+}
+
+// 'cylinder' (extra): volume from a diameter, to 1 d.p. (Medium only). No diagram: the
+// cylinder diagram labels the radius, which would give away the halving step.
+function cylinderDiameter(rng, diff) {
+    if (diff !== 'Medium') return null;
+    const d = ri(rng, 2, 20), h = ri(rng, 3, 15), r = d / 2;
+    const s = (Math.PI * r * r * h).toFixed(1);
+    return {
+        clue: rc(rng, [
+            `A cylindrical tank has a diameter of $${d}$ cm and a height of $${h}$ cm. Find its volume, correct to 1 decimal place.`,
+            `Calculate the volume of a cylinder with diameter $${d}$ cm and height $${h}$ cm. Give your answer correct to 1 decimal place.`,
+            `A cylinder has a diameter of $${d}$ cm and a height of $${h}$ cm. Find its volume in cm³, rounded to 1 decimal place.`,
+        ]),
+        answer: s, answerDisplay: `$${s}\\text{ cm}^3$`,
+        worked: `$r = ${d} \\div 2 = ${r}$ cm; $V = \\pi r^2 h = \\pi \\times ${r}^2 \\times ${h} \\approx ${s}\\text{ cm}^3$`,
+    };
+}
+
 // ── Registry ─────────────────────────────────────────────────────────────────
 
 const ANGLES = { fn: angles, exclusive: false };
+const AREA_PERIMETER = { fn: areaPerimeterSuite, exclusive: false };
+const SURFACE_AREA = { fn: surfaceArea, exclusive: false };
 
 export const EXAM_OPS = {
     'Ratios & Rates': {
@@ -790,7 +1043,12 @@ export const EXAM_OPS = {
     },
     'Area': {
         'area-units': { fn: areaUnits, exclusive: true },
-        'area-perimeter': { fn: areaPerimeter, exclusive: false },
+        'area-perimeter': AREA_PERIMETER,
+        'surface-area': SURFACE_AREA,
+    },
+    'Volume': {
+        'prism': { fn: trapeziumPrism, exclusive: false },
+        'cylinder': { fn: cylinderDiameter, exclusive: false },
     },
     'Properties of Geometrical Figures': {
         'classify-shapes': { fn: classifyShapes, exclusive: true },
@@ -798,6 +1056,8 @@ export const EXAM_OPS = {
     },
     'Geometry': {
         'angles': ANGLES,
+        'area-perimeter': AREA_PERIMETER,
+        'surface-area': SURFACE_AREA,
     },
     'Length': {
         'perimeter': { fn: perimeterExtra, exclusive: false },
