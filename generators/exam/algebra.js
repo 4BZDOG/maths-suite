@@ -764,20 +764,27 @@ function _genExpandVariant(rng, diff) {
 // ---- Equations (extra, Hard): fractions, brackets; Medium/Hard: x² with a constant ----
 const EQ_VARS = ['x', 'a', 'm', 'n', 'r', 't', 'y'];
 const EQ_VERBS = ['Solve:', 'Solve the equation:', 'Find the value of the pronumeral:'];
-// x/p + x/q = k, giving an integer or a simple fraction.
+// x/p + x/q = k with the solution x = n/d chosen first (an integer, or a denominator of 2-4).
+// k is then a whole number, so the equation is built from the clean answer.
 function _fracSumEq(rng, v, verb) {
-    for (let t = 0; t < 100; t++) {
+    for (let t = 0; t < 300; t++) {
+        const d = rc(rng, [1, 1, 2, 3, 4]), n = sgn(rng) * ri(rng, 1, 12);
+        if (gcd(Math.abs(n), d) !== 1) continue;
         const p = ri(rng, 2, 6), q = ri(rng, 2, 6);
         if (p === q) continue;
-        const k = ri(rng, 2, 12);
-        const [n, d] = reduce(k * p * q, p + q);
+        // x(p + q)/(pq) = k  with x = n/d  gives k = n(p + q)/(d·p·q), which must be whole.
+        const num = n * (p + q), den = d * p * q;
+        if (num % den !== 0) continue;
+        const k = num / den, pq = p * q, kpq = k * pq;
+        const [sn, sd] = reduce(n, d);
         return { clue: `${verb}\n$\\frac{${v}}{${p}} + \\frac{${v}}{${q}} = ${k}$`,
-            answer: fracPlain(n, d, ''), answerDisplay: `$${v} = ${fracTex(n, d, '')}$`,
-            worked: `Multiply by $${p * q}$: $${q}${v} + ${p}${v} = ${k * p * q}$, so $${p + q}${v} = ${k * p * q}$ and $${v} = ${fracTex(n, d, '')}$` };
+            answer: fracPlain(sn, sd, ''), answerDisplay: `$${v} = ${fracTex(sn, sd, '')}$`,
+            worked: `Multiply by $${pq}$: $${q}${v} + ${p}${v} = ${kpq}$, so $${p + q}${v} = ${kpq}$ and $${v} = ${fracTex(sn, sd, '')}$` };
     }
     return null;
 }
-// A fraction on each side with an integer solution.
+// (p1 x + b1)/d1 = (p2 x + b2)/d2 with an integer solution a0. The common value V is never 0,
+// so the two sides are not both 0 at the solution.
 function _fracEachSideEq(rng, v, verb) {
     for (let t = 0; t < 300; t++) {
         const d1 = ri(rng, 2, 6), d2 = ri(rng, 2, 6), p1 = ri(rng, 1, 7), p2 = ri(rng, 1, 7);
@@ -785,11 +792,18 @@ function _fracEachSideEq(rng, v, verb) {
         const a0 = ri(rng, -9, 12);
         if (a0 === 0) continue;
         const V = ri(rng, -6, 12);
+        if (V === 0) continue;
         const b1 = d1 * V - p1 * a0, b2 = d2 * V - p2 * a0;
         if (b1 === 0 || b2 === 0 || Math.abs(b1) > 30 || Math.abs(b2) > 30) continue;
-        return { clue: `${verb}\n$\\frac{${polyTex([{ c: p1, v }, { c: b1, v: '' }])}}{${d1}} = \\frac{${polyTex([{ c: p2, v }, { c: b2, v: '' }])}}{${d2}}$`,
+        // Multiply by L: A(p1 x + b1) = B(p2 x + b2), so K x = R with K = A p1 - B p2 and R = K a0.
+        const L = lcm(d1, d2), A = L / d1, B = L / d2;
+        const K = A * p1 - B * p2, R = K * a0;
+        const inner1 = polyTex([{ c: p1, v }, { c: b1, v: '' }]);
+        const inner2 = polyTex([{ c: p2, v }, { c: b2, v: '' }]);
+        const collect = K === 1 ? `so $${v} = ${a0}$` : `so $${numTex(K, v)} = ${R}$ and $${v} = ${a0}$`;
+        return { clue: `${verb}\n$\\frac{${inner1}}{${d1}} = \\frac{${inner2}}{${d2}}$`,
             answer: String(a0), answerDisplay: `$${v} = ${a0}$`,
-            worked: `Cross-multiply and collect the $${v}$ terms: $${v} = ${a0}$` };
+            worked: `Multiply by $${L}$: $${A === 1 ? '' : A}(${inner1}) = ${B === 1 ? '' : B}(${inner2})$, ${collect}` };
     }
     return null;
 }
@@ -799,22 +813,29 @@ function _genFractionsVariant(rng, diff) {
     return rng() < 0.5 ? (_fracSumEq(rng, v, verb) || _fracEachSideEq(rng, v, verb))
         : (_fracEachSideEq(rng, v, verb) || _fracSumEq(rng, v, verb));
 }
-// al(be·v + ga) - de(ep·v + ze) = R, solved exactly (integer or simple fraction).
+// al(be·v + ga) - de(ep·v + ze) = R. The solution x0 is chosen first (an integer, or a half), and
+// R is worked out from it, so the answer is exact and the equation is never degenerate.
 function _genBracketsVariant(rng, diff) {
     if (diff !== 'Hard') return null;
     const v = rc(rng, EQ_VARS), verb = rc(rng, EQ_VERBS);
-    for (let t = 0; t < 200; t++) {
+    for (let t = 0; t < 400; t++) {
+        const x0 = rng() < 0.25 ? sgn(rng) * (2 * ri(rng, 1, 5) - 1) / 2 : sgn(rng) * ri(rng, 1, 9);
         const al = ri(rng, 2, 5), be = ri(rng, 2, 5), ga = sgn(rng) * ri(rng, 1, 9);
         const de = rc(rng, [1, 2]), ep = sgn(rng) * ri(rng, 1, 3), ze = sgn(rng) * ri(rng, 1, 9);
-        const K = al * be - de * ep, C = al * ga - de * ze;
+        const K = al * be - de * ep, C = al * ga - de * ze;   // expanded: K·v + C
         if (K === 0) continue;
-        const R = ri(rng, -15, 15);
+        const R = al * (be * x0 + ga) - de * (ep * x0 + ze);
+        if (!Number.isInteger(R) || R === 0 || Math.abs(R) > 40) continue;
         const [n, d] = reduce(R - C, K);
+        const sol = fracTex(n, d, '');
         const b1 = polyTex([{ c: be, v }, { c: ga, v: '' }]);
         const b2 = polyTex([{ c: ze, v: '' }, { c: ep, v }]);
+        const expanded = polyTex([{ c: al * be, v }, { c: al * ga, v: '' }, { c: -de * ep, v }, { c: -de * ze, v: '' }]);
+        const collected = polyTex([{ c: K, v }, { c: C, v: '' }]);
+        const middle = K === 1 ? `so $${v} = ${sol}$` : `so $${numTex(K, v)} = ${R - C}$ and $${v} = ${sol}$`;
         return { clue: `${verb}\n$${al}(${b1}) - ${de === 1 ? '' : de}(${b2}) = ${R}$`,
-            answer: fracPlain(n, d, ''), answerDisplay: `$${v} = ${fracTex(n, d, '')}$`,
-            worked: `Expand: $${numTex(K, v)} ${C >= 0 ? '+' : '-'} ${Math.abs(C)} = ${R}$, so $${v} = ${fracTex(n, d, '')}$` };
+            answer: fracPlain(n, d, ''), answerDisplay: `$${v} = ${sol}$`,
+            worked: `Expand: $${expanded} = ${R}$, giving $${collected} = ${R}$, ${middle}` };
     }
     return null;
 }

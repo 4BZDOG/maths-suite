@@ -1376,8 +1376,10 @@ function trapeziumPrims({ a, b, height, missing, unit }) {
     ], 5);
 }
 
-// diagram: { type:'parallel-transversal', a, angleType:'co-interior'|'corresponding'|'alternate' }
-function parallelTransversalPrims({ a, angleType }) {
+// diagram: { type:'parallel-transversal', a, angleType:'co-interior'|'corresponding'|'alternate', labels? }
+// labels (optional, [top, bottom]) replace the angle values with expressions such as "(7y + 19)°";
+// no '?' is drawn then, because both angles are given.
+function parallelTransversalPrims({ a, angleType, labels }) {
     const y1 = 40, y2 = 100, xL = 15, xR = 205;
     const P1 = [143, y1], P2 = [77, y2], txBot = [55, 120], txTop = [165, 20], r = 17;
     const tk = (x, y) => [line([x - 5, y - 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 }), line([x - 5, y + 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 })];
@@ -1395,7 +1397,11 @@ function parallelTransversalPrims({ a, angleType }) {
         a1 = arcAt(P1, [xL, y1], txBot, r); l1 = [P1[0] - r - 6, P1[1] + 14, 'end'];
         a2 = arcAt(P2, [xR, y2], txTop, r); l2 = [P2[0] + r + 6, P2[1] - 6];
     }
-    items.push(...a1, ...a2, lbl(l1[0], l1[1], `${a}°`, { anchor: l1[2] || 'start' }), lbl(l2[0], l2[1], '?', { anchor: 'start', missing: true, size: 13 }));
+    const top = labels ? labels[0] : `${a}°`;
+    const bottom = labels
+        ? lbl(l2[0], l2[1], labels[1], { anchor: 'start' })
+        : lbl(l2[0], l2[1], '?', { anchor: 'start', missing: true, size: 13 });
+    items.push(...a1, ...a2, lbl(l1[0], l1[1], top, { anchor: l1[2] || 'start' }), bottom);
     return fitPrims(items, 5);
 }
 
