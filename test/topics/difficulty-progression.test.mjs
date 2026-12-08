@@ -42,6 +42,13 @@ function assertFrac(q, fav, tot, label) {
     assert.equal(q.answerDisplay, `$\\frac{${n}}{${d}}$`, `${label}: answerDisplay`);
     assert.ok(d > 1 && n > 0, `${label}: improper or zero probability`);
 }
+// Multiple choice (exam conditional variant, generators/exam/probability.js): the answer is a letter,
+// so the fraction is the correct option's text. Any other item is returned unchanged.
+function asFracItem(q) {
+    if (!/\n\([A-D]\) /.test(q.clue)) return q;
+    const txt = String(q.answerDisplay).replace(/^\([A-D]\)\s*/, '');
+    return { ...q, answer: txt, answerDisplay: txt };
+}
 
 // ------------------------------------------------------------------
 // 1. Length: unit conversion
@@ -429,7 +436,7 @@ test('Probability conditional: both P(A|B) and P(B|A); "given that" wording at e
                 assert.ok(m, L);
                 const [nA, A, nB, B, both, given, find] = [+m[2], m[3], +m[4], m[5], +m[6], m[7], m[8]];
                 assert.deepEqual([given, find].sort(), [A, B].sort());
-                assertFrac(q, both, given === A ? nA : nB, L);
+                assertFrac(asFracItem(q), both, given === A ? nA : nB, L);
                 dirs.Medium.add(given === A ? 'B|A' : 'A|B');
             } else if (/does \*not\* study/.test(c)) {
                 const m = c.match(/group of \$(\d+)\$ students, \$(\d+)\$ study (\w+), \$(\d+)\$ study (\w+), and \$(\d+)\$ study both\. Given that a student does \*not\* study (\w+), find the probability that they study (\w+)\./);
@@ -500,12 +507,47 @@ function vennFav(clue, [la, lb], { a, ab, b, out }) {
     assert.fail(`unrecognised Venn clue: ${clue}`);
 }
 
+// Exam-style Venn variants that give the overlap indirectly (generators/exam/probability.js, 9A S2 and S4).
+// Reverse (Medium): the lead gives the total, the two set sizes and the neither count, in that order;
+// both = |A| + |B| − (total − neither). It is a union-complement question.
+function reverseVennFav(clue) {
+    if (!/ in both groups\.$/.test(clue)) return null;
+    const [T, nA, nB, out] = nums(clue);
+    const both = nA + nB - (T - out);
+    assert.ok(both > 0 && both < T, `reverse Venn overlap: ${clue}`);
+    return [both, T];
+}
+// Algebra (Hard): the lead gives the total, the two set sizes and k, where neither = k × both. Then
+// |A| + |B| − x + kx = total fixes the overlap x; the question is conditional on the other set.
+function algebraVennFav(clue) {
+    const q = clue.match(/Given that the student does not play (\w+), find the probability that they play (\w+)\.$/);
+    if (!q) return null;
+    const [notPlay, play] = [q[1], q[2]];
+    // "$14$ play piano" / "$14$ students play piano": the set name and its size, in the lead.
+    const sets = Object.fromEntries([...clue.matchAll(/\$(\d+)\$ (?:students )?play (\w+)/g)].map((m) => [m[2], Number(m[1])]));
+    assert.equal(Object.keys(sets).length, 2, `algebra Venn lead: ${clue}`);
+    const [T, , , k] = nums(clue);                       // total, then the two set sizes, then k
+    const nA = sets[notPlay], nB = sets[play];
+    assert.ok(nA !== undefined && nB !== undefined, `algebra Venn names: ${clue}`);
+    const x = (T - nA - nB) / (k - 1);                   // |A| + |B| − x + kx = T
+    assert.ok(Number.isInteger(x) && x > 0, `algebra Venn overlap: ${clue}`);
+    // Students who do not play `notPlay`: everyone except its set. Of them, those who play `play` only.
+    return [nB - x, T - nA];
+}
+
 test('Probability venn: Easy reads a region, Medium union/complement, Hard conditional from the diagram', () => {
     const seen = { Easy: new Set(), Medium: new Set(), Hard: new Set() };
     for (const diff of DIFFS) {
         for (const { q, seed } of collect(genStage5, 'Probability', 'venn', diff, 250, 6)) {
             const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`, d = q.diagram;
             assert.equal(d.type, 'venn');
+            const reverse = reverseVennFav(c), algebra = algebraVennFav(c);
+            if (reverse || algebra) {
+                const [fav, tot] = reverse || algebra;
+                assertFrac(q, fav, tot, L);
+                seen[diff].add(reverse ? 'union-complement' : 'conditional');
+                continue;
+            }
             // (The main generator's text-only Medium form also has '?' regions, but its lead says "study both".)
             const exam = d.regions.a === '?' && /group of \$\d+\$ students, \$\d+\$ are in the .+?, \$\d+\$ are in the .+? and \$\d+\$ are in both\./.test(c);
             let regions, labels;

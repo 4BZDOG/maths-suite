@@ -6,8 +6,16 @@
 //     written in words.
 //   two-way (Path, Medium/Hard): complete a two-way table from its totals, then a probability.
 //   venn (Path, Medium/Hard): two sets described in words, drawn as a two-set Venn diagram with '?' regions.
+//     Also (Year 9 Path styles 9A): Medium reverse, where the overlap is found from the total and the
+//     "neither" count; Hard algebra, where neither = k × both fixes the overlap before a conditional.
+//   tree-grid (9B): Medium reverse (n from the ordered pairs), Medium MC (two-digit numbers from cards
+//     without replacement), Hard named pair (two named people both chosen).
+//   complementary (Easy, Stage 4): letters of a word, counting every repeated letter.
+//   experimental (Easy, Stage 4): relative frequency, and the expected count in N whole trials.
+//   multi-event (Easy, Stage 5): relative frequency and expected count of "A or B" (mutually exclusive).
+//   conditional (Medium, Path): multiple choice, with misconception distractors (e.g. 14/60 for 14/30).
 
-import { ri, rc, simplify } from '../genUtils.js';
+import { ri, rc, simplify, gcd, mcq } from '../genUtils.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 // Simplified fraction as TeX (no dollar signs), or a whole number.
@@ -242,8 +250,77 @@ function threeDraws(rng) {
 // ── tree-grid (exclusive) ────────────────────────────────────────────────────
 function treeGrid(rng, diff) {
     if (diff === 'Easy') return rng() < 0.5 ? easyTree(rng) : easyGrid(rng);
-    if (diff === 'Medium') return rc(rng, [() => medTree(rng), () => coinSpinner(rng), () => medGrid(rng)])();
-    return rng() < 0.5 ? threeIndependent(rng) : threeDraws(rng);
+    if (diff === 'Medium') return rc(rng, [() => medTree(rng), () => coinSpinner(rng), () => medGrid(rng),
+        () => orderedPairsFind(rng), () => twoDigitMC(rng)])();
+    return rc(rng, [() => threeIndependent(rng), () => threeDraws(rng), () => namedPair(rng)])();
+}
+
+// ── tree-grid 9B S2 (Medium, reverse): the group size from the ordered pairs ──
+// Ordered pairs of different people without replacement: n × (n − 1). The answer is the group size.
+function orderedPairsFind(rng) {
+    const n = ri(rng, 3, 9), k = n * (n - 1);
+    const clue = rc(rng, [
+        `A prize is given to two different students, first and second place, from a group of students. There are $${k}$ different ways to award first and second place. How many students are in the group?`,
+        `Two different students from a class are chosen one after the other, without replacement, and the order matters. There are $${k}$ possible ordered outcomes. How many students are in the class?`,
+        `Two different people are picked in order from a team, without replacement, and there are $${k}$ possible ordered choices. How many people are on the team?`,
+        `A raffle draws a first and a second winner, two different people, from everyone who entered. There are $${k}$ possible ordered outcomes for the two winners. How many people entered the raffle?`,
+        `Two different cards are drawn one after the other from a set of cards, without replacement. There are $${k}$ equally likely ordered outcomes. How many cards are in the set?`,
+        `Two different students are chosen in order from a group, without replacement, giving $${k}$ ordered pairs. How many students are in the group?`,
+    ]);
+    return {
+        clue, answer: String(n), answerDisplay: `$${n}$`,
+        worked: `Ordered pairs without replacement: $${n} \\times ${n - 1} = ${k}$, so there are $${n}$ in the group.`,
+    };
+}
+
+// ── tree-grid 9B S3 (Medium, MC): two-digit numbers from cards, without replacement ──
+// With a zero card, a number cannot start with 0, so the count is (n − 1)². The distractors are the
+// usual slips: n² (with replacement), n(n − 1) (ignoring the zero rule), and n(n − 1) ÷ 2 (ignoring order).
+const DIGITS_1_9 = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const factorial = (n) => (n <= 1 ? 1 : n * factorial(n - 1));
+function twoDigitMC(rng) {
+    const zero = rng() < 0.6;
+    const n = zero ? ri(rng, 3, 5) : ri(rng, 4, 5);
+    const digits = zero ? ['0', ...distinct(rng, DIGITS_1_9, n - 1)] : distinct(rng, DIGITS_1_9, n);
+    const list = digits.map((d) => `$${d}$`);
+    const listTxt = `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+    const correct = zero ? (n - 1) * (n - 1) : n * (n - 1);
+    const wrong = zero ? [n * n, n * (n - 1), (n * (n - 1)) / 2] : [n * n, (n * (n - 1)) / 2, factorial(n)];
+    const stem = rc(rng, [
+        `Cards show the digits ${listTxt}. Two different cards are drawn, one after the other, without replacement, and their digits are placed side by side to make a two-digit number. How many different two-digit numbers can be made?`,
+        `A set of cards shows ${listTxt}. Two cards are picked in turn without replacement, and the first card picked gives the tens digit. How many different two-digit numbers are possible?`,
+        `Digit cards ${listTxt} are shuffled. Two cards are taken one after the other, without replacement, and placed side by side to make a two-digit number. How many different two-digit numbers can be made?`,
+    ]);
+    const res = mcq(rng, stem, [correct, ...wrong].map((v) => `$${v}$`));
+    const worked = zero
+        ? `$${n} \\times ${n - 1} = ${n * (n - 1)}$ ordered pairs, minus the $${n - 1}$ that start with $0$, leaves $${correct}$, so (${res.answer}).`
+        : `$${n} \\times ${n - 1} = ${correct}$ two-digit numbers, so (${res.answer}).`;
+    return { ...res, worked };
+}
+
+// ── tree-grid 9B S4 (Hard): two named people both chosen, drawn in order without replacement ──
+// n people give n × (n − 1) ordered pairs. Both named people: 2 pairs. Exactly one of them: 4(n − 2).
+const PEOPLE = ['Ana', 'Ben', 'Chen', 'Dara', 'Eli', 'Fay', 'Gus'];
+function namedPair(rng) {
+    const n = ri(rng, 4, 7);
+    const group = distinct(rng, PEOPLE, n);
+    const [A, B] = group;
+    const names = `${group.slice(0, -1).join(', ')} and ${group[group.length - 1]}`;
+    const tot = n * (n - 1);
+    const ask = rc(rng, [
+        { q: `Find the probability that ${A} and ${B} are both picked.`, cnt: 2, why: `both ${A} and ${B} in the pair` },
+        { q: `Find the probability that exactly one of ${A} and ${B} is picked.`, cnt: 4 * (n - 2), why: `exactly one of ${A} and ${B} in the pair` },
+        { q: `Find the probability that ${A} is picked first.`, cnt: n - 1, why: `${A} picked first` },
+    ]);
+    const ctx = rc(rng, [
+        `Two people are picked one after the other, without replacement, from a group of $${n}$ people: ${names}.`,
+        `A teacher picks two different students in order from $${n}$ students named ${names}. The first student is not put back.`,
+    ]);
+    return {
+        clue: `${ctx} ${ask.q}`,
+        answer: fr(ask.cnt, tot), answerDisplay: fr(ask.cnt, tot),
+        worked: `$${n} \\times ${n - 1} = ${tot}$ ordered pairs, and $${ask.cnt}$ of them have ${ask.why}, so $${pEq(ask.cnt, tot)}$`,
+    };
 }
 
 // ── two-way (Path, Medium/Hard): complete the table from its totals ─────────
@@ -284,6 +361,8 @@ const VENN_SETS = [
 
 function vennWords(rng, diff) {
     if (diff === 'Easy') return null;
+    if (diff === 'Medium' && rng() < 0.5) return vennReverse(rng);
+    if (diff === 'Hard' && rng() < 0.5) return vennAlgebra(rng);
     const [A, B] = distinct(rng, VENN_SETS, 2);
     const both = ri(rng, 4, 12), onlyA = ri(rng, 3, 15), onlyB = ri(rng, 3, 15), none = ri(rng, 3, 12);
     const T = both + onlyA + onlyB + none, nA = both + onlyA, nB = both + onlyB;
@@ -322,10 +401,200 @@ function vennWords(rng, diff) {
     };
 }
 
+// ── venn 9A S2 (Medium, reverse): the overlap from the total and the neither count ──
+// The lead gives the total, the two set sizes and the neither count (in that order); the overlap is
+// the missing quantity: both = |A| + |B| − (total − neither).
+function vennReverse(rng) {
+    const [A, B] = distinct(rng, VENN_SETS, 2);
+    const both = ri(rng, 2, 9), onlyA = ri(rng, 3, 14), onlyB = ri(rng, 3, 14), out = ri(rng, 3, 9);
+    const T = both + onlyA + onlyB + out, nA = both + onlyA, nB = both + onlyB, u = T - out;
+    const lead = rc(rng, [
+        `In a group of $${T}$ students, $${nA}$ are in the ${A.P} and $${nB}$ are in the ${B.P}. $${out}$ students are in neither of the two groups.`,
+        `A survey of $${T}$ students found that $${nA}$ are in the ${A.P}, $${nB}$ are in the ${B.P}, and $${out}$ are in neither of the two groups.`,
+        `Of $${T}$ students, $${nA}$ are in the ${A.P} and $${nB}$ are in the ${B.P}. The number in neither of the two groups is $${out}$.`,
+    ]);
+    const ask = rc(rng, [
+        'A student is chosen at random. Find the probability that they are in both groups.',
+        'Find the probability that a student chosen at random is in both groups.',
+    ]);
+    return {
+        clue: `${lead} ${ask}`,
+        answer: fr(both, T), answerDisplay: fr(both, T),
+        worked: `$${T} - ${out} = ${u}$ students are in at least one group, and $${nA} + ${nB} - ${u} = ${both}$ are in both, so $${pEq(both, T)}$`,
+        diagram: { type: 'venn', labels: [A.L, B.L], total: T, sets: { a: nA, b: nB }, regions: { a: '?', ab: '?', b: '?', out } },
+    };
+}
+
+// ── venn 9A S4 (Hard, algebra): neither = k × both fixes the overlap; then a conditional ──
+// Let x play both. Then |A| + |B| − x + k·x = total, so x = (total − |A| − |B|) ÷ (k − 1).
+const INSTRUMENTS = [['piano', 'guitar'], ['violin', 'flute'], ['drums', 'trumpet'], ['cello', 'clarinet'], ['recorder', 'ukulele']];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+function vennAlgebra(rng) {
+    const [a, b] = rc(rng, INSTRUMENTS);
+    const x = ri(rng, 2, 6), k = rc(rng, [2, 3]), onlyA = ri(rng, 3, 10), onlyB = ri(rng, 3, 10);
+    const nA = x + onlyA, nB = x + onlyB, T = onlyA + onlyB + x + k * x;
+    const lead = rc(rng, [
+        `In a group of $${T}$ students, $${nA}$ play ${a} and $${nB}$ play ${b}. The number who play neither instrument is $${k}$ times the number who play both.`,
+        `A music class has $${T}$ students. $${nA}$ students play ${a}, $${nB}$ students play ${b}, and the number who play neither instrument is $${k}$ times the number who play both.`,
+        `Of $${T}$ students, $${nA}$ play ${a} and $${nB}$ play ${b}. Exactly $${k}$ times as many students play neither instrument as play both.`,
+    ]);
+    // [favourable, not-group size, question, the instrument not played, the instrument played, its set size]
+    const [fav, tot, ask, notIt, playIt, nNot] = rc(rng, [
+        [nB - x, T - nA, `A student is chosen at random. Given that the student does not play ${a}, find the probability that they play ${b}.`, a, b, nA],
+        [nA - x, T - nB, `A student is chosen at random. Given that the student does not play ${b}, find the probability that they play ${a}.`, b, a, nB],
+    ]);
+    return {
+        clue: `${lead} ${ask}`,
+        answer: fr(fav, tot), answerDisplay: fr(fav, tot),
+        worked: `Let $x$ play both: $${nA} + ${nB} - x + ${k}x = ${T}$, so $x = ${x}$. Then $${T} - ${nNot} = ${tot}$ students do not play ${notIt}, and $${fav}$ of them play ${playIt}, so $${pEq(fav, tot)}$`,
+        diagram: { type: 'venn', labels: [cap(a), cap(b)], total: T, sets: { a: nA, b: nB }, regions: { a: '?', ab: '?', b: '?', out: '?' } },
+    };
+}
+
+// ── complementary 9A S1 (Easy, Stage 4): a letter of a word, each tile counted ──
+// Repeated letters add to the count (PROBABILITY has two B's and two I's).
+const LETTER_WORDS = ['PROBABILITY', 'MATHEMATICS', 'STATISTICS', 'ARRANGEMENT', 'COINCIDENCE'];
+const isVowel = (L) => 'AEIOU'.includes(L);
+function letterComplement(rng, diff) {
+    if (diff !== 'Easy') return null;
+    const W = rc(rng, LETTER_WORDS), L = [...W], N = L.length;
+    const count = (pred) => L.filter(pred).length;
+    if (rng() < 0.4) {
+        const v = count(isVowel);
+        const clue = rc(rng, [
+            `A letter is picked at random from the word $\\text{${W}}$. Find the probability that the letter is not a vowel.`,
+            `A letter of $\\text{${W}}$ is chosen at random, counting every letter in the word. What is the probability that it is not a vowel?`,
+            `One letter card is drawn from the letters of $\\text{${W}}$, one card per letter. Find the probability that the card does not show a vowel.`,
+        ]);
+        return {
+            clue, answer: fr(N - v, N), answerDisplay: fr(N - v, N),
+            worked: `Vowels to exclude: $${v}$ out of $${N}$ letters, so $${pEq(N - v, N)}$`,
+        };
+    }
+    const distinctLetters = [...new Set(L)];
+    const repeated = distinctLetters.filter((c) => count((x) => x === c) >= 2);
+    const X = rng() < 0.7 && repeated.length ? rc(rng, repeated) : rc(rng, distinctLetters);
+    const c = count((x) => x === X);
+    const clue = rc(rng, [
+        `A letter is picked at random from the word $\\text{${W}}$. Find the probability that the letter is not $\\text{${X}}$.`,
+        `A letter of $\\text{${W}}$ is chosen at random, counting every letter in the word. What is the probability that it is not $\\text{${X}}$?`,
+        `One letter card is drawn from the letters of $\\text{${W}}$, one card per letter. Find the probability that the card does not show $\\text{${X}}$.`,
+    ]);
+    return {
+        clue, answer: fr(N - c, N), answerDisplay: fr(N - c, N),
+        worked: `Letters $\\text{${X}}$ to exclude: $${c}$ out of $${N}$ letters, so $${pEq(N - c, N)}$`,
+    };
+}
+
+// ── experimental 9B S1 (Easy, Stage 4) and multi-event Easy (Stage 5): relative frequency ──
+// Expected counts use N = 100 × b, where b is the denominator of the simplified relative frequency,
+// so every expected count is a whole number and the answer is exact.
+const EXPERIMENTS = [
+    { intro: (T) => `A die was rolled $${T}$ times with these results`, unit: 'rolls', t: 'Six', o: 'Other' },
+    { intro: (T) => `A coin was tossed $${T}$ times with these results`, unit: 'tosses', t: 'Heads', o: 'Tails' },
+];
+const TRIAL_TOTALS = [20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200];
+// Relative frequency as worked text: "\frac{s}{T}", with "= simplified" only when that changes it.
+const rfEq = (s, T) => { const raw = `\\frac{${s}}{${T}}`, sm = fracTex(s, T); return sm === raw ? raw : `${raw} = ${sm}`; };
+
+function rfEasy(rng, diff) {
+    if (diff !== 'Easy') return null;
+    for (let tries = 0; tries < 200; tries++) {
+        const ex = rc(rng, EXPERIMENTS), T = rc(rng, TRIAL_TOTALS);
+        const s = ri(rng, Math.ceil(T / 10), Math.floor(T / 2)), o = T - s;
+        const g = gcd(s, T), a = s / g, b = T / g;
+        if (b > 10) continue;
+        const N = 100 * b, tally = `${ex.intro(T)}: ${ex.t}: $${s}$, ${ex.o}: $${o}$.`;
+        if (rng() < 0.5) {
+            const clue = rc(rng, [
+                `${tally} Find the *relative frequency* of "${ex.t}".`,
+                `${tally} Write the experimental probability of "${ex.t}" as a simplified fraction.`,
+                `${tally} What is the relative frequency of "${ex.t}"?`,
+            ]);
+            return { clue, answer: fr(s, T), answerDisplay: fr(s, T), worked: `Relative frequency $= ${rfEq(s, T)}$` };
+        }
+        const clue = rc(rng, [
+            `${tally} Based on these results, how many times would you *expect* "${ex.t}" in the next $${N}$ ${ex.unit}?`,
+            `${tally} Using the relative frequency, predict how many "${ex.t}" results you would expect in the next $${N}$ ${ex.unit}.`,
+            `${tally} Using these results, how many "${ex.t}" would you expect in the next $${N}$ ${ex.unit}?`,
+        ]);
+        return {
+            clue, answer: String(100 * a), answerDisplay: `$${100 * a}$`,
+            worked: `Relative frequency $= ${rfEq(s, T)}$, so in $${N}$ ${ex.unit} expect $${N} \\times \\frac{${a}}{${b}} = ${100 * a}$`,
+        };
+    }
+    return null;
+}
+
+// Stage 5 home: "one or a six" is two mutually exclusive outcomes, so the frequencies add.
+function multiEventRF(rng, diff) {
+    if (diff !== 'Easy') return null;
+    for (let tries = 0; tries < 200; tries++) {
+        const T = rc(rng, TRIAL_TOTALS);
+        const one = ri(rng, 3, Math.floor(T / 4)), six = ri(rng, 3, Math.floor(T / 4));
+        const f = one + six, other = T - f;
+        const g = gcd(f, T), a = f / g, b = T / g;
+        if (b > 10 || other < 1) continue;
+        const N = 100 * b;
+        const tally = `A die was rolled $${T}$ times with these results: One: $${one}$, Six: $${six}$, Other: $${other}$.`;
+        if (rng() < 0.5) {
+            return {
+                clue: rc(rng, [
+                    `${tally} Find the relative frequency of rolling a one or a six.`,
+                    `${tally} What is the relative frequency of a one or a six? Give your answer as a simplified fraction.`,
+                    `${tally} Write the experimental probability of rolling a one or a six as a simplified fraction.`,
+                ]),
+                answer: fr(f, T), answerDisplay: fr(f, T),
+                worked: `Ones and sixes together: $${one} + ${six} = ${f}$, so the relative frequency is $${rfEq(f, T)}$`,
+            };
+        }
+        return {
+            clue: rc(rng, [
+                `${tally} Based on these results, how many times would you expect a one or a six in the next $${N}$ rolls?`,
+                `${tally} Using the relative frequency, predict how many times you would expect to roll a one or a six in the next $${N}$ rolls.`,
+                `${tally} Using these results, how many times would you expect to roll a one or a six in the next $${N}$ rolls?`,
+            ]),
+            answer: String(100 * a), answerDisplay: `$${100 * a}$`,
+            worked: `Ones and sixes together: $${one} + ${six} = ${f}$, so in $${N}$ rolls expect $${N} \\times \\frac{${f}}{${T}} = ${100 * a}$`,
+        };
+    }
+    return null;
+}
+
+// ── conditional 9A S3 (Medium, Path, MC): misconception distractors ──────────
+// The correct answer divides by the students who study the given subject. The distractors are the
+// common slips: dividing by the whole group (14/60), taking the complement, and reversing the condition.
+const SUBJECTS = ['Latin', 'Music', 'Art', 'French', 'Drama', 'Dance', 'German', 'Spanish'];
+const fracKey = (n, d) => { const s = simplify(n, d); return `${s.n}/${s.d}`; };
+function conditionalMC(rng, diff) {
+    if (diff !== 'Medium') return null;
+    const [A, B] = distinct(rng, SUBJECTS, 2);
+    for (let tries = 0; tries < 100; tries++) {
+        const both = ri(rng, 6, 16), onlyA = ri(rng, 4, 20), onlyB = ri(rng, 4, 20), out = ri(rng, 3, 15);
+        const nA = both + onlyA, nB = both + onlyB, T = nA + onlyB + out;
+        const [gName, fName, gN, fN] = rng() < 0.5 ? [A, B, nA, nB] : [B, A, nB, nA];
+        const right = [both, gN], wrong = [[both, T], [gN - both, gN], [both, fN]];
+        if (new Set([right, ...wrong].map(([n, d]) => fracKey(n, d))).size !== 4) continue;
+        const opt = ([n, d]) => `$${fracTex(n, d)}$`;
+        const res = mcq(rng,
+            `In a group of $${T}$ students, $${nA}$ study ${A}, $${nB}$ study ${B}, and $${both}$ study both. Given that a student studies ${gName}, find the probability that they also study ${fName}.`,
+            [opt(right), ...wrong.map(opt)]);
+        return {
+            ...res,
+            worked: `$${both}$ of the $${gN}$ students who study ${gName} also study ${fName}, so $${pEq(both, gN)}$, which is (${res.answer}).`,
+        };
+    }
+    return null;
+}
+
 export const EXAM_OPS = {
     Probability: {
         'tree-grid': { fn: treeGrid, exclusive: true },
         'two-way': { fn: twoWayFill, exclusive: false },
         venn: { fn: vennWords, exclusive: false },
+        complementary: { fn: letterComplement, exclusive: false },
+        experimental: { fn: rfEasy, exclusive: false },
+        'multi-event': { fn: multiEventRF, exclusive: false },
+        conditional: { fn: conditionalMC, exclusive: false },
     },
 };
