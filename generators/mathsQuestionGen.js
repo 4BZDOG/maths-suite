@@ -10582,8 +10582,8 @@ function genLinear(rng, diff, allowedOps) {
                 const p = ri(rng, 8, 20), q = ri(rng, 2, 7);
                 return {
                     clue: rc(rng, [
-                        `For the pattern $${seqTxt}$, find the difference between the $${p}$th term and the $${q}$th term.`,
-                        `In the pattern $${seqTxt}$, how much larger is the $${p}$th term than the $${q}$th term?`,
+                        `For the pattern $${seqTxt}$, find the difference between the term in position $${p}$ and the term in position $${q}$.`,
+                        `In the pattern $${seqTxt}$, how much larger is the term in position $${p}$ than the term in position $${q}$?`,
                     ]),
                     answer: String(a * (p - q)),
                     answerDisplay: `$${a * (p - q)}$`,
