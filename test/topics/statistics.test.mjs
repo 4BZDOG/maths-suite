@@ -216,7 +216,8 @@ test('Statistics stem-and-leaf: median/range/mode match the plotted data', () =>
                 for (const r of q.diagram.rows) for (const leaf of r.leaves) data.push(r.stem * 10 + leaf);
                 data.sort((a, b) => a - b);
                 let exp;
-                if (wm[1] === 'median') exp = data[(data.length - 1) / 2];
+                // an even count of scores has a median that is the average of the two middle values
+                if (wm[1] === 'median') exp = data.length % 2 ? data[(data.length - 1) / 2] : (data[data.length / 2 - 1] + data[data.length / 2]) / 2;
                 else if (wm[1] === 'range') exp = data[data.length - 1] - data[0];
                 else {
                     const c = {};

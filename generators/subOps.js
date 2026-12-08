@@ -114,6 +114,7 @@ export const SUB_OPS = {
         { key: 'five-number-summary', label: 'Five-number summary', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'box-plot',            label: 'Box plots / outliers', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'std-dev',             label: 'Standard deviation',  group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
+        { key: 'compare-data',        label: 'Comparing data sets', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'bivariate',           label: 'Bivariate data',      group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
         { key: 'scatter',            label: 'Scatter plots & association', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
     ],

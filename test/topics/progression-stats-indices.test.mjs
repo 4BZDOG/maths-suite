@@ -120,10 +120,16 @@ function checkStem(q, diff) {
     if (/Add the \*mode\* and the \*median\*/.test(c)) {
         const mo = modeOf(vals);
         assert.notEqual(mo, null, `${L}: mode not unique`);
-        assert.equal(a, mo + vals[(n - 1) / 2], L);
+        // an even count of scores has a median that is the average of the two middle values
+        const med = n % 2 ? vals[(n - 1) / 2] : (vals[n / 2 - 1] + vals[n / 2]) / 2;
+        assert.equal(a, mo + med, L);
         return 'modeMedian';
     }
-    if (/Find the \*median\*\./.test(c)) { assert.equal(a, vals[(n - 1) / 2], L); return 'median'; }
+    if (/Find the \*median\*\./.test(c)) {
+        const med = n % 2 ? vals[(n - 1) / 2] : (vals[n / 2 - 1] + vals[n / 2]) / 2;
+        assert.equal(a, med, L);
+        return 'median';
+    }
     if (/Find the \*range\*\./.test(c)) { assert.equal(a, vals[n - 1] - vals[0], L); return 'range'; }
     if (/Find the \*mode\*\./.test(c)) {
         const mo = modeOf(vals);
