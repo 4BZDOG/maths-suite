@@ -163,12 +163,18 @@ test('Algebra and Equations simultaneous: ≥4 shapes per difficulty; Easy and H
     }
 });
 
-test('Algebra simultaneous: the graph-reading variant appears at Easy only', () => {
-    for (const diff of ['Medium', 'Hard']) {
-        const n = collect('Algebra', 'simultaneous', diff).filter(({ q }) => /graphs of/.test(q.clue)).length;
-        assert.equal(n, 0, `${diff} should not use the graph variant`);
+test('Simultaneous graph reading: Equations offers it at Easy only, Algebra never', () => {
+    // Algebra / simultaneous is the algebraic-methods option; graph reading is in Equations.
+    for (const diff of DIFFS) {
+        const n = collect('Algebra', 'simultaneous', diff).filter(({ q }) => q.diagram).length;
+        assert.equal(n, 0, `Algebra ${diff} should not draw graphs`);
     }
-    const easy = collect('Algebra', 'simultaneous', 'Easy').filter(({ q }) => /graphs of/.test(q.clue));
+    for (const diff of ['Medium', 'Hard']) {
+        const n = collect('Equations', 'simultaneous', diff).filter(({ q }) => /plotted on the grid/.test(q.clue)).length;
+        assert.equal(n, 0, `Equations ${diff} should not use the graph variant`);
+    }
+    const easy = collect('Equations', 'simultaneous', 'Easy').filter(({ q }) => /plotted on the grid/.test(q.clue));
+    assert.ok(easy.length > 0, 'Equations Easy should include graph reading');
     for (const item of easy) {
         const eqs = simultaneousEquations(item.q);
         const { x, y } = solve2(eqs[0], eqs[1]);

@@ -11,6 +11,7 @@ import { SUB_OPS, isSubOpAllowed } from './subOps.js';
 import {
     mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
 } from './genUtils.js';
+import { aAn } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
 
@@ -1913,9 +1914,11 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const pctDec = rc(rng, [5, 10, 15, 20, 25, 40, 50]);
         const ansDec = Math.round(origDec * (100 - pctDec)) / 100;
         const ctxDec = rc(rng, ['price', 'salary', 'value', 'cost', 'attendance']);
+        // Money contexts carry a dollar sign; attendance is a head count.
+        const ctxAmt = ctxDec === 'attendance' ? `$${origDec}$` : `$\\$${origDec}$`;
         const phDec = rc(rng, [
             `Decrease $${origDec}$ by $${pctDec}\\%$`,
-            `A ${ctxDec} of $${origDec}$ is reduced by $${pctDec}\\%$. Find the **new** ${ctxDec}.`,
+            `${ctxDec === 'attendance' ? 'An' : 'A'} ${ctxDec} of ${ctxAmt} is reduced by $${pctDec}\\%$. Find the **new** ${ctxDec}.`,
             `A $\\$${origDec}$ item is discounted by $${pctDec}\\%$. Find the *sale price*.`,
             `Calculate the result of decreasing $${origDec}$ by $${pctDec}\\%$`,
         ]);
@@ -4848,21 +4851,7 @@ function _genAlgebraOp(rng, diff, op) {
         };
     }
 
-    if (op === 'simultaneous' && diff === 'Easy' && rng() < 0.3) {
-        // Graphical solution: the intersection of two drawn lines.
-        const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
-        const SLOPES = [-3, -2, -1, 1, 2, 3];
-        let m1 = rc(rng, SLOPES), m2 = rc(rng, SLOPES);
-        if (m1 === m2) m2 = -m1;
-        const c1 = y - m1 * x, c2 = y - m2 * x;
-        if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return _genAlgebraOp(rng, diff, op);
-        const e1 = _linEqStr(m1, c1).full, e2 = _linEqStr(m2, c2).full;
-        return { clue: `The graphs of $y = ${e1}$ and $y = ${e2}$ are drawn. Use the graph to solve the simultaneous equations.`,
-            answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-            worked: `The lines cross at $(${x}, ${y})$, so $x = ${x}$ and $y = ${y}$.`,
-            diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
-                lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
-    }
+    // Graph reading lives in Equations / simultaneous; this option is algebraic methods only.
     if (op === 'simultaneous') return _genSimultaneous(rng, diff);
 
     if (op === 'surds-simplify') {
@@ -8285,7 +8274,9 @@ function genProbability(rng, diff, allowedOps) {
                 const s = simplify(fav, total);
                 const ph = rc(rng, [
                     `A bag contains $${fav}$ ${colour} and $${other}$ ${other_colour} marbles. Find the probability of picking a ${colour} marble.`,
-                    `There are $${fav}$ ${colour} and $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`,
+                    fav === 1
+                        ? `There is $1$ ${colour} marble and there are $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`
+                        : `There are $${fav}$ ${colour} and $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`,
                 ]);
                 return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
                     worked: `$${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
@@ -11595,8 +11586,8 @@ function genVariation(rng, diff, allowedOps) {
                 const ext2 = k * w2;
                 return {
                     clue: rc(rng, [
-                        `A spring stretches in **direct proportion** to the weight applied. A $${w1}$ kg weight stretches it $${ext1}$ cm. How far does a $${w2}$ kg weight stretch it?`,
-                        `The extension of a spring is directly proportional to the load. A $${w1}$ kg load produces an extension of $${ext1}$ cm. Find the extension caused by a $${w2}$ kg load.`,
+                        `A spring stretches in **direct proportion** to the weight applied. ${aAn(w1) === 'an' ? 'An' : 'A'} $${w1}$ kg weight stretches it $${ext1}$ cm. How far does ${aAn(w2)} $${w2}$ kg weight stretch it?`,
+                        `The extension of a spring is directly proportional to the load. ${aAn(w1) === 'an' ? 'An' : 'A'} $${w1}$ kg load produces an extension of $${ext1}$ cm. Find the extension caused by ${aAn(w2)} $${w2}$ kg load.`,
                     ]),
                     answer: String(ext2),
                     answerDisplay: `$${ext2}$ cm`,

@@ -91,7 +91,7 @@ export const SUB_OPS = {
         { key: 'alg-fractions',   label: 'Algebraic fractions',    group: 'Algebraic fractions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
         { key: 'solve',           label: 'Solve equations',        group: 'Equations', outcome: 'MA5-EQU-C-01' },
         { key: 'quadratic-solve', label: 'Solve quadratics',       group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
-        { key: 'simultaneous',   label: 'Simultaneous equations', group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'simultaneous',   label: 'Simultaneous equations (algebraic methods)', group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'surds-simplify', label: 'Simplify surds',         group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
         { key: 'surds-operate',  label: 'Add / Multiply surds',   group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
         { key: 'surds-rationalise', label: 'Rationalise the denominator', group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
@@ -223,7 +223,7 @@ export const SUB_OPS = {
         { key: 'word-problems', label: 'Form and solve (worded)', group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
         // Stage 5: Equations and Inequalities
         { key: 'inequalities', label: 'Linear inequalities',     group: 'Inequalities', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-01', pathTags: ['Adv'] },
-        { key: 'simultaneous', label: 'Simultaneous equations',  group: 'Simultaneous equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'simultaneous', label: 'Simultaneous equations (graphs & word problems)',  group: 'Simultaneous equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'quadratic-square', label: 'Solve x² = a',        group: 'Quadratic equations', stages: ['Stage 4'], outcome: 'MA4-EQU-C-01' },
         { key: 'complete-square', label: 'Completing the square', group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'quad-formula',    label: 'Quadratic formula',     group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
