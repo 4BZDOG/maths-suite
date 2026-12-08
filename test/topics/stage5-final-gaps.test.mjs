@@ -164,6 +164,21 @@ function checkInverseComposite(q, difficulty) {
 // ---- Volume: composite-removed --------------------------------------------
 function checkCompositeRemoved(q, difficulty) {
     const c = q.clue;
+    // Exam-style Hard variant (generators/exam/mensuration.js): "$a$ cm by $b$ cm by $h$ cm",
+    // a hole of radius r along the h edge, remaining volume (N − Mπ) cm³ with M = h r².
+    const solid = c.match(/\$(\d+)\$ cm by \$(\d+)\$ cm by \$(\d+)\$ cm/);
+    if (solid) {
+        assert.equal(difficulty, 'Hard', `exam variant is Hard only: ${c}`);
+        const [a, b, h] = solid.slice(1).map(Number);
+        const m = c.match(/\$\(([\d\\,]+) - (\d+)\\pi\)\$ cm³/);
+        assert.ok(m, `remaining volume is (N − Mπ) cm³: ${c}`);
+        assert.equal(Number(m[1].replace(/\\,/g, '')), a * b * h, `cuboid volume: ${c}`);
+        const r = Number(q.answer);
+        assert.equal(Number(m[2]), r * r * h, `Hard radius: ${c} → ${q.answer}`);
+        assert.match(q.answerDisplay, /^\$r = \d+\\text\{ cm\}\$$/, `Hard radius key says "r = n cm": ${q.answerDisplay}`);
+        assert.ok(2 * r <= Math.min(a, b) - 2, `radius hole fits the base with walls: ${c}`);
+        return;
+    }
     // every clue names the three dimensions, and the hole is "length $l … and width $w"
     const box = c.match(/length \$(\d+)\\text\{ cm\}\$, width \$(\d+)\\text\{ cm\}\$ and height \$(\d+)\\text\{ cm\}\$/);
     assert.ok(box, `dimensions named (length, width, height): ${c}`);

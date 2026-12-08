@@ -268,8 +268,9 @@ test('Statistics std-dev Hard: recomputes the spread difference and the unchange
 
 // ---- Geometry / surface-area ---------------------------------------------
 // Exam-style surface-area variants (generators/exam/measurement.js) ask for a total surface
-// area, not a missing height; they are verified in test/topics/exam-measurement-core.test.mjs.
-const EXAM_SA = /half-cylinder|isosceles|right-angled|no lid|open at the top|with no top/;
+// area, not a missing height; they are verified in test/topics/exam-measurement-core.test.mjs
+// and test/topics/exam-mensuration.test.mjs (open-pool paint and litres questions).
+const EXAM_SA = /half-cylinder|isosceles|right-angled|no lid|open at the top|with no top|open cylindrical|cylindrical pool|litre/;
 const heightOnly = (qs) => qs.filter(q => !EXAM_SA.test(q.clue));
 test('Geometry surface-area Hard: recomputes missing heights from a given surface area', () => {
     const hard = make('Geometry', 'surface-area', 'Hard');
