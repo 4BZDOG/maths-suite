@@ -266,8 +266,12 @@ test('Linear distance: recomputes; Easy axis-parallel, Medium integer, Hard surd
             const [[x1, y1], [x2, y2]] = pts(q.clue);
             const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1), n = dx * dx + dy * dy, L = `${diff}/seed${seed}: ${q.clue} → ${q.answer}`;
             assert.deepEqual(q.diagram.pts, [[x1, y1], [x2, y2]], `${L}: diagram points`);
-            if (diff === 'Easy') {
-                assert.ok(dx === 0 || dy === 0, `${L}: Easy must be horizontal or vertical`);
+            if (diff === 'Easy' && dx > 0 && dy > 0) {
+                // Easy exam variant: a Pythagorean-triple difference, so the distance is a whole number
+                assert.ok(Number.isInteger(Number(q.answer)) && Number(q.answer) ** 2 === n, `${L}: Easy diagonal must be a whole distance`);
+                assert.match(q.clue, /distance|length|units|\bPQ\b/i, L);
+            } else if (diff === 'Easy') {
+                assert.ok(dx === 0 || dy === 0, `${L}: Easy must be horizontal, vertical or a whole Pythagorean distance`);
                 assert.equal(Number(q.answer), dx + dy, L);
             } else if (diff === 'Medium') {
                 assert.ok(dx > 0 && dy > 0 && Number.isInteger(Math.sqrt(n)), `${L}: Medium is an integer (Pythagorean) distance`);

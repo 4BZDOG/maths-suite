@@ -132,6 +132,14 @@ function verifyExponential(q, diff) {
 
 function verifyLine(q, diff) {
     const c = q.clue;
+    // Medium: the lines y = mx + c and ax + by = k meet at (px, py); c = py - m·px (substitution only).
+    const ic = c.match(/y = (-?)(\d*)x \+ c\$/);
+    if (ic) {
+        const [px, py] = [...c.matchAll(/\((-?\d+), (-?\d+)\)/g)].map(m => [Number(m[1]), Number(m[2])])[0];
+        const m = (ic[2] === '' ? 1 : Number(ic[2])) * (ic[1] === '-' ? -1 : 1);
+        const want = py - m * px;
+        return q.answer === String(want) ? null : `expected c=${want}`;
+    }
     if (q.diagram) {
         const [[x0, y0], [x1, y1]] = q.diagram.pts;
         if (x0 !== 0) return 'diagram has no y-intercept point';

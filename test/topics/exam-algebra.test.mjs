@@ -226,6 +226,21 @@ const VERIFY = {
             const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
             return near(n, (C2 - C1) / (t2 - t1)) ? null : 'monthly fee';
         }
+        // Linear models in context, Easy: substitute a decimal price into s = A - Bd.
+        // Medium MC: why d = d0 is not practical, the one option with the negative stall count.
+        const sm = clue.match(/\$s = (\d+) - (\d+)d\$/), dm = clue.match(/\$d = ([\d.]+)\$/);
+        if (sm && dm) {
+            const A = Number(sm[1]), B = Number(sm[2]), d = Number(dm[1]);
+            if (/^\(A\) /m.test(clue)) {
+                const s0 = A - B * d;
+                const opts = [...clue.matchAll(/^\(([A-D])\) \$s = (-?\d+)\$, (.*)$/gm)]
+                    .map(m => ({ letter: m[1], v: Number(m[2]), why: m[3] }));
+                const right = opts.filter(o => o.v === s0 && s0 < 0 && /cannot be negative/.test(o.why));
+                if (opts.length !== 4 || right.length !== 1) return `MC options malformed: ${clue}`;
+                return ans === right[0].letter ? null : `expected ${right[0].letter} (s = ${s0})`;
+            }
+            return n === A - B * d ? null : `expected s = ${A - B * d}`;
+        }
         return `unrecognised linear: ${clue}`;
     },
 
