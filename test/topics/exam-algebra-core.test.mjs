@@ -84,8 +84,39 @@ function isSimplest(ans) {
 }
 
 // ---- alg-fractions-core ---------------------------------------------
+// Multiple-choice form (Medium variant): the stem's fraction equals the keyed option, and
+// the keyed option is in lowest terms (the x-coefficient, constant and denominator are coprime).
+function verifyCoreMC(q, label) {
+    const lines = q.clue.split('\n');
+    const first = lines.findIndex(l => l.startsWith('(A) '));       // the stem is everything before the options
+    const stem = spans(lines.slice(0, first).join('\n'))[0];
+    const opts = [...lines.slice(first).join('\n').matchAll(/\(([A-D])\) \$([^$]*)\$/g)].map(m => ({ letter: m[1], tex: m[2] }));
+    assert.equal(opts.length, 4, `${label}: four options "${q.clue}"`);
+    const correct = opts.find(o => o.letter === q.answer);
+    assert.ok(correct, `${label}: answer letter is an option "${q.clue}"`);
+    assertSameAt(toJs(stem), toJs(correct.tex), `${label}: keyed option equals the stem "${q.clue}"`);
+    for (const o of opts) {
+        if (o !== correct) assert.ok(!sameAtPts(toJs(stem), toJs(o.tex)), `${label}: distractor ${o.letter} differs "${q.clue}"`);
+    }
+    const cm = correct.tex.match(/^\\frac\{(-?)(\d*)x ([+-]) (\d+)\}\{(\d+)\}$/);
+    assert.ok(cm, `${label}: keyed option form "${correct.tex}"`);
+    const coef = (cm[1] ? -1 : 1) * (cm[2] === '' ? 1 : Number(cm[2]));
+    const cons = (cm[3] === '-' ? -1 : 1) * Number(cm[4]), L = Number(cm[5]);
+    assert.equal(gcdInt(gcdInt(Math.abs(coef), Math.abs(cons)), L), 1, `${label}: keyed option in lowest terms "${correct.tex}"`);
+}
+function gcdInt(a, b) { return b === 0 ? a : gcdInt(b, a % b); }
+function sameAtPts(jsA, jsB) {
+    const letters = [...new Set([...lettersOf(jsA), ...lettersOf(jsB)])];
+    for (let p = 0; p < PTS.length; p++) {
+        const env = envFor(letters, p);
+        if (!near(evalJs(jsA, env), evalJs(jsB, env))) return false;
+    }
+    return true;
+}
+
 function verifyCore(q, diff, label) {
     assert.ok(!/\+ -|- -/.test(q.clue), `${label}: no doubled sign "${q.clue}"`);
+    if (/\n\(A\) /.test(q.clue)) { verifyCoreMC(q, label); return; }
     if (q.clue.includes('\\square')) {
         // Fill-in: each box is the numerator over the common denominator.
         const span = spans(q.clue)[0];
@@ -247,4 +278,57 @@ test('Equations quadratic-square variant (Medium/Hard): axÂ² + b = c has roots Â
         }
         assert.ok(withConstant > 0, `${diff}: constant-term form appears`);
     }
+});
+
+// ---- alg-fractions-core polish: reduced givens, and no "simplifies to" when nothing changed ----
+// Numerical coefficients of a numerator: the outside factor of a(x + b), else each term's digits (1 when bare).
+const coefsOf = (num) => {
+    const outside = num.match(/^(\d+)\(/);
+    if (outside) return [Number(outside[1])];
+    return num.split(/(?=[+-])/).map(t => Number(t.match(/^[+-]?\s*(\d*)/)[1] || 1));
+};
+test('alg-fractions-core: every given fraction is in lowest terms (coefficient coprime with its denominator)', () => {
+    const e = EXAM_OPS.Algebra['alg-fractions-core'];
+    let checked = 0;
+    for (const diff of DIFFS) {
+        for (let seed = 1; seed <= SEEDS; seed++) {
+            const q = e.fn(mulberry32(seed), diff, { stage: 'Stage 5' });
+            const fracs = [...q.clue.matchAll(/\\frac\{([^{}]*)\}\{(\d+)\}/g)];
+            for (const [, num, denS] of fracs) {
+                const den = Number(denS);
+                assert.notEqual(den, 1, `${diff}/seed${seed}: no fraction over 1 in "${q.clue}"`);
+                const coefs = coefsOf(num);
+                const allDivisible = coefs.every(c => c % den === 0);
+                if (coefs.length === 1 || !allDivisible || fracs.length > 1) {
+                    // every numerical coefficient shares no factor with the denominator
+                    const common = coefs.reduce((acc, c) => gcdInt(acc, c), 0);
+                    assert.equal(gcdInt(common, den), 1, `${diff}/seed${seed}: \\frac{${num}}{${den}} is unreduced in "${q.clue}"`);
+                } else {
+                    // divide every term of one numerator by its denominator: (6x + 4y)/2 is the skill itself
+                    assert.equal(fracs.length, 1, `${diff}/seed${seed}: only the single divide-every-term fraction "${q.clue}"`);
+                }
+                checked++;
+            }
+        }
+    }
+    assert.ok(checked > 300, `${checked} given fractions checked`);
+});
+
+test('alg-fractions-core: a worked line says "simplifies to" only when the fraction changed', () => {
+    const e = EXAM_OPS.Algebra['alg-fractions-core'];
+    let clauses = 0;
+    for (const diff of DIFFS) {
+        for (let seed = 1; seed <= SEEDS; seed++) {
+            const q = e.fn(mulberry32(seed), diff, { stage: 'Stage 5' });
+            // "$\frac{N}{D}$, which simplifies to $\frac{N2}{D2}$": the clause must change the fraction
+            const m = q.worked.match(/\$\\frac\{([^{}]+)\}\{(\d+)\}\$, which simplifies to \$\\frac\{([^{}]+)\}\{(\d+)\}\$/);
+            if (m) {
+                clauses++;
+                assert.ok(!(m[1] === m[3] && m[2] === m[4]), `${diff}/seed${seed}: "${q.worked}"`);
+            }
+            // a Hard binomial shows the expansion before the collected fraction
+            if (diff === 'Hard' && /Put both over/.test(q.worked)) assert.match(q.worked, /\\frac\{.*\(.*\).*\}\{\d+\} = /, q.worked);
+        }
+    }
+    assert.ok(clauses > 20, `${clauses} "simplifies to" clauses checked`);
 });

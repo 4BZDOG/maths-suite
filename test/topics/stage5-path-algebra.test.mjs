@@ -195,6 +195,14 @@ test('special-products: clue and answer agree for random values of the pronumera
     for (const diff of DIFFS) {
         let checked = 0;
         for (const q of generate('Algebra', 'special-products', diff)) {
+            if (/Given that/.test(q.clue)) {
+                // exam variant: x + 1/x = k fixes x, so check the value at a real x satisfying it
+                const k = Number(q.clue.match(/= (\d+)\$/)[1]), pw = Number(q.clue.match(/\$x\^(\d) \+/)[1]);
+                const x0 = (k + Math.sqrt(k * k - 4)) / 2;
+                assert.ok(close(x0 ** pw + x0 ** -pw, Number(q.answer)), `${diff}: "${q.clue}" → ${q.answerDisplay}`);
+                checked++;
+                continue;
+            }
             const clueExpr = spansOf(q.clue)[0];
             const ansExpr = stripDollars(q.answerDisplay);
             assert.ok(clueExpr, `${diff}: no clue maths in "${q.clue}"`);
