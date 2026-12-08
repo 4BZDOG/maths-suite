@@ -19,11 +19,12 @@ import { EXAM_OPS as FINANCE } from './finance.js';
 import { EXAM_OPS as STATISTICS } from './statistics.js';
 import { EXAM_OPS as PROBABILITY } from './probability.js';
 import { EXAM_OPS as DATASETS } from './datasets.js';
+import { EXAM_OPS as TRIGONOMETRY } from './trigonometry.js';
 
 export const EXAM_SHARE = 0.4;
 
 export const EXAM_OPS = {};
-for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS]) {
+for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY]) {
     for (const [topic, ops] of Object.entries(mod)) {
         EXAM_OPS[topic] = { ...(EXAM_OPS[topic] || {}), ...ops };
     }
