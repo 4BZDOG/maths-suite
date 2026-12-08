@@ -228,15 +228,16 @@ function _genChangeSubjectMC(rng, diff) {
 // x is the price of a punnet of strawberries, y of blueberries (the simultaneous-equation key
 // format "x=…,y=…"): p1·x + q1·y = T1 and p2·x + q2·y = T2, with prices in whole cents. Cents
 // never end in 0, so every price prints to 2 d.p. without losing a digit.
+const punnets = (n, fruit) => `$${n}$ punnet${n === 1 ? '' : 's'} of ${fruit}`;
 const SIM_FRAMES = [
-    (n, p1, q1, T1, p2, q2, T2) => `${n} buys $${p1}$ punnets of strawberries and $${q1}$ punnets of blueberries for ${T1}. `
-        + `The next week the same shop order is $${p2}$ punnets of strawberries and $${q2}$ punnets of blueberries, costing ${T2}.`,
-    (n, p1, q1, T1, p2, q2, T2) => `A café orders $${p1}$ punnets of strawberries and $${q1}$ punnets of blueberries for ${T1}. `
-        + `Its second order is $${p2}$ punnets of strawberries and $${q2}$ punnets of blueberries, costing ${T2}.`,
-    (n, p1, q1, T1, p2, q2, T2) => `At a market, $${p1}$ punnets of strawberries and $${q1}$ punnets of blueberries cost ${T1}, `
-        + `while $${p2}$ punnets of strawberries and $${q2}$ punnets of blueberries cost ${T2}.`,
-    (n, p1, q1, T1, p2, q2, T2) => `${n} spends ${T1} on $${p1}$ punnets of strawberries and $${q1}$ punnets of blueberries. `
-        + `Later, ${n} spends ${T2} on $${p2}$ punnets of strawberries and $${q2}$ punnets of blueberries.`,
+    (n, p1, q1, T1, p2, q2, T2) => `${n} buys ${punnets(p1, 'strawberries')} and ${punnets(q1, 'blueberries')} for ${T1}. `
+        + `The next week, ${punnets(p2, 'strawberries')} and ${punnets(q2, 'blueberries')} cost ${T2}.`,
+    (n, p1, q1, T1, p2, q2, T2) => `A café orders ${punnets(p1, 'strawberries')} and ${punnets(q1, 'blueberries')} for ${T1}. `
+        + `Its second order is ${punnets(p2, 'strawberries')} and ${punnets(q2, 'blueberries')}, costing ${T2}.`,
+    (n, p1, q1, T1, p2, q2, T2) => `At a market, ${punnets(p1, 'strawberries')} and ${punnets(q1, 'blueberries')} cost ${T1}, `
+        + `while ${punnets(p2, 'strawberries')} and ${punnets(q2, 'blueberries')} cost ${T2}.`,
+    (n, p1, q1, T1, p2, q2, T2) => `${n} spends ${T1} on ${punnets(p1, 'strawberries')} and ${punnets(q1, 'blueberries')}. `
+        + `Later, ${n} spends ${T2} on ${punnets(p2, 'strawberries')} and ${punnets(q2, 'blueberries')}.`,
 ];
 const SIM_ENDINGS = ['Let $x$ be the price of one punnet of strawberries and $y$ the price of one punnet of blueberries. Solve for $x$ and $y$.',
     'Find $x$ and $y$, the prices of one punnet of strawberries and one punnet of blueberries.'];
@@ -257,8 +258,11 @@ function _genSimultaneousMoney(rng, diff) {
         const xD = money(sc / 100), yD = money(bc / 100);
         return { clue, answer: `x=${xD},y=${yD}`,
             answerDisplay: `$x = ${xD},\\ y = ${yD}$`,
-            worked: `Multiply by $${q2}$ and $${q1}$ to eliminate $y$, then subtract: $${numTex(det, 'x')} = ${money(rhs)}$, `
-                + `so $x = ${xD}$ and $y = ${yD}$` };
+            // Equal y coefficients: subtract the equations as given, no multiplying.
+            worked: (q1 === q2
+                ? `The $y$ terms match, so subtract the equations: $${numTex(p1 - p2, 'x')} = ${money((T1 - T2) / 100)}$, `
+                : `Multiply by $${q2}$ and $${q1}$ to eliminate $y$, then subtract: $${numTex(det, 'x')} = ${money(rhs)}$, `)
+                + (q1 === q2 && p1 - p2 === 1 ? `then substitute to get $y = ${yD}$` : `so $x = ${xD}$ and $y = ${yD}$`) };
     }
     return null;
 }

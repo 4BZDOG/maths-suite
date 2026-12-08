@@ -186,7 +186,7 @@ function verifyChangeSubject(q, label, seed) {
 // (5B S4) simultaneous prices: x (strawberries) and y (blueberries), answer "x=…,y=…" to 2 d.p.
 // Re-add each order: p1·x + q1·y must equal its stated cost.
 function verifySimultaneous(q, label) {
-    const pairs = [...q.clue.matchAll(/\$(\d+)\$ punnets of strawberries and \$(\d+)\$ punnets of blueberries/g)];
+    const pairs = [...q.clue.matchAll(/\$(\d+)\$ punnets? of strawberries and \$(\d+)\$ punnets? of blueberries/g)];
     const costs = [...q.clue.matchAll(/\$\\\$(\d+\.\d{2})\$/g)].map(m => Number(m[1]));
     assert.equal(pairs.length, 2, `${label}: two orders in "${q.clue}"`);
     assert.equal(costs.length, 2, `${label}: two costs in "${q.clue}"`);

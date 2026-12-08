@@ -100,10 +100,10 @@ function simultaneousEquations(q) {
         const [S, N] = c.match(/\d+/g).map(Number);
         return [[1, 1, S], [1, -2, N]];
     }
-    if (/punnets/.test(c)) {                      // p x + q y = T per order (prices in $ to the cent)
+    if (/punnet/.test(c)) {                      // p x + q y = T per order (prices in $ to the cent)
         // Each order is "$p$ punnets of strawberries and $q$ punnets of blueberries", and its cost
         // "\$T" sits in the same sentence; the two may come in either order, so read them by pattern.
-        const orders = [...c.matchAll(/\$(\d+)\$ punnets of strawberries and \$(\d+)\$ punnets of blueberries/g)]
+        const orders = [...c.matchAll(/\$(\d+)\$ punnets? of strawberries and \$(\d+)\$ punnets? of blueberries/g)]
             .map(m => [Number(m[1]), Number(m[2])]);
         const costs = [...c.matchAll(/\\\$(\d+\.\d+)/g)].map(m => Number(m[1]));
         return orders.map(([p, q], i) => [p, q, costs[i]]);
@@ -138,7 +138,7 @@ for (const [topic] of [['Algebra'], ['Equations']]) {
             if (/tickets were sold/.test(q.clue)) return 'tickets';
             if (/coins, all/.test(q.clue)) return 'coins';
             if (/ages is/.test(q.clue)) return 'ages';
-            if (/punnets/.test(q.clue)) return 'punnets';
+            if (/punnet/.test(q.clue)) return 'punnets';
             if (/dfrac/.test(q.clue)) return 'fractions';
             if (/Rearrange/.test(q.worked)) return 'rearranged';
             if (/the second by/.test(q.worked)) return 'both-multiplied';

@@ -666,7 +666,7 @@ function angles(rng, diff) {
             [360, 'revolution', 'exactly $360$°'],
         ]);
         return { clue: `An angle measures $${v}$°. Name the type of angle.`, answer: word, answerDisplay: word, noWorking: true,
-            worked: `It is ${why}, so it is ${word === 'right' || word === 'straight' ? `a ${word} angle` : word === 'revolution' ? 'a revolution' : `an ${word} angle`}.` };
+            worked: `It is ${why}, so it is ${word === 'right' || word === 'straight' ? `a ${word} angle` : word === 'revolution' ? 'a revolution' : `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word} angle`}.` };
     }
     if (diff === 'Medium') {
         const a = ri(rng, 40, 150), b = ri(rng, 40, 150);
