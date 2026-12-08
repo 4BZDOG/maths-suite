@@ -1862,43 +1862,39 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
     }
     if (type === 1) {
-        // ~35% mixed number subtraction
-        if (rng() < 0.35) {
-            const denA = rc(rng, [3, 4, 5, 6, 7, 8, 9]);
-            const denB = rc(rng, [3, 4, 5, 6, 7, 8, 9].filter(d => d !== denA));
-            const wA = ri(rng, 2, 5), nA = coprimeNum(rng, denA);
-            const wB = ri(rng, 1, wA - 1), nB = coprimeNum(rng, denB);
-            const l = lcm(denA, denB);
-            const totalA = (wA * denA + nA) * (l / denA);
-            const totalB = (wB * denB + nB) * (l / denB);
-            if (totalA <= totalB) return genFractions(rng, diff, allowedOps, _depth + 1);
-            const diff_num = totalA - totalB;
-            const ans = fracStr(diff_num, l);
-            // If result > 1 show as mixed number
-            const wholeRes = Math.floor(diff_num / l);
-            const remRes = diff_num % l;
-            let displayAns = ans;
-            if (wholeRes > 0 && remRes > 0) {
-                const { n: rn, d: rd } = simplify(remRes, l);
-                displayAns = `$${wholeRes}\\frac{${rn}}{${rd}}$`;
-            }
-            const { n: _sn, d: _sd } = simplify(diff_num, l);
-            const _inlineAns = _sd === 1 ? String(_sn) : `\\frac{${_sn}}{${_sd}}`;
-            return { clue: `${calcVerb} $${wA}\\frac{${nA}}{${denA}} - ${wB}\\frac{${nB}}{${denB}}$`, answer: displayAns, worked: `LCD = $${l}$: $${eqChain(`\\frac{${totalA}}{${l}} - \\frac{${totalB}}{${l}}`, `\\frac{${diff_num}}{${l}}`, _inlineAns)}$` };
+        // Hard add-subtract: a missing fraction, Sam's error to explain, or how much more one person ate.
+        const dPoolH = [3, 4, 5, 6, 7, 8, 9, 10, 12];
+        const dA = rc(rng, dPoolH), dB = rc(rng, dPoolH.filter(d => d !== dA));
+        const nA = coprimeNum(rng, dA), nB = coprimeNum(rng, dB);
+        if (nA * dB === nB * dA) return genFractions(rng, diff, allowedOps, _depth + 1);
+        const [nBig, dBig, nSm, dSm] = nA * dB > nB * dA ? [nA, dA, nB, dB] : [nB, dB, nA, dA];
+        const numH = nBig * dSm - nSm * dBig, denH = dBig * dSm;
+        const sH = simplify(numH, denH);
+        const inlH = sH.d === 1 ? String(sH.n) : `\\frac{${sH.n}}{${sH.d}}`;
+        const ansH = fracStr(numH, denH);
+        const bigS = `\\frac{${nBig}}{${dBig}}`, smS = `\\frac{${nSm}}{${dSm}}`;
+        const kH = rng();
+        if (kH < 0.3) {
+            const clue = rc(rng, [
+                `The box hides a fraction. Find it: $${smS} + \\square = ${bigS}$`,
+                `Find the missing fraction: $${smS} + \\square = ${bigS}$`,
+            ]);
+            return { clue, answer: ansH, worked: `$${bigS} - ${smS} = ${inlH}$` };
         }
-        const dPool = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-        const d1 = rc(rng, dPool);
-        const d2 = rc(rng, dPool.filter(d => d !== d1));
-        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
-        const l = lcm(d1, d2);
-        const a = n1 * (l / d1), b = n2 * (l / d2);
-        const [bigN, bigD, smN, smD] = a > b ? [n1, d1, n2, d2] : [n2, d2, n1, d1];
-        const numResult = Math.abs(a - b);
-        if (numResult === 0) return genFractions(rng, diff, allowedOps, _depth + 1);
-        const ans = fracStr(numResult, l);
-        const { n: _un, d: _ud } = simplify(numResult, l);
-        const _inlineUnlike = _ud === 1 ? String(_un) : `\\frac{${_un}}{${_ud}}`;
-        return { clue: `${calcVerb} $\\frac{${bigN}}{${bigD}} - \\frac{${smN}}{${smD}}$`, answer: ans, worked: `LCD = $${l}$: $${eqChain(`\\frac{${Math.max(a,b)}}{${l}} - \\frac{${Math.min(a,b)}}{${l}}`, `\\frac{${numResult}}{${l}}`, _inlineUnlike)}$` };
+        if (kH < 0.65 && nBig > nSm && dBig > dSm) {
+            // Sam subtracts the tops and the bottoms; his fraction is not the true difference.
+            const wrongTop = nBig - nSm, wrongBottom = dBig - dSm;
+            const clue = rc(rng, [
+                `Sam says $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain his error, then give the correct answer.`,
+                `Sam works out $${bigS} - ${smS}$ as $\\frac{${wrongTop}}{${wrongBottom}}$. Explain the mistake and find the correct answer.`,
+            ]);
+            return { clue, answer: ansH, worked: `Subtract over a common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
+        }
+        const clue = rc(rng, [
+            `Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`,
+            `Ali eats $${bigS}$ of a cake and Ben eats $${smS}$ of it. How much more of the cake did Ali eat?`,
+        ]);
+        return { clue, answer: ansH, worked: `Common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
     }
     // type 2: simplify-convert — fraction→percentage (40%), recurring decimal (25%), clean decimal (35%)
     const convRoll = rng();
