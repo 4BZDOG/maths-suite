@@ -8,7 +8,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, approxEqual } from '../_helpers.mjs';
+import { gen, genStage5, approxEqual } from '../_helpers.mjs';
 
 const RE_DOLLAR = /\$\\\$(\d+(?:\.\d+)?)\$/g;     // "$\$900$" → 900
 const RE_PCT    = /\$(\d+(?:\.\d+)?)\\%\$/g;       // "$5\%$" → 5
@@ -73,11 +73,11 @@ test('Financial (Medium) compound interest: total amount and interest earned, ex
     assert.ok(interests > 80, `only ${interests} Medium interest-earned questions verified`);
 });
 
-test('Financial: compound interest appears at Easy and Medium in the unfiltered mix', () => {
+test('Financial: compound interest appears at Easy and Medium in the unfiltered Stage 5 mix', () => {
     for (const diff of ['Easy', 'Medium']) {
         let found = 0;
         for (let seed = 1; seed <= 120; seed++) {
-            found += gen({ topic: 'Financial Maths', difficulty: diff, count: 8, seed })
+            found += genStage5({ topic: 'Financial Maths', difficulty: diff, count: 8, seed })
                 .filter(q => /compound/i.test(q.clue)).length;
         }
         assert.ok(found > 0, `${diff}: compound interest never generated`);

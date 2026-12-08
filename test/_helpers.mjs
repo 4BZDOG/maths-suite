@@ -1,7 +1,7 @@
 // =============================================================
 // test/_helpers.mjs — shared utilities for the generator test suite.
 // =============================================================
-import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
+import { generateMathsQuestions, SUB_OPS } from '../generators/mathsQuestionGen.js';
 
 export const DIFFS = ['Easy', 'Medium', 'Hard'];
 
@@ -37,8 +37,19 @@ export const VALID_DIAGRAMS = new Set([
 // Stage 5 topics need stage='Stage 5'; sub-ops marked pathway:'path' need
 // includePath=true. Pass includePath=true universally to give the widest
 // coverage in tests.
+// Stage 5 when the topic is Stage 5 only, or when every requested op is
+// Stage 5 only (e.g. compound interest, which Stage 4 does not offer).
+function stage5Only(topic, subOpsFilter) {
+    const keys = subOpsFilter?.[topic];
+    if (!keys?.length) return false;
+    return keys.every(k => {
+        const op = (SUB_OPS[topic] || []).find(o => o.key === k);
+        return !!op?.stages && !op.stages.includes('Stage 4');
+    });
+}
+
 export function gen({ topic, difficulty, count = 8, seed, subOpsFilter = null }) {
-    const stage = STAGE5_TOPICS.includes(topic) ? 'Stage 5' : 'Stage 4';
+    const stage = STAGE5_TOPICS.includes(topic) || stage5Only(topic, subOpsFilter) ? 'Stage 5' : 'Stage 4';
     return generateMathsQuestions({
         subTopic: topic, difficulty, count, seed, subOpsFilter,
         stage, includePath: true,

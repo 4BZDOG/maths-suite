@@ -117,7 +117,7 @@ test('B: Statistics mode-range at Hard asks for the range', () => {
 for (const difficulty of ['Easy', 'Medium']) {
     test(`B: Financial Maths compound-interest at ${difficulty} mentions compound or interest`, () => {
         const clues = cluesFor({
-            topic: 'Financial Maths', keys: ['compound-interest'], difficulty, stage: 'Stage 4',
+            topic: 'Financial Maths', keys: ['compound-interest'], difficulty, stage: 'Stage 5',
         });
         assertSomeClue(clues, /compound|interest/i, `Financial Maths compound-interest ${difficulty}`);
     });

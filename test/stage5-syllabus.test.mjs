@@ -34,9 +34,14 @@ test('every Stage 5 op has an outcome that exists in the Stage 5 list', () => {
     }
 });
 
+// Time is Stage 3 content: the 2022 syllabus has no Stage 4 or 5 time outcome,
+// so its ops carry none (and print no chip). Every other Stage 4 op needs a code.
+const NO_OUTCOME_TOPICS = new Set(['Time']);
+
 test('Stage 4 review ops (Stage 4 only) have an outcome in the Stage 4 list', () => {
     for (const { topic, op } of allOps()) {
         if (!op.stages || op.stages.length !== 1 || op.stages[0] !== 'Stage 4') continue;
+        if (NO_OUTCOME_TOPICS.has(topic)) { assert.equal(op.outcome, null, `${topic}/${op.key}: no outcome`); continue; }
         assert.ok(S4.has(op.outcome), `${topic}/${op.key}: ${op.outcome} is not a Stage 4 code`);
     }
 });
