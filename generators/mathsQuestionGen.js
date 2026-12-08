@@ -2184,26 +2184,47 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${change}}{${orig}} \\times 100 = ${pct}\\%$` };
     }
     if (type === 2) {
-        // find an awkward percentage of a larger number (genuinely harder mental work)
-        const pct = rc(rng, [5, 15, 35, 45, 55, 65, 85, 12.5, 37.5, 62.5]);
-        const candidates = [80, 120, 160, 200, 240, 320, 400, 600, 800, 1000, 1200];
-        for (let i = 0; i < 25; i++) {
-            const whole = rc(rng, candidates);
-            const ans = (pct / 100) * whole;
-            if (Number.isInteger(ans)) {
-                const ph = rc(rng, [
-                    `Find $${pct}\\%$ of $${whole}$`,
-                    `Calculate $${pct}\\%$ of $${whole}$`,
-                    `Determine $${pct}\\%$ of $${whole}$`,
-                    `What is $${pct}\\%$ of $${whole}$?`,
-                    `Work out $${pct}\\%$ of $${whole}$`,
-                    `Evaluate $${pct}\\%$ of $${whole}$.`,
-                    `Work out what $${pct}\\%$ of $${whole}$ is.`,
-                ]);
-                return { clue: ph, answer: String(ans), worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
-            }
+        // Hard percentages of amounts: a percentage of a percentage, which of two amounts is greater,
+        // Sam's error to explain, and a decimal rate on a money amount.
+        const k = rng();
+        if (k < 0.3) {
+            const a = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75]), b = rc(rng, [10, 20, 25, 40, 50, 60, 80]);
+            const N = rc(rng, [1000, 2000, 4000, 5000, 8000]);
+            const mid = (b / 100) * N, ans = (a / 100) * mid;
+            if (!Number.isInteger(ans)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            const clue = rc(rng, [
+                `Find $${a}\\%$ of $${b}\\%$ of $${N}$`,
+                `Calculate $${a}\\%$ of $${b}\\%$ of $${N}$`,
+            ]);
+            return { clue, answer: String(ans), worked: `$\\frac{${b}}{100} \\times ${N} = ${mid}$, then $\\frac{${a}}{100} \\times ${mid} = ${ans}$` };
         }
-        return genPercentages(rng, diff, allowedOps, _depth + 1);
+        if (k < 0.55) {
+            const p1 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w1 = rc(rng, [200, 400, 600, 800, 1000]);
+            const p2 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w2 = rc(rng, [200, 400, 600, 800, 1000]);
+            const v1 = (p1 * w1) / 100, v2 = (p2 * w2) / 100;
+            if (v1 === v2) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            const [pG, wG, vG] = v1 > v2 ? [p1, w1, v1] : [p2, w2, v2];
+            const clue = rc(rng, [
+                `Which is greater: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the greater amount.`,
+                `Find the larger amount, $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$.`,
+            ]);
+            return { clue, answer: String(vG), worked: `$\\frac{${pG}}{100} \\times ${wG} = ${vG}$` };
+        }
+        if (k < 0.75) {
+            const p = rc(rng, [20, 30, 40, 60, 70, 80]), w = rc(rng, [200, 300, 350, 400, 500, 600]);
+            const ans = (p * w) / 100;
+            const clue = rc(rng, [
+                `Sam says $${p}\\%$ of $${w}$ is $${w / 10}$. Explain his error, then find the correct value.`,
+                `Sam works out $${p}\\%$ of $${w}$ as $${w / 10}$. Explain the mistake and give the correct value.`,
+            ]);
+            return { clue, answer: String(ans), worked: `Sam found $10\\%$ of $${w}$ instead: $\\frac{${p}}{100} \\times ${w} = ${ans}$` };
+        }
+        const r = rc(rng, [0.5, 1.5, 2.5, 3.5, 7.5, 12.5]), P = rc(rng, [400, 600, 800, 1200, 2000]);
+        const ansR = Math.round((r * P) / 100 * 100) / 100;
+        if (!Number.isInteger(ansR)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+        const clueR = `A bank pays interest of $${r}\\%$ per year on $\\$${P}$. How much interest is earned in one year?`;
+        return { clue: clueR, answer: String(ansR), ...moneyAnswer(clueR, ansR, { whole: true }),
+            worked: `$\\frac{${r}}{100} \\times ${P} = ${ansR}$` };
     }
     if (type === 3) {
         // successive percentage change — multi-step
