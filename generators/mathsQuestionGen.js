@@ -2228,7 +2228,8 @@ function _genCompleteSquare(rng, diff) {
     const sqAns = (a, p, q) => `${a === 1 ? '' : a}(x${p < 0 ? '-' : '+'}${Math.abs(p)})^2${q < 0 ? '-' : '+'}${Math.abs(q)}`;
 
     if (diff === 'Easy') {
-        const half = ri(rng, 1, 6) * (rng() < 0.75 ? 1 : -1);
+        // Half the x-coefficient runs over ±1 to ±15 (30 values) and eight wordings: 240 questions.
+        const half = ri(rng, 1, 15) * (rng() < 0.75 ? 1 : -1);
         const b = 2 * half;
         const sq = half * half;
         return {
@@ -2237,6 +2238,10 @@ function _genCompleteSquare(rng, diff) {
                 `Complete the square of $x^2 ${sgn(b)}x$.`,
                 `Complete the square for $x^2 ${sgn(b)}x$.`,
                 `Complete the square of the expression $x^2 ${sgn(b)}x$.`,
+                `Complete the square, giving $x^2 ${sgn(b)}x$ in completed square form.`,
+                `Complete the square and express $x^2 ${sgn(b)}x$ as a single squared term plus a constant.`,
+                `Complete the square of $x^2 ${sgn(b)}x$ in full.`,
+                `Complete the square for the expression $x^2 ${sgn(b)}x$ and state the result.`,
             ]),
             answer: `(x${half < 0 ? '-' : '+'}${Math.abs(half)})^2-${sq}`,
             answerDisplay: `$(x ${sgn(half)})^2 - ${sq}$`,
@@ -2707,14 +2712,23 @@ function _genChangeSubject(rng, diff) {
         `Rearrange $${f}$ to make $${v}$ the subject.`,
         `Change the subject of $${f}$ to $${v}$.`,
         `Make $${v}$ the subject of the formula $${f}$.`,
+        `Rearrange $${f}$ to give $${v}$ as the subject.`,
+        `Express $${v}$ in terms of the other letters, given $${f}$.`,
     ]);
     const sgn = (n) => (n < 0 ? '-' : '+');
     // t: { v: subject, f: formula TeX, a: plain answer, d: TeX of the right-hand side, w: working }
     let t;
     if (diff === 'Easy') {
-        // one operation
-        const k = ri(rng, 2, 9);
+        // one operation. The numeric templates take k = 2..15 (56 formulas on top of the 7 fixed ones).
+        const k = ri(rng, 2, 15);
+        const numeric = [
+            { v: 's', f: `T = ${k}s`, a: `s=T/${k}`, d: `\\dfrac{T}{${k}}`, w: `Divide both sides by $${k}$` },
+            { v: 'x', f: `y = x + ${k}`, a: `x=y-${k}`, d: `y - ${k}`, w: `Subtract $${k}$ from both sides` },
+            { v: 'x', f: `y = x - ${k}`, a: `x=y+${k}`, d: `y + ${k}`, w: `Add $${k}$ to both sides` },
+            { v: 'x', f: `y = ${k}x`, a: `x=y/${k}`, d: `\\dfrac{y}{${k}}`, w: `Divide both sides by $${k}$` },
+        ];
         t = rc(rng, [
+            ...numeric,
             { v: 'r', f: 'C = 2\\pi r', a: 'r=C/(2π)', d: '\\dfrac{C}{2\\pi}', w: 'Divide both sides by $2\\pi$' },
             { v: 'u', f: 'v = u + at', a: 'u=v-at', d: 'v - at', w: 'Subtract $at$ from both sides' },
             { v: 'w', f: 'A = lw', a: 'w=A/l', d: '\\dfrac{A}{l}', w: 'Divide both sides by $l$' },
@@ -4796,10 +4810,16 @@ function _genAlgebraOp(rng, diff, op) {
     if (op === 'quadratic-solve') {
         const sv = rc(rng, SOLVE_VERBS);
         if (diff === 'Easy') {
-            // x² = c → x = ±√c, use perfect squares
-            const n = ri(rng, 2, 9);
-            return { clue: `${sv}\n$x^2 = ${n * n}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
-                worked: `Take the square root of both sides: $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
+            // x² = n² → x = ±n (n = 2..12), or x² + k = n² + k with k = 1..9 (one step to undo the
+            // constant, then the root): 11 + 72 = 83 equations, each with six verbs.
+            if (rng() < 0.4) {
+                const n = ri(rng, 2, 12);
+                return { clue: `${sv}\n$x^2 = ${n * n}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
+                    worked: `Take the square root of both sides: $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
+            }
+            const n = ri(rng, 2, 9), k = ri(rng, 1, 9), m = n * n + k;
+            return { clue: `${sv}\n$x^2 + ${k} = ${m}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
+                worked: `Subtract $${k}$ from both sides: $x^2 = ${n * n}$, so $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
         }
         if (diff === 'Medium') {
             // (x-a)(x-b) = 0 where a,b > 0, a ≠ b
@@ -6967,17 +6987,33 @@ function genTrigonometry(rng, diff, allowedOps) {
             worked: `$${exprTex} = ${_evFmt(v, true)}$`,
         });
         if (diff === 'Easy') {
-            // Acute angles only; a coefficient of 1 or 2 gives 9 x 2 = 18 distinct questions.
-            const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2]);
-            const v = _evScale(_exactTrig(f, ang), c);
-            const ph = rc(rng, [
-                `Write the *exact value* of $${t(c, f, ang)}$.`,
-                `State the *exact value* of $${t(c, f, ang)}$.`,
-                `Find the *exact value* of $${t(c, f, ang)}$.`,
-            ]);
-            return { clue: ph,
-                answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
-                worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
+            // Acute angles only. Forward: a coefficient of 1 to 4 on the ratio of 30°, 45° or 60°
+            // gives 9 x 4 = 36 expressions in six wordings. Inverse (the other 20%): the exact ratio
+            // is given and the acute angle is asked for (9 ratios, three wordings).
+            if (rng() < 0.8) {
+                const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2, 3, 4]);
+                const v = _evScale(_exactTrig(f, ang), c);
+                const ph = rc(rng, [
+                    `Write the *exact value* of $${t(c, f, ang)}$.`,
+                    `State the *exact value* of $${t(c, f, ang)}$.`,
+                    `Find the *exact value* of $${t(c, f, ang)}$.`,
+                    `Give the *exact value* of $${t(c, f, ang)}$.`,
+                    `Determine the *exact value* of $${t(c, f, ang)}$.`,
+                    `Evaluate $${t(c, f, ang)}$ exactly.`,
+                ]);
+                return { clue: ph,
+                    answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
+                    worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
+            }
+            const fi = rc(rng, FN), angi = rc(rng, ACUTE);
+            const vi = _exactTrig(fi, angi);
+            return { clue: rc(rng, [
+                    `If $\\${fi}\\theta = ${_evFmt(vi, true)}$ and $0° < \\theta < 90°$, find $\\theta$.`,
+                    `Given that $\\${fi}\\theta = ${_evFmt(vi, true)}$ with $\\theta$ acute, find $\\theta$.`,
+                    `Find the acute angle $\\theta$ for which $\\${fi}\\theta = ${_evFmt(vi, true)}$.`,
+                ]),
+                answer: String(angi), answerDisplay: `$${angi}$°`,
+                worked: `$\\${fi}${angi}° = ${_evFmt(vi, true)}$, so $\\theta = ${angi}°$.` };
         }
         if (diff === 'Medium') {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
@@ -11462,8 +11498,13 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         }
         if (diff === 'Medium') {
             // The matching marks on the two triangles are the evidence; name the test they prove.
+            // Twelve vertex-letter pairs x five named wordings + two unnamed = 62 wordings per test.
             const t = rc(rng, tests);
-            const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
+            const [n1, n2] = rc(rng, [
+                ['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI'],
+                ['BCD', 'EFG'], ['KLM', 'NOP'], ['RST', 'UVW'], ['FGH', 'JKM'],
+                ['TUV', 'WXY'], ['CDE', 'HIJ'], ['MNO', 'PQS'], ['ORS', 'ABX'],
+            ]);
             return {
                 clue: rc(rng, [
                     'The markings show the equal sides and angles in two triangles. Which *congruence test* proves the triangles are congruent?',
@@ -11471,6 +11512,8 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                     `Triangles $${n1}$ and $${n2}$ are marked as shown. Which *congruence test* proves they are congruent?`,
                     `Triangles $${n1}$ and $${n2}$ have equal parts marked. State the *congruence test* that proves they are congruent.`,
                     `Use the markings on triangles $${n1}$ and $${n2}$ to name the *congruence test* that proves they are congruent.`,
+                    `Triangles $${n1}$ and $${n2}$ are marked with equal sides and angles. Name the *congruence test* that proves they are congruent.`,
+                    `The marks on triangles $${n1}$ and $${n2}$ show which parts are equal. Which *congruence test* proves they are congruent?`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -11566,36 +11609,145 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     if (op === 'similar-area-volume') return _similarAreaVolume(rng, diff);
 
     // quad-properties
+    // Each shape: Easy descriptions (each one true of that shape only, 23 in all) and the
+    // Medium facts (sym = lines of symmetry, rot = order of rotational symmetry,
+    // pairs = pairs of parallel sides, bisect / eqDiag = diagonals bisect / are equal).
     const quads = [
-        { name: 'square',         desc: 'four equal sides and four right angles', sym: 4, diag: 'equal and bisect at right angles' },
-        { name: 'rectangle',      desc: 'opposite sides equal and four right angles', sym: 2, diag: 'equal and bisect each other' },
-        { name: 'rhombus',        desc: 'four equal sides and opposite angles equal', sym: 2, diag: 'bisect each other at right angles' },
-        { name: 'parallelogram',  desc: 'opposite sides parallel and equal, opposite angles equal', sym: 0, diag: 'bisect each other' },
-        { name: 'trapezium',      desc: 'exactly one pair of parallel sides', sym: 0, diag: 'do not bisect each other' },
-        { name: 'kite',           desc: 'two pairs of adjacent equal sides', sym: 1, diag: 'one bisects the other at right angles' },
+        { name: 'square', sym: 4, rot: 4, pairs: 2, bisect: true, eqDiag: true, descs: [
+            'four equal sides and four right angles',
+            'four right angles and all sides equal',
+            'four equal sides and equal diagonals that meet at right angles',
+            'four right angles and diagonals that bisect each other at right angles',
+        ] },
+        { name: 'rectangle', sym: 2, rot: 2, pairs: 2, bisect: true, eqDiag: true, descs: [
+            'opposite sides equal and four right angles',
+            'four right angles and two pairs of equal opposite sides',
+            'four right angles and adjacent sides of different lengths',
+            'four right angles and two pairs of parallel sides with unequal adjacent sides',
+        ] },
+        { name: 'rhombus', sym: 2, rot: 2, pairs: 2, bisect: true, eqDiag: false, descs: [
+            'four equal sides and opposite angles equal but no right angles',
+            'four equal sides and no right angles',
+            'four equal sides and diagonals that bisect each other at right angles but are unequal',
+            'four equal sides and two pairs of parallel sides with no right angles',
+        ] },
+        { name: 'parallelogram', sym: 0, rot: 2, pairs: 2, bisect: true, eqDiag: false, descs: [
+            'two pairs of parallel sides with unequal adjacent sides and no right angles',
+            'rotational symmetry of order 2 but no lines of symmetry',
+            'opposite sides equal and parallel with no lines of symmetry',
+            'two pairs of parallel sides and opposite angles equal, with no right angles and unequal adjacent sides',
+        ] },
+        { name: 'trapezium', sym: 0, rot: 1, pairs: 1, bisect: false, eqDiag: false, descs: [
+            'exactly one pair of parallel sides',
+            'one pair of parallel sides and diagonals that do not bisect each other',
+            'exactly one pair of parallel sides and no equal sides',
+        ] },
+        { name: 'kite', sym: 1, rot: 1, pairs: 0, bisect: false, eqDiag: false, descs: [
+            'two pairs of adjacent equal sides',
+            'two pairs of adjacent equal sides and one diagonal that bisects the other at right angles',
+            'two pairs of adjacent equal sides and no parallel sides',
+            'one pair of opposite equal angles and two pairs of adjacent equal sides',
+        ] },
     ];
     if (diff === 'Easy') {
+        // 23 descriptions x 9 frames = 207 wordings, so a set of 12 seldom repeats one.
         const q = rc(rng, quads);
+        const d = rc(rng, q.descs);
         const ph = rc(rng, [
-            `Name the quadrilateral with ${q.desc}.`,
-            `Which quadrilateral has ${q.desc}?`,
-            `Identify the quadrilateral that has ${q.desc}.`,
+            `Name the quadrilateral with ${d}.`,
+            `Which quadrilateral has ${d}?`,
+            `Identify the quadrilateral that has ${d}.`,
+            `What is the name of the quadrilateral with ${d}?`,
+            `A quadrilateral has ${d}. What is its name?`,
+            `Which type of quadrilateral has ${d}?`,
+            `Give the name of the quadrilateral that has ${d}.`,
+            `Which quadrilateral is described as having ${d}?`,
+            `Name the shape that is a quadrilateral with ${d}.`,
         ]);
-        return { clue: ph, answer: q.name, answerDisplay: q.name, noWorking: true, worked: `${q.desc} → ${q.name}` };
+        return { clue: ph, answer: q.name, answerDisplay: q.name, noWorking: true, worked: `${d} → ${q.name}` };
     }
     if (diff === 'Medium') {
+        // Five facts about each shape, 168 wordings in all; the answer is a count or Yes / No.
+        const form = ri(rng, 0, 4);
         const q = rc(rng, quads);
-        const ph = rc(rng, [
-            `How many lines of *symmetry* does a **${q.name}** have?`,
-            `Count the lines of *symmetry* in a **${q.name}**.`,
-            `State the number of lines of *symmetry* of a **${q.name}**.`,
-        ]);
+        const n = `**${q.name}**`;
+        if (form === 0) {
+            return {
+                clue: rc(rng, [
+                    `How many lines of *symmetry* does a ${n} have?`,
+                    `Count the lines of *symmetry* in a ${n}.`,
+                    `State the number of lines of *symmetry* of a ${n}.`,
+                    `How many lines of *symmetry* are there in a ${n}?`,
+                    `Find the number of lines of *symmetry* of a ${n}.`,
+                    `What number of lines of *symmetry* does a ${n} have?`,
+                ]),
+                answer: String(q.sym),
+                answerDisplay: `${q.sym}`,
+                noWorking: true,
+                worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: rc(rng, [
+                    `What is the order of *rotational symmetry* of a ${n}?`,
+                    `State the order of *rotational symmetry* of a ${n}.`,
+                    `Find the order of *rotational symmetry* of a ${n}.`,
+                    `Give the order of *rotational symmetry* for a ${n}.`,
+                    `Determine the order of *rotational symmetry* of a ${n}.`,
+                    `What is the *rotational symmetry* order of a ${n}?`,
+                ]),
+                answer: String(q.rot),
+                answerDisplay: `${q.rot}`,
+                noWorking: true,
+                worked: `A ${q.name} fits onto itself ${q.rot} time${q.rot !== 1 ? 's' : ''} in a full turn, so its order is ${q.rot}.`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: rc(rng, [
+                    `How many pairs of *parallel* sides does a ${n} have?`,
+                    `Count the pairs of *parallel* sides in a ${n}.`,
+                    `State the number of pairs of *parallel* sides of a ${n}.`,
+                    `How many pairs of *parallel* sides are there in a ${n}?`,
+                    `Find the number of pairs of *parallel* sides in a ${n}.`,
+                    `What number of pairs of *parallel* sides does a ${n} have?`,
+                ]),
+                answer: String(q.pairs),
+                answerDisplay: `${q.pairs}`,
+                noWorking: true,
+                worked: `A ${q.name} has ${q.pairs} pair${q.pairs !== 1 ? 's' : ''} of parallel sides.`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: rc(rng, [
+                    `Do the diagonals of a ${n} *bisect* each other? Answer yes or no.`,
+                    `Do the diagonals of a ${n} cut each other in half? Answer yes or no.`,
+                    `Does a ${n} have diagonals that *bisect* each other? Answer yes or no.`,
+                    `Are the diagonals of a ${n} bisected by each other? Answer yes or no.`,
+                    `Do the two diagonals of a ${n} bisect each other? Answer yes or no.`,
+                    `Do the diagonals of a ${n} meet at their midpoints? Answer yes or no.`,
+                ]),
+                answer: q.bisect ? 'Yes' : 'No',
+                answerDisplay: q.bisect ? 'Yes' : 'No',
+                noWorking: true,
+                worked: `The diagonals of a ${q.name} ${q.bisect ? 'bisect' : 'do not bisect'} each other.`,
+            };
+        }
         return {
-            clue: ph,
-            answer: String(q.sym),
-            answerDisplay: `${q.sym}`,
+            clue: rc(rng, [
+                `Are the diagonals of a ${n} equal in length? Answer yes or no.`,
+                `Do the diagonals of a ${n} have equal lengths? Answer yes or no.`,
+                `Is one diagonal of a ${n} the same length as the other? Answer yes or no.`,
+                `Are both diagonals of a ${n} the same length? Answer yes or no.`,
+                `Do the diagonals of a ${n} measure the same? Answer yes or no.`,
+                `Are the two diagonals of a ${n} equal? Answer yes or no.`,
+            ]),
+            answer: q.eqDiag ? 'Yes' : 'No',
+            answerDisplay: q.eqDiag ? 'Yes' : 'No',
             noWorking: true,
-            worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
+            worked: `The diagonals of a ${q.name} ${q.eqDiag ? 'are equal' : 'are not equal'} in length.`,
         };
     }
     // Hard: find missing angle in a quadrilateral
@@ -13046,51 +13198,66 @@ function genVolume(rng, diff, allowedOps) {
     // Easy: radius; Medium: diameter, or numeric with π ≈ 3.14; Hard: hemisphere, or find the radius from the volume.
     // r a multiple of 3 (so the π coefficient is whole); twelve radii give twelve distinct questions.
     // Easy keeps the radius small (≤ 18) and varies the unit so a page has 12
-    // different spheres; Medium and Hard go up to 24.
-    const r = rc(rng, diff === 'Easy' ? [3, 6, 9, 12, 15, 18] : [3, 6, 9, 12, 15, 18, 21, 24]), coeff = 4 * r * r * r / 3;
+    // different spheres; Medium and Hard go up to 30 (ten radii, units and wordings).
+    const r = rc(rng, diff === 'Easy' ? [3, 6, 9, 12, 15, 18] : [3, 6, 9, 12, 15, 18, 21, 24, 27, 30]), coeff = 4 * r * r * r / 3;
     if (diff === 'Hard') {
+        // Hemisphere (ten radii x three units x five wordings = 150) or the radius from the volume
+        // (ten radii x three units x five wordings = 150). Units in the clue are written in full.
+        const hu = rc(rng, ['cm', 'mm', 'm']);
         if (rng() < 0.5) {
             const hc = 2 * r * r * r / 3;
             const hemiClue = rc(rng, [
-                `Find the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `Calculate the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `A hemisphere has radius $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Find the volume of a hemisphere with radius $${r}\\text{ ${hu}}$. Leave your answer in terms of $\\pi$.`,
+                `Calculate the volume of a hemisphere with radius $${r}\\text{ ${hu}}$. Leave your answer in terms of $\\pi$.`,
+                `A hemisphere has radius $${r}\\text{ ${hu}}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Determine the volume of a hemisphere of radius $${r}\\text{ ${hu}}$, in terms of $\\pi$.`,
+                `A hemisphere has a radius of $${r}\\text{ ${hu}}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
             ]);
             return { clue: hemiClue,
-                answer: `${hc}π`, answerDisplay: `$${hc}\\pi\\text{ cm}^3$`,
-                worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ cm}^3$` };
+                answer: `${hc}π`, answerDisplay: `$${hc}\\pi\\text{ ${hu}}^3$`,
+                worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ ${hu}}^3$` };
         }
         const sphRClue = rc(rng, [
-            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Find its radius.`,
-            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Calculate its radius.`,
-            `The volume of a sphere is $${coeff}\\pi\\text{ cm}^3$. Find the radius.`,
+            `A sphere has volume $${coeff}\\pi\\text{ ${hu}}^3$. Find its radius.`,
+            `A sphere has volume $${coeff}\\pi\\text{ ${hu}}^3$. Calculate its radius.`,
+            `The volume of a sphere is $${coeff}\\pi\\text{ ${hu}}^3$. Find the radius.`,
+            `A sphere has a volume of $${coeff}\\pi\\text{ ${hu}}^3$. Determine its radius.`,
+            `The volume of a sphere is $${coeff}\\pi\\text{ ${hu}}^3$. Work out the radius.`,
         ]);
         return { clue: sphRClue,
-            answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
-            worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ cm}$`,
-            diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
+            answer: String(r), answerDisplay: `$${r}\\text{ ${hu}}$`,
+            worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ ${hu}}$`,
+            ...(hu === 'cm' ? { diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) } : {}) };
     }
     if (diff === 'Medium') {
+        // Diameter (ten radii x three units x five wordings = 150) or the π ≈ 3.14 numeric form,
+        // which rounds, so its radius runs over 2..24 (23 radii x five wordings = 115).
         if (rng() < 0.5) {
+            const du = rc(rng, ['cm', 'mm', 'm']);
             const sphDClue = rc(rng, [
-                `A sphere has a diameter of $${2 * r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
-                `Find the volume of a sphere with a diameter of $${2 * r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `A sphere has diameter $${2 * r}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+                `A sphere has a diameter of $${2 * r}\\text{ ${du}}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Find the volume of a sphere with a diameter of $${2 * r}\\text{ ${du}}$. Leave your answer in terms of $\\pi$.`,
+                `A sphere has diameter $${2 * r}\\text{ ${du}}$. Calculate its volume in terms of $\\pi$.`,
+                `Determine the volume, in terms of $\\pi$, of a sphere with diameter $${2 * r}\\text{ ${du}}$.`,
+                `A ball is a sphere with diameter $${2 * r}\\text{ ${du}}$. Find its volume in terms of $\\pi$.`,
             ]);
             return { clue: sphDClue,
-                answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
-                worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ cm}^3$` };
+                answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ ${du}}^3$`,
+                worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ ${du}}^3$` };
         }
-        const num = Math.round(3.14 * coeff * 10) / 10;
+        const rn = ri(rng, 2, 24);
+        const num = Math.round(3.14 * (4 * rn * rn * rn / 3) * 10) / 10;
         const sphNClue = rc(rng, [
-            `Find the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
-            `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
-            `A sphere has radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give its volume to 1 decimal place.`,
+            `Find the volume of a sphere with radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            `Calculate the volume of a sphere with radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+            `A sphere has radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give its volume to 1 decimal place.`,
+            `Work out the volume of a sphere of radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            `Find, to 1 decimal place, the volume of a sphere with radius $${rn}\\text{ cm}$. Take $\\pi \\approx 3.14$.`,
         ]);
         return { clue: sphNClue,
             answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
-            worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${r * r * r} = ${num}\\text{ cm}^3$`,
-            diagram: solid('sphere', { r }, 'V') };
+            worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${rn * rn * rn} = ${num}\\text{ cm}^3$`,
+            diagram: solid('sphere', { r: rn }, 'V') };
     }
     const u = rc(rng, ['mm', 'cm', 'm']);
     const sphClue = rc(rng, [
@@ -14537,7 +14704,8 @@ function genLogarithms(rng, diff, allowedOps) {
     if (op === 'exp-equations-logs') return _genExpLogs(rng, diff);
 
     if (op === 'evaluate') {
-        const base = rc(rng, [2, 3, 5, 10]);
+        // Easy: nine bases x powers 2..4 x seven wordings = 189 questions (bases 2..10).
+        const base = diff === 'Easy' ? rc(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10]) : rc(rng, [2, 3, 5, 10]);
         const ev = rc(rng, ['Evaluate', 'Find the value of', 'Calculate', 'Determine']);
         if (diff === 'Hard') {
             // log_b(b^m) + log_c(c^-n)  → m - n
@@ -14556,7 +14724,8 @@ function genLogarithms(rng, diff, allowedOps) {
                 worked: `$\\frac{1}{${base ** m}} = ${base}^{-${m}}$, so the value is $-${m}$.` };
         }
         const X1 = `\\log_{${base}}(${base ** m})`;
-        return { clue: rc(rng, [`${ev} $${X1}$.`, `What is $${X1}$?`, `Write down the value of $${X1}$.`, `Work out $${X1}$.`]),
+        return { clue: rc(rng, [`${ev} $${X1}$.`, `What is $${X1}$?`, `Write down the value of $${X1}$.`, `Work out $${X1}$.`,
+                `State the value of $${X1}$.`, `Find $${X1}$.`, `Evaluate $${X1}$ without a calculator.`]),
             answer: String(m), answerDisplay: `$${m}$`,
             worked: `$${base}^{${m}} = ${base ** m}$, so $\\log_{${base}}(${base ** m}) = ${m}$.` };
     }
@@ -14732,10 +14901,13 @@ function genFunctions(rng, diff, allowedOps) {
     }
 
     if (op === 'domain-range' && diff === 'Easy') {
-        // one direct step: the denominator cannot be zero (12 values of h, so 12 distinct questions)
-        const h = rc(rng, [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]);
+        // one direct step: the denominator cannot be zero. h = ±1..15 (30 values) x eight
+        // wordings = 240 questions. (Range and root forms would clash with the Hard shapes.)
+        const h = ri(rng, 1, 15) * (rng() < 0.5 ? -1 : 1);
         return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
-                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
+                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Write the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
+                `Give the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `State the set of allowed $x$-values for $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
+                `Determine the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Identify the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
             worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.` };
     }
