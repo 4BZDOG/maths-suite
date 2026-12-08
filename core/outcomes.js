@@ -74,7 +74,7 @@ export const STAGE_TOPICS = {
         'Algebra', 'Indices', 'Algebraic Indices', 'Equations', 'Linear Relationships',
         // Measurement and Space
         'Length', 'Area', 'Volume', 'Time',
-        'Properties of Geometrical Figures', "Pythagoras' Theorem", 'Trigonometry',
+        'Properties of Geometrical Figures', "Pythagoras' Theorem",
         // Statistics and Probability
         'Data Classification and Visualisation', 'Statistics', 'Probability',
     ],
@@ -186,16 +186,8 @@ export const STAGE_OUTCOMES = {
                 contentLabel: 'Indices',
                 statement: 'operates with primes and roots, positive-integer and zero indices involving numerical bases and establishes the relevant index laws',
             },
-            {
-                code: 'MA4-TIM-C-01',
-                contentLabel: 'Time',
-                statement: 'interprets and uses 12- and 24-hour time, timetables and time zones to solve problems',
-            },
-            {
-                code: 'MA4-TRG-C-01',
-                contentLabel: 'Right-angled triangles (trigonometry)',
-                statement: 'applies the trigonometric ratios sine, cosine and tangent to solve problems involving right-angled triangles',
-            },
+            // No time or trigonometry outcome: time is Stage 3 content (offered here
+            // as review, with no code) and trigonometry starts at MA5-TRG-C-01.
         ],
     },
     'Stage 5': {
@@ -489,7 +481,7 @@ export const TOPIC_OUTCOME_MAP = {
     'Financial Maths': {
         displayName: 'Financial Mathematics',
         outcomes: {
-            'Stage 4': ['MA4-RAT-C-01'],
+            'Stage 4': ['MA4-FRC-C-01'],
         },
     },
     'Probability': {
@@ -508,7 +500,6 @@ export const TOPIC_OUTCOME_MAP = {
     'Trigonometry': {
         displayName: 'Right-Angled Triangles (Trigonometry)',
         outcomes: {
-            'Stage 4': ['MA4-TRG-C-01'],
         },
     },
     'Non-linear Relationships': {
@@ -574,8 +565,9 @@ export const TOPIC_OUTCOME_MAP = {
     },
     'Time': {
         displayName: 'Time',
+        // Stage 3 content: no Stage 4 or Stage 5 outcome, so no chip is printed.
         outcomes: {
-            'Stage 4': ['MA4-TIM-C-01'],
+            'Stage 4': [],
         },
     },
     "Pythagoras' Theorem": {

@@ -377,8 +377,11 @@ themes for visual QA.
 
 ### NESA Outcomes (`core/outcomes.js`)
 - Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`); holds both Stage 4
-  (MA4-* , ~28 codes) and Stage 5 (MA5-*) outcomes so more stages can be added
-  without touching existing data
+  (the 16 MA4-* focus-area codes) and Stage 5 (MA5-*) outcomes so more stages can be added
+  without touching existing data. There is no Stage 4 time or trigonometry outcome:
+  Time ops carry `outcome: null` (Stage 3 content, no chip) and Trigonometry is a
+  Stage 5 topic. A Stage 4 skill that Stage 5 also offers is tagged `stages: ['Stage 4']`
+  with its MA4 code, so it shows in Stage 5 as Stage 4 review rather than under an MA5 code
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;

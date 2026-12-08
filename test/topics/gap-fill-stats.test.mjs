@@ -8,7 +8,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, approxEqual, parseDataList } from '../_helpers.mjs';
+import { gen, genStage5, approxEqual, parseDataList } from '../_helpers.mjs';
 
 function median(arr) {
     const s = [...arr].sort((a, b) => a - b);
@@ -43,10 +43,10 @@ test('Statistics (Easy) IQR: 7 ordered values, Q1/Q3 whole, answer = Q3 − Q1',
     assert.ok(checked > 200, `only ${checked} Easy IQR questions verified`);
 });
 
-test('Statistics (Easy) IQR appears in the unfiltered Easy mix', () => {
+test('Statistics (Easy) IQR appears in the unfiltered Stage 5 Easy mix', () => {
     let found = 0;
     for (let seed = 1; seed <= 120; seed++) {
-        const qs = gen({ topic: 'Statistics', difficulty: 'Easy', count: 8, seed });
+        const qs = genStage5({ topic: 'Statistics', difficulty: 'Easy', count: 8, seed });
         found += qs.filter(q => /interquartile|\bIQR\b/i.test(q.clue)).length;
     }
     assert.ok(found > 0, 'Easy IQR never generated in the unfiltered mix');
