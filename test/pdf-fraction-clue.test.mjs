@@ -39,6 +39,7 @@ function mockDoc() {
         getTextColor() { return '#0f172a'; },
         text(t, x, y) { calls.push({ t, x, y, size }); },
         line(x1, y1, x2, y2) { lines.push({ x1, y1, x2, y2 }); },
+        rect() {},   // superscript boxes (drawSup) draw a rect; the mock only records text and lines
     };
 }
 

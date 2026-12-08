@@ -94,7 +94,16 @@ test('Algebraic Indices: zero index evaluates to 1', () => {
         const qs = genStage5({ topic: TOPIC, difficulty: 'Easy', count: 6, seed,
             subOpsFilter: { [TOPIC]: ['alg-zero'] } });
         for (const q of qs) {
-            assert.equal(q.answer, '1', `zero/seed${seed}: ${q.clue} → ${q.answer}`);
+            if (q.clue.includes('\n(A) ')) {
+                // multiple-choice variant (generators/exam/indices.js): the letter must be the
+                // option equal to c + 1, where the stem is c·x^0 + (c·x)^0 and x ≠ 0
+                const c = Number(q.clue.match(/\$(\d+)[a-z]\^\{0\} \+/)[1]);
+                const picked = q.clue.match(new RegExp(`\\(${q.answer}\\) \\$([^$]*)\\$`));
+                assert.ok(picked, `zero/seed${seed}: answer letter has an option: ${q.clue}`);
+                assert.equal(picked[1], String(c + 1), `zero/seed${seed}: ${q.clue} → ${q.answer}`);
+            } else {
+                assert.equal(q.answer, '1', `zero/seed${seed}: ${q.clue} → ${q.answer}`);
+            }
             seen++;
         }
     }
@@ -108,7 +117,8 @@ test('Algebraic Indices: negative index becomes a unit fraction', () => {
         const qs = genStage5({ topic: TOPIC, difficulty: 'Easy', count: 6, seed,
             subOpsFilter: { [TOPIC]: ['alg-negative'] } });
         for (const q of qs) {
-            assert.match(q.answer, /^1\/[a-z]\^\d+$/,
+            // a coefficient numerator is the exam variant's form: 3x^-4 = 3/x^4
+            assert.match(q.answer, /^\d*\/[a-z]\^\d+$/,
                 `negative/seed${seed}: ${q.answer}`);
             checked++;
         }

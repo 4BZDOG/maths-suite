@@ -117,7 +117,7 @@ export function fontGlyphTest(doc, fontName) {
 const _SUP_REV = { '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','ⁿ':'n','ˣ':'x','⁺':'+','⁻':'-' };
 const _WINANSI_MAP = {
     'π':'pi', '≈':'~', '≤':'<=', '≥':'>=', '≠':'!=', '√':'sqrt', '∞':'inf',
-    'θ':'theta', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle',
+    'θ':'theta', 'φ':'phi', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle',
     'Δ':'Delta', '△':'triangle ',
     '⇒':'=>',   // U+21D2 implies
     '∪':'U',    // union
@@ -126,6 +126,7 @@ const _WINANSI_MAP = {
     '−':'-',    // U+2212 minus sign → ASCII hyphen
     '→':'->',   // U+2192 rightwards arrow
     '□':'[ ]',  // U+25A1 fill-in-the-box placeholder
+    '′':"'",   // U+2032 prime (minutes, 36°52′): not in WinAnsi, so ASCII apostrophe
     '̄':'-bar', // combining macron (overline, e.g. x̄) → "x-bar"; the glyph is not in the font
 };
 /**
@@ -155,15 +156,17 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     // Standard font only: collapse runs of superscript characters into caret
     // notation, x⁴→x^4, 2¹²→2^12.
     if (!hasGlyph) s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣ⁺⁻]+/g, run => '^' + [...run].map(c => _SUP_REV[c] || '').join(''));
-    return s.replace(/[π≈≤≥≠√∞θαβγσΣ∠Δ△−→⇒∪∩∝□]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
+    return s.replace(/[π≈≤≥≠√∞θφαβγσΣ∠Δ△−→⇒∪∩∝□′]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
         .replace(/\u0304/g, c => (keep(c) ? c : _WINANSI_MAP['\u0304']));
 }
 
 const _SUP_MAP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','n':'ⁿ','x':'ˣ','+':'⁺','-':'⁻'};
 function _toSuperscript(s) {
-    const result = [...s].map(c => _SUP_MAP[c] || c).join('');
-    // If every char was mapped cleanly, use it; else fall back to ^(s)
-    return result === s && !_SUP_MAP[s[0]] ? `^(${s})` : result;
+    // Superscript glyphs only when every character has one. A mixed run such as
+    // "-7/3" would print "⁻⁷/³", which reads as x⁻⁷ ÷ 3, so write "^(-7/3)",
+    // which drawSup() still raises as one unit.
+    const chars = [...s];
+    return chars.every(c => _SUP_MAP[c]) ? chars.map(c => _SUP_MAP[c]).join('') : `^(${s})`;
 }
 
 // ─── True superscript rendering (font-subset-proof) ─────────────────────────
@@ -456,6 +459,7 @@ function _parseLatex(s) {
         // Greek letters and angle marks — needed by Trigonometry answer keys
         // ("\theta = 22.6°") and obtuse-angle clues ("\angle A = 60°").
         .replace(/\\theta/g, 'θ')
+        .replace(/\\varphi/g, 'φ')
         .replace(/\\alpha/g, 'α')
         .replace(/\\beta/g,  'β')
         .replace(/\\gamma/g, 'γ')

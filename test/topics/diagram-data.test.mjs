@@ -175,8 +175,15 @@ test('Bearings: back bearings, perpendicular legs and components match their dia
             continue;
         }
         if (d.back) {
-            assert.equal(q.answer, `${pad3((d.legs[0].bearing + 180) % 360)}°`, q.clue);
+            const want = `${pad3((d.legs[0].bearing + 180) % 360)}°`;
+            assert.ok(q.answer === want || q.answer === `${want}T`, `${q.clue} → ${q.answer}`);
             back++;
+        } else if (/\(A\)/.test(q.clue)) {
+            // Easy multiple choice: the south component d·cos(180° − θ) is the correct option (A)
+            const { bearing, dist } = d.legs[0];
+            assert.equal(d.ask, 'south', q.clue);
+            assert.equal(q.answerDisplay, `(${q.answer}) $${dist} \\cos ${180 - bearing}°$`, q.clue);
+            comp++;
         } else if (d.closing) {
             const [l1, l2] = d.legs;
             assert.equal(Math.abs(l2.bearing - l1.bearing) % 180, 90, `legs not perpendicular: ${q.clue}`);
@@ -185,7 +192,8 @@ test('Bearings: back bearings, perpendicular legs and components match their dia
             perp++;
         } else {
             const { bearing, dist } = d.legs[0];
-            const exp = d.ask === 'east' ? Math.abs(dist * Math.sin(bearing * Math.PI / 180)) : Math.abs(dist * Math.cos(bearing * Math.PI / 180));
+            const horizontal = d.ask === 'east' || d.ask === 'west';
+            const exp = horizontal ? Math.abs(dist * Math.sin(bearing * Math.PI / 180)) : Math.abs(dist * Math.cos(bearing * Math.PI / 180));
             assert.ok(Math.abs(Number(q.answer) - exp) < 0.06, `${q.clue} → ${q.answer} (expected ${exp.toFixed(2)})`);
             comp++;
         }

@@ -26,7 +26,7 @@ const NEW = {
     'Volume': ['cone'],
     'Trigonometry': ['sine-rule', 'cosine-rule', 'area-rule', 'exact-values', 'trig-equations', 'trig-3d'],
     'Statistics': ['std-dev', 'box-plot'],
-    'Probability': ['conditional', 'venn', 'two-way'],
+    'Probability': ['tree-grid', 'conditional', 'venn', 'two-way'],
 };
 
 test('Stage 5 new sub-ops: every one is structurally valid and generates', () => {

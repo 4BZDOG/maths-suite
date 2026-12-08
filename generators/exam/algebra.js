@@ -1,5 +1,5 @@
 // generators/exam/algebra.js — exam-style variants (see ./index.js for the contract).
-import { ri, rc, pickName, gcd, fracStr, money, mcq, _P } from '../genUtils.js';
+import { ri, rc, pickName, gcd, lcm, fracStr, money, mcq, _P, SOLVE_VERBS } from '../genUtils.js';
 
 const VARS = ['a', 'b', 'm', 'n', 'p', 'r', 's', 't', 'x', 'y'];
 const BOX = '\\square';
@@ -546,18 +546,328 @@ function _genAlgMultiplyExtra(rng, diff) {
         worked: `Group the repeated factors: $${v}$ appears ${a} times and $${w}$ appears ${b === 1 ? 'once' : `${b} times`}, giving $${ans}$` };
 }
 
+// ---- Fraction helpers (algebraic fractions, Equations fractions) ---
+// reduce(n, d) → [n, d] in lowest terms with d > 0.
+function reduce(n, d) {
+    if (d < 0) { n = -n; d = -d; }
+    const g = gcd(Math.abs(n), d) || 1;
+    return [n / g, d / g];
+}
+// Coefficient text: n·v, or just n when v is '' (a constant).
+function numTex(n, v) {
+    const m = Math.abs(n);
+    const body = v === '' ? String(m) : m === 1 ? v : `${m}${v}`;
+    return (n < 0 ? '-' : '') + body;
+}
+// LaTeX (n·v)/d; a whole result is written without a fraction.
+function fracTex(n, d, v) {
+    if (d === 1) return numTex(n, v);
+    return `${n < 0 ? '-' : ''}\\frac{${numTex(Math.abs(n), v)}}{${d}}`;
+}
+// Answer-key text: 7x/10, -3/4, 5x.
+function fracPlain(n, d, v) {
+    return d === 1 ? numTex(n, v) : `${numTex(n, v)}/${d}`;
+}
+
+// ---- Algebra / alg-fractions-core (exclusive; Stage 5 Core, MA5-ALG-C-01) ----
+// Fractions with numerical denominators: add/subtract, fill the boxes over a
+// common denominator, divide each term, add/multiply/divide fractions, and
+// binomial numerators that are expanded and collected. Every given fraction is
+// in lowest terms: each numerical coefficient is coprime with its denominator,
+// and a divisor p/q has gcd(p, q) = 1 and q ≠ 1, so the question never shows
+// 4/2 or 4s/6. (Divide-every-term numerators such as (6x + 4y)/2 are the skill
+// itself and are the one deliberate exception.)
+const FRAC_VERBS = ['Simplify:', 'Simplify fully:', 'Write as a single fraction:'];
+// A value in [lo, hi] coprime with d. 1 is always coprime, so this never fails.
+function coprimeIn(rng, lo, hi, d) {
+    const pool = [];
+    for (let n = lo; n <= hi; n++) if (gcd(n, d) === 1) pool.push(n);
+    return pool.length ? rc(rng, pool) : 1;
+}
+const absGcd = (a, b) => gcd(Math.abs(a), Math.abs(b));
+// Worked line: name the simplified form only when simplifying changed something.
+const simplifiesTo = (changed, disp) => (changed ? `, which simplifies to $${disp}$` : '');
+// k(inner) with k = 1 written as just the bracket.
+const timesBr = (k, inner) => (k === 1 ? `(${inner})` : `${k}(${inner})`);
+function _genAlgFractionsCore(rng, diff) {
+    const v = rc(rng, VARS);
+    const verb = rc(rng, FRAC_VERBS);
+    if (diff === 'Easy') {
+        const k = ri(rng, 0, 2);
+        if (k === 0) {                       // same denominator, add or subtract
+            const d = ri(rng, 2, 12), sub = rng() < 0.4;
+            const c1 = coprimeIn(rng, 2, 9, d);
+            const c2 = sub ? coprimeIn(rng, 1, c1 - 1, d) : coprimeIn(rng, 1, 9, d);
+            const num = sub ? c1 - c2 : c1 + c2, op = sub ? '-' : '+';
+            const [n, dd] = reduce(num, d);
+            return { clue: `${verb}\n$\\frac{${numTex(c1, v)}}{${d}} ${op} \\frac{${numTex(c2, v)}}{${d}}$`,
+                answer: fracPlain(n, dd, v), answerDisplay: `$${fracTex(n, dd, v)}$`,
+                worked: `Same denominator $${d}$, so combine the numerators: $${numTex(c1, v)} ${op} ${numTex(c2, v)} = ${numTex(num, v)}$, giving $${fracTex(n, dd, v)}$` };
+        }
+        if (k === 1) {                       // fill the boxes over a common denominator
+            let p, q, L;
+            do { p = rc(rng, [2, 3, 4, 5, 6]); q = rc(rng, [2, 3, 4, 5, 6]); L = lcm(p, q); } while (L === p || L === q);
+            const c1 = coprimeIn(rng, 1, 4, p), c2 = coprimeIn(rng, 1, 4, q);
+            const N1 = c1 * (L / p), N2 = c2 * (L / q);
+            const [n, dd] = reduce(N1 + N2, L);
+            return { clue: `Fill in the boxes, then simplify:\n$\\frac{${numTex(c1, v)}}{${p}} + \\frac{${numTex(c2, v)}}{${q}} = \\frac{${BOX}}{${L}} + \\frac{${BOX}}{${L}}$`,
+                answer: `${numTex(N1, v)}, ${numTex(N2, v)}, ${fracPlain(n, dd, v)}`,
+                answerDisplay: `$${numTex(N1, v)}$ and $${numTex(N2, v)}$, sum $${fracTex(n, dd, v)}$`,
+                worked: `Over the common denominator $${L}$ the numerators are $${numTex(N1, v)}$ and $${numTex(N2, v)}$, so the sum is $${fracTex(n, dd, v)}$` };
+        }
+        if (k === 2) {                       // divide every term of a numerator by the denominator
+            const [u, w] = pickDistinct(rng, 2);
+            const d = ri(rng, 2, 9), a = ri(rng, 1, 9), b = ri(rng, 1, 9), s = sgn(rng);
+            const top = polyTex([{ c: d * a, v: u }, { c: s * d * b, v: w }]);
+            const ans = polyTex([{ c: a, v: u }, { c: s * b, v: w }]);
+            return { clue: `${verb}\n$\\frac{${top}}{${d}}$`, answer: ans.replace(/ /g, ''), answerDisplay: `$${ans}$`,
+                worked: `Divide every term by $${d}$: $${numTex(d * a, u)} \\div ${d} = ${numTex(a, u)}$ and $${numTex(s * d * b, w)} \\div ${d} = ${numTex(s * b, w)}$` };
+        }
+    }
+    if (diff === 'Medium') {
+        const k = ri(rng, 0, 3);
+        if (k < 2) {                         // different numerical denominators, add or subtract
+            const sub = k === 1, op = sub ? '-' : '+';
+            for (let t = 0; t < 100; t++) {
+                const p = ri(rng, 2, 9), q = ri(rng, 2, 9);
+                if (p === q) continue;
+                const c1 = coprimeIn(rng, 1, 5, p), c2 = coprimeIn(rng, 1, 5, q);
+                const L = lcm(p, q), A = c1 * (L / p), B = c2 * (L / q);
+                const num = sub ? A - B : A + B;
+                if (num <= 0) continue;
+                const [n, dd] = reduce(num, L);
+                const changed = n !== num || dd !== L;
+                return { clue: `${verb}\n$\\frac{${numTex(c1, v)}}{${p}} ${op} \\frac{${numTex(c2, v)}}{${q}}$`,
+                    answer: fracPlain(n, dd, v), answerDisplay: `$${fracTex(n, dd, v)}$`,
+                    worked: `Common denominator $${L}$: $\\frac{${numTex(A, v)}}{${L}} ${op} \\frac{${numTex(B, v)}}{${L}} = \\frac{${numTex(num, v)}}{${L}}$${simplifiesTo(changed, fracTex(n, dd, v))}` };
+            }
+            return null;
+        }
+        if (k === 2) {                       // multiply: u/a × w/u, or (p u)/q × r/(s u)
+            const [u, w] = pickDistinct(rng, 2);
+            if (rng() < 0.5) {
+                const a = ri(rng, 2, 6);
+                return { clue: `${verb}\n$\\frac{${u}}{${a}} \\times \\frac{${w}}{${u}}$`,
+                    answer: fracPlain(1, a, w), answerDisplay: `$${fracTex(1, a, w)}$`,
+                    worked: `Multiply the numerators and the denominators, $\\frac{${u}${w}}{${a}${u}}$, then cancel $${u}$ to get $${fracTex(1, a, w)}$` };
+            }
+            const q = ri(rng, 2, 9), s = ri(rng, 2, 6);
+            const p = coprimeIn(rng, 2, 6, q), r = coprimeIn(rng, 2, 9, s);
+            const [n, dd] = reduce(p * r, q * s);
+            const changed = n !== p * r || dd !== q * s;
+            return { clue: `${verb}\n$\\frac{${numTex(p, u)}}{${q}} \\times \\frac{${r}}{${s}${u}}$`,
+                answer: fracPlain(n, dd, ''), answerDisplay: `$${fracTex(n, dd, '')}$`,
+                worked: `Cancel $${u}$ to get $\\frac{${p * r}}{${q * s}}$${simplifiesTo(changed, fracTex(n, dd, ''))}` };
+        }
+        // k === 3: divide by a fraction (multiply by the reciprocal)
+        const u = rc(rng, VARS);
+        const p = ri(rng, 2, 6), q = ri(rng, 2, 6);
+        const a = coprimeIn(rng, 2, 9, p), b = coprimeIn(rng, 2, 9, q);
+        const [n, dd] = reduce(a * q, p * b);
+        const changed = n !== a * q || dd !== p * b;
+        return { clue: `${verb}\n$\\frac{${numTex(a, u)}}{${p}} \\div \\frac{${b}}{${q}}$`,
+            answer: fracPlain(n, dd, u), answerDisplay: `$${fracTex(n, dd, u)}$`,
+            worked: `Multiply by the reciprocal: $\\frac{${numTex(a, u)}}{${p}} \\times \\frac{${q}}{${b}} = \\frac{${numTex(a * q, u)}}{${p * b}}$${simplifiesTo(changed, fracTex(n, dd, u))}` };
+    }
+    // Hard
+    const kh = ri(rng, 0, 3);
+    if (kh < 2) {                            // binomial numerators over numerical denominators: expand and collect
+        const sub = kh === 1, op = sub ? '-' : '+';
+        for (let t = 0; t < 200; t++) {
+            const p = ri(rng, 2, 6), q = ri(rng, 2, 6);
+            if (p === q) continue;
+            const al = ri(rng, 1, 3), be = sgn(rng) * ri(rng, 1, 6), ga = ri(rng, 1, 3), de = sgn(rng) * ri(rng, 1, 6);
+            // each given numerator is in lowest terms over its denominator
+            if (absGcd(absGcd(al, be), p) !== 1 || absGcd(absGcd(ga, de), q) !== 1) continue;
+            const L = lcm(p, q);
+            const A = (L / p) * al + (sub ? -1 : 1) * (L / q) * ga;
+            const B = (L / p) * be + (sub ? -1 : 1) * (L / q) * de;
+            if (A === 0 || B === 0) continue;
+            const g = gcd(gcd(Math.abs(A), Math.abs(B)), L);
+            const nA = A / g, nB = B / g, dd = L / g;
+            const t1 = polyTex([{ c: al, v }, { c: be, v: '' }]);
+            const t2 = polyTex([{ c: ga, v }, { c: de, v: '' }]);
+            const top = polyTex([{ c: nA, v }, { c: nB, v: '' }]);
+            const disp = dd === 1 ? top : `\\frac{${top}}{${dd}}`;
+            const expanded = `\\frac{${timesBr(L / p, t1)} ${op} ${timesBr(L / q, t2)}}{${L}} = \\frac{${polyTex([{ c: A, v }, { c: B, v: '' }])}}{${L}}`;
+            return { clue: `${verb}\n$\\frac{${t1}}{${p}} ${op} \\frac{${t2}}{${q}}$`,
+                answer: dd === 1 ? top.replace(/ /g, '') : `(${top.replace(/ /g, '')})/${dd}`,
+                answerDisplay: `$${disp}$`,
+                worked: `Put both over $${L}$ and expand: $${expanded}$${g !== 1 ? ` = $${disp}$` : ''}` };
+        }
+        return null;
+    }
+    // Cancellation: a(x + b)/c multiplied or divided by a fraction containing the same bracket.
+    const B0 = sgn(rng) * ri(rng, 1, 6);
+    const fac = `${v} ${B0 < 0 ? '-' : '+'} ${Math.abs(B0)}`;
+    if (kh === 2) {
+        const c = ri(rng, 2, 9), d = ri(rng, 2, 9), a = coprimeIn(rng, 2, 6, c);
+        const [n, dd] = reduce(a * d, c);
+        const changed = n !== a * d || dd !== c;
+        return { clue: `${verb}\n$\\frac{${a}(${fac})}{${c}} \\times \\frac{${d}}{${fac}}$`,
+            answer: fracPlain(n, dd, ''), answerDisplay: `$${fracTex(n, dd, '')}$`,
+            worked: `Cancel $(${fac})$ to get $\\frac{${a * d}}{${c}}$${simplifiesTo(changed, fracTex(n, dd, ''))}` };
+    }
+    const c = ri(rng, 2, 9), f = ri(rng, 2, 9);
+    const a = coprimeIn(rng, 2, 6, c), e = coprimeIn(rng, 2, 6, f);
+    const [n, dd] = reduce(a * f, c * e);
+    const changed = n !== a * f || dd !== c * e;
+    return { clue: `${verb}\n$\\frac{${a}(${fac})}{${c}} \\div \\frac{${e}(${fac})}{${f}}$`,
+        answer: fracPlain(n, dd, ''), answerDisplay: `$${fracTex(n, dd, '')}$`,
+        worked: `Multiply by the reciprocal and cancel $(${fac})$ to get $\\frac{${a * f}}{${c * e}}$${simplifiesTo(changed, fracTex(n, dd, ''))}` };
+}
+
+// ---- Algebra / expand (extra: negative constants, leading coefficient above 1) ----
+const EXPAND_VERBS = ['Expand and simplify:', 'Expand:', 'Multiply out:', 'Expand the brackets:'];
+// (coef·x + k) as written in a clue: (2x - 3), (x + 5).
+function factorTex(coef, k) {
+    const xs = coef === 1 ? 'x' : `${coef}x`;
+    return `(${xs} ${k < 0 ? '-' : '+'} ${Math.abs(k)})`;
+}
+// A x² + M x + C as LaTeX (for the answer display) and as key text (x²).
+function quadForm(A, M, C) {
+    let tex = '', plain = '';
+    for (const [c, tv, pv] of [[A, 'x^2', 'x²'], [M, 'x', 'x'], [C, '', '']]) {
+        if (c === 0) continue;
+        const mag = Math.abs(c);
+        const bt = tv === '' ? String(mag) : mag === 1 ? tv : `${mag}${tv}`;
+        const bp = tv === '' ? String(mag) : mag === 1 ? pv : `${mag}${pv}`;
+        if (tex === '') { tex = (c < 0 ? '-' : '') + bt; plain = (c < 0 ? '-' : '') + bp; }
+        else { tex += (c < 0 ? ' - ' : ' + ') + bt; plain += (c < 0 ? '-' : '+') + bp; }
+    }
+    return { tex, plain };
+}
+function _genExpandVariant(rng, diff) {
+    if (diff === 'Easy') return null;
+    const verb = rc(rng, EXPAND_VERBS);
+    for (let t = 0; t < 100; t++) {
+        let p1, p2, k1, k2;
+        if (diff === 'Medium') {             // (x - a)(x - b) or (x - a)(x + b)
+            p1 = 1; p2 = 1;
+            k1 = -ri(rng, 2, 9); k2 = sgn(rng) * ri(rng, 2, 9);
+        } else {                             // Hard: (ax - b)(cx + d), leading coefficient above 1
+            p1 = ri(rng, 1, 5); p2 = ri(rng, 1, 5);
+            if (p1 * p2 === 1) p2 = 2;
+            k1 = -ri(rng, 1, 9); k2 = sgn(rng) * ri(rng, 1, 9);
+        }
+        const A = p1 * p2, M = p1 * k2 + p2 * k1, C = k1 * k2;
+        if (M === 0) continue;
+        if (gcd(p1, -k1) > 1 || gcd(p2, Math.abs(k2)) > 1) continue; // each bracket already in simplest form, never (5x - 5)
+        const { tex, plain } = quadForm(A, M, C);
+        const lead = A === 1 ? 'x^2' : `${A}x^2`;
+        return { clue: `${verb}\n$${factorTex(p1, k1)}${factorTex(p2, k2)}$`, answer: plain, answerDisplay: `$${tex}$`,
+            worked: `FOIL: $${lead}$, the cross terms give $${M === 1 ? '' : M === -1 ? '-' : M}x$, and $${k1} \\times (${k2}) = ${C}$, so $${tex}$` };
+    }
+    return null;
+}
+
+// ---- Equations (extra, Hard): fractions, brackets; Medium/Hard: x² with a constant ----
+const EQ_VARS = ['x', 'a', 'm', 'n', 'r', 't', 'y'];
+const EQ_VERBS = ['Solve:', 'Solve the equation:', 'Find the value of the pronumeral:'];
+// x/p + x/q = k with the solution x = n/d chosen first (an integer, or a denominator of 2-4).
+// k is then a whole number, so the equation is built from the clean answer.
+function _fracSumEq(rng, v, verb) {
+    for (let t = 0; t < 300; t++) {
+        const d = rc(rng, [1, 1, 2, 3, 4]), n = sgn(rng) * ri(rng, 1, 12);
+        if (gcd(Math.abs(n), d) !== 1) continue;
+        const p = ri(rng, 2, 6), q = ri(rng, 2, 6);
+        if (p === q) continue;
+        // x(p + q)/(pq) = k  with x = n/d  gives k = n(p + q)/(d·p·q), which must be whole.
+        const num = n * (p + q), den = d * p * q;
+        if (num % den !== 0) continue;
+        const k = num / den, pq = p * q, kpq = k * pq;
+        const [sn, sd] = reduce(n, d);
+        return { clue: `${verb}\n$\\frac{${v}}{${p}} + \\frac{${v}}{${q}} = ${k}$`,
+            answer: fracPlain(sn, sd, ''), answerDisplay: `$${v} = ${fracTex(sn, sd, '')}$`,
+            worked: `Multiply by $${pq}$: $${q}${v} + ${p}${v} = ${kpq}$, so $${p + q}${v} = ${kpq}$ and $${v} = ${fracTex(sn, sd, '')}$` };
+    }
+    return null;
+}
+// (p1 x + b1)/d1 = (p2 x + b2)/d2 with an integer solution a0. The common value V is never 0,
+// so the two sides are not both 0 at the solution.
+function _fracEachSideEq(rng, v, verb) {
+    for (let t = 0; t < 300; t++) {
+        const d1 = ri(rng, 2, 6), d2 = ri(rng, 2, 6), p1 = ri(rng, 1, 7), p2 = ri(rng, 1, 7);
+        if (d2 * p1 - d1 * p2 === 0) continue;
+        const a0 = ri(rng, -9, 12);
+        if (a0 === 0) continue;
+        const V = ri(rng, -6, 12);
+        if (V === 0) continue;
+        const b1 = d1 * V - p1 * a0, b2 = d2 * V - p2 * a0;
+        if (b1 === 0 || b2 === 0 || Math.abs(b1) > 30 || Math.abs(b2) > 30) continue;
+        // Multiply by L: A(p1 x + b1) = B(p2 x + b2), so K x = R with K = A p1 - B p2 and R = K a0.
+        const L = lcm(d1, d2), A = L / d1, B = L / d2;
+        const K = A * p1 - B * p2, R = K * a0;
+        const inner1 = polyTex([{ c: p1, v }, { c: b1, v: '' }]);
+        const inner2 = polyTex([{ c: p2, v }, { c: b2, v: '' }]);
+        const collect = K === 1 ? `so $${v} = ${a0}$` : `so $${numTex(K, v)} = ${R}$ and $${v} = ${a0}$`;
+        return { clue: `${verb}\n$\\frac{${inner1}}{${d1}} = \\frac{${inner2}}{${d2}}$`,
+            answer: String(a0), answerDisplay: `$${v} = ${a0}$`,
+            worked: `Multiply by $${L}$: $${A === 1 ? '' : A}(${inner1}) = ${B === 1 ? '' : B}(${inner2})$, ${collect}` };
+    }
+    return null;
+}
+function _genFractionsVariant(rng, diff) {
+    if (diff !== 'Hard') return null;
+    const v = rc(rng, EQ_VARS), verb = rc(rng, EQ_VERBS);
+    return rng() < 0.5 ? (_fracSumEq(rng, v, verb) || _fracEachSideEq(rng, v, verb))
+        : (_fracEachSideEq(rng, v, verb) || _fracSumEq(rng, v, verb));
+}
+// al(be·v + ga) - de(ep·v + ze) = R. The solution x0 is chosen first (an integer, or a half), and
+// R is worked out from it, so the answer is exact and the equation is never degenerate.
+function _genBracketsVariant(rng, diff) {
+    if (diff !== 'Hard') return null;
+    const v = rc(rng, EQ_VARS), verb = rc(rng, EQ_VERBS);
+    for (let t = 0; t < 400; t++) {
+        const x0 = rng() < 0.25 ? sgn(rng) * (2 * ri(rng, 1, 5) - 1) / 2 : sgn(rng) * ri(rng, 1, 9);
+        const al = ri(rng, 2, 5), be = ri(rng, 2, 5), ga = sgn(rng) * ri(rng, 1, 9);
+        const de = rc(rng, [1, 2]), ep = sgn(rng) * ri(rng, 1, 3), ze = sgn(rng) * ri(rng, 1, 9);
+        const K = al * be - de * ep, C = al * ga - de * ze;   // expanded: K·v + C
+        if (K === 0) continue;
+        const R = al * (be * x0 + ga) - de * (ep * x0 + ze);
+        if (!Number.isInteger(R) || R === 0 || Math.abs(R) > 40) continue;
+        const [n, d] = reduce(R - C, K);
+        const sol = fracTex(n, d, '');
+        const b1 = polyTex([{ c: be, v }, { c: ga, v: '' }]);
+        const b2 = polyTex([{ c: ze, v: '' }, { c: ep, v }]);
+        const expanded = polyTex([{ c: al * be, v }, { c: al * ga, v: '' }, { c: -de * ep, v }, { c: -de * ze, v: '' }]);
+        const collected = polyTex([{ c: K, v }, { c: C, v: '' }]);
+        const middle = K === 1 ? `so $${v} = ${sol}$` : `so $${numTex(K, v)} = ${R - C}$ and $${v} = ${sol}$`;
+        return { clue: `${verb}\n$${al}(${b1}) - ${de === 1 ? '' : de}(${b2}) = ${R}$`,
+            answer: fracPlain(n, d, ''), answerDisplay: `$${v} = ${sol}$`,
+            worked: `Expand: $${expanded} = ${R}$, giving $${collected} = ${R}$, ${middle}` };
+    }
+    return null;
+}
+// a x² + b = c with a root r: a r² = c - b, so x = ±r.
+function _genQuadSquareVariant(rng, diff) {
+    if (diff === 'Easy') return null;
+    const hard = diff === 'Hard';
+    const a = ri(rng, 2, hard ? 9 : 5), r = ri(rng, 2, hard ? 12 : 9);
+    const b = sgn(rng) * ri(rng, 1, hard ? 30 : 12);
+    const c = a * r * r + b;
+    return { clue: `${rc(rng, SOLVE_VERBS)}\n$${a}x^2 ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${c}$`,
+        answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$`,
+        worked: `$${a}x^2 = ${c} ${b < 0 ? '+' : '-'} ${Math.abs(b)} = ${a * r * r}$, so $x^2 = ${r * r}$ and $x = \\pm ${r}$` };
+}
+
 export const EXAM_OPS = {
     'Algebra': {
         'terminology': { fn: _genTerminology, exclusive: true },
         'multiply-terms': { fn: _genMultiplyTerms, exclusive: true },
+        'alg-fractions-core': { fn: _genAlgFractionsCore, exclusive: true },
         'substitution': { fn: _genSubstitution, exclusive: false },
         'word-expression': { fn: _genWordExprExtra, exclusive: false },
+        'expand': { fn: _genExpandVariant, exclusive: false },
     },
     'Equations': {
         'word-problems': { fn: _genWordProblem, exclusive: true },
         'one-step': { fn: _genOneStepBox, exclusive: false },
         'two-step': { fn: _genTwoStepBox, exclusive: false },
         'substitution': { fn: _genFormulaSubst, exclusive: false },
+        'fractions': { fn: _genFractionsVariant, exclusive: false },
+        'brackets': { fn: _genBracketsVariant, exclusive: false },
+        'quadratic-square': { fn: _genQuadSquareVariant, exclusive: false },
     },
     'Linear Relationships': {
         'linear-models': { fn: _genLinearModels, exclusive: true },

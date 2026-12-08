@@ -28,7 +28,7 @@ export const VALID_DIAGRAMS = new Set([
     'number-plane', 'general-triangle', 'composite-prism',
     'rhombus', 'kite', 'sector',
     'coord-circle', 'semicircle', 'hyperbola', 'network', 'solid',
-    'stem-leaf', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'dot-plot', 'scatter',
+    'stem-leaf', 'stem-leaf-b2b', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'box-plots', 'dot-plot', 'histogram', 'scatter',
     'scene', 'bearing', 'cuboid-diag', 'line-graph', 'similar', 'congruent', 'quad-angles', 'clock', 'fraction',
     'circle-theorem', 'distance-time',
 ]);
@@ -108,8 +108,11 @@ export function answerWord(q) {
 // Parse the FIRST integer-list inline math span like "$3, 5, 7, 8$" → [3,5,7,8].
 // Returns null if no such span exists.
 export function parseDataList(clue) {
-    const spans = [...clue.matchAll(/\$([^$]+)\$/g)].map(m => m[1]);
-    for (const s of spans) {
+    for (const m of clue.matchAll(/\$([^$]+)\$/g)) {
+        const s = m[1];
+        // A list named after a set ("The scores for Set B are: $…$") compares two sets;
+        // it is not a plain data set that the clue's statistic is asked about.
+        if (/\bSet [A-Z]\b[^$]*$/.test(clue.slice(0, m.index))) continue;
         if (!/^[\d,\s.?-]+$/.test(s)) continue;
         if (!/,/.test(s)) continue;
         const items = s.split(',').map(t => t.trim()).filter(Boolean);

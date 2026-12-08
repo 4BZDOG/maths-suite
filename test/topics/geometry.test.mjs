@@ -288,6 +288,9 @@ test('Geometry surface-area cylinders: Easy and Medium recompute', () => {
                 subOpsFilter: { Geometry: ['surface-area'] } });
             for (const q of qs) {
                 if (!/cylinder/.test(q.clue)) continue;
+                // Open cylinders (no lid, 2 d.p.) are exam-style variants verified in
+                // test/topics/exam-measurement-core.test.mjs.
+                if (/no lid|open at the top|with no top/.test(q.clue)) continue;
                 const L = `${diff}/seed${seed}: "${q.clue}" → ${q.answer}`;
                 const [r, h] = nums(q.clue);
                 const ans = Number(q.answer);

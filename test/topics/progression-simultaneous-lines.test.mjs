@@ -7,7 +7,7 @@
 //       Easy   one direct step (add/subtract, substitution, a single add)
 //       Medium one equation multiplied before eliminating
 //       Hard   both equations multiplied, fractional or rearranged forms,
-//              or a worded set-up (tickets, coins, ages)
+//              or a worded set-up (tickets, coins, ages, punnet prices)
 //   • Linear Relationships "parallel-perp":
 //       Easy   parallel through a point
 //       Medium perpendicular from a given gradient
@@ -100,6 +100,14 @@ function simultaneousEquations(q) {
         const [S, N] = c.match(/\d+/g).map(Number);
         return [[1, 1, S], [1, -2, N]];
     }
+    if (/punnet/.test(c)) {                      // p x + q y = T per order (prices in $ to the cent)
+        // Each order is "$p$ punnets of strawberries and $q$ punnets of blueberries", and its cost
+        // "\$T" sits in the same sentence; the two may come in either order, so read them by pattern.
+        const orders = [...c.matchAll(/\$(\d+)\$ punnets? of strawberries and \$(\d+)\$ punnets? of blueberries/g)]
+            .map(m => [Number(m[1]), Number(m[2])]);
+        const costs = [...c.matchAll(/\\\$(\d+\.\d+)/g)].map(m => Number(m[1]));
+        return orders.map(([p, q], i) => [p, q, costs[i]]);
+    }
     return spans(c).filter(s => s.includes('=')).map(eqOf);
 }
 
@@ -130,6 +138,7 @@ for (const [topic] of [['Algebra'], ['Equations']]) {
             if (/tickets were sold/.test(q.clue)) return 'tickets';
             if (/coins, all/.test(q.clue)) return 'coins';
             if (/ages is/.test(q.clue)) return 'ages';
+            if (/punnet/.test(q.clue)) return 'punnets';
             if (/dfrac/.test(q.clue)) return 'fractions';
             if (/Rearrange/.test(q.worked)) return 'rearranged';
             if (/the second by/.test(q.worked)) return 'both-multiplied';
@@ -219,6 +228,11 @@ function recomputeParallelPerp(q) {
     return { kind: 'perp-line', mGiven: given.m, pt: [x1, y1] };
 }
 
+// The line an answer gives: a typed "y=mx+c" answer, or the chosen option of a multiple-choice item.
+const answerLine = (q) => (/^[A-D]$/.test(q.answer)
+    ? q.answerDisplay.replace(/^\([A-D]\) /, '').replace(/\$/g, '')
+    : q.answer.replace(/^y=/, 'y = '));
+
 test('Linear Relationships parallel-perp: every answer is recomputed from its clue', () => {
     for (const diff of DIFFS) {
         for (const item of collect('Linear Relationships', 'parallel-perp', diff)) {
@@ -227,7 +241,7 @@ test('Linear Relationships parallel-perp: every answer is recomputed from its cl
             const [x0, y0] = r.pt;
             const label = tag(item, diff);
             if (r.kind === 'parallel') {
-                const a = lineOf(q.answer.replace(/^y=/, 'y = '));
+                const a = lineOf(answerLine(q));
                 assert.ok(near(a.m, r.mGiven), `parallel gradient: ${label}`);
                 assert.ok(near(y0, a.m * x0 + a.c), `through point: ${label}`);
                 assert.match(q.clue, /parallel|same gradient/, label);

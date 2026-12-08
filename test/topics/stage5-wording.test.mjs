@@ -25,15 +25,26 @@ test('Scientific notation: powers of ten are bracketed, mantissa keeps 3 s.f.', 
     let checked = 0;
     for (const difficulty of ['Medium', 'Hard']) {
         for (const q of gen('Rounding', 'sci-notation', difficulty)) {
+            if (/10\^\{k\}/.test(q.clue)) {
+                // exam variant (generators/exam/indices.js): "$plain = m × 10^{k}$", answer is the integer k
+                assert.match(q.answer, /^-?\d+$/, `integer power of ten: ${q.answer}`);
+                assert.equal(q.answerDisplay, `$k = ${q.answer}$`, q.answerDisplay);
+                assert.match(q.worked, new RegExp(`k = ${q.answer}\\$`), q.worked);
+                checked++;
+                continue;
+            }
             // "(a × 10^{e}) ÷ (b × 10^{f})" inside one maths span, never "a × 10^{e} ÷ b × 10^{f}"
             const m = q.clue.match(/\$\(\d+(?:\.\d+)?\s*\\times 10\^\{-?\d+\}\)\s*(\\div|\\times)\s*\(\d+(?:\.\d+)?\s*\\times 10\^\{-?\d+\}\)\$/);
             assert.ok(m, `brackets around each power of ten: ${q.clue}`);
-            // answer: mantissa in [1, 10) with two decimals (3 s.f.), exponent an integer
-            const a = q.answer.match(/^(\d\.\d{2})e(-?\d+)$/);
-            assert.ok(a, `3 s.f. mantissa: ${q.answer}`);
+            // answer: mantissa in [1, 10) with two decimals (3 s.f.), or one decimal when the clue
+            // asks for 2 significant figures (exam variant); exponent an integer
+            const twoSf = /2 significant figures/.test(q.clue);
+            const a = q.answer.match(twoSf ? /^(\d\.\d)e(-?\d+)$/ : /^(\d\.\d{2})e(-?\d+)$/);
+            assert.ok(a, `${twoSf ? '2' : '3'} s.f. mantissa: ${q.answer}`);
             assert.ok(Number(a[1]) >= 1 && Number(a[1]) < 10, `mantissa in [1,10): ${q.answer}`);
-            assert.match(q.answerDisplay, /^\$\d\.\d{2} \\times 10\^\{-?\d+\}\$$/, q.answerDisplay);
-            assert.match(q.worked, /\\Rightarrow \d\.\d{2} \\times 10\^\{-?\d+\}/, q.worked);
+            const dp = twoSf ? '\\d\\.\\d' : '\\d\\.\\d{2}';
+            assert.match(q.answerDisplay, new RegExp(`^\\$${dp} \\\\times 10\\^\\{-?\\d+\\}\\$$`), q.answerDisplay);
+            assert.match(q.worked, new RegExp(`(\\\\Rightarrow|\\\\approx|=) ${dp} \\\\times 10\\^\\{-?\\d+\\}`), q.worked);
             checked++;
         }
     }

@@ -79,6 +79,10 @@ for (const difficulty of ['Easy', 'Medium']) {
             let expected;
             if (!/hypotenuse/.test(q.clue)) {
                 expected = Math.atan2(x, y) * RAD;                 // tan: opposite, adjacent (or legs)
+            } else if (/\b(sides|legs)\b/.test(q.clue)) {
+                // Easy: all three sides given (adjacent and opposite quoted first): tan
+                const [adj, opp] = quoted(q.clue);
+                expected = Math.atan2(opp, adj) * RAD;
             } else if (/opposite/.test(q.clue)) {
                 expected = Math.asin(x / y) * RAD;                 // sin: opposite, hypotenuse
             } else if (/adjacent/.test(q.clue)) {
@@ -86,7 +90,9 @@ for (const difficulty of ['Easy', 'Medium']) {
             } else {
                 assert.fail(`find-angle ${difficulty}: unrecognised clue "${q.clue}"`);
             }
-            const got = Number(q.answer.replace('°', ''));
+            // degrees and minutes (exam variant, D°MM′) or decimal degrees
+            const dm = q.answer.match(/^(\d+)°(\d{2})′$/);
+            const got = dm ? Number(dm[1]) + Number(dm[2]) / 60 : Number(q.answer.replace('°', ''));
             assert.ok(Math.abs(got - expected) < 0.051,
                 `find-angle ${difficulty}: "${q.clue}" answered ${q.answer}, expected ${expected.toFixed(2)}`);
         }

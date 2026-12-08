@@ -287,6 +287,63 @@ function boxPlotPrims({ min, q1, med, q3, max, outliers = [], lo, hi, title }) {
     return fitPrims(items);
 }
 
+// diagram: { type:'stem-leaf-b2b', rows:[{ stem, left:[digits], right:[digits] }], leftTitle, rightTitle, key, essential:true }
+//   left / right leaves are ascending: the smallest sits next to the stem. The left
+//   leaves are drawn right-to-left from the stem, the right leaves left-to-right.
+function stemLeafB2BPrims({ rows, leftTitle = 'Left', rightTitle = 'Right', key }) {
+    const items = [];
+    const rowH = 15, leafGap = 13, stemHalf = 13, gutter = 8;
+    const maxL = Math.max(1, ...rows.map(r => r.left.length));
+    const maxR = Math.max(1, ...rows.map(r => r.right.length));
+    const xStem = maxL * leafGap + stemHalf + gutter + 6;           // centre of the stem column
+    const xLeft = (j) => xStem - stemHalf - gutter - j * leafGap;   // j = 0 nearest the stem
+    const xRight = (j) => xStem + stemHalf + gutter + j * leafGap;
+    const leftSpan = [xLeft(maxL - 1) - 6, xLeft(0) + 6];
+    const rightSpan = [xRight(0) - 6, xRight(maxR - 1) + 6];
+    const yTop = 18, yHead = 12;
+    const yEnd = yTop + rows.length * rowH + 4;
+    items.push(text((leftSpan[0] + leftSpan[1]) / 2, yHead, leftTitle, { size: 10, bold: true }));
+    items.push(text(xStem, yHead, 'Stem', { size: 10, bold: true }));
+    items.push(text((rightSpan[0] + rightSpan[1]) / 2, yHead, rightTitle, { size: 10, bold: true }));
+    items.push(line([leftSpan[0], yTop], [rightSpan[1], yTop], { stroke: 'l', sw: 1.2, op: 0.8 }));
+    items.push(line([xStem - stemHalf - 2, yTop], [xStem - stemHalf - 2, yEnd], { stroke: 'l', sw: 1.4, op: 0.85 }));
+    items.push(line([xStem + stemHalf + 2, yTop], [xStem + stemHalf + 2, yEnd], { stroke: 'l', sw: 1.4, op: 0.85 }));
+    rows.forEach((r, i) => {
+        const y = yTop + (i + 1) * rowH - 4;
+        items.push(text(xStem, y, String(r.stem), { size: 12, bold: true }));
+        r.left.forEach((d, j) => items.push(text(xLeft(j), y, String(d), { size: 12 })));
+        r.right.forEach((d, j) => items.push(text(xRight(j), y, String(d), { size: 12 })));
+    });
+    if (key) items.push(text(xStem, yEnd + 16, `Key: ${key}`, { size: 10, op: 0.85 }));
+    return fitPrims(items);
+}
+
+// diagram: { type:'box-plots', plots:[{ label, min, q1, med, q3, max }], lo?, hi?, essential:true }
+//   Parallel box plots on one shared number line (each plot labelled on the left).
+function boxPlotsPrims({ plots, lo, hi }) {
+    const all = plots.flatMap(p => [p.min, p.max]);
+    const span = Math.max(...all) - Math.min(...all);
+    const st = niceStep(span || 10, 8);
+    const a = lo != null ? lo : Math.floor((Math.min(...all) - st * 0.3) / st) * st;
+    const b = hi != null ? hi : Math.ceil((Math.max(...all) + st * 0.3) / st) * st;
+    const labelW = Math.max(...plots.map(p => String(p.label).length)) * 6.4;
+    const x0 = 16 + labelW + 12, x1 = x0 + 250;
+    const rowH = 40, top = 18, bh = 18;
+    const axisY = top + plots.length * rowH + 4;
+    const nl = numberLine(a, b, x0, x1, axisY, { step: st });
+    const X = nl.X;
+    const items = [...nl.items];
+    plots.forEach((p, i) => {
+        const cy = top + i * rowH + rowH / 2 - 4;
+        items.push(text(x0 - 10, cy + 4, String(p.label), { anchor: 'end', size: 10.5, bold: true }));
+        items.push(line([X(p.min), cy], [X(p.q1), cy], { sw: 1.6 }), line([X(p.q3), cy], [X(p.max), cy], { sw: 1.6 }));
+        items.push(line([X(p.min), cy - 7], [X(p.min), cy + 7], { sw: 1.6 }), line([X(p.max), cy - 7], [X(p.max), cy + 7], { sw: 1.6 }));
+        items.push(poly([[X(p.q1), cy - bh / 2], [X(p.q3), cy - bh / 2], [X(p.q3), cy + bh / 2], [X(p.q1), cy + bh / 2]], { fill: 'gtint' }));
+        items.push(line([X(p.med), cy - bh / 2], [X(p.med), cy + bh / 2], { sw: 2.4 }));
+    });
+    return fitPrims(items);
+}
+
 // diagram: { type:'dot-plot', counts:{value:count,…}, lo, hi, title?, essential:true }
 function dotPlotPrims({ counts, lo, hi, title }) {
     const values = Object.keys(counts).map(Number);
@@ -297,6 +354,35 @@ function dotPlotPrims({ counts, lo, hi, title }) {
     const items = [...nl.items];
     for (const v of values) for (let i = 0; i < counts[v]; i++) items.push(circle(nl.X(v), base - 8 - i * gap, r, { fill: 'g', stroke: 'g', sw: 0 }));
     if (title) items.push(text(16 + Math.max(160, (b - a) * 26) / 2, base + 34, title, { size: 10 }));
+    return fitPrims(items);
+}
+
+// diagram: { type:'histogram', bins:[{label, freq}…], xTitle?, yTitle?, title?, essential:true }
+// Columns touch (a frequency histogram of integer scores). Empty bins keep their
+// slot and label, so gaps in the scores stay visible.
+function histogramPrims({ bins, xTitle, yTitle, title }) {
+    const n = bins.length;
+    const maxF = Math.max(1, ...bins.map(b => b.freq));
+    const ys = niceStep(maxF, 5);
+    const yTop = Math.ceil(maxF / ys) * ys;
+    const colW = Math.max(30, Math.min(44, 300 / n));
+    const px0 = 40, px1 = px0 + n * colW, py0 = 14, py1 = 118;
+    const Y = (v) => py1 - (v / yTop) * (py1 - py0);
+    const items = [];
+    for (let v = 0; v <= yTop + 1e-9; v += ys) {
+        items.push(line([px0, Y(v)], [px1, Y(v)], { stroke: 'f', sw: 0.8 }));
+        items.push(text(px0 - 5, Y(v) + 3, fmtNum(v), { size: 8.5, anchor: 'end', op: 0.8 }));
+    }
+    bins.forEach((b, i) => {
+        const x = px0 + i * colW;
+        if (b.freq > 0) items.push(poly([[x, Y(b.freq)], [x + colW, Y(b.freq)], [x + colW, py1], [x, py1]], { fill: 'gtint', stroke: 'g', sw: 1.4 }));
+        items.push(text(x + colW / 2, py1 + 13, String(b.label), { size: 9 }));
+    });
+    items.push(path([[px0, py0], [px0, py1], [px1, py1]], { stroke: 'l', sw: 1.4, op: 0.85 }));
+    let below = py1 + 30;
+    if (xTitle) { items.push(text((px0 + px1) / 2, below, xTitle, { size: 9.5 })); below += 16; }
+    if (yTitle) items.push(text(px0 - 4, py0 - 5, yTitle, { size: 9.5, anchor: 'start' }));
+    if (title) items.push(text((px0 + px1) / 2, below, title, { size: 10 }));
     return fitPrims(items);
 }
 
@@ -549,7 +635,7 @@ const arrowUp = (x, y, len = 26) => [
 ];
 
 // diagram: { type:'bearing', legs:[{bearing, dist?, missingBearing?, missingDist?}], names?:['A','B',…],
-//            unit?:'km', ask?:'east'|'north' (single leg: draw & label that component),
+//            unit?:'km', ask?:'east'|'west'|'north'|'south' (single leg: draw & label that component's axis),
 //            closing?:true (dashed return leg with "?" distance), back?:true (mark bearing of start from last point) }
 function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, closing, back }) {
     const items = [];
@@ -585,14 +671,14 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
     if (back) for (let t = 0; t <= 36; t += 4) obstacles.push([Q[Q.length - 1][0], Q[Q.length - 1][1] - t]);
 
     let askLabel = null;
-    if (ask) {   // right-triangle components of a single leg
+    if (ask) {   // right-triangle components of a single leg: east/west is the horizontal part, north/south the vertical
         const [a, b] = [Q[0], Q[1]];
         const corner = [a[0], b[1]];
         items.push(line(a, corner, { dash: true, sw: 1.3, op: 0.8 }), line(corner, b, { dash: true, sw: 1.3, op: 0.8 }));
         sample(a, corner); sample(corner, b);
         // the "?" label is placed after the legs and north arrows are drawn (see below)
         const cands = [];
-        if (ask === 'east') {
+        if (ask === 'east' || ask === 'west') {
             const y0 = a[1] < b[1] ? corner[1] + 14 : corner[1] - 6;
             for (const dy of [0, 8, -8, 16, -16]) cands.push({ x: (corner[0] + b[0]) / 2, y: y0 + dy, anchor: 'middle' });
         } else {
@@ -1290,8 +1376,10 @@ function trapeziumPrims({ a, b, height, missing, unit }) {
     ], 5);
 }
 
-// diagram: { type:'parallel-transversal', a, angleType:'co-interior'|'corresponding'|'alternate' }
-function parallelTransversalPrims({ a, angleType }) {
+// diagram: { type:'parallel-transversal', a, angleType:'co-interior'|'corresponding'|'alternate', labels? }
+// labels (optional, [top, bottom]) replace the angle values with expressions such as "(7y + 19)°";
+// no '?' is drawn then, because both angles are given.
+function parallelTransversalPrims({ a, angleType, labels }) {
     const y1 = 40, y2 = 100, xL = 15, xR = 205;
     const P1 = [143, y1], P2 = [77, y2], txBot = [55, 120], txTop = [165, 20], r = 17;
     const tk = (x, y) => [line([x - 5, y - 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 }), line([x - 5, y + 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 })];
@@ -1309,7 +1397,11 @@ function parallelTransversalPrims({ a, angleType }) {
         a1 = arcAt(P1, [xL, y1], txBot, r); l1 = [P1[0] - r - 6, P1[1] + 14, 'end'];
         a2 = arcAt(P2, [xR, y2], txTop, r); l2 = [P2[0] + r + 6, P2[1] - 6];
     }
-    items.push(...a1, ...a2, lbl(l1[0], l1[1], `${a}°`, { anchor: l1[2] || 'start' }), lbl(l2[0], l2[1], '?', { anchor: 'start', missing: true, size: 13 }));
+    const top = labels ? labels[0] : `${a}°`;
+    const bottom = labels
+        ? lbl(l2[0], l2[1], labels[1], { anchor: 'start' })
+        : lbl(l2[0], l2[1], '?', { anchor: 'start', missing: true, size: 13 });
+    items.push(...a1, ...a2, lbl(l1[0], l1[1], top, { anchor: l1[2] || 'start' }), bottom);
     return fitPrims(items, 5);
 }
 
@@ -1633,7 +1725,7 @@ function distanceTimePrims({ pts = [], xMax = 6, yMax = 120 }) {
 }
 
 // ─── public entry points ─────────────────────────────────────────────────────
-const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremPrims, 'distance-time': distanceTimePrims };
+const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremPrims, 'distance-time': distanceTimePrims, histogram: histogramPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 /** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
 export function preferredHeightMM(diagram, wMM, ps, base) {

@@ -84,6 +84,15 @@ function solve(clue) {
 
 function compoundInterest(clue) {
     const c = cashes(clue), p = pcts(clue), t = years(clue);
+    // exam-style variants (generators/exam/finance.js): whole years to exceed a target,
+    // and the annual rate from the present and future values (1 d.p.)
+    if (/whole number of years|whole years|complete years/.test(clue) && c.length >= 2 && p.length >= 1) {
+        for (let n = 1; n < 60; n++) if (c[0] * Math.pow(1 + p[0] / 100, n) > c[1]) return n;
+        return undefined;
+    }
+    if (/interest rate|rate per annum/.test(clue) && p.length === 0 && c.length === 2 && t !== undefined) {
+        return Math.round((Math.pow(c[1] / c[0], 1 / t) - 1) * 1000) / 10;
+    }
     if (c.length === 0 || p.length === 0 || t === undefined) return undefined;
     if (/principal|original|sum of money|lump sum/i.test(clue)) {
         return c[0] / Math.pow(1 + p[0] / 100, t);                       // P = A / (1 + r)^n
@@ -143,12 +152,15 @@ function surfaceArea(clue) {
 }
 
 function findSide(clue) {
-    const th = Number((clue.match(/angle of \$([\d.]+)\$°/) || [])[1]);
+    // angle in decimal degrees, or in degrees and minutes ($55$°$43$′, exam variants)
+    const dm = clue.match(/\$(\d+)\$°\$(\d+)\$′/);
+    const th = dm ? Number(dm[1]) + Number(dm[2]) / 60 : Number((clue.match(/angle of \$([\d.]+)\$°/) || [])[1]);
     const side = Number((clue.match(/\$(\d+)\$ (?:m|cm|mm|km)\b/) || [])[1]);
     const rad = th * Math.PI / 180;
     if (/\*area\*/.test(clue)) return 0.5 * side * side * Math.sin(rad) * Math.cos(rad);
     if (/opposite side/.test(clue)) return side / Math.sin(rad);
     if (/adjacent side/.test(clue)) return side / Math.cos(rad);
+    if (/ladder/.test(clue)) return side * Math.cos(rad);   // exam: foot of a ladder at a degrees-minutes angle
     return undefined;
 }
 
@@ -255,13 +267,18 @@ test('Statistics std-dev Hard: recomputes the spread difference and the unchange
 });
 
 // ---- Geometry / surface-area ---------------------------------------------
+// Exam-style surface-area variants (generators/exam/measurement.js) ask for a total surface
+// area, not a missing height; they are verified in test/topics/exam-measurement-core.test.mjs
+// and test/topics/exam-mensuration.test.mjs (open-pool paint and litres questions).
+const EXAM_SA = /half-cylinder|isosceles|right-angled|no lid|open at the top|with no top|open cylindrical|cylindrical pool|litre/;
+const heightOnly = (qs) => qs.filter(q => !EXAM_SA.test(q.clue));
 test('Geometry surface-area Hard: recomputes missing heights from a given surface area', () => {
     const hard = make('Geometry', 'surface-area', 'Hard');
-    verifyAll('surface-area Hard', hard, surfaceArea, 0.0501);
+    verifyAll('surface-area Hard', heightOnly(hard), surfaceArea, 0.0501);
     const medium = make('Geometry', 'surface-area', 'Medium');
-    assert.ok(hard.every(q => /height/.test(q.clue)), 'every Hard surface-area clue asks for a height');
+    assert.ok(heightOnly(hard).every(q => /height/.test(q.clue)), 'every Hard surface-area clue asks for a height');
     assert.ok(has(hard, /radius/), 'Hard includes a cylinder');
-    assert.ok(none(medium, /height of|its height|the height/), 'Medium never asks for a height');
+    assert.ok(none(heightOnly(medium), /height of|its height|the height/), 'Medium never asks for a height');
 });
 
 // ---- Trigonometry / find-side --------------------------------------------
@@ -269,7 +286,7 @@ test('Trigonometry find-side Hard: recomputes two-step areas and hypotenuses wit
     const hard = make('Trigonometry', 'find-side', 'Hard');
     verifyAll('find-side Hard', hard, findSide, 0.0501);
     const medium = make('Trigonometry', 'find-side', 'Medium');
-    assert.ok(hard.every(q => /1 decimal place/.test(q.clue)), 'every Hard find-side clue states its rounding');
+    assert.ok(hard.every(q => /1 decimal place|1 d\.p\./.test(q.clue)), 'every Hard find-side clue states its rounding');
     assert.ok(has(hard, /\*area\*/), 'Hard asks for an area (two steps)');
     assert.ok(has(hard, /Find the \*hypotenuse\*/), 'Hard finds a hypotenuse as a quotient');
     assert.ok(none(medium, /area|1 decimal place/), 'Medium asks only for a side');

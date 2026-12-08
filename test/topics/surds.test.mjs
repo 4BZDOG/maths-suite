@@ -32,6 +32,18 @@ test('Algebra (Stage 5) surds-simplify: simplifications & rationalisations are c
                     assert.equal(Number(am[3]), Number(m[2]), `denominator: "${c}" → ${a}`);
                     checked++; continue;
                 }
+                // sum of surds (exam variant): √32 + 3√72 − 2√18 → 16√2, checked by value
+                if ((c.match(/\\sqrt/g) || []).length > 1) {
+                    const expr = c.match(/\$([^$]+)\$/)[1];
+                    let total = 0;
+                    for (const t of expr.matchAll(/([+-]?)\s*(\d*)\\sqrt\{(\d+)\}/g)) {
+                        total += (t[1] === '-' ? -1 : 1) * (t[2] === '' ? 1 : Number(t[2])) * Math.sqrt(Number(t[3]));
+                    }
+                    const sm = a.match(/^(\d+)√(\d+)$/);
+                    assert.ok(sm, `${diff}/seed${seed}: bad sum answer "${a}"`);
+                    assert.ok(Math.abs(total - Number(sm[1]) * Math.sqrt(Number(sm[2]))) < 1e-9, `sum mismatch: "${c}" → ${a}`);
+                    checked++; continue;
+                }
                 // plain or coefficient simplify:  (c)√R → (ck)√n
                 m = c.match(/(\d*)\\sqrt\{(\d+)\}/);
                 if (m) {
