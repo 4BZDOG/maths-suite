@@ -149,6 +149,7 @@ export const SUB_OPS = {
         { key: 'area-rule',    label: 'Area (½ab sinC)',         group: 'Non-right-angled triangles', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
         // Applications: right-angled bearings are Core; the non-right items
         // (Hard) are Path. Mixed op, tagged by majority (see review notes).
+        { key: 'elevation-depression', label: 'Angles of elevation & depression', group: 'Applications', stages: ['Stage 5'], outcome: 'MA5-TRG-C-02' },
         { key: 'bearings',      label: 'Bearings (true)',   group: 'Applications', stages: ['Stage 5'], outcome: 'MA5-TRG-C-02' },
         { key: 'trig-3d',       label: '3D trigonometry',   group: 'Applications', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'obtuse-angles', label: 'Obtuse angles',     group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
@@ -212,6 +213,7 @@ export const SUB_OPS = {
         { key: 'alg-coefficients', label: 'With coefficients', outcome: 'MA5-IND-C-01' },
         { key: 'alg-zero',         label: 'Zero index',     stages: ['Stage 5'], outcome: 'MA5-IND-C-01' },
         { key: 'alg-negative',     label: 'Negative index', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-01', pathTags: ['Adv'] },
+        { key: 'alg-negative-evaluate', label: 'Negative indices: simplify & evaluate', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-01', pathTags: ['Adv'] },
         { key: 'alg-fraction',     label: 'Fractional index', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
     ],
     'Equations': [
@@ -245,6 +247,7 @@ export const SUB_OPS = {
         { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
         // Mixed: gradient-intercept (Core) and point-gradient (Path). Majority Path.
         { key: 'line-equation', label: 'Equation of a line (incl. horizontal & vertical)', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
+        { key: 'graph-gradient-intercept', label: 'Read m and c from a graph', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
         { key: 'equation-from-gp',  label: 'Equation from gradient + point', group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'parallel-perp',     label: 'Parallel / perpendicular lines', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
@@ -267,6 +270,7 @@ export const SUB_OPS = {
         { key: 'direct-variation',   label: 'Direct variation  y = kx', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'inverse-variation',  label: 'Inverse variation  y = k/x', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'rates-of-change',    label: 'Rates of change & distance–time graphs', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-02', pathTags: ['Stn', 'Adv'] },
+        { key: 'rate-graphs',        label: 'Constructing & interpreting rate graphs', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-02', pathTags: ['Stn', 'Adv'] },
     ],
     // ─── Measurement & Space focus areas (NESA structure) ───────────────
     'Length': [
