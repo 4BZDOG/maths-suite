@@ -28,7 +28,7 @@ export const VALID_DIAGRAMS = new Set([
     'number-plane', 'general-triangle', 'composite-prism',
     'rhombus', 'kite', 'sector',
     'coord-circle', 'semicircle', 'hyperbola', 'network', 'solid',
-    'stem-leaf', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'dot-plot', 'scatter',
+    'stem-leaf', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'dot-plot', 'histogram', 'scatter',
     'scene', 'bearing', 'cuboid-diag', 'line-graph', 'similar', 'congruent', 'quad-angles', 'clock', 'fraction',
     'circle-theorem', 'distance-time',
 ]);

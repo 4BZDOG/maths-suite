@@ -57,6 +57,7 @@ export const SAMPLES = [
     ['box plot',                  { type: 'box-plot', min: 12, q1: 20, med: 26, q3: 34, max: 47 }],
     ['box plot (outlier)',        { type: 'box-plot', min: 12, q1: 20, med: 26, q3: 34, max: 47, outliers: [71] }],
     ['dot plot',                  { type: 'dot-plot', counts: { 1: 2, 2: 5, 3: 3, 4: 1, 5: 4 }, lo: 0, hi: 6, title: 'Pets per student' }],
+    ['histogram',                 { type: 'histogram', bins: [{ label: 1, freq: 2 }, { label: 2, freq: 5 }, { label: 3, freq: 9 }, { label: 4, freq: 6 }, { label: 5, freq: 3 }, { label: 6, freq: 0 }, { label: 7, freq: 1 }], xTitle: 'Score', yTitle: 'Frequency', title: 'Scores on a quiz' }],
     ['scatter + best fit',        { type: 'scatter', pts: [[1, 3], [2, 5], [3, 6], [4, 9], [5, 11], [6, 12]], line: { m: 2, c: 1 }, xTitle: 'Hours studied', yTitle: 'Score' }],
     ['scene: elevation',          { type: 'scene', kind: 'elevation', height: 36, dist: 48, angle: 36.9, missing: 'angle' }],
     ['scene: depression',         { type: 'scene', kind: 'depression', height: 40, dist: 60, angle: 33.7, missing: 'angle' }],
