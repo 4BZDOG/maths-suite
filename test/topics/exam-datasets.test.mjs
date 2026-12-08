@@ -57,13 +57,13 @@ function assertPlotOrder(p) {
 }
 // Statement truth from the drawn plots (used to check the Hard "Which statement is true?").
 function evalStatement(text, d) {
-    let m = text.match(/^The (.+?) group has a (higher|greater) (median|IQR|range) than the (.+?) group\.$/);
+    let m = text.match(/^The scores for the (.+?) have a (higher|greater) (median|IQR|range) than the (.+?)\.$/);
     if (m) {
         const [, X, , what, Y] = m;
         const val = (p) => (what === 'median' ? p.med : what === 'IQR' ? p.q3 - p.q1 : p.max - p.min);
         return val(plotOf(d, X)) > val(plotOf(d, Y));
     }
-    m = text.match(/^The (.+?) group is (positively|negatively) skewed\.$/);
+    m = text.match(/^The scores for the (.+?) are (positively|negatively) skewed\.$/);
     if (m) {
         const p = plotOf(d, m[1]);
         const sk = (p.q3 - p.med) - (p.med - p.q1);
@@ -72,12 +72,25 @@ function evalStatement(text, d) {
     return undefined;
 }
 
+// Every number, operator and "=" in a worked line sits inside $…$, so the printed key
+// never shows bare maths (e.g. "Q_1 = 39" as plain text).
+function assertWorkedWrapped(worked, ctx) {
+    // Group names such as "Year 10" or "Class 8A" are words, not maths, so they are removed first.
+    const outside = String(worked).replace(/\$[^$]*\$/g, '').replace(/\b(Class \d+[AB]|Year \d+)\b/g, '');
+    assert.doesNotMatch(outside, /[0-9]/, `digit outside $…$ in worked line "${worked}" (${ctx})`);
+    assert.doesNotMatch(outside, /[=×÷+≈]|\\times|\\div|\\approx/, `operator outside $…$ in worked line "${worked}" (${ctx})`);
+}
+
 // Generate directly through the module's fn for every seed and difficulty.
 function sweep(key, diff, seeds = SEEDS) {
     const out = [];
     for (let s = 1; s <= seeds; s++) {
         const q = EXAM_OPS.Statistics[key].fn(mulberry32(s), diff, { stage: 'Stage 5' });
-        if (q) out.push({ seed: s, q });
+        if (q) {
+            assert.ok(q.worked, `seed${s} ${diff}: worked line`);
+            assertWorkedWrapped(q.worked, `seed${s} ${diff} "${q.clue}"`);
+            out.push({ seed: s, q });
+        }
     }
     return out;
 }
@@ -95,15 +108,15 @@ test('compare-data Easy: counts, extremes and modes recompute from the back-to-b
         const g = decodeB2B(q.diagram);
         const ctx = `seed${seed} "${q.clue}"`;
         let m;
-        if ((m = q.clue.match(/How many more scores (?:are there in|does) the (.+?) group (?:have )?than (?:in )?the (.+?) group\?/))) {
+        if ((m = q.clue.match(/How many more scores (?:are there|were recorded) for the (.+?) than for the (.+?)\?/))) {
             const diff = groupOf(g, m[1]).length - groupOf(g, m[2]).length;
             assert.ok(diff > 0, `${ctx}: first named group is the larger`);
             assert.equal(Number(q.answer), diff, ctx);
-        } else if ((m = q.clue.match(/(?:highest|largest) score in the (.+?) group/))) {
+        } else if ((m = q.clue.match(/(?:highest|largest) score for the (.+?)[?.]/))) {
             assert.equal(Number(q.answer), Math.max(...groupOf(g, m[1])), ctx);
-        } else if ((m = q.clue.match(/(?:lowest|smallest) score in the (.+?) group/))) {
+        } else if ((m = q.clue.match(/(?:lowest|smallest) score for the (.+?)[?.]/))) {
             assert.equal(Number(q.answer), Math.min(...groupOf(g, m[1])), ctx);
-        } else if ((m = q.clue.match(/(?:mode of|most common score in) the (.+?) group/))) {
+        } else if ((m = q.clue.match(/(?:mode for|most common score for) the (.+?)[?.]/))) {
             const { mode } = modeOf(groupOf(g, m[1]));
             assert.ok(mode !== null, `${ctx}: mode unique`);
             assert.equal(Number(q.answer), mode, ctx);
@@ -122,9 +135,9 @@ test('compare-data Medium: median, range, IQR and higher median recompute', () =
         let m;
         if (q.diagram.type === 'stem-leaf-b2b') {
             const g = decodeB2B(q.diagram);
-            if ((m = q.clue.match(/median (?:score )?of the (.+?) group/))) {
+            if ((m = q.clue.match(/median score for the (.+?)[?.]/))) {
                 assert.ok(close(Number(q.answer), medianOf(groupOf(g, m[1]))), ctx);
-            } else if ((m = q.clue.match(/range of the (?:scores of the )?(.+?) group/))) {
+            } else if ((m = q.clue.match(/range of the scores for the (.+?)[?.]/))) {
                 const s = groupOf(g, m[1]);
                 assert.ok(close(Number(q.answer), s[s.length - 1] - s[0]), ctx);
             } else assert.fail(`${ctx}: unparsed Medium b2b clue`);
@@ -132,10 +145,10 @@ test('compare-data Medium: median, range, IQR and higher median recompute', () =
             assert.equal(q.diagram.type, 'box-plots', ctx);
             const d = q.diagram;
             d.plots.forEach(assertPlotOrder);
-            if ((m = q.clue.match(/IQR\)? of the (.+?) group/))) {
+            if ((m = q.clue.match(/IQR\)? for the (.+?)\./))) {
                 const p = plotOf(d, m[1]);
                 assert.ok(close(Number(q.answer), p.q3 - p.q1), ctx);
-            } else if ((m = q.clue.match(/Which group has the higher median/))) {
+            } else if ((m = q.clue.match(/Which of the two has the higher median/))) {
                 const [a, b] = d.plots;
                 const hi = a.med > b.med ? a.label : b.label;
                 assert.notEqual(a.med, b.med, `${ctx}: medians differ`);
@@ -162,9 +175,8 @@ test('compare-data Hard: spread (range and IQR agree), outlier and the true stat
             assert.match(q.answerDisplay, new RegExp(`range ${wv.range}, IQR ${wv.iqr}\\)`), ctx);
             seen.spread++;
         } else if (q.diagram.type === 'stem-leaf-b2b') {
-            const m0 = q.clue.match(/the ([^.$]+?) group has one outlier|outlier in the ([^.$]+?) group/);
-            assert.ok(m0, `${ctx}: outlier group named`);
-            const m = [m0[0], m0[1] || m0[2]];
+            const m = q.clue.match(/scores for the ([^.$]+?) include one outlier/);
+            assert.ok(m, `${ctx}: outlier group named`);
             const g = decodeB2B(q.diagram);
             const s = groupOf(g, m[1]);
             const f = fiveNumber(s), iqr = f.q3 - f.q1;
@@ -218,12 +230,15 @@ test('mean-median change variant: Hard only; joins and leaves recompute', () => 
     for (let seed = 1; seed <= 200; seed++) {
         const q = entry.fn(mulberry32(seed), 'Hard', {});
         if (!q) continue;
+        assertWorkedWrapped(q.worked, `seed${seed} "${q.clue}"`);
         let m = q.clue.match(/(?:class|group) of (\d+) children has a mean mass of (\d+) kg\. (\d+) (?:new |more )children join[^.]*?becomes (\d+) kg/);
         if (m) {
             const [n, m1, k, m2] = m.slice(1).map(Number);
             const expected = ((n + k) * m2 - n * m1) / k;
             assert.ok(close(Number(q.answer), expected, 0.05), `seed${seed}: ${q.answer} vs ${expected} | ${q.clue}`);
             assert.ok(Math.abs(expected * 10 - Math.round(expected * 10)) < 1e-9, 'exact or 1 d.p.');
+            // Realistic masses: children 15–45 kg, for the old mean, the new mean and the new children.
+            for (const v of [m1, m2, expected]) assert.ok(v >= 15 && v <= 45, `seed${seed}: ${v} kg is a child's mass | ${q.clue}`);
             joins++;
             continue;
         }
@@ -233,6 +248,8 @@ test('mean-median change variant: Hard only; joins and leaves recompute', () => 
         const [n, mean, L] = nums;
         const expected = Math.round(((n * mean - L) / (n - 1)) * 10) / 10;
         assert.ok(close(Number(q.answer), expected, 1e-9), `seed${seed}: ${q.answer} vs ${expected} | ${q.clue}`);
+        // Test marks stay in 0–100.
+        for (const v of [mean, L, expected]) assert.ok(v >= 0 && v <= 100, `seed${seed}: ${v} marks | ${q.clue}`);
         leaves++;
     }
     assert.ok(joins >= 20 && leaves >= 20, `joins ${joins}, leaves ${leaves}`);
@@ -247,6 +264,7 @@ test('stem-leaf even-count variant: median (average of the two middle scores) an
         for (let seed = 1; seed <= 120; seed++) {
             const q = entry.fn(mulberry32(seed), diff, {});
             if (!q) continue;
+            assertWorkedWrapped(q.worked, `seed${seed} ${diff} "${q.clue}"`);
             assert.equal(q.diagram.type, 'stem-leaf');
             const vals = [];
             let prev = -1;

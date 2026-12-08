@@ -19,6 +19,9 @@ const WHY_SHAPE = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const sum = (a) => a.reduce((s, v) => s + v, 0);
+const sgn = (x) => (x > 0 ? 1 : x < 0 ? -1 : 0);
+// Maths for a worked line: "=" when the shown value is exact, "\approx" when rounding changed it.
+const eqOrApprox = (exact, shown) => (Math.abs(exact - Number(shown)) < 1e-9 ? '=' : '\\approx');
 const fromTry = (fn, tries = 200) => { for (let i = 0; i < tries; i++) { const r = fn(i); if (r) return r; } return null; };
 
 // Frequencies f over the consecutive values lo, lo+1, … → total N, sum of value × frequency S, mean.
@@ -112,25 +115,34 @@ function shapeEasy(rng) {
 }
 
 // ── distribution-shape: Medium ───────────────────────────────────────────────
-// (a) five-number summary: compare the two whiskers and the quartile gaps.
+// (a) five-number summary. Two measures must agree on the skew: the whiskers (lower =
+// Q1 − min, upper = max − Q3) and the two parts of the box (lower = median − Q1, upper =
+// Q3 − median). A longer upper whisker and a longer upper box part mean positive skew.
 function shapeFiveNumber(rng) {
     const kind = rc(rng, ['positively skewed', 'negatively skewed', 'symmetrical']);
     const a = ri(rng, 3, 8), b = ri(rng, 4, 12), x = ri(rng, 3, 7), y = ri(rng, 3, 8);
-    let LR = a, UL = a, LL = b, UR = b;             // LR = median−Q1, UL = Q3−median, LL = Q1−min, UR = max−Q3
-    if (kind === 'positively skewed') { UL = a + x; UR = b + y; }
-    else if (kind === 'negatively skewed') { LR = a + x; LL = b + y; }
-    const min = ri(rng, 2, 20), q1 = min + LL, med = q1 + LR, q3 = med + UL, max = q3 + UR;
+    let LB = a, UB = a, LW = b, UW = b;             // LB = median−Q1, UB = Q3−median, LW = Q1−min, UW = max−Q3
+    if (kind === 'positively skewed') { UB = a + x; UW = b + y; }
+    else if (kind === 'negatively skewed') { LB = a + x; LW = b + y; }
+    const min = ri(rng, 2, 20), q1 = min + LW, med = q1 + LB, q3 = med + UB, max = q3 + UW;
+    // Both measures must give the same skew, or the summary is not a clean reading.
+    const byWhiskers = sgn(UW - LW), byBox = sgn(UB - LB);
+    if (byWhiskers !== byBox) return null;
+    const answer = byWhiskers > 0 ? 'positively skewed' : byWhiskers < 0 ? 'negatively skewed' : 'symmetrical';
+    if (answer !== kind) return null;
     const stem = rc(rng, [
         `A set of data has a minimum of $${min}$, lower quartile $${q1}$, median $${med}$, upper quartile $${q3}$ and maximum $${max}$. Is the distribution positively skewed, negatively skewed or symmetrical?`,
         `The five-number summary for a data set is $${min}$, $${q1}$, $${med}$, $${q3}$, $${max}$ (minimum, lower quartile, median, upper quartile, maximum). Describe the skew.`,
         `A box plot is drawn from these values: minimum $${min}$, $Q_1 = ${q1}$, median $${med}$, $Q_3 = ${q3}$, maximum $${max}$. What is the skew of the data?`,
+        `The box plot of a data set has minimum $${min}$, $Q_1 = ${q1}$, median $${med}$, $Q_3 = ${q3}$ and maximum $${max}$. Is the data positively skewed, negatively skewed or symmetrical?`,
     ]);
-    const upper = max - med, lower = med - min;
+    const WHISK = `$Q_1 - \\text{min} = ${LW}$ and $\\text{max} - Q_3 = ${UW}$`;
+    const BOXP = `$\\text{median} - Q_1 = ${LB}$ and $Q_3 - \\text{median} = ${UB}$`;
     const worked = kind === 'symmetrical'
-        ? `The two whiskers are equal ($${upper}$ and $${lower}$), so the data is symmetrical.`
+        ? `The whiskers are equal (${WHISK}) and the two parts of the box are equal (${BOXP}), so the data is symmetrical.`
         : kind === 'positively skewed'
-            ? `The upper whisker is longer ($${upper}$ against $${lower}$), so the data is positively skewed.`
-            : `The lower whisker is longer ($${lower}$ against $${upper}$), so the data is negatively skewed.`;
+            ? `The upper whisker is longer ($\\text{max} - Q_3 = ${UW}$ against $Q_1 - \\text{min} = ${LW}$) and the upper part of the box is longer ($Q_3 - \\text{median} = ${UB}$ against $\\text{median} - Q_1 = ${LB}$), so the data is positively skewed.`
+            : `The lower whisker is longer ($Q_1 - \\text{min} = ${LW}$ against $\\text{max} - Q_3 = ${UW}$) and the lower part of the box is longer ($\\text{median} - Q_1 = ${LB}$ against $Q_3 - \\text{median} = ${UB}$), so the data is negatively skewed.`;
     return {
         clue: stem, answer: kind, answerDisplay: kind, worked,
         diagram: { type: 'box-plot', min, q1, med, q3, max },
@@ -210,13 +222,13 @@ function shapeSpread(rng) {
     const list = other.vals.flatMap((v, i) => Array(other.f[i]).fill(v));
     const ans = histWide ? 'Set A' : 'Set B';
     const clue = rc(rng, [
-        `The histogram shows the scores for Set A. The scores for Set B are: $${list.join(', ')}$. Both sets have an average of $${M}$. Without calculating, which set has the larger standard deviation?`,
-        `Set A is shown in the histogram. Set B has the scores $${list.join(', ')}$. Both sets have an average of $${M}$. Without doing any calculations, which set is more spread out (has the larger standard deviation)?`,
-        `Compare the histogram for Set A with the scores of Set B: $${list.join(', ')}$. Both sets have an average of $${M}$. Do not calculate. Which set has the larger standard deviation?`,
+        `The histogram shows the scores for Set A. The scores for Set B are: $${list.join(', ')}$. Both sets have a mean of $${M}$. Without calculating, which set has the larger standard deviation?`,
+        `Set A is shown in the histogram. Set B has the scores $${list.join(', ')}$. Both sets have a mean of $${M}$. Without doing any calculations, which set is more spread out (has the larger standard deviation)?`,
+        `Compare the histogram for Set A with the scores of Set B: $${list.join(', ')}$. Both sets have a mean of $${M}$. Do not calculate. Which set has the larger standard deviation?`,
     ]);
     return {
         clue, answer: ans, answerDisplay: ans,
-        worked: `Both means are $${M}$. ${ans} has scores up to $2$ away from the mean, while the other set is at most $1$ away, so ${ans} has the larger standard deviation.`,
+        worked: `Both means are $${M}$. ${ans} has scores up to $2$ away from the mean, while the other set has none more than $1$ away, so ${ans} has the larger standard deviation.`,
         diagram: { type: 'histogram', essential: true, bins: hist.vals.map((v, i) => ({ label: v, freq: hist.f[i] })), xTitle: 'Score', yTitle: 'Frequency' },
     };
 }
@@ -253,53 +265,108 @@ function shapeHard(rng) {
     return rng() < 0.5 ? shapeSpread(rng) : shapeStatements(rng);
 }
 
-// ── frequency-histogram: Easy ────────────────────────────────────────────────
-// Read a histogram of integer scores: mode, range, total frequency, or how many scored at least k.
-function freqEasyBase(rng) {
-    const n = ri(rng, 5, 7), lo = ri(rng, 1, 5);
+// ── frequency-histogram ──────────────────────────────────────────────────────
+// Each context gives a histogram or table its own x-axis title, value range and wording, so
+// the clues differ by subject rather than by a filler sentence. `lo` is the range of the lowest
+// value; `table(N)` opens a frequency table of N items; `atLeast(k)` asks how many reach k.
+const FREQ_CONTEXTS = [
+    {
+        x: 'Number of children', lo: [0, 2], unit: 'families',
+        intro: 'The histogram shows the number of children in each family on a street.',
+        table: (N) => `The frequency table shows the number of children in $${N}$ families.`,
+        atLeast: (k) => `How many families have at least $${k}$ children?`,
+    },
+    {
+        x: 'Goals scored', lo: [0, 3], unit: 'matches',
+        intro: 'The histogram shows the number of goals a team scored in each match this season.',
+        table: (N) => `The frequency table shows the goals scored by a team in $${N}$ matches.`,
+        atLeast: (k) => `In how many matches did the team score at least $${k}$ goals?`,
+    },
+    {
+        x: 'Number of pets', lo: [0, 2], unit: 'households',
+        intro: 'The histogram shows the number of pets owned by each household in a survey.',
+        table: (N) => `The frequency table shows the number of pets owned by $${N}$ households.`,
+        atLeast: (k) => `How many households own at least $${k}$ pets?`,
+    },
+    {
+        x: 'Books read', lo: [1, 4], unit: 'students',
+        intro: 'The histogram shows the number of books each student read over the holidays.',
+        table: (N) => `The frequency table shows the number of books read by $${N}$ students over the holidays.`,
+        atLeast: (k) => `How many students read at least $${k}$ books?`,
+    },
+    {
+        x: 'Quiz score (out of 10)', lo: [2, 4], unit: 'students',
+        intro: 'The histogram shows the quiz scores of a class. Each quiz was marked out of $10$.',
+        table: (N) => `The frequency table shows the quiz scores of $${N}$ students.`,
+        atLeast: (k) => `How many students scored at least $${k}$ out of 10?`,
+    },
+    {
+        x: 'Number of siblings', lo: [0, 2], unit: 'students',
+        intro: 'The histogram shows the number of brothers and sisters each student in a year group has.',
+        table: (N) => `The frequency table shows the number of siblings that $${N}$ students have.`,
+        atLeast: (k) => `How many students have at least $${k}$ siblings?`,
+    },
+    {
+        x: 'Days absent', lo: [0, 3], unit: 'students',
+        intro: 'The histogram shows the number of days each student was absent from school last term.',
+        table: (N) => `The frequency table shows the days absent for $${N}$ students last term.`,
+        atLeast: (k) => `How many students were absent for at least $${k}$ days?`,
+    },
+    {
+        x: 'Age (years)', lo: [10, 13], unit: 'members',
+        intro: 'The histogram shows the ages of the members of a sports club.',
+        table: (N) => `The frequency table shows the ages of $${N}$ members of a sports club.`,
+        atLeast: (k) => `How many members are at least $${k}$ years old?`,
+    },
+];
+
+// Read a histogram of integer values: mode, range, total frequency, or how many reach at least k.
+function freqEasy(rng) {
+    const ctx = rc(rng, FREQ_CONTEXTS);
+    const n = ri(rng, 5, 7), lo = ri(rng, ctx.lo[0], ctx.lo[1]);
     const f = Array.from({ length: n }, (_, i) => ((i === 0 || i === n - 1) ? ri(rng, 1, 4) : ri(rng, 0, 9)));
     const top = Math.max(...f);
     if (f.filter(v => v === top).length !== 1) return null;
     const bins = f.map((c, i) => ({ label: lo + i, freq: c }));
-    const diagram = { type: 'histogram', essential: true, bins, xTitle: 'Score', yTitle: 'Frequency' };
+    const diagram = { type: 'histogram', essential: true, bins, xTitle: ctx.x, yTitle: 'Frequency' };
     const kind = rc(rng, ['mode', 'range', 'total', 'atleast']);
     if (kind === 'mode') {
         const mode = lo + f.indexOf(top);
         return {
-            clue: rc(rng, ['The histogram shows the scores of students on a quiz. What is the mode score?', 'Use the histogram to find the mode of the scores.']),
+            clue: `${ctx.intro} ${rc(rng, ['What is the mode?', 'Use the histogram to find the mode.'])}`,
             answer: String(mode), diagram,
-            worked: `The tallest column is at score $${mode}$, so the mode is $${mode}$.`,
+            worked: `The tallest column is at $${mode}$, so the mode is $${mode}$.`,
         };
     }
     if (kind === 'range') {
         const range = n - 1;
         return {
-            clue: rc(rng, ['The histogram shows the scores of students on a quiz. What is the range of the scores?', 'Use the histogram to find the range of the scores.']),
+            clue: `${ctx.intro} ${rc(rng, ['What is the range?', 'Use the histogram to find the range.'])}`,
             answer: String(range), diagram,
-            worked: `The lowest score is $${lo}$ and the highest is $${lo + n - 1}$, so the range is $${lo + n - 1} - ${lo} = ${range}$.`,
+            worked: `The lowest value is $${lo}$ and the highest is $${lo + n - 1}$, so the range is $${lo + n - 1} - ${lo} = ${range}$.`,
         };
     }
     if (kind === 'total') {
         const N = sum(f);
         return {
-            clue: rc(rng, ['The histogram shows the scores of students on a quiz. How many students are there altogether?', 'Use the histogram to find the total number of students.']),
+            clue: `${ctx.intro} ${rc(rng, [`How many ${ctx.unit} are there altogether?`, `Use the histogram to find the total number of ${ctx.unit}.`])}`,
             answer: String(N), diagram,
-            worked: `Add the column heights: $${f.join(' + ')} = ${N}$ students.`,
+            worked: `Add the column heights: $${f.join(' + ')} = ${N}$ ${ctx.unit}.`,
         };
     }
     const k = lo + ri(rng, 2, n - 2);
     const atLeast = sum(f.filter((_, i) => lo + i >= k));
     return {
-        clue: rc(rng, [`The histogram shows the scores of students on a quiz. How many students scored at least $${k}$?`, `Use the histogram to find how many students scored $${k}$ or more.`]),
+        clue: `${ctx.intro} ${rc(rng, [ctx.atLeast(k), `Use the histogram to find how many ${ctx.unit} have $${k}$ or more.`])}`,
         answer: String(atLeast), diagram,
-        worked: `Add the columns for scores $${k}$ and above: $${f.filter((_, i) => lo + i >= k).join(' + ')} = ${atLeast}$.`,
+        worked: `Add the columns from $${k}$ upwards: $${f.filter((_, i) => lo + i >= k).join(' + ')} = ${atLeast}$.`,
     };
 }
 
 // ── frequency-histogram: Medium ──────────────────────────────────────────────
 // Frequency table with an fx column; some fx cells are missing. Ask the total of fx or the mean.
-function freqMediumBase(rng) {
-    const n = ri(rng, 4, 6), lo = ri(rng, 1, 4);
+function freqMediumBase(rng, ctx) {
+    const n = ri(rng, 4, 6), lo = ri(rng, ctx.lo[0], ctx.lo[1]);
     const f = Array.from({ length: n }, () => ri(rng, 1, 9));
     const { N, S } = moments(f, lo);
     const askMean = rng() < 0.5;
@@ -311,60 +378,86 @@ function freqMediumBase(rng) {
         const fx = (lo + i) * c;
         return [String(lo + i), String(c), hide.has(i) ? { q: true } : String(fx)];
     });
-    const diagram = { type: 'table', essential: true, head: ['Score (x)', 'Frequency (f)', 'fx'], rows };
+    const diagram = { type: 'table', essential: true, head: [`${ctx.x} (x)`, 'Frequency (f)', 'fx'], rows };
     const mean = (S / N).toFixed(1);
     if (askMean) {
         return {
             clue: rc(rng, [
-                'The table shows the scores of some students on a quiz. Some fx values are missing. Find the mean score, correct to 1 decimal place.',
-                'Complete the fx column, then find the mean score correct to 1 decimal place.',
-                'Some of the fx values are missing from the table. Use the table to find the mean score, correct to 1 decimal place.',
-                'Use the table to find the mean score. Give your answer correct to 1 decimal place.',
+                'Some fx values are missing from the table. Find the mean, correct to 1 decimal place.',
+                'Complete the fx column, then find the mean correct to 1 decimal place.',
+                'Some of the fx values are missing. Use the table to find the mean, correct to 1 decimal place.',
+                'Use the table to find the mean. Give your answer correct to 1 decimal place.',
             ]),
             answer: mean, diagram,
-            worked: `The missing fx values are score $\\times$ frequency, so the total of fx is $${S}$ and the total frequency is $${N}$. Mean $= ${S} \\div ${N} = ${mean}$.`,
+            worked: `Each missing fx is the value $\\times$ frequency, so the total of fx is $${S}$ and the total frequency is $${N}$. Mean $= ${S} \\div ${N} ${eqOrApprox(S / N, mean)} ${mean}$.`,
         };
     }
     return {
         clue: rc(rng, [
-            'The table shows the scores of some students on a quiz. Some fx values are missing. Find the total of the fx column.',
+            'Some fx values are missing. Find the total of the fx column.',
             'Complete the fx column, then find the total of the fx column.',
             'Use the table to find the total of the fx column.',
         ]),
         answer: String(S), diagram,
-        worked: `Each missing fx is score $\\times$ frequency. Adding every fx value gives a total of $${S}$.`,
+        worked: `Each missing fx is the value $\\times$ frequency. Adding every fx value gives a total of $${S}$.`,
     };
 }
 
+// Each frequency table opens with its own context sentence, so two tables with the same
+// numbers still read as different questions.
+function freqMedium(rng) {
+    const ctx = rc(rng, FREQ_CONTEXTS);
+    const r = freqMediumBase(rng, ctx);
+    if (!r) return null;
+    const N = sum(r.diagram.rows.map(row => Number(row[1])));
+    return { ...r, clue: `${ctx.table(N)} ${r.clue}` };
+}
+
 // ── frequency-histogram: Hard ────────────────────────────────────────────────
-// Median from a frequency table or histogram (cumulative position, even N included), or
-// the mean from a histogram to 1 d.p.
+// Frequencies for a median question. Odd N; or even N where the two middle scores are equal;
+// or (about half the even totals) the two middle scores are different adjacent scores, so the
+// median is their average, such as 6.5. A split means a running total hits N / 2 exactly.
+function freqHardMedianTable(rng, n) {
+    const wantOdd = rng() < 0.5;
+    const wantSplit = !wantOdd && rng() < 0.5;
+    return fromTry(() => {
+        const f = Array.from({ length: n }, () => ri(rng, 1, 8));
+        const N = sum(f);
+        if ((N % 2 === 1) !== wantOdd) return null;
+        if (wantOdd) return f;
+        const split = f.some((_, i) => i < n - 1 && sum(f.slice(0, i + 1)) === N / 2);
+        return split === wantSplit ? f : null;
+    });
+}
+
+// Median from a frequency table or histogram, or the mean from a histogram to 1 d.p.
 function freqHard(rng) {
     const kind = rc(rng, ['median-table', 'median-hist', 'mean-hist']);
     const n = ri(rng, 4, 7), lo = ri(rng, 1, 6);
-    const f = Array.from({ length: n }, () => ri(rng, 1, 8));
-    const bins = () => f.map((c, i) => ({ label: lo + i, freq: c }));
+    const bins = (f) => f.map((c, i) => ({ label: lo + i, freq: c }));
     if (kind === 'mean-hist') {
+        const f = Array.from({ length: n }, () => ri(rng, 1, 8));
         const { N, S, mean } = moments(f, lo);
         if (meanTie(S, N)) return null;
+        const shown = mean.toFixed(1);
         return {
             clue: rc(rng, [
                 'The histogram shows the scores of a group of students. Find the mean score, correct to 1 decimal place.',
                 'Use the histogram to find the mean score. Give your answer correct to 1 decimal place.',
                 'Work out the mean score from the histogram, correct to 1 decimal place.',
             ]),
-            answer: mean.toFixed(1),
-            diagram: { type: 'histogram', essential: true, bins: bins(), xTitle: 'Score', yTitle: 'Frequency' },
-            worked: `Total of score $\\times$ frequency $= ${S}$ and $N = ${N}$, so the mean $= ${S} \\div ${N} = ${mean.toFixed(1)}$.`,
+            answer: shown,
+            diagram: { type: 'histogram', essential: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
+            worked: `The total of score $\\times$ frequency is $${S}$ and the total frequency is $${N}$, so the mean $= ${S} \\div ${N} ${eqOrApprox(S / N, shown)} ${shown}$.`,
         };
     }
-    // Even or odd N chosen by nudging the last frequency.
-    if ((sum(f) % 2 === 0) !== (rng() < 0.5)) f[n - 1] += 1;
+    const f = freqHardMedianTable(rng, n);
+    if (!f) return null;
     const N = sum(f);
     const m = medianOf(f, lo);
     const worked = N % 2
         ? `There are $${N}$ scores, so the median is score number $${(N + 1) / 2}$. Adding the frequencies, the cumulative count first reaches that position at score $${m}$.`
-        : `There are $${N}$ scores, so the median is the average of scores number $${N / 2}$ and $${N / 2 + 1}$. These are $${scoreAt(f, lo, N / 2)}$ and $${scoreAt(f, lo, N / 2 + 1)}$, so the median is $\\frac{${scoreAt(f, lo, N / 2)} + ${scoreAt(f, lo, N / 2 + 1)}}{2} = ${m}$`;
+        : `There are $${N}$ scores, so the median is the average of the scores in positions $${N / 2}$ and $${N / 2 + 1}$. These are $${scoreAt(f, lo, N / 2)}$ and $${scoreAt(f, lo, N / 2 + 1)}$, so the median is $\\frac{${scoreAt(f, lo, N / 2)} + ${scoreAt(f, lo, N / 2 + 1)}}{2} = ${m}$.`;
     if (kind === 'median-table') {
         return {
             clue: rc(rng, [
@@ -385,23 +478,9 @@ function freqHard(rng) {
             'Find the median of the scores shown in the histogram.',
         ]),
         answer: String(m),
-        diagram: { type: 'histogram', essential: true, bins: bins(), xTitle: 'Score', yTitle: 'Frequency' },
+        diagram: { type: 'histogram', essential: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
         worked,
     };
-}
-
-// Each clue gets a lead sentence carrying its own numbers. Without it, identical
-// wordings (no numbers) would repeat on a page and the dispatcher would drop them.
-function freqEasy(rng) {
-    const r = freqEasyBase(rng);
-    if (!r) return null;
-    return { ...r, clue: `Scores on this quiz start at $${r.diagram.bins[0].label}$. ${r.clue}` };
-}
-function freqMedium(rng) {
-    const r = freqMediumBase(rng);
-    if (!r) return null;
-    const N = sum(r.diagram.rows.map(row => Number(row[1])));
-    return { ...r, clue: `The table has $${N}$ students in total. ${r.clue}` };
 }
 
 // ── Dispatch ──────────────────────────────────────────────────────────────────

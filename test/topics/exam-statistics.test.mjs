@@ -80,6 +80,14 @@ function correctOption(q) {
 // Numbers in $…$ spans of a clue.
 const spansOf = (clue) => [...clue.matchAll(/\$([^$]+)\$/g)].map(m => m[1]);
 
+// Every number, operator and "=" in a worked line sits inside $…$, so the printed key
+// never shows bare maths (e.g. "Q_1 = 3" as plain text).
+function assertWorkedWrapped(worked, ctx) {
+    const outside = worked.replace(/\$[^$]*\$/g, '');
+    assert.doesNotMatch(outside, /[0-9]/, `digit outside $…$ in worked line "${worked}" (${ctx})`);
+    assert.doesNotMatch(outside, /[=×÷+≈]|\\times|\\div|\\approx/, `operator outside $…$ in worked line "${worked}" (${ctx})`);
+}
+
 function runs(key, diff) {
     const out = [];
     for (let s = 1; s <= SEEDS; s++) {
@@ -87,6 +95,7 @@ function runs(key, diff) {
         const q = EXAM_OPS.Statistics[key].fn(rng, diff, { stage: 'Stage 5' });
         assert.ok(q, `${key} ${diff} seed ${s} returns a question`);
         assert.ok(q.worked && q.worked.length > 0, `${key} ${diff} seed ${s} has a worked line`);
+        assertWorkedWrapped(q.worked, `${key} ${diff} seed ${s}`);
         out.push(q);
     }
     return out;
@@ -108,9 +117,14 @@ test('distribution-shape Medium: five-number summary skew matches the whiskers',
         if (q.diagram?.type !== 'box-plot') continue;
         checked++;
         const { min, q1, med, q3, max } = q.diagram;
-        const up = max - med, low = med - min;
-        const want = up === low ? 'symmetrical' : up > low ? 'positively skewed' : 'negatively skewed';
+        // Two measures must agree: the whiskers (min to Q1 against Q3 to max) and the box
+        // (Q1 to median against median to Q3). A longer upper part means positive skew.
+        const sign = (d) => (d === 0 ? 0 : d > 0 ? 1 : -1);
+        const byWhiskers = sign((max - q3) - (q1 - min)), byBox = sign((q3 - med) - (med - q1));
+        assert.equal(byWhiskers, byBox, `whiskers and box give the same skew: "${q.clue}"`);
+        const want = { '0': 'symmetrical', '1': 'positively skewed', '-1': 'negatively skewed' }[byWhiskers];
         assert.equal(q.answer, want, `skew from five-number summary: "${q.clue}"`);
+        assert.match(q.worked, /whisker/, `worked line names the whiskers: "${q.worked}"`);
         assert.ok(['positively skewed', 'negatively skewed', 'symmetrical'].includes(q.answer));
         // The clue prints the same five numbers.
         const nums = spansOf(q.clue).join(' ');
@@ -152,6 +166,8 @@ test('distribution-shape Hard: the set with the larger standard deviation is the
     for (const q of runs('distribution-shape', 'Hard')) {
         if (q.diagram?.type === 'histogram' && /Set B/.test(q.clue) && /standard deviation|spread out/.test(q.clue) && !/statement/.test(q.clue)) {
             spread++;
+            assert.doesNotMatch(q.clue, /average/, `NESA wording: mean, not average: "${q.clue}"`);
+            assert.match(q.clue, /a mean of \$\d+\$/, `equal means stated as a mean: "${q.clue}"`);
             const spans = spansOf(q.clue);
             const listSpan = spans.find(s => s.includes(','));
             const M = Number(spans.find(s => !s.includes(',')));
@@ -227,8 +243,23 @@ test('frequency-histogram Medium: fx column completed, then total fx or mean to 
     assert.ok(means > 0 && totals > 0, 'both Medium question types appear in the sample');
 });
 
+test('frequency-histogram Easy and Medium: varied contexts with matching axis titles, no filler lead', () => {
+    const easyTitles = new Set(), mediumTitles = new Set();
+    for (const q of runs('frequency-histogram', 'Easy')) {
+        easyTitles.add(q.diagram.xTitle);
+        assert.doesNotMatch(q.clue, /start at|students in total/, `no filler lead: "${q.clue}"`);
+    }
+    for (const q of runs('frequency-histogram', 'Medium')) {
+        mediumTitles.add(q.diagram.head[0].replace(/ \(x\)$/, ''));
+        assert.doesNotMatch(q.clue, /students in total|The table has/, `no filler lead: "${q.clue}"`);
+        assert.match(q.clue, /^The frequency table shows /, `table context first: "${q.clue}"`);
+    }
+    assert.ok(easyTitles.size >= 8, `at least 8 Easy contexts, got ${easyTitles.size}`);
+    assert.ok(mediumTitles.size >= 8, `at least 8 Medium contexts, got ${mediumTitles.size}`);
+});
+
 test('frequency-histogram Hard: median from a table or histogram, mean from a histogram', () => {
-    let medians = 0, evenN = 0, means = 0;
+    let medians = 0, evenN = 0, means = 0, splitMedians = 0;
     for (const q of runs('frequency-histogram', 'Hard')) {
         if (/mean/.test(q.clue)) {
             means++;
@@ -245,10 +276,18 @@ test('frequency-histogram Hard: median from a table or histogram, mean from a hi
             xs = expand(q.diagram.bins.map(b => b.freq), q.diagram.bins[0].label);
         }
         if (xs.length % 2 === 0) evenN++;
-        assert.equal(q.answer, String(medianOfList(xs)), `median: "${q.clue}"`);
+        const median = medianOfList(xs);
+        assert.equal(q.answer, String(median), `median: "${q.clue}"`);
+        // Even total whose two middle scores differ, so the median is a half-value such as 6.5.
+        if (!Number.isInteger(median)) {
+            splitMedians++;
+            assert.equal(xs.length % 2, 0, `split median needs an even total: "${q.clue}"`);
+            assert.equal(Math.abs(xs[xs.length / 2 - 1] - xs[xs.length / 2]), 1, `adjacent middle scores: "${q.clue}"`);
+        }
     }
     assert.ok(medians > 0 && means > 0, 'both Hard question types appear in the sample');
     assert.ok(evenN > 0, 'some medians come from an even total (average of two scores)');
+    assert.ok(splitMedians >= 5, `medians from two different middle scores: ${splitMedians}`);
 });
 
 // ---- Integration through the dispatcher --------------------------------------------
