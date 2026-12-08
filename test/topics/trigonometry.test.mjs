@@ -61,7 +61,9 @@ test('Trig application: angle of elevation matches atan2(height, distance)', () 
                 // place the two values consistently. Try both atan2 orderings.
                 const c1 = round1(Math.atan2(ns[1], ns[0]) * 180 / Math.PI);
                 const c2 = round1(Math.atan2(ns[0], ns[1]) * 180 / Math.PI);
-                assert.ok(approxEqual(c1, ans, 0.05) || approxEqual(c2, ans, 0.05),
+                // exam variant (ladder against a wall) gives the nearest degree
+                const tol = /\./.test(String(q.answer)) ? 0.05 : 0.51;
+                assert.ok(approxEqual(c1, ans, tol) || approxEqual(c2, ans, tol),
                     `${diff}/seed${seed}: elevation ${ans}° not in {${c1},${c2}} for ${ns[0]},${ns[1]}`);
                 checked++;
             }

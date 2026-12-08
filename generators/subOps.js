@@ -137,6 +137,7 @@ export const SUB_OPS = {
     // Right-Angled Triangles — trig intro (Stage 4) extending to applications
     // (angles of elevation/depression) and non-right triangles (Stage 5 Path)
     'Trigonometry': [
+        { key: 'trig-ratios',  label: 'Write trig ratios',       group: 'Right-angled triangles', stages: ['Stage 5'], outcome: 'MA5-TRG-C-01' },
         { key: 'find-side',    label: 'Find a side (SOHCAHTOA)', group: 'Right-angled triangles', outcome: 'MA5-TRG-C-01' },
         { key: 'find-angle',   label: 'Find an angle',           group: 'Right-angled triangles', outcome: 'MA5-TRG-C-01' },
         { key: 'applications', label: 'Elevation / depression',  group: 'Right-angled triangles', stages: ['Stage 5'], outcome: 'MA5-TRG-C-02' },
