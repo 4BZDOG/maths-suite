@@ -478,10 +478,11 @@ function surdsSimplifyMedium(rng) {
         const r = rc(rng, SQUAREFREE);
         const u1 = pick(rng, 2, 5), u2 = pick(rng, 2, 5), u3 = pick(rng, 2, 5);
         const c1 = pick(rng, 1, 3), c2 = pick(rng, 1, 3), c3 = pick(rng, 1, 3);
+        if (new Set([u1, u2, u3]).size < 3) return null; // three different surds, so none cancels or merges by sight
         const T = c1 * u1 + c2 * u2 - c3 * u3;      // coefficient of √r after simplifying
         if (T <= 0) return null;
         const R1 = u1 * u1 * r, R2 = u2 * u2 * r, R3 = u3 * u3 * r;
-        const expr = `${surdTerm(c1, R1)} + ${c2 === 1 ? '' : c2}\\sqrt{${R2}} - ${c3 === 1 ? '' : c3}\\sqrt{${R3}}`;
+        const expr = `${surdTerm(c1, R1)} + ${surdTerm(c2, R2)} - ${surdTerm(c3, R3)}`;
         if (T < 2) return null;                      // a coefficient of 1 is left implicit: keep the answer as a·√r
         const ans = surdTerm(T, r);
         return {
@@ -494,14 +495,14 @@ function surdsSimplifyMedium(rng) {
                 `Express $${expr}$ as a single surd in simplest form.`,
             ]),
             answer: `${T}√${r}`, answerDisplay: `$${ans}$`,
-            worked: `$\\sqrt{${R1}} = ${u1}\\sqrt{${r}}$, $\\sqrt{${R2}} = ${u2}\\sqrt{${r}}$ and $\\sqrt{${R3}} = ${u3}\\sqrt{${r}}$, so the total is $${ans}$.`,
+            worked: `$\\sqrt{${R1}} = ${surdTerm(u1, r)}$, $\\sqrt{${R2}} = ${surdTerm(u2, r)}$ and $\\sqrt{${R3}} = ${surdTerm(u3, r)}$, so the total is $${ans}$.`,
         };
     });
 }
 
 // surds-operate, Hard S2 (Path): find k in √k + c√r = d√r, e.g. √k + 2√5 = 5√5 gives k = 45.
 function surdsOperateHard(rng) {
-    const r = rc(rng, [2, 3, 5, 6, 7]), d = pick(rng, 2, 7), c = pick(rng, 1, d - 1);
+    const r = rc(rng, [2, 3, 5, 6, 7]), d = pick(rng, 3, 7), c = pick(rng, 1, d - 2); // d - c >= 2: k = r is trivial
     const g = d - c, k = g * g * r;
     const id = `\\sqrt{k} + ${surdTerm(c, r)} = ${surdTerm(d, r)}`;
     return {
