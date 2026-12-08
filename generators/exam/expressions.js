@@ -134,7 +134,7 @@ function _nonmonicReverse(rng) {
     for (let t = 0; t < 50; t++) {
         const p = rc(rng, [2, 3]), r = ri(rng, 1, 6), m = nz(rng, 1, 6);
         const k = p * m - r, C = -r * m;
-        if (k === 0) continue;
+        if (k === 0 || gcd(p, r) > 1) continue;       // (3x - 6) is not a factorised bracket
         return { clue: `Find $k$ and $m$ if\n$${p}x^2 + kx ${sg(C)} ${ab(C)} = (${p}x - ${r})(x + m)$`,
             answer: `k = ${k}, m = ${m}`, answerDisplay: `$k = ${k}$ and $m = ${m}$`,
             worked: `Comparing constant terms, $${C} = ${mTerm(-r)}$, so $m = ${m}$; comparing $x$ terms, $k = ${p} \\times ${par(m)} - ${r} = ${k}$` };

@@ -752,10 +752,11 @@ function _genExpandVariant(rng, diff) {
         }
         const A = p1 * p2, M = p1 * k2 + p2 * k1, C = k1 * k2;
         if (M === 0) continue;
+        if (gcd(p1, -k1) > 1 || gcd(p2, Math.abs(k2)) > 1) continue; // each bracket already in simplest form, never (5x - 5)
         const { tex, plain } = quadForm(A, M, C);
         const lead = A === 1 ? 'x^2' : `${A}x^2`;
         return { clue: `${verb}\n$${factorTex(p1, k1)}${factorTex(p2, k2)}$`, answer: plain, answerDisplay: `$${tex}$`,
-            worked: `FOIL: $${lead}$, the cross terms give $${M}x$, and $${k1} \\times (${k2}) = ${C}$, so $${tex}$` };
+            worked: `FOIL: $${lead}$, the cross terms give $${M === 1 ? '' : M === -1 ? '-' : M}x$, and $${k1} \\times (${k2}) = ${C}$, so $${tex}$` };
     }
     return null;
 }
