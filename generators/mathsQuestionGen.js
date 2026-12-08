@@ -13144,13 +13144,28 @@ function genTime(rng, diff, allowedOps) {
                 answer: '12:00 am', answerDisplay: '$12{:}00\\text{ am}$',
                 worked: '$24{:}00$ is the same moment as $00{:}00$ (midnight) $\\rightarrow 12{:}00\\text{ am}$' };
         }
-        // elapsed time between two 12-hour times where one is 12:xx (crossing noon or midnight)
-        const dur = 5 * ri(rng, 4, 80);
-        let startM, endM;
-        if (rng() < 0.5) { startM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11); endM = startM + dur; }
-        else { endM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11); startM = endM - dur; }
-        const crosses = norm(startM) + dur >= 1440;
-        return { clue: `A shift starts at ${d12(startM)} and finishes at ${d12(endM)}${crosses ? ' the next day' : ''}. Convert both times to 24-hour time, then calculate how many minutes the shift lasts.`,
+        const r2 = rng();
+        if (r2 < 0.5) {
+            // Sam's noon / midnight mistake: the student explains and corrects it.
+            const min = ri(rng, 0, 59);
+            if (rng() < 0.5) {
+                return { clue: `Sam says $12{:}${pad(min)}\\text{ pm}$ is $00{:}${pad(min)}$ in 24-hour time. Explain his error, then give the correct 24-hour time.`,
+                    answer: `12:${pad(min)}`, answerDisplay: `$12{:}${pad(min)}$`,
+                    worked: `12 pm is noon, so the hour stays $12$ $\\rightarrow 12{:}${pad(min)}$` };
+            }
+            return { clue: `Ali says $12{:}${pad(min)}\\text{ am}$ is $12{:}${pad(min)}$ in 24-hour time. Explain why he is wrong and give the correct 24-hour time.`,
+                answer: `00:${pad(min)}`, answerDisplay: `$00{:}${pad(min)}$`,
+                worked: `12 am is just after midnight, so the hour becomes $00$ $\\rightarrow 00{:}${pad(min)}$` };
+        }
+        // Elapsed time where one end is 12:xx am or 12:xx pm (the trip crosses noon or midnight).
+        const endM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 12, 40);
+        const startM = norm(endM - dur), crosses = startM + dur >= 1440;
+        const nd = crosses ? ' the next day' : '';
+        return { clue: rc(rng, [
+                `A bus leaves at ${disp(startM)} and arrives at ${d12(endM)}${nd}. How many minutes does the trip take?`,
+                `A train departs at ${disp(startM)} and reaches its stop at ${d12(endM)}${nd}. How long is the journey in minutes?`,
+                `Sam's coach leaves at ${disp(startM)} and arrives at ${d12(endM)}${nd}. How many minutes is the journey?`,
+            ]),
             answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
             worked: `${disp(startM)} to ${disp(endM)} $= ${dur}$ minutes` };
     }
@@ -13220,6 +13235,40 @@ function genTime(rng, diff, allowedOps) {
                 : `Morning hours are unchanged $\\rightarrow ${h12}{:}${pad(min)}\\text{ am}$` };
     }
 
+    // ---- Hard: two-part trips, a missing start time, and Sam's wrong length (not the Medium film / lesson wordings) ----
+    if (op === 'duration' && diff === 'Hard') {
+        const r = rng();
+        if (r < 0.35) {
+            const a = 5 * ri(rng, 4, 20), H = ri(rng, 1, 3), M = 5 * ri(rng, 1, 11), total = a + 60 * H + M;
+            return { clue: rc(rng, [
+                    `A trip has two parts. The first part takes $${a}$ minutes and the second part takes $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. How many minutes is the whole trip?`,
+                    `Sam's journey has two legs: $${a}$ minutes, then $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. How many minutes does the whole journey take?`,
+                    `A two-part tour takes $${a}$ minutes for the first part and $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes for the second. What is the total time in minutes?`,
+                ]),
+                answer: String(total), answerDisplay: `$${total}\\text{ min}$`,
+                worked: `$${a} + ${60 * H} + ${M} = ${total}$ minutes` };
+        }
+        if (r < 0.7) {
+            const H = ri(rng, 1, 3), M = 5 * ri(rng, 1, 11), dur = 60 * H + M;
+            const endM = ri(rng, 7, 22) * 60 + 5 * ri(rng, 0, 11), startM = endM - dur;
+            return { clue: rc(rng, [
+                    `Ali finished his run at ${disp(endM)} after running for $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. What time did he start?`,
+                    `A tour ends at ${disp(endM)}. It lasted $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. At what time did it start?`,
+                    `A concert finished at ${disp(endM)}. The concert lasted $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. What time did it begin?`,
+                ]),
+                answer: hm(startM), answerDisplay: disp(startM),
+                worked: `${disp(endM)} $- ${dur}\\text{ min} = $ ${disp(startM)}` };
+        }
+        const s = ri(rng, 6, 19) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 7, 48), e = s + dur;
+        const wrongLen = dur + rc(rng, [40, 20, -20]);
+        return { clue: rc(rng, [
+                `Sam says the film from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain his mistake, then give the correct length of the film in minutes.`,
+                `Mia works out that the lesson from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain her error and give the correct number of minutes.`,
+            ]),
+            answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
+            worked: `${disp(s)} to ${disp(e)} $= ${dur}$ minutes` };
+    }
+
     if (op === 'duration' && rng() < 0.35) {
         // Two analogue clocks: how long between the start and finish times?
         const startH = ri(rng, 1, 9), startM = 5 * ri(rng, 0, 11);
@@ -13276,32 +13325,51 @@ function genTime(rng, diff, allowedOps) {
             worked: `$${addMin}\\text{ minutes}$` };
     }
 
-    // zones — offset stated explicitly; the asked city is tagged ahead/behind.
-    const PAIRS = diff === 'Easy'
-        ? [['Sydney', 'Perth', 180], ['Sydney', 'Brisbane', 60], ['Sydney', 'Darwin', 90]]
-        : [['Sydney', 'Perth', 180], ['Sydney', 'Brisbane', 60], ['Sydney', 'Adelaide', 30],
-           ['Adelaide', 'Perth', 90], ['Sydney', 'Darwin', 90]];
+    // zones — standard time throughout (no daylight saving, so every offset is fixed):
+    // Sydney is 2 h ahead of Perth, 30 min ahead of Adelaide and Darwin, and Adelaide is 1.5 h ahead of Perth.
+    const PAIRS = [['Sydney', 'Perth', 120], ['Sydney', 'Adelaide', 30], ['Sydney', 'Darwin', 30], ['Adelaide', 'Perth', 90]];
     const [cityA, cityB, offMin] = rc(rng, PAIRS);   // A is offMin minutes ahead of B
     const offTxt = offMin % 60 === 0 ? `$${offMin / 60}$ ${offMin === 60 ? 'hour' : 'hours'}` : `$${offMin}$ minutes`;
-    const baseM = ri(rng, 6, 20) * 60 + (offMin % 60 === 0 ? 0 : rc(rng, [0, 30]));
+    const STD = ' (standard time)';
 
-    if (diff === 'Hard' && rng() < 0.5) {
-        // flight: depart A, fly D hours, destination B is "behind" → arrival local
-        const askAhead = rng() < 0.5;            // destination ahead(+) or behind(−)
+    if (diff === 'Hard') {
+        const askAhead = rng() < 0.5;            // destination ahead (+) or behind (−) the given city
         const given = askAhead ? cityB : cityA;
         const dest = askAhead ? cityA : cityB;
-        const D = ri(rng, 2, 6);
-        const arrM = baseM + D * 60 + (askAhead ? offMin : -offMin);
-        return { clue: `A flight leaves ${given} at ${disp(baseM)} and lasts $${D}$ hours. ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}. What is the local arrival time in ${dest}?`,
-            answer: hm(arrM), answerDisplay: disp(arrM),
-            worked: `${disp(baseM)} $+ ${D}\\text{ h} ${askAhead ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(arrM)}` };
+        const sign = askAhead ? 1 : -1;
+        if (rng() < 0.6) {
+            // flight with hours and minutes, departing late enough to cross midnight in some cases
+            const startM = ri(rng, 6, 23) * 60 + 5 * ri(rng, 0, 11);
+            const flightMin = 60 * ri(rng, 2, 6) + 5 * ri(rng, 0, 11);
+            const arrM = startM + flightMin + sign * offMin;
+            const fTxt = `$${Math.floor(flightMin / 60)}$ hours${flightMin % 60 ? ` $${flightMin % 60}$ minutes` : ''}`;
+            const clue = rc(rng, [
+                `A flight leaves ${given} at ${disp(startM)} and lasts ${fTxt}. ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}. What is the local arrival time in ${dest}?`,
+                `A plane takes off from ${given} at ${disp(startM)}. The flight time is ${fTxt} and ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}. Give the local arrival time in ${dest} in 24-hour time.`,
+                `A flight departs ${given} at ${disp(startM)} and flies for ${fTxt}. Allowing for the time difference (${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}), what is the arrival time in ${dest}?`,
+            ]);
+            return { clue, answer: hm(arrM), answerDisplay: disp(arrM),
+                worked: `${disp(startM)} $+ ${flightMin}\\text{ min} = $ ${disp(startM + flightMin)}, then $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(arrM)}` };
+        }
+        // Sam uses the wrong offset (an hour out): he has to be corrected.
+        const T = ri(rng, 6, 22) * 60 + 5 * ri(rng, 0, 11);
+        const correct = T + sign * offMin;
+        const wrong = correct + rc(rng, [60, -60]);
+        const clue = rc(rng, [
+            `Sam says that when it is ${disp(T)} in ${given}, it is ${disp(wrong)} in ${dest}${STD}. Explain his error, then give the correct time in ${dest} in 24-hour time.`,
+            `Alex works out the time in ${dest} as ${disp(wrong)} when it is ${disp(T)} in ${given}${STD}. Explain the mistake and give the correct time in ${dest}.`,
+            `A call is made from ${given} at ${disp(T)}. Jo says the time in ${dest} is ${disp(wrong)}${STD}. Explain why Jo is wrong and give the correct time in ${dest}.`,
+        ]);
+        return { clue, answer: hm(correct), answerDisplay: disp(correct),
+            worked: `${disp(T)} $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(correct)}; the time given is one hour out` };
     }
 
     const askAhead = rng() < 0.5;
     const given = askAhead ? cityB : cityA;
     const asked = askAhead ? cityA : cityB;
+    const baseM = ri(rng, 6, 20) * 60 + (offMin % 60 === 0 ? 0 : rc(rng, [0, 30]));
     const targetM = baseM + (askAhead ? offMin : -offMin);
-    return { clue: `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}?`,
+    return { clue: `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}?`,
         answer: hm(targetM), answerDisplay: disp(targetM),
         worked: `${disp(baseM)} ${askAhead ? '+' : '-'} ${offTxt} $= $ ${disp(targetM)}` };
 }
