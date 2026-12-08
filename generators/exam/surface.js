@@ -169,7 +169,8 @@ function hardDomePaint(rng) {
     return {
         clue,
         answer: money(cost), ...moneyAnswer(clue, cost),
-        worked: `Curved area $2\\pi r^2 = 2\\pi \\times ${r}^2 = ${dp(2 * PI * r * r, 2)}$ m², so cost $= ${dp(2 * PI * r * r, 2)} \\times ${money(price)} = \\$${money(cost)}$.`,
+        // Round only at the end: 402.12 × 15 would give $6031.80, not the true $6031.86.
+        worked: `Curved area $2\\pi \\times ${r}^2 \\approx ${dp(2 * PI * r * r, 2)}$ m², so cost $= 2\\pi \\times ${r}^2 \\times ${money(price)} = \\$${money(cost)}$ (unrounded area).`,
     };
 }
 
