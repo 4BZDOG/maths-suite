@@ -56,11 +56,58 @@ function collect(topic, op, diffs, seeds, count = 6) {
 }
 const tag = ({ diff, seed, q }) => `${diff}/seed${seed}: ${q.clue.replace(/\n/g, ' | ')} → ${q.answer}`;
 
+// ---- exam-style Path variants (generators/exam/expressions.js) --------------------
+// Multiple-choice items key a letter; their maths is checked in the keyed option.
+const keyedOption = (q) => q.clue.match(new RegExp(`\\(${q.answer}\\) \\$([^$]+)\\$`))[1];
+const isMC = (q) => /^[A-D]$/.test(q.answer);
+// Grouping (a and b stand for x and y): the keyed factorisation equals the expression.
+function verifyGroupingMC(item) {
+    const { q } = item;
+    const xy = (s) => s.replace(/a/g, 'x').replace(/b/g, 'y').replace(/\s/g, '');
+    const expr = xy(spans(q.clue)[0]);
+    const keyed = xy(keyedOption(q));
+    for (const [x, y] of [[2, 3], [-1, 5], [4, -2], [0.5, 7]]) {
+        assert.ok(close(evalAlg(expr, { x, y }), evalAlg(keyed, { x, y }), 1e-9), tag(item));
+    }
+    assert.ok(/^\(x[+-]\d+\)\(y[+-]\d+\)$/.test(keyed), `keyed factorisation is bilinear: ${tag(item)}`);
+    assert.ok(/^Which is the factorised form of/.test(q.clue), tag(item));
+}
+// Non-monic exam variants: the rectangle (perimeter from the other side), the reverse
+// k and m (identity with the stated values), and c x² - d factorised fully.
+const isNewNonmonic = (q) => /rectangle|Find \$k\$ and \$m\$ if|\n\$\d+x\^2 - \d+\$$/.test(q.clue);
+function verifyNonmonicNew(item) {
+    const { q } = item;
+    if (/rectangle/.test(q.clue)) {
+        const [area, side] = spans(q.clue);
+        for (const x of [2, 5, 0.5, 3]) {
+            const width = evalAlg(area, { x }) / evalAlg(side, { x });
+            assert.ok(close(2 * (width + evalAlg(side, { x })), evalAlg(q.answer, { x }), 1e-9), tag(item));
+        }
+        return;
+    }
+    if (/Find \$k\$ and \$m\$ if/.test(q.clue)) {
+        const [lhs, rhs] = spans(q.clue).find(s => s.includes('=')).split(' = ');
+        const K = Number(q.answer.match(/k = (-?\d+)/)[1]), M = Number(q.answer.match(/m = (-?\d+)/)[1]);
+        const withKM = (s) => s.replace(/k/g, `(${K})`).replace(/m/g, `(${M})`);
+        for (const x of [-3, 2, 0.5, 5]) {
+            assert.ok(close(evalAlg(withKM(lhs), { x }), evalAlg(withKM(rhs), { x }), 1e-9), tag(item));
+        }
+        return;
+    }
+    // c x² - d: the stated factorisation is c(x - p)(x + p) and expands back to the clue
+    const expr = spans(q.clue)[0];
+    for (const x of [-3, 2, 0.5, 5]) {
+        assert.ok(close(evalAlg(expr, { x }), evalAlg(q.answer, { x }), 1e-9), tag(item));
+    }
+    assert.match(q.answer, /^\d+\(x-\d+\)\(x\+\d+\)$/, tag(item));
+}
+
 // ---------- Algebra: factorise by grouping -------------------------
 test('Algebra factorise-grouping: factors expand to the expression; difficulty progression', () => {
     const seen = { Easy: 0, Medium: 0, Hard: 0, hardRearr: 0, hardCubic: 0 };
     for (const item of collect('Algebra', 'factorise-grouping', DIFFS, 120)) {
         const { diff, q } = item;
+        if (isMC(q)) { verifyGroupingMC(item); seen[diff]++; continue; }
         const expr = spans(q.clue)[0];
         for (const [x, y] of [[2, 3], [-1, 5], [4, -2], [0.5, 7]]) {
             assert.ok(close(evalAlg(expr, { x, y }), evalAlg(q.answer, { x, y }), 1e-9), tag(item));
@@ -101,6 +148,7 @@ test('Algebra factorise-nonmonic: expands back; a = 2 (Easy), ≤ 4 (Medium), �
     const seen = { Easy: 0, Medium: 0, Hard: 0, hardK: 0, neg: 0 };
     for (const item of collect('Algebra', 'factorise-nonmonic', DIFFS, 150)) {
         const { diff, q } = item;
+        if (isNewNonmonic(q)) { verifyNonmonicNew(item); seen[diff]++; continue; }
         const expr = spans(q.clue)[0];
         for (const x of [-3, -1, 0, 2, 5, 0.5]) {
             assert.ok(close(evalAlg(expr, { x }), evalAlg(q.answer, { x }), 1e-9), tag(item));

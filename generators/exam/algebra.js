@@ -572,9 +572,23 @@ function fracPlain(n, d, v) {
 // ---- Algebra / alg-fractions-core (exclusive; Stage 5 Core, MA5-ALG-C-01) ----
 // Fractions with numerical denominators: add/subtract, fill the boxes over a
 // common denominator, divide each term, add/multiply/divide fractions, and
-// binomial numerators that are expanded and collected.
-const FRAC_VERBS = ['Simplify:', 'Simplify fully:', 'Write as a single fraction in simplest form:',
-    'Calculate and simplify:', 'Find and simplify:'];
+// binomial numerators that are expanded and collected. Every given fraction is
+// in lowest terms: each numerical coefficient is coprime with its denominator,
+// and a divisor p/q has gcd(p, q) = 1 and q ≠ 1, so the question never shows
+// 4/2 or 4s/6. (Divide-every-term numerators such as (6x + 4y)/2 are the skill
+// itself and are the one deliberate exception.)
+const FRAC_VERBS = ['Simplify:', 'Simplify fully:', 'Write as a single fraction:'];
+// A value in [lo, hi] coprime with d. 1 is always coprime, so this never fails.
+function coprimeIn(rng, lo, hi, d) {
+    const pool = [];
+    for (let n = lo; n <= hi; n++) if (gcd(n, d) === 1) pool.push(n);
+    return pool.length ? rc(rng, pool) : 1;
+}
+const absGcd = (a, b) => gcd(Math.abs(a), Math.abs(b));
+// Worked line: name the simplified form only when simplifying changed something.
+const simplifiesTo = (changed, disp) => (changed ? `, which simplifies to $${disp}$` : '');
+// k(inner) with k = 1 written as just the bracket.
+const timesBr = (k, inner) => (k === 1 ? `(${inner})` : `${k}(${inner})`);
 function _genAlgFractionsCore(rng, diff) {
     const v = rc(rng, VARS);
     const verb = rc(rng, FRAC_VERBS);
@@ -582,7 +596,8 @@ function _genAlgFractionsCore(rng, diff) {
         const k = ri(rng, 0, 2);
         if (k === 0) {                       // same denominator, add or subtract
             const d = ri(rng, 2, 12), sub = rng() < 0.4;
-            const c1 = ri(rng, 2, 9), c2 = sub ? ri(rng, 1, c1 - 1) : ri(rng, 1, 9);
+            const c1 = coprimeIn(rng, 2, 9, d);
+            const c2 = sub ? coprimeIn(rng, 1, c1 - 1, d) : coprimeIn(rng, 1, 9, d);
             const num = sub ? c1 - c2 : c1 + c2, op = sub ? '-' : '+';
             const [n, dd] = reduce(num, d);
             return { clue: `${verb}\n$\\frac{${numTex(c1, v)}}{${d}} ${op} \\frac{${numTex(c2, v)}}{${d}}$`,
@@ -592,7 +607,7 @@ function _genAlgFractionsCore(rng, diff) {
         if (k === 1) {                       // fill the boxes over a common denominator
             let p, q, L;
             do { p = rc(rng, [2, 3, 4, 5, 6]); q = rc(rng, [2, 3, 4, 5, 6]); L = lcm(p, q); } while (L === p || L === q);
-            const c1 = ri(rng, 1, 4), c2 = ri(rng, 1, 4);
+            const c1 = coprimeIn(rng, 1, 4, p), c2 = coprimeIn(rng, 1, 4, q);
             const N1 = c1 * (L / p), N2 = c2 * (L / q);
             const [n, dd] = reduce(N1 + N2, L);
             return { clue: `Fill in the boxes, then simplify:\n$\\frac{${numTex(c1, v)}}{${p}} + \\frac{${numTex(c2, v)}}{${q}} = \\frac{${BOX}}{${L}} + \\frac{${BOX}}{${L}}$`,
@@ -616,14 +631,15 @@ function _genAlgFractionsCore(rng, diff) {
             for (let t = 0; t < 100; t++) {
                 const p = ri(rng, 2, 9), q = ri(rng, 2, 9);
                 if (p === q) continue;
-                const c1 = ri(rng, 1, 5), c2 = ri(rng, 1, 5);
+                const c1 = coprimeIn(rng, 1, 5, p), c2 = coprimeIn(rng, 1, 5, q);
                 const L = lcm(p, q), A = c1 * (L / p), B = c2 * (L / q);
                 const num = sub ? A - B : A + B;
                 if (num <= 0) continue;
                 const [n, dd] = reduce(num, L);
+                const changed = n !== num || dd !== L;
                 return { clue: `${verb}\n$\\frac{${numTex(c1, v)}}{${p}} ${op} \\frac{${numTex(c2, v)}}{${q}}$`,
                     answer: fracPlain(n, dd, v), answerDisplay: `$${fracTex(n, dd, v)}$`,
-                    worked: `Common denominator $${L}$: $\\frac{${numTex(A, v)}}{${L}} ${op} \\frac{${numTex(B, v)}}{${L}} = \\frac{${numTex(num, v)}}{${L}}$, which simplifies to $${fracTex(n, dd, v)}$` };
+                    worked: `Common denominator $${L}$: $\\frac{${numTex(A, v)}}{${L}} ${op} \\frac{${numTex(B, v)}}{${L}} = \\frac{${numTex(num, v)}}{${L}}$${simplifiesTo(changed, fracTex(n, dd, v))}` };
             }
             return null;
         }
@@ -635,19 +651,23 @@ function _genAlgFractionsCore(rng, diff) {
                     answer: fracPlain(1, a, w), answerDisplay: `$${fracTex(1, a, w)}$`,
                     worked: `Multiply the numerators and the denominators, $\\frac{${u}${w}}{${a}${u}}$, then cancel $${u}$ to get $${fracTex(1, a, w)}$` };
             }
-            const p = ri(rng, 2, 6), q = ri(rng, 2, 9), r = ri(rng, 2, 9), s = ri(rng, 2, 6);
+            const q = ri(rng, 2, 9), s = ri(rng, 2, 6);
+            const p = coprimeIn(rng, 2, 6, q), r = coprimeIn(rng, 2, 9, s);
             const [n, dd] = reduce(p * r, q * s);
+            const changed = n !== p * r || dd !== q * s;
             return { clue: `${verb}\n$\\frac{${numTex(p, u)}}{${q}} \\times \\frac{${r}}{${s}${u}}$`,
                 answer: fracPlain(n, dd, ''), answerDisplay: `$${fracTex(n, dd, '')}$`,
-                worked: `Cancel $${u}$ to get $\\frac{${p * r}}{${q * s}}$, which simplifies to $${fracTex(n, dd, '')}$` };
+                worked: `Cancel $${u}$ to get $\\frac{${p * r}}{${q * s}}$${simplifiesTo(changed, fracTex(n, dd, ''))}` };
         }
         // k === 3: divide by a fraction (multiply by the reciprocal)
         const u = rc(rng, VARS);
-        const a = ri(rng, 2, 9), p = ri(rng, 2, 6), b = ri(rng, 2, 9), q = ri(rng, 2, 6);
+        const p = ri(rng, 2, 6), q = ri(rng, 2, 6);
+        const a = coprimeIn(rng, 2, 9, p), b = coprimeIn(rng, 2, 9, q);
         const [n, dd] = reduce(a * q, p * b);
+        const changed = n !== a * q || dd !== p * b;
         return { clue: `${verb}\n$\\frac{${numTex(a, u)}}{${p}} \\div \\frac{${b}}{${q}}$`,
             answer: fracPlain(n, dd, u), answerDisplay: `$${fracTex(n, dd, u)}$`,
-            worked: `Multiply by the reciprocal: $\\frac{${numTex(a, u)}}{${p}} \\times \\frac{${q}}{${b}} = \\frac{${numTex(a * q, u)}}{${p * b}}$, which simplifies to $${fracTex(n, dd, u)}$` };
+            worked: `Multiply by the reciprocal: $\\frac{${numTex(a, u)}}{${p}} \\times \\frac{${q}}{${b}} = \\frac{${numTex(a * q, u)}}{${p * b}}$${simplifiesTo(changed, fracTex(n, dd, u))}` };
     }
     // Hard
     const kh = ri(rng, 0, 3);
@@ -657,6 +677,8 @@ function _genAlgFractionsCore(rng, diff) {
             const p = ri(rng, 2, 6), q = ri(rng, 2, 6);
             if (p === q) continue;
             const al = ri(rng, 1, 3), be = sgn(rng) * ri(rng, 1, 6), ga = ri(rng, 1, 3), de = sgn(rng) * ri(rng, 1, 6);
+            // each given numerator is in lowest terms over its denominator
+            if (absGcd(absGcd(al, be), p) !== 1 || absGcd(absGcd(ga, de), q) !== 1) continue;
             const L = lcm(p, q);
             const A = (L / p) * al + (sub ? -1 : 1) * (L / q) * ga;
             const B = (L / p) * be + (sub ? -1 : 1) * (L / q) * de;
@@ -667,10 +689,11 @@ function _genAlgFractionsCore(rng, diff) {
             const t2 = polyTex([{ c: ga, v }, { c: de, v: '' }]);
             const top = polyTex([{ c: nA, v }, { c: nB, v: '' }]);
             const disp = dd === 1 ? top : `\\frac{${top}}{${dd}}`;
+            const expanded = `\\frac{${timesBr(L / p, t1)} ${op} ${timesBr(L / q, t2)}}{${L}} = \\frac{${polyTex([{ c: A, v }, { c: B, v: '' }])}}{${L}}`;
             return { clue: `${verb}\n$\\frac{${t1}}{${p}} ${op} \\frac{${t2}}{${q}}$`,
                 answer: dd === 1 ? top.replace(/ /g, '') : `(${top.replace(/ /g, '')})/${dd}`,
                 answerDisplay: `$${disp}$`,
-                worked: `Put both over $${L}$, expand and collect: $\\frac{${polyTex([{ c: A, v }, { c: B, v: '' }])}}{${L}}$, which simplifies to $${disp}$` };
+                worked: `Put both over $${L}$ and expand: $${expanded}$${g !== 1 ? ` = $${disp}$` : ''}` };
         }
         return null;
     }
@@ -678,17 +701,20 @@ function _genAlgFractionsCore(rng, diff) {
     const B0 = sgn(rng) * ri(rng, 1, 6);
     const fac = `${v} ${B0 < 0 ? '-' : '+'} ${Math.abs(B0)}`;
     if (kh === 2) {
-        const a = ri(rng, 2, 6), c = ri(rng, 2, 9), d = ri(rng, 2, 9);
+        const c = ri(rng, 2, 9), d = ri(rng, 2, 9), a = coprimeIn(rng, 2, 6, c);
         const [n, dd] = reduce(a * d, c);
+        const changed = n !== a * d || dd !== c;
         return { clue: `${verb}\n$\\frac{${a}(${fac})}{${c}} \\times \\frac{${d}}{${fac}}$`,
             answer: fracPlain(n, dd, ''), answerDisplay: `$${fracTex(n, dd, '')}$`,
-            worked: `Cancel $(${fac})$: $\\frac{${a * d}}{${c}}$, which simplifies to $${fracTex(n, dd, '')}$` };
+            worked: `Cancel $(${fac})$ to get $\\frac{${a * d}}{${c}}$${simplifiesTo(changed, fracTex(n, dd, ''))}` };
     }
-    const a = ri(rng, 2, 6), c = ri(rng, 2, 9), e = ri(rng, 2, 6), f = ri(rng, 2, 9);
+    const c = ri(rng, 2, 9), f = ri(rng, 2, 9);
+    const a = coprimeIn(rng, 2, 6, c), e = coprimeIn(rng, 2, 6, f);
     const [n, dd] = reduce(a * f, c * e);
+    const changed = n !== a * f || dd !== c * e;
     return { clue: `${verb}\n$\\frac{${a}(${fac})}{${c}} \\div \\frac{${e}(${fac})}{${f}}$`,
         answer: fracPlain(n, dd, ''), answerDisplay: `$${fracTex(n, dd, '')}$`,
-        worked: `Multiply by the reciprocal and cancel $(${fac})$: $\\frac{${a * f}}{${c * e}}$, which simplifies to $${fracTex(n, dd, '')}$` };
+        worked: `Multiply by the reciprocal and cancel $(${fac})$ to get $\\frac{${a * f}}{${c * e}}$${simplifiesTo(changed, fracTex(n, dd, ''))}` };
 }
 
 // ---- Algebra / expand (extra: negative constants, leading coefficient above 1) ----

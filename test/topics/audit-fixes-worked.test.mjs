@@ -97,11 +97,23 @@ test('Indices / divisibility / Hard: the placeholder ? is not followed by a stra
 
 // Evaluate a display numerator such as "3x - 6" or "-x + 4" at a given x.
 const numeratorAt = (expr, x) => Function('x', `return ${expr.replace(/(\d)x/g, '$1*x')};`)(x);
+// Exam variant (Path, cancelling): (x² - c²)/(x² + (c + q)x + cq) = (x - c)/(x + q), checked numerically from the clue.
+const polyAt = (s, x) => Function('x', `return ${s.replace(/\^/g, '**').replace(/(\d)x/g, '$1*x')};`)(x);
+const gcdOf = (a, b) => (b ? gcdOf(b, a % b) : a);
+function verifyCancellation(q) {
+    const [, num, den] = q.clue.match(/\\dfrac\{([^{}]+)\}\{([^{}]+)\}/);
+    const [, an, ad] = q.answerDisplay.match(/\\dfrac\{([^{}]+)\}\{([^{}]+)\}/);
+    for (const x of [0.5, 2.5, -1.5, 7.5]) {
+        assert.ok(Math.abs(polyAt(num, x) / polyAt(den, x) - polyAt(an, x) / polyAt(ad, x)) < 1e-9,
+            `${q.clue} = ${q.answerDisplay} at x = ${x}`);
+    }
+}
 
 test('Algebra / alg-fractions / Medium: the answer is the collected numerator over (x + m)(x + n)', () => {
     let checked = 0;
     for (const seed of SEEDS) {
         for (const q of genKey('Algebra', 'alg-fractions', 'Medium', seed)) {
+            if (/\\dfrac\{x\^2 - \d+\}\{x\^2/.test(q.clue)) { verifyCancellation(q); continue; }
             const m =q.clue.match(/\\frac\{(\d+)\}\{x \+ (\d+)\} - \\frac\{(\d+)\}\{x \+ (\d+)\}/);
             assert.ok(m, `unexpected clue: ${q.clue}`);
             const [, a, mm, b, nn] = m.map(Number);
@@ -148,7 +160,16 @@ test('Algebra / alg-fractions / Easy: no "1x" coefficient and the worked chain n
 test('Algebra / alg-fractions / Hard: the answer is already in simplest form (x - a)/(x + b)', () => {
     for (const seed of SEEDS) {
         for (const q of genKey('Algebra', 'alg-fractions', 'Hard', seed)) {
-            assert.match(q.answerDisplay, /^\$\\dfrac\{x - \d+\}\{x \+ \d+\}\$$/, q.answerDisplay);
+            if (/^\$\\frac\{\d+\}\{\d+\}\$$/.test(q.answerDisplay)) {
+                // exam variant (multi-step sum): a number in lowest terms
+                const [n, d] = q.answerDisplay.match(/\d+/g).map(Number);
+                assert.equal(gcdOf(n, d), 1, q.answerDisplay);
+            } else if (/^\$A = -?\d+\$ and \$B = -?\d+\$$/.test(q.answerDisplay)) {
+                // exam variant (partial fractions): the constants are non-zero
+                assert.ok(q.answerDisplay.match(/-?\d+/g).every(v => Number(v) !== 0), q.answerDisplay);
+            } else {
+                assert.match(q.answerDisplay, /^\$\\dfrac\{x - \d+\}\{x \+ \d+\}\$$/, q.answerDisplay);
+            }
         }
     }
 });

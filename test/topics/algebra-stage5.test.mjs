@@ -28,9 +28,22 @@ test('Algebra (Stage 5) expand: factored clue equals expanded answer', () => {
             const qs = genStage5({ topic: 'Algebra', difficulty: diff, count: 6, seed,
                 subOpsFilter: { Algebra: ['expand'] } });
             for (const q of qs) {
+                // exam variant (reverse): the stated a and b make (x + a)(x - c) equal the right-hand side
+                const rev = q.clue.match(/\$\(x \+ a\)\(x - (\d+)\) = ([^$]+)\$/);
+                if (rev) {
+                    const [A, B] = q.answer.match(/-?\d+/g).map(Number);
+                    for (const x of [-2, -1, 2, 3, 5]) {
+                        assert.ok(approxEqual(evalAt(`(x + ${A})(x - ${rev[1]})`, x), evalAt(rev[2].replace(/\bb\b/, `(${B})`), x)),
+                            `${diff}/seed${seed}: ${q.clue} with a=${A}, b=${B}`);
+                    }
+                    checked++;
+                    continue;
+                }
                 const m = q.clue.match(/\$([^$]+)\$/);
                 if (!m) continue;
-                const clue = m[1], ans = q.answer;
+                // exam variant (multiple choice): the keyed option is the expansion
+                const keyed = /^[A-D]$/.test(q.answer) ? q.clue.match(new RegExp(`\\(${q.answer}\\) \\$([^$]+)\\$`))[1] : q.answer;
+                const clue = m[1], ans = keyed;
                 for (const x of [-2, -1, 2, 3, 5]) {
                     assert.ok(approxEqual(evalAt(clue, x), evalAt(ans, x)),
                         `${diff}/seed${seed}: ${clue} ≠ ${ans} at x=${x}`);
