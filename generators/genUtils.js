@@ -61,6 +61,13 @@ export const _are = (v) => (v === 1 ? '$1$ is' : `$${v}$ are`);
 export const _P = (v, noun, many) => `$${v}$ ${v === 1 ? noun : (many || noun + 's')}`;
 
 // Negative numbers get brackets when they follow a minus sign: 5 - (-3), never 5 - -3.
+// "a" or "an" before a number read aloud: an 8, an 11, an 18, an 80, an 11 000.
+export function aAn(n) {
+    const s = String(Math.abs(Math.trunc(Number(n))));
+    if (s[0] === '8') return 'an';
+    if (s.length % 3 === 2 && (s.startsWith('11') || s.startsWith('18'))) return 'an';
+    return 'a';
+}
 export const par = (n) => (n < 0 ? `(${n})` : `${n}`);
 
 export function round(n, dp) { const f = Math.pow(10, dp); return Math.round(n * f) / f; }

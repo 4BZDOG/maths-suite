@@ -91,7 +91,8 @@ maths-suite/
 │   ├── repeatKey.js           # mathsKey()/answerIdentity(): no repeated maths on a page
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
-│       └── number.js / algebra.js / measurement.js
+│       └── number.js / algebra.js / measurement.js / … (one module per area,
+│           e.g. nonlinear.js, geometry.js, surface.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -348,6 +349,10 @@ themes for visual QA.
   `test/topics/worked-*.test.mjs` check every sub-op × difficulty.
 - **Easy and Hard differ in kind**, not just number size (see
   `test/topics/difficulty-progression.test.mjs` and `progression-*.test.mjs`).
+  **Medium and Hard differ in kind too**: at most 30% of an option's Hard clue
+  shapes may also appear at Medium (`test/topics/medium-hard-distinct.test.mjs`).
+  Give Hard a multi-step, worded-context, reverse (missing-number) or
+  error-spotting form.
 - **No repeated maths on a page**: the dispatcher skips a candidate whose maths
   key and answer match a question already on the page
   (`generators/repeatKey.js`: the key is every `$…$` span, or the diagram's

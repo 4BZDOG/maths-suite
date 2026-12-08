@@ -56,6 +56,7 @@ function oneStep(clue) {
     }
     if ((m = clue.match(/\$([a-z]) \+ (\d+) = (-?\d+)\$/))) return Number(m[3]) - Number(m[2]);
     if ((m = clue.match(/\$-(\d+)([a-z]) = (-?\d+)\$/))) return Number(m[3]) / -Number(m[1]);
+    if ((m = clue.match(/A number \$([a-z])\$ is multiplied by \$-(\d+)\$ to give \$(-?\d+)\$/))) return Number(m[3]) / -Number(m[2]);
     if ((m = clue.match(/\$(-?\d+) = -(\d+)([a-z])\$/))) return Number(m[1]) / -Number(m[2]);
     if ((m = clue.match(/\$(-?\d+) = \\dfrac\{([a-z])\}\{(-?\d+)\}\$/))) return Number(m[1]) * Number(m[3]);
     return undefined;

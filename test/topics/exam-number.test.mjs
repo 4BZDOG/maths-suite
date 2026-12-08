@@ -167,6 +167,23 @@ const VERIFY = {
             assert.ok(near(Number(q.answer), Number(unit[1]) / k, 1e-12), `unit decimal: "${q.clue}"`);
             return;
         }
+        // Hard wordings: counting units of a place, adding hundredths, the halfway decimal.
+        const count = q.clue.match(/^How many (thousandths|hundredths) (?:are in|make up) \$([\d.]+)\$\?/);
+        if (count) {
+            const k = count[1] === 'thousandths' ? 1000 : 100;
+            assert.ok(near(Number(q.answer), Number(count[2]) * k, 1e-9), `unit count: "${q.clue}"`);
+            return;
+        }
+        const plus = q.clue.match(/^What is \$([\d.]+)\$ plus \$(\d+)\$ hundredths\?/);
+        if (plus) {
+            assert.ok(near(Number(q.answer), Number(plus[1]) + Number(plus[2]) / 100, 1e-9), `add hundredths: "${q.clue}"`);
+            return;
+        }
+        const half = q.clue.match(/halfway between \$([\d.]+)\$ and \$([\d.]+)\$/);
+        if (half) {
+            assert.ok(near(Number(q.answer), (Number(half[1]) + Number(half[2])) / 2, 1e-9), `halfway: "${q.clue}"`);
+            return;
+        }
         const names = { 2: 'hundreds', 1: 'tens', 0: 'ones', '-1': 'tenths', '-2': 'hundredths', '-3': 'thousandths' };
         const sp = spans(q.clue);
         // "In the number $N$, ..." gives the number first; the other wordings give the digit first.

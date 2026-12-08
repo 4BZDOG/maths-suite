@@ -289,6 +289,35 @@ function largestOrSmallest(rng, wantMax) {
         [`$${best.txt}$`, ...vals.filter(x => x !== best).map(x => `$${x.txt}$`)]);
     return { ...mc, worked: `Compare digits place by place: $${best.txt}$ is the ${wantMax ? 'largest' : 'smallest'}, so answer ${mc.answer}` };
 }
+// Hard place value: counting units of a place, adding hundredths and finding a decimal
+// halfway between two others. Medium digit and ordering wordings are not used here.
+function countUnits(rng) {
+    if (rng() < 0.5) {
+        const N = pick(rng, 101, 9999);                 // thousandths
+        const txt = decStr(N, -3);
+        return { clue: rc(rng, [`How many thousandths are in $${txt}$?`, `How many thousandths make up $${txt}$?`]),
+            answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 1000 = ${N}$` };
+    }
+    const N = pick(rng, 101, 999);                      // hundredths
+    const txt = decStr(N, -2);
+    return { clue: rc(rng, [`How many hundredths are in $${txt}$?`, `How many hundredths make up $${txt}$?`]),
+        answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 100 = ${N}$` };
+}
+function addHundredths(rng) {
+    const X = pick(rng, 101, 9999), k = pick(rng, 2, 99);   // X hundredths plus k hundredths
+    const sum = (X + k) / 100;
+    return { clue: `What is $${decStr(X, -2)}$ plus $${k}$ hundredths?`, answer: String(sum), answerDisplay: `$${sum}$`,
+        worked: `$${decStr(X, -2)} + ${decStr(k, -2)} = ${sum}$` };
+}
+function halfwayDecimal(rng) {
+    const A = pick(rng, 101, 9899), B = pick(rng, 101, 9899);
+    if (A === B) return null;
+    const a = Math.min(A, B), b = Math.max(A, B);
+    const mid = (a + b) / 200;                          // exact to three decimal places
+    return { clue: `What decimal is exactly halfway between $${decStr(a, -2)}$ and $${decStr(b, -2)}$?`,
+        answer: String(mid), answerDisplay: `$${mid}$`,
+        worked: `$(${decStr(a, -2)} + ${decStr(b, -2)}) \\div 2 = ${mid}$` };
+}
 function placeValue(rng, diff) {
     if (diff === 'Easy') {
         const k = rng();
@@ -303,13 +332,14 @@ function placeValue(rng, diff) {
         const q = k < 0.7 ? digitQuestion(rng, [-2, -3, 2], 'value') : digitQuestion(rng, [-2, -3, 2], 'name');
         return q || orderDecimals(rng, 1, 4, false);
     }
-    // Hard: largest / smallest (multiple choice), ordering both ways, and a thousandths digit.
+    // Hard: largest / smallest (multiple choice), counting units of a place, adding hundredths,
+    // and a decimal halfway between two others.
     const k = rng();
     if (k < 0.2) return largestOrSmallest(rng, true);
     if (k < 0.4) return largestOrSmallest(rng, false);
-    if (k < 0.6) return orderDecimals(rng, 1, 3, false);
-    if (k < 0.8) return orderDecimals(rng, 1, 3, true);
-    return digitQuestion(rng, [-3], 'value') || orderDecimals(rng, 1, 3, false);
+    if (k < 0.55) return countUnits(rng);
+    if (k < 0.7) return addHundredths(rng);
+    return halfwayDecimal(rng) || countUnits(rng);
 }
 
 // ── Percentages / fdp-convert-order (exclusive) ───────────────────────────────
@@ -465,13 +495,14 @@ function subtractNeg(rng, diff) {
     return { clue: `${rc(rng, CALC_VERBS)} $${sgn(a)} - ${parN(b)}$`, answer: String(a - b), worked: `$${sgn(a)} - ${parN(b)} = ${a - b}$` };
 }
 function integerSubtract(rng, diff) {
+    if (diff === 'Hard') return subtractChain(rng, 'Hard');
     if (diff === 'Easy') return subtractChain(rng, 'Easy');
     return rng() < 0.5 ? subtractNeg(rng, diff) : subtractChain(rng, diff);
 }
 
 // ── Integers / divide (extra) ─────────────────────────────────────────────────
 function integerDivide(rng, diff) {
-    if (diff === 'Hard' && rng() < 0.5) {
+    if (diff === 'Hard') {
         // chained: a ÷ b ÷ c with an integer result at each step
         const c = pick(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
         const b = pick(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
@@ -511,7 +542,7 @@ function integerBodmas(rng, diff) {
         if (b < 1 || b > 40) return null;
         return { clue: `${verb}\n$[(-${a})^2 - ${b}] \\div (-${c})$`, answer: String(-k), worked: `$[(-${a})^2 - ${b}] \\div (-${c}) = ${-k}$` };
     }
-    return integerPowers(rng, 'Hard', verb);
+    return null;
 }
 function integerPowers(rng, diff, verb) {
     const b = diff === 'Hard' ? pick(rng, 2, 9) : pick(rng, 2, 5);
@@ -752,10 +783,21 @@ function gstHard(rng, diff) {
 }
 
 // ── Indices / indices-evaluate (extra: Medium and Hard) ───────────────────────
+// Hard: a product of two powers of negative bases (the sign depends on both exponents);
+// otherwise null, so the topic's own Hard forms (roots, products of powers) are used.
+function indicesNegHard(rng) {
+    if (rng() < 0.4) return null;
+    const verb = rc(rng, CALC_VERBS);
+    const b = pick(rng, 2, 5), e = pick(rng, 2, 4), c = pick(rng, 2, 4), f = pick(rng, 2, 3);
+    const v1 = (-b) ** e, v2 = (-c) ** f, ans = v1 * v2;
+    return { clue: `${verb} $(-${b})^{${e}} \\times (-${c})^{${f}}$`, answer: String(ans),
+        worked: `$(-${b})^{${e}} \\times (-${c})^{${f}} = ${v1} \\times (${v2}) = ${ans}$` };
+}
 function indicesNegBase(rng, diff) {
     if (diff === 'Easy') return null;
-    const b = diff === 'Hard' ? pick(rng, 2, 6) : pick(rng, 2, 5);
-    const e = diff === 'Hard' ? pick(rng, 2, 5) : pick(rng, 2, 4);
+    if (diff === 'Hard') return indicesNegHard(rng);
+    const b = pick(rng, 2, 5);
+    const e = pick(rng, 2, 4);
     const verb = rc(rng, CALC_VERBS);
     if (rng() < 0.5) return { clue: `${verb} $(-${b})^{${e}}$`, answer: String((-b) ** e),
         worked: `$(-${b})^{${e}} = ${Array(e).fill(`(-${b})`).join(' \\times ')} = ${(-b) ** e}$` };

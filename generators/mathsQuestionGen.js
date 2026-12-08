@@ -11,6 +11,7 @@ import { SUB_OPS, isSubOpAllowed } from './subOps.js';
 import {
     mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
 } from './genUtils.js';
+import { aAn } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
 
@@ -293,12 +294,245 @@ function _pickType(rng, filtered, max) {
 // ============================================================
 // INTEGER arithmetic
 // ============================================================
+// Hard integer forms: missing values, multi-step contexts, error-spotting and
+// explain-why items. Easy and Medium keep the direct calculations in genIntegers.
+function genIntegersHard(rng, op) {
+    if (op === '+') {
+        const p = ri(rng, 2, 60), q = ri(rng, 2, 60), r = ri(rng, 2, 40);
+        const form = ri(rng, 0, 4);
+        if (form === 0) {
+            const m = ri(rng, 1, 80), t = m - p;          // -p + box = t, so box = m
+            const clue = rc(rng, [
+                `The box hides a number. Complete the number sentence: $-${p} + \\square = ${t}$`,
+                `Find the hidden number that makes this true: $-${p} + \\square = ${t}$`,
+            ]);
+            return { clue, answer: String(m), worked: `$${t} - (-${p}) = ${t} + ${p} = ${m}$` };
+        }
+        if (form === 1) {
+            const ans = q - p - r;
+            const clue = rc(rng, [
+                `The temperature at midnight was $-${p}$°C. It rose ${q}°C by morning, then fell ${r}°C by noon. What was the temperature at noon?`,
+                `Maya's bank account is overdrawn: its balance is $-${p}$ dollars. She deposits $${q}$ dollars, then pays a bill of $${r}$ dollars. What is her new balance?`,
+            ]);
+            return { clue, answer: String(ans), worked: `$-${p} + ${q} - ${r} = ${ans}$` };
+        }
+        if (form === 2) {
+            const ans = q - p;
+            return {
+                clue: `Sam says $-${p} + ${q} = ${-p - q}$. Explain Sam's mistake, then give the correct answer.`,
+                answer: String(ans),
+                worked: `Sam treated $+${q}$ as $-${q}$: $-${p} + ${q} = ${ans}$`,
+            };
+        }
+        if (form === 3) {
+            let A = q - p;
+            let B = ri(rng, 2, 60) - ri(rng, 2, 60);
+            if (A === B) { A += 1; B -= 1; }
+            const max = Math.max(A, B);
+            const Bstr = B < 0 ? `(${B})` : String(B);
+            return {
+                clue: `Which is larger: $A = -${p} + ${q}$ or $B = ${Bstr}$? Give the value of the larger one.`,
+                answer: String(max),
+                worked: `Compare $${A}$ and $${B}$: the larger is $${max}$`,
+            };
+        }
+        const ans = q - p - r;
+        return {
+            clue: `A lift starts on level $-${p}$ (below ground). It goes up ${q} levels, then down ${r} levels. Estimate first, then state the level it stops on.`,
+            answer: String(ans),
+            worked: `$-${p} + ${q} - ${r} = ${ans}$`,
+        };
+    }
+    if (op === '-') {
+        const a = ri(rng, 2, 60), b = ri(rng, 2, 60), c = ri(rng, 2, 40);
+        const form = ri(rng, 0, 5);
+        if (form === 0) {
+            const x = ri(rng, -40, 60), t = x + a;       // x - (-a) = t, so box = x
+            return {
+                clue: `The box hides a number. Complete the number sentence: $\\square - (-${a}) = ${t}$`,
+                answer: String(x),
+                worked: `$\\square = ${t} - ${a} = ${x}$`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: `Alex says $${a} - (-${b}) = ${a - b}$. Explain the error, then give the correct answer.`,
+                answer: String(a + b),
+                worked: `Subtracting a negative adds: $${a} - (-${b}) = ${a} + ${b} = ${a + b}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `At night the temperature was $-${a}$°C. In the afternoon it was $${b}$°C. By how many degrees did it rise?`,
+                answer: String(a + b),
+                worked: `$${b} - (-${a}) = ${b} + ${a} = ${a + b}$`,
+            };
+        }
+        if (form === 3) {
+            const s = ri(rng, 2, 60);
+            let e = ri(rng, 2, 60);
+            if (e === s) e += 1;
+            const from = -s, to = -e;                    // finish minus start
+            const ans = to - from;
+            return {
+                clue: `A submarine moves from depth $${from}$ m to depth $${to}$ m. What is the change in its position (finish minus start)?`,
+                answer: String(ans),
+                worked: `$${to} - (${from}) = ${to} + ${s} = ${ans}$`,
+            };
+        }
+        if (form === 4) {
+            return {
+                clue: `Start at $${a}$. Subtract $-${b}$, then subtract $${c}$. What number do you finish on?`,
+                answer: String(a + b - c),
+                worked: `$${a} - (-${b}) - ${c} = ${a + b} - ${c} = ${a + b - c}$`,
+            };
+        }
+        const d = ri(rng, 2, 60);
+        return {
+            clue: `What must be subtracted from $${a}$ to give $${d}$?`,
+            answer: String(a - d),
+            worked: `$x = ${a} - ${d} = ${a - d}$`,
+        };
+    }
+    if (op === '×') {
+        const a = ri(rng, 2, 12), b = ri(rng, 2, 12), c = ri(rng, 2, 12);
+        const form = ri(rng, 0, 5);
+        if (form === 5) {
+            return {
+                clue: `Find the product $(-${a}) \\times (-${b}) \\times (-${c})$.`,
+                answer: String(-a * b * c),
+                worked: `$(-${a}) \\times (-${b}) = ${a * b}$, then $${a * b} \\times (-${c}) = ${-a * b * c}$`,
+            };
+        }
+        if (form === 0) {
+            return {
+                clue: `Sam says $(-${a}) \\times (-${b}) = ${-a * b}$. Explain the sign error, then give the correct answer.`,
+                answer: String(a * b),
+                worked: `Two negatives make a positive: $(-${a}) \\times (-${b}) = ${a * b}$`,
+            };
+        }
+        if (form === 1) {
+            const x = ri(rng, 2, 30);
+            return {
+                clue: `What number multiplied by $(-${a})$ gives $${-a * x}$?`,
+                answer: String(x),
+                worked: `$${-a * x} \\div (-${a}) = ${x}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `The temperature drops by ${a}°C every hour for ${b} hours. What is the total change in temperature?`,
+                answer: String(-a * b),
+                worked: `$-${a} \\times ${b} = ${-a * b}$`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: `Find the product $(-${a}) \\times ${b} \\times (-${c})$.`,
+                answer: String(a * b * c),
+                worked: `$(-${a}) \\times ${b} = ${-a * b}$, then $${-a * b} \\times (-${c}) = ${a * b * c}$`,
+            };
+        }
+        return {
+            clue: `Evaluate $(-${a})^2 \\times (-${b})$.`,
+            answer: String(-a * a * b),
+            worked: `$(-${a})^2 = ${a * a}$, then $${a * a} \\times (-${b}) = ${-a * a * b}$`,
+        };
+    }
+    if (op === '÷') {
+        const a = ri(rng, 2, 12), b = ri(rng, 2, 12), c = ri(rng, 2, 12);
+        const form = ri(rng, 0, 4);
+        if (form === 0) {
+            return {
+                clue: `Ben says $${-a * b} \\div (-${b}) = ${-a}$. Is he correct? If not, give the correct answer.`,
+                answer: String(a),
+                worked: `A negative divided by a negative is positive: $${-a * b} \\div (-${b}) = ${a}$`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: `What number must $${-a * b}$ be divided by to give $${-a}$?`,
+                answer: String(b),
+                worked: `$${-a * b} \\div (${-a}) = ${b}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `A bank balance changes by $-${a * b}$ dollars over ${b} equal months. What is the change each month?`,
+                answer: String(-a),
+                worked: `$-${a * b} \\div ${b} = ${-a}$`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: `Find $(-${a * b}) \\div ${b}$, then subtract $${c}$.`,
+                answer: String(-a - c),
+                worked: `$-${a * b} \\div ${b} = ${-a}$, then $${-a} - ${c} = ${-a - c}$`,
+            };
+        }
+        return {
+            clue: `What number divided by $(-${b})$ gives $${a}$?`,
+            answer: String(-a * b),
+            worked: `$${a} \\times (-${b}) = ${-a * b}$`,
+        };
+    }
+    // bodmas
+    const a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9), d = ri(rng, 2, 9), e = ri(rng, 2, 9);
+    const form = ri(rng, 0, 5);
+    if (form === 5) {
+        const c2 = ri(rng, 2, 6), b2 = c2 + ri(rng, 1, 6);
+        return {
+            clue: `Evaluate $${a} \\times (${b2} - ${c2})^{2} + ${d}$`,
+            answer: String(a * (b2 - c2) ** 2 + d),
+            worked: `$${a} \\times (${b2} - ${c2})^2 + ${d} = ${a} \\times ${(b2 - c2) ** 2} + ${d} = ${a * (b2 - c2) ** 2 + d}$`,
+        };
+    }
+    if (form === 0) {
+        return {
+            clue: `Insert one pair of brackets so this is true: $${a} + ${b} \\times ${c} = ${(a + b) * c}$`,
+            answer: `(${a} + ${b}) × ${c}`,
+            worked: `$(${a} + ${b}) \\times ${c} = ${a + b} \\times ${c} = ${(a + b) * c}$`,
+        };
+    }
+    if (form === 1) {
+        return {
+            clue: `Sam says $${a} + ${b} \\times ${c} = ${(a + b) * c}$. Explain the error, then give the correct answer.`,
+            answer: String(a + b * c),
+            worked: `Multiplication first: $${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$`,
+        };
+    }
+    if (form === 2) {
+        const s = ri(rng, 5, 12);
+        return {
+            clue: `Evaluate $${s}^{2} - ${b} \\times (${c} + ${d})$`,
+            answer: String(s * s - b * (c + d)),
+            worked: `$${s}^{2} - ${b} \\times (${c} + ${d}) = ${s * s} - ${b * (c + d)} = ${s * s - b * (c + d)}$`,
+        };
+    }
+    if (form === 3) {
+        // Adult tickets cost more than child tickets; prices carry a dollar sign.
+        const ad = Math.max(a, b) + 6, ch = Math.min(a, b);
+        const tot = ad * c + ch * d;
+        return {
+            clue: `Tickets cost $\\$${ad}$ each for adults and $\\$${ch}$ each for children. What is the total cost for $${c}$ adults and $${d}$ children?`,
+            answer: String(tot), answerDisplay: `$\\$${tot}$`,
+            worked: `$${ad} \\times ${c} + ${ch} \\times ${d} = ${ad * c} + ${ch * d} = ${tot}$`,
+        };
+    }
+    return {
+        clue: `Estimate, then calculate exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+        answer: String(a * b - c * d + e),
+        worked: `$${a} \\times ${b} - ${c} \\times ${d} + ${e} = ${a * b} - ${c * d} + ${e} = ${a * b - c * d + e}$`,
+    };
+}
+
 function genIntegers(rng, diff, allowedOps) {
     const OP_MAP = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide', 'bodmas': 'bodmas' };
     let pool = diff === 'Easy' ? ['+', '-', '×', '÷'] : ['+', '-', '×', '÷', 'bodmas'];
     if (allowedOps) pool = pool.filter(op => allowedOps.includes(OP_MAP[op]));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+    if (diff === 'Hard') return genIntegersHard(rng, op);
 
     if (op === '+') {
         // ~22% chance: missing-number (inverse) variant — □ + b = total
@@ -573,76 +807,6 @@ function genIntegers(rng, diff, allowedOps) {
             const d = ri(rng, 2, 15);
             return { clue: `${verb}\n$${c} \\div ${a} + ${d}$`, answer: String(b + d), worked: `$${c} \\div ${a} + ${d} = ${b} + ${d} = ${b + d}$` };
         }
-        // Hard: forms 0–12 — exponents, nested brackets, larger operands, multi-step
-        const form = ri(rng, 0, 12);
-        if (form === 0) {
-            const a = ri(rng, 5, 30), b = ri(rng, 3, 15), c = ri(rng, 3, 12);
-            return { clue: `${verb}\n$${a} + ${b} \\times ${c}$`, answer: String(a + b * c), worked: `$${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$` };
-        }
-        if (form === 1) {
-            const a = ri(rng, 5, 15), b = ri(rng, 3, 12), c = ri(rng, 3, 10);
-            return { clue: `${verb}\n$(${a} + ${b}) \\times ${c}$`, answer: String((a + b) * c), worked: `$(${a} + ${b}) \\times ${c} = ${a + b} \\times ${c} = ${(a + b) * c}$` };
-        }
-        if (form === 2) {
-            // a × b + c × d with larger operands
-            const a = ri(rng, 3, 12), b = ri(rng, 3, 12), c = ri(rng, 3, 10), d = ri(rng, 3, 10);
-            return { clue: `${verb}\n$${a} \\times ${b} + ${c} \\times ${d}$`, answer: String(a * b + c * d), worked: `$${a} \\times ${b} + ${c} \\times ${d} = ${a * b} + ${c * d} = ${a * b + c * d}$` };
-        }
-        if (form === 3) {
-            // a^n + b  (n = 2 or 3)
-            const base = ri(rng, 2, 7), exp = ri(rng, 2, 3), add = ri(rng, 2, 20);
-            return { clue: `${verb}\n$${base}^{${exp}} + ${add}$`, answer: String(base ** exp + add), worked: `$${base}^{${exp}} + ${add} = ${base ** exp} + ${add} = ${base ** exp + add}$` };
-        }
-        if (form === 4) {
-            // (a + b)^2
-            const a = ri(rng, 2, 8), b = ri(rng, 2, 8);
-            return { clue: `${verb}\n$(${a} + ${b})^2$`, answer: String((a + b) ** 2), worked: `$(${a} + ${b})^2 = ${a + b}^2 = ${(a + b) ** 2}$` };
-        }
-        if (form === 5) {
-            // (a − b)^2
-            const b = ri(rng, 1, 7), a = ri(rng, b + 1, b + 8);
-            return { clue: `${verb}\n$(${a} - ${b})^2$`, answer: String((a - b) ** 2), worked: `$(${a} - ${b})^2 = ${a - b}^2 = ${(a - b) ** 2}$` };
-        }
-        if (form === 6) {
-            // a^2 + b × c
-            const a = ri(rng, 2, 9), b = ri(rng, 2, 8), c = ri(rng, 2, 7);
-            return { clue: `${verb}\n$${a}^2 + ${b} \\times ${c}$`, answer: String(a ** 2 + b * c), worked: `$${a}^2 + ${b} \\times ${c} = ${a ** 2} + ${b * c} = ${a ** 2 + b * c}$` };
-        }
-        if (form === 7) {
-            // a × (b^2 − c)  where b^2 > c
-            const b = ri(rng, 3, 7), c = ri(rng, 1, b * b - 2), a = ri(rng, 2, 8);
-            return { clue: `${verb}\n$${a} \\times (${b}^2 - ${c})$`, answer: String(a * (b ** 2 - c)), worked: `$${a} \\times (${b ** 2} - ${c}) = ${a} \\times ${b ** 2 - c} = ${a * (b ** 2 - c)}$` };
-        }
-        if (form === 8) {
-            // (a + b)^2 − c × d
-            const a = ri(rng, 2, 6), b = ri(rng, 2, 6), c = ri(rng, 2, 5), d = ri(rng, 2, 5);
-            return { clue: `${verb}\n$(${a} + ${b})^2 - ${c} \\times ${d}$`, answer: String((a + b) ** 2 - c * d), worked: `$(${a} + ${b})^2 - ${c} \\times ${d} = ${(a + b) ** 2} - ${c * d} = ${(a + b) ** 2 - c * d}$` };
-        }
-        if (form === 9) {
-            // nested brackets: a × ((b + c) × d − e)
-            const b = ri(rng, 2, 6), c = ri(rng, 2, 6), d = ri(rng, 2, 4);
-            const inner = (b + c) * d;
-            const e = ri(rng, 1, inner - 1);
-            const a = ri(rng, 2, 5);
-            return { clue: `${verb}\n$${a} \\times ((${b} + ${c}) \\times ${d} - ${e})$`, answer: String(a * (inner - e)), worked: `$${a} \\times ((${b} + ${c}) \\times ${d} - ${e}) = ${a} \\times (${inner} - ${e}) = ${a * (inner - e)}$` };
-        }
-        if (form === 10) {
-            // division within BODMAS: (a × b + c) ÷ d
-            const d = ri(rng, 2, 6), q = ri(rng, 3, 15);
-            const total = d * q;
-            const a = ri(rng, 2, 8), bProd = ri(rng, 2, 6);
-            const c = total - a * bProd;
-            if (c < 1 || c > 50) return genIntegers(rng, diff, allowedOps);
-            return { clue: `${verb}\n$(${a} \\times ${bProd} + ${c}) \\div ${d}$`, answer: String(q), worked: `$(${a} \\times ${bProd} + ${c}) \\div ${d} = ${total} \\div ${d} = ${q}$` };
-        }
-        if (form === 11) {
-            // a^2 − b^2 (difference of squares, larger numbers)
-            const a = ri(rng, 4, 12), b = ri(rng, 1, a - 1);
-            return { clue: `${verb}\n$${a}^2 - ${b}^2$`, answer: String(a ** 2 - b ** 2), worked: `$${a}^2 - ${b}^2 = ${a ** 2} - ${b ** 2} = ${a ** 2 - b ** 2}$` };
-        }
-        // form 12: a^3 − b × c
-        const a = ri(rng, 2, 5), b = ri(rng, 2, 8), c = ri(rng, 2, 6);
-        return { clue: `${verb}\n$${a}^{3} - ${b} \\times ${c}$`, answer: String(a ** 3 - b * c), worked: `$${a}^{3} - ${b} \\times ${c} = ${a ** 3} - ${b * c} = ${a ** 3 - b * c}$` };
     }
 }
 
@@ -900,23 +1064,28 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: String(ans), worked: `$${a} \\div ${b} = ${ans}$` };
     }
     if (type === 2) {
+        // Hard decimal subtraction: a missing addend, how much more, or Sam's error to explain.
         const a = ri(rng, 101, 999) / 100, b = ri(rng, 100, Math.floor(a * 100) - 1) / 100;
-        const ansH2 = round(a - b, 2);
-        if (rng() < 0.25) {
-            const ctx = rc(rng, [
-                `A container holds $${a}$ L. After pouring out $${b}$ L, how much is left?`,
-                `A rod is $${a}$ m long. A section of $${b}$ m is removed. What length remains?`,
-                `An account has $\\$${money(a)}$. After spending $\\$${money(b)}$, what is the balance?`,
-            ]);
-            return { clue: ctx, answer: String(ansH2), ...moneyAnswer(ctx, ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
+        const diffH2 = round(a - b, 2);
+        const k2 = rng();
+        if (k2 < 0.3) {
+            const sumH2 = round(a + b, 2);
+            return { clue: `The box hides a decimal. Find it: $${a} + \\square = ${sumH2}$`, answer: String(b),
+                worked: `$${sumH2} - ${a} = ${b}$` };
         }
-        const ph = rc(rng, [
-            `${rc(rng, CALC_VERBS)} $${a} - ${b}$`,
-            `Subtract $${b}$ from $${a}$`,
-            `Find the difference of $${a}$ and $${b}$`,
-            `What is $${a} - ${b}$?`,
-        ]);
-        return { clue: ph, answer: String(ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
+        if (k2 < 0.65) {
+            const ctx = rc(rng, [
+                `How much more is $${a}$ kg than $${b}$ kg?`,
+                `A rope is $${a}$ m long and a second rope is $${b}$ m. By how many metres is the first rope longer?`,
+            ]);
+            return { clue: ctx, answer: String(diffH2), worked: `$${a} - ${b} = ${diffH2}$` };
+        }
+        const wrongH2 = round(diffH2 + 0.1, 2);
+        return {
+            clue: `Sam says $${a} - ${b} = ${wrongH2}$. Explain his error, then give the correct answer.`,
+            answer: String(diffH2),
+            worked: `Sam's answer is $0.1$ too large: $${a} - ${b} = ${diffH2}$`,
+        };
     }
     if (type === 4) {
         // two-decimal-place number × small integer (exact, larger operands)
@@ -961,6 +1130,59 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
 // ROUNDING
 // ============================================================
 // Scientific notation (MA5-MAG-C-01): write / convert / operate.
+// Hard scientific notation: error-spotting on a product or quotient that needs
+// renormalising, and a rate in a worded context. Powers of ten stay bracketed.
+// Medium keeps the single product or quotient of two numbers below.
+function _sciHard(rng) {
+    const form = ri(rng, 0, 3);
+    if (form <= 1) {
+        // Sam multiplies the mantissas but does not renormalise: the product is >= 10.
+        let M1, M2;
+        do { M1 = ri(rng, 12, 95); M2 = ri(rng, 12, 95); } while (M1 * M2 < 1000);
+        const e1 = ri(rng, 3, 7), e2 = ri(rng, 2, 6);
+        const P = (M1 * M2) / 100, e = e1 + e2;           // mantissa product, two decimals
+        const mant = round(P / 10, 2), e3 = e + 1;
+        const who = form === 0 ? 'Sam' : 'Ali';
+        return {
+            clue: `${who} calculates $(${M1 / 10} \\times 10^{${e1}}) \\times (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${P.toFixed(2)} \\times 10^{${e}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${mant.toFixed(2)}e${e3}`,
+            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e3}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${P.toFixed(2)} \\times 10^{${e}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e3}}$`,
+        };
+    }
+    if (form === 2) {
+        // Sam divides the mantissas and gets a value below 1, so the power of ten is one short.
+        const M1 = ri(rng, 12, 60), M2 = ri(rng, 62, 95);
+        const e1 = ri(rng, 4, 8), e2 = ri(rng, 2, 6);
+        const q = M1 / M2;                                // < 1
+        const mant = round(q * 10, 2), e = e1 - e2 - 1;
+        return {
+            clue: `Sam calculates $(${M1 / 10} \\times 10^{${e1}}) \\div (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${q.toFixed(3)} \\times 10^{${e1 - e2}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${mant.toFixed(2)}e${e}`,
+            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${q.toFixed(3)} \\times 10^{${e1 - e2}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$`,
+        };
+    }
+    // A signal travels a distance at a speed, both in scientific notation: find the time.
+    const Mv = ri(rng, 15, 95), Md = ri(rng, 12, 95);
+    const ev = ri(rng, 6, 8), ed = ri(rng, 9, 12);
+    let mant = Md / Mv, e = ed - ev;
+    while (mant >= 10) { mant /= 10; e += 1; }
+    while (mant < 1) { mant *= 10; e -= 1; }
+    mant = round(mant, 2);
+    const dist = `${Md / 10} \\times 10^{${ed}}`, speed = `${Mv / 10} \\times 10^{${ev}}`;
+    const clue = rc(rng, [
+        `A signal travels $${dist}$ m at $${speed}$ m/s. Calculate $(${dist}) \\div (${speed})$ to find the time in seconds, in scientific notation to 3 significant figures.`,
+        `A pulse moves $${speed}$ m each second over a distance of $${dist}$ m. Work out $(${dist}) \\div (${speed})$ to find the time in seconds, giving your answer in scientific notation to 3 significant figures.`,
+    ]);
+    return {
+        clue,
+        answer: `${mant.toFixed(2)}e${e}`,
+        answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
+        worked: `Time: $(${dist}) \\div (${speed}) \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$ s`,
+    };
+}
+
 function _genSciNotation(rng, diff) {
     const fmt = (m, e) => `$${m} \\times 10^{${e}}$`;
     if (diff === 'Easy') {
@@ -993,7 +1215,8 @@ function _genSciNotation(rng, diff) {
             answer: String(num), answerDisplay: `$${num}$`,
             worked: `$${m} \\times 10^{${e}} = ${num}$` };
     }
-    // Medium/Hard: multiply/divide two numbers in scientific notation (3 s.f.)
+    if (diff === 'Hard') return _sciHard(rng);
+    // Medium: multiply/divide two numbers in scientific notation (3 s.f.)
     const m1 = ri(rng, 12, 95) / 10, e1 = ri(rng, 3, 8);
     const m2 = ri(rng, 12, 95) / 10, e2 = (rng() < 0.5 ? 1 : -1) * ri(rng, 2, 6);
     const mult = rng() < 0.5;
@@ -1304,16 +1527,26 @@ function genRounding(rng, diff, allowedOps) {
     }
     // Hard
     if (type === 0) {
-        const n = ri(rng, 10000, 999999);
+        // Round to the nearest 1000 in a report, or explain a wrong rounding (Sam) and correct it.
+        let n = ri(rng, 10000, 999999);
+        while (n % 1000 === 0) n = ri(rng, 10000, 999999);
         const ans = Math.round(n / 1000) * 1000;
         const dH0 = Math.floor(n / 100) % 10;
         const dirH0 = dH0 >= 5 ? '≥ 5, round up' : '< 5, round down';
+        if (rng() < 0.4) {
+            const floor = Math.floor(n / 1000) * 1000;
+            const wrong = ans === floor ? floor + 1000 : floor;
+            return {
+                clue: `Sam rounds $${n}$ to the nearest $1000$ and gets $${wrong}$. Explain his error, then give the correct answer.`,
+                answer: String(ans),
+                worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0}); Sam rounded the wrong way`,
+            };
+        }
         const ph = rc(rng, [
-            `Round $${n}$ to the nearest $1000$`,
-            `Write $${n}$ correct to the nearest $1000$`,
-            `Approximate $${n}$ to the nearest $1000$`,
+            `A report says a town has about $${n}$ people. Round this to the nearest $1000$, naming the digit that decides it`,
+            `The budget is $\\$${n}$. Give it correct to the nearest $1000$ for the summary page`,
         ]);
-        return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
+        return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans, { whole: true }), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
     }
     if (type === 1) {
         // round to 3 or 4 decimal places (the source value carries one extra place)
@@ -1351,45 +1584,37 @@ function genRounding(rng, diff, allowedOps) {
         return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (next digit $${decidingSf}$ ${dirSf})` };
     }
     if (type === 4) {
-        // Estimation: round each number to the nearest 100, then add or multiply.
-        const useProduct = rng() < 0.5;
-        if (useProduct) {
-            const a = ri(rng, 110, 890), b = ri(rng, 11, 89);
-            const ra = Math.round(a / 100) * 100, rb = Math.round(b / 10) * 10;
-            const ans = ra * rb;
+        // Multi-step estimate: round every number to the nearest 10 or 100 first.
+        if (rng() < 0.5) {
+            const a = ri(rng, 11, 89), b = ri(rng, 11, 89), c = ri(rng, 101, 899);
+            const ra = Math.round(a / 10) * 10, rb = Math.round(b / 10) * 10, rcc = Math.round(c / 10) * 10;
+            const ans = ra * rb + rcc;
             const ph = rc(rng, [
-                `*Estimate* $${a} \\times ${b}$ by rounding to the nearest $100$ and $10$`,
-                `Use rounding to *estimate* the product $${a} \\times ${b}$`,
+                `*Estimate* $${a} \\times ${b} + ${c}$ by rounding each number to the nearest $10$`,
+                `Use rounding to *estimate* the value of $${a} \\times ${b} + ${c}$, rounding each number to the nearest $10$ first`,
             ]);
-            const worked = `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$`;
-            return { clue: ph, answer: String(ans), worked };
+            return { clue: ph, answer: String(ans), worked: `$${a} \\times ${b} + ${c} \\approx ${ra} \\times ${rb} + ${rcc} = ${ans}$` };
         }
-        const a = ri(rng, 150, 4850), b = ri(rng, 150, 4850), c = ri(rng, 150, 4850);
-        const ra = Math.round(a / 100) * 100, rb = Math.round(b / 100) * 100, rc2 = Math.round(c / 100) * 100;
-        const ans = ra + rb + rc2;
-        const ph = rc(rng, [
-            `*Estimate* $${a} + ${b} + ${c}$ by rounding each to the nearest $100$`,
-            `By rounding each number to the nearest $100$, estimate $${a} + ${b} + ${c}$`,
-        ]);
-        const worked = `$\\approx ${ra} + ${rb} + ${rc2} = ${ans}$`;
-        return { clue: ph, answer: String(ans), worked };
+        // A stadium context: rows times seats, rounded to the nearest 10 before multiplying.
+        const rows = ri(rng, 11, 89), seats = ri(rng, 101, 899);
+        const rr = Math.round(rows / 10) * 10, rs = Math.round(seats / 100) * 100;
+        const ans = rr * rs;
+        const ctx = `A stadium has $${rows}$ rows with $${seats}$ seats in each row. Estimate the total number of seats by rounding the rows to the nearest $10$ and the seats to the nearest $100$`;
+        return { clue: ctx, answer: String(ans), worked: `$${rows} \\times ${seats} \\approx ${rr} \\times ${rs} = ${ans}$` };
     }
     if (type === 5) {
-        // Estimation by division. Round dividend and divisor sensibly, then divide.
-        // Pick a divisor and a dividend designed to give a clean integer ratio
-        // after rounding (so the answer is a tidy number to compute mentally).
-        const divisor = rc(rng, [10, 20, 25, 50, 100]);
-        const quotient = ri(rng, 4, 30);
-        const noise = ri(rng, -divisor / 4 | 0, divisor / 4 | 0);
-        const dividend = divisor * quotient + noise;
-        const roundedD = Math.round(dividend / divisor) * divisor;
-        const ans = roundedD / divisor;
+        // Estimate a division by rounding both numbers to 1 significant figure.
+        const j = rc(rng, [2, 3, 4, 5]);
+        const q = ri(rng, 1, Math.floor(9 / j));
+        const D = j * q * 100 + ri(rng, 0, 49);       // 1 s.f. of D is j*q*100
+        const d = j * 10 + ri(rng, 0, 4);             // 1 s.f. of d is j*10
+        const rD = j * q * 100, rd = j * 10;
+        const ans = rD / rd;
         const ph = rc(rng, [
-            `*Estimate* $${dividend} \\div ${divisor}$ by rounding $${dividend}$ first.`,
-            `Use rounding to *estimate* $${dividend} \\div ${divisor}$.`,
+            `*Estimate* $${D} \\div ${d}$ by first rounding each number to 1 significant figure`,
+            `Round $${D}$ and $${d}$ to 1 significant figure, then estimate $${D} \\div ${d}$`,
         ]);
-        const worked = `$\\approx ${roundedD} \\div ${divisor} = ${ans}$`;
-        return { clue: ph, answer: String(ans), worked };
+        return { clue: ph, answer: String(ans), worked: `$${D} \\to ${rD}$ and $${d} \\to ${rd}$, so $\\approx ${rD} \\div ${rd} = ${ans}$` };
     }
     // type 3: 3 significant figures
     const n3sf = ri(rng, 10000, 999999);
@@ -1641,80 +1866,85 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
     }
     if (type === 1) {
-        // ~35% mixed number subtraction
-        if (rng() < 0.35) {
-            const denA = rc(rng, [3, 4, 5, 6, 7, 8, 9]);
-            const denB = rc(rng, [3, 4, 5, 6, 7, 8, 9].filter(d => d !== denA));
-            const wA = ri(rng, 2, 5), nA = coprimeNum(rng, denA);
-            const wB = ri(rng, 1, wA - 1), nB = coprimeNum(rng, denB);
-            const l = lcm(denA, denB);
-            const totalA = (wA * denA + nA) * (l / denA);
-            const totalB = (wB * denB + nB) * (l / denB);
-            if (totalA <= totalB) return genFractions(rng, diff, allowedOps, _depth + 1);
-            const diff_num = totalA - totalB;
-            const ans = fracStr(diff_num, l);
-            // If result > 1 show as mixed number
-            const wholeRes = Math.floor(diff_num / l);
-            const remRes = diff_num % l;
-            let displayAns = ans;
-            if (wholeRes > 0 && remRes > 0) {
-                const { n: rn, d: rd } = simplify(remRes, l);
-                displayAns = `$${wholeRes}\\frac{${rn}}{${rd}}$`;
-            }
-            const { n: _sn, d: _sd } = simplify(diff_num, l);
-            const _inlineAns = _sd === 1 ? String(_sn) : `\\frac{${_sn}}{${_sd}}`;
-            return { clue: `${calcVerb} $${wA}\\frac{${nA}}{${denA}} - ${wB}\\frac{${nB}}{${denB}}$`, answer: displayAns, worked: `LCD = $${l}$: $${eqChain(`\\frac{${totalA}}{${l}} - \\frac{${totalB}}{${l}}`, `\\frac{${diff_num}}{${l}}`, _inlineAns)}$` };
+        // Hard add-subtract: a missing fraction, Sam's error to explain, or how much more one person ate.
+        const dPoolH = [3, 4, 5, 6, 7, 8, 9, 10, 12];
+        const dA = rc(rng, dPoolH), dB = rc(rng, dPoolH.filter(d => d !== dA));
+        const nA = coprimeNum(rng, dA), nB = coprimeNum(rng, dB);
+        if (nA * dB === nB * dA) return genFractions(rng, diff, allowedOps, _depth + 1);
+        const [nBig, dBig, nSm, dSm] = nA * dB > nB * dA ? [nA, dA, nB, dB] : [nB, dB, nA, dA];
+        const numH = nBig * dSm - nSm * dBig, denH = dBig * dSm;
+        const sH = simplify(numH, denH);
+        const inlH = sH.d === 1 ? String(sH.n) : `\\frac{${sH.n}}{${sH.d}}`;
+        const ansH = fracStr(numH, denH);
+        const bigS = `\\frac{${nBig}}{${dBig}}`, smS = `\\frac{${nSm}}{${dSm}}`;
+        const kH = rng();
+        if (kH < 0.3) {
+            const clue = rc(rng, [
+                `The box hides a fraction. Find it: $${smS} + \\square = ${bigS}$`,
+                `Find the missing fraction: $${smS} + \\square = ${bigS}$`,
+            ]);
+            return { clue, answer: ansH, worked: `$${bigS} - ${smS} = ${inlH}$` };
         }
-        const dPool = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-        const d1 = rc(rng, dPool);
-        const d2 = rc(rng, dPool.filter(d => d !== d1));
-        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
-        const l = lcm(d1, d2);
-        const a = n1 * (l / d1), b = n2 * (l / d2);
-        const [bigN, bigD, smN, smD] = a > b ? [n1, d1, n2, d2] : [n2, d2, n1, d1];
-        const numResult = Math.abs(a - b);
-        if (numResult === 0) return genFractions(rng, diff, allowedOps, _depth + 1);
-        const ans = fracStr(numResult, l);
-        const { n: _un, d: _ud } = simplify(numResult, l);
-        const _inlineUnlike = _ud === 1 ? String(_un) : `\\frac{${_un}}{${_ud}}`;
-        return { clue: `${calcVerb} $\\frac{${bigN}}{${bigD}} - \\frac{${smN}}{${smD}}$`, answer: ans, worked: `LCD = $${l}$: $${eqChain(`\\frac{${Math.max(a,b)}}{${l}} - \\frac{${Math.min(a,b)}}{${l}}`, `\\frac{${numResult}}{${l}}`, _inlineUnlike)}$` };
-    }
-    // type 2: simplify-convert — fraction→percentage (40%), recurring decimal (25%), clean decimal (35%)
-    const convRoll = rng();
-    if (convRoll < 0.4) {
-        const den = rc(rng, [4, 5, 8, 16, 20, 25, 40, 50, 80]);
-        const num = ri(rng, 1, den - 1);
-        const pct = round((num / den) * 100, 2);
-        const ph = rc(rng, [
-            `Convert $\\frac{${num}}{${den}}$ to a *percentage*`,
-            `Express $\\frac{${num}}{${den}}$ as a *percentage*`,
-            `Write $\\frac{${num}}{${den}}$ as a *percentage*`,
+        if (kH < 0.65 && nBig > nSm && dBig > dSm) {
+            // Sam subtracts the tops and the bottoms; his fraction is not the true difference.
+            const wrongTop = nBig - nSm, wrongBottom = dBig - dSm;
+            const clue = rc(rng, [
+                `Sam says $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain his error, then give the correct answer.`,
+                `Sam works out $${bigS} - ${smS}$ as $\\frac{${wrongTop}}{${wrongBottom}}$. Explain the mistake and find the correct answer.`,
+            ]);
+            return { clue, answer: ansH, worked: `Subtract over a common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
+        }
+        const clue = rc(rng, [
+            `Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`,
+            `Ali eats $${bigS}$ of a cake and Ben eats $${smS}$ of it. How much more of the cake did Ali eat?`,
         ]);
-        return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${num}}{${den}} \\times 100 = ${pct}\\%$` };
+        return { clue, answer: ansH, worked: `Common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
     }
-    if (convRoll < 0.65) {
-        // recurring decimal: denominators that don't divide powers of 10
-        const den = rc(rng, [3, 6, 7, 9, 11, 12]);
-        const num = ri(rng, 1, den - 1);
-        if (gcd(num, den) > 1) return genFractions(rng, diff, allowedOps, _depth + 1);
-        const ans = round(num / den, 4);
-        const ph = rc(rng, [
-            `Convert $\\frac{${num}}{${den}}$ to a *decimal* (round to 4 d.p.)`,
-            `Express $\\frac{${num}}{${den}}$ as a *decimal* (4 decimal places)`,
-            `Write $\\frac{${num}}{${den}}$ as a *decimal*, rounding to 4 d.p.`,
+    // type 2 (Hard): compare two fractions as percentages, order three fractions by their
+    // percentages, or write a mixed number as a decimal correct to 2 d.p.
+    const H2_DENS = [2, 4, 5, 8, 10, 20, 25, 50];   // percentages of these are exact
+    const kind2 = rng();
+    if (kind2 < 0.4) {
+        const d1 = rc(rng, H2_DENS), d2 = rc(rng, H2_DENS);
+        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const p1 = n1 * 100 / d1, p2 = n2 * 100 / d2;
+        if (p1 === p2) return genFractions(rng, diff, allowedOps, _depth + 1);
+        const [nL, dL, pL] = p1 > p2 ? [n1, d1, p1] : [n2, d2, p2];
+        const [nA, dA, nB, dB] = [n1, d1, n2, d2];
+        const clue = rc(rng, [
+            `Which is larger, $\\frac{${nA}}{${dA}}$ or $\\frac{${nB}}{${dB}}$? Give the larger one as a percentage.`,
+            `Which fraction is greater, $\\frac{${nA}}{${dA}}$ or $\\frac{${nB}}{${dB}}$? Write the greater one as a percentage.`,
         ]);
-        return { clue: ph, answer: String(ans), worked: `$${num} \\div ${den} = ${ans}$` };
+        return { clue, answer: String(pL), answerDisplay: `${pL}%`,
+            worked: `$\\frac{${nL}}{${dL}} \\times 100 = ${pL}$` };
     }
-    const denH = rc(rng, [2, 4, 5, 8, 10, 16, 20, 25, 40]);
-    const numH = ri(rng, 1, denH - 1);
-    const ansH = round(numH / denH, 4);
-    const phH = rc(rng, [
-        `Convert $\\frac{${numH}}{${denH}}$ to a *decimal*`,
-        `Express $\\frac{${numH}}{${denH}}$ as a *decimal*`,
-        `Write $\\frac{${numH}}{${denH}}$ as a *decimal number*`,
+    if (kind2 < 0.7) {
+        const fr = [];
+        while (fr.length < 3) {
+            const d = rc(rng, H2_DENS), n = ri(rng, 1, d - 1);
+            if (fr.some(f => f.p === n * 100 / d)) continue;
+            fr.push({ n, d, p: n * 100 / d });
+        }
+        fr.sort((x, y) => x.p - y.p);
+        const list = fr.map(f => `\\frac{${f.n}}{${f.d}}`).join(', ');
+        const clue = rc(rng, [
+            `Order these fractions from smallest to largest: $${list}$`,
+            `Arrange $${list}$ in order, smallest first.`,
+        ]);
+        return { clue, answer: `$${list}$`, answerDisplay: `$${list}$`,
+            worked: `As percentages: ${fr.map(f => `${f.p}%`).join(', ')}` };
+    }
+    const w = ri(rng, 1, 9), den = rc(rng, [3, 4, 6, 7, 9, 11, 12]), num = ri(rng, 1, den - 1);
+    const val = w + num / den;
+    const ans2 = val.toFixed(2);
+    const clue = rc(rng, [
+        `Convert $${w}\\frac{${num}}{${den}}$ to a decimal, correct to 2 decimal places.`,
+        `Write $${w}\\frac{${num}}{${den}}$ as a decimal rounded to 2 d.p.`,
     ]);
-    return { clue: phH, answer: String(ansH), worked: `$${numH} \\div ${denH} = ${ansH}$` };
+    return { clue, answer: ans2, answerDisplay: `$${ans2}$`,
+        worked: `$${w}\\frac{${num}}{${den}} \\approx ${ans2}$` };
 }
+
 
 // ============================================================
 // PERCENTAGES
@@ -1913,9 +2143,11 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const pctDec = rc(rng, [5, 10, 15, 20, 25, 40, 50]);
         const ansDec = Math.round(origDec * (100 - pctDec)) / 100;
         const ctxDec = rc(rng, ['price', 'salary', 'value', 'cost', 'attendance']);
+        // Money contexts carry a dollar sign; attendance is a head count.
+        const ctxAmt = ctxDec === 'attendance' ? `$${origDec}$` : `$\\$${origDec}$`;
         const phDec = rc(rng, [
             `Decrease $${origDec}$ by $${pctDec}\\%$`,
-            `A ${ctxDec} of $${origDec}$ is reduced by $${pctDec}\\%$. Find the **new** ${ctxDec}.`,
+            `${ctxDec === 'attendance' ? 'An' : 'A'} ${ctxDec} of ${ctxAmt} is reduced by $${pctDec}\\%$. Find the **new** ${ctxDec}.`,
             `A $\\$${origDec}$ item is discounted by $${pctDec}\\%$. Find the *sale price*.`,
             `Calculate the result of decreasing $${origDec}$ by $${pctDec}\\%$`,
         ]);
@@ -1958,26 +2190,47 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${change}}{${orig}} \\times 100 = ${pct}\\%$` };
     }
     if (type === 2) {
-        // find an awkward percentage of a larger number (genuinely harder mental work)
-        const pct = rc(rng, [5, 15, 35, 45, 55, 65, 85, 12.5, 37.5, 62.5]);
-        const candidates = [80, 120, 160, 200, 240, 320, 400, 600, 800, 1000, 1200];
-        for (let i = 0; i < 25; i++) {
-            const whole = rc(rng, candidates);
-            const ans = (pct / 100) * whole;
-            if (Number.isInteger(ans)) {
-                const ph = rc(rng, [
-                    `Find $${pct}\\%$ of $${whole}$`,
-                    `Calculate $${pct}\\%$ of $${whole}$`,
-                    `Determine $${pct}\\%$ of $${whole}$`,
-                    `What is $${pct}\\%$ of $${whole}$?`,
-                    `Work out $${pct}\\%$ of $${whole}$`,
-                    `Evaluate $${pct}\\%$ of $${whole}$.`,
-                    `Work out what $${pct}\\%$ of $${whole}$ is.`,
-                ]);
-                return { clue: ph, answer: String(ans), worked: `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$` };
-            }
+        // Hard percentages of amounts: a percentage of a percentage, which of two amounts is greater,
+        // Sam's error to explain, and a decimal rate on a money amount.
+        const k = rng();
+        if (k < 0.3) {
+            const a = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75]), b = rc(rng, [10, 20, 25, 40, 50, 60, 80]);
+            const N = rc(rng, [1000, 2000, 4000, 5000, 8000]);
+            const mid = (b / 100) * N, ans = (a / 100) * mid;
+            if (!Number.isInteger(ans)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            const clue = rc(rng, [
+                `Find $${a}\\%$ of $${b}\\%$ of $${N}$`,
+                `Calculate $${a}\\%$ of $${b}\\%$ of $${N}$`,
+            ]);
+            return { clue, answer: String(ans), worked: `$\\frac{${b}}{100} \\times ${N} = ${mid}$, then $\\frac{${a}}{100} \\times ${mid} = ${ans}$` };
         }
-        return genPercentages(rng, diff, allowedOps, _depth + 1);
+        if (k < 0.55) {
+            const p1 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w1 = rc(rng, [200, 400, 600, 800, 1000]);
+            const p2 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w2 = rc(rng, [200, 400, 600, 800, 1000]);
+            const v1 = (p1 * w1) / 100, v2 = (p2 * w2) / 100;
+            if (v1 === v2) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            const [pG, wG, vG] = v1 > v2 ? [p1, w1, v1] : [p2, w2, v2];
+            const clue = rc(rng, [
+                `Which is greater: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the greater amount.`,
+                `Find the larger amount, $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$.`,
+            ]);
+            return { clue, answer: String(vG), worked: `$\\frac{${pG}}{100} \\times ${wG} = ${vG}$` };
+        }
+        if (k < 0.75) {
+            const p = rc(rng, [20, 30, 40, 60, 70, 80]), w = rc(rng, [200, 300, 350, 400, 500, 600]);
+            const ans = (p * w) / 100;
+            const clue = rc(rng, [
+                `Sam says $${p}\\%$ of $${w}$ is $${w / 10}$. Explain his error, then find the correct value.`,
+                `Sam works out $${p}\\%$ of $${w}$ as $${w / 10}$. Explain the mistake and give the correct value.`,
+            ]);
+            return { clue, answer: String(ans), worked: `Sam found $10\\%$ of $${w}$ instead: $\\frac{${p}}{100} \\times ${w} = ${ans}$` };
+        }
+        const r = rc(rng, [0.5, 1.5, 2.5, 3.5, 7.5, 12.5]), P = rc(rng, [400, 600, 800, 1200, 2000]);
+        const ansR = Math.round((r * P) / 100 * 100) / 100;
+        if (!Number.isInteger(ansR)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+        const clueR = `A bank pays interest of $${r}\\%$ per year on $\\$${P}$. How much interest is earned in one year?`;
+        return { clue: clueR, answer: String(ansR), ...moneyAnswer(clueR, ansR, { whole: true }),
+            worked: `$\\frac{${r}}{100} \\times ${P} = ${ansR}$` };
     }
     if (type === 3) {
         // successive percentage change — multi-step
@@ -2225,7 +2478,8 @@ function _genCompleteSquare(rng, diff) {
     const sqAns = (a, p, q) => `${a === 1 ? '' : a}(x${p < 0 ? '-' : '+'}${Math.abs(p)})^2${q < 0 ? '-' : '+'}${Math.abs(q)}`;
 
     if (diff === 'Easy') {
-        const half = ri(rng, 1, 6) * (rng() < 0.75 ? 1 : -1);
+        // Half the x-coefficient runs over ±1 to ±15 (30 values) and eight wordings: 240 questions.
+        const half = ri(rng, 1, 15) * (rng() < 0.75 ? 1 : -1);
         const b = 2 * half;
         const sq = half * half;
         return {
@@ -2234,6 +2488,10 @@ function _genCompleteSquare(rng, diff) {
                 `Complete the square of $x^2 ${sgn(b)}x$.`,
                 `Complete the square for $x^2 ${sgn(b)}x$.`,
                 `Complete the square of the expression $x^2 ${sgn(b)}x$.`,
+                `Complete the square, giving $x^2 ${sgn(b)}x$ in completed square form.`,
+                `Complete the square and express $x^2 ${sgn(b)}x$ as a single squared term plus a constant.`,
+                `Complete the square of $x^2 ${sgn(b)}x$ in full.`,
+                `Complete the square for the expression $x^2 ${sgn(b)}x$ and state the result.`,
             ]),
             answer: `(x${half < 0 ? '-' : '+'}${Math.abs(half)})^2-${sq}`,
             answerDisplay: `$(x ${sgn(half)})^2 - ${sq}$`,
@@ -2704,14 +2962,23 @@ function _genChangeSubject(rng, diff) {
         `Rearrange $${f}$ to make $${v}$ the subject.`,
         `Change the subject of $${f}$ to $${v}$.`,
         `Make $${v}$ the subject of the formula $${f}$.`,
+        `Rearrange $${f}$ to give $${v}$ as the subject.`,
+        `Express $${v}$ in terms of the other letters, given $${f}$.`,
     ]);
     const sgn = (n) => (n < 0 ? '-' : '+');
     // t: { v: subject, f: formula TeX, a: plain answer, d: TeX of the right-hand side, w: working }
     let t;
     if (diff === 'Easy') {
-        // one operation
-        const k = ri(rng, 2, 9);
+        // one operation. The numeric templates take k = 2..15 (56 formulas on top of the 7 fixed ones).
+        const k = ri(rng, 2, 15);
+        const numeric = [
+            { v: 's', f: `T = ${k}s`, a: `s=T/${k}`, d: `\\dfrac{T}{${k}}`, w: `Divide both sides by $${k}$` },
+            { v: 'x', f: `y = x + ${k}`, a: `x=y-${k}`, d: `y - ${k}`, w: `Subtract $${k}$ from both sides` },
+            { v: 'x', f: `y = x - ${k}`, a: `x=y+${k}`, d: `y + ${k}`, w: `Add $${k}$ to both sides` },
+            { v: 'x', f: `y = ${k}x`, a: `x=y/${k}`, d: `\\dfrac{y}{${k}}`, w: `Divide both sides by $${k}$` },
+        ];
         t = rc(rng, [
+            ...numeric,
             { v: 'r', f: 'C = 2\\pi r', a: 'r=C/(2π)', d: '\\dfrac{C}{2\\pi}', w: 'Divide both sides by $2\\pi$' },
             { v: 'u', f: 'v = u + at', a: 'u=v-at', d: 'v - at', w: 'Subtract $at$ from both sides' },
             { v: 'w', f: 'A = lw', a: 'w=A/l', d: '\\dfrac{A}{l}', w: 'Divide both sides by $l$' },
@@ -2901,8 +3168,10 @@ function genEquations(rng, diff, allowedOps) {
                 answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a - ans} - ${a} = ${-ans}$` };
         }
         if (form === 1) {
-            return { clue: `${sv}\n$-${a}${v} = ${a * ans}$`, answer: String(-ans),
-                answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
+            // worded: a number multiplied by a negative gives a positive result
+            return { clue: `${sv}\nA number $${v}$ is multiplied by $-${a}$ to give $${a * ans}$.`, answer: String(-ans),
+                answerDisplay: `$${v} = ${-ans}$`,
+                worked: `$-${a}${v} = ${a * ans}$, so $${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
         }
         if (form === 2) {
             // unknown on the right: the constant is first, with a negative coefficient
@@ -2946,7 +3215,23 @@ function genEquations(rng, diff, allowedOps) {
 
     // -------- variables on both sides:  ax + b = cx + d --------
     if (op === 'both-sides') {
-        const ans = diff === 'Hard' ? -ri(rng, 1, 9) : ri(rng, 1, diff === 'Easy' ? 8 : 12);
+        if (diff === 'Hard') {
+            // Hard: form the equation from a worded comparison of two costs, then solve it
+            // for a positive whole number of units (the Medium "Solve for x" sentence is not used).
+            const aH = ri(rng, 3, 9), cH = ri(rng, 1, aH - 1), bH = ri(rng, 1, 20);
+            const nH = ri(rng, 2, 12), dH = (aH - cH) * nH + bH;
+            const phH = rc(rng, [
+                `A gym charges a $\\$${bH}$ joining fee plus $\\$${aH}$ per visit. Another gym charges $\\$${dH}$ plus $\\$${cH}$ per visit. After how many visits do the two gyms cost the same?`,
+                `Plan A costs $\\$${bH}$ to join plus $\\$${aH}$ per month. Plan B costs $\\$${dH}$ to join plus $\\$${cH}$ per month. For how many months do the two plans cost the same?`,
+                `Taxi A charges a $\\$${bH}$ flagfall plus $\\$${aH}$ per km. Taxi B charges $\\$${dH}$ plus $\\$${cH}$ per km. How many km gives the same fare?`,
+                `Two printers have costs $\\$${bH} + \\$${aH}n$ and $\\$${dH} + \\$${cH}n$ for $n$ pages. For how many pages are the costs equal?`,
+                `A mobile plan costs $\\$${bH}$ setup plus $\\$${aH}$ each week, and a rival plan costs $\\$${dH}$ setup plus $\\$${cH}$ each week. After how many weeks are their totals equal?`,
+                `Cost A is $${aH}n + ${bH}$ dollars and cost B is $${cH}n + ${dH}$ dollars, where $n$ is the number of items. Find $n$ when the costs are equal.`,
+            ]);
+            return { clue: phH, answer: String(nH), answerDisplay: `$${nH}$`,
+                worked: `Equal costs: $${aH}n + ${bH} = ${cH}n + ${dH}$, so $${aH - cH}n = ${dH - bH}$ and $n = ${nH}$` };
+        }
+        const ans = ri(rng, 1, diff === 'Easy' ? 8 : 12);
         const a = ri(rng, 3, 9);
         const c = ri(rng, 1, a - 1);
         const b = ri(rng, 1, diff === 'Easy' ? 10 : 20);
@@ -3814,19 +4099,25 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     }
     if (type === 2) {
         // simple interest with harder numbers and a wider rate pool
+        // Multi-step: the total to repay or the total value (principal + simple interest),
+        // so the clue is a loan or investment context, not the Medium "interest on" wording.
         const P = ri(rng, 2, 20) * 500, r = rc(rng, [4, 6, 7, 8, 12, 15]), t = ri(rng, 2, 5);
         const I = P * r / 100 * t;
         if (!Number.isInteger(I)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
-        const yrs = `$${t}$ year${t > 1 ? 's' : ''}`;
-        const fOn = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $I = Prn$.' : '';
-        const ph = rc(rng, [
-            `Calculate the *simple interest* on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
-            `Find the *simple interest* earned on a $\\$${P}$ investment at $${r}\\%$ p.a. over ${yrs}.${pf}`,
-            `Determine the interest on $\\$${P}$ at $${r}\\%$ per annum for ${yrs}.${pf}`,
+        const total = P + I;
+        const yrsT = `$${t}$ year${t > 1 ? 's' : ''}`;
+        const fOnT = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
+        const pfT = fOnT ? ' Use $I = Prn$ and add $P$.' : '';
+        const phT = rc(rng, [
+            `A loan of $\\$${P}$ charges $${r}\\%$ simple interest per year for ${yrsT}. Find the *total amount to repay* (principal plus interest).${pfT}`,
+            `Mia borrows $\\$${P}$ at $${r}\\%$ p.a. simple interest for ${yrsT}. How much must she repay altogether?${pfT}`,
+            `Find the *total value* of a $\\$${P}$ investment earning $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
+            `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the *total repayment*.${pfT}`,
+            `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the *total owed* at the end?${pfT}`,
+            `Work out the *total* paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
         ]);
-        const workedSI = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$`;
-        return { clue: ph, answer: String(I), answerDisplay: `$${money(I)}`, worked: workedSI };
+        const workedT = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$; total $= ${P} + ${I} = \\$${total}$`;
+        return { clue: phT, answer: String(total), answerDisplay: `$${money(total)}`, worked: workedT };
     }
     // type 3: inverse simple interest — find the rate or the time
     {
@@ -4664,6 +4955,17 @@ function _genAlgebraOp(rng, diff, op) {
         const trinomial = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
         const f1 = _binomStr(p, 'x', q), f2 = _binomStr(r, 'x', s);
         const pre = k > 1 ? String(k) : '';
+        if (diff === 'Hard' && k === 1) {
+            // Hard: one factor is given and the other must be found (the factor is a check
+            // of the trinomial's roots). Not the Medium "Factorise:" sentence.
+            const phG = rc(rng, [
+                `Factorise $${trinomial}$, given that $${f1}$ is one of its factors.`,
+                `One factor of $${trinomial}$ is $${f1}$. Find the other factor and write the trinomial in factorised form.`,
+                `Write $${trinomial}$ as a product of two binomials, given that $${f1}$ is a factor.`,
+            ]);
+            return { clue: phG, answer: `${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${f1}${f2}$`,
+                worked: `Other factor: $${trinomial} \\div ${f1} = ${f2}$, so $${trinomial} = ${f1}${f2}$` };
+        }
         return { clue: `${k > 1 ? 'Factorise fully' : rc(rng, FACTORISE_VERBS)}:\n$${trinomial}$`,
             answer: `${pre}${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${pre}${f1}${f2}$`,
             worked: k > 1
@@ -4758,10 +5060,16 @@ function _genAlgebraOp(rng, diff, op) {
     if (op === 'quadratic-solve') {
         const sv = rc(rng, SOLVE_VERBS);
         if (diff === 'Easy') {
-            // x² = c → x = ±√c, use perfect squares
-            const n = ri(rng, 2, 9);
-            return { clue: `${sv}\n$x^2 = ${n * n}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
-                worked: `Take the square root of both sides: $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
+            // x² = n² → x = ±n (n = 2..12), or x² + k = n² + k with k = 1..9 (one step to undo the
+            // constant, then the root): 11 + 72 = 83 equations, each with six verbs.
+            if (rng() < 0.4) {
+                const n = ri(rng, 2, 12);
+                return { clue: `${sv}\n$x^2 = ${n * n}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
+                    worked: `Take the square root of both sides: $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
+            }
+            const n = ri(rng, 2, 9), k = ri(rng, 1, 9), m = n * n + k;
+            return { clue: `${sv}\n$x^2 + ${k} = ${m}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
+                worked: `Subtract $${k}$ from both sides: $x^2 = ${n * n}$, so $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
         }
         if (diff === 'Medium') {
             // (x-a)(x-b) = 0 where a,b > 0, a ≠ b
@@ -4848,21 +5156,7 @@ function _genAlgebraOp(rng, diff, op) {
         };
     }
 
-    if (op === 'simultaneous' && diff === 'Easy' && rng() < 0.3) {
-        // Graphical solution: the intersection of two drawn lines.
-        const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
-        const SLOPES = [-3, -2, -1, 1, 2, 3];
-        let m1 = rc(rng, SLOPES), m2 = rc(rng, SLOPES);
-        if (m1 === m2) m2 = -m1;
-        const c1 = y - m1 * x, c2 = y - m2 * x;
-        if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return _genAlgebraOp(rng, diff, op);
-        const e1 = _linEqStr(m1, c1).full, e2 = _linEqStr(m2, c2).full;
-        return { clue: `The graphs of $y = ${e1}$ and $y = ${e2}$ are drawn. Use the graph to solve the simultaneous equations.`,
-            answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-            worked: `The lines cross at $(${x}, ${y})$, so $x = ${x}$ and $y = ${y}$.`,
-            diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
-                lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
-    }
+    // Graph reading lives in Equations / simultaneous; this option is algebraic methods only.
     if (op === 'simultaneous') return _genSimultaneous(rng, diff);
 
     if (op === 'surds-simplify') {
@@ -4875,6 +5169,44 @@ function _genAlgebraOp(rng, diff, op) {
             return { clue: `Rationalise the denominator:\n$\\dfrac{${a}}{\\sqrt{${n}}}$`,
                 answer: `${a}√${n}/${n}`, answerDisplay: `$\\dfrac{${a}\\sqrt{${n}}}{${n}}$`,
                 worked: `$\\dfrac{${a}}{\\sqrt{${n}}} \\times \\dfrac{\\sqrt{${n}}}{\\sqrt{${n}}} = \\dfrac{${a}\\sqrt{${n}}}{${n}}$` };
+        }
+        // Hard (the rest): work backwards, collect like surds after simplifying, or find a
+        // student's error. Medium only ever simplifies a single surd.
+        if (diff === 'Hard') {
+            const hv = ri(rng, 0, 2);
+            const k = ri(rng, 2, 6), n = rc(rng, [2, 3, 5, 6, 7, 10, 11]);
+            if (hv === 0) {
+                // Two outer coefficients on unsimplified surds: simplify each, then add.
+                const c1 = ri(rng, 2, 3), c2 = ri(rng, 1, 3);
+                const k2 = ri(rng, 1, 3), k1 = k2 + ri(rng, 1, 2);
+                const A = k1 * k1 * n, B = k2 * k2 * n;
+                const coef = c1 * k1 + c2 * k2;
+                const ph = rc(rng, [
+                    `Simplify each surd first, then collect like terms: $${c1}\\sqrt{${A}} + ${c2}\\sqrt{${B}}$.`,
+                    `Write $${c1}\\sqrt{${A}} + ${c2}\\sqrt{${B}}$ in simplest surd form.`,
+                ]);
+                return { clue: ph, answer: `${coef}√${n}`, answerDisplay: `$${coef}\\sqrt{${n}}$`,
+                    worked: `$${c1}\\sqrt{${A}} = ${c1 * k1}\\sqrt{${n}}$ and $${c2}\\sqrt{${B}} = ${c2 * k2}\\sqrt{${n}}$, so the total is $${coef}\\sqrt{${n}}$` };
+            }
+            if (hv === 1) {
+                const k2 = ri(rng, 1, 3), k1 = k2 + ri(rng, 1, 3), minus = rng() < 0.4;
+                const A = k1 * k1 * n, B = k2 * k2 * n;
+                const coef = minus ? k1 - k2 : k1 + k2;
+                const op2 = minus ? '-' : '+';
+                const ph = rc(rng, [
+                    `Simplify each surd, then collect like terms: $\\sqrt{${A}} ${op2} \\sqrt{${B}}$.`,
+                    `Write $\\sqrt{${A}} ${op2} \\sqrt{${B}}$ in simplest surd form.`,
+                ]);
+                return { clue: ph, answer: `${coef}√${n}`, answerDisplay: `$${coef}\\sqrt{${n}}$`,
+                    worked: `$\\sqrt{${A}} = ${k1}\\sqrt{${n}}$ and $\\sqrt{${B}} = ${k2}\\sqrt{${n}}$, so $${k1}\\sqrt{${n}} ${op2} ${k2}\\sqrt{${n}} = ${coef}\\sqrt{${n}}$` };
+            }
+            const wrongVal = k * n;
+            const ph = rc(rng, [
+                `A student wrote $\\sqrt{${k * k * n}} = ${wrongVal}$. Find the correct answer in simplest surd form.`,
+                `Find the error in this working, then give the correct simplest surd: $\\sqrt{${k * k * n}} = ${wrongVal}$.`,
+            ]);
+            return { clue: ph, answer: `${k}√${n}`, answerDisplay: `$${k}\\sqrt{${n}}$`,
+                worked: `$\\sqrt{${k * k * n}} = \\sqrt{${k}^2 \\times ${n}} = ${k}\\sqrt{${n}}$; the student multiplied instead of taking the square root of $${k}^2$` };
         }
         // Difficulty scaling: Easy k=2-3, Medium k=2-5, Hard k=3-7
         const [kLo, kHi, nPool] = diff === 'Easy'
@@ -5381,7 +5713,7 @@ function _genScatter(rng, diff) {
             if (!pts) return null;
             const [xName, yName] = ctx(dir > 0 ? 'pos' : 'neg');
             const label = `${cap(strength)} ${dir > 0 ? 'positive' : 'negative'}`;
-            return { clue: `A sample of people gave their ${xName} ($x$) and ${yName} ($y$) as the pairs $${xyList(pts)}$. Describe the direction and strength of the association between $x$ and $y$.`,
+            return { clue: `${cap(xName)} ($x$) and ${yName} ($y$) for some people: $${xyList(pts)}$. Describe the direction and strength of the association.`,
                 answer: label, answerDisplay: label,
                 worked: `As $x$ increases, $y$ ${dir > 0 ? 'increases' : 'decreases'}; the points ${STRENGTH_PHRASE[strength]}, so the association is ${label.toLowerCase()}.`,
                 diagram: diagram(pts) };
@@ -5420,7 +5752,7 @@ function _genScatter(rng, diff) {
         const d = _scatterOutlierPts(rng);
         if (!d) return null;
         const [px, py] = d.outlier;
-        return { clue: `The table shows the data for $${d.pts.length}$ people as the pairs $${xyList(d.pts)}$. One point is an outlier. Identify the outlier.`,
+        return { clue: `Data for $${d.pts.length}$ people: $${xyList(d.pts)}$. One point is an outlier. Identify the outlier.`,
             answer: `(${px}, ${py})`, answerDisplay: `$(${px}, ${py})$`,
             worked: `The other points lie close to one straight line; the point $(${px}, ${py})$ lies far from it, so it is the outlier.`,
             diagram: diagram(d.pts) };
@@ -5444,7 +5776,7 @@ function _genScatter(rng, diff) {
     }
     const LINEAR_POOL = ['Strong, positive, linear', 'Strong, negative, linear', 'Moderate, positive, linear',
                          'Moderate, negative, linear', 'Weak, positive, linear', 'Weak, negative, linear', 'Non-linear, positive'];
-    const m = mcq(rng, `The scatter plot shows data for $${pts.length}$ people as the pairs $${xyList(pts)}$, where $x$ is the ${xName} and $y$ is the ${yName}. Which description best fits the association?`,
+    const m = mcq(rng, `${cap(xName)} ($x$) and ${yName} ($y$) for $${pts.length}$ people: $${xyList(pts)}$. Which description best fits the association?`,
         [label, ...threeWrong(label, LINEAR_POOL)]);
     return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, worked, diagram: diagram(pts) };
 }
@@ -5621,6 +5953,50 @@ function _genStatisticsS5Op(rng, diff, op) {
             return { type: 'scatter', pts, line: { m, c }, xMax: xMaxP, yMax: Math.ceil((m * xMaxP + c) * 1.05), xTitle: 'x', yTitle: 'y' };
         };
 
+        if (diff === 'Hard') {
+            // Hard works with the model rather than just reading it: a residual, a reverse
+            // prediction, a change over several units, the gradient from two predictions,
+            // or an error to find. None of these is a Medium sentence.
+            const dStep = ri(rng, 2, 5);
+            if (variant === 0) {
+                const res = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
+                const actual = y + res;
+                return { clue: rc(rng, [
+                    `A point with $x = ${x}$ has actual $y = ${actual}$. Using $y = ${m}x${cStr}$, find the *residual* (actual minus predicted $y$).`,
+                    `The line of best fit $y = ${m}x${cStr}$ predicts $y$ at $x = ${x}$. If the actual value is $y = ${actual}$, what is the residual?`,
+                ]), answer: String(res), answerDisplay: `$${res}$`,
+                    worked: `Predicted $y = ${m}(${x})${cStr} = ${y}$; residual $= ${actual} - ${y} = ${res}$` };
+            }
+            if (variant === 1) {
+                const ph = rc(rng, [
+                    `Using $y = ${m}x${cStr}$, what $x$-value gives a predicted $y$ of $${y}$?`,
+                    `A model is $y = ${m}x${cStr}$. Work backwards: at what $x$ is the predicted $y$ equal to $${y}$?`,
+                ]);
+                return { clue: ph, answer: String(x), answerDisplay: `$x = ${x}$`,
+                    worked: `$${y} = ${m}x${cStr}$, so $x = \\frac{${y - c}}{${m}} = ${x}$` };
+            }
+            if (variant === 2) {
+                const ph = rc(rng, [
+                    `By how much does the predicted $y$ change when $x$ increases by $${dStep}$ units on $y = ${m}x${cStr}$?`,
+                    `On the line of best fit $y = ${m}x${cStr}$, what is the change in predicted $y$ when $x$ goes up by $${dStep}$?`,
+                ]);
+                return { clue: ph, answer: String(m * dStep), answerDisplay: `$${m * dStep}$`,
+                    worked: `Change $= ${m} \\times ${dStep} = ${m * dStep}$` };
+            }
+            if (variant === 3) {
+                const x1 = ri(rng, 1, 6), x2 = x1 + dStep;
+                const Y1 = m * x1 + c, Y2 = m * x2 + c;
+                return { clue: `Predictions from a line of best fit give $y = ${Y1}$ when $x = ${x1}$ and $y = ${Y2}$ when $x = ${x2}$. Find the gradient of the line.`,
+                    answer: String(m), answerDisplay: `$${m}$`,
+                    worked: `Gradient $= \\frac{${Y2} - ${par(Y1)}}{${x2} - ${x1}} = \\frac{${Y2 - Y1}}{${dStep}} = ${m}$` };
+            }
+            // Error to find: a student's substitution is wrong.
+            const err = ri(rng, 1, 3) * (rng() < 0.5 ? -1 : 1);
+            const wrong = y + err;
+            return { clue: `A student substituted $x = ${x}$ into $y = ${m}x${cStr}$ and wrote $y = ${wrong}$. Find the correct predicted value of $y$.`,
+                answer: String(y), answerDisplay: `$y = ${y}$`,
+                worked: `Correct: $y = ${m}(${x})${cStr} = ${y}$, so the student's $${wrong}$ is wrong.` };
+        }
         if (variant === 4) {
             // Describe the correlation shown on a scatter plot (data in the plot).
             const kind = rc(rng, ['positive', 'negative', 'none']);
@@ -6861,17 +7237,33 @@ function genTrigonometry(rng, diff, allowedOps) {
             worked: `$${exprTex} = ${_evFmt(v, true)}$`,
         });
         if (diff === 'Easy') {
-            // Acute angles only; a coefficient of 1 or 2 gives 9 x 2 = 18 distinct questions.
-            const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2]);
-            const v = _evScale(_exactTrig(f, ang), c);
-            const ph = rc(rng, [
-                `Write the *exact value* of $${t(c, f, ang)}$.`,
-                `State the *exact value* of $${t(c, f, ang)}$.`,
-                `Find the *exact value* of $${t(c, f, ang)}$.`,
-            ]);
-            return { clue: ph,
-                answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
-                worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
+            // Acute angles only. Forward: a coefficient of 1 to 4 on the ratio of 30°, 45° or 60°
+            // gives 9 x 4 = 36 expressions in six wordings. Inverse (the other 20%): the exact ratio
+            // is given and the acute angle is asked for (9 ratios, three wordings).
+            if (rng() < 0.8) {
+                const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2, 3, 4]);
+                const v = _evScale(_exactTrig(f, ang), c);
+                const ph = rc(rng, [
+                    `Write the *exact value* of $${t(c, f, ang)}$.`,
+                    `State the *exact value* of $${t(c, f, ang)}$.`,
+                    `Find the *exact value* of $${t(c, f, ang)}$.`,
+                    `Give the *exact value* of $${t(c, f, ang)}$.`,
+                    `Determine the *exact value* of $${t(c, f, ang)}$.`,
+                    `Evaluate $${t(c, f, ang)}$ exactly.`,
+                ]);
+                return { clue: ph,
+                    answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
+                    worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
+            }
+            const fi = rc(rng, FN), angi = rc(rng, ACUTE);
+            const vi = _exactTrig(fi, angi);
+            return { clue: rc(rng, [
+                    `If $\\${fi}\\theta = ${_evFmt(vi, true)}$ and $0° < \\theta < 90°$, find $\\theta$.`,
+                    `Given that $\\${fi}\\theta = ${_evFmt(vi, true)}$ with $\\theta$ acute, find $\\theta$.`,
+                    `Find the acute angle $\\theta$ for which $\\${fi}\\theta = ${_evFmt(vi, true)}$.`,
+                ]),
+                answer: String(angi), answerDisplay: `$${angi}$°`,
+                worked: `$\\${fi}${angi}° = ${_evFmt(vi, true)}$, so $\\theta = ${angi}°$.` };
         }
         if (diff === 'Medium') {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
@@ -6928,6 +7320,21 @@ function genTrigonometry(rng, diff, allowedOps) {
     //   Medium — obtuse solutions 0°–180°, or both quadrants 0°–360° (positive ratio)
     //   Hard   — 0°–360° with negative ratios (two solutions), including rearranging first
     if (op === 'trig-equations') {
+        if (diff === 'Hard' && rng() < 0.8) {
+            // Hard: rearrange first (a constant to move, then divide by the coefficient),
+            // so the ratio is not visible in the clue; the answers are all angles in 0°–360°.
+            const [f2, alpha2, R2] = rc(rng, [['sin', 30, 0.5], ['cos', 60, 0.5], ['tan', 45, 1]]);
+            const p2 = f2 === 'tan' ? rc(rng, [2, 3]) : 2;
+            const k2 = rc(rng, [-5, -3, -1, 1, 3, 5]);
+            const rhs2 = p2 * -R2 + k2;
+            const sols2 = _trigSolutions(f2, true, alpha2).filter(x => x <= 360);
+            if (sols2.length > 0) {
+                const lhs2 = `${p2}\\${f2}\\theta ${k2 < 0 ? '-' : '+'} ${Math.abs(k2)}`;
+                return { clue: `Solve $${lhs2} = ${rhs2}$ for $0° \\le \\theta \\le 360°$.`,
+                    answer: sols2.join(','), answerDisplay: `$\\theta = ${sols2.join('°, ')}°$`,
+                    worked: `Rearrange: $\\${f2}\\theta = \\frac{${rhs2 - k2}}{${p2}} = ${-R2}$. The reference angle is $${alpha2}°$ and the ratio is negative, so $\\theta = ${sols2.join('°, ')}°$.` };
+            }
+        }
         const f = rc(rng, ['sin', 'cos', 'tan']);
         const domain = diff === 'Easy' ? 90 : diff === 'Medium' ? (rng() < 0.5 ? 180 : 360) : 360;
         const neg = diff === 'Hard' ? true : diff === 'Medium' && domain === 180 && f !== 'sin' && rng() < 0.5;
@@ -7733,6 +8140,19 @@ function _identifyGraphPath(rng, diff) {
     } else {
         eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
     }
+    if (diff === 'Hard') {
+        // Hard: a claim to check. A student (or label) names the wrong graph type and the
+        // answer is the correct type with a reason, so the Medium "identify the type" wording is not used.
+        const wrong = rc(rng, KINDS.filter(k => k !== type));
+        const named = `${type[0].toUpperCase()}${type.slice(1)}: it has the ${_GRAPH_HINT[type]}.`;
+        const phH = rc(rng, [
+            `A student says the graph of $${eq}$ is a ${wrong} graph. Identify the correct type of graph and give a reason.`,
+            `Correct this claim: "$${eq}$ is a ${wrong} graph." Name the correct type of graph and give a reason.`,
+            `Someone labels the graph of $${eq}$ as a ${wrong} graph. Which type is it really? Give a reason.`,
+        ]);
+        return { clue: phH, answer: named, answerDisplay: named,
+            worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}, not ${_article(wrong)} ${wrong}` };
+    }
     const ph = rng() < 0.25
         ? rc(rng, [
             `A scientist models data with $${eq}$. What type of relationship is this?`,
@@ -8043,6 +8463,17 @@ function genNonLinear(rng, diff, allowedOps) {
 // ============================================================
 // PROBABILITY
 // ============================================================
+// Worked line for a prime factorisation: the division ladder, or the count of
+// divisions by each prime when the ladder would run past one printed line.
+function _primeLadder(n, f, tex) {
+    const steps = [];
+    let m = n;
+    for (const { p, e } of f) for (let i = 0; i < e; i++) { if (m !== p) steps.push(`${m} \\div ${p} = ${m / p}`); m /= p; }
+    if (steps.length <= 4) return `$${steps.join(',\\ ')}$ (prime), so $${n} = ${tex}$`;
+    const times = ['once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times'];
+    return `Divide by ${f.map(({ p, e }) => `$${p}$ ${times[e - 1]}`).join(', ')}, so $${n} = ${tex}$`;
+}
+
 function genProbability(rng, diff, allowedOps) {
     const OPS = ['theoretical', 'experimental', 'complementary', 'multi-event', 'replacement',
                  'conditional', 'venn', 'two-way'];
@@ -8254,6 +8685,42 @@ function genProbability(rng, diff, allowedOps) {
         const i = ri(rng, 0, labels.length - 1);
         const fav = freqs[i];
         const tableRows = labels.map((l, k) => `${l}: $${freqs[k]}$`).join(', ');
+        if (diff === 'Hard') {
+            // Hard: reverse (find the number of trials from a given relative frequency) or
+            // multi-step (update the relative frequency after more trials). Neither is the
+            // Medium table or expected-count wording.
+            if (rng() < 0.5) {
+                let q = ri(rng, 2, 9), p = ri(rng, 1, q - 1), guard = 0;
+                while (simplify(p, q).d !== q && guard++ < 50) { q = ri(rng, 2, 9); p = ri(rng, 1, q - 1); }
+                const k = ri(rng, 3, 15);
+                const trials = q * k, count = p * k;
+                const phR = rc(rng, [
+                    `In an experiment, the outcome "${labels[i]}" occurred $${count}$ times. Its relative frequency was $\\frac{${p}}{${q}}$. How many trials were carried out altogether?`,
+                    `"${labels[i]}" came up $${count}$ times in an experiment. If its relative frequency was $\\frac{${p}}{${q}}$, find the total number of trials.`,
+                    `A relative frequency of $\\frac{${p}}{${q}}$ was recorded for "${labels[i]}", which occurred $${count}$ times. Find the number of trials in the experiment.`,
+                ]);
+                return {
+                    clue: phR,
+                    answer: String(trials),
+                    answerDisplay: `$${trials}$`,
+                    worked: `Total $= \\frac{${count}}{\\frac{${p}}{${q}}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
+                };
+            }
+            const N = ri(rng, 2, 6) * 10, M = ri(rng, 1, N - 1);
+            const T2 = total + N, F2 = fav + M;
+            const sH = simplify(F2, T2);
+            const phU = rc(rng, [
+                `"${labels[i]}" occurred $${fav}$ times in $${total}$ trials. In $${N}$ more trials it occurred $${M}$ more times. Find the overall relative frequency of "${labels[i]}" as a fraction in simplest form.`,
+                `After $${total}$ trials, "${labels[i]}" had appeared $${fav}$ times. A further $${N}$ trials produced $${M}$ more "${labels[i]}". Give the new relative frequency as a fraction in simplest form.`,
+                `An experiment has run $${total}$ trials, with "${labels[i]}" appearing $${fav}$ times. Then $${N}$ more trials are done and "${labels[i]}" appears $${M}$ times. Write the overall relative frequency as a simplified fraction.`,
+            ]);
+            return {
+                clue: phU,
+                answer: fracStr(sH.n, sH.d),
+                answerDisplay: `$\\frac{${sH.n}}{${sH.d}}$`,
+                worked: `New total $= ${total} + ${N} = ${T2}$; new frequency $= ${fav} + ${M} = ${F2}$; $\\frac{${F2}}{${T2}} = \\frac{${sH.n}}{${sH.d}}$`,
+            };
+        }
         if (diff !== 'Easy' && rng() < 0.5) {
             // expected count in N further trials using the relative frequency
             const N = ri(rng, 2, 6) * 100;
@@ -8285,10 +8752,12 @@ function genProbability(rng, diff, allowedOps) {
                 const s = simplify(fav, total);
                 const ph = rc(rng, [
                     `A bag contains $${fav}$ ${colour} and $${other}$ ${other_colour} marbles. Find the probability of picking a ${colour} marble.`,
-                    `There are $${fav}$ ${colour} and $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`,
+                    fav === 1
+                        ? `There is $1$ ${colour} marble and there are $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`
+                        : `There are $${fav}$ ${colour} and $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`,
                 ]);
                 return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                    worked: `$${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+                    worked: `$${fav}$ of the $${total}$ marbles ${fav === 1 ? 'is' : 'are'} ${colour}: $${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
             }
             if (variant === 1) {
                 const sides = rc(rng, [6, 8, 10]);
@@ -8304,7 +8773,7 @@ function genProbability(rng, diff, allowedOps) {
                     ? `A spinner has $${sides}$ equal sections numbered 1 to $${sides}$. Find P(${target}).`
                     : `A fair $${sides}$-sided die is rolled. Find P(${target}).`;
                 return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                    worked: `$${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
+                    worked: `$${fav}$ of the $${sides}$ equally likely numbers ${fav === 1 ? 'is' : 'are'} ${target}: $${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
                     diagram: spin ? { type: 'spinner', sectors: Array.from({ length: sides }, (_, i) => ({ label: i + 1 })) } : undefined };
             }
             // Coin / simple spinner
@@ -8316,7 +8785,7 @@ function genProbability(rng, diff, allowedOps) {
                 ? `A spinner has $${sections}$ equal sections, $${chosen}$ of which ${chosen === 1 ? 'is' : 'are'} shaded. Find the probability of landing on a shaded section.`
                 : `A wheel is divided into $${sections}$ equal parts. $${chosen}$ ${chosen === 1 ? 'is' : 'are'} coloured red. What is the probability of spinning red?`;
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$${eqChain('P', `\\frac{${chosen}}{${sections}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
+                worked: `$${chosen}$ of the $${sections}$ equal ${shadedVersion ? 'sections' : 'parts'} ${chosen === 1 ? 'is' : 'are'} ${shadedVersion ? 'shaded' : 'red'}: $${eqChain('P', `\\frac{${chosen}}{${sections}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
                 diagram: { type: 'spinner', sectors: Array.from({ length: sections }, (_, i) => ({ label: '', color: i < chosen ? (shadedVersion ? 'grey' : 'red') : 'white' })) } };
         }
         if (diff === 'Medium') {
@@ -9278,16 +9747,22 @@ function genIndices(rng, diff, allowedOps) {
         // Hard
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 9);
-            const n = ri(rng, 2, 5), extra = ri(rng, 2, 5);
-            const m = n + extra;
-            const ans = Math.pow(base, extra);
+            // Sam divides the indices instead of subtracting them: he writes a^k for a^(m - n).
+            const base = ri(rng, 2, 5);
+            const n = ri(rng, 2, 3), k = ri(rng, 2, 4);
+            const m = n * k, correct = m - n;
+            if (correct === k) return null;
+            const ans = Math.pow(base, correct);
             if (ans > 999999) return null;
+            const clue = rc(rng, [
+                `Sam says $${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${k}}$. Explain his error, then give the correct answer as a number.`,
+                `Sam divides ${base} to the power ${m} by ${base} to the power ${n} and gets ${base} to the power ${k}. Explain his mistake, then find the correct value.`,
+            ]);
             return {
-                clue: `${verb}\n$${base}^{${m}} \\div ${base}^{${n}}$`,
+                clue,
                 answer: String(ans),
-                answerDisplay: `$${base}^{${extra}} = ${ans}$`,
-                worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${extra}} = ${ans}$`,
+                answerDisplay: `$${ans}$`,
+                worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }
         if (type === 1) {
@@ -9356,16 +9831,22 @@ function genIndices(rng, diff, allowedOps) {
         // Hard
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 5);
-            const m = ri(rng, 2, 4), n = ri(rng, 2, 3);
-            const prod = m * n;
-            const ans = Math.pow(base, prod);
+            // Sam adds the indices instead of multiplying them: he writes a^(m + n) for a^(mn).
+            const base = ri(rng, 2, 4);
+            const m = ri(rng, 2, 3), n = ri(rng, 2, 3);
+            const correct = m * n;
+            if (correct === m + n) return null;
+            const ans = Math.pow(base, correct);
             if (ans > 999999) return null;
+            const clue = rc(rng, [
+                `Sam says $(${base}^{${m}})^{${n}} = ${base}^{${m + n}}$. Explain his error, then give the correct answer as a number.`,
+                `Sam works out $(${base}^{${m}})^{${n}}$ and says the answer is ${base} to the power ${m + n}. Explain the mistake and find the correct value.`,
+            ]);
             return {
-                clue: `${verb}\n$(${base}^{${m}})^{${n}}$`,
+                clue,
                 answer: String(ans),
-                answerDisplay: `$${base}^{${prod}} = ${ans}$`,
-                worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${prod}} = ${ans}$`,
+                answerDisplay: `$${ans}$`,
+                worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }
         if (type === 1) {
@@ -9542,7 +10023,7 @@ function genIndices(rng, diff, allowedOps) {
             clue: phFactor,
             answer: idxForm(f, 'plain'),
             answerDisplay: `$${n} = ${idxForm(f, 'tex')}$`,
-            worked: `$${n} = ${idxForm(f, 'tex')}$`,
+            worked: _primeLadder(n, f, idxForm(f, 'tex')),
         };
     }
 
@@ -10366,10 +10847,52 @@ function genLinear(rng, diff, allowedOps) {
             };
         }
         if (diff === 'Hard') {
-            // ask for a specific later term using the rule
+            // Hard works with the rule rather than just extending the pattern: which term
+            // has a given value, is a value in the pattern (justify), the gap between two
+            // terms, or a later term of the pattern.
+            const seqTxt = `${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots`;
+            const hv = ri(rng, 0, 3);
+            if (hv === 0) {
+                const k = ri(rng, 6, 20), V = term(k);
+                return {
+                    clue: rc(rng, [
+                        `The $n$th term of a pattern is $T_n = ${fmtRule}$. Which term of the pattern has the value $${V}$?`,
+                        `For the rule $T_n = ${fmtRule}$, find the position $n$ of the term whose value is $${V}$.`,
+                    ]),
+                    answer: String(k),
+                    answerDisplay: `$n = ${k}$`,
+                    worked: `$${V} = ${fmtRule}$, so $n = \\frac{${V - b}}{${a}} = ${k}$`,
+                };
+            }
+            if (hv === 1) {
+                const yes = rng() < 0.5;
+                const V = yes ? term(ri(rng, 5, 15)) : (a >= 2 ? term(ri(rng, 5, 15)) + 1 : term(1) - 1);
+                const isYes = yes || (V - b) / a >= 1 && Number.isInteger((V - b) / a);
+                return {
+                    clue: rc(rng, [
+                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer *Yes* or *No*.`,
+                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer *Yes* or *No*.`,
+                    ]),
+                    answer: isYes ? 'Yes' : 'No',
+                    answerDisplay: isYes ? 'Yes' : 'No',
+                    worked: `$${V} = ${fmtRule}$ gives $n = \\frac{${V - b}}{${a}}$, which ${isYes ? 'is a whole number of at least $1$, so Yes' : 'is not a whole number of at least $1$, so No'}`,
+                };
+            }
+            if (hv === 2) {
+                const p = ri(rng, 8, 20), q = ri(rng, 2, 7);
+                return {
+                    clue: rc(rng, [
+                        `For the pattern $${seqTxt}$, find the difference between the term in position $${p}$ and the term in position $${q}$.`,
+                        `In the pattern $${seqTxt}$, how much larger is the term in position $${p}$ than the term in position $${q}$?`,
+                    ]),
+                    answer: String(a * (p - q)),
+                    answerDisplay: `$${a * (p - q)}$`,
+                    worked: `Common difference $= ${a}$, so $(T_{${p}} - T_{${q}}) = ${a} \\times (${p} - ${q}) = ${a * (p - q)}$`,
+                };
+            }
             const n = ri(rng, 8, 20);
             return {
-                clue: `A number pattern begins $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$ Find the value of the $${n}$th term.`,
+                clue: `The pattern $${seqTxt}$ continues in the same way. What is term number $${n}$?`,
                 answer: String(term(n)),
                 answerDisplay: `$${term(n)}$`,
                 worked: `Rule: $T_n = ${fmtRule}$. $T_{${n}} = ${a} \\times ${n}${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${term(n)}$`,
@@ -10384,7 +10907,8 @@ function genLinear(rng, diff, allowedOps) {
         };
     }
 
-    if (op === 'plot-line' && rng() < 0.45) {
+    // Hard uses only the worded and reverse forms below, not the shared diagram sentences.
+    if (op === 'plot-line' && diff !== 'Hard' && rng() < 0.45) {
         // Read a straight line drawn on a number plane (data lives in the graph).
         const mAbs = diff === 'Easy' ? ri(rng, 1, 2) : ri(rng, 1, 3);
         const m = diff === 'Easy' ? mAbs : mAbs * (rng() < 0.4 ? -1 : 1);
@@ -10463,7 +10987,32 @@ function genLinear(rng, diff, allowedOps) {
         const type = ri(rng, 0, 1);
         const m = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
         const c = ri(rng, -10, 10);
-        const { full } = _linEqStr(m, c);
+        const { full, cStr } = _linEqStr(m, c);
+        if (type === 0 && rng() < 0.5) {
+            // Hard: a point with one coordinate missing, or the x-coordinate for a given height.
+            const x = ri(rng, -5, 8);
+            const y = m * x + c;
+            if (rng() < 0.5) {
+                return {
+                    clue: rc(rng, [
+                        `The point $(${x}, \\_)$ lies on the line $y = ${full}$. Find the missing $y$-coordinate.`,
+                        `Find the missing $y$-coordinate of the point $(${x}, ?)$ that lies on $y = ${full}$.`,
+                    ]),
+                    answer: String(y),
+                    answerDisplay: `$y = ${y}$`,
+                    worked: `$y = ${m}(${x})${cStr} = ${y}$, so the point is $(${x}, ${y})$`,
+                };
+            }
+            return {
+                clue: rc(rng, [
+                    `The line $y = ${full}$ passes through the point $(\\_, ${y})$. Find the missing $x$-coordinate.`,
+                    `A point on $y = ${full}$ has $y$-coordinate $${y}$. Find its $x$-coordinate.`,
+                ]),
+                answer: String(x),
+                answerDisplay: `$x = ${x}$`,
+                worked: `$${y} = ${m}x${cStr}$, so $x = \\frac{${y - c}}{${m}} = ${x}$`,
+            };
+        }
         if (type === 0) {
             const x = ri(rng, -5, 8);
             const y = m * x + c;
@@ -10479,7 +11028,7 @@ function genLinear(rng, diff, allowedOps) {
         const onLine = rng() < 0.5;
         const py = onLine ? (m * px + c) : (m * px + c + ri(rng, 1, 4));
         return {
-            clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
+            clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state *Yes* or *No*.`,
             answer: onLine ? 'Yes' : 'No',
             answerDisplay: onLine ? 'Yes' : 'No',
             worked: `$y = ${m}(${px}) + ${c} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
@@ -10543,19 +11092,33 @@ function genLinear(rng, diff, allowedOps) {
                 worked: `$m = \\frac{${y1} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{0}{${x2 - x1}} = 0$`,
             };
         }
-        // Hard
-        const type = ri(rng, 0, 1);
-        if (type === 0) {
-            // Steep/negative gradient with larger coords
+        // Hard: work backwards from the gradient to a missing coordinate, or find a
+        // perpendicular gradient (the Medium gradient sentence is not used here).
+        const hv = ri(rng, 0, 2);
+        if (hv === 0 || hv === 1) {
             const x1 = ri(rng, -8, 8), y1 = ri(rng, -8, 8);
             const dx = ri(rng, 1, 6);
             const m = ri(rng, -5, 5) || -2;
             const x2 = x1 + dx, y2 = y1 + m * dx;
+            if (hv === 0) {
+                return {
+                    clue: rc(rng, [
+                        `A line with gradient $${m}$ passes through $(${x1}, ${y1})$ and $(${x2}, ?)$. Find the missing $y$-coordinate.`,
+                        `The line through $(${x1}, ${y1})$ has gradient $${m}$. Find the $y$-value of its point with $x = ${x2}$.`,
+                    ]),
+                    answer: String(y2),
+                    answerDisplay: `$y = ${y2}$`,
+                    worked: `$m = \\frac{y - ${par(y1)}}{${x2} - ${par(x1)}} = ${m}$, so $y - ${par(y1)} = ${m * dx}$ and $y = ${y2}$`,
+                };
+            }
             return {
-                clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
-                answer: String(m),
-                answerDisplay: `$m = ${m}$`,
-                worked: `$m = \\frac{${y2} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{${y2 - y1}}{${dx}} = ${m}$`,
+                clue: rc(rng, [
+                    `A line with gradient $${m}$ passes through $(${x1}, ${y1})$ and $(?, ${y2})$. Find the missing $x$-coordinate.`,
+                    `The line through $(${x1}, ${y1})$ has gradient $${m}$. Find the $x$-value of its point with $y = ${y2}$.`,
+                ]),
+                answer: String(x2),
+                answerDisplay: `$x = ${x2}$`,
+                worked: `$m = \\frac{${y2} - ${par(y1)}}{x - ${par(x1)}} = ${m}$, so $x - ${par(x1)} = ${dx}$ and $x = ${x2}$`,
             };
         }
         // Perpendicular gradient
@@ -11197,8 +11760,13 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         }
         if (diff === 'Medium') {
             // The matching marks on the two triangles are the evidence; name the test they prove.
+            // Twelve vertex-letter pairs x five named wordings + two unnamed = 62 wordings per test.
             const t = rc(rng, tests);
-            const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
+            const [n1, n2] = rc(rng, [
+                ['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI'],
+                ['BCD', 'EFG'], ['KLM', 'NOP'], ['RST', 'UVW'], ['FGH', 'JKM'],
+                ['TUV', 'WXY'], ['CDE', 'HIJ'], ['MNO', 'PQS'], ['ORS', 'ABX'],
+            ]);
             return {
                 clue: rc(rng, [
                     'The markings show the equal sides and angles in two triangles. Which *congruence test* proves the triangles are congruent?',
@@ -11206,6 +11774,8 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                     `Triangles $${n1}$ and $${n2}$ are marked as shown. Which *congruence test* proves they are congruent?`,
                     `Triangles $${n1}$ and $${n2}$ have equal parts marked. State the *congruence test* that proves they are congruent.`,
                     `Use the markings on triangles $${n1}$ and $${n2}$ to name the *congruence test* that proves they are congruent.`,
+                    `Triangles $${n1}$ and $${n2}$ are marked with equal sides and angles. Name the *congruence test* that proves they are congruent.`,
+                    `The marks on triangles $${n1}$ and $${n2}$ show which parts are equal. Which *congruence test* proves they are congruent?`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -11301,36 +11871,145 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     if (op === 'similar-area-volume') return _similarAreaVolume(rng, diff);
 
     // quad-properties
+    // Each shape: Easy descriptions (each one true of that shape only, 23 in all) and the
+    // Medium facts (sym = lines of symmetry, rot = order of rotational symmetry,
+    // pairs = pairs of parallel sides, bisect / eqDiag = diagonals bisect / are equal).
     const quads = [
-        { name: 'square',         desc: 'four equal sides and four right angles', sym: 4, diag: 'equal and bisect at right angles' },
-        { name: 'rectangle',      desc: 'opposite sides equal and four right angles', sym: 2, diag: 'equal and bisect each other' },
-        { name: 'rhombus',        desc: 'four equal sides and opposite angles equal', sym: 2, diag: 'bisect each other at right angles' },
-        { name: 'parallelogram',  desc: 'opposite sides parallel and equal, opposite angles equal', sym: 0, diag: 'bisect each other' },
-        { name: 'trapezium',      desc: 'exactly one pair of parallel sides', sym: 0, diag: 'do not bisect each other' },
-        { name: 'kite',           desc: 'two pairs of adjacent equal sides', sym: 1, diag: 'one bisects the other at right angles' },
+        { name: 'square', sym: 4, rot: 4, pairs: 2, bisect: true, eqDiag: true, descs: [
+            'four equal sides and four right angles',
+            'four right angles and all sides equal',
+            'four equal sides and equal diagonals that meet at right angles',
+            'four right angles and diagonals that bisect each other at right angles',
+        ] },
+        { name: 'rectangle', sym: 2, rot: 2, pairs: 2, bisect: true, eqDiag: true, descs: [
+            'opposite sides equal and four right angles',
+            'four right angles and two pairs of equal opposite sides',
+            'four right angles and adjacent sides of different lengths',
+            'four right angles and two pairs of parallel sides with unequal adjacent sides',
+        ] },
+        { name: 'rhombus', sym: 2, rot: 2, pairs: 2, bisect: true, eqDiag: false, descs: [
+            'four equal sides and opposite angles equal but no right angles',
+            'four equal sides and no right angles',
+            'four equal sides and diagonals that bisect each other at right angles but are unequal',
+            'four equal sides and two pairs of parallel sides with no right angles',
+        ] },
+        { name: 'parallelogram', sym: 0, rot: 2, pairs: 2, bisect: true, eqDiag: false, descs: [
+            'two pairs of parallel sides with unequal adjacent sides and no right angles',
+            'rotational symmetry of order 2 but no lines of symmetry',
+            'opposite sides equal and parallel with no lines of symmetry',
+            'two pairs of parallel sides and opposite angles equal, with no right angles and unequal adjacent sides',
+        ] },
+        { name: 'trapezium', sym: 0, rot: 1, pairs: 1, bisect: false, eqDiag: false, descs: [
+            'exactly one pair of parallel sides',
+            'one pair of parallel sides and diagonals that do not bisect each other',
+            'exactly one pair of parallel sides and no equal sides',
+        ] },
+        { name: 'kite', sym: 1, rot: 1, pairs: 0, bisect: false, eqDiag: false, descs: [
+            'two pairs of adjacent equal sides',
+            'two pairs of adjacent equal sides and one diagonal that bisects the other at right angles',
+            'two pairs of adjacent equal sides and no parallel sides',
+            'one pair of opposite equal angles and two pairs of adjacent equal sides',
+        ] },
     ];
     if (diff === 'Easy') {
+        // 23 descriptions x 9 frames = 207 wordings, so a set of 12 seldom repeats one.
         const q = rc(rng, quads);
+        const d = rc(rng, q.descs);
         const ph = rc(rng, [
-            `Name the quadrilateral with ${q.desc}.`,
-            `Which quadrilateral has ${q.desc}?`,
-            `Identify the quadrilateral that has ${q.desc}.`,
+            `Name the quadrilateral with ${d}.`,
+            `Which quadrilateral has ${d}?`,
+            `Identify the quadrilateral that has ${d}.`,
+            `What is the name of the quadrilateral with ${d}?`,
+            `A quadrilateral has ${d}. What is its name?`,
+            `Which type of quadrilateral has ${d}?`,
+            `Give the name of the quadrilateral that has ${d}.`,
+            `Which quadrilateral is described as having ${d}?`,
+            `Name the shape that is a quadrilateral with ${d}.`,
         ]);
-        return { clue: ph, answer: q.name, answerDisplay: q.name, noWorking: true, worked: `${q.desc} → ${q.name}` };
+        return { clue: ph, answer: q.name, answerDisplay: q.name, noWorking: true, worked: `${d} → ${q.name}` };
     }
     if (diff === 'Medium') {
+        // Five facts about each shape, 168 wordings in all; the answer is a count or Yes / No.
+        const form = ri(rng, 0, 4);
         const q = rc(rng, quads);
-        const ph = rc(rng, [
-            `How many lines of *symmetry* does a **${q.name}** have?`,
-            `Count the lines of *symmetry* in a **${q.name}**.`,
-            `State the number of lines of *symmetry* of a **${q.name}**.`,
-        ]);
+        const n = `**${q.name}**`;
+        if (form === 0) {
+            return {
+                clue: rc(rng, [
+                    `How many lines of *symmetry* does a ${n} have?`,
+                    `Count the lines of *symmetry* in a ${n}.`,
+                    `State the number of lines of *symmetry* of a ${n}.`,
+                    `How many lines of *symmetry* are there in a ${n}?`,
+                    `Find the number of lines of *symmetry* of a ${n}.`,
+                    `What number of lines of *symmetry* does a ${n} have?`,
+                ]),
+                answer: String(q.sym),
+                answerDisplay: `${q.sym}`,
+                noWorking: true,
+                worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: rc(rng, [
+                    `What is the order of *rotational symmetry* of a ${n}?`,
+                    `State the order of *rotational symmetry* of a ${n}.`,
+                    `Find the order of *rotational symmetry* of a ${n}.`,
+                    `Give the order of *rotational symmetry* for a ${n}.`,
+                    `Determine the order of *rotational symmetry* of a ${n}.`,
+                    `What is the *rotational symmetry* order of a ${n}?`,
+                ]),
+                answer: String(q.rot),
+                answerDisplay: `${q.rot}`,
+                noWorking: true,
+                worked: `A ${q.name} fits onto itself ${q.rot} time${q.rot !== 1 ? 's' : ''} in a full turn, so its order is ${q.rot}.`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: rc(rng, [
+                    `How many pairs of *parallel* sides does a ${n} have?`,
+                    `Count the pairs of *parallel* sides in a ${n}.`,
+                    `State the number of pairs of *parallel* sides of a ${n}.`,
+                    `How many pairs of *parallel* sides are there in a ${n}?`,
+                    `Find the number of pairs of *parallel* sides in a ${n}.`,
+                    `What number of pairs of *parallel* sides does a ${n} have?`,
+                ]),
+                answer: String(q.pairs),
+                answerDisplay: `${q.pairs}`,
+                noWorking: true,
+                worked: `A ${q.name} has ${q.pairs} pair${q.pairs !== 1 ? 's' : ''} of parallel sides.`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: rc(rng, [
+                    `Do the diagonals of a ${n} *bisect* each other? Answer yes or no.`,
+                    `Do the diagonals of a ${n} cut each other in half? Answer yes or no.`,
+                    `Does a ${n} have diagonals that *bisect* each other? Answer yes or no.`,
+                    `Are the diagonals of a ${n} bisected by each other? Answer yes or no.`,
+                    `Do the two diagonals of a ${n} bisect each other? Answer yes or no.`,
+                    `Do the diagonals of a ${n} meet at their midpoints? Answer yes or no.`,
+                ]),
+                answer: q.bisect ? 'Yes' : 'No',
+                answerDisplay: q.bisect ? 'Yes' : 'No',
+                noWorking: true,
+                worked: `The diagonals of a ${q.name} ${q.bisect ? 'bisect' : 'do not bisect'} each other.`,
+            };
+        }
         return {
-            clue: ph,
-            answer: String(q.sym),
-            answerDisplay: `${q.sym}`,
+            clue: rc(rng, [
+                `Are the diagonals of a ${n} equal in length? Answer yes or no.`,
+                `Do the diagonals of a ${n} have equal lengths? Answer yes or no.`,
+                `Is one diagonal of a ${n} the same length as the other? Answer yes or no.`,
+                `Are both diagonals of a ${n} the same length? Answer yes or no.`,
+                `Do the diagonals of a ${n} measure the same? Answer yes or no.`,
+                `Are the two diagonals of a ${n} equal? Answer yes or no.`,
+            ]),
+            answer: q.eqDiag ? 'Yes' : 'No',
+            answerDisplay: q.eqDiag ? 'Yes' : 'No',
             noWorking: true,
-            worked: `A ${q.name} has ${q.sym} line${q.sym !== 1 ? 's' : ''} of symmetry.`,
+            worked: `The diagonals of a ${q.name} ${q.eqDiag ? 'are equal' : 'are not equal'} in length.`,
         };
     }
     // Hard: find missing angle in a quadrilateral
@@ -11595,8 +12274,8 @@ function genVariation(rng, diff, allowedOps) {
                 const ext2 = k * w2;
                 return {
                     clue: rc(rng, [
-                        `A spring stretches in **direct proportion** to the weight applied. A $${w1}$ kg weight stretches it $${ext1}$ cm. How far does a $${w2}$ kg weight stretch it?`,
-                        `The extension of a spring is directly proportional to the load. A $${w1}$ kg load produces an extension of $${ext1}$ cm. Find the extension caused by a $${w2}$ kg load.`,
+                        `A spring stretches in **direct proportion** to the weight applied. ${aAn(w1) === 'an' ? 'An' : 'A'} $${w1}$ kg weight stretches it $${ext1}$ cm. How far does ${aAn(w2)} $${w2}$ kg weight stretch it?`,
+                        `The extension of a spring is directly proportional to the load. ${aAn(w1) === 'an' ? 'An' : 'A'} $${w1}$ kg load produces an extension of $${ext1}$ cm. Find the extension caused by ${aAn(w2)} $${w2}$ kg load.`,
                     ]),
                     answer: String(ext2),
                     answerDisplay: `$${ext2}$ cm`,
@@ -12781,51 +13460,66 @@ function genVolume(rng, diff, allowedOps) {
     // Easy: radius; Medium: diameter, or numeric with π ≈ 3.14; Hard: hemisphere, or find the radius from the volume.
     // r a multiple of 3 (so the π coefficient is whole); twelve radii give twelve distinct questions.
     // Easy keeps the radius small (≤ 18) and varies the unit so a page has 12
-    // different spheres; Medium and Hard go up to 24.
-    const r = rc(rng, diff === 'Easy' ? [3, 6, 9, 12, 15, 18] : [3, 6, 9, 12, 15, 18, 21, 24]), coeff = 4 * r * r * r / 3;
+    // different spheres; Medium and Hard go up to 30 (ten radii, units and wordings).
+    const r = rc(rng, diff === 'Easy' ? [3, 6, 9, 12, 15, 18] : [3, 6, 9, 12, 15, 18, 21, 24, 27, 30]), coeff = 4 * r * r * r / 3;
     if (diff === 'Hard') {
+        // Hemisphere (ten radii x three units x five wordings = 150) or the radius from the volume
+        // (ten radii x three units x five wordings = 150). Units in the clue are written in full.
+        const hu = rc(rng, ['cm', 'mm', 'm']);
         if (rng() < 0.5) {
             const hc = 2 * r * r * r / 3;
             const hemiClue = rc(rng, [
-                `Find the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `Calculate the volume of a hemisphere with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `A hemisphere has radius $${r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Find the volume of a hemisphere with radius $${r}\\text{ ${hu}}$. Leave your answer in terms of $\\pi$.`,
+                `Calculate the volume of a hemisphere with radius $${r}\\text{ ${hu}}$. Leave your answer in terms of $\\pi$.`,
+                `A hemisphere has radius $${r}\\text{ ${hu}}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Determine the volume of a hemisphere of radius $${r}\\text{ ${hu}}$, in terms of $\\pi$.`,
+                `A hemisphere has a radius of $${r}\\text{ ${hu}}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
             ]);
             return { clue: hemiClue,
-                answer: `${hc}π`, answerDisplay: `$${hc}\\pi\\text{ cm}^3$`,
-                worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ cm}^3$` };
+                answer: `${hc}π`, answerDisplay: `$${hc}\\pi\\text{ ${hu}}^3$`,
+                worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ ${hu}}^3$` };
         }
         const sphRClue = rc(rng, [
-            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Find its radius.`,
-            `A sphere has volume $${coeff}\\pi\\text{ cm}^3$. Calculate its radius.`,
-            `The volume of a sphere is $${coeff}\\pi\\text{ cm}^3$. Find the radius.`,
+            `A sphere has volume $${coeff}\\pi\\text{ ${hu}}^3$. Find its radius.`,
+            `A sphere has volume $${coeff}\\pi\\text{ ${hu}}^3$. Calculate its radius.`,
+            `The volume of a sphere is $${coeff}\\pi\\text{ ${hu}}^3$. Find the radius.`,
+            `A sphere has a volume of $${coeff}\\pi\\text{ ${hu}}^3$. Determine its radius.`,
+            `The volume of a sphere is $${coeff}\\pi\\text{ ${hu}}^3$. Work out the radius.`,
         ]);
         return { clue: sphRClue,
-            answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
-            worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ cm}$`,
-            diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
+            answer: String(r), answerDisplay: `$${r}\\text{ ${hu}}$`,
+            worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ ${hu}}$`,
+            ...(hu === 'cm' ? { diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) } : {}) };
     }
     if (diff === 'Medium') {
+        // Diameter (ten radii x three units x five wordings = 150) or the π ≈ 3.14 numeric form,
+        // which rounds, so its radius runs over 2..24 (23 radii x five wordings = 115).
         if (rng() < 0.5) {
+            const du = rc(rng, ['cm', 'mm', 'm']);
             const sphDClue = rc(rng, [
-                `A sphere has a diameter of $${2 * r}\\text{ cm}$. Find its volume, leaving your answer in terms of $\\pi$.`,
-                `Find the volume of a sphere with a diameter of $${2 * r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `A sphere has diameter $${2 * r}\\text{ cm}$. Calculate its volume in terms of $\\pi$.`,
+                `A sphere has a diameter of $${2 * r}\\text{ ${du}}$. Find its volume, leaving your answer in terms of $\\pi$.`,
+                `Find the volume of a sphere with a diameter of $${2 * r}\\text{ ${du}}$. Leave your answer in terms of $\\pi$.`,
+                `A sphere has diameter $${2 * r}\\text{ ${du}}$. Calculate its volume in terms of $\\pi$.`,
+                `Determine the volume, in terms of $\\pi$, of a sphere with diameter $${2 * r}\\text{ ${du}}$.`,
+                `A ball is a sphere with diameter $${2 * r}\\text{ ${du}}$. Find its volume in terms of $\\pi$.`,
             ]);
             return { clue: sphDClue,
-                answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
-                worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ cm}^3$` };
+                answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ ${du}}^3$`,
+                worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ ${du}}^3$` };
         }
-        const num = Math.round(3.14 * coeff * 10) / 10;
+        const rn = ri(rng, 2, 24);
+        const num = Math.round(3.14 * (4 * rn * rn * rn / 3) * 10) / 10;
         const sphNClue = rc(rng, [
-            `Find the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
-            `Calculate the volume of a sphere with radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
-            `A sphere has radius $${r}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give its volume to 1 decimal place.`,
+            `Find the volume of a sphere with radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            `Calculate the volume of a sphere with radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding to 1 decimal place.`,
+            `A sphere has radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$ and give its volume to 1 decimal place.`,
+            `Work out the volume of a sphere of radius $${rn}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+            `Find, to 1 decimal place, the volume of a sphere with radius $${rn}\\text{ cm}$. Take $\\pi \\approx 3.14$.`,
         ]);
         return { clue: sphNClue,
             answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
-            worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${r * r * r} = ${num}\\text{ cm}^3$`,
-            diagram: solid('sphere', { r }, 'V') };
+            worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${rn * rn * rn} = ${num}\\text{ cm}^3$`,
+            diagram: solid('sphere', { r: rn }, 'V') };
     }
     const u = rc(rng, ['mm', 'cm', 'm']);
     const sphClue = rc(rng, [
@@ -12885,13 +13579,28 @@ function genTime(rng, diff, allowedOps) {
                 answer: '12:00 am', answerDisplay: '$12{:}00\\text{ am}$',
                 worked: '$24{:}00$ is the same moment as $00{:}00$ (midnight) $\\rightarrow 12{:}00\\text{ am}$' };
         }
-        // elapsed time between two 12-hour times where one is 12:xx (crossing noon or midnight)
-        const dur = 5 * ri(rng, 4, 80);
-        let startM, endM;
-        if (rng() < 0.5) { startM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11); endM = startM + dur; }
-        else { endM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11); startM = endM - dur; }
-        const crosses = norm(startM) + dur >= 1440;
-        return { clue: `A shift starts at ${d12(startM)} and finishes at ${d12(endM)}${crosses ? ' the next day' : ''}. Convert both times to 24-hour time, then calculate how many minutes the shift lasts.`,
+        const r2 = rng();
+        if (r2 < 0.5) {
+            // Sam's noon / midnight mistake: the student explains and corrects it.
+            const min = ri(rng, 0, 59);
+            if (rng() < 0.5) {
+                return { clue: `Sam says $12{:}${pad(min)}\\text{ pm}$ is $00{:}${pad(min)}$ in 24-hour time. Explain his error, then give the correct 24-hour time.`,
+                    answer: `12:${pad(min)}`, answerDisplay: `$12{:}${pad(min)}$`,
+                    worked: `12 pm is noon, so the hour stays $12$ $\\rightarrow 12{:}${pad(min)}$` };
+            }
+            return { clue: `Ali says $12{:}${pad(min)}\\text{ am}$ is $12{:}${pad(min)}$ in 24-hour time. Explain why he is wrong and give the correct 24-hour time.`,
+                answer: `00:${pad(min)}`, answerDisplay: `$00{:}${pad(min)}$`,
+                worked: `12 am is just after midnight, so the hour becomes $00$ $\\rightarrow 00{:}${pad(min)}$` };
+        }
+        // Elapsed time where one end is 12:xx am or 12:xx pm (the trip crosses noon or midnight).
+        const endM = rc(rng, [0, 12]) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 12, 40);
+        const startM = norm(endM - dur), crosses = startM + dur >= 1440;
+        const nd = crosses ? ' the next day' : '';
+        return { clue: rc(rng, [
+                `A bus leaves at ${disp(startM)} and arrives at ${d12(endM)}${nd}. How many minutes does the trip take?`,
+                `A train departs at ${disp(startM)} and reaches its stop at ${d12(endM)}${nd}. How long is the journey in minutes?`,
+                `Sam's coach leaves at ${disp(startM)} and arrives at ${d12(endM)}${nd}. How many minutes is the journey?`,
+            ]),
             answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
             worked: `${disp(startM)} to ${disp(endM)} $= ${dur}$ minutes` };
     }
@@ -12961,6 +13670,40 @@ function genTime(rng, diff, allowedOps) {
                 : `Morning hours are unchanged $\\rightarrow ${h12}{:}${pad(min)}\\text{ am}$` };
     }
 
+    // ---- Hard: two-part trips, a missing start time, and Sam's wrong length (not the Medium film / lesson wordings) ----
+    if (op === 'duration' && diff === 'Hard') {
+        const r = rng();
+        if (r < 0.35) {
+            const a = 5 * ri(rng, 4, 20), H = ri(rng, 1, 3), M = 5 * ri(rng, 1, 11), total = a + 60 * H + M;
+            return { clue: rc(rng, [
+                    `A trip has two parts. The first part takes $${a}$ minutes and the second part takes $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. How many minutes is the whole trip?`,
+                    `Sam's journey has two legs: $${a}$ minutes, then $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. How many minutes does the whole journey take?`,
+                    `A two-part tour takes $${a}$ minutes for the first part and $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes for the second. What is the total time in minutes?`,
+                ]),
+                answer: String(total), answerDisplay: `$${total}\\text{ min}$`,
+                worked: `$${a} + ${60 * H} + ${M} = ${total}$ minutes` };
+        }
+        if (r < 0.7) {
+            const H = ri(rng, 1, 3), M = 5 * ri(rng, 1, 11), dur = 60 * H + M;
+            const endM = ri(rng, 7, 22) * 60 + 5 * ri(rng, 0, 11), startM = endM - dur;
+            return { clue: rc(rng, [
+                    `Ali finished his run at ${disp(endM)} after running for $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. What time did he start?`,
+                    `A tour ends at ${disp(endM)}. It lasted $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. At what time did it start?`,
+                    `A concert finished at ${disp(endM)}. The concert lasted $${H}$ ${H === 1 ? 'hour' : 'hours'} $${M}$ minutes. What time did it begin?`,
+                ]),
+                answer: hm(startM), answerDisplay: disp(startM),
+                worked: `${disp(endM)} $- ${dur}\\text{ min} = $ ${disp(startM)}` };
+        }
+        const s = ri(rng, 6, 19) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 7, 48), e = s + dur;
+        const wrongLen = dur + rc(rng, [40, 20, -20]);
+        return { clue: rc(rng, [
+                `Sam says the film from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain his mistake, then give the correct length of the film in minutes.`,
+                `Mia works out that the lesson from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain her error and give the correct number of minutes.`,
+            ]),
+            answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
+            worked: `${disp(s)} to ${disp(e)} $= ${dur}$ minutes` };
+    }
+
     if (op === 'duration' && rng() < 0.35) {
         // Two analogue clocks: how long between the start and finish times?
         const startH = ri(rng, 1, 9), startM = 5 * ri(rng, 0, 11);
@@ -13017,32 +13760,51 @@ function genTime(rng, diff, allowedOps) {
             worked: `$${addMin}\\text{ minutes}$` };
     }
 
-    // zones — offset stated explicitly; the asked city is tagged ahead/behind.
-    const PAIRS = diff === 'Easy'
-        ? [['Sydney', 'Perth', 180], ['Sydney', 'Brisbane', 60], ['Sydney', 'Darwin', 90]]
-        : [['Sydney', 'Perth', 180], ['Sydney', 'Brisbane', 60], ['Sydney', 'Adelaide', 30],
-           ['Adelaide', 'Perth', 90], ['Sydney', 'Darwin', 90]];
+    // zones — standard time throughout (no daylight saving, so every offset is fixed):
+    // Sydney is 2 h ahead of Perth, 30 min ahead of Adelaide and Darwin, and Adelaide is 1.5 h ahead of Perth.
+    const PAIRS = [['Sydney', 'Perth', 120], ['Sydney', 'Adelaide', 30], ['Sydney', 'Darwin', 30], ['Adelaide', 'Perth', 90]];
     const [cityA, cityB, offMin] = rc(rng, PAIRS);   // A is offMin minutes ahead of B
     const offTxt = offMin % 60 === 0 ? `$${offMin / 60}$ ${offMin === 60 ? 'hour' : 'hours'}` : `$${offMin}$ minutes`;
-    const baseM = ri(rng, 6, 20) * 60 + (offMin % 60 === 0 ? 0 : rc(rng, [0, 30]));
+    const STD = ' (standard time)';
 
-    if (diff === 'Hard' && rng() < 0.5) {
-        // flight: depart A, fly D hours, destination B is "behind" → arrival local
-        const askAhead = rng() < 0.5;            // destination ahead(+) or behind(−)
+    if (diff === 'Hard') {
+        const askAhead = rng() < 0.5;            // destination ahead (+) or behind (−) the given city
         const given = askAhead ? cityB : cityA;
         const dest = askAhead ? cityA : cityB;
-        const D = ri(rng, 2, 6);
-        const arrM = baseM + D * 60 + (askAhead ? offMin : -offMin);
-        return { clue: `A flight leaves ${given} at ${disp(baseM)} and lasts $${D}$ hours. ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}. What is the local arrival time in ${dest}?`,
-            answer: hm(arrM), answerDisplay: disp(arrM),
-            worked: `${disp(baseM)} $+ ${D}\\text{ h} ${askAhead ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(arrM)}` };
+        const sign = askAhead ? 1 : -1;
+        if (rng() < 0.6) {
+            // flight with hours and minutes, departing late enough to cross midnight in some cases
+            const startM = ri(rng, 6, 23) * 60 + 5 * ri(rng, 0, 11);
+            const flightMin = 60 * ri(rng, 2, 6) + 5 * ri(rng, 0, 11);
+            const arrM = startM + flightMin + sign * offMin;
+            const fTxt = `$${Math.floor(flightMin / 60)}$ hours${flightMin % 60 ? ` $${flightMin % 60}$ minutes` : ''}`;
+            const clue = rc(rng, [
+                `A flight leaves ${given} at ${disp(startM)} and lasts ${fTxt}. ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}. What is the local arrival time in ${dest}?`,
+                `A plane takes off from ${given} at ${disp(startM)}. The flight time is ${fTxt} and ${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}. Give the local arrival time in ${dest} in 24-hour time.`,
+                `A flight departs ${given} at ${disp(startM)} and flies for ${fTxt}. Allowing for the time difference (${dest} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}), what is the arrival time in ${dest}?`,
+            ]);
+            return { clue, answer: hm(arrM), answerDisplay: disp(arrM),
+                worked: `${disp(startM)} $+ ${flightMin}\\text{ min} = $ ${disp(startM + flightMin)}, then $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(arrM)}` };
+        }
+        // Sam uses the wrong offset (an hour out): he has to be corrected.
+        const T = ri(rng, 6, 22) * 60 + 5 * ri(rng, 0, 11);
+        const correct = T + sign * offMin;
+        const wrong = correct + rc(rng, [60, -60]);
+        const clue = rc(rng, [
+            `Sam says that when it is ${disp(T)} in ${given}, it is ${disp(wrong)} in ${dest}${STD}. Explain his error, then give the correct time in ${dest} in 24-hour time.`,
+            `Alex works out the time in ${dest} as ${disp(wrong)} when it is ${disp(T)} in ${given}${STD}. Explain the mistake and give the correct time in ${dest}.`,
+            `A call is made from ${given} at ${disp(T)}. Jo says the time in ${dest} is ${disp(wrong)}${STD}. Explain why Jo is wrong and give the correct time in ${dest}.`,
+        ]);
+        return { clue, answer: hm(correct), answerDisplay: disp(correct),
+            worked: `${disp(T)} $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(correct)}; the time given is one hour out` };
     }
 
     const askAhead = rng() < 0.5;
     const given = askAhead ? cityB : cityA;
     const asked = askAhead ? cityA : cityB;
+    const baseM = ri(rng, 6, 20) * 60 + (offMin % 60 === 0 ? 0 : rc(rng, [0, 30]));
     const targetM = baseM + (askAhead ? offMin : -offMin);
-    return { clue: `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}?`,
+    return { clue: `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}?`,
         answer: hm(targetM), answerDisplay: disp(targetM),
         worked: `${disp(baseM)} ${askAhead ? '+' : '-'} ${offTxt} $= $ ${disp(targetM)}` };
 }
@@ -13079,6 +13841,25 @@ function genDataViz(rng, diff, allowedOps) {
         const cats = catSet.slice(0, n);
         const header = rc(rng, [['Category', 'Frequency'], ['Favourite', 'Frequency'], ['Item', 'Number of students']]);
         const freqTable = { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, freqs[i]]) };
+        if (diff === 'Hard' && r < 0.33) {
+            // Hard: the gap between the most and least popular categories (two reads, one subtraction).
+            const maxF = Math.max(...freqs), minF = Math.min(...freqs);
+            if (freqs.filter(f => f === maxF).length === 1 && freqs.filter(f => f === minF).length === 1) {
+                const cMax = cats[freqs.indexOf(maxF)], cMin = cats[freqs.indexOf(minF)];
+                return { clue: `The frequency table shows ${ctx}. How many more responses does the most popular category have than the least popular category?`,
+                    answer: String(maxF - minF), answerDisplay: `$${maxF - minF}$`,
+                    worked: `Most: $${maxF}$ (${cMax}); least: $${minF}$ (${cMin}). Difference $= ${maxF} - ${minF} = ${maxF - minF}$`, diagram: freqTable };
+            }
+        }
+        if (diff === 'Hard' && r >= 0.66) {
+            // Hard: one frequency is blank and the total is given; work it out.
+            const mi = ri(rng, 0, n - 1);
+            const others = freqs.filter((_, i) => i !== mi);
+            return { clue: `The frequency table shows ${ctx}, but one frequency is missing. The total number of responses is $${total}$. Find the missing frequency for *${cats[mi]}*.`,
+                answer: String(freqs[mi]), answerDisplay: `$${freqs[mi]}$`,
+                worked: `$${total} - (${others.join(' + ')}) = ${freqs[mi]}$`,
+                diagram: { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, i === mi ? '?' : freqs[i]]) } };
+        }
         if (diff !== 'Easy' && r < 0.33) {
             // which category has the highest frequency (the mode)?
             const maxF = Math.max(...freqs);
@@ -14253,7 +15034,8 @@ function genLogarithms(rng, diff, allowedOps) {
     if (op === 'exp-equations-logs') return _genExpLogs(rng, diff);
 
     if (op === 'evaluate') {
-        const base = rc(rng, [2, 3, 5, 10]);
+        // Easy: nine bases x powers 2..4 x seven wordings = 189 questions (bases 2..10).
+        const base = diff === 'Easy' ? rc(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10]) : rc(rng, [2, 3, 5, 10]);
         const ev = rc(rng, ['Evaluate', 'Find the value of', 'Calculate', 'Determine']);
         if (diff === 'Hard') {
             // log_b(b^m) + log_c(c^-n)  → m - n
@@ -14272,7 +15054,8 @@ function genLogarithms(rng, diff, allowedOps) {
                 worked: `$\\frac{1}{${base ** m}} = ${base}^{-${m}}$, so the value is $-${m}$.` };
         }
         const X1 = `\\log_{${base}}(${base ** m})`;
-        return { clue: rc(rng, [`${ev} $${X1}$.`, `What is $${X1}$?`, `Write down the value of $${X1}$.`, `Work out $${X1}$.`]),
+        return { clue: rc(rng, [`${ev} $${X1}$.`, `What is $${X1}$?`, `Write down the value of $${X1}$.`, `Work out $${X1}$.`,
+                `State the value of $${X1}$.`, `Find $${X1}$.`, `Evaluate $${X1}$ without a calculator.`]),
             answer: String(m), answerDisplay: `$${m}$`,
             worked: `$${base}^{${m}} = ${base ** m}$, so $\\log_{${base}}(${base ** m}) = ${m}$.` };
     }
@@ -14448,10 +15231,13 @@ function genFunctions(rng, diff, allowedOps) {
     }
 
     if (op === 'domain-range' && diff === 'Easy') {
-        // one direct step: the denominator cannot be zero (12 values of h, so 12 distinct questions)
-        const h = rc(rng, [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]);
+        // one direct step: the denominator cannot be zero. h = ±1..15 (30 values) x eight
+        // wordings = 240 questions. (Range and root forms would clash with the Hard shapes.)
+        const h = ri(rng, 1, 15) * (rng() < 0.5 ? -1 : 1);
         return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
-                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
+                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Write the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
+                `Give the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `State the set of allowed $x$-values for $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
+                `Determine the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Identify the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
             worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.` };
     }

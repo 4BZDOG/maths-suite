@@ -91,7 +91,7 @@ export const SUB_OPS = {
         { key: 'alg-fractions',   label: 'Algebraic fractions',    group: 'Algebraic fractions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
         { key: 'solve',           label: 'Solve equations',        group: 'Equations', outcome: 'MA5-EQU-C-01' },
         { key: 'quadratic-solve', label: 'Solve quadratics',       group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
-        { key: 'simultaneous',   label: 'Simultaneous equations', group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'simultaneous',   label: 'Simultaneous equations (algebraic methods)', group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'surds-simplify', label: 'Simplify surds',         group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
         { key: 'surds-operate',  label: 'Add / Multiply surds',   group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
         { key: 'surds-rationalise', label: 'Rationalise the denominator', group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
@@ -118,6 +118,8 @@ export const SUB_OPS = {
         { key: 'compare-data',        label: 'Comparing data sets', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'bivariate',           label: 'Bivariate data',      group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
         { key: 'scatter',            label: 'Scatter plots & association', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
+        { key: 'line-of-best-fit',   label: 'Line of best fit & predictions', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
+        { key: 'statistical-inquiry', label: 'Statistical inquiry: sampling & bias', group: 'Statistical inquiry', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-DAT-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'distribution-shape', label: 'Shape of a distribution (skew)', group: 'Shape of distributions', outcome: 'MA5-DAT-C-01' },
     ],
     'Financial Maths': [
@@ -149,6 +151,7 @@ export const SUB_OPS = {
         { key: 'area-rule',    label: 'Area (½ab sinC)',         group: 'Non-right-angled triangles', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
         // Applications: right-angled bearings are Core; the non-right items
         // (Hard) are Path. Mixed op, tagged by majority (see review notes).
+        { key: 'elevation-depression', label: 'Angles of elevation & depression', group: 'Applications', stages: ['Stage 5'], outcome: 'MA5-TRG-C-02' },
         { key: 'bearings',      label: 'Bearings (true)',   group: 'Applications', stages: ['Stage 5'], outcome: 'MA5-TRG-C-02' },
         { key: 'trig-3d',       label: '3D trigonometry',   group: 'Applications', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'obtuse-angles', label: 'Obtuse angles',     group: 'Trigonometric functions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-TRG-P-02', pathTags: ['Adv'] },
@@ -157,6 +160,10 @@ export const SUB_OPS = {
     ],
     'Non-linear Relationships': [
         { key: 'parabola-features', label: 'Parabola: features',    stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-NLI-P-01', pathTags: ['Adv'] },
+        // Core, MA5-NLI-C-01: tables ↔ equations, exponential models, graphs ↔ equations (generators/exam/nonlinear.js).
+        { key: 'table-equation', label: 'Tables of values & equations', stages: ['Stage 5'], outcome: 'MA5-NLI-C-01' },
+        { key: 'growth-decay',   label: 'Exponential growth & decay',   stages: ['Stage 5'], outcome: 'MA5-NLI-C-01' },
+        { key: 'match-graph',    label: 'Match graphs & equations',     stages: ['Stage 5'], outcome: 'MA5-NLI-C-01' },
         // Core: straight line, parabola and exponential only.
         { key: 'identify-graph',    label: 'Identify graph type',   stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
         { key: 'exponential-graph', label: 'Exponential graphs', stages: ['Stage 5'], outcome: 'MA5-NLI-C-02' },
@@ -208,6 +215,7 @@ export const SUB_OPS = {
         { key: 'alg-coefficients', label: 'With coefficients', outcome: 'MA5-IND-C-01' },
         { key: 'alg-zero',         label: 'Zero index',     stages: ['Stage 5'], outcome: 'MA5-IND-C-01' },
         { key: 'alg-negative',     label: 'Negative index', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-01', pathTags: ['Adv'] },
+        { key: 'alg-negative-evaluate', label: 'Negative indices: simplify & evaluate', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-01', pathTags: ['Adv'] },
         { key: 'alg-fraction',     label: 'Fractional index', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
     ],
     'Equations': [
@@ -223,7 +231,7 @@ export const SUB_OPS = {
         { key: 'word-problems', label: 'Form and solve (worded)', group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
         // Stage 5: Equations and Inequalities
         { key: 'inequalities', label: 'Linear inequalities',     group: 'Inequalities', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-01', pathTags: ['Adv'] },
-        { key: 'simultaneous', label: 'Simultaneous equations',  group: 'Simultaneous equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
+        { key: 'simultaneous', label: 'Simultaneous equations (graphs & word problems)',  group: 'Simultaneous equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'quadratic-square', label: 'Solve x² = a',        group: 'Quadratic equations', stages: ['Stage 4'], outcome: 'MA4-EQU-C-01' },
         { key: 'complete-square', label: 'Completing the square', group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'quad-formula',    label: 'Quadratic formula',     group: 'Quadratic equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
@@ -241,6 +249,7 @@ export const SUB_OPS = {
         { key: 'distance',          label: 'Distance between points',    group: 'Coordinate geometry', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
         // Mixed: gradient-intercept (Core) and point-gradient (Path). Majority Path.
         { key: 'line-equation', label: 'Equation of a line (incl. horizontal & vertical)', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
+        { key: 'graph-gradient-intercept', label: 'Read m and c from a graph', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
         { key: 'equation-from-gp',  label: 'Equation from gradient + point', group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'general-form',      label: 'General form & intercepts',  group: 'Equations of lines', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-LIN-P-01', pathTags: ['Adv'] },
         { key: 'parallel-perp',     label: 'Parallel / perpendicular lines', group: 'Equations of lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-02' },
@@ -249,15 +258,21 @@ export const SUB_OPS = {
         { key: 'angles',            label: 'Angle relationships', stages: ['Stage 4'], outcome: 'MA4-ANG-C-01' },
         { key: 'classify-shapes',   label: 'Classify triangles / quadrilaterals', stages: ['Stage 4'], outcome: 'MA4-GEO-C-01' },
         { key: 'quad-properties',   label: 'Quadrilateral properties', stages: ['Stage 4'], outcome: 'MA4-GEO-C-01' },
+        { key: 'angle-sums',        label: 'Angle sums of triangles & quadrilaterals', stages: ['Stage 4'], outcome: 'MA4-GEO-C-01' },
+        { key: 'exterior-angle',    label: 'Exterior angle of a triangle', stages: ['Stage 4'], outcome: 'MA4-GEO-C-01' },
+        { key: 'angle-pairs',       label: 'Naming angle pairs (parallel lines)', stages: ['Stage 4'], outcome: 'MA4-ANG-C-01' },
         { key: 'congruent-tests',   label: 'Congruence tests', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
+        { key: 'proof-reasons',     label: 'Geometric proofs: missing reasons', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-02', pathTags: ['Ext'] },
         { key: 'similar-ratio',     label: 'Similarity scale factor', stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
         { key: 'similar-area-volume', label: 'Area & volume ratios (k², k³)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
         { key: 'circle-geometry',   label: 'Circle geometry', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-CIR-P-01', pathTags: ['Ext'] },
+        { key: 'circle-reasons',    label: 'Circle theorems: angles & reasons', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-CIR-P-01', pathTags: ['Ext'] },
     ],
     'Variation & Rates of Change': [
         { key: 'direct-variation',   label: 'Direct variation  y = kx', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'inverse-variation',  label: 'Inverse variation  y = k/x', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'rates-of-change',    label: 'Rates of change & distance–time graphs', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-02', pathTags: ['Stn', 'Adv'] },
+        { key: 'rate-graphs',        label: 'Constructing & interpreting rate graphs', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-02', pathTags: ['Stn', 'Adv'] },
     ],
     // ─── Measurement & Space focus areas (NESA structure) ───────────────
     'Length': [
@@ -270,6 +285,7 @@ export const SUB_OPS = {
         { key: 'circles',        label: 'Area of circles', outcome: 'MA5-ARE-C-01' },
         { key: 'area-units',     label: 'Area unit conversion', stages: ['Stage 4'], outcome: 'MA4-ARE-C-01' },
         { key: 'surface-area',   label: 'Surface area', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },
+        { key: 'surface-area-path', label: 'Surface area: pyramids, cones & spheres', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ARE-P-01', pathTags: ['Stn', 'Adv'] },
     ],
     'Volume': [
         { key: 'prism',    label: 'Prisms', outcome: 'MA5-VOL-C-01' },
