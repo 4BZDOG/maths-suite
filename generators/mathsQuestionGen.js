@@ -7850,6 +7850,19 @@ function _identifyGraphPath(rng, diff) {
     } else {
         eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
     }
+    if (diff === 'Hard') {
+        // Hard: a claim to check. A student (or label) names the wrong graph type and the
+        // answer is the correct type with a reason, so the Medium "identify the type" wording is not used.
+        const wrong = rc(rng, KINDS.filter(k => k !== type));
+        const named = `${type[0].toUpperCase()}${type.slice(1)}: it has the ${_GRAPH_HINT[type]}.`;
+        const phH = rc(rng, [
+            `A student says the graph of $${eq}$ is a ${wrong} graph. Identify the correct type of graph and give a reason.`,
+            `Correct this claim: "$${eq}$ is a ${wrong} graph." Name the correct type of graph and give a reason.`,
+            `Someone labels the graph of $${eq}$ as a ${wrong} graph. Which type is it really? Give a reason.`,
+        ]);
+        return { clue: phH, answer: named, answerDisplay: named,
+            worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}, not ${_article(wrong)} ${wrong}` };
+    }
     const ph = rng() < 0.25
         ? rc(rng, [
             `A scientist models data with $${eq}$. What type of relationship is this?`,

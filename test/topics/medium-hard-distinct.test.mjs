@@ -43,7 +43,6 @@ const KNOWN_NUMBER = new Set([
 // Every other strand.
 const KNOWN_OTHER = new Set([
     'Trigonometry/trig-equations',
-    'Non-linear Relationships/identify-graph-path',
 ]);
 
 const shape = (c) => c.replace(/-?\d+(\.\d+)?/g, '#');
