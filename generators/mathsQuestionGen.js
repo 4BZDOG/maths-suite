@@ -8032,6 +8032,17 @@ function genNonLinear(rng, diff, allowedOps) {
 // ============================================================
 // PROBABILITY
 // ============================================================
+// Worked line for a prime factorisation: the division ladder, or the count of
+// divisions by each prime when the ladder would run past one printed line.
+function _primeLadder(n, f, tex) {
+    const steps = [];
+    let m = n;
+    for (const { p, e } of f) for (let i = 0; i < e; i++) { if (m !== p) steps.push(`${m} \\div ${p} = ${m / p}`); m /= p; }
+    if (steps.length <= 4) return `$${steps.join(',\\ ')}$ (prime), so $${n} = ${tex}$`;
+    const times = ['once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times'];
+    return `Divide by ${f.map(({ p, e }) => `$${p}$ ${times[e - 1]}`).join(', ')}, so $${n} = ${tex}$`;
+}
+
 function genProbability(rng, diff, allowedOps) {
     const OPS = ['theoretical', 'experimental', 'complementary', 'multi-event', 'replacement',
                  'conditional', 'venn', 'two-way'];
@@ -8279,7 +8290,7 @@ function genProbability(rng, diff, allowedOps) {
                         : `There are $${fav}$ ${colour} and $${other}$ ${other_colour} marbles in a bag. Find the probability of selecting a ${colour} marble.`,
                 ]);
                 return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                    worked: `$${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+                    worked: `$${fav}$ of the $${total}$ marbles ${fav === 1 ? 'is' : 'are'} ${colour}: $${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
             }
             if (variant === 1) {
                 const sides = rc(rng, [6, 8, 10]);
@@ -8295,7 +8306,7 @@ function genProbability(rng, diff, allowedOps) {
                     ? `A spinner has $${sides}$ equal sections numbered 1 to $${sides}$. Find P(${target}).`
                     : `A fair $${sides}$-sided die is rolled. Find P(${target}).`;
                 return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                    worked: `$${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
+                    worked: `$${fav}$ of the $${sides}$ equally likely numbers ${fav === 1 ? 'is' : 'are'} ${target}: $${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
                     diagram: spin ? { type: 'spinner', sectors: Array.from({ length: sides }, (_, i) => ({ label: i + 1 })) } : undefined };
             }
             // Coin / simple spinner
@@ -8307,7 +8318,7 @@ function genProbability(rng, diff, allowedOps) {
                 ? `A spinner has $${sections}$ equal sections, $${chosen}$ of which ${chosen === 1 ? 'is' : 'are'} shaded. Find the probability of landing on a shaded section.`
                 : `A wheel is divided into $${sections}$ equal parts. $${chosen}$ ${chosen === 1 ? 'is' : 'are'} coloured red. What is the probability of spinning red?`;
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$${eqChain('P', `\\frac{${chosen}}{${sections}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
+                worked: `$${chosen}$ of the $${sections}$ equal ${shadedVersion ? 'sections' : 'parts'} ${chosen === 1 ? 'is' : 'are'} ${shadedVersion ? 'shaded' : 'red'}: $${eqChain('P', `\\frac{${chosen}}{${sections}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
                 diagram: { type: 'spinner', sectors: Array.from({ length: sections }, (_, i) => ({ label: '', color: i < chosen ? (shadedVersion ? 'grey' : 'red') : 'white' })) } };
         }
         if (diff === 'Medium') {
@@ -9533,7 +9544,7 @@ function genIndices(rng, diff, allowedOps) {
             clue: phFactor,
             answer: idxForm(f, 'plain'),
             answerDisplay: `$${n} = ${idxForm(f, 'tex')}$`,
-            worked: `$${n} = ${idxForm(f, 'tex')}$`,
+            worked: _primeLadder(n, f, idxForm(f, 'tex')),
         };
     }
 

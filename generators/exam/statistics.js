@@ -136,13 +136,12 @@ function shapeFiveNumber(rng) {
         `A box plot is drawn from these values: minimum $${min}$, $Q_1 = ${q1}$, median $${med}$, $Q_3 = ${q3}$, maximum $${max}$. What is the skew of the data?`,
         `The box plot of a data set has minimum $${min}$, $Q_1 = ${q1}$, median $${med}$, $Q_3 = ${q3}$ and maximum $${max}$. Is the data positively skewed, negatively skewed or symmetrical?`,
     ]);
-    const WHISK = `$Q_1 - \\text{min} = ${LW}$ and $\\text{max} - Q_3 = ${UW}$`;
-    const BOXP = `$\\text{median} - Q_1 = ${LB}$ and $Q_3 - \\text{median} = ${UB}$`;
+    // Short enough for the two lines the PDF key prints.
     const worked = kind === 'symmetrical'
-        ? `The whiskers are equal (${WHISK}) and the two parts of the box are equal (${BOXP}), so the data is symmetrical.`
+        ? `The whiskers ($${LW}$, $${UW}$) and box halves ($${LB}$, $${UB}$) are equal, so the data is symmetrical.`
         : kind === 'positively skewed'
-            ? `The upper whisker is longer ($\\text{max} - Q_3 = ${UW}$ against $Q_1 - \\text{min} = ${LW}$) and the upper part of the box is longer ($Q_3 - \\text{median} = ${UB}$ against $\\text{median} - Q_1 = ${LB}$), so the data is positively skewed.`
-            : `The lower whisker is longer ($Q_1 - \\text{min} = ${LW}$ against $\\text{max} - Q_3 = ${UW}$) and the lower part of the box is longer ($\\text{median} - Q_1 = ${LB}$ against $Q_3 - \\text{median} = ${UB}$), so the data is negatively skewed.`;
+            ? `Upper whisker $${UW} > ${LW}$ and upper box half $${UB} > ${LB}$: the tail is to the right, so positively skewed.`
+            : `Lower whisker $${LW} > ${UW}$ and lower box half $${LB} > ${UB}$: the tail is to the left, so negatively skewed.`;
     return {
         clue: stem, answer: kind, answerDisplay: kind, worked,
         diagram: { type: 'box-plot', min, q1, med, q3, max },
