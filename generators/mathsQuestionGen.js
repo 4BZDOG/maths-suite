@@ -5627,6 +5627,50 @@ function _genStatisticsS5Op(rng, diff, op) {
             return { type: 'scatter', pts, line: { m, c }, xMax: xMaxP, yMax: Math.ceil((m * xMaxP + c) * 1.05), xTitle: 'x', yTitle: 'y' };
         };
 
+        if (diff === 'Hard') {
+            // Hard works with the model rather than just reading it: a residual, a reverse
+            // prediction, a change over several units, the gradient from two predictions,
+            // or an error to find. None of these is a Medium sentence.
+            const dStep = ri(rng, 2, 5);
+            if (variant === 0) {
+                const res = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
+                const actual = y + res;
+                return { clue: rc(rng, [
+                    `A point with $x = ${x}$ has actual $y = ${actual}$. Using $y = ${m}x${cStr}$, find the *residual* (actual minus predicted $y$).`,
+                    `The line of best fit $y = ${m}x${cStr}$ predicts $y$ at $x = ${x}$. If the actual value is $y = ${actual}$, what is the residual?`,
+                ]), answer: String(res), answerDisplay: `$${res}$`,
+                    worked: `Predicted $y = ${m}(${x})${cStr} = ${y}$; residual $= ${actual} - ${y} = ${res}$` };
+            }
+            if (variant === 1) {
+                const ph = rc(rng, [
+                    `Using $y = ${m}x${cStr}$, what $x$-value gives a predicted $y$ of $${y}$?`,
+                    `A model is $y = ${m}x${cStr}$. Work backwards: at what $x$ is the predicted $y$ equal to $${y}$?`,
+                ]);
+                return { clue: ph, answer: String(x), answerDisplay: `$x = ${x}$`,
+                    worked: `$${y} = ${m}x${cStr}$, so $x = \\frac{${y - c}}{${m}} = ${x}$` };
+            }
+            if (variant === 2) {
+                const ph = rc(rng, [
+                    `By how much does the predicted $y$ change when $x$ increases by $${dStep}$ units on $y = ${m}x${cStr}$?`,
+                    `On the line of best fit $y = ${m}x${cStr}$, what is the change in predicted $y$ when $x$ goes up by $${dStep}$?`,
+                ]);
+                return { clue: ph, answer: String(m * dStep), answerDisplay: `$${m * dStep}$`,
+                    worked: `Change $= ${m} \\times ${dStep} = ${m * dStep}$` };
+            }
+            if (variant === 3) {
+                const x1 = ri(rng, 1, 6), x2 = x1 + dStep;
+                const Y1 = m * x1 + c, Y2 = m * x2 + c;
+                return { clue: `Predictions from a line of best fit give $y = ${Y1}$ when $x = ${x1}$ and $y = ${Y2}$ when $x = ${x2}$. Find the gradient of the line.`,
+                    answer: String(m), answerDisplay: `$${m}$`,
+                    worked: `Gradient $= \\frac{${Y2} - ${par(Y1)}}{${x2} - ${x1}} = \\frac{${Y2 - Y1}}{${dStep}} = ${m}$` };
+            }
+            // Error to find: a student's substitution is wrong.
+            const err = ri(rng, 1, 3) * (rng() < 0.5 ? -1 : 1);
+            const wrong = y + err;
+            return { clue: `A student substituted $x = ${x}$ into $y = ${m}x${cStr}$ and wrote $y = ${wrong}$. Find the correct predicted value of $y$.`,
+                answer: String(y), answerDisplay: `$y = ${y}$`,
+                worked: `Correct: $y = ${m}(${x})${cStr} = ${y}$, so the student's $${wrong}$ is wrong.` };
+        }
         if (variant === 4) {
             // Describe the correlation shown on a scatter plot (data in the plot).
             const kind = rc(rng, ['positive', 'negative', 'none']);

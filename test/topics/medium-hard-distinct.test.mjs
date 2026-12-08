@@ -44,7 +44,6 @@ const KNOWN_NUMBER = new Set([
 const KNOWN_OTHER = new Set([
     'Algebra/factorise-nonmonic',
     'Algebra/surds-simplify',
-    'Statistics/bivariate',
     'Trigonometry/trig-equations',
     'Non-linear Relationships/identify-graph-path',
     'Equations/both-sides',
