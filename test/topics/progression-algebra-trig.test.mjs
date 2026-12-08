@@ -390,10 +390,12 @@ test('Trig trig-equations: complete solution sets, correct ranges and progressio
         const sp = spans(q.clue)[0];
         const dm = q.clue.match(/0° \\le \\theta \\le (\d+)°/);
         const domain = +dm[1];
-        const em = sp.match(/^(.*?)\\(sin|cos|tan)\\theta = (-?)(.+)$/);
+        // Optional constant term (Hard rearrangement): k\sin\theta ± c = rhs.
+        const em = sp.match(/^(.*?)\\(sin|cos|tan)\\theta(?: ([+-]) (\d+))? = (-?)(.+)$/);
         assert.ok(em, tag(item));
+        const kc = em[3] ? (em[3] === '-' ? -1 : 1) * Number(em[4]) : 0;
         const coef = em[1] === '' ? 1 : evalExact(em[1]);
-        const target = (em[3] ? -1 : 1) * evalExact(em[4]) / coef;
+        const target = ((em[5] ? -1 : 1) * evalExact(em[6]) - kc) / coef;
         const fn = Math[em[2]];
         // brute-force every solution on a fine grid
         const roots = [];
@@ -403,7 +405,7 @@ test('Trig trig-equations: complete solution sets, correct ranges and progressio
             if (g0 === 0 || g0 * g1 < 0) roots.push(t + 0.005);
         }
         const got = q.answer.split(',').map(Number);
-        const decimal = /^\d+(\.\d+)?$/.test(em[4]);
+        const decimal = /^\d+(\.\d+)?$/.test(em[6]);
         assert.equal(got.length, roots.length, `solution count (${roots.map(r => r.toFixed(2))}): ${tag(item)}`);
         got.forEach((g, i) => {
             assert.ok(g >= 0 && g <= domain, `in range: ${tag(item)}`);
@@ -412,13 +414,13 @@ test('Trig trig-equations: complete solution sets, correct ranges and progressio
         });
         if (decimal) got.forEach(g => assert.ok(/^\d+(\.\d)?$/.test(String(g)), 'at most 1 d.p.'));
         if (diff === 'Easy') {
-            assert.equal(domain, 90); assert.equal(got.length, 1); assert.ok(!em[3]); seen.easy++;
+            assert.equal(domain, 90); assert.equal(got.length, 1); assert.ok(!em[5]); seen.easy++;
         } else if (diff === 'Medium') {
             assert.ok(domain === 180 || domain === 360, tag(item));
             if (domain === 180) { seen.med180++; if (em[2] === 'sin') assert.equal(got.length, 2, tag(item)); }
-            else { assert.ok(!em[3] && got.length === 2, tag(item)); seen.med360++; }
+            else { assert.ok(!em[5] && got.length === 2, tag(item)); seen.med360++; }
         } else {
-            assert.equal(domain, 360); assert.ok(em[3] === '-', `negative ratio: ${tag(item)}`);
+            assert.equal(domain, 360); assert.ok(target < 0, `negative ratio: ${tag(item)}`);
             assert.equal(got.length, 2, tag(item));
             if (decimal) seen.hardDec++; else if (em[1] !== '') seen.hardRearr++; else seen.hardExact++;
         }

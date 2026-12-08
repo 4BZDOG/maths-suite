@@ -7045,6 +7045,21 @@ function genTrigonometry(rng, diff, allowedOps) {
     //   Medium — obtuse solutions 0°–180°, or both quadrants 0°–360° (positive ratio)
     //   Hard   — 0°–360° with negative ratios (two solutions), including rearranging first
     if (op === 'trig-equations') {
+        if (diff === 'Hard' && rng() < 0.8) {
+            // Hard: rearrange first (a constant to move, then divide by the coefficient),
+            // so the ratio is not visible in the clue; the answers are all angles in 0°–360°.
+            const [f2, alpha2, R2] = rc(rng, [['sin', 30, 0.5], ['cos', 60, 0.5], ['tan', 45, 1]]);
+            const p2 = f2 === 'tan' ? rc(rng, [2, 3]) : 2;
+            const k2 = rc(rng, [-5, -3, -1, 1, 3, 5]);
+            const rhs2 = p2 * -R2 + k2;
+            const sols2 = _trigSolutions(f2, true, alpha2).filter(x => x <= 360);
+            if (sols2.length > 0) {
+                const lhs2 = `${p2}\\${f2}\\theta ${k2 < 0 ? '-' : '+'} ${Math.abs(k2)}`;
+                return { clue: `Solve $${lhs2} = ${rhs2}$ for $0° \\le \\theta \\le 360°$.`,
+                    answer: sols2.join(','), answerDisplay: `$\\theta = ${sols2.join('°, ')}°$`,
+                    worked: `Rearrange: $\\${f2}\\theta = \\frac{${rhs2 - k2}}{${p2}} = ${-R2}$. The reference angle is $${alpha2}°$ and the ratio is negative, so $\\theta = ${sols2.join('°, ')}°$.` };
+            }
+        }
         const f = rc(rng, ['sin', 'cos', 'tan']);
         const domain = diff === 'Easy' ? 90 : diff === 'Medium' ? (rng() < 0.5 ? 180 : 360) : 360;
         const neg = diff === 'Hard' ? true : diff === 'Medium' && domain === 180 && f !== 'sin' && rng() < 0.5;

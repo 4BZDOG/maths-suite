@@ -42,7 +42,6 @@ const KNOWN_NUMBER = new Set([
 
 // Every other strand.
 const KNOWN_OTHER = new Set([
-    'Trigonometry/trig-equations',
 ]);
 
 const shape = (c) => c.replace(/-?\d+(\.\d+)?/g, '#');
