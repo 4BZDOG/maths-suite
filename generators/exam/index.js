@@ -27,6 +27,7 @@ import { EXAM_OPS as EQUATIONS } from './equations.js';
 import { EXAM_OPS as LINEAR } from './linear.js';
 import { EXAM_OPS as MENSURATION } from './mensuration.js';
 import { EXAM_OPS as NONLINEAR } from './nonlinear.js';
+import { EXAM_OPS as GEOMETRY } from './geometry.js';
 
 export const EXAM_SHARE = 0.4;
 
@@ -51,7 +52,7 @@ function compose(a, b) {
 
 export const EXAM_OPS = {};
 for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY,
-    INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR]) {
+    INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR, GEOMETRY]) {
     for (const [topic, ops] of Object.entries(mod)) {
         const merged = EXAM_OPS[topic] || (EXAM_OPS[topic] = {});
         for (const [key, entry] of Object.entries(ops)) {
