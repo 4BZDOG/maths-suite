@@ -9,6 +9,7 @@
 //   exclusive: false → an extra variant of an existing sub-op; used
 //                      EXAM_SHARE of the time that op is picked, and a null
 //                      falls back to the topic's own generator.
+// Several modules may extend the same key: their entries are composed (below).
 // Wired into generateMathsQuestions() in ../mathsQuestionGen.js.
 // =============================================================
 
@@ -20,12 +21,40 @@ import { EXAM_OPS as STATISTICS } from './statistics.js';
 import { EXAM_OPS as PROBABILITY } from './probability.js';
 import { EXAM_OPS as DATASETS } from './datasets.js';
 import { EXAM_OPS as TRIGONOMETRY } from './trigonometry.js';
+import { EXAM_OPS as INDICES } from './indices.js';
+import { EXAM_OPS as EXPRESSIONS } from './expressions.js';
+import { EXAM_OPS as EQUATIONS } from './equations.js';
+import { EXAM_OPS as LINEAR } from './linear.js';
+import { EXAM_OPS as MENSURATION } from './mensuration.js';
 
 export const EXAM_SHARE = 0.4;
 
+// Two modules may add variants to the same topic / sub-op key. Rather than the
+// later module silently replacing the earlier one, the entries are composed:
+// each call tries the variants in a random order and returns the first that
+// produces a question. Composed with an exclusive entry, the result stays
+// exclusive (that entry's fn succeeds at every difficulty).
+function compose(a, b) {
+    return {
+        exclusive: !!(a.exclusive || b.exclusive),
+        fn(rng, diff, ctx) {
+            const order = rng() < 0.5 ? [a, b] : [b, a];
+            for (const e of order) {
+                const q = e.fn(rng, diff, ctx);
+                if (q) return q;
+            }
+            return null;
+        },
+    };
+}
+
 export const EXAM_OPS = {};
-for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY]) {
+for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY,
+    INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION]) {
     for (const [topic, ops] of Object.entries(mod)) {
-        EXAM_OPS[topic] = { ...(EXAM_OPS[topic] || {}), ...ops };
+        const merged = EXAM_OPS[topic] || (EXAM_OPS[topic] = {});
+        for (const [key, entry] of Object.entries(ops)) {
+            merged[key] = merged[key] ? compose(merged[key], entry) : entry;
+        }
     }
 }
