@@ -261,6 +261,7 @@ export const SUB_OPS = {
         { key: 'similar-ratio',     label: 'Similarity scale factor', stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
         { key: 'similar-area-volume', label: 'Area & volume ratios (k², k³)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-GEO-P-01', pathTags: ['Ext'] },
         { key: 'circle-geometry',   label: 'Circle geometry', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-CIR-P-01', pathTags: ['Ext'] },
+        { key: 'circle-reasons',    label: 'Circle theorems: angles & reasons', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-CIR-P-01', pathTags: ['Ext'] },
     ],
     'Variation & Rates of Change': [
         { key: 'direct-variation',   label: 'Direct variation  y = kx', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-RAT-P-01', pathTags: ['Stn', 'Adv'] },
@@ -278,6 +279,7 @@ export const SUB_OPS = {
         { key: 'circles',        label: 'Area of circles', outcome: 'MA5-ARE-C-01' },
         { key: 'area-units',     label: 'Area unit conversion', stages: ['Stage 4'], outcome: 'MA4-ARE-C-01' },
         { key: 'surface-area',   label: 'Surface area', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },
+        { key: 'surface-area-path', label: 'Surface area: pyramids, cones & spheres', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ARE-P-01', pathTags: ['Stn', 'Adv'] },
     ],
     'Volume': [
         { key: 'prism',    label: 'Prisms', outcome: 'MA5-VOL-C-01' },

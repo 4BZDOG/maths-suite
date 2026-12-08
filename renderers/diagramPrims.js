@@ -84,9 +84,10 @@ function fitPrims(items, pad = 6) {
 
 // ─── Solids ──────────────────────────────────────────────────────────────────
 // diagram: { type:'solid', kind, dims, unit?, find?, given?, hint? }
-//   kind : 'prism' | 'tri-prism' | 'cylinder' | 'cone' | 'sphere' | 'pyramid'
-//   dims : prism {l,w,h}; tri-prism {b,ht,L}; cylinder/cone {r,h}; sphere {r};
-//          pyramid {s,h}
+//   kind : 'prism' | 'tri-prism' | 'cylinder' | 'cone' | 'sphere' | 'hemisphere' | 'pyramid'
+//   dims : prism {l,w,h}; tri-prism {b,ht,L}; cylinder {r,h}; cone {r,h?}; sphere {r};
+//          hemisphere {r}; pyramid {s,h?}. A cone or pyramid with no h is drawn
+//          without its height label (the clue gives the slant height instead).
 //   find : 'V' | 'SA' (shown as "V = ?") — or a dimension key to show as "?"
 //   given: text for a known quantity, e.g. "V = 120 cm³"
 
@@ -95,7 +96,8 @@ const FORMULA = {
     'tri-prism': { V: ['V = ½bh × L', 'V = ½ × b × h × L'] },
     cylinder:   { V: ['V = πr²h', 'V = π × r² × h'],       SA: ['SA = 2πr² + 2πrh', 'SA = 2 × π × r² + 2 × π × r × h'] },
     cone:       { V: ['V = 1/3 πr²h', 'V = 1/3 × π × r² × h'] },
-    sphere:     { V: ['V = 4/3 πr³', 'V = 4/3 × π × r³'] },
+    sphere:     { V: ['V = 4/3 πr³', 'V = 4/3 × π × r³'], SA: ['SA = 4πr²', 'SA = 4 × π × r²'] },
+    hemisphere: { SA: ['SA = 3πr²', 'SA = 3 × π × r²'] },
     pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 × base × h'] },
 };
 
@@ -148,7 +150,7 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
     } else if (kind === 'cone') {
         const { r, h } = dims;
         const rx = 40, ry = 12, cx = 100, top = 22;
-        const Hp = Math.max(56, Math.min(96, rx * 2 * (h / (2 * r)) * 0.9)), bot = top + Hp;
+        const Hp = Math.max(56, Math.min(96, rx * 2 * ((h ?? 1.2 * r) / (2 * r)) * 0.9)), bot = top + Hp;
         items.push(poly([[cx, top], [cx + rx, bot], ...ellipsePts(cx, bot, rx, ry, 0, Math.PI, 24).slice(1, -1), [cx - rx, bot]], { fill: 'tint', stroke: 'none', sw: 0 }));
         items.push(path(ellipsePts(cx, bot, rx, ry, Math.PI, 2 * Math.PI, 24), { dash: true, op: 0.55 }));
         items.push(path(ellipsePts(cx, bot, rx, ry, 0, Math.PI, 24)));
@@ -157,7 +159,7 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
         items.push(path([[cx + 6, bot], [cx + 6, bot - 6], [cx, bot - 6]], { sw: 1.2 }));
         items.push(line([cx, bot], [cx + rx, bot], { dash: true, sw: 1.2, op: 0.9 }));
         T(cx + rx / 2 + 2, bot + ry + 14, 'r');
-        items.push(...dimV(cx - rx - 14, top, bot, lab('h').s, lab('h')));
+        if (h != null) items.push(...dimV(cx - rx - 14, top, bot, lab('h').s, lab('h')));
     } else if (kind === 'sphere') {
         const R = 52, cx = 96, cy = 76;
         items.push(circle(cx, cy, R, { fill: 'tint' }));
@@ -169,7 +171,7 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
         // square base (dims.s) or rectangular base (dims.l × dims.w)
         const bl = dims.l ?? dims.s, bd = dims.w ?? dims.s, rect = dims.l != null;
         const bw = 70, dx = 28 * Math.max(0.6, Math.min(1.1, bd / bl)), dy = 18, x = 30, yb = 128;
-        const Hp = Math.max(52, Math.min(92, bw * (dims.h / bl) * 0.9));
+        const Hp = Math.max(52, Math.min(92, bw * ((dims.h ?? 0.9 * bl) / bl) * 0.9));
         const A = [x, yb], B = [x + bw, yb], C = [x + bw + dx, yb - dy], D = [x + dx, yb - dy];
         const O = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2], P = [O[0], O[1] - Hp];
         items.push(line(P, D, { dash: true, op: 0.55 }), line(D, A, { dash: true, op: 0.55 }), line(D, C, { dash: true, op: 0.55 }));
@@ -178,7 +180,16 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
         T((A[0] + B[0]) / 2, yb + 14, rect ? 'l' : 's');
         if (rect) T((B[0] + C[0]) / 2 + 6, (B[1] + C[1]) / 2 + 12, 'w', { anchor: 'start' });
         items.push(line([A[0] - 14, P[1]], [P[0], P[1]], { stroke: 'f', sw: 1, dash: true }), line([A[0] - 14, O[1]], [O[0], O[1]], { stroke: 'f', sw: 1, dash: true }));
-        items.push(...dimV(A[0] - 14, P[1], O[1], lab('h').s, lab('h')));
+        if (dims.h != null) items.push(...dimV(A[0] - 14, P[1], O[1], lab('h').s, lab('h')));
+    } else if (kind === 'hemisphere') {
+        // Solid dome on a flat base: the front rim solid, the back rim dashed.
+        const R = 52, cx = 96, cy = 96;
+        items.push(poly(ellipsePts(cx, cy, R, R, Math.PI, 2 * Math.PI, 40), { fill: 'tint', stroke: 'none', sw: 0 }));
+        items.push(path(ellipsePts(cx, cy, R, R, Math.PI, 2 * Math.PI, 40), { sw: 1.8 }));
+        items.push(path(ellipsePts(cx, cy, R, 15, Math.PI, 2 * Math.PI, 30), { dash: true, op: 0.55, sw: 1.2 }));
+        items.push(path(ellipsePts(cx, cy, R, 15, 0, Math.PI, 30), { op: 0.75, sw: 1.2 }));
+        items.push(line([cx, cy], [cx + R, cy], { dash: true, sw: 1.3 }), circle(cx, cy, 2.2, { fill: 'g', stroke: 'g', sw: 0 }));
+        T(cx + 14, cy + 30, 'r');
     } else {
         return null;
     }
@@ -1611,8 +1622,8 @@ function networkPrims({ degrees, edges }) {
 // Point coordinates x, y are in units of the circle's radius, centre O at (0,0);
 // index -1 means O. `v` is the label text ('?' is drawn in the missing colour).
 // Angle labels sit inside the angle at `at`, between the rays to `from` and `to`.
-function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] }) {
-    const cx = 106, cy = 98, R = 70;
+function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] }, R = 70) {
+    const cx = 106, cy = 98;
     const P = (i) => (i < 0 ? [cx, cy] : [cx + pts[i].x * R, cy - pts[i].y * R]);
     const unit = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
     const items = [circle(cx, cy, R, { fill: 'tint', sw: 1.8 })];
@@ -1725,7 +1736,16 @@ function distanceTimePrims({ pts = [], xMax = 6, yMax = 120 }) {
 }
 
 // ─── public entry points ─────────────────────────────────────────────────────
-const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremPrims, 'distance-time': distanceTimePrims, histogram: histogramPrims };
+// A point far outside the circle (a tangent point at a steep angle) can push the
+// drawing taller than the canvas allows. Redraw at a smaller radius only then;
+// every diagram that already fits is drawn exactly as before.
+function circleTheoremFit(d) {
+    let p = circleTheoremPrims(d, 70);
+    for (let R = 64; p.h > 196 && R >= 40; R -= 6) p = circleTheoremPrims(d, R);
+    return p;
+}
+
+const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 /** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
 export function preferredHeightMM(diagram, wMM, ps, base) {
