@@ -2901,8 +2901,10 @@ function genEquations(rng, diff, allowedOps) {
                 answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a - ans} - ${a} = ${-ans}$` };
         }
         if (form === 1) {
-            return { clue: `${sv}\n$-${a}${v} = ${a * ans}$`, answer: String(-ans),
-                answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
+            // worded: a number multiplied by a negative gives a positive result
+            return { clue: `${sv}\nA number $${v}$ is multiplied by $-${a}$ to give $${a * ans}$.`, answer: String(-ans),
+                answerDisplay: `$${v} = ${-ans}$`,
+                worked: `$-${a}${v} = ${a * ans}$, so $${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
         }
         if (form === 2) {
             // unknown on the right: the constant is first, with a negative coefficient
@@ -2946,7 +2948,23 @@ function genEquations(rng, diff, allowedOps) {
 
     // -------- variables on both sides:  ax + b = cx + d --------
     if (op === 'both-sides') {
-        const ans = diff === 'Hard' ? -ri(rng, 1, 9) : ri(rng, 1, diff === 'Easy' ? 8 : 12);
+        if (diff === 'Hard') {
+            // Hard: form the equation from a worded comparison of two costs, then solve it
+            // for a positive whole number of units (the Medium "Solve for x" sentence is not used).
+            const aH = ri(rng, 3, 9), cH = ri(rng, 1, aH - 1), bH = ri(rng, 1, 20);
+            const nH = ri(rng, 2, 12), dH = (aH - cH) * nH + bH;
+            const phH = rc(rng, [
+                `A gym charges a $\\$${bH}$ joining fee plus $\\$${aH}$ per visit. Another gym charges $\\$${dH}$ plus $\\$${cH}$ per visit. After how many visits do the two gyms cost the same?`,
+                `Plan A costs $\\$${bH}$ to join plus $\\$${aH}$ per month. Plan B costs $\\$${dH}$ to join plus $\\$${cH}$ per month. For how many months do the two plans cost the same?`,
+                `Taxi A charges a $\\$${bH}$ flagfall plus $\\$${aH}$ per km. Taxi B charges $\\$${dH}$ plus $\\$${cH}$ per km. How many km gives the same fare?`,
+                `Two printers have costs $\\$${bH} + \\$${aH}n$ and $\\$${dH} + \\$${cH}n$ for $n$ pages. For how many pages are the costs equal?`,
+                `A mobile plan costs $\\$${bH}$ setup plus $\\$${aH}$ each week, and a rival plan costs $\\$${dH}$ setup plus $\\$${cH}$ each week. After how many weeks are their totals equal?`,
+                `Cost A is $${aH}n + ${bH}$ dollars and cost B is $${cH}n + ${dH}$ dollars, where $n$ is the number of items. Find $n$ when the costs are equal.`,
+            ]);
+            return { clue: phH, answer: String(nH), answerDisplay: `$${nH}$`,
+                worked: `Equal costs: $${aH}n + ${bH} = ${cH}n + ${dH}$, so $${aH - cH}n = ${dH - bH}$ and $n = ${nH}$` };
+        }
+        const ans = ri(rng, 1, diff === 'Easy' ? 8 : 12);
         const a = ri(rng, 3, 9);
         const c = ri(rng, 1, a - 1);
         const b = ri(rng, 1, diff === 'Easy' ? 10 : 20);

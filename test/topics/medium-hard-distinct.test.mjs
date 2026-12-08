@@ -44,8 +44,6 @@ const KNOWN_NUMBER = new Set([
 const KNOWN_OTHER = new Set([
     'Trigonometry/trig-equations',
     'Non-linear Relationships/identify-graph-path',
-    'Equations/both-sides',
-    'Equations/one-step',
     'Linear Relationships/pattern-rule',
     'Linear Relationships/gradient-two-points',
     'Linear Relationships/plot-line',
