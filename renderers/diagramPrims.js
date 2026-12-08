@@ -635,7 +635,7 @@ const arrowUp = (x, y, len = 26) => [
 ];
 
 // diagram: { type:'bearing', legs:[{bearing, dist?, missingBearing?, missingDist?}], names?:['A','B',…],
-//            unit?:'km', ask?:'east'|'north' (single leg: draw & label that component),
+//            unit?:'km', ask?:'east'|'west'|'north'|'south' (single leg: draw & label that component's axis),
 //            closing?:true (dashed return leg with "?" distance), back?:true (mark bearing of start from last point) }
 function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, closing, back }) {
     const items = [];
@@ -671,14 +671,14 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
     if (back) for (let t = 0; t <= 36; t += 4) obstacles.push([Q[Q.length - 1][0], Q[Q.length - 1][1] - t]);
 
     let askLabel = null;
-    if (ask) {   // right-triangle components of a single leg
+    if (ask) {   // right-triangle components of a single leg: east/west is the horizontal part, north/south the vertical
         const [a, b] = [Q[0], Q[1]];
         const corner = [a[0], b[1]];
         items.push(line(a, corner, { dash: true, sw: 1.3, op: 0.8 }), line(corner, b, { dash: true, sw: 1.3, op: 0.8 }));
         sample(a, corner); sample(corner, b);
         // the "?" label is placed after the legs and north arrows are drawn (see below)
         const cands = [];
-        if (ask === 'east') {
+        if (ask === 'east' || ask === 'west') {
             const y0 = a[1] < b[1] ? corner[1] + 14 : corner[1] - 6;
             for (const dy of [0, 8, -8, 16, -16]) cands.push({ x: (corner[0] + b[0]) / 2, y: y0 + dy, anchor: 'middle' });
         } else {

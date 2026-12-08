@@ -52,14 +52,19 @@ for (const op of ['find-angle', 'applications', 'bearings', 'obtuse-angles']) {
     });
 }
 
-test('find-angle Hard: apex, shadow and Pythagoras-first angles recompute from the clue', () => {
-    const counts = { apex: 0, shadow: 0, leg: 0 };
+test('find-angle Hard: apex, shadow, joined-triangle and Pythagoras-first angles recompute from the clue', () => {
+    const counts = { apex: 0, shadow: 0, joined: 0, leg: 0 };
     for (const q of collect('find-angle', 'Hard')) {
         const dmA = q.answer.match(/^(\d+)°(\d{2})′$/);   // exam variant: degrees and minutes
         const ans = dmA ? Number(dmA[1]) + Number(dmA[2]) / 60 : Number(q.answer.replace('°', ''));
         const [x, y] = nums(q.clue);
         let exp;
-        if (/isosceles/.test(q.clue)) {
+        if (/ABCD/.test(q.clue)) {
+            // joined right triangles: AC = √(AD² + DC²), then cos∠BAC = AB / AC
+            const lab = (l) => Number(q.clue.match(new RegExp(`${l} = (\\d+)`))[1]);
+            const AD = lab('AD'), DC = lab('DC'), AB = lab('AB');
+            exp = Math.acos(AB / Math.hypot(AD, DC)) * DEG; counts.joined++;
+        } else if (/isosceles/.test(q.clue)) {
             // base x, perpendicular height y: apex = 2·atan((x/2)/y)
             exp = 2 * Math.atan2(x / 2, y) * DEG; counts.apex++;
         } else if (/shadow/.test(q.clue)) {
@@ -76,7 +81,7 @@ test('find-angle Hard: apex, shadow and Pythagoras-first angles recompute from t
         assert.ok(/°$|′$/.test(q.answer), q.answer);
         assert.ok(Math.abs(ans - exp) <= TOL, `${q.clue} → ${q.answer} (expected ${exp.toFixed(2)})`);
     }
-    assert.ok(counts.apex > 10 && counts.shadow > 10 && counts.leg > 10, `coverage thin: ${JSON.stringify(counts)}`);
+    assert.ok(counts.apex > 10 && counts.joined > 10 && counts.leg > 10, `coverage thin: ${JSON.stringify(counts)}`);
 });
 
 test('applications Hard: two-triangle and reverse questions recompute from the clue', () => {
@@ -90,8 +95,8 @@ test('applications Hard: two-triangle and reverse questions recompute from the c
             exp = x / (cot(y) - cot(z)); counts.tower++;
         } else if (/Two points/.test(q.clue)) {
             exp = x / (cot(y) - cot(z)); counts.tower++;
-        } else if (/cliff|lookout/.test(q.clue)) {
-            // distance sailed = h(cot α − cot β): cliff/lookout height x, depressions y then z
+        } else if (/cliff|lookout|lighthouse/.test(q.clue)) {
+            // distance sailed = h(cot α − cot β): cliff/lookout/lighthouse height x, depressions y then z
             exp = x * (cot(y) - cot(z)); counts.cliff++;
         } else if (/tree is/.test(q.clue)) {
             // tree x m tall, elevation y°: distance from the base = x / tan y (angle is rounded, so allow 0.5 m)

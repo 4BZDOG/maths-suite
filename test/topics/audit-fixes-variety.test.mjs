@@ -79,6 +79,10 @@ for (const difficulty of ['Easy', 'Medium']) {
             let expected;
             if (!/hypotenuse/.test(q.clue)) {
                 expected = Math.atan2(x, y) * RAD;                 // tan: opposite, adjacent (or legs)
+            } else if (/\b(sides|legs)\b/.test(q.clue)) {
+                // Easy: all three sides given (adjacent and opposite quoted first): tan
+                const [adj, opp] = quoted(q.clue);
+                expected = Math.atan2(opp, adj) * RAD;
             } else if (/opposite/.test(q.clue)) {
                 expected = Math.asin(x / y) * RAD;                 // sin: opposite, hypotenuse
             } else if (/adjacent/.test(q.clue)) {

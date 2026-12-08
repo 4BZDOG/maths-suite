@@ -19,6 +19,12 @@ const T = EXAM_OPS.Trigonometry;
 
 // Numbers quoted in maths spans ("$12$"), in order.
 const dollarNums = (c) => [...c.matchAll(/\$(\d+)\$/g)].map(m => Number(m[1]));
+// The number in a labelled span, e.g. "$AD = 5$".
+const labelled = (c, label) => {
+    const m = c.match(new RegExp(`\\$${label} = (\\d+)\\$`));
+    assert.ok(m, `${label} given in "${c}"`);
+    return Number(m[1]);
+};
 const pad3 = (n) => String(n).padStart(3, '0');
 const gcdN = (a, b) => (b === 0 ? a : gcdN(b, a % b));
 
@@ -120,6 +126,17 @@ function verifyRatioHard(q) {
 }
 
 // ---- angles to the nearest minute ----------------------------------------------
+// find-angle Easy (8A S1): all three sides given, angle opposite the 'opp' side to 1 d.p.
+function verifyAngleEasy(q) {
+    const { opp, adj, hyp } = q.diagram;
+    assert.equal(q.diagram.missing, 'angle');
+    assert.deepEqual(dollarNums(q.clue).slice(0, 3).sort((x, y) => x - y), [adj, opp, hyp].sort((x, y) => x - y), q.clue);
+    assert.ok(hyp > opp && hyp > adj, 'hypotenuse is the longest side');
+    assert.equal(opp * opp + adj * adj, hyp * hyp, `Pythagorean triple: "${q.clue}"`);
+    const v = (Math.round(Math.atan2(opp, adj) * DEG * 10) / 10).toFixed(1);
+    assert.equal(q.answer, `${v}°`, `${q.clue} → ${q.answer} (exact ${(Math.atan2(opp, adj) * DEG).toFixed(4)}°)`);
+}
+
 function verifyAngleDM(q) {
     const m = q.answer.match(/^(\d+)°(\d{2})′$/);
     assert.ok(m, `deg-min answer format: ${q.answer}`);
@@ -134,6 +151,19 @@ function verifyAngleDM(q) {
     assert.ok(Number(m[2]) < 60);
 }
 
+// find-angle Hard (8A S4, joined triangles): AC = √(AD² + DC²), then cos∠BAC = AB / AC.
+function verifyJoined(q) {
+    const m = q.answer.match(/^(\d+)°(\d{2})′$/);
+    assert.ok(m, `deg-min answer format: ${q.answer}`);
+    const AD = labelled(q.clue, 'AD'), DC = labelled(q.clue, 'DC'), AB = labelled(q.clue, 'AB');
+    const AC = Math.hypot(AD, DC);
+    assert.ok(Math.abs(AC - Math.round(AC)) < 1e-9, `AC is a whole number: "${q.clue}"`);
+    assert.ok(AB < AC, `AB is shorter than the diagonal AC: "${q.clue}"`);
+    const theta = Math.acos(AB / AC) * DEG;
+    assert.equal(Number(m[1]) * 60 + Number(m[2]), Math.round(theta * 60), `${q.clue} → ${q.answer} (exact ${theta.toFixed(4)}°)`);
+    assert.equal(q.diagram, null);
+}
+
 // ---- sides with a given angle in degrees and minutes -----------------------------
 function verifySideDM(q) {
     const [L, D, M] = dollarNums(q.clue);
@@ -143,36 +173,132 @@ function verifySideDM(q) {
     assert.ok(M >= 1 && M <= 59, 'minutes in range');
 }
 
+// find-side Medium, multiple choice (8A S3): only the division by sin gives x.
+function verifySideMC(q) {
+    const stemM = q.clue.match(/\\sin (\d+)°=\\frac\{([\d.]+)\}\{x\}/);
+    assert.ok(stemM, `sin equation in stem: "${q.clue}"`);
+    const A = Number(stemM[1]), L = Number(stemM[2]);
+    const truth = L / Math.sin(A * RAD);
+    const lines = q.clue.split('\n');
+    assert.equal(lines.length, 5, `MC has stem + 4 options: "${q.clue}"`);
+    const matches = [];
+    for (const line of lines.slice(1)) {
+        const m = line.match(/^\(([A-D])\) \$(.*)\$$/);
+        assert.ok(m, line);
+        const e = m[2];
+        let v;
+        let p;
+        if ((p = e.match(/^x = ([\d.]+) \\div \\sin (\d+)°$/))) v = Number(p[1]) / Math.sin(Number(p[2]) * RAD);
+        else if ((p = e.match(/^x = ([\d.]+) \\times \\sin (\d+)°$/))) v = Number(p[1]) * Math.sin(Number(p[2]) * RAD);
+        else if ((p = e.match(/^x = \\sin (\d+)° \\div ([\d.]+)$/))) v = Math.sin(Number(p[1]) * RAD) / Number(p[2]);
+        else if ((p = e.match(/^x = ([\d.]+) \\div \\cos (\d+)°$/))) v = Number(p[1]) / Math.cos(Number(p[2]) * RAD);
+        else assert.fail(`known option form: "${e}"`);
+        if (Math.abs(v - truth) < 1e-9) matches.push(m[1]);
+    }
+    assert.deepEqual(matches, [q.answer], `exactly the option x = L ÷ sin A is correct: "${q.clue}"`);
+    assert.ok(q.answerDisplay.startsWith(`(${q.answer}) `));
+    assert.equal(q.diagram, null);
+}
+
 // ---- applications ---------------------------------------------------------------------
 function verifyLadderWall(q) {
     const [d, h] = dollarNums(q.clue);
     const psi = Math.atan2(d, h) * DEG;
     assert.equal(q.answer, `${Math.round(psi)}°`, `${q.clue} → ${q.answer} (exact ${psi.toFixed(3)})`);
+    // Realistic ladder: the foot is nearer the wall than the top, and the ladder is at least about 60° to the ground.
+    assert.ok(d < h, `foot nearer the wall than the top: "${q.clue}"`);
+    const toGround = Math.atan2(h, d) * DEG;
+    assert.ok(toGround >= 60, `ladder at ${toGround.toFixed(2)}° to the ground: "${q.clue}"`);
+}
+
+// Medium (8B S1): sloping pipe, vertical drop L sin α, nearest mm.
+function verifyPipe(q) {
+    const [L, al] = dollarNums(q.clue);
+    assert.ok(al >= 1 && al <= 8, `small depression: "${q.clue}"`);
+    const drop = L * Math.sin(al * RAD);
+    assert.equal(q.answer, String(Math.round(drop)), `${q.clue} → ${q.answer} (exact ${drop.toFixed(3)})`);
+    assert.equal(q.answerDisplay, `${q.answer} mm`);
 }
 
 function verifyDepression(q) {
     const [h, al] = dollarNums(q.clue);
     const exp = Math.round(h / Math.tan(al * RAD));
     assert.equal(q.answer, String(exp), `${q.clue} → ${q.answer} (exact ${(h / Math.tan(al * RAD)).toFixed(2)})`);
+    assert.notEqual(al, 45, 'a 45° depression is trivial (distance = height)');
+    assert.notEqual(exp, h, 'the answer is not just the given height');
     assert.equal(q.diagram?.type, 'scene');
     assert.equal(q.diagram.dist, exp, 'diagram distance is the answer');
     assert.equal(q.diagram.height, h);
     assert.equal(q.diagram.angle, al);
 }
 
+// Hard (8B S4): two depressions from the top of a lighthouse; distance sailed to 1 d.p.
+function verifyLighthouse(q) {
+    const [h, a1, a2] = dollarNums(q.clue);
+    assert.ok(a1 < a2, `the boat comes closer (depression grows): "${q.clue}"`);
+    const dist = h / Math.tan(a1 * RAD) - h / Math.tan(a2 * RAD);
+    assert.ok(Math.abs(Number(q.answer) - dist) <= 0.05 + 1e-9, `${q.clue} → ${q.answer} (exact ${dist.toFixed(3)})`);
+    assert.equal(q.answer, dist.toFixed(1), `one decimal place: "${q.clue}"`);
+}
+
 // ---- bearings ---------------------------------------------------------------------------
+// Medium (8B S2): reverse bearing, θ ± 180°.
+function verifyBackBearing(q) {
+    const [th] = dollarNums(q.clue);
+    const rev = (th + 180) % 360;
+    assert.equal(q.answer, `${pad3(rev)}°T`, `${q.clue} → ${q.answer}`);
+    assert.equal(q.answerDisplay, `$${pad3(rev)}$°T`);
+    assert.equal(q.diagram.back, true);
+    assert.equal(q.diagram.legs[0].bearing, th);
+}
+
+// Medium: travel d km on a bearing; the east/west or north/south component to 1 d.p.
 function verifyBearingComponent(q) {
     const [d, th] = dollarNums(q.clue);
     const ask = q.diagram.ask;
-    const comp = ask === 'east' ? d * Math.sin(th * RAD) : d * Math.cos(th * RAD);
+    const horizontal = ask === 'east' || ask === 'west';
+    const comp = horizontal ? d * Math.sin(th * RAD) : d * Math.cos(th * RAD);
+    const dir = horizontal ? (comp > 0 ? 'east' : 'west') : (comp > 0 ? 'north' : 'south');
+    assert.equal(ask, dir, `diagram asks the direction of the answer: "${q.clue}"`);
     assert.ok(Math.abs(Number(q.answer) - Math.abs(comp)) <= 0.05 + 1e-9, `${q.clue} → ${q.answer} (exact ${comp.toFixed(3)})`);
-    const dir = ask === 'east' ? (comp > 0 ? 'east' : 'west') : (comp > 0 ? 'north' : 'south');
     assert.equal(q.answerDisplay, `${q.answer} km ${dir}`, q.clue);
     assert.equal(q.diagram.legs[0].bearing, th);
 }
 
+// Easy, multiple choice (8B S3): south component is d cos(180° − θ).
+function verifySouthMC(q) {
+    const [d, th] = dollarNums(q.clue);
+    const A = 180 - th;
+    const truth = d * Math.cos(A * RAD);
+    assert.equal(q.diagram.ask, 'south');
+    assert.equal(q.diagram.legs[0].dist, d);
+    const matches = [];
+    for (const line of q.clue.split('\n').slice(1)) {
+        const m = line.match(/^\(([A-D])\) \$(.*)\$$/);
+        assert.ok(m, line);
+        const e = m[2];
+        let v;
+        let p;
+        if ((p = e.match(/^(\d+) \\(cos|sin|tan) (\d+)°$/))) {
+            const f = { cos: Math.cos, sin: Math.sin, tan: Math.tan }[p[2]];
+            v = Number(p[1]) * f(Number(p[3]) * RAD);
+        } else if ((p = e.match(/^(\d+) \\div \\cos (\d+)°$/))) v = Number(p[1]) / Math.cos(Number(p[2]) * RAD);
+        else assert.fail(`known option form: "${e}"`);
+        if (Math.abs(v - truth) < 1e-9) matches.push(m[1]);
+    }
+    assert.deepEqual(matches, [q.answer], `exactly one option is d cos(180° − θ): "${q.clue}"`);
+    assert.ok(q.answerDisplay.startsWith(`(${q.answer}) `));
+    assert.ok(truth > 0, 'south of the start');
+}
+
+// Hard: a north/south leg then an east/west leg. Each leg within the traveller's range.
+const CAPS = { hiker: 40, cyclist: 120, car: 500, ship: 600, plane: 2000 };
 function verifyBearingCardinal(q) {
+    const who = q.clue.match(/^A (hiker|cyclist|car|ship|plane) /)?.[1];
+    assert.ok(who, `traveller named: "${q.clue}"`);
     const [dN, b1, dE, b2] = dollarNums(q.clue);
+    assert.ok(dN <= CAPS[who] && dE <= CAPS[who], `legs within a ${who}'s range: "${q.clue}"`);
+    assert.ok([0, 180].includes(b1) && [90, 270].includes(b2), `legs at a right angle: "${q.clue}"`);
     const E = dE * Math.sin(b2 * RAD), N = dN * Math.cos(b1 * RAD);
     const dist = Math.hypot(E, N);
     assert.ok(Math.abs(Number(q.answer) - dist) < 1e-6, `distance: "${q.clue}" → ${q.answer}`);
@@ -184,19 +310,38 @@ function verifyBearingCardinal(q) {
     assert.ok(q.diagram.closing);
 }
 
+// ---- 3D diagonals (Path, Medium) ------------------------------------------------------
+function verifyTrig3d(q) {
+    if (/cuboid|box/.test(q.clue)) {
+        const [a, b] = dollarNums(q.clue);
+        const N = Number(q.clue.match(/\\sqrt\{(\d+)\}/)[1]);
+        const h = Number(q.answer);
+        assert.equal(a * a + b * b + h * h, N, `a² + b² + h² = N: "${q.clue}"`);
+        assert.ok(Number.isInteger(h) && h > 0, 'whole height');
+        assert.ok(!Number.isInteger(Math.sqrt(N)), 'the diagonal is a surd');
+    } else {
+        // The clue's diagonal is coef√3, so the edge e must satisfy e√3 = coef√3.
+        const coef = Number(q.clue.match(/\$(\d+)\\sqrt\{3\}\$/)[1]);
+        assert.ok(Math.abs(Number(q.answer) * Math.sqrt(3) - coef * Math.sqrt(3)) < 1e-9, `${q.clue} → ${q.answer}`);
+    }
+}
+
 // ---- per-key dispatch -------------------------------------------------------------------
 const VERIFY = {
     'trig-ratios/Easy': verifyRatioEasy,
     'trig-ratios/Medium': verifyRatioMedium,
     'trig-ratios/Hard': verifyRatioHard,
+    'find-angle/Easy': verifyAngleEasy,
     'find-angle/Medium': verifyAngleDM,
-    'find-angle/Hard': verifyAngleDM,
-    'find-side/Medium': verifySideDM,
+    'find-angle/Hard': verifyJoined,
+    'find-side/Medium': (q) => (/\(A\)/.test(q.clue) ? verifySideMC(q) : verifySideDM(q)),
     'find-side/Hard': verifySideDM,
-    'applications/Medium': verifyLadderWall,
-    'applications/Hard': verifyDepression,
-    'bearings/Medium': verifyBearingComponent,
+    'applications/Medium': (q) => (/ladder/.test(q.clue) ? verifyLadderWall(q) : verifyPipe(q)),
+    'applications/Hard': (q) => (/sail/.test(q.clue) ? verifyLighthouse(q) : verifyDepression(q)),
+    'bearings/Easy': verifySouthMC,
+    'bearings/Medium': (q) => (q.diagram.back ? verifyBackBearing(q) : verifyBearingComponent(q)),
     'bearings/Hard': verifyBearingCardinal,
+    'trig-3d/Medium': verifyTrig3d,
 };
 
 // trig-ratios: every difficulty, through the generator (exclusive op).
@@ -215,12 +360,13 @@ for (const diff of DIFFS) {
     });
 }
 
-// Extra variants: called directly over many seeds; Easy returns null for the non-exclusive ops.
+// Extra variants: called directly over many seeds; unsupported difficulties return null.
 const EXTRA = {
-    'find-angle': ['Medium', 'Hard'],
+    'find-angle': ['Easy', 'Medium', 'Hard'],
     'find-side': ['Medium', 'Hard'],
     'applications': ['Medium', 'Hard'],
-    'bearings': ['Medium', 'Hard'],
+    'bearings': ['Easy', 'Medium', 'Hard'],
+    'trig-3d': ['Medium'],
 };
 for (const [key, supported] of Object.entries(EXTRA)) {
     for (const diff of DIFFS) {
@@ -236,6 +382,18 @@ for (const [key, supported] of Object.entries(EXTRA)) {
         });
     }
 }
+
+test('find-side Medium: both the kite and the rearrangement forms appear', () => {
+    const { out } = produce('find-side', 'Medium');
+    assert.ok(out.some(q => /\(A\)/.test(q.clue)), 'MC rearrangement produced');
+    assert.ok(out.some(q => !/\(A\)/.test(q.clue)), 'kite height produced');
+});
+
+test('bearings Medium: both the component and the back-bearing forms appear', () => {
+    const { out } = produce('bearings', 'Medium');
+    assert.ok(out.some(q => q.diagram.back), 'back bearing produced');
+    assert.ok(out.some(q => !q.diagram.back), 'component produced');
+});
 
 test('trig-ratios: Hard and Medium clue shapes are distinct from Easy', () => {
     const shape = (c) => c.replace(/\d+(\.\d+)?/g, '#');
