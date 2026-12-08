@@ -10519,10 +10519,52 @@ function genLinear(rng, diff, allowedOps) {
             };
         }
         if (diff === 'Hard') {
-            // ask for a specific later term using the rule
+            // Hard works with the rule rather than just extending the pattern: which term
+            // has a given value, is a value in the pattern (justify), the gap between two
+            // terms, or a later term of the pattern.
+            const seqTxt = `${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots`;
+            const hv = ri(rng, 0, 3);
+            if (hv === 0) {
+                const k = ri(rng, 6, 20), V = term(k);
+                return {
+                    clue: rc(rng, [
+                        `The $n$th term of a pattern is $T_n = ${fmtRule}$. Which term of the pattern has the value $${V}$?`,
+                        `For the rule $T_n = ${fmtRule}$, find the position $n$ of the term whose value is $${V}$.`,
+                    ]),
+                    answer: String(k),
+                    answerDisplay: `$n = ${k}$`,
+                    worked: `$${V} = ${fmtRule}$, so $n = \\frac{${V - b}}{${a}} = ${k}$`,
+                };
+            }
+            if (hv === 1) {
+                const yes = rng() < 0.5;
+                const V = yes ? term(ri(rng, 5, 15)) : (a >= 2 ? term(ri(rng, 5, 15)) + 1 : term(1) - 1);
+                const isYes = yes || (V - b) / a >= 1 && Number.isInteger((V - b) / a);
+                return {
+                    clue: rc(rng, [
+                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer *Yes* or *No*.`,
+                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer *Yes* or *No*.`,
+                    ]),
+                    answer: isYes ? 'Yes' : 'No',
+                    answerDisplay: isYes ? 'Yes' : 'No',
+                    worked: `$${V} = ${fmtRule}$ gives $n = \\frac{${V - b}}{${a}}$, which ${isYes ? 'is a whole number of at least $1$, so Yes' : 'is not a whole number of at least $1$, so No'}`,
+                };
+            }
+            if (hv === 2) {
+                const p = ri(rng, 8, 20), q = ri(rng, 2, 7);
+                return {
+                    clue: rc(rng, [
+                        `For the pattern $${seqTxt}$, find the difference between the $${p}$th term and the $${q}$th term.`,
+                        `In the pattern $${seqTxt}$, how much larger is the $${p}$th term than the $${q}$th term?`,
+                    ]),
+                    answer: String(a * (p - q)),
+                    answerDisplay: `$${a * (p - q)}$`,
+                    worked: `Common difference $= ${a}$, so $(T_{${p}} - T_{${q}}) = ${a} \\times (${p} - ${q}) = ${a * (p - q)}$`,
+                };
+            }
             const n = ri(rng, 8, 20);
             return {
-                clue: `A number pattern begins $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$ Find the value of the $${n}$th term.`,
+                clue: `The pattern $${seqTxt}$ continues in the same way. What is term number $${n}$?`,
                 answer: String(term(n)),
                 answerDisplay: `$${term(n)}$`,
                 worked: `Rule: $T_n = ${fmtRule}$. $T_{${n}} = ${a} \\times ${n}${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${term(n)}$`,
@@ -10537,7 +10579,8 @@ function genLinear(rng, diff, allowedOps) {
         };
     }
 
-    if (op === 'plot-line' && rng() < 0.45) {
+    // Hard uses only the worded and reverse forms below, not the shared diagram sentences.
+    if (op === 'plot-line' && diff !== 'Hard' && rng() < 0.45) {
         // Read a straight line drawn on a number plane (data lives in the graph).
         const mAbs = diff === 'Easy' ? ri(rng, 1, 2) : ri(rng, 1, 3);
         const m = diff === 'Easy' ? mAbs : mAbs * (rng() < 0.4 ? -1 : 1);
@@ -10616,7 +10659,32 @@ function genLinear(rng, diff, allowedOps) {
         const type = ri(rng, 0, 1);
         const m = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
         const c = ri(rng, -10, 10);
-        const { full } = _linEqStr(m, c);
+        const { full, cStr } = _linEqStr(m, c);
+        if (type === 0 && rng() < 0.5) {
+            // Hard: a point with one coordinate missing, or the x-coordinate for a given height.
+            const x = ri(rng, -5, 8);
+            const y = m * x + c;
+            if (rng() < 0.5) {
+                return {
+                    clue: rc(rng, [
+                        `The point $(${x}, \\_)$ lies on the line $y = ${full}$. Find the missing $y$-coordinate.`,
+                        `Find the missing $y$-coordinate of the point $(${x}, ?)$ that lies on $y = ${full}$.`,
+                    ]),
+                    answer: String(y),
+                    answerDisplay: `$y = ${y}$`,
+                    worked: `$y = ${m}(${x})${cStr} = ${y}$, so the point is $(${x}, ${y})$`,
+                };
+            }
+            return {
+                clue: rc(rng, [
+                    `The line $y = ${full}$ passes through the point $(\\_, ${y})$. Find the missing $x$-coordinate.`,
+                    `A point on $y = ${full}$ has $y$-coordinate $${y}$. Find its $x$-coordinate.`,
+                ]),
+                answer: String(x),
+                answerDisplay: `$x = ${x}$`,
+                worked: `$${y} = ${m}x${cStr}$, so $x = \\frac{${y - c}}{${m}} = ${x}$`,
+            };
+        }
         if (type === 0) {
             const x = ri(rng, -5, 8);
             const y = m * x + c;
@@ -10632,7 +10700,7 @@ function genLinear(rng, diff, allowedOps) {
         const onLine = rng() < 0.5;
         const py = onLine ? (m * px + c) : (m * px + c + ri(rng, 1, 4));
         return {
-            clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
+            clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state *Yes* or *No*.`,
             answer: onLine ? 'Yes' : 'No',
             answerDisplay: onLine ? 'Yes' : 'No',
             worked: `$y = ${m}(${px}) + ${c} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
