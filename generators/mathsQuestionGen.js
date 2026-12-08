@@ -1896,42 +1896,51 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         ]);
         return { clue, answer: ansH, worked: `Common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
     }
-    // type 2: simplify-convert — fraction→percentage (40%), recurring decimal (25%), clean decimal (35%)
-    const convRoll = rng();
-    if (convRoll < 0.4) {
-        const den = rc(rng, [4, 5, 8, 16, 20, 25, 40, 50, 80]);
-        const num = ri(rng, 1, den - 1);
-        const pct = round((num / den) * 100, 2);
-        const ph = rc(rng, [
-            `Convert $\\frac{${num}}{${den}}$ to a *percentage*`,
-            `Express $\\frac{${num}}{${den}}$ as a *percentage*`,
-            `Write $\\frac{${num}}{${den}}$ as a *percentage*`,
+    // type 2 (Hard): compare two fractions as percentages, order three fractions by their
+    // percentages, or write a mixed number as a decimal correct to 2 d.p.
+    const H2_DENS = [2, 4, 5, 8, 10, 20, 25, 50];   // percentages of these are exact
+    const kind2 = rng();
+    if (kind2 < 0.4) {
+        const d1 = rc(rng, H2_DENS), d2 = rc(rng, H2_DENS);
+        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const p1 = n1 * 100 / d1, p2 = n2 * 100 / d2;
+        if (p1 === p2) return genFractions(rng, diff, allowedOps, _depth + 1);
+        const [nL, dL, pL] = p1 > p2 ? [n1, d1, p1] : [n2, d2, p2];
+        const [nA, dA, nB, dB] = [n1, d1, n2, d2];
+        const clue = rc(rng, [
+            `Which is larger, $\\frac{${nA}}{${dA}}$ or $\\frac{${nB}}{${dB}}$? Give the larger one as a percentage.`,
+            `Which fraction is greater, $\\frac{${nA}}{${dA}}$ or $\\frac{${nB}}{${dB}}$? Write the greater one as a percentage.`,
         ]);
-        return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${num}}{${den}} \\times 100 = ${pct}\\%$` };
+        return { clue, answer: String(pL), answerDisplay: `${pL}%`,
+            worked: `$\\frac{${nL}}{${dL}} \\times 100 = ${pL}$` };
     }
-    if (convRoll < 0.65) {
-        // recurring decimal: denominators that don't divide powers of 10
-        const den = rc(rng, [3, 6, 7, 9, 11, 12]);
-        const num = ri(rng, 1, den - 1);
-        if (gcd(num, den) > 1) return genFractions(rng, diff, allowedOps, _depth + 1);
-        const ans = round(num / den, 4);
-        const ph = rc(rng, [
-            `Convert $\\frac{${num}}{${den}}$ to a *decimal* (round to 4 d.p.)`,
-            `Express $\\frac{${num}}{${den}}$ as a *decimal* (4 decimal places)`,
-            `Write $\\frac{${num}}{${den}}$ as a *decimal*, rounding to 4 d.p.`,
+    if (kind2 < 0.7) {
+        const fr = [];
+        while (fr.length < 3) {
+            const d = rc(rng, H2_DENS), n = ri(rng, 1, d - 1);
+            if (fr.some(f => f.p === n * 100 / d)) continue;
+            fr.push({ n, d, p: n * 100 / d });
+        }
+        fr.sort((x, y) => x.p - y.p);
+        const list = fr.map(f => `\\frac{${f.n}}{${f.d}}`).join(', ');
+        const clue = rc(rng, [
+            `Order these fractions from smallest to largest: $${list}$`,
+            `Arrange $${list}$ in order, smallest first.`,
         ]);
-        return { clue: ph, answer: String(ans), worked: `$${num} \\div ${den} = ${ans}$` };
+        return { clue, answer: `$${list}$`, answerDisplay: `$${list}$`,
+            worked: `As percentages: ${fr.map(f => `${f.p}%`).join(', ')}` };
     }
-    const denH = rc(rng, [2, 4, 5, 8, 10, 16, 20, 25, 40]);
-    const numH = ri(rng, 1, denH - 1);
-    const ansH = round(numH / denH, 4);
-    const phH = rc(rng, [
-        `Convert $\\frac{${numH}}{${denH}}$ to a *decimal*`,
-        `Express $\\frac{${numH}}{${denH}}$ as a *decimal*`,
-        `Write $\\frac{${numH}}{${denH}}$ as a *decimal number*`,
+    const w = ri(rng, 1, 9), den = rc(rng, [3, 4, 6, 7, 9, 11, 12]), num = ri(rng, 1, den - 1);
+    const val = w + num / den;
+    const ans2 = val.toFixed(2);
+    const clue = rc(rng, [
+        `Convert $${w}\\frac{${num}}{${den}}$ to a decimal, correct to 2 decimal places.`,
+        `Write $${w}\\frac{${num}}{${den}}$ as a decimal rounded to 2 d.p.`,
     ]);
-    return { clue: phH, answer: String(ansH), worked: `$${numH} \\div ${denH} = ${ansH}$` };
+    return { clue, answer: ans2, answerDisplay: `$${ans2}$`,
+        worked: `$${w}\\frac{${num}}{${den}} \\approx ${ans2}$` };
 }
+
 
 // ============================================================
 // PERCENTAGES

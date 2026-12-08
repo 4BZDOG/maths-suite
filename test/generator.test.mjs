@@ -149,13 +149,20 @@ test('fraction→percentage and fraction→decimal conversions are correct', () 
                 const fm = q.clue.match(/\\frac\{(\d+)\}\{(\d+)\}/);
                 if (!fm) continue;
                 const num = +fm[1], den = +fm[2];
+                // "Which is larger/greater" compares two fractions: the answer is the larger one.
+                const allFracs = [...q.clue.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].map(m => +m[1] / +m[2]);
                 if (/percentage/.test(q.clue)) {
-                    assert.ok(approxEqual(Number(q.answer), (num / den) * 100),
-                        `${diff}/seed${seed}: ${num}/${den} → ${q.answer}% (expected ${(num / den) * 100}%)`);
+                    const value = /larger|greater/.test(q.clue) ? Math.max(...allFracs) : num / den;
+                    assert.ok(approxEqual(Number(q.answer), value * 100),
+                        `${diff}/seed${seed}: ${num}/${den} → ${q.answer}% (expected ${value * 100}%)`);
                     checked++;
                 } else if (/decimal/.test(q.clue)) {
+                    // Mixed numbers ("$3\frac{10}{11}$") add their whole part; "2 d.p." / "4 decimal places" set the rounding.
+                    const whole = q.clue.match(/\$(\d+)\\frac/);
+                    const value = (whole ? +whole[1] : 0) + num / den;
                     const rounded = /round|d\.p\.|decimal place/.test(q.clue);
-                    const expected = rounded ? Math.round((num / den) * 1e4) / 1e4 : num / den;
+                    const dp = (q.clue.match(/(\d) (?:decimal places|d\.p\.)/) || [, 4])[1];
+                    const expected = rounded ? Math.round(value * 10 ** dp) / 10 ** dp : value;
                     assert.ok(approxEqual(Number(q.answer), expected),
                         `${diff}/seed${seed}: ${num}/${den} → ${q.answer} (expected ${expected})`);
                     checked++;
