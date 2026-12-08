@@ -42,7 +42,6 @@ const KNOWN_NUMBER = new Set([
 
 // Every other strand.
 const KNOWN_OTHER = new Set([
-    'Algebra/factorise-nonmonic',
     'Trigonometry/trig-equations',
     'Non-linear Relationships/identify-graph-path',
     'Equations/both-sides',

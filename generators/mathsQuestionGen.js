@@ -4670,6 +4670,17 @@ function _genAlgebraOp(rng, diff, op) {
         const trinomial = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
         const f1 = _binomStr(p, 'x', q), f2 = _binomStr(r, 'x', s);
         const pre = k > 1 ? String(k) : '';
+        if (diff === 'Hard' && k === 1) {
+            // Hard: one factor is given and the other must be found (the factor is a check
+            // of the trinomial's roots). Not the Medium "Factorise:" sentence.
+            const phG = rc(rng, [
+                `Factorise $${trinomial}$, given that $${f1}$ is one of its factors.`,
+                `One factor of $${trinomial}$ is $${f1}$. Find the other factor and write the trinomial in factorised form.`,
+                `Write $${trinomial}$ as a product of two binomials, given that $${f1}$ is a factor.`,
+            ]);
+            return { clue: phG, answer: `${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${f1}${f2}$`,
+                worked: `Other factor: $${trinomial} \\div ${f1} = ${f2}$, so $${trinomial} = ${f1}${f2}$` };
+        }
         return { clue: `${k > 1 ? 'Factorise fully' : rc(rng, FACTORISE_VERBS)}:\n$${trinomial}$`,
             answer: `${pre}${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${pre}${f1}${f2}$`,
             worked: k > 1
