@@ -26,6 +26,16 @@ test('Financial: SI, GST, markup, discount, compound answers match recomputed va
                 if (!Number.isFinite(ans)) continue;
                 const D = dollars(c), P = pcts(c);
 
+                // --- Simple interest, principal form: I = Prn, so P = I ÷ (r% × t)
+                if (/simple interest/i.test(c) && D.length >= 1 && P.length >= 1 && /principal|amount (?:originally )?invested/i.test(c)) {
+                    const tm = c.match(/\$(\d+)\$ years?/);
+                    if (tm) {
+                        const exp = D[0] / (P[0] / 100 * +tm[1]);
+                        assert.ok(approxEqual(ans, exp, 0.01),
+                            `${diff}/seed${seed}: SI principal "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                        checked++; continue;
+                    }
+                }
                 // --- Simple interest: I = Prn  (P=$, r=%, t=years)
                 if (/simple interest/i.test(c) && D.length >= 1 && P.length >= 1) {
                     const tm = c.match(/for \$(\d+)\$ year/);
