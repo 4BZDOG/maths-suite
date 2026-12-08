@@ -82,6 +82,7 @@ export const SUB_OPS = {
         { key: 'expand-simplify', label: 'Expand and simplify',    group: 'Expanding', outcome: 'MA5-ALG-C-01' },
         { key: 'expand',          label: 'Expand expressions',     group: 'Expanding', stages: ['Stage 5'], outcome: 'MA5-ALG-C-01' },
         { key: 'special-products', label: 'Special products', group: 'Expanding', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-02', pathTags: ['Adv'] },
+        { key: 'alg-fractions-core', label: 'Algebraic fractions (numerical denominators)', group: 'Algebraic fractions (Core)', stages: ['Stage 5'], outcome: 'MA5-ALG-C-01' },
         { key: 'factorise-hcf',   label: 'Factorise (HCF)',        group: 'Factorising', stages: ['Stage 4'], outcome: 'MA4-ALG-C-01' },
         { key: 'factorise-bracket', label: 'Factorise (common bracket)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
         { key: 'factorise-grouping', label: 'Factorise (grouping)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-02', pathTags: ['Adv'] },
