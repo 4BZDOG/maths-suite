@@ -143,12 +143,15 @@ function surfaceArea(clue) {
 }
 
 function findSide(clue) {
-    const th = Number((clue.match(/angle of \$([\d.]+)\$°/) || [])[1]);
+    // angle in decimal degrees, or in degrees and minutes ($55$°$43$′, exam variants)
+    const dm = clue.match(/\$(\d+)\$°\$(\d+)\$′/);
+    const th = dm ? Number(dm[1]) + Number(dm[2]) / 60 : Number((clue.match(/angle of \$([\d.]+)\$°/) || [])[1]);
     const side = Number((clue.match(/\$(\d+)\$ (?:m|cm|mm|km)\b/) || [])[1]);
     const rad = th * Math.PI / 180;
     if (/\*area\*/.test(clue)) return 0.5 * side * side * Math.sin(rad) * Math.cos(rad);
     if (/opposite side/.test(clue)) return side / Math.sin(rad);
     if (/adjacent side/.test(clue)) return side / Math.cos(rad);
+    if (/ladder/.test(clue)) return side * Math.cos(rad);   // exam: foot of a ladder at a degrees-minutes angle
     return undefined;
 }
 
@@ -269,7 +272,7 @@ test('Trigonometry find-side Hard: recomputes two-step areas and hypotenuses wit
     const hard = make('Trigonometry', 'find-side', 'Hard');
     verifyAll('find-side Hard', hard, findSide, 0.0501);
     const medium = make('Trigonometry', 'find-side', 'Medium');
-    assert.ok(hard.every(q => /1 decimal place/.test(q.clue)), 'every Hard find-side clue states its rounding');
+    assert.ok(hard.every(q => /1 decimal place|1 d\.p\./.test(q.clue)), 'every Hard find-side clue states its rounding');
     assert.ok(has(hard, /\*area\*/), 'Hard asks for an area (two steps)');
     assert.ok(has(hard, /Find the \*hypotenuse\*/), 'Hard finds a hypotenuse as a quotient');
     assert.ok(none(medium, /area|1 decimal place/), 'Medium asks only for a side');

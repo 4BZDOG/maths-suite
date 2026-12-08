@@ -55,7 +55,8 @@ for (const op of ['find-angle', 'applications', 'bearings', 'obtuse-angles']) {
 test('find-angle Hard: apex, shadow and Pythagoras-first angles recompute from the clue', () => {
     const counts = { apex: 0, shadow: 0, leg: 0 };
     for (const q of collect('find-angle', 'Hard')) {
-        const ans = Number(q.answer.replace('°', ''));
+        const dmA = q.answer.match(/^(\d+)°(\d{2})′$/);   // exam variant: degrees and minutes
+        const ans = dmA ? Number(dmA[1]) + Number(dmA[2]) / 60 : Number(q.answer.replace('°', ''));
         const [x, y] = nums(q.clue);
         let exp;
         if (/isosceles/.test(q.clue)) {
@@ -72,7 +73,7 @@ test('find-angle Hard: apex, shadow and Pythagoras-first angles recompute from t
         } else {
             assert.fail(`unrecognised Hard find-angle clue: ${q.clue}`);
         }
-        assert.ok(q.answer.endsWith('°'), q.answer);
+        assert.ok(/°$|′$/.test(q.answer), q.answer);
         assert.ok(Math.abs(ans - exp) <= TOL, `${q.clue} → ${q.answer} (expected ${exp.toFixed(2)})`);
     }
     assert.ok(counts.apex > 10 && counts.shadow > 10 && counts.leg > 10, `coverage thin: ${JSON.stringify(counts)}`);
@@ -100,6 +101,9 @@ test('applications Hard: two-triangle and reverse questions recompute from the c
             // distance x m, elevation y°: height = x tan y (angle is rounded, so allow 0.5 m)
             exp = x * Math.tan(y * RAD); counts.reverse++;
             tol = x / Math.cos(y * RAD) ** 2 * 0.000873 + 0.01;   // |d(exp)/dθ| × (0.05° rounding of θ)
+        } else if (/boat/.test(q.clue) && /depression/.test(q.clue)) {
+            // one angle of depression from a tower of height x: distance = x / tan y (nearest metre)
+            exp = x / Math.tan(y * RAD); tol = 0.5;
         } else {
             assert.fail(`unrecognised Hard application clue: ${q.clue}`);
         }
@@ -116,6 +120,12 @@ test('bearings Hard: resultant bearing and distance recompute from both legs (ve
         // independent of the generator: displacement = d1·(sin b1, cos b1) + d2·(sin b2, cos b2)
         const E = d1 * Math.sin(b1 * RAD) + d2 * Math.sin(b2 * RAD);
         const N = d1 * Math.cos(b1 * RAD) + d2 * Math.cos(b2 * RAD);
+        // right-angled legs (exam variant, closing distance) are verified in exam-trigonometry.test.mjs
+        if (Math.abs((b2 - b1 + 360) % 360 - 90) <= 1 || Math.abs((b1 - b2 + 360) % 360 - 90) <= 1) {
+            dists++;
+            assert.ok(Math.abs(Number(q.answer) - Math.hypot(E, N)) <= TOL, `${q.clue} → ${q.answer}`);
+            continue;
+        }
         assert.ok(Math.abs((b2 - b1 + 360) % 360 - 90) > 1 && Math.abs((b1 - b2 + 360) % 360 - 90) > 1,
             `legs should not be perpendicular: ${q.clue}`);
         if (q.answer.includes('°')) {
