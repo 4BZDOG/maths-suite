@@ -1,6 +1,6 @@
 // generators/exam/trigonometry.js — exam-style Trigonometry variants (see ./index.js).
 // Right-angled triangle work from the Year 9 / 10 Core tasks: writing ratios, angles to the
-// nearest minute, ladders and angles of depression, and bearings from two legs.
+// nearest minute, ladders and angles of depression, bearings, and (Path) 3D diagonals.
 
 import { ri, rc, gcd, mcq, round } from '../genUtils.js';
 
@@ -8,6 +8,7 @@ const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
 const PRIMITIVE = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [12, 35, 37]];
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'];
+const TOWNS = [['Bourke', 'Nyngan'], ['Dubbo', 'Cobar'], ['Gulgong', 'Mudgee'], ['Moree', 'Walgett']];
 const pad2 = (n) => String(n).padStart(2, '0');
 const pad3 = (n) => String(n).padStart(3, '0');
 const frac = (n, d) => `\\frac{${n}}{${d}}`;
@@ -146,7 +147,7 @@ function hardRatio(rng) {
     };
 }
 
-// ── Angles to the nearest minute ────────────────────────────────────────────
+// ── Angles ──────────────────────────────────────────────────────────────────
 
 // Decimal degrees to {d, m} whole minutes, or null on a rounding tie.
 function toDM(deg) {
@@ -155,13 +156,36 @@ function toDM(deg) {
     return { d: Math.floor(total / 60), m: total % 60 };
 }
 
-// find-angle (Medium): two legs given, tan. Hard: a shadow, sun's elevation.
+// find-angle: Easy = all three sides given, to 1 d.p. Medium = two legs, nearest minute.
+// Hard = joined right triangles: AC from Pythagoras, then cos ∠BAC, nearest minute (two steps).
 function findAngleDM(rng, diff) {
+    if (diff === 'Easy') return attempt(() => angleThreeSides(rng));
     if (diff === 'Medium') return attempt(() => legsAngle(rng));
-    if (diff === 'Hard') return attempt(() => shadowAngle(rng));
+    if (diff === 'Hard') return attempt(() => joinedAngle(rng));
     return null;
 }
 
+// Easy (8A S1): sides 5, 12, 13 (scaled) given; find the angle opposite the 12 side to 1 d.p.
+function angleThreeSides(rng) {
+    const [a, b, c] = rc(rng, PRIMITIVE);
+    const k = ri(rng, 1, 5);
+    const adj = a * k, opp = b * k, hyp = c * k;
+    const th = Math.atan2(opp, adj) * DEG;
+    if (onTie(th * 10)) return null;
+    const v = round(th, 1).toFixed(1);
+    const clue = rc(rng, [
+        `A right-angled triangle has sides $${adj}$ cm, $${opp}$ cm and $${hyp}$ cm, where $${hyp}$ cm is the hypotenuse. Find the angle $\\theta$ opposite the $${opp}$ cm side, correct to 1 decimal place.`,
+        `The sides of a right-angled triangle are $${adj}$ cm, $${opp}$ cm and $${hyp}$ cm, the longest being the hypotenuse. Find the angle $\\theta$ between the $${adj}$ cm side and the hypotenuse, correct to 1 decimal place.`,
+        `A right triangle has legs $${adj}$ cm and $${opp}$ cm, and hypotenuse $${hyp}$ cm. Find the angle $\\theta$ opposite the $${opp}$ cm side, to 1 decimal place.`,
+    ]);
+    return {
+        clue, answer: `${v}°`, answerDisplay: `$\\theta = ${v}$°`,
+        worked: `$\\tan\\theta = \\frac{${opp}}{${adj}} \\Rightarrow \\theta \\approx ${v}$°`,
+        diagram: { type: 'right-triangle-trig', opp, adj, hyp, angle: null, missing: 'angle' },
+    };
+}
+
+// Medium: two legs given, tan, nearest minute.
 function legsAngle(rng) {
     const o = ri(rng, 2, 30), a = ri(rng, 2, 30);
     const th = Math.atan2(o, a) * DEG;
@@ -170,34 +194,43 @@ function legsAngle(rng) {
     const clue = rc(rng, [
         `A right-angled triangle has opposite side $${o}$ cm and adjacent side $${a}$ cm. Find the angle $\\theta$ opposite the $${o}$ cm side, to the nearest minute.`,
         `Find the angle $\\theta$, to the nearest minute, in a right-angled triangle with opposite $${o}$ cm and adjacent $${a}$ cm.`,
-        `A right triangle has legs $${o}$ cm and $${a}$ cm, with $\\theta$ opposite the $${o}$ cm leg. Calculate $\\theta$ in degrees and minutes.`,
+        `A right triangle has legs $${o}$ cm and $${a}$ cm, with $\\theta$ opposite the $${o}$ cm leg. Calculate $\\theta$ in degrees and minutes, to the nearest minute.`,
     ]);
     return {
         clue, answer: `${dm.d}°${pad2(dm.m)}′`,
         answerDisplay: `$\\theta = ${dm.d}$°$${pad2(dm.m)}$′`,
-        worked: `$\\tan\\theta = \\frac{${o}}{${a}} \\Rightarrow \\theta = ${dm.d}$°$${pad2(dm.m)}$′`,
+        worked: `$\\tan\\theta = \\frac{${o}}{${a}} \\Rightarrow \\theta \\approx ${dm.d}$°$${pad2(dm.m)}$′`,
         diagram: { type: 'right-triangle-trig', opp: o, adj: a, hyp: null, angle: null, missing: 'angle' },
     };
 }
 
-function shadowAngle(rng) {
-    const h = ri(rng, 2, 30), s = ri(rng, 2, 30);
-    const th = Math.atan2(h, s) * DEG;
+// Hard (8A S4, joined triangles): ABCD has right angles at B and D, so AC is common to both
+// right triangles. AC = √(AD² + DC²) from triangle ADC, then cos∠BAC = AB / AC (nearest minute).
+function joinedAngle(rng) {
+    const [a, b, c] = rc(rng, PRIMITIVE);
+    const k = ri(rng, 1, 3);
+    const AD = a * k, DC = b * k, AC = c * k;
+    const AB = ri(rng, 1, AC - 1);
+    const th = Math.acos(AB / AC) * DEG;
+    if (th < 15 || th > 75) return null;
     const dm = toDM(th);
-    if (!dm || th < 8 || th > 82) return null;
+    if (!dm) return null;
+    const clue = rc(rng, [
+        `In quadrilateral $ABCD$, the angles $\\angle ABC$ and $\\angle ADC$ are right angles, with $AD = ${AD}$ cm, $DC = ${DC}$ cm and $AB = ${AB}$ cm. Find $\\angle BAC$ to the nearest minute.`,
+        `$ABCD$ is a quadrilateral with right angles at $B$ and $D$. The sides are $AD = ${AD}$ cm, $DC = ${DC}$ cm and $AB = ${AB}$ cm. Calculate $\\angle BAC$ to the nearest minute.`,
+    ]);
     return {
-        clue: `A $${h}$ m pole casts a shadow $${s}$ m long on level ground. Find the angle of elevation of the sun, $\\theta$, to the nearest minute.`,
-        answer: `${dm.d}°${pad2(dm.m)}′`,
-        answerDisplay: `$\\theta = ${dm.d}$°$${pad2(dm.m)}$′`,
-        worked: `$\\tan\\theta = \\frac{${h}}{${s}} \\Rightarrow \\theta = ${dm.d}$°$${pad2(dm.m)}$′`,
-        diagram: { type: 'right-triangle-trig', opp: h, adj: s, hyp: null, angle: null, missing: 'angle' },
+        clue, answer: `${dm.d}°${pad2(dm.m)}′`,
+        answerDisplay: `$\\angle BAC = ${dm.d}$°$${pad2(dm.m)}$′`,
+        worked: `$AC = \\sqrt{${AD}^2 + ${DC}^2} = ${AC}$ cm, so $\\cos\\angle BAC = \\frac{${AB}}{${AC}} \\Rightarrow \\angle BAC \\approx ${dm.d}$°$${pad2(dm.m)}$′`,
+        diagram: null,
     };
 }
 
 // ── Sides with an angle given in degrees and minutes ────────────────────────
 
 function findSideDM(rng, diff) {
-    if (diff === 'Medium') return attempt(() => kiteHeight(rng));
+    if (diff === 'Medium') return rng() < 0.5 ? attempt(() => kiteHeight(rng)) : attempt(() => rearrangeMC(rng));
     if (diff === 'Hard') return attempt(() => ladderFoot(rng));
     return null;
 }
@@ -213,7 +246,30 @@ function kiteHeight(rng) {
         `A kite string is $${L}$ m long and makes an angle of $${D}$°$${pad2(M)}$′ with the ground. How high is the kite above the ground (to 1 d.p.)?`,
     ]);
     return { clue, answer: hv, answerDisplay: `${hv} m`,
-        worked: `$h = ${L}\\sin(${D}°${pad2(M)}′) = ${hv}$ m`, diagram: null };
+        worked: `$h = ${L}\\sin(${D}°${pad2(M)}′) \\approx ${hv}$ m`, diagram: null };
+}
+
+// Medium, multiple choice (8A S3): which rearrangement of sin A = opposite / hypotenuse gives x.
+// Distractors: multiplying instead of dividing, inverting the fraction, and using cos.
+function rearrangeMC(rng) {
+    const A = ri(rng, 20, 70);
+    if (A === 45) return null;                       // sin 45° = cos 45°: two options would agree
+    const L = ri(rng, 2, 30);                        // opposite side in cm (whole, so the options need no rounding)
+    const Ls = String(L);
+    const stem = rc(rng, [
+        `In a right-angled triangle, $\\sin ${A}°=\\frac{${Ls}}{x}$, where $x$ is the hypotenuse in cm. Which expression correctly gives $x$?`,
+        `The equation $\\sin ${A}°=\\frac{${Ls}}{x}$ comes from a right-angled triangle with hypotenuse $x$ cm. Which rearrangement is correct?`,
+        `Solve $\\sin ${A}°=\\frac{${Ls}}{x}$ for $x$, where $x$ is the hypotenuse in cm. Which option is correct?`,
+        `A right-angled triangle has hypotenuse $x$ cm and $\\sin ${A}°=\\frac{${Ls}}{x}$. Which rearrangement makes $x$ the subject?`,
+        `Rearrange $\\sin ${A}°=\\frac{${Ls}}{x}$ to make $x$ the subject. Which option is correct?`,
+    ]);
+    const q = mcq(rng, stem, [
+        `$x = ${Ls} \\div \\sin ${A}°$`,
+        `$x = ${Ls} \\times \\sin ${A}°$`,
+        `$x = \\sin ${A}° \\div ${Ls}$`,
+        `$x = ${Ls} \\div \\cos ${A}°$`,
+    ]);
+    return { ...q, worked: `$\\sin ${A}° = \\frac{${Ls}}{x}$, so $x = \\frac{${Ls}}{\\sin ${A}°}$ (opposite over sine)`, diagram: null };
 }
 
 // Hard: adjacent = L cos θ (the foot of a ladder, from the wall).
@@ -227,56 +283,128 @@ function ladderFoot(rng) {
         `The foot of a $${L}$ m ladder rests on level ground at an angle of $${D}$°$${pad2(M)}$′ to the ground. Find the distance from the foot of the ladder to the wall (to 1 d.p.).`,
     ]);
     return { clue, answer: wv, answerDisplay: `${wv} m`,
-        worked: `$d = ${L}\\cos(${D}°${pad2(M)}′) = ${wv}$ m`, diagram: null };
+        worked: `$d = ${L}\\cos(${D}°${pad2(M)}′) \\approx ${wv}$ m`, diagram: null };
 }
 
-// ── Applications: ladder against a wall, angle of depression ────────────────
+// ── Applications: ladders, pipes, depression ────────────────────────────────
 
 function applications(rng, diff) {
-    if (diff === 'Medium') return attempt(() => ladderWall(rng));
-    if (diff === 'Hard') return attempt(() => depressionDistance(rng));
+    if (diff === 'Medium') return rng() < 0.5 ? attempt(() => ladderWall(rng)) : attempt(() => slopingPipe(rng));
+    if (diff === 'Hard') return rng() < 0.5 ? attempt(() => depressionDistance(rng)) : attempt(() => lighthouseSail(rng));
     return null;
 }
 
-// Medium: the angle between the ladder and the WALL (at the top): tan θ = foot / height.
+// Medium: the angle between the ladder and the WALL (at the top): tan ψ = foot / height.
+// Realistic ladders: the top is at least 1.75 times the foot's distance out from the wall, so the
+// ladder makes at least about 60° with the ground and the foot is nearer the wall than the top.
 function ladderWall(rng) {
-    const d = ri(rng, 2, 15), h = ri(rng, 3, 25);
+    const d = ri(rng, 2, 10);
+    const h = ri(rng, Math.ceil(1.75 * d), 25);
     const psi = Math.atan2(d, h) * DEG;
-    if (psi < 8 || psi > 82 || onTie(psi)) return null;
+    if (psi < 5 || onTie(psi)) return null;
     const deg = Math.round(psi);
     const clue = rc(rng, [
         `A ladder rests against a vertical wall. Its foot is $${d}$ m from the wall and its top touches the wall $${h}$ m above the ground. Find the angle the ladder makes with the wall, to the nearest degree.`,
         `The foot of a ladder is $${d}$ m from a vertical wall, and the ladder reaches $${h}$ m up the wall. Calculate the angle between the ladder and the wall (nearest degree).`,
     ]);
     return { clue, answer: `${deg}°`, answerDisplay: `${deg}°`,
-        worked: `$\\tan\\theta = \\frac{${d}}{${h}} \\Rightarrow \\theta = ${deg}°$ (the angle at the top, between the ladder and the wall)`,
+        worked: `$\\tan\\theta = \\frac{${d}}{${h}} \\Rightarrow \\theta \\approx ${deg}°$ (the angle at the top, between the ladder and the wall)`,
         diagram: null };
 }
 
+// Medium (8B S1): a pipe of L mm at a small angle of depression α; the drop between its ends is
+// L sin α, to the nearest mm.
+function slopingPipe(rng) {
+    const L = ri(rng, 20, 60) * 250;                 // 5000 to 15000 mm
+    const al = ri(rng, 1, 8);
+    const drop = L * Math.sin(al * RAD);
+    if (onTie(drop)) return null;
+    const dInt = Math.round(drop);
+    const clue = rc(rng, [
+        `A pipe $${L}$ mm long slopes downwards at $${al}$° to the horizontal. How much lower is one end than the other, to the nearest mm?`,
+        `A drainage pipe is $${L}$ mm long and is laid at a depression of $${al}$° from the horizontal. Find the vertical difference in height between its two ends, to the nearest mm.`,
+        `A $${L}$ mm pipe runs straight down a slope at $${al}$° below the horizontal. How much deeper is its lower end than its upper end, to the nearest mm?`,
+    ]);
+    return { clue, answer: String(dInt), answerDisplay: `${dInt} mm`,
+        worked: `$h = ${L}\\sin ${al}° \\approx ${dInt}$ mm`, diagram: null };
+}
+
 // Hard: one angle of depression from the top of a tower: distance = h / tan α (nearest metre).
+// 45° is excluded (the distance would equal the tower's height), and so is any answer that
+// equals the given height.
 function depressionDistance(rng) {
-    const h = ri(rng, 20, 120), al = ri(rng, 12, 45);
+    const h = ri(rng, 20, 120), al = ri(rng, 12, 60);
+    if (al === 45) return null;
     const dex = h / Math.tan(al * RAD);
     if (onTie(dex) || dex < 20) return null;
     const dInt = Math.round(dex);
+    if (dInt === h) return null;
     const clue = rc(rng, [
         `From the top of a $${h}$ m tower, the angle of depression to a boat is $${al}$°. How far is the boat from the base of the tower, to the nearest metre?`,
         `A $${h}$ m tower stands on level ground. From its top, a boat is seen at an angle of depression of $${al}$°. Find the horizontal distance from the base of the tower to the boat (nearest metre).`,
     ]);
     return {
         clue, answer: String(dInt), answerDisplay: `${dInt} m`,
-        worked: `$d = \\frac{${h}}{\\tan ${al}°} = ${dInt}$ m`,
+        worked: `$d = \\frac{${h}}{\\tan ${al}°} \\approx ${dInt}$ m`,
         // The diagram's distance label is the answer itself (the geometry is only drawn to scale).
         diagram: { type: 'scene', kind: 'depression', height: h, dist: dInt, angle: al, missing: 'dist' },
+    };
+}
+
+// Hard (8B S4, two depressions): from the top of a lighthouse of height h, a boat is at depression
+// a1; it sails straight in until the depression is a2 (> a1). Distance sailed = h cot a1 − h cot a2.
+function lighthouseSail(rng) {
+    const h = ri(rng, 40, 200);
+    const a1 = ri(rng, 10, 40), a2 = a1 + ri(rng, 5, 20);
+    const dist = h / Math.tan(a1 * RAD) - h / Math.tan(a2 * RAD);
+    if (onTie(dist * 10) || dist < 10) return null;
+    const dv = round(dist, 1).toFixed(1);
+    const clue = rc(rng, [
+        `The top of a lighthouse is $${h}$ m above sea level. The angle of depression to a boat is $${a1}$°. The boat then sails straight towards the lighthouse until the angle of depression is $${a2}$°. How far does the boat sail, to 1 decimal place?`,
+        `From the top of a $${h}$ m lighthouse, a boat is seen at an angle of depression of $${a1}$°. The boat sails directly towards the base until the angle of depression is $${a2}$°. Find the distance the boat sails (to 1 d.p.).`,
+        `A lighthouse stands $${h}$ m above the water. A boat's angle of depression from the top changes from $${a1}$° to $${a2}$° as it sails straight in. How far has the boat sailed, correct to 1 decimal place?`,
+    ]);
+    return {
+        clue, answer: dv, answerDisplay: `${dv} m`,
+        worked: `$d = \\frac{${h}}{\\tan ${a1}°} - \\frac{${h}}{\\tan ${a2}°} \\approx ${dv}$ m`,
+        diagram: null,
     };
 }
 
 // ── Bearings ────────────────────────────────────────────────────────────────
 
 function bearings(rng, diff) {
-    if (diff === 'Medium') return attempt(() => bearingComponent(rng));
+    if (diff === 'Easy') return attempt(() => southMC(rng));
+    if (diff === 'Medium') return rng() < 0.5 ? attempt(() => bearingComponent(rng)) : attempt(() => backBearing(rng));
     if (diff === 'Hard') return attempt(() => bearingCardinal(rng));
     return null;
+}
+
+// Easy, multiple choice (8B S3): a leg on a bearing θ between 90°T and 180°T is south-east. Its
+// south component is d cos(180° − θ). Distractors: sin, tan and ÷cos.
+function southMC(rng) {
+    const d = ri(rng, 20, 300);
+    const th = ri(rng, 100, 170);
+    const A = 180 - th;                              // angle between the bearing and the south line
+    if (A === 45) return null;                       // cos 45° = sin 45°: two options would agree
+    const stem = rc(rng, [
+        `A ship sails $${d}$ km on a bearing of $${pad3(th)}$°T from a harbour. Which expression gives how far south of the harbour the ship is?`,
+        `A plane flies $${d}$ km on a bearing of $${pad3(th)}$°T from an airport. Which expression gives its distance south of the airport?`,
+        `A car drives $${d}$ km on a bearing of $${pad3(th)}$°T from a town. Which expression gives how far south of the town it is?`,
+        `From a starting point, a ship sails $${d}$ km on a bearing of $${pad3(th)}$°T. Which expression gives how far south of the start it is?`,
+        `A plane flies $${d}$ km on a true bearing of $${pad3(th)}$°T. Which expression gives how far south of its starting point it ends up?`,
+    ]);
+    const q = mcq(rng, stem, [
+        `$${d} \\cos ${A}°$`,
+        `$${d} \\sin ${A}°$`,
+        `$${d} \\tan ${A}°$`,
+        `$${d} \\div \\cos ${A}°$`,
+    ]);
+    return {
+        ...q,
+        worked: `south $= ${d}\\cos(180°-${th}°) = ${d}\\cos ${A}°$`,
+        diagram: { type: 'bearing', legs: [{ bearing: th, dist: d }], names: ['Start', 'End'], ask: 'south' },
+    };
 }
 
 // Medium: travel d km on a true bearing θ; how far east/west (or north/south).
@@ -292,25 +420,53 @@ function bearingComponent(rng) {
     const clue = ask === 'east'
         ? rc(rng, [
             `A plane flies $${d}$ km on a bearing of $${pad3(th)}$°T from its starting point. How far east or west of the starting point is it? Give the distance to 1 decimal place and the direction.`,
-            `A yacht sails $${d}$ km on a bearing of $${pad3(th)}$°T from a harbour. Find how far east or west of the harbour the yacht is. Give the distance to 1 decimal place and the direction.`,
+            `A ship sails $${d}$ km on a bearing of $${pad3(th)}$°T from a harbour. Find how far east or west of the harbour the ship is. Give the distance to 1 decimal place and the direction.`,
         ])
         : rc(rng, [
             `A plane flies $${d}$ km on a bearing of $${pad3(th)}$°T from its starting point. How far north or south of the starting point is it? Give the distance to 1 decimal place and the direction.`,
-            `A yacht sails $${d}$ km on a bearing of $${pad3(th)}$°T from a harbour. Find how far north or south of the harbour the yacht is. Give the distance to 1 decimal place and the direction.`,
+            `A ship sails $${d}$ km on a bearing of $${pad3(th)}$°T from a harbour. Find how far north or south of the harbour the ship is. Give the distance to 1 decimal place and the direction.`,
         ]);
     return {
         clue, answer: vv, answerDisplay: `${vv} km ${dir}`,
-        worked: `$${d} \\times ${ask === 'east' ? '\\sin' : '\\cos'}(${th}°) = ${vv}$ km ${dir}`,
-        diagram: { type: 'bearing', legs: [{ bearing: th, dist: d }], names: ['Start', 'End'], ask },
+        worked: `$${d} \\times |${ask === 'east' ? '\\sin' : '\\cos'}(${th}°)| \\approx ${vv}$ km ${dir}`,
+        // The diagram draws the component asked for; its direction is the answer's compass point.
+        diagram: { type: 'bearing', legs: [{ bearing: th, dist: d }], names: ['Start', 'End'], ask: dir },
+    };
+}
+
+// Medium (8B S2, reverse bearing): the back bearing is θ + 180° (or θ − 180°).
+function backBearing(rng) {
+    const [from, to] = rc(rng, TOWNS);
+    const th = ri(rng, 5, 355);
+    if (th % 90 === 0) return null;
+    const rev = th < 180 ? th + 180 : th - 180;
+    const clue = rc(rng, [
+        `${to} is on a true bearing of $${pad3(th)}$°T from ${from}. Find the true bearing of ${from} from ${to}.`,
+        `From ${from}, ${to} lies on a bearing of $${pad3(th)}$°T. What is the bearing of ${from} from ${to}?`,
+        `The true bearing of ${to} from ${from} is $${pad3(th)}$°T. Find the true bearing of ${from} from ${to}.`,
+        `A surveyor at ${from} sights ${to} on a bearing of $${pad3(th)}$°T. Find the bearing of ${from} as seen from ${to}.`,
+    ]);
+    return {
+        clue, answer: `${pad3(rev)}°T`, answerDisplay: `$${pad3(rev)}$°T`,
+        worked: `$${th} ${th < 180 ? '+' : '-'} 180 = ${rev}$, so the bearing of ${from} from ${to} is $${pad3(rev)}$°T`,
+        diagram: { type: 'bearing', legs: [{ bearing: th }], names: [from, to], back: true },
     };
 }
 
 // Hard: a north/south leg then an east/west leg (a right angle). Distance (Pythagoras) and
-// true bearing from the start. The answer field holds the exact distance; the bearing is
-// printed in answerDisplay and the worked line.
+// true bearing from the start. Each leg is kept within what the traveller could cover.
+const TRAVELLERS = [
+    { who: 'hiker', verb: 'walks', cap: 40 },
+    { who: 'cyclist', verb: 'rides', cap: 120 },
+    { who: 'car', verb: 'drives', cap: 500 },
+    { who: 'ship', verb: 'sails', cap: 600 },
+    { who: 'plane', verb: 'flies', cap: 2000 },
+];
+
 function bearingCardinal(rng) {
-    const [a, b, c] = rc(rng, PRIMITIVE);
-    const k = ri(rng, 10, 50);
+    const t = rc(rng, TRAVELLERS);
+    const [a, b, c] = rc(rng, PRIMITIVE.filter(([p, q]) => Math.max(p, q) <= t.cap));
+    const k = ri(rng, 1, Math.floor(t.cap / Math.max(a, b)));
     const [dN, dE] = rng() < 0.5 ? [a * k, b * k] : [b * k, a * k];
     const b1 = rng() < 0.5 ? 0 : 180;
     const b2 = rng() < 0.5 ? 90 : 270;
@@ -320,14 +476,48 @@ function bearingCardinal(rng) {
     const bi = Math.round(brg);
     const dist = c * k;
     const clue = rc(rng, [
-        `A ship sails $${dN}$ km on a bearing of $${pad3(b1)}$°T, then sails $${dE}$ km on a bearing of $${pad3(b2)}$°T. Find the straight-line distance from the start to the ship (nearest km), and its true bearing from the start (nearest degree).`,
-        `A hiker walks $${dN}$ km on a bearing of $${pad3(b1)}$°T and then $${dE}$ km on a bearing of $${pad3(b2)}$°T. Find how far the hiker is from the starting point (nearest km) and the bearing of the hiker from the start (nearest degree).`,
+        `A ${t.who} ${t.verb} $${dN}$ km on a bearing of $${pad3(b1)}$°T, then ${t.verb} $${dE}$ km on a bearing of $${pad3(b2)}$°T. Find the straight-line distance from the start to the ${t.who} (nearest km), and its true bearing from the start (nearest degree).`,
+        `A ${t.who} ${t.verb} $${dN}$ km on a bearing of $${pad3(b1)}$°T and then $${dE}$ km on a bearing of $${pad3(b2)}$°T. How far is the ${t.who} from the starting point (nearest km), and what is its bearing from the start (nearest degree)?`,
     ]);
     return {
         clue, answer: String(dist), answerDisplay: `$${dist}$ km, bearing $${pad3(bi)}$°T`,
         worked: `$d = \\sqrt{${dN}^2 + ${dE}^2} = ${dist}$ km; $\\tan\\alpha = \\frac{${dE}}{${dN}}$, so the bearing is $${pad3(bi)}$°T`,
         diagram: { type: 'bearing', legs: [{ bearing: b1, dist: dN }, { bearing: b2, dist: dE }], names: ['Start', 'B', 'Finish'], closing: true },
     };
+}
+
+// ── 3D diagonals (Path, Medium, 8A S2: reverse from an exact surd) ──────────
+
+function spaceDiagonal(rng, diff) {
+    if (diff !== 'Medium') return null;
+    return rng() < 0.5 ? attempt(() => cubeEdge(rng)) : attempt(() => cuboidHeight(rng));
+}
+
+// The space diagonal of a cube of edge s is s√3, so the edge is the diagonal divided by √3.
+function cubeEdge(rng) {
+    const s = ri(rng, 2, 20);
+    const clue = rc(rng, [
+        `A cube has a space diagonal of $${s}\\sqrt{3}$ cm. Find the edge length of the cube, in cm.`,
+        `The space diagonal of a cube is $${s}\\sqrt{3}$ cm long. Find the length of one edge of the cube.`,
+        `A cube's space diagonal, joining two opposite vertices through the interior, is exactly $${s}\\sqrt{3}$ cm. What is its edge length?`,
+    ]);
+    return { clue, answer: String(s), answerDisplay: `${s} cm`,
+        worked: `$s = \\frac{${s}\\sqrt{3}}{\\sqrt{3}} = ${s}$ cm (the diagonal is $s\\sqrt{3}$)`, diagram: null };
+}
+
+// Cuboid with base a × b and height h: the space diagonal is √(a² + b² + h²). Given the exact
+// diagonal √N, find h. N is kept non-square so the diagonal stays a surd.
+function cuboidHeight(rng) {
+    const a = ri(rng, 1, 9), b = ri(rng, 1, 9), h = ri(rng, 1, 12);
+    const N = a * a + b * b + h * h;
+    if (Number.isInteger(Math.sqrt(N))) return null;
+    const clue = rc(rng, [
+        `A cuboid has a rectangular base $${a}$ cm by $${b}$ cm and height $h$ cm. Its space diagonal is $\\sqrt{${N}}$ cm. Find the height $h$, in cm.`,
+        `A rectangular box has a base measuring $${a}$ cm by $${b}$ cm. Its height is $h$ cm, and its space diagonal is exactly $\\sqrt{${N}}$ cm. Find $h$.`,
+        `The space diagonal of a cuboid with base $${a}$ cm by $${b}$ cm and height $h$ cm is $\\sqrt{${N}}$ cm. Calculate $h$.`,
+    ]);
+    return { clue, answer: String(h), answerDisplay: `${h} cm`,
+        worked: `$h^2 = ${N} - ${a}^2 - ${b}^2 = ${h * h}$, so $h = ${h}$ cm`, diagram: null };
 }
 
 // ── Registry ────────────────────────────────────────────────────────────────
@@ -339,5 +529,6 @@ export const EXAM_OPS = {
         'find-side':    { fn: (rng, diff) => findSideDM(rng, diff), exclusive: false },
         'applications': { fn: (rng, diff) => applications(rng, diff), exclusive: false },
         'bearings':     { fn: (rng, diff) => bearings(rng, diff), exclusive: false },
+        'trig-3d':      { fn: (rng, diff) => spaceDiagonal(rng, diff), exclusive: false },
     },
 };
