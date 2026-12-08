@@ -61,6 +61,20 @@ test('Probability complementary: P(not E) = 1 − P(E)', () => {
             });
             for (const q of qs) {
                 if (/at least/i.test(q.clue)) continue;
+                // Letters of a word (exam variant, 9A S1): every letter tile counts, repeats included.
+                const word = q.clue.match(/\\text\{([A-Z]{5,})\}/);
+                if (word) {
+                    const L = [...word[1]], N = L.length;
+                    const hit = q.clue.match(/(?:not|show) \$\\text\{([A-Z])\}\$/);
+                    const excluded = hit ? L.filter((x) => x === hit[1]).length : L.filter((x) => 'AEIOU'.includes(x)).length;
+                    const [en, ed] = simplified(N - excluded, N);
+                    const parsedWord = parseFracAnswer(q.answer);
+                    assert.ok(parsedWord, `unparseable letter complement "${q.answer}": ${q.clue}`);
+                    assert.equal(`${parsedWord[0]}/${parsedWord[1]}`, `${en}/${ed}`,
+                        `${diff}/seed${seed}: letters of ${word[1]} → ${parsedWord[0]}/${parsedWord[1]} (expected ${en}/${ed})`);
+                    checked++;
+                    continue;
+                }
                 const m = q.clue.match(/\\frac\{(\d+)\}\{(\d+)\}/);
                 if (!m) continue;
                 const n = +m[1], d = +m[2];
@@ -86,7 +100,8 @@ test('Probability experimental: relative frequency / expected count match the ta
                 subOpsFilter: { Probability: ['experimental'] },
             });
             for (const q of qs) {
-                const tm = q.clue.match(/repeated \$(\d+)\$ times/);
+                // "repeated" (base generator) or "rolled" / "tossed" (exam variant, 9B S1).
+                const tm = q.clue.match(/(?:repeated|rolled|tossed) \$(\d+)\$ times/);
                 if (!tm) continue;
                 const total = +tm[1];
                 const pairs = [...q.clue.matchAll(/([A-Za-z0-9]+): \$(\d+)\$/g)].map(m => [m[1], +m[2]]);
@@ -96,7 +111,7 @@ test('Probability experimental: relative frequency / expected count match the ta
                 if (!found) continue;
                 const fav = found[1];
                 if (/expect/.test(q.clue)) {
-                    const nm = q.clue.match(/next \$(\d+)\$ trials/);
+                    const nm = q.clue.match(/next \$(\d+)\$ (?:trials|rolls|tosses)/);
                     if (!nm) continue;
                     assert.equal(Number(q.answer), Math.round((fav / total) * (+nm[1])),
                         `${diff}/seed${seed}: expected-count mismatch | "${q.clue.slice(0, 80)}…"`);
