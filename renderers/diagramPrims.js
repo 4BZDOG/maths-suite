@@ -287,6 +287,63 @@ function boxPlotPrims({ min, q1, med, q3, max, outliers = [], lo, hi, title }) {
     return fitPrims(items);
 }
 
+// diagram: { type:'stem-leaf-b2b', rows:[{ stem, left:[digits], right:[digits] }], leftTitle, rightTitle, key, essential:true }
+//   left / right leaves are ascending: the smallest sits next to the stem. The left
+//   leaves are drawn right-to-left from the stem, the right leaves left-to-right.
+function stemLeafB2BPrims({ rows, leftTitle = 'Left', rightTitle = 'Right', key }) {
+    const items = [];
+    const rowH = 15, leafGap = 13, stemHalf = 13, gutter = 8;
+    const maxL = Math.max(1, ...rows.map(r => r.left.length));
+    const maxR = Math.max(1, ...rows.map(r => r.right.length));
+    const xStem = maxL * leafGap + stemHalf + gutter + 6;           // centre of the stem column
+    const xLeft = (j) => xStem - stemHalf - gutter - j * leafGap;   // j = 0 nearest the stem
+    const xRight = (j) => xStem + stemHalf + gutter + j * leafGap;
+    const leftSpan = [xLeft(maxL - 1) - 6, xLeft(0) + 6];
+    const rightSpan = [xRight(0) - 6, xRight(maxR - 1) + 6];
+    const yTop = 18, yHead = 12;
+    const yEnd = yTop + rows.length * rowH + 4;
+    items.push(text((leftSpan[0] + leftSpan[1]) / 2, yHead, leftTitle, { size: 10, bold: true }));
+    items.push(text(xStem, yHead, 'Stem', { size: 10, bold: true }));
+    items.push(text((rightSpan[0] + rightSpan[1]) / 2, yHead, rightTitle, { size: 10, bold: true }));
+    items.push(line([leftSpan[0], yTop], [rightSpan[1], yTop], { stroke: 'l', sw: 1.2, op: 0.8 }));
+    items.push(line([xStem - stemHalf - 2, yTop], [xStem - stemHalf - 2, yEnd], { stroke: 'l', sw: 1.4, op: 0.85 }));
+    items.push(line([xStem + stemHalf + 2, yTop], [xStem + stemHalf + 2, yEnd], { stroke: 'l', sw: 1.4, op: 0.85 }));
+    rows.forEach((r, i) => {
+        const y = yTop + (i + 1) * rowH - 4;
+        items.push(text(xStem, y, String(r.stem), { size: 12, bold: true }));
+        r.left.forEach((d, j) => items.push(text(xLeft(j), y, String(d), { size: 12 })));
+        r.right.forEach((d, j) => items.push(text(xRight(j), y, String(d), { size: 12 })));
+    });
+    if (key) items.push(text(xStem, yEnd + 16, `Key: ${key}`, { size: 10, op: 0.85 }));
+    return fitPrims(items);
+}
+
+// diagram: { type:'box-plots', plots:[{ label, min, q1, med, q3, max }], lo?, hi?, essential:true }
+//   Parallel box plots on one shared number line (each plot labelled on the left).
+function boxPlotsPrims({ plots, lo, hi }) {
+    const all = plots.flatMap(p => [p.min, p.max]);
+    const span = Math.max(...all) - Math.min(...all);
+    const st = niceStep(span || 10, 8);
+    const a = lo != null ? lo : Math.floor((Math.min(...all) - st * 0.3) / st) * st;
+    const b = hi != null ? hi : Math.ceil((Math.max(...all) + st * 0.3) / st) * st;
+    const labelW = Math.max(...plots.map(p => String(p.label).length)) * 6.4;
+    const x0 = 16 + labelW + 12, x1 = x0 + 250;
+    const rowH = 40, top = 18, bh = 18;
+    const axisY = top + plots.length * rowH + 4;
+    const nl = numberLine(a, b, x0, x1, axisY, { step: st });
+    const X = nl.X;
+    const items = [...nl.items];
+    plots.forEach((p, i) => {
+        const cy = top + i * rowH + rowH / 2 - 4;
+        items.push(text(x0 - 10, cy + 4, String(p.label), { anchor: 'end', size: 10.5, bold: true }));
+        items.push(line([X(p.min), cy], [X(p.q1), cy], { sw: 1.6 }), line([X(p.q3), cy], [X(p.max), cy], { sw: 1.6 }));
+        items.push(line([X(p.min), cy - 7], [X(p.min), cy + 7], { sw: 1.6 }), line([X(p.max), cy - 7], [X(p.max), cy + 7], { sw: 1.6 }));
+        items.push(poly([[X(p.q1), cy - bh / 2], [X(p.q3), cy - bh / 2], [X(p.q3), cy + bh / 2], [X(p.q1), cy + bh / 2]], { fill: 'gtint' }));
+        items.push(line([X(p.med), cy - bh / 2], [X(p.med), cy + bh / 2], { sw: 2.4 }));
+    });
+    return fitPrims(items);
+}
+
 // diagram: { type:'dot-plot', counts:{value:count,…}, lo, hi, title?, essential:true }
 function dotPlotPrims({ counts, lo, hi, title }) {
     const values = Object.keys(counts).map(Number);
@@ -1633,7 +1690,7 @@ function distanceTimePrims({ pts = [], xMax = 6, yMax = 120 }) {
 }
 
 // ─── public entry points ─────────────────────────────────────────────────────
-const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremPrims, 'distance-time': distanceTimePrims };
+const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremPrims, 'distance-time': distanceTimePrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 /** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
 export function preferredHeightMM(diagram, wMM, ps, base) {
