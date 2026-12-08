@@ -118,6 +118,8 @@ export const SUB_OPS = {
         { key: 'compare-data',        label: 'Comparing data sets', group: 'Spread and quartiles', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
         { key: 'bivariate',           label: 'Bivariate data',      group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
         { key: 'scatter',            label: 'Scatter plots & association', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
+        { key: 'line-of-best-fit',   label: 'Line of best fit & predictions', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
+        { key: 'statistical-inquiry', label: 'Statistical inquiry: sampling & bias', group: 'Statistical inquiry', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-DAT-P-01', pathTags: ['Stn', 'Adv'] },
         { key: 'distribution-shape', label: 'Shape of a distribution (skew)', group: 'Shape of distributions', outcome: 'MA5-DAT-C-01' },
     ],
     'Financial Maths': [
