@@ -12,6 +12,8 @@ import { ri, rc, mcq, round } from '../genUtils.js';
 // Group names read after "the" with no "group" following them: "the Class 9A", "the Year 10",
 // "the boys". Keep them to about 8 characters: box-plot labels sit on the left of the plot and
 // a longer label pushes the canvas past its 340 px limit (test/diagrams.test.mjs).
+// "the boys", but "Class 9B" and "Year 10" (no article before a class or year name).
+const the = (g) => (/^(Class|Year) /.test(g) ? g : `the ${g}`);
 const PAIRS = [['Class 8A', 'Class 8B'], ['Class 9A', 'Class 9B'], ['Year 9', 'Year 10'], ['boys', 'girls']];
 const eqOrApprox = (exact, shown) => (Math.abs(exact - Number(shown)) < 1e-9 ? '=' : '\\approx');
 const INTROS = [
@@ -80,12 +82,12 @@ function compareEasy(rng) {
         const nb = Math.max(L.length, R.length), ns = Math.min(L.length, R.length);
         const d = nb - ns;
         const q = rc(rng, [
-            `How many more scores are there for the ${big} than for the ${small}?`,
-            `How many more scores were recorded for the ${big} than for the ${small}?`,
+            `How many more scores are there for ${the(big)} than for ${the(small)}?`,
+            `How many more scores were recorded for ${the(big)} than for ${the(small)}?`,
         ]);
         return {
             clue: `${intro} ${q}`, answer: String(d), answerDisplay: `$${d}$`,
-            worked: `$${nb} - ${ns} = ${d}$, as there are $${nb}$ scores for the ${big} and $${ns}$ for the ${small}.`,
+            worked: `$${nb} - ${ns} = ${d}$, as there are $${nb}$ scores for ${the(big)} and $${ns}$ for ${the(small)}.`,
             diagram,
         };
     }
@@ -94,25 +96,25 @@ function compareEasy(rng) {
     if (kind === 'max') {
         const v = vals[vals.length - 1];
         return {
-            clue: `${intro} ${rc(rng, [`What is the highest score for the ${g}?`, `Find the largest score for the ${g}.`])}`,
+            clue: `${intro} ${rc(rng, [`What is the highest score for ${the(g)}?`, `Find the largest score for ${the(g)}.`])}`,
             answer: String(v), answerDisplay: `$${v}$`,
-            worked: `The highest score for the ${g} is $${v}$.`, diagram,
+            worked: `The highest score for ${the(g)} is $${v}$.`, diagram,
         };
     }
     if (kind === 'min') {
         const v = vals[0];
         return {
-            clue: `${intro} ${rc(rng, [`What is the lowest score for the ${g}?`, `Find the smallest score for the ${g}.`])}`,
+            clue: `${intro} ${rc(rng, [`What is the lowest score for ${the(g)}?`, `Find the smallest score for ${the(g)}.`])}`,
             answer: String(v), answerDisplay: `$${v}$`,
-            worked: `The lowest score for the ${g} is $${v}$.`, diagram,
+            worked: `The lowest score for ${the(g)} is $${v}$.`, diagram,
         };
     }
     const mode = uniqueMode(vals);
     if (mode == null) return null;
     return {
-        clue: `${intro} ${rc(rng, [`What is the mode for the ${g}?`, `Find the most common score for the ${g}.`])}`,
+        clue: `${intro} ${rc(rng, [`What is the mode for ${the(g)}?`, `Find the most common score for ${the(g)}.`])}`,
         answer: String(mode), answerDisplay: `$${mode}$`,
-        worked: `$${mode}$ appears more often than any other score for the ${g}.`, diagram,
+        worked: `$${mode}$ appears more often than any other score for ${the(g)}.`, diagram,
     };
 }
 
@@ -128,9 +130,9 @@ function compareMedium(rng) {
         if (mA === mB) return null;
         const hi = mA > mB ? A : B;
         return {
-            clue: `The parallel box plots compare the scores of the ${A} and the ${B}. ${rc(rng, ['Which of the two has the higher median?', 'Which of the two has the higher median score?'])}`,
+            clue: `The parallel box plots compare the scores of ${the(A)} and ${the(B)}. ${rc(rng, ['Which of the two has the higher median?', 'Which of the two has the higher median score?'])}`,
             answer: hi, answerDisplay: hi,
-            worked: `The medians are $${mA}$ for the ${A} and $${mB}$ for the ${B}, so the higher median belongs to the ${hi}.`,
+            worked: `The medians are $${mA}$ for ${the(A)} and $${mB}$ for ${the(B)}, so the higher median belongs to ${the(hi)}.`,
             diagram: boxPlotsDiagram(A, B, L, R),
         };
     }
@@ -139,7 +141,7 @@ function compareMedium(rng) {
     if (kind === 'iqr') {
         const f = fiveNum(vals), v = f.q3 - f.q1;
         return {
-            clue: `The parallel box plots show the scores of the ${A} and the ${B}. ${rc(rng, [`Find the interquartile range (IQR) for the ${g}.`, `Use the box plots to find the IQR for the ${g}.`])}`,
+            clue: `The parallel box plots show the scores of ${the(A)} and ${the(B)}. ${rc(rng, [`Find the interquartile range (IQR) for ${the(g)}.`, `Use the box plots to find the IQR for ${the(g)}.`])}`,
             answer: String(v), answerDisplay: `$${v}$`,
             worked: `IQR $= Q_3 - Q_1 = ${f.q3} - ${f.q1} = ${v}$`,
             diagram: boxPlotsDiagram(A, B, L, R),
@@ -148,7 +150,7 @@ function compareMedium(rng) {
     if (kind === 'range') {
         const v = rangeOf(vals);
         return {
-            clue: `${intro} ${rc(rng, [`What is the range of the scores for the ${g}?`, `Find the range of the scores for the ${g}.`])}`,
+            clue: `${intro} ${rc(rng, [`What is the range of the scores for ${the(g)}?`, `Find the range of the scores for ${the(g)}.`])}`,
             answer: String(v), answerDisplay: `$${v}$`,
             worked: `range $= ${vals[vals.length - 1]} - ${vals[0]} = ${v}$`,
             diagram: b2bDiagram(A, B, L, R),
@@ -159,7 +161,7 @@ function compareMedium(rng) {
         ? `$${n}$ scores, so the median is the score in position $${(n + 1) / 2}$: $${m}$`
         : `$${n}$ scores, so the median is the average of the scores in positions $${n / 2}$ and $${n / 2 + 1}$: $(${vals[n / 2 - 1]} + ${vals[n / 2]}) \\div 2 = ${m}$`;
     return {
-        clue: `${intro} ${rc(rng, [`Find the median score for the ${g}.`, `What is the median score for the ${g}?`])}`,
+        clue: `${intro} ${rc(rng, [`Find the median score for ${the(g)}.`, `What is the median score for ${the(g)}?`])}`,
         answer: String(m), answerDisplay: `$${m}$`,
         worked: workedMed, diagram: b2bDiagram(A, B, L, R),
     };
@@ -177,7 +179,7 @@ function spreadHard(rng) {
     return {
         clue: `${rc(rng, INTROS)} Find the range and the interquartile range (IQR) of each group. ${rc(rng, ['Which of the two has the greater spread?', 'Which of the two is more spread out?'])}`,
         answer: w, answerDisplay: `${w} (range ${wv.range}, IQR ${wv.iqr})`,
-        worked: `${A}: range $${a.range}$, IQR $${a.iqr}$. ${B}: range $${b.range}$, IQR $${b.iqr}$. The greater range and IQR belong to the ${w}.`,
+        worked: `${A}: range $${a.range}$, IQR $${a.iqr}$. ${B}: range $${b.range}$, IQR $${b.iqr}$. The greater range and IQR belong to ${the(w)}.`,
         diagram: b2bDiagram(A, B, L, R),
     };
 }
@@ -194,7 +196,7 @@ function outlierHard(rng) {
     const other = sortedSample(rng, ri(rng, 10, 14), 10, 60);
     const L = g === A ? vals : other, R = g === A ? other : vals;
     return {
-        clue: `${rc(rng, INTROS)} Using the $1.5 \\times \\text{IQR}$ rule, the scores for the ${g} include one outlier. ${rc(rng, ['Find the outlier.', `What is the value of the outlier for the ${g}?`])}`,
+        clue: `${rc(rng, INTROS)} Using the $1.5 \\times \\text{IQR}$ rule, the scores for ${the(g)} include one outlier. ${rc(rng, ['Find the outlier.', `What is the value of the outlier for ${the(g)}?`])}`,
         answer: String(o), answerDisplay: `$${o}$`,
         worked: `$Q_1 = ${f.q1}$, $Q_3 = ${f.q3}$ and $\\text{IQR} = ${iqr}$. The upper fence is $Q_3 + 1.5 \\times \\text{IQR} = ${f.q3} + 1.5 \\times ${iqr} = ${hi}$, and only $${o}$ lies above it.`,
         diagram: b2bDiagram(A, B, L, R),
@@ -214,16 +216,16 @@ function statementHard(rng) {
     if (skA === 0 || skA !== wA || skB === 0 || skB !== wB) return null;
     const ia = fa.q3 - fa.q1, ib = fb.q3 - fb.q1, ra = rangeOf(L), rb = rangeOf(R);
     const cands = [
-        [`The scores for the ${A} have a higher median than the ${B}.`, fa.med > fb.med],
-        [`The scores for the ${B} have a higher median than the ${A}.`, fb.med > fa.med],
-        [`The scores for the ${A} have a greater IQR than the ${B}.`, ia > ib],
-        [`The scores for the ${B} have a greater IQR than the ${A}.`, ib > ia],
-        [`The scores for the ${A} have a greater range than the ${B}.`, ra > rb],
-        [`The scores for the ${B} have a greater range than the ${A}.`, rb > ra],
-        [`The scores for the ${A} are positively skewed.`, skA > 0],
-        [`The scores for the ${A} are negatively skewed.`, skA < 0],
-        [`The scores for the ${B} are positively skewed.`, skB > 0],
-        [`The scores for the ${B} are negatively skewed.`, skB < 0],
+        [`The scores for ${the(A)} have a higher median than ${the(B)}.`, fa.med > fb.med],
+        [`The scores for ${the(B)} have a higher median than ${the(A)}.`, fb.med > fa.med],
+        [`The scores for ${the(A)} have a greater IQR than ${the(B)}.`, ia > ib],
+        [`The scores for ${the(B)} have a greater IQR than ${the(A)}.`, ib > ia],
+        [`The scores for ${the(A)} have a greater range than ${the(B)}.`, ra > rb],
+        [`The scores for ${the(B)} have a greater range than ${the(A)}.`, rb > ra],
+        [`The scores for ${the(A)} are positively skewed.`, skA > 0],
+        [`The scores for ${the(A)} are negatively skewed.`, skA < 0],
+        [`The scores for ${the(B)} are positively skewed.`, skB > 0],
+        [`The scores for ${the(B)} are negatively skewed.`, skB < 0],
     ];
     const trues = cands.filter(c => c[1]), falses = cands.filter(c => !c[1]);
     if (trues.length < 1 || falses.length < 3) return null;
@@ -232,11 +234,11 @@ function statementHard(rng) {
     const pool = [...falses];
     while (wrong.length < 3) wrong.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     const word = (s) => (s > 0 ? 'positive' : 'negative');
-    const q = mcq(rng, `The parallel box plots compare the scores of the ${A} and the ${B}. Which statement is true?`,
+    const q = mcq(rng, `The parallel box plots compare the scores of ${the(A)} and ${the(B)}. Which statement is true?`,
         [correct[0], ...wrong.map(w => w[0])]);
     return {
         clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay,
-        worked: `${correct[0]} The medians are $${fa.med}$ and $${fb.med}$, the IQRs are $${ia}$ and $${ib}$, and the ${A} scores are ${word(skA)}ly skewed while the ${B} scores are ${word(skB)}ly skewed.`,
+        worked: `${correct[0]} The medians are $${fa.med}$ and $${fb.med}$, the IQRs are $${ia}$ and $${ib}$, and ${the(A)} scores are ${word(skA)}ly skewed while ${the(B)} scores are ${word(skB)}ly skewed.`,
         diagram: boxPlotsDiagram(A, B, L, R),
     };
 }
@@ -274,7 +276,7 @@ function meanChange(rng, diff) {
         const J = rc(rng, options), m2 = (n * m1 + k * J) / (n + k);
         const q = rc(rng, [
             `A class of ${n} children has a mean mass of ${m1} kg. ${k} new children join the class and the mean becomes ${m2} kg. Find the mean mass of the new children, in kg.`,
-            `A group of ${n} children has a mean mass of ${m1} kg. ${k} more children join and the mean of the combined group becomes ${m2} kg. Find the mean mass of the ${k} new children, in kg.`,
+            `A group of ${n} children has a mean mass of ${m1} kg. ${k} more children join and the mean of the combined group becomes ${m2} kg. Find the mean mass of ${the(k)} new children, in kg.`,
         ]);
         return {
             clue: q, answer: String(J), answerDisplay: `$${J}$ kg`,

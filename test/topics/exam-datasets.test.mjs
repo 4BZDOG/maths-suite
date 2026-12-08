@@ -57,13 +57,13 @@ function assertPlotOrder(p) {
 }
 // Statement truth from the drawn plots (used to check the Hard "Which statement is true?").
 function evalStatement(text, d) {
-    let m = text.match(/^The scores for the (.+?) have a (higher|greater) (median|IQR|range) than the (.+?)\.$/);
+    let m = text.match(/^The scores for (?:the )?(.+?) have a (higher|greater) (median|IQR|range) than (?:the )?(.+?)\.$/);
     if (m) {
         const [, X, , what, Y] = m;
         const val = (p) => (what === 'median' ? p.med : what === 'IQR' ? p.q3 - p.q1 : p.max - p.min);
         return val(plotOf(d, X)) > val(plotOf(d, Y));
     }
-    m = text.match(/^The scores for the (.+?) are (positively|negatively) skewed\.$/);
+    m = text.match(/^The scores for (?:the )?(.+?) are (positively|negatively) skewed\.$/);
     if (m) {
         const p = plotOf(d, m[1]);
         const sk = (p.q3 - p.med) - (p.med - p.q1);
@@ -108,15 +108,15 @@ test('compare-data Easy: counts, extremes and modes recompute from the back-to-b
         const g = decodeB2B(q.diagram);
         const ctx = `seed${seed} "${q.clue}"`;
         let m;
-        if ((m = q.clue.match(/How many more scores (?:are there|were recorded) for the (.+?) than for the (.+?)\?/))) {
+        if ((m = q.clue.match(/How many more scores (?:are there|were recorded) for (?:the )?(.+?) than for (?:the )?(.+?)\?/))) {
             const diff = groupOf(g, m[1]).length - groupOf(g, m[2]).length;
             assert.ok(diff > 0, `${ctx}: first named group is the larger`);
             assert.equal(Number(q.answer), diff, ctx);
-        } else if ((m = q.clue.match(/(?:highest|largest) score for the (.+?)[?.]/))) {
+        } else if ((m = q.clue.match(/(?:highest|largest) score for (?:the )?(.+?)[?.]/))) {
             assert.equal(Number(q.answer), Math.max(...groupOf(g, m[1])), ctx);
-        } else if ((m = q.clue.match(/(?:lowest|smallest) score for the (.+?)[?.]/))) {
+        } else if ((m = q.clue.match(/(?:lowest|smallest) score for (?:the )?(.+?)[?.]/))) {
             assert.equal(Number(q.answer), Math.min(...groupOf(g, m[1])), ctx);
-        } else if ((m = q.clue.match(/(?:mode for|most common score for) the (.+?)[?.]/))) {
+        } else if ((m = q.clue.match(/(?:mode for|most common score for) (?:the )?(.+?)[?.]/))) {
             const { mode } = modeOf(groupOf(g, m[1]));
             assert.ok(mode !== null, `${ctx}: mode unique`);
             assert.equal(Number(q.answer), mode, ctx);
@@ -135,9 +135,9 @@ test('compare-data Medium: median, range, IQR and higher median recompute', () =
         let m;
         if (q.diagram.type === 'stem-leaf-b2b') {
             const g = decodeB2B(q.diagram);
-            if ((m = q.clue.match(/median score for the (.+?)[?.]/))) {
+            if ((m = q.clue.match(/median score for (?:the )?(.+?)[?.]/))) {
                 assert.ok(close(Number(q.answer), medianOf(groupOf(g, m[1]))), ctx);
-            } else if ((m = q.clue.match(/range of the scores for the (.+?)[?.]/))) {
+            } else if ((m = q.clue.match(/range of the scores for (?:the )?(.+?)[?.]/))) {
                 const s = groupOf(g, m[1]);
                 assert.ok(close(Number(q.answer), s[s.length - 1] - s[0]), ctx);
             } else assert.fail(`${ctx}: unparsed Medium b2b clue`);
@@ -145,7 +145,7 @@ test('compare-data Medium: median, range, IQR and higher median recompute', () =
             assert.equal(q.diagram.type, 'box-plots', ctx);
             const d = q.diagram;
             d.plots.forEach(assertPlotOrder);
-            if ((m = q.clue.match(/IQR\)? for the (.+?)\./))) {
+            if ((m = q.clue.match(/IQR\)? for (?:the )?(.+?)\./))) {
                 const p = plotOf(d, m[1]);
                 assert.ok(close(Number(q.answer), p.q3 - p.q1), ctx);
             } else if ((m = q.clue.match(/Which of the two has the higher median/))) {
@@ -175,7 +175,7 @@ test('compare-data Hard: spread (range and IQR agree), outlier and the true stat
             assert.match(q.answerDisplay, new RegExp(`range ${wv.range}, IQR ${wv.iqr}\\)`), ctx);
             seen.spread++;
         } else if (q.diagram.type === 'stem-leaf-b2b') {
-            const m = q.clue.match(/scores for the ([^.$]+?) include one outlier/);
+            const m = q.clue.match(/scores for (?:the )?([^.$]+?) include one outlier/);
             assert.ok(m, `${ctx}: outlier group named`);
             const g = decodeB2B(q.diagram);
             const s = groupOf(g, m[1]);
