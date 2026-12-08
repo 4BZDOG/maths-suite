@@ -465,13 +465,14 @@ function subtractNeg(rng, diff) {
     return { clue: `${rc(rng, CALC_VERBS)} $${sgn(a)} - ${parN(b)}$`, answer: String(a - b), worked: `$${sgn(a)} - ${parN(b)} = ${a - b}$` };
 }
 function integerSubtract(rng, diff) {
+    if (diff === 'Hard') return subtractChain(rng, 'Hard');
     if (diff === 'Easy') return subtractChain(rng, 'Easy');
     return rng() < 0.5 ? subtractNeg(rng, diff) : subtractChain(rng, diff);
 }
 
 // ── Integers / divide (extra) ─────────────────────────────────────────────────
 function integerDivide(rng, diff) {
-    if (diff === 'Hard' && rng() < 0.5) {
+    if (diff === 'Hard') {
         // chained: a ÷ b ÷ c with an integer result at each step
         const c = pick(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
         const b = pick(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
@@ -511,7 +512,7 @@ function integerBodmas(rng, diff) {
         if (b < 1 || b > 40) return null;
         return { clue: `${verb}\n$[(-${a})^2 - ${b}] \\div (-${c})$`, answer: String(-k), worked: `$[(-${a})^2 - ${b}] \\div (-${c}) = ${-k}$` };
     }
-    return integerPowers(rng, 'Hard', verb);
+    return null;
 }
 function integerPowers(rng, diff, verb) {
     const b = diff === 'Hard' ? pick(rng, 2, 9) : pick(rng, 2, 5);

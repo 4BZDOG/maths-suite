@@ -293,12 +293,242 @@ function _pickType(rng, filtered, max) {
 // ============================================================
 // INTEGER arithmetic
 // ============================================================
+// Hard integer forms: missing values, multi-step contexts, error-spotting and
+// explain-why items. Easy and Medium keep the direct calculations in genIntegers.
+function genIntegersHard(rng, op) {
+    if (op === '+') {
+        const p = ri(rng, 2, 60), q = ri(rng, 2, 60), r = ri(rng, 2, 40);
+        const form = ri(rng, 0, 4);
+        if (form === 0) {
+            const m = ri(rng, 1, 80), t = m - p;          // -p + box = t, so box = m
+            const clue = rc(rng, [
+                `The box hides a number. Complete the number sentence: $-${p} + \\square = ${t}$`,
+                `Find the hidden number that makes this true: $-${p} + \\square = ${t}$`,
+            ]);
+            return { clue, answer: String(m), worked: `$${t} - (-${p}) = ${t} + ${p} = ${m}$` };
+        }
+        if (form === 1) {
+            const ans = q - p - r;
+            const clue = rc(rng, [
+                `The temperature at midnight was $-${p}$°C. It rose ${q}°C by morning, then fell ${r}°C by noon. What was the temperature at noon?`,
+                `Maya's bank account is overdrawn: its balance is $-${p}$ dollars. She deposits $${q}$ dollars, then pays a bill of $${r}$ dollars. What is her new balance?`,
+            ]);
+            return { clue, answer: String(ans), worked: `$-${p} + ${q} - ${r} = ${ans}$` };
+        }
+        if (form === 2) {
+            const ans = q - p;
+            return {
+                clue: `Sam says $-${p} + ${q} = ${-p - q}$. Explain Sam's mistake, then give the correct answer.`,
+                answer: String(ans),
+                worked: `Sam treated $+${q}$ as $-${q}$: $-${p} + ${q} = ${ans}$`,
+            };
+        }
+        if (form === 3) {
+            let A = q - p;
+            let B = ri(rng, 2, 60) - ri(rng, 2, 60);
+            if (A === B) { A += 1; B -= 1; }
+            const max = Math.max(A, B);
+            const Bstr = B < 0 ? `(${B})` : String(B);
+            return {
+                clue: `Which is larger: $A = -${p} + ${q}$ or $B = ${Bstr}$? Give the value of the larger one.`,
+                answer: String(max),
+                worked: `Compare $${A}$ and $${B}$: the larger is $${max}$`,
+            };
+        }
+        const ans = q - p - r;
+        return {
+            clue: `A lift starts on level $-${p}$ (below ground). It goes up ${q} levels, then down ${r} levels. Estimate first, then state the level it stops on.`,
+            answer: String(ans),
+            worked: `$-${p} + ${q} - ${r} = ${ans}$`,
+        };
+    }
+    if (op === '-') {
+        const a = ri(rng, 2, 60), b = ri(rng, 2, 60), c = ri(rng, 2, 40);
+        const form = ri(rng, 0, 5);
+        if (form === 0) {
+            const x = ri(rng, -40, 60), t = x + a;       // x - (-a) = t, so box = x
+            return {
+                clue: `The box hides a number. Complete the number sentence: $\\square - (-${a}) = ${t}$`,
+                answer: String(x),
+                worked: `$\\square = ${t} - ${a} = ${x}$`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: `Alex says $${a} - (-${b}) = ${a - b}$. Explain the error, then give the correct answer.`,
+                answer: String(a + b),
+                worked: `Subtracting a negative adds: $${a} - (-${b}) = ${a} + ${b} = ${a + b}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `At night the temperature was $-${a}$°C. In the afternoon it was $${b}$°C. By how many degrees did it rise?`,
+                answer: String(a + b),
+                worked: `$${b} - (-${a}) = ${b} + ${a} = ${a + b}$`,
+            };
+        }
+        if (form === 3) {
+            const s = ri(rng, 2, 60);
+            let e = ri(rng, 2, 60);
+            if (e === s) e += 1;
+            const from = -s, to = -e;                    // finish minus start
+            const ans = to - from;
+            return {
+                clue: `A submarine moves from depth $${from}$ m to depth $${to}$ m. What is the change in its position (finish minus start)?`,
+                answer: String(ans),
+                worked: `$${to} - (${from}) = ${to} + ${s} = ${ans}$`,
+            };
+        }
+        if (form === 4) {
+            return {
+                clue: `Start at $${a}$. Subtract $-${b}$, then subtract $${c}$. What number do you finish on?`,
+                answer: String(a + b - c),
+                worked: `$${a} - (-${b}) - ${c} = ${a + b} - ${c} = ${a + b - c}$`,
+            };
+        }
+        const d = ri(rng, 2, 60);
+        return {
+            clue: `What must be subtracted from $${a}$ to give $${d}$?`,
+            answer: String(a - d),
+            worked: `$x = ${a} - ${d} = ${a - d}$`,
+        };
+    }
+    if (op === '×') {
+        const a = ri(rng, 2, 12), b = ri(rng, 2, 12), c = ri(rng, 2, 12);
+        const form = ri(rng, 0, 5);
+        if (form === 5) {
+            return {
+                clue: `Find the product $(-${a}) \\times (-${b}) \\times (-${c})$.`,
+                answer: String(-a * b * c),
+                worked: `$(-${a}) \\times (-${b}) = ${a * b}$, then $${a * b} \\times (-${c}) = ${-a * b * c}$`,
+            };
+        }
+        if (form === 0) {
+            return {
+                clue: `Sam says $(-${a}) \\times (-${b}) = ${-a * b}$. Explain the sign error, then give the correct answer.`,
+                answer: String(a * b),
+                worked: `Two negatives make a positive: $(-${a}) \\times (-${b}) = ${a * b}$`,
+            };
+        }
+        if (form === 1) {
+            const x = ri(rng, 2, 30);
+            return {
+                clue: `What number multiplied by $(-${a})$ gives $${-a * x}$?`,
+                answer: String(x),
+                worked: `$${-a * x} \\div (-${a}) = ${x}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `The temperature drops by ${a}°C every hour for ${b} hours. What is the total change in temperature?`,
+                answer: String(-a * b),
+                worked: `$-${a} \\times ${b} = ${-a * b}$`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: `Find the product $(-${a}) \\times ${b} \\times (-${c})$.`,
+                answer: String(a * b * c),
+                worked: `$(-${a}) \\times ${b} = ${-a * b}$, then $${-a * b} \\times (-${c}) = ${a * b * c}$`,
+            };
+        }
+        return {
+            clue: `Evaluate $(-${a})^2 \\times (-${b})$.`,
+            answer: String(-a * a * b),
+            worked: `$(-${a})^2 = ${a * a}$, then $${a * a} \\times (-${b}) = ${-a * a * b}$`,
+        };
+    }
+    if (op === '÷') {
+        const a = ri(rng, 2, 12), b = ri(rng, 2, 12), c = ri(rng, 2, 12);
+        const form = ri(rng, 0, 4);
+        if (form === 0) {
+            return {
+                clue: `Ben says $${-a * b} \\div (-${b}) = ${-a}$. Is he correct? If not, give the correct answer.`,
+                answer: String(a),
+                worked: `A negative divided by a negative is positive: $${-a * b} \\div (-${b}) = ${a}$`,
+            };
+        }
+        if (form === 1) {
+            return {
+                clue: `What number must $${-a * b}$ be divided by to give $${-a}$?`,
+                answer: String(b),
+                worked: `$${-a * b} \\div (${-a}) = ${b}$`,
+            };
+        }
+        if (form === 2) {
+            return {
+                clue: `A bank balance changes by $-${a * b}$ dollars over ${b} equal months. What is the change each month?`,
+                answer: String(-a),
+                worked: `$-${a * b} \\div ${b} = ${-a}$`,
+            };
+        }
+        if (form === 3) {
+            return {
+                clue: `Find $(-${a * b}) \\div ${b}$, then subtract $${c}$.`,
+                answer: String(-a - c),
+                worked: `$-${a * b} \\div ${b} = ${-a}$, then $${-a} - ${c} = ${-a - c}$`,
+            };
+        }
+        return {
+            clue: `What number divided by $(-${b})$ gives $${a}$?`,
+            answer: String(-a * b),
+            worked: `$${a} \\times (-${b}) = ${-a * b}$`,
+        };
+    }
+    // bodmas
+    const a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9), d = ri(rng, 2, 9), e = ri(rng, 2, 9);
+    const form = ri(rng, 0, 5);
+    if (form === 5) {
+        const c2 = ri(rng, 2, 6), b2 = c2 + ri(rng, 1, 6);
+        return {
+            clue: `Evaluate $${a} \\times (${b2} - ${c2})^{2} + ${d}$`,
+            answer: String(a * (b2 - c2) ** 2 + d),
+            worked: `$${a} \\times (${b2} - ${c2})^2 + ${d} = ${a} \\times ${(b2 - c2) ** 2} + ${d} = ${a * (b2 - c2) ** 2 + d}$`,
+        };
+    }
+    if (form === 0) {
+        return {
+            clue: `Insert one pair of brackets so this is true: $${a} + ${b} \\times ${c} = ${(a + b) * c}$`,
+            answer: `(${a} + ${b}) × ${c}`,
+            worked: `$(${a} + ${b}) \\times ${c} = ${a + b} \\times ${c} = ${(a + b) * c}$`,
+        };
+    }
+    if (form === 1) {
+        return {
+            clue: `Sam says $${a} + ${b} \\times ${c} = ${(a + b) * c}$. Explain the error, then give the correct answer.`,
+            answer: String(a + b * c),
+            worked: `Multiplication first: $${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$`,
+        };
+    }
+    if (form === 2) {
+        const s = ri(rng, 5, 12);
+        return {
+            clue: `Evaluate $${s}^{2} - ${b} \\times (${c} + ${d})$`,
+            answer: String(s * s - b * (c + d)),
+            worked: `$${s}^{2} - ${b} \\times (${c} + ${d}) = ${s * s} - ${b * (c + d)} = ${s * s - b * (c + d)}$`,
+        };
+    }
+    if (form === 3) {
+        return {
+            clue: `Tickets cost $${a}$ each for adults and $${b}$ each for children. What is the total cost for ${c} adults and ${d} children?`,
+            answer: String(a * c + b * d),
+            worked: `$${a} \\times ${c} + ${b} \\times ${d} = ${a * c} + ${b * d} = ${a * c + b * d}$`,
+        };
+    }
+    return {
+        clue: `Estimate, then calculate exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+        answer: String(a * b - c * d + e),
+        worked: `$${a} \\times ${b} - ${c} \\times ${d} + ${e} = ${a * b} - ${c * d} + ${e} = ${a * b - c * d + e}$`,
+    };
+}
+
 function genIntegers(rng, diff, allowedOps) {
     const OP_MAP = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide', 'bodmas': 'bodmas' };
     let pool = diff === 'Easy' ? ['+', '-', '×', '÷'] : ['+', '-', '×', '÷', 'bodmas'];
     if (allowedOps) pool = pool.filter(op => allowedOps.includes(OP_MAP[op]));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
+    if (diff === 'Hard') return genIntegersHard(rng, op);
 
     if (op === '+') {
         // ~22% chance: missing-number (inverse) variant — □ + b = total
@@ -573,76 +803,6 @@ function genIntegers(rng, diff, allowedOps) {
             const d = ri(rng, 2, 15);
             return { clue: `${verb}\n$${c} \\div ${a} + ${d}$`, answer: String(b + d), worked: `$${c} \\div ${a} + ${d} = ${b} + ${d} = ${b + d}$` };
         }
-        // Hard: forms 0–12 — exponents, nested brackets, larger operands, multi-step
-        const form = ri(rng, 0, 12);
-        if (form === 0) {
-            const a = ri(rng, 5, 30), b = ri(rng, 3, 15), c = ri(rng, 3, 12);
-            return { clue: `${verb}\n$${a} + ${b} \\times ${c}$`, answer: String(a + b * c), worked: `$${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$` };
-        }
-        if (form === 1) {
-            const a = ri(rng, 5, 15), b = ri(rng, 3, 12), c = ri(rng, 3, 10);
-            return { clue: `${verb}\n$(${a} + ${b}) \\times ${c}$`, answer: String((a + b) * c), worked: `$(${a} + ${b}) \\times ${c} = ${a + b} \\times ${c} = ${(a + b) * c}$` };
-        }
-        if (form === 2) {
-            // a × b + c × d with larger operands
-            const a = ri(rng, 3, 12), b = ri(rng, 3, 12), c = ri(rng, 3, 10), d = ri(rng, 3, 10);
-            return { clue: `${verb}\n$${a} \\times ${b} + ${c} \\times ${d}$`, answer: String(a * b + c * d), worked: `$${a} \\times ${b} + ${c} \\times ${d} = ${a * b} + ${c * d} = ${a * b + c * d}$` };
-        }
-        if (form === 3) {
-            // a^n + b  (n = 2 or 3)
-            const base = ri(rng, 2, 7), exp = ri(rng, 2, 3), add = ri(rng, 2, 20);
-            return { clue: `${verb}\n$${base}^{${exp}} + ${add}$`, answer: String(base ** exp + add), worked: `$${base}^{${exp}} + ${add} = ${base ** exp} + ${add} = ${base ** exp + add}$` };
-        }
-        if (form === 4) {
-            // (a + b)^2
-            const a = ri(rng, 2, 8), b = ri(rng, 2, 8);
-            return { clue: `${verb}\n$(${a} + ${b})^2$`, answer: String((a + b) ** 2), worked: `$(${a} + ${b})^2 = ${a + b}^2 = ${(a + b) ** 2}$` };
-        }
-        if (form === 5) {
-            // (a − b)^2
-            const b = ri(rng, 1, 7), a = ri(rng, b + 1, b + 8);
-            return { clue: `${verb}\n$(${a} - ${b})^2$`, answer: String((a - b) ** 2), worked: `$(${a} - ${b})^2 = ${a - b}^2 = ${(a - b) ** 2}$` };
-        }
-        if (form === 6) {
-            // a^2 + b × c
-            const a = ri(rng, 2, 9), b = ri(rng, 2, 8), c = ri(rng, 2, 7);
-            return { clue: `${verb}\n$${a}^2 + ${b} \\times ${c}$`, answer: String(a ** 2 + b * c), worked: `$${a}^2 + ${b} \\times ${c} = ${a ** 2} + ${b * c} = ${a ** 2 + b * c}$` };
-        }
-        if (form === 7) {
-            // a × (b^2 − c)  where b^2 > c
-            const b = ri(rng, 3, 7), c = ri(rng, 1, b * b - 2), a = ri(rng, 2, 8);
-            return { clue: `${verb}\n$${a} \\times (${b}^2 - ${c})$`, answer: String(a * (b ** 2 - c)), worked: `$${a} \\times (${b ** 2} - ${c}) = ${a} \\times ${b ** 2 - c} = ${a * (b ** 2 - c)}$` };
-        }
-        if (form === 8) {
-            // (a + b)^2 − c × d
-            const a = ri(rng, 2, 6), b = ri(rng, 2, 6), c = ri(rng, 2, 5), d = ri(rng, 2, 5);
-            return { clue: `${verb}\n$(${a} + ${b})^2 - ${c} \\times ${d}$`, answer: String((a + b) ** 2 - c * d), worked: `$(${a} + ${b})^2 - ${c} \\times ${d} = ${(a + b) ** 2} - ${c * d} = ${(a + b) ** 2 - c * d}$` };
-        }
-        if (form === 9) {
-            // nested brackets: a × ((b + c) × d − e)
-            const b = ri(rng, 2, 6), c = ri(rng, 2, 6), d = ri(rng, 2, 4);
-            const inner = (b + c) * d;
-            const e = ri(rng, 1, inner - 1);
-            const a = ri(rng, 2, 5);
-            return { clue: `${verb}\n$${a} \\times ((${b} + ${c}) \\times ${d} - ${e})$`, answer: String(a * (inner - e)), worked: `$${a} \\times ((${b} + ${c}) \\times ${d} - ${e}) = ${a} \\times (${inner} - ${e}) = ${a * (inner - e)}$` };
-        }
-        if (form === 10) {
-            // division within BODMAS: (a × b + c) ÷ d
-            const d = ri(rng, 2, 6), q = ri(rng, 3, 15);
-            const total = d * q;
-            const a = ri(rng, 2, 8), bProd = ri(rng, 2, 6);
-            const c = total - a * bProd;
-            if (c < 1 || c > 50) return genIntegers(rng, diff, allowedOps);
-            return { clue: `${verb}\n$(${a} \\times ${bProd} + ${c}) \\div ${d}$`, answer: String(q), worked: `$(${a} \\times ${bProd} + ${c}) \\div ${d} = ${total} \\div ${d} = ${q}$` };
-        }
-        if (form === 11) {
-            // a^2 − b^2 (difference of squares, larger numbers)
-            const a = ri(rng, 4, 12), b = ri(rng, 1, a - 1);
-            return { clue: `${verb}\n$${a}^2 - ${b}^2$`, answer: String(a ** 2 - b ** 2), worked: `$${a}^2 - ${b}^2 = ${a ** 2} - ${b ** 2} = ${a ** 2 - b ** 2}$` };
-        }
-        // form 12: a^3 − b × c
-        const a = ri(rng, 2, 5), b = ri(rng, 2, 8), c = ri(rng, 2, 6);
-        return { clue: `${verb}\n$${a}^{3} - ${b} \\times ${c}$`, answer: String(a ** 3 - b * c), worked: `$${a}^{3} - ${b} \\times ${c} = ${a ** 3} - ${b * c} = ${a ** 3 - b * c}$` };
     }
 }
 
