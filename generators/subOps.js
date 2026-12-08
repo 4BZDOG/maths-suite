@@ -163,6 +163,7 @@ export const SUB_OPS = {
         { key: 'complementary', label: 'Complementary events', stages: ['Stage 4'], outcome: 'MA4-PRO-C-01' },
         { key: 'multi-event',   label: 'Multi-event / Mutually exclusive', outcome: 'MA5-PRO-C-01' },
         { key: 'replacement',   label: 'With / without replacement', stages: ['Stage 5'], outcome: 'MA5-PRO-C-01' },
+        { key: 'tree-grid',     label: 'Tree diagrams & sample-space grids', stages: ['Stage 5'], outcome: 'MA5-PRO-C-01' },
         { key: 'venn',          label: 'Venn diagrams',           stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
         { key: 'two-way',       label: 'Two-way tables',          stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },
         { key: 'conditional',   label: 'Conditional probability', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-PRO-P-01', pathTags: ['Adv'] },

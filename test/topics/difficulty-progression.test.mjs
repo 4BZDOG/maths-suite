@@ -466,6 +466,8 @@ test('Probability venn: Easy reads a region, Medium union/complement, Hard condi
     for (const diff of DIFFS) {
         for (const { q, seed } of collect(genStage5, 'Probability', 'venn', diff, 250, 6)) {
             const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`, d = q.diagram;
+            // Exam-style Hard variant (generators/exam/probability.js): verified in exam-probability.test.mjs.
+            if (/are in both\. /.test(c)) continue;
             assert.equal(d.type, 'venn');
             let regions, labels;
             if (d.essential) {
@@ -497,6 +499,8 @@ test('Probability two-way: Easy single cell, Medium "or" / complement, Hard "giv
     for (const diff of DIFFS) {
         for (const { q, seed } of collect(genStage5, 'Probability', 'two-way', diff, 250, 6)) {
             const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`, [boys, girls, totals] = q.diagram.rows;
+            // Exam-style variant with '?' cells (generators/exam/probability.js): verified in exam-probability.test.mjs.
+            if (/table is incomplete/.test(c)) continue;
             const [bt, bn, gt, gn] = [boys[1], boys[2], girls[1], girls[2]], T = bt + bn + gt + gn;
             assert.equal(totals[3], T, `${L}: table grand total`);
             assert.equal(totals[1], bt + gt); assert.equal(totals[2], bn + gn);
