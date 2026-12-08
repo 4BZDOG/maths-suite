@@ -20,7 +20,6 @@ const SEEDS = Array.from({ length: 8 }, (_, i) => (i + 1) * 15485863);
 
 // Number, Indices and Time options.
 const KNOWN_NUMBER = new Set([
-    'Decimals/add-subtract',
     'Fractions/simplify-convert',
     'Fractions/add-subtract',
     'Percentages/find-pct',

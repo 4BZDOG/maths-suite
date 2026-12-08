@@ -1060,23 +1060,28 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         return { clue: ph, answer: String(ans), worked: `$${a} \\div ${b} = ${ans}$` };
     }
     if (type === 2) {
+        // Hard decimal subtraction: a missing addend, how much more, or Sam's error to explain.
         const a = ri(rng, 101, 999) / 100, b = ri(rng, 100, Math.floor(a * 100) - 1) / 100;
-        const ansH2 = round(a - b, 2);
-        if (rng() < 0.25) {
-            const ctx = rc(rng, [
-                `A container holds $${a}$ L. After pouring out $${b}$ L, how much is left?`,
-                `A rod is $${a}$ m long. A section of $${b}$ m is removed. What length remains?`,
-                `An account has $\\$${money(a)}$. After spending $\\$${money(b)}$, what is the balance?`,
-            ]);
-            return { clue: ctx, answer: String(ansH2), ...moneyAnswer(ctx, ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
+        const diffH2 = round(a - b, 2);
+        const k2 = rng();
+        if (k2 < 0.3) {
+            const sumH2 = round(a + b, 2);
+            return { clue: `The box hides a decimal. Find it: $${a} + \\square = ${sumH2}$`, answer: String(b),
+                worked: `$${sumH2} - ${a} = ${b}$` };
         }
-        const ph = rc(rng, [
-            `${rc(rng, CALC_VERBS)} $${a} - ${b}$`,
-            `Subtract $${b}$ from $${a}$`,
-            `Find the difference of $${a}$ and $${b}$`,
-            `What is $${a} - ${b}$?`,
-        ]);
-        return { clue: ph, answer: String(ansH2), worked: `$${a} - ${b} = ${ansH2}$` };
+        if (k2 < 0.65) {
+            const ctx = rc(rng, [
+                `How much more is $${a}$ kg than $${b}$ kg?`,
+                `A rope is $${a}$ m long and a second rope is $${b}$ m. By how many metres is the first rope longer?`,
+            ]);
+            return { clue: ctx, answer: String(diffH2), worked: `$${a} - ${b} = ${diffH2}$` };
+        }
+        const wrongH2 = round(diffH2 + 0.1, 2);
+        return {
+            clue: `Sam says $${a} - ${b} = ${wrongH2}$. Explain his error, then give the correct answer.`,
+            answer: String(diffH2),
+            worked: `Sam's answer is $0.1$ too large: $${a} - ${b} = ${diffH2}$`,
+        };
     }
     if (type === 4) {
         // two-decimal-place number × small integer (exact, larger operands)
