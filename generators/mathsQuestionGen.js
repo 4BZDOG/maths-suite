@@ -1518,16 +1518,26 @@ function genRounding(rng, diff, allowedOps) {
     }
     // Hard
     if (type === 0) {
-        const n = ri(rng, 10000, 999999);
+        // Round to the nearest 1000 in a report, or explain a wrong rounding (Sam) and correct it.
+        let n = ri(rng, 10000, 999999);
+        while (n % 1000 === 0) n = ri(rng, 10000, 999999);
         const ans = Math.round(n / 1000) * 1000;
         const dH0 = Math.floor(n / 100) % 10;
         const dirH0 = dH0 >= 5 ? '≥ 5, round up' : '< 5, round down';
+        if (rng() < 0.4) {
+            const floor = Math.floor(n / 1000) * 1000;
+            const wrong = ans === floor ? floor + 1000 : floor;
+            return {
+                clue: `Sam rounds $${n}$ to the nearest $1000$ and gets $${wrong}$. Explain his error, then give the correct answer.`,
+                answer: String(ans),
+                worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0}); Sam rounded the wrong way`,
+            };
+        }
         const ph = rc(rng, [
-            `Round $${n}$ to the nearest $1000$`,
-            `Write $${n}$ correct to the nearest $1000$`,
-            `Approximate $${n}$ to the nearest $1000$`,
+            `A report says a town has about $${n}$ people. Round this to the nearest $1000$, naming the digit that decides it`,
+            `The budget is $\\$${n}$. Give it correct to the nearest $1000$ for the summary page`,
         ]);
-        return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
+        return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans, { whole: true }), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
     }
     if (type === 1) {
         // round to 3 or 4 decimal places (the source value carries one extra place)
@@ -1565,45 +1575,37 @@ function genRounding(rng, diff, allowedOps) {
         return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (next digit $${decidingSf}$ ${dirSf})` };
     }
     if (type === 4) {
-        // Estimation: round each number to the nearest 100, then add or multiply.
-        const useProduct = rng() < 0.5;
-        if (useProduct) {
-            const a = ri(rng, 110, 890), b = ri(rng, 11, 89);
-            const ra = Math.round(a / 100) * 100, rb = Math.round(b / 10) * 10;
-            const ans = ra * rb;
+        // Multi-step estimate: round every number to the nearest 10 or 100 first.
+        if (rng() < 0.5) {
+            const a = ri(rng, 11, 89), b = ri(rng, 11, 89), c = ri(rng, 101, 899);
+            const ra = Math.round(a / 10) * 10, rb = Math.round(b / 10) * 10, rcc = Math.round(c / 10) * 10;
+            const ans = ra * rb + rcc;
             const ph = rc(rng, [
-                `*Estimate* $${a} \\times ${b}$ by rounding to the nearest $100$ and $10$`,
-                `Use rounding to *estimate* the product $${a} \\times ${b}$`,
+                `*Estimate* $${a} \\times ${b} + ${c}$ by rounding each number to the nearest $10$`,
+                `Use rounding to *estimate* the value of $${a} \\times ${b} + ${c}$, rounding each number to the nearest $10$ first`,
             ]);
-            const worked = `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$`;
-            return { clue: ph, answer: String(ans), worked };
+            return { clue: ph, answer: String(ans), worked: `$${a} \\times ${b} + ${c} \\approx ${ra} \\times ${rb} + ${rcc} = ${ans}$` };
         }
-        const a = ri(rng, 150, 4850), b = ri(rng, 150, 4850), c = ri(rng, 150, 4850);
-        const ra = Math.round(a / 100) * 100, rb = Math.round(b / 100) * 100, rc2 = Math.round(c / 100) * 100;
-        const ans = ra + rb + rc2;
-        const ph = rc(rng, [
-            `*Estimate* $${a} + ${b} + ${c}$ by rounding each to the nearest $100$`,
-            `By rounding each number to the nearest $100$, estimate $${a} + ${b} + ${c}$`,
-        ]);
-        const worked = `$\\approx ${ra} + ${rb} + ${rc2} = ${ans}$`;
-        return { clue: ph, answer: String(ans), worked };
+        // A stadium context: rows times seats, rounded to the nearest 10 before multiplying.
+        const rows = ri(rng, 11, 89), seats = ri(rng, 101, 899);
+        const rr = Math.round(rows / 10) * 10, rs = Math.round(seats / 100) * 100;
+        const ans = rr * rs;
+        const ctx = `A stadium has $${rows}$ rows with $${seats}$ seats in each row. Estimate the total number of seats by rounding the rows to the nearest $10$ and the seats to the nearest $100$`;
+        return { clue: ctx, answer: String(ans), worked: `$${rows} \\times ${seats} \\approx ${rr} \\times ${rs} = ${ans}$` };
     }
     if (type === 5) {
-        // Estimation by division. Round dividend and divisor sensibly, then divide.
-        // Pick a divisor and a dividend designed to give a clean integer ratio
-        // after rounding (so the answer is a tidy number to compute mentally).
-        const divisor = rc(rng, [10, 20, 25, 50, 100]);
-        const quotient = ri(rng, 4, 30);
-        const noise = ri(rng, -divisor / 4 | 0, divisor / 4 | 0);
-        const dividend = divisor * quotient + noise;
-        const roundedD = Math.round(dividend / divisor) * divisor;
-        const ans = roundedD / divisor;
+        // Estimate a division by rounding both numbers to 1 significant figure.
+        const j = rc(rng, [2, 3, 4, 5]);
+        const q = ri(rng, 1, Math.floor(9 / j));
+        const D = j * q * 100 + ri(rng, 0, 49);       // 1 s.f. of D is j*q*100
+        const d = j * 10 + ri(rng, 0, 4);             // 1 s.f. of d is j*10
+        const rD = j * q * 100, rd = j * 10;
+        const ans = rD / rd;
         const ph = rc(rng, [
-            `*Estimate* $${dividend} \\div ${divisor}$ by rounding $${dividend}$ first.`,
-            `Use rounding to *estimate* $${dividend} \\div ${divisor}$.`,
+            `*Estimate* $${D} \\div ${d}$ by first rounding each number to 1 significant figure`,
+            `Round $${D}$ and $${d}$ to 1 significant figure, then estimate $${D} \\div ${d}$`,
         ]);
-        const worked = `$\\approx ${roundedD} \\div ${divisor} = ${ans}$`;
-        return { clue: ph, answer: String(ans), worked };
+        return { clue: ph, answer: String(ans), worked: `$${D} \\to ${rD}$ and $${d} \\to ${rd}$, so $\\approx ${rD} \\div ${rd} = ${ans}$` };
     }
     // type 3: 3 significant figures
     const n3sf = ri(rng, 10000, 999999);

@@ -22,7 +22,6 @@ const SEEDS = Array.from({ length: 8 }, (_, i) => (i + 1) * 15485863);
 const KNOWN_NUMBER = new Set([
     'Decimals/place-value',
     'Decimals/add-subtract',
-    'Rounding/nearest',
     'Fractions/simplify-convert',
     'Fractions/add-subtract',
     'Percentages/find-pct',
