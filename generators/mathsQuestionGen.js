@@ -3814,19 +3814,25 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     }
     if (type === 2) {
         // simple interest with harder numbers and a wider rate pool
+        // Multi-step: the total to repay or the total value (principal + simple interest),
+        // so the clue is a loan or investment context, not the Medium "interest on" wording.
         const P = ri(rng, 2, 20) * 500, r = rc(rng, [4, 6, 7, 8, 12, 15]), t = ri(rng, 2, 5);
         const I = P * r / 100 * t;
         if (!Number.isInteger(I)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
-        const yrs = `$${t}$ year${t > 1 ? 's' : ''}`;
-        const fOn = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $I = Prn$.' : '';
-        const ph = rc(rng, [
-            `Calculate the *simple interest* on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
-            `Find the *simple interest* earned on a $\\$${P}$ investment at $${r}\\%$ p.a. over ${yrs}.${pf}`,
-            `Determine the interest on $\\$${P}$ at $${r}\\%$ per annum for ${yrs}.${pf}`,
+        const total = P + I;
+        const yrsT = `$${t}$ year${t > 1 ? 's' : ''}`;
+        const fOnT = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
+        const pfT = fOnT ? ' Use $I = Prn$ and add $P$.' : '';
+        const phT = rc(rng, [
+            `A loan of $\\$${P}$ charges $${r}\\%$ simple interest per year for ${yrsT}. Find the *total amount to repay* (principal plus interest).${pfT}`,
+            `Mia borrows $\\$${P}$ at $${r}\\%$ p.a. simple interest for ${yrsT}. How much must she repay altogether?${pfT}`,
+            `Find the *total value* of a $\\$${P}$ investment earning $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
+            `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the *total repayment*.${pfT}`,
+            `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the *total owed* at the end?${pfT}`,
+            `Work out the *total* paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
         ]);
-        const workedSI = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$`;
-        return { clue: ph, answer: String(I), answerDisplay: `$${money(I)}`, worked: workedSI };
+        const workedT = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$; total $= ${P} + ${I} = \\$${total}$`;
+        return { clue: phT, answer: String(total), answerDisplay: `$${money(total)}`, worked: workedT };
     }
     // type 3: inverse simple interest — find the rate or the time
     {
