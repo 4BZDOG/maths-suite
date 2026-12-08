@@ -9525,16 +9525,22 @@ function genIndices(rng, diff, allowedOps) {
         // Hard
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 9);
-            const n = ri(rng, 2, 5), extra = ri(rng, 2, 5);
-            const m = n + extra;
-            const ans = Math.pow(base, extra);
+            // Sam divides the indices instead of subtracting them: he writes a^k for a^(m - n).
+            const base = ri(rng, 2, 5);
+            const n = ri(rng, 2, 3), k = ri(rng, 2, 4);
+            const m = n * k, correct = m - n;
+            if (correct === k) return null;
+            const ans = Math.pow(base, correct);
             if (ans > 999999) return null;
+            const clue = rc(rng, [
+                `Sam says $${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${k}}$. Explain his error, then give the correct answer as a number.`,
+                `Sam divides ${base} to the power ${m} by ${base} to the power ${n} and gets ${base} to the power ${k}. Explain his mistake, then find the correct value.`,
+            ]);
             return {
-                clue: `${verb}\n$${base}^{${m}} \\div ${base}^{${n}}$`,
+                clue,
                 answer: String(ans),
-                answerDisplay: `$${base}^{${extra}} = ${ans}$`,
-                worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${extra}} = ${ans}$`,
+                answerDisplay: `$${ans}$`,
+                worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }
         if (type === 1) {
@@ -9603,16 +9609,22 @@ function genIndices(rng, diff, allowedOps) {
         // Hard
         const type = ri(rng, 0, 2);
         if (type === 0) {
-            const base = ri(rng, 2, 5);
-            const m = ri(rng, 2, 4), n = ri(rng, 2, 3);
-            const prod = m * n;
-            const ans = Math.pow(base, prod);
+            // Sam adds the indices instead of multiplying them: he writes a^(m + n) for a^(mn).
+            const base = ri(rng, 2, 4);
+            const m = ri(rng, 2, 3), n = ri(rng, 2, 3);
+            const correct = m * n;
+            if (correct === m + n) return null;
+            const ans = Math.pow(base, correct);
             if (ans > 999999) return null;
+            const clue = rc(rng, [
+                `Sam says $(${base}^{${m}})^{${n}} = ${base}^{${m + n}}$. Explain his error, then give the correct answer as a number.`,
+                `Sam works out $(${base}^{${m}})^{${n}}$ and says the answer is ${base} to the power ${m + n}. Explain the mistake and find the correct value.`,
+            ]);
             return {
-                clue: `${verb}\n$(${base}^{${m}})^{${n}}$`,
+                clue,
                 answer: String(ans),
-                answerDisplay: `$${base}^{${prod}} = ${ans}$`,
-                worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${prod}} = ${ans}$`,
+                answerDisplay: `$${ans}$`,
+                worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }
         if (type === 1) {

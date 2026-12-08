@@ -783,10 +783,21 @@ function gstHard(rng, diff) {
 }
 
 // ── Indices / indices-evaluate (extra: Medium and Hard) ───────────────────────
+// Hard: a product of two powers of negative bases (the sign depends on both exponents);
+// otherwise null, so the topic's own Hard forms (roots, products of powers) are used.
+function indicesNegHard(rng) {
+    if (rng() < 0.4) return null;
+    const verb = rc(rng, CALC_VERBS);
+    const b = pick(rng, 2, 5), e = pick(rng, 2, 4), c = pick(rng, 2, 4), f = pick(rng, 2, 3);
+    const v1 = (-b) ** e, v2 = (-c) ** f, ans = v1 * v2;
+    return { clue: `${verb} $(-${b})^{${e}} \\times (-${c})^{${f}}$`, answer: String(ans),
+        worked: `$(-${b})^{${e}} \\times (-${c})^{${f}} = ${v1} \\times (${v2}) = ${ans}$` };
+}
 function indicesNegBase(rng, diff) {
     if (diff === 'Easy') return null;
-    const b = diff === 'Hard' ? pick(rng, 2, 6) : pick(rng, 2, 5);
-    const e = diff === 'Hard' ? pick(rng, 2, 5) : pick(rng, 2, 4);
+    if (diff === 'Hard') return indicesNegHard(rng);
+    const b = pick(rng, 2, 5);
+    const e = pick(rng, 2, 4);
     const verb = rc(rng, CALC_VERBS);
     if (rng() < 0.5) return { clue: `${verb} $(-${b})^{${e}}$`, answer: String((-b) ** e),
         worked: `$(-${b})^{${e}} = ${Array(e).fill(`(-${b})`).join(' \\times ')} = ${(-b) ** e}$` };
