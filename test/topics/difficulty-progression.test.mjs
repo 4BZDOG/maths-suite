@@ -139,6 +139,8 @@ test('Financial commission: answers recompute; difficulty changes the question t
                 else if (/Find the total sales|Calculate the sales that produced/.test(c)) { assert.ok(approxEqual(slide(a), n[0], 0.006), L); exp = a; type = 'sliding-alone'; }
                 else { exp = slide(n[n.length - 1]); type = 'sliding-scale'; }
             }
+            // Retainer + commission above a threshold, PAYG on gross (generators/exam/finance.js): R, c%, T, S, q%.
+            else if (/retainer/.test(c)) { const [R, r, T, S, tax] = n; assert.ok(S > T, L); exp = cents((R + (S - T) * r / 100) * (1 - tax / 100)); type = 'retainer-net'; }
             else if (/base salary of .* (?:How much must they sell|sales needed)/.test(c)) { const [B, r, E] = n; exp = cents((E - B) * 100 / r); type = 'sales-needed'; }
             else if (/in commission on sales of/.test(c)) { const [C, S] = n; exp = cents(C / S * 100); type = 'find-rate'; }
             else if (/commission earned was/.test(c)) { const [r, T, C] = n; exp = cents(T + C * 100 / r); type = 'threshold-sales'; }

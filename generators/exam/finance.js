@@ -18,14 +18,15 @@ const BRACKETS = [
     { from: 135001, base: 31288, thr: 135000, rate: 0.37 },
     { from: 190001, base: 51638, thr: 190000, rate: 0.45 },
 ];
-// Three columns keep the table within the diagram canvas: tax = base tax + cents per $1 over
-// the lower end of the band (the cents apply to each dollar above that lower figure).
+// Three columns keep the table within the diagram canvas. Bands are labelled as the ATO does; the
+// cents column is "per $1 over" the figure just below each band (18 200, 45 000, 135 000, 190 000),
+// so tax = base tax + cents × (income − that figure). The worked lines state that figure.
 const TAX_ROWS = [
-    ['0 to 18 200', '0', '0'],
-    ['18 200 to 45 000', '0', '16'],
-    ['45 000 to 135 000', '4 288', '30'],
-    ['135 000 to 190 000', '31 288', '37'],
-    ['190 000 and over', '51 638', '45'],
+    ['0 – 18 200', '0', '0'],
+    ['18 201 – 45 000', '0', '16'],
+    ['45 001 – 135 000', '4 288', '30'],
+    ['135 001 – 190 000', '31 288', '37'],
+    ['190 001 and over', '51 638', '45'],
 ];
 const taxTable = () => ({
     type: 'table', essential: true,
@@ -261,7 +262,8 @@ function incomeTypes(rng, diff) {
 }
 
 // ── income-tax (exclusive, Stage 5) ────────────────────────────────────────────
-// Each question carries the resident tax table as an essential table diagram.
+// The tax table is attached only to questions that read it (Medium and Hard tax questions).
+// Gross pay, taxable income (deductions) and Medicare-only questions carry no diagram.
 
 function taxEasy(rng) {
     const k = ri(rng, 0, 2);
@@ -277,7 +279,6 @@ function taxEasy(rng) {
         return {
             clue: lead, answer: money(G), answerDisplay: `$${money(G)}`,
             worked: `$${h} \\times ${money(rate)} \\times 52 = \\$${money(G)}$`,
-            diagram: taxTable(),
         };
     }
     if (k === 1) {
@@ -292,10 +293,10 @@ function taxEasy(rng) {
         return {
             clue: lead, answer: String(T), answerDisplay: `$${money(T)}`,
             worked: `$${grp(G)} - ${grp(D)} = \\$${grp(T)}$`,
-            diagram: taxTable(),
         };
     }
-    const T = ri(rng, 20, 180) * 500 + ri(rng, 0, 499);
+    // Medicare levy only: taxable incomes of at least $35 000 (low incomes are exempt in practice).
+    const T = ri(rng, 70, 360) * 500 + ri(rng, 0, 499);
     const L = medicare(T);
     const lead = rc(rng, [
         `Find the Medicare levy, at $2\\%$ of taxable income, on a taxable income of ${mon(T)}.`,
@@ -305,11 +306,47 @@ function taxEasy(rng) {
     return {
         clue: lead, answer: money(L), answerDisplay: `$${money(L)}`,
         worked: `$${grp(T)} \\times 0.02 = \\$${money(L)}$`,
+    };
+}
+
+// Medium Medicare levy on a larger taxable income (no table needed).
+function medicareMedium(rng) {
+    const T = ri(rng, 70, 300) * 500;
+    const L = medicare(T);
+    const lead = rc(rng, [
+        `A worker has a taxable income of ${mon(T)} for the year. Find the Medicare levy at $2\\%$ of taxable income.`,
+        `Medicare levy is charged at $2\\%$ of taxable income. For a taxable income of ${mon(T)}, what is the levy for the year?`,
+        `Calculate the annual Medicare levy on a taxable income of ${mon(T)}, using the rate of $2\\%$.`,
+        `Taxable income for the year is ${mon(T)}. Work out the Medicare levy payable at $2\\%$.`,
+        `What Medicare levy is paid on a taxable income of ${mon(T)} for the year, at $2\\%$?`,
+        `A taxable income of ${mon(T)} attracts a Medicare levy of $2\\%$. Find the levy in dollars and cents.`,
+    ]);
+    return {
+        clue: lead, answer: money(L), answerDisplay: `$${money(L)}`,
+        worked: `$${grp(T)} \\times 0.02 = \\$${money(L)}$`,
+    };
+}
+
+// Taxable income in the $45 001 – 135 000 bracket: tax = $4288 + 30c per $1 over $45 000.
+function bandMedium(rng) {
+    const T = ri(rng, 46, 134) * 1000;
+    const tax = residentTax(T);
+    const lead = rc(rng, [
+        `A taxable income of ${mon(T)} lies in the $45\\,001$ to $135\\,000$ bracket. Using the tax table, find the tax payable.`,
+        `Taxable income of ${mon(T)} is in the bracket from ${mon(45001)} to ${mon(135000)}. Find the income tax payable from the tax table.`,
+        `Income of ${mon(T)} falls in the bracket from ${mon(45001)} to ${mon(135000)}. Use the tax table to find the tax on this income.`,
+    ]);
+    return {
+        clue: lead, answer: money(tax), answerDisplay: `$${money(tax)}`,
+        worked: taxWorked(T),
         diagram: taxTable(),
     };
 }
 
 function taxMedium(rng) {
+    const k = rng();
+    if (k < 0.2) return medicareMedium(rng);
+    if (k < 0.45) return bandMedium(rng);
     const T = ri(rng, 18201, 200000);
     const tax = residentTax(T);
     const lead = rc(rng, [
@@ -327,8 +364,44 @@ function taxMedium(rng) {
     };
 }
 
+// Hard: the income from a tax payable inside the $45 001 – 135 000 bracket (tax = 4288 + 0.30 × (T − 45 000)).
+function taxReverse(rng) {
+    const T = ri(rng, 46, 134) * 1000;
+    const X = residentTax(T);
+    const lead = rc(rng, [
+        `A worker's tax payable for the year is ${mon(X)}. The taxable income lies between ${mon(45001)} and ${mon(135000)}. Using the tax table, find the taxable income.`,
+        `Income tax of ${mon(X)} is payable on a taxable income between ${mon(45001)} and ${mon(135000)}. Use the tax table to find that taxable income.`,
+        `Using the tax table, find the taxable income that gives a tax payable of ${mon(X)}, given that it lies between ${mon(45001)} and ${mon(135000)}.`,
+    ]);
+    return {
+        clue: lead, answer: money(T), answerDisplay: `$${money(T)}`,
+        worked: `$\\$${grp(X)} - \\$4288 = \\$${grp(X - 4288)}$; $\\$${grp(X - 4288)} \\div 0.30 = \\$${grp(T - 45000)}$ above $\\$45000$, so the taxable income is $\\$${grp(T)}$`,
+        diagram: taxTable(),
+    };
+}
+
+// Hard: the share of an income increase paid as extra tax. The two incomes always lie in different
+// brackets (the increase crosses a boundary), so the answer blends two rates and is never one marginal rate.
+function shareOfIncrease(rng) {
+    const B = rc(rng, [45000, 135000, 190000]);
+    const O = B - ri(rng, 2, 15) * 1000;
+    const N = B + ri(rng, 1, 15) * 1000;
+    const extra = round(residentTax(N) - residentTax(O), 2);
+    const pct = Math.round((extra / (N - O)) * 1000) / 10;
+    const lead = rc(rng, [
+        `A worker's taxable income rises from ${mon(O)} to ${mon(N)}. Using the tax table, what percentage of the increase is paid as extra tax? Give the answer to 1 decimal place.`,
+        `Taxable income increases from ${mon(O)} to ${mon(N)}. From the tax table, find the percentage of the extra income that is paid in tax, to 1 decimal place.`,
+        `When income rises from ${mon(O)} to ${mon(N)}, what percentage of the increase goes to extra income tax? Use the tax table and give 1 decimal place.`,
+    ]);
+    return {
+        clue: lead, answer: pct.toFixed(1), answerDisplay: `$${pct.toFixed(1)}\\%$`,
+        worked: `Extra tax $= \\$${money(residentTax(N))} - \\$${money(residentTax(O))} = \\$${money(extra)}$; increase $= \\$${grp(N - O)}$; $\\frac{${money(extra)}}{${grp(N - O)}} \\times 100 = ${pct.toFixed(1)}\\%$`,
+        diagram: taxTable(),
+    };
+}
+
 function taxHard(rng) {
-    const k = ri(rng, 0, 2);
+    const k = ri(rng, 0, 3);
     if (k === 0) {
         // Refund or amount owing, given PAYG tax withheld each week or fortnight.
         const T = ri(rng, 18201, 200000);
@@ -352,8 +425,8 @@ function taxHard(rng) {
         };
     }
     if (k === 1) {
-        // Income tax plus Medicare levy.
-        const T = ri(rng, 18201, 200000);
+        // Income tax plus Medicare levy (taxable income of at least $35 000).
+        const T = ri(rng, 35000, 200000);
         const total = round(residentTax(T) + medicare(T), 2);
         const lead = rc(rng, [
             `Find the total of the income tax and the Medicare levy (at $2\\%$) on a taxable income of ${mon(T)}.`,
@@ -366,21 +439,8 @@ function taxHard(rng) {
             diagram: taxTable(),
         };
     }
-    // Share of an income increase paid as extra tax.
-    const O = ri(rng, 25, 120) * 1000;
-    const N = O + ri(rng, 5, 60) * 1000;
-    const extra = round(residentTax(N) - residentTax(O), 2);
-    const pct = Math.round((extra / (N - O)) * 1000) / 10;
-    const lead = rc(rng, [
-        `A worker's taxable income rises from ${mon(O)} to ${mon(N)}. Using the tax table, what percentage of the increase is paid as extra tax? Give the answer to 1 decimal place.`,
-        `Taxable income increases from ${mon(O)} to ${mon(N)}. From the tax table, find the percentage of the extra income that is paid in tax, to 1 decimal place.`,
-        `When income rises from ${mon(O)} to ${mon(N)}, what percentage of the increase goes to extra income tax? Use the tax table and give 1 decimal place.`,
-    ]);
-    return {
-        clue: lead, answer: pct.toFixed(1), answerDisplay: `$${pct.toFixed(1)}\\%$`,
-        worked: `Extra tax $= \\$${money(residentTax(N))} - \\$${money(residentTax(O))} = \\$${money(extra)}$; increase $= \\$${grp(N - O)}$; $\\frac{${money(extra)}}{${grp(N - O)}} \\times 100 = ${pct.toFixed(1)}\\%$`,
-        diagram: taxTable(),
-    };
+    if (k === 2) return taxReverse(rng);
+    return shareOfIncrease(rng);
 }
 
 function incomeTax(rng, diff) {
@@ -389,53 +449,161 @@ function incomeTax(rng, diff) {
     return taxHard(rng);
 }
 
-// ── wages (non-exclusive, Medium and Hard): double time and mixed-rate weeks ──
+// ── wages (non-exclusive): Easy overtime and leave loading; Medium double time, mixed weeks,
+// a reverse rate and an MC expression; Hard tiered hours from pay and the three-way week ─────
+
+// Rates whose cents end in 0 keep every half-hour product exact to the cent.
+const EVEN_RATES = [24.2, 26.4, 28.6, 30.4, 32.4, 34.8];
+
+function wagesEasy(rng) {
+    if (rng() < 0.5) {
+        // Normal hours plus time-and-a-half.
+        const r = rc(rng, EVEN_RATES);
+        const n = ri(rng, 25, 38), t = ri(rng, 2, 8);
+        const pay = round(r * n + 1.5 * r * t, 2);
+        const lead = rc(rng, [
+            `An employee is paid ${mon(r)} per hour. In a week they work $${n}$ normal hours and $${t}$ hours at *time-and-a-half*. Find the total pay.`,
+            `Find the gross pay for a week of $${n}$ ordinary hours and $${t}$ hours at *time-and-a-half*, with an hourly rate of ${mon(r)}.`,
+            `At ${mon(r)} per hour, a worker does $${n}$ hours at the normal rate and $${t}$ hours at *time-and-a-half*. What is the weekly pay?`,
+            `Calculate the pay for $${n}$ normal hours plus $${t}$ overtime hours paid at *time-and-a-half*, where the normal rate is ${mon(r)} per hour.`,
+            `${mon(r)} per hour is the ordinary rate. How much is earned for $${n}$ hours at that rate and $${t}$ hours at *time-and-a-half*?`,
+        ]);
+        return {
+            clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
+            worked: `$${n} \\times ${money(r)} + ${t} \\times 1.5 \\times ${money(r)} = \\$${money(pay)}$`,
+        };
+    }
+    // Annual leave loading: a percentage of the pay for the weeks of leave.
+    const W = rc(rng, [800, 1000, 1200, 1400, 1600]);
+    const L = rc(rng, [2, 3, 4, 5]);
+    const p = rc(rng, [17.5, 15, 12.5]);
+    const loading = round(W * L * p / 100, 2);
+    const lead = rc(rng, [
+        `An employee takes annual leave and receives $${p}\\%$ leave loading on $${L}$ weeks' pay. Their weekly pay is ${mon(W)}. Find the leave loading.`,
+        `On annual leave for $${L}$ weeks, a worker on ${mon(W)} per week receives $${p}\\%$ leave loading on those weeks' pay. How much is the leave loading?`,
+        `Leave loading of $${p}\\%$ is paid on $${L}$ weeks of pay at ${mon(W)} per week. Calculate the loading.`,
+        `Find the leave loading, at $${p}\\%$, for $${L}$ weeks of leave when the weekly wage is ${mon(W)}.`,
+        `A worker's weekly wage is ${mon(W)}. For $${L}$ weeks of annual leave, the worker gets $${p}\\%$ loading on the leave pay. Work out the loading.`,
+    ]);
+    return {
+        clue: lead, answer: money(loading), answerDisplay: `$${money(loading)}`,
+        worked: `$${grp(W)} \\times ${L} = \\$${grp(W * L)}$; $${p}\\% \\times \\$${grp(W * L)} = \\$${money(loading)}$`,
+    };
+}
+
+// Medium: the normal rate from a week's total pay (time-and-a-half hours mixed in).
+function wagesRateFromPay(rng) {
+    const r = rc(rng, [20, 21.5, 24, 25.5, 27, 28.5, 30, 32]);
+    const n = ri(rng, 6, 30), t = ri(rng, 2, 12);
+    const eq = n + 1.5 * t;
+    const P = round(r * eq, 2);
+    const lead = rc(rng, [
+        `In a week an employee works $${n}$ normal hours and $${t}$ hours at *time-and-a-half*. The total pay for the week is ${mon(P)}. Find the normal hourly rate.`,
+        `A worker's total pay for a week is ${mon(P)}, from $${n}$ ordinary hours and $${t}$ hours at *time-and-a-half*. Calculate the ordinary rate per hour.`,
+        `Total weekly pay of ${mon(P)} comes from $${n}$ ordinary hours and $${t}$ hours at *time-and-a-half*. What is the normal rate per hour?`,
+        `Find the normal hourly rate for an employee who earned ${mon(P)} in a week with $${n}$ normal hours and $${t}$ hours at *time-and-a-half*.`,
+    ]);
+    return {
+        clue: lead, answer: money(r), answerDisplay: `$${money(r)}`,
+        worked: `$${n} + 1.5 \\times ${t} = ${String(eq)}$ ordinary-hour equivalents; $\\$${money(P)} \\div ${String(eq)} = \\$${money(r)}$`,
+    };
+}
+
+// Medium MC: which expression gives the pay for hours at double time (misconceptions as distractors).
+function wagesDoubleMC(rng) {
+    const r = rc(rng, [20, 21.5, 24, 25.5, 27, 28.5, 30]);
+    const h = ri(rng, 2, 6);
+    const stem = rc(rng, [
+        `An employee is paid ${mon(r)} per hour. Which expression gives the pay for $${h}$ hours of work at *double time*?`,
+        `At ${mon(r)} per hour, which expression finds the pay for $${h}$ hours worked at *double time*?`,
+    ]);
+    const q = mcq(rng, stem, [
+        `$\\$${grp(r)} \\times 2 \\times ${h}$`,
+        `$\\$${grp(r)} \\times 1.5 \\times ${h}$`,
+        `$(\\$${grp(r)} + 2) \\times ${h}$`,
+        `$\\$${grp(r)} \\times 2 + ${h}$`,
+    ]);
+    return { ...q, worked: `Double time is $\\$${grp(r)} \\times 2$ per hour, times $${h}$ hours, so option ${q.answer}` };
+}
+
+// Medium: the existing double-time forms.
+function wagesDoubleTime(rng) {
+    const r = rc(rng, [20, 21.5, 24, 25.5, 27, 28.5, 30]);
+    if (rng() < 0.5) {
+        const h = ri(rng, 2, 8);
+        const pay = round(2 * r * h, 2);
+        const lead = rc(rng, [
+            `An employee is paid ${mon(r)} per hour. Work on a public holiday is paid at *double time*. Find the pay for $${h}$ hours of holiday work.`,
+            `Hours worked on a public holiday are paid at *double time*. At ${mon(r)} per hour, find the pay for $${h}$ hours.`,
+            `A worker earning ${mon(r)} per hour is paid *double time* for $${h}$ hours on a holiday. Calculate the total pay for those hours.`,
+            `Find the pay for $${h}$ hours at *double time*, where the ordinary rate is ${mon(r)} per hour.`,
+            `${mon(r)} per hour is the ordinary rate. What is the pay for $${h}$ hours worked at *double time*?`,
+        ]);
+        return {
+            clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
+            worked: `$${h} \\times 2 \\times ${money(r)} = \\$${money(pay)}$`,
+        };
+    }
+    const n = ri(rng, 30, 38), d = ri(rng, 2, 6);
+    const pay = round(r * n + 2 * r * d, 2);
+    const lead = rc(rng, [
+        `In a week an employee works $${n}$ normal hours and $${d}$ hours at *double time*. Normal pay is ${mon(r)} per hour. Find the total weekly pay.`,
+        `A worker with $${n}$ ordinary hours in a week, at ${mon(r)} per hour, is also paid double the rate for $${d}$ hours. Find the total weekly pay.`,
+        `This week: $${n}$ ordinary hours at ${mon(r)} per hour, and $${d}$ hours at *double time*. Find the total pay.`,
+        `Find the total weekly wage for $${n}$ normal hours and $${d}$ hours at *double time*, with a rate of ${mon(r)} per hour.`,
+    ]);
+    return {
+        clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
+        worked: `$${n} \\times ${money(r)} + ${d} \\times 2 \\times ${money(r)} = \\$${money(pay)}$`,
+    };
+}
+
+function wagesMedium(rng) {
+    const k = ri(rng, 0, 3);
+    if (k === 2) return wagesRateFromPay(rng);
+    if (k === 3) return wagesDoubleMC(rng);
+    return wagesDoubleTime(rng);
+}
+
+// Hard: total hours from a week's pay under tiered overtime (answers in quarter hours).
+// Tiers: first 35 h at the rate, next 4 h at time-and-a-half, then double time.
+function wagesTieredHours(rng) {
+    const r = rc(rng, [24, 28, 32, 36, 40]);
+    const H = 39.25 + ri(rng, 0, 30) * 0.25;
+    const t1 = round(r * 35, 2), t2 = round(1.5 * r * 4, 2);
+    const P = round(t1 + t2 + 2 * r * (H - 39), 2);
+    const wholeH = Math.floor(H), mins = Math.round((H - wholeH) * 60);
+    const lead = rc(rng, [
+        `A worker is paid ${mon(r)} per hour for the first $35$ hours in a week, *time-and-a-half* for the next $4$ hours and *double time* after that. The total pay for the week is ${mon(P)}. Find the total hours worked, as a decimal and in hours and minutes.`,
+        `The rate is ${mon(r)} per hour for the first $35$ hours, $1.5$ times that rate for the next $4$ hours, and double the rate after $39$ hours. Weekly pay is ${mon(P)}. How many hours were worked? Give the answer as a decimal, then in hours and minutes.`,
+    ]);
+    return {
+        clue: lead, answer: H.toFixed(2), answerDisplay: `$${H.toFixed(2)}$ hours (${wholeH} hours ${mins} minutes)`,
+        worked: `$\\$${money(P)} - \\$${money(t1 + t2)} = \\$${money(round(P - t1 - t2, 2))}$; $\\$${money(round(P - t1 - t2, 2))} \\div \\$${money(2 * r)} = ${money(H - 39)}$ h; $39 + ${money(H - 39)} = ${money(H)}$ h`,
+    };
+}
+
+function wagesHard(rng) {
+    if (rng() < 0.5) return wagesTieredHours(rng);
+    const r = rc(rng, [20, 21.5, 24, 25.5, 27, 28.5, 30]);
+    const n = ri(rng, 30, 38), t = ri(rng, 2, 6), d = ri(rng, 2, 4);
+    const pay = round(r * n + 1.5 * r * t + 2 * r * d, 2);
+    const lead = rc(rng, [
+        `In a week an employee works $${n}$ normal hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*. The normal rate is ${mon(r)} per hour. Find the total weekly pay.`,
+        `A worker's normal rate is ${mon(r)} per hour. This week they worked $${n}$ ordinary hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*. Calculate the total pay.`,
+        `Find the total pay for a week of $${n}$ normal hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*, when the rate is ${mon(r)} per hour.`,
+        `Calculate the gross weekly wage: $${n}$ ordinary hours, $${t}$ overtime hours at *time-and-a-half* and $${d}$ holiday hours at *double time*, at ${mon(r)} per hour.`,
+    ]);
+    return {
+        clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
+        worked: `$${n} \\times ${money(r)} + ${t} \\times 1.5 \\times ${money(r)} + ${d} \\times 2 \\times ${money(r)} = \\$${money(pay)}$`,
+    };
+}
+
 function wagesVariant(rng, diff) {
-    if (diff === 'Medium') {
-        const r = rc(rng, [20, 21.5, 24, 25.5, 27, 28.5, 30]);
-        if (rng() < 0.5) {
-            const h = ri(rng, 2, 8);
-            const pay = round(2 * r * h, 2);
-            const lead = rc(rng, [
-                `An employee is paid ${mon(r)} per hour. Work on a public holiday is paid at *double time*. Find the pay for $${h}$ hours of holiday work.`,
-                `Hours worked on a public holiday are paid at *double time*. At ${mon(r)} per hour, find the pay for $${h}$ hours.`,
-                `A worker earning ${mon(r)} per hour is paid *double time* for $${h}$ hours on a holiday. Calculate the total pay for those hours.`,
-                `Find the pay for $${h}$ hours at *double time*, where the ordinary rate is ${mon(r)} per hour.`,
-                `${mon(r)} per hour is the ordinary rate. What is the pay for $${h}$ hours worked at *double time*?`,
-            ]);
-            return {
-                clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
-                worked: `$${h} \\times 2 \\times ${money(r)} = \\$${money(pay)}$`,
-            };
-        }
-        const n = ri(rng, 30, 38), d = ri(rng, 2, 6);
-        const pay = round(r * n + 2 * r * d, 2);
-        const lead = rc(rng, [
-            `In a week an employee works $${n}$ normal hours and $${d}$ hours at *double time*. Normal pay is ${mon(r)} per hour. Find the total weekly pay.`,
-            `A worker with $${n}$ ordinary hours in a week, at ${mon(r)} per hour, is also paid double the rate for $${d}$ hours. Find the total weekly pay.`,
-            `This week: $${n}$ ordinary hours at ${mon(r)} per hour, and $${d}$ hours at *double time*. Find the total pay.`,
-            `Find the total weekly wage for $${n}$ normal hours and $${d}$ hours at *double time*, with a rate of ${mon(r)} per hour.`,
-        ]);
-        return {
-            clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
-            worked: `$${n} \\times ${money(r)} + ${d} \\times 2 \\times ${money(r)} = \\$${money(pay)}$`,
-        };
-    }
-    if (diff === 'Hard') {
-        const r = rc(rng, [20, 21.5, 24, 25.5, 27, 28.5, 30]);
-        const n = ri(rng, 30, 38), t = ri(rng, 2, 6), d = ri(rng, 2, 4);
-        const pay = round(r * n + 1.5 * r * t + 2 * r * d, 2);
-        const lead = rc(rng, [
-            `In a week an employee works $${n}$ normal hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*. The normal rate is ${mon(r)} per hour. Find the total weekly pay.`,
-            `A worker's normal rate is ${mon(r)} per hour. This week they worked $${n}$ ordinary hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*. Calculate the total pay.`,
-            `Find the total pay for a week of $${n}$ normal hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*, when the rate is ${mon(r)} per hour.`,
-            `Calculate the gross weekly wage: $${n}$ ordinary hours, $${t}$ overtime hours at *time-and-a-half* and $${d}$ holiday hours at *double time*, at ${mon(r)} per hour.`,
-        ]);
-        return {
-            clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
-            worked: `$${n} \\times ${money(r)} + ${t} \\times 1.5 \\times ${money(r)} + ${d} \\times 2 \\times ${money(r)} = \\$${money(pay)}$`,
-        };
-    }
+    if (diff === 'Easy') return wagesEasy(rng);
+    if (diff === 'Medium') return wagesMedium(rng);
+    if (diff === 'Hard') return wagesHard(rng);
     return null;
 }
 
@@ -456,9 +624,35 @@ function steps(S) {
     return out;
 }
 const TIER_TEXT ='a sliding scale of $6\\%$ on the first $\\$2000$ of sales, $3.5\\%$ on the next $\\$1000$, and $2\\%$ on sales above $\\$3000$';
+// Sales that cross the $2000 boundary (most of the time): the tiers all matter.
+const crossingSales = (rng) => ri(rng, 21, 60) * 100;
+
+// Hard: a retainer plus commission on sales above a threshold, less PAYG tax (net pay).
+function retainerNet(rng) {
+    const R = rc(rng, [400, 450, 500, 600, 650, 750, 800]);
+    const T = rc(rng, [5000, 6000, 8000, 10000]);
+    const c = rc(rng, [4, 5, 6, 8]);
+    const S = T + ri(rng, 1, 8) * 1000;
+    const comm = round(c / 100 * (S - T), 2);
+    const G = round(R + comm, 2);
+    const q = rc(rng, [10, 15, 20, 25]);
+    const payg = round(G * q / 100, 2);
+    const net = round(G - payg, 2);
+    const lead = rc(rng, [
+        `A salesperson receives a retainer of ${mon(R)} per week plus $${c}\\%$ commission on sales above ${mon(T)}. In a week with sales of ${mon(S)}, PAYG tax of $${q}\\%$ is withheld from gross pay. Find the net pay.`,
+        `Weekly gross pay is a retainer of ${mon(R)} and $${c}\\%$ of sales above ${mon(T)}. Sales for the week were ${mon(S)}. If PAYG tax of $${q}\\%$ is taken from gross pay, what is the take-home pay?`,
+        `A retainer of ${mon(R)} plus $${c}\\%$ commission on sales above ${mon(T)} makes up the gross pay. For sales of ${mon(S)}, with $${q}\\%$ PAYG tax on gross pay, find the net pay.`,
+        `Find the net weekly pay of a salesperson on a retainer of ${mon(R)}, with $${c}\\%$ commission on sales above ${mon(T)}, when sales are ${mon(S)} and PAYG tax of $${q}\\%$ is withheld.`,
+    ]);
+    return {
+        clue: lead, answer: money(net), answerDisplay: `$${money(net)}`,
+        worked: `$\\$${grp(R)} + ${c}\\% \\times \\$${grp(S - T)} = \\$${money(G)}$; PAYG $${q}\\% \\times \\$${money(G)} = \\$${money(payg)}$; net $= \\$${money(net)}$`,
+    };
+}
+
 function commissionVariant(rng, diff) {
     if (diff === 'Medium') {
-        const S = ri(rng, 10, 60) * 100;
+        const S = rng() < 0.8 ? crossingSales(rng) : ri(rng, 10, 19) * 100;
         const C = tieredCommission(S);
         const lead = rc(rng, [
             `A salesperson is paid commission on ${TIER_TEXT}. Sales for the week were ${mon(S)}. Calculate the commission.`,
@@ -471,9 +665,12 @@ function commissionVariant(rng, diff) {
         };
     }
     if (diff === 'Hard') {
+        const k = ri(rng, 0, 2);
+        if (k === 2) return retainerNet(rng);
         const base = ri(rng, 4, 12) * 100;
-        const S = ri(rng, 10, 60) * 100;
-        if (rng() < 0.5) {
+        // Sales always cross the $2000 boundary, so the reverse needs more than the first tier.
+        const S = crossingSales(rng);
+        if (k === 0) {
             // Base wage plus tiered commission: find the sales needed for a total pay.
             const T = round(base + tieredCommission(S), 2);
             const lead = rc(rng, [
@@ -500,26 +697,70 @@ function commissionVariant(rng, diff) {
     return null;
 }
 
-// ── simple-interest (non-exclusive): Easy pronumeral MC, Medium months ─────────
+// ── simple-interest (non-exclusive): Easy pronumeral MC, Medium months and principal ──
 const SI_ASK = {
     P: { right: 'the principal (the amount invested)', wrong: ['the interest earned', 'the time in years', 'the rate as a decimal'] },
     r: { right: 'the interest rate per year, as a decimal', wrong: ['the principal (the amount invested)', 'the interest earned', 'the time in years'] },
     n: { right: 'the time in years', wrong: ['the principal (the amount invested)', 'the interest earned', 'the rate as a decimal'] },
     I: { right: 'the simple interest earned', wrong: ['the principal (the amount invested)', 'the rate as a decimal', 'the time in years'] },
 };
+function simpleEasy(rng) {
+    const ask = rc(rng, ['P', 'r', 'n', 'I']);
+    const P = ri(rng, 2, 40) * 100, r = rc(rng, [0.04, 0.05, 0.06, 0.075, 0.08]), n = ri(rng, 2, 9);
+    const stem = rc(rng, [
+        `In the formula $I = Prn$, with $P = ${P}$, $r = ${r}$ and $n = ${n}$, what does $${ask}$ represent?`,
+        `Simple interest is given by $I = Prn$. In this formula, $P = ${P}$, $r = ${r}$ and $n = ${n}$. What does $${ask}$ stand for?`,
+        `Look at $I = Prn$ where $P = ${P}$, $r = ${r}$ and $n = ${n}$. What does the pronumeral $${ask}$ mean?`,
+    ]);
+    const q = mcq(rng, stem, [SI_ASK[ask].right, ...SI_ASK[ask].wrong]);
+    return { ...q, worked: `In $I = Prn$, $${ask}$ is ${SI_ASK[ask].right}, so option ${q.answer}` };
+}
+
+// Medium: the principal from the interest, rate and time (a reverse question).
+function simplePrincipal(rng) {
+    const P = ri(rng, 4, 40) * 500;
+    const r = rc(rng, [2.5, 3, 4, 4.5, 5, 6]);
+    const n = ri(rng, 2, 6);
+    const I = round(P * r / 100 * n, 2);
+    const lead = rc(rng, [
+        `Simple interest of ${mon(I)} is earned over $${n}$ years at $${r}\\%$ per annum. Find the principal (the amount invested).`,
+        `An investment earns ${mon(I)} in simple interest over $${n}$ years at $${r}\\%$ p.a. What was the principal?`,
+        `After $${n}$ years at $${r}\\%$ per annum simple interest, the interest earned is ${mon(I)}. Find the amount originally invested.`,
+        `Find the principal that earns ${mon(I)} in simple interest over $${n}$ years at a rate of $${r}\\%$ per annum.`,
+        `Simple interest at $${r}\\%$ per annum for $${n}$ years gives ${mon(I)}. Calculate the principal.`,
+        `Work out the amount invested if simple interest of ${mon(I)} is earned at $${r}\\%$ p.a. over $${n}$ years.`,
+    ]);
+    return {
+        clue: lead, answer: String(P), answerDisplay: `$${money(P)}`,
+        worked: `$P = \\frac{I}{rn} = \\frac{\\$${money(I)}}{${r / 100} \\times ${n}} = \\$${money(P)}$`,
+    };
+}
+
+// Medium MC: which expression gives the simple interest when the time is in months.
+function simpleMonthsMC(rng) {
+    const P = ri(rng, 2, 30) * 500;
+    const r = rc(rng, [3, 4, 5, 6, 7, 8, 9]);
+    const m = rc(rng, [3, 4, 6, 8, 9, 10, 15, 18, 20, 21, 30]);
+    const stem = rc(rng, [
+        `${mon(P)} is invested at $${r}\\%$ per annum simple interest for $${m}$ months. Which expression gives the interest earned?`,
+        `Simple interest is earned on ${mon(P)} at $${r}\\%$ p.a. for a period of $${m}$ months. Which expression finds the interest?`,
+        `Which expression gives the simple interest on ${mon(P)} invested at $${r}\\%$ per annum for $${m}$ months?`,
+    ]);
+    const q = mcq(rng, stem, [
+        `$\\$${grp(P)} \\times ${r / 100} \\times ${m} \\div 12$`,
+        `$\\$${grp(P)} \\times ${r / 100} \\times ${m}$`,
+        `$\\$${grp(P)} \\times ${r} \\times ${m} \\div 12$`,
+        `$\\$${grp(P)} \\times ${r / 100} \\div ${m}$`,
+    ]);
+    return { ...q, worked: `Time is $\\frac{${m}}{12}$ years, so $I = Prn$ uses $n = ${m} \\div 12$ and $r = ${r / 100}$; option ${q.answer}` };
+}
+
 function simpleVariant(rng, diff) {
-    if (diff === 'Easy') {
-        const ask = rc(rng, ['P', 'r', 'n', 'I']);
-        const P = ri(rng, 2, 40) * 100, r = rc(rng, [0.04, 0.05, 0.06, 0.075, 0.08]), n = ri(rng, 2, 9);
-        const stem = rc(rng, [
-            `In the formula $I = Prn$, with $P = ${P}$, $r = ${r}$ and $n = ${n}$, what does $${ask}$ represent?`,
-            `Simple interest is given by $I = Prn$. In this formula, $P = ${P}$, $r = ${r}$ and $n = ${n}$. What does $${ask}$ stand for?`,
-            `Look at $I = Prn$ where $P = ${P}$, $r = ${r}$ and $n = ${n}$. What does the pronumeral $${ask}$ mean?`,
-        ]);
-        const q = mcq(rng, stem, [SI_ASK[ask].right, ...SI_ASK[ask].wrong]);
-        return { ...q, worked: `In $I = Prn$, $${ask}$ is ${SI_ASK[ask].right}, so option ${q.answer}` };
-    }
+    if (diff === 'Easy') return simpleEasy(rng);
     if (diff === 'Medium') {
+        const k = ri(rng, 0, 2);
+        if (k === 1) return simplePrincipal(rng);
+        if (k === 2) return simpleMonthsMC(rng);
         const P = ri(rng, 2, 30) * 500;
         const r = rc(rng, [4, 5, 6, 7, 8, 9, 10, 12]);
         const m = rc(rng, [3, 4, 6, 8, 9, 10, 15, 18, 20, 21, 30]);
