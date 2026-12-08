@@ -2904,8 +2904,10 @@ function genEquations(rng, diff, allowedOps) {
                 answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a - ans} - ${a} = ${-ans}$` };
         }
         if (form === 1) {
-            return { clue: `${sv}\n$-${a}${v} = ${a * ans}$`, answer: String(-ans),
-                answerDisplay: `$${v} = ${-ans}$`, worked: `$${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
+            // worded: a number multiplied by a negative gives a positive result
+            return { clue: `${sv}\nA number $${v}$ is multiplied by $-${a}$ to give $${a * ans}$.`, answer: String(-ans),
+                answerDisplay: `$${v} = ${-ans}$`,
+                worked: `$-${a}${v} = ${a * ans}$, so $${v} = ${a * ans} \\div (-${a}) = ${-ans}$` };
         }
         if (form === 2) {
             // unknown on the right: the constant is first, with a negative coefficient
@@ -2949,7 +2951,23 @@ function genEquations(rng, diff, allowedOps) {
 
     // -------- variables on both sides:  ax + b = cx + d --------
     if (op === 'both-sides') {
-        const ans = diff === 'Hard' ? -ri(rng, 1, 9) : ri(rng, 1, diff === 'Easy' ? 8 : 12);
+        if (diff === 'Hard') {
+            // Hard: form the equation from a worded comparison of two costs, then solve it
+            // for a positive whole number of units (the Medium "Solve for x" sentence is not used).
+            const aH = ri(rng, 3, 9), cH = ri(rng, 1, aH - 1), bH = ri(rng, 1, 20);
+            const nH = ri(rng, 2, 12), dH = (aH - cH) * nH + bH;
+            const phH = rc(rng, [
+                `A gym charges a $\\$${bH}$ joining fee plus $\\$${aH}$ per visit. Another gym charges $\\$${dH}$ plus $\\$${cH}$ per visit. After how many visits do the two gyms cost the same?`,
+                `Plan A costs $\\$${bH}$ to join plus $\\$${aH}$ per month. Plan B costs $\\$${dH}$ to join plus $\\$${cH}$ per month. For how many months do the two plans cost the same?`,
+                `Taxi A charges a $\\$${bH}$ flagfall plus $\\$${aH}$ per km. Taxi B charges $\\$${dH}$ plus $\\$${cH}$ per km. How many km gives the same fare?`,
+                `Two printers have costs $\\$${bH} + \\$${aH}n$ and $\\$${dH} + \\$${cH}n$ for $n$ pages. For how many pages are the costs equal?`,
+                `A mobile plan costs $\\$${bH}$ setup plus $\\$${aH}$ each week, and a rival plan costs $\\$${dH}$ setup plus $\\$${cH}$ each week. After how many weeks are their totals equal?`,
+                `Cost A is $${aH}n + ${bH}$ dollars and cost B is $${cH}n + ${dH}$ dollars, where $n$ is the number of items. Find $n$ when the costs are equal.`,
+            ]);
+            return { clue: phH, answer: String(nH), answerDisplay: `$${nH}$`,
+                worked: `Equal costs: $${aH}n + ${bH} = ${cH}n + ${dH}$, so $${aH - cH}n = ${dH - bH}$ and $n = ${nH}$` };
+        }
+        const ans = ri(rng, 1, diff === 'Easy' ? 8 : 12);
         const a = ri(rng, 3, 9);
         const c = ri(rng, 1, a - 1);
         const b = ri(rng, 1, diff === 'Easy' ? 10 : 20);
@@ -3817,19 +3835,25 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     }
     if (type === 2) {
         // simple interest with harder numbers and a wider rate pool
+        // Multi-step: the total to repay or the total value (principal + simple interest),
+        // so the clue is a loan or investment context, not the Medium "interest on" wording.
         const P = ri(rng, 2, 20) * 500, r = rc(rng, [4, 6, 7, 8, 12, 15]), t = ri(rng, 2, 5);
         const I = P * r / 100 * t;
         if (!Number.isInteger(I)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
-        const yrs = `$${t}$ year${t > 1 ? 's' : ''}`;
-        const fOn = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $I = Prn$.' : '';
-        const ph = rc(rng, [
-            `Calculate the *simple interest* on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
-            `Find the *simple interest* earned on a $\\$${P}$ investment at $${r}\\%$ p.a. over ${yrs}.${pf}`,
-            `Determine the interest on $\\$${P}$ at $${r}\\%$ per annum for ${yrs}.${pf}`,
+        const total = P + I;
+        const yrsT = `$${t}$ year${t > 1 ? 's' : ''}`;
+        const fOnT = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
+        const pfT = fOnT ? ' Use $I = Prn$ and add $P$.' : '';
+        const phT = rc(rng, [
+            `A loan of $\\$${P}$ charges $${r}\\%$ simple interest per year for ${yrsT}. Find the *total amount to repay* (principal plus interest).${pfT}`,
+            `Mia borrows $\\$${P}$ at $${r}\\%$ p.a. simple interest for ${yrsT}. How much must she repay altogether?${pfT}`,
+            `Find the *total value* of a $\\$${P}$ investment earning $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
+            `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the *total repayment*.${pfT}`,
+            `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the *total owed* at the end?${pfT}`,
+            `Work out the *total* paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
         ]);
-        const workedSI = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$`;
-        return { clue: ph, answer: String(I), answerDisplay: `$${money(I)}`, worked: workedSI };
+        const workedT = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$; total $= ${P} + ${I} = \\$${total}$`;
+        return { clue: phT, answer: String(total), answerDisplay: `$${money(total)}`, worked: workedT };
     }
     // type 3: inverse simple interest — find the rate or the time
     {
@@ -4667,6 +4691,17 @@ function _genAlgebraOp(rng, diff, op) {
         const trinomial = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
         const f1 = _binomStr(p, 'x', q), f2 = _binomStr(r, 'x', s);
         const pre = k > 1 ? String(k) : '';
+        if (diff === 'Hard' && k === 1) {
+            // Hard: one factor is given and the other must be found (the factor is a check
+            // of the trinomial's roots). Not the Medium "Factorise:" sentence.
+            const phG = rc(rng, [
+                `Factorise $${trinomial}$, given that $${f1}$ is one of its factors.`,
+                `One factor of $${trinomial}$ is $${f1}$. Find the other factor and write the trinomial in factorised form.`,
+                `Write $${trinomial}$ as a product of two binomials, given that $${f1}$ is a factor.`,
+            ]);
+            return { clue: phG, answer: `${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${f1}${f2}$`,
+                worked: `Other factor: $${trinomial} \\div ${f1} = ${f2}$, so $${trinomial} = ${f1}${f2}$` };
+        }
         return { clue: `${k > 1 ? 'Factorise fully' : rc(rng, FACTORISE_VERBS)}:\n$${trinomial}$`,
             answer: `${pre}${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${pre}${f1}${f2}$`,
             worked: k > 1
@@ -4864,6 +4899,44 @@ function _genAlgebraOp(rng, diff, op) {
             return { clue: `Rationalise the denominator:\n$\\dfrac{${a}}{\\sqrt{${n}}}$`,
                 answer: `${a}√${n}/${n}`, answerDisplay: `$\\dfrac{${a}\\sqrt{${n}}}{${n}}$`,
                 worked: `$\\dfrac{${a}}{\\sqrt{${n}}} \\times \\dfrac{\\sqrt{${n}}}{\\sqrt{${n}}} = \\dfrac{${a}\\sqrt{${n}}}{${n}}$` };
+        }
+        // Hard (the rest): work backwards, collect like surds after simplifying, or find a
+        // student's error. Medium only ever simplifies a single surd.
+        if (diff === 'Hard') {
+            const hv = ri(rng, 0, 2);
+            const k = ri(rng, 2, 6), n = rc(rng, [2, 3, 5, 6, 7, 10, 11]);
+            if (hv === 0) {
+                // Two outer coefficients on unsimplified surds: simplify each, then add.
+                const c1 = ri(rng, 2, 3), c2 = ri(rng, 1, 3);
+                const k2 = ri(rng, 1, 3), k1 = k2 + ri(rng, 1, 2);
+                const A = k1 * k1 * n, B = k2 * k2 * n;
+                const coef = c1 * k1 + c2 * k2;
+                const ph = rc(rng, [
+                    `Simplify each surd first, then collect like terms: $${c1}\\sqrt{${A}} + ${c2}\\sqrt{${B}}$.`,
+                    `Write $${c1}\\sqrt{${A}} + ${c2}\\sqrt{${B}}$ in simplest surd form.`,
+                ]);
+                return { clue: ph, answer: `${coef}√${n}`, answerDisplay: `$${coef}\\sqrt{${n}}$`,
+                    worked: `$${c1}\\sqrt{${A}} = ${c1 * k1}\\sqrt{${n}}$ and $${c2}\\sqrt{${B}} = ${c2 * k2}\\sqrt{${n}}$, so the total is $${coef}\\sqrt{${n}}$` };
+            }
+            if (hv === 1) {
+                const k2 = ri(rng, 1, 3), k1 = k2 + ri(rng, 1, 3), minus = rng() < 0.4;
+                const A = k1 * k1 * n, B = k2 * k2 * n;
+                const coef = minus ? k1 - k2 : k1 + k2;
+                const op2 = minus ? '-' : '+';
+                const ph = rc(rng, [
+                    `Simplify each surd, then collect like terms: $\\sqrt{${A}} ${op2} \\sqrt{${B}}$.`,
+                    `Write $\\sqrt{${A}} ${op2} \\sqrt{${B}}$ in simplest surd form.`,
+                ]);
+                return { clue: ph, answer: `${coef}√${n}`, answerDisplay: `$${coef}\\sqrt{${n}}$`,
+                    worked: `$\\sqrt{${A}} = ${k1}\\sqrt{${n}}$ and $\\sqrt{${B}} = ${k2}\\sqrt{${n}}$, so $${k1}\\sqrt{${n}} ${op2} ${k2}\\sqrt{${n}} = ${coef}\\sqrt{${n}}$` };
+            }
+            const wrongVal = k * n;
+            const ph = rc(rng, [
+                `A student wrote $\\sqrt{${k * k * n}} = ${wrongVal}$. Find the correct answer in simplest surd form.`,
+                `Find the error in this working, then give the correct simplest surd: $\\sqrt{${k * k * n}} = ${wrongVal}$.`,
+            ]);
+            return { clue: ph, answer: `${k}√${n}`, answerDisplay: `$${k}\\sqrt{${n}}$`,
+                worked: `$\\sqrt{${k * k * n}} = \\sqrt{${k}^2 \\times ${n}} = ${k}\\sqrt{${n}}$; the student multiplied instead of taking the square root of $${k}^2$` };
         }
         // Difficulty scaling: Easy k=2-3, Medium k=2-5, Hard k=3-7
         const [kLo, kHi, nPool] = diff === 'Easy'
@@ -5610,6 +5683,50 @@ function _genStatisticsS5Op(rng, diff, op) {
             return { type: 'scatter', pts, line: { m, c }, xMax: xMaxP, yMax: Math.ceil((m * xMaxP + c) * 1.05), xTitle: 'x', yTitle: 'y' };
         };
 
+        if (diff === 'Hard') {
+            // Hard works with the model rather than just reading it: a residual, a reverse
+            // prediction, a change over several units, the gradient from two predictions,
+            // or an error to find. None of these is a Medium sentence.
+            const dStep = ri(rng, 2, 5);
+            if (variant === 0) {
+                const res = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
+                const actual = y + res;
+                return { clue: rc(rng, [
+                    `A point with $x = ${x}$ has actual $y = ${actual}$. Using $y = ${m}x${cStr}$, find the *residual* (actual minus predicted $y$).`,
+                    `The line of best fit $y = ${m}x${cStr}$ predicts $y$ at $x = ${x}$. If the actual value is $y = ${actual}$, what is the residual?`,
+                ]), answer: String(res), answerDisplay: `$${res}$`,
+                    worked: `Predicted $y = ${m}(${x})${cStr} = ${y}$; residual $= ${actual} - ${y} = ${res}$` };
+            }
+            if (variant === 1) {
+                const ph = rc(rng, [
+                    `Using $y = ${m}x${cStr}$, what $x$-value gives a predicted $y$ of $${y}$?`,
+                    `A model is $y = ${m}x${cStr}$. Work backwards: at what $x$ is the predicted $y$ equal to $${y}$?`,
+                ]);
+                return { clue: ph, answer: String(x), answerDisplay: `$x = ${x}$`,
+                    worked: `$${y} = ${m}x${cStr}$, so $x = \\frac{${y - c}}{${m}} = ${x}$` };
+            }
+            if (variant === 2) {
+                const ph = rc(rng, [
+                    `By how much does the predicted $y$ change when $x$ increases by $${dStep}$ units on $y = ${m}x${cStr}$?`,
+                    `On the line of best fit $y = ${m}x${cStr}$, what is the change in predicted $y$ when $x$ goes up by $${dStep}$?`,
+                ]);
+                return { clue: ph, answer: String(m * dStep), answerDisplay: `$${m * dStep}$`,
+                    worked: `Change $= ${m} \\times ${dStep} = ${m * dStep}$` };
+            }
+            if (variant === 3) {
+                const x1 = ri(rng, 1, 6), x2 = x1 + dStep;
+                const Y1 = m * x1 + c, Y2 = m * x2 + c;
+                return { clue: `Predictions from a line of best fit give $y = ${Y1}$ when $x = ${x1}$ and $y = ${Y2}$ when $x = ${x2}$. Find the gradient of the line.`,
+                    answer: String(m), answerDisplay: `$${m}$`,
+                    worked: `Gradient $= \\frac{${Y2} - ${par(Y1)}}{${x2} - ${x1}} = \\frac{${Y2 - Y1}}{${dStep}} = ${m}$` };
+            }
+            // Error to find: a student's substitution is wrong.
+            const err = ri(rng, 1, 3) * (rng() < 0.5 ? -1 : 1);
+            const wrong = y + err;
+            return { clue: `A student substituted $x = ${x}$ into $y = ${m}x${cStr}$ and wrote $y = ${wrong}$. Find the correct predicted value of $y$.`,
+                answer: String(y), answerDisplay: `$y = ${y}$`,
+                worked: `Correct: $y = ${m}(${x})${cStr} = ${y}$, so the student's $${wrong}$ is wrong.` };
+        }
         if (variant === 4) {
             // Describe the correlation shown on a scatter plot (data in the plot).
             const kind = rc(rng, ['positive', 'negative', 'none']);
@@ -6917,6 +7034,21 @@ function genTrigonometry(rng, diff, allowedOps) {
     //   Medium — obtuse solutions 0°–180°, or both quadrants 0°–360° (positive ratio)
     //   Hard   — 0°–360° with negative ratios (two solutions), including rearranging first
     if (op === 'trig-equations') {
+        if (diff === 'Hard' && rng() < 0.8) {
+            // Hard: rearrange first (a constant to move, then divide by the coefficient),
+            // so the ratio is not visible in the clue; the answers are all angles in 0°–360°.
+            const [f2, alpha2, R2] = rc(rng, [['sin', 30, 0.5], ['cos', 60, 0.5], ['tan', 45, 1]]);
+            const p2 = f2 === 'tan' ? rc(rng, [2, 3]) : 2;
+            const k2 = rc(rng, [-5, -3, -1, 1, 3, 5]);
+            const rhs2 = p2 * -R2 + k2;
+            const sols2 = _trigSolutions(f2, true, alpha2).filter(x => x <= 360);
+            if (sols2.length > 0) {
+                const lhs2 = `${p2}\\${f2}\\theta ${k2 < 0 ? '-' : '+'} ${Math.abs(k2)}`;
+                return { clue: `Solve $${lhs2} = ${rhs2}$ for $0° \\le \\theta \\le 360°$.`,
+                    answer: sols2.join(','), answerDisplay: `$\\theta = ${sols2.join('°, ')}°$`,
+                    worked: `Rearrange: $\\${f2}\\theta = \\frac{${rhs2 - k2}}{${p2}} = ${-R2}$. The reference angle is $${alpha2}°$ and the ratio is negative, so $\\theta = ${sols2.join('°, ')}°$.` };
+            }
+        }
         const f = rc(rng, ['sin', 'cos', 'tan']);
         const domain = diff === 'Easy' ? 90 : diff === 'Medium' ? (rng() < 0.5 ? 180 : 360) : 360;
         const neg = diff === 'Hard' ? true : diff === 'Medium' && domain === 180 && f !== 'sin' && rng() < 0.5;
@@ -7722,6 +7854,19 @@ function _identifyGraphPath(rng, diff) {
     } else {
         eq = rc(rng, ['y = \\sqrt{x}', 'y = -\\sqrt{x}', 'y = \\sqrt{x + 1}']);
     }
+    if (diff === 'Hard') {
+        // Hard: a claim to check. A student (or label) names the wrong graph type and the
+        // answer is the correct type with a reason, so the Medium "identify the type" wording is not used.
+        const wrong = rc(rng, KINDS.filter(k => k !== type));
+        const named = `${type[0].toUpperCase()}${type.slice(1)}: it has the ${_GRAPH_HINT[type]}.`;
+        const phH = rc(rng, [
+            `A student says the graph of $${eq}$ is a ${wrong} graph. Identify the correct type of graph and give a reason.`,
+            `Correct this claim: "$${eq}$ is a ${wrong} graph." Name the correct type of graph and give a reason.`,
+            `Someone labels the graph of $${eq}$ as a ${wrong} graph. Which type is it really? Give a reason.`,
+        ]);
+        return { clue: phH, answer: named, answerDisplay: named,
+            worked: `${_GRAPH_HINT[type]} indicates ${_article(type)} ${type}, not ${_article(wrong)} ${wrong}` };
+    }
     const ph = rng() < 0.25
         ? rc(rng, [
             `A scientist models data with $${eq}$. What type of relationship is this?`,
@@ -8254,6 +8399,42 @@ function genProbability(rng, diff, allowedOps) {
         const i = ri(rng, 0, labels.length - 1);
         const fav = freqs[i];
         const tableRows = labels.map((l, k) => `${l}: $${freqs[k]}$`).join(', ');
+        if (diff === 'Hard') {
+            // Hard: reverse (find the number of trials from a given relative frequency) or
+            // multi-step (update the relative frequency after more trials). Neither is the
+            // Medium table or expected-count wording.
+            if (rng() < 0.5) {
+                let q = ri(rng, 2, 9), p = ri(rng, 1, q - 1), guard = 0;
+                while (simplify(p, q).d !== q && guard++ < 50) { q = ri(rng, 2, 9); p = ri(rng, 1, q - 1); }
+                const k = ri(rng, 3, 15);
+                const trials = q * k, count = p * k;
+                const phR = rc(rng, [
+                    `In an experiment, the outcome "${labels[i]}" occurred $${count}$ times. Its relative frequency was $\\frac{${p}}{${q}}$. How many trials were carried out altogether?`,
+                    `"${labels[i]}" came up $${count}$ times in an experiment. If its relative frequency was $\\frac{${p}}{${q}}$, find the total number of trials.`,
+                    `A relative frequency of $\\frac{${p}}{${q}}$ was recorded for "${labels[i]}", which occurred $${count}$ times. Find the number of trials in the experiment.`,
+                ]);
+                return {
+                    clue: phR,
+                    answer: String(trials),
+                    answerDisplay: `$${trials}$`,
+                    worked: `Total $= \\frac{${count}}{\\frac{${p}}{${q}}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
+                };
+            }
+            const N = ri(rng, 2, 6) * 10, M = ri(rng, 1, N - 1);
+            const T2 = total + N, F2 = fav + M;
+            const sH = simplify(F2, T2);
+            const phU = rc(rng, [
+                `"${labels[i]}" occurred $${fav}$ times in $${total}$ trials. In $${N}$ more trials it occurred $${M}$ more times. Find the overall relative frequency of "${labels[i]}" as a fraction in simplest form.`,
+                `After $${total}$ trials, "${labels[i]}" had appeared $${fav}$ times. A further $${N}$ trials produced $${M}$ more "${labels[i]}". Give the new relative frequency as a fraction in simplest form.`,
+                `An experiment has run $${total}$ trials, with "${labels[i]}" appearing $${fav}$ times. Then $${N}$ more trials are done and "${labels[i]}" appears $${M}$ times. Write the overall relative frequency as a simplified fraction.`,
+            ]);
+            return {
+                clue: phU,
+                answer: fracStr(sH.n, sH.d),
+                answerDisplay: `$\\frac{${sH.n}}{${sH.d}}$`,
+                worked: `New total $= ${total} + ${N} = ${T2}$; new frequency $= ${fav} + ${M} = ${F2}$; $\\frac{${F2}}{${T2}} = \\frac{${sH.n}}{${sH.d}}$`,
+            };
+        }
         if (diff !== 'Easy' && rng() < 0.5) {
             // expected count in N further trials using the relative frequency
             const N = ri(rng, 2, 6) * 100;
@@ -10368,10 +10549,52 @@ function genLinear(rng, diff, allowedOps) {
             };
         }
         if (diff === 'Hard') {
-            // ask for a specific later term using the rule
+            // Hard works with the rule rather than just extending the pattern: which term
+            // has a given value, is a value in the pattern (justify), the gap between two
+            // terms, or a later term of the pattern.
+            const seqTxt = `${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots`;
+            const hv = ri(rng, 0, 3);
+            if (hv === 0) {
+                const k = ri(rng, 6, 20), V = term(k);
+                return {
+                    clue: rc(rng, [
+                        `The $n$th term of a pattern is $T_n = ${fmtRule}$. Which term of the pattern has the value $${V}$?`,
+                        `For the rule $T_n = ${fmtRule}$, find the position $n$ of the term whose value is $${V}$.`,
+                    ]),
+                    answer: String(k),
+                    answerDisplay: `$n = ${k}$`,
+                    worked: `$${V} = ${fmtRule}$, so $n = \\frac{${V - b}}{${a}} = ${k}$`,
+                };
+            }
+            if (hv === 1) {
+                const yes = rng() < 0.5;
+                const V = yes ? term(ri(rng, 5, 15)) : (a >= 2 ? term(ri(rng, 5, 15)) + 1 : term(1) - 1);
+                const isYes = yes || (V - b) / a >= 1 && Number.isInteger((V - b) / a);
+                return {
+                    clue: rc(rng, [
+                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer *Yes* or *No*.`,
+                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer *Yes* or *No*.`,
+                    ]),
+                    answer: isYes ? 'Yes' : 'No',
+                    answerDisplay: isYes ? 'Yes' : 'No',
+                    worked: `$${V} = ${fmtRule}$ gives $n = \\frac{${V - b}}{${a}}$, which ${isYes ? 'is a whole number of at least $1$, so Yes' : 'is not a whole number of at least $1$, so No'}`,
+                };
+            }
+            if (hv === 2) {
+                const p = ri(rng, 8, 20), q = ri(rng, 2, 7);
+                return {
+                    clue: rc(rng, [
+                        `For the pattern $${seqTxt}$, find the difference between the term in position $${p}$ and the term in position $${q}$.`,
+                        `In the pattern $${seqTxt}$, how much larger is the term in position $${p}$ than the term in position $${q}$?`,
+                    ]),
+                    answer: String(a * (p - q)),
+                    answerDisplay: `$${a * (p - q)}$`,
+                    worked: `Common difference $= ${a}$, so $(T_{${p}} - T_{${q}}) = ${a} \\times (${p} - ${q}) = ${a * (p - q)}$`,
+                };
+            }
             const n = ri(rng, 8, 20);
             return {
-                clue: `A number pattern begins $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$ Find the value of the $${n}$th term.`,
+                clue: `The pattern $${seqTxt}$ continues in the same way. What is term number $${n}$?`,
                 answer: String(term(n)),
                 answerDisplay: `$${term(n)}$`,
                 worked: `Rule: $T_n = ${fmtRule}$. $T_{${n}} = ${a} \\times ${n}${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${term(n)}$`,
@@ -10386,7 +10609,8 @@ function genLinear(rng, diff, allowedOps) {
         };
     }
 
-    if (op === 'plot-line' && rng() < 0.45) {
+    // Hard uses only the worded and reverse forms below, not the shared diagram sentences.
+    if (op === 'plot-line' && diff !== 'Hard' && rng() < 0.45) {
         // Read a straight line drawn on a number plane (data lives in the graph).
         const mAbs = diff === 'Easy' ? ri(rng, 1, 2) : ri(rng, 1, 3);
         const m = diff === 'Easy' ? mAbs : mAbs * (rng() < 0.4 ? -1 : 1);
@@ -10465,7 +10689,32 @@ function genLinear(rng, diff, allowedOps) {
         const type = ri(rng, 0, 1);
         const m = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
         const c = ri(rng, -10, 10);
-        const { full } = _linEqStr(m, c);
+        const { full, cStr } = _linEqStr(m, c);
+        if (type === 0 && rng() < 0.5) {
+            // Hard: a point with one coordinate missing, or the x-coordinate for a given height.
+            const x = ri(rng, -5, 8);
+            const y = m * x + c;
+            if (rng() < 0.5) {
+                return {
+                    clue: rc(rng, [
+                        `The point $(${x}, \\_)$ lies on the line $y = ${full}$. Find the missing $y$-coordinate.`,
+                        `Find the missing $y$-coordinate of the point $(${x}, ?)$ that lies on $y = ${full}$.`,
+                    ]),
+                    answer: String(y),
+                    answerDisplay: `$y = ${y}$`,
+                    worked: `$y = ${m}(${x})${cStr} = ${y}$, so the point is $(${x}, ${y})$`,
+                };
+            }
+            return {
+                clue: rc(rng, [
+                    `The line $y = ${full}$ passes through the point $(\\_, ${y})$. Find the missing $x$-coordinate.`,
+                    `A point on $y = ${full}$ has $y$-coordinate $${y}$. Find its $x$-coordinate.`,
+                ]),
+                answer: String(x),
+                answerDisplay: `$x = ${x}$`,
+                worked: `$${y} = ${m}x${cStr}$, so $x = \\frac{${y - c}}{${m}} = ${x}$`,
+            };
+        }
         if (type === 0) {
             const x = ri(rng, -5, 8);
             const y = m * x + c;
@@ -10481,7 +10730,7 @@ function genLinear(rng, diff, allowedOps) {
         const onLine = rng() < 0.5;
         const py = onLine ? (m * px + c) : (m * px + c + ri(rng, 1, 4));
         return {
-            clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
+            clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state *Yes* or *No*.`,
             answer: onLine ? 'Yes' : 'No',
             answerDisplay: onLine ? 'Yes' : 'No',
             worked: `$y = ${m}(${px}) + ${c} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
@@ -10545,19 +10794,33 @@ function genLinear(rng, diff, allowedOps) {
                 worked: `$m = \\frac{${y1} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{0}{${x2 - x1}} = 0$`,
             };
         }
-        // Hard
-        const type = ri(rng, 0, 1);
-        if (type === 0) {
-            // Steep/negative gradient with larger coords
+        // Hard: work backwards from the gradient to a missing coordinate, or find a
+        // perpendicular gradient (the Medium gradient sentence is not used here).
+        const hv = ri(rng, 0, 2);
+        if (hv === 0 || hv === 1) {
             const x1 = ri(rng, -8, 8), y1 = ri(rng, -8, 8);
             const dx = ri(rng, 1, 6);
             const m = ri(rng, -5, 5) || -2;
             const x2 = x1 + dx, y2 = y1 + m * dx;
+            if (hv === 0) {
+                return {
+                    clue: rc(rng, [
+                        `A line with gradient $${m}$ passes through $(${x1}, ${y1})$ and $(${x2}, ?)$. Find the missing $y$-coordinate.`,
+                        `The line through $(${x1}, ${y1})$ has gradient $${m}$. Find the $y$-value of its point with $x = ${x2}$.`,
+                    ]),
+                    answer: String(y2),
+                    answerDisplay: `$y = ${y2}$`,
+                    worked: `$m = \\frac{y - ${par(y1)}}{${x2} - ${par(x1)}} = ${m}$, so $y - ${par(y1)} = ${m * dx}$ and $y = ${y2}$`,
+                };
+            }
             return {
-                clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
-                answer: String(m),
-                answerDisplay: `$m = ${m}$`,
-                worked: `$m = \\frac{${y2} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{${y2 - y1}}{${dx}} = ${m}$`,
+                clue: rc(rng, [
+                    `A line with gradient $${m}$ passes through $(${x1}, ${y1})$ and $(?, ${y2})$. Find the missing $x$-coordinate.`,
+                    `The line through $(${x1}, ${y1})$ has gradient $${m}$. Find the $x$-value of its point with $y = ${y2}$.`,
+                ]),
+                answer: String(x2),
+                answerDisplay: `$x = ${x2}$`,
+                worked: `$m = \\frac{${y2} - ${par(y1)}}{x - ${par(x1)}} = ${m}$, so $x - ${par(x1)} = ${dx}$ and $x = ${x2}$`,
             };
         }
         // Perpendicular gradient
@@ -13081,6 +13344,25 @@ function genDataViz(rng, diff, allowedOps) {
         const cats = catSet.slice(0, n);
         const header = rc(rng, [['Category', 'Frequency'], ['Favourite', 'Frequency'], ['Item', 'Number of students']]);
         const freqTable = { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, freqs[i]]) };
+        if (diff === 'Hard' && r < 0.33) {
+            // Hard: the gap between the most and least popular categories (two reads, one subtraction).
+            const maxF = Math.max(...freqs), minF = Math.min(...freqs);
+            if (freqs.filter(f => f === maxF).length === 1 && freqs.filter(f => f === minF).length === 1) {
+                const cMax = cats[freqs.indexOf(maxF)], cMin = cats[freqs.indexOf(minF)];
+                return { clue: `The frequency table shows ${ctx}. How many more responses does the most popular category have than the least popular category?`,
+                    answer: String(maxF - minF), answerDisplay: `$${maxF - minF}$`,
+                    worked: `Most: $${maxF}$ (${cMax}); least: $${minF}$ (${cMin}). Difference $= ${maxF} - ${minF} = ${maxF - minF}$`, diagram: freqTable };
+            }
+        }
+        if (diff === 'Hard' && r >= 0.66) {
+            // Hard: one frequency is blank and the total is given; work it out.
+            const mi = ri(rng, 0, n - 1);
+            const others = freqs.filter((_, i) => i !== mi);
+            return { clue: `The frequency table shows ${ctx}, but one frequency is missing. The total number of responses is $${total}$. Find the missing frequency for *${cats[mi]}*.`,
+                answer: String(freqs[mi]), answerDisplay: `$${freqs[mi]}$`,
+                worked: `$${total} - (${others.join(' + ')}) = ${freqs[mi]}$`,
+                diagram: { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, i === mi ? '?' : freqs[i]]) } };
+        }
         if (diff !== 'Easy' && r < 0.33) {
             // which category has the highest frequency (the mode)?
             const maxF = Math.max(...freqs);

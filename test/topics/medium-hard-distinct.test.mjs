@@ -42,19 +42,6 @@ const KNOWN_NUMBER = new Set([
 
 // Every other strand.
 const KNOWN_OTHER = new Set([
-    'Algebra/factorise-nonmonic',
-    'Algebra/surds-simplify',
-    'Statistics/bivariate',
-    'Trigonometry/trig-equations',
-    'Non-linear Relationships/identify-graph-path',
-    'Probability/experimental',
-    'Equations/both-sides',
-    'Equations/one-step',
-    'Financial Maths/simple-interest',
-    'Linear Relationships/pattern-rule',
-    'Linear Relationships/gradient-two-points',
-    'Linear Relationships/plot-line',
-    'Data Classification and Visualisation/frequency-total',
 ]);
 
 const shape = (c) => c.replace(/-?\d+(\.\d+)?/g, '#');
