@@ -59,6 +59,7 @@ export const SAMPLES = [
     ['back-to-back stem-leaf',    { type: 'stem-leaf-b2b', leftTitle: 'Men', rightTitle: 'Women', rows: [{ stem: 1, left: [5, 8], right: [2] }, { stem: 2, left: [1, 4, 9], right: [0, 6, 6, 8] }, { stem: 3, left: [0, 3], right: [1, 5, 7, 7, 9] }, { stem: 4, left: [2], right: [4] }], key: '2 | 1 = 21' }],
     ['parallel box plots (3)',    { type: 'box-plots', plots: [{ label: 'Year 7', min: 12, q1: 18, med: 24, q3: 31, max: 40 }, { label: 'Year 8', min: 15, q1: 22, med: 27, q3: 30, max: 44 }, { label: 'Year 9', min: 20, q1: 25, med: 33, q3: 38, max: 49 }], lo: 10, hi: 50 }],
     ['dot plot',                  { type: 'dot-plot', counts: { 1: 2, 2: 5, 3: 3, 4: 1, 5: 4 }, lo: 0, hi: 6, title: 'Pets per student' }],
+    ['histogram',                 { type: 'histogram', bins: [{ label: 1, freq: 2 }, { label: 2, freq: 5 }, { label: 3, freq: 9 }, { label: 4, freq: 6 }, { label: 5, freq: 3 }, { label: 6, freq: 0 }, { label: 7, freq: 1 }], xTitle: 'Score', yTitle: 'Frequency', title: 'Scores on a quiz' }],
     ['scatter + best fit',        { type: 'scatter', pts: [[1, 3], [2, 5], [3, 6], [4, 9], [5, 11], [6, 12]], line: { m: 2, c: 1 }, xTitle: 'Hours studied', yTitle: 'Score' }],
     ['scene: elevation',          { type: 'scene', kind: 'elevation', height: 36, dist: 48, angle: 36.9, missing: 'angle' }],
     ['scene: depression',         { type: 'scene', kind: 'depression', height: 40, dist: 60, angle: 33.7, missing: 'angle' }],

@@ -16,7 +16,7 @@ const EXPECTED_ORDER = {
     'Percentages': ['fdp-convert-order', 'find-pct', 'increase-decrease', 'reverse-change'],
     'Algebra': ['terminology', 'word-expression', 'substitution', 'like-terms', 'multiply-terms', 'indices-laws', 'expand-simplify', 'expand', 'special-products', 'alg-fractions-core', 'factorise-hcf', 'factorise-bracket', 'factorise-grouping', 'factorise', 'factorise-nonmonic', 'alg-fractions', 'solve', 'quadratic-solve', 'simultaneous', 'surds-simplify', 'surds-operate', 'surds-rationalise'],
     'Geometry': ['angles', 'area-perimeter', 'circles', 'pythagoras', 'surface-area', 'composite-volume', 'similar-triangles'],
-    'Statistics': ['mode-range', 'mean-median', 'stem-leaf', 'iqr', 'five-number-summary', 'box-plot', 'std-dev', 'compare-data', 'bivariate', 'scatter'],
+    'Statistics': ['mode-range', 'mean-median', 'stem-leaf', 'frequency-histogram', 'iqr', 'five-number-summary', 'box-plot', 'std-dev', 'compare-data', 'bivariate', 'scatter', 'distribution-shape'],
     'Financial Maths': ['markup-profit', 'gst', 'currency', 'wages', 'commission', 'simple-interest', 'compound-interest', 'simple-vs-compound', 'compound-period', 'depreciation', 'term-payments', 'loans-bnpl'],
     'Trigonometry': ['find-side', 'find-angle', 'applications', 'exact-values', 'sine-rule', 'cosine-rule', 'area-rule', 'bearings', 'trig-3d', 'obtuse-angles', 'trig-equations', 'trig-graphs'],
     'Non-linear Relationships': ['parabola-features', 'identify-graph', 'exponential-graph', 'identify-graph-path', 'parabola-sketch'],
