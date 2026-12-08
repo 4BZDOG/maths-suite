@@ -116,8 +116,8 @@ function checkThreeIndependent(q) {
     const cube = pInt ** 3;
     const qp = questionPart(q.clue);
     let X;
-    if (/all three succeed/.test(qp)) X = cube;
-    else if (/at least one of the three fails/.test(qp)) X = D - cube;
+    if (/Find the probability that all three /.test(qp)) X = cube;
+    else if (/Find the probability that at least one /.test(qp)) X = D - cube;
     else assert.fail(`unrecognised three-stage question: ${q.clue}`);
     // Round half up to 3 d.p. using integers: X/D rounded to thousandths.
     const thousandths = Math.floor((2000 * X + D) / (2 * D));
@@ -155,22 +155,41 @@ function checkTwoWay(q) {
     assert.equal(b2 + g2, T - U, 'no-bus column adds up');
     const clueT = Number(q.clue.match(/group of \$(\d+)\$ students/)[1]);
     assert.equal(clueT, T, `total in ${q.clue}`);
-    const expected = /Given that a student is a girl/.test(q.clue) ? frac(g1, G) : frac(b2, T);
+    // Medium: a boy or a bus rider (boys + bus riders - boys who ride the bus). Hard: a girl who takes the bus.
+    const hard = /Given that a student is a girl/.test(q.clue);
+    if (!hard) assert.match(q.clue, /Find the probability that a student chosen at random is a boy or takes the bus\.$/, q.clue);
+    const expected = hard ? frac(g1, G) : frac(B + U - b1, T);
     const got = parseAns(q.answer);
     assert.ok(got && eq(got, expected), `two-way: ${q.clue} → ${q.answer}`);
 }
 
 // ── Venn (two sets, words and diagram): regions from the set totals ─────────
+// The lead sentence names the set of sets.a first; the question names sets by those names.
 function checkVenn(q) {
     const d = q.diagram;
     const T = d.total, nA = d.sets.a, nB = d.sets.b, both = d.regions.ab;
-    const m = q.clue.match(/group of \$(\d+)\$ students, \$(\d+)\$ are in the .*?, \$(\d+)\$ are in the .*? and \$(\d+)\$ are in both/);
+    const m = q.clue.match(/group of \$(\d+)\$ students, \$(\d+)\$ are in the (.+?), \$(\d+)\$ are in the (.+?) and \$(\d+)\$ are in both\./);
     assert.ok(m, `venn clue shape: ${q.clue}`);
-    assert.deepEqual([+m[1], +m[2], +m[3], +m[4]], [T, nA, nB, both], `venn data: ${q.clue}`);
-    const onlyB = nB - both;
-    const none = T - (nA + nB - both);
-    assert.ok(onlyB > 0 && none > 0, `venn region: ${q.clue}`);
-    const expected = /is in neither/.test(q.clue) ? frac(none, T) : frac(onlyB, T);
+    assert.deepEqual([+m[1], +m[2], +m[4], +m[6]], [T, nA, nB, both], `venn data: ${q.clue}`);
+    const [P1, P2] = [m[3], m[5]];
+    const sets = { [P1]: { n: nA, only: nA - both }, [P2]: { n: nB, only: nB - both } };
+    const out = T - (nA + nB - both);
+    assert.ok(sets[P1].only > 0 && sets[P2].only > 0 && out > 0, `venn region: ${q.clue}`);
+    const qp = q.clue.slice(m[0].length);
+    let expected, g;
+    if ((g = qp.match(/Given that the student (is not|is) in the (.+?), find the probability that (?:they are also|they are) in the (.+?)\.$/))) {
+        const [notGiven, G, F] = [g[1] === 'is not', g[2], g[3]];
+        assert.ok(sets[G] && sets[F] && G !== F, `venn names: ${q.clue}`);
+        // Given in G: both / |G|. Given not in G: (F only) / (T - |G|).
+        expected = notGiven ? frac(sets[F].only, T - sets[G].n) : frac(both, sets[G].n);
+    } else if ((g = qp.match(/Find the probability that the student is in the (.+?) only\.$/))) {
+        assert.ok(sets[g[1]], `venn names: ${q.clue}`);
+        expected = frac(sets[g[1]].only, T);
+    } else if (/Find the probability that the student is in neither the .+ nor the .+\.$/.test(qp)) {
+        expected = frac(out, T);
+    } else if (/Find the probability that the student is in either the .+ or the .+, or both\.$/.test(qp)) {
+        expected = frac(T - out, T);
+    } else assert.fail(`unrecognised venn question: ${q.clue}`);
     const got = parseAns(q.answer);
     assert.ok(got && eq(got, expected), `venn: ${q.clue} → ${q.answer}`);
 }
@@ -223,6 +242,25 @@ test('tree-grid: each difficulty covers its own kinds', () => {
     assert.ok(kinds.Hard.has('words3') && kinds.Hard.has('words'), 'Hard: three-stage and draws');
 });
 
+// ── Worked lines: never repeat an identical value ───────────────────────────
+test('worked lines never repeat an identical value (no "= \\frac{a}{b}" and no "x ≈ x")', () => {
+    const ops = [['tree-grid', DIFFS], ['two-way', ['Medium', 'Hard']], ['venn', ['Medium', 'Hard']]];
+    let checked = 0;
+    for (const [op, diffs] of ops) {
+        const fn = EXAM_OPS.Probability[op].fn;
+        for (const diff of diffs) {
+            for (const seed of SEEDS) {
+                const q = fn(mulberry32(seed), diff, { stage: 'Stage 5' });
+                if (!q) continue;
+                assert.doesNotMatch(q.worked, /P = \\frac\{(\d+)\}\{(\d+)\} = \\frac\{\1\}\{\2\}/, `${op}/${diff}: ${q.worked}`);
+                assert.doesNotMatch(q.worked, /(\d+(?:\.\d+)?) \\approx \1(?!\d)/, `${op}/${diff}: ${q.worked}`);
+                checked++;
+            }
+        }
+    }
+    assert.ok(checked > 600, `only ${checked} worked lines checked`);
+});
+
 // ── two-way (Path variant) and venn (Path variant) ──────────────────────────
 test('two-way variant: table completed from totals, answer recomputed', () => {
     const fn = EXAM_OPS.Probability['two-way'].fn;
@@ -240,20 +278,29 @@ test('two-way variant: table completed from totals, answer recomputed', () => {
     for (const seed of SEEDS.slice(0, 20)) assert.equal(fn(mulberry32(seed), 'Easy', {}), null, 'Easy falls back');
 });
 
-test('venn variant: Hard only, two sets, answer recomputed from the regions', () => {
+test('venn variant: Medium (only / neither / either) and Hard (conditional), answers recomputed', () => {
     const fn = EXAM_OPS.Probability.venn.fn;
-    let checked = 0;
-    for (const seed of SEEDS) {
-        const q = fn(mulberry32(seed), 'Hard', { stage: 'Stage 5' });
-        assert.ok(q, `Hard/seed${seed}: venn returned null`);
-        assertWellFormed(q, `Hard/seed${seed}`);
-        checkVenn(q);
-        checked++;
+    const forms = { Medium: new Set(), Hard: new Set() };
+    for (const diff of ['Medium', 'Hard']) {
+        for (const seed of SEEDS) {
+            const q = fn(mulberry32(seed), diff, { stage: 'Stage 5' });
+            assert.ok(q, `${diff}/seed${seed}: venn returned null`);
+            assertWellFormed(q, `${diff}/seed${seed}`);
+            assert.equal(q.diagram.regions.a, '?', 'regions are shown as ?');
+            checkVenn(q);
+            assert.equal(/Given that/.test(q.clue), diff === 'Hard', `${diff} kind: ${q.clue}`);
+            if (diff === 'Medium') {
+                if (/ only\.$/.test(q.clue)) forms.Medium.add('only');
+                else if (/neither/.test(q.clue)) forms.Medium.add('neither');
+                else if (/either/.test(q.clue)) forms.Medium.add('either');
+            } else {
+                forms.Hard.add(/is not in the/.test(q.clue) ? 'given-not-in' : 'given-in');
+            }
+        }
     }
-    assert.ok(checked === SEEDS.length);
-    for (const diff of ['Easy', 'Medium']) {
-        for (const seed of SEEDS.slice(0, 20)) assert.equal(fn(mulberry32(seed), diff, {}), null, `${diff} falls back`);
-    }
+    assert.deepEqual([...forms.Medium].sort(), ['either', 'neither', 'only']);
+    assert.deepEqual([...forms.Hard].sort(), ['given-in', 'given-not-in']);
+    for (const seed of SEEDS.slice(0, 20)) assert.equal(fn(mulberry32(seed), 'Easy', {}), null, 'Easy falls back');
 });
 
 // ── Through the dispatcher: the op generates at every difficulty ────────────
