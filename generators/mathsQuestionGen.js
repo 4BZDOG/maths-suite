@@ -4882,6 +4882,44 @@ function _genAlgebraOp(rng, diff, op) {
                 answer: `${a}√${n}/${n}`, answerDisplay: `$\\dfrac{${a}\\sqrt{${n}}}{${n}}$`,
                 worked: `$\\dfrac{${a}}{\\sqrt{${n}}} \\times \\dfrac{\\sqrt{${n}}}{\\sqrt{${n}}} = \\dfrac{${a}\\sqrt{${n}}}{${n}}$` };
         }
+        // Hard (the rest): work backwards, collect like surds after simplifying, or find a
+        // student's error. Medium only ever simplifies a single surd.
+        if (diff === 'Hard') {
+            const hv = ri(rng, 0, 2);
+            const k = ri(rng, 2, 6), n = rc(rng, [2, 3, 5, 6, 7, 10, 11]);
+            if (hv === 0) {
+                // Two outer coefficients on unsimplified surds: simplify each, then add.
+                const c1 = ri(rng, 2, 3), c2 = ri(rng, 1, 3);
+                const k2 = ri(rng, 1, 3), k1 = k2 + ri(rng, 1, 2);
+                const A = k1 * k1 * n, B = k2 * k2 * n;
+                const coef = c1 * k1 + c2 * k2;
+                const ph = rc(rng, [
+                    `Simplify each surd first, then collect like terms: $${c1}\\sqrt{${A}} + ${c2}\\sqrt{${B}}$.`,
+                    `Write $${c1}\\sqrt{${A}} + ${c2}\\sqrt{${B}}$ in simplest surd form.`,
+                ]);
+                return { clue: ph, answer: `${coef}√${n}`, answerDisplay: `$${coef}\\sqrt{${n}}$`,
+                    worked: `$${c1}\\sqrt{${A}} = ${c1 * k1}\\sqrt{${n}}$ and $${c2}\\sqrt{${B}} = ${c2 * k2}\\sqrt{${n}}$, so the total is $${coef}\\sqrt{${n}}$` };
+            }
+            if (hv === 1) {
+                const k2 = ri(rng, 1, 3), k1 = k2 + ri(rng, 1, 3), minus = rng() < 0.4;
+                const A = k1 * k1 * n, B = k2 * k2 * n;
+                const coef = minus ? k1 - k2 : k1 + k2;
+                const op2 = minus ? '-' : '+';
+                const ph = rc(rng, [
+                    `Simplify each surd, then collect like terms: $\\sqrt{${A}} ${op2} \\sqrt{${B}}$.`,
+                    `Write $\\sqrt{${A}} ${op2} \\sqrt{${B}}$ in simplest surd form.`,
+                ]);
+                return { clue: ph, answer: `${coef}√${n}`, answerDisplay: `$${coef}\\sqrt{${n}}$`,
+                    worked: `$\\sqrt{${A}} = ${k1}\\sqrt{${n}}$ and $\\sqrt{${B}} = ${k2}\\sqrt{${n}}$, so $${k1}\\sqrt{${n}} ${op2} ${k2}\\sqrt{${n}} = ${coef}\\sqrt{${n}}$` };
+            }
+            const wrongVal = k * n;
+            const ph = rc(rng, [
+                `A student wrote $\\sqrt{${k * k * n}} = ${wrongVal}$. Find the correct answer in simplest surd form.`,
+                `Find the error in this working, then give the correct simplest surd: $\\sqrt{${k * k * n}} = ${wrongVal}$.`,
+            ]);
+            return { clue: ph, answer: `${k}√${n}`, answerDisplay: `$${k}\\sqrt{${n}}$`,
+                worked: `$\\sqrt{${k * k * n}} = \\sqrt{${k}^2 \\times ${n}} = ${k}\\sqrt{${n}}$; the student multiplied instead of taking the square root of $${k}^2$` };
+        }
         // Difficulty scaling: Easy k=2-3, Medium k=2-5, Hard k=3-7
         const [kLo, kHi, nPool] = diff === 'Easy'
             ? [2, 4, [2, 3, 5, 6, 7]]
