@@ -442,6 +442,32 @@ test('Probability conditional: both P(A|B) and P(B|A); "given that" wording at e
     assert.ok(hardKinds.has('P(B|A)') && hardKinds.has('P(A|B)') && hardKinds.size >= 4, `Hard kinds: ${[...hardKinds]}`);
 });
 
+// Exam-style Venn (generators/exam/probability.js) draws '?' regions: derive them from the set sizes
+// (sets.a, sets.b), the overlap (regions.ab) and the total.
+function examRegions(d) {
+    const T = d.total, nA = d.sets.a, nB = d.sets.b, ab = d.regions.ab;
+    return { a: nA - ab, ab, b: nB - ab, out: T - (nA + nB - ab) };
+}
+// Exam-style Venn clue → [favourable, total]. The lead sentence names the set of sets.a first.
+function vennExamFav(clue, { a, ab, b, out }) {
+    const lead = clue.match(/ are in the (.+?), \$\d+\$ are in the (.+?) and \$\d+\$ are in both\./);
+    assert.ok(lead, `unrecognised exam Venn lead: ${clue}`);
+    const sets = { [lead[1]]: { n: a + ab, only: a }, [lead[2]]: { n: b + ab, only: b } };
+    const total = a + ab + b + out;
+    let m = clue.match(/Given that the student (is not|is) in the (.+?), find the probability that (?:they are also|they are) in the (.+?)\.$/);
+    if (m) {
+        const [notGiven, G, F] = [m[1] === 'is not', m[2], m[3]];
+        assert.ok(sets[G] && sets[F] && G !== F, `unknown set in ${clue}`);
+        // Given in G: both / |G|. Given not in G: (F only) / (total - |G|).
+        return notGiven ? [sets[F].n - ab, total - sets[G].n] : [ab, sets[G].n];
+    }
+    m = clue.match(/Find the probability that the student is in the (.+?) only\.$/);
+    if (m) { assert.ok(sets[m[1]], clue); return [sets[m[1]].only, total]; }
+    if (/is in neither the .+ nor the .+\.$/.test(clue)) return [out, total];
+    if (/is in either the .+ or the .+, or both\.$/.test(clue)) return [a + ab + b, total];
+    assert.fail(`unrecognised exam Venn clue: ${clue}`);
+}
+
 // Evaluate a Venn clue against the four regions; returns [favourable, total].
 function vennFav(clue, [la, lb], { a, ab, b, out }) {
     const total = a + ab + b + out, nA = a + ab, nB = b + ab;
@@ -466,11 +492,13 @@ test('Probability venn: Easy reads a region, Medium union/complement, Hard condi
     for (const diff of DIFFS) {
         for (const { q, seed } of collect(genStage5, 'Probability', 'venn', diff, 250, 6)) {
             const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`, d = q.diagram;
-            // Exam-style Hard variant (generators/exam/probability.js): verified in exam-probability.test.mjs.
-            if (/are in both\. /.test(c)) continue;
             assert.equal(d.type, 'venn');
+            // (The main generator's text-only Medium form also has '?' regions, but its lead says "study both".)
+            const exam = d.regions.a === '?' && /group of \$\d+\$ students, \$\d+\$ are in the .+?, \$\d+\$ are in the .+? and \$\d+\$ are in both\./.test(c);
             let regions, labels;
-            if (d.essential) {
+            if (exam) {
+                regions = examRegions(d);
+            } else if (d.essential) {
                 regions = d.regions; labels = d.labels.map(x => x.toLowerCase());
             } else {
                 // Medium text-only form: rebuild the regions from the counts in the clue
@@ -483,9 +511,10 @@ test('Probability venn: Easy reads a region, Medium union/complement, Hard condi
             }
             assert.equal(regions.a + regions.ab + regions.b + regions.out, d.total, `${L}: regions sum`);
             assert.ok(regions.out > 0 && regions.a > 0 && regions.b > 0 && regions.ab > 0, `${L}: all regions non-empty`);
-            const [fav, tot] = vennFav(c, labels, regions);
+            const [fav, tot] = exam ? vennExamFav(c, regions) : vennFav(c, labels, regions);
             assertFrac(q, fav, tot, L);
-            const kind = /Given that/.test(c) ? 'conditional' : /\*or\*|does \*not\*|but \*not\*|\*nor\*/.test(c) ? 'union-complement' : 'read';
+            const kind = /Given that/.test(c) ? 'conditional'
+                : (exam || /\*or\*|does \*not\*|but \*not\*|\*nor\*/.test(c)) ? 'union-complement' : 'read';
             seen[diff].add(kind);
         }
     }
@@ -494,14 +523,34 @@ test('Probability venn: Easy reads a region, Medium union/complement, Hard condi
     assert.deepEqual([...seen.Hard], ['conditional']);
 });
 
+// Two-way rows → [bt, bn, gt, gn]. An unknown cell ({q: true}) is solved from its row and column totals.
+function solveTable(rows) {
+    const cell = [[rows[0][1], rows[0][2]], [rows[1][1], rows[1][2]]].map(r => r.map(x => (typeof x === 'number' ? x : null)));
+    const rowT = [rows[0][3], rows[1][3]], colT = [rows[2][1], rows[2][2]];
+    let changed = true;
+    while (changed) {
+        changed = false;
+        for (let i = 0; i < 2; i++) {
+            const unk = [0, 1].filter(j => cell[i][j] === null);
+            if (unk.length === 1) { cell[i][unk[0]] = rowT[i] - cell[i][1 - unk[0]]; changed = true; }
+        }
+        for (let j = 0; j < 2; j++) {
+            const unk = [0, 1].filter(i => cell[i][j] === null);
+            if (unk.length === 1) { cell[unk[0]][j] = colT[j] - cell[1 - unk[0]][j]; changed = true; }
+        }
+    }
+    assert.ok(cell.every(r => r.every(x => x !== null)), `table cannot be solved from its totals: ${JSON.stringify(rows)}`);
+    return [cell[0][0], cell[0][1], cell[1][0], cell[1][1]];
+}
+
 test('Probability two-way: Easy single cell, Medium "or" / complement, Hard "given that" (both directions)', () => {
     const seen = { Easy: new Set(), Medium: new Set(), Hard: new Set() }, hardDirs = new Set();
     for (const diff of DIFFS) {
         for (const { q, seed } of collect(genStage5, 'Probability', 'two-way', diff, 250, 6)) {
-            const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`, [boys, girls, totals] = q.diagram.rows;
-            // Exam-style variant with '?' cells (generators/exam/probability.js): verified in exam-probability.test.mjs.
-            if (/table is incomplete/.test(c)) continue;
-            const [bt, bn, gt, gn] = [boys[1], boys[2], girls[1], girls[2]], T = bt + bn + gt + gn;
+            const c = q.clue, L = `${diff}/seed${seed}: ${c} → ${q.answer}`, [boys, , totals] = q.diagram.rows;
+            // Exam-style variant (generators/exam/probability.js) has {q: true} cells: solve them from the totals.
+            const exam = typeof boys[1] === 'object';
+            const [bt, bn, gt, gn] = solveTable(q.diagram.rows), T = bt + bn + gt + gn;
             assert.equal(totals[3], T, `${L}: table grand total`);
             assert.equal(totals[1], bt + gt); assert.equal(totals[2], bn + gn);
             const table = {
@@ -513,7 +562,14 @@ test('Probability two-way: Easy single cell, Medium "or" / complement, Hard "giv
             };
             let fav, tot, kind;
             const pick = Object.keys(table).find(k => c.endsWith(`choosing ${k}.`));
-            if (pick) {
+            if (exam) {
+                if (/Given that a student is a girl, find the probability that she takes the bus\.$/.test(c)) {
+                    [fav, tot] = [gt, gt + gn]; hardDirs.add('plays|girl'); kind = 'conditional';
+                } else {
+                    assert.match(c, /Find the probability that a student chosen at random is a boy or takes the bus\.$/, L);
+                    [fav, tot] = [bt + bn + gt, T]; kind = 'or-complement';   // boys, plus bus riders, minus boys on the bus
+                }
+            } else if (pick) {
                 [fav, tot] = table[pick];
                 kind = diff === 'Easy' ? 'cell' : 'or-complement';
             } else {
