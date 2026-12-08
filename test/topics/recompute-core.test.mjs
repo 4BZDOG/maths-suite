@@ -209,6 +209,17 @@ function solveMissing(span, ans) {
 }
 // Sum of a list of rationals.
 const total = (xs) => xs.reduce((x, y) => add(x, y));
+// Error-spotting clues ("Sam says A = B. Explain the error, then give the correct
+// answer"): the correct value is the left-hand side of the stated calculation,
+// recomputed. A clue that states no "=" ("Sam works out A as B") uses its first
+// calculation span.
+const isExplain = (clue) => /Explain|mistake|error/i.test(clue);
+function correctedValue(sp) {
+    const eqSpan = sp.find((s) => s.includes('='));
+    if (eqSpan) return evalArith(eqSpan.split('=')[0]);
+    const opSpan = sp.find(isOp);
+    return opSpan ? evalArith(opSpan) : null;
+}
 
 // ---------- Integers ---------------------------------------------------
 function vOrderCompare(clue, ans) {
@@ -248,9 +259,23 @@ function vIntSubtract(clue, ans) {
         const b = evalArith(m[2]);
         return a && b ? ratCheck(sub(b, a), ans) : null;
     }
-    if (/missing|goes in the box/i.test(clue)) {
+    if (/^Start at/.test(clue) && sp.length >= 2) {
+        // "Start at A. Subtract B, then subtract C": A - B - C.
+        const v = sp.map(evalArith);
+        if (v.some((x) => x === null)) return null;
+        return ratCheck(v.slice(1).reduce((acc, x) => sub(acc, x), v[0]), ans);
+    }
+    if (/^What must be subtracted from/.test(clue) && sp.length === 2) {
+        const [a, b] = sp.map(evalArith);
+        return a && b ? ratCheck(sub(a, b), ans) : null;
+    }
+    if (/missing|goes in the box|box hides/i.test(clue)) {
         const q = sp.find((s) => /\\square|\?/.test(s));
         return q ? solveMissing(q, ans) : null;
+    }
+    if (isExplain(clue)) {
+        const c = correctedValue(sp);
+        return c ? ratCheck(c, ans) : null;
     }
     if (sp.length === 1 && isOp(sp[0])) {
         const v = evalArith(sp[0]);
@@ -259,7 +284,9 @@ function vIntSubtract(clue, ans) {
     const v = sp.map(evalArith);
     if (v.some((x) => x === null)) return null;
     if (/difference/i.test(clue) && v.length === 2) return ratCheck(abs(sub(v[0], v[1])), ans);
+    if (/finish minus start/i.test(clue) && v.length === 2) return ratCheck(sub(v[1], v[0]), ans);
     if (/minus/i.test(clue) && v.length === 2) return ratCheck(sub(v[0], v[1]), ans);
+    if (/did it rise/i.test(clue) && v.length === 2) return ratCheck(sub(v[1], v[0]), ans);
     const n = numsOf(clue);
     if (n.length === 2 && SUB_WORDS.test(clue)) return ratCheck(sub(n[0], n[1]), ans);
     return null;
@@ -267,6 +294,20 @@ function vIntSubtract(clue, ans) {
 
 function vIntMultiply(clue, ans) {
     const sp = maths(clue);
+    if (isExplain(clue)) {
+        const c = correctedValue(sp);
+        return c ? ratCheck(c, ans) : null;
+    }
+    if (/^What number multiplied by/.test(clue) && sp.length === 2) {
+        // "What number multiplied by k gives p?": p / k.
+        const [k, p] = sp.map(evalArith);
+        return k && p ? ratCheck(div(p, k), ans) : null;
+    }
+    if (/drops by|falls by|decreases by/i.test(clue)) {
+        // "drops by 7 every hour for 7 hours": a negative total change.
+        const n = numsOf(clue);
+        if (n.length === 2) return ratCheck(neg(mul(n[0], n[1])), ans);
+    }
     if (sp.length === 1 && isOp(sp[0])) {
         const v = evalArith(sp[0]);
         return v ? ratCheck(v, ans) : null;
@@ -278,6 +319,25 @@ function vIntMultiply(clue, ans) {
 
 function vBodmas(clue, ans) {
     const sp = maths(clue);
+    if (/^Insert one pair of brackets/.test(clue) && sp.length === 1) {
+        // The answer is the same tokens with one pair of brackets, and it must equal the target.
+        const [lhs, rhs] = sp[0].split('=');
+        const target = evalArith(rhs);
+        const got = evalArith(String(ans));
+        const bare = (s) => plainArith(s).replace(/[()]/g, '');
+        const same = bare(String(ans)) === bare(lhs);
+        return { ok: same && target !== null && got !== null && eq(got, target), expected: `${rhs.trim()} with brackets added to ${lhs.trim()}` };
+    }
+    if (/^Tickets cost/.test(clue) && sp.length === 4) {
+        // "Tickets cost $a each for adults and $c each for children ... $n adults and $m children".
+        const [a, c, n, m] = sp.map(evalArith);
+        if (!a || !c || !n || !m) return null;
+        return ratCheck(add(mul(a, n), mul(c, m)), ans);
+    }
+    if (isExplain(clue)) {
+        const c = correctedValue(sp);
+        return c ? ratCheck(c, ans) : null;
+    }
     if (sp.length !== 1) return null;
     const v = evalArith(sp[0]);
     return v ? ratCheck(v, ans) : null;
@@ -316,6 +376,12 @@ const DEC_SUB = /left|remain|poured|pouring|used|balance|spend|removing|removed|
 const SUM_WORDS = /total|altogether|combined|in all|added|more is|grows another|sum/i;
 function vDecimalsAddSub(clue, ans) {
     const sp = maths(clue);
+    if (isExplain(clue)) {
+        const c = correctedValue(sp);
+        return c ? ratCheck(c, ans) : null;
+    }
+    const q = sp.find((s) => /\\square|\?/.test(s));
+    if (q) return solveMissing(q, ans);
     if (sp.length === 1 && isOp(sp[0])) {
         const v = evalArith(sp[0]);
         return v ? ratCheck(v, ans) : null;
@@ -323,6 +389,7 @@ function vDecimalsAddSub(clue, ans) {
     const v = sp.map(evalArith);
     if (v.some((x) => x === null)) return null;
     if (/difference/i.test(clue) && v.length === 2) return ratCheck(abs(sub(v[0], v[1])), ans);
+    if (/How much more|first \w+ longer/.test(clue) && v.length === 2) return ratCheck(sub(v[0], v[1]), ans);
     if (/^Add /.test(clue) && v.length === 2) return ratCheck(add(v[0], v[1]), ans);
     if (/^Subtract /.test(clue) && v.length === 2) return ratCheck(sub(v[1], v[0]), ans);
     if (/sum of/i.test(clue)) return ratCheck(total(v), ans);
@@ -335,6 +402,12 @@ function vDecimalsAddSub(clue, ans) {
 
 function vFractionsAddSub(clue, ans) {
     const sp = maths(clue);
+    if (isExplain(clue)) {
+        const c = correctedValue(sp);
+        return c ? ratCheck(c, ans) : null;
+    }
+    const q = sp.find((s) => /\\square|\?/.test(s));
+    if (q) return solveMissing(q, ans);
     if (sp.length === 1 && isOp(sp[0])) {
         const v = evalArith(sp[0]);
         return v ? ratCheck(v, ans) : null;
@@ -344,6 +417,7 @@ function vFractionsAddSub(clue, ans) {
     if (/eats/i.test(clue) && /that was/i.test(clue) && v.length === 2) {
         return ratCheck(sub(v[1], v[0]), ans);
     }
+    if (/How much more/.test(clue) && v.length === 2) return ratCheck(sub(v[0], v[1]), ans);
     if (/total|altogether|added|another|then|further|more/i.test(clue)) return ratCheck(total(v), ans);
     if (/remains|left|drained|used|eats|spent/i.test(clue) && v.length === 2) {
         return ratCheck(sub(v[0], v[1]), ans);
@@ -411,6 +485,20 @@ function vRounding(clue, ans) {
         return { ok: pick(0, []), expected: 'a power-of-ten rounding of the operands' };
     }
 
+    if (/^Sam rounds/.test(clue) && units.length === 1) {
+        // "Sam rounds $x$ to the nearest $u$ and gets $y$. Explain...": round x correctly.
+        const x = sp[0] === undefined ? null : evalArith(sp[0]);
+        return x ? ratCheck(roundTo(x, units[0]), ans) : null;
+    }
+    if (/rounding the .* to the nearest .* and the .* to the nearest/.test(clue)) {
+        // "A stadium has $87$ rows with $325$ seats ... rounding the rows to the nearest $10$
+        // and the seats to the nearest $100$": each figure (in order) takes its own unit.
+        const units2 = [...clue.matchAll(/to the nearest \$(\d+)\$/g)].map((m) => R(m[1]));
+        const figs = numsOf(clue.split('Estimate')[0]);
+        if (figs.length > 0 && figs.length === units2.length) {
+            return ratCheck(figs.map((x, i) => roundTo(x, units2[i])).reduce((x, y) => mul(x, y)), ans);
+        }
+    }
     const nums = numsOf(clue.replace(/nearest\s+(?:\*whole number\*|(?:\$\d+\$|\d+)(?:\s+and\s+(?:\$\d+\$|\d+))?)/g, ''));
     if (nums.length === 0) return null;
     const unit = units[0] ?? R(1);
@@ -431,6 +519,13 @@ function vRounding(clue, ans) {
 // ---------- Indices / Algebra indices ----------------------------------
 function vIndices(clue, ans) {
     const sp = maths(clue);
+    // "Sam divides 2 to the power 6 by 2 to the power 2 ..." (words, no maths span).
+    const sam = /^Sam divides (\d+) to the power (\d+) by (\d+) to the power (\d+)/.exec(clue);
+    if (sam && sam[1] === sam[3]) return ratCheck(ipow(R(sam[1]), Number(sam[2]) - Number(sam[4])), ans);
+    if (isExplain(clue)) {
+        const c = correctedValue(sp);
+        return c ? ratCheck(c, ans) : null;
+    }
     const q = sp.find((s) => /\?|\\square/.test(s));
     if (q) {
         const [L, rhsTxt] = q.split('=');
@@ -549,20 +644,70 @@ function vLength(clue, ans) {
     return ratCheck(div(sum, F[target]), ans);
 }
 
+// Standard-time offsets from UTC, in minutes (Perth UTC+8; Adelaide and Darwin UTC+9:30;
+// Sydney and Brisbane UTC+10). Used where the clue names the zones but states no offset.
+const ZONE_UTC = { Perth: 480, Adelaide: 570, Darwin: 570, Sydney: 600, Brisbane: 600 };
+const ZONES = 'Perth|Adelaide|Darwin|Sydney|Brisbane';
+const CLOCK = String.raw`\$(\d{1,2})(?:\{:\}|:)(\d{2})\$`;
+const clockMins = (h, m) => Number(h) * 60 + Number(m);
+const hhmm = (mins) => {
+    const t = ((mins % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+// A stated offset "$N$ minutes|hours ahead|behind" in minutes (ahead positive), or null.
+function statedOffset(clue) {
+    const m = clue.match(/\$(\d+)\$ (minutes?|hours?) (ahead|behind)/);
+    if (!m) return null;
+    const mins = Number(m[1]) * (m[2].startsWith('hour') ? 60 : 1);
+    return m[3] === 'ahead' ? mins : -mins;
+}
 function vTimeZones(clue, ans) {
     if (/daylight|DST|summer time/i.test(clue)) return null;
-    const start = clue.match(/\$(\d{1,2})(?:\{:\}|:)(\d{2})\$/);
-    const off = clue.match(/\$(\d+)\$ (minutes?|hours?) (ahead|behind)/);
-    if (!start || !off) return null;
-    let mins = Number(start[1]) * 60 + Number(start[2]);
-    const dur = clue.match(/lasts \$(\d+)\$ hours?/);
-    if (dur) mins += Number(dur[1]) * 60;
-    const per = off[2].startsWith('hour') ? 60 : 1;
-    mins += Number(off[1]) * per * (off[3] === 'ahead' ? 1 : -1);
-    mins = ((mins % 1440) + 1440) % 1440;
-    const pad = (n) => String(n).padStart(2, '0');
-    const expected = `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
-    return { ok: String(ans).trim() === expected, expected };
+    const std = /\(standard time\)/.test(clue);
+    const want = (mins) => ({ ok: String(ans).trim() === hhmm(mins), expected: hhmm(mins) });
+    if (/lasts|flies for|flight time is/.test(clue)) {
+        // "A flight leaves Perth at $07{:}20$ and lasts $5$ hours $15$ minutes. Sydney is $2$ hours ahead."
+        const dep = clue.match(new RegExp(`(${ZONES}) at ${CLOCK}`));
+        const dest = clue.match(/arrival time in (Perth|Adelaide|Darwin|Sydney|Brisbane)/);
+        const dur = clue.match(/(?:lasts|flies for|flight time is) \$(\d+)\$ hours?(?: and)?(?: \$(\d+)\$ minutes?)?/);
+        if (!dep || !dest || !dur) return null;
+        let diff = ZONE_UTC[dest[1]] - ZONE_UTC[dep[1]];
+        const stated = statedOffset(clue);
+        if (stated !== null) {
+            if (std && stated !== diff) {
+                return { ok: false, expected: `${diff} min (clue says ${stated} min, against standard time)` };
+            }
+            diff = stated;
+        }
+        const duration = Number(dur[1]) * 60 + Number(dur[2] ?? 0);
+        return want(clockMins(dep[2], dep[3]) + duration + diff);
+    }
+    if (std) {
+        // Error-spotting: the correct time is the start time moved by the standard-time gap.
+        //   "Sam says that when it is T in A, it is T2 in B (standard time)."
+        //   "Alex works out the time in B as T2 when it is T in A (standard time)."
+        //   "A call is made from A at T. Jo says the time in B is T2 (standard time)."
+        const sam = clue.match(new RegExp(`when it is ${CLOCK} in (${ZONES}), it is ${CLOCK} in (${ZONES})`));
+        const alex = clue.match(new RegExp(`time in (${ZONES}) as ${CLOCK} when it is ${CLOCK} in (${ZONES})`));
+        const jo = clue.match(new RegExp(`from (${ZONES}) at ${CLOCK}\\. Jo says the time in (${ZONES}) is`));
+        let from = null;
+        if (sam) from = { h: sam[1], m: sam[2], zs: sam[3], zt: sam[6] };
+        else if (alex) from = { h: alex[4], m: alex[5], zs: alex[6], zt: alex[1] };
+        else if (jo) from = { h: jo[2], m: jo[3], zs: jo[1], zt: jo[4] };
+        if (from) return want(clockMins(from.h, from.m) + ZONE_UTC[from.zt] - ZONE_UTC[from.zs]);
+    }
+    // "When it is T in A, what is the time in B, which is N ahead (standard time)?" The stated
+    // offset is used; with the standard-time note it must also match the zone table.
+    const start = clue.match(new RegExp(CLOCK));
+    const off = statedOffset(clue);
+    if (!start || off === null) return null;
+    const zone = clue.match(/what is the time in (Perth|Adelaide|Darwin|Sydney|Brisbane)/);
+    const fromZone = clue.match(new RegExp(`When it is ${CLOCK} in (${ZONES})`));
+    if (std && zone && fromZone) {
+        const gap = ZONE_UTC[zone[1]] - ZONE_UTC[fromZone[3]];
+        if (gap !== off) return { ok: false, expected: `${gap} min (clue says ${off} min, against standard time)` };
+    }
+    return want(clockMins(start[1], start[2]) + off);
 }
 
 function vLogs(clue, ans) {
