@@ -162,9 +162,11 @@ export function _winAnsiSafe(s, hasGlyph = null) {
 
 const _SUP_MAP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','n':'ⁿ','x':'ˣ','+':'⁺','-':'⁻'};
 function _toSuperscript(s) {
-    const result = [...s].map(c => _SUP_MAP[c] || c).join('');
-    // If every char was mapped cleanly, use it; else fall back to ^(s)
-    return result === s && !_SUP_MAP[s[0]] ? `^(${s})` : result;
+    // Superscript glyphs only when every character has one. A mixed run such as
+    // "-7/3" would print "⁻⁷/³", which reads as x⁻⁷ ÷ 3, so write "^(-7/3)",
+    // which drawSup() still raises as one unit.
+    const chars = [...s];
+    return chars.every(c => _SUP_MAP[c]) ? chars.map(c => _SUP_MAP[c]).join('') : `^(${s})`;
 }
 
 // ─── True superscript rendering (font-subset-proof) ─────────────────────────
