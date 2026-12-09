@@ -576,7 +576,7 @@ function renderExportPreview() {
         pageCount += 1;
         const keyTotal = (selEasy ? easy : 0) + (selMedium ? medium : 0) + (selHard ? hard : 0);
         html += `<div class="ep-row">
-            <span style="font-weight:600;"><i class="fas fa-key" style="color:#6366f1; margin-right:5px; font-size:10px;"></i>Answer Key</span>
+            <span style="font-weight:600;"><i class="fas fa-key" style="color:var(--primary); margin-right:5px; font-size:10px;"></i>Answer Key</span>
             <span style="color:var(--text-muted);">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · 1 page</span>
         </div>`;
     }
@@ -619,7 +619,7 @@ function renderExportPreview() {
 
     if (!isPro) {
         html += `<hr class="ep-divider">
-        <div class="ep-note"><i class="fas fa-tint" style="color:#6366f1; margin-right:3px;"></i> Free plan: watermark on every page</div>`;
+        <div class="ep-note"><i class="fas fa-tint" style="color:var(--primary); margin-right:3px;"></i> Free plan: watermark on every page</div>`;
     }
 
     body.innerHTML = html;

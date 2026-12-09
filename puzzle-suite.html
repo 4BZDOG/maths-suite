@@ -5,13 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Maths Suite</title>
-    <meta name="theme-color" content="#4f46e5">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Cpath d='M7.5 16.5 L11 21.5 L15 9.5 L25 9.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" type="image/svg+xml">
+    <meta name="theme-color" content="#0d6e6e">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d6e6e'/%3E%3Cpath d='M7.5 16.5 L11 21.5 L15 9.5 L25 9.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" type="image/svg+xml">
     <!-- CDN tags: integrity attributes are stamped by tools/stamp-sri.mjs during
          `bash build.sh` (Google Fonts CSS is UA-dependent and cannot carry SRI). -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" crossorigin="anonymous">
     <link
-        href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Lora:wght@500;600;700&family=Roboto:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Comic+Neue:wght@700&family=Lora:wght@500;600;700&family=Roboto:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="puzzle-suite.css">
@@ -42,7 +42,7 @@
 
     <aside>
         <div class="brand">
-            <h1><span class="brand-icon" aria-hidden="true"><i class="fas fa-square-root-alt"></i></span>Maths Suite</h1>
+            <h1><span class="brand-icon" aria-hidden="true"><i class="fas fa-square-root-alt"></i></span><span class="brand-name">Maths Suite</span></h1>
             <div class="brand-actions" role="toolbar" aria-label="App actions">
                 <button onclick="toggleDarkMode()" title="Toggle dark mode" id="btn-dark"
                     aria-label="Toggle dark mode"><i class="fas fa-moon" aria-hidden="true"></i></button>
@@ -83,7 +83,7 @@
                 </div>
 
                 <!-- STAGE SELECTOR -->
-                <div class="section-label" id="stage-section-label"><i class="fas fa-graduation-cap"></i><span data-nesa-prefix>NESA </span>STAGE</div>
+                <div class="section-label" id="stage-section-label"><i class="fas fa-graduation-cap"></i><span data-nesa-prefix>NESA </span>Stage</div>
                 <div class="stage-selector-group" role="group" aria-label="NESA Stage">
                     <label class="stage-btn">
                         <input type="radio" name="stage-selector" value="Stage 4" checked onchange="setStage('Stage 4')">
@@ -102,7 +102,7 @@
                 </div>
 
                 <!-- MATHS TOPICS — rendered dynamically by renderTopicTogglesByStrand() -->
-                <div class="section-label"><i class="fas fa-calculator"></i>MATHS TOPICS</div>
+                <div class="section-label"><i class="fas fa-calculator"></i>Maths topics</div>
                 <div id="topic-toggles"></div>
                 <div class="topic-action-row">
                     <button class="btn-sec btn-sec--compact" onclick="setTopicsAll(true)"><i class="fas fa-check-double" style="margin-right:4px;"></i>All</button>
@@ -112,7 +112,7 @@
 
                 <!-- NESA Outcomes injected dynamically into topic accordions via JS -->
 
-                <div class="section-label"><i class="fas fa-layer-group"></i>PAGES PER DIFFICULTY</div>
+                <div class="section-label"><i class="fas fa-layer-group"></i>Pages per difficulty</div>
                 <div class="pgs-per-diff-row">
                     <select id="questionsPerSet" class="wm-select" style="flex:1;" onchange="setPagesPerDifficulty(this.value)">
                         <option value="1" selected>1 page per difficulty</option>
@@ -448,7 +448,7 @@
             <button class="btn-sec" onclick="generateAll()" style="flex:0 0 auto;" aria-label="Regenerate puzzles"><i
                     class="fas fa-sync-alt"></i> Regenerate</button>
             <button class="btn-main" id="export-btn-main" onclick="exportPDF()" aria-label="Export vector PDF"><i
-                    class="fas fa-file-pdf"></i> Export Vector PDF</button>
+                    class="fas fa-file-pdf"></i> Export PDF</button>
         </div>
         <div class="resize-handle" id="sidebar-resizer"></div>
     </aside>

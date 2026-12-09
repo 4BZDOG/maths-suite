@@ -18,53 +18,53 @@
    ============================================================ */
 @layer base {
 
-/* === SHARED SHELL TOKENS v3 — identical in maths-suite, puzzle-suite,
+/* === SHARED SHELL TOKENS v4 — identical in maths-suite, puzzle-suite,
        sudoku-print-studio. See DESIGN.md before changing. === */
 :root {
-    --primary: #4f46e5;
-    --primary-hover: #4338ca;
-    --primary-light: #e0e7ff;
-    --bg-app: #f1f5f9;
+    --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+    --primary: #0d6e6e;
+    --primary-hover: #095757;
+    --primary-light: #d3ebe8;
+    --bg-app: #e6ebe9;
     --bg-panel: #ffffff;
-    --border: #cbd5e1;
-    --text-main: #0f172a;
-    --text-muted: #475569;
-    --danger: #ef4444;
-    --success: #10b981;
-    --input-bg: #f8fafc;
-    --track-bg: #7c8aa0;          /* switch/slider tracks: 3:1 on panel */
-    --border-control: #7c8aa0;     /* input/select/textarea edges: 3:1 */
-    --hover-bg: rgba(15, 23, 42, .05);
-    --primary-fill: #4f46e5;        /* fills under white text/icons */
-    --primary-fill-hover: #4338ca;
+    --border: #c9d3d0;
+    --text-main: #14201e;
+    --text-muted: #46544f;
+    --danger: #b42318;
+    --success: #15724a;
+    --input-bg: #f5f8f7;
+    --track-bg: #6f7d79;          /* switch/slider tracks: 3:1 on panel */
+    --border-control: #6f7d79;    /* input/select/textarea edges: 3:1 */
+    --hover-bg: rgba(20, 32, 30, .05);
+    --primary-fill: #0d6e6e;      /* fills under white text/icons */
+    --primary-fill-hover: #095757;
+    --brand-rule: #14201e;        /* the print rule under the brand band */
 
     --sidebar-width: 420px;
-    --radius: 12px;          /* cards, panels */
-    --radius-control: 8px;   /* buttons, inputs, selects */
-    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.08);
-    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    --shadow-paper: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
-
-    --brand-gradient: linear-gradient(150deg, #4338ca 0%, #4f46e5 55%, #5b5cf6 100%);
+    --radius: 8px;           /* cards, panels */
+    --radius-control: 6px;   /* buttons, inputs, selects */
+    --shadow-sm: 0 1px 2px rgba(20, 32, 30, .08);
+    --shadow-card: 0 1px 2px rgba(20, 32, 30, .08), 0 4px 12px -6px rgba(20, 32, 30, .16);
+    --shadow-paper: 0 1px 2px rgba(20, 32, 30, .10), 0 14px 32px -14px rgba(20, 32, 30, .35);
 }
 [data-theme="dark"] {
-    --primary: #818cf8;
-    --primary-hover: #a5b4fc;
-    --primary-light: #3730a3;
-    --bg-app: #0f172a;
-    --bg-panel: #1e293b;
-    --border: #334155;
-    --text-main: #f8fafc;
-    --text-muted: #cbd5e1;
-    --input-bg: #0f172a;
-    --track-bg: #6b7a90;
-    --border-control: #6b7a90;
-    --hover-bg: rgba(255, 255, 255, .06);
-    --primary-fill: #4f46e5;        /* NOT --primary: white on #818cf8 is 2.98:1 */
-    --primary-fill-hover: #4338ca;
-    --brand-gradient: linear-gradient(150deg, #312e81 0%, #3730a3 55%, #4338ca 100%);
+    --primary: #5fc4bb;
+    --primary-hover: #8ad8d0;
+    --primary-light: #144a48;
+    --bg-app: #0d1412;
+    --bg-panel: #17201e;
+    --border: #2c3b37;
+    --text-main: #eef4f2;
+    --text-muted: #b5c4c0;
+    --input-bg: #0d1412;
+    --track-bg: #6a7c77;
+    --border-control: #6a7c77;
+    --hover-bg: rgba(238, 244, 242, .06);
+    --primary-fill: #0d6e6e;      /* NOT --primary: white on #5fc4bb is 2.1:1 */
+    --primary-fill-hover: #095757;
+    --brand-rule: #5d6f6a;
 }
-/* === END SHARED SHELL TOKENS v3 === */
+/* === END SHARED SHELL TOKENS v4 === */
 
 /* Maths Suite product colours. The bright difficulty hues (#10b981 / #f59e0b /
    #ef4444) are kept for icons, dots, borders, diagrams and the PDF; as small
@@ -73,11 +73,11 @@
    In dark mode the bright hues already pass, except red, which lightens. */
 :root {
     --diff-easy-text: #047857;
-    --diff-medium-text: #b45309;
+    --diff-medium-text: #92400e;   /* amber 800: 5.9:1 on the table */
     --diff-hard-text: #b91c1c;
     --danger-text: #b91c1c;
-    --warning-text: #b45309;
-    --chip-indigo-text: #4338ca;
+    --warning-text: #92400e;
+    --chip-indigo-text: #095757;
 }
 [data-theme="dark"] {
     --diff-easy-text: #10b981;
@@ -85,7 +85,7 @@
     --diff-hard-text: #f87171;
     --danger-text: #f87171;
     --warning-text: #fbbf24;
-    --chip-indigo-text: #a5b4fc;
+    --chip-indigo-text: #8ad8d0;
 }
 
 /* Maths-specific tokens (not part of the shared shell contract). */
@@ -124,7 +124,7 @@
 [data-theme="dark"] .sortable-item,
 [data-theme="dark"] .file-upload-wrapper,
 [data-theme="dark"] .btn-sec {
-    background: #1e293b;
+    background: var(--bg-panel);
     color: var(--text-main);
     border-color: var(--border);
 }
@@ -134,33 +134,33 @@
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
     background: var(--input-bg);
-    color: #f8fafc;
+    color: var(--text-main);
     border-color: var(--border-control);
 }
 
 [data-theme="dark"] .wm-row:hover {
-    background: #0f172a;
+    background: var(--bg-app);
 }
 
 [data-theme="dark"] .wm-row:focus-within {
-    background: #1e293b;
+    background: var(--bg-panel);
 }
 
 [data-theme="dark"] details.setting-card summary {
-    background: #1e293b;
+    background: var(--bg-panel);
     color: var(--text-main);
 }
 
 [data-theme="dark"] .scroll-area {
-    background: #0f172a;
+    background: var(--bg-app);
 }
 
 [data-theme="dark"] .nav-tab:hover {
-    background: #0f172a;
+    background: var(--bg-app);
 }
 
 [data-theme="dark"] .sortable-item.dragging {
-    background: #334155;
+    background: var(--border);
     border-color: var(--text-muted);
 }
 
@@ -175,6 +175,23 @@
 .page {
     background: white;
     color: #0f172a;
+    font-family: 'Inter', sans-serif;   /* the paper's inherited face is unchanged by the UI face */
+    /* The sheet is print: it keeps the light palette it was designed on, in both themes. */
+    --primary: #4f46e5;
+    --primary-light: #e0e7ff;
+    --bg-app: #f1f5f9;
+    --bg-panel: #ffffff;
+    --border: #cbd5e1;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --input-bg: #f8fafc;
+    --track-bg: #7c8aa0;
+    --border-control: #7c8aa0;
+    --hover-bg: rgba(15, 23, 42, .05);
+    --primary-fill: #4f46e5;
+    --primary-fill-hover: #4338ca;
+    --danger: #ef4444;
+    --success: #10b981;
 }
 
 .page .cell,
@@ -211,7 +228,7 @@
 }
 
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-ui);
     background: var(--bg-app);
     color: var(--text-main);
     margin: 0;
@@ -224,7 +241,7 @@ body {
 #drop-zone {
     position: fixed;
     inset: 0;
-    background: rgba(79, 70, 229, 0.95);
+    background: rgba(13, 110, 110, 0.95);
     z-index: 9999;
     display: flex;
     align-items: center;
@@ -268,36 +285,46 @@ body.sidebar-closed aside {
 }
 
 .brand {
-    padding: 20px;
-    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 14px 20px;
+    border-bottom: 2px solid var(--brand-rule);   /* the print rule */
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
+    row-gap: 10px;
+    flex-wrap: wrap;          /* fallback only: one row at the default 420 px */
     background: var(--bg-panel);
 }
 
 .brand h1 {
     margin: 0;
-    font-size: 1.2rem;
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 1rem;
     font-weight: 800;
     color: var(--text-main);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+}
+.brand-name {
+    display: inline-block;
+    text-transform: uppercase;   /* the print display voice: bold capitals, sheared */
+    letter-spacing: 0.01em;
+    transform: skewX(-12deg);
 }
 
 .brand .brand-icon {
-    color: #fff;
-    background: var(--primary-fill);
-    width: 36px;
-    height: 36px;
+    color: var(--bg-panel);
+    background: var(--text-main);
+    width: 32px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
-    font-size: 1rem;
+    border-radius: var(--radius-control);
+    font-size: 0.9rem;
     flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
 .brand-actions {
@@ -312,17 +339,19 @@ body.sidebar-closed aside {
     cursor: pointer;
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    flex-shrink: 0;
+    border-radius: var(--radius-control);
     transition: all 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
 }
 
 .brand-actions button:hover {
-    color: var(--primary);
-    background: var(--primary-light);
+    color: var(--text-main);
+    background: var(--hover-bg);
+    border-color: transparent;
 }
 
 /* Visible focus ring for keyboard users (icon-only buttons can otherwise
@@ -339,13 +368,17 @@ body.sidebar-closed aside {
     background: var(--border);
     margin: 0 4px;
     align-self: center;
+    flex-shrink: 0;
 }
 
 /* Reset button: red-tinted on hover/focus so destructive intent is obvious. */
-.brand-action--danger:hover,
-.brand-action--danger:focus-visible {
-    color: #dc2626;
-    background: rgba(220, 38, 38, 0.10);
+.brand-actions .brand-action--danger:hover {
+    color: var(--danger);
+    background: rgba(180, 35, 24, 0.08);
+    border-color: rgba(180, 35, 24, 0.25);
+}
+.brand-actions .brand-action--danger:focus-visible {
+    outline-color: #fecaca;
 }
 .brand-action--danger:focus-visible {
     outline-color: #dc2626;
@@ -353,36 +386,37 @@ body.sidebar-closed aside {
 
 .nav-tabs {
     display: flex;
-    padding: 0;
+    padding: 0 10px;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
+    gap: 4px;
 }
 
 .nav-tab {
     flex: 1;
     text-align: center;
-    padding: 14px 0;
+    padding: 10px 8px 9px;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: var(--text-muted);
-    border-bottom: 2px solid transparent;
-    transition: all 0.2s;
+    transition: color 0.15s, border-color 0.15s;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
 }
 
 .nav-tab:hover {
-    color: var(--primary);
-    background: var(--bg-app);
+    color: var(--text-main);
 }
 
 .nav-tab.active {
-    color: var(--primary);
+    color: var(--text-main);
     border-bottom-color: var(--primary);
-    background: transparent;
 }
 
 .scroll-area {
@@ -455,7 +489,7 @@ details.setting-card[open] summary::after {
 }
 
 [data-theme="dark"] details.setting-card summary {
-    background: #1e293b;
+    background: var(--bg-panel);
     color: var(--text-main);
 }
 
@@ -483,8 +517,6 @@ label.field-label {
     font-weight: 700;
     color: var(--text-muted);
     margin-bottom: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 .field-label--spaced { margin-top: 6px; }
 
@@ -494,7 +526,7 @@ label.field-label {
 .diff-dot--easy   { color: #10b981; }
 .diff-dot--medium { color: #f59e0b; }
 .diff-dot--hard   { color: #ef4444; }
-.diff-dot--key    { color: #6366f1; }
+.diff-dot--key    { color: #0d6e6e; }
 .formula-bulk-btn.diff-dot--easy,
 .formula-bulk-btn.diff-dot--medium,
 .formula-bulk-btn.diff-dot--hard { font-size: inherit; margin-right: 0; }
@@ -520,8 +552,8 @@ label.field-label {
     margin: 6px 0 12px 0;
     padding: 8px 12px;
     border-radius: 7px;
-    background: rgba(99, 102, 241, 0.06);
-    border: 1px solid rgba(99, 102, 241, 0.18);
+    background: rgba(13, 110, 110, 0.06);
+    border: 1px solid rgba(13, 110, 110, 0.18);
     font-size: 0.82rem;
 }
 .nesa-mode-label {
@@ -534,13 +566,20 @@ body.nesa-off [data-nesa-prefix] { display: none; }
 body.nesa-off [data-nesa-only]   { display: none !important; }
 
 .section-label {
-    font-size: 0.72rem;
+    display: flex;
+    align-items: center;
+    margin: 16px 0 8px;
+    gap: 6px;
+    font-size: 0.78rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
     color: var(--text-muted);
-    margin-bottom: 8px;
-    font-family: inherit;
+}
+.section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    opacity: 0.65;
 }
 
 .cap-page-hint {
@@ -836,8 +875,6 @@ input:focus-visible+.slider-switch {
     font-size: 0.75rem;
     color: var(--text-muted);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 
 .status-icon {
@@ -990,11 +1027,11 @@ input:focus-visible+.slider-switch {
 }
 
 .footer-actions {
-    padding: 16px 20px;
+    padding: 12px 16px;
     background: var(--bg-panel);
     border-top: 1px solid var(--border);
     display: flex;
-    gap: 10px;
+    gap: 8px;
 }
 
 .btn-main {
@@ -1002,30 +1039,25 @@ input:focus-visible+.slider-switch {
     color: white;
     border: none;
     font-weight: 600;
-    height: 44px;
-    padding: 0 18px;
+    padding: 12px 18px;
     border-radius: var(--radius-control);
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 8px;
-    transition: 0.2s;
+    transition: background 0.2s;
     font-size: 0.9rem;
-    box-shadow: 0 2px 4px -1px rgba(79, 70, 229, 0.3);
     flex: 1;
     font-family: inherit;
 }
 
 .btn-main:hover {
     background: var(--primary-fill-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.4);
 }
 
 .btn-main:active {
-    transform: translateY(0);
-    box-shadow: none;
+    background: var(--primary-fill-hover);
 }
 
 .btn-main:disabled {
@@ -1036,10 +1068,10 @@ input:focus-visible+.slider-switch {
 
 .btn-sec {
     background: var(--bg-panel);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     color: var(--text-main);
     padding: 10px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     cursor: pointer;
     font-weight: 600;
     font-size: 0.85rem;
@@ -1064,7 +1096,7 @@ input:focus-visible+.slider-switch {
 
 main {
     flex: 1;
-    background: #e2e8f0;
+    background: var(--bg-app);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1073,42 +1105,37 @@ main {
 }
 
 .toggle-sidebar {
-    /* DESIGN.md §2: sits in the left end of the preview toolbar (which reserves
-       68px of left padding) and slides to the screen corner when closed. */
     position: fixed;
     top: 12px;
     left: calc(var(--sidebar-width) + 12px);
     z-index: 100;
     width: 40px;
     height: 40px;
-    border-radius: 50%;
+    border-radius: var(--radius-control);
     background: var(--primary-fill);
     color: white;
     border: none;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s, box-shadow 0.2s;
-    font-size: 1.1rem;
+    transition: left 0.25s ease, transform 0.2s, box-shadow 0.2s;
+    font-size: 1rem;
 }
 body.sidebar-closed .toggle-sidebar { left: 12px; }
 
 .toggle-sidebar:hover {
-    transform: scale(1.08);
-    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.45);
+    background: var(--primary-fill-hover);
 }
 
 .preview-toolbar {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
     min-height: 65px;
-    padding: 10px 20px 10px 68px;
-    /* Page tabs sit on the left; the preview tools (Diagrams + zoom) group on
-       the right behind a single divider. Wraps rather than pushing the zoom
-       controls off-screen when a wide sidebar leaves the preview narrow. */
+    padding: 10px 20px 10px 68px;   /* left clears the sidebar toggle */
     display: flex;
+    /* Wraps the zoom group onto a second row rather than pushing it off-screen
+       when a wide sidebar leaves the preview narrow (DESIGN.md §3). */
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
@@ -1124,10 +1151,11 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 }
 
 .page-tabs {
+    margin: 0 auto;           /* centred between the toggle and the zoom group */
     display: flex;
     background: var(--input-bg);
     padding: 4px;
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     gap: 4px;
     border: 1px solid var(--border);
 }
@@ -1144,7 +1172,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     font-size: 0.85rem;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 8px;
     transition: 0.15s;
     font-family: inherit;
 }
@@ -1296,11 +1324,13 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 .zoom-btn {
     background: var(--bg-panel);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     width: 36px;
     height: 36px;
+    flex-shrink: 0;
     cursor: pointer;
     color: var(--text-muted);
+    font-size: 0.85rem;
     transition: 0.2s;
     display: flex;
     align-items: center;
@@ -2038,7 +2068,7 @@ table.mode-cw td.cell.empty {
     color: white;
 }
 
-/* #818cf8 on the dark --primary-light (#3730a3) is only 3.3:1 */
+/* #5fc4bb on the dark --primary-light (#144a48) is only 3.3:1 */
 [data-theme="dark"] .action-link:not(:hover) { color: var(--primary-hover); }
 
 .input-inline {
@@ -2164,7 +2194,7 @@ table.mode-cw td.cell.empty {
     outline: none;
     background: transparent;
     border-color: var(--primary-light);
-    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+    box-shadow: 0 0 0 2px rgba(13, 110, 110, 0.2);
 }
 
 .notes-clue-length {
@@ -2244,14 +2274,6 @@ table.mode-cw td.cell.empty {
     outline-offset: 2px;
 }
 
-/* Brand-band focus rings (DESIGN.md §3). They must live in this layer: the
-   global rule above is in @layer utils, the last layer, so a rule in any
-   earlier layer loses to it and the ring comes out indigo on indigo. */
-.brand-actions button:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-}
-.brand-actions .brand-action--danger:focus-visible { outline-color: #fecaca; }
 
 @media print {
     aside, .preview-toolbar, .page-tabs, #loading-overlay,
@@ -2287,7 +2309,7 @@ table.mode-cw td.cell.empty {
     width: 100%;
     padding: 10px 16px;
     margin-top: 8px;
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    background: linear-gradient(135deg, #0d6e6e 0%, #7c3aed 100%);
     color: #fff;
     border: none;
     border-radius: var(--radius);
@@ -2471,7 +2493,6 @@ table.mode-cw td.cell.empty {
 .filter-label {
     font-size: 0.68rem;
     font-weight: 700;
-    text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-muted);
 }
@@ -2900,10 +2921,10 @@ table.mode-cw td.cell.empty {
 .katex-nowrap { white-space: nowrap; }
 
 /* Dark mode additions */
-[data-theme="dark"] .filter-bar { background: #0f172a; }
+[data-theme="dark"] .filter-bar { background: var(--bg-app); }
 [data-theme="dark"] .filter-select,
-[data-theme="dark"] .wm-select { background: var(--input-bg); color: #f8fafc; border-color: var(--border-control); }
-[data-theme="dark"] .problem-item { background: #1e293b; border-color: var(--border); }
+[data-theme="dark"] .wm-select { background: var(--input-bg); color: var(--text-main); border-color: var(--border-control); }
+[data-theme="dark"] .problem-item { background: var(--bg-panel); border-color: var(--border); }
 
 /* ─── Per-question action buttons (reroll / lock) ─────────────────────── */
 .problem-item { position: relative; }
@@ -2989,7 +3010,7 @@ table.mode-cw td.cell.empty {
 .stage-btn:last-child { border-right: none; }
 .stage-btn input[type="radio"] { display: none; }
 .stage-btn:hover:not(:has(input:checked)) {
-    background: var(--hover-bg, rgba(99,102,241,0.06));
+    background: var(--hover-bg, rgba(13, 110, 110,0.06));
     color: var(--text-main);
 }
 .stage-btn:has(input:checked) {
@@ -3003,7 +3024,7 @@ table.mode-cw td.cell.empty {
     font-weight: 400;
     opacity: 0.9;   /* 0.8 left Yr 9–10 at 4.4:1 */
 }
-[data-theme="dark"] .stage-btn { background: #1e293b; color: var(--text-muted); }
+[data-theme="dark"] .stage-btn { background: var(--bg-panel); color: var(--text-muted); }
 [data-theme="dark"] .stage-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
 
 /* Strand section heading inside topic list — NESA syllabus grouping
@@ -3018,7 +3039,6 @@ table.mode-cw td.cell.empty {
     font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--text-muted);
     padding: 12px 4px 4px;
     margin-top: 6px;
@@ -3069,8 +3089,8 @@ table.mode-cw td.cell.empty {
     flex-shrink: 0;
 }
 [data-theme="dark"] .strand-count {
-    color: #a5b4fc;
-    background: rgba(99,102,241,0.18);
+    color: #8ad8d0;
+    background: rgba(13, 110, 110,0.18);
 }
 
 /* Topic toggle rows in sidebar */
@@ -3095,7 +3115,7 @@ table.mode-cw td.cell.empty {
 }
 
 .topic-toggle-row:hover {
-    background: var(--surface-hover, rgba(99,102,241,0.08));
+    background: var(--surface-hover, rgba(13, 110, 110,0.08));
     border-color: var(--border);
 }
 
@@ -3157,14 +3177,14 @@ table.mode-cw td.cell.empty {
     font-weight: 700;
     padding: 1px 5px;
     cursor: default;
-    background: rgba(99,102,241,0.10);
-    color: #4338ca;   /* #6366f1 on this tint was 3.6:1 */
-    border: 1px solid rgba(99,102,241,0.22);
+    background: rgba(13, 110, 110,0.10);
+    color: #095757;   /* #0d6e6e on this tint was 3.6:1 */
+    border: 1px solid rgba(13, 110, 110,0.22);
 }
 [data-theme="dark"] .outcome-chip {
-    background: rgba(99,102,241,0.18);
-    color: #a5b4fc;
-    border-color: rgba(99,102,241,0.35);
+    background: rgba(13, 110, 110,0.18);
+    color: #8ad8d0;
+    border-color: rgba(13, 110, 110,0.35);
 }
 
 /* ---- NESA Outcomes panel --------------------------------- */
@@ -3204,7 +3224,7 @@ table.mode-cw td.cell.empty {
 .outcomes-count-badge {
     font-size: 10px;
     font-weight: 700;
-    background: #4f46e5;
+    background: #0d6e6e;
     color: #fff;
     border-radius: 20px;
     padding: 0 6px;
@@ -3226,7 +3246,7 @@ table.mode-cw td.cell.empty {
     align-items: flex-start;
     transition: background 0.12s;
 }
-.outcome-row:hover { background: rgba(99,102,241,0.06); }
+.outcome-row:hover { background: rgba(13, 110, 110,0.06); }
 
 /* Outcome focus button — shown on hover */
 .outcome-focus-btn {
@@ -3234,7 +3254,7 @@ table.mode-cw td.cell.empty {
     margin-left: auto;
     padding: 2px 5px;
     font-size: 10px;
-    border: 1px solid rgba(99,102,241,0.3);
+    border: 1px solid rgba(13, 110, 110,0.3);
     border-radius: 4px;
     background: transparent;
     color: var(--chip-indigo-text);
@@ -3244,13 +3264,13 @@ table.mode-cw td.cell.empty {
     white-space: nowrap;
 }
 .outcome-row:hover .outcome-focus-btn { opacity: 1; }
-[data-theme="dark"] .outcome-focus-btn { color: #a5b4fc; border-color: rgba(165,180,252,0.3); }
+[data-theme="dark"] .outcome-focus-btn { color: #8ad8d0; border-color: rgba(165,180,252,0.3); }
 
 /* Outcome filter checkbox */
 .outcome-filter-chk {
     flex-shrink: 0;
     margin-top: 3px;
-    accent-color: #6366f1;
+    accent-color: #0d6e6e;
     width: 13px;
     height: 13px;
     cursor: pointer;
@@ -3264,8 +3284,8 @@ table.mode-cw td.cell.empty {
     font-size: 11px;
     font-weight: 500;
     color: var(--chip-indigo-text);
-    background: rgba(99,102,241,0.08);
-    border: 1px solid rgba(99,102,241,0.22);
+    background: rgba(13, 110, 110,0.08);
+    border: 1px solid rgba(13, 110, 110,0.22);
     border-radius: 6px;
     padding: 5px 8px;
     margin-bottom: 4px;
@@ -3276,7 +3296,7 @@ table.mode-cw td.cell.empty {
 .outcome-filter-clear {
     margin-left: auto;
     background: none;
-    border: 1px solid rgba(99,102,241,0.35);
+    border: 1px solid rgba(13, 110, 110,0.35);
     border-radius: 4px;
     color: var(--chip-indigo-text);
     font-size: 10px;
@@ -3284,9 +3304,9 @@ table.mode-cw td.cell.empty {
     cursor: pointer;
     transition: background 0.12s;
 }
-.outcome-filter-clear:hover { background: rgba(99,102,241,0.12); }
-[data-theme="dark"] .outcome-filter-notice { color: #a5b4fc; background: rgba(99,102,241,0.12); border-color: rgba(99,102,241,0.30); }
-[data-theme="dark"] .outcome-filter-clear { color: #a5b4fc; border-color: rgba(99,102,241,0.40); }
+.outcome-filter-clear:hover { background: rgba(13, 110, 110,0.12); }
+[data-theme="dark"] .outcome-filter-notice { color: #8ad8d0; background: rgba(13, 110, 110,0.12); border-color: rgba(13, 110, 110,0.30); }
+[data-theme="dark"] .outcome-filter-clear { color: #8ad8d0; border-color: rgba(13, 110, 110,0.40); }
 
 /* Pill variant — outcomes panel list (color set by parent .outcome-wm or default) */
 .outcome-code-pill {
@@ -3295,11 +3315,11 @@ table.mode-cw td.cell.empty {
     margin-top: 1px;
 }
 .outcome-wm .outcome-code-pill  { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
-.outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(99,102,241,0.10); color: var(--chip-indigo-text); border: 1px solid rgba(99,102,241,0.22); }
+.outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(13, 110, 110,0.10); color: var(--chip-indigo-text); border: 1px solid rgba(13, 110, 110,0.22); }
 [data-theme="dark"] .outcome-wm .outcome-code-pill { background: #14532d; color: #4ade80; border-color: #166534; }
-[data-theme="dark"] .outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(99,102,241,0.18); color: #a5b4fc; border-color: rgba(99,102,241,0.35); }
-[data-theme="dark"] .outcome-row:hover { background: rgba(99,102,241,0.12); }
-[data-theme="dark"] .outcomes-count-badge { background: rgba(165,180,252,0.2); color: #a5b4fc; }
+[data-theme="dark"] .outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(13, 110, 110,0.18); color: #8ad8d0; border-color: rgba(13, 110, 110,0.35); }
+[data-theme="dark"] .outcome-row:hover { background: rgba(13, 110, 110,0.12); }
+[data-theme="dark"] .outcomes-count-badge { background: rgba(95, 196, 187,0.2); color: #8ad8d0; }
 .outcome-text { flex: 1; }
 .outcome-content-label {
     font-size: 11.5px;
@@ -3343,7 +3363,7 @@ table.mode-cw td.cell.empty {
 /* Per-topic question count — muted teal pill shown after generation */
 .topic-qcount {
     font-weight: 500;
-    background: rgba(16,185,129,0.10);
+    background: #e2f4ec;
     color: #047857;   /* #059669 on this tint was 3.2:1 */
     border-color: rgba(16,185,129,0.20);
 }
@@ -3373,12 +3393,12 @@ table.mode-cw td.cell.empty {
     margin-left: 4px;
     background: var(--primary-light);
     color: var(--primary);
-    border-color: rgba(99,102,241,0.22);
+    border-color: rgba(13, 110, 110,0.22);
 }
 [data-theme="dark"] .path-badge {
-    background: rgba(99,102,241,0.18);
-    color: #a5b4fc;
-    border-color: rgba(99,102,241,0.35);
+    background: rgba(13, 110, 110,0.18);
+    color: #8ad8d0;
+    border-color: rgba(13, 110, 110,0.35);
 }
 
 /* Stage 5.3 Path divider inside a topic's sub-op accordion — separates NESA
@@ -3394,12 +3414,12 @@ table.mode-cw td.cell.empty {
     letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--primary);
-    border-top: 1px dashed rgba(99,102,241,0.30);
+    border-top: 1px dashed rgba(13, 110, 110,0.30);
 }
 .subop-path-divider i { font-size: 9px; opacity: 0.8; }
 [data-theme="dark"] .subop-path-divider {
-    color: #a5b4fc;
-    border-top-color: rgba(165,180,252,0.30);
+    color: #8ad8d0;
+    border-top-color: rgba(95, 196, 187,0.30);
 }
 
 /* Stage 4 review divider (Stage 5 only): Stage 4 ops, unticked by default.
@@ -3427,7 +3447,6 @@ table.mode-cw td.cell.empty {
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.07em;
-    text-transform: uppercase;
     color: var(--text-muted, #64748b);
 }
 .subop-group-heading:first-child { margin-top: 2px; }
@@ -3438,11 +3457,11 @@ table.mode-cw td.cell.empty {
     padding: 5px 10px;
     border-radius: 6px;
     background: var(--primary-light);
-    border: 1px solid rgba(99,102,241,0.18);
+    border: 1px solid rgba(13, 110, 110,0.18);
 }
 [data-theme="dark"] .path-toggle {
-    background: rgba(99,102,241,0.10);
-    border-color: rgba(99,102,241,0.28);
+    background: rgba(13, 110, 110,0.10);
+    border-color: rgba(13, 110, 110,0.28);
 }
 .path-toggle .sub-op-name { font-size: 12px; }
 
@@ -3495,7 +3514,7 @@ table.mode-cw td.cell.empty {
 .topic-subtypes {
     padding: 2px 0 4px 16px;
     margin-left: 16px;
-    border-left: 2px solid rgba(99,102,241,0.10);
+    border-left: 2px solid rgba(13, 110, 110,0.10);
     display: none;
 }
 
@@ -3511,7 +3530,7 @@ table.mode-cw td.cell.empty {
     transition: background 0.15s;
 }
 .sub-op-row:hover {
-    background: var(--surface-hover, rgba(99,102,241,0.06));
+    background: var(--surface-hover, rgba(13, 110, 110,0.06));
     color: var(--text-main);
 }
 .sub-op-row input[type="checkbox"] {
@@ -3814,13 +3833,13 @@ table.mode-cw td.cell.empty {
     transition: background 0.25s, transform 0.15s, box-shadow 0.15s;
     font-family: inherit;
 }
-#btn-generate:hover:not(:disabled) { background: var(--primary-fill-hover); transform: translateY(-1px); box-shadow: 0 4px 8px -2px rgba(79,70,229,0.35); }
+#btn-generate:hover:not(:disabled) { background: var(--primary-fill-hover); transform: translateY(-1px); box-shadow: 0 4px 8px -2px rgba(13, 110, 110,0.35); }
 #btn-generate:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
 #btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
 #btn-generate.no-topics { background: #94a3b8; }
 #btn-generate.no-topics:hover { background: #7c8fa3; }
 [data-theme="dark"] #btn-generate.no-topics { background: #475569; }
-[data-theme="dark"] #btn-generate.no-topics:hover { background: #334155; }
+[data-theme="dark"] #btn-generate.no-topics:hover { background: var(--border); }
 #btn-generate.pending { background: #b45309; }   /* white on #d97706 was 3.2:1 */
 #btn-generate.pending:hover { background: #b45309; }
 [data-theme="dark"] #btn-generate.pending { background: #b45309; }
@@ -3835,15 +3854,15 @@ table.mode-cw td.cell.empty {
 }
 
 [data-theme="dark"] .topic-toggle-row:hover {
-    background: rgba(99,102,241,0.12);
+    background: rgba(13, 110, 110,0.12);
 }
 
 [data-theme="dark"] .sub-op-row:hover {
-    background: rgba(99,102,241,0.12);
+    background: rgba(13, 110, 110,0.12);
 }
 
 [data-theme="dark"] .topic-subtypes {
-    border-left: 2px solid rgba(99,102,241,0.15);
+    border-left: 2px solid rgba(13, 110, 110,0.15);
     margin-left: 16px;
 }
 
@@ -3857,9 +3876,9 @@ table.mode-cw td.cell.empty {
 
 /* ---- Outcomes worksheet header (above questions) ----------- */
 .outcomes-ws-header {
-    border: 1px solid rgba(99,102,241,0.22);
+    border: 1px solid rgba(13, 110, 110,0.22);
     border-radius: 7px;
-    background: rgba(99,102,241,0.04);
+    background: rgba(13, 110, 110,0.04);
     padding: 0;
     margin-bottom: 10px;
 }
@@ -3880,7 +3899,7 @@ table.mode-cw td.cell.empty {
     content: '▾';
     margin-left: auto;
     font-size: 12px;
-    color: #6366f1;
+    color: #0d6e6e;
     transition: transform 0.18s;
     line-height: 1;
 }
@@ -3888,7 +3907,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .outcomes-ws-count {
     font-size: 10px;
     font-weight: 700;
-    background: #4f46e5;
+    background: #0d6e6e;
     color: #fff;
     border-radius: 20px;
     padding: 0 6px;
@@ -3922,9 +3941,9 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     font-family: 'Courier New', monospace;
     font-size: 7.5px;
     font-weight: 700;
-    background: rgba(99,102,241,0.10);
+    background: rgba(13, 110, 110,0.10);
     color: var(--chip-indigo-text);
-    border: 1px solid rgba(99,102,241,0.22);
+    border: 1px solid rgba(13, 110, 110,0.22);
     border-radius: 3px;
     padding: 1px 4px;
     letter-spacing: 0.02em;
@@ -3938,14 +3957,14 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .outcomes-ws-desc strong { font-weight: 600; color: var(--text, #0f172a); }
 
 [data-theme="dark"] .outcomes-ws-header {
-    border-color: rgba(99,102,241,0.30);
-    background: rgba(99,102,241,0.08);
+    border-color: rgba(13, 110, 110,0.30);
+    background: rgba(13, 110, 110,0.08);
 }
-[data-theme="dark"] .outcomes-ws-title { color: #a5b4fc; }
+[data-theme="dark"] .outcomes-ws-title { color: #8ad8d0; }
 [data-theme="dark"] .outcomes-ws-pill {
-    background: rgba(99,102,241,0.18);
-    color: #a5b4fc;
-    border-color: rgba(99,102,241,0.35);
+    background: rgba(13, 110, 110,0.18);
+    color: #8ad8d0;
+    border-color: rgba(13, 110, 110,0.35);
 }
 [data-theme="dark"] .outcomes-ws-row--wm .outcomes-ws-pill {
     background: #14532d;
@@ -3963,18 +3982,18 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     font-size: 7px;
     font-weight: 700;
     letter-spacing: 0.03em;
-    background: rgba(99,102,241,0.08);
-    color: #4338ca;
-    border: 1px solid rgba(99,102,241,0.20);
+    background: rgba(13, 110, 110,0.08);
+    color: #095757;
+    border: 1px solid rgba(13, 110, 110,0.20);
     border-radius: 3px;
     padding: 1px 4px;
     line-height: 1.5;
     white-space: nowrap;
 }
 [data-theme="dark"] .q-outcome-chip {
-    background: rgba(99,102,241,0.15);
-    color: #a5b4fc;
-    border-color: rgba(99,102,241,0.32);
+    background: rgba(13, 110, 110,0.15);
+    color: #8ad8d0;
+    border-color: rgba(13, 110, 110,0.32);
 }
 
 /* ─── The worksheet is paper ──────────────────────────────────────────────
@@ -3984,9 +4003,9 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
    var()-based rule inside .page at once; the few hard-coded dark overrides above
    are countered individually below. */
 [data-theme="dark"] .page {
-    --primary: #4f46e5;
-    --primary-hover: #4338ca;
-    --primary-light: #e0e7ff;
+    --primary: #0d6e6e;
+    --primary-hover: #095757;
+    --primary-light: #d3ebe8;
     --bg-panel: #ffffff;
     --border: #cbd5e1;
     --text-main: #0f172a;
@@ -4005,12 +4024,12 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 [data-theme="dark"] .page .geo-diagram-svg text { stroke: #ffffff; }
 [data-theme="dark"] .page .problem-clue em { color: #0f766e; }
 [data-theme="dark"] .page .key-worked { color: #475569; }
-[data-theme="dark"] .page .outcomes-ws-header { border-color: rgba(99,102,241,0.22); background: rgba(99,102,241,0.04); }
-[data-theme="dark"] .page .outcomes-ws-title { color: #4f46e5; }
-[data-theme="dark"] .page .outcomes-ws-pill { background: rgba(99,102,241,0.10); color: #4f46e5; border-color: rgba(99,102,241,0.25); }
+[data-theme="dark"] .page .outcomes-ws-header { border-color: rgba(13, 110, 110,0.22); background: rgba(13, 110, 110,0.04); }
+[data-theme="dark"] .page .outcomes-ws-title { color: #0d6e6e; }
+[data-theme="dark"] .page .outcomes-ws-pill { background: rgba(13, 110, 110,0.10); color: #0d6e6e; border-color: rgba(13, 110, 110,0.25); }
 [data-theme="dark"] .page .outcomes-ws-row--wm .outcomes-ws-pill { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
 [data-theme="dark"] .page .outcomes-ws-desc strong { color: #0f172a; }
-[data-theme="dark"] .page .q-outcome-chip { background: rgba(99,102,241,0.08); color: #4338ca; border-color: rgba(99,102,241,0.20); }
+[data-theme="dark"] .page .q-outcome-chip { background: rgba(13, 110, 110,0.08); color: #095757; border-color: rgba(13, 110, 110,0.20); }
 
 
 /* ── Narrow phones (≤ 480 px) ────────────────────────────────────────────
@@ -4036,7 +4055,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .pro-badge {
     display: inline-flex;
     align-items: center;
-    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    background: linear-gradient(135deg, #0d6e6e, #7c3aed);
     color: #fff;
     font-size: 9px;
     font-weight: 800;
@@ -4127,8 +4146,8 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
    Upsell Upgrade Strip
    ============================================================= */
 .upsell-strip {
-    background: linear-gradient(135deg, rgba(79,70,229,.06), rgba(139,92,246,.06));
-    border: 1px solid rgba(99,102,241,.2);
+    background: linear-gradient(135deg, rgba(13, 110, 110,.06), rgba(139,92,246,.06));
+    border: 1px solid rgba(13, 110, 110,.2);
     border-radius: 8px;
     padding: 12px 14px;
     margin-top: 12px;
@@ -4148,7 +4167,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 }
 .upsell-strip .upsell-btn {
     align-self: flex-start;
-    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    background: linear-gradient(135deg, #0d6e6e, #7c3aed);
     color: #fff;
     border: none;
     border-radius: 6px;
@@ -4328,7 +4347,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     font-size: 10px;
     font-weight: 700;
     letter-spacing: .06em;
-    text-transform: uppercase;
     color: var(--text-muted);
     margin-bottom: 6px;
     padding-bottom: 4px;
@@ -4412,86 +4430,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
    ================================================================ */
 @layer components {
 
-/* ─── Brand header — indigo gradient ────────────────────────── */
-.brand {
-    background: var(--brand-gradient);
-    padding: 14px 16px 14px 20px;
-    border-bottom: none;
-}
-.brand h1            { color: #fff; font-size: 1.1rem; }
-.brand .brand-icon   { background: rgba(255,255,255,0.2); box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-radius: 9px; }
-.brand-actions-sep   { background: rgba(255,255,255,0.18); }
-.brand-actions button {
-    color: rgba(255,255,255,0.7);
-    background: transparent;
-    border-color: transparent;
-}
-.brand-actions button:hover {
-    color: #fff;
-    background: rgba(255,255,255,0.15);
-    border-color: rgba(255,255,255,0.2);
-}
-[data-theme="dark"] .brand {
-    background: var(--brand-gradient);
-}
-
-/* ─── Nav tabs — pill / capsule style ───────────────────────── */
-.nav-tabs {
-    padding: 7px 10px;
-    background: var(--bg-app);
-    border-bottom: 1px solid var(--border);
-    gap: 3px;
-}
-.nav-tab {
-    padding: 7px 10px;
-    border-radius: 7px;
-    border-bottom: none;
-    font-size: 0.79rem;
-    gap: 6px;
-    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
-}
-.nav-tab:hover {
-    background: rgba(79,70,229,0.08);
-    color: var(--text-main);
-}
-.nav-tab.active {
-    background: var(--bg-panel);
-    color: var(--primary);
-    border-bottom: none;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 0 0 1px var(--border);
-}
-[data-theme="dark"] .nav-tabs   { background: #080d18; }
-[data-theme="dark"] .nav-tab:hover { background: rgba(165,180,252,0.08); color: var(--text-main); }
-[data-theme="dark"] .nav-tab.active {
-    background: #1e293b;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.35), 0 0 0 1px var(--border);
-}
-
-/* ─── Scroll area — slightly tighter padding ─────────────────── */
-.scroll-area { padding: 14px 16px; }
-
-/* ─── Section labels — text + trailing hairline rule ─────────── */
-.section-label {
-    display: flex;
-    align-items: center;
-    margin: 16px 0 8px;
-    gap: 6px;
-    font-size: 0.66rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--text-muted);
-    font-family: inherit;
-}
-.section-label::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-    opacity: 0.65;
-}
-.section-label i { font-size: 9px; opacity: 0.6; }
-
 /* ─── Seed row — subtle inset card ───────────────────────────── */
 .seed-row {
     display: flex;
@@ -4510,8 +4448,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .seed-row label {
     font-size: 11px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     color: var(--text-muted);
     white-space: nowrap;
     margin: 0;
@@ -4609,12 +4545,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     line-height: 1.7;
 }
 
-/* ─── Footer actions — subtle top shadow ────────────────────── */
-.footer-actions {
-    padding: 12px 16px;
-    gap: 8px;
-    box-shadow: 0 -2px 12px rgba(0,0,0,0.07);
-}
 
 /* ─── Setting card summary — slightly tighter type ───────────── */
 .card-header-inner { font-size: 0.83rem; font-weight: 700; }
@@ -4622,13 +4552,5 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 /* ─── Setting card — thicker left accent when open ───────────── */
 details.setting-card[open] { border-left-width: 3px; }
 
-/* ─── Brand band danger state (DESIGN.md §3) ────────────────
-   Dark red vanishes on the indigo gradient. Focus rings: see @layer utils. */
-.brand-actions .brand-action--danger:hover,
-.brand-actions .brand-action--danger:focus-visible {
-    color: #fecaca;
-    background: rgba(239, 68, 68, 0.25);
-    border-color: rgba(254, 202, 202, 0.35);
-}
 
 } /* end @layer components (sidebar refresh) */
