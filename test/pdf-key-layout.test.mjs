@@ -1,0 +1,41 @@
+// =============================================================
+// test/pdf-key-layout.test.mjs — answer key and mean notation in the PDF.
+//
+//  - x̄ (\overline{x}) is drawn as a letter with a rule over it, not as the text "x-bar".
+//  - The answer key prints every worked solution in full: no two-line cap, no ellipsis.
+// =============================================================
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { jsPDF } from 'jspdf';
+import { drawSup, measureSup } from '../pdf/pdfHelpers.js';
+import { runExport, FIXTURE_KEYS } from './_pdfHarness.mjs';
+
+test('mean notation: x̄ is one barred letter, drawn with a rule (no "x-bar" text)', () => {
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    const texts = [];
+    const lines = [];
+    const origText = doc.text.bind(doc);
+    const origLine = doc.line.bind(doc);
+    doc.text = (t, ...rest) => { texts.push(String(t)); return origText(t, ...rest); };
+    doc.line = (...args) => { lines.push(args); return origLine(...args); };
+    drawSup(doc, 'x̄ = sum ÷ n', 20, 30, 9);
+    assert.ok(!texts.join('').includes('-bar'), `texts: ${JSON.stringify(texts)}`);
+    assert.equal(texts[0], 'x', 'the letter is drawn on its own');
+    assert.ok(lines.length >= 1, 'a rule is drawn over the letter');
+    const [x1, y1, x2, y2] = lines[0];
+    assert.equal(y1, y2, 'the rule is horizontal');
+    assert.ok(y1 < 30 && y1 > 30 - 9 * 0.3528, 'the rule sits just above the capital height');
+    assert.ok(x1 >= 20 && x2 <= 20 + doc.getTextWidth('x') + 0.5, 'the rule spans the letter only');
+    // Width used for layout matches what is drawn.
+    assert.ok(Math.abs(measureSup(doc, 'x̄ = sum ÷ n', 9) - doc.getTextWidth('x = sum ÷ n')) < 0.6);
+});
+
+test('answer key: worked solutions are printed in full (no ellipsis, no two-line cap)', () => {
+    const fixture = FIXTURE_KEYS[0];
+    const out = runExport({ fixture, count: 10, settings: { keyShowWorked: true }, outcomesHeader: false });
+    const keyText = out.pages.map(p => p.text.join(' ')).find(t => /ANSWER KEY/.test(t)) || '';
+    assert.ok(keyText.length > 0, 'the key page was drawn');
+    assert.ok(!keyText.includes('…'), 'no ellipsis cuts a clue or worked solution short');
+});

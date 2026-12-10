@@ -202,7 +202,9 @@ const _SYMBOL_RE = new RegExp(
     '[' + [...new Set([...Object.keys(SYMBOL_FONT_CODE), ...Object.keys(_WINANSI_MAP), '□', '√'])].map(_escRe).join('') + ']|\\u0304'
 );
 const _SUB_RE = /_\(/;
-const _needsRich = s => _SUP_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '');
+const _needsRich = s => _SUP_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '') || _BAR_RE.test(s || '');
+// Combining macron (U+0304): x̄. The font has no glyph for it, so it is drawn as a rule over the letter.
+const _BAR_RE = /\u0304/;
 
 /** True when the string contains a superscript glyph or a "^(…)" caret run. */
 export function hasSuperscript(s) { return _SUP_RE.test(s || '') || _CARET_RE.test(s || ''); }
@@ -234,6 +236,11 @@ function _superscriptRuns(s) {
         }
         if (ch === '√') { flush(); runs.push({ radical: true }); continue; }
         if (ch === '□') { flush(); runs.push({ box: true }); continue; }
+        if (ch === '\u0304') {
+            // Overline on the letter before it (x̄): that letter becomes its own barred run.
+            if (!sup && buf) { const prev = buf.slice(-1); buf = buf.slice(0, -1); flush(); runs.push({ bar: prev }); }
+            continue;
+        }
         if (ch in SYMBOL_FONT_CODE) { flush(); runs.push({ sym: SYMBOL_FONT_CODE[ch] }); continue; }
         const isSup = _SUP_RE.test(ch);
         if (isSup) { push(true, _SUP_DOWN[ch] || ch); }
@@ -347,6 +354,8 @@ export function measureSup(doc, text, fontSizePt) {
             doc.setFontSize(fontSizePt * _SUP_SCALE);
             w += doc.getTextWidth(run.text);
             doc.setFontSize(fontSizePt);
+        } else if (run.bar) {
+            w += doc.getTextWidth(run.bar);
         } else {
             w += doc.getTextWidth(run.text);
         }
@@ -383,6 +392,15 @@ export function drawSup(doc, text, x, y, fontSizePt) {
             doc.text(run.text, cx, y - rise);
             cx += doc.getTextWidth(run.text);
             doc.setFontSize(fontSizePt);
+        } else if (run.bar) {
+            const bw = doc.getTextWidth(run.bar);
+            doc.text(run.bar, cx, y);
+            const yBar = y - fontSizePt * 0.352778 * _CAP - 0.6;
+            const dc = _currentDrawColor(doc);
+            if (dc) doc.setDrawColor(...dc);
+            doc.setLineWidth(0.12);
+            doc.line(cx + 0.2, yBar, cx + bw - 0.2, yBar);
+            cx += bw;
         } else {
             doc.text(run.text, cx, y);
             cx += doc.getTextWidth(run.text);
