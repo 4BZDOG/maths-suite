@@ -118,3 +118,28 @@ export function spectrumLabel(layout) {
     const tail = layout.openEnd ? ', heading towards A, not guaranteed' : '';
     return `Difficulty spectrum: ${parts.join(' to ')}${tail}`;
 }
+
+const BAND_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+/**
+ * Grade label for a question type in the sidebar. Every question type uses the same
+ * three difficulty bands, so the label is one shared model. `text` reads e.g.
+ * "E–D · C–B · towards A"; `title` gives each band's stops and profiles for hover.
+ *
+ * @param {'Stage 4'|'Stage 5'} [stage='Stage 4']
+ * @returns {{ text: string, title: string }}
+ */
+export function gradeBandChip(stage = 'Stage 4') {
+    const layouts = SPECTRUM_BANDS.map(band => spectrumLayout(band, [], stage));
+    const text = layouts
+        .map(l => (l.openEnd ? `towards ${l.stops.map(s => s.grade).join('')}` : l.stops.map(s => s.grade).join('–')))
+        .join(' · ');
+    const title = layouts
+        .map(l => {
+            const stops = l.stops.map(s => `${s.grade} ${s.word} (${s.profile})`).join(' to ');
+            const tail = l.openEnd ? ', heading towards A, not guaranteed' : '';
+            return `${BAND_NAMES[l.band]}: ${stops}${tail}`;
+        })
+        .join('\n');
+    return { text, title };
+}

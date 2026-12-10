@@ -3,7 +3,7 @@
 // (pdf/pdfSpectrum.js), so these pin what both renderers receive.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPECTRUM_BANDS, GRADE_WORDS, GRADE_PROFILES, spectrumLayout, spectrumLabel } from '../core/spectrum.js';
+import { SPECTRUM_BANDS, GRADE_WORDS, GRADE_PROFILES, spectrumLayout, spectrumLabel, gradeBandChip } from '../core/spectrum.js';
 import { renderSpectrumHtml } from '../renderers/spectrum.js';
 
 test('grade words are the NESA Common Grade Scale descriptors, one per grade', () => {
@@ -134,4 +134,21 @@ test('the stage reaches the preview markup', () => {
 
 test('a band with no layout renders nothing', () => {
     assert.equal(renderSpectrumHtml(null), '');
+});
+
+test('the sidebar grade label gives each band its grades, and Hard only heads towards A', () => {
+    assert.equal(gradeBandChip('Stage 4').text, 'E–D · C–B · towards A');
+    assert.equal(gradeBandChip('Stage 5').text, 'E–D · C–B · towards A');
+});
+
+test('the sidebar grade label titles spell out each band with its descriptors', () => {
+    const { title } = gradeBandChip('Stage 4');
+    assert.equal(title.split('\n').length, 3, 'one line per band');
+    assert.equal(title.split('\n')[0], 'Easy: E Elementary (guided, recognition) to D Basic (scaffolded, single-step)');
+    assert.equal(title.split('\n')[2], 'Hard: A Extensive (unfamiliar, multi-step), heading towards A, not guaranteed');
+    assert.match(gradeBandChip('Stage 5').title, /Easy: E Elementary \(identification\)/);
+});
+
+test('the sidebar grade label defaults to Stage 4', () => {
+    assert.deepEqual(gradeBandChip(), gradeBandChip('Stage 4'));
 });

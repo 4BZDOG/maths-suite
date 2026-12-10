@@ -446,6 +446,10 @@ it). Layout tests: `test/spectrum.test.mjs`.
   reads each row's `data-ac`). The selection is kept in memory only, not saved. The row chips come
   from `codeChipsFor(…, { systems })`, so another code system needs its own picker. The outcome
   accordion (`renderOutcomes`) still lists AC codes as text lines.
+- **Grade bands on question types** (`gradeBandChip(stage)` in `core/spectrum.js`): each sidebar
+  sub-op row ends with a `.grade-band` label, e.g. "E–D · C–B · towards A", and its `title` gives
+  the descriptors per band. Every question type uses the same three bands, so the label is one
+  shared model, not a per-type table. `test/spectrum.test.mjs` pins the text and titles.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;
