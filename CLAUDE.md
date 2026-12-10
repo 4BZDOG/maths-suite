@@ -439,6 +439,13 @@ it). Layout tests: `test/spectrum.test.mjs`.
   NESA code to its codes. The "Curriculum codes" card in the sidebar builds one row per
   system from the registry, so no HTML change is needed. `test/code-systems.test.mjs` covers
   the registry, legacy migration and a fake third system.
+- **Sidebar AC picker** (`core/acFilter.js`, `test/ac-filter.test.mjs`): topic rows show the
+  NESA chips plus one compact `AC N` count pill (its title lists the codes), never the long AC
+  strings. Each expanded topic has a "Filter by AC code" disclosure (`details.ac-filter`) with one
+  checkbox per code. Ticked codes hide the sub-op rows that teach none of them (`_applyAcFilter`
+  reads each row's `data-ac`). The selection is kept in memory only, not saved. The row chips come
+  from `codeChipsFor(…, { systems })`, so another code system needs its own picker. The outcome
+  accordion (`renderOutcomes`) still lists AC codes as text lines.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;

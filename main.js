@@ -11,6 +11,8 @@ import { renderProblemSet } from './renderers/problemSet.js';
 import { renderKeys } from './renderers/keys.js';
 import { renderSpectrumHtml } from './renderers/spectrum.js';
 import { CODE_SYSTEMS, CODE_SCOPES, codeVisible, anyCodeVisible, codeChipsFor } from './core/codeSystems.js';
+import { acTitleFor } from './core/acara.js';
+import { acCodesForOps, acCodesOfOp, acDescriptor } from './core/acFilter.js';
 import { SPECTRUM_BANDS, spectrumLayout } from './core/spectrum.js';
 import { autoTitle, autoSubtitle, isAutomatic, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
 
@@ -1163,6 +1165,14 @@ function _buildSubOpsPanels() {
         if (!container) return;
 
         let html = '';
+        const acCodes = _acPickerOn() ? _topicAcCodes(t) : [];
+        // Drop ticked codes the topic no longer teaches (stage change, AC switched off), so no row is left hidden.
+        const ticked = _acFilter.get(t);
+        if (ticked) {
+            for (const c of [...ticked]) if (!acCodes.includes(c)) ticked.delete(c);
+            if (!ticked.size) _acFilter.delete(t);
+        }
+        if (acCodes.length) html += _acPickerHtml(t, acCodes);
         if (core.length + path.length + review.length > 0) {
             const effective = _effectiveSubOpKeys(t);
             const renderRow = op => {
@@ -1170,7 +1180,7 @@ function _buildSubOpsPanels() {
                 const pathBadge = op.pathway === 'path'
                     ? ' <span class="path-badge" title="Path content: NESA 2022 Stage 5 Path focus area ' + op.outcome + '">Path</span>'
                     : '';
-                return `<label class="sub-op-row">
+                return `<label class="sub-op-row" data-ac="${acCodesOfOp(op).join(' ')}">
                     <input type="checkbox" id="subop-${topicId}-${op.key}" ${checked ? 'checked' : ''}
                            onchange="toggleSubOp('${escJsAttr(t)}', '${escJsAttr(op.key)}')">
                     <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${op.label}</span>${pathBadge}</span>
@@ -1197,8 +1207,62 @@ function _buildSubOpsPanels() {
 
         html += `<div id="outcomes-for-${topicId}" class="topic-outcomes-wrapper"></div>`;
         container.innerHTML = html;
+        _applyAcFilter(t);
     });
     _updateAllSubOpBadges();
+}
+
+/** The AC codes a topic's question types teach, for the current stage and Path setting. */
+function _topicAcCodes(t) {
+    const { core, path, review } = subOpTiers(t, state.stage, state.includePath);
+    return acCodesForOps([...core, ...path, ...review]);
+}
+
+/** The AC picker under a topic: a disclosure listing the topic's AC codes with their descriptors. */
+function _acPickerHtml(t, codes) {
+    const selected = _acFilter.get(t) ?? new Set();
+    const rows = codes.map(c =>
+        `<label class="ac-filter-row"><input type="checkbox" value="${esc(c)}"${selected.has(c) ? ' checked' : ''} ` +
+        `onchange="toggleAcFilter('${escJsAttr(t)}', '${escJsAttr(c)}', this.checked)">` +
+        `<span class="ac-filter-code">${esc(c)}</span><span class="ac-filter-text">${esc(acDescriptor(c))}</span></label>`
+    ).join('');
+    const count = selected.size ? ` · ${selected.size} selected` : '';
+    return `<details class="ac-filter"${selected.size ? ' open' : ''}>` +
+        `<summary>Filter by AC code${count}</summary><div class="ac-filter-list">${rows}</div></details>`;
+}
+
+/**
+ * Hide the question types under a topic that do not teach a ticked AC code, and
+ * any group heading or divider left with nothing under it. Nothing is hidden
+ * when no code is ticked.
+ */
+function _applyAcFilter(t) {
+    const panel = document.getElementById('subs-' + topicSlug(t));
+    if (!panel) return;
+    const selected = _acFilter.get(t) ?? new Set();
+    const SECTION = '.subop-group-heading, .subop-path-divider, .subop-review-divider';
+    panel.querySelectorAll('.sub-op-row').forEach(row => {
+        const codes = (row.dataset.ac || '').split(' ').filter(Boolean);
+        row.hidden = selected.size > 0 && !codes.some(c => selected.has(c));
+    });
+    panel.querySelectorAll(SECTION).forEach(heading => {
+        let visible = false;
+        for (let next = heading.nextElementSibling; next && !next.matches(SECTION); next = next.nextElementSibling) {
+            if (next.matches('.sub-op-row') && !next.hidden) visible = true;
+        }
+        heading.hidden = !visible;
+    });
+}
+
+/** Tick or untick one AC code in a topic's picker, and filter that topic's question types. */
+function toggleAcFilter(topicName, code, checked) {
+    let selected = _acFilter.get(topicName);
+    if (!selected) { selected = new Set(); _acFilter.set(topicName, selected); }
+    if (checked) selected.add(code); else selected.delete(code);
+    if (!selected.size) _acFilter.delete(topicName);
+    _applyAcFilter(topicName);
+    const summary = document.querySelector(`#subs-${topicSlug(topicName)} details.ac-filter > summary`);
+    if (summary) summary.textContent = `Filter by AC code${selected.size ? ` · ${selected.size} selected` : ''}`;
 }
 
 // Stable DOM-id fragment for a NESA strand name (e.g. "Number and Algebra"
@@ -1236,6 +1300,11 @@ function _stage4ReviewTopics(stageTopics) {
 // survives the in-place re-renders of renderTopicTogglesByStrand() (e.g. on a
 // stage switch). Ephemeral within the session — mirrors the topic accordions.
 const _collapsedStrands = new Set();
+
+// AC codes ticked in each topic's picker (topic name → Set of codes). Ephemeral, like the strand collapse state.
+const _acFilter = new Map();
+/** The AC picker and its row count show only while the Australian Curriculum is on in the sidebar. */
+const _acPickerOn = () => codeVisible(state.settings, 'acara', 'sidebar');
 
 function toggleStrandCollapse(strand) {
     const group = document.querySelector(`.strand-group[data-strand="${_strandSlug(strand)}"]`);
@@ -1277,13 +1346,17 @@ function renderTopicTogglesByStrand() {
             const topicId = topicSlug(t);
             const checked = state.selectedTopics[t] ? 'checked' : '';
 
-            // Primary non-WM outcome for the topic's chips: one chip per code system on in the sidebar.
+            // The row shows the NESA chip and, when AC is on in the sidebar, a short AC count.
+            // The AC codes themselves are picked under the topic (see _acPickerHtml).
             const primary = getOutcomesForTopics([t], state.stage, state.includePath).filter(o => !o.appliesAll)[0];
-            const chipHtml = primary
-                ? codeChipsFor(primary.code, state.settings, 'sidebar', { nesaTitle: primary.contentLabel })
-                    .map(c => `<span class="outcome-chip${c.chipClass ? ` outcome-chip${c.chipClass}` : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${esc(c.text)}</span>`)
-                    .join('')
-                : '';
+            const nesaChips = primary
+                ? codeChipsFor(primary.code, state.settings, 'sidebar', { systems: CODE_SYSTEMS.filter(s => s.id === 'nesa'), nesaTitle: primary.contentLabel })
+                : [];
+            const acCodes = _topicAcCodes(t);
+            const chipHtml = nesaChips.map(c => `<span class="outcome-chip"${c.title ? ` title="${esc(c.title)}"` : ''}>${esc(c.text)}</span>`).join('')
+                + (_acPickerOn() && acCodes.length
+                    ? `<span class="outcome-chip outcome-chip--ac" title="${esc(acTitleFor(acCodes))}">AC ${acCodes.length}</span>`
+                    : '');
 
             html += `<div class="topic-group">
                 <label class="topic-toggle-row">
@@ -1674,6 +1747,7 @@ window._puzzleApp = {
     updateOpacity,
     clearWatermark,
     toggleOutcomeFilter,
+    toggleAcFilter,
     focusOutcome,
     clearOutcomeFilter,
     hardReset: () => hardReset(),
