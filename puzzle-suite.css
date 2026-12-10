@@ -544,19 +544,6 @@ label.field-label {
    One row per code system (core/codeSystems.js), each with a worksheet switch
    and a sidebar switch. When the NESA sidebar switch is off the body gets
    .nesa-sidebar-off, which hides the "NESA " prefix in the STAGE label. */
-.code-vis-card {
-    margin: 6px 0 12px 0;
-    padding: 8px 12px;
-    border-radius: 7px;
-    background: rgba(13, 110, 110, 0.06);
-    border: 1px solid rgba(13, 110, 110, 0.18);
-    font-size: 0.82rem;
-}
-.code-vis-heading {
-    display: flex; align-items: center; gap: 8px;
-    color: var(--text-main); font-weight: 600; margin-bottom: 4px;
-}
-.code-vis-heading i { color: var(--primary); opacity: 0.85; }
 .code-vis-row {
     display: grid;
     grid-template-columns: 1fr 4.6rem 4.6rem;
@@ -2369,28 +2356,6 @@ table.mode-cw td.cell.empty {
    ============================================================= */
 @layer components {
 
-/* Trigger button in editor panel */
-.btn-ai-generate {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 10px 16px;
-    margin-top: 8px;
-    background: var(--primary-fill);
-    color: #fff;
-    border: none;
-    border-radius: var(--radius);
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity 0.15s, transform 0.1s;
-    letter-spacing: 0.02em;
-}
-.btn-ai-generate:hover  { opacity: 0.88; }
-.btn-ai-generate:active { transform: scale(0.98); }
-
 .ai-badge {
     font-size: 0.65rem;
     font-weight: 700;
@@ -3576,6 +3541,25 @@ table.mode-cw td.cell.empty {
     border-color: rgba(251,191,36,0.25);
 }
 
+/* The x/y pill is always shown. data-state: none (0/n, muted), partial (amber,
+   the base rule above), full (n/n, teal). */
+.sub-op-badge[data-state="none"],
+[data-theme="dark"] .sub-op-badge[data-state="none"] {
+    background: var(--input-bg);
+    color: var(--text-muted);
+    border-color: var(--border-control);
+}
+.sub-op-badge[data-state="full"] {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-color: rgba(13, 110, 110, 0.25);
+}
+[data-theme="dark"] .sub-op-badge[data-state="full"] {
+    background: rgba(13, 110, 110, 0.18);
+    color: #8ad8d0;
+    border-color: rgba(13, 110, 110, 0.35);
+}
+
 /* Stage 5.3 "Path" badge — indigo pill on path-only sub-operations */
 .path-badge {
     font-size: 9px;
@@ -4053,34 +4037,12 @@ table.mode-cw td.cell.empty {
     overflow: visible;
 }
 
-/* Generate button in sidebar */
-#btn-generate {
-    background: var(--primary-fill);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    transition: background 0.25s, transform 0.15s, box-shadow 0.15s;
-    font-family: inherit;
-}
-#btn-generate:hover:not(:disabled) { background: var(--primary-fill-hover); transform: translateY(-1px); box-shadow: 0 4px 8px -2px rgba(13, 110, 110,0.35); }
-#btn-generate:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
-#btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
-#btn-generate.no-topics { background: #94a3b8; }
-#btn-generate.no-topics:hover { background: #7c8fa3; }
-[data-theme="dark"] #btn-generate.no-topics { background: #475569; }
-[data-theme="dark"] #btn-generate.no-topics:hover { background: var(--border); }
-#btn-generate.pending { background: #b45309; }   /* white on #d97706 was 3.2:1 */
-#btn-generate.pending:hover { background: #b45309; }
-[data-theme="dark"] #btn-generate.pending { background: #b45309; }
-[data-theme="dark"] #btn-generate.pending:hover { background: #92400e; }
+/* Regenerate lives once, in the sidebar footer (a .btn-sec beside Export PDF,
+   DESIGN.md). Its state comes from the topic picks: pending = the picks changed
+   since the last Regenerate (amber edge); no-topics = nothing to generate. */
+#btn-generate.pending,
+#btn-generate.pending:hover { border-color: var(--warning-text); color: var(--warning-text); }
+#btn-generate.no-topics { color: var(--text-muted); }
 
 /* Status row */
 .status-row {
@@ -4820,3 +4782,91 @@ details.setting-card[open] { border-left-width: 3px; }
 
 
 } /* end @layer components (sidebar refresh) */
+
+/* ─── Editor sidebar: topic finder, typographic topic icons, summary icons ─── */
+@layer components {
+
+/* Filter box with Expand / Collapse beside it, above the topic list */
+.topic-finder {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 2px 0 8px;
+}
+.topic-finder .topic-finder-btn { flex: 0 0 auto; padding: 6px 10px; }
+.topic-search {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+}
+.topic-search-icon {
+    position: absolute;
+    left: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+.topic-search input[type="search"] {
+    width: 100%;
+    padding: 6px 10px 6px 28px;
+    font-size: 0.8rem;
+    font-family: inherit;
+    color: var(--text-main);
+    background: var(--input-bg);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control);
+}
+.topic-search input[type="search"]:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+.topic-filter-empty {
+    margin: 4px 0 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+.strand-group[hidden],
+.topic-group[hidden] { display: none; }
+
+/* Typographic topic icons where no Font Awesome glyph says the concept */
+/* Glyphs are text, so they take the muted text colour at full opacity (the
+   .topic-icon 55% fade would drop them below 4.5:1). */
+.topic-icon--glyph {
+    opacity: 1;
+    color: var(--text-muted);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+}
+.topic-icon--glyph sup { font-size: 0.7em; vertical-align: 0.4em; line-height: 0; }
+.glyph-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 7.5px;
+    line-height: 1;
+    vertical-align: middle;
+}
+.glyph-frac > span:last-child {
+    border-top: 1px solid currentColor;
+    padding-top: 1px;
+}
+
+/* Difficulty icons in the page-count summary: one monochrome glyph, as on the worksheet band pill */
+.qpp-icon {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
+/* The Editor's last control clears the sticky footer when scrolled to the end */
+#panel-content { padding-bottom: 24px; }
+
+/* Generate with AI: a distinct Pro card among the editor's controls */
+.ai-ghost-card { margin: 8px 0 14px; }
+
+} /* end @layer components (editor sidebar) */

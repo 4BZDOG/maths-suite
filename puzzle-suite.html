@@ -61,23 +61,12 @@
             <div class="nav-tab" onclick="switchTab('design')" data-tab="design" role="tab" aria-selected="false"
                 tabindex="-1"><i class="fas fa-sliders-h"></i> Settings</div>
             <div class="nav-tab" onclick="switchTab('export')" data-tab="export" role="tab" aria-selected="false"
-                tabindex="-1"><i class="fas fa-download"></i> Export</div>
+                tabindex="-1" title="Page order, copies and file name for the PDF"><i class="fas fa-file-export"></i> Output</div>
         </div>
         <div class="scroll-area">
 
             <!-- EDITOR TAB -->
             <div id="panel-content" role="tabpanel" aria-labelledby="panel-content-tab">
-                <!-- CURRICULUM CODES — one row per code system (core/codeSystems.js).
-                     Each system can be shown on the worksheet, in the sidebar, or both.
-                     The rows are built by renderCodeVisibility() in main.js. -->
-                <div class="code-vis-card" role="group" aria-labelledby="code-vis-heading">
-                    <div class="code-vis-heading" id="code-vis-heading"><i class="fas fa-tags"></i> Curriculum codes</div>
-                    <div class="code-vis-row code-vis-row--head" aria-hidden="true">
-                        <span></span><span>Worksheet</span><span>Sidebar</span>
-                    </div>
-                    <div id="codeVisibilityRows"></div>
-                </div>
-
                 <!-- STAGE SELECTOR -->
                 <div class="section-label" id="stage-section-label"><i class="fas fa-graduation-cap"></i><span data-nesa-prefix>NESA </span>Stage</div>
                 <div class="stage-selector-group" role="group" aria-label="NESA Stage">
@@ -99,11 +88,29 @@
 
                 <!-- MATHS TOPICS — rendered dynamically by renderTopicTogglesByStrand() -->
                 <div class="section-label"><i class="fas fa-calculator"></i>Maths topics</div>
+                <div class="topic-finder">
+                    <label class="topic-search">
+                        <i class="fas fa-magnifying-glass topic-search-icon" aria-hidden="true"></i>
+                        <input type="search" id="topic-filter" placeholder="Filter topics" aria-label="Filter maths topics"
+                            autocomplete="off" oninput="filterTopics(this.value)">
+                    </label>
+                    <button type="button" class="btn-sec btn-sec--compact topic-finder-btn" onclick="setStrandsCollapsed(false)"
+                        title="Expand every strand" aria-label="Expand every strand"><i class="fas fa-angles-down" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-sec btn-sec--compact topic-finder-btn" onclick="setStrandsCollapsed(true)"
+                        title="Collapse every strand" aria-label="Collapse every strand"><i class="fas fa-angles-up" aria-hidden="true"></i></button>
+                </div>
                 <div id="topic-toggles"></div>
+                <p class="topic-filter-empty" id="topic-filter-empty" hidden>No topics match that filter.</p>
                 <div class="topic-action-row">
                     <button class="btn-sec btn-sec--compact" onclick="setTopicsAll(true)"><i class="fas fa-check-double" style="margin-right:4px;"></i>All</button>
                     <button class="btn-sec btn-sec--compact" onclick="setTopicsAll(false)"><i class="fas fa-xmark" style="margin-right:4px;"></i>None</button>
                     <span id="topic-count" class="topic-count-label"></span>
+                </div>
+
+                <!-- Generate with AI: a distinct Pro card, placed with the topics it draws on -->
+                <div class="ghost-pro-row feature-gated ai-ghost-card" id="ghost-ai-generate" style="display:none;"
+                    title="AI question generation requires a Pro subscription.">
+                    <i class="fas fa-wand-magic-sparkles"></i><span>Generate with AI</span><span class="pro-badge">PRO</span>
                 </div>
 
                 <!-- NESA Outcomes injected dynamically into topic accordions via JS -->
@@ -117,15 +124,6 @@
                     <span class="pro-badge" id="two-page-pro-badge" style="display:none;" title="Upgrade to Pro to unlock 2-page mode">PRO</span>
                 </div>
                 <div id="questions-per-page-summary" class="qpp-summary"></div>
-
-                <button id="btn-generate" onclick="generateAll(); closeSidebarOnNarrow()" title="Regenerate questions (Ctrl+Enter)">
-                    <i class="fas fa-bolt"></i> Regenerate
-                </button>
-
-                <button class="btn-ai-generate feature-gated" id="ghost-ai-generate" type="button" disabled
-                    style="display:none;" title="AI question generation requires a Pro subscription.">
-                    <i class="fas fa-wand-magic-sparkles"></i> Generate with AI <span class="pro-badge">PRO</span>
-                </button>
 
                 <div class="seed-row">
                     <label for="seed-input">Seed:</label>
@@ -374,6 +372,21 @@
                                     class="slider-switch"></span></label></div>
                     </div>
                 </details>
+
+                <!-- CURRICULUM CODES — one row per code system (core/codeSystems.js).
+                     Each system can be shown on the worksheet, in the sidebar, or both.
+                     The rows are built by renderCodeVisibility() in main.js. -->
+                <details class="setting-card" id="code-vis-card">
+                    <summary>
+                        <div class="card-header-inner"><i class="fas fa-tags"></i> Curriculum codes</div>
+                    </summary>
+                    <div class="card-content card-content--compact" role="group" aria-label="Curriculum codes">
+                        <div class="code-vis-row code-vis-row--head" aria-hidden="true">
+                            <span></span><span>Worksheet</span><span>Sidebar</span>
+                        </div>
+                        <div id="codeVisibilityRows"></div>
+                    </div>
+                </details>
             </div>
 
             <!-- EXPORT TAB -->
@@ -457,7 +470,8 @@
             </div>
         </div>
         <div class="footer-actions">
-            <button class="btn-sec" onclick="generateAll()" style="flex:0 0 auto;" aria-label="Regenerate puzzles"><i
+            <button class="btn-sec" id="btn-generate" onclick="generateAll(); closeSidebarOnNarrow()" style="flex:0 0 auto;"
+                    title="Regenerate questions (Ctrl+Enter)" aria-label="Regenerate questions"><i
                     class="fas fa-sync-alt"></i> Regenerate</button>
             <button class="btn-main" id="export-btn-main" onclick="exportPDF()" aria-label="Export vector PDF"><i
                     class="fas fa-file-pdf"></i> Export PDF</button>
