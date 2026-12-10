@@ -108,8 +108,11 @@ export const state = {
             'simple-interest': { easy: false, medium: false, hard: false },
             'compound-interest': { easy: false, medium: false, hard: false }
         },
-        opts:            { easy: true, medium: true, hard: true, key: true },
-        pageOrder:       ['easy', 'medium', 'hard', 'key'],
+        opts:            { easy: true, medium: true, hard: true, key: true, blank: false },
+        pageOrder:       ['easy', 'medium', 'hard', 'blank', 'key'],
+        // Blank working page (opts.blank): ruled lines or a 5 mm grid, one or two columns.
+        blankWorkPattern: 'lines',
+        blankWorkLayout:  'full',
         sidebarWidth:    '480px',
         exportCount:     0,
         previewSeed:     null,
@@ -161,6 +164,8 @@ export function syncSettingsFromDOM() {
     s.paperSize      = getVal('paperSize', s.paperSize);
     s.blankPageMode  = getVal('blankPageMode', s.blankPageMode);
     s.blankPageEmpty = getChk('blankPageEmpty', s.blankPageEmpty);
+    s.blankWorkPattern = getVal('blankWorkPattern', s.blankWorkPattern);
+    s.blankWorkLayout  = getVal('blankWorkLayout',  s.blankWorkLayout);
     s.showAnswerKey  = getChk('showAnswerKey', s.showAnswerKey);
     s.showExportId   = getChk('showExportId', s.showExportId);
     s.showTopic             = getChk('psShowTopic',            s.showTopic);
@@ -179,6 +184,7 @@ export function syncSettingsFromDOM() {
         medium: getChk('sel-medium', s.opts.medium),
         hard:   getChk('sel-hard',   s.opts.hard),
         key:    getChk('sel-key',    s.opts.key),
+        blank:  getChk('sel-blank',  s.opts.blank),
     };
 
     // Sync formulas
@@ -305,12 +311,20 @@ export function applyStateToDOM(s) {
         }
         if (state.settings.pageOrder) {
             // migrate old page names
-            state.settings.pageOrder = state.settings.pageOrder
-                .map(p => ({ ps:'easy', ws:'medium', cw:'hard', scr:null, notes:'easy' }[p] || p)
-                ).filter(Boolean);
-            const validPages = ['easy','medium','hard','key'];
-            state.settings.pageOrder = validPages.filter(p => state.settings.pageOrder.includes(p));
-            if (state.settings.pageOrder.length === 0) state.settings.pageOrder = validPages;
+            const validPages = ['easy','medium','hard','blank','key'];
+            const migrated = state.settings.pageOrder
+                .map(p => ({ ps:'easy', ws:'medium', cw:'hard', scr:null, notes:'easy' }[p] || p))
+                .filter((p, i, a) => p && validPages.includes(p) && a.indexOf(p) === i);
+            // Keep the order the user dragged to (a reload used to reset it to the
+            // canonical order). Pages missing from a saved list are added: the
+            // working page before the key, the rest at the end.
+            for (const p of validPages) {
+                if (migrated.includes(p)) continue;
+                const k = migrated.indexOf('key');
+                if (p === 'blank' && k >= 0) migrated.splice(k, 0, p);
+                else migrated.push(p);
+            }
+            state.settings.pageOrder = migrated.length ? migrated : validPages.slice();
         }
     }
 
@@ -373,11 +387,15 @@ export function applyStateToDOM(s) {
         cfg.opts.medium = cfg.opts.medium ?? true;
         cfg.opts.hard   = cfg.opts.hard   ?? true;
         cfg.opts.key    = cfg.opts.key    ?? true;
+        cfg.opts.blank  = cfg.opts.blank  ?? false;   // saved states from before the working page
         setChk('sel-easy',   cfg.opts.easy);
         setChk('sel-medium', cfg.opts.medium);
         setChk('sel-hard',   cfg.opts.hard);
         setChk('sel-key',    cfg.opts.key);
+        setChk('sel-blank',  cfg.opts.blank);
     }
+    setVal('blankWorkPattern', cfg.blankWorkPattern);
+    setVal('blankWorkLayout',  cfg.blankWorkLayout);
 
     if (cfg.pageOrder && cfg.pageOrder.length > 0) {
         const list = document.getElementById('page-order-list');

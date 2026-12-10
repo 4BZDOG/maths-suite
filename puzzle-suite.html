@@ -36,7 +36,7 @@
         </div>
     </div>
 
-    <input type="file" id="file-input" accept=".json" onchange="loadConfigFromFile(this)">
+    <input type="file" id="file-input" aria-label="Import configuration file (JSON)" accept=".json" onchange="loadConfigFromFile(this)">
     <button class="toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar" aria-label="Toggle sidebar"><i
             class="fas fa-bars"></i></button>
 
@@ -114,7 +114,7 @@
 
                 <div class="section-label"><i class="fas fa-layer-group"></i>Pages per difficulty</div>
                 <div class="pgs-per-diff-row">
-                    <select id="questionsPerSet" class="wm-select" style="flex:1;" onchange="setPagesPerDifficulty(this.value)">
+                    <select id="questionsPerSet" aria-label="Pages per difficulty" class="wm-select" style="flex:1;" onchange="setPagesPerDifficulty(this.value)">
                         <option value="1" selected>1 page per difficulty</option>
                         <option value="2">2 pages per difficulty</option>
                     </select>
@@ -163,30 +163,30 @@
                     </summary>
                     <div class="card-content">
                         <label class="field-label">Main Title</label>
-                        <input type="text" id="titleInput" value="Maths Quiz" oninput="updateUI(); saveState()">
+                        <input type="text" id="titleInput" aria-label="Main title" value="Maths Quiz" oninput="updateUI(); saveState()">
                         <label class="field-label">Subtitle</label>
-                        <input type="text" id="subInput" value="Stage 4 Review" oninput="updateUI(); saveState()">
+                        <input type="text" id="subInput" aria-label="Subtitle" value="Stage 4 Review" oninput="updateUI(); saveState()">
                         <label class="field-label field-label--spaced">Title &amp; Subtitle Scale</label>
                         <div class="slider-row">
-                            <input type="range" id="titleScale" min="0.4" max="1.5" step="0.05" value="1" oninput="updateTitleScale()">
+                            <input type="range" id="titleScale" aria-label="Title and subtitle scale" min="0.4" max="1.5" step="0.05" value="1" oninput="updateTitleScale()">
                             <span id="titleScaleVal" class="slider-val">1.00x</span>
                         </div>
                         <hr class="form-divider">
                         <label class="field-label">Paper Size</label>
-                        <select id="paperSize" onchange="updatePaperSize()">
+                        <select id="paperSize" aria-label="Paper size" onchange="updatePaperSize()">
                             <option value="a4">A4 (210 × 297 mm)</option>
                             <option value="letter">US Letter (8.5 × 11 in)</option>
                         </select>
                         <hr class="form-divider">
                         <label class="field-label">Watermark Image</label>
                         <div class="file-upload-wrapper">
-                            <input type="file" id="bgUpload" accept="image/*" onchange="handleImage(this)">
+                            <input type="file" id="bgUpload" aria-label="Background image" accept="image/*" onchange="handleImage(this)">
                             <div class="file-upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
                             <div class="file-upload-subtext">Click to upload (Max 2MB)</div>
                         </div>
                         <div class="slider-row" style="margin-top:8px;">
                             <span class="slider-label">Watermark Opacity</span>
-                            <input type="range" id="wmOpacity" min="0" max="1" step="0.05" value="0.15"
+                            <input type="range" id="wmOpacity" aria-label="Watermark opacity" min="0" max="1" step="0.05" value="0.15"
                                 oninput="updateOpacity(this.value)">
                             <span id="wmOpacityVal" class="slider-val">0.15</span>
                         </div>
@@ -205,7 +205,7 @@
                     </summary>
                     <div class="card-content">
                         <label class="field-label">Font Family</label>
-                        <select id="fontSelect" onchange="saveState(); updateUI()">
+                        <select id="fontSelect" aria-label="Font" onchange="saveState(); updateUI()">
                             <option value="'Inter', sans-serif">Clean (Inter)</option>
                             <option value="'Roboto', sans-serif">Modern (Roboto)</option>
                             <option value="'Lora', serif">Classic (Lora)</option>
@@ -217,7 +217,7 @@
                         </div>
                         <label class="field-label field-label--spaced">Global Font Scale</label>
                         <div class="slider-row">
-                            <input type="range" id="globalFontScale" min="0.7" max="1.5" step="0.05" value="1"
+                            <input type="range" id="globalFontScale" aria-label="Overall text size" min="0.7" max="1.5" step="0.05" value="1"
                                 oninput="updateGlobalFontScale()">
                             <span id="globalFontScaleVal" class="slider-val">1.00x</span>
                         </div>
@@ -227,25 +227,25 @@
                         <label class="field-label">Per-Page Font Scale</label>
                         <div class="slider-row">
                             <span class="slider-label"><i class="fas fa-seedling diff-dot diff-dot--easy"></i>Easy</span>
-                            <input type="range" id="scaleEasyFont" min="0.5" max="2.0" step="0.05" value="1"
+                            <input type="range" id="scaleEasyFont" aria-label="Easy page text size" min="0.5" max="2.0" step="0.05" value="1"
                                 oninput="focusPage(1); updatePageScales()">
                             <span id="scaleEasyFontVal" class="slider-val">1.00x</span>
                         </div>
                         <div class="slider-row">
                             <span class="slider-label"><i class="fas fa-bolt diff-dot diff-dot--medium"></i>Medium</span>
-                            <input type="range" id="scaleMediumFont" min="0.5" max="2.0" step="0.05" value="1"
+                            <input type="range" id="scaleMediumFont" aria-label="Medium page text size" min="0.5" max="2.0" step="0.05" value="1"
                                 oninput="focusPage(2); updatePageScales()">
                             <span id="scaleMediumFontVal" class="slider-val">1.00x</span>
                         </div>
                         <div class="slider-row">
                             <span class="slider-label"><i class="fas fa-fire diff-dot diff-dot--hard"></i>Hard</span>
-                            <input type="range" id="scaleHardFont" min="0.5" max="2.0" step="0.05" value="1"
+                            <input type="range" id="scaleHardFont" aria-label="Hard page text size" min="0.5" max="2.0" step="0.05" value="1"
                                 oninput="focusPage(3); updatePageScales()">
                             <span id="scaleHardFontVal" class="slider-val">1.00x</span>
                         </div>
                         <div class="slider-row">
                             <span class="slider-label"><i class="fas fa-key diff-dot diff-dot--key"></i>Key</span>
-                            <input type="range" id="scaleKeyFont" min="0.5" max="2.0" step="0.05" value="1"
+                            <input type="range" id="scaleKeyFont" aria-label="Answer key text size" min="0.5" max="2.0" step="0.05" value="1"
                                 oninput="focusPage(4); updatePageScales()">
                             <span id="scaleKeyFontVal" class="slider-val">1.00x</span>
                         </div>
@@ -337,7 +337,7 @@
                     </summary>
                     <div class="card-content">
                         <label class="field-label"><i class="fas fa-columns field-icon"></i>Columns</label>
-                        <select id="psCols" onchange="renderActivePage(); saveState();">
+                        <select id="psCols" aria-label="Question columns" onchange="renderActivePage(); saveState();">
                             <option value="1">1 Column</option>
                             <option value="2" selected>2 Columns</option>
                         </select>
@@ -385,26 +385,42 @@
                 <div class="export-card">
                     <div class="input-row" style="margin-bottom: 20px;">
                         <label class="input-inline field-label" style="margin:0;"><i class="fas fa-file-signature" style="margin-right:4px; opacity:.7;"></i>Filename</label>
-                        <input type="text" id="exportFilename" value="MathsQuiz" class="flex-2">
+                        <input type="text" id="exportFilename" aria-label="File name" value="MathsQuiz" class="flex-2">
                     </div>
                     <label class="field-label mb-8"><i class="fas fa-sort" style="margin-right:4px; opacity:.7;"></i>Page Order (drag to reorder):</label>
                     <div id="page-order-list" class="sortable-list">
                         <div class="sortable-item" draggable="true" data-page="easy">
-                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-easy"
+                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-easy" aria-label="Include Easy page"
                                 checked onchange="saveState(); renderExportPreview()"><span><i class="fas fa-seedling page-order-icon"></i>Easy Questions</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="medium">
-                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-medium" checked
+                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-medium" aria-label="Include Medium page" checked
                                 onchange="saveState(); renderExportPreview()"><span><i class="fas fa-bolt page-order-icon"></i>Medium Questions</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="hard">
-                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-hard" checked
+                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-hard" aria-label="Include Hard page" checked
                                 onchange="saveState(); renderExportPreview()"><span><i class="fas fa-fire page-order-icon"></i>Hard Questions</span>
                         </div>
+                        <div class="sortable-item" draggable="true" data-page="blank">
+                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-blank" aria-label="Include blank working page"
+                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-note-sticky page-order-icon"></i>Blank Working Page</span>
+                        </div>
                         <div class="sortable-item" draggable="true" data-page="key">
-                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-key" checked
+                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-key" aria-label="Include answer key" checked
                                 onchange="saveState(); renderExportPreview()"><span><i class="fas fa-key page-order-icon"></i>Answer Key</span>
                         </div>
+                    </div>
+                    <div id="blank-work-options" class="blank-work-options" hidden>
+                        <div class="blank-work-row"><label for="blankWorkPattern" title="Writing lines are ruled every 8 mm. The grid uses 5 mm squares, like maths graph paper."><i class="fas fa-border-all toggle-icon"></i>Working page pattern</label>
+                            <select id="blankWorkPattern" aria-label="Working page pattern" onchange="saveState(); renderActivePage();">
+                                <option value="lines">Writing lines</option>
+                                <option value="grid">Grid (5 mm)</option>
+                            </select></div>
+                        <div class="blank-work-row"><label for="blankWorkLayout" title="Full page is one wide area. Two columns puts two areas side by side, like the question pages."><i class="fas fa-columns toggle-icon"></i>Working page layout</label>
+                            <select id="blankWorkLayout" aria-label="Working page layout" onchange="saveState(); renderActivePage();">
+                                <option value="full">Full page</option>
+                                <option value="two">Two columns</option>
+                            </select></div>
                     </div>
                     <hr class="form-divider">
                     <div class="toggle-row"><label><i class="fas fa-fingerprint toggle-icon"></i>Export ID in Footer</label><label class="switch"><input
@@ -412,7 +428,7 @@
                                 class="slider-switch"></span></label></div>
                     <hr class="form-divider">
                     <div class="bulk-export-row">
-                        <input type="number" id="bulkCount" value="1" min="1" max="50"
+                        <input type="number" id="bulkCount" aria-label="Unique copies" value="1" min="1" max="50"
                             class="input-large-center" oninput="saveState(); renderExportPreview()">
                         <span class="text-bold-small"><i class="fas fa-copy" style="margin-right:5px; opacity:.7;"></i>Unique Copies (Bulk)</span>
                     </div>
@@ -467,6 +483,9 @@
                 <!-- Shown only when duplex padding would insert a blank sheet after each set -->
                 <button class="page-btn page-btn-blank" id="page-btn-blank" data-page="5" onclick="showPage(5)" role="tab" hidden
                     aria-selected="false" tabindex="-1" aria-label="Blank duplex sheet"><i class="far fa-file" aria-hidden="true"></i> Blank</button>
+                <!-- Shown only while the Blank Working Page is ticked in Export -->
+                <button class="page-btn page-btn-work" id="page-btn-work" data-page="6" onclick="showPage(6)" role="tab" hidden
+                    aria-selected="false" tabindex="-1" aria-label="Blank working page"><i class="fas fa-note-sticky" aria-hidden="true"></i> Working</button>
             </div>
             <div class="toolbar-tools">
                 <div class="preview-quick-toggles" role="group" aria-label="Preview options">
@@ -567,6 +586,21 @@
                     <span id="blank-sheet-reason">Inserted after each set so the next set starts on a fresh sheet.</span>
                 </div>
                 <div class="blank-sheet-footer" id="blank-sheet-footer">This page is intentionally left blank</div>
+            </div>
+
+            <!-- Page 6: Blank working page (ruled lines or a grid, one or two columns). Same head as the worksheets. -->
+            <div class="page page--working" id="page6">
+                <div class="page-inner">
+                    <img class="watermark-img" src="" alt="watermark">
+                    <div class="page-header">
+                        <div>
+                            <div class="disp-title">Maths Quiz</div>
+                            <div class="disp-sub">Stage 4 Review</div>
+                        </div>
+                    </div>
+                    <div class="page-instruction band-row" id="p6-instruction"><span class="band-pill">Working</span><span class="band-instr">Use this page for your working.</span><span class="run-right run-name"><span class="hdr-label">Name</span><span class="hdr-line"></span></span></div>
+                    <div class="p-area blank-work" id="blank-work-area" data-pattern="lines" data-layout="full"><div class="blank-work-pane"></div></div>
+                </div>
             </div>
 
         </div>

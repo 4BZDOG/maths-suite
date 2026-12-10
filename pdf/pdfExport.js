@@ -11,6 +11,7 @@ import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
+import { drawBlankWorkPage, LINE_PITCH_MM } from './pdfDrawBlank.js';
 import { drawPrimDiagramPDF } from './pdfPrims.js';
 import { preferredHeightMM } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
@@ -383,9 +384,10 @@ function _questionPageMetrics(ctx, pScale) {
         stage:              state.stage ?? 'Stage 4',
         DIAG_H:             30 * pScale,                  // allocated height (mm) per diagram
         chipFontPt:         5.5 * pScale,
-        // 5 mm working-line pitch matches standard graph paper so algebra
-        // students can keep equals-signs aligned across rows.
-        workingLineSpacing: 5,
+        // 8 mm working-line pitch: room to write a line of working between
+        // rules (it was 5 mm, too tight for a pen). Same pitch as the preview's
+        // working rows and the blank working page's writing lines.
+        workingLineSpacing: LINE_PITCH_MM,
         answerLineSpacing:  9 * pScale,
         itemGap:            6 * pScale,
         // Padding between major item sections (12pt ≈ 4.2mm) — gives the
@@ -1258,7 +1260,17 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
     };
 
     for (const pType of selectedPages) {
-        if (PRINT_BANDS[pType]) {
+        if (pType === 'blank') {
+            addPage();
+            const ps = getPScale('blank');          // no per-band scale: the global font scale only
+            const sy = head('blank', ps);
+            drawBlankWorkPage(ctx, sy, {
+                pattern: cfg.blankWorkPattern || 'lines',
+                layout:  cfg.blankWorkLayout  || 'full',
+                exportId,
+            });
+
+        } else if (PRINT_BANDS[pType]) {
             addPage();
             const ps = getPScale(pType);
             const sy = head(pType, ps);

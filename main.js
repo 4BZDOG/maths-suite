@@ -246,7 +246,7 @@ function updateStatus() {
 // Page heads, as in the PDF: the first printed band page (in page order, among
 // the enabled pages) carries the hero head — title, subtitle, Name/Class/Date;
 // every other page shows a one-line running head so questions get the room.
-const _PAGE_IDS = { easy: 'page1', medium: 'page2', hard: 'page3', key: 'page4' };
+const _PAGE_IDS = { easy: 'page1', medium: 'page2', hard: 'page3', key: 'page4', blank: 'page6' };
 function _applyPageHeads(s) {
     const order = s.pageOrder || ['easy', 'medium', 'hard', 'key'];
     const lead = order.find(p => p !== 'key' && s.opts?.[p] !== false);
@@ -258,9 +258,28 @@ function _applyPageHeads(s) {
     });
 }
 
+/**
+ * The blank working page: ruled lines or a 5 mm grid, one wide area or two
+ * columns, drawn in CSS so the preview's pitches are the PDF's (8 mm lines,
+ * 5 mm grid). The data attributes are what the stylesheet reads.
+ */
+function _renderBlankWork(s) {
+    const area = document.getElementById('blank-work-area');
+    if (!area) return;
+    const pattern = s.blankWorkPattern === 'grid' ? 'grid' : 'lines';
+    const layout  = s.blankWorkLayout  === 'two'  ? 'two'  : 'full';
+    area.dataset.pattern = pattern;
+    area.dataset.layout  = layout;
+    const panes = layout === 'two' ? 2 : 1;
+    if (area.children.length !== panes) {
+        area.innerHTML = Array.from({ length: panes }, () => '<div class="blank-work-pane"></div>').join('');
+    }
+}
+
 function renderActivePage() {
     syncSettingsFromDOM();
     _applyPageHeads(state.settings);
+    _renderBlankWork(state.settings);
     const sets = state.generatedSets;
     const s    = state.settings;
 
@@ -503,10 +522,20 @@ function updateBlankPagePreview() {
     renderExportPreview();
 }
 
+/** Show the working-page options and its preview tab only while the page is ticked. */
+function _syncBlankWorkUI(on) {
+    const opts = document.getElementById('blank-work-options');
+    if (opts) opts.hidden = !on;
+    const btn = document.getElementById('page-btn-work');
+    if (btn) btn.hidden = !on;
+    if (!on && state.activePage === 6) showPage(1);
+}
+
 function renderExportPreview() {
     // Page selection/order decides which preview page carries the hero head.
     syncSettingsFromDOM();
     _applyPageHeads(state.settings);
+    _syncBlankWorkUI(!!state.settings.opts?.blank);
     const panel = document.getElementById('export-preview-panel');
     const body  = document.getElementById('export-preview-body');
     if (!panel || !body) return;
@@ -528,6 +557,7 @@ function renderExportPreview() {
     const selMedium = document.getElementById('sel-medium')?.checked ?? true;
     const selHard   = document.getElementById('sel-hard')?.checked   ?? true;
     const selKey    = document.getElementById('sel-key')?.checked    ?? true;
+    const selBlank  = !!state.settings.opts?.blank;
     const tierLimit = getBulkExportLimit();
     const requestedCopies = Math.max(1, parseInt(document.getElementById('bulkCount')?.value, 10) || 1);
     const copies = Math.min(requestedCopies, tierLimit, FREE_LIMITS.BULK_EXPORT_MAX);
@@ -541,7 +571,7 @@ function renderExportPreview() {
         { label: 'Hard',   icon: 'fa-fire',     n: hard,   color: '#ef4444', text: 'var(--diff-hard-text)',   sel: selHard   },
     ].filter(r => r.sel && r.n > 0);
 
-    if (diffRows.length === 0 && !selKey) {
+    if (diffRows.length === 0 && !selKey && !selBlank) {
         _syncBlankPreview(false);
         body.innerHTML = '<span style="color:var(--text-muted);">No pages selected. Tick at least one row in <em>Page Selection &amp; Order</em> to enable export.</span>';
         _setExportEnabled(false, 'Select at least one page to export');
@@ -569,6 +599,16 @@ function renderExportPreview() {
         html += `<div class="ep-row">
             <span><i class="fas ${r.icon}" style="color:${r.color}; margin-right:5px; font-size:10px;"></i><span style="color:${r.text}; font-weight:700;">${r.label}</span> · ${r.n} question${r.n !== 1 ? 's' : ''}</span>
             <span style="color:var(--text-muted);">${pageStr}</span>
+        </div>`;
+    }
+
+    if (selBlank) {
+        pageCount += 1;
+        const patternTxt = state.settings.blankWorkPattern === 'grid' ? 'grid' : 'writing lines';
+        const layoutTxt  = state.settings.blankWorkLayout  === 'two'  ? 'two columns' : 'full page';
+        html += `<div class="ep-row">
+            <span style="font-weight:600;"><i class="fas fa-note-sticky" style="color:#6366f1; margin-right:5px; font-size:10px;"></i>Working page</span>
+            <span style="color:var(--text-muted);">${patternTxt}, ${layoutTxt} · 1 page</span>
         </div>`;
     }
 
@@ -699,8 +739,8 @@ function showPage(n) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('visible'));
     const pEl = document.getElementById('page' + n);
     if (pEl) pEl.classList.add('visible');
-    document.querySelectorAll('.page-btn').forEach((b, i) => {
-        const active = i + 1 === n;
+    document.querySelectorAll('.page-btn').forEach((b) => {
+        const active = Number(b.dataset.page) === n;
         b.classList.toggle('active', active);
         if (active) b.setAttribute('aria-current', 'page');
         else b.removeAttribute('aria-current');
@@ -876,6 +916,7 @@ function renderOutcomes() {
             const chkHtml = o.appliesAll ? '<span class="outcome-filter-spacer"></span>' : `<input
                 type="checkbox"
                 class="outcome-filter-chk"
+                aria-label="Filter generation to outcome ${code}"
                 title="Filter generation to this outcome"
                 ${isSelected ? 'checked' : ''}
                 onchange="toggleOutcomeFilter('${code}', this.checked)">`;
@@ -959,11 +1000,11 @@ function toggleTopicExpand(topicName) {
     const isOpen = panel.style.display !== 'none';
     // Accordion: close all others
     document.querySelectorAll('.topic-subtypes').forEach(p => { p.style.display = 'none'; });
-    document.querySelectorAll('.topic-expand-btn').forEach(b => { b.classList.remove('open'); });
+    document.querySelectorAll('.topic-expand-btn').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
     if (!isOpen) {
         panel.style.display = 'block';
         const btn = panel.previousElementSibling?.querySelector('.topic-expand-btn');
-        if (btn) btn.classList.add('open');
+        if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
     }
 }
 
@@ -1187,12 +1228,13 @@ function renderTopicTogglesByStrand() {
             html += `<div class="topic-group">
                 <label class="topic-toggle-row">
                     <input type="checkbox" id="topic-${topicId}" ${checked}
+                           aria-label="${esc(meta.label)}"
                            onchange="toggleTopic('${escJsAttr(t)}')">
                     <span class="topic-toggle-name"><i class="${meta.icon} topic-icon"></i>${meta.label}</span>
                     ${chipHtml}
                     <span class="topic-qcount" id="topic-qcount-${topicId}" hidden></span>
                     <span class="sub-op-badge" id="sub-badge-${topicId}" hidden></span>
-                    <button class="topic-expand-btn" onclick="event.preventDefault();toggleTopicExpand('${escJsAttr(t)}')">
+                    <button class="topic-expand-btn" type="button" aria-label="Show subtopics for ${esc(meta.label)}" aria-expanded="false" onclick="event.preventDefault();toggleTopicExpand('${escJsAttr(t)}')">
                         <i class="fas fa-chevron-down"></i>
                     </button>
                 </label>

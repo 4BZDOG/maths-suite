@@ -25,6 +25,10 @@ export const SCENARIOS = {
     'stats 2 pages 1col':             { fixture: 'stats', questionsPerSet: 2, cols: 1 },
     'stage5 2col':                    { fixture: 'stage5' },
     'stage5 2 pages font 1.15':       { fixture: 'stage5', questionsPerSet: 2, scale: 1.15 },
+    // Blank working page (opts.blank): after the worksheets, before the key
+    'blank page lines (full)':        { fixture: 'core', opts: { easy: true, medium: true, hard: true, key: true, blank: true }, pageOrder: ['easy', 'medium', 'hard', 'blank', 'key'] },
+    'blank page grid (two columns)':  { fixture: 'core', opts: { easy: true, medium: true, hard: true, key: true, blank: true }, pageOrder: ['easy', 'medium', 'hard', 'blank', 'key'], settings: { blankWorkPattern: 'grid', blankWorkLayout: 'two' } },
+    'blank page first, no key':       { fixture: 'core', opts: { easy: false, medium: false, hard: false, key: false, blank: true }, pageOrder: ['blank', 'easy', 'medium', 'hard', 'key'] },
     // Duplex padding (3 copies so two non-final sets can be padded)
     'duplex off 3 copies (5 pages)':    { fixture: 'core', count: 3, blankPageMode: 'off', opts: { easy: true, medium: true, hard: true, key: true } },
     'duplex odd, even set (4 pages)':   { fixture: 'core', count: 3, blankPageMode: 'odd' },

@@ -156,6 +156,16 @@ function _capToPages(container, total, capPages) {
         zIndex: page.style.zIndex,
     } : null;
 
+    // The zoom (ui/zoom.js) scales the page with a CSS transform. getBoundingClientRect()
+    // reports scaled rects while getComputedStyle() reports the unscaled min-height, so
+    // the cut-off line moved with the zoom level: the same seed gave 9 Easy questions at
+    // 100% and 2 at 200%. Measure untransformed. The page also has a transform transition,
+    // so the transition is switched off too: otherwise the rects read mid-animation.
+    const prevTransform = page.style.transform;
+    const prevTransition = page.style.transition;
+    page.style.transition = 'none';
+    page.style.transform = 'none';
+
     // Temporarily show the page to measure rects accurately if it is hidden
     if (wasHidden) {
         page.style.display = 'block';
@@ -177,14 +187,20 @@ function _capToPages(container, total, capPages) {
     const SCORE_RESERVE = 34;
     const limitBottom = pageTop + (pageHeight * capPages) - SCORE_RESERVE;
 
-    const grid = container.querySelector('.problem-set-grid');
-    if (!grid) {
+    const restore = () => {
+        page.style.transform = prevTransform;
+        page.style.transition = prevTransition;
         if (wasHidden) {
             page.style.display = prevStyle.display;
             page.style.visibility = prevStyle.visibility;
             page.style.position = prevStyle.position;
             page.style.zIndex = prevStyle.zIndex;
         }
+    };
+
+    const grid = container.querySelector('.problem-set-grid');
+    if (!grid) {
+        restore();
         return total;
     }
 
@@ -227,12 +243,7 @@ function _capToPages(container, total, capPages) {
 
     // Overflow notice removed — students should focus on visible questions only
 
-    if (wasHidden) {
-        page.style.display = prevStyle.display;
-        page.style.visibility = prevStyle.visibility;
-        page.style.position = prevStyle.position;
-        page.style.zIndex = prevStyle.zIndex;
-    }
+    restore();
 
     return total - hiddenCount;
 }

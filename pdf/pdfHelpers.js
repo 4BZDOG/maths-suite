@@ -834,6 +834,7 @@ export const PRINT_BANDS = {
     hard:   { label: 'HARD',   dots: 3 },
 };
 const INSTRUCTION = 'Solve each problem and write your answer.';
+const WORKING_INSTRUCTION = 'Use this page for your working.';
 
 const _stripEmoji = (t) => String(t || '').replace(/\p{Extended_Pictographic}|️|‍/gu, '').replace(/\s{2,}/g, ' ').trim();
 
@@ -972,8 +973,10 @@ function _writeField(doc, label, x, y, endX, { pt, pdfFont }) {
 /**
  * Draw a page head.
  *
- * opts: { title, sub, band ('easy'|'medium'|'hard'|'key'), hero, setIndicator,
+ * opts: { title, sub, band ('easy'|'medium'|'hard'|'key'|'blank'), hero, setIndicator,
  *         pScale, cont (continuation page of the same band) }
+ * The 'blank' band is the working page: the same head as a worksheet, with a
+ * WORKING pill and no difficulty dots or icon.
  * HERO (first page of a set): display title + subtitle on the left,
  * Name / Class / Date on the right, a heavy rule, then the band row.
  * RUNNING (every other page): one band row with a Name field (or, on the key,
@@ -986,15 +989,18 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
     const ts = ctx.titleScale || 1;
     const right = PAGE_WIDTH - MARGIN;
     const isKey = band === 'key';
-    const bandInfo = isKey ? { label: 'ANSWER KEY', dots: 0 } : (PRINT_BANDS[band] || PRINT_BANDS.easy);
+    const isBlank = band === 'blank';
+    const bandInfo = isKey ? { label: 'ANSWER KEY', dots: 0 }
+        : isBlank ? { label: 'WORKING', dots: 0 }
+        : (PRINT_BANDS[band] || PRINT_BANDS.easy);
     const titleTxt = _headText(title, pdfFont) || 'Worksheet';
     const subTxt   = _headText(sub, pdfFont);
     const setTxt   = _headText(setIndicator, pdfFont);
 
     // The band row: pill + dots, the instruction, and (hero only) the set tag.
     const bandRow = (y, { rightReserve }) => {
-        const x = drawBandPill(doc, MARGIN, y, { label: bandInfo.label, dots: bandInfo.dots, solid: isKey, icon: isKey ? null : (PRINT_BANDS[band] ? band : 'easy'), pScale: ps, pdfFont });
-        const instr = isKey ? 'Teacher copy' : (cont ? `${INSTRUCTION} (continued)` : INSTRUCTION);
+        const x = drawBandPill(doc, MARGIN, y, { label: bandInfo.label, dots: bandInfo.dots, solid: isKey, icon: (isKey || isBlank) ? null : (PRINT_BANDS[band] ? band : 'easy'), pScale: ps, pdfFont });
+        const instr = isKey ? 'Teacher copy' : isBlank ? WORKING_INSTRUCTION : (cont ? `${INSTRUCTION} (continued)` : INSTRUCTION);
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(8 * ps);
         doc.setTextColor(...PRINT_MUTED);
