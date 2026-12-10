@@ -453,6 +453,24 @@ test('Probability conditional: both P(A|B) and P(B|A); "given that" wording at e
                 const [nGiven, nFind] = given === A ? [nA, nB] : [nB, nA];
                 assertFrac(q, nFind - both, T - nGiven, L);
                 hardKinds.add(given === A ? 'A-complement' : 'B-complement');
+            } else if (/sum is at least \d+/.test(c)) {
+                // two dice (generators/exam/extension.js): P(second event | sum ≥ T), recomputed by enumeration
+                const m = c.match(/Given that the sum is at least (\d+), find the probability that (.*?)\. Give/);
+                assert.ok(m, L);
+                const T = Number(m[1]);
+                const phrase = m[2];
+                const test = {
+                    'both dice show even numbers': (a, b) => a % 2 === 0 && b % 2 === 0,
+                    'at least one die shows a 6': (a, b) => a === 6 || b === 6,
+                    'the two dice show different numbers': (a, b) => a !== b,
+                }[phrase];
+                assert.ok(test, `${L}: unknown event "${phrase}"`);
+                let nA = 0, nAB = 0;
+                for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+                    if (a + b >= T) { nA++; if (test(a, b)) nAB++; }
+                }
+                assertFrac(q, nAB, nA, L);
+                hardKinds.add('dice');
             } else {
                 const m = c.match(/P\(A\) = ([\d.]+)\$, \$P\(B\) = ([\d.]+)\$ and \$P\(A \\cap B\) = ([\d.]+)\$\. Given that \$(\w)\$ has occurred, find the probability that \$(\w)\$ also occurs\./);
                 assert.ok(m, L);
