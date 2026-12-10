@@ -397,6 +397,11 @@ it). Layout tests: `test/spectrum.test.mjs`.
   Time ops carry `outcome: null` (Stage 3 content, no chip) and Trigonometry is a
   Stage 5 topic. A Stage 4 skill that Stage 5 also offers is tagged `stages: ['Stage 4']`
   with its MA4 code, so it shows in Stage 5 as Stage 4 review rather than under an MA5 code
+- **ACARA v9.0 codes** (`core/acara.js`): `AC_DESCRIPTORS` (101 codes, Years 7–10)
+  and `NESA_TO_AC` (focus area → AC codes, `[]` when uncoded). They show beside
+  each NESA code in the preview chips and outcomes header, the answer key, the PDF
+  outcomes strip and meta row, and the sidebar. `test/acara.test.mjs` pins the
+  mapping and its corrections. Add a NESA code to `NESA_TO_AC` when you add an outcome.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;

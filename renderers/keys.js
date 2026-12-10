@@ -2,6 +2,7 @@
 import { renderKaTeX } from './katexRender.js';
 import { esc, formatClue } from './htmlUtils.js';
 import { getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
+import { acCodesFor, acLabelFor, acTitleFor } from '../core/acara.js';
 import { ink } from '../core/ink.js';
 import { splitAnswerList, isLongKeyAnswer } from './questionLayout.js';
 
@@ -43,7 +44,8 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
                 </summary>
                 <div class="outcomes-ws-list">${outcomes.map(o => `
                     <div class="outcomes-ws-row${o.appliesAll ? ' outcomes-ws-row--wm' : ''}">
-                        <span class="outcomes-ws-pill">${esc(o.code)}</span>
+                        <span class="outcomes-ws-pill">${esc(o.code)}</span>${acCodesFor(o.code).length ? `
+                        <span class="outcomes-ws-pill outcomes-ws-pill--ac" title="${esc(acTitleFor(acCodesFor(o.code)))}">${esc(acLabelFor(acCodesFor(o.code)))}</span>` : ''}
                         <span class="outcomes-ws-desc"><strong>${esc(o.contentLabel)}</strong> — ${esc(o.statement)}</span>
                     </div>`).join('')}
                 </div>
