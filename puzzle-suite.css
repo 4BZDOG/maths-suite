@@ -3717,6 +3717,43 @@ table.mode-cw td.cell.empty {
     cursor: pointer;
     flex-shrink: 0;
 }
+/* Rows the AC picker filters out (core/acFilter.js); the author rules above would override plain [hidden]. */
+.sub-op-row[hidden],
+.subop-group-heading[hidden],
+.subop-path-divider[hidden],
+.subop-review-divider[hidden] { display: none; }
+
+/* AC code picker under each topic: a disclosure listing the topic's codes with their descriptors. */
+.ac-filter { margin: 2px 0 6px; font-size: 12px; }
+.ac-filter > summary {
+    cursor: pointer;
+    padding: 3px 8px;
+    color: var(--text-main);
+    font-weight: 600;
+}
+.ac-filter-list { display: grid; gap: 3px; padding: 2px 8px 6px; }
+.ac-filter-row {
+    display: grid;
+    grid-template-columns: 13px auto 1fr;
+    gap: 6px;
+    align-items: start;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.ac-filter-row input[type="checkbox"] {
+    width: 13px;
+    height: 13px;
+    margin-top: 1px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+.ac-filter-code {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.ac-filter-text { font-size: 11px; line-height: 1.35; }
 .sub-op-name {
     font-weight: 400;
     display: flex;
