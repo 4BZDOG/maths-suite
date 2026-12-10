@@ -1,8 +1,7 @@
 // generators/exam/number.js — exam-style variants (see ./index.js for the contract).
 // Integers, Decimals, Fractions, Percentages, Financial Maths and Indices.
 
-import { ri, rc, rcFresh, gcd, fracStr, simplify, money, mcq, coprimeNum,
-    CALC_VERBS, MULT_VERBS, DIV_VERBS } from '../genUtils.js';
+import { ri, rc, rcFresh, gcd, fracStr, simplify, money, mcq, coprimeNum, CALC_VERBS, MULT_VERBS, DIV_VERBS, fixedHU } from '../genUtils.js';
 
 // ── Small helpers ─────────────────────────────────────────────────────────────
 const sgn = (n) => (n < 0 ? `-${Math.abs(n)}` : `${n}`);          // plain signed integer
@@ -200,7 +199,7 @@ function directedContext(rng, diff) {
 // ── Decimals / place-value (exclusive) ────────────────────────────────────────
 const POS_NAME = { 2: 'hundreds', 1: 'tens', 0: 'ones', '-1': 'tenths', '-2': 'hundredths', '-3': 'thousandths' };
 // Place value of a digit position as a plain decimal string: 100, 10, 1, 0.1, 0.01, 0.001.
-const placeUnit = (pos) => (pos >= 0 ? String(10 ** pos) : (0.1 ** -pos).toFixed(-pos));
+const placeUnit = (pos) => (pos >= 0 ? String(10 ** pos) : fixedHU((0.1 ** -pos), -pos));
 // Each wording is a separate clue shape, so the worksheet cap spreads the questions across them.
 const DIGIT_VALUE_Q = [
     (d, t) => `What is the value of the digit $${d}$ in $${t}$?`,
@@ -239,7 +238,7 @@ function digitQuestion(rng, positions, kind) {
     if (kind === 'name') return { clue: rc(rng, DIGIT_NAME_Q)(q.d, q.txt), answer: POS_NAME[q.pos], answerDisplay: POS_NAME[q.pos],
         worked: `$${q.txt}$: the digit $${q.d}$ is in the ${POS_NAME[q.pos]} place` };
     const value = q.d * 10 ** q.pos;
-    const valStr = q.pos >= 0 ? String(value) : value.toFixed(-q.pos);
+    const valStr = q.pos >= 0 ? String(value) : fixedHU(value, -q.pos);
     return {
         clue: rc(rng, DIGIT_VALUE_Q)(q.d, q.txt),
         answer: valStr,
@@ -364,15 +363,15 @@ function fdpEasy(rng) {
             worked: `$${x} \\times 100\\% = ${p}\\%$` };
     }
     const p = pick(rng, 1, 99);
-    const dec = Number((p / 100).toFixed(2));
+    const dec = Number(fixedHU((p / 100), 2));
     return { clue: rc(rng, [`Write $${p}\\%$ as a decimal.`, `Express $${p}\\%$ as a decimal.`, `Change $${p}\\%$ to a decimal.`]),
         answer: String(dec), answerDisplay: `$${dec}$`,
         worked: `$${p}\\% = \\frac{${p}}{100} = ${dec}$` };
 }
 // Decimal form of an ordering value: exact when it terminates, otherwise an approximation.
 function fdpDecTxt(v) {
-    const r = Number(v.toFixed(4));
-    return Math.abs(r - v) < 1e-9 ? `${r}` : `\\approx ${v.toFixed(3)}`;
+    const r = Number(fixedHU(v, 4));
+    return Math.abs(r - v) < 1e-9 ? `${r}` : `\\approx ${fixedHU(v, 3)}`;
 }
 function fdpOrder(rng, diff) {
     if (diff === 'Easy') return fdpEasy(rng);
@@ -427,7 +426,7 @@ function currency(rng, diff) {
         const code = rc(rng, Object.keys(FX));
         const r = fxRate(rng, code);
         const amt = pick(rng, 2, 50) * 10;
-        const v = FX[code].dp === 0 ? amt * r : Number((amt * r).toFixed(2));
+        const v = FX[code].dp === 0 ? amt * r : Number(fixedHU((amt * r), 2));
         const lead = rc(rng, [
             `${audRate(code, r)}. Convert $\\$${amt}$ AUD to ${code}.`,
             `${audRate(code, r)}. How many ${code} is $\\$${amt}$ AUD worth?`,
@@ -439,7 +438,7 @@ function currency(rng, diff) {
         const code = rc(rng, ['USD', 'NZD', 'GBP', 'EUR', 'JPY']);
         const r = fxRate(rng, code);
         const amt = FX[code].dp === 0 ? pick(rng, 20, 400) * 100 : pick(rng, 20, 400);
-        const v = Number((amt / r).toFixed(2));
+        const v = Number(fixedHU((amt / r), 2));
         const amtTxt = `$${FX[code].sym}${amt}$ ${code}`;
         const lead = rc(rng, [
             `${audRate(code, r)}. Convert ${amtTxt} to AUD. Round your answer to the nearest cent.`,
@@ -451,9 +450,9 @@ function currency(rng, diff) {
     // Hard: GST-inclusive price converted to AUD, or a sale price converted to a foreign currency.
     if (rng() < 0.5) {
         const ex = pick(rng, 100, 600);
-        const incl = Number((ex * 1.15).toFixed(2));
-        const rate = (pick(rng, 85, 99) / 100).toFixed(2);
-        const v = Number((ex * Number(rate)).toFixed(2));
+        const incl = Number(fixedHU((ex * 1.15), 2));
+        const rate = fixedHU((pick(rng, 85, 99) / 100), 2);
+        const v = Number(fixedHU((ex * Number(rate)), 2));
         return {
             clue: `A pair of shoes costs $\\$${money(incl)}$ NZD, which includes $15\\%$ GST. Find the price excluding GST, then convert it to AUD at $\\$1$ NZD $= \\$${rate}$ AUD. Give your answer to the nearest cent.`,
             answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD`,
@@ -465,7 +464,7 @@ function currency(rng, diff) {
     const P = pick(rng, 1, 8) * 100;
     const d = rc(rng, [10, 20, 25, 30, 40]);
     const sale = P * (100 - d) / 100;                     // whole dollars
-    const v = FX[code].dp === 0 ? sale * r : Number((sale * r).toFixed(2));
+    const v = FX[code].dp === 0 ? sale * r : Number(fixedHU((sale * r), 2));
     return {
         clue: `A camera is marked at $\\$${P}$ AUD and is on sale for $${d}\\%$ off. ${audRate(code, r)}. Convert the discounted price to ${code}. Give your answer to the nearest cent.`,
         answer: String(v), answerDisplay: curTxt(code, v),
@@ -592,22 +591,22 @@ function decimalMulDiv(rng, diff) {
     if (rng() < 0.5) {
         const price = pick(rng, 150, 320) / 100;
         const qty = pick(rng, 10, 100);
-        const total = Number((price * qty).toFixed(2));
+        const total = Number(fixedHU((price * qty), 2));
         return {
-            clue: `${item.pre} $\\$${price.toFixed(2)}$ per ${item.unit}. Find the cost of $${qty}$ ${item.unit}s.`,
+            clue: `${item.pre} $\\$${fixedHU(price, 2)}$ per ${item.unit}. Find the cost of $${qty}$ ${item.unit}s.`,
             answer: String(total), answerDisplay: `$\\$${money(total)}$`,
-            worked: `$${price.toFixed(2)} \\times ${qty} = ${total.toFixed(2)}$`,
+            worked: `$${fixedHU(price, 2)} \\times ${qty} = ${fixedHU(total, 2)}$`,
         };
     }
     const cents = pick(rng, 1000, 9000);
     const qty = pick(rng, 3, 12);
     if ((2 * cents) % qty === 0 && ((2 * cents) / qty) % 2 === 1) return null;   // exact half-cent tie
     const cost = cents / 100;
-    const unit = Number((cost / qty).toFixed(2));
+    const unit = Number(fixedHU((cost / qty), 2));
     return {
-        clue: `$${qty}$ ${item.unit}s of ${item.n} cost $\\$${cost.toFixed(2)}$ in total. Find the cost of one ${item.unit}, correct to the nearest cent.`,
+        clue: `$${qty}$ ${item.unit}s of ${item.n} cost $\\$${fixedHU(cost, 2)}$ in total. Find the cost of one ${item.unit}, correct to the nearest cent.`,
         answer: String(unit), answerDisplay: `$\\$${money(unit)}$`,
-        worked: `$${cost.toFixed(2)} \\div ${qty} \\approx ${unit.toFixed(2)}$`,
+        worked: `$${fixedHU(cost, 2)} \\div ${qty} \\approx ${fixedHU(unit, 2)}$`,
     };
 }
 
@@ -705,7 +704,7 @@ function pctReverse(rng, diff) {
         const up = b > a;
         const word = up ? 'increase' : 'decrease';
         const v = (Math.abs(b - a) * 100) / a;
-        const rounded = Number.isInteger(v) ? null : Number(v.toFixed(1));
+        const rounded = Number.isInteger(v) ? null : Number(fixedHU(v, 1));
         const tail = rounded === null ? '' : ' Give your answer correct to $1$ decimal place.';
         const phChange = rc(rng, [
             `Calculate the percentage ${word} from $\\$${a}$ to $\\$${b}$.${tail}`,
@@ -724,12 +723,12 @@ function pctReverse(rng, diff) {
     if (diff === 'Medium' || rng() < 0.5) {
         const marked = pick(rng, 2, 40) * 50, sold = marked - pick(rng, 1, 30) * 10;
         if (sold <= 0 || sold >= marked) return null;
-        const v = Number((((marked - sold) / marked) * 100).toFixed(1));
+        const v = Number(fixedHU((((marked - sold) / marked) * 100), 1));
         const item = rcFresh(rng, ['washing machine', 'bicycle', 'laptop', 'couch', 'microwave'], 'disc-items');
         return {
             clue: `A ${item} marked at $\\$${marked}$ is sold for $\\$${sold}$. Find the percentage discount, correct to $1$ decimal place.`,
-            answer: String(v), answerDisplay: `$${v.toFixed(1)}\\%$`,
-            worked: `$\\frac{${marked} - ${sold}}{${marked}} \\times 100 \\approx ${v.toFixed(1)}\\%$`,
+            answer: String(v), answerDisplay: `$${fixedHU(v, 1)}\\%$`,
+            worked: `$\\frac{${marked} - ${sold}}{${marked}} \\times 100 \\approx ${fixedHU(v, 1)}\\%$`,
         };
     }
     const p = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75, 80]);

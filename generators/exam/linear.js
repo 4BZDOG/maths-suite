@@ -5,7 +5,7 @@
 // Gradients may be fractions (written with \frac). Simultaneous solving is Path content,
 // so the intersection-point variants give the point and ask for a constant (substitution only).
 
-import { ri, rc, simplify, mcq } from '../genUtils.js';
+import { ri, rc, simplify, mcq, fixedHU } from '../genUtils.js';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const sg = (rng) => (rng() < 0.5 ? -1 : 1);
@@ -212,7 +212,7 @@ function _modelSubstitute(rng) {
     const d = dHalf / 2;
     const s = ri(rng, 20, 180);
     const A = s + B * d;
-    const dStr = d.toFixed(2);
+    const dStr = fixedHU(d, 2);
     const clue = rc(rng, [
         `A market hall rents $s$ stalls when the price is $d$ dollars per stall, where $s = ${A} - ${B}d$. How many stalls are rented when $d = ${dStr}$?`,
         `The number of stalls rented, $s$, is modelled by $s = ${A} - ${B}d$, where $d$ is the price in dollars. Find $s$ when $d = ${dStr}$.`,

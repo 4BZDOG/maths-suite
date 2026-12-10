@@ -13,7 +13,7 @@
 // correct. Option text is kept short: the preview shows "(X) text" and the page builder drops
 // any answer display longer than 60 characters.
 
-import { ri, rc, mcq } from '../genUtils.js';
+import { ri, rc, mcq, fixedHU } from '../genUtils.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fromTry = (fn, tries = 300) => { for (let i = 0; i < tries; i++) { const r = fn(i); if (r) return r; } return null; };
@@ -326,7 +326,7 @@ function strataHard(rng) {
     if (sumOf(rounded) !== n) return null;
     const idx = ri(rng, 0, 2), yr = 7 + idx;
     return num(rc(rng, STRATA_STEM)(a, b, c, n, yr), rounded[idx], `$${rounded[idx]}$ students`,
-        `The total is $${N}$. Year ${yr}: $\\frac{${sizes[idx]}}{${N}} \\times ${n} \\approx ${shares[idx].toFixed(2)}$, which rounds to $${rounded[idx]}$.`);
+        `The total is $${N}$. Year ${yr}: $\\frac{${sizes[idx]}}{${N}} \\times ${n} \\approx ${fixedHU(shares[idx], 2)}$, which rounds to $${rounded[idx]}$.`);
 }
 
 const INQUIRY_BUILDERS = {
@@ -415,7 +415,7 @@ function roleEasy(rng) {
 
 // Scatter points around y = mx + c (kept non-negative for the axes).
 function linePts(rng, m, c, xs, A) {
-    return xs.map(x => [x, Math.max(0, Number((m * x + c + ri(rng, -A, A)).toFixed(1)))]);
+    return xs.map(x => [x, Math.max(0, Number(fixedHU((m * x + c + ri(rng, -A, A)), 1)))]);
 }
 function lineDiagram(pts, m, c, xMax, xTitle, yTitle) {
     const yMax = Math.ceil((m * xMax + c) / 5) * 5;

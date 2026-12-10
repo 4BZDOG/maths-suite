@@ -7,7 +7,7 @@
 // Each generator builds its data first, then derives the answer from that data, so the
 // diagram, the clue and the answer always agree.
 
-import { ri, rc, mcq } from '../genUtils.js';
+import { ri, rc, mcq, fixedHU } from '../genUtils.js';
 
 const SHAPES = ['positively skewed', 'negatively skewed', 'symmetrical', 'bimodal'];
 const WHY_SHAPE = {
@@ -378,7 +378,7 @@ function freqMediumBase(rng, ctx) {
         return [String(lo + i), String(c), hide.has(i) ? { q: true } : String(fx)];
     });
     const diagram = { type: 'table', essential: true, head: [`${ctx.x} (x)`, 'Frequency (f)', 'fx'], rows };
-    const mean = (S / N).toFixed(1);
+    const mean = fixedHU((S / N), 1);
     if (askMean) {
         return {
             clue: rc(rng, [
@@ -438,7 +438,7 @@ function freqHard(rng) {
         const f = Array.from({ length: n }, () => ri(rng, 1, 8));
         const { N, S, mean } = moments(f, lo);
         if (meanTie(S, N)) return null;
-        const shown = mean.toFixed(1);
+        const shown = fixedHU(mean, 1);
         return {
             clue: rc(rng, [
                 'The histogram shows the scores of a group of students. Find the mean score, correct to 1 decimal place.',

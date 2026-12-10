@@ -2,7 +2,7 @@
 // Earning money (salary, piecework, wages, commission), resident income tax and the Medicare
 // levy, and interest variants, modelled on the school's Year 9 / Year 10 Core assessment tasks.
 
-import { ri, rc, pickName, round, money, mcq } from '../genUtils.js';
+import { ri, rc, pickName, round, money, mcq, fixedHU } from '../genUtils.js';
 
 // Whole amounts are written without thousands separators in clues (as the other money clues are),
 // so every dollar figure reads as one number.
@@ -388,14 +388,17 @@ function shareOfIncrease(rng) {
     const N = B + ri(rng, 1, 15) * 1000;
     const extra = round(residentTax(N) - residentTax(O), 2);
     const pct = Math.round((extra / (N - O)) * 1000) / 10;
+    // "Give the answer to 1 decimal place" only when the exact percentage needs that rounding;
+    // a result that is exactly 70% (or 70.0%) would ask for a rounding that does nothing.
+    if (Math.abs(extra / (N - O) * 100 - pct) < 1e-9) return shareOfIncrease(rng);   // redraw
     const lead = rc(rng, [
         `A worker's taxable income rises from ${mon(O)} to ${mon(N)}. Using the tax table, what percentage of the increase is paid as extra tax? Give the answer to 1 decimal place.`,
         `Taxable income increases from ${mon(O)} to ${mon(N)}. From the tax table, find the percentage of the extra income that is paid in tax, to 1 decimal place.`,
         `When income rises from ${mon(O)} to ${mon(N)}, what percentage of the increase goes to extra income tax? Use the tax table and give 1 decimal place.`,
     ]);
     return {
-        clue: lead, answer: pct.toFixed(1), answerDisplay: `$${pct.toFixed(1)}\\%$`,
-        worked: `Extra tax $= \\$${money(residentTax(N))} - \\$${money(residentTax(O))} = \\$${money(extra)}$; increase $= \\$${grp(N - O)}$; $\\frac{${money(extra)}}{${grp(N - O)}} \\times 100 = ${pct.toFixed(1)}\\%$`,
+        clue: lead, answer: fixedHU(pct, 1), answerDisplay: `$${fixedHU(pct, 1)}\\%$`,
+        worked: `Extra tax $= \\$${money(residentTax(N))} - \\$${money(residentTax(O))} = \\$${money(extra)}$; increase $= \\$${grp(N - O)}$; $\\frac{${money(extra)}}{${grp(N - O)}} \\times 100 = ${fixedHU(pct, 1)}\\%$`,
         diagram: taxTable(),
     };
 }
@@ -578,7 +581,7 @@ function wagesTieredHours(rng) {
         `The rate is ${mon(r)} per hour for the first $35$ hours, $1.5$ times that rate for the next $4$ hours, and double the rate after $39$ hours. Weekly pay is ${mon(P)}. How many hours were worked? Give the answer as a decimal, then in hours and minutes.`,
     ]);
     return {
-        clue: lead, answer: H.toFixed(2), answerDisplay: `$${H.toFixed(2)}$ hours (${wholeH} hours ${mins} minutes)`,
+        clue: lead, answer: fixedHU(H, 2), answerDisplay: `$${fixedHU(H, 2)}$ hours (${wholeH} hours ${mins} minutes)`,
         worked: `$\\$${money(P)} - \\$${money(t1 + t2)} = \\$${money(round(P - t1 - t2, 2))}$; $\\$${money(round(P - t1 - t2, 2))} \\div \\$${money(2 * r)} = ${money(H - 39)}$ h; $39 + ${money(H - 39)} = ${money(H)}$ h`,
     };
 }
@@ -816,8 +819,8 @@ function compoundVariant(rng, diff) {
         `Find the rate per annum, to 1 decimal place, that turns ${mon(P)} into ${mon(FV)} in $${n}$ years of compound interest.`,
     ]);
     return {
-        clue: lead, answer: rate.toFixed(1), answerDisplay: `$${rate.toFixed(1)}\\%$`,
-        worked: `$\\$${money(FV)} \\div \\$${grp(P)} = (1 + r)^{${n}}$, so $r = ${rate.toFixed(1)}\\%$`,
+        clue: lead, answer: fixedHU(rate, 1), answerDisplay: `$${fixedHU(rate, 1)}\\%$`,
+        worked: `$\\$${money(FV)} \\div \\$${grp(P)} = (1 + r)^{${n}}$, so $r = ${fixedHU(rate, 1)}\\%$`,
     };
 }
 
