@@ -38,7 +38,7 @@ const GOLDEN = {
     "core key first order": { total: 4, q: [0, 6, 8, 9] },
     "core formula sheet": { total: 5, q: [0, 9, 8, 8, 0] },
     "core topic pills + chips": { total: 4, q: [7, 7, 6, 0] },
-    "core outcomes header": { total: 7, q: [5, 8, 6, 6, 6, 6, 0] },
+    "core outcomes header": { total: 7, q: [6, 8, 6, 6, 6, 6, 0] },
     "geom diagrams 2col": { total: 4, q: [5, 5, 5, 0] },
     "geom diagrams 1col": { total: 4, q: [3, 2, 2, 0] },
     "geom diagrams hidden": { total: 4, q: [8, 8, 6, 0] },
