@@ -4,6 +4,7 @@
 import { state, syncSettingsFromDOM } from '../core/state.js';
 import { showToast } from '../ui/toast.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
+import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
 import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.js';
@@ -354,7 +355,7 @@ const DIFF_RGB = { Easy: [16, 185, 129], Medium: [245, 158, 11], Hard: [239, 68,
 /**
  * Generate a fresh set of questions for one export copy.
  */
-function createQuestionSets(cfg, seed) {
+export function createQuestionSets(cfg, seed, avoidKeys = null) {
     const topics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
     if (topics.length === 0) return null;
     const n = 30; // always generate enough to fill the selected page count
@@ -362,10 +363,11 @@ function createQuestionSets(cfg, seed) {
     const showFormulas = state.settings.showFormulas;
     const stage        = state.stage ?? 'Stage 4';
     const includePath  = state.includePath ?? false;
+    const gen = (difficulty, s) => generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty, count: n, seed: s, showFormulas, stage, includePath, avoidKeys });
     return {
-        easy:   generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty: 'Easy',   count: n, seed,         showFormulas, stage, includePath }),
-        medium: generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty: 'Medium', count: n, seed: seed+1, showFormulas, stage, includePath }),
-        hard:   generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty: 'Hard',   count: n, seed: seed+2, showFormulas, stage, includePath }),
+        easy:   gen('Easy',   seed),
+        medium: gen('Medium', seed + 1),
+        hard:   gen('Hard',   seed + 2),
     };
 }
 
@@ -1240,6 +1242,7 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
         selectedPages: selectedPages || pageOrder.filter(p => cfg.opts?.[p]),
         isFirstPage: true,
         ctx: null,
+        usedKeys: new Set(),   // repeat keys of every question printed in this export
         setFont(font) {
             env.ctx = buildCtx(doc, font, wmImg, scale, dims, cfg);
         },
@@ -1269,7 +1272,14 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         seed = exportBase;
     } else {
         seed = exportBase + i * 1_000_000;
-        sets = makeSets(cfg, seed);
+        sets = makeSets(cfg, seed, env.usedKeys);
+    }
+    // Every question printed so far in this export: later sets avoid repeating them.
+    for (const k of ['easy', 'medium', 'hard']) {
+        for (const q of sets?.[k] || []) {
+            const rk = repeatKey({ clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, diagram: q.diagram });
+            if (rk != null) env.usedKeys.add(rk);
+        }
     }
     const exportId = makeExportId(seed);
     if (!sets) return;

@@ -15568,7 +15568,7 @@ function _applyStatedDp(clue, display) {
         (tok) => fixedHU(Number(tok), dp));
 }
 
-export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false } = {}) {
+export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
 
@@ -15608,7 +15608,10 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
     const results = [];
     const seenClues = new Set();
-    const seenRepeatKeys = new Set();   // maths key + answer of each accepted question
+    // Maths key + answer of each accepted question. `avoidKeys` holds the keys of
+    // questions already printed elsewhere in the same export (other sets), so the
+    // batch does not repeat a template.
+    const seenRepeatKeys = new Set(avoidKeys || []);
     const shapeCount = {};
     // Variety floor: at most 3 questions per "shape" (clue with digits
     // wildcarded) per set, so one template can't dominate a page. 3 balances
