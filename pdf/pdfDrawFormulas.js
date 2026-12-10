@@ -2,97 +2,7 @@
 // pdf/pdfDrawFormulas.js — Formula reference sheet for PDF export
 // =============================================================
 import { latexToText, drawSup, drawDisplayLine, PRINT_INK, PRINT_MUTED } from './pdfHelpers.js';
-
-const FORMULA_CONTENT = {
-    'Integers': [
-        { name: 'Order of Operations', formulas: ['BODMAS: Brackets, Orders, Division, Multiplication, Addition, Subtraction'] },
-        { name: 'Negative Numbers', formulas: ['(−) × (−) = (+)', '(+) × (−) = (−)', '(−) ÷ (−) = (+)'] },
-    ],
-    'Decimals': [
-        { name: 'Place Value', formulas: ['Tenths: ÷10  Hundredths: ÷100  Thousandths: ÷1000'] },
-    ],
-    'Rounding': [
-        { name: 'Rounding Rule', formulas: ['If next digit ≥ 5, round up; otherwise round down'] },
-        { name: 'Sig. Figs.', formulas: ['Count from first non-zero digit'] },
-    ],
-    'Fractions': [
-        { name: 'Add/Subtract', formulas: ['Find LCD, then a/LCD ± b/LCD'] },
-        { name: 'Multiply', formulas: ['a/b × c/d = (a×c)/(b×d)'] },
-        { name: 'Divide', formulas: ['a/b ÷ c/d = a/b × d/c'] },
-        { name: 'Mixed Number', formulas: ['Convert to improper fraction first'] },
-    ],
-    'Percentages': [
-        { name: 'Percentage', formulas: ['% of x = (% ÷ 100) × x'] },
-        { name: 'Percentage Increase', formulas: ['New = Original × (1 + r/100)'] },
-        { name: 'Percentage Decrease', formulas: ['New = Original × (1 − r/100)'] },
-        { name: 'Percentage Change', formulas: ['Change % = (change ÷ original) × 100'] },
-    ],
-    'Algebra': [
-        { name: 'Solve Linear', formulas: ['ax + b = c  →  x = (c − b) ÷ a'] },
-        { name: 'Substitution', formulas: ['Replace the variable with the given value'] },
-        { name: 'Expand', formulas: ['a(b + c) = ab + ac'] },
-        { name: 'Factorise', formulas: ['ab + ac = a(b + c)'] },
-    ],
-    'Geometry': [
-        { name: 'Rectangle', formulas: ['A = l × w', 'P = 2(l + w)'] },
-        { name: 'Triangle', formulas: ['A = ½ × b × h'] },
-        { name: 'Parallelogram', formulas: ['A = b × h'] },
-        { name: 'Trapezium', formulas: ['A = ½ × (a + b) × h'] },
-        { name: 'Circle', formulas: ['A = π r²', 'C = 2π r'], hint: 'π ≈ 3.14' },
-        { name: 'Pythagoras', formulas: ['a² + b² = c²'] },
-        { name: 'Surface Area (Prism)', formulas: ['SA = 2(lw + lh + wh)'] },
-        { name: 'Angles on a Line', formulas: ['Sum = 180°'] },
-        { name: 'Angles at a Point', formulas: ['Sum = 360°'] },
-        { name: 'Parallel Lines', formulas: ['Co-interior: sum = 180°', 'Alternate: equal', 'Corresponding: equal'] },
-    ],
-    'Statistics': [
-        { name: 'Mean', formulas: ['Mean = sum ÷ count'] },
-        { name: 'Median', formulas: ['Middle value when data is sorted'] },
-        { name: 'Mode', formulas: ['Most frequent value'] },
-        { name: 'Range', formulas: ['Range = max − min'] },
-        { name: 'IQR', formulas: ['IQR = Q3 − Q1'] },
-    ],
-    'Financial Maths': [
-        { name: 'Simple Interest', formulas: ['I = P × r × n', 'r = annual rate as a decimal, n = years'] },
-        { name: 'Compound Interest', formulas: ['A = P(1 + r)ⁿ', 'r = annual rate as a decimal, n = periods'] },
-        { name: 'Depreciation', formulas: ['V = P(1 − r)ⁿ', 'r = rate as a decimal'] },
-    ],
-    'Trigonometry': [
-        { name: 'SOHCAHTOA', formulas: ['sin θ = opp/hyp', 'cos θ = adj/hyp', 'tan θ = opp/adj'] },
-        { name: 'Finding an Angle', formulas: ['θ = sin⁻¹(opp/hyp)', 'θ = cos⁻¹(adj/hyp)', 'θ = tan⁻¹(opp/adj)'] },
-    ],
-    'Probability': [
-        { name: 'Probability', formulas: ['P(event) = favourable outcomes ÷ total outcomes'] },
-        { name: 'Complementary', formulas: ['P(not A) = 1 − P(A)'] },
-        { name: 'Range', formulas: ['0 ≤ P(event) ≤ 1'] },
-    ],
-    'Ratios & Rates': [
-        { name: 'Ratio', formulas: ['Simplify by dividing both parts by HCF'] },
-        { name: 'Rate', formulas: ['Rate = quantity ÷ time (e.g. km/h)'] },
-        { name: 'Unitary Method', formulas: ['Find value for 1 unit, then scale'] },
-    ],
-    'Non-linear Relationships': [
-        { name: 'Parabola', formulas: ['y = ax²  (opens up if a > 0, down if a < 0)'] },
-        { name: 'Exponential', formulas: ['y = aˣ  (always positive)'] },
-    ],
-};
-
-// Map topic display names to FORMULA_CONTENT keys
-const TOPIC_KEY_MAP = {
-    'Integers':                 'Integers',
-    'Decimals':                 'Decimals',
-    'Rounding':                 'Rounding',
-    'Fractions':                'Fractions',
-    'Percentages':              'Percentages',
-    'Algebra':                  'Algebra',
-    'Geometry':                 'Geometry',
-    'Statistics':               'Statistics',
-    'Financial Maths':          'Financial Maths',
-    'Trigonometry':             'Trigonometry',
-    'Probability':              'Probability',
-    'Ratios & Rates':           'Ratios & Rates',
-    'Non-linear Relationships': 'Non-linear Relationships',
-};
+import { formulaCardsFor } from '../core/formulaSheet.js';
 
 const _CARD_BG  = [246, 248, 252];
 const _CARD_BD  = [170, 170, 170];   // card outline that survives a greyscale laser
@@ -102,12 +12,13 @@ const _HNT_CLR  = [100, 116, 139];  // slate-500
 const _ACCENT   = [4, 120, 87];     // emerald-700: white headings on it are 5.5:1
 
 /**
- * Draw a standalone formula reference sheet page.
+ * Draw a standalone formula reference sheet page for one set.
+ * The cards are the ones the set's questions need (core/formulaSheet.js).
  * @param {object} ctx   - PDF context from buildCtx()
- * @param {string[]} activeTopics - list of currently selected topic names
+ * @param {object[]} questions - the questions printed in this set
  * @param {number} pScale - per-page font scale
  */
-export function drawFormulaSheet(ctx, activeTopics, pScale) {
+export function drawFormulaSheet(ctx, questions, pScale) {
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
 
     pScale = pScale || 1;
@@ -120,15 +31,8 @@ export function drawFormulaSheet(ctx, activeTopics, pScale) {
     // Draw mode: drawSup() renders π, θ, √, ≤, →, superscripts itself.
     const safe = s => latexToText(String(s || ''), { draw: true });
 
-    // Collect all formula cards for active topics first — bail out before
-    // drawing anything if there's nothing to show.
-    const cards = [];
-    activeTopics.forEach(topic => {
-        const key = TOPIC_KEY_MAP[topic];
-        if (!key || !FORMULA_CONTENT[key]) return;
-        FORMULA_CONTENT[key].forEach(card => cards.push(card));
-    });
-
+    // The cards this set's questions need. Nothing to show means no sheet page.
+    const cards = formulaCardsFor(questions);
     if (cards.length === 0) return;
 
     // Page header — the worksheet's monochrome voice: slanted capitals over a

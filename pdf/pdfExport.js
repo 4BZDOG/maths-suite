@@ -11,6 +11,7 @@ import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
+import { formulaCardsFor } from '../core/formulaSheet.js';
 import { drawBlankWorkPage, LINE_PITCH_MM } from './pdfDrawBlank.js';
 import { drawPrimDiagramPDF } from './pdfPrims.js';
 import { preferredHeightMM } from '../renderers/diagramPrims.js';
@@ -1254,7 +1255,7 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
  * formula sheet, each selected page in order, and any duplex padding page.
  */
 export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE, sub = '', makeSets = createQuestionSets } = {}) {
-    const { doc, cfg, dims, getPScale, activeTopics, selectedPages, ctx } = env;
+    const { doc, cfg, dims, getPScale, selectedPages, ctx } = env;
     const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
     const pv = state.generatedSets;
     const havePreview = pv && (pv.easy?.length || pv.medium?.length || pv.hard?.length);
@@ -1283,9 +1284,13 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     };
 
     // Optional formula reference sheet — one page per set, prepended before question pages
+    // The sheet lists the formulas this set's printed questions need (core/formulaSheet.js).
     if (cfg.showFormulaSheet) {
-        addPage();
-        drawFormulaSheet(ctx, activeTopics, getPScale('easy'));
+        const setQuestions = ['easy', 'medium', 'hard'].filter(k => selectedPages.includes(k)).flatMap(k => sets[k] || []);
+        if (formulaCardsFor(setQuestions).length > 0) {
+            addPage();
+            drawFormulaSheet(ctx, setQuestions, getPScale('easy'));
+        }
     }
 
     // Difficulties with questions on this sheet: their spectrum stretches join across the page edges.
