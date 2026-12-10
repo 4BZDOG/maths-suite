@@ -381,6 +381,15 @@ themes for visual QA.
   KaTeX + "," / "?" in `.katex-nowrap` (`renderers/katexRender.js`); the PDF
   folds it into the maths atom (`_convertMathAtomic`).
 
+### Difficulty spectrum (`core/spectrum.js`)
+A row along the foot of each question page (Easy, Medium, Hard), drawn from one
+layout model so the preview and PDF match. Easy covers E → D, Medium C → B,
+Hard A → Hard, with NESA Common Grade Scale descriptor words (Elementary, Basic,
+Sound, Thorough, Extensive). Pages join across the edges when a neighbouring
+difficulty has questions. Preview: `renderers/spectrum.js` (`.p-spectrum`).
+PDF: `pdf/pdfSpectrum.js` (drawn on every question page; `pageBottom` stops above
+it). Layout tests: `test/spectrum.test.mjs`.
+
 ### NESA Outcomes (`core/outcomes.js`)
 - Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`); holds both Stage 4
   (the 16 MA4-* focus-area codes) and Stage 5 (MA5-*) outcomes so more stages can be added

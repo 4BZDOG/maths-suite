@@ -17,6 +17,8 @@ import { preferredHeightMM } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
+import { spectrumLayout } from '../core/spectrum.js';
+import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
 // fills; lettering takes the darker shade so it reads, and greys well, on paper.
@@ -393,7 +395,9 @@ function _questionPageMetrics(ctx, pScale) {
         // Padding between major item sections (12pt ≈ 4.2mm) — gives the
         // question, working area and answer track distinct visual zones.
         SECTION_PAD:        4.2 * pScale,
-        pageBottom:         PAGE_HEIGHT - MARGIN - 10,
+        // Content stops above the difficulty spectrum (drawn on every question page).
+        pageBottom:         spectrumTop(PAGE_HEIGHT, MARGIN) - SPECTRUM_GAP_MM,
+        spectrum:           null,                          // set per band by drawQuestionPage
     };
 }
 
@@ -792,6 +796,7 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
         if (cols === 2) {
             _drawColumnDivider(doc, MARGIN, colW, flow.pageStartY, Math.max(flow.colY[0], flow.colY[1]));
         }
+        drawSpectrum(ctx, m.spectrum);
         drawExportIdFooter(ctx, exportId, m.pScale);
         doc.addPage();
         drawWatermark();
@@ -823,11 +828,12 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
  * Draw a question page (Easy / Medium / Hard) in PDF.
  * Returns the number of questions that did NOT fit (overflow count).
  */
-function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1, onNewPage = null) {
+function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1, onNewPage = null, spectrum = null) {
     if (!questions || !questions.length) return 0;
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, scale, pdfFont } = ctx;
     pScale = pScale || scale;
     const m = _questionPageMetrics(ctx, pScale);
+    m.spectrum = spectrum;                              // every page of this band carries it
     const { cols, colW, itemGap } = m;
 
     // Per-column Y trackers (2-column mode); cy tracks the single column / deepest extent.
@@ -895,6 +901,8 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
     if (cols === 2) {
         _drawColumnDivider(doc, MARGIN, colW, flow.pageStartY, Math.max(flow.colY[0], flow.colY[1]));
     }
+
+    drawSpectrum(ctx, m.spectrum);
 
     // Score footer — right-aligned "Score: ___ / N = ___ %"
     const placedCount = questions.length - overflowCount;
@@ -1230,6 +1238,9 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
         drawFormulaSheet(ctx, activeTopics, getPScale('easy'));
     }
 
+    // Difficulties with questions on this sheet: their spectrum stretches join across the page edges.
+    const presentBands = ['easy', 'medium', 'hard'].filter(k => selectedPages.includes(k) && (sets[k] || []).length > 0);
+
     // Track visible question counts per difficulty.
     // Pages not in selectedPages default to 0 so their answers are excluded from the key.
     const visibleCounts = {
@@ -1274,7 +1285,7 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
             addPage();
             const ps = getPScale(pType);
             const sy = head(pType, ps);
-            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true));
+            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, presentBands));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'key') {

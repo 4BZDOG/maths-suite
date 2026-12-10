@@ -183,9 +183,12 @@ function _capToPages(container, total, capPages) {
     const pageHeight = (cssMinH > 0 && Number.isFinite(cssMinH))
         ? cssMinH
         : (page.getBoundingClientRect().bottom - pageTop);
-    // Reserve a little room at the bottom so the score bar stays on the page.
+    // Reserve a little room at the bottom so the score bar stays on the page,
+    // and the difficulty spectrum below the questions keeps its height too.
     const SCORE_RESERVE = 34;
-    const limitBottom = pageTop + (pageHeight * capPages) - SCORE_RESERVE;
+    const spectrumEl = page.querySelector('.p-spectrum');
+    const spectrumH = spectrumEl ? spectrumEl.getBoundingClientRect().height : 0;
+    const limitBottom = pageTop + (pageHeight * capPages) - SCORE_RESERVE - spectrumH;
 
     const restore = () => {
         page.style.transform = prevTransform;

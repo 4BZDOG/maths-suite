@@ -2931,6 +2931,85 @@ table.mode-cw td.cell.empty {
     max-width: 90px;
 }
 
+/* Difficulty spectrum along the foot of each question page: one row of grade
+   rings (E, D, C, B, A) and the Hard end, joined by a track. A join reaches
+   into the page margin (arrowhead leaving on the right, stub entering on the
+   left) so the band carries on onto the next page. Paper colours are literal,
+   as on the printed sheet. Keep in step with pdf/pdfSpectrum.js. */
+.p-spectrum { flex: none; }
+.p-spectrum:empty { display: none; }
+.spec-track {
+    position: relative;
+    height: 5mm;
+    margin-top: 2.5mm;
+    color: #111;
+    font-size: 8.7px;                         /* 6.5 pt, as the PDF */
+    line-height: 1;
+}
+.spec-line {
+    position: absolute;
+    top: calc(2.5mm - 0.15mm);
+    left: 0;
+    right: 0;
+    height: 0.3mm;
+    background: #111;
+}
+.spec-track--join-left .spec-line { left: -4mm; }
+.spec-track--join-right .spec-line { right: 1.2mm; }
+.spec-track--cap-left::before,
+.spec-track--cap-right::after {
+    content: '';
+    position: absolute;
+    top: calc(2.5mm - 1.2mm);
+    width: 0.3mm;
+    height: 2.4mm;
+    background: #111;
+}
+.spec-track--cap-left::before { left: 0; }
+.spec-track--cap-right::after { right: 0; }
+.spec-track--join-right::after {
+    content: '';
+    position: absolute;
+    top: calc(2.5mm - 0.85mm);
+    right: -2.4mm;
+    width: 1.7mm;
+    height: 1.7mm;
+    border-top: 0.3mm solid #111;
+    border-right: 0.3mm solid #111;
+    transform: rotate(45deg);
+}
+.spec-stop {
+    position: absolute;
+    top: 2.5mm;
+    display: flex;
+    align-items: center;
+    padding-right: 1.2mm;
+    background: #fff;                         /* breaks the track behind the label */
+    transform: translate(-2.1mm, -50%);       /* ring centred on its stop */
+    white-space: nowrap;
+}
+.spec-dot {
+    display: block;
+    box-sizing: border-box;
+    flex: none;
+    width: 4.2mm;
+    height: 4.2mm;
+    border: 0.4mm solid #111;
+    border-radius: 50%;
+    background: #fff;
+    color: #111;
+    font-size: 8.5px;
+    font-weight: 700;
+    line-height: calc(4.2mm - 0.8mm);
+    text-align: center;
+}
+.spec-stop--end .spec-dot { background: #111; }
+.spec-word {
+    margin-left: 1.2mm;
+    color: #111;
+}
+.spec-stop--end .spec-word { font-weight: 700; }
+
 .problem-score-bar {
     display: flex;
     align-items: center;

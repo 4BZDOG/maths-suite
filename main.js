@@ -9,6 +9,8 @@ import { saveState, loadRawState, hardReset } from './core/storage.js';
 
 import { renderProblemSet } from './renderers/problemSet.js';
 import { renderKeys } from './renderers/keys.js';
+import { renderSpectrumHtml } from './renderers/spectrum.js';
+import { SPECTRUM_BANDS, spectrumLayout } from './core/spectrum.js';
 
 import { exportPDF } from './pdf/pdfExport.js';
 
@@ -292,9 +294,19 @@ function renderActivePage() {
     // continues from Easy's last visible question, Hard from Medium's. The
     // offset must use the VISIBLE count (after cap-to-page), which each
     // renderProblemSet() call returns — so render them in order.
+    // The spectrum is drawn before the cap-to-page measure so its height is
+    // reserved. Its joins follow which bands have questions in this worksheet.
+    const presentBands = SPECTRUM_BANDS.filter(k => (sets[k] || []).length > 0);
+    _renderSpectrum('p1-spectrum', 'easy',   presentBands);
+    _renderSpectrum('p2-spectrum', 'medium', presentBands);
+    _renderSpectrum('p3-spectrum', 'hard',   presentBands);
     const nEasy   = renderProblemSet(document.getElementById('p1-area'), sets.easy,   sWithTopics, 'Easy',   1);
     const nMedium = renderProblemSet(document.getElementById('p2-area'), sets.medium, sWithTopics, 'Medium', 1 + nEasy);
     const nHard   = renderProblemSet(document.getElementById('p3-area'), sets.hard,   sWithTopics, 'Hard',   1 + nEasy + nMedium);
+    // A band with no visible question has no spectrum on its page.
+    if (!nEasy)   document.getElementById('p1-spectrum').innerHTML = '';
+    if (!nMedium) document.getElementById('p2-spectrum').innerHTML = '';
+    if (!nHard)   document.getElementById('p3-spectrum').innerHTML = '';
 
     // Answer key always shows only the questions visible in the preview, and
     // mirrors the same continuous numbering.
@@ -312,6 +324,12 @@ function renderActivePage() {
     updateStatus();
     renderExportPreview();
     applyZoom();   // pages may have just changed visibility/size — keep fit-to-width margins right
+}
+
+/** Fill one question page's spectrum. `band` is its difficulty; `presentBands` lists every band with questions. */
+function _renderSpectrum(elId, band, presentBands) {
+    const el = document.getElementById(elId);
+    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, presentBands));
 }
 
 function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
