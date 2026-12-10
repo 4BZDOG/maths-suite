@@ -70,7 +70,25 @@ export function aAn(n) {
 }
 export const par = (n) => (n < 0 ? `(${n})` : `${n}`);
 
-export function round(n, dp) { const f = Math.pow(10, dp); return Math.round(n * f) / f; }
+// Multiply by 10^k on the printed decimal, not the binary double: 2.385 * 100 is
+// 238.49999999999997 in IEEE-754, so Math.round(2.385 * 100) / 100 gives 2.38, not 2.39.
+function shiftDecimal(x, k) {
+    const [mantissa, exp = '0'] = String(x).split('e');
+    return Number(`${mantissa}e${Number(exp) + k}`);
+}
+
+// ROUND_HALF_UP to dp decimal places (ties go away from zero, as in the Formula Sheet rule
+// "if the next digit is 5 or more, round up"). Returns a number.
+export function round(n, dp) {
+    const sign = n < 0 ? -1 : 1;
+    return sign * shiftDecimal(Math.round(shiftDecimal(Math.abs(n), dp)), -dp);
+}
+
+// The same rounding, as the fixed-point string a worksheet prints. toFixed rounds the binary
+// value, so (2.385).toFixed(2) is "2.38"; this gives "2.39".
+export function fixedHU(n, dp) {
+    return round(Number(n), dp).toFixed(dp);
+}
 
 // Format a number as a 2-decimal-place currency string. Used in answerDisplay
 // so dollar amounts always render as "$17.40" (not "$17.4").

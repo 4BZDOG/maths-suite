@@ -1,7 +1,7 @@
 // generators/exam/measurement.js — exam-style variants (see ./index.js for the contract).
 // Measurement & Space and Ratios & Rates wording modelled on the school's Stage 4 papers.
 
-import { ri, rc, pickName, gcd, simplify, round, money, mcq } from '../genUtils.js';
+import { ri, rc, pickName, gcd, simplify, round, money, mcq, fixedHU } from '../genUtils.js';
 
 const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
 
@@ -924,7 +924,7 @@ function rightPrismSA(rng) {
 // diagram draws a closed top.
 function openCylinderSA(rng) {
     const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
-    const s = (Math.PI * r * r + 2 * Math.PI * r * h).toFixed(2);
+    const s = fixedHU((Math.PI * r * r + 2 * Math.PI * r * h), 2);
     return {
         clue: rc(rng, [
             `An open cylindrical bucket has no lid. It has a radius of $${r}$ cm and a height of $${h}$ cm. Find its total surface area, giving your answer to 2 decimal places.`,
@@ -939,7 +939,7 @@ function openCylinderSA(rng) {
 // Hard: half-cylinder including its rectangular base, SA = πrL + πr² + 2rL, to 2 d.p.
 function halfCylinderSA(rng) {
     const r = ri(rng, 2, 8), L = ri(rng, 4, 15);
-    const s = (Math.PI * r * L + Math.PI * r * r + 2 * r * L).toFixed(2);
+    const s = fixedHU((Math.PI * r * L + Math.PI * r * r + 2 * r * L), 2);
     return {
         clue: rc(rng, [
             `A half-cylinder has a radius of $${r}$ m and a length of $${L}$ m. It is cut along its length so that it sits on a flat rectangular base. Find its total surface area, including the rectangular base, correct to 2 decimal places.`,
@@ -1014,7 +1014,7 @@ function trapeziumPrism(rng, diff) {
 function cylinderDiameter(rng, diff) {
     if (diff !== 'Medium') return null;
     const d = ri(rng, 2, 20), h = ri(rng, 3, 15), r = d / 2;
-    const s = (Math.PI * r * r * h).toFixed(1);
+    const s = fixedHU((Math.PI * r * r * h), 1);
     return {
         clue: rc(rng, [
             `A cylindrical tank has a diameter of $${d}$ cm and a height of $${h}$ cm. Find its volume, correct to 1 decimal place.`,

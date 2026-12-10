@@ -7,7 +7,7 @@
 //   match-graph     parabola diagrams matched to equations and features; text MCQ at Hard
 // Every fn returns a question at Easy, Medium and Hard.
 
-import { ri, rc, mcq, money, moneyAnswer } from '../genUtils.js';
+import { ri, rc, mcq, money, moneyAnswer, fixedHU } from '../genUtils.js';
 
 const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
 const pm = (n) => (n > 0 ? '+' : '-');
@@ -256,7 +256,7 @@ function growthMediumWrite(rng) {
     const w = rc(rng, WRITE_MODELS);
     const a = rc(rng, [40, 60, 120, 250, 400, 500, 800, 1200, 2500, 4000]);
     const p = w.up ? rc(rng, [2, 3, 4, 5, 8, 10, 12, 20, 25]) : rc(rng, [5, 10, 15, 20, 25]);
-    const f = (w.up ? 1 + p / 100 : 1 - p / 100).toFixed(2);
+    const f = fixedHU((w.up ? 1 + p / 100 : 1 - p / 100), 2);
     return {
         clue: w.text(a, p),
         answer: `${w.sym} = ${a} × ${f}^t`,
@@ -277,7 +277,7 @@ function growthMediumEval(rng) {
             clue: `A population of ${a} grows by ${p}% each year. Estimate the population after ${t} years, to the nearest whole number.`,
             answer: String(v),
             answerDisplay: `$${grp(v)}$`,
-            worked: `$${a} \\times ${(1 + p / 100).toFixed(2)}^{${t}} \\approx ${grp(v)}$`,
+            worked: `$${a} \\times ${fixedHU((1 + p / 100), 2)}^{${t}} \\approx ${grp(v)}$`,
         };
     }
     const item = rc(rng, ['laptop', 'boat', 'trailer', 'car']);
@@ -289,7 +289,7 @@ function growthMediumEval(rng) {
     return {
         clue,
         answer: money(v),
-        worked: `$${a} \\times ${(1 - p / 100).toFixed(2)}^{${t}} = ${money(v)}$`,
+        worked: `$${a} \\times ${fixedHU((1 - p / 100), 2)}^{${t}} = ${money(v)}$`,
         ...moneyAnswer(clue, v),
     };
 }
@@ -297,7 +297,7 @@ function growthMediumEval(rng) {
 // Hard (a): first whole year in which a growing model exceeds a value (test whole years).
 function hardFirstExceed(rng) {
     const f = rc(rng, [1.05, 1.1, 1.2, 1.5]);
-    const fs = f.toFixed(2);
+    const fs = fixedHU(f, 2);
     const a = rc(rng, [100, 200, 500, 800]);
     const tStar = ri(rng, 2, 10);
     const T = Math.round((a * f ** (tStar - 1) + a * f ** tStar) / 2);
@@ -321,7 +321,7 @@ function hardFirstExceed(rng) {
 function hardRate(rng) {
     const f = rc(rng, [0.85, 0.92, 0.78, 0.7, 0.6, 1.04, 1.12, 1.25, 1.5]);
     const a = rc(rng, [400, 600, 800, 1200, 2500]);
-    const fs = f.toFixed(2);
+    const fs = fixedHU(f, 2);
     const up = f > 1;
     const pct = Math.round(Math.abs(f - 1) * 100);
     const dir = up ? 'increasing' : 'decreasing';
@@ -354,7 +354,7 @@ function hardCompare(rng) {
         clue,
         answer: String(t),
         answerDisplay: `$${t}$ ${t === 1 ? 'year' : 'years'}`,
-        worked: `At $t = ${t}$: Plant A is $${(hA * fA ** t).toFixed(1)}$ cm and Plant B is $${(hB * fB ** t).toFixed(1)}$ cm`,
+        worked: `At $t = ${t}$: Plant A is $${fixedHU((hA * fA ** t), 1)}$ cm and Plant B is $${fixedHU((hB * fB ** t), 1)}$ cm`,
     };
 }
 
@@ -363,7 +363,7 @@ function hardFirstBelow(rng) {
     const a = rc(rng, [1800, 2400, 3000, 4500]);
     const p = rc(rng, [10, 12, 15, 20]);
     const f = (100 - p) / 100;
-    const fs = f.toFixed(2);
+    const fs = fixedHU(f, 2);
     const tStar = ri(rng, 2, 6);
     const T = Math.round((a * f ** (tStar - 1) + a * f ** tStar) / 2);
     let t = 1;

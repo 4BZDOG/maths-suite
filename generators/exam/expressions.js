@@ -5,7 +5,7 @@
 // always exact. Path content (monic / non-monic factorising, grouping, algebraic
 // fractions with pronumeral denominators, x + 1/x identities) is attached only to
 // Path ops; the expansion and numerical-denominator fraction styles are Core.
-import { ri, rc, gcd, lcm, par, mcq } from '../genUtils.js';
+import { ri, rc, gcd, lcm, par, mcq, fixedHU } from '../genUtils.js';
 
 const sg = (k) => (k < 0 ? '-' : '+');            // sign that joins a term to what precedes it
 const ab = Math.abs;
@@ -269,7 +269,7 @@ function _genAlgFracCoreMC(rng, diff) {
             [`\\frac{(${X(a)}) - (${X(b)})}{${L}}`, (x) => ((x + a) - (x + b)) / L],                 // numerators subtracted directly
             [`\\frac{${TB(Lp, X(a))} - ${TB(Lq, X(b))}}{${p * q}}`, (x) => (Lp * (x + a) - Lq * (x + b)) / (p * q)],   // denominators multiplied
         ];
-        const sig = (f) => [1, 2, 3].map(x => f(x).toFixed(9)).join(',');
+        const sig = (f) => [1, 2, 3].map(x => fixedHU(f(x), 9)).join(',');
         const seen = new Set([sig((x) => (al * x + be) / L)]);
         const distinct = candidates.filter(([, f]) => {
             const s = sig(f);

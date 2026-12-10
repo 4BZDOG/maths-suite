@@ -5,10 +5,10 @@
 //                               with reasons, algebraic angles, tangent-secant lengths.
 // Every answer is built from its inputs first, then rounded exactly as the clue says.
 
-import { ri, rc, mcq, money, moneyAnswer } from '../genUtils.js';
+import { ri, rc, mcq, money, moneyAnswer, fixedHU } from '../genUtils.js';
 
 const PI = Math.PI;
-const dp = (v, n) => v.toFixed(n);
+const dp = (v, n) => fixedHU(v, n);
 const rad = (d) => (d * PI) / 180;
 const onCirc = (d) => ({ x: Math.cos(rad(d)), y: Math.sin(rad(d)) });
 const sgn = (n) => (n < 0 ? '-' : '+');

@@ -15,8 +15,10 @@ test('Indices: index-law answers match recomputed values', () => {
         for (let seed = 1; seed <= 150; seed++) {
             const qs = gen({ topic: 'Indices', difficulty: diff, count: 8, seed });
             for (const q of qs) {
-                const ans = Number(q.answer);
                 const c = q.clue;
+                // Index-form answers (5^8 for 5^4 × 5^4) are checked by progression-stats-indices.test.mjs
+                if (/leaving your answer in index form/.test(c)) { checked++; continue; }
+                const ans = Number(q.answer);
                 let m;
 
                 // Evaluate: $b^{n}$  (single power, no × or ÷)

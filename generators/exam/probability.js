@@ -15,7 +15,7 @@
 //   multi-event (Easy, Stage 5): relative frequency and expected count of "A or B" (mutually exclusive).
 //   conditional (Medium, Path): multiple choice, with misconception distractors (e.g. 14/60 for 14/30).
 
-import { ri, rc, simplify, gcd, mcq } from '../genUtils.js';
+import { ri, rc, simplify, gcd, mcq, fixedHU } from '../genUtils.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 // Simplified fraction as TeX (no dollar signs), or a whole number.
@@ -192,7 +192,7 @@ const THREE_CONTEXTS = [
         all: 'all three arrive on schedule', some: 'at least one arrives late' },
 ];
 // "≈ v" only when rounding to 3 d.p. changes the exact value.
-const roundNote = (exact, v) => (Number(exact) === Number(v.toFixed(3)) ? '' : ` \\approx ${v.toFixed(3)}`);
+const roundNote = (exact, v) => (Number(exact) === Number(fixedHU(v, 3)) ? '' : ` \\approx ${fixedHU(v, 3)}`);
 
 function threeIndependent(rng) {
     const s = rc(rng, ON_TIME);
@@ -207,7 +207,7 @@ function threeIndependent(rng) {
         const v = Math.round((1000 * cube) / D) / 1000;
         return {
             clue: `${lead} Find the probability that ${ctx.all}. Give your answer correct to $3$ decimal places.`,
-            answer: v.toFixed(3), answerDisplay: v.toFixed(3),
+            answer: fixedHU(v, 3), answerDisplay: fixedHU(v, 3),
             worked: `$P = ${s}^3 = ${cubeStr}${roundNote(cubeStr, v)}$`,
         };
     }
@@ -216,7 +216,7 @@ function threeIndependent(rng) {
     const v = Math.round((1000 * late) / D) / 1000;
     return {
         clue: `${lead} Find the probability that ${ctx.some}. Give your answer correct to $3$ decimal places.`,
-        answer: v.toFixed(3), answerDisplay: v.toFixed(3),
+        answer: fixedHU(v, 3), answerDisplay: fixedHU(v, 3),
         worked: `$P = 1 - ${s}^3 = 1 - ${cubeStr} = ${lateStr}${roundNote(lateStr, v)}$`,
     };
 }

@@ -9,7 +9,9 @@
 
 import { SUB_OPS, isSubOpAllowed } from './subOps.js';
 import {
-    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer, CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq, coprimeNum, eqChain, dropRepeatedSteps,
+    mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer,
+    CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq,
+    coprimeNum, eqChain, dropRepeatedSteps, fixedHU
 } from './genUtils.js';
 import { aAn } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
@@ -40,6 +42,44 @@ function fractionOfScene(rng, W, num, den) {
 }
 // A scene's unit agrees with the answer: "1 student", "3 students", "1 lolly".
 const _unitFor = (n, u) => (Number(n) === 1 ? u.replace(/ies$/, 'y').replace(/s$/, '') : u);
+
+// ── Units on bold answers ───────────────────────────────────────────────────
+// A measured answer carries its unit: "78 m", "6.7 L". The unit is read from the clue
+// (plain words and \text{} runs, not the maths), and only when the clue names exactly one
+// unit and asks for that quantity. Counts, ratios, money, angles, percentages, rates and
+// scalar unknowns ("Find x") are left alone, so "x = 4", never "4 cm".
+const _UNIT_CANON = {
+    cm: 'cm', mm: 'mm', km: 'km', m: 'm', metre: 'm', metres: 'm',
+    mL: 'mL', ml: 'mL', L: 'L', litre: 'L', litres: 'L',
+    kg: 'kg', g: 'g', gram: 'g', grams: 'g',
+    'cm²': 'cm²', 'm²': 'm²', 'km²': 'km²', 'cm³': 'cm³', 'm³': 'm³',
+    'km/h': 'km/h', 'm/s': 'm/s',
+};
+const _UNIT_RE = /(?:^|[^A-Za-z])(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|ml|cm|mm|km|kg|grams?|g|metres?|litres?|L|m)(?![A-Za-z])/g;
+const _UNIT_SUFFIX = /\s*(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|cm|mm|km|kg|g|m|L)\s*$/;
+function _clueUnit(clue) {
+    const runs = [];
+    const plain = clue.replace(/\\text\{([^}]*)\}/g, (_, t) => { runs.push(t); return ' '; })
+        .replace(/\$[^$]*\$/g, ' ');
+    const found = new Set();
+    for (const hay of [plain, ...runs]) {
+        for (const m of hay.matchAll(_UNIT_RE)) found.add(_UNIT_CANON[m[1]] || m[1]);
+    }
+    return found.size === 1 ? [...found][0] : null;
+}
+// Settles the unit on a bold answer: appends the clue's unit to a bare number, or strips it
+// from a scalar unknown. `display` is the printed answer; the answer value itself is unchanged.
+function _settleAnswerUnit(clue, display) {
+    const bare = display.replace(/\$/g, '').trim();
+    const scalarX = /\bFind (the value of )?\$?x\$?(\s|\.|,|\?|:|$)/.test(clue);
+    if (scalarX) return display.replace(_UNIT_SUFFIX, '');
+    if (/\$\\?\\\$|\\\$|dollar|\bcents?\b|%|°|\bper\b|\bratio\b|\bangle|\bYes\b|\bNo\b|\bdirected\b|\bEstimate\b|\bsolve\b|\bsimplify\b|\bexpand\b|\bfactor|\bindex\b|standard form|scientific/i.test(clue)) return display;
+    if (!/^-?\d+(\.\d+)?$/.test(bare)) return display;
+    const unit = _clueUnit(clue);
+    if (!unit) return display;
+    if (/How many/.test(clue) && !new RegExp(`How many\\s+(${unit.replace(/[²³]/g, '')}|litres?|metres?|grams?)`).test(clue)) return display;
+    return `${display} ${unit}`;
+}
 function percentOfScene(rng, p, W) {
     const n = pickName(rng);
     return rcFresh(rng, [
@@ -223,7 +263,7 @@ function endPunct(clue) {
 function roundHalfUp(scaled, dp) {
     const deciding = scaled % 10;
     const answer = (Math.floor(scaled / 10) + (deciding >= 5 ? 1 : 0)) / Math.pow(10, dp);
-    return { deciding, answer: answer.toFixed(dp), dir: deciding >= 5 ? '≥ 5, round up' : '< 5, round down' };
+    return { deciding, answer: fixedHU(answer, dp), dir: deciding >= 5 ? '≥ 5, round up' : '< 5, round down' };
 }
 
 // Exact decimal string for an integer scaled by 10^dp (e.g. (1388, 2) → "13.88").
@@ -445,8 +485,10 @@ function genIntegersHard(rng, op) {
         if (form === 0) {
             return {
                 clue: `Ben says $${-a * b} \\div (-${b}) = ${-a}$. Is he correct? If not, give the correct answer.`,
-                answer: String(a),
-                worked: `A negative divided by a negative is positive: $${-a * b} \\div (-${b}) = ${a}$`,
+                // Multi-part prompt: the bold answer carries the Yes/No AND the corrected value.
+                answer: `No, ${a}`,
+                answerDisplay: `No, $${a}$`,
+                worked: `A negative divided by a negative is positive: $${-a * b} \\div (-${b}) = ${a}$, so Ben is not correct`,
             };
         }
         if (form === 1) {
@@ -1018,11 +1060,11 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         const p2 = dollars2 + cents2 / 100;
         const total = round(p1 + p2, 2);
         const ph3 = rc(rng, [
-            `A shopper buys items costing $\\$${p1.toFixed(2)}$ and $\\$${p2.toFixed(2)}$. Find the *total*.`,
-            `Add $\\$${p1.toFixed(2)}$ and $\\$${p2.toFixed(2)}$`,
-            `What is the total cost of items priced $\\$${p1.toFixed(2)}$ and $\\$${p2.toFixed(2)}$?`,
+            `A shopper buys items costing $\\$${fixedHU(p1, 2)}$ and $\\$${fixedHU(p2, 2)}$. Find the *total*.`,
+            `Add $\\$${fixedHU(p1, 2)}$ and $\\$${fixedHU(p2, 2)}$`,
+            `What is the total cost of items priced $\\$${fixedHU(p1, 2)}$ and $\\$${fixedHU(p2, 2)}$?`,
         ]);
-        return { clue: ph3, answer: String(total), answerDisplay: `$${total.toFixed(2)}`, worked: `$${p1.toFixed(2)} + ${p2.toFixed(2)} = ${total.toFixed(2)}$` };
+        return { clue: ph3, answer: String(total), answerDisplay: `$${fixedHU(total, 2)}`, worked: `$${fixedHU(p1, 2)} + ${fixedHU(p2, 2)} = ${fixedHU(total, 2)}$` };
     }
     // Hard
     if (type === 0) {
@@ -1144,10 +1186,10 @@ function _sciHard(rng) {
         const mant = round(P / 10, 2), e3 = e + 1;
         const who = form === 0 ? 'Sam' : 'Ali';
         return {
-            clue: `${who} calculates $(${M1 / 10} \\times 10^{${e1}}) \\times (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${P.toFixed(2)} \\times 10^{${e}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
-            answer: `${mant.toFixed(2)}e${e3}`,
-            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e3}}$`,
-            worked: `Mantissa must lie in $[1, 10)$: $${P.toFixed(2)} \\times 10^{${e}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e3}}$`,
+            clue: `${who} calculates $(${M1 / 10} \\times 10^{${e1}}) \\times (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${fixedHU(P, 2)} \\times 10^{${e}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${fixedHU(mant, 2)}e${e3}`,
+            answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e3}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${fixedHU(P, 2)} \\times 10^{${e}} \\Rightarrow ${fixedHU(mant, 2)} \\times 10^{${e3}}$`,
         };
     }
     if (form === 2) {
@@ -1157,10 +1199,10 @@ function _sciHard(rng) {
         const q = M1 / M2;                                // < 1
         const mant = round(q * 10, 2), e = e1 - e2 - 1;
         return {
-            clue: `Sam calculates $(${M1 / 10} \\times 10^{${e1}}) \\div (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${q.toFixed(3)} \\times 10^{${e1 - e2}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
-            answer: `${mant.toFixed(2)}e${e}`,
-            answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
-            worked: `Mantissa must lie in $[1, 10)$: $${q.toFixed(3)} \\times 10^{${e1 - e2}} \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$`,
+            clue: `Sam calculates $(${M1 / 10} \\times 10^{${e1}}) \\div (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${fixedHU(q, 3)} \\times 10^{${e1 - e2}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
+            answer: `${fixedHU(mant, 2)}e${e}`,
+            answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e}}$`,
+            worked: `Mantissa must lie in $[1, 10)$: $${fixedHU(q, 3)} \\times 10^{${e1 - e2}} \\Rightarrow ${fixedHU(mant, 2)} \\times 10^{${e}}$`,
         };
     }
     // A signal travels a distance at a speed, both in scientific notation: find the time.
@@ -1177,9 +1219,9 @@ function _sciHard(rng) {
     ]);
     return {
         clue,
-        answer: `${mant.toFixed(2)}e${e}`,
-        answerDisplay: `$${mant.toFixed(2)} \\times 10^{${e}}$`,
-        worked: `Time: $(${dist}) \\div (${speed}) \\Rightarrow ${mant.toFixed(2)} \\times 10^{${e}}$ s`,
+        answer: `${fixedHU(mant, 2)}e${e}`,
+        answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e}}$`,
+        worked: `Time: $(${dist}) \\div (${speed}) \\Rightarrow ${fixedHU(mant, 2)} \\times 10^{${e}}$ s`,
     };
 }
 
@@ -1192,7 +1234,7 @@ function _genSciNotation(rng, diff) {
             const m = ri(rng, 11, 99) / 10;            // 1.1–9.9
             const e = big ? ri(rng, 4, 9) : -ri(rng, 3, 7);
             const num = big ? m * Math.pow(10, e) : m * Math.pow(10, e);
-            const plain = big ? String(Math.round(num)) : num.toFixed(-e + 1).replace(/0+$/, '');
+            const plain = big ? String(Math.round(num)) : fixedHU(num, -e + 1).replace(/0+$/, '');
             const phSci = rc(rng, [
                 `Write $${plain}$ in scientific notation.`,
                 `Express $${plain}$ in scientific notation.`,
@@ -1228,7 +1270,7 @@ function _genSciNotation(rng, diff) {
     while (m < 1)  { m *= 10; e -= 1; }
     m = round(m, 2);
     if (m >= 10) { m = round(m / 10, 2); e += 1; }
-    const mStr = m.toFixed(2);            // 3 s.f. always shows two decimals (4.50, not 4.5)
+    const mStr = fixedHU(m, 2);            // 3 s.f. always shows two decimals (4.50, not 4.5)
     const op = mult ? '\\times' : '\\div';
     // Each power of ten is bracketed so the order of operations is unambiguous
     // (otherwise "5 × 10³ ÷ 5.8 × 10⁴" reads left to right).
@@ -1445,7 +1487,7 @@ function genRounding(rng, diff, allowedOps) {
         if (type === 1) {
             const scaled1 = ri(rng, 100, 9999);
             const n = scaled1 / 100;
-            const display = n.toFixed(2);
+            const display = fixedHU(n, 2);
             const { deciding: deciding1, answer: ans1dp, dir: dir1dp } = roundHalfUp(scaled1, 1);
             const ph = rc(rng, [
                 `Round $${display}$ to *1 decimal place*`,
@@ -1457,7 +1499,7 @@ function genRounding(rng, diff, allowedOps) {
         if (type === 2) {
             const scaled2 = ri(rng, 1000, 99999);
             const n = scaled2 / 1000;
-            const display = n.toFixed(3);
+            const display = fixedHU(n, 3);
             const { deciding: deciding2, answer: ans2dp, dir: dir2dp } = roundHalfUp(scaled2, 2);
             const ph = rc(rng, [
                 `Round $${display}$ to *2 decimal places*`,
@@ -1554,7 +1596,7 @@ function genRounding(rng, diff, allowedOps) {
         const denom = Math.pow(10, dp + 1);
         const scaledDp = ri(rng, denom, denom * 100 - 1);
         const n = scaledDp / denom;
-        const display = n.toFixed(dp + 1);
+        const display = fixedHU(n, dp + 1);
         const { deciding: decidingDp, answer: ansDp, dir: dirDp } = roundHalfUp(scaledDp, dp);
         const ph = rc(rng, [
             `Round $${display}$ to ${dp} decimal places`,
@@ -1755,10 +1797,13 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const inlineAns2 = sd2 === 1 ? String(sn2) : `\\frac{${sn2}}{${sd2}}`;
             const worked = `LCD $= ${l}$: $${eqChain(`\\frac{${e1}}{${l}} + \\frac{${e2}}{${l}}`, `\\frac{${e1+e2}}{${l}}`, inlineAns2)}$`;
             if (rng() < 0.25) {
+                // A container holds at most one whole, so its wording is used only when the two parts
+                // sum to 1 or less (3/4 + 1/3 = 13/12 is physically impossible).
+                const fitsContainer = e1 + e2 <= l;
                 const wp = rc(rng, [
                     `A recipe uses $\\frac{${n1}}{${d1}}$ cup of sugar and $\\frac{${n2}}{${d2}}$ cup of flour. How much is used in total?`,
                     `Sam walks $\\frac{${n1}}{${d1}}$ km then another $\\frac{${n2}}{${d2}}$ km. What is the total distance?`,
-                    `A container is $\\frac{${n1}}{${d1}}$ full. Another $\\frac{${n2}}{${d2}}$ is added. What fraction is now full?`,
+                    ...(fitsContainer ? [`A container is $\\frac{${n1}}{${d1}}$ full. Another $\\frac{${n2}}{${d2}}$ is added. What fraction is now full?`] : []),
                 ]);
                 return { clue: wp, answer: ans, worked };
             }
@@ -1936,7 +1981,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
     }
     const w = ri(rng, 1, 9), den = rc(rng, [3, 4, 6, 7, 9, 11, 12]), num = ri(rng, 1, den - 1);
     const val = w + num / den;
-    const ans2 = val.toFixed(2);
+    const ans2 = fixedHU(val, 2);
     const clue = rc(rng, [
         `Convert $${w}\\frac{${num}}{${den}}$ to a decimal, correct to 2 decimal places.`,
         `Write $${w}\\frac{${num}}{${den}}$ as a decimal rounded to 2 d.p.`,
@@ -2450,7 +2495,7 @@ function _binomStr(coef, v, k) {
     return `(${coef === 1 ? '' : coef}${v} ${k < 0 ? '-' : '+'} ${Math.abs(k)})`;
 }
 // Number to exactly 2 d.p. without a negative zero ("-0.00").
-function _n2(v) { return (Math.abs(v) < 0.005 ? 0 : Math.round(v * 100) / 100).toFixed(2); }
+function _n2(v) { return fixedHU((Math.abs(v) < 0.005 ? 0 : Math.round(v * 100) / 100), 2); }
 // True when a value sits close enough to a rounding boundary that a student's
 // answer could legitimately differ by 0.01 (keeps 2 d.p. answers unambiguous).
 function _nearTie(v, dp = 2) {
@@ -3064,7 +3109,7 @@ function _genCubic(rng, diff) {
             if (Math.round(r) ** 3 !== c && r >= 1.5 && roundable(r)) k = c;
         }
         if (k == null) return null;
-        const s = Math.cbrt(k).toFixed(2);
+        const s = fixedHU(Math.cbrt(k), 2);
         return { clue: `A cube has a volume of $${k}\\text{ cm}^3$. Find its side length, correct to 2 decimal places.`,
             answer: s, answerDisplay: `$${s}\\text{ cm}$`,
             worked: `Side $= \\sqrt[3]{${k}} \\approx ${s}$ cm` };
@@ -3077,7 +3122,7 @@ function _genCubic(rng, diff) {
             if (Math.round(r) ** 3 !== c && roundable(p + r)) { k = c; total = p + r; }
         }
         if (k == null) return null;
-        const s = total.toFixed(2);
+        const s = fixedHU(total, 2);
         return { clue: `${sv}\n$(x ${p < 0 ? '+' : '-'} ${Math.abs(p)})^3 = ${k}$\nGive your answer correct to 2 decimal places.`,
             answer: `x=${s}`, answerDisplay: `$x \\approx ${s}$`,
             worked: `$x = ${p} + \\sqrt[3]{${k}} \\approx ${s}$` };
@@ -3088,7 +3133,7 @@ function _genCubic(rng, diff) {
         if (Math.round(r) ** 3 !== c && r >= 1.5 && roundable(r)) k = c;
     }
     if (k == null) return null;
-    const s = Math.cbrt(k).toFixed(2);
+    const s = fixedHU(Math.cbrt(k), 2);
     return { clue: `${sv}\n$x^3 = ${k}$\nGive your answer correct to 2 decimal places.`,
         answer: `x=${s}`, answerDisplay: `$x \\approx ${s}$`,
         worked: `$x = \\sqrt[3]{${k}} \\approx ${s}$` };
@@ -3299,7 +3344,9 @@ function genEquations(rng, diff, allowedOps) {
                 };
             }
             // P = 2(l + w), solve for l
-            const l = ri(rng, 2, 15), w = ri(rng, 1, 12), P = 2 * (l + w);
+            let l = ri(rng, 2, 15), w = ri(rng, 1, 12);
+            if (w > l) [l, w] = [w, l];   // length >= width
+            const P = 2 * (l + w);
             return {
                 clue: rc(rng, [
                     `A rectangle has perimeter $P = 2(l + w)$. Find $l$ when $P = ${P}$ and $w = ${w}$.`,
@@ -3813,7 +3860,7 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
                 const j = Math.floor(rng() * (i + 1));
                 [tenths[i], tenths[j]] = [tenths[j], tenths[i]];
             }
-            const fmtT = t => (t / 10).toFixed(1);
+            const fmtT = t => fixedHU((t / 10), 1);
             const shownR = tenths.map(fmtT).join(', ');
             const maxT = Math.max(...tenths), minT = Math.min(...tenths);
             const rangeT = maxT - minT;
@@ -3825,7 +3872,7 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
                 `The ${rctx} recorded are $${shownR}$. What is the *range*?`,
                 `During a trial, the ${rctx} were $${shownR}$. Calculate the *range*.`,
             ]);
-            return { clue: phR, answer: (rangeT / 10).toFixed(1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${(rangeT / 10).toFixed(1)}$` };
+            return { clue: phR, answer: fixedHU((rangeT / 10), 1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${fixedHU((rangeT / 10), 1)}$` };
         }
         // mode with larger dataset
         const mode4 = ri(rng, 5, 30);
@@ -4240,7 +4287,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 const diagA = Math.min(a, bTrap), diagB = Math.max(a, bTrap);
                 return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', unit: u, a: diagA, b: diagB, height, missing: 'area' } };
             }
-            const l = ri(rng, 2, 15), w = ri(rng, 2, 12);
+            // Length is never shorter than width (a 2 cm × 12 cm 'length' reads as a mistake).
+            let l = ri(rng, 2, 15), w = ri(rng, 2, 12);
+            if (w > l) [l, w] = [w, l];
             const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $A = l \\times w$.' : '';
             const ph = rc(rng, [
@@ -5798,16 +5847,16 @@ function _genStatisticsS5Op(rng, diff, op) {
                 if (gapSd < 0.05) return null;
                 const dctx = rc(rng, DATA_CONTEXTS);
                 return { clue: `Set A and Set B show ${dctx}. Set A is $${A.join(', ')}$ and Set B is $${B.join(', ')}$. Find the difference between their *population standard deviations*, to 2 d.p.`,
-                    answer: gapSd.toFixed(2), answerDisplay: `$${gapSd.toFixed(2)}$`,
-                    worked: `$\\sigma_A = ${sdOf(A).toFixed(3)}$, $\\sigma_B = ${sdOf(B).toFixed(3)}$; difference $= ${gapSd.toFixed(2)}$` };
+                    answer: fixedHU(gapSd, 2), answerDisplay: `$${fixedHU(gapSd, 2)}$`,
+                    worked: `$\\sigma_A = ${fixedHU(sdOf(A), 3)}$, $\\sigma_B = ${fixedHU(sdOf(B), 3)}$; difference $= ${fixedHU(gapSd, 2)}$` };
             }
             const C = Array.from({ length: 6 }, () => ri(rng, 2, 20));
             const addc = ri(rng, 2, 12);
             const sdC = sdOf(C);
             const dctx2 = rc(rng, DATA_CONTEXTS);
             return { clue: `The ${dctx2} $${C.join(', ')}$ are each increased by $${addc}$. Find the *population standard deviation* of the new values, to 2 d.p.`,
-                answer: sdC.toFixed(2), answerDisplay: `$${sdC.toFixed(2)}$`,
-                worked: `Adding $${addc}$ to every value shifts the mean by $${addc}$ but leaves the spread unchanged, so $\\sigma = ${sdC.toFixed(2)}$.` };
+                answer: fixedHU(sdC, 2), answerDisplay: `$${fixedHU(sdC, 2)}$`,
+                worked: `Adding $${addc}$ to every value shifts the mean by $${addc}$ but leaves the spread unchanged, so $\\sigma = ${fixedHU(sdC, 2)}$.` };
         }
         const n = diff === 'Easy' ? 5 : 6;
         const data = Array.from({ length: n }, () => ri(rng, 2, diff === 'Hard' ? 30 : 15));
@@ -6073,15 +6122,15 @@ function _genGeometryS5Op(rng, diff, op) {
             }
             const r = ri(rng, 2, 8), hc = ri(rng, 3, 12);
             const S1 = round(2 * Math.PI * r * r + 2 * Math.PI * r * hc, 1);
-            const hAns = (S1 / (2 * Math.PI * r) - r).toFixed(1);
+            const hAns = fixedHU((S1 / (2 * Math.PI * r) - r), 1);
             const ph = rc(rng, [
-                `A cylinder has radius $${r}$ cm and total surface area $${S1.toFixed(1)}$ cm². Find its height, correct to 1 decimal place.`,
-                `The total surface area of a cylinder with radius $${r}$ cm is $${S1.toFixed(1)}$ cm². Calculate its height, giving your answer to 1 decimal place.`,
-                `A cylindrical tin has radius $${r}$ cm. Its total surface area is $${S1.toFixed(1)}$ cm². Find the height of the tin, to 1 decimal place.`,
-                `Find the height of a cylinder with radius $${r}$ cm whose total surface area is $${S1.toFixed(1)}$ cm². Round your answer to 1 decimal place.`,
+                `A cylinder has radius $${r}$ cm and total surface area $${fixedHU(S1, 1)}$ cm². Find its height, correct to 1 decimal place.`,
+                `The total surface area of a cylinder with radius $${r}$ cm is $${fixedHU(S1, 1)}$ cm². Calculate its height, giving your answer to 1 decimal place.`,
+                `A cylindrical tin has radius $${r}$ cm. Its total surface area is $${fixedHU(S1, 1)}$ cm². Find the height of the tin, to 1 decimal place.`,
+                `Find the height of a cylinder with radius $${r}$ cm whose total surface area is $${fixedHU(S1, 1)}$ cm². Round your answer to 1 decimal place.`,
             ]);
             return { clue: ph, answer: hAns, answerDisplay: `${hAns} cm`,
-                worked: `$h = \\dfrac{SA}{2\\pi r} - r = \\dfrac{${S1.toFixed(1)}}{2\\pi(${r})} - ${r} \\approx ${hAns}$ cm` };
+                worked: `$h = \\dfrac{SA}{2\\pi r} - r = \\dfrac{${fixedHU(S1, 1)}}{2\\pi(${r})} - ${r} \\approx ${hAns}$ cm` };
         }
         const type = ri(rng, 0, 1);   // 0 = rectangular prism, 1 = cylinder (all bands)
         if (type === 0) {
@@ -7451,16 +7500,16 @@ function genTrigonometry(rng, diff, allowedOps) {
             if (rng() < 0.5) {
                 const hyp3 = triple.c * scale, u3 = _geoUnit(hyp3);
                 const opp3 = hyp3 * Math.sin(th), adj3 = hyp3 * Math.cos(th);
-                const area3 = (0.5 * opp3 * adj3).toFixed(1);
+                const area3 = fixedHU((0.5 * opp3 * adj3), 1);
                 return {
                     clue: `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Find its *area*, correct to 1 decimal place.`,
                     answer: area3, answerDisplay: `${area3} ${u3}²`,
-                    worked: `$\\text{opp} = ${hyp3}\\sin(${angle2}°) \\approx ${opp3.toFixed(2)}$, $\\text{adj} = ${hyp3}\\cos(${angle2}°) \\approx ${adj3.toFixed(2)}$; $A = \\frac{1}{2} \\times \\text{opp} \\times \\text{adj} \\approx ${area3}$ ${u3}²`,
+                    worked: `$\\text{opp} = ${hyp3}\\sin(${angle2}°) \\approx ${fixedHU(opp3, 2)}$, $\\text{adj} = ${hyp3}\\cos(${angle2}°) \\approx ${fixedHU(adj3, 2)}$; $A = \\frac{1}{2} \\times \\text{opp} \\times \\text{adj} \\approx ${area3}$ ${u3}²`,
                 };
             }
             if (rng() < 0.5) {
                 const opp3 = triple.a * scale, u3 = _geoUnit(triple.c * scale);
-                const hyp3 = (opp3 / Math.sin(th)).toFixed(1);
+                const hyp3 = fixedHU((opp3 / Math.sin(th)), 1);
                 return {
                     clue: `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
                     answer: hyp3, answerDisplay: `${hyp3} ${u3}`,
@@ -7468,7 +7517,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 };
             }
             const adj3 = triple.b * scale, u3 = _geoUnit(triple.c * scale);
-            const hyp4 = (adj3 / Math.cos(th)).toFixed(1);
+            const hyp4 = fixedHU((adj3 / Math.cos(th)), 1);
             return {
                 clue: `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
                 answer: hyp4, answerDisplay: `${hyp4} ${u3}`,
@@ -7646,7 +7695,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             ]);
         }
         // Always show one decimal place (68.96° is "69.0°", not "69°").
-        const shown = theta.toFixed(1);
+        const shown = fixedHU(theta, 1);
         return {
             clue: ph.replace(/([.?])$/, ' (to 1 d.p.)$1'), answer: `${theta}°`, answerDisplay: `$\\theta = ${shown}$°`,
             worked: `$\\${ratio}(\\theta) = ${ratioStr} \\Rightarrow \\theta = ${shown}°$`,
@@ -7931,8 +7980,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             const absE = Math.abs(eastward);
             const dir = eastward >= 0 ? 'east' : 'west';
             return {
-                clue: `${ph} Give the distance to 1 decimal place and the direction.`, answer: String(absE), answerDisplay: `${absE.toFixed(1)} km ${dir}`,
-                worked: `$\\text{E/W} = ${dist} \\times \\sin(${bearing}°) = ${absE.toFixed(1)}$ km ${dir}`,
+                clue: `${ph} Give the distance to 1 decimal place and the direction.`, answer: String(absE), answerDisplay: `${fixedHU(absE, 1)} km ${dir}`,
+                worked: `$\\text{E/W} = ${dist} \\times \\sin(${bearing}°) = ${fixedHU(absE, 1)}$ km ${dir}`,
                 diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'east' },
             };
         }
@@ -7945,8 +7994,8 @@ function genTrigonometry(rng, diff, allowedOps) {
         const absN = Math.abs(northward);
         const dir = northward >= 0 ? 'north' : 'south';
         return {
-            clue: `${ph} Give the distance to 1 decimal place and the direction.`, answer: String(absN), answerDisplay: `${absN.toFixed(1)} km ${dir}`,
-            worked: `$\\text{N/S} = ${dist} \\times \\cos(${bearing}°) = ${absN.toFixed(1)}$ km ${dir}`,
+            clue: `${ph} Give the distance to 1 decimal place and the direction.`, answer: String(absN), answerDisplay: `${fixedHU(absN, 1)} km ${dir}`,
+            worked: `$\\text{N/S} = ${dist} \\times \\cos(${bearing}°) = ${fixedHU(absN, 1)}$ km ${dir}`,
             diagram: { type: 'bearing', legs: [{ bearing, dist }], names, ask: 'north' },
         };
     }
@@ -9340,20 +9389,30 @@ function genRatiosRates(rng, diff, allowedOps) {
     }
 
     if (op === 'equivalent') {
+        // a : b = c : d is an equivalent ratio only when a·d = b·c. Every missing-term answer
+        // below is derived from that identity, and a ≠ b so the ratio is not simply 1 : 1.
         if (diff === 'Hard') {
-            // Missing value on the LEFT or fractional ratio
+            // Scaled-down ratio given: the missing term is on the LEFT of the bare ratio.
             if (rng() < 0.4) {
-                const a = ri(rng, 2, 8), b = ri(rng, 2, 8);
+                const a = ri(rng, 2, 8);
+                let b = ri(rng, 2, 8); while (b === a) b = ri(rng, 2, 8);
                 const mult = ri(rng, 3, 12);
-                const ph = rc(rng, [
-                    `If $${a * mult} : ${b * mult} = ${a} : \\square$, find the missing value.`,
-                    `$${a * mult} : \\square = ${a} : ${b}$. Find the missing value.`,
-                    `Equivalent ratios: $${a * mult} : ${b * mult} = ${a} : \\square$. Find the missing value.`,
-                ]);
-                return { clue: ph, answer: String(b * mult), answerDisplay: `$${b * mult}$`,
-                    worked: `$\\text{Scale factor} = ${mult}, \\; \\square = ${b} \\times ${mult} = ${b * mult}$` };
+                if (rng() < 0.5) {
+                    // a·mult : b·mult = a : □   →  □ = b (the scale factor is 1 ÷ mult)
+                    const ph = rc(rng, [
+                        `If $${a * mult} : ${b * mult} = ${a} : \\square$, find the missing value.`,
+                        `Equivalent ratios: $${a * mult} : ${b * mult} = ${a} : \\square$. Find the missing value.`,
+                    ]);
+                    return { clue: ph, answer: String(b), answerDisplay: `$${b}$`,
+                        worked: `$\\text{Scale factor} = ${mult}$, so $\\square = ${b * mult} \\div ${mult} = ${b}$` };
+                }
+                // a·mult : □ = a : b   →  □ = b·mult
+                return { clue: `$${a * mult} : \\square = ${a} : ${b}$. Find the missing value.`,
+                    answer: String(b * mult), answerDisplay: `$${b * mult}$`,
+                    worked: `$\\text{Scale factor} = ${mult}$, so $\\square = ${b} \\times ${mult} = ${b * mult}$` };
             }
-            const a = ri(rng, 3, 12), b = ri(rng, 3, 12);
+            const a = ri(rng, 3, 12);
+            let b = ri(rng, 3, 12); while (b === a) b = ri(rng, 3, 12);
             const mult = ri(rng, 4, 15);
             const ph = rc(rng, [
                 `Complete: $${a} : ${b} = \\square : ${b * mult}$.`,
@@ -9365,7 +9424,7 @@ function genRatiosRates(rng, diff, allowedOps) {
                 worked: `$\\text{Scale} = ${b * mult} \\div ${b} = ${mult}, \\; x = ${a} \\times ${mult} = ${a * mult}$` };
         }
         const a = ri(rng, 1, diff === 'Easy' ? 5 : 8);
-        const b = ri(rng, 1, diff === 'Easy' ? 5 : 8);
+        let b = ri(rng, 1, diff === 'Easy' ? 5 : 8); while (b === a) b = ri(rng, 1, diff === 'Easy' ? 5 : 8);
         const mult = ri(rng, 2, diff === 'Easy' ? 5 : 9);
         const ph = rc(rng, [
             `Complete the equivalent ratio: $${a} : ${b} = \\square : ${b * mult}$.`,
@@ -9517,6 +9576,17 @@ function genRatiosRates(rng, diff, allowedOps) {
 // ============================================================
 // INDICES (Stage 4 introduces; Stage 5 adds zero + negative)
 // ============================================================
+// A product of powers of one base, written in index form when the value is above 1000:
+// "Simplify … leaving your answer in index form", answer 5^8 (not 390 625).
+function _indexFormProduct(base, exps, sum) {
+    const clue = `Simplify $${exps.map(e => `${base}^{${e}}`).join(' \\times ')}$, leaving your answer in index form.`;
+    return {
+        clue,
+        answer: `${base}^${sum}`,
+        answerDisplay: `$${base}^{${sum}}$`,
+        worked: `$${exps.map(e => `${base}^{${e}}`).join(' \\times ')} = ${base}^{${exps.join('+')}} = ${base}^{${sum}}$`,
+    };
+}
 function genIndices(rng, diff, allowedOps) {
     const OPS = ['indices-evaluate', 'indices-multiply', 'indices-divide', 'indices-power',
                  'primes', 'hcf-lcm', 'divisibility',
@@ -9611,6 +9681,8 @@ function genIndices(rng, diff, allowedOps) {
             const sum = m + n;
             const ans = Math.pow(base, sum);
             if (ans > 999999) return null;
+            // Above 1000 the product is written in index form (5^8, not 390 625): "Simplify … in index form".
+            if (ans > 1000) return _indexFormProduct(base, [m, n], sum);
             return {
                 clue: `${verb}\n$${base}^{${m}} \\times ${base}^{${n}}$`,
                 answer: String(ans),
@@ -9626,6 +9698,7 @@ function genIndices(rng, diff, allowedOps) {
                 const sum = m + n;
                 const ans = Math.pow(base, sum);
                 if (ans > 999999) return null;
+                if (ans > 1000) return _indexFormProduct(base, [m, n], sum);
                 return {
                     clue: `${verb}\n$${base}^{${m}} \\times ${base}^{${n}}$`,
                     answer: String(ans),
@@ -9649,6 +9722,7 @@ function genIndices(rng, diff, allowedOps) {
             const sum = m + n + p;
             const ans = Math.pow(base, sum);
             if (ans > 999999) return null;
+            if (ans > 1000) return _indexFormProduct(base, [m, n, p], sum);
             return {
                 clue: `${verb}\n$${base}^{${m}} \\times ${base}^{${n}} \\times ${base}^{${p}}$`,
                 answer: String(ans),
@@ -11380,7 +11454,7 @@ function _similarRatioHard(rng) {
             // Map length (cm, one decimal place) to actual distance (km).
             const Lt = ri(rng, 12, 60);                 // map length in tenths of a cm
             const cm = Lt * n / 10;                     // actual length in cm (whole)
-            const ans = Number((cm / 100000).toFixed(6));
+            const ans = Number(fixedHU((cm / 100000), 6));
             const ph = rc(rng, [
                 `On a map drawn to a scale of $1:${n}$, two towns are $${Lt / 10}$ cm apart. Find the actual distance between the towns in km.`,
                 `A map has a scale of $1:${n}$. Two landmarks are $${Lt / 10}$ cm apart on the map. How far apart are they in real life, in km?`,
@@ -11393,7 +11467,7 @@ function _similarRatioHard(rng) {
         }
         // Real distance (km, one decimal place) to a map length (cm).
         const Dt = ri(rng, 10, 90);                     // real distance in tenths of a km
-        const mapCm = Number((Dt * 10000 / n).toFixed(6));
+        const mapCm = Number(fixedHU((Dt * 10000 / n), 6));
         const ph = rc(rng, [
             `A road is $${Dt / 10}$ km long. How long is it on a map drawn to a scale of $1:${n}$? Give your answer in cm.`,
             `A map is drawn to a scale of $1:${n}$. A walking track is $${Dt / 10}$ km long. Find its length on the map in cm.`,
@@ -12104,7 +12178,7 @@ function _genRatesChange(rng, diff) {
         const diagram = { type: 'distance-time', essential: true, xMax: 6, yMax: 120, pts };
         const variant = rc(rng, ['avg', 'avg', 'stop', 'fast']);
         if (variant === 'avg') {
-            const avg = (dEnd / 6).toFixed(1);
+            const avg = fixedHU((dEnd / 6), 1);
             return {
                 clue: rc(rng, [
                     `The graph shows a cyclist's journey covering $${dEnd}$ km in 6 hours. Find the average speed for the whole journey, in km/h (to 1 d.p.).`,
@@ -12126,7 +12200,7 @@ function _genRatesChange(rng, diff) {
                 diagram,
             };
         }
-        const fast = Number.isInteger(fastest) ? String(fastest) : fastest.toFixed(1);
+        const fast = Number.isInteger(fastest) ? String(fastest) : fixedHU(fastest, 1);
         return {
             clue: rc(rng, [
                 `The distance–time graph shows a $${dEnd}$ km journey. Find the speed, in km/h, of the fastest section.`,
@@ -12802,7 +12876,7 @@ function _genLoansBnpl(rng, diff) {
                     `Find the monthly repayment on a $\\$${P}$ loan charged $${r}\\%$ flat per annum over $${t}$ year${t === 1 ? '' : 's'}. Round to the nearest cent.`,
                 ]),
                     answer: String(monthly), answerDisplay: `$${money(monthly)}`,
-                    worked: `Total repaid $= \\$${money(total)}$, so $\\$${money(total)} \\div ${n} = \\$${(total / n).toFixed(4)}$, rounded to $\\$${money(monthly)}$` };
+                    worked: `Total repaid $= \\$${money(total)}$, so $\\$${money(total)} \\div ${n} = \\$${fixedHU((total / n), 4)}$, rounded to $\\$${money(monthly)}$` };
             }
         }
         // cash price against a payment plan with a deposit, monthly payments and a fee
@@ -13130,8 +13204,8 @@ function _genCompositeRemoved(rng, diff) {
             `${clueStem}. Give the remaining volume to 1 decimal place.`,
             `${clueStem}. Find the remaining volume, rounded to 1 d.p.`,
         ]),
-            answer: v.toFixed(1), answerDisplay: `$${v.toFixed(1)}\\text{ cm}^3$`,
-            worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi = ${v.toFixed(1)}\\text{ cm}^3$ (1 d.p.)` };
+            answer: fixedHU(v, 1), answerDisplay: `$${fixedHU(v, 1)}\\text{ cm}^3$`,
+            worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi = ${fixedHU(v, 1)}\\text{ cm}^3$ (1 d.p.)` };
     }
     // Hard: the missing dimension, from the remaining volume
     const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 2, 8);
@@ -14010,7 +14084,7 @@ function genDataViz(rng, diff, allowedOps) {
         }
         if (want === 'mean') {
             const sum = data.reduce((s, x) => s + x, 0);
-            const mean1 = (Math.round((sum / n) * 10) / 10).toFixed(1);
+            const mean1 = fixedHU((Math.round((sum / n) * 10) / 10), 1);
             return { clue: `${intro} What is the *mean* of the data values? Give your answer to 1 decimal place.`,
                 answer: mean1, answerDisplay: `$${mean1}$`,
                 worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
@@ -14220,23 +14294,26 @@ function _genPythagIdentify(rng, diff) {
         // Rearrange the theorem to make a different side the subject, then evaluate it with the
         // other two sides given (reverse of the usual use). Numeric, so each clue is distinct.
         const [a, b, c] = _pythagTriple(rng, 5);
-        const [ph, ans, work] = rc(rng, [
+        // Each entry: [prompt, the value asked for, the rearranged formula, worked line]. The bold
+        // answer prints the formula AND the value, because "make b² the subject, then find b" asks for both.
+        const [ph, ans, formula, work, subj] = rc(rng, [
             [`Rearrange Pythagoras' theorem to make $a^2$ the subject, then find $a$ when $b = ${b}$ and $c = ${c}$.`, a,
-                `$a^2 = c^2 - b^2 = ${c * c} - ${b * b} = ${a * a}$, so $a = ${a}$`],
+                `a^2 = c^2 - b^2`, `$a^2 = c^2 - b^2 = ${c * c} - ${b * b} = ${a * a}$, so $a = ${a}$`, 'a'],
             [`Rearrange Pythagoras' theorem to make $b^2$ the subject, then find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
-                `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`],
+                `b^2 = c^2 - a^2`, `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`, 'b'],
             [`Rearrange Pythagoras' theorem to make $c^2$ the subject, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
-                `$c^2 = a^2 + b^2 = ${a * a} + ${b * b} = ${c * c}$, so $c = ${c}$`],
+                `c^2 = a^2 + b^2`, `$c^2 = a^2 + b^2 = ${a * a} + ${b * b} = ${c * c}$, so $c = ${c}$`, 'c'],
             [`Make $b$ the subject of Pythagoras' theorem, with $c$ the hypotenuse, then find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
-                `$b = \\sqrt{c^2 - a^2} = \\sqrt{${c * c} - ${a * a}} = ${b}$`],
+                `b = \\sqrt{c^2 - a^2}`, `$b = \\sqrt{c^2 - a^2} = \\sqrt{${c * c} - ${a * a}} = ${b}$`, 'b'],
             [`Make $a$ the subject of Pythagoras' theorem, with $c$ the hypotenuse, then find $a$ when $b = ${b}$ and $c = ${c}$.`, a,
-                `$a = \\sqrt{c^2 - b^2} = \\sqrt{${c * c} - ${b * b}} = ${a}$`],
+                `a = \\sqrt{c^2 - b^2}`, `$a = \\sqrt{c^2 - b^2} = \\sqrt{${c * c} - ${b * b}} = ${a}$`, 'a'],
             [`Using $b^2 = c^2 - a^2$, find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
-                `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`],
+                `b^2 = c^2 - a^2`, `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`, 'b'],
             [`Make $c$ the subject of Pythagoras' theorem, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
-                `$c = \\sqrt{a^2 + b^2} = \\sqrt{${a * a} + ${b * b}} = ${c}$`],
+                `c = \\sqrt{a^2 + b^2}`, `$c = \\sqrt{a^2 + b^2} = \\sqrt{${a * a} + ${b * b}} = ${c}$`, 'c'],
         ]);
-        return { clue: ph, answer: String(ans), answerDisplay: String(ans), worked: work };
+        // Both parts in the bold answer: the rearranged formula, then the value asked for.
+        return { clue: ph, answer: String(ans), answerDisplay: `$${formula}$; $${subj} = ${ans}$`, worked: work };
     }
     if (rng() < 0.5) {
         const eqClue = rc(rng, [
@@ -14277,7 +14354,7 @@ function _genPythagTriad(rng, diff) {
         const s = ri(rng, 1, 9);
         let A = a0 * s, B = b0 * s, C = c0 * s;
         if (rng() < 0.5) C += 1;                       // a 0.1 m near miss
-        const f = (t) => (t / 10).toFixed(1);
+        const f = (t) => fixedHU((t / 10), 1);
         const isTriad = A * A + B * B === C * C;
         const x = f(A), y = f(B), z = f(C);
         const triadClue = rc(rng, [
@@ -14289,10 +14366,10 @@ function _genPythagTriad(rng, diff) {
             `Use Pythagoras' theorem to decide whether a triangle with side lengths $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, has a right angle.`,
             `Check whether the sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, of a triangle form a right-angled triangle by Pythagoras' theorem.`,
         ]);
-        const sq = (t) => (t * t / 100).toFixed(2);
+        const sq = (t) => fixedHU((t * t / 100), 2);
         return { clue: triadClue,
             answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
-            worked: `$${x}^2 + ${y}^2 = ${((A * A + B * B) / 100).toFixed(2)}$ and $${z}^2 = ${sq(C)}$ — ${isTriad ? 'equal, so the corner is a right angle.' : 'not equal, so the corner is not a right angle.'}` };
+            worked: `$${x}^2 + ${y}^2 = ${fixedHU(((A * A + B * B) / 100), 2)}$ and $${z}^2 = ${sq(C)}$ — ${isTriad ? 'equal, so the corner is a right angle.' : 'not equal, so the corner is not a right angle.'}` };
     }
 
     // Easy: small triples, longest side last. Medium: the same check, but the three sides are
@@ -15000,8 +15077,8 @@ function _genExpLogs(rng, diff) {
                 `Solve $${b}^{x} = ${N}$, correct to 1 decimal place.`,
                 `Find the value of $x$ when $${b}^{x} = ${N}$, rounded to 1 decimal place.`,
             ]),
-                answer: x.toFixed(1), answerDisplay: `$x = ${x.toFixed(1)}$`,
-                worked: `$x = \\dfrac{\\log ${N}}{\\log ${b}} = ${x.toFixed(1)}$ (1 d.p.)` };
+                answer: fixedHU(x, 1), answerDisplay: `$x = ${fixedHU(x, 1)}$`,
+                worked: `$x = \\dfrac{\\log ${N}}{\\log ${b}} = ${fixedHU(x, 1)}$ (1 d.p.)` };
         }
     }
     // Hard: a·b^x = c with a non-integer answer to 2 d.p.
@@ -15019,10 +15096,10 @@ function _genExpLogs(rng, diff) {
             `Find $x$ if $${lhs} = ${c}$. Give $x$ correct to 2 d.p.`,
             `Solve $${lhs} = ${c}$, rounding $x$ to 2 decimal places.`,
         ]),
-            answer: x.toFixed(2), answerDisplay: `$x = ${x.toFixed(2)}$`,
+            answer: fixedHU(x, 2), answerDisplay: `$x = ${fixedHU(x, 2)}$`,
             worked: a === 1
-                ? `$${b}^{x} = ${c}$, so $x = \\dfrac{\\log ${c}}{\\log ${b}} = ${x.toFixed(2)}$ (2 d.p.)`
-                : `$${b}^{x} = \\dfrac{${c}}{${a}}$, so $x = \\dfrac{\\log\\left(\\frac{${c}}{${a}}\\right)}{\\log ${b}} = ${x.toFixed(2)}$ (2 d.p.)` };
+                ? `$${b}^{x} = ${c}$, so $x = \\dfrac{\\log ${c}}{\\log ${b}} = ${fixedHU(x, 2)}$ (2 d.p.)`
+                : `$${b}^{x} = \\dfrac{${c}}{${a}}$, so $x = \\dfrac{\\log\\left(\\frac{${c}}{${a}}\\right)}{\\log ${b}} = ${fixedHU(x, 2)}$ (2 d.p.)` };
     }
 }
 
@@ -15488,7 +15565,7 @@ function _applyStatedDp(clue, display) {
     if (!m || display == null) return display;
     const dp = Number(m[1]);
     return String(display).replace(/(?<![A-Za-z_^{\\.\d])-?\d+(?:\.\d+)?(?!\d)/g,
-        (tok) => Number(tok).toFixed(dp));
+        (tok) => fixedHU(Number(tok), dp));
 }
 
 export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false } = {}) {
@@ -15599,7 +15676,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
 
         const ans = String(q.answer);
-        const displayStr = _applyStatedDp(q.clue, String(q.answerDisplay || ans));
+        const displayStr = _settleAnswerUnit(q.clue, _applyStatedDp(q.clue, String(q.answerDisplay || ans)));
         if (!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') continue;
 
         if (seenClues.has(q.clue)) continue;

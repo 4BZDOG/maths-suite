@@ -7,7 +7,7 @@
 // the medians of the lower and upper halves; when n is odd the median is left out of
 // both halves.
 
-import { ri, rc, mcq, round } from '../genUtils.js';
+import { ri, rc, mcq, round, fixedHU } from '../genUtils.js';
 
 // Group names read after "the" with no "group" following them: "the Class 9A", "the Year 10",
 // "the boys". Keep them to about 8 characters: box-plot labels sit on the left of the plot and
@@ -288,7 +288,7 @@ function meanChange(rng, diff) {
     if (L === m) return null;
     const exact = (n * m - L) / (n - 1);
     const v = round(exact, 1);
-    const ans = v.toFixed(1);
+    const ans = fixedHU(v, 1);
     const q = rc(rng, [
         `A group of ${n} students has a mean score of ${m} marks. One student who scored ${L} marks leaves the group. Find the mean score of the remaining students, correct to 1 decimal place.`,
         `The mean score of ${n} students is ${m} marks. A student who scored ${L} marks leaves. Find the mean score of the students who remain, correct to 1 decimal place.`,

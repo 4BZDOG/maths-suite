@@ -3,12 +3,12 @@
 // hollowed solids and surface area (Area, Volume, Geometry, Length), modelled on the
 // school's Year 9 Path assessment tasks (spec sections 7A and 7B).
 
-import { ri, rc, mcq } from '../genUtils.js';
+import { ri, rc, mcq, fixedHU } from '../genUtils.js';
 
 const pi = Math.PI;
 const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
-const dp1 = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
-const dp2 = (x) => x.toFixed(2);
+const dp1 = (x) => (Number.isInteger(x) ? String(x) : fixedHU(x, 1));
+const dp2 = (x) => fixedHU(x, 2);
 
 // ── Easy: unit conversion (Area 'area-units' / 'area-perimeter' Stage 5, Volume 'capacity') ──
 
@@ -125,7 +125,7 @@ function tyreRevolutions(rng, diff) {
 function halfCylinder(rng, diff) {
     if (diff !== 'Medium') return null;
     const r = ri(rng, 3, 12), d = 2 * r, h = ri(rng, 4, 40);
-    const s = (pi * r * r * h / 2).toFixed(1);
+    const s = fixedHU((pi * r * r * h / 2), 1);
     const clue = rc(rng, [
         `A half-cylinder (a cylinder cut in half lengthwise) has a diameter of $${d}$ cm and a length of $${h}$ cm. Find its volume, correct to 1 decimal place.`,
         `A solid is half of a cylinder. The full cylinder has a diameter of $${d}$ cm and a length of $${h}$ cm. Find the volume of the solid correct to 1 decimal place.`,
@@ -147,7 +147,7 @@ function rainTank(rng, diff) {
     const R = rc(rng, [2, 3, 4, 5, 6, 8, 10]);
     const d = rc(rng, [3, 4, 5, 6]);
     const r = d / 2;
-    const vol = Number((L * W * R / 1000).toFixed(6));       // m³
+    const vol = Number(fixedHU((L * W * R / 1000), 6));       // m³
     const base = pi * r * r;                                  // m²
     const riseM = vol / base;
     const ans = Math.round(riseM * 1000);
@@ -161,7 +161,7 @@ function rainTank(rng, diff) {
     ]);
     return {
         clue, answer: String(ans), answerDisplay: `$${ans}\\text{ mm}$`,
-        worked: `Water $= ${L} \\times ${W} \\times ${R / 1000} = ${vol}$ m³; base $\\pi \\times ${+(r * r).toFixed(2)} \\approx ${dp2(base)}$ m²; rise $= ${vol} \\div ${dp2(base)} \\approx ${riseM.toFixed(4)}$ m $\\approx ${ans}$ mm`,
+        worked: `Water $= ${L} \\times ${W} \\times ${R / 1000} = ${vol}$ m³; base $\\pi \\times ${+fixedHU((r * r), 2)} \\approx ${dp2(base)}$ m²; rise $= ${vol} \\div ${dp2(base)} \\approx ${fixedHU(riseM, 4)}$ m $\\approx ${ans}$ mm`,
     };
 }
 
@@ -200,7 +200,7 @@ function poolFormulaMC(rng, diff) {
         const r = d / 2;
         const good = r * r + 2 * r * h;
         const all = [good, 2 * r * r + 2 * r * h, r * r * h, 2 * r * h];
-        if (new Set(all.map((x) => x.toFixed(3))).size < 4) continue;
+        if (new Set(all.map((x) => fixedHU(x, 3))).size < 4) continue;
         const stem = rc(rng, [
             `A cylindrical pool has a diameter of $${d}$ m and a depth of $${h}$ m. The pool is open at the top, and its inside walls and floor are to be painted. What is the area to be painted, in exact form?`,
             `A cylindrical tank is open at the top. It has a diameter of $${d}$ m and a depth of $${h}$ m. Find the exact area of its inside walls and base that needs paint.`,

@@ -10,7 +10,7 @@
 // exclusive option always produces a question at Easy, Medium and Hard.
 // =============================================================
 
-import { ri, rc, mcq } from '../genUtils.js';
+import { ri, rc, mcq, fixedHU } from '../genUtils.js';
 import { _linearHelpers } from './linear.js';
 
 const { fracTex, fracPlain, lineTex, linePlain } = _linearHelpers;
@@ -161,7 +161,7 @@ function trigEasyHeight(rng) {
         clue,
         answer: String(hi),
         answerDisplay: `${hi} m`,
-        worked: `$h = ${d}\\tan ${th}° \\approx ${h.toFixed(2)}$, so $h \\approx ${hi}$ m`,
+        worked: `$h = ${d}\\tan ${th}° \\approx ${fixedHU(h, 2)}$, so $h \\approx ${hi}$ m`,
         diagram: { type: 'scene', kind: 'elevation', unit: 'm', height: hi, dist: d, angle: th, missing: 'height' },
     };
 }
@@ -182,7 +182,7 @@ function trigMedKite(rng) {
         clue,
         answer: `${ans}°`,
         answerDisplay: `${ans}°`,
-        worked: `$\\sin\\theta = \\frac{${H}}{${L}}$, so $\\theta \\approx ${th.toFixed(2)}°$, which is ${ans}° to the nearest degree`,
+        worked: `$\\sin\\theta = \\frac{${H}}{${L}}$, so $\\theta \\approx ${fixedHU(th, 2)}°$, which is ${ans}° to the nearest degree`,
         diagram: { type: 'right-triangle-trig', opp: H, adj: null, hyp: L, angle: null, missing: 'angle' },
     };
 }
@@ -201,7 +201,7 @@ function trigMedDepression(rng) {
         clue,
         answer: `${ans}°`,
         answerDisplay: `${ans}°`,
-        worked: `$\\tan\\theta = \\frac{${h}}{${d}}$, so $\\theta \\approx ${th.toFixed(2)}°$, which is ${ans}° to the nearest degree`,
+        worked: `$\\tan\\theta = \\frac{${h}}{${d}}$, so $\\theta \\approx ${fixedHU(th, 2)}°$, which is ${ans}° to the nearest degree`,
         diagram: { type: 'scene', kind: 'depression', unit: 'm', height: h, dist: d, angle: ans, missing: 'angle' },
     };
 }
@@ -211,7 +211,7 @@ function trigHardEye(rng) {
     const e = rc(rng, [1.5, 1.6, 1.7]), d = ri(rng, 10, 80), th = ri(rng, 15, 65);
     const rise = d * tanD(th), h = e + rise;
     if (onTie(h * 10)) return null;
-    const hv = h.toFixed(1);
+    const hv = fixedHU(h, 1);
     const clue = rc(rng, [
         `A surveyor's eyes are $${e}$ m above the ground. She stands $${d}$ m from the base of a building and measures the angle of elevation of its top, from eye level, as $${th}$°. Find the height of the building, to 1 decimal place.`,
         `The eyes of an observer are $${e}$ m above level ground. The observer is $${d}$ m from a building and the angle of elevation to the top is $${th}$°. Calculate the height of the building (to 1 d.p.).`,
@@ -221,7 +221,7 @@ function trigHardEye(rng) {
         clue,
         answer: hv,
         answerDisplay: `${hv} m`,
-        worked: `$h = ${e} + ${d}\\tan ${th}° \\approx ${e} + ${rise.toFixed(2)} = ${hv}$ m`,
+        worked: `$h = ${e} + ${d}\\tan ${th}° \\approx ${e} + ${fixedHU(rise, 2)} = ${hv}$ m`,
         diagram: null,
     };
 }
@@ -242,7 +242,7 @@ function trigHardDistance(rng) {
         clue,
         answer: String(di),
         answerDisplay: `${di} m`,
-        worked: `$d = \\frac{${H} - ${e}}{\\tan ${th}°} \\approx ${dd.toFixed(2)}$, so $d \\approx ${di}$ m`,
+        worked: `$d = \\frac{${H} - ${e}}{\\tan ${th}°} \\approx ${fixedHU(dd, 2)}$, so $d \\approx ${di}$ m`,
         diagram: null,
     };
 }
@@ -470,7 +470,7 @@ function ratesMediumTank(rng) {
     const ta = rows[k0][0], tb = rows[k0 + span][0];
     const Va = rows[k0][1], Vb = rows[k0 + span][1];
     const rate = (Vb - Va) / (tb - ta);
-    const ans = rate.toFixed(1);
+    const ans = fixedHU(rate, 1);
     const clue = rc(rng, [
         `The table shows the volume of water, $V$ litres, in a tank after $t$ minutes. Find the average rate at which the volume increased from $t = ${ta}$ to $t = ${tb}$, in L/min (to 1 d.p.).`,
         `A tank is filling. Using the table, calculate the average rate of increase of the volume, in litres per minute, between $t = ${ta}$ min and $t = ${tb}$ min. Give your answer to 1 decimal place.`,

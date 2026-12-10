@@ -2,7 +2,7 @@
 // Right-angled triangle work from the Year 9 / 10 Core tasks: writing ratios, angles to the
 // nearest minute, ladders and angles of depression, bearings, and (Path) 3D diagonals.
 
-import { ri, rc, gcd, mcq, round } from '../genUtils.js';
+import { ri, rc, gcd, mcq, round, fixedHU } from '../genUtils.js';
 
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
@@ -172,7 +172,7 @@ function angleThreeSides(rng) {
     const adj = a * k, opp = b * k, hyp = c * k;
     const th = Math.atan2(opp, adj) * DEG;
     if (onTie(th * 10)) return null;
-    const v = round(th, 1).toFixed(1);
+    const v = fixedHU(round(th, 1), 1);
     const clue = rc(rng, [
         `A right-angled triangle has sides $${adj}$ cm, $${opp}$ cm and $${hyp}$ cm, where $${hyp}$ cm is the hypotenuse. Find the angle $\\theta$ opposite the $${opp}$ cm side, correct to 1 decimal place.`,
         `The sides of a right-angled triangle are $${adj}$ cm, $${opp}$ cm and $${hyp}$ cm, the longest being the hypotenuse. Find the angle $\\theta$ between the $${adj}$ cm side and the hypotenuse, correct to 1 decimal place.`,
@@ -240,7 +240,7 @@ function kiteHeight(rng) {
     const L = ri(rng, 30, 120), D = ri(rng, 20, 70), M = ri(rng, 1, 59);
     const h = L * Math.sin((D + M / 60) * RAD);
     if (onTie(h * 10)) return null;
-    const hv = round(h, 1).toFixed(1);
+    const hv = fixedHU(round(h, 1), 1);
     const clue = rc(rng, [
         `A kite is flown on a $${L}$ m string that makes an angle of $${D}$°$${pad2(M)}$′ with the ground. Find the height of the kite above the ground (to 1 d.p.).`,
         `A kite string is $${L}$ m long and makes an angle of $${D}$°$${pad2(M)}$′ with the ground. How high is the kite above the ground (to 1 d.p.)?`,
@@ -277,7 +277,7 @@ function ladderFoot(rng) {
     const L = ri(rng, 5, 15), D = ri(rng, 35, 80), M = ri(rng, 1, 59);
     const w = L * Math.cos((D + M / 60) * RAD);
     if (onTie(w * 10)) return null;
-    const wv = round(w, 1).toFixed(1);
+    const wv = fixedHU(round(w, 1), 1);
     const clue = rc(rng, [
         `A ladder $${L}$ m long leans against a vertical wall and makes an angle of $${D}$°$${pad2(M)}$′ with the ground. How far is the foot of the ladder from the wall (to 1 d.p.)?`,
         `The foot of a $${L}$ m ladder rests on level ground at an angle of $${D}$°$${pad2(M)}$′ to the ground. Find the distance from the foot of the ladder to the wall (to 1 d.p.).`,
@@ -358,7 +358,7 @@ function lighthouseSail(rng) {
     const a1 = ri(rng, 10, 40), a2 = a1 + ri(rng, 5, 20);
     const dist = h / Math.tan(a1 * RAD) - h / Math.tan(a2 * RAD);
     if (onTie(dist * 10) || dist < 10) return null;
-    const dv = round(dist, 1).toFixed(1);
+    const dv = fixedHU(round(dist, 1), 1);
     const clue = rc(rng, [
         `The top of a lighthouse is $${h}$ m above sea level. The angle of depression to a boat is $${a1}$°. The boat then sails straight towards the lighthouse until the angle of depression is $${a2}$°. How far does the boat sail, to 1 decimal place?`,
         `From the top of a $${h}$ m lighthouse, a boat is seen at an angle of depression of $${a1}$°. The boat sails directly towards the base until the angle of depression is $${a2}$°. Find the distance the boat sails (to 1 d.p.).`,
@@ -415,7 +415,7 @@ function bearingComponent(rng) {
     const comp = ask === 'east' ? d * Math.sin(th * RAD) : d * Math.cos(th * RAD);
     const v = Math.abs(comp);
     if (onTie(v * 10)) return null;
-    const vv = round(v, 1).toFixed(1);
+    const vv = fixedHU(round(v, 1), 1);
     const dir = ask === 'east' ? (comp > 0 ? 'east' : 'west') : (comp > 0 ? 'north' : 'south');
     const clue = ask === 'east'
         ? rc(rng, [
