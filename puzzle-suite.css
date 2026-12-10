@@ -1237,6 +1237,66 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 [data-theme="dark"] .page.page-blank { border-color: #64748b; }
 [data-theme="dark"] .page.page-blank .blank-sheet-note { color: #94a3b8 !important; }
 
+/* Blank working page: the preview of the PDF's writing lines (8 mm pitch) or
+   5 mm grid, as one area or two columns with a centre rule. Paper literals only,
+   never shell tokens (the sheet stays white in dark mode). */
+/* Working page options (Export tab): each label sits above a full-width select. */
+.blank-work-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 4px 0 14px;
+}
+.blank-work-options[hidden] { display: none; }
+.blank-work-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.blank-work-row label {
+    padding: 0;
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.blank-work-row select { width: 100%; }
+
+/* The sheet's min-height does not give .page-inner a height, so the writing
+   area (flex: 1) would collapse to zero on a page with no questions. */
+.page--working .page-inner {
+    min-height: calc(var(--page-height) - 20mm);   /* sheet less the 10 mm page padding */
+}
+.blank-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+}
+.blank-work[data-layout="two"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 8mm;
+}
+.blank-work-pane {
+    position: relative;
+    min-width: 0;
+}
+.blank-work[data-layout="two"] .blank-work-pane + .blank-work-pane::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -4mm;
+    border-left: 0.35mm solid #aaaaaa;
+}
+.blank-work[data-pattern="lines"] .blank-work-pane {
+    background-image: repeating-linear-gradient(to bottom,
+        transparent 0, transparent calc(8mm - 0.2mm), #8c8c8c calc(8mm - 0.2mm), #8c8c8c 8mm);
+}
+.blank-work[data-pattern="grid"] .blank-work-pane {
+    background-image:
+        repeating-linear-gradient(to right, transparent 0, transparent calc(5mm - 0.2mm), #afafaf calc(5mm - 0.2mm), #afafaf 5mm),
+        repeating-linear-gradient(to bottom, transparent 0, transparent calc(5mm - 0.2mm), #afafaf calc(5mm - 0.2mm), #afafaf 5mm);
+}
+
 .zoom-display {
     display: flex;
     align-items: center;
@@ -2312,7 +2372,7 @@ table.mode-cw td.cell.empty {
     width: 100%;
     padding: 10px 16px;
     margin-top: 8px;
-    background: linear-gradient(135deg, #0d6e6e 0%, #7c3aed 100%);
+    background: var(--primary-fill);
     color: #fff;
     border: none;
     border-radius: var(--radius);
@@ -3072,7 +3132,7 @@ table.mode-cw td.cell.empty {
     order: 2;
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, var(--border), transparent);
+    background: var(--border);
 }
 .strand-group:first-child .strand-heading {
     padding-top: 4px;
@@ -4058,7 +4118,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 .pro-badge {
     display: inline-flex;
     align-items: center;
-    background: linear-gradient(135deg, #0d6e6e, #7c3aed);
+    background: var(--primary-fill);
     color: #fff;
     font-size: 9px;
     font-weight: 800;
@@ -4149,7 +4209,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
    Upsell Upgrade Strip
    ============================================================= */
 .upsell-strip {
-    background: linear-gradient(135deg, rgba(13, 110, 110,.06), rgba(139,92,246,.06));
+    background: var(--primary-light);
     border: 1px solid rgba(13, 110, 110,.2);
     border-radius: 8px;
     padding: 12px 14px;
@@ -4170,7 +4230,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 }
 .upsell-strip .upsell-btn {
     align-self: flex-start;
-    background: linear-gradient(135deg, #0d6e6e, #7c3aed);
+    background: var(--primary-fill);
     color: #fff;
     border: none;
     border-radius: 6px;
@@ -4187,7 +4247,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 
 /* Admin mode banner */
 .admin-mode-banner {
-    background: linear-gradient(135deg, rgba(16,185,129,.08), rgba(5,150,105,.08));
+    background: rgba(16, 185, 129, .08);
     border: 1px solid rgba(16,185,129,.35);
     border-radius: 8px;
     padding: 12px 14px;
@@ -4412,7 +4472,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     background: rgba(16, 185, 129, .25);
 }
 [data-theme="dark"] .admin-mode-banner {
-    background: linear-gradient(135deg, rgba(16,185,129,.14), rgba(5,150,105,.14));
+    background: rgba(16, 185, 129, .14);
 }
 
 /* Footer — pinned outside the scroll area, always visible */
