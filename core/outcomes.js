@@ -463,7 +463,9 @@ export const TOPIC_OUTCOME_MAP = {
     'Algebra': {
         displayName: 'Algebraic Techniques',
         outcomes: {
-            'Stage 4': ['MA4-ALG-C-01', 'MA4-EQU-C-01', 'MA4-LIN-C-01'],
+            // No MA4-LIN-C-01: no Algebra template teaches linear relationships
+            // (those live under Linear Relationships).
+            'Stage 4': ['MA4-ALG-C-01', 'MA4-EQU-C-01'],
         },
     },
     'Geometry': {

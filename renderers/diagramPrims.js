@@ -953,6 +953,8 @@ function congruentPrims({ test }) {
 }
 
 // diagram: { type:'quad-angles', angles:[a,b,c,d|'?'] } — a generic quadrilateral with its interior angles labelled.
+// "Not to scale" under a static figure: its drawn angles and sides are not measured from the question.
+const notToScale = (x, y) => text(x, y, 'Not to scale', { anchor: 'start', size: 8.5, color: 'l', op: 0.8 });
 function quadAnglesPrims({ angles }) {
     const V = [[14, 118], [150, 128], [188, 36], [52, 14]];
     const items = [poly(V, { fill: 'gtint' })];
@@ -963,6 +965,7 @@ function quadAnglesPrims({ angles }) {
         const known = angles[i] !== '?';
         items.push(text(v[0] + 31 * Math.cos(arc.mid), v[1] + 31 * Math.sin(arc.mid) + 4, known ? `${angles[i]}°` : '?', { size: known ? 10.5 : 14, bold: !known, color: known ? 'l' : 'm' }));
     });
+    items.push(notToScale(14, 150));
     return fitPrims(items, 6);
 }
 
@@ -1176,6 +1179,7 @@ function triangleAnglesPrims({ a1, a2, a3, missing }) {
         lbl(A[0] + 28, A[1] - 8, `${a1}°`, { anchor: 'start' }),
         lbl(B[0] - 28, B[1] - 8, `${a2}°`, { anchor: 'end' }),
         lbl(C[0], C[1] + 26, missing === 'a3' ? '?' : `${a3}°`, { missing: missing === 'a3' }),
+        notToScale(A[0], B[1] + 16),
     ], 5);
 }
 
@@ -1200,6 +1204,7 @@ function generalTrianglePrims({ sides = {}, angles = {}, missing, unit }) {
     };
     angL('A', A); angL('B', B); angL('C', C);
     sideL('a', B, C); sideL('b', A, C); sideL('c', A, B);
+    items.push(notToScale(A[0], B[1] + 16));
     return fitPrims(items, 5);
 }
 
@@ -1229,6 +1234,7 @@ function compositePrismPrims({ a, b, unit }) {
         items.push(...obliqueBox(c.x + 12, VH - 36 - hPx, wPx, hPx, depth, depth * 0.72, d, c.name, unit));
         items.push(text(c.x + 12 + wPx / 2, VH - 4, `Prism ${c.name}`, { size: 9, op: 0.8 }));
     }
+    items.push(notToScale(16, VH + 4));
     return fitPrims(items, 5);
 }
 
@@ -1390,29 +1396,56 @@ function trapeziumPrims({ a, b, height, missing, unit }) {
 // diagram: { type:'parallel-transversal', a, angleType:'co-interior'|'corresponding'|'alternate', labels? }
 // labels (optional, [top, bottom]) replace the angle values with expressions such as "(7y + 19)°";
 // no '?' is drawn then, because both angles are given.
+// The transversal's slope is set by the given angle, so every arc sits in the sector it names: an
+// obtuse a is drawn as an obtuse sector, an acute a as an acute one. Each label sits on the bisector
+// of its own sector. (A fixed-slope transversal put 145° inside an acute sector.)
 function parallelTransversalPrims({ a, angleType, labels }) {
-    const y1 = 40, y2 = 100, xL = 15, xR = 205;
-    const P1 = [143, y1], P2 = [77, y2], txBot = [55, 120], txTop = [165, 20], r = 17;
+    const y1 = 40, y2 = 100, xL = 15, xR = 205, r = 17, rad = Math.PI / 180;
+    // Angle between the rightward ray and the downward transversal, measured at the top line.
+    const theta = angleType === 'co-interior' ? a : 180 - a;
+    const dx = 60 / Math.tan(theta * rad);            // horizontal run over the 60-unit drop
+    const P1 = [110, y1], P2 = [110 + dx, y2];
+    const along = (t) => [P1[0] + (P2[0] - P1[0]) * t, P1[1] + (P2[1] - P1[1]) * t];
+    const up = along(-0.25), down = along(1.25);     // the transversal runs past both lines
     const tk = (x, y) => [line([x - 5, y - 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 }), line([x - 5, y + 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 })];
+    const rightP1 = [xR, y1], leftP1 = [xL, y1], rightP2 = [xR, y2];
     const items = [line([xL, y1], [xR, y1], { sw: 1.8 }), line([xL, y2], [xR, y2], { sw: 1.8 }),
         ...tk(48, y1), ...tk(54, y1), ...tk(48, y2), ...tk(54, y2),
-        line(txBot, txTop, { stroke: 'l', sw: 1.6, op: 0.75 })];
-    let a1, a2, l1, l2;
-    if (angleType === 'co-interior') {
-        a1 = arcAt(P1, [xR, y1], txBot, r); l1 = [P1[0] + r + 6, P1[1] + 14];
-        a2 = arcAt(P2, txTop, [xR, y2], r);  l2 = [P2[0] + r + 6, P2[1] - 6];
-    } else if (angleType === 'corresponding') {
-        a1 = arcAt(P1, [xR, y1], txTop, r); l1 = [P1[0] + r + 6, P1[1] - 6];
-        a2 = arcAt(P2, [xR, y2], txTop, r); l2 = [P2[0] + r + 6, P2[1] - 6];
-    } else {
-        a1 = arcAt(P1, [xL, y1], txBot, r); l1 = [P1[0] - r - 6, P1[1] + 14, 'end'];
-        a2 = arcAt(P2, [xR, y2], txTop, r); l2 = [P2[0] + r + 6, P2[1] - 6];
+        line(down, up, { stroke: 'l', sw: 1.6, op: 0.75 })];
+    // The given angle (S1, on the top line) and the unknown (S2, on the bottom line), as arcs and label sites.
+    let S1, S2;
+    if (angleType === 'co-interior') {            // below-right at the top, above-right at the bottom
+        S1 = { arc: [P1, rightP1, down] };
+        S2 = { arc: [P2, rightP2, P1] };
+    } else if (angleType === 'corresponding') {   // above-right at both lines
+        S1 = { arc: [P1, rightP1, up] };
+        S2 = { arc: [P2, rightP2, P1] };
+    } else {                                      // alternate: below-left at the top, above-right at the bottom
+        S1 = { arc: [P1, leftP1, down] };
+        S2 = { arc: [P2, rightP2, P1] };
     }
+    // Label site for the sector between the ray to p and the ray to q at vertex V. A wide sector takes
+    // its label on the bisector; a thin one (under 60°) takes it beside the horizontal ray, outside
+    // the transversal, so the text never sits on the lines.
+    const sector = (V, p, q) => {
+        const u = (w) => { const L = Math.hypot(w[0], w[1]) || 1; return [w[0] / L, w[1] / L]; };
+        const d1 = u([p[0] - V[0], p[1] - V[1]]), d2 = u([q[0] - V[0], q[1] - V[1]]);
+        const b = u([d1[0] + d2[0], d1[1] + d2[1]]);
+        const spread = Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1]))) / rad;
+        if (spread >= 60) return { x: V[0] + (r + 10) * b[0], y: V[1] + (r + 10) * b[1], anchor: 'middle' };
+        const h = Math.abs(d1[1]) < 1e-9 ? d1 : d2;         // the horizontal ray of this sector
+        const side = h[0] < 0 ? -1 : 1;
+        const below = b[1] > 0;
+        return { x: V[0] + side * (r + 8), y: V[1] + (below ? 9 : -2), anchor: side < 0 ? 'end' : 'start' };
+    };
+    const [a1, a2] = [arcAt(...S1.arc, r), arcAt(...S2.arc, r)];
+    items.push(...a1, ...a2);
+    const pos1 = sector(...S1.arc), pos2 = sector(...S2.arc);
     const top = labels ? labels[0] : `${a}°`;
-    const bottom = labels
-        ? lbl(l2[0], l2[1], labels[1], { anchor: 'start' })
-        : lbl(l2[0], l2[1], '?', { anchor: 'start', missing: true, size: 13 });
-    items.push(...a1, ...a2, lbl(l1[0], l1[1], top, { anchor: l1[2] || 'start' }), bottom);
+    items.push(lbl(pos1.x, pos1.y, top, { anchor: pos1.anchor }));
+    items.push(labels
+        ? lbl(pos2.x, pos2.y, labels[1], { anchor: pos2.anchor })
+        : lbl(pos2.x, pos2.y, '?', { missing: true, size: 13, anchor: pos2.anchor }));
     return fitPrims(items, 5);
 }
 

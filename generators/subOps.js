@@ -120,7 +120,7 @@ export const SUB_OPS = {
         { key: 'scatter',            label: 'Scatter plots & association', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
         { key: 'line-of-best-fit',   label: 'Line of best fit & predictions', group: 'Bivariate data', stages: ['Stage 5'], outcome: 'MA5-DAT-C-02' },
         { key: 'statistical-inquiry', label: 'Statistical inquiry: sampling & bias', group: 'Statistical inquiry', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-DAT-P-01', pathTags: ['Stn', 'Adv'] },
-        { key: 'distribution-shape', label: 'Shape of a distribution (skew)', group: 'Shape of distributions', outcome: 'MA5-DAT-C-01' },
+        { key: 'distribution-shape', label: 'Shape of a distribution (skew)', group: 'Shape of distributions', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
     ],
     'Financial Maths': [
         { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
@@ -197,7 +197,7 @@ export const SUB_OPS = {
     // who already had Algebra/Geometry selected keep those — the new topics
     // are purely additive.
     'Indices': [
-        { key: 'divisibility',     label: 'Divisibility tests',           group: 'Factors and primes', stages: ['Stage 4'], outcome: 'MA4-IND-C-01' },
+        { key: 'divisibility',     label: 'Divisibility tests',           group: 'Factors and primes', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
         { key: 'primes',           label: 'Primes / prime factorisation', group: 'Factors and primes', stages: ['Stage 4'], outcome: 'MA4-IND-C-01' },
         { key: 'hcf-lcm',          label: 'HCF and LCM',                  group: 'Factors and primes', stages: ['Stage 4'], outcome: 'MA4-IND-C-01' },
         { key: 'indices-evaluate', label: 'Evaluate a power',             group: 'Index notation and laws', stages: ['Stage 4'], outcome: 'MA4-IND-C-01' },

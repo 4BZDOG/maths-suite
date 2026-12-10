@@ -113,7 +113,7 @@ function _drawScoreLine(doc, rightX, y, label, count, opts) {
  * Returns the number of lines actually drawn.
  */
 function _drawKeyClueRich(doc, prefix, clue, x, y, {
-    maxW, lineH, fontSizePt, pdfFont, color, maxLines = 3,
+    maxW, lineH, fontSizePt, pdfFont, color, maxLines = 3, dry = false,
 }) {
     // Auto-bold the leading verb if not already marked (matches HTML key).
     let rawClue = clue || '';
@@ -139,7 +139,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(fontSizePt);
     doc.setTextColor(...color);
-    doc.text(prefix, curX, curY);
+    if (!dry) doc.text(prefix, curX, curY);
     curX += doc.getTextWidth(prefix);
 
     const advanceLine = () => {
@@ -168,13 +168,13 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
                     // Out of lines — ellipsise on the previous line and stop.
                     doc.setFont(pdfFont, 'normal');
                     doc.setTextColor(...color);
-                    doc.text('…', curX, curY);
+                    if (!dry) doc.text('…', curX, curY);
                     return line + 1;
                 }
                 doc.setFont(pdfFont, style);
                 doc.setTextColor(...drawColor);
             }
-            curX = drawSup(doc, token, curX, curY, fontSizePt);
+            curX = dry ? curX + tw : drawSup(doc, token, curX, curY, fontSizePt);
         }
     }
     return line + 1;
@@ -953,6 +953,57 @@ function _drawColumnDivider(doc, MARGIN, colW, fromY, toY) {
 /**
  * Draw the answer key page showing all 3 difficulty sets.
  */
+// Layout of one answer-key row, measured before anything is drawn. The clue, the answer
+// (beside the clue, or on its own line when long) and the worked solution are all measured in
+// full: nothing is cut short. The drawing and the fit check both read this, so they cannot disagree.
+function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH }) {
+    const ansStripW = Math.max(18 * pScale, colW * 0.32);
+    const clueW     = colW - ansStripW - 3;
+    const rawAns    = String(q.answerDisplay || q.answer || '');
+    const rows      = rawAns.split(/\n|\\\\/).map(r => r.trim()).filter(Boolean);
+    const multiRow  = rows.length > 1;
+    const ansText   = latexToText(rawAns, { draw: true });
+    doc.setFont(pdfFont, 'bold');
+    doc.setFontSize(8 * pScale);
+    const ansW      = measureSup(doc, ansText, 8 * pScale);
+    const longAns   = multiRow || isLongKeyAnswer(rawAns) || ansW > ansStripW - 1;
+    const ansLines  = !longAns ? []
+        : multiRow ? rows.flatMap(r => doc.splitTextToSize(latexToText(r, { draw: true }), colW - 6 * pScale))
+        : doc.splitTextToSize(ansText, colW - 6 * pScale);
+    const clueLines = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', 0, 0, {
+        maxW: longAns ? colW : clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
+        color: MUTED_INK, maxLines: 99, dry: true,
+    });
+    let workedLines = [];
+    if (showWorked && q.worked) {
+        doc.setFont(pdfFont, 'normal');
+        doc.setFontSize(6.5 * pScale);
+        workedLines = doc.splitTextToSize(latexToText(q.worked, { draw: true }), colW - 4);
+    }
+    let blockH = Math.max(clueLines * lineH, 5 * pScale);
+    if (longAns) blockH += 0.6 * pScale + ansLines.length * lineH;
+    if (workedLines.length) blockH += workedLines.length * 3.3 * pScale + 1;
+    // Top of this row to top of the next: the separator sits 1.9 pt below the last baseline,
+    // and the next row starts 3.6 pt below the separator.
+    const rowH = blockH - lineH + 5.5 * pScale;
+    return { clueW, ansStripW, ansText, ansW, longAns, ansLines, workedLines, blockH, rowH };
+}
+
+// True when every section's rows fit between the top of its column and `bottom`.
+function _keySectionsFit(doc, sections, { cy, colW, pScale, pdfFont, showWorked, bottom, startNums }) {
+    const lineH = 3.4 * pScale;
+    return sections.every(sec => {
+        let ky = cy + 8 * pScale;
+        const start = startNums[sec.key] || 1;
+        return sec.questions.every((q, i) => {
+            const m = _keyRowMetrics(doc, q, start + i, { colW, pScale, pdfFont, showWorked, lineH });
+            if (ky + m.rowH - 3.6 * pScale > bottom) return false;
+            ky += m.rowH;
+            return true;
+        });
+    });
+}
+
 function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, scale, pdfFont } = ctx;
     pScale = pScale || scale;
@@ -1035,6 +1086,16 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
     const colW = (availW - (sections.length - 1) * 6) / sections.length;
 
+    // Fit the key to one page. A column that would run off the bottom makes the whole key a little
+    // smaller (down to 70%), rather than dropping answers or cutting a worked solution short.
+    const showWorkedFit = cfg.keyShowWorked || false;
+    while (pScale > 0.7 && !_keySectionsFit(doc, sections, {
+        cy, colW, pScale, pdfFont, showWorked: showWorkedFit, startNums,
+        bottom: PAGE_HEIGHT - MARGIN - 12 * pScale,
+    })) {
+        pScale = Math.max(0.7, pScale * 0.95);
+    }
+
     sections.forEach((sec, si) => {
         const cx = MARGIN + si * (colW + 6);
 
@@ -1053,85 +1114,52 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         let ky = cy + 8 * pScale;
 
         const showWorkedPDF = cfg.keyShowWorked || false;
-        // Reserve a fixed right-hand strip for the answer so all answers
-        // align in a vertical "marking rail" and clue text wraps cleanly
-        // to the left of it instead of being truncated with an ellipsis.
-        const ansStripW = Math.max(18 * pScale, colW * 0.32);
-        const clueW     = colW - ansStripW - 3;
         const lineH     = 3.4 * pScale;
         // First question number for this section — keeps the key's numbering
         // continuous across difficulties, matching the worksheet pages.
         const secStart  = startNums[sec.key] || 1;
 
-        // Let clues wrap onto as many lines as the page can afford: when a key
-        // is sparse (the usual case) nothing is truncated; when it is dense the
-        // allowance shrinks so every answer still fits on the page.
-        const keyBottom  = PAGE_HEIGHT - MARGIN - 12 * pScale;
-        const perRowMM   = (keyBottom - ky) / Math.max(1, sec.questions.length);
-        const keyMaxLines = Math.max(2, Math.min(6, Math.floor((perRowMM - 1.4 * pScale - (showWorkedPDF ? 7 * pScale : 0)) / lineH)));
+        const keyBottom = PAGE_HEIGHT - MARGIN - 12 * pScale;
 
         sec.questions.forEach((q, i) => {
-            if (ky + 6 * pScale > keyBottom) return;
-
             const qNum = secStart + i;
-            const rawAns  = String(q.answerDisplay || q.answer || '');
-            // Two or more equations (a simultaneous pair, "y = x^2" and "y = 3x - 2")
-            // are split on a newline or a LaTeX row break and each gets its own line.
-            const rows     = rawAns.split(/\n|\\\\/).map(r => r.trim()).filter(Boolean);
-            const multiRow = rows.length > 1;
-            const ansText  = latexToText(rawAns, { draw: true });
+            const m = _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked: showWorkedPDF, lineH });
+            if (ky + m.rowH - 3.6 * pScale > keyBottom) {
+                // Cannot happen after the fit above unless the key is already at its smallest size.
+                console.warn(`Answer key: question ${qNum} (${sec.key}) does not fit on the key page`);
+                return;
+            }
 
-            // Measure the answer first: a long one (a comma list, several rows, or
-            // wider than the marking rail) takes the full column width under its
-            // clue instead of squeezing the clue into a narrow strip.
-            doc.setFont(pdfFont, 'bold');
-            doc.setFontSize(8 * pScale);
-            const ansW = measureSup(doc, ansText, 8 * pScale);
-            const longAns = multiRow || isLongKeyAnswer(rawAns) || ansW > ansStripW - 1;
-            const ansLines = !longAns ? []
-                : multiRow ? rows.flatMap(r => doc.splitTextToSize(latexToText(r, { draw: true }), colW - 6 * pScale))
-                : doc.splitTextToSize(ansText, colW - 6 * pScale);
-
-            // Bold verb + *italic* emphasis + **bold** — matches the HTML answer key
-            // and the PDF problem-set body. Returns how many lines it really drew,
-            // which (not a plain-text estimate) decides the row height below.
+            // Clue first (wrapping as needed), then the answer: on the marking rail, or under the clue when long.
             const linesDrawn = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', cx, ky, {
-                maxW: longAns ? colW : clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
-                color: MUTED_INK, maxLines: keyMaxLines,
+                maxW: m.longAns ? colW : m.clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
+                color: MUTED_INK, maxLines: 99,
             });
 
             doc.setFont(pdfFont, 'bold');
             doc.setFontSize(8 * pScale);
             doc.setTextColor(...ink(sec.rgb));
             let blockH = Math.max(linesDrawn * lineH, 5 * pScale);
-            if (longAns) {
+            if (m.longAns) {
                 // Full-width answer lines under the clue, indented to the clue text.
                 const ansY = ky + linesDrawn * lineH + 0.6 * pScale;
-                ansLines.forEach((line, li) => drawSup(doc, line, cx + 6 * pScale, ansY + li * lineH, 8 * pScale));
-                blockH += 0.6 * pScale + ansLines.length * lineH;
+                m.ansLines.forEach((line, li) => drawSup(doc, line, cx + 6 * pScale, ansY + li * lineH, 8 * pScale));
+                blockH += 0.6 * pScale + m.ansLines.length * lineH;
             } else {
-                // Right-align manually so superscript exponents (drawn smaller/raised
-                // to survive the font subset) still sit flush to the marking rail.
-                drawSup(doc, ansText, cx + colW - ansW, ky, 8 * pScale);
+                // Right-align manually so superscript exponents still sit flush to the marking rail.
+                drawSup(doc, m.ansText, cx + colW - m.ansW, ky, 8 * pScale);
             }
 
-            // Worked solution — shown when "Show worked" is toggled on.
-            // Normal weight (not italic): the custom fonts ship only normal+bold,
-            // so italic would fall back inconsistently — distinction comes from
-            // the slate colour and indent instead.
-            if (showWorkedPDF && q.worked) {
-                const workedText = latexToText(q.worked, { draw: true });
+            // Worked solution (shown when "Show worked" is on), in full: no line cap.
+            if (m.workedLines.length) {
                 doc.setFont(pdfFont, 'normal');
                 doc.setFontSize(6.5 * pScale);
                 doc.setTextColor(71, 85, 105);          // slate-600 — legible
-                const workedLines = doc.splitTextToSize(workedText, colW - 4).slice(0, 2);
-                workedLines.forEach((line, li) => drawSup(doc, line, cx + 2, ky + blockH + li * 3.3 * pScale, 6.5 * pScale));
-                blockH += workedLines.length * 3.3 * pScale + 1;
+                m.workedLines.forEach((line, li) => drawSup(doc, line, cx + 2, ky + blockH + li * 3.3 * pScale, 6.5 * pScale));
+                blockH += m.workedLines.length * 3.3 * pScale + 1;
             }
 
-            // Separator sits just below the last baseline of this row (clear of its
-            // descenders) and the next row starts a cap-height + padding below it, so
-            // the rule never cuts through either row's text.
+            // Separator sits just below the last baseline of this row (clear of its descenders).
             const lastBaseline = ky + blockH - lineH;
             const sepY = lastBaseline + 1.9 * pScale;
             doc.setDrawColor(190, 190, 190);
