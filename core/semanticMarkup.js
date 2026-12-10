@@ -29,10 +29,8 @@ const TAG_RE = /\{\{([a-z]*):([^{}]*)\}\}/g;
  * Throws on malformed markup (unclosed, nested, or an unknown kind).
  */
 export function parseSemantic(text) {
+    // Only "{{" can open markup. A "}}" may close LaTeX (\sqrt{2}}), so it is not counted.
     const s = String(text ?? '');
-    const opens = (s.match(/\{\{/g) || []).length;
-    const closes = (s.match(/\}\}/g) || []).length;
-    if (opens !== closes) throw new Error(`unbalanced {{ }} in "${s}"`);
 
     const segments = [];
     let last = 0;
@@ -45,9 +43,9 @@ export function parseSemantic(text) {
         last = m.index + whole.length;
     }
     if (last < s.length) segments.push({ text: s.slice(last), kind: 'plain' });
-    // A brace pair left outside a well-formed tag is nested or malformed markup.
-    if (segments.some(seg => seg.kind === 'plain' && /\{\{|\}\}/.test(seg.text))) {
-        throw new Error(`nested or malformed {{ }} in "${s}"`);
+    // An opener left outside a well-formed tag is unclosed or nested markup.
+    if (segments.some(seg => seg.kind === 'plain' && seg.text.includes('{{'))) {
+        throw new Error(`unclosed or nested {{ in "${s}"`);
     }
     return segments;
 }
