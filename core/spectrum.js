@@ -52,12 +52,13 @@ export const GRADE_PROFILES = {
 
 /**
  * The stops each band covers, left to right. Easy runs E → D, Medium C → B,
- * Hard A → Hard. A stop with no grade (the end of the scale) is the word itself.
+ * Hard A. Hard has no closing stop: its track runs on past A as an open,
+ * dashed end, so the scale heads towards A without claiming that grade.
  */
 const BAND_STOPS = {
     easy:   [{ grade: 'E', word: GRADE_WORDS.E }, { grade: 'D', word: GRADE_WORDS.D }],
     medium: [{ grade: 'C', word: GRADE_WORDS.C }, { grade: 'B', word: GRADE_WORDS.B }],
-    hard:   [{ grade: 'A', word: GRADE_WORDS.A }, { grade: null,  word: 'Hard' }],
+    hard:   [{ grade: 'A', word: GRADE_WORDS.A }],
 };
 
 /**
@@ -81,8 +82,12 @@ const STOP_AT = [0.12, 0.6];
  * @param {'easy'|'medium'|'hard'} band
  * @param {string[]} presentBands
  * @param {'Stage 4'|'Stage 5'} [stage='Stage 4']
- * @returns {{ band: string, stops: {grade: string|null, word: string, profile: string|null,
- *             label: string, at: number}[], joinLeft: boolean, joinRight: boolean } | null}
+ * `openEnd` is true for the top band (Hard): the track trails on past its last
+ * stop with a dashed line and an open arrowhead, not a closing tick.
+ *
+ * @returns {{ band: string, stops: {grade: string, word: string, profile: string,
+ *             label: string, at: number}[], joinLeft: boolean, joinRight: boolean,
+ *             openEnd: boolean } | null}
  */
 export function spectrumLayout(band, presentBands = [], stage = 'Stage 4') {
     const i = SPECTRUM_BANDS.indexOf(band);
@@ -92,25 +97,24 @@ export function spectrumLayout(band, presentBands = [], stage = 'Stage 4') {
     return {
         band,
         stops: BAND_STOPS[band].map((s, k) => {
-            const profile = s.grade ? profiles[s.grade] : null;
+            const profile = profiles[s.grade];
             return {
                 ...s,
                 profile,
-                label: profile ? `${s.word}: ${profile}` : s.word,
+                label: `${s.word}: ${profile}`,
                 at: STOP_AT[k],
             };
         }),
         joinLeft:  SPECTRUM_BANDS.slice(0, i).some(b => present.has(b)),
         joinRight: SPECTRUM_BANDS.slice(i + 1).some(b => present.has(b)),
+        openEnd:   i === SPECTRUM_BANDS.length - 1,
     };
 }
 
 /** Plain-text description for screen readers, e.g. "Difficulty spectrum: E Elementary (guided, recognition) to D Basic (scaffolded, single-step)". */
 export function spectrumLabel(layout) {
     if (!layout) return '';
-    const parts = layout.stops.map(s => {
-        const head = s.grade ? `${s.grade} ${s.word}` : s.word;
-        return s.profile ? `${head} (${s.profile})` : head;
-    });
-    return `Difficulty spectrum: ${parts.join(' to ')}`;
+    const parts = layout.stops.map(s => `${s.grade} ${s.word} (${s.profile})`);
+    const tail = layout.openEnd ? ', heading towards A, not guaranteed' : '';
+    return `Difficulty spectrum: ${parts.join(' to ')}${tail}`;
 }

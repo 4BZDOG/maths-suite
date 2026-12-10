@@ -8,16 +8,22 @@ import { spectrumLabel } from '../core/spectrum.js';
 export function renderSpectrumHtml(layout) {
     if (!layout) return '';
     const edges = [
-        layout.joinLeft  ? 'spec-track--join-left'  : 'spec-track--cap-left',
-        layout.joinRight ? 'spec-track--join-right' : 'spec-track--cap-right',
+        layout.joinLeft ? 'spec-track--join-left' : 'spec-track--cap-left',
+        layout.openEnd ? 'spec-track--open-end' : (layout.joinRight ? 'spec-track--join-right' : 'spec-track--cap-right'),
     ].join(' ');
     const stops = layout.stops.map(s =>
-        `<span class="spec-stop${s.grade ? '' : ' spec-stop--end'}" style="left:${s.at * 100}%">` +
-            `<span class="spec-dot">${s.grade ? esc(s.grade) : ''}</span>` +
+        `<span class="spec-stop" style="left:${s.at * 100}%">` +
+            `<span class="spec-dot">${esc(s.grade)}</span>` +
             `<span class="spec-word">${esc(s.label)}</span>` +
         `</span>`
     ).join('');
+    // Open end: solid to the last stop, then dashed on towards A (not a claimed grade).
+    const last = layout.stops[layout.stops.length - 1];
+    const line = layout.openEnd
+        ? `<i class="spec-line" aria-hidden="true" style="right:${100 - last.at * 100}%"></i>` +
+          `<i class="spec-tail" aria-hidden="true" style="left:${last.at * 100}%"></i>`
+        : '<i class="spec-line" aria-hidden="true"></i>';
     return `<div class="spec-track ${edges}" role="img" aria-label="${esc(spectrumLabel(layout))}">` +
-        `<i class="spec-line" aria-hidden="true"></i>${stops}` +
+        `${line}${stops}` +
     `</div>`;
 }

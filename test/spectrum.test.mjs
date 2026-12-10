@@ -29,28 +29,29 @@ test('the profile follows the stage: Stage 5 C reads as core routine', () => {
     assert.equal(spectrumLayout('medium', []).stops[0].label, 'Sound: routine, familiar', 'Stage 4 is the default');
 });
 
-test('the bands run Easy → Medium → Hard and cover E→D, C→B, A→Hard in order', () => {
+test('the bands run Easy → Medium → Hard and cover E→D, C→B, then A', () => {
     assert.deepEqual(SPECTRUM_BANDS, ['easy', 'medium', 'hard']);
     const grades = SPECTRUM_BANDS.map(b => spectrumLayout(b, SPECTRUM_BANDS).stops.map(s => s.grade));
-    assert.deepEqual(grades, [['E', 'D'], ['C', 'B'], ['A', null]]);
-    // The scale never runs backwards: E, D, C, B, A, Hard.
-    const flat = grades.flat().filter(Boolean);
-    assert.deepEqual(flat, ['E', 'D', 'C', 'B', 'A']);
+    assert.deepEqual(grades, [['E', 'D'], ['C', 'B'], ['A']]);
+    // The scale never runs backwards: E, D, C, B, A.
+    assert.deepEqual(grades.flat(), ['E', 'D', 'C', 'B', 'A']);
 });
 
-test('the Hard band ends the scale with the word Hard, which has no profile', () => {
-    const stops = spectrumLayout('hard', ['hard']).stops;
-    assert.equal(stops[1].grade, null);
-    assert.equal(stops[1].word, 'Hard');
-    assert.equal(stops[1].profile, null);
-    assert.equal(stops[1].label, 'Hard');
+test('the Hard band has only the A stop: no closing Hard word, and the end is open', () => {
+    const layout = spectrumLayout('hard', ['hard']);
+    assert.equal(layout.stops.length, 1);
+    assert.equal(layout.stops[0].grade, 'A');
+    assert.equal(layout.stops[0].label, 'Extensive: unfamiliar, multi-step');
+    assert.equal(layout.openEnd, true);
+    assert.equal(spectrumLayout('easy', SPECTRUM_BANDS).openEnd, false);
+    assert.equal(spectrumLayout('medium', SPECTRUM_BANDS).openEnd, false);
 });
 
 test('stops sit inside the page track, left to right', () => {
     for (const band of SPECTRUM_BANDS) {
         const at = spectrumLayout(band, [band]).stops.map(s => s.at);
         assert.ok(at.every(x => x > 0 && x < 1), `${band} stops inside 0..1`);
-        assert.ok(at[0] < at[1], `${band} stops ascend`);
+        assert.ok(at.every((x, k) => k === 0 || at[k - 1] < x), `${band} stops ascend`);
     }
 });
 
@@ -58,9 +59,9 @@ test('each label fits beside its stop: the right-hand label stays clear of the m
     // A rough bound in characters (the PDF is checked for real widths in the render test).
     for (const stage of ['Stage 4', 'Stage 5']) {
         for (const band of SPECTRUM_BANDS) {
-            const [left, right] = spectrumLayout(band, SPECTRUM_BANDS, stage).stops;
-            assert.ok(left.label.length <= 48, `${stage} ${band} left "${left.label}"`);
-            assert.ok(right.label.length <= 36, `${stage} ${band} right "${right.label}"`);
+            const stops = spectrumLayout(band, SPECTRUM_BANDS, stage).stops;
+            assert.ok(stops[0].label.length <= 48, `${stage} ${band} left "${stops[0].label}"`);
+            if (stops[1]) assert.ok(stops[1].label.length <= 36, `${stage} ${band} right "${stops[1].label}"`);
         }
     }
 });
@@ -100,7 +101,7 @@ test('the screen-reader label names each grade with its profile, in order', () =
     assert.equal(spectrumLabel(spectrumLayout('easy', ['easy'])),
         'Difficulty spectrum: E Elementary (guided, recognition) to D Basic (scaffolded, single-step)');
     assert.equal(spectrumLabel(spectrumLayout('hard', ['hard'])),
-        'Difficulty spectrum: A Extensive (unfamiliar, multi-step) to Hard');
+        'Difficulty spectrum: A Extensive (unfamiliar, multi-step), heading towards A, not guaranteed');
     assert.equal(spectrumLabel(null), '');
 });
 
@@ -114,10 +115,14 @@ test('the preview markup places each stop and draws the join edges it was given'
     assert.match(html, /aria-label="Difficulty spectrum: C Sound \(routine, familiar\) to B Thorough \(applied, two-step\)"/);
 });
 
-test('the Hard end-stop has no letter and is styled as the end of the scale', () => {
+test('the Hard band runs solid to its A stop, then a dashed open end with no closing tick', () => {
     const html = renderSpectrumHtml(spectrumLayout('hard', SPECTRUM_BANDS));
-    assert.match(html, /class="spec-stop spec-stop--end" style="left:60%"><span class="spec-dot"><\/span><span class="spec-word">Hard<\/span>/);
-    assert.match(html, /spec-track--cap-right/, 'closed right edge gets a tick');
+    assert.match(html, /<span class="spec-stop" style="left:12%"><span class="spec-dot">A<\/span><span class="spec-word">Extensive: unfamiliar, multi-step<\/span>/);
+    assert.doesNotMatch(html, /Hard<\/span>/, 'no closing Hard word');
+    assert.doesNotMatch(html, /spec-stop--end/);
+    assert.match(html, /spec-track--open-end/);
+    assert.doesNotMatch(html, /spec-track--cap-right/, 'an open end gets no tick');
+    assert.match(html, /<i class="spec-line" aria-hidden="true" style="right:88%"><\/i><i class="spec-tail" aria-hidden="true" style="left:12%"><\/i>/);
     assert.match(html, /spec-track--join-left/, 'Hard joins Medium on the left');
 });
 

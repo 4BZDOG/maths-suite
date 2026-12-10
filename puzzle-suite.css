@@ -2938,7 +2938,8 @@ table.mode-cw td.cell.empty {
 }
 
 /* Difficulty spectrum along the foot of each question page: one row of grade
-   rings (E, D, C, B, A) and the Hard end, joined by a track. A join reaches
+   rings (E, D, C, B, A), joined by a track; Hard trails off, open, towards A.
+   A join reaches
    into the page margin (arrowhead leaving on the right, stub entering on the
    left) so the band carries on onto the next page. Paper colours are literal,
    as on the printed sheet. Keep in step with pdf/pdfSpectrum.js. */
@@ -2984,6 +2985,25 @@ table.mode-cw td.cell.empty {
     border-right: 0.3mm solid #111;
     transform: rotate(45deg);
 }
+.spec-track--open-end::after {
+    content: '';
+    position: absolute;
+    top: calc(2.5mm - 0.85mm);
+    right: -1.5mm;
+    width: 1.7mm;
+    height: 1.7mm;
+    border-top: 0.3mm solid #111;
+    border-right: 0.3mm solid #111;
+    transform: rotate(45deg);
+}
+/* Dashed run past the last stop of an open end (position set inline). */
+.spec-tail {
+    position: absolute;
+    top: calc(2.5mm - 0.15mm);
+    right: 0;
+    height: 0;
+    border-top: 0.3mm dashed #111;
+}
 .spec-stop {
     position: absolute;
     top: 2.5mm;
@@ -3009,13 +3029,11 @@ table.mode-cw td.cell.empty {
     line-height: calc(4.2mm - 0.8mm);
     text-align: center;
 }
-.spec-stop--end .spec-dot { background: #111; }
 .spec-word {
     margin-left: 1.2mm;
     color: #111;
     white-space: nowrap;
 }
-.spec-stop--end .spec-word { font-weight: 700; }
 
 .problem-score-bar {
     display: flex;
