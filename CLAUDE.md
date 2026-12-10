@@ -392,7 +392,9 @@ themes for visual QA.
 ### Difficulty spectrum (`core/spectrum.js`)
 A row along the foot of each question page (Easy, Medium, Hard), drawn from one
 layout model so the preview and PDF match. Easy covers E → D, Medium C → B,
-Hard A → Hard, with NESA Common Grade Scale descriptor words (Elementary, Basic,
+Hard is the single A stop: its track runs solid to A, then on dashed with an open
+arrowhead (`layout.openEnd`), so it heads towards A without claiming the grade. There is
+no closing "Hard" stop. NESA Common Grade Scale descriptor words (Elementary, Basic,
 Sound, Thorough, Extensive). Each stop also prints a short profile from the Stage 4 /
 Stage 5 A–E general descriptors (`GRADE_PROFILES`, chosen by `state.stage`), so a
 label reads "Sound: routine, familiar". Labels must fit beside their stop: the right-hand
