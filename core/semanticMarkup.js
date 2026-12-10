@@ -121,3 +121,20 @@ export function semanticHtml(text, difficulty, esc) {
         return body;
     }).join('');
 }
+
+/**
+ * The prompt in the PDF's emphasis form, at a difficulty. A concept becomes
+ * \u000b…\u000c (drawn with a dotted underline); a constraint becomes **…** (bold).
+ * Other text is unchanged.
+ */
+export function pdfMarkup(text, difficulty) {
+    const s = String(text ?? '');
+    if (!s.includes('{{')) return s;
+    let segs;
+    try { segs = fadeForDifficulty(s, difficulty); } catch { return s; }
+    return segs.map(seg => {
+        if (seg.kind === CONCEPT) return '\u000b' + seg.text + '\u000c';
+        if (seg.kind === CONSTRAINT) return '**' + seg.text + '**';
+        return seg.text;
+    }).join('');
+}

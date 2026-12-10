@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    parseSemantic, plainText, validateSemantic, fadeForDifficulty, semanticHtml,
+    parseSemantic, plainText, validateSemantic, fadeForDifficulty, semanticHtml, pdfMarkup,
 } from '../core/semanticMarkup.js';
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -82,4 +82,15 @@ test('HTML: classes on tagged spans, escaped text, no tags left', () => {
 test('HTML: Hard output has no tag classes at all', () => {
     const html = semanticHtml('Find the {{concept:mean}} {{constraint:to 2 d.p.}}', 'Hard', esc);
     assert.doesNotMatch(html, /sem-concept|sem-constraint|<strong/);
+});
+
+test('PDF form: concept becomes an underline marker, constraint becomes bold, by difficulty', () => {
+    const text = 'Find the {{concept:mean}} {{constraint:to 2 d.p.}}.';
+    assert.equal(pdfMarkup(text, 'Easy'), 'Find the \u000bmean\u000c **to 2 d.p.**.');
+    assert.equal(pdfMarkup(text, 'Medium'), 'Find the mean **to 2 d.p.**.');
+    assert.equal(pdfMarkup(text, 'Hard'), 'Find the mean to 2 d.p..');
+});
+
+test('PDF form: text without tags is returned unchanged', () => {
+    assert.equal(pdfMarkup('Evaluate $2^3$.', 'Hard'), 'Evaluate $2^3$.');
 });

@@ -112,7 +112,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         html += `<div class="problem-item${isLocked ? ' is-locked' : ''}">
             <div class="problem-clue-row">
                 <span class="problem-num">${startNum + i}.</span>
-                <div class="problem-clue katex-target">${formatClue(item.clue)}</div>
+                <div class="problem-clue katex-target">${formatClue(item.clue, { difficulty: item.difficulty })}</div>
                 ${actionsHtml}
             </div>
             ${diagramHtml}

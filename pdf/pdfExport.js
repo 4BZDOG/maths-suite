@@ -7,7 +7,7 @@ import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
-import { detectVerb, detectMidVerb, autoBoldVerb } from '../renderers/htmlUtils.js';
+import { pdfMarkup } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
@@ -117,12 +117,8 @@ function _drawScoreLine(doc, rightX, y, label, count, opts) {
 function _drawKeyClueRich(doc, prefix, clue, x, y, {
     maxW, lineH, fontSizePt, pdfFont, color, maxLines = 3, dry = false,
 }) {
-    // Auto-bold the leading verb if not already marked (matches HTML key).
-    let rawClue = clue || '';
-    if (!rawClue.startsWith('**')) {
-        const verb = detectVerb(rawClue);
-        if (verb) rawClue = `**${verb}**${rawClue.slice(verb.length)}`;
-    }
+    // The key shows every cue (the teacher's copy), so it uses the Easy form.
+    let rawClue = pdfMarkup(clue || '', 'Easy');
     // Strip newlines — the key cell is one block; show the stem only.
     rawClue = rawClue.replace(/\n+/g, ' ');
 
@@ -176,7 +172,15 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
                 doc.setFont(pdfFont, style);
                 doc.setTextColor(...drawColor);
             }
+            const x0 = curX;
             curX = dry ? curX + tw : drawSup(doc, token, curX, curY, fontSizePt);
+            if (!dry && seg.concept && curX > x0) {
+                doc.setDrawColor(...color);
+                doc.setLineWidth(0.25);
+                doc.setLineDashPattern([0.6, 0.6], 0);
+                doc.line(x0, curY + 0.9, curX, curY + 0.9);
+                doc.setLineDashPattern([], 0);
+            }
         }
     }
     return line + 1;
@@ -189,11 +193,13 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
 function _parseEmphasisSegments(text) {
     const segs = [];
     // Match ** bold ** and * italic * markers
-    const re = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*?)\*)(?!\*)/g;
+    // \u000b…\u000c marks a concept (pdfMarkup): drawn with a dotted underline.
+    const re = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*?)\*|\u000b([^\u000c]*)\u000c)(?!\*)/g;
     let lastIdx = 0, m;
     while ((m = re.exec(text)) !== null) {
         if (m.index > lastIdx) segs.push({ t: text.slice(lastIdx, m.index), bold: false, italic: false });
         if (m[0].startsWith('**')) segs.push({ t: m[2], bold: true,  italic: false });
+        else if (m[0].startsWith('\u000b')) segs.push({ t: m[4], bold: false, italic: false, concept: true });
         else                        segs.push({ t: m[3], bold: false, italic: true  });
         lastIdx = m.index + m[0].length;
     }
@@ -235,14 +241,14 @@ function _convertMathAtomic(clue, open, close) {
  * @param {number} lineH  Line height (mm)
  * @returns {number}  Final baseline Y after last drawn character
  */
-export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, color, lineH) {
+export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, color, lineH, difficulty = 'Easy') {
     // Multi-line clues (stem\nequation[\nequation2]) — draw stem, then each
     // equation line indented on its own line with a full lineH gap.
     const nlIdx = (clue || '').indexOf('\n');
     if (nlIdx !== -1) {
         const stem = clue.slice(0, nlIdx).trim();
         const eqs  = clue.slice(nlIdx + 1).split('\n');
-        let curY = _drawClueInline(doc, stem, x, y, maxW, fontSizePt, pdfFont, color, lineH);
+        let curY = _drawClueInline(doc, stem, x, y, maxW, fontSizePt, pdfFont, color, lineH, difficulty);
         for (const eq of eqs) {
             const trimmed = eq.trim();
             const nextY = curY + lineH;
@@ -259,29 +265,15 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
                 const r = drawFractionClue(doc, trimmed, x + 2, nextY, { fontSizePt, pdfFont, color });
                 curY = nextY + r.belowBaseline;
             } else {
-                curY = _drawClueInline(doc, trimmed, x + 2, nextY, maxW - 2, fontSizePt, pdfFont, color, lineH);
+                curY = _drawClueInline(doc, trimmed, x + 2, nextY, maxW - 2, fontSizePt, pdfFont, color, lineH, difficulty);
             }
         }
         return curY;
     }
 
-    // Auto-bold verb prefixes (Calculate:, Find, etc.) to match HTML treatment.
-    // Uses the same two-stage detector as renderers/htmlUtils.js → detectVerb.
-    let rawClue = clue;
-    if (!rawClue.startsWith('**')) {
-        const verb = detectVerb(rawClue);
-        if (verb) {
-            rawClue = `**${verb}**${rawClue.slice(verb.length)}`;
-        } else {
-            // Try mid-sentence imperative ("A rectangle has...Determine its area.")
-            const mid = detectMidVerb(rawClue);
-            if (mid) {
-                rawClue = rawClue.slice(0, mid.index)
-                        + `**${mid.verb}**`
-                        + rawClue.slice(mid.index + mid.verb.length);
-            }
-        }
-    }
+    // Cues from the prompt markup ({{concept}} / {{constraint}}) become emphasis markers.
+    // The keyword verb colouring is gone; command verbs print like any other word.
+    const rawClue = pdfMarkup(clue, difficulty);
 
     // Convert $...$ math to unicode and mark each expression as an ATOMIC unit
     // (between \x03…\x04), keeping the **bold**/*italic* markers. Emphasis is
@@ -323,7 +315,18 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
         const w = measureSup(doc, text, fontSizePt);
         if (w > maxW + 0.5) { charBreak(text, seg); return; }
         if (curX + w > x + maxW + 0.5 && curX > x) { curY += lineH; curX = x; applyStyle(seg); }
+        const x0 = curX;
         curX = drawSup(doc, text, curX, curY, fontSizePt);
+        cueUnderline(seg, x0, curX, curY);
+    };
+    // Dotted underline under a concept cue (print-safe: no tint needed).
+    const cueUnderline = (seg, x0, x1, yy) => {
+        if (!seg.concept || x1 <= x0) return;
+        doc.setDrawColor(...color);
+        doc.setLineWidth(0.25);
+        doc.setLineDashPattern([0.6, 0.6], 0);
+        doc.line(x0, yy + 0.9, x1, yy + 0.9);
+        doc.setLineDashPattern([], 0);
     };
     // Prose run: wrap on word boundaries.
     const drawWrapped = (text, seg) => {
@@ -333,7 +336,9 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
             if (token.trim() === '') { curX += tw; continue; }
             if (curX + tw > x + maxW + 0.5 && curX > x) { curY += lineH; curX = x; applyStyle(seg); }
             if (tw > maxW + 0.5) { charBreak(token, seg); continue; }
+            const x0 = curX;
             curX = drawSup(doc, token, curX, curY, fontSizePt);
+            cueUnderline(seg, x0, curX, curY);
         }
     };
 
@@ -529,6 +534,11 @@ const CLUE_CLEAR_MM   = 0.6;  // clearance between one line's ink and the next l
 const MCQ_OPTION_LH   = 1.4;  // multiple-choice option rows sit at 1.4 × the base line height
 const MCQ_STEM_GAP_MM = 1.5;  // extra space between the stem and the first option
 
+/** A marked clue without its invisible concept sentinels: the text that is measured and shown. */
+function _cueStrip(s) {
+    return s.replace(/[\u000b\u000c]/g, '');
+}
+
 function _lineCount(doc, text, width) {
     return doc.splitTextToSize(latexToText(text), width).length || 1;
 }
@@ -600,8 +610,8 @@ function _planClue(ctx, m, item) {
     const parsed = parseMcqOptions(item.clue || '');
     if (parsed) {
         parts.push({
-            spec: { lines: _lineCount(doc, parsed.stem, width) },
-            draw: (x, b) => _drawClueInline(doc, parsed.stem, x, b, width, fontPt, pdfFont, color, L),
+            spec: { lines: _lineCount(doc, _cueStrip(pdfMarkup(parsed.stem, item.difficulty)), width) },
+            draw: (x, b) => _drawClueInline(doc, parsed.stem, x, b, width, fontPt, pdfFont, color, L, item.difficulty),
         });
         const cellW = isMcqGrid(parsed) ? _mcqGridCellW(doc, parsed, m, pdfFont) : null;
         if (cellW !== null) {
@@ -612,37 +622,37 @@ function _planClue(ctx, m, item) {
                     spec: { frac: opts.some(o => hasFraction(o.text)), lines: 1, minPitch: optPitch, gapBefore: r === 0 ? stemGap : 0 },
                     draw: (x, b) => opts.forEach((o, ci) => {
                         const ox = x + ci * (cellW + gap);
-                        const txt = `(${o.letter}) ${o.text}`;
-                        if (hasFraction(o.text)) drawFractionClue(doc, txt, ox, b, fontOpts);
-                        else _drawClueInline(doc, txt, ox, b, cellW, fontPt, pdfFont, color, L);
+                        const txt = pdfMarkup(`(${o.letter}) ${o.text}`, item.difficulty);
+                        if (hasFraction(o.text)) drawFractionClue(doc, _cueStrip(txt).replace(/\*\*/g, ''), ox, b, fontOpts);
+                        else _drawClueInline(doc, txt, ox, b, cellW, fontPt, pdfFont, color, L, item.difficulty);
                     }),
                 });
             }
         } else {
             parsed.options.forEach((o, i) => {
-                const txt = `(${o.letter}) ${o.text}`;
-                const lines = _lineCount(doc, txt, width);
+                const txt = pdfMarkup(`(${o.letter}) ${o.text}`, item.difficulty);
+                const lines = _lineCount(doc, _cueStrip(txt), width);
                 const frac = hasFraction(o.text) && lines === 1;
                 parts.push({
                     spec: { frac, lines, minPitch: optPitch, gapBefore: i === 0 ? stemGap : 0 },
                     draw: (x, b) => frac
-                        ? drawFractionClue(doc, txt, x, b, fontOpts)
-                        : _drawClueInline(doc, txt, x, b, width, fontPt, pdfFont, color, L),
+                        ? drawFractionClue(doc, _cueStrip(txt).replace(/\*\*/g, ''), x, b, fontOpts)
+                        : _drawClueInline(doc, txt, x, b, width, fontPt, pdfFont, color, L, item.difficulty),
                 });
             });
         }
     } else {
         (item.clue || '').split('\n').forEach((raw, i) => {
-            const text = raw.trim();
+            const text = pdfMarkup(raw.trim(), item.difficulty);
             const indent = i === 0 ? 0 : 2;
             const w = width - indent;
-            const lines = _lineCount(doc, text, w);
+            const lines = _lineCount(doc, _cueStrip(text), w);
             const frac = hasFraction(text) && lines === 1;
             parts.push({
                 spec: frac ? { frac: true } : { lines },
                 draw: (x, b) => frac
-                    ? drawFractionClue(doc, autoBoldVerb(text), x + indent, b, fontOpts)
-                    : _drawClueInline(doc, text, x + indent, b, w, fontPt, pdfFont, color, L),
+                    ? drawFractionClue(doc, _cueStrip(text).replace(/\*\*/g, ''), x + indent, b, fontOpts)
+                    : _drawClueInline(doc, text, x + indent, b, w, fontPt, pdfFont, color, L, item.difficulty),
             });
         });
     }
