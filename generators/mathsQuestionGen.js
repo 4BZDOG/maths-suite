@@ -1092,16 +1092,16 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         const ans = round(a / b, 2);
         if (rng() < 0.25) {
             const ctx = rc(rng, [
-                `A $${a}$ m length of wire is divided into $${b}$ m sections. How many sections? Round to **2 d.p.**`,
-                `$${a}$ kg of flour is shared among $${b}$ recipes. How much per recipe? Round to **2 d.p.**`,
-                `A journey of $${a}$ km takes $${b}$ hours. Find the speed in km/h, correct to **2 d.p.**`,
+                `A $${a}$ m length of wire is divided into $${b}$ m sections. How many sections? Round to {{constraint:2 d.p.}}`,
+                `$${a}$ kg of flour is shared among $${b}$ recipes. How much per recipe? Round to {{constraint:2 d.p.}}`,
+                `A journey of $${a}$ km takes $${b}$ hours. Find the speed in km/h, correct to {{constraint:2 d.p.}}`,
             ]);
             return { clue: ctx, answer: String(ans), worked: `$${a} \\div ${b} = ${ans}$` };
         }
         const ph = rc(rng, [
-            `Calculate $${a} \\div ${b}$, giving your answer to **2 decimal places**.`,
-            `Divide $${a}$ by $${b}$ and round the answer to **2 decimal places**.`,
-            `Find $${a} \\div ${b}$ correct to **2 decimal places**.`,
+            `Calculate $${a} \\div ${b}$, giving your answer to {{constraint:2 decimal places}}.`,
+            `Divide $${a}$ by $${b}$ and round the answer to {{constraint:2 decimal places}}.`,
+            `Find $${a} \\div ${b}$ correct to {{constraint:2 decimal places}}.`,
         ]);
         return { clue: ph, answer: String(ans), worked: `$${a} \\div ${b} = ${ans}$` };
     }
@@ -1751,8 +1751,8 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             }
             const ph = rc(rng, [
                 `Simplify $\\frac{${num}}{${den}}$`,
-                `Write $\\frac{${num}}{${den}}$ in its **simplest form**`,
-                `Express $\\frac{${num}}{${den}}$ in **lowest terms**`,
+                `Write $\\frac{${num}}{${den}}$ in its {{constraint:simplest form}}`,
+                `Express $\\frac{${num}}{${den}}$ in {{constraint:lowest terms}}`,
                 `Reduce $\\frac{${num}}{${den}}$ to its *simplest form*`,
             ]);
             const g = gcd(num, den);
@@ -2106,9 +2106,9 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const wholeUp = ri(rng, 1, 20) * (denomUp[pctUp] || 10);
             const incAns = Math.round(wholeUp * (1 + pctUp / 100));
             const phUp = rc(rng, [
-                `A $\\$${wholeUp}$ item is marked up by $${pctUp}\\%$. Find the **new** price.`,
+                `A $\\$${wholeUp}$ item is marked up by $${pctUp}\\%$. Find the new price.`,
                 `Increase $\\$${wholeUp}$ by $${pctUp}\\%$.`,
-                `A price of $\\$${wholeUp}$ rises by $${pctUp}\\%$. What is the **new** price?`,
+                `A price of $\\$${wholeUp}$ rises by $${pctUp}\\%$. What is the new price?`,
             ]);
             const incAmt = Math.round(wholeUp * pctUp / 100);
             return { clue: phUp, answer: String(incAns), answerDisplay: `$${money(incAns)}`, worked: `$${wholeUp} + ${incAmt} = ${incAns}$` };
@@ -2161,10 +2161,10 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const ctx = rc(rng, ['price', 'value', 'amount', 'score', 'population', 'membership']);
             const ph = rc(rng, [
                 `Increase $${orig}$ by $${pct}\\%$`,
-                `A ${ctx} of $${orig}$ is increased by $${pct}\\%$. Find the **new** ${ctx}.`,
+                `A ${ctx} of $${orig}$ is increased by $${pct}\\%$. Find the new ${ctx}.`,
                 `Calculate the result of increasing $${orig}$ by $${pct}\\%$`,
-                `A price of $\\$${orig}$ increases by $${pct}\\%$. Find the **new** price.`,
-                `A score of $${orig}$ is raised by $${pct}\\%$. What is the **new** score?`,
+                `A price of $\\$${orig}$ increases by $${pct}\\%$. Find the new price.`,
+                `A score of $${orig}$ is raised by $${pct}\\%$. What is the new score?`,
             ]);
             const multiplier = (100 + pct) / 100;
             const worked = `$${orig} \\times ${multiplier} = ${ans}$`;
@@ -2192,7 +2192,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const ctxAmt = ctxDec === 'attendance' ? `$${origDec}$` : `$\\$${origDec}$`;
         const phDec = rc(rng, [
             `Decrease $${origDec}$ by $${pctDec}\\%$`,
-            `${ctxDec === 'attendance' ? 'An' : 'A'} ${ctxDec} of ${ctxAmt} is reduced by $${pctDec}\\%$. Find the **new** ${ctxDec}.`,
+            `${ctxDec === 'attendance' ? 'An' : 'A'} ${ctxDec} of ${ctxAmt} is reduced by $${pctDec}\\%$. Find the new ${ctxDec}.`,
             `A $\\$${origDec}$ item is discounted by $${pctDec}\\%$. Find the *sale price*.`,
             `Calculate the result of decreasing $${origDec}$ by $${pctDec}\\%$`,
         ]);
@@ -2208,9 +2208,9 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const pct = rc(rng, [10, 20, 25, 50]);
         const final = round(orig * (1 + pct / 100), 2);
         const ph = rc(rng, [
-            `After a $${pct}\\%$ increase the value is $${final}$. Find the **original**.`,
-            `A quantity increases by $${pct}\\%$ to become $${final}$. Determine the **original** value.`,
-            `The result after a $${pct}\\%$ increase is $${final}$. Calculate the **original** amount.`,
+            `After a $${pct}\\%$ increase the value is $${final}$. Find the original.`,
+            `A quantity increases by $${pct}\\%$ to become $${final}$. Determine the original value.`,
+            `The result after a $${pct}\\%$ increase is $${final}$. Calculate the original amount.`,
         ]);
         const multRev = 1 + pct / 100;
         return { clue: ph, answer: String(orig), worked: `$${final} \\div ${multRev} = ${orig}$` };
@@ -2288,7 +2288,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const final = dir2 === 'increased' ? afterFirst * (1 + p2 / 100) : afterFirst * (1 - p2 / 100);
         if (!Number.isInteger(final) || final <= 0) return genPercentages(rng, diff, allowedOps, _depth + 1);
         const ph = rc(rng, [
-            `A value of $${orig}$ is ${dir1} by $${p1}\\%$, then ${dir2} by $${p2}\\%$. Find the **final** value.`,
+            `A value of $${orig}$ is ${dir1} by $${p1}\\%$, then ${dir2} by $${p2}\\%$. Find the final value.`,
             `Starting at $${orig}$, a quantity is ${dir1} by $${p1}\\%$ and then ${dir2} by $${p2}\\%$. What is the final amount?`,
         ]);
         return { clue: ph, answer: String(final), worked: `$${orig} \\to ${afterFirst} \\to ${final}$` };
@@ -4313,9 +4313,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 return { clue: ph, answer: String(x), answerDisplay: `${x}°`, unit: '°', worked: `$x = 180 - ${a} = ${x}$°`, diagram: { type: 'straight-line-angles', a } };
             }
             const ph = rc(rng, [
-                `Two straight lines intersect. One angle is $${a}$°. State the **vertically opposite** angle.`,
-                `Find the angle **vertically opposite** to $${a}$°.`,
-                `Two lines cross. One angle measures $${a}$°. What is the **vertically opposite** angle?`,
+                `Two straight lines intersect. One angle is $${a}$°. State the {{concept:vertically opposite}} angle.`,
+                `Find the angle {{concept:vertically opposite}} to $${a}$°.`,
+                `Two lines cross. One angle measures $${a}$°. What is the {{concept:vertically opposite}} angle?`,
             ]);
             return { clue: ph, answer: String(a), answerDisplay: `${a}°`, unit: '°', worked: `Vertically opposite angles are equal, so $x = ${a}$°`, diagram: { type: 'vertically-opposite', a } };
         }
@@ -4419,10 +4419,10 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const a2 = rc(rng, remaining);
             const a3 = 180 - a1 - a2;
             const ph = rc(rng, [
-                `A triangle has angles $${a1}$° and $${a2}$°. Find the **third** angle.`,
-                `Determine the **missing** angle in a triangle with angles $${a1}$° and $${a2}$°.`,
-                `Calculate the **third** angle of a triangle given angles of $${a1}$° and $${a2}$°.`,
-                `Two angles of a triangle are $${a1}$° and $${a2}$°. What is the **third** angle?`,
+                `A triangle has angles $${a1}$° and $${a2}$°. Find the third angle.`,
+                `Determine the missing angle in a triangle with angles $${a1}$° and $${a2}$°.`,
+                `Calculate the third angle of a triangle given angles of $${a1}$° and $${a2}$°.`,
+                `Two angles of a triangle are $${a1}$° and $${a2}$°. What is the third angle?`,
             ]);
             return { clue: ph, answer: String(a3), answerDisplay: `${a3}°`, worked: `$x = 180 - ${a1} - ${a2} = ${a3}$°`, diagram: { type: 'triangle-angles', a1, a2, a3, missing: 'a3' } };
         }
@@ -4552,8 +4552,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         }
         const ph = rc(rng, [
             `A right triangle has hypotenuse $${c * scale}$ ${u} and one leg $${a * scale}$ ${u}. Find the other leg.${pf}`,
-            `Calculate the **missing** leg: hypotenuse $${c * scale}$ ${u}, known leg $${a * scale}$ ${u}.${pf}`,
-            `Determine the **unknown** side of a right triangle with hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.${pf}`,
+            `Calculate the missing leg: hypotenuse $${c * scale}$ ${u}, known leg $${a * scale}$ ${u}.${pf}`,
+            `Determine the unknown side of a right triangle with hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.${pf}`,
         ]);
         const worked2 = `$${c*scale}^2 - ${a*scale}^2 = ${(c*scale)**2} - ${(a*scale)**2} = ${(b*scale)**2}$, so $b = ${b*scale}$ ${u}`;
         return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`, worked: worked2, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'b' } };
@@ -5958,16 +5958,16 @@ function _genStatisticsS5Op(rng, diff, op) {
         if (choice === 'five') {
             // The full summary, written in order: min, Q1, median, Q3, max.
             ans = `${data[0]}, ${q1}, ${med}, ${q3}, ${data[n - 1]}`;
-            clueQ = 'Find the **five-number summary** (minimum, Q1, median, Q3 and maximum)';
+            clueQ = 'Find the {{concept:five-number summary}} (minimum, Q1, median, Q3 and maximum)';
             wk = `Minimum $${data[0]}$, median $${med}$ and maximum $${data[n - 1]}$; Q_1 is the median of the lower half and Q_3 that of the upper half, giving $${ans}$.`;
         }
-        else if (choice === 'Q1') { ans = q1; clueQ = 'Find **Q1** (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
-        else if (choice === 'Q3') { ans = q3; clueQ = 'Find **Q3** (upper quartile)'; wk = `Upper half $${upper.join(', ')}$; its median $= ${q3}$, so $Q_3 = ${q3}$.`; }
-        else if (choice === 'median') { ans = med; clueQ = 'Find the **median**'; wk = `Middle of the $${n}$ ordered values $${medArr.join(', ')}$, so median $= ${med}$.`; }
-        else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the **interquartile range (IQR)**'; wk = `$\\text{IQR} = Q_3 - Q_1 = ${q3} - ${q1} = ${iqr}$`; }
-        else if (choice === 'min') { ans = data[0]; clueQ = 'Find the **minimum** value'; wk = `Smallest value in the ordered data: $${data[0]}$.`; }
-        else if (choice === 'max') { ans = data[n - 1]; clueQ = 'Find the **maximum** value'; wk = `Largest value in the ordered data: $${data[n - 1]}$.`; }
-        else { ans = data[n - 1] - data[0]; clueQ = 'Find the **range**'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
+        else if (choice === 'Q1') { ans = q1; clueQ = 'Find Q1 (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
+        else if (choice === 'Q3') { ans = q3; clueQ = 'Find Q3 (upper quartile)'; wk = `Upper half $${upper.join(', ')}$; its median $= ${q3}$, so $Q_3 = ${q3}$.`; }
+        else if (choice === 'median') { ans = med; clueQ = 'Find the {{concept:median}}'; wk = `Middle of the $${n}$ ordered values $${medArr.join(', ')}$, so median $= ${med}$.`; }
+        else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the interquartile range ({{concept:IQR}})'; wk = `$\\text{IQR} = Q_3 - Q_1 = ${q3} - ${q1} = ${iqr}$`; }
+        else if (choice === 'min') { ans = data[0]; clueQ = 'Find the minimum value'; wk = `Smallest value in the ordered data: $${data[0]}$.`; }
+        else if (choice === 'max') { ans = data[n - 1]; clueQ = 'Find the maximum value'; wk = `Largest value in the ordered data: $${data[n - 1]}$.`; }
+        else { ans = data[n - 1] - data[0]; clueQ = 'Find the {{concept:range}}'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
         const dctx = rc(rng, DATA_CONTEXTS);
         const clue = rc(rng, [
             `${clueQ} of: $${data.join(', ')}$`,
@@ -9299,8 +9299,8 @@ function genRatiosRates(rng, diff, allowedOps) {
             };
         }
         const ph = rc(rng, [
-            `Express $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in its **simplest form**.`,
-            `Write the ratio $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in **simplest form**.`,
+            `Express $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in its {{constraint:simplest form}}.`,
+            `Write the ratio $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in {{constraint:simplest form}}.`,
             `Simplify the ratio $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ (convert to the same unit first).`,
         ]);
         return {
@@ -9318,7 +9318,7 @@ function genRatiosRates(rng, diff, allowedOps) {
                 const factor = ri(rng, 4, 15);
                 const a = ri(rng, 2, 9) * factor, b = ri(rng, 2, 9) * factor, c = ri(rng, 2, 9) * factor;
                 const g = gcd(gcd(a, b), c);
-                const ph = rc(rng, [`Simplify the ratio $${a} : ${b} : ${c}$.`, `Write $${a} : ${b} : ${c}$ in its **simplest form**.`,
+                const ph = rc(rng, [`Simplify the ratio $${a} : ${b} : ${c}$.`, `Write $${a} : ${b} : ${c}$ in its {{constraint:simplest form}}.`,
                     `Give the ratio $${a} : ${b} : ${c}$ in simplest form.`]);
                 return { clue: ph, answer: `${a / g} : ${b / g} : ${c / g}`, answerDisplay: `$${a / g} : ${b / g} : ${c / g}$`,
                     worked: `$\\text{GCD} = ${g}, \\; ${a / g} : ${b / g} : ${c / g}$` };
@@ -9326,7 +9326,7 @@ function genRatiosRates(rng, diff, allowedOps) {
             const factor = ri(rng, 5, 18);
             const a = ri(rng, 3, 15) * factor, b = ri(rng, 3, 15) * factor;
             const s = simplify(a, b);
-            const ph = rc(rng, [`Simplify $${a} : ${b}$.`, `Reduce $${a} : ${b}$ to its **lowest terms**.`,
+            const ph = rc(rng, [`Simplify $${a} : ${b}$.`, `Reduce $${a} : ${b}$ to its {{constraint:lowest terms}}.`,
                 `The ratio of teeth on two gears is $${a} : ${b}$. Write it in simplest form.`,
                 `Give $${a} : ${b}$ in simplest form.`]);
             return { clue: ph, answer: `${s.n} : ${s.d}`, answerDisplay: `$${s.n} : ${s.d}$`,
@@ -9338,8 +9338,8 @@ function genRatiosRates(rng, diff, allowedOps) {
         const s = simplify(a, b);
         const ph = rc(rng, [
             `Simplify the ratio $${a} : ${b}$.`,
-            `Write $${a} : ${b}$ in its **simplest form**.`,
-            `Reduce $${a} : ${b}$ to its **lowest terms**.`,
+            `Write $${a} : ${b}$ in its {{constraint:simplest form}}.`,
+            `Reduce $${a} : ${b}$ to its {{constraint:lowest terms}}.`,
             `Give the ratio $${a} : ${b}$ in simplest form.`,
             `Find the simplest form of the ratio $${a} : ${b}$.`,
             `A recipe needs flour and sugar in the ratio $${a} : ${b}$. Write this ratio in simplest form.`,
@@ -12275,8 +12275,8 @@ function genVariation(rng, diff, allowedOps) {
                 const y2 = k * x2;
                 return {
                     clue: rc(rng, [
-                        `$y$ is **directly proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
-                        `$y$ varies **directly** with $x$. Given that $x = ${x1}$ when $y = ${y1}$, find $y$ when $x = ${x2}$.`,
+                        `$y$ is {{concept:directly proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+                        `$y$ varies {{concept:directly}} with $x$. Given that $x = ${x1}$ when $y = ${y1}$, find $y$ when $x = ${x2}$.`,
                         `If $y \\propto x$ and $y = ${y1}$ when $x = ${x1}$, find $y$ when $x = ${x2}$.`,
                     ]),
                     answer: String(y2),
@@ -12291,7 +12291,7 @@ function genVariation(rng, diff, allowedOps) {
                 const y2 = k * x2f;
                 return {
                     clue: rc(rng, [
-                        `$y$ is **directly proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
+                        `$y$ is {{concept:directly proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
                         `$y \\propto x$. If $y = ${y1}$ when $x = ${x1}$, what is $x$ when $y = ${y2}$?`,
                     ]),
                     answer: String(x2f),
@@ -12318,7 +12318,7 @@ function genVariation(rng, diff, allowedOps) {
                 const y2 = k * x2;
                 return {
                     clue: rc(rng, [
-                        `$y$ is **directly proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+                        `$y$ is {{concept:directly proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
                         `$y \\propto x$. Given $y = ${y1}$ when $x = ${x1}$, calculate $y$ when $x = ${x2}$.`,
                     ]),
                     answer: String(y2),
@@ -12348,7 +12348,7 @@ function genVariation(rng, diff, allowedOps) {
                 const ext2 = k * w2;
                 return {
                     clue: rc(rng, [
-                        `A spring stretches in **direct proportion** to the weight applied. ${aAn(w1) === 'an' ? 'An' : 'A'} $${w1}$ kg weight stretches it $${ext1}$ cm. How far does ${aAn(w2)} $${w2}$ kg weight stretch it?`,
+                        `A spring stretches in {{concept:direct proportion}} to the weight applied. ${aAn(w1) === 'an' ? 'An' : 'A'} $${w1}$ kg weight stretches it $${ext1}$ cm. How far does ${aAn(w2)} $${w2}$ kg weight stretch it?`,
                         `The extension of a spring is directly proportional to the load. ${aAn(w1) === 'an' ? 'An' : 'A'} $${w1}$ kg load produces an extension of $${ext1}$ cm. Find the extension caused by ${aAn(w2)} $${w2}$ kg load.`,
                     ]),
                     answer: String(ext2),
@@ -12362,7 +12362,7 @@ function genVariation(rng, diff, allowedOps) {
             const y2 = k * x2f;
             return {
                 clue: rc(rng, [
-                    `$y$ is **directly proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
+                    `$y$ is {{concept:directly proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
                     `$y \\propto x$. If $y = ${y1}$ when $x = ${x1}$, what is $x$ when $y = ${y2}$?`,
                 ]),
                 answer: String(x2f),
@@ -12379,7 +12379,7 @@ function genVariation(rng, diff, allowedOps) {
             const y2 = k * x2 * x2;
             return {
                 clue: rc(rng, [
-                    `$y$ is **directly proportional** to $x^2$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+                    `$y$ is {{concept:directly proportional}} to $x^2$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
                     `$y \\propto x^2$. Given $y = ${y1}$ when $x = ${x1}$, find $y$ when $x = ${x2}$.`,
                     `$y$ varies directly as the square of $x$. When $x = ${x1}$, $y = ${y1}$. Calculate $y$ when $x = ${x2}$.`,
                 ]),
@@ -12410,7 +12410,7 @@ function genVariation(rng, diff, allowedOps) {
             const y2 = k * x2 * x2 * x2;
             return {
                 clue: rc(rng, [
-                    `$y$ is **directly proportional** to $x^3$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+                    `$y$ is {{concept:directly proportional}} to $x^3$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
                     `$y \\propto x^3$. Given $y = ${y1}$ when $x = ${x1}$, find $y$ when $x = ${x2}$.`,
                 ]),
                 answer: String(y2),
@@ -12427,7 +12427,7 @@ function genVariation(rng, diff, allowedOps) {
         if (!Number.isInteger(y1) || !Number.isInteger(y2)) return genVariation(rng, diff, allowedOps);
         return {
             clue: rc(rng, [
-                `$y$ is **directly proportional** to $\\sqrt{x}$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+                `$y$ is {{concept:directly proportional}} to $\\sqrt{x}$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
                 `$y \\propto \\sqrt{x}$. Given $y = ${y1}$ when $x = ${x1}$, find $y$ when $x = ${x2}$.`,
             ]),
             answer: String(y2),
@@ -12449,8 +12449,8 @@ function genVariation(rng, diff, allowedOps) {
         if (type === 0) {
             return {
                 clue: rc(rng, [
-                    `$y$ is **inversely proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
-                    `$y$ varies **inversely** with $x$. Given that $x = ${x1}$ when $y = ${y1}$, find $y$ when $x = ${x2}$.`,
+                    `$y$ is {{concept:inversely proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+                    `$y$ varies {{concept:inversely}} with $x$. Given that $x = ${x1}$ when $y = ${y1}$, find $y$ when $x = ${x2}$.`,
                     `If $y \\propto \\frac{1}{x}$ and $y = ${y1}$ when $x = ${x1}$, find $y$ when $x = ${x2}$.`,
                 ]),
                 answer: String(y2),
@@ -12489,7 +12489,7 @@ function genVariation(rng, diff, allowedOps) {
             if (type === 0) {
                 return {
                     clue: rc(rng, [
-                        `$y$ is **inversely proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+                        `$y$ is {{concept:inversely proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
                         `$y \\propto \\frac{1}{x}$. Given $y = ${y1}$ when $x = ${x1}$, calculate $y$ when $x = ${x2}$.`,
                     ]),
                     answer: String(y2),
@@ -12533,7 +12533,7 @@ function genVariation(rng, diff, allowedOps) {
         if (k % y2 !== 0 || y2 === y1) return genVariation(rng, diff, allowedOps);
         const x2 = k / y2;
         return {
-            clue: `$y$ is **inversely proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
+            clue: `$y$ is {{concept:inversely proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
             answer: String(x2),
             answerDisplay: `$x = ${x2}$`,
             worked: `$k = ${x1} \\times ${y1} = ${k}$. $x = \\frac{${k}}{${y2}} = ${x2}$`,
@@ -12549,7 +12549,7 @@ function genVariation(rng, diff, allowedOps) {
         const x2 = k / y2;
         return {
             clue: rc(rng, [
-                `$y$ is **inversely proportional** to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
+                `$y$ is {{concept:inversely proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
                 `$y \\propto \\frac{1}{x}$. Given $y = ${y1}$ when $x = ${x1}$, find $x$ when $y = ${y2}$.`,
             ]),
             answer: String(x2),
@@ -12567,7 +12567,7 @@ function genVariation(rng, diff, allowedOps) {
         const y2 = k / s2;
         return {
             clue: rc(rng, [
-                `$y$ is **inversely proportional** to $\\sqrt{x}$. When $x = ${s1 * s1}$, $y = ${y1}$. Find $y$ when $x = ${s2 * s2}$.`,
+                `$y$ is {{concept:inversely proportional}} to $\\sqrt{x}$. When $x = ${s1 * s1}$, $y = ${y1}$. Find $y$ when $x = ${s2 * s2}$.`,
                 `$y \\propto \\dfrac{1}{\\sqrt{x}}$. Given $y = ${y1}$ when $x = ${s1 * s1}$, find $y$ when $x = ${s2 * s2}$.`,
             ]),
             answer: String(y2),
@@ -12587,7 +12587,7 @@ function genVariation(rng, diff, allowedOps) {
     const y2 = k / (x2 * x2);
     return {
         clue: rc(rng, [
-            `$y$ is **inversely proportional** to $x^2$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
+            `$y$ is {{concept:inversely proportional}} to $x^2$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
             `$y \\propto \\frac{1}{x^2}$. Given $y = ${y1}$ when $x = ${x1}$, find $y$ when $x = ${x2}$.`,
         ]),
         answer: String(y2),

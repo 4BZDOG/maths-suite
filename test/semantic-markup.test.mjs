@@ -26,8 +26,8 @@ test('plainText removes the tags and keeps their words', () => {
 });
 
 test('malformed markup is rejected', () => {
-    assert.throws(() => parseSemantic('Find the {{concept:mean of the data.'), /unbalanced/);
-    assert.throws(() => parseSemantic('A {{concept:outer {{constraint:inner}} }}'), /nested or malformed/);
+    assert.throws(() => parseSemantic('Find the {{concept:mean of the data.'), /unclosed or nested/);
+    assert.throws(() => parseSemantic('A {{concept:outer {{constraint:inner}} }}'), /unclosed or nested/);
     assert.throws(() => parseSemantic('A {{colour:red}} word'), /unknown tag/);
     assert.throws(() => parseSemantic('A {{concept:}} word'), /empty/);
 });
