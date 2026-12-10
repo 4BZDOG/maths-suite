@@ -333,7 +333,7 @@ function renderActivePage() {
 /** Fill one question page's spectrum. `band` is its difficulty; `presentBands` lists every band with questions. */
 function _renderSpectrum(elId, band, presentBands) {
     const el = document.getElementById(elId);
-    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, presentBands));
+    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, presentBands, state.stage));
 }
 
 function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {

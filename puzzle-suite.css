@@ -3007,6 +3007,7 @@ table.mode-cw td.cell.empty {
 .spec-word {
     margin-left: 1.2mm;
     color: #111;
+    white-space: nowrap;
 }
 .spec-stop--end .spec-word { font-weight: 700; }
 

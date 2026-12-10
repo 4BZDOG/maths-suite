@@ -14,6 +14,11 @@
 // content", and so on). Source: NESA Common Grade Scale, arc.nesa.nsw.edu.au
 // /go/7-8/common-grade-scale and curriculum.nsw.edu.au (reporting and using
 // grades). Change GRADE_WORDS here if a school uses a different scale.
+//
+// Grade profiles are the short form of the A–E general descriptors for Stage 4
+// and Stage 5 (NSW K–10 Mathematics Syllabus, 2022): how a question at that
+// grade is set and what the student has to do. The footer is one row, so each
+// profile is a few words.
 // =============================================================
 
 export const SPECTRUM_BANDS = ['easy', 'medium', 'hard'];
@@ -27,6 +32,24 @@ export const GRADE_WORDS = {
     A: 'Extensive',
 };
 
+/** Grade letter → what a question at that grade looks like, per stage. */
+export const GRADE_PROFILES = {
+    'Stage 4': {
+        A: 'unfamiliar, multi-step',
+        B: 'applied, two-step',
+        C: 'routine, familiar',
+        D: 'scaffolded, single-step',
+        E: 'guided, recognition',
+    },
+    'Stage 5': {
+        A: 'synthesis, abstract',
+        B: 'multi-step, applied',
+        C: 'core routine',
+        D: 'direct formula',
+        E: 'identification',
+    },
+};
+
 /**
  * The stops each band covers, left to right. Easy runs E → D, Medium C → B,
  * Hard A → Hard. A stop with no grade (the end of the scale) is the word itself.
@@ -37,8 +60,12 @@ const BAND_STOPS = {
     hard:   [{ grade: 'A', word: GRADE_WORDS.A }, { grade: null,  word: 'Hard' }],
 };
 
-/** Stop positions across one page's track, as fractions of its width. */
-const STOP_AT = [0.25, 0.75];
+/**
+ * Stop positions across one page's track, as fractions of its width. Each label
+ * is written to the right of its stop, so the second stop sits far enough along
+ * that its label fits before the right margin.
+ */
+const STOP_AT = [0.12, 0.6];
 
 /**
  * Layout for one question page's spectrum.
@@ -46,28 +73,44 @@ const STOP_AT = [0.25, 0.75];
  * `presentBands` lists the difficulties that have questions in this worksheet.
  * A page joins to its neighbour only when a neighbour in the scale (a lower or
  * higher difficulty) is present, so a worksheet with only Easy questions shows
- * a closed E → D track with no arrows.
+ * a closed E → D track with no arrows. `stage` picks the grade profiles.
+ *
+ * Each stop carries `label`, the text printed beside its ring: the grade word
+ * and its profile, e.g. "Sound: routine, familiar".
  *
  * @param {'easy'|'medium'|'hard'} band
  * @param {string[]} presentBands
- * @returns {{ band: string, stops: {grade: string|null, word: string, at: number}[],
- *             joinLeft: boolean, joinRight: boolean } | null}
+ * @param {'Stage 4'|'Stage 5'} [stage='Stage 4']
+ * @returns {{ band: string, stops: {grade: string|null, word: string, profile: string|null,
+ *             label: string, at: number}[], joinLeft: boolean, joinRight: boolean } | null}
  */
-export function spectrumLayout(band, presentBands = []) {
+export function spectrumLayout(band, presentBands = [], stage = 'Stage 4') {
     const i = SPECTRUM_BANDS.indexOf(band);
     if (i < 0) return null;
     const present = new Set(presentBands);
+    const profiles = GRADE_PROFILES[stage] ?? GRADE_PROFILES['Stage 4'];
     return {
         band,
-        stops: BAND_STOPS[band].map((s, k) => ({ ...s, at: STOP_AT[k] })),
+        stops: BAND_STOPS[band].map((s, k) => {
+            const profile = s.grade ? profiles[s.grade] : null;
+            return {
+                ...s,
+                profile,
+                label: profile ? `${s.word}: ${profile}` : s.word,
+                at: STOP_AT[k],
+            };
+        }),
         joinLeft:  SPECTRUM_BANDS.slice(0, i).some(b => present.has(b)),
         joinRight: SPECTRUM_BANDS.slice(i + 1).some(b => present.has(b)),
     };
 }
 
-/** Plain-text description for screen readers, e.g. "Difficulty spectrum: E Elementary to D Basic". */
+/** Plain-text description for screen readers, e.g. "Difficulty spectrum: E Elementary (guided, recognition) to D Basic (scaffolded, single-step)". */
 export function spectrumLabel(layout) {
     if (!layout) return '';
-    const parts = layout.stops.map(s => (s.grade ? `${s.grade} ${s.word}` : s.word));
+    const parts = layout.stops.map(s => {
+        const head = s.grade ? `${s.grade} ${s.word}` : s.word;
+        return s.profile ? `${head} (${s.profile})` : head;
+    });
     return `Difficulty spectrum: ${parts.join(' to ')}`;
 }

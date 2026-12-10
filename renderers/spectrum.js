@@ -14,7 +14,7 @@ export function renderSpectrumHtml(layout) {
     const stops = layout.stops.map(s =>
         `<span class="spec-stop${s.grade ? '' : ' spec-stop--end'}" style="left:${s.at * 100}%">` +
             `<span class="spec-dot">${s.grade ? esc(s.grade) : ''}</span>` +
-            `<span class="spec-word">${esc(s.word)}</span>` +
+            `<span class="spec-word">${esc(s.label)}</span>` +
         `</span>`
     ).join('');
     return `<div class="spec-track ${edges}" role="img" aria-label="${esc(spectrumLabel(layout))}">` +

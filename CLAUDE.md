@@ -385,7 +385,11 @@ themes for visual QA.
 A row along the foot of each question page (Easy, Medium, Hard), drawn from one
 layout model so the preview and PDF match. Easy covers E → D, Medium C → B,
 Hard A → Hard, with NESA Common Grade Scale descriptor words (Elementary, Basic,
-Sound, Thorough, Extensive). Pages join across the edges when a neighbouring
+Sound, Thorough, Extensive). Each stop also prints a short profile from the Stage 4 /
+Stage 5 A–E general descriptors (`GRADE_PROFILES`, chosen by `state.stage`), so a
+label reads "Sound: routine, familiar". Labels must fit beside their stop: the right-hand
+stop sits at 60% of the track (`STOP_AT`), so keep profiles short (the bounds are in
+`test/spectrum.test.mjs`). Pages join across the edges when a neighbouring
 difficulty has questions. Preview: `renderers/spectrum.js` (`.p-spectrum`).
 PDF: `pdf/pdfSpectrum.js` (drawn on every question page; `pageBottom` stops above
 it). Layout tests: `test/spectrum.test.mjs`.
