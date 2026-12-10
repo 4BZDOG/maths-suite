@@ -1,0 +1,226 @@
+// =============================================================
+// core/formulaSheet.js — the formula reference sheet, as data.
+//
+// Two tables, both pure (no DOM, no jsPDF), so the PDF drawer and the tests share them:
+//   FORMULA_CARDS      every card the sheet can print, keyed by a stable id
+//   SUB_OP_FORMULAS    for each sub-operation (topic → op key → card ids): the cards
+//                      that op's questions need
+//
+// The sheet for a set is built from the questions actually printed in that set:
+// `formulaCardsFor(questions)` returns the union of their cards, in catalogue order.
+// An op with no formula listed carries `[]` (explicit: it needs none), so a new sub-op
+// without an entry is caught by test/formula-sheet.test.mjs.
+//
+// Granularity is per sub-op. An op that uses one of several formulas (e.g. Area and
+// perimeter, which mixes rectangle, triangle and circle) lists all of them.
+// =============================================================
+
+export const FORMULA_CARDS = {
+    'order-of-operations': { name: 'Order of Operations', topic: 'Integers', formulas: ['BODMAS: Brackets, Orders, Division, Multiplication, Addition, Subtraction'] },
+    'negative-numbers':    { name: 'Negative Numbers', topic: 'Integers', formulas: ['(−) × (−) = (+)', '(+) × (−) = (−)', '(−) ÷ (−) = (+)'] },
+    'place-value':         { name: 'Place Value', topic: 'Decimals', formulas: ['Tenths: ÷10  Hundredths: ÷100  Thousandths: ÷1000'] },
+    'rounding-rule':       { name: 'Rounding Rule', topic: 'Rounding', formulas: ['If next digit ≥ 5, round up; otherwise round down'] },
+    'significant-figures': { name: 'Sig. Figs.', topic: 'Rounding', formulas: ['Count from first non-zero digit'] },
+    'fraction-add':        { name: 'Add/Subtract', topic: 'Fractions', formulas: ['Find LCD, then a/LCD ± b/LCD'] },
+    'fraction-multiply':   { name: 'Multiply', topic: 'Fractions', formulas: ['a/b × c/d = (a×c)/(b×d)'] },
+    'fraction-divide':     { name: 'Divide', topic: 'Fractions', formulas: ['a/b ÷ c/d = a/b × d/c'] },
+    'mixed-number':        { name: 'Mixed Number', topic: 'Fractions', formulas: ['Convert to improper fraction first'] },
+    'percentage-of':       { name: 'Percentage', topic: 'Percentages', formulas: ['p% of x = (p ÷ 100) × x'] },
+    'percentage-increase': { name: 'Percentage Increase', topic: 'Percentages', formulas: ['New = Original × (1 + r/100)'] },
+    'percentage-decrease': { name: 'Percentage Decrease', topic: 'Percentages', formulas: ['New = Original × (1 − r/100)'] },
+    'percentage-change':   { name: 'Percentage Change', topic: 'Percentages', formulas: ['Change % = (change ÷ original) × 100'] },
+    'solve-linear':        { name: 'Solve Linear', topic: 'Algebra', formulas: ['ax + b = c  →  x = (c − b) ÷ a'] },
+    'substitution':        { name: 'Substitution', topic: 'Algebra', formulas: ['Replace the variable with the given value'] },
+    'expand':              { name: 'Expand', topic: 'Algebra', formulas: ['a(b + c) = ab + ac'] },
+    'factorise':           { name: 'Factorise', topic: 'Algebra', formulas: ['ab + ac = a(b + c)'] },
+    'index-laws':          { name: 'Index Laws', topic: 'Indices', formulas: ['aᵐ × aⁿ = aᵐ⁺ⁿ    aᵐ ÷ aⁿ = aᵐ⁻ⁿ', '(aᵐ)ⁿ = aᵐⁿ    a⁰ = 1    a⁻ⁿ = 1 ÷ aⁿ'] },
+    'linear-gradient':     { name: 'Gradient', topic: 'Linear Relationships', formulas: ['m = (y₂ − y₁) ÷ (x₂ − x₁)', 'y = mx + c  (m = gradient, c = y-intercept)'] },
+    'midpoint-distance':   { name: 'Midpoint and Distance', topic: 'Linear Relationships', formulas: ['Midpoint = ((x₁ + x₂) ÷ 2, (y₁ + y₂) ÷ 2)', 'd = √((x₂ − x₁)² + (y₂ − y₁)²)'] },
+    'rectangle':           { name: 'Rectangle', topic: 'Geometry', formulas: ['A = l × w', 'P = 2(l + w)'] },
+    'triangle':            { name: 'Triangle', topic: 'Geometry', formulas: ['A = ½ × b × h'] },
+    'parallelogram':       { name: 'Parallelogram', topic: 'Geometry', formulas: ['A = b × h'] },
+    'trapezium':           { name: 'Trapezium', topic: 'Geometry', formulas: ['A = ½ × (a + b) × h'] },
+    'circle':              { name: 'Circle', topic: 'Geometry', formulas: ['A = π r²', 'C = 2π r'], hint: 'π ≈ 3.14' },
+    'pythagoras':          { name: 'Pythagoras', topic: 'Geometry', formulas: ['a² + b² = c²'] },
+    'prism-surface-area':  { name: 'Surface Area (Prism)', topic: 'Geometry', formulas: ['SA = 2(lw + lh + wh)'] },
+    'angles-on-line':      { name: 'Angles on a Line', topic: 'Geometry', formulas: ['Sum = 180°'] },
+    'angles-at-point':     { name: 'Angles at a Point', topic: 'Geometry', formulas: ['Sum = 360°'] },
+    'parallel-lines':      { name: 'Parallel Lines', topic: 'Geometry', formulas: ['Co-interior: sum = 180°', 'Alternate: equal', 'Corresponding: equal'] },
+    'mean':                { name: 'Mean', topic: 'Statistics', formulas: ['Mean = sum ÷ count'] },
+    'median':              { name: 'Median', topic: 'Statistics', formulas: ['Middle value when data is sorted'] },
+    'mode':                { name: 'Mode', topic: 'Statistics', formulas: ['Most frequent value'] },
+    'range':               { name: 'Range', topic: 'Statistics', formulas: ['Range = max − min'] },
+    'iqr':                 { name: 'IQR', topic: 'Statistics', formulas: ['IQR = Q3 − Q1'] },
+    'simple-interest':     { name: 'Simple Interest', topic: 'Financial Maths', formulas: ['I = P × r × n', 'r = annual rate as a decimal, n = years'] },
+    'compound-interest':   { name: 'Compound Interest', topic: 'Financial Maths', formulas: ['A = P(1 + r)ⁿ', 'r = annual rate as a decimal, n = periods'] },
+    'depreciation':        { name: 'Depreciation', topic: 'Financial Maths', formulas: ['V = P(1 − r)ⁿ', 'r = rate as a decimal'] },
+    'sohcahtoa':           { name: 'SOHCAHTOA', topic: 'Trigonometry', formulas: ['sin θ = opp/hyp', 'cos θ = adj/hyp', 'tan θ = opp/adj'] },
+    'finding-an-angle':    { name: 'Finding an Angle', topic: 'Trigonometry', formulas: ['θ = sin⁻¹(opp/hyp)', 'θ = cos⁻¹(adj/hyp)', 'θ = tan⁻¹(opp/adj)'] },
+    'probability':         { name: 'Probability', topic: 'Probability', formulas: ['P(event) = favourable outcomes ÷ total outcomes'] },
+    'complementary':       { name: 'Complementary', topic: 'Probability', formulas: ['P(not A) = 1 − P(A)'] },
+    'probability-range':   { name: 'Range', topic: 'Probability', formulas: ['0 ≤ P(event) ≤ 1'] },
+    'ratio':               { name: 'Ratio', topic: 'Ratios & Rates', formulas: ['Simplify by dividing both parts by HCF'] },
+    'rate':                { name: 'Rate', topic: 'Ratios & Rates', formulas: ['Rate = quantity ÷ time (e.g. km/h)'] },
+    'unitary-method':      { name: 'Unitary Method', topic: 'Ratios & Rates', formulas: ['Find value for 1 unit, then scale'] },
+    'parabola':            { name: 'Parabola', topic: 'Non-linear Relationships', formulas: ['y = ax²  (opens up if a > 0, down if a < 0)'] },
+    'exponential':         { name: 'Exponential', topic: 'Non-linear Relationships', formulas: ['y = aˣ  (always positive)'] },
+};
+
+/** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
+const CARD_ORDER = Object.keys(FORMULA_CARDS);
+
+const NONE = [];
+
+/**
+ * topic → op key → the card ids that op's questions need (`[]` = none).
+ * Every op in SUB_OPS has an entry; test/formula-sheet.test.mjs checks that.
+ */
+export const SUB_OP_FORMULAS = {
+    'Integers': {
+        'order-compare': NONE, 'add': NONE, 'subtract': NONE,
+        'multiply': ['negative-numbers'], 'divide': ['negative-numbers'],
+        'bodmas': ['order-of-operations'], 'directed-context': NONE,
+    },
+    'Decimals': {
+        'place-value': ['place-value'], 'add-subtract': NONE, 'multiply-divide': NONE,
+    },
+    'Rounding': {
+        'nearest': ['rounding-rule'], 'decimal-places': ['rounding-rule'],
+        'sig-figs': ['significant-figures', 'rounding-rule'], 'sci-notation': NONE, 'measurement-error': NONE,
+    },
+    'Fractions': {
+        'simplify-convert': ['mixed-number'], 'fraction-of': ['fraction-multiply'],
+        'add-subtract': ['fraction-add'], 'multiply-divide': ['fraction-multiply', 'fraction-divide'],
+    },
+    'Percentages': {
+        'fdp-convert-order': NONE, 'find-pct': ['percentage-of'],
+        'increase-decrease': ['percentage-increase', 'percentage-decrease'],
+        'reverse-change': ['percentage-change'],
+    },
+    'Algebra': {
+        'terminology': NONE, 'word-expression': NONE, 'substitution': ['substitution'],
+        'like-terms': NONE, 'multiply-terms': ['expand'], 'indices-laws': ['index-laws'],
+        'expand-simplify': ['expand'], 'expand': ['expand'], 'special-products': ['expand'],
+        'alg-fractions-core': NONE, 'factorise-hcf': ['factorise'], 'factorise-bracket': ['factorise'],
+        'factorise-grouping': ['factorise'], 'factorise': ['factorise'], 'factorise-nonmonic': ['factorise'],
+        'alg-fractions': NONE, 'solve': ['solve-linear'], 'quadratic-solve': NONE, 'simultaneous': NONE,
+        'surds-simplify': NONE, 'surds-operate': NONE, 'surds-rationalise': NONE,
+    },
+    'Geometry': {
+        'angles': ['angles-on-line', 'angles-at-point', 'parallel-lines'],
+        'area-perimeter': ['rectangle', 'triangle', 'parallelogram', 'trapezium'],
+        'circles': ['circle'], 'pythagoras': ['pythagoras'], 'surface-area': ['prism-surface-area'],
+        'composite-volume': NONE, 'similar-triangles': NONE,
+    },
+    'Statistics': {
+        'mode-range': ['mode', 'range'], 'mean-median': ['mean', 'median'], 'stem-leaf': ['median'],
+        'frequency-histogram': ['mean'], 'iqr': ['iqr'], 'five-number-summary': ['iqr'],
+        'box-plot': ['iqr'], 'std-dev': NONE, 'compare-data': ['range', 'median'],
+        'bivariate': NONE, 'scatter': NONE, 'line-of-best-fit': NONE,
+        'statistical-inquiry': NONE, 'distribution-shape': NONE,
+    },
+    'Financial Maths': {
+        'markup-profit': NONE, 'gst': NONE, 'currency': NONE, 'income-types': NONE, 'wages': NONE,
+        'commission': NONE, 'income-tax': NONE, 'simple-interest': ['simple-interest'],
+        'compound-interest': ['compound-interest'], 'simple-vs-compound': ['simple-interest', 'compound-interest'],
+        'compound-period': ['compound-interest'], 'depreciation': ['depreciation'],
+        'term-payments': NONE, 'loans-bnpl': NONE,
+    },
+    'Trigonometry': {
+        'trig-ratios': ['sohcahtoa'], 'find-side': ['sohcahtoa'], 'find-angle': ['sohcahtoa', 'finding-an-angle'],
+        'applications': ['sohcahtoa'], 'exact-values': NONE, 'sine-rule': NONE, 'cosine-rule': NONE,
+        'area-rule': NONE, 'elevation-depression': ['sohcahtoa'], 'bearings': NONE,
+        'trig-3d': ['pythagoras', 'sohcahtoa'], 'obtuse-angles': NONE, 'trig-equations': ['finding-an-angle'],
+        'trig-graphs': NONE,
+    },
+    'Non-linear Relationships': {
+        'parabola-features': ['parabola'], 'table-equation': NONE, 'growth-decay': ['exponential'],
+        'match-graph': ['parabola', 'exponential'], 'identify-graph': ['parabola'],
+        'exponential-graph': ['exponential'], 'identify-graph-path': ['parabola'], 'parabola-sketch': ['parabola'],
+    },
+    'Probability': {
+        'theoretical': ['probability', 'probability-range'], 'experimental': ['probability'],
+        'complementary': ['complementary'], 'multi-event': NONE, 'replacement': NONE, 'tree-grid': NONE,
+        'venn': NONE, 'two-way': ['probability'], 'conditional': NONE,
+    },
+    'Ratios & Rates': {
+        'simplify': ['ratio'], 'equivalent': ['ratio'], 'unit-ratio': ['unitary-method'],
+        'divide-ratio': ['ratio'], 'map-scale': ['ratio'], 'unit-rate': ['rate', 'unitary-method'],
+        'speed': ['rate'],
+    },
+    'Indices': {
+        'divisibility': NONE, 'primes': NONE, 'hcf-lcm': NONE, 'indices-evaluate': ['index-laws'],
+        'indices-multiply': ['index-laws'], 'indices-divide': ['index-laws'], 'indices-power': ['index-laws'],
+        'indices-zero': ['index-laws'], 'indices-negative': ['index-laws'], 'indices-fraction': ['index-laws'],
+    },
+    'Algebraic Indices': {
+        'alg-multiply': ['index-laws'], 'alg-divide': ['index-laws'], 'alg-power': ['index-laws'],
+        'alg-coefficients': NONE, 'alg-zero': ['index-laws'], 'alg-negative': ['index-laws'],
+        'alg-negative-evaluate': ['index-laws'], 'alg-fraction': ['index-laws'],
+    },
+    'Equations': {
+        'one-step': ['solve-linear'], 'two-step': ['solve-linear'], 'brackets': ['solve-linear', 'expand'],
+        'both-sides': ['solve-linear'], 'fractions': ['solve-linear'], 'substitution': ['substitution'],
+        'word-problems': ['solve-linear'], 'inequalities': NONE, 'simultaneous': NONE,
+        'quadratic-square': NONE, 'complete-square': NONE, 'quad-formula': NONE,
+        'simultaneous-nonlinear': NONE, 'change-subject': NONE, 'cubic-equations': NONE,
+    },
+    'Linear Relationships': {
+        'pattern-rule': NONE, 'plot-line': NONE, 'intercepts': NONE, 'linear-models': NONE,
+        'gradient-two-points': ['linear-gradient'], 'midpoint': ['midpoint-distance'],
+        'distance': ['midpoint-distance'], 'line-equation': ['linear-gradient'],
+        'graph-gradient-intercept': ['linear-gradient'], 'equation-from-gp': ['linear-gradient'],
+        'general-form': NONE, 'parallel-perp': ['linear-gradient'],
+    },
+    'Properties of Geometrical Figures': {
+        'angles': ['angles-on-line', 'angles-at-point', 'parallel-lines'], 'classify-shapes': NONE,
+        'quad-properties': NONE, 'angle-sums': ['angles-on-line'], 'exterior-angle': NONE,
+        'angle-pairs': ['parallel-lines'], 'congruent-tests': NONE, 'proof-reasons': NONE,
+        'similar-ratio': NONE, 'similar-area-volume': NONE, 'circle-geometry': NONE, 'circle-reasons': NONE,
+    },
+    'Variation & Rates of Change': {
+        'direct-variation': NONE, 'inverse-variation': NONE, 'rates-of-change': ['linear-gradient'],
+        'rate-graphs': NONE,
+    },
+    'Length': {
+        'unit-convert': NONE, 'perimeter': ['rectangle'], 'circumference': ['circle'],
+    },
+    'Area': {
+        'area-perimeter': ['rectangle', 'triangle', 'parallelogram', 'trapezium'], 'circles': ['circle'],
+        'area-units': NONE, 'surface-area': ['prism-surface-area'], 'surface-area-path': NONE,
+    },
+    'Volume': {
+        'prism': NONE, 'capacity': NONE, 'cylinder': NONE, 'composite-removed': NONE,
+        'pyramid': NONE, 'cone': NONE, 'sphere': NONE,
+    },
+    'Time': { 'convert': NONE, 'duration': NONE, 'zones': NONE },
+    "Pythagoras' Theorem": {
+        'identify': ['pythagoras'], 'hypotenuse': ['pythagoras'], 'short-side': ['pythagoras'], 'triads': ['pythagoras'],
+    },
+    'Data Classification and Visualisation': {
+        'data-type': NONE, 'tally': NONE, 'frequency-total': NONE, 'dot-plot-read': NONE, 'graph-choice': NONE,
+    },
+    'Networks': { 'degree-sum': NONE, 'euler-trail': NONE, 'euler': NONE },
+    'Polynomials': { 'degree': NONE, 'remainder': NONE, 'factor-theorem': NONE },
+    'Logarithms': { 'evaluate': NONE, 'laws': NONE, 'solve': NONE, 'exp-equations-logs': NONE },
+    'Functions': { 'evaluate': NONE, 'inverse-composite': NONE, 'domain-range': NONE, 'hyperbola': NONE, 'circle': NONE },
+};
+
+/**
+ * The cards one question needs: its topic's entry for its sub-op. A question with no
+ * sub-op key (or an unknown one) needs none.
+ */
+export function formulaIdsFor(question) {
+    const byOp = SUB_OP_FORMULAS[question?.topic];
+    return (byOp && question.subOp && byOp[question.subOp]) || NONE;
+}
+
+/**
+ * The formula cards a set needs: the union of its questions' cards, in catalogue order.
+ * Returns card objects `{ id, name, topic, formulas, hint? }`.
+ */
+export function formulaCardsFor(questions) {
+    const needed = new Set();
+    for (const q of questions || []) for (const id of formulaIdsFor(q)) needed.add(id);
+    return CARD_ORDER.filter(id => needed.has(id)).map(id => ({ id, ...FORMULA_CARDS[id] }));
+}
