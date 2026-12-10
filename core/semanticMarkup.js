@@ -1,0 +1,123 @@
+// =============================================================
+// core/semanticMarkup.js — explicit semantic markup for question prompts.
+//
+// Two tags replace ad hoc bold and regex keyword colouring:
+//   {{concept:percentage decrease}}   the mathematical concept or operation the
+//                                     question tests (ideally a formula-sheet card title)
+//   {{constraint:to 2 d.p.}}          a negation, rounding or form requirement, or a
+//                                     multi-step qualifier the answer must respect
+//
+// Difficulty fades the tags, so the cue weakens as the question gets harder:
+//   Easy    both shown
+//   Medium  concept plain, constraint shown
+//   Hard    neither shown
+//
+// Pure (no DOM, no jsPDF): the preview, the PDF and the tests share it.
+// =============================================================
+
+export const CONCEPT = 'concept';
+export const CONSTRAINT = 'constraint';
+export const MAX_TAGS_PER_QUESTION = 2;
+export const MAX_SPAN_WORDS = 4;
+export const MAX_SPAN_SHARE = 0.3;
+
+const TAG_RE = /\{\{([a-z]*):([^{}]*)\}\}/g;
+
+/**
+ * Split a prompt into plain and tagged segments.
+ * Returns [{ text, kind }] where kind is 'plain', 'concept' or 'constraint'.
+ * Throws on malformed markup (unclosed, nested, or an unknown kind).
+ */
+export function parseSemantic(text) {
+    const s = String(text ?? '');
+    const opens = (s.match(/\{\{/g) || []).length;
+    const closes = (s.match(/\}\}/g) || []).length;
+    if (opens !== closes) throw new Error(`unbalanced {{ }} in "${s}"`);
+
+    const segments = [];
+    let last = 0;
+    for (const m of s.matchAll(TAG_RE)) {
+        const [whole, kind, body] = m;
+        if (kind !== CONCEPT && kind !== CONSTRAINT) throw new Error(`unknown tag "${kind}" in "${s}"`);
+        if (body.trim() === '') throw new Error(`empty {{${kind}:}} in "${s}"`);
+        if (m.index > last) segments.push({ text: s.slice(last, m.index), kind: 'plain' });
+        segments.push({ text: body, kind });
+        last = m.index + whole.length;
+    }
+    if (last < s.length) segments.push({ text: s.slice(last), kind: 'plain' });
+    // A brace pair left outside a well-formed tag is nested or malformed markup.
+    if (segments.some(seg => seg.kind === 'plain' && /\{\{|\}\}/.test(seg.text))) {
+        throw new Error(`nested or malformed {{ }} in "${s}"`);
+    }
+    return segments;
+}
+
+/** The prompt with every tag removed and its text kept: what a reader sees with no styling. */
+export function plainText(text) {
+    return parseSemantic(text).map(seg => seg.text).join('');
+}
+
+/** Words in the plain text (split on spaces; maths spans count as one word). */
+function wordCount(s) {
+    return s.trim().split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Check one prompt against the markup rules. Returns a list of problem strings
+ * (empty when the prompt is clean):
+ *   - malformed markup (unclosed, nested, unknown kind, empty tag)
+ *   - more than MAX_TAGS_PER_QUESTION tags
+ *   - a tagged span longer than MAX_SPAN_WORDS words
+ *   - tagged words making up MAX_SPAN_SHARE or more of the prompt
+ */
+export function validateSemantic(text) {
+    let segments;
+    try {
+        segments = parseSemantic(text);
+    } catch (e) {
+        return [e.message];
+    }
+    const problems = [];
+    const tagged = segments.filter(seg => seg.kind !== 'plain');
+    if (tagged.length > MAX_TAGS_PER_QUESTION) {
+        problems.push(`${tagged.length} tags (max ${MAX_TAGS_PER_QUESTION})`);
+    }
+    for (const seg of tagged) {
+        const n = wordCount(seg.text);
+        if (n > MAX_SPAN_WORDS) problems.push(`span "${seg.text}" is ${n} words (max ${MAX_SPAN_WORDS})`);
+    }
+    const total = wordCount(plainText(text));
+    const taggedWords = tagged.reduce((sum, seg) => sum + wordCount(seg.text), 0);
+    if (total > 0 && taggedWords / total >= MAX_SPAN_SHARE) {
+        problems.push(`tagged words are ${Math.round(100 * taggedWords / total)}% of the prompt (max ${Math.round(100 * MAX_SPAN_SHARE)}%)`);
+    }
+    return problems;
+}
+
+/**
+ * The segments to show at a difficulty, with tags kept only where they are still
+ * shown. A tag that fades comes back as a plain segment with its text.
+ */
+export function fadeForDifficulty(text, difficulty) {
+    const showConcept = difficulty === 'Easy';
+    const showConstraint = difficulty === 'Easy' || difficulty === 'Medium';
+    return parseSemantic(text).map(seg => {
+        if (seg.kind === CONCEPT && !showConcept) return { text: seg.text, kind: 'plain' };
+        if (seg.kind === CONSTRAINT && !showConstraint) return { text: seg.text, kind: 'plain' };
+        return seg;
+    });
+}
+
+/**
+ * HTML for a prompt at a difficulty. `esc` escapes text for HTML (pass the
+ * renderer's esc()). Concept spans use `sem-concept`; constraint spans use
+ * `sem-constraint` on a <strong>.
+ */
+export function semanticHtml(text, difficulty, esc) {
+    return fadeForDifficulty(text, difficulty).map(seg => {
+        const body = esc(seg.text);
+        if (seg.kind === CONCEPT) return `<span class="sem-concept">${body}</span>`;
+        if (seg.kind === CONSTRAINT) return `<strong class="sem-constraint">${body}</strong>`;
+        return body;
+    }).join('');
+}
