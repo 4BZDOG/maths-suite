@@ -390,6 +390,20 @@ difficulty has questions. Preview: `renderers/spectrum.js` (`.p-spectrum`).
 PDF: `pdf/pdfSpectrum.js` (drawn on every question page; `pageBottom` stops above
 it). Layout tests: `test/spectrum.test.mjs`.
 
+### Auto title and subtitle (`core/autoTitle.js`)
+- **Title** = friendly topic names from the topic menu (`TOPIC_NAMES`), first one
+  capitalised, comma-separated; more than 3 topics reads "Mixed practice".
+  **Subtitle** = stage (plus " Path" when the Path switch is on) and the ticked
+  sub-op names (`SUB_OP_NAMES` overrides, then a generic cleanup that drops
+  symbols and turns " / " and " & " into "and"); more than 3 reads "Mixed skills".
+- `refreshAutoTitles()` (main.js) runs on every selection change (topic and sub-op
+  ticks, Tick all, outcome filter, stage, Path) and at the start of `generateAll()`
+  (startup, undo). It rewrites a field only while the field is still automatic: blank,
+  a legacy default, or equal to `state.settings.titleAutoValue` / `subAutoValue`.
+  Typing a value keeps it; clearing the field hands the automatic text back.
+- A new topic or sub-op needs a friendly name. `test/auto-title.test.mjs` fails on
+  a missing topic name or a symbol left in a sub-op name.
+
 ### NESA Outcomes (`core/outcomes.js`)
 - Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`); holds both Stage 4
   (the 16 MA4-* focus-area codes) and Stage 5 (MA5-*) outcomes so more stages can be added
