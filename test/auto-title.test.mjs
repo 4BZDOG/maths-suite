@@ -1,0 +1,103 @@
+/**
+ * Automatic title and subtitle (core/autoTitle.js): friendly names for every
+ * topic and sub-op, the title and subtitle rules, and when a field counts as
+ * automatic.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SUB_OPS } from '../generators/subOps.js';
+import {
+    DEFAULT_TITLE, TOPIC_NAMES, SUB_OP_NAMES, LEGACY_TITLE, LEGACY_SUBTITLE,
+    friendlyTopicName, friendlySubOpName, autoTitle, autoSubtitle, isAutomatic,
+} from '../core/autoTitle.js';
+
+const SYMBOLS = /[&\/=+×÷−%²³½]/;
+
+test('every topic has its own friendly name, with no symbols', () => {
+    for (const topic of Object.keys(SUB_OPS)) {
+        assert.ok(topic in TOPIC_NAMES, `no friendly name for topic "${topic}"`);
+        const name = friendlyTopicName(topic);
+        assert.ok(name.length > 0, `empty name for "${topic}"`);
+        assert.doesNotMatch(name, SYMBOLS, `"${topic}" → "${name}"`);
+    }
+});
+
+test('every sub-op label reads as a friendly name', () => {
+    for (const [topic, ops] of Object.entries(SUB_OPS)) {
+        for (const op of ops) {
+            const name = friendlySubOpName(op.label);
+            assert.ok(name.length > 0, `empty name for "${op.label}" (${topic})`);
+            assert.doesNotMatch(name, SYMBOLS, `"${op.label}" → "${name}" (${topic})`);
+        }
+    }
+});
+
+test('overrides are only used for labels that exist', () => {
+    const labels = new Set(Object.values(SUB_OPS).flat().map(op => op.label));
+    for (const label of Object.keys(SUB_OP_NAMES)) {
+        assert.ok(labels.has(label), `stale override "${label}"`);
+    }
+});
+
+test('the generic cleanup removes symbols and slashes', () => {
+    assert.equal(friendlySubOpName('Add (+)'), 'Add');
+    assert.equal(friendlySubOpName('Subtract (−)'), 'Subtract');
+    assert.equal(friendlySubOpName('Multiply (×)'), 'Multiply');
+    assert.equal(friendlySubOpName('Divide (÷)'), 'Divide');
+    assert.equal(friendlySubOpName('Add / Subtract'), 'Add and subtract');
+    assert.equal(friendlySubOpName('Mode / Range'), 'Mode and range');
+    assert.equal(friendlySubOpName('Frequency tables & histograms'), 'Frequency tables and histograms');
+});
+
+test('title: no topics falls back to the default', () => {
+    assert.equal(autoTitle([]), DEFAULT_TITLE);
+    assert.equal(DEFAULT_TITLE, 'Maths quiz');
+});
+
+test('title: one to three topics are listed, the first capitalised', () => {
+    assert.equal(autoTitle(['Fractions']), 'Fractions');
+    assert.equal(autoTitle(['Fractions', 'Decimals']), 'Fractions, decimals');
+    assert.equal(autoTitle(['Ratios & Rates', 'Algebra', 'Statistics']), 'Ratios and rates, algebra, statistics');
+});
+
+test('title: more than three topics reads as mixed practice', () => {
+    assert.equal(autoTitle(['Fractions', 'Decimals', 'Algebra', 'Geometry']), 'Mixed practice');
+});
+
+test('subtitle: stage only when no skills are ticked', () => {
+    assert.equal(autoSubtitle({ stage: 'Stage 4' }), 'Stage 4');
+});
+
+test('subtitle: ticked skills, de-duplicated and lowercased after the stage', () => {
+    const subOpLabels = ['Add (+)', 'Subtract (−)', 'Add (+)'];
+    assert.equal(autoSubtitle({ stage: 'Stage 4', subOpLabels }), 'Stage 4 · add, subtract');
+});
+
+test('subtitle: keeps proper nouns and acronyms capitalised', () => {
+    assert.equal(
+        autoSubtitle({ stage: 'Stage 5', subOpLabels: ['Pythagoras', 'BODMAS'] }),
+        'Stage 5 · Pythagoras, BODMAS',
+    );
+});
+
+test('subtitle: more than three skills reads as mixed skills', () => {
+    const subOpLabels = ['Add (+)', 'Subtract (−)', 'Multiply (×)', 'Divide (÷)'];
+    assert.equal(autoSubtitle({ stage: 'Stage 4', subOpLabels }), 'Stage 4 · Mixed skills');
+});
+
+test('subtitle: the Path switch shows on the stage', () => {
+    assert.equal(autoSubtitle({ stage: 'Stage 5', includePath: true }), 'Stage 5 Path');
+});
+
+test('automatic: blank, legacy defaults, or the last automatic value', () => {
+    assert.equal(isAutomatic('', 'Fractions', LEGACY_TITLE), true);
+    assert.equal(isAutomatic('Maths Quiz', '', LEGACY_TITLE), true);
+    assert.equal(isAutomatic('Stage 4 Review', undefined, LEGACY_SUBTITLE), true);
+    assert.equal(isAutomatic('Stage 5 review', '', LEGACY_SUBTITLE), true);
+    assert.equal(isAutomatic('Fractions', 'Fractions', LEGACY_TITLE), true);
+});
+
+test('not automatic: anything the teacher typed', () => {
+    assert.equal(isAutomatic('My Year 8 quiz', 'Fractions', LEGACY_TITLE), false);
+    assert.equal(isAutomatic('Week 3 homework', undefined, LEGACY_SUBTITLE), false);
+});

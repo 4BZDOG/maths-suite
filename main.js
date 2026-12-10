@@ -12,6 +12,7 @@ import { renderKeys } from './renderers/keys.js';
 import { renderSpectrumHtml } from './renderers/spectrum.js';
 import { acCodesFor, acLabelFor, acTitleFor } from './core/acara.js';
 import { SPECTRUM_BANDS, spectrumLayout } from './core/spectrum.js';
+import { autoTitle, autoSubtitle, isAutomatic, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
 
 import { exportPDF } from './pdf/pdfExport.js';
 
@@ -92,6 +93,7 @@ function getActiveTopics() {
 function generateAll() {
     syncSettingsFromDOM();
     const topics = getActiveTopics();
+    const titlesChanged = refreshAutoTitles();
 
     if (topics.length === 0) {
         const allSelected = ALL_SUBTOPICS.filter(t => state.selectedTopics[t]);
@@ -101,6 +103,7 @@ function generateAll() {
         } else {
             showToast('Select at least one topic to generate questions.', 'warning');
         }
+        if (titlesChanged) saveState();
         return;
     }
 
@@ -697,12 +700,42 @@ function _titleToFilename(t) {
 function updateUI() {
     const fsEl = document.getElementById('fontSelect');
     if (fsEl) document.documentElement.style.setProperty('--user-font', fsEl.value);
-    const t = document.getElementById('titleInput')?.value || 'Maths Quiz';
-    const sub = document.getElementById('subInput')?.value || 'Stage 4 Review';
+    const t = document.getElementById('titleInput')?.value || DEFAULT_TITLE;
+    const sub = document.getElementById('subInput')?.value || state.stage;
     document.querySelectorAll('.disp-title').forEach(el => el.innerText = t);
     document.querySelectorAll('.disp-sub').forEach(el => el.innerText = sub);
     const filenameEl = document.getElementById('exportFilename');
     if (filenameEl) filenameEl.value = _titleToFilename(t);
+}
+
+/**
+ * Keep the title and subtitle in step with the generator menus while they are
+ * still automatic (see core/autoTitle.js). Returns true if anything changed.
+ */
+function refreshAutoTitles() {
+    const titleEl = document.getElementById('titleInput');
+    const subEl = document.getElementById('subInput');
+    if (!titleEl || !subEl) return false;
+    const s = state.settings;
+    const topics = getActiveTopics();
+    const subOpLabels = topics.flatMap(t => _effectiveSubOpKeys(t)
+        .map(k => SUB_OPS[t]?.find(op => op.key === k)?.label)
+        .filter(Boolean));
+    let changed = false;
+    if (isAutomatic(titleEl.value, s.titleAutoValue, LEGACY_TITLE)) {
+        const next = autoTitle(topics);
+        if (titleEl.value !== next || s.titleAutoValue !== next) changed = true;
+        titleEl.value = next;
+        s.titleAutoValue = next;
+    }
+    if (isAutomatic(subEl.value, s.subAutoValue, LEGACY_SUBTITLE)) {
+        const next = autoSubtitle({ stage: state.stage, includePath: state.includePath, subOpLabels });
+        if (subEl.value !== next || s.subAutoValue !== next) changed = true;
+        subEl.value = next;
+        s.subAutoValue = next;
+    }
+    if (changed) updateUI();
+    return changed;
 }
 
 function updateGlobalFontScale() {
@@ -817,6 +850,7 @@ function toggleTopic(topicName) {
     }
     _updateSubOpBadge(topicName);
     saveState();
+    if (refreshAutoTitles()) saveState();
     _pendingTopicChange = true;
     updateTopicCount();
     renderOutcomes();
@@ -833,6 +867,7 @@ function setTopicsAll(enabled) {
         if (SUB_OPS[t]) _setTopicSubOps(t, enabled);
     });
     _updateAllSubOpBadges();
+    if (refreshAutoTitles()) saveState();
     _pendingTopicChange = true;
     updateTopicCount();
     renderOutcomes();
@@ -963,6 +998,7 @@ function toggleOutcomeFilter(code, checked) {
     state.selectedOutcomes[code] = checked;
     renderOutcomes();
     updateTopicCount();
+    if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     saveState();
     pushHistory();
@@ -990,6 +1026,7 @@ function focusOutcome(code) {
     updateTopicCount();
     renderOutcomes();
     showToast(`Topics filtered to ${code} — ${matchingTopics.join(', ')}`, 'success');
+    if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     saveState();
     pushHistory();
@@ -999,6 +1036,7 @@ function clearOutcomeFilter() {
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
     renderOutcomes();
     updateTopicCount();
+    if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     saveState();
     pushHistory();
@@ -1008,6 +1046,7 @@ function toggleSubOp(topic, opKey) {
     syncSettingsFromDOM();
     _updateParentCheckbox(topic);
     _updateSubOpBadge(topic);
+    if (refreshAutoTitles()) saveState();
     _pendingTopicChange = true;
     updateTopicCount();
     saveState();
@@ -1301,16 +1340,6 @@ function setStage(newStage) {
     state.includePath = false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
 
-    // Auto-update subtitle if it still matches the old stage default
-    const subInput = document.getElementById('subInput');
-    if (subInput) {
-        const defaults = { 'Stage 4': 'Stage 4 Review', 'Stage 5': 'Stage 5 Review' };
-        if (Object.values(defaults).includes(subInput.value.trim())) {
-            subInput.value = defaults[newStage] ?? `${newStage} Review`;
-            updateUI();
-        }
-    }
-
     // Show/hide path toggle
     const pathWrapper = document.getElementById('path-toggle-wrapper');
     if (pathWrapper) pathWrapper.style.display = newStage === 'Stage 5' ? 'block' : 'none';
@@ -1319,6 +1348,7 @@ function setStage(newStage) {
 
     renderTopicTogglesByStrand();
     saveState();
+    if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     pushHistory();
 }
@@ -1366,6 +1396,7 @@ function setIncludePath(checked) {
     renderOutcomes();
     updateTopicCount();
     saveState();
+    if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     pushHistory();
 }

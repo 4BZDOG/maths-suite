@@ -1,0 +1,154 @@
+/**
+ * Automatic worksheet title and subtitle: friendly names for what is ticked in
+ * the generator menus. Pure (no DOM), so the naming rules are unit-tested in
+ * test/auto-title.test.mjs.
+ *
+ * A title or subtitle counts as automatic while it is blank, holds a legacy
+ * default, or still holds the last automatic value (kept in
+ * state.settings.titleAutoValue / subAutoValue). Anything the teacher types
+ * stops the automatic text; clearing the field hands it back.
+ */
+
+export const DEFAULT_TITLE = 'Maths quiz';
+
+/** More topics than this in a title reads as "Mixed practice". */
+export const MAX_TITLE_TOPICS = 3;
+/** More skills than this in a subtitle reads as "Mixed skills". */
+export const MAX_SUB_SKILLS = 3;
+
+/** Legacy defaults (and the blank state) that still count as automatic. */
+export const LEGACY_TITLE = /^maths quiz$/i;
+export const LEGACY_SUBTITLE = /^stage [45] review$/i;
+
+/** Friendly concept name for each topic (keys of SUB_OPS). */
+export const TOPIC_NAMES = {
+    'Integers': 'Integers',
+    'Decimals': 'Decimals',
+    'Rounding': 'Rounding',
+    'Fractions': 'Fractions',
+    'Percentages': 'Percentages',
+    'Algebra': 'Algebra',
+    'Geometry': 'Geometry',
+    'Statistics': 'Statistics',
+    'Financial Maths': 'Financial maths',
+    'Trigonometry': 'Trigonometry',
+    'Non-linear Relationships': 'Non-linear relationships',
+    'Probability': 'Probability',
+    'Ratios & Rates': 'Ratios and rates',
+    'Indices': 'Indices',
+    'Algebraic Indices': 'Algebraic indices',
+    'Equations': 'Equations',
+    'Linear Relationships': 'Linear relationships',
+    'Properties of Geometrical Figures': 'Properties of shapes',
+    'Variation & Rates of Change': 'Variation and rates of change',
+    'Length': 'Length',
+    'Area': 'Area',
+    'Volume': 'Volume',
+    'Time': 'Time',
+    'Data Classification and Visualisation': 'Data types and displays',
+    'Networks': 'Networks',
+    'Polynomials': 'Polynomials',
+    'Logarithms': 'Logarithms',
+    'Functions': 'Functions',
+    "Pythagoras' Theorem": "Pythagoras' theorem",
+};
+
+/**
+ * Friendly names for sub-op labels that the generic cleanup in
+ * friendlySubOpName() would leave clumsy, a symbol, or a bracketed aside.
+ * Keyed by the exact label in SUB_OPS.
+ */
+export const SUB_OP_NAMES = {
+    'Nearest 10 / 100 / 1000': 'Rounding to the nearest 10, 100 or 1000',
+    'Convert / order fractions, decimals, %': 'Converting and ordering fractions, decimals and percentages',
+    'Reverse / % change': 'Reverse percentage change',
+    'Solve x² = a': 'Square root equations',
+    'Cubic equations ax³ = k': 'Cubic equations',
+    'Direct variation  y = kx': 'Direct variation',
+    'Inverse variation  y = k/x': 'Inverse variation',
+    'Area (½ab sinC)': 'Area of a triangle using sine',
+    'Find a side (SOHCAHTOA)': 'Find a side',
+    'Bearings (true)': 'Bearings',
+    'Identify graph type (incl. cubic, hyperbola, circle)': 'Identify graph type',
+    'Equation of a line (incl. horizontal & vertical)': 'Equation of a line',
+    'Plot points on y = mx + c': 'Plotting lines from equations',
+    'Read m and c from a graph': 'Reading gradient and intercept from a graph',
+    'Equation from gradient + point': 'Equation from gradient and point',
+    'Area & volume ratios (k², k³)': 'Area and volume ratios',
+    'Simultaneous equations (algebraic methods)': 'Simultaneous equations',
+    'Simultaneous equations (graphs & word problems)': 'Simultaneous equations',
+    'Simultaneous (line & curve)': 'Line and curve intersections',
+    'Markup / Discount / Profit': 'Markup, discount and profit',
+    'Compound (periods)': 'Compound interest periods',
+    'Wages / overtime / loading': 'Wages, overtime and loading',
+    'Speed / Distance / Time': 'Speed, distance and time',
+    'With / without replacement': 'With or without replacement',
+    'Finding the Hypotenuse': 'Finding the hypotenuse',
+    'Solve log / index equations': 'Logarithm and index equations',
+    'Circle (complete square)': 'Circle equations',
+};
+
+/** Words whose capital letter stays when a name is lowercased mid-sentence. */
+const KEEP_CAPITAL = new Set(['Pythagoras', "Pythagoras'", 'Pythagorean', "Euler's", 'Eulerian', 'Venn', 'Medicare', 'PAYG', 'GST']);
+
+/** Lowercase the first letter of a name, unless it is a proper noun or an acronym. */
+function lowerFirstWord(s) {
+    if (KEEP_CAPITAL.has(s.split(' ')[0]) || !/^[A-Z][a-z]/.test(s)) return s;
+    return s[0].toLowerCase() + s.slice(1);
+}
+
+/** "a, b, c": commas only, so a name that already has "and" stays unambiguous. */
+function joinList(items) {
+    return items.join(', ');
+}
+
+/** Friendly name for a topic (a key of SUB_OPS). Unknown topics fall back to their own name. */
+export function friendlyTopicName(topic) {
+    return TOPIC_NAMES[topic] ?? topic.replace(/&/g, 'and');
+}
+
+/** Friendly name for a sub-op label: no symbols, slashes or ampersands. */
+export function friendlySubOpName(label) {
+    if (SUB_OP_NAMES[label]) return SUB_OP_NAMES[label];
+    return label
+        .replace(/\s*\([+\-−×÷]\)/g, '')      // "Add (+)" → "Add"
+        // "Add / Subtract" → "Add and subtract"; "Tax & Medicare" keeps Medicare
+        .replace(/\s+[/&]\s+(\S+)/g, (_, word) => ` and ${lowerFirstWord(word)}`)
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+}
+
+/**
+ * Title from the selected topics (SUB_OPS keys, in generation order).
+ * @param {string[]} topics
+ */
+export function autoTitle(topics) {
+    const names = topics.map(friendlyTopicName);
+    if (names.length === 0) return DEFAULT_TITLE;
+    if (names.length > MAX_TITLE_TOPICS) return 'Mixed practice';
+    return joinList(names.map((n, i) => (i === 0 ? n : lowerFirstWord(n))));
+}
+
+/**
+ * Subtitle from the stage, the Path switch and the selected sub-op labels.
+ * @param {{ stage: string, includePath?: boolean, subOpLabels?: string[] }} o
+ */
+export function autoSubtitle({ stage, includePath = false, subOpLabels = [] }) {
+    const stageLabel = includePath ? `${stage} Path` : stage;
+    const skills = [...new Set(subOpLabels.map(friendlySubOpName))].map(lowerFirstWord);
+    if (skills.length === 0) return stageLabel;
+    if (skills.length > MAX_SUB_SKILLS) return `${stageLabel} · Mixed skills`;
+    return `${stageLabel} · ${joinList(skills)}`;
+}
+
+/**
+ * True when a title or subtitle field still holds automatic text, so a new
+ * selection may replace it.
+ * @param {string} value      current field text
+ * @param {string} lastAuto   the last automatic value written for this field
+ * @param {RegExp} legacy     legacy defaults that also count as automatic
+ */
+export function isAutomatic(value, lastAuto, legacy) {
+    const v = (value ?? '').trim();
+    return v === '' || v === (lastAuto ?? '') || legacy.test(v);
+}

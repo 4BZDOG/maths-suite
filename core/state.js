@@ -79,8 +79,10 @@ export const state = {
     // Settings (mirrors sidebar controls)
     settings: {
         theme:           'light',
-        title:           'Maths Quiz',
-        sub:             'Stage 4 Review',
+        title:           'Maths quiz',
+        sub:             'Stage 4 review',
+        titleAutoValue:  '',   // last automatic title written (core/autoTitle.js)
+        subAutoValue:    '',   // last automatic subtitle written
         font:            "'Inter', sans-serif",
         globalFontScale: 1,
         scales:          { easy: 1, medium: 1, hard: 1, key: 1 },

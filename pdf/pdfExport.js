@@ -19,6 +19,7 @@ import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
 import { spectrumLayout } from '../core/spectrum.js';
 import { acCodesFor, acLabelFor } from '../core/acara.js';
+import { DEFAULT_TITLE } from '../core/autoTitle.js';
 import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
@@ -1228,7 +1229,7 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
  * Draw one export copy (set number i of count) into env.doc: the optional
  * formula sheet, each selected page in order, and any duplex padding page.
  */
-export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz', sub = '', makeSets = createQuestionSets } = {}) {
+export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE, sub = '', makeSets = createQuestionSets } = {}) {
     const { doc, cfg, dims, getPScale, activeTopics, selectedPages, ctx } = env;
     const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
     const pv = state.generatedSets;
@@ -1361,7 +1362,7 @@ export function drawExportSet(env, i, count, exportBase, { title = 'Maths Quiz',
 }
 
 /** Synchronous whole-export driver (used by tests; the UI loops itself to show progress). */
-export function drawExportSync(doc, { count = 1, exportBase = 1, title = 'Maths Quiz', sub = '', pdfFont = 'helvetica', makeSets } = {}) {
+export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets } = {}) {
     const env = createExportEnv(doc, { pdfFont });
     for (let i = 0; i < count; i++) drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
     return env;
@@ -1408,7 +1409,7 @@ export async function exportPDF() {
     const T = document.getElementById('loading-text');
     const B = document.getElementById('loading-progress');
 
-    const title    = cfg.title || 'Maths Quiz';
+    const title    = cfg.title || DEFAULT_TITLE;
     const sub      = cfg.sub   || '';
     // Clamp the requested bulk count to the universal hard ceiling and tier limit.
     const count    = (() => {
