@@ -32,6 +32,7 @@ import { EXAM_OPS as SURFACE } from './surface.js';
 import { EXAM_OPS as THIN } from './thin.js';
 import { EXAM_OPS as INQUIRY } from './inquiry.js';
 import { EXAM_OPS as STAGE5EXTRA } from './stage5extra.js';
+import { EXAM_OPS as EXTENSION } from './extension.js';
 
 export const EXAM_SHARE = 0.4;
 
@@ -56,7 +57,8 @@ function compose(a, b) {
 
 export const EXAM_OPS = {};
 for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY,
-    INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR, GEOMETRY, SURFACE, THIN, INQUIRY, STAGE5EXTRA]) {
+    INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR, GEOMETRY, SURFACE, THIN, INQUIRY, STAGE5EXTRA,
+    EXTENSION]) {
     for (const [topic, ops] of Object.entries(mod)) {
         const merged = EXAM_OPS[topic] || (EXAM_OPS[topic] = {});
         for (const [key, entry] of Object.entries(ops)) {

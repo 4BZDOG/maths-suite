@@ -345,6 +345,14 @@ themes for visual QA.
   generator. If the topic's own generator then has nothing at that
   difficulty, the exam variant gets a second try. Tests:
   `test/topics/exam-*.test.mjs` recompute every answer from the clue text.
+- **A-grade extension variants** (`generators/exam/extension.js`): Hard-only
+  non-exclusive entries (a `null` below Hard) that ask for an unknown parameter,
+  a reverse step or a two-idea synthesis (factorise, midpoint, log difference,
+  remainder/factor theorem, conditional dice, mean with a missing score). Their
+  Hard clues are read by `difficulty-progression.test.mjs` and
+  `progression-polynomials.test.mjs`, so keep the wording those tests parse
+  (e.g. polynomial clues start `Let $P(x) = …$`, and the factor form puts `k` as
+  the constant). Polynomial answers are plain numbers; probability answers use `\frac`.
 - **Every question carries a `worked` line** (one line, shown in the key when
   "Show worked" is on; the PDF prints at most 2 wrapped lines).
   `test/topics/worked-*.test.mjs` check every sub-op × difficulty.
