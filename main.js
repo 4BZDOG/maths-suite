@@ -13,7 +13,7 @@ import { renderSpectrumHtml } from './renderers/spectrum.js';
 import { CODE_SYSTEMS, CODE_SCOPES, codeVisible, anyCodeVisible, codeChipsFor } from './core/codeSystems.js';
 import { acTitleFor } from './core/acara.js';
 import { acCodesForOps, acCodesOfOp, acDescriptor } from './core/acFilter.js';
-import { SPECTRUM_BANDS, spectrumLayout } from './core/spectrum.js';
+import { SPECTRUM_BANDS, spectrumLayout, gradeBandChip } from './core/spectrum.js';
 import { autoTitle, autoSubtitle, isAutomatic, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
 
 import { exportPDF } from './pdf/pdfExport.js';
@@ -1175,6 +1175,8 @@ function _buildSubOpsPanels() {
         if (acCodes.length) html += _acPickerHtml(t, acCodes);
         if (core.length + path.length + review.length > 0) {
             const effective = _effectiveSubOpKeys(t);
+            // Every question type shares the same difficulty bands, so one chip model serves all rows.
+            const grade = gradeBandChip(state.stage);
             const renderRow = op => {
                 const checked = effective.includes(op.key);
                 const pathBadge = op.pathway === 'path'
@@ -1184,6 +1186,7 @@ function _buildSubOpsPanels() {
                     <input type="checkbox" id="subop-${topicId}-${op.key}" ${checked ? 'checked' : ''}
                            onchange="toggleSubOp('${escJsAttr(t)}', '${escJsAttr(op.key)}')">
                     <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${op.label}</span>${pathBadge}</span>
+                    <span class="grade-band" title="${esc(grade.title)}">${esc(grade.text)}</span>
                 </label>`;
             };
 

@@ -3759,6 +3759,15 @@ table.mode-cw td.cell.empty {
     display: flex;
     align-items: center;
 }
+/* Grade bands for each question type (core/spectrum.js gradeBandChip); the full descriptors show on hover. */
+.grade-band {
+    margin-left: auto;
+    padding-left: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
 
 .sub-op-icon {
     width: 10px;
