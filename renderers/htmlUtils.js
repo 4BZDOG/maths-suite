@@ -1,5 +1,6 @@
 // renderers/htmlUtils.js — Shared HTML rendering utilities
 import { parseMcqOptions, isMcqGrid, splitMathList } from './questionLayout.js';
+import { fadeForDifficulty } from '../core/semanticMarkup.js';
 
 export function esc(str) {
     if (!str) return '';
@@ -33,13 +34,6 @@ const VERB_PHRASE_RE = /^([A-Za-z][^:.*]{0,50}:\s)/;
 // Plot / Represent / Sketch / Verify — added in the 2025 refresh.
 const IMPERATIVE_LIST = 'Apply|Approximate|Calculate|Classify|Compare|Compute|Construct|Convert|Decrease|Demonstrate|Describe|Determine|Divide|Estimate|Evaluate|Expand|Explain|Express|Factorise|Find|Graph|How many|How much|Identify|Increase|Interpret|Investigate|Justify|Label|List|Model|Order|Plot|Predict|Recognise|Reduce|Represent|Round|Share|Show|Simplify|Sketch|Solve|Split|State|Substitute|Use|Verify|What is|Work out|Write';
 const IMPERATIVE_RE  = new RegExp(`^(${IMPERATIVE_LIST})\\b`);
-// Mid-sentence imperative: catches clues like "A rectangle has...Determine its
-// area." (verb after ". ") and "If y = 2x + 5, find y when x = 3" (lowercase
-// verb after ", "). Allows either case so both styles are picked up.
-const MID_IMPERATIVE_RE = new RegExp(
-    `([.,]\\s+)(${IMPERATIVE_LIST}|${IMPERATIVE_LIST.toLowerCase()})\\b`
-);
-
 export function detectVerb(s) {
     const m1 = s.match(VERB_PHRASE_RE);
     // Reject a match that splits a $...$ math region (odd count of $ in prefix),
@@ -52,34 +46,7 @@ export function detectVerb(s) {
     return null;
 }
 
-/** Find a mid-sentence imperative verb (after a "." sentence break).
- *  Returns { index, verb } where index is the start of the verb word
- *  in the original string, or null. */
-export function detectMidVerb(s) {
-    const m = s.match(MID_IMPERATIVE_RE);
-    if (!m) return null;
-    return { index: m.index + m[1].length, verb: m[2] };
-}
 
-/**
- * Return the clue with its leading (or mid-sentence) instruction verb wrapped
- * in **bold** markers, so PDF renderers that don't auto-detect the verb (e.g.
- * the stacked-fraction drawer) still emphasise it consistently with the inline
- * renderer and the HTML preview. No-op if the clue already starts with **.
- */
-export function autoBoldVerb(clue) {
-    let raw = clue || '';
-    if (raw.startsWith('**')) return raw;
-    const verb = detectVerb(raw);
-    if (verb) return `**${verb}**${raw.slice(verb.length)}`;
-    const mid = detectMidVerb(raw);
-    if (mid) {
-        return raw.slice(0, mid.index)
-             + `**${mid.verb}**`
-             + raw.slice(mid.index + mid.verb.length);
-    }
-    return raw;
-}
 
 // Apply our small markdown subset (**bold**, *italic*) to an already
 // HTML-escaped string, while leaving any KaTeX math regions ($...$) untouched.
@@ -103,33 +70,51 @@ function applyMarkdownEmphasis(escaped) {
  * Internal helper used by formatClue.
  */
 function _formatOneLine(s) {
-    const verb = detectVerb(s);
-    if (verb) {
-        const rest = s.slice(verb.length);
-        return `<strong class="clue-verb">${applyMarkdownEmphasis(esc(verb))}</strong>${applyMarkdownEmphasis(esc(rest))}`;
-    }
-    const mid = detectMidVerb(s);
-    if (mid) {
-        const before = s.slice(0, mid.index);
-        const after  = s.slice(mid.index + mid.verb.length);
-        return applyMarkdownEmphasis(esc(before))
-            + `<strong class="clue-verb">${esc(mid.verb)}</strong>`
-            + applyMarkdownEmphasis(esc(after));
-    }
     return applyMarkdownEmphasis(esc(s));
 }
 
 /**
  * Format a clue for HTML display.
- *  - Wraps a leading instruction verb (e.g. "Calculate: ") in <strong class="clue-verb">.
+ *  - Draws {{concept:…}} and {{constraint:…}} cues for this difficulty (core/semanticMarkup.js).
+ *  - Does not colour command verbs by keyword.
  *  - Supports a small markdown subset in the question body for emphasis:
  *      **word** → bold, *word* → italic.
  *  - Leaves $...$ math segments untouched so KaTeX still renders them.
  *  - Lines separated by \n render as block elements (equation on new line).
  */
-export function formatClue(clue, { mcqGrid = true } = {}) {
+export function formatClue(clue, { mcqGrid = true, difficulty = 'Easy' } = {}) {
     if (!clue) return '';
-    const s = String(clue);
+    const s = semanticSentinels(String(clue), difficulty);
+    return restoreSemantic(_formatClueSentinels(s, mcqGrid));
+}
+
+/** Private sentinels: escaping and emphasis leave them alone, then restoreSemantic() turns them into tags. */
+const SEM = { conceptOpen: '\u0002', conceptClose: '\u0003', constraintOpen: '\u0004', constraintClose: '\u0005' };
+
+/**
+ * Replace {{concept:…}} / {{constraint:…}} with sentinels, keeping only the tags
+ * still shown at this difficulty (core/semanticMarkup.js). Malformed markup is left as written,
+ * so test/semantic-markup.test.mjs can flag it.
+ */
+export function semanticSentinels(text, difficulty) {
+    if (!text.includes('{{')) return text;
+    let segs;
+    try { segs = fadeForDifficulty(text, difficulty); } catch { return text; }
+    return segs.map(seg => {
+        if (seg.kind === 'concept') return SEM.conceptOpen + seg.text + SEM.conceptClose;
+        if (seg.kind === 'constraint') return SEM.constraintOpen + seg.text + SEM.constraintClose;
+        return seg.text;
+    }).join('');
+}
+
+/** Turn the sentinels into the HTML spans the preview styles (.sem-concept, .sem-constraint). */
+export function restoreSemantic(html) {
+    return html
+        .replace(/\u0002/g, '<span class="sem-concept">').replace(/\u0003/g, '</span>')
+        .replace(/\u0004/g, '<strong class="sem-constraint">').replace(/\u0005/g, '</strong>');
+}
+
+function _formatClueSentinels(s, mcqGrid) {
     const nlIdx = s.indexOf('\n');
     if (nlIdx !== -1) {
         // Short multiple-choice options share a 2×2 grid (A B / C D).

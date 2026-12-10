@@ -2811,9 +2811,23 @@ table.mode-cw td.cell.empty {
     border-radius: 20px;
     line-height: 1.6;
 }
-/* Bold instruction verb (e.g. "Calculate:", "Find $x$:") in question clues */
-.clue-verb {
+/* Semantic cues in question prompts ({{concept:…}} and {{constraint:…}}, see
+   core/semanticMarkup.js). Concept: a dotted underline on a pale tint, so the
+   operation reads as a label. Constraint: bold ink. Both keep the text colour
+   (inherit), so they print in greyscale. */
+.sem-concept {
+    border-bottom: 1.5px dotted #1b7f5a;
+    background: #eef7f3;
+    padding: 0 2px;
+    border-radius: 2px;
+}
+.sem-constraint {
     font-weight: 700;
+    color: inherit;
+}
+[data-theme="dark"] .sem-concept {
+    border-bottom-color: #2dd4bf;
+    background: rgba(45, 212, 191, 0.16);
 }
 /* Inline emphasis inside a clue body — kept in sync with the PDF inline
    renderer so HTML preview and exported PDF look consistent.
