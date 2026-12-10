@@ -687,6 +687,17 @@ function genIntegers(rng, diff, allowedOps) {
             ]);
             return { clue, answer: String(a2 - b2), worked: `$${a2} - ${b2} = ${a2 - b2}$` };
         }
+        // Easy also gets 3-digit take-aways (never crossing zero), so the Easy
+        // pool carries the 3-digit subtraction that Medium has (review 5.1).
+        if (diff === 'Easy' && rng() < 0.6) {
+            const a3 = ri(rng, 100, 300), b3 = ri(rng, 10, 99);
+            const clue = rc(rng, [
+                `${rc(rng, CALC_VERBS)} $${a3} - ${b3}$`,
+                `What is $${a3} - ${b3}$?`,
+                `Subtract $${b3}$ from $${a3}$`,
+            ]);
+            return { clue, answer: String(a3 - b3), worked: `$${a3} - ${b3} = ${a3 - b3}$` };
+        }
         const max = diff === 'Easy' ? 50 : diff === 'Medium' ? 500 : 9999;
         const a = ri(rng, 1, max), b = ri(rng, 1, a);
         if (rng() < 0.25) {
