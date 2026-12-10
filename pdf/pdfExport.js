@@ -1311,7 +1311,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             addPage();
             const ps = getPScale(pType);
             const sy = head(pType, ps);
-            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, presentBands));
+            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, presentBands, state.stage ?? 'Stage 4'));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'key') {

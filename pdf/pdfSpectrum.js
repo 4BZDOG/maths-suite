@@ -51,7 +51,7 @@ export function drawSpectrum(ctx, layout) {
     // Each word sits on a white plate so the track does not run through it.
     for (const s of layout.stops) {
         const cx = left + (right - left) * s.at;
-        const word = s.word;
+        const word = s.label;
         doc.setFont(pdfFont, s.grade ? 'normal' : 'bold');
         doc.setFontSize(WORD_PT);
         const wordW = doc.getTextWidth(word);
