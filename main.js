@@ -10,7 +10,7 @@ import { saveState, loadRawState, hardReset } from './core/storage.js';
 import { renderProblemSet } from './renderers/problemSet.js';
 import { renderKeys } from './renderers/keys.js';
 import { renderSpectrumHtml } from './renderers/spectrum.js';
-import { acCodesFor, acLabelFor, acTitleFor } from './core/acara.js';
+import { CODE_SYSTEMS, CODE_SCOPES, codeVisible, anyCodeVisible, codeChipsFor } from './core/codeSystems.js';
 import { SPECTRUM_BANDS, spectrumLayout } from './core/spectrum.js';
 import { autoTitle, autoSubtitle, isAutomatic, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
 
@@ -915,8 +915,8 @@ function renderOutcomes() {
         const container = document.getElementById('outcomes-for-' + topicId);
         if (container) container.innerHTML = '';
     });
-    // NESA-off mode: also clear the global filter notice and skip per-topic rendering.
-    if (state.settings.nesaMode === false) {
+    // No code system on in the sidebar: no outcome list, so no filter either.
+    if (!anyCodeVisible(state.settings, 'sidebar')) {
         const notice = document.getElementById('global-outcome-notice');
         if (notice) notice.innerHTML = '';
         return;
@@ -978,13 +978,18 @@ function renderOutcomes() {
                 class="outcome-focus-btn"
                 title="Focus: enable only topics for ${code}"
                 onclick="focusOutcome('${code}')"><i class="fas fa-crosshairs"></i></button>`;
+            // Each code system on in the sidebar: NESA as the pill, the others as a line under the statement.
+            const sidebarChips = codeChipsFor(o.code, state.settings, 'sidebar', { nesaTitle: `${o.contentLabel}: ${o.statement}` });
+            const nesaChip = sidebarChips.find(c => c.systemId === 'nesa');
             return `<div class="${cls}">
                 ${chkHtml}
-                <span class="outcome-code-pill">${code}</span>
+                ${nesaChip ? `<span class="outcome-code-pill">${esc(nesaChip.text)}</span>` : ''}
                 <div class="outcome-text">
                     <div class="outcome-content-label">${esc(o.contentLabel)}</div>
                     <div class="outcome-statement">${esc(o.statement)}</div>
-                    ${acCodesFor(o.code).length ? `<div class="outcome-ac" title="${esc(acTitleFor(acCodesFor(o.code)))}">ACARA v9.0: ${esc(acLabelFor(acCodesFor(o.code)))}</div>` : ''}
+                    ${sidebarChips.filter(c => c.systemId !== 'nesa').map(c =>
+                        `<div class="outcome-ac${c.chipClass ? ` outcome-ac${c.chipClass}` : ''}" title="${esc(c.title)}">${esc(c.prefix)}: ${esc(c.text)}</div>`
+                    ).join('')}
                 </div>
                 ${focusBtn}
             </div>`;
@@ -1272,16 +1277,12 @@ function renderTopicTogglesByStrand() {
             const topicId = topicSlug(t);
             const checked = state.selectedTopics[t] ? 'checked' : '';
 
-            // Primary non-WM outcome code for chip label. Suppressed when
-            // the user has turned NESA syllabus links OFF.
-            const nesaOn = state.settings.nesaMode !== false;
-            const outcomes = nesaOn
-                ? getOutcomesForTopics([t], state.stage, state.includePath).filter(o => !o.appliesAll)
-                : [];
-            const chipCode  = outcomes[0]?.code ?? '';
-            const chipTitle = outcomes[0]?.contentLabel ?? '';
-            const chipHtml  = chipCode
-                ? `<span class="outcome-chip" title="${chipTitle}">${chipCode}</span>`
+            // Primary non-WM outcome for the topic's chips: one chip per code system on in the sidebar.
+            const primary = getOutcomesForTopics([t], state.stage, state.includePath).filter(o => !o.appliesAll)[0];
+            const chipHtml = primary
+                ? codeChipsFor(primary.code, state.settings, 'sidebar', { nesaTitle: primary.contentLabel })
+                    .map(c => `<span class="outcome-chip${c.chipClass ? ` outcome-chip${c.chipClass}` : ''}"${c.title ? ` title="${esc(c.title)}"` : ''}>${esc(c.text)}</span>`)
+                    .join('')
                 : '';
 
             html += `<div class="topic-group">
@@ -1360,13 +1361,34 @@ function setStage(newStage) {
  * The underlying outcome data is preserved either way — flipping back ON
  * brings everything back without re-selecting topics or filters.
  */
-function setNesaMode(on) {
+/**
+ * Build one row per code system (core/codeSystems.js): a worksheet switch and a
+ * sidebar switch, ticked from state.settings. Also marks the body when the NESA
+ * sidebar switch is off, which drops the "NESA" prefix from the Stage label.
+ */
+function renderCodeVisibility() {
+    const host = document.getElementById('codeVisibilityRows');
+    if (host) {
+        host.innerHTML = CODE_SYSTEMS.map(sys => `
+            <div class="code-vis-row">
+                <span class="code-vis-name">${esc(sys.name)}</span>
+                ${CODE_SCOPES.map(scope => `
+                <label class="switch code-vis-switch">
+                    <input type="checkbox" data-code-system="${esc(sys.id)}" data-scope="${scope}"
+                           aria-label="${esc(sys.name)} codes on the ${scope}"
+                           ${codeVisible(state.settings, sys.id, scope) ? 'checked' : ''}
+                           onchange="setCodeVisibility()">
+                    <span class="slider-switch"></span>
+                </label>`).join('')}
+            </div>`).join('');
+    }
+    document.body.classList.toggle('nesa-sidebar-off', !codeVisible(state.settings, 'nesa', 'sidebar'));
+}
+
+/** A code switch changed: re-draw the sidebar and the worksheet that read it. */
+function setCodeVisibility() {
     syncSettingsFromDOM();
-    state.settings.nesaMode = !!on;
-    // Toggle DOM-level visibility for NESA-only chrome.
-    document.body.classList.toggle('nesa-off', !on);
-    // Per-topic UI carries NESA outcome chips and an outcomes accordion —
-    // re-render both so they appear/disappear right away.
+    renderCodeVisibility();
     renderTopicTogglesByStrand();
     renderOutcomes();
     renderActivePage();
@@ -1497,6 +1519,7 @@ function loadConfigFromFile(input) {
             // applyStateToDOM handles the merge (settings, topics, sub-ops,
             // stage, watermark) — same path as the drag-and-drop import.
             applyStateToDOM(parsed);
+            renderCodeVisibility();
             updateUI();
             updateTopicCount();
             renderOutcomes();
@@ -1681,7 +1704,7 @@ window._puzzleApp = {
     copySeedToClipboard,
     toggleQuickDiagrams,
     syncQuickDiagramsFromState,
-    setNesaMode,
+    setCodeVisibility,
     rerollQuestion,
     toggleLockQuestion,
 };
@@ -1722,8 +1745,8 @@ window.addEventListener('load', async () => {
         if (saved) applyStateToDOM(saved);
         // Mirror the canonical Settings checkbox into the preview-toolbar quick toggle.
         syncQuickDiagramsFromState();
-        // Apply NESA-mode CSS state (hides/strips NESA-specific chrome).
-        document.body.classList.toggle('nesa-off', state.settings.nesaMode === false);
+        // Build the curriculum-code switches from the saved choices.
+        renderCodeVisibility();
 
         // Clone the Name/Class/Date strip into each problem page's header.
         // Lives once in the HTML as a <template>; we hydrate it here.
@@ -1782,6 +1805,7 @@ window.addEventListener('load', async () => {
                     const parsed = sanitizeImportedState(JSON.parse(e.target.result));
                     if (!parsed) throw new Error('not a config object');
                     applyStateToDOM(parsed);
+                    renderCodeVisibility();
                     updateUI();
                     updateTopicCount();
                     renderOutcomes();

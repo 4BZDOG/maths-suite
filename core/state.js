@@ -93,9 +93,10 @@ export const state = {
         showAnswerKey:   true,
         showExportId:    true,
         showTopic:             false,
-        // NESA syllabus mode. ON by default for the existing audience (NSW
-        // teachers); when OFF, all NESA-specific UI is hidden or relabelled
-        // so the tool reads as a generic maths worksheet generator.
+        // Curriculum code switches: { [systemId]: { worksheet, sidebar } }.
+        // A missing choice is on (core/codeSystems.js). `nesaMode` is the
+        // old single NESA switch, kept so saved configs still read.
+        codeVisibility:        {},
         nesaMode:              true,
         psShowOutcomesHeader:  false,
         psShowOutcomeChips:    false,
@@ -171,7 +172,13 @@ export function syncSettingsFromDOM() {
     s.showAnswerKey  = getChk('showAnswerKey', s.showAnswerKey);
     s.showExportId   = getChk('showExportId', s.showExportId);
     s.showTopic             = getChk('psShowTopic',            s.showTopic);
-    s.nesaMode              = getChk('nesaModeToggle',         s.nesaMode);
+    // Curriculum code switches: one checkbox per system and scope (rows built by renderCodeVisibility in main.js)
+    const codeSwitches = document.querySelectorAll('input[data-code-system]');
+    if (codeSwitches.length) {
+        const cv = {};
+        codeSwitches.forEach(el => { (cv[el.dataset.codeSystem] ??= {})[el.dataset.scope] = el.checked; });
+        s.codeVisibility = cv;
+    }
     s.psShowOutcomesHeader  = getChk('psShowOutcomesHeader',   s.psShowOutcomesHeader);
     s.psShowOutcomeChips    = getChk('psShowOutcomeChips',     s.psShowOutcomeChips);
     s.keyShowWorked         = getChk('keyShowWorked',          s.keyShowWorked);
@@ -367,7 +374,10 @@ export function applyStateToDOM(s) {
         });
     }
     setChk('psShowTopic',           cfg.showTopic);
-    setChk('nesaModeToggle',        cfg.nesaMode);
+    document.querySelectorAll('input[data-code-system]').forEach(el => {
+        const v = cfg.codeVisibility?.[el.dataset.codeSystem]?.[el.dataset.scope];
+        if (typeof v === 'boolean') el.checked = v;
+    });
     setChk('psShowOutcomesHeader',  cfg.psShowOutcomesHeader);
     setChk('psShowOutcomeChips',    cfg.psShowOutcomeChips);
     setChk('keyShowWorked',         cfg.keyShowWorked);

@@ -2,7 +2,7 @@
 import { renderKaTeX } from './katexRender.js';
 import { esc, formatClue } from './htmlUtils.js';
 import { getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
-import { acCodesFor, acLabelFor, acTitleFor } from '../core/acara.js';
+import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { ink } from '../core/ink.js';
 import { splitAnswerList, isLongKeyAnswer } from './questionLayout.js';
 
@@ -12,9 +12,8 @@ import { splitAnswerList, isLongKeyAnswer } from './questionLayout.js';
 export function renderKeys(container, generatedSets, settings, startNums = {}) {
     if (!container) return;
 
-    // NESA-mode off ⇒ no outcomes anywhere on the key, even if the Settings
-    // checkbox is still ticked from before. Keeps the toggle authoritative.
-    const showOutcomesHeader = settings?.nesaMode !== false && !!settings?.psShowOutcomesHeader;
+    // The header shows whichever code systems are on for the worksheet (core/codeSystems.js).
+    const showOutcomesHeader = !!settings?.psShowOutcomesHeader && anyCodeVisible(settings, 'worksheet');
     const activeTopics       = settings?.activeTopics         || [];
     const stage              = settings?.stage                || DEFAULT_STAGE;
     const showWorked         = settings?.keyShowWorked        || false;
@@ -39,13 +38,14 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
             const isLong = outcomes.length > 4;
             html += `<details class="outcomes-ws-header outcomes-ws-collapsible"${isLong ? '' : ' open'}>
                 <summary class="outcomes-ws-summary">
-                    <span class="outcomes-ws-title">${settings?.nesaMode === false ? '' : 'NESA '}${esc(stage)} Outcomes</span>
+                    <span class="outcomes-ws-title">${codeVisible(settings, 'nesa', 'worksheet') ? 'NESA ' : ''}${esc(stage)} Outcomes</span>
                     <span class="outcomes-ws-count">${outcomes.length}</span>
                 </summary>
                 <div class="outcomes-ws-list">${outcomes.map(o => `
                     <div class="outcomes-ws-row${o.appliesAll ? ' outcomes-ws-row--wm' : ''}">
-                        <span class="outcomes-ws-pill">${esc(o.code)}</span>${acCodesFor(o.code).length ? `
-                        <span class="outcomes-ws-pill outcomes-ws-pill--ac" title="${esc(acTitleFor(acCodesFor(o.code)))}">${esc(acLabelFor(acCodesFor(o.code)))}</span>` : ''}
+                        ${codeChipsFor(o.code, settings, 'worksheet').map(chip =>
+                            `<span class="outcomes-ws-pill${chip.chipClass ? ` outcomes-ws-pill${chip.chipClass}` : ''}"${chip.title ? ` title="${esc(chip.title)}"` : ''}>${esc(chip.text)}</span>`
+                        ).join(' ')}
                         <span class="outcomes-ws-desc"><strong>${esc(o.contentLabel)}</strong> — ${esc(o.statement)}</span>
                     </div>`).join('')}
                 </div>
