@@ -10,6 +10,7 @@ import { saveState, loadRawState, hardReset } from './core/storage.js';
 import { renderProblemSet } from './renderers/problemSet.js';
 import { renderKeys } from './renderers/keys.js';
 import { renderSpectrumHtml } from './renderers/spectrum.js';
+import { acCodesFor, acLabelFor, acTitleFor } from './core/acara.js';
 import { SPECTRUM_BANDS, spectrumLayout } from './core/spectrum.js';
 
 import { exportPDF } from './pdf/pdfExport.js';
@@ -948,6 +949,7 @@ function renderOutcomes() {
                 <div class="outcome-text">
                     <div class="outcome-content-label">${esc(o.contentLabel)}</div>
                     <div class="outcome-statement">${esc(o.statement)}</div>
+                    ${acCodesFor(o.code).length ? `<div class="outcome-ac" title="${esc(acTitleFor(acCodesFor(o.code)))}">ACARA v9.0: ${esc(acLabelFor(acCodesFor(o.code)))}</div>` : ''}
                 </div>
                 ${focusBtn}
             </div>`;

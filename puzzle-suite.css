@@ -3389,6 +3389,14 @@ table.mode-cw td.cell.empty {
     transition: background 0.12s;
 }
 .outcome-row:hover { background: rgba(13, 110, 110,0.06); }
+/* ACARA v9.0 codes under a NESA outcome in the sidebar (app chrome, so theme-aware). */
+.outcome-ac {
+    margin-top: 2px;
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
 
 /* Outcome focus button — shown on hover */
 .outcome-focus-btn {
@@ -4172,6 +4180,35 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 [data-theme="dark"] .page .outcomes-ws-row--wm .outcomes-ws-pill { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
 [data-theme="dark"] .page .outcomes-ws-desc strong { color: #0f172a; }
 [data-theme="dark"] .page .q-outcome-chip { background: rgba(13, 110, 110,0.08); color: #095757; border-color: rgba(13, 110, 110,0.20); }
+
+/* ACARA v9.0 codes beside the NESA codes. Neutral slate, so they read as
+   reference codes rather than as a NESA focus area. They sit on the paper,
+   so the colours are literal (dark mode included). Selectors are scoped to
+   .page so they outrank the dark-mode chip rules above. */
+.page .q-outcome-chip.q-outcome-chip--ac,
+.page .outcomes-ws-pill.outcomes-ws-pill--ac,
+.page .ac-pill {
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    color: #334155;                           /* slate 700: 10.4:1 on white */
+    background: #f1f5f9;
+    border: 1px solid #94a3b8;
+    white-space: nowrap;
+}
+.page .q-outcome-chip.q-outcome-chip--ac {
+    font-size: 7px;
+    letter-spacing: 0.03em;
+    border-radius: 3px;
+    padding: 1px 4px;
+    line-height: 1.5;
+}
+.page .ac-pill {
+    display: inline-block;
+    font-size: 9.5px;
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-left: 2px;
+}
 
 
 /* ── Narrow phones (≤ 480 px) ────────────────────────────────────────────

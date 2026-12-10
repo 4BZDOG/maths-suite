@@ -18,6 +18,7 @@ import { ink } from '../core/ink.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
 import { spectrumLayout } from '../core/spectrum.js';
+import { acCodesFor, acLabelFor } from '../core/acara.js';
 import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
@@ -424,13 +425,20 @@ function _drawOutcomesStrip(ctx, m, y) {
     doc.setFont(pdfFont, 'bold');
     doc.setFontSize(fontPt);
     const labelW = doc.getTextWidth('OUTCOMES') + 3 * pScale;
+    // Each NESA pill is followed by its ACARA v9.0 pill when the focus area has one.
+    const tokens = [];
+    outcomes.forEach(o => {
+        tokens.push({ o, text: o.code, ac: false });
+        const ac = acCodesFor(o.code);
+        if (ac.length) tokens.push({ o, text: acLabelFor(ac), ac: true });
+    });
     // Pass 1: flow the pills onto as many rows as they need (never drop an outcome).
     const rows = [[]];
     let rx = MARGIN + hdr_pad + labelW;
-    outcomes.forEach(o => {
-        const codeW = doc.getTextWidth(o.code) + 3 * pScale;
+    tokens.forEach(t => {
+        const codeW = doc.getTextWidth(t.text) + 3 * pScale;
         if (rx + codeW > MARGIN + availW - hdr_pad && rows[rows.length - 1].length) { rows.push([]); rx = MARGIN + hdr_pad + labelW; }
-        rows[rows.length - 1].push({ o, codeW, x: rx });
+        rows[rows.length - 1].push({ t, codeW, x: rx });
         rx += codeW + 2 * pScale;
     });
     const hdr_h = rows.length * rowH + 1.6 * pScale;
@@ -445,13 +453,22 @@ function _drawOutcomesStrip(ctx, m, y) {
     // Pass 2: draw the pills
     rows.forEach((row, ri2) => {
         const rowTop = hdr_y + 0.8 * pScale + ri2 * rowH;
-        row.forEach(({ o, codeW, x }) => {
-            const pillColor = o.appliesAll ? [99, 102, 241] : [16, 185, 129];
+        row.forEach(({ t, codeW, x }) => {
+            if (t.ac) {
+                // ACARA codes: neutral grey, as the question meta chips are.
+                doc.setFillColor(243, 245, 250);
+                doc.setDrawColor(160, 160, 160);
+                doc.roundedRect(x, rowTop + (rowH - pillH) / 2, codeW, pillH, 1, 1, 'FD');
+                doc.setTextColor(...SOFT_INK);
+                doc.text(t.text, x + 1.5 * pScale, pillBaseline(rowTop));
+                return;
+            }
+            const pillColor = t.o.appliesAll ? [99, 102, 241] : [16, 185, 129];
             doc.setFillColor(...pillColor.map(c => Math.round(c * 0.15 + 255 * 0.85)));
             doc.setDrawColor(...pillColor.map(c => Math.round(c * 0.3 + 255 * 0.7)));
             doc.roundedRect(x, rowTop + (rowH - pillH) / 2, codeW, pillH, 1, 1, 'FD');
             doc.setTextColor(...ink(pillColor));
-            doc.text(o.code, x + 1.5 * pScale, pillBaseline(rowTop));
+            doc.text(t.text, x + 1.5 * pScale, pillBaseline(rowTop));
         });
     });
     // First question must clear the strip by a cap-height or more, and the
@@ -477,7 +494,15 @@ function _metaPills(ctx, m, item, itemCodes, topicPad, chipPad) {
     if (itemCodes.length > 0) {
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(chipFontPt);
-        itemCodes.forEach(code => pills.push({ text: code, w: doc.getTextWidth(code) + chipPad, style: 'chip' }));
+        // Each NESA code is followed by its ACARA v9.0 codes, when it has any.
+        itemCodes.forEach(code => {
+            pills.push({ text: code, w: doc.getTextWidth(code) + chipPad, style: 'chip' });
+            const ac = acCodesFor(code);
+            if (ac.length) {
+                const t = acLabelFor(ac);
+                pills.push({ text: t, w: doc.getTextWidth(t) + chipPad, style: 'chip' });
+            }
+        });
     }
     return pills;
 }

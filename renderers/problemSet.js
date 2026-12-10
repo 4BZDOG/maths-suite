@@ -2,6 +2,7 @@
 import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
 import { getQuestionOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
+import { acCodesFor, acLabelFor, acTitleFor } from '../core/acara.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 
@@ -46,7 +47,13 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         if (outcomes.length > 0) {
             const pillsHtml = outcomes.map(o => {
                 const pillColor = o.appliesAll ? '#6366f1' : '#10b981';
-                return `<span style="display:inline-block;background:${pillColor}15;color:${ink(pillColor)};border:1px solid ${pillColor}30;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:700;white-space:nowrap;" title="${esc(o.contentLabel)}: ${esc(o.statement)}">${esc(o.code)}</span>`;
+                const nesaPill = `<span style="display:inline-block;background:${pillColor}15;color:${ink(pillColor)};border:1px solid ${pillColor}30;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:700;white-space:nowrap;" title="${esc(o.contentLabel)}: ${esc(o.statement)}">${esc(o.code)}</span>`;
+                // ACARA v9.0 codes for the same focus area, beside the NESA pill.
+                const ac = acCodesFor(o.code);
+                const acPill = ac.length
+                    ? ` <span class="ac-pill" title="${esc(acTitleFor(ac))}">${esc(acLabelFor(ac))}</span>`
+                    : '';
+                return nesaPill + acPill;
             }).join(' ');
             outcomesHeaderHtml = `<div style="margin-bottom:8px;padding:5px 8px;background:var(--bg-page,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
                 <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted,#94a3b8);margin-right:2px;white-space:nowrap;">Outcomes</span>
@@ -69,7 +76,14 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         const outcomeCodes = showOutcomeChips && item.notes
             ? getQuestionOutcomeCodes(item, stage)
             : [];
-        const outcomeChipsHtml = outcomeCodes.map(c => `<span class="q-outcome-chip">${esc(c)}</span>`).join('');
+        // Each NESA chip is followed by its ACARA v9.0 codes (one chip per focus area).
+        const outcomeChipsHtml = outcomeCodes.map(c => {
+            const ac = acCodesFor(c);
+            const acChip = ac.length
+                ? `<span class="q-outcome-chip q-outcome-chip--ac" title="${esc(acTitleFor(ac))}">${esc(acLabelFor(ac))}</span>`
+                : '';
+            return `<span class="q-outcome-chip">${esc(c)}</span>${acChip}`;
+        }).join('');
 
         // Topic badge and outcome chips share one centered row beneath the answer line
         const metaRowHtml = (topicBadge || outcomeChipsHtml)
