@@ -110,7 +110,7 @@ export const state = {
         },
         opts:            { easy: true, medium: true, hard: true, key: true },
         pageOrder:       ['easy', 'medium', 'hard', 'key'],
-        sidebarWidth:    '420px',
+        sidebarWidth:    '480px',
         exportCount:     0,
         previewSeed:     null,
     },
@@ -392,7 +392,8 @@ export function applyStateToDOM(s) {
         }
     }
 
-    if (cfg.sidebarWidth) {
+    // '420px' was the old default. A saved copy of it must not pin the sheet to the old width.
+    if (cfg.sidebarWidth && cfg.sidebarWidth !== '420px') {
         document.documentElement.style.setProperty('--sidebar-width', cfg.sidebarWidth);
     }
 
