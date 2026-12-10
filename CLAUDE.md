@@ -416,10 +416,19 @@ it). Layout tests: `test/spectrum.test.mjs`.
   Stage 5 topic. A Stage 4 skill that Stage 5 also offers is tagged `stages: ['Stage 4']`
   with its MA4 code, so it shows in Stage 5 as Stage 4 review rather than under an MA5 code
 - **ACARA v9.0 codes** (`core/acara.js`): `AC_DESCRIPTORS` (101 codes, Years 7–10)
-  and `NESA_TO_AC` (focus area → AC codes, `[]` when uncoded). They show beside
-  each NESA code in the preview chips and outcomes header, the answer key, the PDF
-  outcomes strip and meta row, and the sidebar. `test/acara.test.mjs` pins the
-  mapping and its corrections. Add a NESA code to `NESA_TO_AC` when you add an outcome.
+  and `NESA_TO_AC` (focus area → AC codes, `[]` when uncoded). `test/acara.test.mjs`
+  pins the mapping and its corrections. Add a NESA code to `NESA_TO_AC` when you add an outcome.
+- **Code systems** (`core/codeSystems.js`): the registry of curriculum code systems
+  (`CODE_SYSTEMS`: NESA, Australian Curriculum) and the two visibility scopes
+  (`CODE_SCOPES`: `worksheet`, `sidebar`). Each system supplies `codesFor(nesaCode)`,
+  `label(codes)`, `title(codes, nesaTitle)` and a `chipClass`. `codeVisible(settings, systemId, scope)`
+  reads `state.settings.codeVisibility[systemId][scope]`, defaulting to on. An older
+  `nesaMode: false` still turns NESA off until a choice is saved. `codeChipsFor()` returns
+  the chips for one focus area, so the preview, key, PDF strip and sidebar share one path.
+  To add another state's codes, add an entry to `CODE_SYSTEMS` and a mapping that takes a
+  NESA code to its codes. The "Curriculum codes" card in the sidebar builds one row per
+  system from the registry, so no HTML change is needed. `test/code-systems.test.mjs` covers
+  the registry, legacy migration and a fake third system.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;

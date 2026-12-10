@@ -540,18 +540,11 @@ label.field-label {
 .card-intro { margin: 0 0 8px; color: var(--text-muted); line-height: 1.3; }
 .card-content--compact { font-size: 12px; }
 
-/* ── NESA syllabus mode toggle ──────────────────────────────────────────
-   When NESA mode is OFF the body gets .nesa-off, which:
-   - hides the "NESA " text prefix in the STAGE section label;
-   - hides the per-topic outcomes accordion;
-   - hides the Outcomes Header / Outcome Chips toggles in Settings (they
-     have no effect — the renderers also short-circuit them).
-   Underlying outcome data is preserved; flipping back ON restores everything. */
-.nesa-mode-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+/* ── Curriculum code switches ───────────────────────────────────────────
+   One row per code system (core/codeSystems.js), each with a worksheet switch
+   and a sidebar switch. When the NESA sidebar switch is off the body gets
+   .nesa-sidebar-off, which hides the "NESA " prefix in the STAGE label. */
+.code-vis-card {
     margin: 6px 0 12px 0;
     padding: 8px 12px;
     border-radius: 7px;
@@ -559,14 +552,27 @@ label.field-label {
     border: 1px solid rgba(13, 110, 110, 0.18);
     font-size: 0.82rem;
 }
-.nesa-mode-label {
-    display: inline-flex; align-items: center; gap: 8px;
-    color: var(--text-main); cursor: pointer; user-select: none;
+.code-vis-heading {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--text-main); font-weight: 600; margin-bottom: 4px;
 }
-.nesa-mode-icon { color: var(--primary); opacity: 0.85; }
+.code-vis-heading i { color: var(--primary); opacity: 0.85; }
+.code-vis-row {
+    display: grid;
+    grid-template-columns: 1fr 4.6rem 4.6rem;
+    align-items: center;
+    min-height: 30px;
+}
+.code-vis-row--head {
+    min-height: 0;
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+.code-vis-row--head span:not(:first-child) { text-align: center; }
+.code-vis-name { color: var(--text-main); }
+.code-vis-switch { justify-self: center; }
 
-body.nesa-off [data-nesa-prefix] { display: none; }
-body.nesa-off [data-nesa-only]   { display: none !important; }
+body.nesa-sidebar-off [data-nesa-prefix] { display: none; }
 
 .section-label {
     display: flex;
@@ -3390,6 +3396,8 @@ table.mode-cw td.cell.empty {
     transition: background 0.12s;
 }
 .outcome-row:hover { background: rgba(13, 110, 110,0.06); }
+/* A non-NESA code in the topic chips: same shape, quieter colour. */
+.outcome-chip--ac { color: var(--text-muted); }
 /* ACARA v9.0 codes under a NESA outcome in the sidebar (app chrome, so theme-aware). */
 .outcome-ac {
     margin-top: 2px;
@@ -4188,7 +4196,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
    .page so they outrank the dark-mode chip rules above. */
 .page .q-outcome-chip.q-outcome-chip--ac,
 .page .outcomes-ws-pill.outcomes-ws-pill--ac,
-.page .ac-pill {
+.page .code-pill--ac {
     font-family: 'Courier New', monospace;
     font-weight: 700;
     color: #334155;                           /* slate 700: 10.4:1 on white */
@@ -4203,7 +4211,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     padding: 1px 4px;
     line-height: 1.5;
 }
-.page .ac-pill {
+.page .code-pill--ac {
     display: inline-block;
     font-size: 9.5px;
     border-radius: 4px;

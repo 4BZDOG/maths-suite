@@ -18,7 +18,7 @@ import { ink } from '../core/ink.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
 import { spectrumLayout } from '../core/spectrum.js';
-import { acCodesFor, acLabelFor } from '../core/acara.js';
+import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE } from '../core/autoTitle.js';
 import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
@@ -381,8 +381,8 @@ function _questionPageMetrics(ctx, pScale) {
         pScale, cols, availW, PAGE_WIDTH, PAGE_HEIGHT, MARGIN,
         colW: (availW - (cols - 1) * 8) / cols,
         showTopic:          cfg.showTopic || false,
-        showOutcomeChips:   cfg.psShowOutcomeChips || false,
-        showOutcomesHeader: cfg.psShowOutcomesHeader || false,
+        showOutcomeChips:   (cfg.psShowOutcomeChips && anyCodeVisible(cfg, 'worksheet')) || false,
+        showOutcomesHeader: (cfg.psShowOutcomesHeader && anyCodeVisible(cfg, 'worksheet')) || false,
         capPages:           cfg.psCapPages || 0,
         showDiagrams:       cfg.showDiagrams !== false,   // default true
         stage:              state.stage ?? 'Stage 4',
@@ -426,12 +426,12 @@ function _drawOutcomesStrip(ctx, m, y) {
     doc.setFont(pdfFont, 'bold');
     doc.setFontSize(fontPt);
     const labelW = doc.getTextWidth('OUTCOMES') + 3 * pScale;
-    // Each NESA pill is followed by its ACARA v9.0 pill when the focus area has one.
+    // One pill per code system on for the worksheet: NESA first, then the other
+    // systems' codes for the same focus area (the non-NESA pills print in grey).
     const tokens = [];
     outcomes.forEach(o => {
-        tokens.push({ o, text: o.code, ac: false });
-        const ac = acCodesFor(o.code);
-        if (ac.length) tokens.push({ o, text: acLabelFor(ac), ac: true });
+        codeChipsFor(o.code, state.settings, 'worksheet').forEach(chip =>
+            tokens.push({ o, text: chip.text, ac: chip.systemId !== 'nesa' }));
     });
     // Pass 1: flow the pills onto as many rows as they need (never drop an outcome).
     const rows = [[]];
@@ -495,14 +495,10 @@ function _metaPills(ctx, m, item, itemCodes, topicPad, chipPad) {
     if (itemCodes.length > 0) {
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(chipFontPt);
-        // Each NESA code is followed by its ACARA v9.0 codes, when it has any.
+        // One chip per code system on for the worksheet, NESA first (core/codeSystems.js).
         itemCodes.forEach(code => {
-            pills.push({ text: code, w: doc.getTextWidth(code) + chipPad, style: 'chip' });
-            const ac = acCodesFor(code);
-            if (ac.length) {
-                const t = acLabelFor(ac);
-                pills.push({ text: t, w: doc.getTextWidth(t) + chipPad, style: 'chip' });
-            }
+            codeChipsFor(code, state.settings, 'worksheet').forEach(chip =>
+                pills.push({ text: chip.text, w: doc.getTextWidth(chip.text) + chipPad, style: 'chip' }));
         });
     }
     return pills;
@@ -962,7 +958,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
     pScale = pScale || scale;
 
     const cfg              = state.settings;
-    const showOutcomesHdr  = cfg.psShowOutcomesHeader  || false;
+    const showOutcomesHdr  = (cfg.psShowOutcomesHeader && anyCodeVisible(cfg, 'worksheet')) || false;
     const stage            = state.stage ?? 'Stage 4';
     const availW           = PAGE_WIDTH - MARGIN * 2;
 
@@ -1001,7 +997,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             doc.setFont(pdfFont, 'bold');
             doc.setFontSize(6.5 * pScale);
             doc.setTextColor(...ink([99, 102, 241]));
-            doc.text(`NESA ${stage} Outcomes`, MARGIN + headerPad, cy + headerPad + 3.5 * pScale);
+            doc.text(`${codeVisible(cfg, 'nesa', 'worksheet') ? 'NESA ' : ''}${stage} Outcomes`, MARGIN + headerPad, cy + headerPad + 3.5 * pScale);
 
             // Pass 2: draw each row
             let oy = cy + headerPad + titleH;

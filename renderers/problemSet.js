@@ -2,7 +2,7 @@
 import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
 import { getQuestionOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
-import { acCodesFor, acLabelFor, acTitleFor } from '../core/acara.js';
+import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 
@@ -23,11 +23,10 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
 
     const cols               = settings.cols || 2;
     const showTopic          = settings.showTopic || false;
-    // NESA-off ⇒ no outcome chips or header, even if the Settings checkbox
-    // is still on from before. Keeps the global toggle authoritative.
-    const nesaOn             = settings.nesaMode !== false;
-    const showOutcomeChips   = nesaOn && !!settings.psShowOutcomeChips;
-    const showOutcomesHeader = nesaOn && !!settings.psShowOutcomesHeader;
+    // Each code system has its own worksheet switch (core/codeSystems.js). With
+    // every system off there is nothing to show, so the chips and header are skipped.
+    const showOutcomeChips   = !!settings.psShowOutcomeChips && anyCodeVisible(settings, 'worksheet');
+    const showOutcomesHeader = !!settings.psShowOutcomesHeader && anyCodeVisible(settings, 'worksheet');
     const capPages           = settings.psCapPages || 0;
     const showDiagrams       = settings.showDiagrams !== false;   // default true
     const stage              = settings.stage || DEFAULT_STAGE;
@@ -47,13 +46,12 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         if (outcomes.length > 0) {
             const pillsHtml = outcomes.map(o => {
                 const pillColor = o.appliesAll ? '#6366f1' : '#10b981';
-                const nesaPill = `<span style="display:inline-block;background:${pillColor}15;color:${ink(pillColor)};border:1px solid ${pillColor}30;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:700;white-space:nowrap;" title="${esc(o.contentLabel)}: ${esc(o.statement)}">${esc(o.code)}</span>`;
-                // ACARA v9.0 codes for the same focus area, beside the NESA pill.
-                const ac = acCodesFor(o.code);
-                const acPill = ac.length
-                    ? ` <span class="ac-pill" title="${esc(acTitleFor(ac))}">${esc(acLabelFor(ac))}</span>`
-                    : '';
-                return nesaPill + acPill;
+                // One pill per code system that is on for the worksheet, NESA first.
+                return codeChipsFor(o.code, settings, 'worksheet', { nesaTitle: `${o.contentLabel}: ${o.statement}` })
+                    .map(chip => chip.systemId === 'nesa'
+                        ? `<span style="display:inline-block;background:${pillColor}15;color:${ink(pillColor)};border:1px solid ${pillColor}30;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:700;white-space:nowrap;" title="${esc(chip.title)}">${esc(chip.text)}</span>`
+                        : `<span class="code-pill code-pill${chip.chipClass}" title="${esc(chip.title)}">${esc(chip.text)}</span>`)
+                    .join(' ');
             }).join(' ');
             outcomesHeaderHtml = `<div style="margin-bottom:8px;padding:5px 8px;background:var(--bg-page,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
                 <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted,#94a3b8);margin-right:2px;white-space:nowrap;">Outcomes</span>
@@ -76,14 +74,11 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         const outcomeCodes = showOutcomeChips && item.notes
             ? getQuestionOutcomeCodes(item, stage)
             : [];
-        // Each NESA chip is followed by its ACARA v9.0 codes (one chip per focus area).
-        const outcomeChipsHtml = outcomeCodes.map(c => {
-            const ac = acCodesFor(c);
-            const acChip = ac.length
-                ? `<span class="q-outcome-chip q-outcome-chip--ac" title="${esc(acTitleFor(ac))}">${esc(acLabelFor(ac))}</span>`
-                : '';
-            return `<span class="q-outcome-chip">${esc(c)}</span>${acChip}`;
-        }).join('');
+        // One chip per code system on for the worksheet, NESA first, then the
+        // other systems' codes for the same focus area.
+        const outcomeChipsHtml = outcomeCodes.map(c => codeChipsFor(c, settings, 'worksheet').map(chip =>
+            `<span class="q-outcome-chip${chip.chipClass ? ` q-outcome-chip${chip.chipClass}` : ''}"${chip.title ? ` title="${esc(chip.title)}"` : ''}>${esc(chip.text)}</span>`
+        ).join('')).join('');
 
         // Topic badge and outcome chips share one centered row beneath the answer line
         const metaRowHtml = (topicBadge || outcomeChipsHtml)
