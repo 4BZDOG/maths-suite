@@ -135,3 +135,117 @@ export function splitDelimiterProblem(clue) {
     if (/\d\$[,.]\d/.test(s)) return 'a $ placed inside a number (e.g. "60$,000")';
     return null;
 }
+
+// ---- Stage 1 and 2 items the sweep now checks -------------------------------------
+const gcdAll = (xs) => xs.reduce((x, y) => (y ? gcdAll([y, x % y]) : Math.abs(x)));
+const maths = (s) => [...String(s).replace(/\\\$/g, '\u0001').matchAll(/\$([^$]*)\$/g)].map(m => m[1]);
+/** Text with the maths spans removed (escaped currency is masked first). */
+const outsideMaths = (s) => String(s).replace(/\\\$/g, '\u0001').replace(/\$[^$]*\$/g, ' ');
+
+/** A value in a maths span: an integer, a decimal, a fraction or a mixed number. */
+function mathsValue(s) {
+    const t = String(s).replace(/\\text\{[^}]*\}/g, '').replace(/\s+/g, '');
+    let m = /^(\d+)\\frac\{(\d+)\}\{(\d+)\}$/.exec(t);
+    if (m) return Number(m[1]) + Number(m[2]) / Number(m[3]);
+    m = /^\\frac\{(\d+)\}\{(\d+)\}$/.exec(t);
+    if (m) return Number(m[1]) / Number(m[2]);
+    m = /^(\d+(?:\.\d+)?)$/.exec(t);
+    return m ? Number(m[1]) : null;
+}
+
+// L-shaped garden: the six sides must split into a horizontal and a vertical triple, each with
+// two sides adding to the third (the L's outer edges are then the perimeter's two halves).
+export function lShapeProblem(clue, answer = null) {
+    const m = /L-shaped[^$]*sides of length \$([^$]*)\$/i.exec(String(clue));
+    if (!m) return null;
+    const v = m[1].split(',').map(s => Number(s.replace(/\\text.*$/, '').trim()));
+    if (v.length !== 6 || v.some(x => !Number.isFinite(x) || x <= 0)) return `L-shape does not list six positive sides (${m[1]})`;
+    const hasPair = (t) => v[t[0]] + v[t[1]] === v[t[2]] || v[t[0]] + v[t[2]] === v[t[1]] || v[t[1]] + v[t[2]] === v[t[0]];
+    const triples = [];
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) for (let c = b + 1; c < 6; c++) triples.push([a, b, c]);
+    const fits = triples.some(h => hasPair(h) && hasPair([0, 1, 2, 3, 4, 5].filter(i => !h.includes(i))));
+    if (!fits) return `sides ${m[1]} do not split into an L (horizontal and vertical edges)`;
+    const sum = v.reduce((x, y) => x + y, 0), shown = answer == null ? null : mathsValue(String(answer).replace(/\$/g, ''));
+    if (shown !== null && shown !== sum) return `perimeter ${answer} is not the sum of the sides (${sum})`;
+    return null;
+}
+
+// Rope cut into pieces: each piece must be shorter than the rope it comes from.
+export function ropePieceProblem(clue, answer = null) {
+    const c = String(clue);
+    const rope = /\brope\b[^$]*\$([^$]*)\$/i.exec(c);
+    if (!rope) return null;
+    const total = mathsValue(rope[1]);
+    if (total === null) return null;
+    const piece = /pieces? of \$([^$]*)\$/i.exec(c);
+    const pv = piece ? mathsValue(piece[1]) : null;
+    if (pv !== null && pv >= total) return `piece ${piece[1]} is not shorter than the rope (${rope[1]})`;
+    if (answer != null && /each piece|length of each/i.test(c)) {
+        const parts = maths(`$${String(answer).replace(/\$/g, '')}$`).join(' ').match(/\d+(?:\.\d+)?/g) || [];
+        if (parts.some(x => Number(x) >= total)) return `a piece of ${answer} is not shorter than the rope (${rope[1]})`;
+    }
+    return null;
+}
+
+// A decimal in the bold answer keeps its places in the working: 3.20 must not end as 3.2.
+export function decimalMismatchProblem(answer, worked) {
+    const finals = [...String(worked ?? '').matchAll(/\d+\.\d+/g)];
+    if (!finals.length) return null;
+    const last = finals[finals.length - 1][0], lastValue = Number(last);
+    for (const [s] of String(answer ?? '').matchAll(/\d+\.\d+/g)) {
+        if (Number(s) === lastValue && s.split('.')[1].length > last.split('.')[1].length) {
+            return `working ends ${last} but the answer is ${s}`;
+        }
+    }
+    return null;
+}
+
+// Precision: a whole-number answer does not need "correct to N decimal places" when the working
+// is exact; a rounded answer must show the places asked for.
+export function precisionProblem(clue, answer, worked) {
+    const dp = /correct to \$?(\d+)\$? (?:decimal places?|d\.?\s?p\.?)/i.exec(String(clue));
+    if (!dp) return null;
+    const need = Number(dp[1]);
+    const a = String(answer ?? '').replace(/\\text\{[^}]*\}/g, '').replace(/\$/g, '');
+    const m = /-?\d+(?:\.(\d+))?/.exec(a);
+    if (!m) return null;
+    const rounded = /≈|\\approx|√/.test(String(worked ?? ''));
+    if (!m[1] && !rounded) return `asks for ${need} decimal place${need === 1 ? '' : 's'} but the exact answer is ${m[0]}`;
+    if (rounded && (m[1] ? m[1].length : 0) < need) return `asks for ${need} decimal place${need === 1 ? '' : 's'} but the answer ${m[0]} shows fewer`;
+    return null;
+}
+
+// Factorised answers: no bracket may keep a common factor, e.g. (4x + 2) should be 2(2x + 1).
+export function factorisationProblem(answer) {
+    const a = String(answer ?? '').replace(/\$/g, '');
+    if (!/[a-z]/i.test(a)) return null;
+    for (const m of a.matchAll(/\(([^()]*)\)/g)) {
+        const inner = m[1];
+        if (!/[a-z]/i.test(inner) || inner.includes(',')) continue;   // a coordinate is not a bracket
+        const terms = inner.replace(/\s+/g, '').split(/(?=[+\-−])/).filter(Boolean);
+        const coefs = terms.map(t => { const d = /^[+\-−]?(\d*)/.exec(t)[1]; return d === '' ? 1 : Number(d); });
+        if (coefs.length >= 2 && gcdAll(coefs) > 1) return `bracket (${inner}) still has a common factor ${gcdAll(coefs)}`;
+    }
+    return null;
+}
+
+// Working: the defects named in the testing skill, plus a repeated "= x = x".
+export function workingProblem(clue, worked) {
+    const w = String(worked ?? '');
+    if (/\(\(\w\)2\)\^2/.test(w)) return 'broken circle formula ((D)2)^2';
+    if (/--\s*\d/.test(w)) return 'double minus without brackets (--10)';
+    const rep = /=\s*([^=]+?)\s*=\s*\1(?![\w.])/.exec(w.replace(/\s+/g, ' '));
+    if (rep) return `repeated value "${rep[0]}"`;
+    const plain = outsideMaths(w) + ' ' + outsideMaths(clue);
+    if (/\bpi\b/.test(plain)) return 'pi typed as the word "pi" (use π)';
+    if (/\bx1\b|\bQ_1\b|\bQ_3\b|\\_/.test(plain)) return 'raw placeholder (x1, Q_1 or \\_) printed outside the maths';
+    return null;
+}
+
+// Cue markup: at most two semantic tags per prompt, each four words or fewer.
+export function cueProblem(clue) {
+    const tags = [...String(clue).matchAll(/\{\{(?:concept|constraint):([^}]*)\}\}/g)];
+    if (tags.length > 2) return `${tags.length} cue tags (at most 2)`;
+    const long = tags.find(t => t[1].trim().split(/\s+/).length > 4);
+    return long ? `cue "${long[1]}" is longer than four words` : null;
+}
