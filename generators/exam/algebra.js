@@ -380,7 +380,8 @@ function _genSubstitution(rng, diff) {
             const v = rc(rng, ['x', 'y', 'm', 'n']);
             const X = ri(rng, 2, 9), k = ri(rng, 2, 5), c = ri(rng, 1, 9), s = sgn(rng);
             const op = s < 0 ? '-' : '+';
-            return { clue: `If $${v} = ${X}$, find $${k}${v} ${op} ${c}$.`,
+            const frame = rc(rng, [`If $${v} = ${X}$, find $${k}${v} ${op} ${c}$.`, `Find $${k}${v} ${op} ${c}$ when $${v} = ${X}$.`]);
+            return { clue: frame,
                 answer: String(k * X + s * c), answerDisplay: `$${k * X + s * c}$`,
                 worked: `$${k} \\times ${X} ${op} ${c} = ${k * X} ${op} ${c} = ${k * X + s * c}$` };
         }

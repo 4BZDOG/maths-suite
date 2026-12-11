@@ -258,6 +258,11 @@ const VERIFY = {
             const v = Number(m[2]), k = Number(m[3]), c = Number(m[6]);
             return k * v + (m[5] === '-' ? -c : c) === n ? null : 'single sub';
         }
+        // "Find $kv ± c$ when $v = X$" wording (same maths, value given after "when")
+        if ((m = clue.match(/Find \$(\d+)([a-z]) ([+-]) (\d+)\$ when \$([a-z]) = (-?\d+)\$/))) {
+            const k = Number(m[1]), c = Number(m[4]), v = Number(m[6]);
+            return k * v + (m[3] === '-' ? -c : c) === n ? null : 'single sub (when form)';
+        }
         if ((m = clue.match(/If \$a = (\d+)\$ and \$b = (\d+)\$, find \$3ab ([+-]) (\d+)\$/))) {
             const A = Number(m[1]), B = Number(m[2]), c = Number(m[4]);
             return 3 * A * B + (m[3] === '-' ? -c : c) === n ? null : 'two var sub';
