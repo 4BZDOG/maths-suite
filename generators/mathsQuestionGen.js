@@ -15480,7 +15480,8 @@ function genFunctions(rng, diff, allowedOps) {
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
-    const sgn = (k) => k < 0 ? `- ${-k}` : `+ ${k}`;
+    // A zero shift is no term at all: "x", never "x + 0".
+    const sgn = (k) => k === 0 ? '' : k < 0 ? `- ${-k}` : `+ ${k}`;
     if (op === 'inverse-composite') return _genInverseComposite(rng, diff);
 
     if (op === 'evaluate' && diff === 'Easy') {
