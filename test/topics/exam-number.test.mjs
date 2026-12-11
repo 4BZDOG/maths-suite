@@ -110,7 +110,8 @@ const VERIFY = {
         const n = Number(spans(q.clue).map(s => s.match(/\d+/)).find(Boolean)[0]);
         if (diff === 'Easy') {
             const neg = /loss|going down|spending|below|drop|withdrawal/.test(q.clue);
-            assert.equal(q.answer, String(neg ? -n : n), `directed answer: "${q.clue}"`);
+            // A gain is shown with its sign: +7, not 7.
+            assert.equal(q.answer, neg ? String(-n) : `+${n}`, `directed answer: "${q.clue}"`);
             return;
         }
         if (diff === 'Medium') {
