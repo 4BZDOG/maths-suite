@@ -9586,6 +9586,12 @@ function genProbability(rng, diff, allowedOps) {
             `There are $${red}$ red cards and $${other}$ blue cards in a pack. Then $${added}$ more blue cards are added. A card is chosen at random. Find P(not red), as a simplified fraction.`,
             `A bag contains $${red}$ red balls and $${other}$ white balls. $${added}$ more white balls are put in the bag. Find the probability that a ball chosen at random is not red.`,
             `Ali has $${red}$ red pens and $${other}$ black pens. He buys $${added}$ more black pens and picks one without looking. Find P(the pen is not red), in simplest form.`,
+            `Sana has $${red}$ red beads and $${other}$ beads that are not red. She adds $${added}$ more beads that are {{constraint:not}} red, then picks one bead at random. What is the probability that it is {{constraint:not}} red?`,
+            `A cupboard has $${red}$ red mugs and $${other}$ mugs in other colours. $${added}$ more mugs in other colours are placed inside. One mug is chosen at random. Find the probability that it is {{constraint:not}} red.`,
+            `A bucket contains $${red}$ red tennis balls and $${other}$ yellow tennis balls. A further $${added}$ yellow tennis balls are added. Find P(a ball chosen at random is {{constraint:not}} red), in simplest form.`,
+            `In a class, $${red}$ students have red bags and $${other}$ students have bags of another colour. $${added}$ more students with other coloured bags join the class. Find the probability that a student chosen at random does {{constraint:not}} have a red bag.`,
+            `A drawer holds $${red}$ red socks and $${other}$ grey socks. $${added}$ more grey socks are put in. Find the probability that a sock picked at random is {{constraint:not}} red.`,
+            `A game has $${red}$ red chips and $${other}$ green chips. $${added}$ more green chips are added, and one chip is taken at random. What is P(the chip is {{constraint:not}} red)? Give your answer as a simplified fraction.`,
         ]);
         return { clue: phH, answer: fracStr(sH.n, sH.d), answerDisplay: `$\\frac{${sH.n}}{${sH.d}}$`,
             worked: `Total $= ${red} + ${other} + ${added} = ${tot}$; not red $= ${other} + ${added} = ${notRed}$; $P(\\text{not red}) = \\frac{${notRed}}{${tot}} = \\frac{${sH.n}}{${sH.d}}$` };
