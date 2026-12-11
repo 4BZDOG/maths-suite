@@ -6747,6 +6747,13 @@ function _simpleVsCompound(rng, diff) {
             `A $\\$${P}$ deposit earns $${r}\\%$ p.a. for $2$ years. Find the {{concept:simple interest}}, then the {{concept:compound interest}} if interest is compounded yearly.`,
             `Find the simple interest and the compound interest (compounded yearly) on $\\$${P}$ at $${r}\\%$ p.a. for $2$ years.`,
             `What interest does $\\$${P}$ earn over $2$ years at $${r}\\%$ p.a.: simple interest, and then compound interest compounded yearly?`,
+            `Work out the simple interest and the compound interest (compounded yearly) earned by $\\$${P}$ invested for $2$ years at $${r}\\%$ p.a.`,
+            `A savings account pays $${r}\\%$ p.a. On a $\\$${P}$ deposit left for $2$ years, find the simple interest and the yearly compound interest.`,
+            `Tara puts $\\$${P}$ into an account paying $${r}\\%$ p.a. for $2$ years. Find the simple interest, then the compound interest if it is compounded yearly.`,
+            `Find how much simple interest and how much yearly compound interest $\\$${P}$ earns in $2$ years when the rate is $${r}\\%$ p.a.`,
+            `Over $2$ years, $\\$${P}$ earns interest at $${r}\\%$ p.a. Find the simple interest, and the compound interest compounded yearly.`,
+            `Compare two ways of earning on $\\$${P}$ at $${r}\\%$ p.a. for $2$ years: find the simple interest, and the compound interest compounded yearly.`,
+            `An investment of $\\$${P}$ grows at $${r}\\%$ p.a. for $2$ years. Find its simple interest and its compound interest (compounded yearly).`,
         ]), answer: `SI=${cents(siC)}, CI=${cents(ciC)}`,
             answerDisplay: `$\\text{SI} = ${cents(siC)}, \\; \\text{CI} = ${cents(ciC)}$`,
             worked: `$SI = ${P} \\times \\frac{${r}}{100} \\times 2 = ${cents(siC)}$; $CI = ${P}\\left(1 + \\frac{${r}}{100}\\right)^2 - ${P} = ${cents(ciC)}$` };
@@ -6765,6 +6772,9 @@ function _simpleVsCompound(rng, diff) {
                 `$\\$${P}$ is invested at $${r}\\%$ p.a. for $${n}$ years. Find the difference between the compound interest (compounded yearly) and the simple interest. Give your answer to the nearest cent.`,
                 `How much more interest does $\\$${P}$ earn over $${n}$ years at $${r}\\%$ p.a. compounded yearly than with simple interest? Round to the nearest cent.`,
                 `Find the difference between yearly compound interest and simple interest on $\\$${P}$ at $${r}\\%$ p.a. over $${n}$ years. Give the answer to the nearest cent.`,
+                `Find how much more interest yearly compounding earns than simple interest on $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years. Round to the nearest cent.`,
+                `Calculate the extra interest from compounding yearly, rather than paying simple interest, on $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years. Give the answer to the nearest cent.`,
+                `For $\\$${P}$ invested at $${r}\\%$ p.a. over $${n}$ years, find the compound interest minus the simple interest (compounded yearly). Round to the nearest cent.`,
             ]), answer: cents(gap), answerDisplay: `$${cents(gap)}$`,
                 worked: `Compound: $${P}\\left(1 + \\frac{${r}}{100}\\right)^{${n}} = \\$${cents(A)}$; simple: $${P} \\times \\frac{${r}}{100} \\times ${n} = \\$${cents(siC)}$; difference $= \\$${cents(gap)}$` };
         }
@@ -6782,6 +6792,9 @@ function _simpleVsCompound(rng, diff) {
             `Option A pays simple interest at $${rA}\\%$ p.a. and Option B pays compound interest at $${rB}\\%$ p.a., compounded yearly. Each option starts with $\\$${P}$ and runs for $${n}$ years. Which option earns more, and by how much? Round to the nearest cent.`,
             `Two investments of $\\$${P}$ run for $${n}$ years. Option A earns simple interest at $${rA}\\%$ p.a.; Option B earns compound interest at $${rB}\\%$ p.a. Which option earns more, and by how much? Round to the nearest cent.`,
             `Which earns more interest over $${n}$ years on $\\$${P}$: Option A, simple interest at $${rA}\\%$ p.a., or Option B, compound interest at $${rB}\\%$ p.a. (compounded yearly)? Give the difference to the nearest cent.`,
+            `Option A is simple interest at $${rA}\\%$ p.a. and Option B is compound interest at $${rB}\\%$ p.a. (compounded yearly). Both start with $\\$${P}$ and last $${n}$ years. Which option earns more, and by how much? Round to the nearest cent.`,
+            `Option A pays simple interest at $${rA}\\%$ p.a. Option B pays compound interest at $${rB}\\%$ p.a., compounded yearly. Each is held for $${n}$ years on a $\\$${P}$ deposit. Which is better, and by how much? Round to the nearest cent.`,
+            `Which earns more on $\\$${P}$ over $${n}$ years? Option A pays simple interest at $${rA}\\%$ p.a., and Option B pays compound interest at $${rB}\\%$ p.a., compounded yearly. Give the difference to the nearest cent.`,
         ]), answer: `Option ${w}, ${cents(d)}`,
             answerDisplay: `$\\text{Option ${w}}, \\$${cents(d)}$`,
             worked: `A: $${P} + ${P} \\times \\frac{${rA}}{100} \\times ${n} = \\$${cents(simpleTotal)}$; B: $${P}\\left(1 + \\frac{${rB}}{100}\\right)^{${n}} = \\$${cents(compoundTotal)}$; difference $= \\$${cents(d)}$` };
@@ -6813,6 +6826,9 @@ function _simpleVsCompound(rng, diff) {
             `Option A pays simple interest at $${rS}\\%$ p.a. Option B pays compound interest at $${rC}\\%$ p.a., compounded yearly. Both start with $\\$${P}$. After how many whole years does Option B first earn more interest than Option A?`,
             `An account pays $${rS}\\%$ p.a. simple interest, and another pays $${rC}\\%$ p.a. compound interest (compounded yearly). Each starts with $\\$${P}$. After how many whole years does the compound account first earn more interest?`,
             `A $\\$${P}$ investment earns simple interest at $${rS}\\%$ p.a., while a rival earns compound interest at $${rC}\\%$ p.a., compounded yearly. Find the smallest whole number of years for which the rival earns more interest.`,
+            `A simple interest account pays $${rS}\\%$ p.a., while a compound account pays $${rC}\\%$ p.a. (compounded yearly). Both start with $\\$${P}$. In how many whole years does the compound account first earn more interest?`,
+            `Two accounts each hold $\\$${P}$: one earns simple interest at $${rS}\\%$ p.a. and the other earns compound interest at $${rC}\\%$ p.a., compounded yearly. Find the first whole number of years after which the compound account has earned more interest.`,
+            `Simple interest at $${rS}\\%$ p.a. is compared with yearly compound interest at $${rC}\\%$ p.a. on $\\$${P}$. After how many whole years does the compound interest first exceed the simple interest?`,
         ]), answer: String(yr), answerDisplay: `$${yr}$`,
             worked: `After ${yr - 1} year${yr - 1 > 1 ? 's' : ''}: CI $= \\$${cents(ciPrev)}$ < SI $= \\$${cents(P * rS * (yr - 1))}$; after ${yr} years: CI $= \\$${cents(ciCur)}$ > SI $= \\$${cents(P * rS * yr)}$` };
     }
@@ -6831,6 +6847,9 @@ function _simpleVsCompound(rng, diff) {
         `Offer 1 pays simple interest at $${rS}\\%$ p.a. Offer 2 pays compound interest at $${rC}\\%$ p.a., compounded yearly. Each starts with $\\$${P}$. Over $${n}$ years, which offer is better, and by how much? Round to the nearest cent.`,
         `Compare two offers on $\\$${P}$ for $${n}$ years: simple interest at $${rS}\\%$ p.a., or yearly compound interest at $${rC}\\%$ p.a. Which is better and by how much? Give the answer to the nearest cent.`,
         `A bank offers $${rS}\\%$ p.a. simple interest, and a second bank offers $${rC}\\%$ p.a. compounded yearly. For a $\\$${P}$ deposit held for $${n}$ years, which bank gives more, and by how much? Round to the nearest cent.`,
+        `Simple interest at $${rS}\\%$ p.a. or compound interest at $${rC}\\%$ p.a. (compounded yearly)? A $\\$${P}$ deposit is held for $${n}$ years. Which gives the greater return, and by how much? Round to the nearest cent.`,
+        `A $\\$${P}$ deposit is held for $${n}$ years. One account pays simple interest at $${rS}\\%$ p.a.; another pays compound interest at $${rC}\\%$ p.a., compounded yearly. Which account pays more, and by how much? Round to the nearest cent.`,
+        `Find which is the better investment for $\\$${P}$ held over $${n}$ years, and by how much: simple interest at $${rS}\\%$ p.a., or compound interest at $${rC}\\%$ p.a. compounded yearly. Round to the nearest cent.`,
     ]), answer: `${label} offer, ${cents(d)}`,
         answerDisplay: `$\\text{${label} offer}, \\$${cents(d)}$`,
         worked: `Simple: $${P} + ${P} \\times \\frac{${rS}}{100} \\times ${n} = \\$${cents(simpleTotal)}$; compound: $${P}\\left(1 + \\frac{${rC}}{100}\\right)^{${n}} = \\$${cents(A)}$; difference $= \\$${cents(d)}$` };
