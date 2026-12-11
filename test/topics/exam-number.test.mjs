@@ -169,7 +169,7 @@ const VERIFY = {
             return;
         }
         // Hard wordings: counting units of a place, adding hundredths, the halfway decimal.
-        const count = q.clue.match(/^How many (thousandths|hundredths) (?:are in|make up) \$([\d.]+)\$\?/);
+        const count = q.clue.match(/^How many (thousandths|hundredths) (?:are in|make up|would you need to make) \$([\d.]+)\$\?/);
         if (count) {
             const k = count[1] === 'thousandths' ? 1000 : 100;
             assert.ok(near(Number(q.answer), Number(count[2]) * k, 1e-9), `unit count: "${q.clue}"`);
@@ -178,6 +178,11 @@ const VERIFY = {
         const plus = q.clue.match(/^What is \$([\d.]+)\$ plus \$(\d+)\$ hundredths\?/);
         if (plus) {
             assert.ok(near(Number(q.answer), Number(plus[1]) + Number(plus[2]) / 100, 1e-9), `add hundredths: "${q.clue}"`);
+            return;
+        }
+        const addTo = q.clue.match(/^Add \$(\d+)\$ hundredths to \$([\d.]+)\$\./);
+        if (addTo) {
+            assert.ok(near(Number(q.answer), Number(addTo[2]) + Number(addTo[1]) / 100, 1e-9), `add hundredths: "${q.clue}"`);
             return;
         }
         const half = q.clue.match(/halfway between \$([\d.]+)\$ and \$([\d.]+)\$/);
