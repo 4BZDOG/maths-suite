@@ -261,7 +261,8 @@ function combinedWork(rng) {
     const v = round((a * b) / (a + b), 1);
     const [n1, n2] = [pickName(rng), pickName(rng)];
     return {
-        clue: `${n1} can finish a job in $${a}$ days. ${n2} can finish it in $${b}$ days. Working together, how many days will it take? Give your answer correct to $1$ decimal place.`,
+        // A whole-number answer (3 and 6 days give 2) needs no rounding instruction: the working is exact.
+        clue: `${n1} can finish a job in $${a}$ days. ${n2} can finish it in $${b}$ days. Working together, how many days will it take?${Number.isInteger(v) ? '' : ' Give your answer correct to $1$ decimal place.'}`,
         answer: String(v), answerDisplay: `$${v}$ days`,
         worked: `$\\frac{1}{${a}} + \\frac{1}{${b}}$ per day, so $\\frac{${a * b}}{${a + b}} = ${v}$ days`,
     };
@@ -776,7 +777,8 @@ function hypotenuseExtra(rng, diff) {
         if (rng() < 0.3) return surdBounds(rng);
         const a = ri(rng, 10, 90), b = ri(rng, 10, 90), s = a * a + b * b;
         if (isSquare(s)) return null;
-        const c = Math.sqrt(s), ans = round(c, 1);
+        // Keep the place the clue asks for: 87.0 stays 87.0, not 87.
+        const c = Math.sqrt(s), ans = c.toFixed(1);
         return {
             clue: `A ship sails $${a}$ km south and then $${b}$ km east. How far is it from its starting point, correct to $1$ decimal place?`,
             answer: String(ans), answerDisplay: `$${ans}\\text{ km}$`,

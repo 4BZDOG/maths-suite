@@ -19,33 +19,5 @@
   {
     "check": "label-on-line",
     "issue": "Diagram labels sit on a stroke. Cleared so far: line-graph and number-plane tick and point labels, circle radius labels, hyperbola and composite-prism labels. Still open: bearing 'Start' and town labels, circle-theorem and parallel-transversal angle labels, and a few coord-circle and sector labels."
-  },
-  {
-    "check": "decimal-mismatch",
-    "issue": "The working ends on fewer decimal places than the bold answer, e.g. the working ends $87.5$ and the answer is $87.50$ for a money question. The testing skill says the working must match the answer. No owning thread named yet."
-  },
-  {
-    "check": "rope-piece",
-    "match": "is not shorter than the rope",
-    "issue": "A cut-rope question makes each piece exactly as long as the rope, e.g. 1/6 m cut into full pieces of 1/6 m. The answer is 1, so the question is trivial, but the testing skill asks for pieces shorter than the rope. No owning thread named yet."
-  },
-  {
-    "check": "precision",
-    "match": "the exact answer is",
-    "issue": "A question asks for a decimal place on a whole-number answer, e.g. 'correct to 1 decimal place' with an exact answer of 2 days (Working together, in review mode). No owning thread named yet."
-  },
-  {
-    "check": "precision",
-    "match": "shows fewer",
-    "issue": "A Pythagoras answer is printed to a whole number when the clue asks for 1 decimal place, e.g. 87 km for 'correct to 1 decimal place'. No owning thread named yet."
-  },
-  {
-    "check": "factorisation",
-    "issue": "A factorised answer keeps a common factor inside a bracket, e.g. (3x − 6)(y + 6) where 3(x − 2)(y + 6) is complete (Path). The testing skill names this defect. No owning thread named yet."
-  },
-  {
-    "check": "working",
-    "match": "repeated value",
-    "issue": "The working repeats a value, '= 9 = 9', after completing the square (Path). No owning thread named yet."
   }
 ]
