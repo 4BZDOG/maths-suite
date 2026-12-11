@@ -13691,18 +13691,34 @@ function genLength(rng, diff, allowedOps) {
             if (r < 0.4) {
                 const s = ri(rng, 3, 12), n = rc(rng, [3, 5, 6, 8]);
                 const shape = { 3: 'triangle', 5: 'pentagon', 6: 'hexagon', 8: 'octagon' }[n];
-                return { clue: `A regular ${shape} has sides of $${s}\\text{ cm}$. Find its perimeter.`,
+                const polyClue = rc(rng, [
+                    `A regular ${shape} has sides of $${s}\\text{ cm}$. Find its perimeter.`,
+                    `Each side of a regular ${shape} is $${s}\\text{ cm}$ long. Calculate its perimeter.`,
+                    `Find the perimeter of a regular ${shape} with sides of $${s}\\text{ cm}$.`,
+                ]);
+                return { clue: polyClue,
                     answer: String(n * s), answerDisplay: `$${n * s}\\text{ cm}$`,
                     worked: `$P = ${n} \\times ${s} = ${n * s}\\text{ cm}$` };
             }
             if (r < 0.7) {
                 const a = ri(rng, 4, 14), b = ri(rng, 3, 12);
-                return { clue: `A parallelogram has side lengths $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Find its perimeter.`,
+                const paraClue = rc(rng, [
+                    `A parallelogram has side lengths $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Find its perimeter.`,
+                    `Two adjacent sides of a parallelogram are $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Calculate its perimeter.`,
+                    `A parallelogram has sides of $${a}\\text{ cm}$ and $${b}\\text{ cm}$. What is its perimeter?`,
+                    `Work out the perimeter of a parallelogram with adjacent sides $${a}\\text{ cm}$ and $${b}\\text{ cm}$.`,
+                ]);
+                return { clue: paraClue,
                     answer: String(2 * (a + b)), answerDisplay: `$${2 * (a + b)}\\text{ cm}$`,
                     worked: `$P = 2(${a} + ${b}) = ${2 * (a + b)}\\text{ cm}$` };
             }
             const a = ri(rng, 4, 12), b = ri(rng, 4, 12), c = ri(rng, 4, 12);
-            return { clue: `A triangle has sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$. Find its perimeter.`,
+            const triClue = rc(rng, [
+                `A triangle has sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$. Find its perimeter.`,
+                `Find the perimeter of a triangle whose sides are $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$.`,
+                `Calculate the perimeter of a triangle with sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$.`,
+            ]);
+            return { clue: triClue,
                 answer: String(a + b + c), answerDisplay: `$${a + b + c}\\text{ cm}$`,
                 worked: `$P = ${a} + ${b} + ${c} = ${a + b + c}\\text{ cm}$` };
         }
@@ -13717,6 +13733,8 @@ function genLength(rng, diff, allowedOps) {
                 `An L-shaped garden has sides of length $${sides.join(', ')}\\text{ m}$. Find its perimeter.`,
                 `The L-shaped plot has sides of length $${sides.join(', ')}\\text{ m}$. Calculate its perimeter.`,
                 `Find the perimeter of an L-shaped garden with sides of length $${sides.join(', ')}\\text{ m}$.`,
+                `An L-shaped path has six sides of lengths $${sides.join(', ')}\\text{ m}$. Work out its perimeter.`,
+                `Add the six side lengths $${sides.join(', ')}\\text{ m}$ of an L-shaped lawn to find its perimeter.`,
             ]);
             return { clue: lClue,
                 answer: String(P), answerDisplay: `$${P}\\text{ m}$`,
@@ -13729,6 +13747,7 @@ function genLength(rng, diff, allowedOps) {
                 `A rectangle has area $${A}\\text{ cm}^2$ and width $${w}\\text{ cm}$. Find its perimeter.`,
                 `The area of a rectangle is $${A}\\text{ cm}^2$ and its width is $${w}\\text{ cm}$. Calculate its perimeter.`,
                 `A rectangle with area $${A}\\text{ cm}^2$ has a width of $${w}\\text{ cm}$. Find the perimeter of the rectangle.`,
+                `A rectangle covers $${A}\\text{ cm}^2$ and is $${w}\\text{ cm}$ wide. Work out its perimeter.`,
             ]);
             return { clue: areaClue,
                 answer: String(2 * (l + w)), answerDisplay: `$${2 * (l + w)}\\text{ cm}$`,
@@ -13791,6 +13810,8 @@ function genLength(rng, diff, allowedOps) {
             `Calculate the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
             `Determine the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
             `What is the circumference of a circle with ${what}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
+            `Work out the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
+            `Give the circumference of a circle with ${what}\\text{ cm}$ exactly, in terms of $\\pi$.`,
         ]);
         return { clue: exactClue,
             answer: `${d}π`, answerDisplay: `$${d}\\pi\\text{ cm}$`,
@@ -13827,13 +13848,13 @@ function _genLengthConvert(rng, diff) {
         if (rng() < 0.5) {
             const val = rng() < 0.5 ? ri(rng, 2, 9) : ri(rng, 11, 99) / 10;
             const out = _clean(val * factor);
-            return { clue: `Convert $${val}\\ ${bigU}$ to $${smallU}$.`,
+            return { clue: rc(rng, [`Convert $${val}\\ ${bigU}$ to $${smallU}$.`, `Change $${val}\\ ${bigU}$ to $${smallU}$.`]),
                 answer: String(out), answerDisplay: `$${_grp(out)}\\ ${smallU}$`,
                 worked: `$${rule}$, so $${val} \\times ${_grp(factor)} = ${_grp(out)}\\ ${smallU}$` };
         }
         const m = rng() < 0.5 ? ri(rng, 2, 9) : ri(rng, 11, 99) / 10;
         const val = _clean(m * factor);
-        return { clue: `Convert $${_grp(val)}\\ ${smallU}$ to $${bigU}$.`,
+        return { clue: rc(rng, [`Convert $${_grp(val)}\\ ${smallU}$ to $${bigU}$.`, `Change $${_grp(val)}\\ ${smallU}$ to $${bigU}$.`]),
             answer: String(m), answerDisplay: `$${m}\\ ${bigU}$`,
             worked: `$${rule}$, so $${_grp(val)} \\div ${_grp(factor)} = ${m}\\ ${bigU}$` };
     }
@@ -13872,12 +13893,14 @@ function _genLengthConvert(rng, diff) {
     const [big, small, factor] = rc(rng, _LEN_UNITS.slice(0, 3));
     if (rng() < 0.5) {
         const val = ri(rng, 2, 9);
-        return { clue: `Convert $${val}\\text{ ${big}}$ to ${small}.`,
+        const fwd = rc(rng, [`Convert $${val}\\text{ ${big}}$ to ${small}.`, `Change $${val}\\text{ ${big}}$ to ${small}.`]);
+        return { clue: fwd,
             answer: String(val * factor), answerDisplay: `$${val * factor}\\text{ ${small}}$`,
             worked: `$${val} \\times ${factor} = ${val * factor}\\text{ ${small}}$` };
     }
     const m = ri(rng, 1, 9), val = m * factor;
-    return { clue: `Convert $${val}\\text{ ${small}}$ to ${big}.`,
+    const back = rc(rng, [`Convert $${val}\\text{ ${small}}$ to ${big}.`, `Change $${val}\\text{ ${small}}$ to ${big}.`]);
+    return { clue: back,
         answer: String(m), answerDisplay: `$${m}\\text{ ${big}}$`,
         worked: `$${val} \\div ${factor} = ${m}\\text{ ${big}}$` };
 }
