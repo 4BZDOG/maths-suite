@@ -235,7 +235,7 @@ function exteriorHardAlg(rng) {
         return {
             clue: rc(rng, EXT_ALG)(names(rng), dx(r, e), dx(p, c1), dx(q, c2)),
             answer: String(x0), answerDisplay: `$x = ${x0}$`,
-            worked: `Exterior angle = sum of opposite angles: $${expr(r, e)} = ${expr(p, c1)} + ${expr(q, c2)}$, so $${ddTex} = ${c1 + c2 - e}$ and $x = ${x0}$`,
+            worked: `Exterior angle = sum of opposite angles: $${expr(r, e)} = ${expr(p, c1)} + ${expr(q, c2)}$, so ${dd === 1 ? '' : `$${ddTex} = ${c1 + c2 - e}$, so `}$x = ${x0}$`,
         };
     });
 }

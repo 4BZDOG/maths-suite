@@ -13,6 +13,7 @@ npm test                       # node --test — generator correctness harness (
 npm run lint                   # eslint (CI runs with --max-warnings 0)
 npm run check:css              # esbuild parses puzzle-suite.css + shared tokens match DESIGN.md
 npm run check:contrast         # SKIP_SRI build, then light+dark WCAG check in Chromium
+npm run check:regression       # PDF/HTML output sweep (99 random exports); known failures in test/regression/known-failures.json
 ```
 After any JS change just rerun `bash build.sh`. It writes the whole deployable
 site to **`dist/`** (gitignored): `bundle.js`, a *copy* of `puzzle-suite.html`
@@ -110,6 +111,7 @@ maths-suite/
 │   └── package.json
 │
 ├── test/                      # node --test correctness harness (200+ tests; incl. history-core, stripe-worker, answer-recompute)
+│   ├── regression/            # output sweep: checks.mjs, rules.mjs (shared rules), sweep.mjs, known-failures.json
 │   ├── _helpers.mjs           # Shared utilities (gen, evaluator, structural checks)
 │   ├── generator.test.mjs     # Core Number topics + cross-topic invariants
 │   ├── pdf-latex.test.mjs     # latexToText PDF text conversion

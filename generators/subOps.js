@@ -241,7 +241,7 @@ export const SUB_OPS = {
     ],
     'Linear Relationships': [
         { key: 'pattern-rule',      label: 'Number pattern rule',        group: 'Graphing lines', stages: ['Stage 4'], outcome: 'MA4-LIN-C-01' },
-        { key: 'plot-line',         label: 'Plot points on y = mx + c',  group: 'Graphing lines', outcome: 'MA5-LIN-C-01' },
+        { key: 'plot-line',         label: 'Plot points on y = mx + c',  group: 'Graphing lines', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
         { key: 'intercepts',        label: 'Find intercepts',            group: 'Graphing lines', outcome: 'MA5-LIN-C-01' },
         { key: 'linear-models',     label: 'Linear models in context',   group: 'Graphing lines', outcome: 'MA5-LIN-C-01' },
         { key: 'gradient-two-points', label: 'Gradient from two points', group: 'Coordinate geometry', stages: ['Stage 5'], outcome: 'MA5-LIN-C-01' },
