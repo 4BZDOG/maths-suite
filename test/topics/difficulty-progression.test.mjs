@@ -641,7 +641,8 @@ test('Probability two-way: Easy single cell, Medium "or" / complement, Hard "giv
                 'a student who does *not* play tennis': [bn + gn, T], 'a *girl*': [gt + gn, T],
             };
             let fav, tot, kind;
-            const pick = Object.keys(table).find(k => c.endsWith(`choosing ${k}.`));
+            const bare = (t) => t.replace(/\*/g, '');
+            const pick = Object.keys(table).find(k => bare(c).endsWith(`choosing ${bare(k)}.`));
             if (exam) {
                 if (/Given that a student is a girl, find the probability that she takes the bus\.$/.test(c)) {
                     [fav, tot] = [gt, gt + gn]; hardDirs.add('plays|girl'); kind = 'conditional';

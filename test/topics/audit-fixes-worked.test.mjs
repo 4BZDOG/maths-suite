@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
 import { eqChain, dropRepeatedSteps } from '../../generators/genUtils.js';
+import { cueView } from '../_helpers.mjs';
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = Array.from({ length: 10 }, (_, i) => i * 7919 + 1);
@@ -182,7 +183,7 @@ for (const diff of ['Medium', 'Hard']) {
         for (const seed of SEEDS) {
             for (const q of genKey('Ratios & Rates', 'divide-ratio', diff, seed)) {
                 // One-share (Hard) questions ask for a single share and end with that share.
-                if (/Find the \*(first|second|third)\* share/.test(q.clue)) continue;
+                if (/Find the \*?(first|second|third)\*? share/.test(cueView(q.clue))) continue;
                 const ratio = q.clue.match(/ratio \$(\d+) : (\d+) : (\d+)\$/);
                 if (!ratio) continue;
                 three++;

@@ -2,6 +2,7 @@
 // test/_helpers.mjs — shared utilities for the generator test suite.
 // =============================================================
 import { generateMathsQuestions, SUB_OPS } from '../generators/mathsQuestionGen.js';
+import { parseSemantic } from '../core/semanticMarkup.js';
 
 export const DIFFS = ['Easy', 'Medium', 'Hard'];
 
@@ -48,21 +49,30 @@ function stage5Only(topic, subOpsFilter) {
     });
 }
 
+// Clues come back as the tests read them (cueView). The semantic tests read the raw generator output.
 export function gen({ topic, difficulty, count = 8, seed, subOpsFilter = null }) {
     const stage = STAGE5_TOPICS.includes(topic) || stage5Only(topic, subOpsFilter) ? 'Stage 5' : 'Stage 4';
-    return generateMathsQuestions({
+    return cueClues(generateMathsQuestions({
         subTopic: topic, difficulty, count, seed, subOpsFilter,
         stage, includePath: true,
-    });
+    }));
 }
+/**
+ * Clue text for the tests: each {{concept}} / {{constraint}} cue is wrapped in *…* so the regexes
+ * written for the older italic cues still match. Plain text is unchanged.
+ */
+export function cueView(text) {
+    return parseSemantic(text).map(seg => (seg.kind === 'plain' ? seg.text : `*${seg.text}*`)).join('');
+}
+export const cueClues = (qs) => qs.map(q => ({ ...q, clue: cueView(q.clue) }));
 
 // Generate at the higher stage so Stage-5 sub-ops on shared topics
 // (Algebra/Geometry/Financial/Statistics) also fire.
 export function genStage5({ topic, difficulty, count = 8, seed, subOpsFilter = null }) {
-    return generateMathsQuestions({
+    return cueClues(generateMathsQuestions({
         subTopic: topic, difficulty, count, seed, subOpsFilter,
         stage: 'Stage 5', includePath: true,
-    });
+    }));
 }
 
 export function approxEqual(a, b, tol = 1e-6) {

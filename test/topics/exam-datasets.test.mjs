@@ -5,7 +5,10 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions as generateRaw } from '../../generators/mathsQuestionGen.js';
+import { cueClues, cueView } from '../_helpers.mjs';
+// Clue text is read through cueView (cue markup is presentation only).
+const generateMathsQuestions = (opts) => cueClues(generateRaw(opts));
 import { EXAM_OPS } from '../../generators/exam/datasets.js';
 import { mulberry32 } from '../../generators/genUtils.js';
 import { VALID_DIAGRAMS } from '../_helpers.mjs';
@@ -284,7 +287,7 @@ test('stem-leaf even-count variant: median (average of the two middle scores) an
             } else {
                 const { mode } = modeOf(sorted);
                 assert.ok(mode !== null, 'mode unique');
-                assert.ok(/Add the \*mode\* and the \*median\*\./.test(q.clue), `seed${seed}: Hard wording`);
+                assert.ok(/Add the \*mode\* and the \*median\*\./.test(cueView(q.clue)), `seed${seed}: Hard wording`);
                 assert.ok(close(Number(q.answer), mode + expectedMed), `seed${seed}: ${q.answer} vs ${mode + expectedMed}`);
                 hard++;
             }

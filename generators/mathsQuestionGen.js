@@ -628,7 +628,7 @@ function genIntegers(rng, diff, allowedOps) {
         }
         const clue = rc(rng, [
             `${rc(rng, CALC_VERBS)} $${a} + ${b}$`,
-            `Find the *sum* of $${a}$ and $${b}$`,
+            `Find the {{constraint:sum}} of $${a}$ and $${b}$`,
             `What is the total of $${a}$ and $${b}$?`,
             `Add $${a}$ to $${b}$`,
             `${rc(rng, CALC_VERBS)} $${a} + ${b}$`,
@@ -706,7 +706,7 @@ function genIntegers(rng, diff, allowedOps) {
         }
         const clue = rc(rng, [
             `${rc(rng, CALC_VERBS)} $${a} - ${b}$`,
-            `Find the *difference* between $${a}$ and $${b}$`,
+            `Find the difference between $${a}$ and $${b}$`,
             `Subtract $${b}$ from $${a}$`,
             `What is $${a}$ minus $${b}$?`,
             `${rc(rng, CALC_VERBS)} $${a} - ${b}$`,
@@ -769,7 +769,7 @@ function genIntegers(rng, diff, allowedOps) {
             `${rc(rng, MULT_VERBS)} $${a} \\times ${b}$`,
             `Multiply $${a}$ by $${b}$`,
             `What is $${a}$ multiplied by $${b}$?`,
-            `Find the *product* of $${a}$ and $${b}$`,
+            `Find the product of $${a}$ and $${b}$`,
         ]);
         return { clue, answer: String(a * b), worked: `$${a} \\times ${b} = ${a * b}$` };
     }
@@ -824,7 +824,7 @@ function genIntegers(rng, diff, allowedOps) {
             `${rc(rng, DIV_VERBS)} $${b * ans} \\div ${b}$`,
             `Divide $${b * ans}$ by $${b}$`,
             `What is $${b * ans}$ divided by $${b}$?`,
-            `Find the *quotient* of $${b * ans}$ and $${b}$`,
+            `Find the quotient of $${b * ans}$ and $${b}$`,
         ]);
         return { clue, answer: String(ans), worked: `$${b * ans} \\div ${b} = ${ans}$` };
     }
@@ -952,7 +952,7 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
             `${rc(rng, DIV_VERBS)} $${dividend} \\div ${b2}$`,
             `Divide $${dividend}$ by $${b2}$`,
             `What is $${dividend}$ divided by $${b2}$?`,
-            `Find the *quotient* of $${dividend}$ and $${b2}$`,
+            `Find the quotient of $${dividend}$ and $${b2}$`,
         ]);
         return { clue: ph2, answer: String(ans2), worked: `$${dividend} \\div ${b2} = ${ans2}$` };
     }
@@ -1071,7 +1071,7 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         const p2 = dollars2 + cents2 / 100;
         const total = round(p1 + p2, 2);
         const ph3 = rc(rng, [
-            `A shopper buys items costing $\\$${fixedHU(p1, 2)}$ and $\\$${fixedHU(p2, 2)}$. Find the *total*.`,
+            `A shopper buys items costing $\\$${fixedHU(p1, 2)}$ and $\\$${fixedHU(p2, 2)}$. Find the {{constraint:total}}.`,
             `Add $\\$${fixedHU(p1, 2)}$ and $\\$${fixedHU(p2, 2)}$`,
             `What is the total cost of items priced $\\$${fixedHU(p1, 2)}$ and $\\$${fixedHU(p2, 2)}$?`,
         ]);
@@ -1172,9 +1172,9 @@ function genDecimals(rng, diff, allowedOps, _depth = 0) {
         { unit: 'litre', item: 'paint' },
     ]);
     const ph3h = rc(rng, [
-        `$${len}$ ${unit3}s of ${item3} cost $\\$${rate}$ per ${unit3}. Find the *total cost*.`,
+        `$${len}$ ${unit3}s of ${item3} cost $\\$${rate}$ per ${unit3}. Find the total cost.`,
         `Calculate the cost of $${len}$ ${unit3}s of ${item3} at $\\$${rate}$ per ${unit3}.`,
-        `Find the *total cost* of $${len}$ ${unit3}s of ${item3} at $\\$${rate}$ per ${unit3}.`,
+        `Find the total cost of $${len}$ ${unit3}s of ${item3} at $\\$${rate}$ per ${unit3}.`,
     ]);
     return { clue: ph3h, answer: String(cost3), answerDisplay: `$${money(cost3)}`, worked: `$${len} \\times ${rate} = ${cost3}$` };
 }
@@ -1316,9 +1316,9 @@ function _genMeasurementError(rng, diff) {
     const absErr = round(unit / 2, 3);
     if (diff === 'Easy' || (diff === 'Medium' && rng() < 0.5)) {
         const phAbs = rc(rng, [
-            `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. State the *absolute error* of this measurement.`,
-            `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Find the *absolute error*.`,
-            `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. What is the *absolute error* of this measurement?`,
+            `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. State the {{concept:absolute error}} of this measurement.`,
+            `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Find the {{concept:absolute error}}.`,
+            `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. What is the {{concept:absolute error}} of this measurement?`,
         ]);
         return { clue: phAbs,
             answer: String(absErr), answerDisplay: `$${absErr}\\text{ ${u}}$`,
@@ -1327,17 +1327,17 @@ function _genMeasurementError(rng, diff) {
     if (diff !== 'Hard') {
         // upper / lower limits
         const lower = round(measured - absErr, 3);
-        return { clue: `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. State the *lower limit* of the true ${noun}.`,
+        return { clue: `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. State the lower limit of the true ${noun}.`,
             answer: String(lower), answerDisplay: `$${lower}\\text{ ${u}}$`,
             worked: `Lower limit $= ${measured} - ${absErr} = ${lower}\\text{ ${u}}$` };
     }
     // Hard: percentage error
     const pct = round(absErr / measured * 100, 2);
     const phPct = rc(rng, [
-        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Calculate the *percentage error*, to 2 d.p.`,
-        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Find the *percentage error*, correct to 2 d.p.`,
-        `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Work out the *percentage error* to 2 d.p.`,
-        `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. Determine the *percentage error*, to 2 decimal places.`,
+        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Calculate the {{concept:percentage error}}, to 2 d.p.`,
+        `A ${noun} is measured as $${measured}\\text{ ${u}}$ to the ${label}. Find the {{concept:percentage error}}, correct to 2 d.p.`,
+        `A ${noun} is recorded as $${measured}\\text{ ${u}}$ to the ${label}. Work out the {{concept:percentage error}} to 2 d.p.`,
+        `A ${noun} is given as $${measured}\\text{ ${u}}$ to the ${label}. Determine the {{concept:percentage error}}, to 2 decimal places.`,
     ]);
     return { clue: phPct,
         answer: String(pct), answerDisplay: `$${pct}\\%$`,
@@ -1393,14 +1393,14 @@ function genRounding(rng, diff, allowedOps) {
             const dir1 = frac >= 5 ? '≥ 5, round up' : '< 5, round down';
             if (rng() < 0.3) {
                 const ctx = rc(rng, [
-                    `A bag of flour weighs $${n}$ kg. Round this to the nearest *whole number*.`,
-                    `A runner completes a lap in $${n}$ seconds. Round to the nearest *whole number*.`,
-                    `A plank is $${n}$ m long. Round the length to the nearest *whole number*.`,
+                    `A bag of flour weighs $${n}$ kg. Round this to the nearest {{constraint:whole number}}.`,
+                    `A runner completes a lap in $${n}$ seconds. Round to the nearest {{constraint:whole number}}.`,
+                    `A plank is $${n}$ m long. Round the length to the nearest {{constraint:whole number}}.`,
                 ]);
                 return { clue: ctx, answer: String(Math.round(n)), worked: `$${n} \\to ${Math.round(n)}$ (tenths digit $${frac}$ ${dir1})` };
             }
             const ph = rc(rng, [
-                `Round $${n}$ to the nearest *whole number*`,
+                `Round $${n}$ to the nearest {{constraint:whole number}}`,
                 `Write $${n}$ as a whole number (rounded)`,
             ]);
             return { clue: ph, answer: String(Math.round(n)), worked: `$${n} \\to ${Math.round(n)}$ (tenths digit $${frac}$ ${dir1})` };
@@ -1443,7 +1443,7 @@ function genRounding(rng, diff, allowedOps) {
             const sfLabel = `${sfE} significant figure${sfE > 1 ? 's' : ''}`;
             const sfShort = `${sfE} s.f.`;
             const orderAboveE = Math.pow(10, String(nE).length);            // 10^(number of digits)
-            const edgeE = ansSf >= orderAboveE ? ' *Note: trailing zeros are not significant.*' : '';
+            const edgeE = ansSf >= orderAboveE ? ' Note: trailing zeros are not significant.' : '';
             const decSf = Math.floor(nE / (factorE / 10)) % 10;
             const dirSf = decSf >= 5 ? '≥ 5, round up' : '< 5, round down';
             const worked = `$${nE} \\to ${ansSf}$ (next digit $${decSf}$ ${dirSf})`;
@@ -1455,7 +1455,7 @@ function genRounding(rng, diff, allowedOps) {
                 return { clue: ctx, answer: String(ansSf), worked };
             }
             const phSf = rc(rng, [
-                `Round $${nE}$ to *${sfLabel}*${edgeE}`,
+                `Round $${nE}$ to ${sfLabel}${edgeE}`,
                 `Write $${nE}$ correct to ${sfLabel}${edgeE}`,
                 `Express $${nE}$ to ${sfShort}${edgeE}`,
                 `Round $${nE}$ to ${sfShort}${edgeE}`,
@@ -1501,9 +1501,9 @@ function genRounding(rng, diff, allowedOps) {
             const display = fixedHU(n, 2);
             const { deciding: deciding1, answer: ans1dp, dir: dir1dp } = roundHalfUp(scaled1, 1);
             const ph = rc(rng, [
-                `Round $${display}$ to *1 decimal place*`,
-                `Write $${display}$ correct to *1 decimal place*`,
-                `Express $${display}$ to *1 decimal place*`,
+                `Round $${display}$ to {{constraint:1 decimal place}}`,
+                `Write $${display}$ correct to {{constraint:1 decimal place}}`,
+                `Express $${display}$ to {{constraint:1 decimal place}}`,
             ]);
             return { clue: ph, answer: ans1dp, worked: `$${display} \\to ${ans1dp}$ (2nd d.p. digit $${deciding1}$ ${dir1dp})` };
         }
@@ -1513,8 +1513,8 @@ function genRounding(rng, diff, allowedOps) {
             const display = fixedHU(n, 3);
             const { deciding: deciding2, answer: ans2dp, dir: dir2dp } = roundHalfUp(scaled2, 2);
             const ph = rc(rng, [
-                `Round $${display}$ to *2 decimal places*`,
-                `Write $${display}$ correct to *2 decimal places*`,
+                `Round $${display}$ to 2 decimal places`,
+                `Write $${display}$ correct to 2 decimal places`,
                 `Express $${display}$ to 2 d.p.`,
             ]);
             return { clue: ph, answer: ans2dp, worked: `$${display} \\to ${ans2dp}$ (3rd d.p. digit $${deciding2}$ ${dir2dp})` };
@@ -1533,9 +1533,9 @@ function genRounding(rng, diff, allowedOps) {
                 return { clue: ctx, answer: String(ans), ...moneyAnswer(ctx, ans, { whole: true }), worked: `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$` };
             }
             const ph = rc(rng, [
-                `*Estimate* $${a} \\times ${b}$ by rounding each number to the nearest $10$`,
+                `{{constraint:Estimate}} $${a} \\times ${b}$ by rounding each number to the nearest $10$`,
                 `By rounding each number to the nearest $10$, estimate $${a} \\times ${b}$`,
-                `Use rounding to the nearest $10$ to *estimate* the product $${a} \\times ${b}$`,
+                `Use rounding to the nearest $10$ to {{constraint:estimate}} the product $${a} \\times ${b}$`,
             ]);
             const worked = `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$`;
             return { clue: ph, answer: String(ans), worked };
@@ -1558,10 +1558,10 @@ function genRounding(rng, diff, allowedOps) {
             const factor = Math.pow(10, Math.floor(Math.log10(n)));
             const ans = Math.round(n / factor) * factor;
             const orderAbove = Math.pow(10, Math.floor(Math.log10(n)) + 1);
-            const edgeNote = ans >= orderAbove ? ' *Note: trailing zeros are not significant.*' : '';
+            const edgeNote = ans >= orderAbove ? ' Note: trailing zeros are not significant.' : '';
             const ph = rc(rng, [
-                `Round $${n}$ to *1 significant figure*${edgeNote}`,
-                `Write $${n}$ correct to *1 significant figure*${edgeNote}`,
+                `Round $${n}$ to 1 significant figure${edgeNote}`,
+                `Write $${n}$ correct to 1 significant figure${edgeNote}`,
                 `Express $${n}$ to 1 s.f.${edgeNote}`,
             ]);
             const d6 = Math.floor(n / (factor / 10)) % 10;
@@ -1626,7 +1626,7 @@ function genRounding(rng, diff, allowedOps) {
         const ans = Math.round(n / factor) * factor;
         const sfLabel = `${sigFigs} significant figure${sigFigs > 1 ? 's' : ''}`;
         const orderAbove = Math.pow(10, Math.floor(Math.log10(n)) + 1);
-        const edgeNote = ans >= orderAbove ? ' *Note: trailing zeros are not significant.*' : '';
+        const edgeNote = ans >= orderAbove ? ' Note: trailing zeros are not significant.' : '';
         const decidingSf = Math.floor(n / (factor / 10)) % 10;
         const dirSf = decidingSf >= 5 ? '≥ 5, round up' : '< 5, round down';
         const ph = rc(rng, [
@@ -1643,8 +1643,8 @@ function genRounding(rng, diff, allowedOps) {
             const ra = Math.round(a / 10) * 10, rb = Math.round(b / 10) * 10, rcc = Math.round(c / 10) * 10;
             const ans = ra * rb + rcc;
             const ph = rc(rng, [
-                `*Estimate* $${a} \\times ${b} + ${c}$ by rounding each number to the nearest $10$`,
-                `Use rounding to *estimate* the value of $${a} \\times ${b} + ${c}$, rounding each number to the nearest $10$ first`,
+                `{{constraint:Estimate}} $${a} \\times ${b} + ${c}$ by rounding each number to the nearest $10$`,
+                `Use rounding to {{constraint:estimate}} the value of $${a} \\times ${b} + ${c}$, rounding each number to the nearest $10$ first`,
             ]);
             return { clue: ph, answer: String(ans), worked: `$${a} \\times ${b} + ${c} \\approx ${ra} \\times ${rb} + ${rcc} = ${ans}$` };
         }
@@ -1664,7 +1664,7 @@ function genRounding(rng, diff, allowedOps) {
         const rD = j * q * 100, rd = j * 10;
         const ans = rD / rd;
         const ph = rc(rng, [
-            `*Estimate* $${D} \\div ${d}$ by first rounding each number to 1 significant figure`,
+            `{{constraint:Estimate}} $${D} \\div ${d}$ by first rounding each number to 1 significant figure`,
             `Round $${D}$ and $${d}$ to 1 significant figure, then estimate $${D} \\div ${d}$`,
         ]);
         return { clue: ph, answer: String(ans), worked: `$${D} \\to ${rD}$ and $${d} \\to ${rd}$, so $\\approx ${rD} \\div ${rd} = ${ans}$` };
@@ -1676,8 +1676,8 @@ function genRounding(rng, diff, allowedOps) {
     const deciding3sf = Math.floor(n3sf / (f3 / 10)) % 10;
     const dir3sf = deciding3sf >= 5 ? '≥ 5, round up' : '< 5, round down';
     const ph3sf = rc(rng, [
-        `Round $${n3sf}$ to *3 significant figures*`,
-        `Write $${n3sf}$ correct to *3 significant figures*`,
+        `Round $${n3sf}$ to 3 significant figures`,
+        `Write $${n3sf}$ correct to 3 significant figures`,
         `Express $${n3sf}$ to 3 s.f.`,
     ]);
     return { clue: ph3sf, answer: String(ans3sf), worked: `$${n3sf} \\to ${ans3sf}$ (4th s.f. $${deciding3sf}$ ${dir3sf})` };
@@ -1756,7 +1756,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 // Shaded fraction model: name the fraction, then simplify.
                 const g0 = gcd(num, den);
                 const inl = (den / g0) === 1 ? String(num / g0) : `\\frac{${num / g0}}{${den / g0}}`;
-                return { clue: rc(rng, ['What fraction of the shape is shaded? Write your answer in *simplest form*.', 'Write the shaded part as a fraction in *lowest terms*.']),
+                return { clue: rc(rng, ['What fraction of the shape is shaded? Write your answer in {{constraint:simplest form}}.', 'Write the shaded part as a fraction in {{constraint:lowest terms}}.']),
                     answer: ans, worked: `$\\frac{${num}}{${den}} = \\frac{${num}\\div${g0}}{${den}\\div${g0}} = ${inl}$`,
                     diagram: { type: 'fraction', essential: true, kind: rc(rng, ['bar', 'pie']), parts: den, shaded: num } };
             }
@@ -1764,7 +1764,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 `Simplify $\\frac{${num}}{${den}}$`,
                 `Write $\\frac{${num}}{${den}}$ in its {{constraint:simplest form}}`,
                 `Express $\\frac{${num}}{${den}}$ in {{constraint:lowest terms}}`,
-                `Reduce $\\frac{${num}}{${den}}$ to its *simplest form*`,
+                `Reduce $\\frac{${num}}{${den}}$ to its {{constraint:simplest form}}`,
             ]);
             const g = gcd(num, den);
             const inlineSimp = (den/g) === 1 ? String(num/g) : `\\frac{${num/g}}{${den/g}}`;
@@ -1850,9 +1850,9 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 const numC = ri(rng, 1, denC - 1);
                 const improperAns = wholeC * denC + numC;
                 const ph = rc(rng, [
-                    `Convert $${wholeC}\\frac{${numC}}{${denC}}$ to an *improper fraction*`,
-                    `Write $${wholeC}\\frac{${numC}}{${denC}}$ as an *improper fraction*`,
-                    `Express $${wholeC}\\frac{${numC}}{${denC}}$ as an *improper fraction*`,
+                    `Convert $${wholeC}\\frac{${numC}}{${denC}}$ to an {{constraint:improper fraction}}`,
+                    `Write $${wholeC}\\frac{${numC}}{${denC}}$ as an {{constraint:improper fraction}}`,
+                    `Express $${wholeC}\\frac{${numC}}{${denC}}$ as an {{constraint:improper fraction}}`,
                 ]);
                 return { clue: ph, answer: `$\\frac{${improperAns}}{${denC}}$`, worked: `$${wholeC} \\times ${denC} + ${numC} = ${improperAns}$` };
             }
@@ -1860,9 +1860,9 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const num = ri(rng, 1, den - 1);
             const ans = round(num / den, 4);
             const ph = rc(rng, [
-                `Convert $\\frac{${num}}{${den}}$ to a *decimal*`,
-                `Express $\\frac{${num}}{${den}}$ as a *decimal*`,
-                `Write $\\frac{${num}}{${den}}$ as a *decimal number*`,
+                `Convert $\\frac{${num}}{${den}}$ to a {{constraint:decimal}}`,
+                `Express $\\frac{${num}}{${den}}$ as a {{constraint:decimal}}`,
+                `Write $\\frac{${num}}{${den}}$ as a {{constraint:decimal number}}`,
             ]);
             return { clue: ph, answer: String(ans), worked: `$${num} \\div ${den} = ${ans}$` };
         }
@@ -1872,9 +1872,9 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const num = ri(rng, 1, den - 1);
             const pct = num * (100 / den);
             const ph = rc(rng, [
-                `Convert $\\frac{${num}}{${den}}$ to a *percentage*`,
-                `Express $\\frac{${num}}{${den}}$ as a *percentage*`,
-                `Write $\\frac{${num}}{${den}}$ as a *percentage*`,
+                `Convert $\\frac{${num}}{${den}}$ to a {{concept:percentage}}`,
+                `Express $\\frac{${num}}{${den}}$ as a {{concept:percentage}}`,
+                `Write $\\frac{${num}}{${den}}$ as a {{concept:percentage}}`,
             ]);
             return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${num}}{${den}} \\times 100 = ${pct}\\%$` };
         }
@@ -1886,9 +1886,9 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const { n: sn, d: sd } = simplify(numRem, denM);
         const mixedAns = sd === 1 ? `${wholeM + sn}` : `${wholeM} ${sn}/${sd}`;
         const ph3 = rc(rng, [
-            `Write $\\frac{${improper}}{${denM}}$ as a *mixed number*`,
-            `Convert $\\frac{${improper}}{${denM}}$ to a *mixed number*`,
-            `Express $\\frac{${improper}}{${denM}}$ as a *mixed number*`,
+            `Write $\\frac{${improper}}{${denM}}$ as a {{constraint:mixed number}}`,
+            `Convert $\\frac{${improper}}{${denM}}$ to a {{constraint:mixed number}}`,
+            `Express $\\frac{${improper}}{${denM}}$ as a {{constraint:mixed number}}`,
         ]);
         return { clue: ph3, answer: mixedAns, worked: `$${improper} \\div ${denM} = ${wholeM}$ remainder $${numRem}$` };
     }
@@ -2019,7 +2019,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         if (typeE === -1) return null;
         if (typeE === 2 && rng() < 0.35) {
             const shaded = ri(rng, 5, 95);
-            return { clue: rc(rng, ['What percentage of the grid is shaded?', 'The hundred-square is partly shaded. What *percentage* is shaded?']),
+            return { clue: rc(rng, ['What percentage of the grid is shaded?', 'The hundred-square is partly shaded. What {{concept:percentage}} is shaded?']),
                 answer: String(shaded), answerDisplay: `${shaded}%`,
                 worked: `$${shaded}$ of the $100$ squares are shaded, so $${shaded}\\%$.`,
                 diagram: { type: 'fraction', essential: true, kind: 'grid', shaded } };
@@ -2129,9 +2129,9 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const wholeD = ri(rng, 1, 20) * (denomD[pctD] || 10);
         const saleAns = Math.round(wholeD * (1 - pctD / 100));
         const phD = rc(rng, [
-            `A $\\$${wholeD}$ item is reduced by $${pctD}\\%$. Find the *sale price*.`,
+            `A $\\$${wholeD}$ item is reduced by $${pctD}\\%$. Find the {{concept:sale price}}.`,
             `Calculate the price after a $${pctD}\\%$ discount on $\\$${wholeD}$.`,
-            `A discount of $${pctD}\\%$ is applied to $\\$${wholeD}$. What is the *final price*?`,
+            `A discount of $${pctD}\\%$ is applied to $\\$${wholeD}$. What is the final price?`,
         ]);
         const discAmtE = Math.round(wholeD * pctD / 100);
         return { clue: phD, answer: String(saleAns), answerDisplay: `$${money(saleAns)}`, worked: `$${wholeD} - ${discAmtE} = ${saleAns}$` };
@@ -2204,7 +2204,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const phDec = rc(rng, [
             `Decrease $${origDec}$ by $${pctDec}\\%$`,
             `${ctxDec === 'attendance' ? 'An' : 'A'} ${ctxDec} of ${ctxAmt} is reduced by $${pctDec}\\%$. Find the new ${ctxDec}.`,
-            `A $\\$${origDec}$ item is discounted by $${pctDec}\\%$. Find the *sale price*.`,
+            `A $\\$${origDec}$ item is discounted by $${pctDec}\\%$. Find the {{concept:sale price}}.`,
             `Calculate the result of decreasing $${origDec}$ by $${pctDec}\\%$`,
         ]);
         const multDec = (100 - pctDec) / 100;
@@ -2235,12 +2235,12 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
         if (!Number.isInteger(newVal) || newVal <= 0) return genPercentages(rng, diff, allowedOps, _depth + 1);
         const ph = goUp
             ? rc(rng, [
-                `A price rises from $\\$${orig}$ to $\\$${newVal}$. What is the *percentage increase*?`,
-                `Calculate the *percentage increase* from $\\$${orig}$ to $\\$${newVal}$.`,
+                `A price rises from $\\$${orig}$ to $\\$${newVal}$. What is the {{concept:percentage increase}}?`,
+                `Calculate the {{concept:percentage increase}} from $\\$${orig}$ to $\\$${newVal}$.`,
               ])
             : rc(rng, [
-                `A price falls from $\\$${orig}$ to $\\$${newVal}$. What is the *percentage decrease*?`,
-                `Calculate the *percentage decrease* from $\\$${orig}$ to $\\$${newVal}$.`,
+                `A price falls from $\\$${orig}$ to $\\$${newVal}$. What is the {{concept:percentage decrease}}?`,
+                `Calculate the {{concept:percentage decrease}} from $\\$${orig}$ to $\\$${newVal}$.`,
               ]);
         const change = Math.abs(newVal - orig);
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${change}}{${orig}} \\times 100 = ${pct}\\%$` };
@@ -3498,8 +3498,8 @@ function _genStemLeaf(rng, diff, _depth = 0) {
         // one direct step: read a count or an end value straight off the plot
         const k = rc(rng, ['count', 'min', 'max']);
         if (k === 'count') return out(`${intro} How many data values are shown in the plot?`, n, `Count every leaf on the plot: $${n}$ values.`);
-        if (k === 'min') return out(`${intro} What is the *smallest* value shown?`, data[0], `The first leaf on the top row gives the smallest value, $${data[0]}$.`);
-        return out(`${intro} What is the *largest* value shown?`, data[n - 1], `The last leaf on the bottom row gives the largest value, $${data[n - 1]}$.`);
+        if (k === 'min') return out(`${intro} What is the {{constraint:smallest}} value shown?`, data[0], `The first leaf on the top row gives the smallest value, $${data[0]}$.`);
+        return out(`${intro} What is the {{constraint:largest}} value shown?`, data[n - 1], `The last leaf on the bottom row gives the largest value, $${data[n - 1]}$.`);
     }
 
     if (diff === 'Hard') {
@@ -3516,18 +3516,18 @@ function _genStemLeaf(rng, diff, _depth = 0) {
             const sub = data.filter(v => v >= T);
             if (sub.length < 2) return _genStemLeaf(rng, diff, _depth + 1);
             const r = sub[sub.length - 1] - sub[0];
-            return out(`${intro} Work out the *range* of the data values that are at least $${T}$.`, r,
+            return out(`${intro} Work out the {{concept:range}} of the data values that are at least $${T}$.`, r,
                 `Values $\\geq ${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
         }
         if (modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
-        return out(`${intro} Add the *mode* and the *median*.`, modes[0] + median,
+        return out(`${intro} Add the {{concept:mode}} and the {{concept:median}}.`, modes[0] + median,
             `Mode $= ${modes[0]}$ and median $= ${median}$, so $${modes[0]} + ${median} = ${modes[0] + median}$.`);
     }
 
     // Medium: the standard skill — median, range or mode
     const want = rc(rng, ['median', 'range', 'mode']);
     if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
-    const stem = `${intro} Find the *${want}*.`;
+    const stem = `${intro} Find the {{concept:${want}}}.`;
     const ans = want === 'median' ? median : want === 'range' ? range : modes[0];
     const worked = want === 'median'
         ? `With $${n}$ ordered values, the median is the middle (${(n + 1) / 2}th) value $= ${median}$.`
@@ -3558,25 +3558,25 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     // Real-world narrative wrappers (30% chance per question)
     const STAT_STORIES = {
         mean: [
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the *mean*.`,
-            (data, ctx) => `The ${ctx} for a week are $${data.join(', ')}$. Calculate the *mean*.`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. What is the *mean*?`,
-            (data, ctx) => `In a class survey, the ${ctx} collected were $${data.join(', ')}$. Find the *mean*.`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the {{concept:mean}}.`,
+            (data, ctx) => `The ${ctx} for a week are $${data.join(', ')}$. Calculate the {{concept:mean}}.`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. What is the {{concept:mean}}?`,
+            (data, ctx) => `In a class survey, the ${ctx} collected were $${data.join(', ')}$. Find the {{concept:mean}}.`,
         ],
         median: [
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the *median*.`,
-            (data, ctx) => `During a week, the ${ctx} were $${data.join(', ')}$. What is the *median*?`,
-            (data, ctx) => `The ${ctx} measured in a study are $${data.join(', ')}$. Find the *median*.`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the {{concept:median}}.`,
+            (data, ctx) => `During a week, the ${ctx} were $${data.join(', ')}$. What is the {{concept:median}}?`,
+            (data, ctx) => `The ${ctx} measured in a study are $${data.join(', ')}$. Find the {{concept:median}}.`,
         ],
         mode: [
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the *mode*.`,
-            (data, ctx) => `The ${ctx} collected were $${data.join(', ')}$. What is the *mode*?`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Identify the *mode*.`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the {{concept:mode}}.`,
+            (data, ctx) => `The ${ctx} collected were $${data.join(', ')}$. What is the {{concept:mode}}?`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Identify the {{concept:mode}}.`,
         ],
         range: [
-            (data, ctx) => `The ${ctx} recorded over several days are $${data.join(', ')}$. Find the *range*.`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Calculate the *range*.`,
-            (data, ctx) => `During an experiment the ${ctx} were $${data.join(', ')}$. What is the *range*?`,
+            (data, ctx) => `The ${ctx} recorded over several days are $${data.join(', ')}$. Find the {{concept:range}}.`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Calculate the {{concept:range}}.`,
+            (data, ctx) => `During an experiment the ${ctx} were $${data.join(', ')}$. What is the {{concept:range}}?`,
         ],
     };
     if (diff === 'Easy') {
@@ -3593,11 +3593,11 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf
                 : rc(rng, [
-                    `Find the *mean* of: $${data.join(', ')}$${pf}`,
-                    `Calculate the *mean* of these ${ctx}: $${data.join(', ')}$${pf}`,
-                    `Determine the *mean* of: $${data.join(', ')}$${pf}`,
-                    `What is the *mean* of $${data.join(', ')}$?${pf}`,
-                    `The ${ctx} recorded are $${data.join(', ')}$. Find the *mean*.${pf}`,
+                    `Find the {{concept:mean}} of: $${data.join(', ')}$${pf}`,
+                    `Calculate the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$${pf}`,
+                    `Determine the {{concept:mean}} of: $${data.join(', ')}$${pf}`,
+                    `What is the {{concept:mean}} of $${data.join(', ')}$?${pf}`,
+                    `The ${ctx} recorded are $${data.join(', ')}$. Find the {{concept:mean}}.${pf}`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
             return { clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
@@ -3608,11 +3608,11 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.median).call(null, data, ctx)
                 : rc(rng, [
-                    `Find the *median* of: $${data.join(', ')}$`,
-                    `State the *median* of these ${ctx}: $${data.join(', ')}$`,
-                    `Determine the *median* of: $${data.join(', ')}$`,
-                    `What is the *median* of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the *median*.`,
+                    `Find the {{concept:median}} of: $${data.join(', ')}$`,
+                    `State the {{concept:median}} of these ${ctx}: $${data.join(', ')}$`,
+                    `Determine the {{concept:median}} of: $${data.join(', ')}$`,
+                    `What is the {{concept:median}} of $${data.join(', ')}$?`,
+                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:median}}.`,
                 ]);
             return { clue: ph, answer: String(data[Math.floor(n / 2)]), worked: `$\\text{median: middle of } ${n} \\text{ values} = ${data[Math.floor(n / 2)]}$` };
         }
@@ -3627,11 +3627,11 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mode).call(null, data, ctx)
                 : rc(rng, [
-                    `Find the *mode* of: $${data.join(', ')}$`,
-                    `State the *mode* of these ${ctx}: $${data.join(', ')}$`,
-                    `Identify the *mode* of: $${data.join(', ')}$`,
-                    `What is the *mode* of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the *mode*.`,
+                    `Find the {{concept:mode}} of: $${data.join(', ')}$`,
+                    `State the {{concept:mode}} of these ${ctx}: $${data.join(', ')}$`,
+                    `Identify the {{concept:mode}} of: $${data.join(', ')}$`,
+                    `What is the {{concept:mode}} of $${data.join(', ')}$?`,
+                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:mode}}.`,
                 ]);
             return { clue: ph, answer: String(mode), worked: `$\\text{mode} = ${mode} \\text{ (appears most often)}$` };
         }
@@ -3646,10 +3646,10 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const q1e = lower4[1], q3e = upper4[1];
             const iqrE = q3e - q1e;
             const phE = rc(rng, [
-                `Find the *interquartile range* of: $${data4.join(', ')}$`,
-                `Calculate the *IQR* of these ${ctx}: $${data4.join(', ')}$`,
-                `Determine the *interquartile range* of: $${data4.join(', ')}$`,
-                `The ${ctx} are $${data4.join(', ')}$. Find the *IQR*.`,
+                `Find the {{concept:interquartile range}} of: $${data4.join(', ')}$`,
+                `Calculate the {{concept:IQR}} of these ${ctx}: $${data4.join(', ')}$`,
+                `Determine the {{concept:interquartile range}} of: $${data4.join(', ')}$`,
+                `The ${ctx} are $${data4.join(', ')}$. Find the {{concept:IQR}}.`,
             ]);
             return { clue: phE, answer: String(iqrE), worked: `$Q_1 = ${q1e},\\; Q_3 = ${q3e},\\; \\text{IQR} = ${q3e} - ${q1e} = ${iqrE}$` };
         }
@@ -3660,10 +3660,10 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const ph3 = rng() < 0.3
             ? rc(rng, STAT_STORIES.range).call(null, data3, ctx)
             : rc(rng, [
-                `Find the *range* of: $${data3.join(', ')}$`,
-                `Calculate the *range* of these ${ctx}: $${data3.join(', ')}$`,
-                `What is the *range* of $${data3.join(', ')}$?`,
-                `The ${ctx} are $${data3.join(', ')}$. Find the *range*.`,
+                `Find the {{concept:range}} of: $${data3.join(', ')}$`,
+                `Calculate the {{concept:range}} of these ${ctx}: $${data3.join(', ')}$`,
+                `What is the {{concept:range}} of $${data3.join(', ')}$?`,
+                `The ${ctx} are $${data3.join(', ')}$. Find the {{concept:range}}.`,
             ]);
         return { clue: ph3, answer: String(range3), worked: `$\\text{range} = ${Math.max(...data3)} - ${Math.min(...data3)} = ${range3}$` };
     }
@@ -3675,11 +3675,11 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.range).call(null, data, ctx)
                 : rc(rng, [
-                    `Find the *range* of: $${data.join(', ')}$`,
-                    `Calculate the *range* of these ${ctx}: $${data.join(', ')}$`,
-                    `Determine the *range* of: $${data.join(', ')}$`,
-                    `What is the *range* of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the *range*.`,
+                    `Find the {{concept:range}} of: $${data.join(', ')}$`,
+                    `Calculate the {{concept:range}} of these ${ctx}: $${data.join(', ')}$`,
+                    `Determine the {{concept:range}} of: $${data.join(', ')}$`,
+                    `What is the {{concept:range}} of $${data.join(', ')}$?`,
+                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:range}}.`,
                 ]);
             return { clue: ph, answer: String(range), worked: `$\\text{range} = ${Math.max(...data)} - ${Math.min(...data)} = ${range}$` };
         }
@@ -3695,11 +3695,11 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mode).call(null, data, ctx)
                 : rc(rng, [
-                    `Identify the *mode* of: $${data.join(', ')}$`,
-                    `State the *mode* of these ${ctx}: $${data.join(', ')}$`,
-                    `Find the *mode* of: $${data.join(', ')}$`,
-                    `What is the *mode* of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the *mode*.`,
+                    `Identify the {{concept:mode}} of: $${data.join(', ')}$`,
+                    `State the {{concept:mode}} of these ${ctx}: $${data.join(', ')}$`,
+                    `Find the {{concept:mode}} of: $${data.join(', ')}$`,
+                    `What is the {{concept:mode}} of $${data.join(', ')}$?`,
+                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:mode}}.`,
                 ]);
             return { clue: ph, answer: String(mode), worked: `$\\text{mode} = ${mode} \\text{ (appears most often)}$` };
         }
@@ -3716,10 +3716,10 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf2
                 : rc(rng, [
-                    `Calculate the *mean* of: $${data.join(', ')}$${pf2}`,
-                    `Find the *mean* of these ${ctx}: $${data.join(', ')}$${pf2}`,
-                    `Determine the *mean* of: $${data.join(', ')}$${pf2}`,
-                    `The ${ctx} are $${data.join(', ')}$. Calculate the *mean*.${pf2}`,
+                    `Calculate the {{concept:mean}} of: $${data.join(', ')}$${pf2}`,
+                    `Find the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$${pf2}`,
+                    `Determine the {{concept:mean}} of: $${data.join(', ')}$${pf2}`,
+                    `The ${ctx} are $${data.join(', ')}$. Calculate the {{concept:mean}}.${pf2}`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
             return { clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
@@ -3738,14 +3738,14 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const pf3 = fOn3 ? ' Use $\\overline{x} = \\text{sum} \\div n$.' : '';
             const ph3 = rng() < 0.3
                 ? rc(rng, [
-                    `${dataIntro(rng, ctx)} ${ctx} of $${known3.join(', ')}$ and one more value is missing. The *mean* is $${mean3}$. Find the missing value.${pf3}`,
-                    ...(dataKind(ctx) === 'scored' ? [`In ${n3} tests, ${n3 - 1} results are $${known3.join(', ')}$. The *mean* is $${mean3}$. What is the missing result?${pf3}`] : []),
+                    `${dataIntro(rng, ctx)} ${ctx} of $${known3.join(', ')}$ and one more value is missing. The {{concept:mean}} is $${mean3}$. Find the missing value.${pf3}`,
+                    ...(dataKind(ctx) === 'scored' ? [`In ${n3} tests, ${n3 - 1} results are $${known3.join(', ')}$. The {{concept:mean}} is $${mean3}$. What is the missing result?${pf3}`] : []),
                 ])
                 : rc(rng, [
-                    `The *mean* of $${display3}$ is $${mean3}$. Find the missing value.${pf3}`,
-                    `${n3} ${ctx} have a *mean* of $${mean3}$. ${n3 - 1} are $${known3.join(', ')}$. Find the missing value.${pf3}`,
-                    `Find the missing number if the *mean* of $${display3}$ is $${mean3}$.${pf3}`,
-                    `The *mean* of these values is $${mean3}$: $${display3}$. What is the missing value?${pf3}`,
+                    `The {{concept:mean}} of $${display3}$ is $${mean3}$. Find the missing value.${pf3}`,
+                    `${n3} ${ctx} have a {{concept:mean}} of $${mean3}$. ${n3 - 1} are $${known3.join(', ')}$. Find the missing value.${pf3}`,
+                    `Find the missing number if the {{concept:mean}} of $${display3}$ is $${mean3}$.${pf3}`,
+                    `The {{concept:mean}} of these values is $${mean3}$: $${display3}$. What is the missing value?${pf3}`,
                 ]);
             return { clue: ph3, answer: String(missing3), worked: `$\\text{missing} = ${mean3} \\times ${n3} - (${known3.join(' + ')}) = ${missing3}$` };
         }
@@ -3757,9 +3757,9 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const iqr = q3 - q1;
             if (iqr <= 0) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
             const ph = rc(rng, [
-                `Find the *interquartile range* of: $${data.join(', ')}$`,
-                `Calculate the *IQR* of these ${ctx}: $${data.join(', ')}$`,
-                `The ${ctx} are $${data.join(', ')}$. Find the *interquartile range*.`,
+                `Find the {{concept:interquartile range}} of: $${data.join(', ')}$`,
+                `Calculate the {{concept:IQR}} of these ${ctx}: $${data.join(', ')}$`,
+                `The ${ctx} are $${data.join(', ')}$. Find the {{concept:interquartile range}}.`,
             ]);
             return { clue: ph, answer: String(iqr), worked: `$Q_1 = ${q1},\\; Q_3 = ${q3},\\; \\text{IQR} = ${q3} - ${q1} = ${iqr}$` };
         }
@@ -3770,10 +3770,10 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const ph4 = rng() < 0.3
             ? rc(rng, STAT_STORIES.median).call(null, data4, ctx)
             : rc(rng, [
-                `Find the *median* of: $${data4.join(', ')}$`,
-                `Calculate the *median* of these ${ctx}: $${data4.join(', ')}$`,
-                `Determine the *median* of: $${data4.join(', ')}$`,
-            `The ${ctx} are $${data4.join(', ')}$. Find the *median*.`,
+                `Find the {{concept:median}} of: $${data4.join(', ')}$`,
+                `Calculate the {{concept:median}} of these ${ctx}: $${data4.join(', ')}$`,
+                `Determine the {{concept:median}} of: $${data4.join(', ')}$`,
+            `The ${ctx} are $${data4.join(', ')}$. Find the {{concept:median}}.`,
         ]);
         return { clue: ph4, answer: String(med4), worked: `$\\text{median} = (${data4[n4/2-1]} + ${data4[n4/2]}) \\div 2 = ${med4}$` };
     }
@@ -3790,14 +3790,14 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         if (iqr <= 0) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
         const ph = rng() < 0.3
             ? rc(rng, [
-                `A class of ${n0} students recorded ${ctx} of $${data.join(', ')}$. Find the *interquartile range*.`,
-                `In a study, the ${ctx} were $${data.join(', ')}$. Calculate the *IQR*.`,
+                `A class of ${n0} students recorded ${ctx} of $${data.join(', ')}$. Find the {{concept:interquartile range}}.`,
+                `In a study, the ${ctx} were $${data.join(', ')}$. Calculate the {{concept:IQR}}.`,
             ])
             : rc(rng, [
-                `Find the *interquartile range* of: $${data.join(', ')}$`,
-                `Calculate the *IQR* of these ${ctx}: $${data.join(', ')}$`,
-                `Determine the *interquartile range* of: $${data.join(', ')}$`,
-                `The ${ctx} are $${data.join(', ')}$. Find the *IQR*.`,
+                `Find the {{concept:interquartile range}} of: $${data.join(', ')}$`,
+                `Calculate the {{concept:IQR}} of these ${ctx}: $${data.join(', ')}$`,
+                `Determine the {{concept:interquartile range}} of: $${data.join(', ')}$`,
+                `The ${ctx} are $${data.join(', ')}$. Find the {{concept:IQR}}.`,
             ]);
         return { clue: ph, answer: String(iqr), worked: `$Q_1 = ${q1}, Q_3 = ${q3}, \\text{IQR} = ${q3} - ${q1} = ${iqr}$` };
     }
@@ -3808,10 +3808,10 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const ph = rng() < 0.3
             ? rc(rng, STAT_STORIES.median).call(null, data, ctx)
             : rc(rng, [
-                `Find the *median* of: $${data.join(', ')}$`,
-                `Calculate the *median* of these ${ctx}: $${data.join(', ')}$`,
-                `Determine the *median* of: $${data.join(', ')}$`,
-                `The ${ctx} are $${data.join(', ')}$. Find the *median*.`,
+                `Find the {{concept:median}} of: $${data.join(', ')}$`,
+                `Calculate the {{concept:median}} of these ${ctx}: $${data.join(', ')}$`,
+                `Determine the {{concept:median}} of: $${data.join(', ')}$`,
+                `The ${ctx} are $${data.join(', ')}$. Find the {{concept:median}}.`,
             ]);
         return { clue: ph, answer: String(med), worked: `$\\text{median} = (${data[n/2-1]} + ${data[n/2]}) \\div 2 = ${med}$` };
     }
@@ -3827,14 +3827,14 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const display2 = [...known2, '?'].join(', ');
         const ph2 = rng() < 0.3
             ? rc(rng, [
-                `A team records ${ctx} of $${known2.join(', ')}$ and one missing result. The *mean* is $${mean2}$. Find the missing value.`,
-                `In ${n2} experiments, ${n2 - 1} ${ctx} are $${known2.join(', ')}$. The *mean* is $${mean2}$. Find the missing value.`,
+                `A team records ${ctx} of $${known2.join(', ')}$ and one missing result. The {{concept:mean}} is $${mean2}$. Find the missing value.`,
+                `In ${n2} experiments, ${n2 - 1} ${ctx} are $${known2.join(', ')}$. The {{concept:mean}} is $${mean2}$. Find the missing value.`,
             ])
             : rc(rng, [
-                `The *mean* of $${display2}$ is $${mean2}$. Find the missing value.`,
-                `Find the missing value if the *mean* of $${display2}$ is $${mean2}$.`,
-                `The *mean* of these ${ctx} is $${mean2}$: $${display2}$. What is the missing value?`,
-                `Determine the missing value given that the *mean* of $${display2}$ is $${mean2}$.`,
+                `The {{concept:mean}} of $${display2}$ is $${mean2}$. Find the missing value.`,
+                `Find the missing value if the {{concept:mean}} of $${display2}$ is $${mean2}$.`,
+                `The {{concept:mean}} of these ${ctx} is $${mean2}$: $${display2}$. What is the missing value?`,
+                `Determine the missing value given that the {{concept:mean}} of $${display2}$ is $${mean2}$.`,
             ]);
         return { clue: ph2, answer: String(missing2), worked: `$\\text{missing} = ${mean2} \\times ${n2} - (${known2.join(' + ')}) = ${missing2}$` };
     }
@@ -3852,9 +3852,9 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const newMean = newSum / (n3 + 1);
         if (!Number.isInteger(newMean)) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
         const ph3 = rc(rng, [
-            `The ${ctx} are $${data.join(', ')}$. A new value of $${extra}$ is added. Find the new *mean*.`,
-            `Given the data $${data.join(', ')}$, a value of $${extra}$ is added. Calculate the new *mean*.`,
-            `The *mean* of $${data.join(', ')}$ changes when $${extra}$ is included. Find the new *mean*.`,
+            `The ${ctx} are $${data.join(', ')}$. A new value of $${extra}$ is added. Find the new {{concept:mean}}.`,
+            `Given the data $${data.join(', ')}$, a value of $${extra}$ is added. Calculate the new {{concept:mean}}.`,
+            `The {{concept:mean}} of $${data.join(', ')}$ changes when $${extra}$ is included. Find the new {{concept:mean}}.`,
         ]);
         return { clue: ph3, answer: String(newMean), worked: `$\\text{new sum} = ${newSum}, \\text{new mean} = ${newSum} \\div ${n3+1} = ${newMean}$` };
     }
@@ -3877,11 +3877,11 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const rangeT = maxT - minT;
             const rctx = rc(rng, ['daily temperature readings', 'weekly changes in a share price', 'daily changes in a river level']);
             const phR = rc(rng, [
-                `Find the *range* of: $${shownR}$`,
-                `Calculate the *range* of these ${rctx}: $${shownR}$`,
-                `Determine the *range* of: $${shownR}$`,
-                `The ${rctx} recorded are $${shownR}$. What is the *range*?`,
-                `During a trial, the ${rctx} were $${shownR}$. Calculate the *range*.`,
+                `Find the {{concept:range}} of: $${shownR}$`,
+                `Calculate the {{concept:range}} of these ${rctx}: $${shownR}$`,
+                `Determine the {{concept:range}} of: $${shownR}$`,
+                `The ${rctx} recorded are $${shownR}$. What is the {{concept:range}}?`,
+                `During a trial, the ${rctx} were $${shownR}$. Calculate the {{concept:range}}.`,
             ]);
             return { clue: phR, answer: fixedHU((rangeT / 10), 1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${fixedHU((rangeT / 10), 1)}$` };
         }
@@ -3895,10 +3895,10 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const reps4 = 3;
         const data4 = [...others4, ...Array(reps4).fill(mode4)].sort((a, b) => a - b);
         const ph4 = rc(rng, [
-            `Find the *mode* of: $${data4.join(', ')}$`,
-            `Identify the *mode* of these ${ctx}: $${data4.join(', ')}$`,
-            `What is the *mode* of $${data4.join(', ')}$?`,
-            `The ${ctx} are $${data4.join(', ')}$. Find the *mode*.`,
+            `Find the {{concept:mode}} of: $${data4.join(', ')}$`,
+            `Identify the {{concept:mode}} of these ${ctx}: $${data4.join(', ')}$`,
+            `What is the {{concept:mode}} of $${data4.join(', ')}$?`,
+            `The ${ctx} are $${data4.join(', ')}$. Find the {{concept:mode}}.`,
         ]);
         return { clue: ph4, answer: String(mode4), worked: `$\\text{mode} = ${mode4} \\text{ (appears most often)}$` };
     }
@@ -3913,7 +3913,7 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (sumFX % sumF !== 0) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
     const mean5 = sumFX / sumF;
     return {
-        clue: `A frequency table shows the values $${vals5.join(', ')}$ occurring with frequencies $${freqs5.join(', ')}$ respectively. Find the *mean*.`,
+        clue: `A frequency table shows the values $${vals5.join(', ')}$ occurring with frequencies $${freqs5.join(', ')}$ respectively. Find the {{concept:mean}}.`,
         answer: String(mean5), answerDisplay: String(mean5),
         worked: `$\\overline{x} = \\dfrac{${vals5.map((v, i) => `${v}\\times${freqs5[i]}`).join(' + ')}}{${freqs5.join(' + ')}} = \\dfrac{${sumFX}}{${sumF}} = ${mean5}$`,
     };
@@ -3965,8 +3965,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $I = Prn$.' : '';
             const ph = rc(rng, [
-                `Calculate the *simple interest* on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
-                `Find the *simple interest* earned on $\\$${P}$ invested at $${r}\\%$ per year for ${yrs}.${pf}`,
+                `Calculate the {{concept:simple interest}} on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
+                `Find the {{concept:simple interest}} earned on $\\$${P}$ invested at $${r}\\%$ per year for ${yrs}.${pf}`,
                 `Determine the interest on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
             ]);
             const worked = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$`;
@@ -3995,13 +3995,13 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOnE = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
             const pfE = fOnE ? ' Use $A = P(1+r)^n$.' : '';
             const phE = rc(rng, [
-                `Find the *total amount* after $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years.${pfE}`,
-                `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $2$ years. Find the *final value*.${pfE}`,
-                `Calculate the *final value* of $\\$${P}$ compounded at $${r}\\%$ p.a. for $2$ years.${pfE}`,
-                `An amount of $\\$${P}$ earns $${r}\\%$ p.a. compound interest for $2$ years. What is the *total amount* at the end?${pfE}`,
-                `What is the *total amount* when $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years?${pfE}`,
-                `Find the *total amount* on a $\\$${P}$ investment earning $${r}\\%$ p.a. compounded yearly for $2$ years.${pfE}`,
-                `A $\\$${P}$ investment earns $${r}\\%$ p.a. compound interest for $2$ years. Calculate its *total amount*.${pfE}`,
+                `Find the total amount after $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years.${pfE}`,
+                `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $2$ years. Find the final value.${pfE}`,
+                `Calculate the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $2$ years.${pfE}`,
+                `An amount of $\\$${P}$ earns $${r}\\%$ p.a. compound interest for $2$ years. What is the total amount at the end?${pfE}`,
+                `What is the total amount when $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years?${pfE}`,
+                `Find the total amount on a $\\$${P}$ investment earning $${r}\\%$ p.a. compounded yearly for $2$ years.${pfE}`,
+                `A $\\$${P}$ investment earns $${r}\\%$ p.a. compound interest for $2$ years. Calculate its total amount.${pfE}`,
             ]);
             return { clue: phE, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$\\text{Year 1: } ${P} \\times ${1 + r / 100} = \\$${A1}\\; \\text{Year 2: } ${A1} \\times ${1 + r / 100} = \\$${money(A)}$` };
         }
@@ -4041,8 +4041,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $I = Prn$.' : '';
             const ph = rc(rng, [
-                `Calculate the *simple interest* on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
-                `Find the *simple interest* earned on a $\\$${P}$ investment at $${r}\\%$ p.a. over ${yrs}.${pf}`,
+                `Calculate the {{concept:simple interest}} on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
+                `Find the {{concept:simple interest}} earned on a $\\$${P}$ investment at $${r}\\%$ p.a. over ${yrs}.${pf}`,
                 `Determine the interest on $\\$${P}$ at $${r}\\%$ per annum for ${yrs}.${pf}`,
             ]);
             const workedSI = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$`;
@@ -4055,7 +4055,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const sale = round(orig * (1 - pctOff / 100), 2);
             if (!Number.isInteger(sale)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
             const ph = rc(rng, [
-                `A $\\$${orig}$ item is discounted by $${pctOff}\\%$. Find the *sale price*.`,
+                `A $\\$${orig}$ item is discounted by $${pctOff}\\%$. Find the {{concept:sale price}}.`,
                 `An item originally priced at $\\$${orig}$ is on sale at $${pctOff}\\%$ off. What is the sale price?`,
                 `Calculate the sale price of a $\\$${orig}$ item after a $${pctOff}\\%$ discount.`,
             ]);
@@ -4074,17 +4074,17 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const pfM = fOnM ? ' Use $A = P(1+r)^n$.' : '';
             if (rng() < 0.5) {
                 const phA = rc(rng, [
-                    `Calculate the *total amount* after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
-                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${n}$ years. Find the *final value*.${pfM}`,
-                    `Find the *final value* of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
-                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years. Determine the *total amount*.${pfM}`,
+                    `Calculate the total amount after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${n}$ years. Find the final value.${pfM}`,
+                    `Find the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years. Determine the total amount.${pfM}`,
                 ]);
                 return { clue: phA, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}$` };
             }
             const phI = rc(rng, [
-                `Calculate the *interest earned* on $\\$${P}$ invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years.${pfM}`,
-                `How much *compound interest* does $\\$${P}$ earn at $${r}\\%$ p.a. over $${n}$ years?${pfM}`,
-                `Find the *interest earned* on $\\$${P}$ at $${r}\\%$ p.a. compound interest for $${n}$ years.${pfM}`,
+                `Calculate the {{concept:interest earned}} on $\\$${P}$ invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years.${pfM}`,
+                `How much {{concept:compound interest}} does $\\$${P}$ earn at $${r}\\%$ p.a. over $${n}$ years?${pfM}`,
+                `Find the {{concept:interest earned}} on $\\$${P}$ at $${r}\\%$ p.a. compound interest for $${n}$ years.${pfM}`,
             ]);
             return { clue: phI, answer: String(I), answerDisplay: `$${money(I)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}\\; I = A - P = ${money(A)} - ${P} = \\$${money(I)}$` };
         }
@@ -4093,11 +4093,11 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const preGst = round(gstInclusive / 1.1, 2);
         if (!Number.isInteger(preGst)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
         const ph3 = rc(rng, [
-            `A price including $10\\%$ GST is $\\$${gstInclusive}$. Find the *pre-GST* price.`,
-            `An item costs $\\$${gstInclusive}$ including GST. What was the price *before* GST?`,
+            `A price including $10\\%$ GST is $\\$${gstInclusive}$. Find the {{concept:pre-GST}} price.`,
+            `An item costs $\\$${gstInclusive}$ including GST. What was the price {{constraint:before}} GST?`,
             `The GST-inclusive price is $\\$${gstInclusive}$. Calculate the pre-GST price.`,
-            `An item costs $\\$${gstInclusive}$ including $10\\%$ GST. Find the *pre-GST* price.`,
-            `Work out the price *before* GST of an item costing $\\$${gstInclusive}$ including $10\\%$ GST.`,
+            `An item costs $\\$${gstInclusive}$ including $10\\%$ GST. Find the {{concept:pre-GST}} price.`,
+            `Work out the price {{constraint:before}} GST of an item costing $\\$${gstInclusive}$ including $10\\%$ GST.`,
             `What is the pre-GST price of an item that costs $\\$${gstInclusive}$ including $10\\%$ GST?`,
         ]);
         return { clue: ph3, answer: String(preGst), answerDisplay: `$${money(preGst)}`, worked: `$\\$${gstInclusive} \\div 1.1 = \\$${preGst}$` };
@@ -4115,10 +4115,10 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             if (Math.abs(A * 100 - Math.round(A * 100)) > 1e-6) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
             const yrsH = `$${t}$ years`;
             const ph = rc(rng, [
-                `An investment earns $${r}\\%$ p.a. compound interest for ${yrsH}. Its total amount at the end is $\\$${money(A)}$. Find the *principal* (the amount originally invested).${pfH}`,
-                `After ${yrsH} at $${r}\\%$ p.a. compound interest, an investment is worth $\\$${money(A)}$. Calculate the *original amount* invested.${pfH}`,
-                `$\\$${money(A)}$ is the total amount after ${yrsH} of compound interest at $${r}\\%$ p.a. Find the *principal*.${pfH}`,
-                `What sum of money, invested at $${r}\\%$ p.a. compound interest for ${yrsH}, grows to $\\$${money(A)}$? Find the *principal*.${pfH}`,
+                `An investment earns $${r}\\%$ p.a. compound interest for ${yrsH}. Its total amount at the end is $\\$${money(A)}$. Find the {{concept:principal}} (the amount originally invested).${pfH}`,
+                `After ${yrsH} at $${r}\\%$ p.a. compound interest, an investment is worth $\\$${money(A)}$. Calculate the original amount invested.${pfH}`,
+                `$\\$${money(A)}$ is the total amount after ${yrsH} of compound interest at $${r}\\%$ p.a. Find the {{concept:principal}}.${pfH}`,
+                `What sum of money, invested at $${r}\\%$ p.a. compound interest for ${yrsH}, grows to $\\$${money(A)}$? Find the {{concept:principal}}.${pfH}`,
                 `A lump sum earns $${r}\\%$ p.a. compound interest over ${yrsH} and is then worth $\\$${money(A)}$. How much was originally invested?${pfH}`,
             ]);
             return { clue: ph, answer: String(P), answerDisplay: `$${money(P)}`,
@@ -4145,13 +4145,13 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const pct = rc(rng, [5, 10, 20, 25, 50]);
         const sell = round(cost + cost * pct / 100, 2);
         const ph = rc(rng, [
-            `An item costs $\\$${cost}$ and sells for $\\$${sell}$. Calculate the *percentage profit*.`,
-            `Find the *percentage profit*: cost $\\$${cost}$, selling price $\\$${sell}$.`,
-            `Determine the *profit percentage* given a cost of $\\$${cost}$ and a selling price of $\\$${sell}$.`,
-            `Work out the *percentage profit* when an item costing $\\$${cost}$ sells for $\\$${sell}$.`,
-            `A shop buys an item for $\\$${cost}$ and sells it for $\\$${sell}$. Calculate the *profit percentage*.`,
-            `A shopkeeper pays $\\$${cost}$ for an item and sells it for $\\$${sell}$. Find the *percentage profit*.`,
-            `What is the *percentage profit* on an item bought for $\\$${cost}$ and sold for $\\$${sell}$?`,
+            `An item costs $\\$${cost}$ and sells for $\\$${sell}$. Calculate the {{concept:percentage profit}}.`,
+            `Find the {{concept:percentage profit}}: cost $\\$${cost}$, selling price $\\$${sell}$.`,
+            `Determine the profit percentage given a cost of $\\$${cost}$ and a selling price of $\\$${sell}$.`,
+            `Work out the {{concept:percentage profit}} when an item costing $\\$${cost}$ sells for $\\$${sell}$.`,
+            `A shop buys an item for $\\$${cost}$ and sells it for $\\$${sell}$. Calculate the profit percentage.`,
+            `A shopkeeper pays $\\$${cost}$ for an item and sells it for $\\$${sell}$. Find the {{concept:percentage profit}}.`,
+            `What is the {{concept:percentage profit}} on an item bought for $\\$${cost}$ and sold for $\\$${sell}$?`,
         ]);
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\text{Profit} = \\$${sell} - \\$${cost} = \\$${sell - cost}$. $\\frac{${sell - cost}}{${cost}} \\times 100 = ${pct}\\%$` };
     }
@@ -4167,12 +4167,12 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const fOnT = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
         const pfT = fOnT ? ' Use $I = Prn$ and add $P$.' : '';
         const phT = rc(rng, [
-            `A loan of $\\$${P}$ charges $${r}\\%$ simple interest per year for ${yrsT}. Find the *total amount to repay* (principal plus interest).${pfT}`,
+            `A loan of $\\$${P}$ charges $${r}\\%$ simple interest per year for ${yrsT}. Find the total amount to repay (principal plus interest).${pfT}`,
             `Mia borrows $\\$${P}$ at $${r}\\%$ p.a. simple interest for ${yrsT}. How much must she repay altogether?${pfT}`,
-            `Find the *total value* of a $\\$${P}$ investment earning $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
-            `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the *total repayment*.${pfT}`,
-            `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the *total owed* at the end?${pfT}`,
-            `Work out the *total* paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
+            `Find the total value of a $\\$${P}$ investment earning $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
+            `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the total repayment.${pfT}`,
+            `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the total owed at the end?${pfT}`,
+            `Work out the {{constraint:total}} paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
         ]);
         const workedT = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$; total $= ${P} + ${I} = \\$${total}$`;
         return { clue: phT, answer: String(total), answerDisplay: `$${money(total)}`, worked: workedT };
@@ -4186,15 +4186,15 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         if (rng() < 0.5) {
             // find the rate — clue carries no percentage so it is unambiguous
             const ph = rc(rng, [
-                `An investment of $\\$${P}$ earns $\\$${I}$ *simple interest* over ${yrs}. Find the annual interest *rate*.`,
-                `$\\$${P}$ earns $\\$${I}$ in *simple interest* after ${yrs}. What is the annual *rate*?`,
+                `An investment of $\\$${P}$ earns $\\$${I}$ {{concept:simple interest}} over ${yrs}. Find the annual interest {{concept:rate}}.`,
+                `$\\$${P}$ earns $\\$${I}$ in {{concept:simple interest}} after ${yrs}. What is the annual {{concept:rate}}?`,
             ]);
             return { clue: ph, answer: String(r), answerDisplay: `${r}%`, worked: `$r = \\frac{${I}}{${P} \\times ${t}} \\times 100 = ${r}\\%$` };
         }
         // find the time — clue carries the rate but no "for N years" phrasing
         const ph = rc(rng, [
-            `How many *years* will it take for $\\$${P}$ at $${r}\\%$ p.a. *simple interest* to earn $\\$${I}$?`,
-            `$\\$${P}$ is invested at $${r}\\%$ p.a. *simple interest*. Find the *time* (in years) needed to earn $\\$${I}$.`,
+            `How many years will it take for $\\$${P}$ at $${r}\\%$ p.a. {{concept:simple interest}} to earn $\\$${I}$?`,
+            `$\\$${P}$ is invested at $${r}\\%$ p.a. {{concept:simple interest}}. Find the time (in years) needed to earn $\\$${I}$.`,
         ]);
         return { clue: ph, answer: String(t), answerDisplay: `${t} years`, worked: `$n = \\frac{${I}}{${P} \\times ${r / 100}} = \\frac{${I}}{${P * r / 100}} = ${t}$ years` };
     }
@@ -4224,13 +4224,13 @@ function _circleQuestion(rng, diff, opts) {
         const ans = round(3.14 * r * r, 2);
         const pf = fOn ? ' Use $A = \\pi r^2$.' : '';
         const ph = rc(rng, [
-            `Find the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Calculate the *area* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Determine the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `What is the *area* of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
-            `A circular rug has a radius of $${r}$ ${u}. Find its *area*. Use $\\pi \\approx 3.14$.${pf}`,
-            `A round table top has a radius of $${r}$ ${u}. Calculate its *area*. Use $\\pi \\approx 3.14$.${pf}`,
-            `The radius of a circular pond is $${r}$ ${u}. What is the *area* of its surface? Use $\\pi \\approx 3.14$.${pf}`,
+            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `What is the {{concept:area}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
+            `A circular rug has a radius of $${r}$ ${u}. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.${pf}`,
+            `A round table top has a radius of $${r}$ ${u}. Calculate its {{concept:area}}. Use $\\pi \\approx 3.14$.${pf}`,
+            `The radius of a circular pond is $${r}$ ${u}. What is the {{concept:area}} of its surface? Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
             worked: `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
@@ -4239,10 +4239,10 @@ function _circleQuestion(rng, diff, opts) {
     const ans = round(2 * 3.14 * r, 2);
     const pf = fOn ? ' Use $C = 2\\pi r$.' : '';
     const ph = rc(rng, [
-        `Find the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-        `Calculate the *circumference* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-        `Determine the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-        `What is the *circumference* of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
+        `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+        `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+        `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+        `What is the {{concept:circumference}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
     ]);
     return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`,
         worked: `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`,
@@ -4278,9 +4278,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
                 const pf = fOn ? ' Use $A = b \\times h$.' : '';
                 const ph = rc(rng, [
-                    `Find the *area* of a parallelogram with base $${base}$ ${u} and perpendicular height $${height}$ ${u}.${pf}`,
+                    `Find the {{concept:area}} of a parallelogram with base $${base}$ ${u} and perpendicular height $${height}$ ${u}.${pf}`,
                     `A parallelogram has base $${base}$ ${u} and height $${height}$ ${u}. Find its area.${pf}`,
-                    `Calculate the *area* of a parallelogram: base $${base}$ ${u}, height $${height}$ ${u}.${pf}`,
+                    `Calculate the {{concept:area}} of a parallelogram: base $${base}$ ${u}, height $${height}$ ${u}.${pf}`,
                 ]);
                 return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = ${base} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'parallelogram', unit: u, base, height, missing: 'area' } };
             }
@@ -4291,9 +4291,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
                 const pf = fOn ? ' Use $A = \\frac{1}{2} \\times (a+b) \\times h$.' : '';
                 const ph = rc(rng, [
-                    `Find the *area* of a trapezium with parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, and height $${height}$ ${u}.${pf}`,
+                    `Find the {{concept:area}} of a trapezium with parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, and height $${height}$ ${u}.${pf}`,
                     `A trapezium has parallel sides of $${a}$ ${u} and $${bTrap}$ ${u} with a perpendicular height of $${height}$ ${u}. Find its area.${pf}`,
-                    `Calculate the *area* of a trapezium: parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, height $${height}$ ${u}.${pf}`,
+                    `Calculate the {{concept:area}} of a trapezium: parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, height $${height}$ ${u}.${pf}`,
                 ]);
                 const diagA = Math.min(a, bTrap), diagB = Math.max(a, bTrap);
                 return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', unit: u, a: diagA, b: diagB, height, missing: 'area' } };
@@ -4304,10 +4304,10 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $A = l \\times w$.' : '';
             const ph = rc(rng, [
-                `Find the *area* of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.${pf}`,
-                `Calculate the *area* of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.${pf}`,
+                `Find the {{concept:area}} of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.${pf}`,
+                `Calculate the {{concept:area}} of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.${pf}`,
                 `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its area.${pf}`,
-                `What is the *area* of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
+                `What is the {{concept:area}} of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
             ]);
             return { clue: ph, answer: String(l * w), answerDisplay: `${l * w} ${u}²`, unit: `${u}²`, worked: `$A = ${l} \\times ${w} = ${l * w}$ ${u}²`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'area' } };
         }
@@ -4336,10 +4336,10 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $P = 2l + 2w$.' : '';
             const ph = rc(rng, [
-                `Find the *perimeter* of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.${pf}`,
-                `Calculate the *perimeter* of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.${pf}`,
+                `Find the {{concept:perimeter}} of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.${pf}`,
+                `Calculate the {{concept:perimeter}} of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.${pf}`,
                 `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its perimeter.${pf}`,
-                `What is the *perimeter* of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
+                `What is the {{concept:perimeter}} of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
             ]);
             return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'perimeter' } };
         }
@@ -4351,14 +4351,14 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
             const ph = rc(rng, [
-                `A right-angled triangle has legs $${a}$ ${u} and $${b}$ ${u}. Find the *hypotenuse*.${pf}`,
-                `Calculate the *hypotenuse* of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `Find the length of the *hypotenuse* of a right-angled triangle whose shorter sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `A right triangle has two sides of $${a}$ ${u} and $${b}$ ${u} meeting at the right angle. Determine the *hypotenuse*.${pf}`,
-                `The two shorter sides of a right-angled triangle are $${a}$ ${u} and $${b}$ ${u}. Find the length of the longest side, the *hypotenuse*.${pf}`,
-                `A right-angled triangle has a horizontal side of $${a}$ ${u} and a vertical side of $${b}$ ${u}. Calculate the length of the slanted side (the *hypotenuse*).${pf}`,
-                `Two perpendicular sides of a right triangle measure $${a}$ ${u} and $${b}$ ${u}. Use Pythagoras' theorem to find the *hypotenuse*.${pf}`,
-                `Find the *hypotenuse* of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}, meeting at a right angle.${pf}`,
+                `A right-angled triangle has legs $${a}$ ${u} and $${b}$ ${u}. Find the {{concept:hypotenuse}}.${pf}`,
+                `Calculate the {{concept:hypotenuse}} of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
+                `Find the length of the {{concept:hypotenuse}} of a right-angled triangle whose shorter sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
+                `A right triangle has two sides of $${a}$ ${u} and $${b}$ ${u} meeting at the right angle. Determine the {{concept:hypotenuse}}.${pf}`,
+                `The two shorter sides of a right-angled triangle are $${a}$ ${u} and $${b}$ ${u}. Find the length of the longest side, the {{concept:hypotenuse}}.${pf}`,
+                `A right-angled triangle has a horizontal side of $${a}$ ${u} and a vertical side of $${b}$ ${u}. Calculate the length of the slanted side (the {{concept:hypotenuse}}).${pf}`,
+                `Two perpendicular sides of a right triangle measure $${a}$ ${u} and $${b}$ ${u}. Use Pythagoras' theorem to find the {{concept:hypotenuse}}.${pf}`,
+                `Find the {{concept:hypotenuse}} of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}, meeting at a right angle.${pf}`,
             ]);
             return { clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
                 worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
@@ -4385,8 +4385,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $A = \\frac{1}{2}bh$.' : '';
             const ph = rc(rng, [
-                `Find the *area* of a triangle with base $${b}$ ${u} and perpendicular height $${h}$ ${u}.${pf}`,
-                `Calculate the *area* of a triangle: base $${b}$ ${u}, height $${h}$ ${u}.${pf}`,
+                `Find the {{concept:area}} of a triangle with base $${b}$ ${u} and perpendicular height $${h}$ ${u}.${pf}`,
+                `Calculate the {{concept:area}} of a triangle: base $${b}$ ${u}, height $${h}$ ${u}.${pf}`,
                 `A triangle has base $${b}$ ${u} and height $${h}$ ${u}. Determine its area.${pf}`,
             ]);
             return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${ans}$ ${u}²`, diagram: { type: 'triangle-area', unit: u, base: b, height: h } };
@@ -4415,9 +4415,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 };
             }
             const ph = rc(rng, [
-                `A right-angled triangle has legs $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the *hypotenuse*.${pf}`,
-                `Calculate the *hypotenuse* of a right triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
-                `Determine the *hypotenuse* given legs of $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
+                `A right-angled triangle has legs $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the {{concept:hypotenuse}}.${pf}`,
+                `Calculate the {{concept:hypotenuse}} of a right triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
+                `Determine the {{concept:hypotenuse}} given legs of $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
             ]);
             const worked = `$${a*scale}^2 + ${b*scale}^2 = ${(a*scale)**2} + ${(b*scale)**2} = ${(c*scale)**2}$, so $c = ${c*scale}$ ${u}`;
             return { clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
@@ -4441,9 +4441,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const a = rc(rng, [40, 50, 55, 60, 65, 70, 80, 110, 120]);
             const x = 180 - a;
             const ph = rc(rng, [
-                `Two parallel lines are cut by a transversal. One *co-interior* angle is $${a}$°. Find the other co-interior angle.`,
-                `Co-interior angles between parallel lines sum to 180°. One angle is $${a}$°. Find the *other*.`,
-                `A transversal crosses two parallel lines. If one co-interior angle is $${a}$°, find the *missing* angle.`,
+                `Two parallel lines are cut by a transversal. One {{concept:co-interior}} angle is $${a}$°. Find the other co-interior angle.`,
+                `Co-interior angles between parallel lines sum to 180°. One angle is $${a}$°. Find the other.`,
+                `A transversal crosses two parallel lines. If one co-interior angle is $${a}$°, find the missing angle.`,
             ]);
             return { clue: ph, answer: String(x), answerDisplay: `${x}°`, worked: `Co-interior angles sum to $180$°, so $x = 180 - ${a} = ${x}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
         }
@@ -4452,17 +4452,17 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const form = ri(rng, 0, 1);
             if (form === 0) {
                 const ph = rc(rng, [
-                    `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that *corresponds* to it, giving a reason.`,
-                    `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the *corresponding* angle $x$ and name the angle relationship.`,
-                    `On a pair of parallel lines, one angle is $${a}$°. Find the *corresponding* angle $x$, giving a reason.`,
+                    `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that corresponds to it, giving a reason.`,
+                    `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the {{concept:corresponding}} angle $x$ and name the angle relationship.`,
+                    `On a pair of parallel lines, one angle is $${a}$°. Find the {{concept:corresponding}} angle $x$, giving a reason.`,
                 ]);
                 // The value equals the given angle, so the reason is what the question tests.
                 return { clue: ph, answer: String(a), answerDisplay: `${a}° (corresponding angles, parallel lines)`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
             }
             const ph = rc(rng, [
-                `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that is *alternate* to it, giving a reason.`,
-                `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the *alternate* angle $x$ and name the angle relationship.`,
-                `On a pair of parallel lines, one angle is $${a}$°. Find the *alternate* angle $x$, giving a reason.`,
+                `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that is {{concept:alternate}} to it, giving a reason.`,
+                `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the {{concept:alternate}} angle $x$ and name the angle relationship.`,
+                `On a pair of parallel lines, one angle is $${a}$°. Find the {{concept:alternate}} angle $x$, giving a reason.`,
             ]);
             return { clue: ph, answer: String(a), answerDisplay: `${a}° (alternate angles, parallel lines)`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
         }
@@ -4489,9 +4489,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $A = \\frac{1}{2} d_1 d_2$.' : '';
             const ph = rc(rng, [
-                `Find the *area* of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
+                `Find the {{concept:area}} of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
                 `A ${shape} has diagonals of $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
-                `Calculate the *area* of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
+                `Calculate the {{concept:area}} of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
             ]);
             return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
         }
@@ -4519,8 +4519,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $A = \\pi r^2$.' : '';
             const ph = rc(rng, [
-                `Find the *area* of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-                `Calculate the *area* of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+                `Find the {{concept:area}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+                `Calculate the {{concept:area}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
                 `A circle has diameter $${d}$ ${u}. Find its area. Use $\\pi \\approx 3.14$.${pf}`,
             ]);
             const workedCircA = `$r = ${d} \\div 2 = ${r},\\; A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`;
@@ -4532,9 +4532,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
         const pf = fOn ? ' Use $A = \\pi r^2$.' : '';
         const ph = rc(rng, [
-            `Find the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Calculate the *area* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Determine the *area* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         const workedCircA = `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = 3.14 \\times ${r*r} = ${ans}$ ${u}²`;
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
@@ -4574,8 +4574,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const x = 180 - a;
         const ph = rc(rng, [
             `Two parallel lines are cut by a transversal. The co-interior angles are $${a}$° and $x$°. Find $x$.`,
-            `Find the *co-interior* angle to $${a}$° when two parallel lines are cut by a transversal.`,
-            `Co-interior angles sum to 180°. One angle measures $${a}$°. Find the *other*.`,
+            `Find the {{concept:co-interior}} angle to $${a}$° when two parallel lines are cut by a transversal.`,
+            `Co-interior angles sum to 180°. One angle measures $${a}$°. Find the other.`,
         ]);
         return { clue: ph, answer: String(x), answerDisplay: `${x}°`, worked: `Co-interior angles sum to $180$°, so $x = 180 - ${a} = ${x}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
     }
@@ -4586,9 +4586,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             // Two steps, and the answer is not the given angle: the corresponding angle at
             // the lower intersection equals a, and its co-interior partner is 180° − a.
             const ph = rc(rng, [
-                `Two parallel lines are cut by a transversal. An angle of $${a}$° is marked at the upper intersection. Find the *co-interior* angle to the *corresponding* angle at the lower intersection.`,
+                `Two parallel lines are cut by a transversal. An angle of $${a}$° is marked at the upper intersection. Find the {{concept:co-interior}} angle to the {{concept:corresponding}} angle at the lower intersection.`,
                 `A transversal cuts two parallel lines, and one angle at the top intersection is $${a}$°. Find the angle co-interior to the angle corresponding to it at the bottom intersection.`,
-                `Parallel lines are cut by a transversal. The upper angle shown is $${a}$°. Calculate the *co-interior* angle to the *corresponding* angle below it.`,
+                `Parallel lines are cut by a transversal. The upper angle shown is $${a}$°. Calculate the {{concept:co-interior}} angle to the {{concept:corresponding}} angle below it.`,
                 `An angle of $${a}$° sits at the top of a transversal crossing two parallel lines. What is the angle co-interior to the angle corresponding to it at the bottom?`,
             ]);
             return { clue: ph, answer: String(180 - a), answerDisplay: `${180 - a}°`,
@@ -4596,9 +4596,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
         }
         const ph = rc(rng, [
-            `Two parallel lines are cut by a transversal. An *alternate* angle is $${a}$°. Find the equal angle.`,
-            `State the *alternate* angle to $${a}$° on a pair of parallel lines.`,
-            `Alternate angles are equal. One measures $${a}$°. What is its *alternate* angle?`,
+            `Two parallel lines are cut by a transversal. An {{concept:alternate}} angle is $${a}$°. Find the equal angle.`,
+            `State the {{concept:alternate}} angle to $${a}$° on a pair of parallel lines.`,
+            `Alternate angles are equal. One measures $${a}$°. What is its {{concept:alternate}} angle?`,
         ]);
         return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
     }
@@ -4652,8 +4652,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $C = \\pi d$.' : '';
             const ph = rc(rng, [
-                `Find the *circumference* of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-                `Calculate the *circumference* of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+                `Find the {{concept:circumference}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+                `Calculate the {{concept:circumference}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
                 `A circle has diameter $${d}$ ${u}. Find its circumference. Use $\\pi \\approx 3.14$.${pf}`,
             ]);
             const workedCircC = `$C = \\pi d \\approx 3.14 \\times ${d} = ${ans}$ ${u}`;
@@ -4665,9 +4665,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
         const pf = fOn ? ' Use $C = 2\\pi r$.' : '';
         const ph = rc(rng, [
-            `Find the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Calculate the *circumference* of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Determine the *circumference* of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
         ]);
         const workedCircC = `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`;
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
@@ -4678,7 +4678,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const u3 = _geoUnit(r3);
         const area3 = round(3.14 * r3 * r3, 2);
         const ph3 = rc(rng, [
-            `The *area* of a circle is $${area3}$ ${u3}². Find its radius. Use $\\pi \\approx 3.14$.`,
+            `The {{concept:area}} of a circle is $${area3}$ ${u3}². Find its radius. Use $\\pi \\approx 3.14$.`,
             `A circle has area $${area3}$ ${u3}². Calculate its radius. Use $\\pi \\approx 3.14$.`,
             `Determine the radius of a circle with area $${area3}$ ${u3}². Use $\\pi \\approx 3.14$.`,
             `Find the radius of a circle whose area is $${area3}$ ${u3}². Use $\\pi \\approx 3.14$.`,
@@ -4694,10 +4694,10 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const fOn4 = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
         const pf4 = fOn4 ? ' Use $A = \\frac{1}{2}bh$.' : '';
         const ph4 = rc(rng, [
-            `A triangle has area $${area4}$ ${u4}² and base $${b4}$ ${u4}. Find its *perpendicular height*.${pf4}`,
-            `The area of a triangle is $${area4}$ ${u4}² and its base is $${b4}$ ${u4}. Calculate the *height*.${pf4}`,
-            `Find the *height* of a triangle with area $${area4}$ ${u4}² and base $${b4}$ ${u4}.${pf4}`,
-            `A triangle with base $${b4}$ ${u4} has area $${area4}$ ${u4}². Determine the *perpendicular height*.${pf4}`,
+            `A triangle has area $${area4}$ ${u4}² and base $${b4}$ ${u4}. Find its {{concept:perpendicular height}}.${pf4}`,
+            `The area of a triangle is $${area4}$ ${u4}² and its base is $${b4}$ ${u4}. Calculate the height.${pf4}`,
+            `Find the height of a triangle with area $${area4}$ ${u4}² and base $${b4}$ ${u4}.${pf4}`,
+            `A triangle with base $${b4}$ ${u4} has area $${area4}$ ${u4}². Determine the {{concept:perpendicular height}}.${pf4}`,
         ]);
         return { clue: ph4, answer: String(h4), answerDisplay: `${h4} ${u4}`, worked: `$h = 2 \\times ${area4} \\div ${b4} = ${2 * area4} \\div ${b4} = ${h4}$ ${u4}` };
     }
@@ -4711,9 +4711,9 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
         const pf = fOn ? ' Use $A = \\frac{1}{2} d_1 d_2$.' : '';
         const ph = rc(rng, [
-            `Find the *area* of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
+            `Find the {{concept:area}} of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
             `A ${shape} has diagonals $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
-            `Calculate the *area* of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
+            `Calculate the {{concept:area}} of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
         ]);
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
     }
@@ -4726,15 +4726,15 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         if (wantArc && opts.circleOnly !== 'area') {
             const ans = round((theta / 360) * 2 * 3.14 * r, 2);
             const ph = rc(rng, [
-                `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its *arc length*. Use $\\pi \\approx 3.14$.`,
-                `Find the *arc length* of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
+                `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its {{concept:arc length}}. Use $\\pi \\approx 3.14$.`,
+                `Find the {{concept:arc length}} of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
             ]);
             return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: `$\\ell = \\frac{${theta}}{360} \\times 2\\pi r \\approx \\frac{${theta}}{360} \\times 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`, diagram: { type: 'sector', unit: u, r, theta, missing: 'arc' } };
         }
         const ans = round((theta / 360) * 3.14 * r * r, 2);
         const ph = rc(rng, [
-            `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its *area*. Use $\\pi \\approx 3.14$.`,
-            `Find the *area* of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
+            `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
+            `Find the {{concept:area}} of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
         ]);
         return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{${theta}}{360} \\times \\pi r^2 \\approx \\frac{${theta}}{360} \\times 3.14 \\times ${r}^2 = ${ans}$ ${u}²`, diagram: { type: 'sector', unit: u, r, theta, missing: 'area' } };
     }
@@ -4748,8 +4748,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const u = _geoUnit(Math.max(w1, h1));
         const ph = rc(rng, [
             `An L-shaped figure is formed by a $${w1}$ ${u} × $${h1}$ ${u} rectangle and a $${w2}$ ${u} × $${h2}$ ${u} rectangle. Find the total area.`,
-            `Find the *area* of an L-shape made from rectangles measuring $${w1}$ ${u} × $${h1}$ ${u} and $${w2}$ ${u} × $${h2}$ ${u}.`,
-            `Calculate the total *area* of a composite shape: rectangle $${w1}$ × $${h1}$ ${u} joined with rectangle $${w2}$ × $${h2}$ ${u}.`,
+            `Find the {{concept:area}} of an L-shape made from rectangles measuring $${w1}$ ${u} × $${h1}$ ${u} and $${w2}$ ${u} × $${h2}$ ${u}.`,
+            `Calculate the total {{concept:area}} of a composite shape: rectangle $${w1}$ × $${h1}$ ${u} joined with rectangle $${w2}$ × $${h2}$ ${u}.`,
         ]);
         return { clue: ph, answer: String(area), answerDisplay: `${area} ${u}²`, worked: `$A = ${w1} \\times ${h1} + ${w2} \\times ${h2} = ${w1 * h1} + ${w2 * h2} = ${area}$ ${u}²` };
     }
@@ -4761,8 +4761,8 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     const u = _geoUnit(Math.max(rW, rH));
     const ph = rc(rng, [
         `A shape is made of a $${rW}$ ${u} × $${rH}$ ${u} rectangle with a triangle (base $${rW}$ ${u}, height $${tH}$ ${u}) on top. Find the total area.`,
-        `Find the *area* of a composite figure: a $${rW}$ × $${rH}$ ${u} rectangle plus a triangle with base $${rW}$ ${u} and height $${tH}$ ${u}.`,
-        `Calculate the total *area*: rectangle $${rW}$ × $${rH}$ ${u}, triangle base $${rW}$ ${u} height $${tH}$ ${u}.`,
+        `Find the {{concept:area}} of a composite figure: a $${rW}$ × $${rH}$ ${u} rectangle plus a triangle with base $${rW}$ ${u} and height $${tH}$ ${u}.`,
+        `Calculate the total {{concept:area}}: rectangle $${rW}$ × $${rH}$ ${u}, triangle base $${rW}$ ${u} height $${tH}$ ${u}.`,
     ]);
     return { clue: ph, answer: String(area), answerDisplay: `${area} ${u}²`, worked: `$A = ${rW} \\times ${rH} + \\frac{1}{2} \\times ${rW} \\times ${tH} = ${rW * rH} + ${(rW * tH) / 2} = ${area}$ ${u}²` };
 }
@@ -5857,7 +5857,7 @@ function _genStatisticsS5Op(rng, diff, op) {
                 const gapSd = Math.abs(sdOf(A) - sdOf(B));
                 if (gapSd < 0.05) return null;
                 const dctx = rc(rng, DATA_CONTEXTS);
-                return { clue: `Set A and Set B show ${dctx}. Set A is $${A.join(', ')}$ and Set B is $${B.join(', ')}$. Find the difference between their *population standard deviations*, to 2 d.p.`,
+                return { clue: `Set A and Set B show ${dctx}. Set A is $${A.join(', ')}$ and Set B is $${B.join(', ')}$. Find the difference between their population standard deviations, to 2 d.p.`,
                     answer: fixedHU(gapSd, 2), answerDisplay: `$${fixedHU(gapSd, 2)}$`,
                     worked: `$\\sigma_A = ${fixedHU(sdOf(A), 3)}$, $\\sigma_B = ${fixedHU(sdOf(B), 3)}$; difference $= ${fixedHU(gapSd, 2)}$` };
             }
@@ -5865,7 +5865,7 @@ function _genStatisticsS5Op(rng, diff, op) {
             const addc = ri(rng, 2, 12);
             const sdC = sdOf(C);
             const dctx2 = rc(rng, DATA_CONTEXTS);
-            return { clue: `The ${dctx2} $${C.join(', ')}$ are each increased by $${addc}$. Find the *population standard deviation* of the new values, to 2 d.p.`,
+            return { clue: `The ${dctx2} $${C.join(', ')}$ are each increased by $${addc}$. Find the {{concept:population standard deviation}} of the new values, to 2 d.p.`,
                 answer: fixedHU(sdC, 2), answerDisplay: `$${fixedHU(sdC, 2)}$`,
                 worked: `Adding $${addc}$ to every value shifts the mean by $${addc}$ but leaves the spread unchanged, so $\\sigma = ${fixedHU(sdC, 2)}$.` };
         }
@@ -5875,7 +5875,7 @@ function _genStatisticsS5Op(rng, diff, op) {
         const variance = data.reduce((s, x) => s + (x - mean) ** 2, 0) / n;
         const sd = round(Math.sqrt(variance), 2);
         const dctx = rc(rng, DATA_CONTEXTS);
-        return { clue: `Calculate the *population standard deviation* of the ${dctx} $${data.join(', ')}$ (to 2 d.p.).`,
+        return { clue: `Calculate the {{concept:population standard deviation}} of the ${dctx} $${data.join(', ')}$ (to 2 d.p.).`,
             answer: String(sd), answerDisplay: `$${sd}$`,
             worked: `Mean $= ${round(mean, 2)}$, variance $= ${round(variance, 2)}$, so $\\sigma = ${sd}$ (population).` };
     }
@@ -5897,18 +5897,18 @@ function _genStatisticsS5Op(rng, diff, op) {
             const plot = { type: 'box-plot', essential: true, min: mn, q1: q1v, med: medv, q3: q3v, max: mx };
             const iqrv = q3v - q1v;
             const readAsks = [
-                { q: 'Find the *median*.', a: medv, w: `The median is the line inside the box: $${medv}$.` },
-                { q: 'Find the *range*.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
-                { q: 'State the *upper quartile* ($Q_3$).', a: q3v, w: `$Q_3$ is the right-hand end of the box: $${q3v}$.` },
-                { q: 'State the *lower quartile* ($Q_1$).', a: q1v, w: `$Q_1$ is the left-hand end of the box: $${q1v}$.` },
+                { q: 'Find the {{concept:median}}.', a: medv, w: `The median is the line inside the box: $${medv}$.` },
+                { q: 'Find the {{concept:range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'State the {{concept:upper quartile}} ($Q_3$).', a: q3v, w: `$Q_3$ is the right-hand end of the box: $${q3v}$.` },
+                { q: 'State the {{concept:lower quartile}} ($Q_1$).', a: q1v, w: `$Q_1$ is the left-hand end of the box: $${q1v}$.` },
             ];
             const stepAsks = [
-                { q: 'Find the *range*.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
-                { q: 'Find the *interquartile range (IQR)*.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
+                { q: 'Find the {{concept:range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'Find the {{concept:interquartile range (IQR)}}.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
             ];
             const fenceAsks = [
-                { q: 'Calculate the *upper outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q3v + 1.5 * iqrv, w: `IQR $= ${iqrv}$; upper fence $= ${q3v} + 1.5(${iqrv}) = ${q3v + 1.5 * iqrv}$` },
-                { q: 'Calculate the *lower outlier fence* using the $1.5 \\times \\text{IQR}$ rule.', a: q1v - 1.5 * iqrv, w: `IQR $= ${iqrv}$; lower fence $= ${q1v} - 1.5(${iqrv}) = ${q1v - 1.5 * iqrv}$` },
+                { q: 'Calculate the {{concept:upper outlier fence}} using the $1.5 \\times \\text{IQR}$ rule.', a: q3v + 1.5 * iqrv, w: `IQR $= ${iqrv}$; upper fence $= ${q3v} + 1.5(${iqrv}) = ${q3v + 1.5 * iqrv}$` },
+                { q: 'Calculate the {{concept:lower outlier fence}} using the $1.5 \\times \\text{IQR}$ rule.', a: q1v - 1.5 * iqrv, w: `IQR $= ${iqrv}$; lower fence $= ${q1v} - 1.5(${iqrv}) = ${q1v - 1.5 * iqrv}$` },
             ];
             const pick = rc(rng, diff === 'Easy' ? readAsks : diff === 'Medium' ? stepAsks : fenceAsks);
             return { clue: `The box plot summarises ${ctx}. ${pick.q}`, answer: String(pick.a), answerDisplay: `$${pick.a}$`, worked: pick.w, diagram: plot };
@@ -5921,7 +5921,7 @@ function _genStatisticsS5Op(rng, diff, op) {
             // compute one outlier fence from the given quartiles (IQR, then the fence)
             const wantUpper = rng() < 0.5;
             const ans = wantUpper ? upper : lower;
-            return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Find the *${wantUpper ? 'upper' : 'lower'}* outlier fence using the $1.5 \\times \\text{IQR}$ rule.`,
+            return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Find the ${wantUpper ? 'upper' : 'lower'} outlier fence using the $1.5 \\times \\text{IQR}$ rule.`,
                 answer: String(ans), answerDisplay: `$${ans}$`,
                 worked: `IQR $= ${q3} - ${q1} = ${iqr}$; ${wantUpper ? `upper $= ${q3} + 1.5(${iqr}) = ${upper}$` : `lower $= ${q1} - 1.5(${iqr}) = ${lower}$`}` };
         }
@@ -5932,7 +5932,7 @@ function _genStatisticsS5Op(rng, diff, op) {
                 ? (rng() < 0.5 ? Math.round(lower - ri(rng, 1, 8)) : Math.round(upper + ri(rng, 1, 8)))
                 : Math.round((q1 + q3) / 2 + ri(rng, -iqr / 2, iqr / 2));
             const isOut = value < lower || value > upper;
-            return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Using the $1.5 \\times \\text{IQR}$ rule, is $${value}$ an *outlier*? (Yes/No)`,
+            return { clue: `A dataset has $Q_1 = ${q1}$ and $Q_3 = ${q3}$. Using the $1.5 \\times \\text{IQR}$ rule, is $${value}$ an {{concept:outlier}}? (Yes/No)`,
                 answer: isOut ? 'Yes' : 'No', answerDisplay: isOut ? 'Yes' : 'No',
                 worked: `IQR $= ${iqr}$; fences $[${lower}, ${upper}]$. $${value}$ is ${isOut ? 'outside' : 'inside'} ⇒ ${isOut ? 'outlier' : 'not an outlier'}.` };
         }
@@ -6022,7 +6022,7 @@ function _genStatisticsS5Op(rng, diff, op) {
                 const res = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
                 const actual = y + res;
                 return { clue: rc(rng, [
-                    `A point with $x = ${x}$ has actual $y = ${actual}$. Using $y = ${m}x${cStr}$, find the *residual* (actual minus predicted $y$).`,
+                    `A point with $x = ${x}$ has actual $y = ${actual}$. Using $y = ${m}x${cStr}$, find the {{concept:residual}} (actual minus predicted $y$).`,
                     `The line of best fit $y = ${m}x${cStr}$ predicts $y$ at $x = ${x}$. If the actual value is $y = ${actual}$, what is the residual?`,
                 ]), answer: String(res), answerDisplay: `$${res}$`,
                     worked: `Predicted $y = ${m}(${x})${cStr} = ${y}$; residual $= ${actual} - ${y} = ${res}$` };
@@ -6163,8 +6163,8 @@ function _genGeometryS5Op(rng, diff, op) {
                 return { clue: ctx, answer: String(sa), answerDisplay: `${sa} ${uc}²`, worked: saWorked.replace(new RegExp(` ${u}²$`), ` ${uc}²`), diagram: { type: 'solid', kind: 'prism', dims: { l, w, h }, unit: uc, find: 'SA' } };
             }
             const ph = rc(rng, [
-                `Find the *surface area* of a rectangular prism: length $${l}$ ${u}, width $${w}$ ${u}, height $${h}$ ${u}.`,
-                `Calculate the *total surface area* of a rectangular box with dimensions $${l}$ ${u} × $${w}$ ${u} × $${h}$ ${u}.`,
+                `Find the {{concept:surface area}} of a rectangular prism: length $${l}$ ${u}, width $${w}$ ${u}, height $${h}$ ${u}.`,
+                `Calculate the {{concept:total surface area}} of a rectangular box with dimensions $${l}$ ${u} × $${w}$ ${u} × $${h}$ ${u}.`,
                 `A rectangular prism has dimensions $${l}$ ${u} by $${w}$ ${u} by $${h}$ ${u}. Find its surface area.`,
             ]);
             return { clue: ph, answer: String(sa), answerDisplay: `${sa} ${u}²`, worked: `$SA = 2(${l} \\times ${w} + ${l} \\times ${h} + ${w} \\times ${h}) = 2(${l*w} + ${l*h} + ${w*h}) = ${sa}$ ${u}²`, diagram: { type: 'solid', kind: 'prism', dims: { l, w, h }, unit: u, find: 'SA' } };
@@ -6175,10 +6175,10 @@ function _genGeometryS5Op(rng, diff, op) {
             const r = ri(rng, 1, 5), h = ri(rng, 2, 8);
             const csa = round(2 * 3.14 * r * h, 2);
             const ph = rc(rng, [
-                `Find the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
-                `Calculate the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
-                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Find its *curved surface area*. Use $\\pi \\approx 3.14$.`,
-                `Determine the *curved surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+                `Find the {{concept:curved surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+                `Calculate the {{concept:curved surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
+                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Find its {{concept:curved surface area}}. Use $\\pi \\approx 3.14$.`,
+                `Determine the {{concept:curved surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Use $\\pi \\approx 3.14$.`,
             ]);
             return {
                 clue: ph, answer: String(csa), answerDisplay: `${csa} cm²`,
@@ -6191,9 +6191,9 @@ function _genGeometryS5Op(rng, diff, op) {
             const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
             const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 1);
             const ph = rc(rng, [
-                `Find the *total surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
-                `Calculate the *total surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
-                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Determine its *total surface area*, correct to 1 decimal place.`,
+                `Find the {{concept:total surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
+                `Calculate the {{concept:total surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
+                `A cylinder has radius $${r}$ cm and height $${h}$ cm. Determine its {{concept:total surface area}}, correct to 1 decimal place.`,
                 `Find the total surface area of a closed cylinder with radius $${r}$ cm and height $${h}$ cm. Round your answer to 1 decimal place.`,
             ]);
             return {
@@ -6206,7 +6206,7 @@ function _genGeometryS5Op(rng, diff, op) {
         const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
         const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 2);
         return {
-            clue: `Find the *surface area* of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 2 decimal places.`,
+            clue: `Find the {{concept:surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 2 decimal places.`,
             answer: String(sa),
             answerDisplay: `${sa} cm²`,
             worked: `$SA = 2\\pi r^2 + 2\\pi rh = 2\\pi(${r})^2 + 2\\pi(${r})(${h}) = ${sa}$ cm²`,
@@ -6224,7 +6224,7 @@ function _genGeometryS5Op(rng, diff, op) {
             const l2 = ri(rng, 1, 4), w2 = ri(rng, 1, 3), h2 = ri(rng, 1, 3);
             const va = l1 * w1 * h1, vb = l2 * w2 * h2, v = va + vb;
             const ph = rc(rng, [
-                `Two rectangular blocks are joined together. Block A measures $${l1}$ m by $${w1}$ m by $${h1}$ m, and Block B measures $${l2}$ m by $${w2}$ m by $${h2}$ m. Find the *total volume*.`,
+                `Two rectangular blocks are joined together. Block A measures $${l1}$ m by $${w1}$ m by $${h1}$ m, and Block B measures $${l2}$ m by $${w2}$ m by $${h2}$ m. Find the total volume.`,
                 `A solid is made of two rectangular prisms: $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Calculate its total volume.`,
                 `Find the total volume of a solid built from two rectangular prisms with dimensions $${l1}\\times${w1}\\times${h1}$ m and $${l2}\\times${w2}\\times${h2}$ m.`,
                 `A composite solid has two rectangular prisms, $${l1}$ m by $${w1}$ m by $${h1}$ m and $${l2}$ m by $${w2}$ m by $${h2}$ m. What is its combined volume?`,
@@ -6265,8 +6265,8 @@ function _genGeometryS5Op(rng, diff, op) {
             const cost = rc(rng, [40, 50, 60, 75, 80, 100]);
             const total = v * cost;
             const ph2 = rc(rng, [
-                `A garden bed is built from two rectangular sections, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Soil costs $\\$${cost}$ per cubic metre. Find the *total cost* to fill it.`,
-                `Concrete costs $\\$${cost}$ per cubic metre. Two rectangular blocks measure $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Calculate the *total cost* of pouring both blocks.`,
+                `A garden bed is built from two rectangular sections, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Soil costs $\\$${cost}$ per cubic metre. Find the total cost to fill it.`,
+                `Concrete costs $\\$${cost}$ per cubic metre. Two rectangular blocks measure $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Calculate the total cost of pouring both blocks.`,
             ]);
             return { clue: ph2, answer: String(total), answerDisplay: `$${money(total)}`,
                 worked: `${vWorked.replace('$ m³', '$ m³,')} cost $= ${v} \\times ${cost} = \\$${money(total)}$`,
@@ -6275,16 +6275,16 @@ function _genGeometryS5Op(rng, diff, op) {
         // ~40% chance: an applied real-world volume context.
         if (rng() < 0.4) {
             const ph3 = rc(rng, [
-                `A concrete step is formed from two rectangular blocks, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Find the *volume of concrete* needed.`,
+                `A concrete step is formed from two rectangular blocks, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. Find the volume of concrete needed.`,
                 `A raised garden bed has two rectangular sections, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. How many cubic metres of soil are needed to fill it?`,
                 `A loading dock is made of two rectangular blocks, $${l1}$ m × $${w1}$ m × $${h1}$ m and $${l2}$ m × $${w2}$ m × $${h2}$ m. What volume of fill, in cubic metres, is needed to build it?`,
             ]);
             return { clue: ph3, answer: String(v), answerDisplay: `${v} m³`, worked: vWorked, diagram: cvDiagram };
         }
         const ph = rc(rng, [
-            `A composite solid consists of two rectangular prisms. Prism A: $${l1}$ m × $${w1}$ m × $${h1}$ m. Prism B: $${l2}$ m × $${w2}$ m × $${h2}$ m. Find the *total volume*.`,
-            `Find the *combined volume* of two rectangular prisms: Prism 1 has dimensions $${l1}\\times${w1}\\times${h1}$ m and Prism 2 has dimensions $${l2}\\times${w2}\\times${h2}$ m.`,
-            `Two rectangular prisms are joined. Prism X measures $${l1}$ m by $${w1}$ m by $${h1}$ m, and Prism Y measures $${l2}$ m by $${w2}$ m by $${h2}$ m. Determine the *total volume* of the two prisms together.`,
+            `A composite solid consists of two rectangular prisms. Prism A: $${l1}$ m × $${w1}$ m × $${h1}$ m. Prism B: $${l2}$ m × $${w2}$ m × $${h2}$ m. Find the total volume.`,
+            `Find the combined volume of two rectangular prisms: Prism 1 has dimensions $${l1}\\times${w1}\\times${h1}$ m and Prism 2 has dimensions $${l2}\\times${w2}\\times${h2}$ m.`,
+            `Two rectangular prisms are joined. Prism X measures $${l1}$ m by $${w1}$ m by $${h1}$ m, and Prism Y measures $${l2}$ m by $${w2}$ m by $${h2}$ m. Determine the total volume of the two prisms together.`,
         ]);
         return { clue: ph, answer: String(v), answerDisplay: `${v} m³`, worked: vWorked, diagram: cvDiagram };
     }
@@ -6316,9 +6316,9 @@ function _genGeometryS5Op(rng, diff, op) {
             do { a = ri(rng, 3, 9); b = ri(rng, 3, 9); c = ri(rng, 3, 9); } while (a + b <= c || a + c <= b || b + c <= a);
             const per = (a + b + c) * scale;
             const ph = rc(rng, [
-                `Triangle ABC has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle DEF has a side of $${a * scale}$ cm, which corresponds to the $${a}$ cm side of ABC. Find the *perimeter* of triangle DEF.`,
+                `Triangle ABC has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle DEF has a side of $${a * scale}$ cm, which corresponds to the $${a}$ cm side of ABC. Find the {{concept:perimeter}} of triangle DEF.`,
                 `A small triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar, larger triangle has a side of $${a * scale}$ cm matching the $${a}$ cm side. Calculate the perimeter of the larger triangle.`,
-                `The sides of a triangle are $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle has a side of $${a * scale}$ cm that matches the $${a}$ cm side. Find the *perimeter* of the similar triangle.`,
+                `The sides of a triangle are $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle has a side of $${a * scale}$ cm that matches the $${a}$ cm side. Find the {{concept:perimeter}} of the similar triangle.`,
                 `Two similar triangles: the smaller has sides $${a}$ cm, $${b}$ cm and $${c}$ cm, and the matching side of the larger one is $${a * scale}$ cm long. Determine the perimeter of the larger triangle.`,
                 `The sides of triangle PQR are $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle has a corresponding side of $${a * scale}$ cm, matching the $${a}$ cm side of PQR. What is the perimeter of the similar triangle?`,
                 `A triangle with sides $${a}$ cm, $${b}$ cm and $${c}$ cm is enlarged to a similar triangle. A side of $${a * scale}$ cm is the enlarged version of the $${a}$ cm side. Find the perimeter of the enlarged triangle.`,
@@ -6337,7 +6337,7 @@ function _genGeometryS5Op(rng, diff, op) {
         if (b === a || [a, a * scale, b].includes(b * scale)) return null;
         const u = 'cm';
         const ph = rc(rng, [
-            `Two similar triangles have corresponding sides. If one triangle has a side of $${a}$ ${u} and the *corresponding* side of the larger triangle is $${a * scale}$ ${u}, find the side corresponding to $${b}$ ${u}.`,
+            `Two similar triangles have corresponding sides. If one triangle has a side of $${a}$ ${u} and the {{concept:corresponding}} side of the larger triangle is $${a * scale}$ ${u}, find the side corresponding to $${b}$ ${u}.`,
             `A triangle with a side of $${a}$ ${u} is similar to a larger triangle with a corresponding side of $${a * scale}$ ${u}. Find the length of the side that corresponds to $${b}$ ${u}.`,
             `A small triangle has a side of $${a}$ ${u}. The matching side in a similar, larger triangle is $${a * scale}$ ${u}. Find the length of the larger triangle's side that matches the $${b}$ ${u} side of the small triangle.`,
             `Triangle ABC is similar to a larger triangle DEF. If $AB = ${a}$ ${u} and $DE = ${a * scale}$ ${u}, find the length of the side in DEF that corresponds to the $${b}$ ${u} side of ABC.`,
@@ -6369,10 +6369,10 @@ function _simpleVsCompound(rng, diff) {
         const siC = P * r * 2;
         const ciC = A2 - P * 100;
         return { clue: rc(rng, [
-            `$\\$${P}$ is invested at $${r}\\%$ p.a. for $2$ years. Find the *simple interest* and the *compound interest* (compounded yearly).`,
+            `$\\$${P}$ is invested at $${r}\\%$ p.a. for $2$ years. Find the {{concept:simple interest}} and the {{concept:compound interest}} (compounded yearly).`,
             `Calculate the simple interest and the yearly compound interest earned on $\\$${P}$ invested at $${r}\\%$ p.a. for $2$ years.`,
             `Compare the simple and compound interest on $\\$${P}$ at $${r}\\%$ p.a. over $2$ years. Find both amounts of interest.`,
-            `A $\\$${P}$ deposit earns $${r}\\%$ p.a. for $2$ years. Find the *simple interest*, then the *compound interest* if interest is compounded yearly.`,
+            `A $\\$${P}$ deposit earns $${r}\\%$ p.a. for $2$ years. Find the {{concept:simple interest}}, then the {{concept:compound interest}} if interest is compounded yearly.`,
             `Find the simple interest and the compound interest (compounded yearly) on $\\$${P}$ at $${r}\\%$ p.a. for $2$ years.`,
             `What interest does $\\$${P}$ earn over $2$ years at $${r}\\%$ p.a.: simple interest, and then compound interest compounded yearly?`,
         ]), answer: `SI=${cents(siC)}, CI=${cents(ciC)}`,
@@ -6492,13 +6492,13 @@ function _genFinancialS5Op(rng, diff, op) {
             const normal = ri(rng, 30, 38), ot = ri(rng, 2, 8);
             const pay = round(rate * normal + rate * 1.5 * ot, 2);
             const phWM = rc(rng, [
-                `An employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour, plus $${ot}$ hours of overtime at *time-and-a-half*. Find the total weekly pay.`,
-                `A worker earns $\\$${money(rate)}$ per hour for $${normal}$ normal hours and $${ot}$ hours of overtime at *time-and-a-half*. Calculate the total weekly pay.`,
+                `An employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour, plus $${ot}$ hours of overtime at {{concept:time-and-a-half}}. Find the total weekly pay.`,
+                `A worker earns $\\$${money(rate)}$ per hour for $${normal}$ normal hours and $${ot}$ hours of overtime at {{concept:time-and-a-half}}. Calculate the total weekly pay.`,
                 `In a week, an employee works $${normal}$ ordinary hours at $\\$${money(rate)}$ per hour and $${ot}$ overtime hours at time-and-a-half. What is the total pay?`,
-                `Find the total weekly wage of an employee paid $\\$${money(rate)}$ per hour for $${normal}$ normal hours plus $${ot}$ hours of overtime at *time-and-a-half*.`,
-                `This week an employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour and $${ot}$ hours of overtime at *time-and-a-half*. Find the total pay.`,
-                `Calculate the total pay for an employee with $${normal}$ ordinary hours at $\\$${money(rate)}$ per hour and $${ot}$ overtime hours paid at *time-and-a-half*.`,
-                `Find the total weekly pay when $${normal}$ normal hours at $\\$${money(rate)}$ per hour are combined with $${ot}$ hours of overtime at *time-and-a-half*.`,
+                `Find the total weekly wage of an employee paid $\\$${money(rate)}$ per hour for $${normal}$ normal hours plus $${ot}$ hours of overtime at {{concept:time-and-a-half}}.`,
+                `This week an employee works $${normal}$ normal hours at $\\$${money(rate)}$ per hour and $${ot}$ hours of overtime at {{concept:time-and-a-half}}. Find the total pay.`,
+                `Calculate the total pay for an employee with $${normal}$ ordinary hours at $\\$${money(rate)}$ per hour and $${ot}$ overtime hours paid at {{concept:time-and-a-half}}.`,
+                `Find the total weekly pay when $${normal}$ normal hours at $\\$${money(rate)}$ per hour are combined with $${ot}$ hours of overtime at {{concept:time-and-a-half}}.`,
             ]);
             return { clue: phWM,
                 answer: String(pay), answerDisplay: `$${money(pay)}`,
@@ -6509,13 +6509,13 @@ function _genFinancialS5Op(rng, diff, op) {
         const weeks = ri(rng, 2, 4);
         const pay = round(weekly * weeks * 1.175, 2);
         const phWH = rc(rng, [
-            `A worker's normal pay is $\\$${weekly}$ per week. For a $${weeks}$-week holiday they receive their normal pay plus a *holiday loading* of $17.5\\%$. Calculate the total holiday gross pay.`,
-            `A worker's normal pay is $\\$${weekly}$ per week. Over a $${weeks}$-week holiday they receive normal pay plus a *holiday loading* of $17.5\\%$. Find the total gross holiday pay.`,
-            `During a $${weeks}$-week holiday, a worker earns $\\$${weekly}$ per week and receives a *holiday loading* of $17.5\\%$ on top. What is the total holiday gross pay?`,
-            `Over a $${weeks}$-week holiday, a worker's normal pay of $\\$${weekly}$ per week is increased by a *holiday loading* of $17.5\\%$. Determine the total gross pay.`,
-            `A worker takes a $${weeks}$-week holiday on normal pay of $\\$${weekly}$ per week, plus a *holiday loading* of $17.5\\%$. Find the total gross holiday pay.`,
-            `Calculate the total gross holiday pay for $${weeks}$ weeks at $\\$${weekly}$ per week, with a *holiday loading* of $17.5\\%$ added.`,
-            `A worker's normal weekly pay is $\\$${weekly}$. They take $${weeks}$ weeks' holiday, receiving a *holiday loading* of $17.5\\%$ on top of normal pay. Calculate the total gross pay for the holiday.`,
+            `A worker's normal pay is $\\$${weekly}$ per week. For a $${weeks}$-week holiday they receive their normal pay plus a {{concept:holiday loading}} of $17.5\\%$. Calculate the total holiday gross pay.`,
+            `A worker's normal pay is $\\$${weekly}$ per week. Over a $${weeks}$-week holiday they receive normal pay plus a {{concept:holiday loading}} of $17.5\\%$. Find the total gross holiday pay.`,
+            `During a $${weeks}$-week holiday, a worker earns $\\$${weekly}$ per week and receives a {{concept:holiday loading}} of $17.5\\%$ on top. What is the total holiday gross pay?`,
+            `Over a $${weeks}$-week holiday, a worker's normal pay of $\\$${weekly}$ per week is increased by a {{concept:holiday loading}} of $17.5\\%$. Determine the total gross pay.`,
+            `A worker takes a $${weeks}$-week holiday on normal pay of $\\$${weekly}$ per week, plus a {{concept:holiday loading}} of $17.5\\%$. Find the total gross holiday pay.`,
+            `Calculate the total gross holiday pay for $${weeks}$ weeks at $\\$${weekly}$ per week, with a {{concept:holiday loading}} of $17.5\\%$ added.`,
+            `A worker's normal weekly pay is $\\$${weekly}$. They take $${weeks}$ weeks' holiday, receiving a {{concept:holiday loading}} of $17.5\\%$ on top of normal pay. Calculate the total gross pay for the holiday.`,
         ]);
         return { clue: phWH,
             answer: String(pay), answerDisplay: `$${money(pay)}`,
@@ -6605,7 +6605,7 @@ function _genFinancialS5Op(rng, diff, op) {
         const sales = ri(rng, 4, 40) * 500, comm = round(sales * rate / 100, 2);
         const tax = rc(rng, [10, 15, 20, 25]);
         const net = round(comm * (1 - tax / 100), 2);
-        return { clue: `A salesperson earns $${rate}\\%$ commission on $\\$${sales}$ of sales, then pays a flat $${tax}\\%$ PAYG tax on that commission. Calculate the *net* income from the commission.`,
+        return { clue: `A salesperson earns $${rate}\\%$ commission on $\\$${sales}$ of sales, then pays a flat $${tax}\\%$ PAYG tax on that commission. Calculate the net income from the commission.`,
             answer: String(net), answerDisplay: `$${money(net)}`,
             worked: `Commission $= \\$${money(comm)}$; net $= ${money(comm)} \\times (1 - ${tax / 100}) = \\$${money(net)}$` };
     }
@@ -6668,7 +6668,7 @@ function _genFinancialS5Op(rng, diff, op) {
             const interest = round(total - cash, 2);
             const flat = round(interest / balance / (months / 12) * 100, 2);
             const years = months / 12;
-            return { clue: `${item} with a cash price of $\\$${cash}$ is bought with a $${depPct}\\%$ deposit and $${months}$ monthly payments of $\\$${inst}$. Calculate the equivalent *flat interest rate* per annum charged on the balance, to 2 d.p.`,
+            return { clue: `${item} with a cash price of $\\$${cash}$ is bought with a $${depPct}\\%$ deposit and $${months}$ monthly payments of $\\$${inst}$. Calculate the equivalent {{concept:flat interest rate}} per annum charged on the balance, to 2 d.p.`,
                 answer: String(flat), answerDisplay: `$${flat}\\%$`,
                 worked: `Balance $=\\$${money(balance)}$, interest $=\\$${money(interest)}$; flat rate $=\\frac{${money(interest)}}{${money(balance)}\\times${years}}\\times100 = ${flat}\\%$` };
         }
@@ -6698,7 +6698,7 @@ function _genFinancialS5Op(rng, diff, op) {
             // Straight-line: annual loss = P × r%
             const annualLoss = P * r / 100;
             const ph = rc(rng, [
-                `A car worth $\\$${P}$ depreciates at $${r}\\%$ per year (straight-line). Find the *annual depreciation*.`,
+                `A car worth $\\$${P}$ depreciates at $${r}\\%$ per year (straight-line). Find the {{concept:annual depreciation}}.`,
                 `Using straight-line depreciation, find the annual loss on $\\$${P}$ at $${r}\\%$ p.a.`,
                 `Calculate the yearly straight-line depreciation on a $\\$${P}$ item that loses $${r}\\%$ of its value each year.`,
                 `A $\\$${P}$ asset depreciates by $${r}\\%$ per year using the straight-line method. How much does it lose each year?`,
@@ -6719,8 +6719,8 @@ function _genFinancialS5Op(rng, diff, op) {
                 const V0 = _money2(P0 * Math.pow(1 - rr / 100, tt));
                 if (Math.abs(V0 * 100 - Math.round(V0 * 100)) > 1e-6) return null;
                 const ph0 = rc(rng, [
-                    `A machine depreciates at $${rr}\\%$ p.a. (reducing balance). After $${tt}$ years its value is $\\$${money(V0)}$. Find its *original* value.`,
-                    `An asset loses $${rr}\\%$ of its value each year (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. What was its *original* price?`,
+                    `A machine depreciates at $${rr}\\%$ p.a. (reducing balance). After $${tt}$ years its value is $\\$${money(V0)}$. Find its original value.`,
+                    `An asset loses $${rr}\\%$ of its value each year (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. What was its original price?`,
                     `Find the purchase price of a vehicle that depreciates at $${rr}\\%$ p.a. on a reducing-balance basis, if its value after $${tt}$ years is $\\$${money(V0)}$.`,
                     `A piece of equipment depreciates at $${rr}\\%$ p.a. (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. Calculate the price it was bought for.`,
                 ]);
@@ -6736,7 +6736,7 @@ function _genFinancialS5Op(rng, diff, op) {
             const kS = ri(rng, 2, 6);
             const X = Math.round((vals[kS - 1] + vals[kS]) / 2);
             const ph1 = rc(rng, [
-                `A vehicle worth $\\$${P1}$ depreciates by $${rS}\\%$ p.a. (reducing balance). After how many *whole* years will its value first be less than $\\$${X}$?`,
+                `A vehicle worth $\\$${P1}$ depreciates by $${rS}\\%$ p.a. (reducing balance). After how many whole years will its value first be less than $\\$${X}$?`,
                 `A machine bought for $\\$${P1}$ loses $${rS}\\%$ of its value each year (reducing balance). Find the first whole number of years after which its value is below $\\$${X}$.`,
                 `An item costing $\\$${P1}$ depreciates by $${rS}\\%$ each year on a reducing-balance basis. How many whole years pass before its value drops below $\\$${X}$?`,
             ]);
@@ -6748,7 +6748,7 @@ function _genFinancialS5Op(rng, diff, op) {
             // Straight-line book value after t years: V = P − (P·r%)·t
             const annualLoss = P * r / 100, V = P - annualLoss * t;
             const ph = rc(rng, [
-                `A vehicle worth $\\$${P}$ depreciates by $${r}\\%$ of its *original* value each year (straight-line). Find its value after $${t}$ year${t > 1 ? 's' : ''}.`,
+                `A vehicle worth $\\$${P}$ depreciates by $${r}\\%$ of its original value each year (straight-line). Find its value after $${t}$ year${t > 1 ? 's' : ''}.`,
                 `Using straight-line depreciation at $${r}\\%$ p.a. of the original price, find the value of a $\\$${P}$ asset after $${t}$ year${t > 1 ? 's' : ''}.`,
             ]);
             return { clue: ph, answer: String(V), answerDisplay: `$${money(V)}`,
@@ -6778,7 +6778,7 @@ function _genFinancialS5Op(rng, diff, op) {
             const rH = nH === 2 ? rc(rng, [4, 6, 8, 10, 12]) : rc(rng, [4, 8, 12, 16, 20]);
             const per = nH === 2 ? 'half-yearly' : 'quarterly';
             const phRP = rc(rng, [
-                `An investment earns $${rH}\\%$ p.a., compounded ${per}. What is the interest rate *per compounding period*? Give your answer as a percentage.`,
+                `An investment earns $${rH}\\%$ p.a., compounded ${per}. What is the interest rate {{concept:per compounding period}}? Give your answer as a percentage.`,
                 `Interest of $${rH}\\%$ per year is compounded ${per}. Find the rate charged in each compounding period, as a percentage.`,
             ]);
             return { clue: phRP, answer: String(rH / nH), answerDisplay: `${rH / nH}%`,
@@ -6792,8 +6792,8 @@ function _genFinancialS5Op(rng, diff, op) {
             const AH = round(PH * factor, 2);
             const perH = nH === 4 ? 'quarterly' : 'monthly';
             const phPH = rc(rng, [
-                `An investment earns $${rH}\\%$ p.a., compounded ${perH}. After $${tH}$ year${tH > 1 ? 's' : ''} its total value is $\\$${money(AH)}$. Find the original *principal*, to the nearest cent.`,
-                `$\\$${money(AH)}$ is the total value after $${tH}$ year${tH > 1 ? 's' : ''} of an investment earning $${rH}\\%$ p.a. compounded ${perH}. Calculate the *principal*, to the nearest cent.`,
+                `An investment earns $${rH}\\%$ p.a., compounded ${perH}. After $${tH}$ year${tH > 1 ? 's' : ''} its total value is $\\$${money(AH)}$. Find the original {{concept:principal}}, to the nearest cent.`,
+                `$\\$${money(AH)}$ is the total value after $${tH}$ year${tH > 1 ? 's' : ''} of an investment earning $${rH}\\%$ p.a. compounded ${perH}. Calculate the {{concept:principal}}, to the nearest cent.`,
             ]);
             const PHans = round(AH / factor, 2);
             return { clue: phPH, answer: money(PHans), answerDisplay: `$${money(PHans)}`,
@@ -7071,11 +7071,11 @@ function genTrigonometry(rng, diff, allowedOps) {
             if (_nearTie(B, 1)) return genTrigonometry(rng, diff, allowedOps);
             const B1 = round(B, 1);
             const ph = rc(rng, [
-                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
-                `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
+                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the {{concept:sine rule}} to find $\\angle B$ (to 1 d.p.).`,
+                `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the {{concept:sine rule}} to find $\\angle B$ (to 1 d.p.).`,
                 `Using the sine rule, find $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
-                `In triangle ABC, $\\angle A = ${A}$°, $a = ${a}$ cm and $b = ${b}$ cm. Use the *sine rule* to find $\\angle B$ (to 1 d.p.).`,
-                `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Apply the *sine rule* and find $\\angle B$ (to 1 d.p.).`,
+                `In triangle ABC, $\\angle A = ${A}$°, $a = ${a}$ cm and $b = ${b}$ cm. Use the {{concept:sine rule}} to find $\\angle B$ (to 1 d.p.).`,
+                `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Apply the {{concept:sine rule}} and find $\\angle B$ (to 1 d.p.).`,
                 `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, with $\\angle A = ${A}$°. Use the sine rule to find $\\angle B$ (to 1 d.p.).`,
             ]);
             return { clue: ph,
@@ -7094,9 +7094,9 @@ function genTrigonometry(rng, diff, allowedOps) {
                     if (_nearTie(B1, 1) || A + B2 >= 180) continue;
                     const r1 = round(B1, 1), r2 = round(B2, 1);
                     const ph = rc(rng, [
-                        `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Find the *two possible* sizes of $\\angle B$ (to 1 d.p.).`,
-                        `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are *two possible* sizes for $\\angle B$: find both (to 1 d.p.).`,
-                        `Using the sine rule, find the *two possible* sizes of $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
+                        `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Find the {{constraint:two possible}} sizes of $\\angle B$ (to 1 d.p.).`,
+                        `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are {{constraint:two possible}} sizes for $\\angle B$: find both (to 1 d.p.).`,
+                        `Using the sine rule, find the {{constraint:two possible}} sizes of $\\angle B$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°.`,
                     ]);
                     return { clue: ph,
                         answer: `${r1},${r2}`, answerDisplay: `$\\angle B = ${r1}°$ or $\\angle B = ${r2}°$`,
@@ -7111,7 +7111,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const b = round(a * Math.sin(_toRad(B)) / Math.sin(_toRad(A3)), 1);
             const ph = rc(rng, [
                 `In a triangle, $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Find side $b$ (to 1 d.p.).`,
-                `Triangle ABC has $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+                `Triangle ABC has $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Use the {{concept:sine rule}} to find side $b$ (to 1 d.p.).`,
                 `Using the sine rule, find side $b$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°.`,
                 `A triangle has $\\angle B = ${B}$°, $\\angle C = ${C}$° and side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.).`,
             ]);
@@ -7125,11 +7125,11 @@ function genTrigonometry(rng, diff, allowedOps) {
         const a = ri(rng, 6, 20);
         const b = round(a * Math.sin(B * Math.PI / 180) / Math.sin(A * Math.PI / 180), 1);
         const ph = rc(rng, [
-            `In a triangle, $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
-            `Triangle ABC has $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Using the *sine rule*, find side $b$ (to 1 d.p.).`,
+            `In a triangle, $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the {{concept:sine rule}} to find side $b$ (to 1 d.p.).`,
+            `Triangle ABC has $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Using the {{concept:sine rule}}, find side $b$ (to 1 d.p.).`,
             `Using the sine rule, find side $b$ (to 1 d.p.) in a triangle where $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°.`,
-            `A triangle has $\\angle A = ${A}$° and $\\angle B = ${B}$°, with side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.) by the *sine rule*.`,
-            `Triangle ABC has $\\angle A = ${A}$°, $\\angle B = ${B}$° and $a = ${a}$ cm. Use the *sine rule* to find side $b$ (to 1 d.p.).`,
+            `A triangle has $\\angle A = ${A}$° and $\\angle B = ${B}$°, with side $a = ${a}$ cm opposite $\\angle A$. Find side $b$ (to 1 d.p.) by the {{concept:sine rule}}.`,
+            `Triangle ABC has $\\angle A = ${A}$°, $\\angle B = ${B}$° and $a = ${a}$ cm. Use the {{concept:sine rule}} to find side $b$ (to 1 d.p.).`,
             `Two angles of a triangle are $\\angle A = ${A}$° and $\\angle B = ${B}$°. The side opposite $\\angle A$ is $a = ${a}$ cm. Using the sine rule, find side $b$ (to 1 d.p.).`,
             `Using the sine rule, find side $b$ (to 1 d.p.) when $a = ${a}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°.`,
         ]);
@@ -7150,9 +7150,9 @@ function genTrigonometry(rng, diff, allowedOps) {
             const C = rc(rng, Cs);
             const c = round(Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(C * Math.PI / 180)), 1);
             const ph = rc(rng, [
-                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
-                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $C = ${C}$°, where $C$ is the included angle. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
-                `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, enclosing an angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and the included angle $C = ${C}$°. Use the {{concept:cosine rule}} to find side $c$ (to 1 d.p.).`,
+                `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $C = ${C}$°, where $C$ is the included angle. Use the {{concept:cosine rule}} to find side $c$ (to 1 d.p.).`,
+                `Two sides of a triangle are $a = ${a}$ cm and $b = ${b}$ cm, enclosing an angle $C = ${C}$°. Use the {{concept:cosine rule}} to find side $c$ (to 1 d.p.).`,
                 `Using the cosine rule, find side $c$ (to 1 d.p.) in a triangle with $a = ${a}$ cm, $b = ${b}$ cm and included angle $C = ${C}$°.`,
                 `Triangle ABC has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle C = ${C}$° (the included angle). Use the cosine rule to find side $c$ (to 1 d.p.).`,
                 `Sides $a = ${a}$ cm and $b = ${b}$ cm meet at an angle of $\\angle C = ${C}$°. Apply the cosine rule to find side $c$ (to 1 d.p.).`,
@@ -7172,9 +7172,9 @@ function genTrigonometry(rng, diff, allowedOps) {
             const cosZ = (x * x + y * y - z * z) / (2 * x * y);
             const Z = round(Math.acos(cosZ) * 180 / Math.PI, 0);
             const ph = rc(rng, [
-                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Use the *cosine rule* to find the *largest* angle (to the nearest degree).`,
-                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Calculate the *largest* angle, to the nearest degree.`,
-                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Using the cosine rule, find the size of its *largest* angle (to the nearest degree).`,
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Use the {{concept:cosine rule}} to find the {{constraint:largest}} angle (to the nearest degree).`,
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Calculate the {{constraint:largest}} angle, to the nearest degree.`,
+                `A triangle has sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Using the cosine rule, find the size of its {{constraint:largest}} angle (to the nearest degree).`,
             ]);
             return { clue: ph,
                 answer: String(Z), answerDisplay: `${Z}°`,
@@ -7193,7 +7193,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 if (_nearTie(X, 1)) continue;
                 const X1 = round(X, 1);
                 const cl3 = rc(rng, [
-                    `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the *cosine rule* to find $\\angle ${want}$ (to 1 d.p.).`,
+                    `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm. Use the {{concept:cosine rule}} to find $\\angle ${want}$ (to 1 d.p.).`,
                     `Using the cosine rule, find $\\angle ${want}$ (to 1 d.p.) in a triangle with $a = ${a}$ cm, $b = ${b}$ cm and $c = ${c}$ cm.`,
                 ]);
                 return { clue: cl3,
@@ -7236,10 +7236,10 @@ function genTrigonometry(rng, diff, allowedOps) {
                 if (2 * area / (a * b) > 0.98 || _nearTie(X, 1)) return genTrigonometry(rng, diff, allowedOps);
                 const X1 = round(X, 1);
                 const ph = rc(rng, [
-                    `A triangle has an area of $${area}$ cm². Two of its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
-                    `A triangle has an area of $${area}$ cm². Its sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Find $C$ (to 1 d.p.).`,
-                    `A triangle with an area of $${area}$ cm² has sides, $${a}$ cm and $${b}$ cm, which enclose an *acute* angle $C$. Calculate $C$ (to 1 d.p.).`,
-                    `A triangle has an area of $${area}$ cm². The sides, $${a}$ cm and $${b}$ cm, enclose an *acute* angle $C$. Calculate $C$ (to 1 d.p.).`,
+                    `A triangle has an area of $${area}$ cm². Two of its sides, $${a}$ cm and $${b}$ cm, enclose an {{concept:acute}} angle $C$. Find $C$ (to 1 d.p.).`,
+                    `A triangle has an area of $${area}$ cm². Its sides, $${a}$ cm and $${b}$ cm, enclose an {{concept:acute}} angle $C$. Find $C$ (to 1 d.p.).`,
+                    `A triangle with an area of $${area}$ cm² has sides, $${a}$ cm and $${b}$ cm, which enclose an {{concept:acute}} angle $C$. Calculate $C$ (to 1 d.p.).`,
+                    `A triangle has an area of $${area}$ cm². The sides, $${a}$ cm and $${b}$ cm, enclose an {{concept:acute}} angle $C$. Calculate $C$ (to 1 d.p.).`,
                 ]);
                 return { clue: ph,
                     answer: String(X1), answerDisplay: `${X1}°`,
@@ -7303,11 +7303,11 @@ function genTrigonometry(rng, diff, allowedOps) {
             const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2, 3, 4]);
             const v = _evScale(_exactTrig(f, ang), c);
             const ph = rc(rng, [
-                `Write the *exact value* of $${t(c, f, ang)}$.`,
-                `State the *exact value* of $${t(c, f, ang)}$.`,
-                `Find the *exact value* of $${t(c, f, ang)}$.`,
-                `Give the *exact value* of $${t(c, f, ang)}$.`,
-                `Determine the *exact value* of $${t(c, f, ang)}$.`,
+                `Write the {{concept:exact value}} of $${t(c, f, ang)}$.`,
+                `State the {{concept:exact value}} of $${t(c, f, ang)}$.`,
+                `Find the {{concept:exact value}} of $${t(c, f, ang)}$.`,
+                `Give the {{concept:exact value}} of $${t(c, f, ang)}$.`,
+                `Determine the {{concept:exact value}} of $${t(c, f, ang)}$.`,
                 `Evaluate $${t(c, f, ang)}$ exactly.`,
             ]);
             return { clue: ph,
@@ -7320,20 +7320,20 @@ function genTrigonometry(rng, diff, allowedOps) {
             const minus = rng() < 0.5;
             if (f1 === f2 && a1 === a2) return genTrigonometry(rng, diff, allowedOps);
             const v = _evAdd(_evScale(_exactTrig(f1, a1), c1), _evScale(_exactTrig(f2, a2), minus ? -c2 : c2));
-            return done(`${t(c1, f1, a1)} ${minus ? '-' : '+'} ${t(c2, f2, a2)}`, v, 'Find the *exact value* of');
+            return done(`${t(c1, f1, a1)} ${minus ? '-' : '+'} ${t(c2, f2, a2)}`, v, 'Find the {{concept:exact value}} of');
         }
         const w = rng();
         if (w < 0.15) {
             const f = rc(rng, FN), ang = rc(rng, [120, 135, 150]);
             const v = _exactTrig(f, ang);
-            return { clue: `Write the *exact value* of $\\${f} ${ang}°$.`,
+            return { clue: `Write the {{concept:exact value}} of $\\${f} ${ang}°$.`,
                 answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
                 worked: `$\\${f} ${ang}° = ${f === 'sin' ? '' : '-'}\\${f} ${180 - ang}° = ${_evFmt(v, true)}$` };
         }
         if (w < 0.30) {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
             const v = _evMul(_exactTrig(f1, a1), _exactTrig(f2, a2));
-            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}°`, v, 'Find the *exact value* of');
+            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}°`, v, 'Find the {{concept:exact value}} of');
         }
         if (w < 0.50) {
             const [f1, f2, f3, f4] = [0, 1, 2, 3].map(() => rc(rng, FN));
@@ -7342,19 +7342,19 @@ function genTrigonometry(rng, diff, allowedOps) {
             const p = _evMul(_exactTrig(f1, a1), _exactTrig(f2, a2));
             const q = _evMul(_exactTrig(f3, a3), _exactTrig(f4, a4));
             const v = _evAdd(p, minus ? _evScale(q, -1) : q);
-            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}° ${minus ? '-' : '+'} \\${f3} ${a3}° \\times \\${f4} ${a4}°`, v, 'Find the *exact value* of');
+            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}° ${minus ? '-' : '+'} \\${f3} ${a3}° \\times \\${f4} ${a4}°`, v, 'Find the {{concept:exact value}} of');
         }
         if (w < 0.65) {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
             const minus = rng() < 0.5;
             const e1 = _exactTrig(f1, a1), e2 = _exactTrig(f2, a2);
             const v = _evAdd(_evMul(e1, e1), minus ? _evScale(_evMul(e2, e2), -1) : _evMul(e2, e2));
-            return done(`${t(1, f1, a1, true)} ${minus ? '-' : '+'} ${t(1, f2, a2, true)}`, v, 'Find the *exact value* of');
+            return done(`${t(1, f1, a1, true)} ${minus ? '-' : '+'} ${t(1, f2, a2, true)}`, v, 'Find the {{concept:exact value}} of');
         }
         if (w < 0.80) {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
             const v = _evDiv(_exactTrig(f1, a1), _exactTrig(f2, a2));
-            return { clue: `Evaluate $\\dfrac{\\${f1} ${a1}°}{\\${f2} ${a2}°}$, leaving your answer with a *rationalised* denominator.`,
+            return { clue: `Evaluate $\\dfrac{\\${f1} ${a1}°}{\\${f2} ${a2}°}$, leaving your answer with a {{constraint:rationalised}} denominator.`,
                 answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
                 worked: `$\\dfrac{\\${f1} ${a1}°}{\\${f2} ${a2}°} = ${_evFmt(v, true)}$` };
         }
@@ -7505,7 +7505,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const opp3 = hyp3 * Math.sin(th), adj3 = hyp3 * Math.cos(th);
                 const area3 = fixedHU((0.5 * opp3 * adj3), 1);
                 return {
-                    clue: `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Find its *area*, correct to 1 decimal place.`,
+                    clue: `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Find its {{concept:area}}, correct to 1 decimal place.`,
                     answer: area3, answerDisplay: `${area3} ${u3}²`,
                     worked: `$\\text{opp} = ${hyp3}\\sin(${angle2}°) \\approx ${fixedHU(opp3, 2)}$, $\\text{adj} = ${hyp3}\\cos(${angle2}°) \\approx ${fixedHU(adj3, 2)}$; $A = \\frac{1}{2} \\times \\text{opp} \\times \\text{adj} \\approx ${area3}$ ${u3}²`,
                 };
@@ -7514,7 +7514,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const opp3 = triple.a * scale, u3 = _geoUnit(triple.c * scale);
                 const hyp3 = fixedHU((opp3 / Math.sin(th)), 1);
                 return {
-                    clue: `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
+                    clue: `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Find the {{concept:hypotenuse}}, correct to 1 decimal place.`,
                     answer: hyp3, answerDisplay: `${hyp3} ${u3}`,
                     worked: `$\\text{hyp} = \\frac{${opp3}}{\\sin(${angle2}°)} \\approx ${hyp3}$ ${u3}`,
                 };
@@ -7522,7 +7522,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const adj3 = triple.b * scale, u3 = _geoUnit(triple.c * scale);
             const hyp4 = fixedHU((adj3 / Math.cos(th)), 1);
             return {
-                clue: `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Find the *hypotenuse*, correct to 1 decimal place.`,
+                clue: `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Find the {{concept:hypotenuse}}, correct to 1 decimal place.`,
                 answer: hyp4, answerDisplay: `${hyp4} ${u3}`,
                 worked: `$\\text{hyp} = \\frac{${adj3}}{\\cos(${angle2}°)} \\approx ${hyp4}$ ${u3}`,
             };
@@ -7532,8 +7532,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             const opp2 = triple.a * scale, hyp2 = triple.c * scale;
             const u2 = _geoUnit(hyp2);
             const clue = rc(rng, [
-                `Find the *hypotenuse* of a right triangle with opposite side $${opp2}$ ${u2} and angle $${angle2}$°.`,
-                `A right-angled triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Calculate the *hypotenuse*.`,
+                `Find the {{concept:hypotenuse}} of a right triangle with opposite side $${opp2}$ ${u2} and angle $${angle2}$°.`,
+                `A right-angled triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Calculate the {{concept:hypotenuse}}.`,
             ]);
             return {
                 clue: _toNearestWhole(clue), answer: String(hyp2), answerDisplay: `${hyp2} ${u2}`,
@@ -7546,8 +7546,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             const hyp2 = triple.c * scale, opp2 = triple.a * scale;
             const u2 = _geoUnit(hyp2);
             const clue = rc(rng, [
-                `Find the *opposite* side of a right triangle with hypotenuse $${hyp2}$ ${u2} and angle $${angle2}$°.`,
-                `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Find the *opposite* side.`,
+                `Find the opposite side of a right triangle with hypotenuse $${hyp2}$ ${u2} and angle $${angle2}$°.`,
+                `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Find the opposite side.`,
             ]);
             return {
                 clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
@@ -7559,8 +7559,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             const hyp2 = triple.c * scale, adj2 = triple.b * scale;
             const u2 = _geoUnit(hyp2);
             const clue = rc(rng, [
-                `Find the *adjacent* side of a right triangle with hypotenuse $${hyp2}$ ${u2} and angle $${angle2}$°.`,
-                `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Calculate the *adjacent* side.`,
+                `Find the {{concept:adjacent}} side of a right triangle with hypotenuse $${hyp2}$ ${u2} and angle $${angle2}$°.`,
+                `A right-angled triangle has hypotenuse $${hyp2}$ ${u2} and an angle of $${angle2}$°. Calculate the {{concept:adjacent}} side.`,
             ]);
             return {
                 clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
@@ -7573,8 +7573,8 @@ function genTrigonometry(rng, diff, allowedOps) {
         const u2 = _geoUnit(Math.max(opp2, adj2));
         if (diff !== 'Easy' && rng() < 0.4) {
             const clue = rc(rng, [
-                `Find the *adjacent* side of a right triangle with opposite $${opp2}$ ${u2} and angle $${angle2}$°.`,
-                `A right triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Find the *adjacent* side.`,
+                `Find the {{concept:adjacent}} side of a right triangle with opposite $${opp2}$ ${u2} and angle $${angle2}$°.`,
+                `A right triangle has opposite side $${opp2}$ ${u2} and angle $${angle2}$°. Find the {{concept:adjacent}} side.`,
             ]);
             return {
                 clue: _toNearestWhole(clue), answer: String(adj2), answerDisplay: `${adj2} ${u2}`,
@@ -7584,13 +7584,13 @@ function genTrigonometry(rng, diff, allowedOps) {
         }
         // Easy names the ratio in half the wordings so the tan method is explicit at the first band.
         const clue = rc(rng, diff === 'Easy' ? [
-            `Find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
-            `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
-            `Using tangent, find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
-            `A right-angled triangle has an adjacent side of $${adj2}$ ${u2} and an angle of $${angle2}$°. Use $\\tan$ to find the *opposite* side.`,
+            `Find the opposite side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
+            `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the opposite side.`,
+            `Using tangent, find the opposite side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
+            `A right-angled triangle has an adjacent side of $${adj2}$ ${u2} and an angle of $${angle2}$°. Use $\\tan$ to find the opposite side.`,
         ] : [
-            `Find the *opposite* side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
-            `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the *opposite* side.`,
+            `Find the opposite side of a right triangle with adjacent $${adj2}$ ${u2} and angle $${angle2}$°.`,
+            `A right triangle has adjacent side $${adj2}$ ${u2} and angle $${angle2}$°. Calculate the opposite side.`,
         ]);
         return {
             clue: _toNearestWhole(clue), answer: String(opp2), answerDisplay: `${opp2} ${u2}`,
@@ -7724,8 +7724,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const hh = round(d / (cot(al) - cot(be)), 1);
                 if (!(hh >= 5 && hh <= 200)) return genTrigonometry(rng, diff, allowedOps);
                 const ph = rc(rng, [
-                    `A person walks $${d}$ m directly towards a tower. The *angle of elevation* to the top changes from $${al}$° to $${be}$°. Find the height of the tower (to 1 d.p.).`,
-                    `Walking $${d}$ m straight towards a tower changes the *angle of elevation* to its top from $${al}$° to $${be}$°. Calculate the tower's height (to 1 d.p.).`,
+                    `A person walks $${d}$ m directly towards a tower. The {{concept:angle of elevation}} to the top changes from $${al}$° to $${be}$°. Find the height of the tower (to 1 d.p.).`,
+                    `Walking $${d}$ m straight towards a tower changes the {{concept:angle of elevation}} to its top from $${al}$° to $${be}$°. Calculate the tower's height (to 1 d.p.).`,
                     `Two points, $${d}$ m apart and on the same line as the base of a tower, have angles of elevation $${al}$° (far point) and $${be}$° (near point) to the top. Find the height (to 1 d.p.).`,
                 ]);
                 return {
@@ -7743,8 +7743,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const dd = round(h * (cot(al) - cot(be)), 1);
                 if (!(dd >= 5 && dd <= 300)) return genTrigonometry(rng, diff, allowedOps);
                 const ph = rc(rng, [
-                    `From the top of a cliff $${h}$ m high, the *angle of depression* to a boat is $${al}$°. After the boat sails directly towards the cliff, the angle of depression is $${be}$°. How far did the boat sail (to 1 d.p.)?`,
-                    `A lookout is $${h}$ m above sea level. A boat has an *angle of depression* of $${al}$°. It then sails straight towards the lookout until the angle of depression is $${be}$°. Find the distance sailed (to 1 d.p.).`,
+                    `From the top of a cliff $${h}$ m high, the {{concept:angle of depression}} to a boat is $${al}$°. After the boat sails directly towards the cliff, the angle of depression is $${be}$°. How far did the boat sail (to 1 d.p.)?`,
+                    `A lookout is $${h}$ m above sea level. A boat has an {{concept:angle of depression}} of $${al}$°. It then sails straight towards the lookout until the angle of depression is $${be}$°. Find the distance sailed (to 1 d.p.).`,
                 ]);
                 return {
                     clue: ph, answer: String(dd), answerDisplay: `${dd} m`,
@@ -7759,8 +7759,8 @@ function genTrigonometry(rng, diff, allowedOps) {
             if (rng() < 0.5) {
                 const hReal = Math.round(dist * tanShown);
                 const ph = rc(rng, [
-                    `From a point $${dist}$ m away from a tower, the *angle of elevation* to the top is $${angle}$°. Find the height of the tower, to the nearest metre.`,
-                    `A surveyor stands $${dist}$ m from a building. The *angle of elevation* to the roof is $${angle}$°. How tall is the building, to the nearest metre?`,
+                    `From a point $${dist}$ m away from a tower, the {{concept:angle of elevation}} to the top is $${angle}$°. Find the height of the tower, to the nearest metre.`,
+                    `A surveyor stands $${dist}$ m from a building. The {{concept:angle of elevation}} to the roof is $${angle}$°. How tall is the building, to the nearest metre?`,
                 ]);
                 return {
                     clue: ph, answer: String(hReal), answerDisplay: `${hReal} m`,
@@ -7769,7 +7769,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 };
             }
             const dReal = Math.round(height / tanShown);
-            const ph = `A tree is $${height}$ m tall. The *angle of elevation* from a point on the ground to the top is $${angle}$°. How far is the point from the base, to the nearest metre?`;
+            const ph = `A tree is $${height}$ m tall. The {{concept:angle of elevation}} from a point on the ground to the top is $${angle}$°. How far is the point from the base, to the nearest metre?`;
             return {
                 clue: ph, answer: String(dReal), answerDisplay: `${dReal} m`,
                 worked: `$d = \\frac{${height}}{\\tan(${angle}°)} \\approx ${dReal}$ m`,
@@ -7778,9 +7778,9 @@ function genTrigonometry(rng, diff, allowedOps) {
         }
         const scenes = [
             ['ladder', `A ladder leans against a wall. The base is $${dist}$ m from the wall and the ladder reaches $${height}$ m up the wall. Find the angle the ladder makes with the ground.`],
-            ['elevation', `From a point $${dist}$ m away from a building, the *angle of elevation* to the top is measured. If the building is $${height}$ m tall, find the angle of elevation.`],
-            ['depression', `From the top of a cliff $${height}$ m high, the *angle of depression* to a boat $${dist}$ m offshore is measured. Find the angle of depression.`],
-            ['drone', `A drone flies at a height of $${height}$ m and spots a marker $${dist}$ m away on the ground. Find the *angle of depression* from the drone to the marker.`],
+            ['elevation', `From a point $${dist}$ m away from a building, the {{concept:angle of elevation}} to the top is measured. If the building is $${height}$ m tall, find the angle of elevation.`],
+            ['depression', `From the top of a cliff $${height}$ m high, the {{concept:angle of depression}} to a boat $${dist}$ m offshore is measured. Find the angle of depression.`],
+            ['drone', `A drone flies at a height of $${height}$ m and spots a marker $${dist}$ m away on the ground. Find the {{concept:angle of depression}} from the drone to the marker.`],
             ['ramp', `A ramp rises $${height}$ m over a horizontal distance of $${dist}$ m. Find the angle the ramp makes with the ground.`],
             ['wire', `A guy wire supports a pole $${height}$ m tall. It is anchored $${dist}$ m from the base. Find the angle the wire makes with the ground.`],
         ];
@@ -7808,8 +7808,8 @@ function genTrigonometry(rng, diff, allowedOps) {
                 if (A >= acute) return genTrigonometry(rng, diff, allowedOps);
                 const Bo = round(180 - acute, 1);
                 const ph = rc(rng, [
-                    `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are two possible values for $\\angle B$. Find the *obtuse* value of $\\angle B$ (to 1 d.p.).`,
-                    `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the *sine rule* to find the obtuse angle $B$ (to 1 d.p.).`,
+                    `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are two possible values for $\\angle B$. Find the {{concept:obtuse}} value of $\\angle B$ (to 1 d.p.).`,
+                    `A triangle has $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the {{concept:sine rule}} to find the obtuse angle $B$ (to 1 d.p.).`,
                 ]);
                 return {
                     clue: ph, answer: String(Bo), answerDisplay: `${Bo}°`,
@@ -7823,7 +7823,7 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const C = rc(rng, [100, 110, 120, 125, 135, 150]);
                 const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
                 const ph = rc(rng, [
-                    `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm enclosing an *obtuse* angle $C = ${C}$°. Find its area (to 1 d.p.).`,
+                    `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm enclosing an {{concept:obtuse}} angle $C = ${C}$°. Find its area (to 1 d.p.).`,
                     `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and an obtuse included angle $C = ${C}$° (to 1 d.p.).`,
                 ]);
                 return {
@@ -7837,7 +7837,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const C = rc(rng, [100, 110, 120, 135]);
             const c = round(Math.sqrt(aV * aV + bV * bV - 2 * aV * bV * Math.cos(C * Math.PI / 180)), 1);
             const ph = rc(rng, [
-                `In a triangle, $a = ${aV}$ cm, $b = ${bV}$ cm and the *obtuse* included angle $C = ${C}$°. Use the *cosine rule* to find side $c$ (to 1 d.p.).`,
+                `In a triangle, $a = ${aV}$ cm, $b = ${bV}$ cm and the {{concept:obtuse}} included angle $C = ${C}$°. Use the {{concept:cosine rule}} to find side $c$ (to 1 d.p.).`,
                 `Using the cosine rule: $a = ${aV}$ cm, $b = ${bV}$ cm and $\\angle C = ${C}$° (obtuse). Find $c$ (to 1 d.p.).`,
             ]);
             return {
@@ -7857,7 +7857,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             const C = rc(rng, [100, 110, 120, 125, 135]);
             const area = round(0.5 * a2 * b2 * Math.sin(C * Math.PI / 180), 1);
             const ph = rc(rng, [
-                `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an *obtuse* included angle $C = ${C}$°. Find its area (to 1 d.p.).`,
+                `A triangle has sides $a = ${a2}$ cm and $b = ${b2}$ cm with an {{concept:obtuse}} included angle $C = ${C}$°. Find its area (to 1 d.p.).`,
                 `Find the area of a triangle with $a = ${a2}$ cm, $b = ${b2}$ cm and obtuse included angle $C = ${C}$° (to 1 d.p.).`,
             ]);
             return {
@@ -7872,11 +7872,11 @@ function genTrigonometry(rng, diff, allowedOps) {
         const b = round(aVal * Math.sin(B * Math.PI / 180) / Math.sin(A * Math.PI / 180), 1);
         if (b < 1 || b > 40) return null;
         const phSine = rc(rng, [
-            `In a triangle, $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to find side $b$.`,
+            `In a triangle, $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the {{concept:sine rule}} to find side $b$.`,
             `Using the sine rule: $a = ${aVal}$ cm, $A = ${A}$°, $B = ${B}$°. Find $b$.`,
-            `A triangle has $\\angle A = ${A}$°, $\\angle B = ${B}$° and side $a = ${aVal}$ cm. Calculate $b$ using the *sine rule*.`,
-            `Find side $b$ in a triangle with $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°, using the *sine rule*.`,
-            `Triangle ABC has $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the *sine rule* to calculate side $b$.`,
+            `A triangle has $\\angle A = ${A}$°, $\\angle B = ${B}$° and side $a = ${aVal}$ cm. Calculate $b$ using the {{concept:sine rule}}.`,
+            `Find side $b$ in a triangle with $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°, using the {{concept:sine rule}}.`,
+            `Triangle ABC has $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°. Use the {{concept:sine rule}} to calculate side $b$.`,
             `Given $a = ${aVal}$ cm, $\\angle A = ${A}$° and $\\angle B = ${B}$°, use the sine rule to find side $b$.`,
             `A triangle has side $a = ${aVal}$ cm opposite $\\angle A = ${A}$°, and $\\angle B = ${B}$°. Find side $b$ using the sine rule.`,
         ]);
@@ -7946,7 +7946,7 @@ function genTrigonometry(rng, diff, allowedOps) {
             return {
                 clue: rc(rng, [
                     `The bearing of ${nB} from ${nA} is $${pad3(bearing)}$°T. Find the bearing of ${nA} from ${nB}.`,
-                    `${nB} is on a bearing of $${pad3(bearing)}$°T from ${nA}. What is the *return* (back) bearing from ${nB} to ${nA}?`,
+                    `${nB} is on a bearing of $${pad3(bearing)}$°T from ${nA}. What is the return (back) bearing from ${nB} to ${nA}?`,
                 ]),
                 answer: `${pad3(back)}°`, answerDisplay: `${pad3(back)}°T`,
                 worked: `${bearing < 180 ? `$${bearing} + 180 = ${back}$` : `$${bearing} - 180 = ${back}$`}, so the bearing of ${nA} from ${nB} is $${pad3(back)}$°T.`,
@@ -8398,11 +8398,11 @@ function genNonLinear(rng, diff, allowedOps) {
                 };
             }
             const ph = rng() < 0.3
-                ? `A projectile follows the path $y = ${eq}$. What is the *turning point*?`
+                ? `A projectile follows the path $y = ${eq}$. What is the {{concept:turning point}}?`
                 : rc(rng, [
-                    `State the *vertex* of the parabola $y = ${eq}$.`,
-                    `Find the *vertex* of $y = ${eq}$.`,
-                    `What is the *turning point* of $y = ${eq}$?`,
+                    `State the {{concept:vertex}} of the parabola $y = ${eq}$.`,
+                    `Find the {{concept:vertex}} of $y = ${eq}$.`,
+                    `What is the {{concept:turning point}} of $y = ${eq}$?`,
                 ]);
             return {
                 clue: ph, answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
@@ -8415,8 +8415,8 @@ function genNonLinear(rng, diff, allowedOps) {
             const variant = ri(rng, 0, 2);
             if (variant === 0) {
                 const ph = rc(rng, [
-                    `State the *axis of symmetry* of $y = ${eq}$.`,
-                    `Find the *axis of symmetry* of the parabola $y = ${eq}$.`,
+                    `State the {{concept:axis of symmetry}} of $y = ${eq}$.`,
+                    `Find the {{concept:axis of symmetry}} of the parabola $y = ${eq}$.`,
                 ]);
                 return {
                     clue: ph, answer: `x=${h}`, answerDisplay: `$x = ${h}$`,
@@ -8454,13 +8454,13 @@ function genNonLinear(rng, diff, allowedOps) {
         const cStr = cCoeff === 0 ? '' : (cCoeff > 0 ? ` + ${cCoeff}` : ` - ${Math.abs(cCoeff)}`);
         const hp = h < 0 ? `(${h})` : `${h}`;   // bracket a negative vertex x-value: (−1)², never −1²
         if (rng() < 0.5) {
-            const ph = `Find the *axis of symmetry* of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
+            const ph = `Find the {{concept:axis of symmetry}} of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
             return {
                 clue: ph, answer: `x=${h}`, answerDisplay: `$x = ${h}$`,
                 worked: `$x = -\\frac{${bCoeff}}{2 \\times ${a}} = -\\frac{${bCoeff}}{${2 * a}} = ${h}$`,
             };
         }
-        const ph = `Find the *vertex* of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
+        const ph = `Find the {{concept:vertex}} of $y = ${aStr}x^2 ${bStr}${cStr}$ using $x = -\\dfrac{b}{2a}$.`;
         return {
             clue: ph, answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
             worked: `$x = -\\frac{${bCoeff}}{${2 * a}} = ${h}, \\; y = ${a === 1 ? '' : a + '\\times'}${hp}^2 ${bStr.replace('x', `\\times ${hp}`)}${cStr} = ${k}$`,
@@ -8586,7 +8586,7 @@ function genProbability(rng, diff, allowedOps) {
             const [given, find, nGiven, nFind] = aGivenNotB ? [subjB, subjA, nB, nA] : [subjA, subjB, nA, nB];
             const fav = nFind - both, tot = total - nGiven;
             const p = pf(fav, tot);
-            return { clue: `${intro} Given that a student does *not* study ${given}, find the probability that they study ${find}.`,
+            return { clue: `${intro} Given that a student does {{constraint:not}} study ${given}, find the probability that they study ${find}.`,
                 answer: p.answer, answerDisplay: p.answerDisplay,
                 worked: `Not ${given}: $${total} - ${nGiven} = ${tot}$; ${find} only: $${nFind} - ${both} = ${fav}$; $P = \\frac{${fav}}{${tot}} = \\frac{${p.s.n}}{${p.s.d}}$`, diagram: venn };
         }
@@ -8624,8 +8624,8 @@ function genProbability(rng, diff, allowedOps) {
         if (diff === 'Easy') {
             // read the count straight off the diagram
             const asks = [
-                { d: `likes ${labelA} *only*`, v: onlyA }, { d: `likes ${labelB} *only*`, v: onlyB },
-                { d: `likes *both*`, v: both }, { d: `likes *neither*`, v: out },
+                { d: `likes ${labelA} {{constraint:only}}`, v: onlyA }, { d: `likes ${labelB} {{constraint:only}}`, v: onlyB },
+                { d: `likes {{constraint:both}}`, v: both }, { d: `likes {{constraint:neither}}`, v: out },
                 { d: `likes ${labelA} (in total)`, v: nA },
             ];
             const pick = rc(rng, asks);
@@ -8636,10 +8636,10 @@ function genProbability(rng, diff, allowedOps) {
         }
         if (diff === 'Medium') {
             const asks = [
-                { d: `likes ${labelA} *or* ${labelB}`, v: union, w: `$n(A \\cup B) = ${nA} + ${nB} - ${both} = ${union}$` },
-                { d: `likes *neither* ${labelA} *nor* ${labelB}`, v: out, w: `$n(A \\cup B) = ${union}$, so neither $= ${total} - ${union} = ${out}$` },
-                { d: `does *not* like ${labelA}`, v: total - nA, w: `$n(A') = ${total} - ${nA} = ${total - nA}$` },
-                { d: `likes ${labelB} but *not* ${labelA}`, v: onlyB, w: `$n(B \\cap A') = ${nB} - ${both} = ${onlyB}$` },
+                { d: `likes ${labelA} {{constraint:or}} ${labelB}`, v: union, w: `$n(A \\cup B) = ${nA} + ${nB} - ${both} = ${union}$` },
+                { d: `likes {{constraint:neither}} ${labelA} {{constraint:nor}} ${labelB}`, v: out, w: `$n(A \\cup B) = ${union}$, so neither $= ${total} - ${union} = ${out}$` },
+                { d: `does {{constraint:not}} like ${labelA}`, v: total - nA, w: `$n(A') = ${total} - ${nA} = ${total - nA}$` },
+                { d: `likes ${labelB} but {{constraint:not}} ${labelA}`, v: onlyB, w: `$n(B \\cap A') = ${nB} - ${both} = ${onlyB}$` },
             ];
             const pick = rc(rng, asks);
             const p = pf(pick.v, total);
@@ -8661,7 +8661,7 @@ function genProbability(rng, diff, allowedOps) {
             clue = `Given that a person likes ${labelB}, find the probability that they also like ${labelA}.`;
             fav = both; tot = nB; why = `The ${nB} people who like ${labelB} form the new sample space.`;
         } else {
-            clue = `Given that a person does *not* like ${labelB}, find the probability that they like ${labelA}.`;
+            clue = `Given that a person does {{constraint:not}} like ${labelB}, find the probability that they like ${labelA}.`;
             fav = onlyA; tot = onlyA + out; why = `Outside ${cap(labelB)}: $${onlyA} + ${out} = ${tot}$ people.`;
         }
         const p = pf(fav, tot);
@@ -8687,10 +8687,10 @@ function genProbability(rng, diff, allowedOps) {
         ]);
         if (diff === 'Easy') {
             const cells = [
-                { d: `a *boy who plays tennis*`, v: bt },
-                { d: `a *girl who plays tennis*`, v: gt },
-                { d: `a *boy who does not play tennis*`, v: bn },
-                { d: `a student who *plays tennis*`, v: bt + gt },
+                { d: `a boy who plays tennis`, v: bt },
+                { d: `a girl who plays tennis`, v: gt },
+                { d: `a boy who does not play tennis`, v: bn },
+                { d: `a student who plays tennis`, v: bt + gt },
             ];
             const pick = rc(rng, cells);
             const p = pf(pick.v, total);
@@ -8700,10 +8700,10 @@ function genProbability(rng, diff, allowedOps) {
         }
         if (diff === 'Medium') {
             const cells = [
-                { d: `a student who is a *boy or plays tennis*`, v: bt + bn + gt, w: `Boys $${bt + bn}$ + girls who play $${gt}$` },
-                { d: `a student who is a *girl or does not play tennis*`, v: gt + gn + bn, w: `Girls $${gt + gn}$ + boys who do not play $${bn}$` },
-                { d: `a student who does *not* play tennis`, v: bn + gn, w: `$${bn} + ${gn}$` },
-                { d: `a *girl*`, v: gt + gn, w: `$${gt} + ${gn}$` },
+                { d: `a student who is a boy or plays tennis`, v: bt + bn + gt, w: `Boys $${bt + bn}$ + girls who play $${gt}$` },
+                { d: `a student who is a girl or does not play tennis`, v: gt + gn + bn, w: `Girls $${gt + gn}$ + boys who do not play $${bn}$` },
+                { d: `a student who does {{constraint:not}} play tennis`, v: bn + gn, w: `$${bn} + ${gn}$` },
+                { d: `a girl`, v: gt + gn, w: `$${gt} + ${gn}$` },
             ];
             const pick = rc(rng, cells);
             const p = pf(pick.v, total);
@@ -8778,7 +8778,7 @@ function genProbability(rng, diff, allowedOps) {
             const N = ri(rng, 2, 6) * 100;
             const expected = Math.round((fav / total) * N);
             return {
-                clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Based on this, how many times would you *expect* "${labels[i]}" in the next $${N}$ trials? Give your answer to the nearest whole number.`,
+                clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Based on this, how many times would you expect "${labels[i]}" in the next $${N}$ trials? Give your answer to the nearest whole number.`,
                 answer: String(expected),
                 answerDisplay: `$${expected}$`,
                 worked: `Relative frequency $= \\frac{${fav}}{${total}}$, so expected $= \\frac{${fav}}{${total}} \\times ${N} \\approx ${expected}$`,
@@ -8786,7 +8786,7 @@ function genProbability(rng, diff, allowedOps) {
         }
         const s = simplify(fav, total);
         return {
-            clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Find the *relative frequency* (experimental probability) of "${labels[i]}".`,
+            clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Find the {{concept:relative frequency}} (experimental probability) of "${labels[i]}".`,
             answer: fracStr(s.n, s.d),
             answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
             worked: `Relative frequency $${eqChain('= \\frac{\\text{frequency}}{\\text{total}}', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
@@ -8985,7 +8985,7 @@ function genProbability(rng, diff, allowedOps) {
                 const compPct = 100 - pct;
                 const event = rc(rng, ['rain tomorrow', 'passing the test', 'a bus arriving on time', 'winning the game', 'a defective item']);
                 const ph = rc(rng, [
-                    `The probability of ${event} is $${pct}$%. What is the probability it does *not* happen?`,
+                    `The probability of ${event} is $${pct}$%. What is the probability it does {{constraint:not}} happen?`,
                     `P(${event}) $= ${pct}$%. Find P(not ${event}).`,
                 ]);
                 return { clue: ph, answer: `${compPct}%`, answerDisplay: `$${compPct}$%`,
@@ -8998,7 +8998,7 @@ function genProbability(rng, diff, allowedOps) {
                 const event = rc(rng, ['rain', 'winning', 'selecting a blue marble', 'a defective item']);
                 const ph = rc(rng, [
                     `P(${event}) $= ${dec}$. Find P(not ${event}).`,
-                    `The probability of ${event} is $${dec}$. What is the probability it does *not* occur?`,
+                    `The probability of ${event} is $${dec}$. What is the probability it does {{constraint:not}} occur?`,
                 ]);
                 return { clue: ph, answer: String(compDec), answerDisplay: `$${compDec}$`,
                     worked: `$P(\\text{not}) = 1 - ${dec} = ${compDec}$` };
@@ -9009,8 +9009,8 @@ function genProbability(rng, diff, allowedOps) {
             const s = simplify(n, d);
             const compS = simplify(d - n, d);
             const ph = rc(rng, [
-                `A bag has $${d}$ marbles and $${n}$ are red. A marble is drawn at random. Find the probability it is *not* red.`,
-                `$${n}$ out of $${d}$ students passed. Find the probability a randomly selected student did *not* pass.`,
+                `A bag has $${d}$ marbles and $${n}$ are red. A marble is drawn at random. Find the probability it is {{constraint:not}} red.`,
+                `$${n}$ out of $${d}$ students passed. Find the probability a randomly selected student did {{constraint:not}} pass.`,
             ]);
             return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
                 worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
@@ -9027,7 +9027,7 @@ function genProbability(rng, diff, allowedOps) {
             const pAtLeast = round(1 - pNone, 4);
             const failFrac = `\\frac{${sFail.n}}{${sFail.d}}`;
             const ph = rc(rng, [
-                `A coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P(*at least one* head). Round to 4 d.p.`,
+                `A coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P({{constraint:at least one}} head). Round to 4 d.p.`,
                 `The probability of success is $\\frac{${d - pFail}}{${d}}$ per trial. In $${n}$ trials, find P(at least one success). Round to 4 d.p.`,
             ]);
             return { clue: ph, answer: String(pAtLeast), answerDisplay: `$${pAtLeast}$`,
@@ -9041,8 +9041,8 @@ function genProbability(rng, diff, allowedOps) {
         const event = rc(rng, events);
         const ph = rc(rng, [
             `P(${event}) $= \\frac{${s.n}}{${s.d}}$. Find P(not ${event}).`,
-            `The probability of ${event} is $\\frac{${s.n}}{${s.d}}$. Find the *complementary* probability.`,
-            `If $\\frac{${s.n}}{${s.d}}$ of items are defective, what fraction are *not* defective?`,
+            `The probability of ${event} is $\\frac{${s.n}}{${s.d}}$. Find the {{concept:complementary}} probability.`,
+            `If $\\frac{${s.n}}{${s.d}}$ of items are defective, what fraction are {{constraint:not}} defective?`,
         ]);
         return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
             worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
@@ -9082,7 +9082,7 @@ function genProbability(rng, diff, allowedOps) {
             const s = simplify(fav, tot);
             const ask = both ? `P(both ${c1})` : `P(${c1} then ${c2})`;
             const second = both ? r - 1 : b;
-            return { clue: `${bag}. Two counters are drawn at random, one after the other, *without replacement*: the first counter is not put back. Find ${ask}.`,
+            return { clue: `${bag}. Two counters are drawn at random, one after the other, {{constraint:without replacement}}: the first counter is not put back. Find ${ask}.`,
                 answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
                 worked: `$${eqChain('P', `\\frac{${r}}{${T}} \\times \\frac{${second}}{${T - 1}}`, `\\frac{${fav}}{${tot}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
@@ -9140,7 +9140,7 @@ function genProbability(rng, diff, allowedOps) {
             const col1 = rc(rng, ['red', 'blue', 'green']), col2 = rc(rng, ['yellow', 'white', 'purple'].filter(c => c !== col1));
             const col3 = rc(rng, ['black', 'orange', 'pink']);
             const ph = rc(rng, [
-                `A bag has $${a}$ ${col1}, $${b}$ ${col2} and $${d - a - b}$ ${col3} marbles. Find P(${col1} *or* ${col2}).`,
+                `A bag has $${a}$ ${col1}, $${b}$ ${col2} and $${d - a - b}$ ${col3} marbles. Find P(${col1} {{constraint:or}} ${col2}).`,
                 `A bag has $${a}$ ${col1}, $${b}$ ${col2} and $${d - a - b}$ ${col3} marbles. One marble is drawn. What is P(${col1} or ${col2})?`,
             ]);
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
@@ -9148,8 +9148,8 @@ function genProbability(rng, diff, allowedOps) {
         }
         // Two coin flips
         const ph = rc(rng, [
-            `A fair coin is tossed twice. Find the probability of getting *two heads*.`,
-            `Two fair coins are tossed. What is the probability of getting a head on *both*?`,
+            `A fair coin is tossed twice. Find the probability of getting two heads.`,
+            `Two fair coins are tossed. What is the probability of getting a head on {{constraint:both}}?`,
         ]);
         return { clue: ph, answer: fracStr(1, 4), answerDisplay: `$\\frac{1}{4}$`,
             worked: `$P = \\frac{1}{2} \\times \\frac{1}{2} = \\frac{1}{4}$`,
@@ -9165,8 +9165,8 @@ function genProbability(rng, diff, allowedOps) {
             const s = simplify(numProd, denProd);
             const col1 = rc(rng, ['red', 'blue', 'green']), col2 = rc(rng, ['yellow', 'white', 'purple']);
             const ph = rc(rng, [
-                `A bag has $${n1}$ ${col1} out of $${d1}$ marbles and another bag has $${n2}$ ${col2} out of $${d2}$ marbles. Find P(${col1} *and* ${col2}).`,
-                `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col2}) $= \\frac{${n2}}{${d2}}$. These are *independent*. Find P(${col1} and ${col2}).`,
+                `A bag has $${n1}$ ${col1} out of $${d1}$ marbles and another bag has $${n2}$ ${col2} out of $${d2}$ marbles. Find P(${col1} {{constraint:and}} ${col2}).`,
+                `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col2}) $= \\frac{${n2}}{${d2}}$. These are {{concept:independent}}. Find P(${col1} and ${col2}).`,
             ]);
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
                 worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
@@ -9176,7 +9176,7 @@ function genProbability(rng, diff, allowedOps) {
         const target = ri(rng, 1, sides);
         const s = simplify(1, sides * 2);
         const ph = rc(rng, [
-            `A fair $${sides}$-sided die is rolled and a coin is tossed. Find P(rolling a $${target}$ *and* getting heads).`,
+            `A fair $${sides}$-sided die is rolled and a coin is tossed. Find P(rolling a $${target}$ {{constraint:and}} getting heads).`,
             `A fair coin and a $${sides}$-sided die are used. What is P(heads and a $${target}$)?`,
         ]);
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
@@ -9191,7 +9191,7 @@ function genProbability(rng, diff, allowedOps) {
         const s = simplify(numProd, denProd);
         const col1 = rc(rng, ['red', 'blue', 'white']), col2 = rc(rng, ['green', 'yellow', 'black']);
         const ph = rc(rng, [
-            `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col2}) $= \\frac{${n2}}{${d2}}$. The events are *independent*. Find P(${col1} and ${col2}).`,
+            `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col2}) $= \\frac{${n2}}{${d2}}$. The events are {{concept:independent}}. Find P(${col1} and ${col2}).`,
             `A spinner shows ${col1} with probability $\\frac{${n1}}{${d1}}$ and a die shows ${col2} with probability $\\frac{${n2}}{${d2}}$. Find P(both occur).`,
         ]);
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
@@ -9206,7 +9206,7 @@ function genProbability(rng, diff, allowedOps) {
         const s = simplify(numProd, denProd);
         const colour = rc(rng, ['red', 'blue', 'green', 'yellow']);
         const ph = rc(rng, [
-            `A bag has $${fav}$ ${colour} marbles out of $${total}$. Two are drawn *without replacement*. Find P(both ${colour}).`,
+            `A bag has $${fav}$ ${colour} marbles out of $${total}$. Two are drawn {{constraint:without replacement}}. Find P(both ${colour}).`,
             `$${fav}$ of $${total}$ marbles are ${colour}. If two are drawn without replacement, find P(both ${colour}).`,
         ]);
         const c0 = colour[0].toUpperCase();
@@ -9223,8 +9223,8 @@ function genProbability(rng, diff, allowedOps) {
     const numProd = n1 * n2 * n3, denProd = d1 * d2 * d3;
     const s = simplify(numProd, denProd);
     const ph = rc(rng, [
-        `Three *independent* events have probabilities $\\frac{${n1}}{${d1}}$, $\\frac{${n2}}{${d2}}$ and $\\frac{${n3}}{${d3}}$. Find P(all three occur).`,
-        `P(A) $= \\frac{${n1}}{${d1}}$, P(B) $= \\frac{${n2}}{${d2}}$ and P(C) $= \\frac{${n3}}{${d3}}$. Events are *independent*. Find P(A and B and C).`,
+        `Three {{concept:independent}} events have probabilities $\\frac{${n1}}{${d1}}$, $\\frac{${n2}}{${d2}}$ and $\\frac{${n3}}{${d3}}$. Find P(all three occur).`,
+        `P(A) $= \\frac{${n1}}{${d1}}$, P(B) $= \\frac{${n2}}{${d2}}$ and P(C) $= \\frac{${n3}}{${d3}}$. Events are {{concept:independent}}. Find P(A and B and C).`,
     ]);
     return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
         worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}} \\times \\frac{${n3}}{${d3}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
@@ -9370,7 +9370,7 @@ function genRatiosRates(rng, diff, allowedOps) {
                 // Ask for just ONE share instead of all three
                 const which = rc(rng, ['first', 'second', 'third']);
                 const ansVal = which === 'first' ? A : which === 'second' ? B : C;
-                const ph = `$${total}$ ${unit} are shared in the ratio $${a} : ${b} : ${c}$. Find the *${which}* share.`;
+                const ph = `$${total}$ ${unit} are shared in the ratio $${a} : ${b} : ${c}$. Find the {{constraint:${which}}} share.`;
                 return { clue: ph, answer: String(ansVal), answerDisplay: `$${ansVal}$ ${unit}`,
                     worked: `$\\text{Total parts} = ${denom}, \\; \\text{each part} = ${share}, \\; \\text{${which}} = ${ansVal}$` };
             }
@@ -9454,7 +9454,7 @@ function genRatiosRates(rng, diff, allowedOps) {
         // Every phrasing keeps "$qty$ <things> ... $\$price$" so the answer can be re-derived from the clue.
         const rateClue = (c) => rcFresh(rng, [
             `$${c.qty}$ ${c.many} cost $\\$${money(c.price)}$. Find the cost per ${c.per}.`,
-            `If $${c.qty}$ ${c.many} cost $\\$${money(c.price)}$, what is the *unit rate* (cost per ${c.per})?`,
+            `If $${c.qty}$ ${c.many} cost $\\$${money(c.price)}$, what is the {{concept:unit rate}} (cost per ${c.per})?`,
             `${pickName(rng)} pays $\\$${money(c.price)}$ for $${c.qty}$ ${c.many}. What is the cost of one ${c.per}?`,
             `A shop sells $${c.qty}$ ${c.many} for $\\$${money(c.price)}$. How much is that per ${c.per}?`,
         ], 'unit-rate-phrases');
@@ -9471,7 +9471,7 @@ function genRatiosRates(rng, diff, allowedOps) {
             const r1 = p1 / q1, r2 = p2 / q2;
             if (Math.abs(r1 - r2) < 1e-9) return null;
             const better = r1 < r2 ? 'Pack A' : 'Pack B';
-            return { clue: `${prod.n[0].toUpperCase() + prod.n.slice(1)} comes in two sizes. Pack A: $${q1}$ ${prod.u} for $\\$${money(p1)}$. Pack B: $${q2}$ ${prod.u} for $\\$${money(p2)}$. Which is the *better buy*?`,
+            return { clue: `${prod.n[0].toUpperCase() + prod.n.slice(1)} comes in two sizes. Pack A: $${q1}$ ${prod.u} for $\\$${money(p1)}$. Pack B: $${q2}$ ${prod.u} for $\\$${money(p2)}$. Which is the {{concept:better buy}}?`,
                 answer: better, answerDisplay: better,
                 worked: `Per $100$ ${prod.u}: A $= \\$${money(round(r1 * 100, 2))}$, B $= \\$${money(round(r2 * 100, 2))}$, so ${better} is cheaper.` };
         };
@@ -9482,8 +9482,8 @@ function genRatiosRates(rng, diff, allowedOps) {
             const km = hard && scaleReal >= 100;
             const thing = rc(rng, ['road', 'river', 'bridge', 'track', 'path']);
             return { clue: rc(rng, [
-                    `A map uses the scale $1$ cm $= ${scaleReal}$ m. A ${thing} measures $${drawCm}$ cm on the map. What is the *actual* length${km ? ' in kilometres' : ' in metres'}?`,
-                    `On a scale drawing $1$ cm represents $${scaleReal}$ m. A ${thing} is drawn as $${drawCm}$ cm. Find the *actual* length${km ? ' in kilometres' : ' in metres'}.`,
+                    `A map uses the scale $1$ cm $= ${scaleReal}$ m. A ${thing} measures $${drawCm}$ cm on the map. What is the actual length${km ? ' in kilometres' : ' in metres'}?`,
+                    `On a scale drawing $1$ cm represents $${scaleReal}$ m. A ${thing} is drawn as $${drawCm}$ cm. Find the actual length${km ? ' in kilometres' : ' in metres'}.`,
                 ]),
                 answer: String(km ? real / 1000 : real), answerDisplay: `${km ? real / 1000 : real} ${km ? 'km' : 'm'}`,
                 worked: `$${drawCm} \\times ${scaleReal} = ${real}$ m${km ? ` $= ${real / 1000}$ km` : ''}` };
@@ -9522,8 +9522,8 @@ function genRatiosRates(rng, diff, allowedOps) {
     const kmhToMs = (kmh) => {
         const ms = kmh / 3.6;
         return { clue: rc(rng, [
-                `Convert $${kmh}$ km/h to *m/s*. ($1$ km/h $= \\frac{1}{3.6}$ m/s.)`,
-                `A ${ctx.v} travels at $${kmh}$ km/h. Express this speed in *m/s*.`,
+                `Convert $${kmh}$ km/h to m/s. ($1$ km/h $= \\frac{1}{3.6}$ m/s.)`,
+                `A ${ctx.v} travels at $${kmh}$ km/h. Express this speed in m/s.`,
             ]), answer: String(ms), answerDisplay: `${ms} m/s`, worked: `$${kmh} \\div 3.6 = ${ms}$ m/s` };
     };
     // Each phrasing keeps the "d km in t hours" / "at s km/h for t hours" / "d km at s km/h" shapes.
@@ -9548,7 +9548,7 @@ function genRatiosRates(rng, diff, allowedOps) {
         const sp = pickSpeed(), t = ri(rng, hard ? 2 : 1, hard ? 6 : 5), d = sp * t;
         return { clue: rc(rng, [
                 `A ${ctx.v} travels $${d}$ km at $${sp}$ km/h. How long does the journey take?`,
-                `Find the *time* taken for a ${ctx.v} to travel $${d}$ km at $${sp}$ km/h.`,
+                `Find the time taken for a ${ctx.v} to travel $${d}$ km at $${sp}$ km/h.`,
             ]), answer: String(t), answerDisplay: `${t} h`, worked: `$t = ${d} \\div ${sp} = ${t}$ h` };
     };
 
@@ -9626,7 +9626,7 @@ function genIndices(rng, diff, allowedOps) {
             if (type === 1) {
                 const n = ri(rng, 5, 15);
                 return {
-                    clue: `What is the *square* of $${n}$?`,
+                    clue: `What is the square of $${n}$?`,
                     answer: String(n * n),
                     answerDisplay: `$${n * n}$`,
                     worked: `$${n}^2 = ${n} \\times ${n} = ${n * n}$`,
@@ -9634,7 +9634,7 @@ function genIndices(rng, diff, allowedOps) {
             }
             const n = ri(rng, 3, 8);
             return {
-                clue: `What is the *cube* of $${n}$?`,
+                clue: `What is the cube of $${n}$?`,
                 answer: String(n * n * n),
                 answerDisplay: `$${n * n * n}$`,
                 worked: `$${n}^3 = ${n} \\times ${n} \\times ${n} = ${n * n * n}$`,
@@ -10009,9 +10009,9 @@ function genIndices(rng, diff, allowedOps) {
             const n = ri(rng, 2, 40);
             const prime = isPrime(n);
             const phPrime = rc(rng, [
-                `Is $${n}$ a *prime* or *composite* number?`,
+                `Is $${n}$ a {{concept:prime}} or {{concept:composite}} number?`,
                 `Is $${n}$ a prime or a composite number?`,
-                `Is $${n}$ a *prime* number or a *composite* number?`,
+                `Is $${n}$ a {{concept:prime}} number or a {{concept:composite}} number?`,
             ]);
             return {
                 clue: phPrime,
@@ -10029,7 +10029,7 @@ function genIndices(rng, diff, allowedOps) {
             const f = factorise(n);
             const sp = f[0].p;
             const phSmall = rc(rng, [
-                `What is the *smallest prime factor* of $${n}$?`,
+                `What is the {{concept:smallest prime factor}} of $${n}$?`,
                 `Write down the smallest prime number that divides $${n}$.`,
                 `Find the smallest prime factor of $${n}$.`,
             ]);
@@ -10048,7 +10048,7 @@ function genIndices(rng, diff, allowedOps) {
             if (rng() < 0.5) {
                 const nf = f.reduce((s, { e }) => s * (e + 1), 1);
                 const phCount = rc(rng, [
-                    `How many *factors* does $${n}$ have, including $1$ and $${n}$?`,
+                    `How many {{constraint:factors}} does $${n}$ have, including $1$ and $${n}$?`,
                     `Find the total number of factors of $${n}$, counting $1$ and $${n}$.`,
                     `How many different positive whole numbers divide exactly into $${n}$?`,
                 ]);
@@ -10061,7 +10061,7 @@ function genIndices(rng, diff, allowedOps) {
             }
             const sumP = f.reduce((s, { p }) => s + p, 0);
             const phSum = rc(rng, [
-                `Find the sum of the *distinct* prime factors of $${n}$.`,
+                `Find the sum of the distinct prime factors of $${n}$.`,
                 `Add together the different prime numbers that divide $${n}$.`,
                 `What is the total of the distinct prime factors of $${n}$?`,
             ]);
@@ -10082,7 +10082,7 @@ function genIndices(rng, diff, allowedOps) {
         const repeatedPrime = f.some(({ e }) => e >= 2);
         const phFactor = repeatedPrime
             ? rc(rng, [
-                `Express $${n}$ as a product of its *prime factors* (use index notation).`,
+                `Express $${n}$ as a product of its {{concept:prime factors}} (use index notation).`,
                 `Express $${n}$ as a product of primes, using index notation.`,
                 `Express $${n}$ in index form as a product of its prime factors.`,
                 `Express $${n}$ as a product of prime numbers in index form.`,
@@ -10091,7 +10091,7 @@ function genIndices(rng, diff, allowedOps) {
                 `What are the prime factors of $${n}$? Give your answer in index form.`,
             ])
             : rc(rng, [
-                `Express $${n}$ as a product of its *prime factors*.`,
+                `Express $${n}$ as a product of its {{concept:prime factors}}.`,
                 `Express $${n}$ as a product of primes.`,
                 `Write $${n}$ as a product of prime numbers.`,
                 `What are the prime factors of $${n}$? Write them as a product.`,
@@ -10116,14 +10116,14 @@ function genIndices(rng, diff, allowedOps) {
             const kind = ri(rng, 0, 4);
             if (kind === 0) {
                 const H3 = gcd(gcd(a, b), c);
-                return { clue: rc(rng, [`Find the *highest common factor* (HCF) of $${a}$, $${b}$ and $${c}$.`,
+                return { clue: rc(rng, [`Find the {{concept:highest common factor}} (HCF) of $${a}$, $${b}$ and $${c}$.`,
                         `What is the HCF of $${a}$, $${b}$ and $${c}$?`]),
                     answer: String(H3), answerDisplay: `$${H3}$`,
                     worked: `$\\text{HCF}(${a}, ${b}, ${c}) = ${H3}$` };
             }
             if (kind === 1) {
                 const L3 = lcm(lcm(a, b), c);
-                return { clue: rc(rng, [`Find the *lowest common multiple* (LCM) of $${a}$, $${b}$ and $${c}$.`,
+                return { clue: rc(rng, [`Find the {{concept:lowest common multiple}} (LCM) of $${a}$, $${b}$ and $${c}$.`,
                         `Work out the LCM of $${a}$, $${b}$ and $${c}$.`]),
                     answer: String(L3), answerDisplay: `$${L3}$`,
                     worked: `$\\text{LCM}(${a}, ${b}, ${c}) = ${L3}$` };
@@ -10159,13 +10159,13 @@ function genIndices(rng, diff, allowedOps) {
         const H = gcd(a, b), L = lcm(a, b);
         const wantHCF = rng() < 0.5;
         const phHCF = rc(rng, [
-            `Find the *highest common factor* (HCF) of $${a}$ and $${b}$.`,
-            `What is the *highest common factor* of $${a}$ and $${b}$?`,
+            `Find the {{concept:highest common factor}} (HCF) of $${a}$ and $${b}$.`,
+            `What is the {{concept:highest common factor}} of $${a}$ and $${b}$?`,
             `Work out the highest common factor of $${a}$ and $${b}$.`,
         ]);
         const phLCM = rc(rng, [
-            `Find the *lowest common multiple* (LCM) of $${a}$ and $${b}$.`,
-            `What is the *lowest common multiple* of $${a}$ and $${b}$?`,
+            `Find the {{concept:lowest common multiple}} (LCM) of $${a}$ and $${b}$.`,
+            `What is the {{concept:lowest common multiple}} of $${a}$ and $${b}$?`,
             `Work out the lowest common multiple of $${a}$ and $${b}$.`,
         ]);
         return wantHCF
@@ -10710,9 +10710,9 @@ function _genParallelPerp(rng, diff) {
         const { full: ansFull } = _linEqStr(m, c);
         const pt = `$(${x1}, ${y1})$`, given = `$y = ${full}$`;
         const clue = rc(rng, [
-            `Find the equation of the line *parallel* to ${given} that passes through ${pt}. Give your answer as $y = mx + c$.`,
-            `A line passes through ${pt} and is *parallel* to ${given}. Find its equation in the form $y = mx + c$.`,
-            `Find the equation of the line through ${pt} that is *parallel* to ${given}. Write it as $y = mx + c$.`,
+            `Find the equation of the line {{concept:parallel}} to ${given} that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `A line passes through ${pt} and is {{concept:parallel}} to ${given}. Find its equation in the form $y = mx + c$.`,
+            `Find the equation of the line through ${pt} that is {{concept:parallel}} to ${given}. Write it as $y = mx + c$.`,
             `Write, as $y = mx + c$, the line through ${pt} with the same gradient as ${given}.`,
         ]);
         return {
@@ -10732,8 +10732,8 @@ function _genParallelPerp(rng, diff) {
             const { full: ansFull } = _linEqStr(p, c);
             const pt = `$(${x1}, ${y1})$`, g = `$${givenGrad}$`;
             const clue = rc(rng, [
-                `A line has gradient ${g}. Find the equation of the line *perpendicular* to it that passes through ${pt}, as $y = mx + c$.`,
-                `Find the line *perpendicular* to a line of gradient ${g} that passes through ${pt}. Give it as $y = mx + c$.`,
+                `A line has gradient ${g}. Find the equation of the line {{concept:perpendicular}} to it that passes through ${pt}, as $y = mx + c$.`,
+                `Find the line {{concept:perpendicular}} to a line of gradient ${g} that passes through ${pt}. Give it as $y = mx + c$.`,
             ]);
             return {
                 clue,
@@ -10750,8 +10750,8 @@ function _genParallelPerp(rng, diff) {
         const { full } = _linEqStr(m, c0);
         const pt = `$(${x1}, ${y1})$`;
         const clue = rc(rng, [
-            `Find the equation of the line *perpendicular* to $y = ${full}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
-            `A line through ${pt} is *perpendicular* to $y = ${full}$. Find its equation in the form $y = mx + c$.`,
+            `Find the equation of the line {{concept:perpendicular}} to $y = ${full}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `A line through ${pt} is {{concept:perpendicular}} to $y = ${full}$. Find its equation in the form $y = mx + c$.`,
         ]);
         return {
             clue,
@@ -10773,8 +10773,8 @@ function _genParallelPerp(rng, diff) {
         const { full } = _linEqStr(M, C);
         const pts = `$(${x1}, ${y1})$ and $(${x2}, ${y2})$`, through = `$(${x3}, ${y3})$`;
         const clue = rc(rng, [
-            `Find the equation of the line *perpendicular* to the line through ${pts} that passes through ${through}. Give your answer as $y = mx + c$.`,
-            `The line through ${pts} is drawn. Find the equation, as $y = mx + c$, of the line through ${through} that is *perpendicular* to it.`,
+            `Find the equation of the line {{concept:perpendicular}} to the line through ${pts} that passes through ${through}. Give your answer as $y = mx + c$.`,
+            `The line through ${pts} is drawn. Find the equation, as $y = mx + c$, of the line through ${through} that is {{concept:perpendicular}} to it.`,
         ]);
         return {
             clue,
@@ -10792,8 +10792,8 @@ function _genParallelPerp(rng, diff) {
         const g = _generalForm(a, a * M, c0);
         const pt = `$(${x1}, ${y1})$`;
         const clue = rc(rng, [
-            `Find the equation of the line *perpendicular* to $${g.tex}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
-            `The line $${g.tex}$ is given. Find the equation of the line through ${pt} that is *perpendicular* to it, as $y = mx + c$.`,
+            `Find the equation of the line {{concept:perpendicular}} to $${g.tex}$ that passes through ${pt}. Give your answer as $y = mx + c$.`,
+            `The line $${g.tex}$ is given. Find the equation of the line through ${pt} that is {{concept:perpendicular}} to it, as $y = mx + c$.`,
         ]);
         return {
             clue,
@@ -10811,8 +10811,8 @@ function _genParallelPerp(rng, diff) {
     const pn = m1 < 0 ? 1 : -1, pd = Math.abs(m1);
     const f1 = _linEqStr(m1, c1).full, f2 = _linEqStr(m2, c2).full;
     const clue = rc(rng, [
-        `Line $L_1$ has equation $y = ${f1}$ and line $L_2$ has equation $y = ${f2}$. Find the equation of the line *perpendicular* to $L_1$ that passes through the point where $L_1$ and $L_2$ intersect. Give your answer as $y = mx + c$.`,
-        `The lines $y = ${f1}$ and $y = ${f2}$ meet at a point. Find the equation, as $y = mx + c$, of the line through that point that is *perpendicular* to $y = ${f1}$.`,
+        `Line $L_1$ has equation $y = ${f1}$ and line $L_2$ has equation $y = ${f2}$. Find the equation of the line {{concept:perpendicular}} to $L_1$ that passes through the point where $L_1$ and $L_2$ intersect. Give your answer as $y = mx + c$.`,
+        `The lines $y = ${f1}$ and $y = ${f2}$ meet at a point. Find the equation, as $y = mx + c$, of the line through that point that is {{concept:perpendicular}} to $y = ${f1}$.`,
     ]);
     return {
         clue,
@@ -10863,11 +10863,11 @@ function genLinear(rng, diff, allowedOps) {
                 const cSign = C < 0 ? `- ${-C}` : `+ ${C}`;
                 const eqn = `${A}x ${bSign} ${cSign} = 0`;
                 if (rng() < 0.5) {
-                    return { clue: `Find the *x-intercept* of the line $${eqn}$.`,
+                    return { clue: `Find the {{concept:x-intercept}} of the line $${eqn}$.`,
                         answer: String(xInt), answerDisplay: `$(${xInt}, 0)$`,
                         worked: `Set $y = 0$: $${A}x ${cSign} = 0 \\Rightarrow x = ${xInt}$.` };
                 }
-                return { clue: `Find the *y-intercept* of the line $${eqn}$.`,
+                return { clue: `Find the {{concept:y-intercept}} of the line $${eqn}$.`,
                     answer: String(yInt), answerDisplay: `$(0, ${yInt})$`,
                     worked: `Set $x = 0$: $${bSign} ${cSign} = 0 \\Rightarrow y = ${yInt}$.` };
             }
@@ -10947,8 +10947,8 @@ function genLinear(rng, diff, allowedOps) {
                 const isYes = yes || (V - b) / a >= 1 && Number.isInteger((V - b) / a);
                 return {
                     clue: rc(rng, [
-                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer *Yes* or *No*.`,
-                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer *Yes* or *No*.`,
+                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
+                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer {{constraint:Yes}} or {{constraint:No}}.`,
                     ]),
                     answer: isYes ? 'Yes' : 'No',
                     answerDisplay: isYes ? 'Yes' : 'No',
@@ -10997,13 +10997,13 @@ function genLinear(rng, diff, allowedOps) {
         const kind = diff === 'Easy' ? rc(rng, ['gradient', 'intercept', 'read']) : rc(rng, ['gradient', 'intercept', 'read', 'equation']);
         const { full } = _linEqStr(m, c);
         if (kind === 'gradient') {
-            return { clue: rc(rng, ['Find the *gradient* of the line shown.', 'What is the *gradient* of the straight line drawn on the number plane?']),
+            return { clue: rc(rng, ['Find the {{concept:gradient}} of the line shown.', 'What is the {{concept:gradient}} of the straight line drawn on the number plane?']),
                 answer: String(m), answerDisplay: `$${m}$`,
                 worked: `Rise over run between $(${ptA}) $ and $(${ptB})$: $\\frac{${ptB[1] - ptA[1]}}{${k}} = ${m}$`,
                 diagram: { type: 'line-graph', essential: true, ...win, lines: [line], points: [[ptA[0], ptA[1], 'coords'], [ptB[0], ptB[1], 'coords']] } };
         }
         if (kind === 'intercept') {
-            return { clue: rc(rng, ['State the *y-intercept* of the line shown.', 'Where does the line cross the $y$-axis? Give the $y$-intercept.']),
+            return { clue: rc(rng, ['State the {{concept:y-intercept}} of the line shown.', 'Where does the line cross the $y$-axis? Give the $y$-intercept.']),
                 answer: String(c), answerDisplay: `$${c}$`, worked: `The line crosses the $y$-axis at $y = ${c}$.`,
                 diagram: { type: 'line-graph', essential: true, ...win, lines: [line], points: [] } };
         }
@@ -11015,7 +11015,7 @@ function genLinear(rng, diff, allowedOps) {
                 answer: String(yr), answerDisplay: `$y = ${yr}$`, worked: `Reading up from $x = ${xr}$ to the line gives $y = ${yr}$.`,
                 diagram: { type: 'line-graph', essential: true, ...win, lines: [line], points: [[xr, yr, undefined]] } };
         }
-        return { clue: 'Write the *equation* of the line shown in the form $y = mx + c$.',
+        return { clue: 'Write the equation of the line shown in the form $y = mx + c$.',
             answer: `y=${full}`, answerDisplay: `$y = ${full}$`,
             worked: `Gradient $m = ${m}$, $y$-intercept $c = ${c}$, so $y = ${full}$.`,
             diagram: { type: 'line-graph', essential: true, ...win, lines: [line], points: [[ptA[0], ptA[1], 'coords'], [ptB[0], ptB[1], 'coords']] } };
@@ -11105,7 +11105,7 @@ function genLinear(rng, diff, allowedOps) {
         const onLine = rng() < 0.5;
         const py = onLine ? (m * px + c) : (m * px + c + ri(rng, 1, 4));
         return {
-            clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state *Yes* or *No*.`,
+            clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state {{constraint:Yes}} or {{constraint:No}}.`,
             answer: onLine ? 'Yes' : 'No',
             answerDisplay: onLine ? 'Yes' : 'No',
             worked: `$y = ${m}(${px}) + ${c} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
@@ -11120,8 +11120,8 @@ function genLinear(rng, diff, allowedOps) {
             const x2 = x1 + dx, y2 = y1 + m * dx;
             return {
                 clue: rc(rng, [
-                    `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
-                    `Calculate the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Find the {{concept:gradient}} of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Calculate the {{concept:gradient}} of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                     `Find the gradient of the line joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                     `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. Find its gradient.`,
                     `Work out the gradient of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
@@ -11144,7 +11144,7 @@ function genLinear(rng, diff, allowedOps) {
                 const x2 = x1 + dx, y2 = y1 + m * dx;
                 if (type === 0) {
                     return {
-                        clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                        clue: `Find the {{concept:gradient}} of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                         answer: String(m),
                         answerDisplay: `$m = ${m}$`,
                         worked: `$m = \\frac{${y2} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{${y2 - y1}}{${dx}} = ${m}$`,
@@ -11153,7 +11153,7 @@ function genLinear(rng, diff, allowedOps) {
                 }
                 // Parallel: what gradient is parallel?
                 return {
-                    clue: `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. What is the gradient of any line *parallel* to it?`,
+                    clue: `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. What is the gradient of any line {{concept:parallel}} to it?`,
                     answer: String(m),
                     answerDisplay: `$m = ${m}$`,
                     worked: `Gradient $= \\frac{${y2 - y1}}{${dx}} = ${m}$. Parallel lines have equal gradients.`,
@@ -11163,7 +11163,7 @@ function genLinear(rng, diff, allowedOps) {
             const y1 = ri(rng, -6, 6);
             const x1 = ri(rng, -5, 5), x2 = ri(rng, x1 + 1, x1 + 6);
             return {
-                clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y1})$.`,
+                clue: `Find the {{concept:gradient}} of the line through $(${x1}, ${y1})$ and $(${x2}, ${y1})$.`,
                 answer: '0',
                 answerDisplay: `$m = 0$`,
                 worked: `$m = \\frac{${y1} - ${par(y1)}}{${x2} - ${par(x1)}} = \\frac{0}{${x2 - x1}} = 0$`,
@@ -11206,14 +11206,14 @@ function genLinear(rng, diff, allowedOps) {
         const perpM = m === 1 ? -1 : m === -1 ? 1 : (Number.isInteger(-1 / m) ? -1 / m : null);
         if (perpM === null) {
             return {
-                clue: `Find the *gradient* of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                clue: `Find the {{concept:gradient}} of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                 answer: String(m),
                 answerDisplay: `$m = ${m}$`,
                 worked: `$m = \\frac{${y2 - y1}}{${dx}} = ${m}$`,
             };
         }
         return {
-            clue: `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. Find the gradient of a line *perpendicular* to it.`,
+            clue: `A line passes through $(${x1}, ${y1})$ and $(${x2}, ${y2})$. Find the gradient of a line {{concept:perpendicular}} to it.`,
             answer: String(perpM),
             answerDisplay: `$m = ${perpM}$`,
             worked: `Original gradient $= ${m}$. Perpendicular gradient $= -\\frac{1}{${m}} = ${perpM}$.`,
@@ -11228,8 +11228,8 @@ function genLinear(rng, diff, allowedOps) {
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             return {
                 clue: rc(rng, [
-                    `Find the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
-                    `Calculate the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Find the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                    `Calculate the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                     `Determine the coordinates of the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                     `Find the midpoint of the line segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                     `Work out the midpoint of the segment joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
@@ -11249,7 +11249,7 @@ function genLinear(rng, diff, allowedOps) {
             if (x1 === x2 && y1 === y2) return genLinear(rng, diff, allowedOps);
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             return {
-                clue: `Find the *midpoint* of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+                clue: `Find the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                 answer: `(${mx},${my})`,
                 answerDisplay: `$(${mx}, ${my})$`,
                 worked: `$M = \\left(\\frac{${x1} + ${x2}}{2}, \\frac{${y1} + ${y2}}{2}\\right) = (${mx}, ${my})$`,
@@ -11261,7 +11261,7 @@ function genLinear(rng, diff, allowedOps) {
         const mx = ri(rng, -4, 4), my = ri(rng, -4, 4);
         const bx = 2 * mx - ax, by = 2 * my - ay;
         return {
-            clue: `The *midpoint* of $AB$ is $(${mx}, ${my})$. If $A = (${ax}, ${ay})$, find $B$.`,
+            clue: `The midpoint of $AB$ is $(${mx}, ${my})$. If $A = (${ax}, ${ay})$, find $B$.`,
             answer: `(${bx},${by})`,
             answerDisplay: `$(${bx}, ${by})$`,
             worked: `$B_x = 2(${mx}) - ${par(ax)} = ${bx}$, $B_y = 2(${my}) - ${par(ay)} = ${by}$`,
@@ -11274,7 +11274,7 @@ function genLinear(rng, diff, allowedOps) {
             const c = ri(rng, -6, 8);
             const { full } = _linEqStr(m, c);
             return {
-                clue: `What is the *y-intercept* of the line $y = ${full}$?`,
+                clue: `What is the {{concept:y-intercept}} of the line $y = ${full}$?`,
                 answer: String(c),
                 answerDisplay: `$${c}$`,
                 worked: `The y-intercept is the constant term: $c = ${c}$`,
@@ -11287,7 +11287,7 @@ function genLinear(rng, diff, allowedOps) {
             const c = -m * ans;
             const { full } = _linEqStr(m, c);
             return {
-                clue: `Find the *x-intercept* of the line $y = ${full}$.`,
+                clue: `Find the {{concept:x-intercept}} of the line $y = ${full}$.`,
                 answer: String(ans),
                 answerDisplay: `$x = ${ans}$`,
                 worked: `Set $y = 0$: $0 = ${m}x + ${c > 0 ? c : `(${c})`}$, so $x = ${ans}$`,
@@ -11301,7 +11301,7 @@ function genLinear(rng, diff, allowedOps) {
         const area = Math.abs(xInt * yInt) / 2;
         const { full } = _linEqStr(m, c);
         return {
-            clue: `The line $y = ${full}$ forms a triangle with the coordinate axes. Find the *area* of this triangle.`,
+            clue: `The line $y = ${full}$ forms a triangle with the coordinate axes. Find the {{concept:area}} of this triangle.`,
             answer: String(area),
             answerDisplay: `$${area}$ square units`,
             worked: `x-intercept $= ${xInt}$, y-intercept $= ${yInt}$. Area $= \\frac{1}{2} \\times |${xInt}| \\times |${yInt}| = ${area}$`,
@@ -11352,7 +11352,7 @@ function genLinear(rng, diff, allowedOps) {
             }
         }
         return {
-            clue: `Find the *distance* between $(${x1}, ${y1})$ and $(${x2}, ${y2})$.${tail}`,
+            clue: `Find the distance between $(${x1}, ${y1})$ and $(${x2}, ${y2})$.${tail}`,
             answer, answerDisplay, worked,
             diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true },
         };
@@ -11822,11 +11822,11 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
             return {
                 clue: rc(rng, [
-                    `Two triangles share ${t.desc}. State the *congruence test* that applies.`,
-                    `Two triangles have ${t.desc}. Which *congruence test* applies?`,
+                    `Two triangles share ${t.desc}. State the {{concept:congruence test}} that applies.`,
+                    `Two triangles have ${t.desc}. Which {{concept:congruence test}} applies?`,
                     `Two triangles have ${t.desc}. Name the test that proves they are congruent.`,
-                    `Triangles $${n1}$ and $${n2}$ share ${t.desc}. State the *congruence test* that applies.`,
-                    `Triangles $${n1}$ and $${n2}$ have ${t.desc}. Which *congruence test* applies?`,
+                    `Triangles $${n1}$ and $${n2}$ share ${t.desc}. State the {{concept:congruence test}} that applies.`,
+                    `Triangles $${n1}$ and $${n2}$ have ${t.desc}. Which {{concept:congruence test}} applies?`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -11846,13 +11846,13 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             ]);
             return {
                 clue: rc(rng, [
-                    'The markings show the equal sides and angles in two triangles. Which *congruence test* proves the triangles are congruent?',
-                    'Equal sides and angles are marked on each triangle. State the *congruence test* that proves they are congruent.',
-                    `Triangles $${n1}$ and $${n2}$ are marked as shown. Which *congruence test* proves they are congruent?`,
-                    `Triangles $${n1}$ and $${n2}$ have equal parts marked. State the *congruence test* that proves they are congruent.`,
-                    `Use the markings on triangles $${n1}$ and $${n2}$ to name the *congruence test* that proves they are congruent.`,
-                    `Triangles $${n1}$ and $${n2}$ are marked with equal sides and angles. Name the *congruence test* that proves they are congruent.`,
-                    `The marks on triangles $${n1}$ and $${n2}$ show which parts are equal. Which *congruence test* proves they are congruent?`,
+                    'The markings show the equal sides and angles in two triangles. Which {{concept:congruence test}} proves the triangles are congruent?',
+                    'Equal sides and angles are marked on each triangle. State the {{concept:congruence test}} that proves they are congruent.',
+                    `Triangles $${n1}$ and $${n2}$ are marked as shown. Which {{concept:congruence test}} proves they are congruent?`,
+                    `Triangles $${n1}$ and $${n2}$ have equal parts marked. State the {{concept:congruence test}} that proves they are congruent.`,
+                    `Use the markings on triangles $${n1}$ and $${n2}$ to name the {{concept:congruence test}} that proves they are congruent.`,
+                    `Triangles $${n1}$ and $${n2}$ are marked with equal sides and angles. Name the {{concept:congruence test}} that proves they are congruent.`,
+                    `The marks on triangles $${n1}$ and $${n2}$ show which parts are equal. Which {{concept:congruence test}} proves they are congruent?`,
                 ]),
                 answer: t.name,
                 answerDisplay: t.name,
@@ -11898,7 +11898,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             const orig = ri(rng, 3, 10);
             const image = orig * k;
             const ph = rc(rng, [
-                `Two triangles are *similar* with scale factor $${k}$. A side on the smaller triangle is $${orig}$ cm. Find the matching side on the larger triangle.`,
+                `Two triangles are {{concept:similar}} with scale factor $${k}$. A side on the smaller triangle is $${orig}$ cm. Find the matching side on the larger triangle.`,
                 `Two similar triangles have scale factor $${k}$. A side on the smaller triangle measures $${orig}$ cm. What is the corresponding side on the larger triangle?`,
                 `The larger of two similar triangles is an enlargement with scale factor $${k}$. A side of the smaller triangle is $${orig}$ cm. Find the matching side of the larger triangle.`,
                 `A small triangle is enlarged by scale factor $${k}$ to form a similar large triangle. One side of the small triangle is $${orig}$ cm. Calculate the length of the matching side in the large triangle.`,
@@ -12009,16 +12009,16 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         // Five facts about each shape, 168 wordings in all; the answer is a count or Yes / No.
         const form = ri(rng, 0, 4);
         const q = rc(rng, quads);
-        const n = `**${q.name}**`;
+        const n = q.name;
         if (form === 0) {
             return {
                 clue: rc(rng, [
-                    `How many lines of *symmetry* does a ${n} have?`,
-                    `Count the lines of *symmetry* in a ${n}.`,
-                    `State the number of lines of *symmetry* of a ${n}.`,
-                    `How many lines of *symmetry* are there in a ${n}?`,
-                    `Find the number of lines of *symmetry* of a ${n}.`,
-                    `What number of lines of *symmetry* does a ${n} have?`,
+                    `How many lines of {{concept:symmetry}} does a ${n} have?`,
+                    `Count the lines of {{concept:symmetry}} in a ${n}.`,
+                    `State the number of lines of {{concept:symmetry}} of a ${n}.`,
+                    `How many lines of {{concept:symmetry}} are there in a ${n}?`,
+                    `Find the number of lines of {{concept:symmetry}} of a ${n}.`,
+                    `What number of lines of {{concept:symmetry}} does a ${n} have?`,
                 ]),
                 answer: String(q.sym),
                 answerDisplay: `${q.sym}`,
@@ -12029,12 +12029,12 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         if (form === 1) {
             return {
                 clue: rc(rng, [
-                    `What is the order of *rotational symmetry* of a ${n}?`,
-                    `State the order of *rotational symmetry* of a ${n}.`,
-                    `Find the order of *rotational symmetry* of a ${n}.`,
-                    `Give the order of *rotational symmetry* for a ${n}.`,
-                    `Determine the order of *rotational symmetry* of a ${n}.`,
-                    `What is the *rotational symmetry* order of a ${n}?`,
+                    `What is the order of {{concept:rotational symmetry}} of a ${n}?`,
+                    `State the order of {{concept:rotational symmetry}} of a ${n}.`,
+                    `Find the order of {{concept:rotational symmetry}} of a ${n}.`,
+                    `Give the order of {{concept:rotational symmetry}} for a ${n}.`,
+                    `Determine the order of {{concept:rotational symmetry}} of a ${n}.`,
+                    `What is the {{concept:rotational symmetry}} order of a ${n}?`,
                 ]),
                 answer: String(q.rot),
                 answerDisplay: `${q.rot}`,
@@ -12045,12 +12045,12 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         if (form === 2) {
             return {
                 clue: rc(rng, [
-                    `How many pairs of *parallel* sides does a ${n} have?`,
-                    `Count the pairs of *parallel* sides in a ${n}.`,
-                    `State the number of pairs of *parallel* sides of a ${n}.`,
-                    `How many pairs of *parallel* sides are there in a ${n}?`,
-                    `Find the number of pairs of *parallel* sides in a ${n}.`,
-                    `What number of pairs of *parallel* sides does a ${n} have?`,
+                    `How many pairs of {{concept:parallel}} sides does a ${n} have?`,
+                    `Count the pairs of {{concept:parallel}} sides in a ${n}.`,
+                    `State the number of pairs of {{concept:parallel}} sides of a ${n}.`,
+                    `How many pairs of {{concept:parallel}} sides are there in a ${n}?`,
+                    `Find the number of pairs of {{concept:parallel}} sides in a ${n}.`,
+                    `What number of pairs of {{concept:parallel}} sides does a ${n} have?`,
                 ]),
                 answer: String(q.pairs),
                 answerDisplay: `${q.pairs}`,
@@ -12061,9 +12061,9 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         if (form === 3) {
             return {
                 clue: rc(rng, [
-                    `Do the diagonals of a ${n} *bisect* each other? Answer yes or no.`,
+                    `Do the diagonals of a ${n} {{concept:bisect}} each other? Answer yes or no.`,
                     `Do the diagonals of a ${n} cut each other in half? Answer yes or no.`,
-                    `Does a ${n} have diagonals that *bisect* each other? Answer yes or no.`,
+                    `Does a ${n} have diagonals that {{concept:bisect}} each other? Answer yes or no.`,
                     `Are the diagonals of a ${n} bisected by each other? Answer yes or no.`,
                     `Do the two diagonals of a ${n} bisect each other? Answer yes or no.`,
                     `Do the diagonals of a ${n} meet at their midpoints? Answer yes or no.`,
@@ -12094,13 +12094,13 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     const a4 = 360 - a1 - a2 - a3;
     if (a4 < 30 || a4 > 170) return genPropsOfFigures(rng, diff, allowedOps);
     const ph = rc(rng, [
-        `A quadrilateral has angles $${a1}°$, $${a2}°$, and $${a3}°$. Find the *fourth angle*.`,
-        `Three angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Calculate the *fourth angle*.`,
-        `A quadrilateral has three angles of $${a1}°$, $${a2}°$ and $${a3}°$. Find the size of the *fourth angle*.`,
-        `Find the *fourth angle* of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$.`,
-        `Three angles of a quadrilateral measure $${a1}°$, $${a2}°$ and $${a3}°$. What is the *fourth angle*?`,
+        `A quadrilateral has angles $${a1}°$, $${a2}°$, and $${a3}°$. Find the {{concept:fourth angle}}.`,
+        `Three angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Calculate the {{concept:fourth angle}}.`,
+        `A quadrilateral has three angles of $${a1}°$, $${a2}°$ and $${a3}°$. Find the size of the {{concept:fourth angle}}.`,
+        `Find the {{concept:fourth angle}} of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$.`,
+        `Three angles of a quadrilateral measure $${a1}°$, $${a2}°$ and $${a3}°$. What is the {{concept:fourth angle}}?`,
         `The angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$, and the fourth angle is unknown. Find the fourth angle.`,
-        `Find the missing angle of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$. Give the *fourth angle* in degrees.`,
+        `Find the missing angle of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$. Give the {{concept:fourth angle}} in degrees.`,
         `Three of the four interior angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Work out the size of the fourth angle.`,
     ]);
     return {
@@ -12398,7 +12398,7 @@ function genVariation(rng, diff, allowedOps) {
             const y2 = k * x2;
             return {
                 clue: rc(rng, [
-                    `$y \\propto x$. When $x = ${x1}$, $y = ${y1}$. Find the *constant of proportionality* $k$, then find $y$ when $x = ${x2}$.`,
+                    `$y \\propto x$. When $x = ${x1}$, $y = ${y1}$. Find the {{concept:constant of proportionality}} $k$, then find $y$ when $x = ${x2}$.`,
                     `$y$ is directly proportional to $x$, with $y = ${y1}$ when $x = ${x1}$. Work out $k$, then find $y$ when $x = ${x2}$.`,
                 ]),
                 answer: String(y2),
@@ -13265,9 +13265,9 @@ function genVolume(rng, diff, allowedOps) {
             }
             const [r, h, l] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]);
             const coneSClue = rc(rng, [
-                `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its *slant height*.`,
-                `Calculate the *slant height* of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
-                `A cone has a base radius of $${r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its *slant height*.`,
+                `A cone has base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$. Find its {{concept:slant height}}.`,
+                `Calculate the {{concept:slant height}} of a cone with base radius $${r}\\text{ cm}$ and perpendicular height $${h}\\text{ cm}$.`,
+                `A cone has a base radius of $${r}\\text{ cm}$ and a perpendicular height of $${h}\\text{ cm}$. Find its {{concept:slant height}}.`,
             ]);
             return { clue: coneSClue,
                 answer: String(l), answerDisplay: `$${l}\\text{ cm}$`,
@@ -13932,7 +13932,7 @@ function genDataViz(rng, diff, allowedOps) {
             // Hard: one frequency is blank and the total is given; work it out.
             const mi = ri(rng, 0, n - 1);
             const others = freqs.filter((_, i) => i !== mi);
-            return { clue: `The frequency table shows ${ctx}, but one frequency is missing. The total number of responses is $${total}$. Find the missing frequency for *${cats[mi]}*.`,
+            return { clue: `The frequency table shows ${ctx}, but one frequency is missing. The total number of responses is $${total}$. Find the missing frequency for ${cats[mi]}.`,
                 answer: String(freqs[mi]), answerDisplay: `$${freqs[mi]}$`,
                 worked: `$${total} - (${others.join(' + ')}) = ${freqs[mi]}$`,
                 diagram: { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, i === mi ? '?' : freqs[i]]) } };
@@ -13943,7 +13943,7 @@ function genDataViz(rng, diff, allowedOps) {
             // ensure a unique maximum so the answer is well defined
             if (freqs.filter(f => f === maxF).length === 1) {
                 const cat = cats[freqs.indexOf(maxF)];
-                const ask = rc(rng, ['Which category is the mode?', 'Use the frequency table to find the *mode* (the most popular category).', 'Find the *mode*, the category with the highest frequency.']);
+                const ask = rc(rng, ['Which category is the mode?', 'Use the frequency table to find the {{concept:mode}} (the most popular category).', 'Find the {{concept:mode}}, the category with the highest frequency.']);
                 return { clue: `The frequency table shows ${ctx}. ${ask}`,
                     answer: cat, answerDisplay: cat,
                     worked: `The mode is the category with the highest frequency ($${maxF}$) → ${cat}.`, diagram: freqTable };
@@ -13953,15 +13953,15 @@ function genDataViz(rng, diff, allowedOps) {
             // what fraction of the data is in the first category?
             const g = gcd(freqs[0], total);
             const intro = rc(rng, [`The frequency table shows ${ctx}.`, 'Refer to the frequency table.', `The table below summarises ${ctx}.`]);
-            return { clue: `${intro} What fraction of the data is in the *${cats[0]}* category? Give your answer in simplest form.`,
+            return { clue: `${intro} What fraction of the data is in the ${cats[0]} category? Give your answer in simplest form.`,
                 answer: `${freqs[0] / g}/${total / g}`, answerDisplay: `$\\frac{${freqs[0] / g}}{${total / g}}$`,
                 worked: `$\\frac{${freqs[0]}}{${total}} = \\frac{${freqs[0] / g}}{${total / g}}$`, diagram: freqTable };
         }
         const totalAsk = rc(rng, [
             'How many data values are there in total in the frequency table?',
-            'Use the frequency table to find the *total* number of responses.',
-            'Find the *total* number of responses in the frequency table.',
-            'Add up the frequencies to find the *total* number of responses.',
+            'Use the frequency table to find the {{constraint:total}} number of responses.',
+            'Find the {{constraint:total}} number of responses in the frequency table.',
+            'Add up the frequencies to find the {{constraint:total}} number of responses.',
         ]);
         return { clue: `The frequency table shows ${ctx}. ${totalAsk}`,
             answer: String(total), answerDisplay: `$${total}$`,
@@ -13984,15 +13984,15 @@ function genDataViz(rng, diff, allowedOps) {
                 rows: pets.map((nm, t) => [nm, { tally: vals[t] }]) };
             if (rng() < 0.5) {
                 const ask = rc(rng, [
-                    `Refer to the tally chart. What is the total number of responses for *${A}* and *${B}* together?`,
-                    `Refer to the tally chart. Find the combined frequency of *${A}* and *${B}*.`,
+                    `Refer to the tally chart. What is the total number of responses for ${A} and ${B} together?`,
+                    `Refer to the tally chart. Find the combined frequency of ${A} and ${B}.`,
                 ]);
                 return { clue: ask, answer: String(va + vb), answerDisplay: `$${va + vb}$`,
                     worked: `Count the tally marks: $${va} + ${vb} = ${va + vb}$.`, diagram };
             }
             const ask = rc(rng, [
-                `Refer to the tally chart. How many more responses were recorded for *${A}* than for *${B}*?`,
-                `Refer to the tally chart. What is the difference between the frequencies of *${A}* and *${B}*?`,
+                `Refer to the tally chart. How many more responses were recorded for ${A} than for ${B}?`,
+                `Refer to the tally chart. What is the difference between the frequencies of ${A} and ${B}?`,
             ]);
             return { clue: ask, answer: String(va - vb), answerDisplay: `$${va - vb}$`,
                 worked: `Count the tally marks: $${va} - ${vb} = ${va - vb}$.`, diagram };
@@ -14011,9 +14011,9 @@ function genDataViz(rng, diff, allowedOps) {
         const tallies = pets.map((_, i) => (i === which ? f : others[i > which ? i - 1 : i]));
         const who = pets[which];
         const readAsk = diff === 'Easy'
-            ? rc(rng, [`What is the *frequency* of ${who}?`, `Use the tally marks to find how many responses were recorded for ${who}.`,
-                `Count the tally marks for ${who}. What is its *frequency*?`, `How many responses are recorded for ${who}?`])
-            : `What is the *frequency* of ${who}?`;
+            ? rc(rng, [`What is the {{concept:frequency}} of ${who}?`, `Use the tally marks to find how many responses were recorded for ${who}.`,
+                `Count the tally marks for ${who}. What is its {{concept:frequency}}?`, `How many responses are recorded for ${who}?`])
+            : `What is the {{concept:frequency}} of ${who}?`;
         return { clue: `The tally chart shows a class survey. ${readAsk}`,
             answer: String(f), answerDisplay: `$${f}$`,
             worked: `$5 \\times ${groups} + ${rem} = ${f}$`,
@@ -14069,14 +14069,14 @@ function genDataViz(rng, diff, allowedOps) {
                 worked: `Count the dots above $${v}$: $${counts[v]}$.`, diagram: plot };
         }
         if (want === 'max') {
-            return { clue: `${intro} What is the *largest* value shown?`,
+            return { clue: `${intro} What is the {{constraint:largest}} value shown?`,
                 answer: String(hi), answerDisplay: `$${hi}$`,
                 worked: `The rightmost dot is at $${hi}$, the largest value.`, diagram: plot };
         }
         if (want === 'more') {
             const v = ri(rng, lo, hi - 1);
             const k = data.filter(x => x > v).length;
-            return { clue: `${intro} How many data values are *greater than* $${v}$?`,
+            return { clue: `${intro} How many data values are {{constraint:greater than}} $${v}$?`,
                 answer: String(k), answerDisplay: `$${k}$`,
                 worked: `Count the dots to the right of $${v}$: $${k}$.`, diagram: plot };
         }
@@ -14088,13 +14088,13 @@ function genDataViz(rng, diff, allowedOps) {
         if (want === 'mean') {
             const sum = data.reduce((s, x) => s + x, 0);
             const mean1 = fixedHU((Math.round((sum / n) * 10) / 10), 1);
-            return { clue: `${intro} What is the *mean* of the data values? Give your answer to 1 decimal place.`,
+            return { clue: `${intro} What is the {{concept:mean}} of the data values? Give your answer to 1 decimal place.`,
                 answer: mean1, answerDisplay: `$${mean1}$`,
                 worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
         }
         if (want === 'sum') {
             const sum = data.reduce((s, x) => s + x, 0);
-            return { clue: `${intro} What is the *sum* of all the data values?`,
+            return { clue: `${intro} What is the {{constraint:sum}} of all the data values?`,
                 answer: String(sum), answerDisplay: `$${sum}$`,
                 worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
         }
@@ -14108,7 +14108,7 @@ function genDataViz(rng, diff, allowedOps) {
         }
         if (pa === null) {
             const sum = data.reduce((s, x) => s + x, 0);
-            return { clue: `${intro} What is the *sum* of all the data values?`,
+            return { clue: `${intro} What is the {{constraint:sum}} of all the data values?`,
                 answer: String(sum), answerDisplay: `$${sum}$`,
                 worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
         }
@@ -14131,7 +14131,7 @@ function genDataViz(rng, diff, allowedOps) {
         ]);
         const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'What type of graph best shows']);
         // A choice between three graph types, so nothing to work out.
-        const m = mcq(rng, `${ask} *${c[0]}*?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph'].filter(t => t !== c[1])].map(graphLabel));
+        const m = mcq(rng, `${ask} ${c[0]}?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph'].filter(t => t !== c[1])].map(graphLabel));
         return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: `A ${c[1]} is the most appropriate display here.` };
     }
@@ -14179,7 +14179,7 @@ function genDataViz(rng, diff, allowedOps) {
         ]);
         const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'Which graph would be the best choice to display']);
         // A choice between the four graph types, so nothing to work out.
-        const m = mcq(rng, `${ask} *${c[0]}*?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph', 'dot plot'].filter(t => t !== c[1])].map(graphLabel));
+        const m = mcq(rng, `${ask} ${c[0]}?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph', 'dot plot'].filter(t => t !== c[1])].map(graphLabel));
         return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
             worked: `A ${c[1]} is the most appropriate display here.` };
     }
@@ -14218,25 +14218,25 @@ function genDataViz(rng, diff, allowedOps) {
     const survey = diff === 'Medium';
     if (rng() < 0.5) {
         const stem = diff === 'Hard'
-            ? rc(rng, [`Which type of numerical data is *${item}*?`,
-                `Is the numerical data *${item}* discrete or continuous? Choose one.`])
+            ? rc(rng, [`Which type of numerical data is ${item}?`,
+                `Is the numerical data ${item} discrete or continuous? Choose one.`])
             : survey
-                ? rc(rng, [`A class survey records *${item}*. Which type of data is this?`,
-                    `A researcher collects data on *${item}*. Which type of data is it?`])
-                : rc(rng, [`Which type of data is *${item}*?`, `Choose the correct type of data for *${item}*.`]);
+                ? rc(rng, [`A class survey records ${item}. Which type of data is this?`,
+                    `A researcher collects data on ${item}. Which type of data is it?`])
+                : rc(rng, [`Which type of data is ${item}?`, `Choose the correct type of data for ${item}.`]);
         const m = mcq(rng, stem, [cap(kind), cap(other)]);
         return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true, worked };
     }
     const clueText = diff === 'Hard'
-        ? rc(rng, [`Classify the numerical data *${item}* as discrete or continuous, and give a reason.`,
-            `State whether the numerical data *${item}* is discrete or continuous, and give a reason.`,
-            `Is the numerical data *${item}* discrete or continuous? Give a reason.`])
+        ? rc(rng, [`Classify the numerical data ${item} as discrete or continuous, and give a reason.`,
+            `State whether the numerical data ${item} is discrete or continuous, and give a reason.`,
+            `Is the numerical data ${item} discrete or continuous? Give a reason.`])
         : survey
-            ? rc(rng, [`A class survey records *${item}*. Is this data categorical or numerical? Give a reason.`,
-                `A researcher collects data on *${item}*. State whether it is categorical or numerical, and give a reason.`])
-            : rc(rng, [`Classify the data *${item}* as categorical or numerical. Give a reason.`,
-                `Is the data *${item}* categorical or numerical? Give a reason.`,
-                `State whether the data *${item}* is categorical or numerical, and give a reason.`]);
+            ? rc(rng, [`A class survey records ${item}. Is this data categorical or numerical? Give a reason.`,
+                `A researcher collects data on ${item}. State whether it is categorical or numerical, and give a reason.`])
+            : rc(rng, [`Classify the data ${item} as categorical or numerical. Give a reason.`,
+                `Is the data ${item} categorical or numerical? Give a reason.`,
+                `State whether the data ${item} is categorical or numerical, and give a reason.`]);
     // The answer gives the classification and a short model reason (at most 60 characters).
     const full = `${cap(kind)}: ${clause}.`;
     return { clue: clueText, answer: full, answerDisplay: full, worked };
@@ -14668,32 +14668,32 @@ function genNetworks(rng, diff, allowedOps) {
         // clue still reads as V/E, E/F or V/F for each ask).
         if (ask === 'V') {
             return { clue: rc(rng, [
-                    `A connected planar graph has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of *vertices*.`,
-                    `A connected planar network has $${E}$ edges and $${F}$ faces. Find the number of *vertices*.`,
-                    `For a connected planar graph with $${E}$ edges and $${F}$ faces, use Euler's formula to calculate the number of *vertices*.`,
-                    `A road map is drawn as a connected planar graph with $${E}$ edges and $${F}$ faces, counting the outside region. Find the number of *vertices*.`,
+                    `A connected planar graph has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of {{concept:vertices}}.`,
+                    `A connected planar network has $${E}$ edges and $${F}$ faces. Find the number of {{concept:vertices}}.`,
+                    `For a connected planar graph with $${E}$ edges and $${F}$ faces, use Euler's formula to calculate the number of {{concept:vertices}}.`,
+                    `A road map is drawn as a connected planar graph with $${E}$ edges and $${F}$ faces, counting the outside region. Find the number of {{concept:vertices}}.`,
                 ]),
                 answer: String(V), answerDisplay: `$${V}$`,
                 worked: `$V = 2 - F + E = 2 - ${F} + ${E} = ${V}$` };
         }
         if (ask === 'E') {
             return { clue: rc(rng, [
-                    `A connected planar graph has $${V}$ vertices and $${F}$ faces. Use Euler's formula to find the number of *edges*.`,
-                    `A connected planar network has $${V}$ vertices and $${F}$ faces. Find the number of *edges*.`,
-                    `For a connected planar graph with $${V}$ vertices and $${F}$ faces, calculate the number of *edges*.`,
-                    `A connected planar graph has $${V}$ vertices and divides the plane into $${F}$ faces, counting the outside region. Find the number of *edges*.`,
+                    `A connected planar graph has $${V}$ vertices and $${F}$ faces. Use Euler's formula to find the number of {{concept:edges}}.`,
+                    `A connected planar network has $${V}$ vertices and $${F}$ faces. Find the number of {{concept:edges}}.`,
+                    `For a connected planar graph with $${V}$ vertices and $${F}$ faces, calculate the number of {{concept:edges}}.`,
+                    `A connected planar graph has $${V}$ vertices and divides the plane into $${F}$ faces, counting the outside region. Find the number of {{concept:edges}}.`,
                 ]),
                 answer: String(E), answerDisplay: `$${E}$`,
                 worked: `$E = V + F - 2 = ${V} + ${F} - 2 = ${E}$` };
         }
         return { clue: rc(rng, [
-                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Use Euler's formula $V + F - E = 2$ to find the number of *faces*.`,
-                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Find the number of *faces* it has.`,
-                `Euler's formula links the vertices, faces and edges of a connected planar graph. A graph has $${V}$ vertices and $${E}$ edges. Find the number of *faces*.`,
-                `For a connected planar graph with $${V}$ vertices and $${E}$ edges, use $V + F - E = 2$ to find the number of *faces*.`,
-                `A planar graph is connected and has $${V}$ vertices and $${E}$ edges. Calculate the number of *faces*.`,
-                `A connected planar network has $${V}$ vertices and $${E}$ edges. Calculate how many *faces* it has.`,
-                `A connected planar graph with $${V}$ vertices and $${E}$ edges has how many *faces*? Use Euler's formula.`,
+                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Use Euler's formula $V + F - E = 2$ to find the number of {{concept:faces}}.`,
+                `A connected planar graph has $${V}$ vertices and $${E}$ edges. Find the number of {{concept:faces}} it has.`,
+                `Euler's formula links the vertices, faces and edges of a connected planar graph. A graph has $${V}$ vertices and $${E}$ edges. Find the number of {{concept:faces}}.`,
+                `For a connected planar graph with $${V}$ vertices and $${E}$ edges, use $V + F - E = 2$ to find the number of {{concept:faces}}.`,
+                `A planar graph is connected and has $${V}$ vertices and $${E}$ edges. Calculate the number of {{concept:faces}}.`,
+                `A connected planar network has $${V}$ vertices and $${E}$ edges. Calculate how many {{concept:faces}} it has.`,
+                `A connected planar graph with $${V}$ vertices and $${E}$ edges has how many {{concept:faces}}? Use Euler's formula.`,
             ]),
             answer: String(F), answerDisplay: `$${F}$`,
             worked: `$F = 2 - V + E = 2 - ${V} + ${E} = ${F}$` };
@@ -14709,12 +14709,12 @@ function genNetworks(rng, diff, allowedOps) {
         const E = diff === 'Easy' ? ri(rng, 3, 16) : sum / 2;
         if (diff === 'Easy') {
             return { clue: rc(rng, [
-                    `A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
-                    `A network has $${E}$ edges. Find the *sum of the degrees* of all its vertices.`,
-                    `A network contains $${E}$ edges. What is the *sum of the degrees* of its vertices?`,
-                    `Each edge joins two vertices. A network has $${E}$ edges. What is the *sum of the degrees* of all its vertices?`,
-                    `Every edge contributes to two vertex degrees. A network has $${E}$ edges. Find the *sum of the degrees* of its vertices.`,
-                    `A network has $${E}$ edges. Add up the degree of every vertex. What is the *sum of the degrees*?`,
+                    `A network has $${E}$ edges. What is the {{concept:sum of the degrees}} of all its vertices?`,
+                    `A network has $${E}$ edges. Find the {{concept:sum of the degrees}} of all its vertices.`,
+                    `A network contains $${E}$ edges. What is the {{concept:sum of the degrees}} of its vertices?`,
+                    `Each edge joins two vertices. A network has $${E}$ edges. What is the {{concept:sum of the degrees}} of all its vertices?`,
+                    `Every edge contributes to two vertex degrees. A network has $${E}$ edges. Find the {{concept:sum of the degrees}} of its vertices.`,
+                    `A network has $${E}$ edges. Add up the degree of every vertex. What is the {{concept:sum of the degrees}}?`,
                 ]),
                 answer: String(2 * E), answerDisplay: `$${2 * E}$`,
                 worked: `Sum of degrees $= 2 \\times \\text{edges} = 2 \\times ${E} = ${2 * E}$` };
@@ -14725,16 +14725,16 @@ function genNetworks(rng, diff, allowedOps) {
         const degList = degrees.join(', ');
         const clue = dgm
             ? rc(rng, [
-                `The network drawn below has vertices with degrees $${degList}$. How many *edges* does it have?`,
-                `The network drawn below has vertex degrees $${degList}$. Find the number of *edges*.`,
-                `A network is drawn below. Its vertices have degrees $${degList}$. How many *edges* does the network have?`,
-                `Look at the network drawn below, whose vertex degrees are listed as $${degList}$. How many *edges* does it have?`,
+                `The network drawn below has vertices with degrees $${degList}$. How many {{concept:edges}} does it have?`,
+                `The network drawn below has vertex degrees $${degList}$. Find the number of {{concept:edges}}.`,
+                `A network is drawn below. Its vertices have degrees $${degList}$. How many {{concept:edges}} does the network have?`,
+                `Look at the network drawn below, whose vertex degrees are listed as $${degList}$. How many {{concept:edges}} does it have?`,
             ])
             : rc(rng, [
-                `The vertices of a network have degrees $${degList}$. How many *edges* does the network have?`,
-                `A network has vertices of degrees $${degList}$. How many *edges* does it have?`,
-                `A network has vertex degrees $${degList}$. Find the number of *edges*.`,
-                `A network with degrees $${degList}$ has how many *edges*?`,
+                `The vertices of a network have degrees $${degList}$. How many {{concept:edges}} does the network have?`,
+                `A network has vertices of degrees $${degList}$. How many {{concept:edges}} does it have?`,
+                `A network has vertex degrees $${degList}$. Find the number of {{concept:edges}}.`,
+                `A network with degrees $${degList}$ has how many {{concept:edges}}?`,
             ]);
         return { clue, answer: String(E), answerDisplay: `$${E}$`,
             worked: `Edges $= \\tfrac{1}{2}\\sum\\deg = \\tfrac{1}{2}(${sum}) = ${E}$`, diagram: dgm };
@@ -14754,12 +14754,12 @@ function genNetworks(rng, diff, allowedOps) {
         const listH = degH.join(', ');
         const clueH = dgmH
             ? rc(rng, [
-                `The connected network drawn below has vertices of degree $${listH}$. What is the least number of *edges* that must be added so that it has an *Eulerian circuit*?`,
-                `Look at the network drawn below, whose vertices have degrees $${listH}$. Find the fewest *new edges* needed to make every vertex even, so that an *Eulerian circuit* exists.`,
+                `The connected network drawn below has vertices of degree $${listH}$. What is the least number of {{concept:edges}} that must be added so that it has an {{concept:Eulerian circuit}}?`,
+                `Look at the network drawn below, whose vertices have degrees $${listH}$. Find the fewest new edges needed to make every vertex even, so that an {{concept:Eulerian circuit}} exists.`,
             ])
             : rc(rng, [
-                `A connected network has vertices of degree $${listH}$. What is the least number of *edges* that must be added so that it has an *Eulerian circuit*?`,
-                `A connected network has vertices of degree $${listH}$. Find the fewest *new edges* needed to make every vertex even, so that an *Eulerian circuit* exists.`,
+                `A connected network has vertices of degree $${listH}$. What is the least number of {{concept:edges}} that must be added so that it has an {{concept:Eulerian circuit}}?`,
+                `A connected network has vertices of degree $${listH}$. Find the fewest new edges needed to make every vertex even, so that an {{concept:Eulerian circuit}} exists.`,
             ]);
         return { clue: clueH, answer: String(addH), answerDisplay: `$${addH}$`,
             worked: `$${oddH}$ odd-degree vertices; each new edge joins two of them, so $\\tfrac{${oddH}}{2} = ${addH}$ edge${addH === 1 ? '' : 's'} must be added.`,
@@ -14782,16 +14782,16 @@ function genNetworks(rng, diff, allowedOps) {
     const degList = degrees.join(', ');
     const clue = dgm
         ? rc(rng, [
-            `For the connected network drawn below, with vertices of degree $${degList}$, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
-            `The connected network drawn below has vertices of degree $${degList}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
-            `Look at the connected network drawn below, whose vertices have degree $${degList}$. Is it an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
-            `A connected network is drawn below, with vertices of degree $${degList}$. Classify it as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.`,
+            `For the connected network drawn below, with vertices of degree $${degList}$, does it have an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
+            `The connected network drawn below has vertices of degree $${degList}$. Does it have an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
+            `Look at the connected network drawn below, whose vertices have degree $${degList}$. Is it an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
+            `A connected network is drawn below, with vertices of degree $${degList}$. Classify it as an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither.`,
         ])
         : rc(rng, [
-            `A connected network has vertices of degree $${degList}$. Does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
-            `A connected network has vertices of degree $${degList}$. Classify it as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.`,
-            `Consider a connected network with vertices of degree $${degList}$. Is it an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
-            `For a connected network with vertices of degree $${degList}$, does it have an *Eulerian circuit*, an *Eulerian trail*, or *neither*?`,
+            `A connected network has vertices of degree $${degList}$. Does it have an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
+            `A connected network has vertices of degree $${degList}$. Classify it as an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither.`,
+            `Consider a connected network with vertices of degree $${degList}$. Is it an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
+            `For a connected network with vertices of degree $${degList}$, does it have an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
         ]);
     return { clue, answer: ans, answerDisplay: ans,
         worked: `It has $${odd}$ odd-degree vertices ⇒ ${odd === 0 ? '0 odd ⇒ Eulerian circuit' : odd === 2 ? '2 odd ⇒ Eulerian trail' : 'more than 2 odd ⇒ neither'}.`,
@@ -14844,16 +14844,16 @@ function genPolynomials(rng, diff, allowedOps) {
         const ans = ask === 'degree' ? n : ask === 'leading coefficient' ? cs[0] : cs[cs.length - 1];
         const clue = rc(rng, {
             'degree': [
-                `For $P(x) = ${pTxt}$, state the *degree* of the polynomial.`,
-                `Write down the *degree* of $P(x) = ${pTxt}$.`,
+                `For $P(x) = ${pTxt}$, state the {{concept:degree}} of the polynomial.`,
+                `Write down the {{concept:degree}} of $P(x) = ${pTxt}$.`,
             ],
             'leading coefficient': [
-                `For $P(x) = ${pTxt}$, state the *leading coefficient*.`,
-                `Write down the *leading coefficient* of $P(x) = ${pTxt}$.`,
+                `For $P(x) = ${pTxt}$, state the {{concept:leading coefficient}}.`,
+                `Write down the {{concept:leading coefficient}} of $P(x) = ${pTxt}$.`,
             ],
             'constant term': [
-                `For $P(x) = ${pTxt}$, state the *constant term*.`,
-                `Write down the *constant term* of $P(x) = ${pTxt}$.`,
+                `For $P(x) = ${pTxt}$, state the {{concept:constant term}}.`,
+                `Write down the {{concept:constant term}} of $P(x) = ${pTxt}$.`,
             ],
         }[ask]);
         const worked = ask === 'degree' ? `The highest power of $x$ is $x^{${n}}$, so the degree is $${n}$.`
@@ -14872,12 +14872,12 @@ function genPolynomials(rng, diff, allowedOps) {
             const ans = isLc ? m * p : n * q;
             const clue = isLc
                 ? rc(rng, [
-                    `Expand $(${lin})(${quad})$. State the *leading coefficient* of the expanded polynomial.`,
-                    `When $(${lin})(${quad})$ is expanded, what is the *leading coefficient*?`,
+                    `Expand $(${lin})(${quad})$. State the {{concept:leading coefficient}} of the expanded polynomial.`,
+                    `When $(${lin})(${quad})$ is expanded, what is the {{concept:leading coefficient}}?`,
                 ])
                 : rc(rng, [
-                    `Expand $(${lin})(${quad})$. State the *constant term* of the expanded polynomial.`,
-                    `When $(${lin})(${quad})$ is expanded, what is the *constant term*?`,
+                    `Expand $(${lin})(${quad})$. State the {{concept:constant term}} of the expanded polynomial.`,
+                    `When $(${lin})(${quad})$ is expanded, what is the {{concept:constant term}}?`,
                 ]);
             const worked = isLc ? `Leading coefficient $= ${m} \\times ${p} = ${ans}$.`
                 : `Constant term $= ${n} \\times ${q} = ${ans}$.`;
@@ -14892,12 +14892,12 @@ function genPolynomials(rng, diff, allowedOps) {
         const ans = isDeg ? dp + dq : Pc[0] * Qc[0];
         const clue = isDeg
             ? rc(rng, [
-                `Let $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$. State the *degree* of $P(x)Q(x)$.`,
-                `Given $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$, find the *degree* of the product $P(x)Q(x)$.`,
+                `Let $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$. State the {{concept:degree}} of $P(x)Q(x)$.`,
+                `Given $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$, find the {{concept:degree}} of the product $P(x)Q(x)$.`,
             ])
             : rc(rng, [
-                `Let $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$. State the *leading coefficient* of $P(x)Q(x)$.`,
-                `Given $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$, find the *leading coefficient* of $P(x)Q(x)$ without expanding.`,
+                `Let $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$. State the {{concept:leading coefficient}} of $P(x)Q(x)$.`,
+                `Given $P(x) = ${pTxt}$ and $Q(x) = ${qTxt}$, find the {{concept:leading coefficient}} of $P(x)Q(x)$ without expanding.`,
             ]);
         const worked = isDeg ? `$\\deg(PQ) = \\deg P + \\deg Q = ${dp} + ${dq} = ${ans}$.`
             : `Leading coefficient $= ${Pc[0]} \\times ${Qc[0]} = ${ans}$.`;
@@ -15012,7 +15012,7 @@ function genPolynomials(rng, diff, allowedOps) {
     if (op === 'degree') {
         const ask = rc(rng, ['degree', 'leading coefficient', 'constant term']);
         const ans = ask === 'degree' ? 3 : ask === 'leading coefficient' ? a : d;
-        return { clue: `For the polynomial $P(x) = ${poly}$, state the *${ask}*.`,
+        return { clue: `For the polynomial $P(x) = ${poly}$, state the {{concept:${ask}}}.`,
             answer: String(ans), answerDisplay: `$${ans}$`,
             worked: ask === 'degree' ? `The highest power is $x^3$, so the degree is $3$.`
                 : ask === 'leading coefficient' ? `The coefficient of the highest power is $${a}$.`
@@ -15038,7 +15038,7 @@ function genPolynomials(rng, diff, allowedOps) {
     const Pk = a * k ** 3 + b * k ** 2 + c * k + dd;
     const poly2 = _poly(a, b, c, dd);
     const div = k < 0 ? `(x + ${-k})` : `(x - ${k})`;
-    return { clue: `Using the factor theorem, is $${div}$ a *factor* of $P(x) = ${poly2}$? Answer Yes or No.`,
+    return { clue: `Using the factor theorem, is $${div}$ a factor of $P(x) = ${poly2}$? Answer Yes or No.`,
         answer: Pk === 0 ? 'Yes' : 'No', answerDisplay: Pk === 0 ? 'Yes' : 'No',
         worked: Pk === 0
             ? `$P(${k}) = 0$, so $${div}$ is a factor.`
@@ -15314,10 +15314,10 @@ function genFunctions(rng, diff, allowedOps) {
         // one direct step: the denominator cannot be zero. h = ±1..15 (30 values) x eight
         // wordings = 240 questions. (Range and root forms would clash with the Hard shapes.)
         const h = ri(rng, 1, 15) * (rng() < 0.5 ? -1 : 1);
-        return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
-                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Write the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
-                `Give the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `State the set of allowed $x$-values for $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
-                `Determine the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Identify the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
+        return { clue: rc(rng, [`State the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
+                `Find the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Write the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
+                `Give the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `State the set of allowed $x$-values for $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`,
+                `Determine the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `Identify the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
             worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.` };
     }
@@ -15326,16 +15326,16 @@ function genFunctions(rng, diff, allowedOps) {
         // denominator restricts the domain
         const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), k = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), A = ri(rng, 1, 4);
         const sel = ri(rng, 0, 3);
-        if (sel === 0) return { clue: `State the *range* of $f(x) = \\dfrac{${A}}{x ${sgn(-h)}} ${sgn(k)}$.`,
+        if (sel === 0) return { clue: `State the {{concept:range}} of $f(x) = \\dfrac{${A}}{x ${sgn(-h)}} ${sgn(k)}$.`,
             answer: `y≠${k}`, answerDisplay: `$y \\ne ${k}$`,
             worked: `The horizontal asymptote is $y = ${k}$ and the graph never reaches it, so $y \\ne ${k}$.` };
-        if (sel === 1) return { clue: `State the *range* of $f(x) = \\sqrt{x ${sgn(-h)}} ${sgn(k)}$.`,
+        if (sel === 1) return { clue: `State the {{concept:range}} of $f(x) = \\sqrt{x ${sgn(-h)}} ${sgn(k)}$.`,
             answer: `y≥${k}`, answerDisplay: `$y \\ge ${k}$`,
             worked: `The root is never negative, so the least value is $${k}$ (at $x = ${h}$): $y \\ge ${k}$.` };
-        if (sel === 2) return { clue: `State the *domain* of $f(x) = \\sqrt{x ${sgn(-h)}}$.`,
+        if (sel === 2) return { clue: `State the {{concept:domain}} of $f(x) = \\sqrt{x ${sgn(-h)}}$.`,
             answer: `x≥${h}`, answerDisplay: `$x \\ge ${h}$`,
             worked: `The expression under the root must be non-negative: $x ${sgn(-h)} \\ge 0$, so $x \\ge ${h}$.` };
-        return { clue: `State the *domain* of $f(x) = \\dfrac{1}{\\sqrt{x ${sgn(-h)}}}$.`,
+        return { clue: `State the {{concept:domain}} of $f(x) = \\dfrac{1}{\\sqrt{x ${sgn(-h)}}}$.`,
             answer: `x>${h}`, answerDisplay: `$x > ${h}$`,
             worked: `The root is in the denominator, so it must be positive: $x ${sgn(-h)} > 0$, so $x > ${h}$.` };
     }
@@ -15345,8 +15345,8 @@ function genFunctions(rng, diff, allowedOps) {
             // y = √(a² − x²): domain −a ≤ x ≤ a, range 0 ≤ y ≤ a
             const wantRange = rng() < 0.5;
             const lead = wantRange
-                ? rc(rng, ['State the *range* of', 'What is the *range* of', 'Find the *range* of'])
-                : rc(rng, ['State the *domain* of', 'What is the *domain* of', 'Find the *domain* of']);
+                ? rc(rng, ['State the {{concept:range}} of', 'What is the {{concept:range}} of', 'Find the {{concept:range}} of'])
+                : rc(rng, ['State the {{concept:domain}} of', 'What is the {{concept:domain}} of', 'Find the {{concept:domain}} of']);
             return { clue: `${lead} $f(x) = \\sqrt{${a * a} - x^2}$${lead.startsWith('What') ? '?' : '.'}`,
                 answer: wantRange ? `0<=y<=${a}` : `-${a}<=x<=${a}`,
                 answerDisplay: wantRange ? `$0 \\le y \\le ${a}$` : `$-${a} \\le x \\le ${a}$`,
@@ -15355,8 +15355,8 @@ function genFunctions(rng, diff, allowedOps) {
         }
         // y = 1/(x − h): domain x ≠ h, range y ≠ 0
         const h = ri(rng, -4, 4);
-        return { clue: rc(rng, [`State the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
-                `Find the *domain* of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
+        return { clue: rc(rng, [`State the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
+                `Find the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
             worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.`,
             diagram: { type: 'hyperbola', a: 1, h, k: 0 } };
@@ -15367,11 +15367,11 @@ function genFunctions(rng, diff, allowedOps) {
         const h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), k = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]), r = ri(rng, 2, 6);
         const eq = `(x ${sgn(-h)})^2 + (y ${sgn(-k)})^2 = ${r * r}`;
         if (rng() < 0.5) {
-            return { clue: rc(rng, [`State the *centre* of the circle $${eq}$.`, `Write down the centre of the circle $${eq}$.`]),
+            return { clue: rc(rng, [`State the {{concept:centre}} of the circle $${eq}$.`, `Write down the centre of the circle $${eq}$.`]),
                 answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
                 worked: `The equation is $(x - h)^2 + (y - k)^2 = r^2$, so the centre is $(${h}, ${k})$.` };
         }
-        return { clue: rc(rng, [`Find the *radius* of the circle $${eq}$.`, `What is the radius of the circle $${eq}$?`]),
+        return { clue: rc(rng, [`Find the {{concept:radius}} of the circle $${eq}$.`, `What is the radius of the circle $${eq}$?`]),
             answer: String(r), answerDisplay: `$${r}$`,
             worked: `$r^2 = ${r * r}$, so $r = \\sqrt{${r * r}} = ${r}$.` };
     }
@@ -15399,11 +15399,11 @@ function genFunctions(rng, diff, allowedOps) {
         const eqn = `${polyStr([[1, 'x^2'], [1, 'y^2'], [D, 'x'], [E, 'y'], [F, '']])} = 0`;
         const diagram = { type: 'coord-circle', h, k, r };
         if (rng() < 0.5) {
-            return { clue: `Find the *centre* of the circle $${eqn}$ (complete the square).`,
+            return { clue: `Find the {{concept:centre}} of the circle $${eqn}$ (complete the square).`,
                 answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
                 worked: `Centre $= (-\\tfrac{D}{2}, -\\tfrac{E}{2}) = (${h}, ${k})$.`, diagram };
         }
-        return { clue: `Find the *radius* of the circle $${eqn}$ (complete the square).`,
+        return { clue: `Find the {{concept:radius}} of the circle $${eqn}$ (complete the square).`,
             answer: String(r), answerDisplay: `$${r}$`,
             worked: `$r = \\sqrt{(\\tfrac{D}{2})^2 + (\\tfrac{E}{2})^2 - F} = \\sqrt{${h * h} + ${k * k} - (${F})} = ${r}$.`, diagram };
     }
@@ -15411,9 +15411,9 @@ function genFunctions(rng, diff, allowedOps) {
     if (op === 'hyperbola' && diff === 'Easy') {
         // one direct step: the vertical asymptote is where the denominator is zero
         const a = ri(rng, 1, 4), h = rc(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
-        return { clue: rc(rng, [`State the *vertical asymptote* of $y = \\dfrac{${a}}{x ${sgn(-h)}}$.`,
+        return { clue: rc(rng, [`State the {{concept:vertical asymptote}} of $y = \\dfrac{${a}}{x ${sgn(-h)}}$.`,
                 `What is the equation of the vertical asymptote of $y = \\dfrac{${a}}{x ${sgn(-h)}}$?`,
-                `Find the *vertical asymptote* of $y = \\dfrac{${a}}{x ${sgn(-h)}}$.`]),
+                `Find the {{concept:vertical asymptote}} of $y = \\dfrac{${a}}{x ${sgn(-h)}}$.`]),
             answer: `x=${h}`, answerDisplay: `$x = ${h}$`,
             worked: `The denominator is zero at $x = ${h}$, so the vertical asymptote is $x = ${h}$.` };
     }
@@ -15434,7 +15434,7 @@ function genFunctions(rng, diff, allowedOps) {
     const a = ri(rng, 1, 6), h = ri(rng, -4, 4), k = ri(rng, -4, 4);
     const wantV = rng() < 0.5;
     const body = `\\dfrac{${a}}{x ${sgn(-h)}} ${sgn(k)}`;
-    return { clue: `State the *${wantV ? 'vertical' : 'horizontal'} asymptote* of $y = ${body}$.`,
+    return { clue: `State the {{concept:${wantV ? 'vertical' : 'horizontal'} asymptote}} of $y = ${body}$.`,
         answer: wantV ? `x=${h}` : `y=${k}`,
         answerDisplay: wantV ? `$x = ${h}$` : `$y = ${k}$`,
         worked: wantV ? `Vertical asymptote where the denominator is zero: $x = ${h}$.` : `Horizontal asymptote at the vertical shift: $y = ${k}$.`,

@@ -108,7 +108,9 @@ test('tally: Easy reads one row; Hard combines two rows (difference or total) fr
         checked++;
     }
     for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Hard')) {
-        const names = [...q.clue.matchAll(/\*(\w+)\*/g)].map(m => m[1]);
+        // Category names are plain text in the clue now; take them in the order the clue names them.
+        const names = q.diagram.rows.map(r => r[0]).filter(nm => new RegExp(`\\b${nm}\\b`).test(q.clue))
+            .sort((x, y) => q.clue.indexOf(x) - q.clue.indexOf(y));
         assert.equal(names.length, 2, `Hard/seed${seed}: ${q.clue}`);
         const val = (nm) => q.diagram.rows.find(r => r[0] === nm)[1].tally;
         const [a, b] = [val(names[0]), val(names[1])];

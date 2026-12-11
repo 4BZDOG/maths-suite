@@ -323,14 +323,14 @@ function stemLeafEven(rng, diff) {
     };
     if (diff === 'Medium') {
         return {
-            clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Find the *median*.`, `The ordered stem-and-leaf plot shows ${n} scores. Find the *median*.`]),
+            clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Find the {{concept:median}}.`, `The ordered stem-and-leaf plot shows ${n} scores. Find the {{concept:median}}.`]),
             answer: String(m), answerDisplay: `$${m}$`,
             worked: `The middle scores are $${a}$ and $${b}$, so the median is $(${a} + ${b}) \\div 2 = ${m}$.`,
             diagram: plot,
         };
     }
     return {
-        clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Add the *mode* and the *median*.`, `The ordered stem-and-leaf plot shows ${n} scores. Add the *mode* and the *median*.`]),
+        clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Add the {{concept:mode}} and the {{concept:median}}.`, `The ordered stem-and-leaf plot shows ${n} scores. Add the {{concept:mode}} and the {{concept:median}}.`]),
         answer: String(mode + m), answerDisplay: `$${mode + m}$`,
         worked: `Mode $= ${mode}$; median $= (${a} + ${b}) \\div 2 = ${m}$; mode $+$ median $= ${mode} + ${m} = ${mode + m}$.`,
         diagram: plot,
