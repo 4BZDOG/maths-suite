@@ -12,9 +12,11 @@
 import { formatClue } from '../../renderers/htmlUtils.js';
 import { buildPrims, isPrimDiagram } from '../../renderers/diagramPrims.js';
 import { formulaCardsFor } from '../../core/formulaSheet.js';
+import { SUB_OPS, isSubOpAllowed } from '../../generators/subOps.js';
 import {
-    articleProblem, centNoteProblem, histogramProblem, htmlText, matchstickProblem, RAW_TOKENS,
-    rawTokenIds, ratioShareProblem, shapeKey, splitDelimiterProblem, triangleProblem,
+    articleProblem, centNoteProblem, cueProblem, decimalMismatchProblem, factorisationProblem, histogramProblem,
+    htmlText, lShapeProblem, matchstickProblem, precisionProblem, RAW_TOKENS, rawTokenIds, ropePieceProblem,
+    ratioShareProblem, shapeKey, splitDelimiterProblem, triangleProblem, workingProblem,
 } from './rules.mjs';
 
 /** Overlap, in mm (or diagram units), below which two boxes are touching rather than colliding. */
@@ -239,7 +241,7 @@ export function formulaFindings(sets, { stage }) {
 }
 
 /** Source-level checks on one copy's question sets (clue, worked, diagram, template). */
-export function setFindings(sets, { stage = null } = {}) {
+export function setFindings(sets, { stage = null, includePath = false } = {}) {
     const out = [];
     if (!sets) return out;
     const all = [...(sets.easy || []), ...(sets.medium || []), ...(sets.hard || [])];
@@ -255,6 +257,23 @@ export function setFindings(sets, { stage = null } = {}) {
         if (article) out.push({ check: 'article', detail: `${article}: "${snip(q.clue, 50)}"` });
         const split = splitDelimiterProblem(q.clue);
         if (split) out.push({ check: 'split-delimiter', detail: `${split}: "${snip(q.clue, 50)}"` });
+        // Stage 1 and 2 items: sides, rope pieces, decimals and precision, factorising, working, cues, pool.
+        const found = [
+            ['l-shape', lShapeProblem(q.clue, q.answerDisplay)],
+            ['rope-piece', ropePieceProblem(q.clue, q.answerDisplay)],
+            ['decimal-mismatch', decimalMismatchProblem(q.answerDisplay, q.worked)],
+            ['precision', precisionProblem(q.clue, q.answerDisplay, q.worked)],
+            ['factorisation', factorisationProblem(q.answerDisplay)],
+            ['working', workingProblem(q.clue, q.worked)],
+            ['cue-limit', cueProblem(q.clue)],
+        ];
+        if (stage) {
+            const op = (SUB_OPS[q.topic] || []).find(o => o.key === q.subOp);
+            if (op && !isSubOpAllowed(op, stage, includePath, true)) {
+                found.push(['pool', `${q.topic} / ${q.subOp} is not in the ${stage}${includePath ? ' with Path' : ''} pool`]);
+            }
+        }
+        for (const [check, why] of found) if (why) out.push({ check, detail: `${why}: "${snip(q.clue, 50)}"` });
         const share = ratioShareProblem(q);
         if (share) out.push({ check: 'ratio-share', detail: `${share}: "${snip(q.clue, 50)}"` });
         const stick = matchstickProblem(q);
