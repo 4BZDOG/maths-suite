@@ -129,13 +129,26 @@ function checkExpLogs(q, difficulty) {
 function checkInverseComposite(q, difficulty) {
     const c = q.clue;
     if (difficulty === 'Easy') {
-        const m = c.match(/f\(x\) = (.+?)\$ and \$g\(x\) = (.+?)\$/);
-        const [a, b] = readLinear(m[1]), [cc, d] = readLinear(m[2]);
-        const k = Number(c.match(/f\(g\((-?\d+)\)\)/)[1]);
-        assert.ok(near(Number(q.answer), a * (cc * k + d) + b), `Easy composite: ${c} → ${q.answer}`);
+        // One step: undo a shift (f(x) = x ± b, inverse x ∓ b) or a multiple (f(x) = ax, inverse x/a).
+        const shift = c.match(/f\(x\) = x ([+-]) (\d+)\$/), multiple = c.match(/f\(x\) = (\d+)x\$/);
+        assert.ok(shift || multiple, `easy inverse form: ${c}`);
+        if (shift) {
+            const b = (shift[1] === '+' ? 1 : -1) * Number(shift[2]);
+            assert.equal(q.answer, `x ${b > 0 ? '-' : '+'} ${Math.abs(b)}`, `easy shift inverse: ${c}`);
+        } else {
+            assert.equal(q.answer, `x/${multiple[1]}`, `easy multiple inverse: ${c}`);
+        }
         return;
     }
     if (difficulty === 'Medium') {
+        if (/f\(g\(/.test(c)) {
+            // Medium composite: f(g(k)) for a number k (two substitutions).
+            const m = c.match(/f\(x\) = (.+?)\$ and \$g\(x\) = (.+?)\$/);
+            const [a, b] = readLinear(m[1]), [cc, d] = readLinear(m[2]);
+            const k = Number(c.match(/f\(g\((-?\d+)\)\)/)[1]);
+            assert.ok(near(Number(q.answer), a * (cc * k + d) + b), `Medium composite: ${c} → ${q.answer}`);
+            return;
+        }
         const [a, b] = readLinear(c.match(/f\(x\) = (.+?)\$/)[1]);
         const m = String(q.answer).match(/^\(x ([+-]) (\d+)\)\/(\d+)$/);
         assert.ok(m, `inverse form: ${q.answer}`);

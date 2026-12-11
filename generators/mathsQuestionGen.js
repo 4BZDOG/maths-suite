@@ -4303,31 +4303,28 @@ function _geoUnit(maxVal) {
 function _circleQuestion(rng, diff, opts) {
     const r = ri(rng, 2, diff === 'Easy' ? 13 : 14);   // Easy: 12 radii, so 12 distinct questions
     const u = _geoUnit(r);
-    const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
     const pickArea = rng() < 0.5;
     if (pickArea || opts.circleOnly === 'area') {   // the Area topic's "Area of circles" never asks for a circumference
         const ans = round(3.14 * r * r, 2);
-        const pf = fOn ? ' Use $A = \\pi r^2$.' : '';
         const ph = rc(rng, [
-            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `What is the {{concept:area}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
-            `A circular rug has a radius of $${r}$ ${u}. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.${pf}`,
-            `A round table top has a radius of $${r}$ ${u}. Calculate its {{concept:area}}. Use $\\pi \\approx 3.14$.${pf}`,
-            `The radius of a circular pond is $${r}$ ${u}. What is the {{concept:area}} of its surface? Use $\\pi \\approx 3.14$.${pf}`,
+            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `What is the {{concept:area}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.`,
+            `A circular rug has a radius of $${r}$ ${u}. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
+            `A round table top has a radius of $${r}$ ${u}. Calculate its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
+            `The radius of a circular pond is $${r}$ ${u}. What is the {{concept:area}} of its surface? Use $\\pi \\approx 3.14$.`,
         ]);
         return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
             worked: `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
             diagram: { type: 'circle', r, missing: 'area' } };
     }
     const ans = round(2 * 3.14 * r, 2);
-    const pf = fOn ? ' Use $C = 2\\pi r$.' : '';
     const ph = rc(rng, [
-        `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-        `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-        `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-        `What is the {{concept:circumference}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.${pf}`,
+        `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+        `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+        `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+        `What is the {{concept:circumference}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.`,
     ]);
     return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`,
         worked: `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`,
@@ -15427,14 +15424,31 @@ function genLogarithms(rng, diff, allowedOps) {
 
 // ---- Functions: notation, domain/range, circles, hyperbolas ----
 // ---- Inverse & composite functions (MA5-FNC-P-01), linear f and g ----
-// Easy: f(g(k)) for a number k. Medium: the inverse f⁻¹(x) of f(x) = ax + b.
-// Hard: f(g(x)) as a linear expression, or solve f(g(x)) = k for x.
+// Easy: the inverse of one step, x + b or a·x (f⁻¹ undoes it). Medium: the inverse f⁻¹(x) of
+// f(x) = ax + b, or f(g(k)) for a number k (two substitutions). Hard: f(g(x)) as a linear
+// expression, or solve f(g(x)) = k for x.
 function _genInverseComposite(rng, diff) {
     const sg = (k) => (k < 0 ? `- ${-k}` : `+ ${k}`);
     const nz = (lo, hi) => { let v = 0; while (v === 0) v = ri(rng, lo, hi); return v; };
     const lin = (a, b) => polyStr([[a, 'x'], [b, '']]);
     if (diff === 'Easy') {
-        const a = ri(rng, 1, 4), b = nz(-5, 5), c = ri(rng, 1, 4), d = nz(-5, 5), k = ri(rng, -2, 3);
+        const shift = rng() < 0.5, b = nz(-9, 9), a = ri(rng, 2, 9);
+        const F = shift ? `x ${sg(b)}` : `${a}x`;
+        return { clue: rc(rng, [
+            `If $f(x) = ${F}$, find $f^{-1}(x)$.`,
+            `Find $f^{-1}(x)$ when $f(x) = ${F}$.`,
+            `Write down $f^{-1}(x)$ for $f(x) = ${F}$.`,
+            `Let $f(x) = ${F}$. Find the inverse function $f^{-1}(x)$.`,
+            `The function $f(x) = ${F}$ has an inverse $f^{-1}$. Find $f^{-1}(x)$.`,
+            `Find the inverse of $f(x) = ${F}$.`,
+        ]),
+            answer: shift ? `x ${sg(-b)}` : `x/${a}`,
+            answerDisplay: shift ? `$f^{-1}(x) = x ${sg(-b)}$` : `$f^{-1}(x) = \\dfrac{x}{${a}}$`,
+            worked: shift ? `Let $y = x ${sg(b)}$, so $x = y ${sg(-b)}$, giving $f^{-1}(x) = x ${sg(-b)}$`
+                          : `Let $y = ${a}x$, so $x = \\dfrac{y}{${a}}$, giving $f^{-1}(x) = \\dfrac{x}{${a}}$` };
+    }
+    if (diff === 'Medium' && rng() < 0.5) {
+        const a = ri(rng, 1, 4), b = nz(-5, 5), c = ri(rng, 1, 4), d = nz(-5, 5), k = ri(rng, -3, 3);
         const F = lin(a, b), G = lin(c, d), gk = c * k + d, val = a * gk + b;
         return { clue: rc(rng, [
             `If $f(x) = ${F}$ and $g(x) = ${G}$, find $f(g(${k}))$.`,
@@ -15803,12 +15817,23 @@ const FORMULA_FAMILIES = [
 // Constraint phrases that a clue should show in bold on Easy and Medium (the constraint tag).
 // Only plain text is tagged: not a phrase already inside a tag or a maths span, and not when the
 // clue would break the markup limits (two tags, short spans, under 30% of the words).
+// Answer-form requirements the answer must respect. Each is a short phrase (at most four words,
+// so it passes validateSemantic); a phrase inside maths is never tagged (see _tagConstraints).
 const CONSTRAINT_PHRASES = [
     /\bin terms of\b/,
     /\bYes or No\b/,
     /\bpre-GST\b/,
     /\bthe nearest (?:cent|yen)\b/,
+    /\bthe nearest (?:whole number|tenth|hundredth|degree|metre|centimetre|millimetre|kilometre|minute|hour|dollar|unit)\b/,
     /\bto \d+ decimal places?\b/,
+    /\bto \d+ d\.p\.?/,   // the abbreviation's full stop goes inside the tag (the tests read \"d.p.\")
+    /\bto \d+ significant figures?\b/,
+    /\bto \d+ s\.f\.?/,
+    /\bin simplest form\b/,
+    /\bin index form\b/,
+    /\bin (?:standard|scientific) (?:form|notation)\b/,
+    /\bas a (?:fraction|decimal|percentage|mixed number)\b/,
+    /\$\\pi \\approx [\d.]+\$/,   // the given value of pi: only the maths span, so a short prompt keeps its share
 ];
 function _tagConstraints(clue) {
     let out = clue;

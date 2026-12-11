@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, ALL_SUBTOPICS } from '../generators/mathsQuestionGen.js';
+import { plainText } from '../core/semanticMarkup.js';
 
 const SEEDS = 40;
 function* allQuestions() {
@@ -103,7 +104,8 @@ test('Text quality: no doubled words, double spaces or edge whitespace in clues'
 test('Text quality: clues end like sentences or prompts', () => {
     scan('clue with no closing punctuation', (t, name) => {
         if (name !== 'clue') return null;
-        const last = t.trim().split('\n').pop().trim();
+        // The printed text: cue markup {{…}} is not shown, so judge the words it leaves.
+        const last = plainText(t).trim().split('\n').pop().trim();
         // a bare equation/expression line (after a prompt) is fine; a prose line must end in . ? : ) ! or maths
         if (/\$[.?:)]?$/.test(last)) return null;          // ends with a maths expression
         if (/^\([A-D]\) /.test(last)) return null;   // multiple-choice option line (2-, 3- or 4-option MCQs)
