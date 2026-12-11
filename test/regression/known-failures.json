@@ -21,16 +21,6 @@
     "issue": "Diagram labels sit on a stroke. Cleared so far: line-graph and number-plane tick and point labels, circle radius labels, hyperbola and composite-prism labels. Still open: bearing 'Start' and town labels, circle-theorem and parallel-transversal angle labels, and a few coord-circle and sector labels."
   },
   {
-    "check": "ratio-share",
-    "match": "is not in simplest form",
-    "issue": "Stage 4 review sharing questions print a ratio that is not in simplest form, e.g. 2 : 4 or 4 : 8 : 8. The shares are still right, but the ratio should be reduced first. No owning thread named yet."
-  },
-  {
-    "check": "ratio-share",
-    "match": "equal ratio parts",
-    "issue": "Stage 4 review sharing questions use equal parts, e.g. 4 : 4 or 2 : 2 : 2, which is equal sharing rather than a ratio question. No owning thread named yet."
-  },
-  {
     "check": "decimal-mismatch",
     "issue": "The working ends on fewer decimal places than the bold answer, e.g. the working ends $87.5$ and the answer is $87.50$ for a money question. The testing skill says the working must match the answer. No owning thread named yet."
   },

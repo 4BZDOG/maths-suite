@@ -204,3 +204,26 @@ test('Ratios & Rates: speed / distance / time, simplify, equivalent answers matc
     }
     assert.ok(checked > 40, `only ${checked} ratio/rate questions verified`);
 });
+
+test('Ratios & Rates: a sharing ratio is in simplest form and not equal parts', () => {
+    // Every sharing question's "in the ratio a : b" or "a : b : c" must reduce to itself (gcd 1)
+    // and must not be equal parts (4 : 4, 2 : 2 : 2). Such a draw is redrawn, never printed.
+    let checked = 0;
+    for (const diff of DIFFS) {
+        for (let seed = 1; seed <= 120; seed++) {
+            for (const q of gen({ topic: 'Ratios & Rates', difficulty: diff, count: 8, seed })) {
+                // Only sharing questions: a "write this ratio in simplest form" clue states an unreduced ratio on purpose.
+                if (!/\b(share|shares|shared|sharing|divide|divided|split)\b/i.test(q.clue)) continue;
+                const m = /in the ratio \$([\d\s:]+)\$/.exec(q.clue);
+                if (!m) continue;
+                const parts = m[1].split(':').map((s) => Number(s.trim()));
+                const g = parts.reduce(gcd);
+                const equal = parts.every((p) => p === parts[0]);
+                assert.equal(g, 1, `${diff}/seed${seed}: ${parts.join(' : ')} is not in simplest form`);
+                assert.ok(!equal, `${diff}/seed${seed}: ${parts.join(' : ')} is equal parts`);
+                checked++;
+            }
+        }
+    }
+    assert.ok(checked > 40, `checked ${checked} sharing questions`);
+});

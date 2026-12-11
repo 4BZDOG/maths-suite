@@ -9449,6 +9449,8 @@ function genRatiosRates(rng, diff, allowedOps) {
         if (diff !== 'Easy' && rng() < (diff === 'Hard' ? 0.6 : 0.4)) {
             const maxPart = diff === 'Hard' ? 8 : 5;
             const a = ri(rng, 1, maxPart), b = ri(rng, 1, maxPart), c = ri(rng, 1, maxPart);
+            // Not equal sharing (4 : 4 : 4) and not a ratio that reduces (2 : 4 : 6): redraw.
+            if ((a === b && b === c) || [a, b, c].reduce(gcd) !== 1) return genRatiosRates(rng, diff, allowedOps);
             const denom = a + b + c;
             if (total % denom !== 0) return genRatiosRates(rng, diff, allowedOps);
             const share = total / denom;
@@ -9470,7 +9472,7 @@ function genRatiosRates(rng, diff, allowedOps) {
         const partsB = ri(rng, 1, diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4);
         const denomParts = partsA + partsB;
         // a ratio like 2 : 2 or 3 : 9 isn't in simplest form (and 1 : 1 is a plain halving): keep them rare
-        if ((partsA === partsB || gcd(partsA, partsB) > 1) && rng() < 0.85) return genRatiosRates(rng, diff, allowedOps);
+        if (partsA === partsB || gcd(partsA, partsB) > 1) return genRatiosRates(rng, diff, allowedOps);
         if (total % denomParts !== 0) return genRatiosRates(rng, diff, allowedOps);
         const shareA = (total / denomParts) * partsA;
         const shareB = total - shareA;
