@@ -28,7 +28,7 @@
   },
   {
     "check": "label-on-line",
-    "issue": "Diagram labels sit on a stroke: circle radius labels, line-graph and number-plane tick labels, bearing and angle labels, composite-prism dimensions. Confirmed by screenshot. No owning thread named yet."
+    "issue": "Diagram labels sit on a stroke. Cleared so far: line-graph and number-plane tick and point labels, circle radius labels, hyperbola and composite-prism labels. Still open: bearing 'Start' and town labels, circle-theorem and parallel-transversal angle labels, and a few coord-circle and sector labels."
   },
   {
     "check": "ratio-share",
