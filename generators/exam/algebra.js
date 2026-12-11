@@ -194,12 +194,14 @@ function _genWordProblem(rng, diff) {
         if (rng() < 0.5) {
             const n = ri(rng, 2, 15), m = ri(rng, 2, 6), a = ri(rng, 1, 10);
             return { clue: rc(rng, [`I think of a number, multiply it by $${m}$ and add $${a}$. The result is $${m * n + a}$. What is the number?`,
-                    `Multiply an unknown number by $${m}$ and then add $${a}$. The answer is $${m * n + a}$. Find the number.`]),
+                    `Multiply an unknown number by $${m}$ and then add $${a}$. The answer is $${m * n + a}$. Find the number.`,
+                    `Take a number, multiply it by $${m}$ and add $${a}$. The result is $${m * n + a}$. What is the number?`]),
                 answer: String(n), answerDisplay: `$${n}$`, worked: `$(${m * n + a} - ${a}) \\div ${m} = ${n}$` };
         }
         const x = ri(rng, 2, 12), d = ri(rng, 1, 6), P = 4 * x + 2 * d;
         return { clue: rc(rng, [`A rectangle has width $x$ cm and length $(x + ${d})$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
-                `The length of a rectangle is $(x + ${d})$ cm and its width is $x$ cm. The perimeter is $${P}$ cm. Find $x$.`]),
+                `The length of a rectangle is $(x + ${d})$ cm and its width is $x$ cm. The perimeter is $${P}$ cm. Find $x$.`,
+                `A rectangle is shaped with width $x$ cm and length $(x + ${d})$ cm. Its perimeter is $${P}$ cm. Find $x$.`]),
             answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$4x = ${P} - ${2 * d}$, so $x = ${x}$` };
     }
     if (diff === 'Medium') {
