@@ -15686,6 +15686,27 @@ function _applyStatedDp(clue, display) {
         (tok) => fixedHU(Number(tok), dp));
 }
 
+// Formulas that one question family covers however the clue is worded: the temperature
+// formula appears as a substitution ("use F = 9C/5 + 32 to find ...") and as a rearrangement.
+const FORMULA_FAMILIES = [
+    { id: 'formula:temperature', re: /\\frac\{9C\}\{5\}|\\dfrac\{9\}\{5\}C/ },
+];
+
+/**
+ * The question family of a clue, used to stop one question type repeating within a set. A
+ * named formula is one family. Otherwise the family is the first six words of the clue, with
+ * each maths span kept as its shape (digits wildcarded): the same wording with new numbers is
+ * one family, while "Solve $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" differ.
+ */
+export function questionFamily(clue) {
+    const c = String(clue || '');
+    const formula = FORMULA_FAMILIES.find((f) => f.re.test(c));
+    if (formula) return formula.id;
+    return c.replace(/\$([^$]*)\$/g, (_, m) => ' ' + m.replace(/\d+(\.\d+)?/g, '#').replace(/\s+/g, '') + ' ')
+        .replace(/\d+(\.\d+)?/g, '#').split(/\s+/).filter(Boolean).slice(0, 6)
+        .map((t) => t.toLowerCase().replace(/[.,:;?!]+$/, '')).join(' ');
+}
+
 export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null, avoidShapes = null, avoidFamilies = null } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
@@ -15740,12 +15761,6 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     const priorShapes = new Set(avoidShapes || []);
     const acceptedShapes = [];
     const acceptedKeys = [];
-    // A "family" is the first six words of the clue, with each maths span kept as its shape
-    // (digits wildcarded). So the same wording with new numbers is one family, while "Solve
-    // $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" are different families.
-    const familyOf = (c) => c.replace(/\$([^$]*)\$/g, (_, m) => ' ' + m.replace(/\d+(\.\d+)?/g, '#').replace(/\s+/g, '') + ' ')
-        .replace(/\d+(\.\d+)?/g, '#').split(/\s+/).filter(Boolean).slice(0, 6)
-        .map((t) => t.toLowerCase().replace(/[.,:;?!]+$/, '')).join(' ');
     const priorFamilies = new Set(avoidFamilies || []);
     const familyUsed = new Set();
     const acceptedFamilies = [];
@@ -15824,7 +15839,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
         const used = shapeCount[shape] || 0;
-        const family = familyOf(q.clue);
+        const family = questionFamily(q.clue);
         const strict = attempts <= strictUntil;
         if (strict && (familyUsed.has(family) || priorFamilies.has(family))) continue;
         if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) continue;
