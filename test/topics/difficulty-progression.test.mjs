@@ -60,11 +60,11 @@ const LEN_NAMES = { millimetres: 'mm', centimetres: 'cm', metres: 'm', kilometre
 // Parse any Length conversion clue → { kind, value, from, to } (units normalised, e.g. m2).
 function parseConversion(clue) {
     const c = clue.replace(/\\,/g, '').replace(/\\ /g, '');
-    let m = c.match(/^Convert \$([\d.]+)\\text\{(\w+)\}(\^2)?\$ to \$\\text\{(\w+)\}(\^2)?\$\.$/);
+    let m = c.match(/^(?:Convert|Change) \$([\d.]+)\\text\{(\w+)\}(\^2)?\$ to \$\\text\{(\w+)\}(\^2)?\$\.$/);
     if (m) return { kind: 'area', value: Number(m[1]), from: m[3] || m[2] === 'ha' ? (m[2] === 'ha' ? 'ha' : m[2] + '2') : m[2], to: m[4] === 'ha' ? 'ha' : m[4] + '2' };
     m = c.match(/^Convert \$(\d+)\\text\{ (\w+)\}(\d+)\\text\{ (\w+)\}\$ to (\w+)\.$/);
     if (m) return { kind: 'mixed', big: Number(m[1]), bigU: m[2], small: Number(m[3]), smallU: m[4], to: m[5] };
-    m = c.match(/^Convert \$([\d.]+)\\text\{ (\w+)\}\$ to (\w+)\.$/);
+    m = c.match(/^(?:Convert|Change) \$([\d.]+)\\text\{ (\w+)\}\$ to (\w+)\.$/);
     if (m) return { kind: 'plain', value: Number(m[1]), from: m[2], to: m[3] };
     m = c.match(/\$([\d.]+)\\text\{ (\w+)\}\$ long\. Convert this length to (\w+)\.$/);
     if (m) return { kind: 'worded', value: Number(m[1]), from: m[2], to: LEN_NAMES[m[3]] };
