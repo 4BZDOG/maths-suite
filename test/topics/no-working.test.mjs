@@ -28,6 +28,8 @@ const TRUTH = {
         ['number of goals', 'numerical'], ['time taken', 'numerical'], ['height of a plant', 'numerical'],
     ],
     Hard: [
+        ['jersey number', 'categorical'], ['colour of a', 'categorical'],
+        ['postcode', 'categorical'], ['make of a', 'categorical'],
         ['number of siblings', 'discrete'], ['number of goals', 'discrete'],
         ['number of books', 'discrete'], ['number of pets', 'discrete'],
         ['mass of a parcel', 'continuous'], ['time taken', 'continuous'],
@@ -68,9 +70,10 @@ for (const diff of DIFFS) {
             if (!isMcq(q)) continue;
             const label = `${diff}/seed${seed}: ${q.clue}`;
             assert.equal(q.noWorking, true, `${label}: MCQ must set noWorking`);
-            assert.match(q.answer, /^[AB]$/, `${label}: answer must be a letter`);
+            assert.match(q.answer, diff === 'Hard' ? /^[ABC]$/ : /^[AB]$/, `${label}: answer must be a letter`);
             const options = [...q.clue.matchAll(/^\(([A-D])\) (.+)$/gm)].map(m => [m[1], m[2]]);
-            assert.equal(options.length, 2, `${label}: two options`);
+            // Easy and Medium give two options; Hard gives three (categorical, discrete, continuous).
+            assert.equal(options.length, diff === 'Hard' ? 3 : 2, `${label}: options`);
             const chosen = options.find(([letter]) => letter === q.answer);
             assert.ok(chosen, `${label}: answer ${q.answer} is not one of the options`);
             assert.equal(q.answerDisplay, `(${q.answer}) ${chosen[1]}`, `${label}: answerDisplay mismatch`);

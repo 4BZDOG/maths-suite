@@ -3,7 +3,7 @@
 // =============================================================
 import { state, syncSettingsFromDOM } from '../core/state.js';
 import { showToast } from '../ui/toast.js';
-import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
+import { generateSetBands } from '../generators/mathsQuestionGen.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
@@ -369,12 +369,9 @@ export function createQuestionSets(cfg, seed, avoidKeys = null) {
     const showFormulas = state.settings.showFormulas;
     const stage        = state.stage ?? 'Stage 4';
     const includePath  = state.includePath ?? false;
-    const gen = (difficulty, s) => generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty, count: n, seed: s, showFormulas, stage, includePath, avoidKeys });
-    return {
-        easy:   gen('Easy',   seed),
-        medium: gen('Medium', seed + 1),
-        hard:   gen('Hard',   seed + 2),
-    };
+    return generateSetBands({
+        subTopics: topics, subOpsFilter, count: n, seed, showFormulas, stage, includePath, avoidKeys,
+    });
 }
 
 /**

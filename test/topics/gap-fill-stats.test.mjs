@@ -59,7 +59,7 @@ test('Statistics (Hard) mode/range: range questions appear, recompute, use unsor
             subOpsFilter: { Statistics: ['mode-range'] } });
         for (const q of qs) {
             const L = `Hard/seed${seed}: "${q.clue}"`;
-            if (/\brange\b/i.test(q.clue)) {
+            if (/\brange\b/i.test(q.clue) && !/\bmode\b/i.test(q.clue)) {
                 const data = parseDataList(q.clue);
                 assert.ok(data, `${L} — no data list`);
                 assert.ok(data.length >= 9 && data.length <= 11, `${L} — expected 9–11 values`);
@@ -68,6 +68,19 @@ test('Statistics (Hard) mode/range: range questions appear, recompute, use unsor
                 if ([...data].sort((a, b) => a - b).some((v, i) => v !== data[i])) unsorted++;
                 if (data.some(v => v < 0 || !Number.isInteger(v))) negOrDec++;
                 ranges++;
+            } else if (/\bmode\b/i.test(q.clue) && /\brange\b/i.test(q.clue)) {
+                // Two-step item: the mode and the range of an unsorted list, answer "m, r".
+                const data = parseDataList(q.clue);
+                assert.ok(data, `${L} — no data list`);
+                const counts = new Map();
+                for (const v of data) counts.set(v, (counts.get(v) || 0) + 1);
+                const top = Math.max(...counts.values());
+                const modeVals = [...counts].filter(([, c]) => c === top).map(([v]) => v);
+                assert.equal(modeVals.length, 1, `${L} — the mode must be unique`);
+                const [am, ar] = String(q.answer).split(',').map(Number);
+                assert.equal(am, modeVals[0], `${L} → mode ${am}, expected ${modeVals[0]}`);
+                assert.equal(ar, Math.max(...data) - Math.min(...data), `${L} → range ${ar}`);
+                modes++;
             } else if (/\bmode\b/i.test(q.clue)) {
                 modes++;
             }

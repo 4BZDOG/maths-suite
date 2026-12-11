@@ -19,7 +19,7 @@ import { autoTitle, autoSubtitle, isAutomatic, DEFAULT_TITLE, LEGACY_TITLE, LEGA
 import { exportPDF } from './pdf/pdfExport.js';
 
 import { showToast } from './ui/toast.js';
-import { generateMathsQuestions } from './generators/mathsQuestionGen.js';
+import { generateMathsQuestions, generateSetBands } from './generators/mathsQuestionGen.js';
 import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic, isReviewOp } from './generators/subOps.js';
 import { openModal, closeModal } from './ui/modal.js';
 import { setupSidebarResize, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
@@ -142,11 +142,10 @@ function generateAll() {
     // unticked by default) generate only when the teacher has ticked them.
     const subOpsFilter = Object.fromEntries(topics.map(t => [t, _effectiveSubOpKeys(t)]));
 
-    const sets = {
-        easy:   generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty: 'Easy',   count: GENERATE_COUNT, seed, showFormulas: state.settings.showFormulas, stage: state.stage, includePath: state.includePath }),
-        medium: generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty: 'Medium', count: GENERATE_COUNT, seed: seed + 1, showFormulas: state.settings.showFormulas, stage: state.stage, includePath: state.includePath }),
-        hard:   generateMathsQuestions({ subTopics: topics, subOpsFilter, difficulty: 'Hard',   count: GENERATE_COUNT, seed: seed + 2, showFormulas: state.settings.showFormulas, stage: state.stage, includePath: state.includePath }),
-    };
+    const sets = generateSetBands({
+        subTopics: topics, subOpsFilter, count: GENERATE_COUNT, seed,
+        showFormulas: state.settings.showFormulas, stage: state.stage, includePath: state.includePath,
+    });
 
     // Preserve locked questions — keep slot content from previous generation
     const oldSets = state.generatedSets;

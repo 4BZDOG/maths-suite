@@ -368,10 +368,12 @@ function dotPlotPrims({ counts, lo, hi, title }) {
     return fitPrims(items);
 }
 
-// diagram: { type:'histogram', bins:[{label, freq}…], xTitle?, yTitle?, title?, essential:true }
-// Columns touch (a frequency histogram of integer scores). Empty bins keep their
+// diagram: { type:'histogram', bins:[{label, freq}…], xTitle?, yTitle?, title?, gapped?, essential:true }
+// Columns touch (a histogram of grouped or continuous data). Empty bins keep their
 // slot and label, so gaps in the scores stay visible.
-function histogramPrims({ bins, xTitle, yTitle, title }) {
+// gapped: true draws a column graph instead, with a gap between columns, for
+// ungrouped discrete data such as counts of pets or whole-number scores.
+function histogramPrims({ bins, xTitle, yTitle, title, gapped = false }) {
     const n = bins.length;
     const maxF = Math.max(1, ...bins.map(b => b.freq));
     const ys = niceStep(maxF, 5);
@@ -384,10 +386,11 @@ function histogramPrims({ bins, xTitle, yTitle, title }) {
         items.push(line([px0, Y(v)], [px1, Y(v)], { stroke: 'f', sw: 0.8 }));
         items.push(text(px0 - 5, Y(v) + 3, fmtNum(v), { size: 8.5, anchor: 'end', op: 0.8 }));
     }
+    const bw = gapped ? colW * 0.6 : colW, inset = (colW - bw) / 2;
     bins.forEach((b, i) => {
-        const x = px0 + i * colW;
-        if (b.freq > 0) items.push(poly([[x, Y(b.freq)], [x + colW, Y(b.freq)], [x + colW, py1], [x, py1]], { fill: 'gtint', stroke: 'g', sw: 1.4 }));
-        items.push(text(x + colW / 2, py1 + 13, String(b.label), { size: 9 }));
+        const x = px0 + i * colW + inset;
+        if (b.freq > 0) items.push(poly([[x, Y(b.freq)], [x + bw, Y(b.freq)], [x + bw, py1], [x, py1]], { fill: 'gtint', stroke: 'g', sw: 1.4 }));
+        items.push(text(px0 + i * colW + colW / 2, py1 + 13, String(b.label), { size: 9 }));
     });
     items.push(path([[px0, py0], [px0, py1], [px1, py1]], { stroke: 'l', sw: 1.4, op: 0.85 }));
     let below = py1 + 30;

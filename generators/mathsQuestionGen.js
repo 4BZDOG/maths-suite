@@ -292,10 +292,12 @@ function _solveVerbsFor(v) {
 // Pairs [dependent, independent] for substitution questions
 const SUBST_PAIRS = [['y', 'x'], ['A', 't'], ['P', 'n'], ['C', 'm'], ['V', 'r'], ['h', 't'], ['d', 'n']];
 // Data contexts grouped by how they are collected, so the story always fits the data
-// ("a nurse measures heart rates", never "a coach records prices").
-const DATA_MEASURED = ['heights (cm)', 'temperatures (°C)', 'distances (m)', 'times (s)', 'weights (kg)', 'lengths (cm)', 'speeds (km/h)', 'rainfall (mm)', 'heart rates (bpm)', 'reaction times (ms)', 'water usage (L)'];
+// ("a nurse measures heart rates", never "a coach records prices"). Contexts whose values
+// would be unrealistic at this generator's 1–30 range (heights, heart rates, reaction times,
+// hours slept, step counts) are left out rather than clamped: the answers are computed from the raw values.
+const DATA_MEASURED = ['temperatures (°C)', 'distances (m)', 'times (s)', 'weights (kg)', 'lengths (cm)', 'speeds (km/h)', 'rainfall (mm)', 'water usage (L)'];
 const DATA_SCORED = ['scores', 'marks', 'test results', 'quiz results', 'results', 'goals scored', 'points earned'];
-const DATA_COUNTED = ['ages', 'shoe sizes', 'step counts', 'hours slept', 'sales figures', 'prices (in dollars)', 'values'];
+const DATA_COUNTED = ['ages', 'shoe sizes', 'sales figures', 'prices (in dollars)', 'values'];
 const DATA_CONTEXTS = [...DATA_MEASURED, ...DATA_SCORED, ...DATA_COUNTED];
 const DATA_INTRO = {
     measured: ['A scientist measures', 'A student measures', 'A technician records'],
@@ -3492,7 +3494,8 @@ function _genStemLeaf(rng, diff, _depth = 0) {
 
     const ctx = rc(rng, DATA_CONTEXTS);
     const intro = `The stem-and-leaf plot shows ${ctx}.`;
-    const out = (clue, ans, worked) => ({ clue, answer: String(ans), answerDisplay: `$${ans}$`, worked, notes: 'Statistics', diagram: plot });
+    // A price plot prints its answers with a dollar sign, as the mean/median items do.
+    const out = (clue, ans, worked) => ({ clue, answer: String(ans), answerDisplay: intro.includes('prices') ? `$\\$${ans}$` : `$${ans}$`, worked, notes: 'Statistics', diagram: plot });
 
     if (diff === 'Easy') {
         // one direct step: read a count or an end value straight off the plot
@@ -3507,10 +3510,16 @@ function _genStemLeaf(rng, diff, _depth = 0) {
         const k = rc(rng, ['atLeast', 'rangeAtLeast', 'modeMedian']);
         const T = 10 * ri(rng, 2, 5);
         if (k === 'atLeast') {
-            const cnt = data.filter(v => v >= T).length;
-            if (cnt < 2) return _genStemLeaf(rng, diff, _depth + 1);
-            return out(`${intro} How many data values are at least $${T}$?`, cnt,
-                `Count every leaf on the rows from stem $${T / 10}$ upwards: $${cnt}$.`);
+            // Two steps: count the values from T upwards, then find the median of those values.
+            // (Counting the leaves alone was a one-step item, too easy for Hard.)
+            const sub = data.filter(v => v >= T);
+            if (sub.length < 3) return _genStemLeaf(rng, diff, _depth + 1);
+            const mid = sub.length / 2;
+            const subMed = sub.length % 2 ? sub[(sub.length - 1) / 2] : (sub[mid - 1] + sub[mid]) / 2;
+            if (!Number.isInteger(subMed)) return _genStemLeaf(rng, diff, _depth + 1);
+            return out(`${intro} Add the number of data values that are at least $${T}$ and the {{concept:median}} of those values.`,
+                sub.length + subMed,
+                `Count the values from $${T}$ upwards: $${sub.length}$. Their median is $${subMed}$, so $${sub.length} + ${subMed} = ${sub.length + subMed}$.`);
         }
         if (k === 'rangeAtLeast') {
             const sub = data.filter(v => v >= T);
@@ -3540,7 +3549,15 @@ function _genStemLeaf(rng, diff, _depth = 0) {
 // ============================================================
 // STATISTICS (Stage 4 core)
 // ============================================================
+// Wrapper: a money data set ("prices (in dollars)") prints its answer with a dollar sign,
+// so the key reads $10, not 10. The raw builder records the context in opts.dataUnit.
 function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
+    const q = _genStatisticsCoreRaw(rng, diff, allowedOps, _depth, opts);
+    if (!q || !opts.dataUnit || q.answerDisplay) return q;
+    return { ...q, answerDisplay: `$\\$${q.answer}$` };
+}
+
+function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (_depth > 30) return null;
     const maps = {
         Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'iqr': [4], 'stem-leaf': [6] },
@@ -3555,6 +3572,7 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (type === 6) return _genStemLeaf(rng, diff, _depth);
 
     const ctx = rc(rng, DATA_CONTEXTS);
+    opts.dataUnit = ctx.startsWith('prices') ? '$' : null;
     // Real-world narrative wrappers (30% chance per question)
     const STAT_STORIES = {
         mean: [
@@ -3593,9 +3611,9 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf
                 : rc(rng, [
-                    `Find the {{concept:mean}} of: $${data.join(', ')}$${pf}`,
-                    `Calculate the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$${pf}`,
-                    `Determine the {{concept:mean}} of: $${data.join(', ')}$${pf}`,
+                    `Find the {{concept:mean}} of: $${data.join(', ')}$.${pf}`,
+                    `Calculate the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.${pf}`,
+                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.${pf}`,
                     `What is the {{concept:mean}} of $${data.join(', ')}$?${pf}`,
                     `The ${ctx} recorded are $${data.join(', ')}$. Find the {{concept:mean}}.${pf}`,
                 ]);
@@ -3716,9 +3734,9 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf2
                 : rc(rng, [
-                    `Calculate the {{concept:mean}} of: $${data.join(', ')}$${pf2}`,
-                    `Find the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$${pf2}`,
-                    `Determine the {{concept:mean}} of: $${data.join(', ')}$${pf2}`,
+                    `Calculate the {{concept:mean}} of: $${data.join(', ')}$.${pf2}`,
+                    `Find the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.${pf2}`,
+                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.${pf2}`,
                     `The ${ctx} are $${data.join(', ')}$. Calculate the {{concept:mean}}.${pf2}`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
@@ -3861,7 +3879,7 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (type === 4) {
         // Hard mode/range key: half the time ask for the range of an unsorted,
         // larger set with negatives and tenths (values held as integer tenths so
-        // max − min is exact).
+        // max − min is exact). On Hard the other half is a two-step mode and range (below).
         if (rng() < 0.5) {
             const nR = ri(rng, 9, 11);
             const pool = new Set();
@@ -3894,6 +3912,24 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         });
         const reps4 = 3;
         const data4 = [...others4, ...Array(reps4).fill(mode4)].sort((a, b) => a - b);
+        if (diff === 'Hard') {
+            // Hard: two steps on an unsorted list. Count the repeats to find the mode, then
+            // subtract the lowest value from the highest for the range.
+            const shuffled4 = [...data4];
+            for (let i = shuffled4.length - 1; i > 0; i--) {
+                const j = Math.floor(rng() * (i + 1));
+                [shuffled4[i], shuffled4[j]] = [shuffled4[j], shuffled4[i]];
+            }
+            const range4 = data4[data4.length - 1] - data4[0];
+            const phM = rc(rng, [
+                `Find the {{concept:mode}} and the {{concept:range}} of: $${shuffled4.join(', ')}$`,
+                `The ${ctx} are $${shuffled4.join(', ')}$. Find the {{concept:mode}} and the {{concept:range}}.`,
+                `What are the {{concept:mode}} and the {{concept:range}} of $${shuffled4.join(', ')}$?`,
+                `Identify the {{concept:mode}} of these ${ctx}: $${shuffled4.join(', ')}$, then calculate the {{concept:range}}.`,
+            ]);
+            return { clue: phM, answer: `${mode4}, ${range4}`, answerDisplay: `mode $${mode4}$, range $${range4}$`,
+                worked: `$\\text{mode} = ${mode4}$ (appears three times, the most often); $\\text{range} = ${data4[data4.length - 1]} - ${data4[0]} = ${range4}$` };
+        }
         const ph4 = rc(rng, [
             `Find the {{concept:mode}} of: $${data4.join(', ')}$`,
             `Identify the {{concept:mode}} of these ${ctx}: $${data4.join(', ')}$`,
@@ -8755,7 +8791,9 @@ function genProbability(rng, diff, allowedOps) {
                     clue: phR,
                     answer: String(trials),
                     answerDisplay: `$${trials}$`,
-                    worked: `Total $= \\frac{${count}}{\\frac{${p}}{${q}}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
+                    // Divide by the fraction with \div, not a nested \frac: the PDF text
+                    // converter flattens a nested fraction to "28/(45)".
+                    worked: `Total $= ${count} \\div \\frac{${p}}{${q}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
                 };
             }
             const N = ri(rng, 2, 6) * 10, M = ri(rng, 1, N - 1);
@@ -8891,25 +8929,21 @@ function genProbability(rng, diff, allowedOps) {
         // Hard
         const form = ri(rng, 0, 3);
         if (form === 0) {
-            const cond = rc(rng, ['a face card', 'a number card (2–10)', 'a card less than 5', 'an ace or king',
-                'a red face card', 'a black number card', 'a heart', 'a card greater than 9']);
-            let fav;
-            if (cond === 'a face card') fav = 12;
-            else if (cond === 'a number card (2–10)') fav = 36;
-            else if (cond === 'a card less than 5') fav = 12;
-            else if (cond === 'an ace or king') fav = 8;
-            else if (cond === 'a red face card') fav = 6;
-            else if (cond === 'a black number card') fav = 18;
-            else if (cond === 'a heart') fav = 13;
-            else fav = 16;
-            const total = 52;
-            const s = simplify(fav, total);
-            const ph = rc(rng, [
-                `A standard deck of 52 cards is shuffled. Find P(drawing ${cond}).`,
-                `One card is drawn from a standard 52-card deck. What is P(${cond})?`,
+            // Two steps (Stage 4): some cards are removed first, so the deck total changes before
+            // the probability is found. Every removed card is from a suit other than hearts.
+            const suitOut = rc(rng, ['spades', 'diamonds', 'clubs']);
+            const nOut = ri(rng, 2, 9);
+            const left = 52 - nOut;
+            const sC = simplify(13, left);
+            const outWords = ['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][nOut - 2];
+            const phC = rc(rng, [
+                `${outWords} ${suitOut} are removed from a standard 52-card deck. One card is then drawn at random. Find P(a heart).`,
+                `A standard 52-card deck has ${nOut} ${suitOut} taken out. A card is drawn at random from what remains. What is P(a heart)?`,
+                `${outWords} ${suitOut} are taken out of a standard 52-card deck, then one card is picked at random. Find the probability it is a heart, as a simplified fraction.`,
+                `From a standard 52-card deck, ${nOut} ${suitOut} are removed. Find P(a heart) for a card drawn at random from the remaining cards.`,
             ]);
-            return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$${eqChain('P', `\\frac{${fav}}{52}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+            return { clue: phC, answer: fracStr(sC.n, sC.d), answerDisplay: `$\\frac{${sC.n}}{${sC.d}}$`,
+                worked: `Cards left: $52 - ${nOut} = ${left}$; hearts still in the deck: $13$; $P(\\text{heart}) = \\frac{13}{${left}} = \\frac{${sC.n}}{${sC.d}}$` };
         }
         if (form === 1) {
             const c1 = ri(rng, 2, 8), c2 = ri(rng, 2, 8), c3 = ri(rng, 2, 6), c4 = ri(rng, 1, 5);
@@ -9015,37 +9049,23 @@ function genProbability(rng, diff, allowedOps) {
             return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
                 worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
         }
-        // Hard: "at least one" using complementary method, or two-step
-        if (rng() < 0.4) {
-            // "At least one" in repeated trials
-            const n = rc(rng, [2, 3]);
-            const d = rc(rng, [4, 5, 6]);
-            // success numerator coprime with d, so "$\frac{d-pFail}{d}$" in the clue is simplest
-            const pFail = d - coprimeNum(rng, d);
-            const sFail = simplify(pFail, d);
-            const pNone = Math.pow(pFail / d, n);
-            const pAtLeast = round(1 - pNone, 4);
-            const failFrac = `\\frac{${sFail.n}}{${sFail.d}}`;
-            const ph = rc(rng, [
-                `A coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P({{constraint:at least one}} head). Round to 4 d.p.`,
-                `The probability of success is $\\frac{${d - pFail}}{${d}}$ per trial. In $${n}$ trials, find P(at least one success). Round to 4 d.p.`,
-            ]);
-            return { clue: ph, answer: String(pAtLeast), answerDisplay: `$${pAtLeast}$`,
-                worked: `$P(\\text{at least 1}) = 1 - (${failFrac})^{${n}} = 1 - ${round(pNone, 4)} = ${pAtLeast}$` };
-        }
-        const d = rc(rng, [10, 12, 15, 20, 25, 50, 100]);
-        const n = ri(rng, 1, d - 1);
-        const s = simplify(n, d);
-        const compS = simplify(d - n, d);
-        const events = ['winning', 'rain tomorrow', 'passing the test', 'a bus arriving on time', 'a defective item', 'selecting a green ball', 'an event occurring'];
-        const event = rc(rng, events);
-        const ph = rc(rng, [
-            `P(${event}) $= \\frac{${s.n}}{${s.d}}$. Find P(not ${event}).`,
-            `The probability of ${event} is $\\frac{${s.n}}{${s.d}}$. Find the {{concept:complementary}} probability.`,
-            `If $\\frac{${s.n}}{${s.d}}$ of items are defective, what fraction are {{constraint:not}} defective?`,
+        // Hard (Stage 4): two steps. Other-coloured marbles are added, so both the total and
+        // the "not red" count change before the fraction is simplified. The single-step
+        // version was too easy for Hard. The 3-toss "at least one" item is Stage 5 and now
+        // lives in the multi-event op.
+        const red = ri(rng, 3, 12), other = ri(rng, 3, 12), added = ri(rng, 2, 10);
+        const tot = red + other + added, notRed = other + added;
+        const sH = simplify(notRed, tot);
+        const phH = rc(rng, [
+            `A bag holds $${red}$ red marbles and $${other}$ marbles of other colours. Then $${added}$ more marbles of other colours are added. One marble is drawn at random. Find the probability that it is {{constraint:not}} red.`,
+            `A box has $${red}$ red counters and $${other}$ counters that are not red. A further $${added}$ non-red counters are put in. Find P(not red) for one counter chosen at random.`,
+            `A jar contains $${red}$ red sweets and $${other}$ sweets of other flavours. $${added}$ more sweets of other flavours are added, and one sweet is picked at random. What is the probability it is {{constraint:not}} red?`,
+            `There are $${red}$ red cards and $${other}$ blue cards in a pack. Then $${added}$ more blue cards are added. A card is chosen at random. Find P(not red), as a simplified fraction.`,
+            `A bag contains $${red}$ red balls and $${other}$ white balls. $${added}$ more white balls are put in the bag. Find the probability that a ball chosen at random is not red.`,
+            `Ali has $${red}$ red pens and $${other}$ black pens. He buys $${added}$ more black pens and picks one without looking. Find P(the pen is not red), in simplest form.`,
         ]);
-        return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
-            worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
+        return { clue: phH, answer: fracStr(sH.n, sH.d), answerDisplay: `$\\frac{${sH.n}}{${sH.d}}$`,
+            worked: `Total $= ${red} + ${other} + ${added} = ${tot}$; not red $= ${other} + ${added} = ${notRed}$; $P(\\text{not red}) = \\frac{${notRed}}{${tot}} = \\frac{${sH.n}}{${sH.d}}$` };
     }
 
     // ---- with / without replacement (MA5-PRO-C-01): one bag, two draws ----
@@ -9183,7 +9203,7 @@ function genProbability(rng, diff, allowedOps) {
             worked: `$${eqChain('P', `\\frac{1}{${sides}} \\times \\frac{1}{2}`, `\\frac{1}{${sides * 2}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
     }
     // Hard
-    const form = ri(rng, 0, 2);
+    const form = ri(rng, 0, 3);
     if (form === 0) {
         const d1 = rc(rng, [6, 8, 10, 12]), d2 = rc(rng, [6, 8, 10, 12]);
         const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
@@ -9196,6 +9216,23 @@ function genProbability(rng, diff, allowedOps) {
         ]);
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
             worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+    }
+    if (form === 3) {
+        // Stage 5 (MA5-PRO-C-01): independent trials, so P(at least one) = 1 - P(none)^n.
+        // Moved here from the Stage 4 complementary op, where it was tagged MA4.
+        const n = rc(rng, [2, 3]);
+        const d = rc(rng, [4, 5, 6]);
+        const pFail = d - coprimeNum(rng, d);
+        const sFail = simplify(pFail, d);
+        const pNone = Math.pow(pFail / d, n);
+        const pAtLeast = round(1 - pNone, 4);
+        const failFrac = `\\frac{${sFail.n}}{${sFail.d}}`;
+        const ph3 = rc(rng, [
+            `A coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P({{constraint:at least one}} head). Round to 4 d.p.`,
+            `The probability of success is $\\frac{${d - pFail}}{${d}}$ per trial. In $${n}$ independent trials, find P(at least one success). Round to 4 d.p.`,
+        ]);
+        return { clue: ph3, answer: String(pAtLeast), answerDisplay: `$${pAtLeast}$`,
+            worked: `$P(\\text{at least 1}) = 1 - (${failFrac})^{${n}} = 1 - ${round(pNone, 4)} = ${pAtLeast}$` };
     }
     if (form === 1) {
         // Without replacement
@@ -13970,6 +14007,24 @@ function genDataViz(rng, diff, allowedOps) {
 
     if (op === 'tally') {
         if (diff === 'Hard') {
+            // Reverse, two steps: one category's tally is hidden and only the total is given.
+            // Add the known tallies, then take them from the total.
+            const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
+            const vals = pets.map(() => ri(rng, 3, 15));
+            const which = ri(rng, 0, 3);
+            const total = vals.reduce((a, b) => a + b, 0);
+            const missingF = vals[which], knownSum = total - missingF;
+            const who = pets[which];
+            const diagram = { type: 'table', essential: true, head: ['Category', 'Tally'],
+                rows: pets.map((nm, t) => [nm, t === which ? { q: true } : { tally: vals[t] }]) };
+            const askH = rc(rng, [
+                `The tally chart shows $${total}$ responses in total. Find the frequency of *${who}*, whose tally marks are missing.`,
+                `A survey had $${total}$ responses in all. Use the tally chart to find how many responses were for *${who}*.`,
+            ]);
+            return { clue: `Refer to the tally chart. ${askH}`, answer: String(missingF), answerDisplay: `$${missingF}$`,
+                worked: `Known tallies: $${knownSum}$; $${total} - ${knownSum} = ${missingF}$`, diagram };
+        }
+        if (diff === 'Medium') {
             // Two categories counted from their tally marks, then combined
             // (a difference or a total): one more step than reading one row.
             const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
@@ -13996,13 +14051,6 @@ function genDataViz(rng, diff, allowedOps) {
             ]);
             return { clue: ask, answer: String(va - vb), answerDisplay: `$${va - vb}$`,
                 worked: `Count the tally marks: $${va} - ${vb} = ${va - vb}$.`, diagram };
-        }
-        if (diff === 'Medium' && rng() < 0.5) {
-            // reverse: frequency → groups of five + extras
-            const f = ri(rng, 6, 29), groups = Math.floor(f / 5), rem = f % 5;
-            return { clue: `A category in a tally chart has a frequency of $${f}$. How many complete groups of five marks does it have?`,
-                answer: String(groups), answerDisplay: `$${groups}$`,
-                worked: `$${f} \\div 5 = ${groups}$ remainder $${rem}$` };
         }
         const f = diff === 'Easy' ? ri(rng, 2, 9) : ri(rng, 3, 18), groups = Math.floor(f / 5), rem = f % 5;
         const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
@@ -14049,7 +14097,7 @@ function genDataViz(rng, diff, allowedOps) {
         // Easy reads one thing off the plot, Medium uses the standard mode/range/count-above,
         // Hard adds a step (a mean, a sum of value × frequency, or a comparison of two counts).
         const kinds = diff === 'Easy' ? ['total', 'count', 'max']
-            : diff === 'Medium' ? ['mode', 'range', 'more'] : ['mean', 'sum', 'diff'];
+            : diff === 'Medium' ? ['mode', 'range', 'more', 'diff'] : ['mean', 'sum'];
         let want = rc(rng, kinds);
         if (want === 'mode' && modes.length !== 1) want = 'range';
         if (want === 'total') {
@@ -14088,13 +14136,29 @@ function genDataViz(rng, diff, allowedOps) {
         if (want === 'mean') {
             const sum = data.reduce((s, x) => s + x, 0);
             const mean1 = fixedHU((Math.round((sum / n) * 10) / 10), 1);
-            return { clue: `${intro} What is the {{concept:mean}} of the data values? Give your answer to 1 decimal place.`,
+            const meanAsk = rc(rng, [
+                'What is the {{concept:mean}} of the data values? Give your answer to 1 decimal place.',
+                'Find the {{concept:mean}} of the data values, correct to 1 decimal place.',
+                'Calculate the {{concept:mean}} of all the data values shown. Give your answer to 1 decimal place.',
+                'Work out the {{concept:mean}} of the values in the dot plot, to 1 decimal place.',
+                'What is the {{concept:mean}} (average) of the data values? Round your answer to 1 decimal place.',
+                'Using every dot, find the {{concept:mean}}, correct to 1 decimal place.',
+            ]);
+            return { clue: `${intro} ${meanAsk}`,
                 answer: mean1, answerDisplay: `$${mean1}$`,
                 worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
         }
         if (want === 'sum') {
             const sum = data.reduce((s, x) => s + x, 0);
-            return { clue: `${intro} What is the {{constraint:sum}} of all the data values?`,
+            const sumAsk = rc(rng, [
+                'What is the {{constraint:sum}} of all the data values?',
+                'Add up every data value shown. What is the {{constraint:sum}}?',
+                'Find the {{constraint:sum}} of all the values in the dot plot, counting repeats.',
+                'All the data values add up to a total. What is the {{constraint:sum}}?',
+                'Calculate the {{constraint:sum}} of every dot on the plot, where each dot is one data value.',
+                'Find the {{constraint:sum}} of the data values, including every repeated value.',
+            ]);
+            return { clue: `${intro} ${sumAsk}`,
                 answer: String(sum), answerDisplay: `$${sum}$`,
                 worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
         }
@@ -14136,6 +14200,39 @@ function genDataViz(rng, diff, allowedOps) {
             worked: `A ${c[1]} is the most appropriate display here.` };
     }
     if (op === 'graph-choice' && diff === 'Hard') {
+        // two steps: first decide what kind of data it is (grouped or ungrouped, categorical,
+        // a share of a whole, or a change over time), then choose the display that suits it
+        const [desc, type, wrong, why] = rc(rng, [
+            ['the masses of $40$ parcels, measured to one decimal place and grouped into intervals of 5 kg',
+                'histogram', ['column graph', 'sector (pie) graph', 'line graph'],
+                'the masses are continuous and grouped into intervals, so the bars touch in a histogram'],
+            ['the number of siblings each of $30$ students has, where every count is a whole number from 0 to 6',
+                'column graph', ['histogram', 'line graph', 'sector (pie) graph'],
+                'the counts are ungrouped whole numbers, so separate bars with gaps make a column graph'],
+            ['the share of $200$ votes that each candidate received, so each candidate’s part of the whole is visible',
+                'sector (pie) graph', ['column graph', 'line graph', 'histogram'],
+                'each candidate is a part of one whole, so a sector graph is the best choice'],
+            ['the temperature, recorded every hour from 6 am to 6 pm, so the trend through the day can be followed',
+                'line graph', ['column graph', 'histogram', 'sector (pie) graph'],
+                'the temperature is measured over time, so a line graph shows the change'],
+            ['the times, in seconds, of $12$ runners, where every individual time should still be visible',
+                'dot plot', ['histogram', 'sector (pie) graph', 'line graph'],
+                'a dot plot keeps every individual value visible for a small set of data'],
+            ['the number of books sold in each of five genres, so the genres can be compared',
+                'column graph', ['histogram', 'line graph', 'sector (pie) graph'],
+                'the genres are separate categories, so a column graph compares them'],
+        ]);
+        const stemH = rc(rng, [
+            `Which graph is the most suitable to display ${desc}?`,
+            `A teacher records ${desc}. Which graph should be used?`,
+            `Choose the best graph to display ${desc}.`,
+            `Which graph would most clearly show ${desc}?`,
+        ]);
+        const mH = mcq(rng, stemH, [type, ...wrong]);
+        return { clue: mH.clue, answer: mH.answer, answerDisplay: mH.answerDisplay, noWorking: true,
+            worked: `${why.charAt(0).toUpperCase()}${why.slice(1)}. A ${type} is the best choice.` };
+    }
+    if (op === 'graph-choice' && diff === 'Medium' && rng() < 0.5) {
         // worded purpose, no graph named: the student reasons from what the graph must show
         const [purpose, type, why] = rc(rng, [
             ['how a plant’s height grows over several weeks', 'line graph', 'a line graph shows change over time'],
@@ -14188,7 +14285,14 @@ function genDataViz(rng, diff, allowedOps) {
     // data sorted further as discrete (counted) or continuous (measured).
     // Each question is either multiple choice (noWorking: nothing to work out)
     // or asks for the classification and a reason (the working area stays).
+    // Hard is two steps: first decide whether the data is numerical at all (a jersey number
+    // is a label), then whether a numerical value is counted or measured. So Hard mixes in
+    // categorical items and offers three choices.
     const DATA_ITEMS = diff === 'Hard' ? [
+        ['the jersey number of a netball player', 'categorical', 'jersey numbers are labels, not amounts'],
+        ['the colour of a student’s school bag', 'categorical', 'colours are names, not amounts'],
+        ['the postcode someone lives in', 'categorical', 'a postcode is a label for a place'],
+        ['the make of a family’s car', 'categorical', 'car makes are names, not amounts'],
         ['the number of siblings a student has', 'discrete', 'siblings are counted in whole numbers'],
         ['the number of goals scored in a match', 'discrete', 'goals are counted in whole numbers'],
         ['the number of books read by a student this term', 'discrete', 'books are counted in whole numbers'],
@@ -14218,19 +14322,22 @@ function genDataViz(rng, diff, allowedOps) {
     const survey = diff === 'Medium';
     if (rng() < 0.5) {
         const stem = diff === 'Hard'
-            ? rc(rng, [`Which type of numerical data is ${item}?`,
-                `Is the numerical data ${item} discrete or continuous? Choose one.`])
+            ? rc(rng, [`Which type of data is ${item}?`,
+                `Classify the data ${item}. Which type is it?`])
             : survey
                 ? rc(rng, [`A class survey records ${item}. Which type of data is this?`,
                     `A researcher collects data on ${item}. Which type of data is it?`])
                 : rc(rng, [`Which type of data is ${item}?`, `Choose the correct type of data for ${item}.`]);
-        const m = mcq(rng, stem, [cap(kind), cap(other)]);
+        const choices = diff === 'Hard'
+            ? [cap(kind), ...['Categorical', 'Discrete', 'Continuous'].filter(t => t !== cap(kind))]
+            : [cap(kind), cap(other)];
+        const m = mcq(rng, stem, choices);
         return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true, worked };
     }
     const clueText = diff === 'Hard'
-        ? rc(rng, [`Classify the numerical data ${item} as discrete or continuous, and give a reason.`,
-            `State whether the numerical data ${item} is discrete or continuous, and give a reason.`,
-            `Is the numerical data ${item} discrete or continuous? Give a reason.`])
+        ? rc(rng, [`Classify the data ${item} as categorical, discrete or continuous, and give a reason.`,
+            `State whether the data ${item} is categorical, discrete or continuous. Give a reason.`,
+            `Is the data ${item} categorical, discrete or continuous? Give a reason.`])
         : survey
             ? rc(rng, [`A class survey records ${item}. Is this data categorical or numerical? Give a reason.`,
                 `A researcher collects data on ${item}. State whether it is categorical or numerical, and give a reason.`])
@@ -15537,10 +15644,18 @@ function _stateRounding(q) {
     const dp = String(q.answer).match(/\d\.(\d+)/);
     if (!dp || STATED_ROUNDING.test(q.clue) || /\n\([A-D]\) /.test(q.clue)) return q;
     if (/\\sqrt|surd/.test(String(q.answerDisplay || ''))) return q;       // an exact surd, not a rounded value
-    const money = /\\\$/.test(q.clue) || /\$/.test(String(q.answerDisplay || ''));
-    const note = money && dp[1].length <= 2
-        ? 'Give your answer to the nearest cent.'
-        : `Give your answer to ${dp[1].length} decimal place${dp[1].length === 1 ? '' : 's'}.`;
+    // A median, mode, range or quartile of listed data is exact (x.5 is not a rounding), so it gets no note.
+    if (/\b(median|mode|range|quartile|interquartile)\b/i.test(q.clue) && !/\bmean\b/i.test(q.clue)) return q;
+    // Money is a currency sign written \$ in the maths. Every answer display has $ delimiters, so $ alone
+    // is not a currency test (it made "57.5 km" and "32.5" read as money). Cents: AUD, USD, NZD, EUR.
+    // GBP gets 2 decimal places, and yen has no cents.
+    const shown = `${q.clue} ${q.answerDisplay || ''}`;
+    const money = /\\\$/.test(shown) || /\b(AUD|USD|NZD|EUR|GBP|JPY)\b/.test(shown);
+    let note;
+    if (/\bJPY\b|yen|¥/i.test(shown)) note = 'Give your answer to the nearest yen.';
+    else if (/\bGBP\b/.test(shown)) note = 'Give your answer to 2 decimal places.';
+    else if (money && dp[1].length <= 2) note = 'Give your answer to the nearest cent.';
+    else note = `Give your answer to ${dp[1].length} decimal place${dp[1].length === 1 ? '' : 's'}.`;
     const base = q.clue.replace(/\s+$/, '');
     return { ...q, clue: `${/[.?!:]$/.test(base) ? base : base + '.'} ${note}` };
 }
@@ -15571,7 +15686,7 @@ function _applyStatedDp(clue, display) {
         (tok) => fixedHU(Number(tok), dp));
 }
 
-export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null } = {}) {
+export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null, avoidShapes = null, avoidFamilies = null } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
 
@@ -15606,7 +15721,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         return a;
     }
     const topicPlan = [];
-    if (subtopics.length === 0) return [];
+    if (subtopics.length === 0) return Object.assign([], { _shapes: [], _keys: [], _families: [] });
     while (topicPlan.length < count) topicPlan.push(...shuffled(subtopics));
 
     const results = [];
@@ -15620,25 +15735,46 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     const batchKeys = new Set(avoidKeys || []);
     const reserve = [];
     const shapeCount = {};
-    // Variety floor: at most 3 questions per "shape" (clue with digits
-    // wildcarded) per set, so one template can't dominate a page. 3 balances
-    // variety against generation failures for topics whose enabled sub-ops
-    // produce few distinct templates.
+    // Variety floor. A "shape" is the clue with its digits wildcarded. Early attempts take
+    // one question per shape, and a shape already used by an earlier band of the same set
+    // (avoidShapes) is skipped, so a worksheet does not repeat a template. Once that pass
+    // has had its attempts, up to MAX_SAME_SHAPE per shape may fill the page, so a small
+    // pool (one sub-op, few templates) still reaches a full page.
     const MAX_SAME_SHAPE = 3;
+    const priorShapes = new Set(avoidShapes || []);
+    const acceptedShapes = [];
+    const acceptedKeys = [];
+    // A "family" is the first six words of the clue, with each maths span kept as its shape
+    // (digits wildcarded). So the same wording with new numbers is one family, while "Solve
+    // $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" are different families.
+    const familyOf = (c) => c.replace(/\$([^$]*)\$/g, (_, m) => ' ' + m.replace(/\d+(\.\d+)?/g, '#').replace(/\s+/g, '') + ' ')
+        .replace(/\d+(\.\d+)?/g, '#').split(/\s+/).filter(Boolean).slice(0, 6)
+        .map((t) => t.toLowerCase().replace(/[.,:;?!]+$/, '')).join(' ');
+    const priorFamilies = new Set(avoidFamilies || []);
+    const familyUsed = new Set();
+    const acceptedFamilies = [];
     let attempts = 0;
     let planIdx = 0;
     const maxAttempts = count * 20;
+    const strictUntil = count * 6;
 
     // Adds a candidate unless it repeats a question or a template already on this page.
     const acceptCandidate = ({ q, st, diff, pickedKey, ans, displayStr, rk }) => {
         if (seenClues.has(q.clue)) return false;
         if (rk != null && seenRepeatKeys.has(rk)) return false;
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
-        shapeCount[shape] = (shapeCount[shape] || 0) + 1;
-        if (shapeCount[shape] > MAX_SAME_SHAPE) return false;
+        const used = shapeCount[shape] || 0;
+        const family = familyOf(q.clue);
+        const strict = attempts <= strictUntil;
+        if (strict && (familyUsed.has(family) || priorFamilies.has(family))) return false;
+        if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) return false;
+        shapeCount[shape] = used + 1;
+        acceptedShapes.push(shape);
+        familyUsed.add(family);
+        acceptedFamilies.push(family);
 
         seenClues.add(q.clue);
-        if (rk != null) seenRepeatKeys.add(rk);
+        if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
             topic: st,                          // the topic the user selected (SUB_OPS key)
@@ -15736,6 +15872,10 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     }
 
     results._requested = count;
+    // The shapes and repeat keys this band used, so the next band of the set can avoid them.
+    results._shapes = acceptedShapes;
+    results._keys = acceptedKeys;
+    results._families = acceptedFamilies;
     results._failCount = count - results.length;
     return results;
 }
@@ -15750,3 +15890,19 @@ export function noWorkingField(q) {
 }
 
 export { ALL_SUBTOPICS };
+
+/**
+ * The three difficulty bands of one worksheet, built in turn. A later band avoids the maths
+ * (repeat keys) and the clue templates (shapes) of the earlier bands, so no template repeats
+ * across Easy, Medium and Hard. The preview and the PDF both build sets this way.
+ */
+export function generateSetBands({ count, seed, avoidKeys = null, ...opts }) {
+    const gen = (difficulty, s, keys, shapes, families) =>
+        generateMathsQuestions({ ...opts, difficulty, count, seed: s, avoidKeys: keys, avoidShapes: shapes, avoidFamilies: families });
+    const easy = gen('Easy', seed, avoidKeys, null, null);
+    const keysSoFar = [...(avoidKeys || []), ...easy._keys];
+    const medium = gen('Medium', seed + 1, keysSoFar, easy._shapes, easy._families);
+    const hard = gen('Hard', seed + 2, [...keysSoFar, ...medium._keys], [...easy._shapes, ...medium._shapes],
+        [...easy._families, ...medium._families]);
+    return { easy, medium, hard };
+}

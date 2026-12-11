@@ -43,6 +43,14 @@ test('Statistics: mean/median/mode/range answers match recomputed values', () =>
                 if (/frequenc/i.test(q.clue)) continue;
                 const data = parseDataList(q.clue);
                 if (!data) continue;
+                // Hard two-step item: "mode and range" has two answers, "m, r".
+                if (/\bmode\b/i.test(q.clue) && /\brange\b/i.test(q.clue)) {
+                    const [am, ar] = String(q.answer).split(',').map(Number);
+                    assert.ok(approxEqual(am, mode(data)) && approxEqual(ar, range(data)),
+                        `${diff}/seed${seed}: ${q.clue.slice(0, 70)}… → answer ${q.answer}, recomputed ${mode(data)}, ${range(data)}`);
+                    checked++;
+                    continue;
+                }
                 let expected = null;
                 if (/interquartile|\bIQR\b/i.test(q.clue)) {
                     const [q1, q3] = quartiles(data);

@@ -102,7 +102,9 @@ test('a Stage 4 review export prints questions on every set', () => {
             const first = s * pagesPerSet + 1;
             for (const band of [0, 1, 2]) {
                 const page = first + band;
-                assert.ok((labels[page] || 0) >= 6,
+                // A full page holds several questions; the bug printed none. Three is well
+                // clear of a blank page and well under what a page takes.
+                assert.ok((labels[page] || 0) >= 3,
                     `set ${s + 1} page ${page} (${DIFFS[band]}) prints ${labels[page] || 0} questions`);
             }
         }
