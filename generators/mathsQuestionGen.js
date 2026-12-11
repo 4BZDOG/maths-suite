@@ -15921,7 +15921,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const strict = attempts <= strictUntil;
         const taken = (k) => k != null && (familyUsed.has(k) || priorFamilies.has(k));
         if (strict && (taken(family) || taken(dataKey))) return false;
-        if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) return false;
+        if (priorShapes.has(shape) || (strict ? used > 0 : used >= MAX_SAME_SHAPE)) return false;
         shapeCount[shape] = used + 1;
         acceptedShapes.push(shape);
         familyUsed.add(family);
