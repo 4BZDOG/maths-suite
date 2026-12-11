@@ -225,6 +225,9 @@ function shapeSpread(rng) {
         `The column graph shows the scores for Set A. The scores for Set B are: $${list.join(', ')}$. Both sets have a mean of $${M}$. Without calculating, which set has the larger standard deviation?`,
         `Set A is shown in the column graph. Set B has the scores $${list.join(', ')}$. Both sets have a mean of $${M}$. Without doing any calculations, which set is more spread out (has the larger standard deviation)?`,
         `Compare the column graph for Set A with the scores of Set B: $${list.join(', ')}$. Both sets have a mean of $${M}$. Do not calculate. Which set has the larger standard deviation?`,
+        `The column graph shows the scores for Set A. Set B has the scores $${list.join(', ')}$. Both sets have a mean of $${M}$. Without any calculation, which set has the larger standard deviation?`,
+        `Set A is shown in the column graph and Set B has the scores $${list.join(', ')}$. Both sets have a mean of $${M}$. Without working anything out, which set is more spread out?`,
+        `Use the column graph for Set A and the scores for Set B, $${list.join(', ')}$. Both sets have a mean of $${M}$. Without calculating, which set has the larger standard deviation?`,
     ]);
     return {
         clue, answer: ans, answerDisplay: ans,
@@ -252,6 +255,9 @@ function shapeStatements(rng) {
         'The column graph shows a set of scores. Which statement about the distribution is correct?',
         'Look at the column graph. Which statement about its shape, mean and median is true?',
         'Which of these statements about the column graph is correct?',
+        'Study the column graph. Which of these statements about its distribution is true?',
+        'Which statement about the shape of the column graph, and its mean and median, is correct?',
+        'Which of the following statements about the column graph is true?',
     ]);
     const q = mcq(rng, stem, [truth, ...picked]);
     return {
@@ -445,6 +451,7 @@ function freqHard(rng) {
                 'The column graph shows the scores of a group of students. Find the mean score, correct to 1 decimal place.',
                 'Use the column graph to find the mean score. Give your answer correct to 1 decimal place.',
                 'Work out the mean score from the column graph, correct to 1 decimal place.',
+                'Find the mean score shown in the column graph, rounded to 1 decimal place.',
             ]),
             answer: shown,
             diagram: { type: 'histogram', essential: true, gapped: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
@@ -476,6 +483,7 @@ function freqHard(rng) {
             'The column graph shows the scores of a group of students on a test. Find the median score.',
             'Use the column graph to find the median score.',
             'Find the median of the scores shown in the column graph.',
+            'Using the column graph, find the middle score (the median).',
         ]),
         answer: String(m),
         diagram: { type: 'histogram', essential: true, gapped: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
