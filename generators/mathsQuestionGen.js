@@ -389,7 +389,10 @@ function genIntegersHard(rng, op) {
         if (form === 2) {
             const ans = q - p;
             return {
-                clue: `Sam says $-${p} + ${q} = ${-p - q}$. Explain Sam's mistake, then give the correct answer.`,
+                clue: rc(rng, [
+                    `Sam says $-${p} + ${q} = ${-p - q}$. Explain Sam's mistake, then give the correct answer.`,
+                    `Ava says $-${p} + ${q} = ${-p - q}$. Explain her mistake, then find the correct answer.`,
+                ]),
                 answer: String(ans),
                 worked: `Sam treated $+${q}$ as $-${q}$: $-${p} + ${q} = ${ans}$`,
             };
@@ -401,14 +404,20 @@ function genIntegersHard(rng, op) {
             const max = Math.max(A, B);
             const Bstr = B < 0 ? `(${B})` : String(B);
             return {
-                clue: `Which is larger: $A = -${p} + ${q}$ or $B = ${Bstr}$? Give the value of the larger one.`,
+                clue: rc(rng, [
+                    `Which is larger: $A = -${p} + ${q}$ or $B = ${Bstr}$? Give the value of the larger one.`,
+                    `Compare $A = -${p} + ${q}$ with $B = ${Bstr}$. Which is greater, and what is its value?`,
+                ]),
                 answer: String(max),
                 worked: `Compare $${A}$ and $${B}$: the larger is $${max}$`,
             };
         }
         const ans = q - p - r;
         return {
-            clue: `A lift starts on level $-${p}$ (below ground). It goes up ${q} levels, then down ${r} levels. Estimate first, then state the level it stops on.`,
+            clue: rc(rng, [
+                `A lift starts on level $-${p}$ (below ground). It goes up ${q} levels, then down ${r} levels. Estimate first, then state the level it stops on.`,
+                `A lift starts at level $-${p}$, below ground. It rises ${q} levels, then falls ${r} levels. Which level does it stop on?`,
+            ]),
             answer: String(ans),
             worked: `$-${p} + ${q} - ${r} = ${ans}$`,
         };
@@ -469,14 +478,20 @@ function genIntegersHard(rng, op) {
         const form = ri(rng, 0, 5);
         if (form === 5) {
             return {
-                clue: `Find the product $(-${a}) \\times (-${b}) \\times (-${c})$.`,
+                clue: rc(rng, [
+                    `Find the product $(-${a}) \\times (-${b}) \\times (-${c})$.`,
+                    `Work out $(-${a}) \\times (-${b}) \\times (-${c})$, giving the sign of the answer.`,
+                ]),
                 answer: String(-a * b * c),
                 worked: `$(-${a}) \\times (-${b}) = ${a * b}$, then $${a * b} \\times (-${c}) = ${-a * b * c}$`,
             };
         }
         if (form === 0) {
             return {
-                clue: `Sam says $(-${a}) \\times (-${b}) = ${-a * b}$. Explain the sign error, then give the correct answer.`,
+                clue: rc(rng, [
+                    `Sam says $(-${a}) \\times (-${b}) = ${-a * b}$. Explain the sign error, then give the correct answer.`,
+                    `Alex says $(-${a}) \\times (-${b}) = ${-a * b}$. Explain what has gone wrong, then find the correct product.`,
+                ]),
                 answer: String(a * b),
                 worked: `Two negatives make a positive: $(-${a}) \\times (-${b}) = ${a * b}$`,
             };
@@ -484,27 +499,39 @@ function genIntegersHard(rng, op) {
         if (form === 1) {
             const x = ri(rng, 2, 30);
             return {
-                clue: `What number multiplied by $(-${a})$ gives $${-a * x}$?`,
+                clue: rc(rng, [
+                    `What number multiplied by $(-${a})$ gives $${-a * x}$?`,
+                    `What number multiplied by $(-${a})$ gives $${-a * x}$, as a whole number?`,
+                ]),
                 answer: String(x),
                 worked: `$${-a * x} \\div (-${a}) = ${x}$`,
             };
         }
         if (form === 2) {
             return {
-                clue: `The temperature drops by ${a}°C every hour for ${b} hours. What is the total change in temperature?`,
+                clue: rc(rng, [
+                    `The temperature drops by ${a}°C every hour for ${b} hours. What is the total change in temperature?`,
+                    `Each hour for ${b} hours, the temperature falls by ${a}°C. What is the total change in temperature?`,
+                ]),
                 answer: String(-a * b), answerDisplay: `$${-a * b}$°C`,
                 worked: `$-${a} \\times ${b} = ${-a * b}$`,
             };
         }
         if (form === 3) {
             return {
-                clue: `Find the product $(-${a}) \\times ${b} \\times (-${c})$.`,
+                clue: rc(rng, [
+                    `Find the product $(-${a}) \\times ${b} \\times (-${c})$.`,
+                    `Calculate $(-${a}) \\times ${b} \\times (-${c})$.`,
+                ]),
                 answer: String(a * b * c),
                 worked: `$(-${a}) \\times ${b} = ${-a * b}$, then $${-a * b} \\times (-${c}) = ${a * b * c}$`,
             };
         }
         return {
-            clue: `Evaluate $(-${a})^2 \\times (-${b})$.`,
+            clue: rc(rng, [
+                `Evaluate $(-${a})^2 \\times (-${b})$.`,
+                `Work out $(-${a})^2 \\times (-${b})$.`,
+            ]),
             answer: String(-a * a * b),
             worked: `$(-${a})^2 = ${a * a}$, then $${a * a} \\times (-${b}) = ${-a * a * b}$`,
         };
@@ -576,7 +603,10 @@ function genIntegersHard(rng, op) {
     if (form === 2) {
         const s = ri(rng, 5, 12);
         return {
-            clue: `Evaluate $${s}^{2} - ${b} \\times (${c} + ${d})$`,
+            clue: rc(rng, [
+                `Evaluate $${s}^{2} - ${b} \\times (${c} + ${d})$`,
+                `Work out $${s}^{2} - ${b} \\times (${c} + ${d})$.`,
+            ]),
             answer: String(s * s - b * (c + d)),
             worked: `$${s}^{2} - ${b} \\times (${c} + ${d}) = ${s * s} - ${b * (c + d)} = ${s * s - b * (c + d)}$`,
         };
@@ -586,13 +616,19 @@ function genIntegersHard(rng, op) {
         const ad = Math.max(a, b) + 6, ch = Math.min(a, b);
         const tot = ad * c + ch * d;
         return {
-            clue: `Tickets cost $\\$${ad}$ each for adults and $\\$${ch}$ each for children. What is the total cost for $${c}$ adults and $${d}$ children?`,
+            clue: rc(rng, [
+                `Tickets cost $\\$${ad}$ each for adults and $\\$${ch}$ each for children. What is the total cost for $${c}$ adults and $${d}$ children?`,
+                `Tickets cost $\\$${ad}$ each for adults and $\\$${ch}$ each for children. Work out the total cost for $${c}$ adults and $${d}$ children.`,
+            ]),
             answer: String(tot), answerDisplay: `$\\$${tot}$`,
             worked: `$${ad} \\times ${c} + ${ch} \\times ${d} = ${ad * c} + ${ch * d} = ${tot}$`,
         };
     }
     return {
-        clue: `Estimate, then calculate exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+        clue: rc(rng, [
+            `Estimate, then calculate exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+            `Estimate first, then work out exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+        ]),
         answer: String(a * b - c * d + e),
         worked: `$${a} \\times ${b} - ${c} \\times ${d} + ${e} = ${a * b} - ${c * d} + ${e} = ${a * b - c * d + e}$`,
     };

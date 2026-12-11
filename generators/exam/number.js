@@ -125,6 +125,8 @@ function directedContext(rng, diff) {
             const subClue = rc(rng, [
                 `A submarine is at $${start}$ m. It dives down $${dive}$ m more. What is its new depth?`,
                 `A submarine is at $${start}$ m. It dives a further $${dive}$ m. What is its new depth?`,
+                `A submarine is at $${start}$ m. It then dives $${dive}$ m deeper. What is its new depth?`,
+                `A submarine is at $${start}$ m and dives a further $${dive}$ m. What depth is it now at?`,
             ]);
             return {
                 clue: subClue,
@@ -135,7 +137,10 @@ function directedContext(rng, diff) {
         if (k < 0.5) {
             const f = pick(rng, 1, 12), below = pick(rng, 1, 6);
             return {
-                clue: `A lift starts on floor $${f}$ and goes down to ${below === 1 ? '$1$ floor' : `$${below}$ floors`} below ground level. How many floors does it travel down?`,
+                clue: rc(rng, [
+                    `A lift starts on floor $${f}$ and goes down to ${below === 1 ? '$1$ floor' : `$${below}$ floors`} below ground level. How many floors does it travel down?`,
+                    `A lift starts on floor $${f}$ and descends to ${below === 1 ? '$1$ floor' : `$${below}$ floors`} below ground. How many floors does it go down?`,
+                ]),
                 answer: String(f + below), answerDisplay: `${f + below} floors`,
                 worked: `$${f} - (-${below}) = ${f + below}$`,
             };
@@ -145,6 +150,7 @@ function directedContext(rng, diff) {
             const tempClue = rc(rng, [
                 `The temperature changes from $-${a}°$C to $${b}°$C. By how many degrees does it rise?`,
                 `At dawn the temperature is $-${a}°$C. By midday it has risen to $${b}°$C. By how many degrees has it risen?`,
+                `At dawn the temperature is $-${a}°$C, and by midday it has risen to $${b}°$C. How many degrees has it risen?`,
             ]);
             return {
                 clue: tempClue,
@@ -154,7 +160,10 @@ function directedContext(rng, diff) {
         }
         const s = pick(rng, 20, 150), b = pick(rng, 1, Math.min(60, s - 1));
         return {
-            clue: `I spent $\\$${s}$ on a helmet. My balance is now $-\\$${b}$. How much was in the account before?`,
+            clue: rc(rng, [
+                `I spent $\\$${s}$ on a helmet. My balance is now $-\\$${b}$. How much was in the account before?`,
+                `I spent $\\$${s}$ on a helmet, and my balance is now $-\\$${b}$. How much was in the account before?`,
+            ]),
             answer: String(s - b), answerDisplay: `$\\$${s - b}$`,
             worked: `$${s} - ${b} = ${s - b}$`,
         };
@@ -169,6 +178,8 @@ function directedContext(rng, diff) {
         const wrongClue = rc(rng, [
             `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and gets $${w}$ wrong. How many points does the student get?`,
             `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers every question and has $${w}$ incorrect. How many points does the student get?`,
+            `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers every question, with $${w}$ incorrect. How many points does the student score in total?`,
+            `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all of them and gets $${w}$ wrong. How many points does the student get altogether?`,
         ]);
         return {
             clue: wrongClue,
@@ -182,6 +193,8 @@ function directedContext(rng, diff) {
             clue: rc(rng, [
                 `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and scores $${total}$ points. How many questions did the student answer correctly?`,
                 `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and finishes with $${total}$ points. How many questions did the student get right?`,
+                `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and gets $${total}$ points overall. How many questions did the student answer correctly?`,
+                `A test has $${q}$ questions. $${p}$ points for each correct answer and $-${m}$ for each incorrect answer. A student answers all questions and scores $${total}$ points altogether. How many questions were answered correctly?`,
             ]),
             answer: String(c),
             worked: `Let $c$ be the number correct: $${p}c - ${m}(${q} - c) = ${total}$, so $c = ${c}$`,
@@ -191,6 +204,8 @@ function directedContext(rng, diff) {
     const mtnClue = rc(rng, [
         `A mountain top is at $${h}$ m above sea level. An ocean trench is at $-${t}$ m. What is the difference in height between the two?`,
         `A mountain peak rises to $${h}$ m above sea level, and the bottom of an ocean trench is at $-${t}$ m. Find the vertical distance between them.`,
+        `The highest point of a mountain is $${h}$ m above sea level, and the deepest point of a trench is $-${t}$ m. What is the difference in height between these two points?`,
+        `A mountain top is $${h}$ m above sea level and an ocean trench floor is $-${t}$ m. Find the vertical distance between them.`,
     ]);
     return {
         clue: mtnClue,
