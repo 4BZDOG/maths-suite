@@ -52,20 +52,21 @@ function _genBothSidesEasy(rng, diff) {
     return null;
 }
 
-// ---- 5A S1: two-step, Easy (Direct fluency) -----------------------------------------------
+// ---- 5A S1: two-step (Direct fluency) -----------------------------------------------------
 const TWO_STEP_VERBS = ['Solve:', 'Find $x$:', 'Solve for $x$:', 'Determine the value of $x$:', 'Calculate $x$:', 'Solve the equation:'];
-// x/a + b = c (with x = a·k) or ax + b = c; the solution is a whole number, negative ones included.
+// Easy: ax ± b = c with a positive whole solution (integer coefficient, no fraction).
+// Hard: x/a ± b = c with a negative solution (the fraction form, which was Easy in review).
 function _genTwoStepEasy(rng, diff) {
-    if (diff !== 'Easy') return null;
-    const b = sgn(rng) * ri(rng, 1, 9);
-    if (rng() < 0.5) {
-        const a = ri(rng, 2, 6), k = sgn(rng) * ri(rng, 1, 9);
+    if (diff === 'Hard') {
+        const b = sgn(rng) * ri(rng, 1, 9), a = ri(rng, 2, 6), k = -ri(rng, 1, 9);
         const x0 = a * k, c = k + b;
         return { clue: `${rc(rng, TWO_STEP_VERBS)}\n$\\frac{x}{${a}} ${SIGN(b)} ${Math.abs(b)} = ${c}$`,
             answer: String(x0), answerDisplay: `$x = ${x0}$`,
             worked: `${cap(undoTxt(b))}: $\\frac{x}{${a}} = ${k}$, so $x = ${a} \\times ${k} = ${x0}$` };
     }
-    const a = ri(rng, 2, 9), x0 = sgn(rng) * ri(rng, 1, 9), c = a * x0 + b;
+    if (diff !== 'Easy') return null;
+    const b = sgn(rng) * ri(rng, 1, 9);
+    const a = ri(rng, 2, 9), x0 = ri(rng, 1, 9), c = a * x0 + b;
     return { clue: `${rc(rng, TWO_STEP_VERBS)}\n$${a}x ${SIGN(b)} ${Math.abs(b)} = ${c}$`,
         answer: String(x0), answerDisplay: `$x = ${x0}$`,
         worked: `${cap(undoTxt(b))}: $${a}x = ${c - b}$, so $x = ${c - b} \\div ${a} = ${x0}$` };

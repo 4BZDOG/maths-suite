@@ -241,7 +241,8 @@ function verifyCoInterior(q, label) {
 // ---- the direct fns, every seed, every difficulty ----------------------------------------
 const CASES = [
     { topic: 'Equations', key: 'both-sides', diffs: ['Easy'], verify: verifyLinear, integer: true },
-    { topic: 'Equations', key: 'two-step', diffs: ['Easy'], verify: verifyLinear, integer: true },
+    // Easy: integer coefficient, positive solution. Hard: the fraction form, negative solution.
+    { topic: 'Equations', key: 'two-step', diffs: ['Easy', 'Hard'], verify: verifyLinear, integer: true },
     { topic: 'Equations', key: 'fractions', diffs: ['Hard'], verify: verifyLinear, integer: false },
     { topic: 'Equations', key: 'inequalities', diffs: ['Medium'], verify: verifyInequality },
     { topic: 'Equations', key: 'change-subject', diffs: ['Medium'], verify: verifyChangeSubject },
@@ -278,6 +279,20 @@ for (const c of CASES) {
         });
     }
 }
+
+// Two-step ladder: Easy has no fraction and a positive solution; Hard has the fraction form
+// with a negative solution (Easy used to repeat the fraction form, which is harder than Hard's).
+test('Equations two-step: Easy is integer with a positive solution; Hard is the fraction form, negative', () => {
+    const fn = EXAM_OPS.Equations['two-step'].fn;
+    for (let seed = 1; seed <= 200; seed++) {
+        const e = fn(mulberry32(seed), 'Easy', { stage: 'Stage 5' });
+        assert.ok(!/frac/.test(e.clue), `seed${seed}: Easy has a fraction: ${e.clue}`);
+        assert.ok(Number(e.answer) > 0, `seed${seed}: Easy answer not positive: ${e.clue}`);
+        const h = fn(mulberry32(seed), 'Hard', { stage: 'Stage 5' });
+        assert.ok(/frac/.test(h.clue), `seed${seed}: Hard lacks the fraction form: ${h.clue}`);
+        assert.ok(Number(h.answer) < 0, `seed${seed}: Hard answer not negative: ${h.clue}`);
+    }
+});
 
 // ---- substitution (5A S2, 5B S2): three families, all Medium ------------------------------
 test('Equations substitution (Medium): reverse find-k, trapezium height and v = u + at all recompute', () => {
