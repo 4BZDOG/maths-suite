@@ -34,7 +34,7 @@ test('Box plot reading: answers match the plotted five-number summary', () => {
         const iqr = d.q3 - d.q1;
         let exp;
         if (/\*median\*/.test(q.clue)) exp = d.med;
-        else if (/\*range\*/.test(q.clue)) exp = d.max - d.min;
+        else if (/\*data range\*/.test(q.clue)) exp = d.max - d.min;
         else if (/interquartile range/.test(q.clue)) exp = iqr;
         else if (/upper quartile/.test(q.clue)) exp = d.q3;
         else if (/lower quartile/.test(q.clue)) exp = d.q1;
