@@ -420,6 +420,9 @@ const rateStr = (code, r) => (FX[code].dp === 0 ? String(r) : money(r));
 const numStr = (code, v) => (FX[code].dp === 0 ? String(v) : money(v));
 // Amount in maths with its currency symbol, e.g. $\$36.00$ USD or $95$ JPY.
 const curTxt = (code, v) => `$${FX[code].sym}${numStr(code, v)}$ ${code}`;
+// How a converted amount is rounded: cents for the decimal currencies, pence as 2 d.p., whole yen.
+const roundNote = (code) => (code === 'JPY' ? 'Give your answer to the nearest yen.'
+    : code === 'GBP' ? 'Give your answer to 2 decimal places.' : 'Give your answer to the nearest cent.');
 const audRate = (code, r) => `$\\$1$ AUD $= ${FX[code].sym}${rateStr(code, r)}$ ${code}`;
 function currency(rng, diff) {
     if (diff === 'Easy') {
@@ -466,7 +469,7 @@ function currency(rng, diff) {
     const sale = P * (100 - d) / 100;                     // whole dollars
     const v = FX[code].dp === 0 ? sale * r : Number(fixedHU((sale * r), 2));
     return {
-        clue: `A camera is marked at $\\$${P}$ AUD and is on sale for $${d}\\%$ off. ${audRate(code, r)}. Convert the discounted price to ${code}. Give your answer to the nearest cent.`,
+        clue: `A camera is marked at $\\$${P}$ AUD and is on sale for $${d}\\%$ off. ${audRate(code, r)}. Convert the discounted price to ${code}. ${roundNote(code)}`,
         answer: String(v), answerDisplay: curTxt(code, v),
         worked: `$${P} \\times ${100 - d}\\% = ${sale}$, then $${sale} \\times ${rateStr(code, r)} = ${numStr(code, v)}$ ${code}`,
     };

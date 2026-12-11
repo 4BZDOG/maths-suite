@@ -17,7 +17,7 @@ import { cueClues } from '../_helpers.mjs';
 // Clue text is read through cueView (cue markup is presentation only).
 const generateMathsQuestions = (opts) => cueClues(generateRaw(opts));
 
-const SEEDS = [1, 2, 3, 4, 5, 6];
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const MIN_CHECKED = 40;
 
 function make(topic, key, difficulty, stage = 'Stage 5') {
