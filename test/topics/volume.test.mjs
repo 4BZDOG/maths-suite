@@ -67,6 +67,14 @@ test('Volume: recomputed answers match the generator', () => {
                     assert.ok(approxEqual(r * r * ans, V), `${label}: ${r}²×${ans} ≠ ${V}`);
                     checked++; continue;
                 }
+                // --- Hard cylinder: diameter in cm, height in m, capacity in litres to 2 d.p.
+                if (/cylinder/.test(c) && /in litres/.test(c)) {
+                    const d = Number(c.match(/\$(\d+)\$ cm/)[1]);
+                    const hM = Number(c.match(/\$([\d.]+)\$ m\b/)[1]);
+                    const exp = Math.round(3.14 * (d / 2) ** 2 * (hM * 100) / 10) / 100;   // cm³ → litres
+                    assert.ok(approxEqual(ans, exp, 0.0051), `${label} (expected ${exp})`);
+                    checked++; continue;
+                }
                 // --- cylinder numeric (π ≈ 3.14)
                 if (/cylinder/.test(c) && /3\.14/.test(c)) {
                     const [r, h] = ns;   // "3" and "14" filtered below

@@ -222,7 +222,14 @@ for (const [topic, key] of EXCLUSIVE) {
                     assert.ok(q.clue && q.answer && String(q.answerDisplay || q.answer).length <= 60, `${difficulty}/seed${seed}: structure`);
                     if (key === 'classify-shapes' && difficulty === 'Hard') {
                         const word = checkMC(q, `${difficulty}/seed${seed}`);
-                        if (/set of angles/.test(q.clue)) {
+                        const eq = q.clue.match(/\$\((\d*)x \+ (\d+)\)\$°, \$\((\d*)x \+ (\d+)\)\$° and \$(\d+)\$°/);
+                        if (eq) {
+                            // the option chosen for x must make the three angles add to 180 ("x" alone means 1x)
+                            const x = Number(word.match(/\d+/)[0]);
+                            const coef = (t) => (t === '' ? 1 : Number(t));
+                            const [a1, k1, a2, k2, c3] = [coef(eq[1]), Number(eq[2]), coef(eq[3]), Number(eq[4]), Number(eq[5])];
+                            assert.equal(a1 * x + k1 + a2 * x + k2 + c3, 180, `${difficulty}/seed${seed}: x=${x} does not solve the angle sum`);
+                        } else if (/set of angles/.test(q.clue)) {
                             const sum = word.match(/\d+/g).map(Number).reduce((a, b) => a + b, 0);
                             assert.equal(sum, 180, `${difficulty}/seed${seed}: correct option sums to ${sum}`);
                         } else {

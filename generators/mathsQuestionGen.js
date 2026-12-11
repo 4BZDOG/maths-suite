@@ -13392,8 +13392,23 @@ function genVolume(rng, diff, allowedOps) {
                 worked: `$h = \\dfrac{${V}\\pi}{\\pi \\times ${r}^2} = \\dfrac{${V}}{${r * r}} = ${h}\\text{ cm}$`,
                 diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³` }) };
         }
-        if (diff === 'Hard' || (diff === 'Medium' && rng() < 0.4)) {
-            // numeric answer using π ≈ 3.14, rounded to 1 dp (always at Hard, so Hard never repeats Easy's π form)
+        if (diff === 'Hard') {
+            // Multi-step: the diameter is halved, the height is in metres, and the answer is in litres.
+            // No diagram: a printed formula would give the method away (Medium gives the diameter too).
+            const d = 2 * r, hM = rc(rng, [0.5, 0.8, 1.2, 1.5, 2.5]), hCm = Math.round(hM * 100);
+            const Vcm = Math.round(3.14 * r * r * hCm * 100) / 100;
+            const litres = Math.round(Vcm / 10) / 100;
+            const cylLitresClue = rc(rng, [
+                `A cylindrical tank has a diameter of $${d}$ cm and a height of $${hM}$ m. Find its capacity in litres, using $\\pi \\approx 3.14$. Give your answer correct to 2 decimal places.`,
+                `A cylindrical drum is $${d}$ cm across and $${hM}$ m tall. Calculate its capacity in litres, using $\\pi \\approx 3.14$, correct to 2 decimal places.`,
+                `A cylinder has diameter $${d}$ cm and height $${hM}$ m. Use $\\pi \\approx 3.14$ to find its volume in litres, correct to 2 decimal places.`,
+            ]);
+            return { clue: cylLitresClue,
+                answer: String(litres), answerDisplay: `$${litres}\\text{ L}$`,
+                worked: `$r = ${d} \\div 2 = ${r}$ cm and $h = ${hM} \\times 100 = ${hCm}$ cm, so $V \\approx 3.14 \\times ${r * r} \\times ${hCm} = ${Vcm}\\text{ cm}^3 = ${litres}\\text{ L}$` };
+        }
+        if (diff === 'Medium' && rng() < 0.4) {
+            // numeric answer using π ≈ 3.14, rounded to 1 dp
             const Vnum = Math.round(V * 3.14 * 10) / 10;
             const cylNumClue = rc(rng, [
                 `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
@@ -13636,26 +13651,30 @@ function genTime(rng, diff, allowedOps) {
 
     // ---- Hard: noon / midnight edge cases (12:xx am = 00:xx, 12:xx pm = 12:xx, 24:00 = 00:00) ----
     if (op === 'convert' && diff === 'Hard') {
+        // Multi-step only: each clue needs a noon / midnight conversion AND an elapsed-time step.
+        // A bare 12-hour <-> 24-hour conversion is Easy / Medium work, so it is not asked for here.
         const r = rng();
-        if (r < 0.3) {
-            const min = rc(rng, [0, 30, ri(rng, 1, 59)]), pm = rng() < 0.5;
-            const h24 = pm ? 12 : 0;
-            return { clue: `Write $12{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$ in 24-hour time.`,
-                answer: `${pad(h24)}:${pad(min)}`, answerDisplay: `$${pad(h24)}{:}${pad(min)}$`,
-                worked: pm ? `$12{:}${pad(min)}$ pm is just after noon: the hour stays $12$ $\\rightarrow 12{:}${pad(min)}$`
-                    : `$12{:}${pad(min)}$ am is just after midnight: the hour becomes $00$ $\\rightarrow 00{:}${pad(min)}$` };
+        if (r < 0.4) {
+            // a trip that starts at 12:xx am or 12:xx pm; the answer is the finishing time in 24-hour time
+            const startM = (rng() < 0.5 ? 0 : 12) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 12, 60);
+            const endM = startM + dur;
+            return { clue: rc(rng, [
+                    `A tour starts at ${d12(startM)} and lasts ${durTxt(dur)}. What time does it finish? Give your answer in 24-hour time.`,
+                    `A quiz starts at ${d12(startM)} and goes for ${durTxt(dur)}. Write its finishing time in 24-hour time.`,
+                ]),
+                answer: hm(endM), answerDisplay: disp(endM),
+                worked: `${d12(startM)} is ${disp(startM)} in 24-hour time, and ${disp(startM)} $+ ${dur}\\text{ min} = $ ${disp(endM)}` };
         }
-        if (r < 0.6) {
-            const min = rc(rng, [0, 15, ri(rng, 1, 59)]), noon = rng() < 0.5;
-            return { clue: `Write $${noon ? '12' : '00'}{:}${pad(min)}$ as 12-hour time (include am or pm).`,
-                answer: `12:${pad(min)} ${noon ? 'pm' : 'am'}`, answerDisplay: `$12{:}${pad(min)}\\text{ ${noon ? 'pm' : 'am'}}$`,
-                worked: noon ? `$12{:}${pad(min)}$ is just after noon $\\rightarrow 12{:}${pad(min)}\\text{ pm}$`
-                    : `$00{:}${pad(min)}$ is just after midnight, so the hour is $12$ $\\rightarrow 12{:}${pad(min)}\\text{ am}$` };
-        }
-        if (r < 0.75) {
-            return { clue: 'Midnight can be written as $00{:}00$ at the start of a day or $24{:}00$ at the end of a day. Write $24{:}00$ as 12-hour time (include am or pm).',
-                answer: '12:00 am', answerDisplay: '$12{:}00\\text{ am}$',
-                worked: '$24{:}00$ is the same moment as $00{:}00$ (midnight) $\\rightarrow 12{:}00\\text{ am}$' };
+        if (r < 0.7) {
+            // a trip that starts just before noon or midnight and lands after it; the answer is 12-hour time
+            const startM = (rng() < 0.5 ? 11 : 23) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 13, 50);
+            const endM = startM + dur;
+            return { clue: rc(rng, [
+                    `A flight leaves at ${disp(startM)} and lasts ${durTxt(dur)}. Give the landing time as 12-hour time (include am or pm).`,
+                    `A ferry sets off at ${disp(startM)} and the crossing takes ${durTxt(dur)}. Write the arrival time in 12-hour time (include am or pm).`,
+                ]),
+                ...ans12(endM),
+                worked: `${disp(startM)} $+ ${dur}\\text{ min} = $ ${disp(endM)} $\\rightarrow$ ${d12(endM)}` };
         }
         const r2 = rng();
         if (r2 < 0.5) {
@@ -13701,7 +13720,7 @@ function genTime(rng, diff, allowedOps) {
         if (r < 0.7) {
             const crosses = norm(startM) + dur >= 1440;
             return { clue: `A shift starts at ${d12(startM)} and finishes at ${d12(endM)}${crosses ? ' the next day' : ''}. Convert both times to 24-hour time, then calculate how many minutes the shift lasts.`,
-                answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
+                answer: String(dur), answerDisplay: `${disp(startM)} to ${disp(endM)}; $${dur}\\text{ min}$`,
                 worked: `${disp(startM)} to ${disp(endM)} $= ${dur}$ minutes` };
         }
         return { clue: `A train departs at ${disp(startM)} and the journey takes ${durTxt(dur)}. Write the arrival time as 12-hour time (include am or pm).`,
@@ -13774,12 +13793,20 @@ function genTime(rng, diff, allowedOps) {
         }
         const s = ri(rng, 6, 19) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 7, 48), e = s + dur;
         const wrongLen = dur + rc(rng, [40, 20, -20]);
-        return { clue: rc(rng, [
-                `Sam says the film from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain his mistake, then give the correct length of the film in minutes.`,
-                `Mia works out that the lesson from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain her error and give the correct number of minutes.`,
-            ]),
-            answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
-            worked: `${disp(s)} to ${disp(e)} $= ${dur}$ minutes` };
+        const gap = Math.abs(wrongLen - dur), tooLong = wrongLen > dur;
+        const hrs = Math.floor(dur / 60), mins = dur % 60;
+        const span = hrs
+            ? `$${hrs}$ ${hrs === 1 ? 'hour' : 'hours'}${mins ? ` $${mins}$ minutes` : ''} $= ${dur}$ minutes`
+            : `$${mins}$ minutes`;
+        const who = rng() < 0.5 ? 'Sam' : 'Mia';
+        const clue = who === 'Sam'
+            ? rc(rng, [`Sam says the film from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain his mistake, then give the correct length of the film in minutes.`])
+            : rc(rng, [`Mia works out that the lesson from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain her error and give the correct number of minutes.`]);
+        return { clue,
+            answer: String(dur),
+            // Short on purpose: the dispatcher drops any answer display over 60 characters.
+            answerDisplay: `$${dur}\\text{ min}$: ${who}'s answer is ${gap} min ${tooLong ? 'too long' : 'too short'}`,
+            worked: `${who}'s $${wrongLen}$ minutes is $${gap}$ minutes ${tooLong ? 'too long' : 'too short'}. The correct length, from ${disp(s)} to ${disp(e)}, is ${span}.` };
     }
 
     if (op === 'duration' && rng() < 0.35) {
@@ -14311,8 +14338,6 @@ function _genPythagIdentify(rng, diff) {
                 `b = \\sqrt{c^2 - a^2}`, `$b = \\sqrt{c^2 - a^2} = \\sqrt{${c * c} - ${a * a}} = ${b}$`, 'b'],
             [`Make $a$ the subject of Pythagoras' theorem, with $c$ the hypotenuse, then find $a$ when $b = ${b}$ and $c = ${c}$.`, a,
                 `a = \\sqrt{c^2 - b^2}`, `$a = \\sqrt{c^2 - b^2} = \\sqrt{${c * c} - ${b * b}} = ${a}$`, 'a'],
-            [`Using $b^2 = c^2 - a^2$, find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
-                `b^2 = c^2 - a^2`, `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`, 'b'],
             [`Make $c$ the subject of Pythagoras' theorem, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
                 `c = \\sqrt{a^2 + b^2}`, `$c = \\sqrt{a^2 + b^2} = \\sqrt{${a * a} + ${b * b}} = ${c}$`, 'c'],
         ]);
