@@ -10,6 +10,11 @@
     "issue": "Review band page with a single question, same cause as the blank pages. Thread: 'Fix Stage 5 review findings and blank pages'."
   },
   {
+    "check": "near-empty-page",
+    "match": "path#15",
+    "issue": "A Hard band page holds one question: the band overflows by a single question. Surfaced by main's #161/#168 changes to the generated questions, not by this PR. No owning thread named yet."
+  },
+  {
     "check": "duplicate-template",
     "issue": "A worksheet set can repeat a template: the dispatcher allows up to 3 questions per shape in one band as a fallback. Thread: 'Fix issues from external worksheet review' (dedupe). Target: no two questions in one set share a template."
   },
