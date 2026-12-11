@@ -21,6 +21,7 @@ import { exportPDF } from './pdf/pdfExport.js';
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions, generateSetBands } from './generators/mathsQuestionGen.js';
 import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic, isReviewOp } from './generators/subOps.js';
+import { lockScopeOf, isLockInScope } from './core/locks.js';
 import { openModal, closeModal } from './ui/modal.js';
 import { setupSidebarResize, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
 import { toggleDarkMode } from './ui/darkMode.js';
@@ -147,15 +148,26 @@ function generateAll() {
         showFormulas: state.settings.showFormulas, stage: state.stage, includePath: state.includePath,
     });
 
-    // Preserve locked questions — keep slot content from previous generation
+    // Preserve locked questions that still match the selection; clear the rest, so a
+    // lock made under another stage, Path setting, topic or skill never reappears.
     const oldSets = state.generatedSets;
+    const lockCtx = {
+        topics, stage: state.stage, includePath: state.includePath,
+        subOpsFor: _effectiveSubOpKeys,
+    };
+    let clearedLocks = 0;
     ['easy', 'medium', 'hard'].forEach(key => {
         const oldArr = oldSets[key] || [];
         const newArr = sets[key] || [];
         oldArr.forEach((oldQ, i) => {
-            if (oldQ && oldQ._locked && newArr[i]) newArr[i] = oldQ;
+            if (!oldQ || !oldQ._locked || !newArr[i]) return;
+            if (isLockInScope(oldQ, lockCtx)) newArr[i] = oldQ;
+            else clearedLocks++;
         });
     });
+    if (clearedLocks > 0) {
+        showToast(`${clearedLocks} locked ${clearedLocks === 1 ? 'question was' : 'questions were'} cleared because the stage, Path, topic or skill changed.`, 'warning');
+    }
 
     setGeneratedSets(sets);
     renderActivePage();
@@ -212,7 +224,10 @@ function toggleLockQuestion(diffLabel, index) {
     const key = diffLabel.toLowerCase();
     const arr = state.generatedSets[key];
     if (!arr || index < 0 || index >= arr.length) return;
-    arr[index]._locked = !arr[index]._locked;
+    const q = arr[index];
+    q._locked = !q._locked;
+    if (q._locked) q._lockScope = lockScopeOf({ stage: state.stage, includePath: state.includePath });
+    else delete q._lockScope;
     renderActivePage();
     saveState();
 }

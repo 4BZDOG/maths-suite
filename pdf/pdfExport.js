@@ -7,7 +7,7 @@ import { generateSetBands } from '../generators/mathsQuestionGen.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
-import { pdfMarkup } from '../core/semanticMarkup.js';
+import { pdfMarkup, plainText } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
@@ -115,11 +115,19 @@ function _drawScoreLine(doc, rightX, y, label, count, opts) {
  * `maxW`, capped at `maxLines` lines (last line ellipsised if there's more).
  * Returns the number of lines actually drawn.
  */
+/**
+ * Words for line wrapping. A coordinate pair "(8, 25)" and a spaced thousands
+ * number "1 430" each stay on one line, so a wrap never splits them.
+ */
+const WRAP_TOKEN_RE = /\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\d{1,3}(?: \d{3})+(?!\d)|\S+|\s+/g;
+function wrapTokens(text) { return String(text).match(WRAP_TOKEN_RE) || []; }
+
 function _drawKeyClueRich(doc, prefix, clue, x, y, {
     maxW, lineH, fontSizePt, pdfFont, color, maxLines = 3, dry = false,
 }) {
     // The key shows every cue (the teacher's copy), so it uses the Easy form.
-    let rawClue = pdfMarkup(clue || '', 'Easy');
+    // Plain text: the key summary carries no cue underline or bold (they clip in its compact rows).
+    let rawClue = plainText(clue || '');
     // Strip newlines — the key cell is one block; show the stem only.
     rawClue = rawClue.replace(/\n+/g, ' ');
 
@@ -158,7 +166,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
         doc.setFont(pdfFont, style);
         doc.setTextColor(...drawColor);
 
-        const tokens = seg.t.match(/\S+|\s+/g) || [];
+        const tokens = wrapTokens(seg.t);
         for (const token of tokens) {
             const tw = measureSup(doc, token, fontSizePt);
             if (token.trim() === '') { curX += tw; continue; }
@@ -331,7 +339,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
     };
     // Prose run: wrap on word boundaries.
     const drawWrapped = (text, seg) => {
-        const tokens = text.match(/\S+|\s+/g) || [];
+        const tokens = wrapTokens(text);
         for (const token of tokens) {
             const tw = measureSup(doc, token, fontSizePt);
             if (token.trim() === '') { curX += tw; continue; }
@@ -551,25 +559,37 @@ function _lineCount(doc, text, width) {
  * Returns the first baseline of each spec relative to the block top, and `end`,
  * the bottom of the block's ink below the top baseline.
  */
-export function layoutClueStack(specs, pScale) {
-    const fontPt = 9 * pScale;
+/** Ink above a clue part's baseline (a fraction's numerator, or a plain line's capitals). */
+function _clueAbove(spec, pScale) {
+    return spec.frac ? fracGeometry(9 * pScale).above : 9 * pScale * 0.352778 * 0.72;
+}
+/** Ink below a clue part's baseline. */
+function _clueBelow(spec, pScale) {
+    return spec.frac ? fracGeometry(9 * pScale).below : CLUE_BELOW_MM * pScale;
+}
+/**
+ * Baseline of the part that follows one whose last line sits at `prevLast`:
+ * at least its minimum pitch, and far enough that the ink does not touch.
+ */
+function _nextClueBase(prevLast, prevSpec, spec, pScale) {
     const L = 4.5 * pScale;
-    const plainAbove = fontPt * 0.352778 * 0.72;   // cap height of a plain line
     const clear = CLUE_CLEAR_MM * pScale;
+    return prevLast + Math.max(spec.minPitch ?? L, _clueBelow(prevSpec, pScale) + _clueAbove(spec, pScale) + clear)
+        + (spec.gapBefore ?? 0);
+}
+
+export function layoutClueStack(specs, pScale) {
+    if (specs.length === 0) return { bases: [], end: 0 };
+    const L = 4.5 * pScale;
     const bases = [];
-    let first = 0, lastOff = 0, below = 0;
+    let first = 0, lastBase = 0, prev = null;
     specs.forEach((s, i) => {
-        const geo = s.frac ? fracGeometry(fontPt) : null;
-        const above = s.frac ? geo.above : plainAbove;
-        if (i > 0) {
-            const lastBase = first + lastOff;
-            first = lastBase + Math.max(s.minPitch ?? L, below + above + clear) + (s.gapBefore ?? 0);
-        }
+        if (i > 0) first = _nextClueBase(lastBase, prev, s, pScale);
         bases.push(first);
-        lastOff = s.frac ? 0 : (s.lines - 1) * L;
-        below = s.frac ? geo.below : CLUE_BELOW_MM * pScale;
+        lastBase = first + (s.frac ? 0 : (s.lines - 1) * L);
+        prev = s;
     });
-    return { bases, end: first + lastOff + below };
+    return { bases, end: lastBase + _clueBelow(prev, pScale) };
 }
 
 /** 2×2 cell width for a multiple-choice clue whose options all fit, else null. */
@@ -619,12 +639,16 @@ function _planClue(ctx, m, item) {
                 const opts = parsed.options.slice(r * 2, r * 2 + 2);
                 parts.push({
                     spec: { frac: opts.some(o => hasFraction(o.text)), lines: 1, minPitch: optPitch, gapBefore: r === 0 ? stemGap : 0 },
-                    draw: (x, b) => opts.forEach((o, ci) => {
-                        const ox = x + ci * (cellW + gap);
-                        const txt = pdfMarkup(`(${o.letter}) ${o.text}`, item.difficulty);
-                        if (hasFraction(o.text)) drawFractionClue(doc, _cueStrip(txt).replace(/\*\*/g, ''), ox, b, fontOpts);
-                        else _drawClueInline(doc, txt, ox, b, cellW, fontPt, pdfFont, color, L, item.difficulty);
-                    }),
+                    draw: (x, b) => {
+                        let last = b;
+                        opts.forEach((o, ci) => {
+                            const ox = x + ci * (cellW + gap);
+                            const txt = pdfMarkup(`(${o.letter}) ${o.text}`, item.difficulty);
+                            if (hasFraction(o.text)) drawFractionClue(doc, _cueStrip(txt).replace(/\*\*/g, ''), ox, b, fontOpts);
+                            else last = Math.max(last, _drawClueInline(doc, txt, ox, b, cellW, fontPt, pdfFont, color, L, item.difficulty));
+                        });
+                        return last;
+                    },
                 });
             }
         } else {
@@ -634,9 +658,10 @@ function _planClue(ctx, m, item) {
                 const frac = hasFraction(o.text) && lines === 1;
                 parts.push({
                     spec: { frac, lines, minPitch: optPitch, gapBefore: i === 0 ? stemGap : 0 },
-                    draw: (x, b) => frac
-                        ? drawFractionClue(doc, _cueStrip(txt).replace(/\*\*/g, ''), x, b, fontOpts)
-                        : _drawClueInline(doc, txt, x, b, width, fontPt, pdfFont, color, L, item.difficulty),
+                    draw: (x, b) => {
+                        if (frac) { drawFractionClue(doc, _cueStrip(txt).replace(/\*\*/g, ''), x, b, fontOpts); return b; }
+                        return _drawClueInline(doc, txt, x, b, width, fontPt, pdfFont, color, L, item.difficulty);
+                    },
                 });
             });
         }
@@ -649,13 +674,14 @@ function _planClue(ctx, m, item) {
             const frac = hasFraction(text) && lines === 1;
             parts.push({
                 spec: frac ? { frac: true } : { lines },
-                draw: (x, b) => frac
-                    ? drawFractionClue(doc, _cueStrip(text).replace(/\*\*/g, ''), x + indent, b, fontOpts)
-                    : _drawClueInline(doc, text, x + indent, b, w, fontPt, pdfFont, color, L, item.difficulty),
+                draw: (x, b) => {
+                    if (frac) { drawFractionClue(doc, _cueStrip(text).replace(/\*\*/g, ''), x + indent, b, fontOpts); return b; }
+                    return _drawClueInline(doc, text, x + indent, b, w, fontPt, pdfFont, color, L, item.difficulty);
+                },
             });
         });
     }
-    return { parts, layout: layoutClueStack(parts.map(p => p.spec), pScale) };
+    return { parts, pScale, layout: layoutClueStack(parts.map(p => p.spec), pScale) };
 }
 
 /**
@@ -690,10 +716,21 @@ function _measureQuestion(ctx, m, item) {
 }
 
 /** Draw the clue from its plan; returns the Y at the bottom of its ink. */
+/**
+ * Draw a question's clue part by part. Each part sits below the last line actually
+ * drawn above it, not the planned line, so a clue that wraps further than it was
+ * measured pushes the rest down instead of onto the working area. Where the
+ * measure was right, the positions are the planned ones.
+ */
 function _drawClue(q, clueX, drawY) {
-    const { parts, layout } = q.plan;
-    parts.forEach((p, i) => p.draw(clueX, drawY + layout.bases[i]));
-    return drawY + layout.end;
+    const { parts, pScale } = q.plan;
+    let last = drawY, prev = null;
+    parts.forEach((p, i) => {
+        const base = i === 0 ? drawY : _nextClueBase(last, prev, p.spec, pScale);
+        last = p.draw(clueX, base);
+        prev = p.spec;
+    });
+    return prev ? last + _clueBelow(prev, pScale) : drawY;
 }
 
 /** Dotted working lines on a 5 mm pitch; returns the Y below the area. */

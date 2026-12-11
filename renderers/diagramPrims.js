@@ -835,11 +835,21 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery }) {
     const items = [poly([[px0, py0], [px1, py0], [px1, py1], [px0, py1]], { fill: 'none', stroke: 'f', sw: 1 })];
     for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0) items.push(line([X(v), py0], [X(v), py1], { stroke: 'f', sw: v % lab === 0 ? 0.9 : 0.5 }));
     for (let v = Math.ceil(yMin); v <= yMax; v++) if (v !== 0) items.push(line([px0, Y(v)], [px1, Y(v)], { stroke: 'f', sw: v % lab === 0 ? 0.9 : 0.5 }));
-    const ax = xMin <= 0 && xMax >= 0 ? X(0) : px0, ay = yMin <= 0 && yMax >= 0 ? Y(0) : py1;
-    items.push(line([px0, ay], [px1, ay], { stroke: 'l', sw: 1.4, op: 0.85 }), line([ax, py0], [ax, py1], { stroke: 'l', sw: 1.4, op: 0.85 }));
-    items.push(poly([[px1 + 1, ay], [px1 - 5, ay - 3], [px1 - 5, ay + 3]], { fill: 'l', stroke: 'l', sw: 0.5 }), poly([[ax, py0 - 1], [ax - 3, py0 + 5], [ax + 3, py0 + 5]], { fill: 'l', stroke: 'l', sw: 0.5 }));
-    // axis names outside the plot: x past the arrow tip, y above the top arrow
-    items.push(text(px1 + 6, ay + 4, 'x', { size: 10, anchor: 'start' }), text(ax, py0 - 6, 'y', { size: 10, anchor: 'middle' }));
+    // An axis is drawn (with its arrow and name) only where it really passes through 0.
+    // When (0, 0) is off the grid, the plot's border is not an axis: it stays a plain frame,
+    // so it is never mistaken for one.
+    const hasXAxis = yMin <= 0 && yMax >= 0, hasYAxis = xMin <= 0 && xMax >= 0;
+    const ax = hasYAxis ? X(0) : px0, ay = hasXAxis ? Y(0) : py1;
+    if (hasXAxis) {
+        items.push(line([px0, ay], [px1, ay], { stroke: 'l', sw: 1.4, op: 0.85 }));
+        items.push(poly([[px1 + 1, ay], [px1 - 5, ay - 3], [px1 - 5, ay + 3]], { fill: 'l', stroke: 'l', sw: 0.5 }));
+        items.push(text(px1 + 6, ay + 4, 'x', { size: 10, anchor: 'start' }));   // past the arrow tip
+    }
+    if (hasYAxis) {
+        items.push(line([ax, py0], [ax, py1], { stroke: 'l', sw: 1.4, op: 0.85 }));
+        items.push(poly([[ax, py0 - 1], [ax - 3, py0 + 5], [ax + 3, py0 + 5]], { fill: 'l', stroke: 'l', sw: 0.5 }));
+        items.push(text(ax, py0 - 6, 'y', { size: 10, anchor: 'middle' }));      // above the top arrow
+    }
     for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0 && v % lab === 0) items.push(text(X(v), ay + 11, String(v), { size: 8.5, op: 0.85 }));
     for (let v = Math.ceil(yMin); v <= yMax; v++) if (v !== 0 && v % lab === 0) items.push(text(ax - 4, Y(v) + 3, String(v), { size: 8.5, anchor: 'end', op: 0.85 }));
     return { items, X, Y, px0, px1, py0, py1, sc };
@@ -1319,12 +1329,16 @@ function framedWindow({ xMin, xMax, yMin, yMax, mapX, mapY, L, T, R, Bm, xStep, 
     if (yMin < 0 && yMax > 0) items.push(gridLine([L, mapY(0)], [R, mapY(0)], 1.2, 0.5));
     return items;
 }
-// Axis titles sit outside the plot: "x" just past the right end of the x-axis,
-// "y" just above the top of the y-axis, so they never sit on the curve.
-const axisTitles = (L, T, R, Bm) => [
-    text(R + 5, Bm + 3, 'x', { anchor: 'start', size: 9, op: 0.7 }),
-    text(L, T - 5, 'y', { anchor: 'middle', size: 9, op: 0.7 }),
-];
+// Axis titles sit outside the plot: "x" just past the right end of the x-axis (y = 0),
+// "y" just above the top of the y-axis (x = 0), so they never sit on the curve.
+// A title is drawn only where its axis really crosses the window; a frame edge that
+// is not at 0 is not an axis and must not be named.
+const axisTitles = ({ L, T, R, Bm, mapX, mapY, xMin, xMax, yMin, yMax }) => {
+    const out = [];
+    if (yMin <= 0 && yMax >= 0) out.push(text(R + 5, mapY(0) + 3, 'x', { anchor: 'start', size: 9, op: 0.7 }));
+    if (xMin <= 0 && xMax >= 0) out.push(text(mapX(0), T - 5, 'y', { anchor: 'middle', size: 9, op: 0.7 }));
+    return out;
+};
 
 // diagram: { type:'parabola', h, k, a, hideVertexLabel? } — window auto-frames the vertex.
 // hideVertexLabel: draw the turning point but not its coordinates (when the question asks for them).
@@ -1350,7 +1364,7 @@ function parabolaPrims({ h, k, a, hideVertexLabel }) {
         xs: { gridOp: 0.12, off: 10, size: 7.5 }, ys: { gridOp: 0.12, off: 2.6, size: 7.5 },
         minGx: pl + 4, maxGx: pr - 2, minGy: pt + 2, maxGy: pb - 2,
     });
-    items.push(...axisTitles(pl, pt, pr, pb));
+    items.push(...axisTitles({ L: pl, T: pt, R: pr, Bm: pb, mapX, mapY, xMin, xMax, yMin, yMax }));
     if (pts.length > 1) items.push(path(pts, { sw: 2.2 }));
     const vx = mapX(h), vy = mapY(k), right = vx < pr - 44;
     items.push(circle(vx, vy, 3.6, { fill: 'm', stroke: 'm', sw: 0 }));
@@ -1497,7 +1511,7 @@ function eqFrame(xMin, xMax, yMin, yMax, VW, VH, m = 16) {
         xs: { gridOp: 0.1, off: 10, size: 7 }, ys: { gridOp: 0.1, off: 2.4, size: 7 },
         minGx: L + 3, maxGx: R - 1, minGy: T + 1, maxGy: Bm - 3, hideZero: true,
     });
-    items.push(...axisTitles(L, T, R, Bm));
+    items.push(...axisTitles({ L, T, R, Bm, mapX, mapY, xMin, xMax, yMin, yMax }));
     return { items, mapX, mapY, L, T, R, Bm, unit };
 }
 
