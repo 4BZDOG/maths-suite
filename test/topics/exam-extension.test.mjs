@@ -59,6 +59,43 @@ const VERIFY = {
     // P(x) = x³ + ax² + kx + d. The clue gives the divisor (x − r) and either R or "is a factor" (R = 0).
     'Polynomials/remainder': (clue, answer) => verifyPolynomial(clue, answer),
     'Polynomials/factor-theorem': (clue, answer) => verifyPolynomial(clue, answer),
+    // a(x + k) + s(x − c) = (a + s)x + (ak − sc). The clue gives the simplified result mx + T; check k against it.
+    'Algebra/expand-simplify': (clue, answer) => {
+        const expr = spans(clue).find(s => s.includes('(x + k)'));
+        const res = spans(clue).find(s => /^-?\d+x/.test(s));
+        const [, a, sg, sm, cg, cm] = /^(-?\d+)\(x \+ k\) ([+-]) (\d+)\(x ([+-]) (\d+)\)$/.exec(expr);
+        const s = (sg === '-' ? -1 : 1) * Number(sm);
+        const c = (cg === '-' ? 1 : -1) * Number(cm);   // "x - 4" means c = 4
+        const [, m, tg, tm] = /^(-?\d+)x ([+-]) (\d+)$/.exec(res);
+        const T = (tg === '-' ? -1 : 1) * Number(tm);
+        const k = ansNum(answer);
+        assert.equal(Number(a) + s, Number(m), 'x coefficient does not match the result');
+        assert.equal(Number(a) * k - s * c, T, `constant check failed for k=${k}`);
+    },
+    // (x + k)(bx + c) has x-coefficient c + bk; the clue gives that coefficient.
+    'Algebra/expand': (clue, answer) => {
+        const expr = spans(clue).find(s => s.includes('(x + k)'));
+        const [, bs, cg, cm] = /^\(x \+ k\)\((\d+)x ([+-]) (\d+)\)$/.exec(expr);
+        const b = Number(bs);
+        const c = (cg === '-' ? -1 : 1) * Number(cm);
+        const [p] = spans(clue).filter(s => /^-?\d+$/.test(s)).map(Number);
+        const k = ansNum(answer);
+        assert.equal(c + b * k, p, `x-coefficient check failed for k=${k}`);
+    },
+    // kx + c1 − bx + c2 simplifies to (k − b)x + (c1 + c2); check k against the clue's result.
+    'Algebra/terminology': (clue, answer) => {
+        const expr = spans(clue).find(s => s.startsWith('kx'));
+        const res = spans(clue).find(s => /^-?\d+x/.test(s));
+        const [, c1g, c1m, bg, bm, c2g, c2m] = /^kx ([+-]) (\d+) ([+-]) (\d+)x ([+-]) (\d+)$/.exec(expr);
+        const c1 = (c1g === '-' ? -1 : 1) * Number(c1m);
+        const bc = (bg === '-' ? -1 : 1) * Number(bm);
+        const c2 = (c2g === '-' ? -1 : 1) * Number(c2m);
+        const [, m, tg, tm] = /^(-?\d+)x ([+-]) (\d+)$/.exec(res);
+        const T = (tg === '-' ? -1 : 1) * Number(tm);
+        const k = ansNum(answer);
+        assert.equal(k + bc, Number(m), 'x coefficient does not match the result');
+        assert.equal(c1 + c2, T, 'constant does not match the result');
+    },
     // Two fair dice: the probability of the second event given sum ≥ T, recomputed by enumeration.
     'Probability/conditional': (clue, answer) => {
         const T = Number(/sum is at least (\d+)/.exec(clue)[1]);

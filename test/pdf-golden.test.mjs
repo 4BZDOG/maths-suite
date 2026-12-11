@@ -36,7 +36,7 @@ const GOLDEN = {
     "core no key": { total: 3, q: [9, 8, 8] },
     "core easy+key only": { total: 2, q: [9, 0] },
     "core key first order": { total: 4, q: [0, 6, 8, 9] },
-    "core formula sheet": { total: 5, q: [0, 9, 8, 6, 0] },
+    "core formula sheet": { total: 5, q: [0, 9, 8, 7, 0] },
     "core topic pills + chips": { total: 4, q: [7, 7, 6, 0] },
     "core outcomes header": { total: 7, q: [6, 8, 6, 6, 6, 6, 0] },
     "geom diagrams 2col": { total: 4, q: [5, 5, 5, 0] },
@@ -56,7 +56,7 @@ const GOLDEN = {
     "duplex odd, odd set (3 pages)": { total: 11, q: [9, 8, 0, 0, 10, 8, 0, 0, 9, 8, 0] },
     "duplex always 3 copies": { total: 14, q: [9, 8, 8, 0, 0, 10, 8, 8, 0, 0, 9, 8, 8, 0] },
     "duplex always single copy": { total: 4, q: [9, 8, 8, 0] },
-    "duplex odd with formula sheet": { total: 11, q: [0, 9, 8, 6, 0, 0, 0, 9, 8, 6, 0] },
+    "duplex odd with formula sheet": { total: 11, q: [0, 9, 8, 7, 0, 0, 0, 9, 8, 7, 0] },
     "duplex always 2pp letter geom": { total: 15, q: [5, 6, 5, 4, 4, 4, 0, 0, 5, 6, 5, 4, 4, 4, 0] },
 };
 

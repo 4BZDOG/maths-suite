@@ -52,6 +52,17 @@ function checkEquivalent(op, { stage = 'Stage 5' } = {}) {
                 const lhs = clueExpr(q.clue);
                 const rhs = (q.answerDisplay || '').match(/\$([^$]+)\$/)?.[1];
                 if (!lhs || !rhs) continue;
+                // Find-k variant (A-grade reverse form): the answer is "k = n". Substitute n for k
+                // and compare the expression with the result the clue states (its second maths span).
+                const found = /^k = (-?\d+)$/.exec(rhs);
+                if (found) {
+                    const result = [...q.clue.matchAll(/\$([^$]+)\$/g)].map(m => m[1]).find(s => /^-?\d+x/.test(s));
+                    const withK = evalExpr(lhs.replace(/\bk\b/g, `(${found[1]})`));
+                    assert.ok(approxEqual(withK, evalExpr(result)),
+                        `${op}/${difficulty}/seed${seed}: "${lhs}" with k=${found[1]} ≠ result "${result}"`);
+                    checked++;
+                    continue;
+                }
                 const a = evalExpr(lhs), b = evalExpr(rhs);
                 assert.ok(approxEqual(a, b),
                     `${op}/${difficulty}/seed${seed}: "${lhs}" (=${a}) ≠ answer "${rhs}" (=${b})`);

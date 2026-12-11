@@ -72,6 +72,19 @@ const VERIFY = {
         if (clue.includes('\n(A)')) {
             return mcCheck(clue, ans, (opt) => /^\$\d*([a-z])\$ and \$\d*\1\$$/.test(opt), 'like terms');
         }
+        // A-grade reverse form (find the coefficient k): "Simplify $kx + c1 - bx + c2$ ... result $mx + t$. Find $k$."
+        if (/\$k\$\.$/.test(clue)) {
+            const sgn = (g) => (g === '-' ? -1 : 1);
+            const expr = clue.match(/\$(kx[^$]+)\$/)[1];
+            const res = clue.match(/\$(-?\d+x[^$]*)\$/)[1];
+            const [, c1g, c1m, bg, bm, c2g, c2m] = /^kx ([+-]) (\d+) ([+-]) (\d+)x ([+-]) (\d+)$/.exec(expr);
+            const [, m, tg, tm] = /^(-?\d+)x ([+-]) (\d+)$/.exec(res);
+            const k = Number(ans.replace(/^k=/, ''));
+            const xcoef = k + sgn(bg) * Number(bm);
+            if (xcoef !== Number(m)) return `x coefficient ${xcoef} vs ${m}`;
+            const konst = sgn(c1g) * Number(c1m) + sgn(c2g) * Number(c2m);
+            return konst === sgn(tg) * Number(tm) ? null : `constant ${konst} vs ${tm}`;
+        }
         const expr = clue.match(/expression \$([^$]+)\$/)[1];
         const tokens = expr.replace(/ - /g, ' + -').split(' + ');
         if (/How many terms/.test(clue)) return ans === String(tokens.length) ? null : `count ${ans}`;

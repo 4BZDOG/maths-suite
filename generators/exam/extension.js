@@ -178,9 +178,78 @@ function meanNewScore(rng) {
     };
 }
 
+// ── Algebra / expand and simplify (find the unknown k) ────────────────────────
+// a(x + k) + s(x − c) = (a + s)x + (ak − sc). Given the simplified result mx + T, find k.
+function expandSimplifyK(rng) {
+    const a = rc(rng, [2, 3, 4, 5]);
+    const s = rc(rng, [-3, -2, 2, 3]);
+    const c = nz(rng, -6, 6);
+    const k = nz(rng, -6, 6);
+    const m = a + s;
+    const T = a * k - s * c;
+    if (m < 2 || T === 0) return null;
+    const expr = `${a}(x + k)${s < 0 ? ` - ${-s}` : ` + ${s}`}(x${plus(-c)})`;
+    const clue = rc(rng, [
+        `Expand and simplify $${expr}$. The result is $${m}x${plus(T)}$. Find the value of $k$.`,
+        `When $${expr}$ is expanded and simplified, the result is $${m}x${plus(T)}$. Find $k$.`,
+    ]);
+    return {
+        clue,
+        answer: `k=${k}`,
+        answerDisplay: `$k = ${k}$`,
+        worked: `Expanding gives $${m}x${plus(a * k - s * c)}$, where the constant is $${a}k${plus(-s * c)}$. Setting $${a}k${plus(-s * c)} = ${T}$ gives $k = ${k}$.`,
+    };
+}
+
+// ── Algebra / expand (Stage 5): find k from the x-coefficient ─────────────────
+// (x + k)(bx + c) has x-coefficient c + bk.
+function expandXCoeffK(rng) {
+    const b = rc(rng, [2, 3]);
+    const c = nz(rng, -6, 6);
+    const k = nz(rng, -6, 6);
+    const p = c + b * k;
+    if (p === 0) return null;
+    const clue = rc(rng, [
+        `Expand $(x + k)(${b}x${plus(c)})$. The expansion has an $x$ term with coefficient $${p}$. Find the value of $k$.`,
+        `When $(x + k)(${b}x${plus(c)})$ is expanded, the coefficient of $x$ is $${p}$. Find $k$.`,
+    ]);
+    return {
+        clue,
+        answer: `k=${k}`,
+        answerDisplay: `$k = ${k}$`,
+        worked: `The $x$ terms are $x \\times (${c}) = ${c}x$ and $k \\times ${b}x = ${b}kx$, so the coefficient is $${c} + ${b}k = ${p}$, giving $k = ${k}$.`,
+    };
+}
+
+// ── Algebra / terms and coefficients: find the unknown coefficient k ──────────
+// kx + c1 − bx + c2 simplifies to (k − b)x + (c1 + c2). Given the result, find k.
+function termsCoeffK(rng) {
+    const b = rc(rng, [2, 3, 4]);
+    const c1 = nz(rng, -6, 6);
+    const c2 = nz(rng, -6, 6);
+    const k = nz(rng, 1, 14);
+    const m = k - b;
+    const t = c1 + c2;
+    if (m < 2 || m > 12 || t === 0) return null;
+    const expr = `kx${plus(c1)}${term(-b, 'x')}${plus(c2)}`;
+    const clue = rc(rng, [
+        `Simplify $${expr}$. The simplified expression is $${m}x${plus(t)}$. Find the value of $k$.`,
+        `When $${expr}$ is simplified, the result is $${m}x${plus(t)}$. Find $k$.`,
+    ]);
+    return {
+        clue,
+        answer: `k=${k}`,
+        answerDisplay: `$k = ${k}$`,
+        worked: `Collect the $x$ terms to get $(k - ${b})x$ and the constants to get $${t}$. Then $k - ${b} = ${m}$, so $k = ${k}$.`,
+    };
+}
+
 export const EXAM_OPS = {
     'Algebra': {
         factorise: { fn: hardOnly(factoriseK), exclusive: false },
+        'expand-simplify': { fn: hardOnly(expandSimplifyK), exclusive: false },
+        expand: { fn: hardOnly(expandXCoeffK), exclusive: false },
+        terminology: { fn: hardOnly(termsCoeffK), exclusive: false },
     },
     'Linear Relationships': {
         'midpoint': { fn: hardOnly(midpointK), exclusive: false },
