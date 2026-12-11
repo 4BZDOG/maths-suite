@@ -463,48 +463,67 @@ function areaUnits(rng, diff) {
         return { clue: `Convert $${v}$ km² to hectares.`, answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
             worked: `$1\\text{ km}^2 = 100\\text{ ha}$, so $${v} \\times 100 = ${out}$` };
     }
-    // Hard: decimals, reverse conversion, cm² to m², and a paddock in hectares.
+    // Hard: every question needs two steps (a unit change and a product, a sum of areas converted,
+    // or a reverse step from hectares to a side). A single conversion is Easy / Medium work.
     const r = rng();
     if (r < 0.2) {
-        const val = ri(rng, 11, 99) * 10000;   // m², gives a tidy decimal km²
-        const out = round(val / 1000000, 2);
-        return { clue: `Convert $${grp(val)}\\text{ m}^2$ to km².`, answer: String(out), answerDisplay: `$${out}\\text{ km}^2$`,
-            worked: `$${grp(val)} \\div 1\\,000\\,000 = ${out}$ km²` };
+        // a floor in metres by centimetres: change the centimetres first, then multiply
+        const L = rc(rng, [2.5, 3.5, 4.5, 6.5, 1.5]), W = 10 * ri(rng, 15, 60);
+        const out = round(L * W / 100, 2);
+        const clue = rc(rng, [
+            `A rectangular floor is $${L}$ m by $${W}$ cm. Find its area in m².`,
+            `A rectangular rug measures $${L}$ m by $${W}$ cm. Calculate its area in m².`,
+            `A rectangular sign is $${L}$ m long and $${W}$ cm wide. What is its area in m²?`,
+        ]);
+        return { clue, answer: String(out), answerDisplay: `$${out}\\text{ m}^2$`,
+            worked: `$${W}$ cm $= ${W / 100}$ m, so $${L} \\times ${W / 100} = ${out}$ m²` };
     }
-    if (r < 0.35) {
-        const val = ri(rng, 11, 99) * 10000;
-        const out = round(val / 1000000, 2);
-        return { clue: `Express $${grp(val)}$ m² in km².`, answer: String(out), answerDisplay: `$${out}\\text{ km}^2$`,
-            worked: `$${grp(val)} \\div 1\\,000\\,000 = ${out}$ km²` };
-    }
-    if (r < 0.5) {
-        const ha = rc(rng, [0.35, 0.25, 1.2, 2.5, 0.8]);
-        const out = round(ha * 10000, 2);
-        return { clue: `Convert $${ha}$ ha to m².`, answer: String(out), answerDisplay: `$${grp(out)}\\text{ m}^2$`,
-            worked: `$${ha} \\times 10\\,000 = ${grp(out)}$ m²` };
+    if (r < 0.4) {
+        // a paddock with its sides in km and m: area in hectares (1 ha = 10 000 m²)
+        const km = rc(rng, [0.5, 1.2, 2.5]), m = rc(rng, [200, 300, 400, 500, 600, 800]);
+        const mLong = Math.round(km * 1000), area = mLong * m;
+        const out = round(area / 10000, 2);
+        const clue = rc(rng, [
+            `A rectangular paddock is $${km}$ km long and $${m}$ m wide. Find its area in hectares.`,
+            `A rectangular field measures $${km}$ km by $${m}$ m. Calculate its area in hectares.`,
+            `A paddock is $${km}$ km long and $${m}$ m wide. What is its area, in hectares?`,
+        ]);
+        return { clue, answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
+            worked: `$${km}$ km $= ${grp(mLong)}$ m, so $${grp(mLong)} \\times ${m} = ${grp(area)}$ m², and $${grp(area)} \\div 10\\,000 = ${out}$ ha` };
     }
     if (r < 0.6) {
-        const ha = rc(rng, [0.35, 0.25, 1.2, 2.5, 0.8]);
-        const out = round(ha * 10000, 2);
-        return { clue: `Express $${ha}$ ha in m².`, answer: String(out), answerDisplay: `$${grp(out)}\\text{ m}^2$`,
-            worked: `$${ha} \\times 10\\,000 = ${grp(out)}$ m²` };
+        // reverse: the area in hectares gives the side of a square, in metres
+        const side = rc(rng, [50, 100, 150, 200, 250, 300, 350]);     // side (m); area = side² m² = side² / 10 000 ha
+        const ha = round(side * side / 10000, 2);
+        const clue = rc(rng, [
+            `A square paddock has an area of $${ha}$ ha. Find the length of one side in metres.`,
+            `A square block of land covers $${ha}$ ha. Find the length of one side, in metres.`,
+            `The area of a square paddock is $${ha}$ ha. How long is each side, in metres?`,
+        ]);
+        return { clue, answer: String(side), answerDisplay: `$${side}\\text{ m}$`,
+            worked: `$${ha} \\times 10\\,000 = ${grp(side * side)}$ m², and $\\sqrt{${grp(side * side)}} = ${side}$ m` };
     }
-    if (r < 0.75) {
-        const val = ri(rng, 1, 999) * 100;      // cm², so the m² answer has at most 2 decimal places
-        const out = round(val / 10000, 4);
-        return { clue: `Convert $${grp(val)}$ cm² to m².`, answer: String(out), answerDisplay: `$${out}\\text{ m}^2$`,
-            worked: `$${grp(val)} \\div 10\\,000 = ${out}$ m²` };
+    if (r < 0.8) {
+        // tiles: a count of tiles in cm, the total area in m²
+        const n = rc(rng, [6, 8, 10, 12, 15]), a = rc(rng, [20, 25, 30, 40, 50]), b = rc(rng, [20, 30, 40, 50]);
+        const tile = a * b, total = n * tile, out = round(total / 10000, 2);
+        const clue = rc(rng, [
+            `A floor is covered with $${n}$ tiles, each $${a}$ cm by $${b}$ cm. What is the total area of the tiles in m²?`,
+            `A wall is covered with $${n}$ tiles, each measuring $${a}$ cm by $${b}$ cm. Find their total area in m².`,
+            `$${n}$ tiles, each $${a}$ cm by $${b}$ cm, are laid on a floor. Calculate their total area in m².`,
+        ]);
+        return { clue, answer: String(out), answerDisplay: `$${out}\\text{ m}^2$`,
+            worked: `One tile is $${a} \\times ${b} = ${tile}$ cm², so $${n} \\times ${tile} = ${grp(total)}$ cm² $= ${out}$ m²` };
     }
-    if (r < 0.85) {
-        const l = rc(rng, [150, 200, 250, 300]), w = rc(rng, [80, 100, 120, 150]);
-        const ha = round((l * w) / 10000, 4);
-        return { clue: `A rectangular paddock measures $${l}$ m by $${w}$ m. Find its area in hectares.`, answer: String(ha), answerDisplay: `$${ha}\\text{ ha}$`,
-            worked: `$${l} \\times ${w} = ${grp(l * w)}$ m², $${grp(l * w)} \\div 10\\,000 = ${ha}$ ha` };
-    }
-    const km2 = rc(rng, [0.5, 1.25, 2.4, 0.75]);
-    const out = round(km2 * 100, 2);
-    return { clue: `Convert $${km2}$ km² to hectares.`, answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
-        worked: `$${km2} \\times 100 = ${out}$ ha` };
+    // a square block with sides in km: its area in hectares
+    const sideKm = rc(rng, [0.4, 0.6, 0.8, 1.5, 2.5]);
+    const out = round(sideKm * sideKm * 100, 2);
+    const clue = rc(rng, [
+        `A square block of land has sides of $${sideKm}$ km. Find its area in hectares.`,
+        `Each side of a square farm is $${sideKm}$ km long. Calculate its area in hectares.`,
+    ]);
+    return { clue, answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
+        worked: `$${sideKm}^2 = ${round(sideKm * sideKm, 4)}$ km², and $1$ km² $= 100$ ha, so $${out}$ ha` };
 }
 
 // 'area-perimeter' (extra): Hard triangle with mixed units; Medium composite of two rectangles.
@@ -619,13 +638,15 @@ function classifyShapes(rng, diff) {
     }
     // Hard: multiple choice.
     if (rng() < 0.5) {
-        const a = ri(rng, 30, 80), b = ri(rng, 30, 80);
-        const c = 180 - a - b;
-        if (c < 10) return null;
-        const fmt = (p, q, r) => `$${p}$°, $${q}$° and $${r}$°`;
-        const res = mcq(rng, 'Which set of angles could be the angles of a triangle?',
-            [fmt(a, b, c), fmt(a, b, c + 10), fmt(a + 30, b, c), fmt(a, b + 40, c + 40)]);
-        return { ...res, worked: `Angles of a triangle sum to $180$°: $${a} + ${b} + ${c} = 180$, so (${res.answer}).` };
+        // Multi-step: the angles are written in x, so the student sums them to 180, solves, then
+        // picks the value of x. (Checking which set of three angles adds to 180 is Easy work.)
+        const x0 = ri(rng, 12, 35), a1 = rc(rng, [2, 3]), a2 = a1 === 2 ? 3 : rc(rng, [1, 2]);
+        const k1 = ri(rng, 5, 25), k2 = ri(rng, 5, 25), c3 = 180 - (a1 + a2) * x0 - k1 - k2;
+        if (c3 < 20 || c3 > 120) return null;
+        const res = mcq(rng, `The angles of a triangle are $(${a1}x + ${k1})$°, $(${a2}x + ${k2})$° and $${c3}$°. Which value of $x$ is correct?`,
+            [`$${x0}$`, `$${x0 + 4}$`, `$${x0 - 3}$`, `$${x0 + 7}$`]);
+        return { ...res,
+            worked: `$${a1}x + ${k1} + ${a2}x + ${k2} + ${c3} = 180$, so $${a1 + a2}x = ${180 - c3 - k1 - k2}$ and $x = ${x0}$, which is (${res.answer})` };
     }
     const TRUE_WHY = {
         'Every square is a rhombus.': 'a square has four equal sides',
@@ -837,7 +858,7 @@ function compositeArea(rng, diff) {
                 `An L-shaped paddock is bounded by fences that, going clockwise from the bottom-left corner, measure $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Find $x$, then the total length of fencing.`,
                 `Going clockwise from its bottom-left corner, the outline of an L-shaped slab has edges $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Work out $x$, then the perimeter of the slab.`,
             ]),
-            answer: String(per), answerDisplay: `${per} m`,
+            answer: String(per), answerDisplay: `$x = ${q}\\text{ m}$; perimeter $= ${per}\\text{ m}$`,
             worked: `$x = ${H} - ${H - q} = ${q}$ m; $${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ m`,
         };
     }

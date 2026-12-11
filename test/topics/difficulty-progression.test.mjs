@@ -236,6 +236,12 @@ test('Time convert: every variant recomputes (12 am = 00:00, 12 pm = 12:00, 24:0
                 const s = t24(c)[0], e = t12(c)[0];
                 assert.equal(Number(a), norm(e - s), L);
                 assert.equal(/the next day/.test(c), e < s, `${L}: "next day" wording must match crossing midnight`);
+            } else if (/^(?:A tour|A quiz) starts at \$12\{:\}\d{2}\\text\{ (?:am|pm)\}\$ and (?:lasts|goes for) /.test(c)) {
+                const hrs = c.match(/\$(\d+)\$ hours?/), mns = c.match(/\$(\d+)\$ minutes?/);
+                assert.equal(a, hm24(t12(c)[0] + (hrs ? +hrs[1] * 60 : 0) + (mns ? +mns[1] : 0)), L);
+            } else if (/^(?:A flight leaves|A ferry sets off) at \$(?:11|23)\{:\}\d{2}\$ and (?:lasts|the crossing takes) /.test(c)) {
+                const hrs = c.match(/\$(\d+)\$ hours?/), mns = c.match(/\$(\d+)\$ minutes?/);
+                assert.equal(a, hm12(t24(c)[0] + (hrs ? +hrs[1] * 60 : 0) + (mns ? +mns[1] : 0)), L);
             } else assert.fail(`unrecognised Time convert clue: ${c}`);
         }
     }
@@ -243,7 +249,7 @@ test('Time convert: every variant recomputes (12 am = 00:00, 12 pm = 12:00, 24:0
 
 test('Time convert: Easy is plain am/pm, Medium crosses noon/midnight, Hard is noon/midnight edge cases', () => {
     const isEdge = (c) => /\$12\{:\}\d{2}(\\text\{ (am|pm)\})?\$|\$00\{:\}\d{2}\$|\$24\{:\}00\$/.test(c);
-    let hardKinds = new Set(), mediumCross = 0, sawNoon = false, sawMidnight = false, saw2400 = false, saw0030 = false;
+    let hardKinds = new Set(), mediumCross = 0, sawNoon = false, sawMidnight = false, crossed = false;
     for (const { q } of collect(gen, 'Time', 'convert', 'Easy', 200, 8)) {
         assert.ok(!isEdge(q.clue), `Easy must avoid 12 am / 12 pm / 00:xx: ${q.clue}`);
         assert.ok(!/shift|journey|trip/.test(q.clue), `Easy has no duration working: ${q.clue}`);
@@ -256,17 +262,18 @@ test('Time convert: Easy is plain am/pm, Medium crosses noon/midnight, Hard is n
     }
     assert.ok(mediumCross > 20, `Medium rarely crosses midnight (${mediumCross})`);
     for (const { q } of collect(gen, 'Time', 'convert', 'Hard', 300, 8)) {
-        assert.ok(isEdge(q.clue), `Hard must be a noon/midnight edge case: ${q.clue}`);
         const c = q.clue;
-        if (/^Write \$12\{:\}\d{2}\\text\{ am\}\$/.test(c)) { hardKinds.add('12am'); assert.match(q.answer, /^00:/); sawMidnight = true; if (/12\{:\}30\\text\{ am/.test(c)) { assert.equal(q.answer, '00:30'); saw0030 = true; } }
-        else if (/^Write \$12\{:\}\d{2}\\text\{ pm\}\$/.test(c)) { hardKinds.add('12pm'); assert.match(q.answer, /^12:/); sawNoon = true; }
-        else if (/24\{:\}00\$ as 12-hour/.test(c)) { hardKinds.add('2400'); saw2400 = true; }
-        else if (/^Write \$00\{:\}/.test(c)) { hardKinds.add('0000to12'); assert.match(q.answer, /^12:\d{2} am$/); }
-        else if (/^Write \$12\{:\}\d{2}\$ as 12-hour/.test(c)) { hardKinds.add('1200to12'); assert.match(q.answer, /^12:\d{2} pm$/); }
-        else hardKinds.add('elapsed');
+        // a bare conversion (no trip, no mistake) is Easy / Medium work
+        assert.ok(!/^Write \$\d{1,2}\{:\}\d{2}\\text\{ (?:am|pm)\}\$ in 24-hour time\.$/.test(c), `Hard must not be a bare conversion: ${c}`);
+        if (/^(?:A tour|A quiz) starts at \$12\{:\}\d{2}\\text\{ am\}\$/.test(c)) { hardKinds.add('tour-12am'); assert.match(String(q.answer), /^\d{2}:\d{2}$/); sawMidnight = true; }
+        else if (/^(?:A tour|A quiz) starts at \$12\{:\}\d{2}\\text\{ pm\}\$/.test(c)) { hardKinds.add('tour-12pm'); assert.match(String(q.answer), /^\d{2}:\d{2}$/); sawNoon = true; }
+        else if (/^A (?:flight leaves|ferry sets off) at \$(?:11|23)\{:\}\d{2}\$/.test(c)) { hardKinds.add('crosses'); assert.match(String(q.answer), /^\d{1,2}:\d{2} (?:am|pm)$/); crossed = true; }
+        else if (/^(?:Sam|Ali) says \$12\{:\}\d{2}\\text\{ (?:am|pm)\}\$ is/.test(c)) { hardKinds.add('mistake-12'); }
+        else if (/arrives at|reaches its stop|^Sam's coach/.test(c)) { hardKinds.add('elapsed'); }
+        else assert.fail(`Hard Time convert clue not recognised: ${c}`);
     }
-    assert.ok(sawNoon && sawMidnight && saw2400 && saw0030, 'Hard covers 12 pm, 12 am, 24:00 and 12:30 am');
-    assert.equal(hardKinds.size, 6, `Hard kinds: ${[...hardKinds]}`);
+    assert.ok(sawNoon && sawMidnight && crossed, 'Hard covers a 12 pm start, a 12 am start and a trip that crosses noon or midnight');
+    assert.equal(hardKinds.size, 5, `Hard kinds: ${[...hardKinds]}`);
 });
 
 // ------------------------------------------------------------------
