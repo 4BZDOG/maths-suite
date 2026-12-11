@@ -34,6 +34,14 @@ test('Indices: index-law answers match recomputed values', () => {
                 if (m) { assert.equal(ans, (+m[1]) ** 2, `${diff}/seed${seed}: square ${m[1]}`); checked++; continue; }
                 m = c.match(/cube.*\$(\d+)\$/i);
                 if (m) { assert.equal(ans, (+m[1]) ** 3, `${diff}/seed${seed}: cube ${m[1]}`); checked++; continue; }
+                // Two roots combined: √a × ∛b or √a ÷ ∛b (both whole numbers), checked before the single-root forms
+                m = c.match(/\\sqrt\{(\d+)\}\s*(\\times|\\div)\s*\\sqrt\[3\]\{(\d+)\}/);
+                if (m) {
+                    const rootA = Math.sqrt(+m[1]), rootB = Math.round(Math.pow(+m[3], 1 / 3));
+                    const want = m[2] === '\\times' ? rootA * rootB : rootA / rootB;
+                    assert.equal(ans, want, `${diff}/seed${seed}: ${c}`);
+                    checked++; continue;
+                }
                 // Square root
                 m = c.match(/\\sqrt\{(\d+)\}/);
                 if (m && !/\\sqrt\[/.test(c)) { assert.equal(ans, Math.sqrt(+m[1]), `${diff}/seed${seed}: √${m[1]}`); checked++; continue; }

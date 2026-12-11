@@ -1631,22 +1631,38 @@ function genRounding(rng, diff, allowedOps) {
         return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans, { whole: true }), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
     }
     if (type === 1) {
-        // round to 3 or 4 decimal places (the source value carries one extra place)
-        const dp = rc(rng, [3, 4]);
-        const denom = Math.pow(10, dp + 1);
-        const scaledDp = ri(rng, denom, denom * 100 - 1);
-        const n = scaledDp / denom;
-        const display = fixedHU(n, dp + 1);
-        const { deciding: decidingDp, answer: ansDp, dir: dirDp } = roundHalfUp(scaledDp, dp);
+        // Two steps: multiply two measured decimals in a context, then round the product. The
+        // product is exact in integers (each side has 2 d.p., so the product has 4), so the
+        // half-up rounding is exact.
+        const dpA = rc(rng, [1, 2]);
+        const li = ri(rng, 150, 950), wi = ri(rng, 120, 890);      // sides in hundredths
+        const N = li * wi;                                          // product in ten-thousandths
+        const drop = Math.pow(10, 4 - dpA);
+        let q = Math.floor(N / drop);
+        const rem = N % drop;
+        if (2 * rem >= drop) q += 1;                                 // half up
+        const scaleA = Math.pow(10, dpA);
+        const ansA = `${Math.floor(q / scaleA)}.${String(q % scaleA).padStart(dpA, '0')}`;
+        const deciding = Math.floor(N / (drop / 10)) % 10;
+        const dirA = deciding >= 5 ? '≥ 5, round up' : '< 5, round down';
+        const exactInt = Math.floor(N / 10000);
+        const exactFrac = String(N % 10000).padStart(4, '0').replace(/0+$/, '');
+        const exactStr = exactFrac ? `${exactInt}.${exactFrac}` : `${exactInt}`;
+        const lenS = (li / 100).toFixed(2), widS = (wi / 100).toFixed(2);
+        const dpWord = dpA > 1 ? 'decimal places' : 'decimal place';
         const ph = rc(rng, [
-            `Round $${display}$ to ${dp} decimal places`,
-            `Express $${display}$ correct to ${dp} decimal places`,
-            `Write $${display}$ to ${dp} d.p.`,
-            `Give $${display}$ correct to ${dp} decimal places`,
-            `Round $${display}$ off to ${dp} decimal places`,
-            `Find $${display}$ correct to ${dp} d.p.`,
+            `A rectangle is $${lenS}$ m long and $${widS}$ m wide. Find its area, correct to ${dpA} ${dpWord}.`,
+            `A rectangular tile measures $${lenS}$ m by $${widS}$ m. Calculate its area correct to ${dpA} d.p.`,
+            `A rectangular garden is $${lenS}$ m by $${widS}$ m. Work out its area, giving your answer to ${dpA} ${dpWord}.`,
+            `A rectangular sign has sides $${lenS}$ m and $${widS}$ m. Find the area, correct to ${dpA} d.p.`,
+            `Find the area of a rectangle with length $${lenS}$ m and width $${widS}$ m, correct to ${dpA} ${dpWord}.`,
+            `A rectangular floor is $${lenS}$ m long and $${widS}$ m wide. Calculate its area to ${dpA} ${dpWord}.`,
         ]);
-        return { clue: ph, answer: ansDp, worked: `$${display} \\to ${ansDp}$ (${dp + 1}th d.p. digit $${decidingDp}$ ${dirDp})` };
+        return {
+            clue: ph,
+            answer: ansA,
+            worked: `$${lenS} \\times ${widS} = ${exactStr} \\to ${ansA}$, and the ${dpA + 1}${dpA + 1 === 2 ? 'nd' : 'rd'} decimal place digit is $${deciding}$ (${dirA})`,
+        };
     }
     if (type === 2) {
         const sigFigs = rc(rng, [1, 2]);
@@ -9731,22 +9747,24 @@ function genIndices(rng, diff, allowedOps) {
             };
         }
         if (type === 1) {
-            const root = ri(rng, 4, 20);
-            const sq = root * root;
+            // Two roots multiplied: a square root and a cube root of perfect powers (two steps).
+            const r1 = ri(rng, 2, 9), r2 = ri(rng, 2, 5);
+            const sq = r1 * r1, cube = r2 * r2 * r2, ans = r1 * r2;
             return {
-                clue: `Find $\\sqrt{${sq}}$`,
-                answer: String(root),
-                answerDisplay: `$${root}$`,
-                worked: `$\\sqrt{${sq}} = ${root}$ because $${root}^2 = ${sq}$`,
+                clue: `Evaluate $\\sqrt{${sq}} \\times \\sqrt[3]{${cube}}$`,
+                answer: String(ans),
+                answerDisplay: `$${ans}$`,
+                worked: `$\\sqrt{${sq}} = ${r1}$ and $\\sqrt[3]{${cube}} = ${r2}$, so $${r1} \\times ${r2} = ${ans}$`,
             };
         }
-        const root = ri(rng, 2, 8);
-        const cube = root * root * root;
+        // A square root divided by a cube root, which is a whole number (two steps).
+        const kq = ri(rng, 2, 6), rc3 = ri(rng, 2, 4);
+        const numRoot = kq * rc3, sqQ = numRoot * numRoot, cubeQ = rc3 * rc3 * rc3;
         return {
-            clue: `Find $\\sqrt[3]{${cube}}$`,
-            answer: String(root),
-            answerDisplay: `$${root}$`,
-            worked: `$\\sqrt[3]{${cube}} = ${root}$ because $${root}^3 = ${cube}$`,
+            clue: `Evaluate $\\sqrt{${sqQ}} \\div \\sqrt[3]{${cubeQ}}$`,
+            answer: String(kq),
+            answerDisplay: `$${kq}$`,
+            worked: `$\\sqrt{${sqQ}} = ${numRoot}$ and $\\sqrt[3]{${cubeQ}} = ${rc3}$, so $${numRoot} \\div ${rc3} = ${kq}$`,
         };
     }
 
