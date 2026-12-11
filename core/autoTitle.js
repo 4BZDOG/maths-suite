@@ -130,18 +130,31 @@ export function autoTitle(topics) {
 }
 
 /**
- * Subtitle from the stage, the Path switch and the selected sub-op labels.
- * `reviewOnly` is set when every ticked skill is a Stage 4 review skill shown
- * in Stage 5: the subtitle then names the content ("Stage 4 review"), not the
- * Stage 5 the sheet is generated under.
- * @param {{ stage: string, includePath?: boolean, subOpLabels?: string[], reviewOnly?: boolean }} o
+ * The stage part of the subtitle, from what the sheet actually contains.
+ * A Path skill is named only when a Path question is on the sheet, so the
+ * subtitle never says "Stage 5" over Path content or "Path" over Core-only
+ * content: "Stage 5 Core + Path" when both are present, "Stage 5 Path" when
+ * only Path is, and plain "Stage 5" otherwise. `reviewOnly` is set when every
+ * ticked skill is a Stage 4 review skill shown in Stage 5 ("Stage 4 review").
+ * @param {{ stage: string, reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} o
  */
-export function autoSubtitle({ stage, includePath = false, subOpLabels = [], reviewOnly = false }) {
-    const stageLabel = reviewOnly ? 'Stage 4 review' : includePath ? `${stage} Path` : stage;
+export function stageSubtitle({ stage, reviewOnly = false, hasPath = false, hasCore = true }) {
+    if (reviewOnly) return 'Stage 4 review';
+    if (!hasPath) return stage;
+    return hasCore ? `${stage} Core + Path` : `${stage} Path`;
+}
+
+/**
+ * Subtitle: the stage part (see stageSubtitle) then the selected sub-op labels.
+ * Pass only the skills that generate questions, so the names match the sheet.
+ * @param {{ stage: string, subOpLabels?: string[], reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} o
+ */
+export function autoSubtitle({ stage, subOpLabels = [], reviewOnly = false, hasPath = false, hasCore = true }) {
+    const stageText = stageSubtitle({ stage, reviewOnly, hasPath, hasCore });
     const skills = [...new Set(subOpLabels.map(friendlySubOpName))].map(lowerFirstWord);
-    if (skills.length === 0) return stageLabel;
-    if (skills.length > MAX_SUB_SKILLS) return `${stageLabel} · Mixed skills`;
-    return `${stageLabel} · ${joinList(skills)}`;
+    if (skills.length === 0) return stageText;
+    if (skills.length > MAX_SUB_SKILLS) return `${stageText} · Mixed skills`;
+    return `${stageText} · ${joinList(skills)}`;
 }
 
 /**
