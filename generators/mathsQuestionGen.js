@@ -11016,7 +11016,13 @@ function genLinear(rng, diff, allowedOps) {
             const mTerm = (n) => ma * n + mb;
             const mRule = `${ma === 1 ? '' : ma}n + 1`;
             return {
-                clue: `Joined ${shape} are made from matchsticks, each new shape sharing one side with the last. 1 shape uses $${mTerm(1)}$, 2 use $${mTerm(2)}$, 3 use $${mTerm(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
+                clue: rc(rng, [
+                    `Joined ${shape} are made from matchsticks, each new shape sharing one side with the last. 1 shape uses $${mTerm(1)}$, 2 use $${mTerm(2)}$, 3 use $${mTerm(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
+                    `A row of ${shape} is built from matchsticks, each new one sharing a side with the previous one. Building $1$ uses $${mTerm(1)}$ matchsticks, $2$ use $${mTerm(2)}$ and $3$ use $${mTerm(3)}$. Find a rule for $T$, the number of matchsticks, in terms of $n$, the number of ${shape}.`,
+                    `Matchsticks are used to make ${shape} in a line, where neighbouring shapes share one side. With $1$ shape there are $${mTerm(1)}$ matchsticks, with $2$ there are $${mTerm(2)}$, and with $3$ there are $${mTerm(3)}$. Give a rule for $T$ in terms of $n$.`,
+                    `Linked ${shape} are built from matchsticks, sharing one side between neighbours. One shape uses $${mTerm(1)}$ matchsticks, two use $${mTerm(2)}$ and three use $${mTerm(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
+                    `How many matchsticks are needed for $n$ ${shape} joined in a row, if each new shape shares one side with the last? One shape needs $${mTerm(1)}$, two need $${mTerm(2)}$ and three need $${mTerm(3)}$. Find a rule for $T$.`,
+                ]),
                 answer: `T=${mRule}`,
                 answerDisplay: `$T = ${mRule}$`,
                 worked: `Each extra shape adds $${ma}$ matchsticks, so $T = ${mRule}$ (check: $n=1 \\Rightarrow ${mTerm(1)}$).`,
@@ -11034,6 +11040,8 @@ function genLinear(rng, diff, allowedOps) {
                     clue: rc(rng, [
                         `The $n$th term of a pattern is $T_n = ${fmtRule}$. Which term of the pattern has the value $${V}$?`,
                         `For the rule $T_n = ${fmtRule}$, find the position $n$ of the term whose value is $${V}$.`,
+                        `A pattern has $n$th term $T_n = ${fmtRule}$. In which position does the value $${V}$ appear?`,
+                        `Using $T_n = ${fmtRule}$, work out the value of $n$ that gives $T_n = ${V}$.`,
                     ]),
                     answer: String(k),
                     answerDisplay: `$n = ${k}$`,
@@ -11048,6 +11056,8 @@ function genLinear(rng, diff, allowedOps) {
                     clue: rc(rng, [
                         `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
                         `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer {{constraint:Yes}} or {{constraint:No}}.`,
+                        `Does the rule $T_n = ${fmtRule}$ produce the value $${V}$ for some whole number $n \\geq 1$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
+                        `Can $${V}$ be written as $T_n = ${fmtRule}$ for a whole number $n \\geq 1$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
                     ]),
                     answer: isYes ? 'Yes' : 'No',
                     answerDisplay: isYes ? 'Yes' : 'No',
@@ -11060,6 +11070,8 @@ function genLinear(rng, diff, allowedOps) {
                     clue: rc(rng, [
                         `For the pattern $${seqTxt}$, find the difference between the term in position $${p}$ and the term in position $${q}$.`,
                         `In the pattern $${seqTxt}$, how much larger is the term in position $${p}$ than the term in position $${q}$?`,
+                        `In the pattern $${seqTxt}$, by how much does the term in position $${p}$ exceed the term in position $${q}$?`,
+                        `Find $T_{${p}} - T_{${q}}$ for the pattern $${seqTxt}$.`,
                     ]),
                     answer: String(a * (p - q)),
                     answerDisplay: `$${a * (p - q)}$`,
@@ -11068,7 +11080,11 @@ function genLinear(rng, diff, allowedOps) {
             }
             const n = ri(rng, 8, 20);
             return {
-                clue: `The pattern $${seqTxt}$ continues in the same way. What is term number $${n}$?`,
+                clue: rc(rng, [
+                    `The pattern $${seqTxt}$ continues in the same way. What is term number $${n}$?`,
+                    `The pattern $${seqTxt}$ carries on in the same way. Find the term in position $${n}$.`,
+                    `Continuing the pattern $${seqTxt}$, what is the value of term $${n}$?`,
+                ]),
                 answer: String(term(n)),
                 answerDisplay: `$${term(n)}$`,
                 worked: `Rule: $T_n = ${fmtRule}$. $T_{${n}} = ${a} \\times ${n}${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${term(n)}$`,
@@ -11076,7 +11092,7 @@ function genLinear(rng, diff, allowedOps) {
         }
         return {
             clue: `${rc(rng, ['Write a rule for the $n$th term of the pattern', 'Find a rule for the $n$th term of the pattern',
-                'Give a formula for the $n$th term of the pattern', 'Find the rule for the $n$th term of the number pattern'])} $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`,
+                'Give a formula for the $n$th term of the pattern', 'Find the rule for the $n$th term of the number pattern', 'Find an expression for the $n$th term of the sequence', 'Write an expression for the $n$th term of this pattern', 'Give a formula for the $n$th term of this number pattern', 'Find the rule for the $n$th term of this sequence', 'Find a formula for the $n$th term of this pattern'])} $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`,
             answer: `T=${fmtRule}`,
             answerDisplay: `$T_n = ${fmtRule}$`,
             worked: `Common difference $= ${a}$, so $${eqChain('T_n', `${a}n${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`}`, fmtRule)}$`,
@@ -11128,7 +11144,12 @@ function genLinear(rng, diff, allowedOps) {
             const y = m * x + c;
             const { cStr, full } = _linEqStr(m, c);
             return {
-                clue: `Find $y$ when $x = ${x}$ for $y = ${full}$.`,
+                clue: rc(rng, [
+                    `Find $y$ when $x = ${x}$ for $y = ${full}$.`,
+                    `Substitute $x = ${x}$ into $y = ${full}$ to find $y$.`,
+                    `For the line $y = ${full}$, what is $y$ when $x = ${x}$?`,
+                    `Work out the value of $y$ when $x = ${x}$ on the line $y = ${full}$.`,
+                ]),
                 answer: String(y),
                 answerDisplay: `$y = ${y}$`,
                 worked: `$y = ${m}(${x})${cStr} = ${y}$`,
@@ -11213,7 +11234,7 @@ function genLinear(rng, diff, allowedOps) {
 
     if (op === 'gradient-two-points') {
         if (diff === 'Easy') {
-            const x1 = ri(rng, 0, 5), y1 = ri(rng, 0, 5);
+            const x1 = ri(rng, -3, 5), y1 = ri(rng, -3, 5);
             const dx = ri(rng, 1, 4);
             const m = ri(rng, 1, 4);
             const x2 = x1 + dx, y2 = y1 + m * dx;
@@ -11227,6 +11248,13 @@ function genLinear(rng, diff, allowedOps) {
                     `Determine the gradient of the line passing through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
                     `A straight line joins $(${x1}, ${y1})$ to $(${x2}, ${y2})$. Calculate its gradient.`,
                     `What is the gradient of the line joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$?`,
+                    `The points $(${x1}, ${y1})$ and $(${x2}, ${y2})$ lie on a straight line. What is its gradient?`,
+                    `Use $(${x1}, ${y1})$ and $(${x2}, ${y2})$ to find the gradient of the line joining them.`,
+                    `Rise over run: find the gradient of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `Two points on a line are $(${x1}, ${y1})$ and $(${x2}, ${y2})$. Find the gradient of the line.`,
+                    `The line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$ has what gradient?`,
+                    `Find the gradient between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+                    `State the gradient of the line joining $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                 ]),
                 answer: String(m),
                 answerDisplay: `$m = ${m}$`,
@@ -11373,7 +11401,12 @@ function genLinear(rng, diff, allowedOps) {
             const c = ri(rng, -6, 8);
             const { full } = _linEqStr(m, c);
             return {
-                clue: `What is the {{concept:y-intercept}} of the line $y = ${full}$?`,
+                clue: rc(rng, [
+                    `What is the {{concept:y-intercept}} of the line $y = ${full}$?`,
+                    `Find the $y$-intercept of the line $y = ${full}$.`,
+                    `The line $y = ${full}$ crosses the $y$-axis at what value of $y$?`,
+                    `Write down the $y$-intercept of $y = ${full}$.`,
+                ]),
                 answer: String(c),
                 answerDisplay: `$${c}$`,
                 worked: `The y-intercept is the constant term: $c = ${c}$`,
@@ -11386,7 +11419,12 @@ function genLinear(rng, diff, allowedOps) {
             const c = -m * ans;
             const { full } = _linEqStr(m, c);
             return {
-                clue: `Find the {{concept:x-intercept}} of the line $y = ${full}$.`,
+                clue: rc(rng, [
+                    `Find the {{concept:x-intercept}} of the line $y = ${full}$.`,
+                    `The line $y = ${full}$ crosses the $x$-axis at what value of $x$?`,
+                    `Find the value of $x$ where the line $y = ${full}$ meets the $x$-axis.`,
+                    `Where does $y = ${full}$ cut the $x$-axis? Give the $x$-coordinate.`,
+                ]),
                 answer: String(ans),
                 answerDisplay: `$x = ${ans}$`,
                 worked: `Set $y = 0$: $0 = ${m}x + ${c > 0 ? c : `(${c})`}$, so $x = ${ans}$`,
@@ -11400,7 +11438,11 @@ function genLinear(rng, diff, allowedOps) {
         const area = Math.abs(xInt * yInt) / 2;
         const { full } = _linEqStr(m, c);
         return {
-            clue: `The line $y = ${full}$ forms a triangle with the coordinate axes. Find the {{concept:area}} of this triangle.`,
+            clue: rc(rng, [
+                `The line $y = ${full}$ forms a triangle with the coordinate axes. Find the {{concept:area}} of this triangle.`,
+                `A line with equation $y = ${full}$ meets both axes. Find the {{concept:area}} of the triangle it makes with the coordinate axes.`,
+                `The line $y = ${full}$ cuts the axes at two points. Calculate the {{concept:area}} of the triangle formed with the origin.`,
+            ]),
             answer: String(area),
             answerDisplay: `$${area}$ square units`,
             worked: `x-intercept $= ${xInt}$, y-intercept $= ${yInt}$. Area $= \\frac{1}{2} \\times |${xInt}| \\times |${yInt}| = ${area}$`,
@@ -11450,8 +11492,15 @@ function genLinear(rng, diff, allowedOps) {
                 worked = `$d = ${sub} \\approx ${d}$`;
             }
         }
+        const ptsTxt = `$(${x1}, ${y1})$ and $(${x2}, ${y2})$`;
         return {
-            clue: `Find the distance between $(${x1}, ${y1})$ and $(${x2}, ${y2})$.${tail}`,
+            clue: diff === 'Medium' ? rc(rng, [
+                `Find the distance between ${ptsTxt}.`,
+                `Calculate the distance between ${ptsTxt}.`,
+                `What is the distance between ${ptsTxt}?`,
+                `Work out the length of the line segment joining ${ptsTxt}.`,
+                `Find the distance from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
+            ]) : `Find the distance between ${ptsTxt}.${tail}`,
             answer, answerDisplay, worked,
             diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true },
         };
