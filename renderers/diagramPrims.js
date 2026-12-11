@@ -766,7 +766,7 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
         // The distance goes on whichever side of the leg is clear of strokes and
         // labels, pushed out until its text clears the leg (LABEL_GAP); the middle
         // of the leg first, then nearer its ends.
-        const cands = sideSpots(a, b, [14, 18, 22, 26, 30, 36, 42, 48], [0.5, 0.35, 0.65, 0.2, 0.8]);
+        const cands = sideSpots(a, b, [14, 18, 22, 26, 30, 36, 42, 48, 56, 64], [0.5, 0.35, 0.65, 0.2, 0.8]);
         const at = freeSpot(cands, dl.s, 10, 'middle', obstaclesOf(items));
         items.push(text(at.x, at.y, dl.s, { size: 10, ...dl }));
     }
@@ -791,7 +791,7 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
     // Each name goes to the first clear spot on rings round its vertex, tried in
     // order of how far it lies from the direction away from the vertex's legs.
     const ring = [];
-    for (let k = 0; k < 16; k++) for (const r of [18, 24, 30, 36]) ring.push({ k, r, d: [Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)] });
+    for (let k = 0; k < 16; k++) for (const r of [18, 24, 30, 36, 42, 48]) ring.push({ k, r, d: [Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)] });
     const segsAt = (i) => {
         const out = [];
         if (i > 0) out.push([Q[i - 1], Q[i]]);
@@ -955,9 +955,18 @@ function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], 
         if (!seg) return;
         items.push(path(seg, { stroke: ln.color === 'm' ? 'm' : 'g', sw: 2.2 }));
         if (ln.label) {
-            const [ex, ey] = Math.abs(ln.m) <= 1 ? seg[1] : (ln.m > 0 ? seg[1] : seg[0]);
-            const right = ex > (f.px0 + f.px1) / 2;
-            items.push(text(ex + (right ? -4 : 4), ey + (ln.m > 0 ? 14 : -6) + i * 0, ln.label, { anchor: right ? 'end' : 'start', size: 10, bold: true, color: ln.color === 'm' ? 'm' : 'l' }));
+            // Spots along the clipped line, from its top end inwards and from its bottom end: each
+            // above the stroke first, then below. A spot must stay inside the frame's margin so the
+            // canvas does not grow; the first one that clears the strokes and labels is used.
+            const cands = [];
+            for (const t of [1, 0.85, 0.7, 0.55, 0.4, 0.15, 0]) {
+                const px = seg[0][0] + (seg[1][0] - seg[0][0]) * t, py = seg[0][1] + (seg[1][1] - seg[0][1]) * t;
+                const r = px > (f.px0 + f.px1) / 2, an = r ? 'end' : 'start', ddx = r ? -4 : 4;
+                cands.push({ x: px + ddx, y: py - 6, anchor: an }, { x: px + ddx, y: py + (ln.m > 0 ? 14 : 16), anchor: an });
+            }
+            const inFrame = cands.filter(c => c.y >= f.py0 - 12 && c.y <= f.py1 + 2);
+            const at = freeSpot(inFrame.length ? inFrame : [cands[0]], ln.label, 10, cands[0].anchor, obstaclesOf(items));
+            items.push(text(at.x, at.y, ln.label, { anchor: at.anchor, size: 10, bold: true, color: ln.color === 'm' ? 'm' : 'l' }));
         }
     });
     for (const [x, y, lb] of points) {
@@ -1517,7 +1526,6 @@ function parallelTransversalPrims({ a, angleType, labels }) {
     const tk = (x, y) => [line([x - 5, y - 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 }), line([x - 5, y + 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 })];
     const rightP1 = [xR, y1], leftP1 = [xL, y1], rightP2 = [xR, y2];
     const items = [line([xL, y1], [xR, y1], { sw: 1.8 }), line([xL, y2], [xR, y2], { sw: 1.8 }),
-        ...tk(48, y1), ...tk(54, y1), ...tk(48, y2), ...tk(54, y2),
         line(down, up, { stroke: 'l', sw: 1.6, op: 0.75 })];
     // The given angle (S1, on the top line) and the unknown (S2, on the bottom line), as arcs and label sites.
     let S1, S2;
@@ -1549,6 +1557,18 @@ function parallelTransversalPrims({ a, angleType, labels }) {
     items.push(...a1, ...a2);
     const pos1 = sector(...S1.arc), pos2 = sector(...S2.arc);
     const top = labels ? labels[0] : `${a}°`;
+    // The parallel-line ticks sit on either pair of x-positions that keeps clear of both labels:
+    // a label beside a ray can run into ticks at 48 and 54 (the left) when it sits to the left.
+    const tickSets = [[48, 54], [170, 176], [84, 90]];
+    const topText = top, lowText = labels ? labels[1] : '?';
+    const lowSize = labels ? 11 : 13;
+    const tickClear = (set) => set.every(x => [y1, y2].every(y => {
+        const boxes = [labelBox(topText, 11, pos1.x, pos1.y + 4, pos1.anchor), labelBox(lowText, lowSize, pos2.x, pos2.y + 4, pos2.anchor)];
+        const segs = [[[x - 5, y - 6], [x + 1, y]], [[x - 5, y + 6], [x + 1, y]]];
+        return !boxes.some(bx => segs.some(([u, v]) => segNearBox(bx, u, v, LABEL_GAP)));
+    }));
+    const tickX = tickSets.find(tickClear) || tickSets[0];
+    items.push(...tk(tickX[0], y1), ...tk(tickX[1], y1), ...tk(tickX[0], y2), ...tk(tickX[1], y2));
     items.push(lbl(pos1.x, pos1.y, top, { anchor: pos1.anchor }));
     items.push(labels
         ? lbl(pos2.x, pos2.y, labels[1], { anchor: pos2.anchor })
@@ -1791,7 +1811,8 @@ function semicirclePrims({ a }) {
     for (let i = 0; i <= 48; i++) { const t = Math.PI * (i / 48); arc.push([f.mapX(a * Math.cos(t)), f.mapY(a * Math.sin(t))]); }
     return fitPrims([...f.items, poly(arc, { fill: 'gtint', sw: 2 }),
         circle(f.mapX(-a), f.mapY(0), 2.6, { fill: 'm', stroke: 'm', sw: 0 }), circle(f.mapX(a), f.mapY(0), 2.6, { fill: 'm', stroke: 'm', sw: 0 }),
-        text(f.mapX(0), f.mapY(a) - 5, `r = ${a}`, { size: 9, op: 0.8 })], 4);
+        // Beside the y-axis, which runs through the centre x: a centred label sat on it.
+        text(f.mapX(0) + 4, f.mapY(a) - 7, `r = ${a}`, { size: 9, op: 0.8, anchor: 'start' })], 4);
 }
 
 // diagram: { type:'hyperbola', a, h, k } — y = a/(x − h) + k with dashed asymptotes
@@ -1883,13 +1904,13 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] },
     };
     const dO = clearDir(-1, 12);
     items.push(text(cx + dO[0] * 12, cy + dO[1] * 12 + 4, 'O', { size: 10 }));
-    const taken = [[cx + dO[0] * 12, cy + dO[1] * 12]];   // label centres, for the angle labels
+    const taken = [[cx + dO[0] * 12, cy + dO[1] * 12, 'O']];   // label centres and text, for the angle labels
     pts.forEach((p, i) => {
         const [px, py] = P(i);
         items.push(circle(px, py, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
         if (!p.n) return;
         const d = clearDir(i, 14);
-        taken.push([px + d[0] * 14, py + d[1] * 14]);
+        taken.push([px + d[0] * 14, py + d[1] * 14, p.n]);
         items.push(lbl(px + d[0] * 14, py + d[1] * 14 + 4, p.n, { size: 11 }));
     });
     for (const a of angles) {
@@ -1905,9 +1926,11 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] },
         const miss = String(a.v).includes('?');
         const perp = [-b[1], b[0]];
         let best = null, bestS = -Infinity;
-        for (const s of [24, 28, 32, -24]) for (const t of [0, 7, -7]) {
+        for (const s of [24, 28, 32, 20, 16, 36, -24, -32, -16]) for (const t of [0, 7, -7, 12, -12]) {
             const q = [V[0] + b[0] * s + perp[0] * t, V[1] + b[1] * s + perp[1] * t];
-            const crowded = taken.some(([x, y]) => Math.hypot(x - q[0], y - q[1]) < 14);
+            // Crowded: the text box would meet a vertex name or the centre label (sizes from their length).
+            const wq = (String(a.v).length * 11 * 0.55) / 2;
+            const crowded = taken.some(([x, y, t]) => Math.abs(x - q[0]) < wq + (String(t || '').length * 11 * 0.55) / 2 + 2 && Math.abs(y - q[1]) < 12);
             const sc = clearance(q) - (s < 0 ? 3 : 0) - Math.abs(t) * 0.1 - (crowded ? 50 : 0);
             if (sc > bestS) { bestS = sc; best = q; }
         }
