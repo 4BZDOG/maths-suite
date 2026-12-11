@@ -484,7 +484,7 @@ function twoPointsHard(rng) {
     const p = { x1, y1: m * x1 + c, x2, y2: m * x2 + c, xp };
     const ans = m * xp + c;
     return num(rc(rng, TWO_POINT_STEM)(p), ans, `$${ans}$`,
-        `The gradient is $\\frac{${p.y2} - ${p.y1}}{${x2} - ${x1}} = ${m}$, so $c = ${p.y1} - ${m}(${x1}) = ${c}$ and $y = ${m}(${xp}) + ${c} = ${ans}$.`);
+        `The gradient is $\\frac{${p.y2} - ${p.y1}}{${x2} - ${x1}} = ${m}$, so $c = ${p.y1} - ${m}(${x1}) = ${c}$ and $y = ${m}(${xp})${c ? ` + ${c}` : ''} = ${ans}$.`);
 }
 
 // Hard: why an extrapolation is unreliable.
