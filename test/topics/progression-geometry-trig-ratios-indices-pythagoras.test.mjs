@@ -67,7 +67,7 @@ test('Geometry composite-volume: Easy adds the two prisms; Hard recovers the mis
         } else if ((v = c.match(/volume of two joined prisms is \$(\d+)\$ m³\. Prism A has dimensions \$(\d+)\$ m by \$(\d+)\$ m by \$(\d+)\$ m\. Prism B has length \$(\d+)\$ m and width \$(\d+)\$ m/))) {
             v = { total: +v[1], l1: +v[2], w1: +v[3], h1: +v[4], l2: +v[5], w2: +v[6] };
             hardKinds.add('by-by');
-        } else if ((v = c.match(/volume \$(\d+)\$ m³\. The first prism is \$(\d+)\\times(\d+)\\times(\d+)\$ m and the second has a \$(\d+)\\times(\d+)\$ m base/))) {
+        } else if ((v = c.match(/volume \$(\d+)\$ m³\. The first prism is \$(\d+)\\times(\d+)\\times(\d+)\$ m and the second has an? \$(\d+)\\times(\d+)\$ m base/))) {
             v = { total: +v[1], l1: +v[2], w1: +v[3], h1: +v[4], l2: +v[5], w2: +v[6] };
             hardKinds.add('times');
         } else assert.fail(`${L}: unrecognised Hard composite clue`);
