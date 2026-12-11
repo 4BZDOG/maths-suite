@@ -257,7 +257,7 @@ const VERIFY = {
     },
     'Percentages/fdp-convert-order': (q) => {
         if (q.clue.startsWith('Write in ascending order')) return checkFormOrder(q);
-        if (/(?:as|to) a percentage/.test(q.clue)) {
+        if (/(?:as|to) a percentage|^What percentage is/.test(q.clue)) {
             const v = formVal(`$${spans(q.clue)[0]}$`) * 100;
             assert.ok(near(Number(q.answer), Math.round(v * 1e6) / 1e6, 1e-6), `to percentage: "${q.clue}"`);
             return;

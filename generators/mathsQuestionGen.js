@@ -2353,6 +2353,9 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
                 `A $\\$${wholeUp}$ item is marked up by $${pctUp}\\%$. Find the new price.`,
                 `Increase $\\$${wholeUp}$ by $${pctUp}\\%$.`,
                 `A price of $\\$${wholeUp}$ rises by $${pctUp}\\%$. What is the new price?`,
+                `A $\\$${wholeUp}$ item is marked up by $${pctUp}\\%$. What is its new price?`,
+                `An item costing $\\$${wholeUp}$ is marked up by $${pctUp}\\%$. Find its new price.`,
+                `Increase the price of $\\$${wholeUp}$ by $${pctUp}\\%$. What is the new price?`,
             ]);
             const incAmt = Math.round(wholeUp * pctUp / 100);
             return { clue: phUp, answer: String(incAns), answerDisplay: `$${money(incAns)}`, worked: `$${wholeUp} + ${incAmt} = ${incAns}$` };
@@ -2365,6 +2368,9 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             `A $\\$${wholeD}$ item is reduced by $${pctD}\\%$. Find the {{concept:sale price}}.`,
             `Calculate the price after a $${pctD}\\%$ discount on $\\$${wholeD}$.`,
             `A discount of $${pctD}\\%$ is applied to $\\$${wholeD}$. What is the final price?`,
+            `A $\\$${wholeD}$ item is reduced by $${pctD}\\%$. What is its sale price?`,
+            `A $\\$${wholeD}$ item is discounted by $${pctD}\\%$. Find the {{concept:sale price}}.`,
+            `Reduce $\\$${wholeD}$ by $${pctD}\\%$. What is the sale price?`,
         ]);
         const discAmtE = Math.round(wholeD * pctD / 100);
         return { clue: phD, answer: String(saleAns), answerDisplay: `$${money(saleAns)}`, worked: `$${wholeD} - ${discAmtE} = ${saleAns}$` };
@@ -2490,6 +2496,8 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const clue = rc(rng, [
                 `Find $${a}\\%$ of $${b}\\%$ of $${N}$`,
                 `Calculate $${a}\\%$ of $${b}\\%$ of $${N}$`,
+                `Work out $${a}\\%$ of $${b}\\%$ of $${N}$`,
+                `Find the value of $${a}\\%$ of $${b}\\%$ of $${N}$`,
             ]);
             return { clue, answer: String(ans), worked: `$\\frac{${b}}{100} \\times ${N} = ${mid}$, then $\\frac{${a}}{100} \\times ${mid} = ${ans}$` };
         }
@@ -2502,6 +2510,8 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const clue = rc(rng, [
                 `Which is greater: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the greater amount.`,
                 `Find the larger amount, $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$.`,
+                `Which amount is larger: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the larger amount.`,
+                `Give the greater of these two amounts: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$.`,
             ]);
             return { clue, answer: String(vG), worked: `$\\frac{${pG}}{100} \\times ${wG} = ${vG}$` };
         }
@@ -2511,6 +2521,7 @@ function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const clue = rc(rng, [
                 `Sam says $${p}\\%$ of $${w}$ is $${w / 10}$. Explain his error, then find the correct value.`,
                 `Sam works out $${p}\\%$ of $${w}$ as $${w / 10}$. Explain the mistake and give the correct value.`,
+                `Sam finds $${p}\\%$ of $${w}$ to be $${w / 10}$. Explain his error, then find the correct value.`,
             ]);
             return { clue, answer: String(ans), worked: `Sam found $10\\%$ of $${w}$ instead: $\\frac{${p}}{100} \\times ${w} = ${ans}$` };
         }
