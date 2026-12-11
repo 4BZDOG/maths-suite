@@ -858,23 +858,75 @@ function clipSeg(x1, y1, x2, y2, xl, yt, xr, yb) {
 
 // Equal-scale Cartesian plane with a unit grid, axes through the origin and
 // integer tick labels. Returns items + mappers.
-function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery }) {
+function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery, lines = [] }) {
     const m = 14;
-    const sc = Math.min((W - 2 * m) / (xMax - xMin), (H - 2 * m) / (yMax - yMin));
+    // 8 px are kept free above and below the plot for the edge numbers.
+    const sc = Math.min((W - 2 * m) / (xMax - xMin), (H - 2 * m - 8) / (yMax - yMin));
     const dw = (xMax - xMin) * sc, dh = (yMax - yMin) * sc;
-    const px0 = m + (W - 2 * m - dw) / 2, py0 = m + (H - 2 * m - dh) / 2;
+    const px0 = m + (W - 2 * m - dw) / 2, py0 = m + 4 + (H - 2 * m - 8 - dh) / 2;
     const px1 = px0 + dw, py1 = py0 + dh;
     const X = (v) => px0 + (v - xMin) * sc, Y = (v) => py1 - (v - yMin) * sc;
     const span = Math.max(xMax - xMin, yMax - yMin);
     const lab = labelEvery || (span <= 14 ? 1 : span <= 28 ? 2 : 5);
-    const items = [poly([[px0, py0], [px1, py0], [px1, py1], [px0, py1]], { fill: 'none', stroke: 'f', sw: 1 })];
-    for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0) items.push(line([X(v), py0], [X(v), py1], { stroke: 'f', sw: v % lab === 0 ? 0.9 : 0.5 }));
-    for (let v = Math.ceil(yMin); v <= yMax; v++) if (v !== 0) items.push(line([px0, Y(v)], [px1, Y(v)], { stroke: 'f', sw: v % lab === 0 ? 0.9 : 0.5 }));
     // An axis is drawn (with its arrow and name) only where it really passes through 0.
     // When (0, 0) is off the grid, the plot's border is not an axis: it stays a plain frame,
     // so it is never mistaken for one.
     const hasXAxis = yMin <= 0 && yMax >= 0, hasYAxis = xMin <= 0 && xMax >= 0;
     const ax = hasYAxis ? X(0) : px0, ay = hasXAxis ? Y(0) : py1;
+
+    // Number labels first. A grid line must not run through a number, so each grid
+    // line is cut where a number sits. A number on a window edge moves just inside
+    // (x) or just outside (y) the frame, so no frame edge runs through it.
+    const ink = (s, size, x, y, anchor) => {
+        const w = String(s).length * size * 0.56;
+        const x0 = anchor === 'end' ? x - w : anchor === 'start' ? x : x - w / 2;
+        return { x0, x1: x0 + w, y0: y - size * 0.72, y1: y };
+    };
+    // The plotted lines, sampled finely, so a number is never placed where a line crosses it.
+    const plotted = [];
+    for (const ln of lines) for (let i = 0; i <= 240; i++) {
+        const x = xMin + (xMax - xMin) * (i / 240);
+        plotted.push([X(x), Y(ln.m * x + ln.c)]);
+    }
+    const crossesLine = (b) => plotted.some(([px, py]) => px > b.x0 - 2 && px < b.x1 + 2 && py > b.y0 - 2 && py < b.y1 + 2);
+    // The first candidate spot that no plotted line crosses; the first one when none is clear.
+    const pickSpot = (cands) => cands.find(c => !crossesLine(c.box)) || cands[0];
+    const xTicks = [], yTicks = [];
+    for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0 && v % lab === 0) {
+        const anchor = Math.abs(v - xMin) < 1e-9 ? 'start' : Math.abs(v - xMax) < 1e-9 ? 'end' : 'middle';
+        const at = (y) => {
+            const x = anchor === 'start' ? X(v) + 2 : anchor === 'end' ? X(v) - 2 : X(v);
+            return { s: String(v), x, y, anchor, box: ink(String(v), 8.5, x, y, anchor) };
+        };
+        xTicks.push(pickSpot([at(ay + 11), at(ay - 5)]));   // below the x-axis, else above it
+    }
+    for (let v = Math.ceil(yMin); v <= yMax; v++) if (v !== 0 && v % lab === 0) {
+        const y = Math.abs(v - yMax) < 1e-9 ? Y(v) - 1.5 : Math.abs(v - yMin) < 1e-9 ? Y(v) + 8 : Y(v) + 3;
+        const at = (x, anchor) => ({ s: String(v), x, y, anchor, box: ink(String(v), 8.5, x, y, anchor) });
+        yTicks.push(pickSpot([at(ax - 4, 'end'), at(ax + 4, 'start')]));   // left of the y-axis, else right of it
+    }
+    // The parts of [a0, a1] that no cut covers.
+    const keepOutside = (a0, a1, cuts) => {
+        const out = []; let from = a0;
+        for (const [c0, c1] of cuts.sort((p, q) => p[0] - q[0])) {
+            if (c0 > from) out.push([from, Math.min(c0, a1)]);
+            from = Math.max(from, c1);
+        }
+        if (from < a1) out.push([from, a1]);
+        return out.filter(([p, q]) => q - p > 0.01);
+    };
+
+    // Every number's box, for both kinds of grid line.
+    const numbers = [...xTicks, ...yTicks].map(t => t.box);
+    const items = [poly([[px0, py0], [px1, py0], [px1, py1], [px0, py1]], { fill: 'none', stroke: 'f', sw: 1 })];
+    for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0) {
+        const cuts = numbers.filter(b => b.x0 < X(v) && X(v) < b.x1).map(b => [b.y0 - 1, b.y1 + 1]);
+        for (const [y0, y1] of keepOutside(py0, py1, cuts)) items.push(line([X(v), y0], [X(v), y1], { stroke: 'f', sw: v % lab === 0 ? 0.9 : 0.5 }));
+    }
+    for (let v = Math.ceil(yMin); v <= yMax; v++) if (v !== 0) {
+        const cuts = numbers.filter(b => b.y0 < Y(v) && Y(v) < b.y1).map(b => [b.x0 - 1, b.x1 + 1]);
+        for (const [x0, x1] of keepOutside(px0, px1, cuts)) items.push(line([x0, Y(v)], [x1, Y(v)], { stroke: 'f', sw: v % lab === 0 ? 0.9 : 0.5 }));
+    }
     if (hasXAxis) {
         items.push(line([px0, ay], [px1, ay], { stroke: 'l', sw: 1.4, op: 0.85 }));
         items.push(poly([[px1 + 1, ay], [px1 - 5, ay - 3], [px1 - 5, ay + 3]], { fill: 'l', stroke: 'l', sw: 0.5 }));
@@ -885,15 +937,15 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery }) {
         items.push(poly([[ax, py0 - 1], [ax - 3, py0 + 5], [ax + 3, py0 + 5]], { fill: 'l', stroke: 'l', sw: 0.5 }));
         items.push(text(ax, py0 - 6, 'y', { size: 10, anchor: 'middle' }));      // above the top arrow
     }
-    for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0 && v % lab === 0) items.push(text(X(v), ay + 11, String(v), { size: 8.5, op: 0.85 }));
-    for (let v = Math.ceil(yMin); v <= yMax; v++) if (v !== 0 && v % lab === 0) items.push(text(ax - 4, Y(v) + 3, String(v), { size: 8.5, anchor: 'end', op: 0.85 }));
+    for (const t of xTicks) items.push(text(t.x, t.y, t.s, { size: 8.5, op: 0.85, anchor: t.anchor }));
+    for (const t of yTicks) items.push(text(t.x, t.y, t.s, { size: 8.5, op: 0.85, anchor: t.anchor }));
     return { items, X, Y, px0, px1, py0, py1, sc };
 }
 
 // diagram: { type:'line-graph', xMin,xMax,yMin,yMax, lines:[{m,c,label?,color?}], points:[[x,y,label?]], essential? }
 //   point label: undefined → none; '?' → red question mark; 'coords' → "(x, y)"; any other string as is.
 function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], points = [] }) {
-    const f = cartesian({ xMin, xMax, yMin, yMax });
+    const f = cartesian({ xMin, xMax, yMin, yMax, lines });
     const items = [...f.items];
     lines.forEach((ln, i) => {
         const seg = clipSeg(f.X(xMin), f.Y(ln.m * xMin + ln.c), f.X(xMax), f.Y(ln.m * xMax + ln.c), f.px0, f.py0, f.px1, f.py1);
@@ -1550,12 +1602,81 @@ function eqFrame(xMin, xMax, yMin, yMax, VW, VH, m = 16) {
     return { items, mapX, mapY, L, T, R, Bm, unit };
 }
 
+// A thin grid line (the zero axes are drawn at 1.2, so they are not grid).
+const isGridLine = it => it.t === 'path' && (it.stroke === 'l' || it.stroke === 'f') && it.sw < 1 && it.pts && it.pts.length === 2;
+// Whether segment (a → b) passes through rectangle r (Liang–Barsky, edges count as hits).
+function segHitsRect([ax, ay], [bx, by], r) {
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    const p = [-dx, dx, -dy, dy], q = [ax - r.x0, r.x1 - ax, ay - r.y0, r.y1 - ay];
+    for (let i = 0; i < 4; i++) {
+        if (p[i] === 0) { if (q[i] < 0) return false; continue; }
+        const t = q[i] / p[i];
+        if (p[i] < 0) { if (t > t1) return false; t0 = Math.max(t0, t); }
+        else { if (t < t0) return false; t1 = Math.min(t1, t); }
+    }
+    return true;
+}
+// Distances from (cx, cy) to the nearest and farthest points of rectangle r.
+function distRange(cx, cy, r) {
+    const nx = Math.max(r.x0, Math.min(cx, r.x1)), ny = Math.max(r.y0, Math.min(cy, r.y1));
+    const far = Math.max(...[[r.x0, r.y0], [r.x0, r.y1], [r.x1, r.y0], [r.x1, r.y1]].map(([x, y]) => Math.hypot(cx - x, cy - y)));
+    return { near: Math.hypot(cx - nx, cy - ny), far };
+}
+// Whether a drawn stroke (path, polygon outline or circle outline) passes through rectangle r.
+function strokeHitsRect(it, r) {
+    if (it.t === 'circle') {
+        // The outline is crossed when the rectangle reaches both inside and outside the circle.
+        // A 0.6 band allows for the drawn outline being a polygon inside the circle.
+        const d = distRange(it.cx, it.cy, r);
+        return d.near <= it.r + 0.6 && it.r - 0.6 <= d.far;
+    }
+    const pts = it.pts || [];
+    if (it.t !== 'path' && it.t !== 'poly') return false;
+    for (let i = 0; i + 1 < pts.length; i++) if (segHitsRect(pts[i], pts[i + 1], r)) return true;
+    return it.t === 'poly' && pts.length > 2 && segHitsRect(pts[pts.length - 1], pts[0], r);
+}
+// Cuts every grid line where it crosses a label box (padded by 1), so no grid line runs through a label.
+function knockOutGrid(items, boxes) {
+    const keep = (lo, hi, c0, c1) => {
+        const parts = [];
+        if (c0 > lo) parts.push([lo, Math.min(c0, hi)]);
+        if (c1 < hi) parts.push([Math.max(c1, lo), hi]);
+        return parts.filter(([p, q]) => q - p > 0.01);
+    };
+    let out = items;
+    for (const b of boxes) {
+        out = out.flatMap(it => {
+            if (!isGridLine(it)) return [it];
+            const [[ax, ay], [bx, by]] = it.pts;
+            if (ax === bx) {
+                if (ax <= b.x0 - 1 || ax >= b.x1 + 1) return [it];
+                return keep(Math.min(ay, by), Math.max(ay, by), b.y0 - 1, b.y1 + 1).map(([p, q]) => ({ ...it, pts: [[ax, p], [ax, q]] }));
+            }
+            if (ay === by) {
+                if (ay <= b.y0 - 1 || ay >= b.y1 + 1) return [it];
+                return keep(Math.min(ax, bx), Math.max(ax, bx), b.x0 - 1, b.x1 + 1).map(([p, q]) => ({ ...it, pts: [[p, ay], [q, ay]] }));
+            }
+            return [it];
+        });
+    }
+    return out;
+}
+
 // diagram: { type:'number-plane', pts:[[x1,y1],[x2,y2]], line?, mid?, tri? }
-function numberPlanePrims({ pts, line: showLine, mid, tri }) {
+// A point's label has no clear place in the window: the window grows by a little more
+// padding and the plot is drawn again.
+function numberPlanePrims(d) {
+    for (let grow = 0.18; ; grow += 0.12) {
+        const r = plotNumberPlane(d, grow);
+        if (r.clear || grow > 0.8) return r.prims;
+    }
+}
+function plotNumberPlane({ pts, line: showLine, mid, tri }, grow) {
     const VW = 178, VH = 150;
     let xMin = Math.min(...pts.map(p => p[0])), xMax = Math.max(...pts.map(p => p[0]));
     let yMin = Math.min(...pts.map(p => p[1])), yMax = Math.max(...pts.map(p => p[1]));
-    const padX = Math.max(1, (xMax - xMin) * 0.18), padY = Math.max(1, (yMax - yMin) * 0.18);
+    const padX = Math.max(1, (xMax - xMin) * grow), padY = Math.max(1, (yMax - yMin) * grow);
     xMin -= padX; xMax += padX; yMin -= padY; yMax += padY;
     // A very narrow (or very flat) window leaves no room for the point labels
     // inside the frame, so they collide with the axis titles. Widen the short
@@ -1572,35 +1693,49 @@ function numberPlanePrims({ pts, line: showLine, mid, tri }) {
     if (tri && two) items.push(poly([[mapX(0), mapY(0)], [mapX(pts[0][0]), mapY(pts[0][1])], [mapX(pts[1][0]), mapY(pts[1][1])]], { fill: 'gtint', stroke: 'none', sw: 0 }));
     if (showLine && two) items.push(line([mapX(pts[0][0]), mapY(pts[0][1])], [mapX(pts[1][0]), mapY(pts[1][1])], { sw: 2 }));
     if (mid && two) items.push(circle(mapX((pts[0][0] + pts[1][0]) / 2), mapY((pts[0][1] + pts[1][1]) / 2), 3, { fill: 'white', sw: 1.6 }));
+    // Axes, the frame, the drawn line and every point's dot are obstacles for a label.
+    // Grid lines are not: each label cuts them instead (knockOutGrid), so the grid stays
+    // whole apart from a gap where a label sits.
+    const obstacles = items.filter(it => !isGridLine(it));
+    const dotCentres = pts.map(([px, py]) => [mapX(px), mapY(py)]);
+    const labelBoxes = [];
+    let clear = true;
+    const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     pts.forEach(([px, py], i) => {
         const dx = mapX(px), dy = mapY(py), other = pts[1 - i] || pts[0];
         const ox = mapX(other[0]), oy = mapY(other[1]);
         const label = `(${px}, ${py})`, wPx = label.length * 5.2;
         const awayX = dx >= ox ? 1 : -1, awayY = dy <= oy ? -1 : 1;
-        const hitsSeg = (x0, y0, x1, y1) => {
-            if (!(showLine && two)) return false;
-            for (let t = 0; t <= 1; t += 0.05) {
-                const sx = dx + (ox - dx) * t, sy = dy + (oy - dy) * t;
-                if (sx > x0 - 1 && sx < x1 + 1 && sy > y0 - 1 && sy < y1 + 1) return true;
-            }
-            return false;
+        // A label at (x, y) with its box: one px of margin round the text, which is an
+        // estimate of its ink (the detector's box is the same size or smaller).
+        const at = (x, y, anchor) => {
+            const x0 = (anchor === 'start' ? x : anchor === 'end' ? x - wPx : x - wPx / 2) - 1;
+            return { x, y, anchor, box: { x0, x1: x0 + wPx + 2, y0: y - 10, y1: y + 2 } };
         };
+        const diag = (sx, sy) => at(dx + (sx > 0 ? 6 : -6), dy + (sy < 0 ? -6 : 13), sx > 0 ? 'start' : 'end');
+        // Diagonal corners first, as before; then beside the point, and above or below it.
+        const options = [
+            diag(awayX, awayY), diag(-awayX, awayY), diag(awayX, -awayY), diag(-awayX, -awayY),
+            at(dx + 6, dy + 4, 'start'), at(dx - 6, dy + 4, 'end'), at(dx, dy - 7, 'middle'), at(dx, dy + 14, 'middle'),
+        ];
         let best = null;
-        for (const [sx, sy] of [[awayX, awayY], [-awayX, awayY], [awayX, -awayY], [-awayX, -awayY]]) {
-            const x0 = sx > 0 ? dx + 5 : dx - 5 - wPx, x1 = x0 + wPx;
-            const y1 = sy < 0 ? dy - 5 : dy + 14, y0 = y1 - 10;
-            if (x0 < L + 1 || x1 > R - 1 || y0 < T || y1 > Bm) continue;
-            if (hitsSeg(x0, y0, x1, y1)) continue;
+        for (const o of options) {
+            const b = o.box;
+            if (b.x0 < L + 1 || b.x1 > R - 1 || b.y0 < T || b.y1 > Bm) continue;
+            if (obstacles.some(it => strokeHitsRect(it, b))) continue;
+            if (dotCentres.some(([x, y]) => distRange(x, y, b).near < 3.9)) continue;   // a point's dot is solid
+            if (labelBoxes.some(c => overlaps(c, b))) continue;
             // keep clear of the "x" / "y" axis titles in the plot corners
-            if (x1 > R - 14 && y1 > Bm - 12) continue;
-            if (x0 < L + 12 && y0 < T + 11) continue;
-            best = { sx, sy }; break;
+            if (b.x1 > R - 14 && b.y1 > Bm - 12) continue;
+            if (b.x0 < L + 12 && b.y0 < T + 11) continue;
+            best = o; break;
         }
-        if (!best) best = { sx: awayX, sy: awayY };
+        if (!best) { best = options[0]; clear = false; }
+        labelBoxes.push(best.box);
         items.push(circle(dx, dy, 3.4, { fill: 'm', stroke: 'm', sw: 0 }),
-            lbl(best.sx > 0 ? dx + 6 : dx - 6, best.sy < 0 ? dy - 6 : dy + 13, label, { anchor: best.sx > 0 ? 'start' : 'end', missing: true, size: 9 }));
+            lbl(best.x, best.y, label, { anchor: best.anchor, missing: true, size: 9 }));
     });
-    return fitPrims(items, 4);
+    return { prims: fitPrims(knockOutGrid(items, labelBoxes), 4), clear };
 }
 
 // diagram: { type:'rhombus'|'kite', d1, d2, missing:'area' }
@@ -1845,7 +1980,43 @@ export function preferredHeightMM(diagram, wMM, ps, base) {
 export const isPrimDiagram = (d) => !!d && d.type in BUILDERS;
 export function buildPrims(diagram) {
     const b = diagram && BUILDERS[diagram.type];
-    return b ? b(diagram) : null;
+    return b ? clearLabels(b(diagram)) : null;
+}
+
+// A label drawn over a stroke moves to the nearest clear spot, keeping its anchor, so no
+// label sits on a line. Labels already clear do not move. A spot must lie inside the
+// canvas, off every stroke and off the other labels.
+const LABEL_NUDGES = [];
+for (let d = 2; d <= 18; d += 2) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) LABEL_NUDGES.push([ux * d, uy * d]);
+function clearLabels(prims) {
+    if (!prims || !prims.items) return prims;
+    let items = prims.items;
+    const isStroke = it => it.t === 'path' || it.t === 'poly' || it.t === 'circle';
+    const boxOf = (it, x = it.x, y = it.y) => {
+        const w = String(it.s).length * it.size * 0.5;
+        const x0 = it.anchor === 'end' ? x - w : it.anchor === 'start' ? x : x - w / 2;
+        return { x0, x1: x0 + w, y0: y - it.size * 0.72, y1: y };
+    };
+    const hits = (b, list) => list.some(s => strokeHitsRect(s, { x0: b.x0 + 0.5, y0: b.y0 + 0.5, x1: b.x1 - 0.5, y1: b.y1 - 0.5 }));
+    const inCanvas = b => b.x0 >= 0 && b.y0 >= 0 && b.x1 <= (prims.w ?? Infinity) && b.y1 <= (prims.h ?? Infinity);
+    const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    const grow = (b, m) => ({ x0: b.x0 - m, x1: b.x1 + m, y0: b.y0 - m, y1: b.y1 + m });
+    const texts = items.filter(it => it.t === 'text' && it.size && it.s != null);
+    for (const it of texts) {
+        if (!hits(boxOf(it), items.filter(isStroke))) continue;
+        // Grid lines are not obstacles here: where a label lands, they are cut (knockOutGrid).
+        const obstacles = items.filter(s => isStroke(s) && !isGridLine(s));
+        const others = texts.filter(o => o !== it).map(o => boxOf(o));
+        for (const [dx, dy] of [[0, 0], ...LABEL_NUDGES]) {
+            const b = boxOf(it, it.x + dx, it.y + dy);
+            if (!inCanvas(b) || hits(b, obstacles) || others.some(o => overlaps(grow(o, 1), grow(b, 1)))) continue;
+            it.x += dx; it.y += dy;
+            items = knockOutGrid(items, [b]);
+            break;
+        }
+    }
+    prims.items = items;
+    return prims;
 }
 
 // ─── SVG adapter ─────────────────────────────────────────────────────────────
