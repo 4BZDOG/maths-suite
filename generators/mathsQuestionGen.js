@@ -4194,6 +4194,12 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Find the GST-inclusive price of an item costing $\\$${price}$ before GST is added.`,
                 `What is the total cost of a $\\$${price}$ item after adding $10\\%$ GST?`,
                 `Add $10\\%$ GST to $\\$${price}$. What is the final price?`,
+                `Find the total price of a $\\$${price}$ item once $10\\%$ GST has been added.`,
+                `What does a $\\$${price}$ item cost including $10\\%$ GST?`,
+                `Work out the price of an item priced at $\\$${price}$ before GST, once $10\\%$ GST is added.`,
+                `Find the final price after $10\\%$ GST is charged on $\\$${price}$.`,
+                `A shop adds $10\\%$ GST to a $\\$${price}$ order. What is the total to pay?`,
+                `Calculate the amount to pay for a $\\$${price}$ purchase after $10\\%$ GST is added.`,
             ]);
             const gstTotal = round(price * 1.1, 2);
             return { clue: ph, answer: String(gstTotal), answerDisplay: `$${money(gstTotal)}`, worked: `$\\$${price} \\times 1.1 = \\$${gstTotal}$` };
@@ -4244,6 +4250,12 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Find the selling price: cost $\\$${cost}$, mark-up $${pctProfit}\\%$ on cost`,
                 `An item costs $\\$${cost}$. Calculate the selling price after a $${pctProfit}\\%$ mark-up on cost.`,
                 `Determine the selling price of a $\\$${cost}$ item marked up by $${pctProfit}\\%$ on cost.`,
+                `Find the selling price of a $\\$${cost}$ item after a $${pctProfit}\\%$ mark-up is added to its cost.`,
+                `Calculate the selling price when a $${pctProfit}\\%$ mark-up on cost is added to a cost price of $\\$${cost}$.`,
+                `A trader's cost price is $\\$${cost}$. Working out a $${pctProfit}\\%$ mark-up on cost gives the selling price. What is it?`,
+                `Find the selling price after a $${pctProfit}\\%$ mark-up on a cost price of $\\$${cost}$.`,
+                `Apply a mark-up of $${pctProfit}\\%$ on cost to a $\\$${cost}$ cost price. What is the selling price?`,
+                `A product cost $\\$${cost}$ to buy. It is sold at a $${pctProfit}\\%$ mark-up on cost. Find the selling price.`,
             ]);
             return { clue: ph, answer: String(sell), answerDisplay: `$${money(sell)}`, worked: `$\\$${cost} \\times ${1 + pctProfit / 100} = \\$${sell}$` };
         }
@@ -4312,6 +4324,12 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `An item costs $\\$${gstInclusive}$ including $10\\%$ GST. Find the {{concept:pre-GST}} price.`,
             `Work out the price {{constraint:before}} GST of an item costing $\\$${gstInclusive}$ including $10\\%$ GST.`,
             `What is the pre-GST price of an item that costs $\\$${gstInclusive}$ including $10\\%$ GST?`,
+            `Find the pre-GST price of an item that costs $\\$${gstInclusive}$ with $10\\%$ GST included.`,
+            `An invoice totals $\\$${gstInclusive}$ with $10\\%$ GST included. What is the pre-GST amount?`,
+            `Remove the $10\\%$ GST from $\\$${gstInclusive}$ to find the pre-GST price.`,
+            `A shop displays $\\$${gstInclusive}$ for an item with $10\\%$ GST included. Find its pre-GST price.`,
+            `Find the pre-GST price of a product, if its GST-inclusive price is $\\$${gstInclusive}$.`,
+            `The total cost of a service, with $10\\%$ GST included, is $\\$${gstInclusive}$. Find the pre-GST cost.`,
         ]);
         return { clue: ph3, answer: String(preGst), answerDisplay: `$${money(preGst)}`, worked: `$\\$${gstInclusive} \\div 1.1 = \\$${preGst}$` };
     }
@@ -4365,6 +4383,11 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `A shop buys an item for $\\$${cost}$ and sells it for $\\$${sell}$. Calculate the profit percentage.`,
             `A shopkeeper pays $\\$${cost}$ for an item and sells it for $\\$${sell}$. Find the {{concept:percentage profit}}.`,
             `What is the {{concept:percentage profit}} on an item bought for $\\$${cost}$ and sold for $\\$${sell}$?`,
+            `An item bought for $\\$${cost}$ is sold for $\\$${sell}$. What percentage profit was made on the cost?`,
+            `Calculate the percentage profit on cost when a $\\$${cost}$ item is sold for $\\$${sell}$.`,
+            `A $\\$${cost}$ cost price and a $\\$${sell}$ selling price give what percentage profit?`,
+            `What percentage profit does a trader make, selling an item for $\\$${sell}$ after buying it for $\\$${cost}$?`,
+            `Find the percentage profit on an item whose cost price is $\\$${cost}$ and whose selling price is $\\$${sell}$.`,
         ]);
         return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\text{Profit} = \\$${sell} - \\$${cost} = \\$${sell - cost}$. $\\frac{${sell - cost}}{${cost}} \\times 100 = ${pct}\\%$` };
     }
