@@ -20,7 +20,7 @@ import { exportPDF } from './pdf/pdfExport.js';
 
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions } from './generators/mathsQuestionGen.js';
-import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic } from './generators/subOps.js';
+import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic, isReviewOp } from './generators/subOps.js';
 import { openModal, closeModal } from './ui/modal.js';
 import { setupSidebarResize, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
 import { toggleDarkMode } from './ui/darkMode.js';
@@ -728,9 +728,11 @@ function refreshAutoTitles() {
     if (!titleEl || !subEl) return false;
     const s = state.settings;
     const topics = getActiveTopics();
-    const subOpLabels = topics.flatMap(t => _effectiveSubOpKeys(t)
-        .map(k => SUB_OPS[t]?.find(op => op.key === k)?.label)
+    const tickedOps = topics.flatMap(t => _effectiveSubOpKeys(t)
+        .map(k => SUB_OPS[t]?.find(op => op.key === k))
         .filter(Boolean));
+    const subOpLabels = tickedOps.map(op => op.label);
+    const reviewOnly = tickedOps.length > 0 && tickedOps.every(op => isReviewOp(op, state.stage));
     let changed = false;
     if (isAutomatic(titleEl.value, s.titleAutoValue, LEGACY_TITLE)) {
         const next = autoTitle(topics);
@@ -739,7 +741,7 @@ function refreshAutoTitles() {
         s.titleAutoValue = next;
     }
     if (isAutomatic(subEl.value, s.subAutoValue, LEGACY_SUBTITLE)) {
-        const next = autoSubtitle({ stage: state.stage, includePath: state.includePath, subOpLabels });
+        const next = autoSubtitle({ stage: state.stage, includePath: state.includePath, subOpLabels, reviewOnly });
         if (subEl.value !== next || s.subAutoValue !== next) changed = true;
         subEl.value = next;
         s.subAutoValue = next;

@@ -131,10 +131,13 @@ export function autoTitle(topics) {
 
 /**
  * Subtitle from the stage, the Path switch and the selected sub-op labels.
- * @param {{ stage: string, includePath?: boolean, subOpLabels?: string[] }} o
+ * `reviewOnly` is set when every ticked skill is a Stage 4 review skill shown
+ * in Stage 5: the subtitle then names the content ("Stage 4 review"), not the
+ * Stage 5 the sheet is generated under.
+ * @param {{ stage: string, includePath?: boolean, subOpLabels?: string[], reviewOnly?: boolean }} o
  */
-export function autoSubtitle({ stage, includePath = false, subOpLabels = [] }) {
-    const stageLabel = includePath ? `${stage} Path` : stage;
+export function autoSubtitle({ stage, includePath = false, subOpLabels = [], reviewOnly = false }) {
+    const stageLabel = reviewOnly ? 'Stage 4 review' : includePath ? `${stage} Path` : stage;
     const skills = [...new Set(subOpLabels.map(friendlySubOpName))].map(lowerFirstWord);
     if (skills.length === 0) return stageLabel;
     if (skills.length > MAX_SUB_SKILLS) return `${stageLabel} · Mixed skills`;

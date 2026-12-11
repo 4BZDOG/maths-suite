@@ -1296,13 +1296,6 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         seed = exportBase + i * 1_000_000;
         sets = makeSets(cfg, seed, env.usedKeys);
     }
-    // Every question printed so far in this export: later sets avoid repeating them.
-    for (const k of ['easy', 'medium', 'hard']) {
-        for (const q of sets?.[k] || []) {
-            const rk = repeatKey({ clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, diagram: q.diagram });
-            if (rk != null) env.usedKeys.add(rk);
-        }
-    }
     const exportId = makeExportId(seed);
     if (!sets) return;
 
@@ -1391,6 +1384,16 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
                 Hard:   startNumFor('hard'),
             };
             drawKeyPage(ctx, keySets, sy, ps, exportId, keyStartNums);
+        }
+    }
+
+    // Every question this set prints so far in the export: later sets avoid repeating
+    // them. Questions that overflow the page cap are never printed, so they stay free.
+    for (const k of ['easy', 'medium', 'hard']) {
+        const shown = (sets?.[k] || []).slice(0, visibleCounts[k] ?? (sets?.[k] || []).length);
+        for (const q of shown) {
+            const rk = repeatKey({ clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, diagram: q.diagram });
+            if (rk != null) env.usedKeys.add(rk);
         }
     }
 
