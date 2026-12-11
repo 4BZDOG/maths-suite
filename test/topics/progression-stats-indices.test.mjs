@@ -117,6 +117,16 @@ function checkStem(q, diff) {
         assert.equal(a, sub[sub.length - 1] - sub[0], L);
         return 'rangeAtLeast';
     }
+    m = c.match(/Add the number of data values that are at least \$(\d+)\$ and the \*median\* of those values/);
+    if (m) {
+        // Two steps: count the values from T upwards, then add the median of those values.
+        const sub = vals.filter(v => v >= Number(m[1]));
+        assert.ok(sub.length >= 3, L);
+        const k = sub.length;
+        const med = k % 2 ? sub[(k - 1) / 2] : (sub[k / 2 - 1] + sub[k / 2]) / 2;
+        assert.equal(a, k + med, L);
+        return 'atLeastMedian';
+    }
     if (/Add the \*mode\* and the \*median\*/.test(c)) {
         const mo = modeOf(vals);
         assert.notEqual(mo, null, `${L}: mode not unique`);
@@ -357,7 +367,7 @@ test('Statistics / stem-leaf: Easy one read-off, Medium standard summary, Hard f
         expected: {
             Easy: ['count', 'min', 'max'],
             Medium: ['median', 'range', 'mode'],
-            Hard: ['atLeast', 'rangeAtLeast', 'modeMedian'],
+            Hard: ['atLeastMedian', 'rangeAtLeast', 'modeMedian'],
         },
     });
 });

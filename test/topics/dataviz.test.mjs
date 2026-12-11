@@ -101,7 +101,7 @@ test('DataViz: recomputed answers match the generator', () => {
                     checked++; continue;
                 }
                 if (/Classify the data/.test(c)) {
-                    assert.ok(['categorical', 'numerical'].includes(answerWord(q)), L);
+                    assert.ok(['categorical', 'numerical', 'discrete', 'continuous'].includes(answerWord(q)), L);
                     checked++; continue;
                 }
             }
