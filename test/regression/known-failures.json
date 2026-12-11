@@ -18,6 +18,6 @@
   },
   {
     "check": "label-on-line",
-    "issue": "Diagram labels sit on a stroke. Cleared so far: line-graph and number-plane tick and point labels, circle radius labels, hyperbola and composite-prism labels. Still open: bearing 'Start' and town labels, circle-theorem and parallel-transversal angle labels, and a few coord-circle and sector labels."
+    "issue": "Diagram labels sit on a stroke. Cleared: line-graph and number-plane tick and point labels, circle radius labels, hyperbola and composite-prism labels, bearing names and distances, circle-theorem angle labels, parallel-transversal labels and ticks, the semicircle radius label and line-graph end labels. Still open: sector radius labels (r = 11 cm), a few coord-circle and number-plane point labels, two parallel-transversal labels, and one line-graph point label."
   }
 ]
