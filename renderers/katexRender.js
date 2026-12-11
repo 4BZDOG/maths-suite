@@ -27,6 +27,22 @@ const _GLUE_MAX_CHARS = 20;
  * output is an inline box, so the browser may otherwise break between it and
  * a "," or "?" and leave the mark alone at the start of the next line.
  */
+/**
+ * A maths span inside a multiple-choice option stays whole. Words in the option
+ * may still wrap, but KaTeX must not split "y = −2x + 5" after its "=".
+ */
+function _keepOptionMathsWhole(el) {
+    for (const k of el.querySelectorAll('.clue-opt .katex')) {
+        const p = k.parentElement;
+        const host = p && p !== el && p.childNodes.length === 1 && !p.className ? p : k;
+        if (host.parentNode && host.parentNode.classList && host.parentNode.classList.contains('katex-nowrap')) continue;
+        const wrap = document.createElement('span');
+        wrap.className = 'katex-nowrap';
+        host.parentNode.insertBefore(wrap, host);
+        wrap.appendChild(host);
+    }
+}
+
 function _gluePunctuation(el) {
     for (const k of el.querySelectorAll('.katex')) {
         // auto-render wraps each formula in a plain <span>; the punctuation
@@ -66,6 +82,7 @@ export function renderKaTeX(el) {
                 throwOnError: false,
                 output: 'html',
             });
+            _keepOptionMathsWhole(el);
             _gluePunctuation(el);
         } catch (e) {
             // Graceful fallback: readable plain text rather than raw LaTeX

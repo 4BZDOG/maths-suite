@@ -61,7 +61,9 @@ function bboxOf(items) {
         if (it.pts) it.pts.forEach(([x, y]) => add(x, y));
         else if (it.t === 'circle') { add(it.cx - it.r, it.cy - it.r); add(it.cx + it.r, it.cy + it.r); }
         else if (it.t === 'text') {
-            const w = String(it.s).length * it.size * 0.55;
+            // The PDF draws `p` (a plain-text form, often longer) where it is given, so
+            // the canvas must hold that width, not the preview's shorter `s`.
+            const w = String(it.p != null ? it.p : it.s).length * it.size * 0.55;
             const l = it.anchor === 'end' ? it.x - w : it.anchor === 'start' ? it.x : it.x - w / 2;
             add(l, it.y - it.size * 0.8); add(l + w, it.y + it.size * 0.25);
         }
@@ -201,7 +203,8 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
     const f = (FORMULA[kind] || {})[find];
     if (find === 'V' || find === 'SA') {
         items.push(text(bx, my, `${find} = ?`, { anchor: 'start', size: 17, color: 'm', bold: true }));
-        if (f && hint) items.push(text(bx, my + 19, f[0], { anchor: 'start', size: 9, op: 0.75, p: f[1] }));
+        // A long plain-text formula (the PDF's p) is set smaller, so the block stays within the canvas budget.
+        if (f && hint) items.push(text(bx, my + 19, f[0], { anchor: 'start', size: f[1].length > 26 ? 7 : 9, op: 0.75, p: f[1] }));
     } else if (given) {
         items.push(text(bx, my + 4, given, { anchor: 'start', size: 12, p: givenP }));
     }

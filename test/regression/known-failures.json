@@ -17,16 +17,6 @@
     "issue": "Prompt text runs into the Working label or into another label, e.g. 'hours.' over 'Working', '80 km' over 'N'. David's plan: Working collisions, flow spacing. No owning thread named yet."
   },
   {
-    "check": "raw-token",
-    "match": "plus-zero",
-    "issue": "A '+ 0' term is printed, e.g. y = 6x + 4 + 0 in a Path question. David's plan: '+ 0 in hyperbolas'. No owning thread named yet."
-  },
-  {
-    "check": "out-of-margin",
-    "match": "runs past the side margin",
-    "issue": "Formula text in a Medium question runs past the right margin (' × r × h'). No owning thread named yet."
-  },
-  {
     "check": "label-on-line",
     "issue": "Diagram labels sit on a stroke. Cleared so far: line-graph and number-plane tick and point labels, circle radius labels, hyperbola and composite-prism labels. Still open: bearing 'Start' and town labels, circle-theorem and parallel-transversal angle labels, and a few coord-circle and sector labels."
   },
