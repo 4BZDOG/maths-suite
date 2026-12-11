@@ -14645,6 +14645,7 @@ function genTime(rng, diff, allowedOps) {
                 : rc(rng, [
                     'The first clock shows when a lesson starts and the second clock shows when it ends. How many minutes does the lesson last?',
                     'A lesson starts at the time on the first clock and finishes at the time on the second clock. How many minutes does the lesson last?',
+                    'The first clock shows the start of a class and the second clock shows its finish. How many minutes is the class?',
                 ]),
             answer: String(addMin), answerDisplay: `$${addMin}\\text{ min}$`,
             worked: `From $${startH}{:}${pad(startM)}$ to $${eh}{:}${pad(em)}$ is ${hh > 0 ? `$${hh}$ h ` : ''}$${mm}$ min $= ${addMin}$ minutes.`,
@@ -14673,6 +14674,8 @@ function genTime(rng, diff, allowedOps) {
                 `A movie starts at ${disp(startM)} and runs for ${durTxt}. At what time does it finish?`,
                 `A film begins at ${disp(startM)} and runs for ${durTxt}. What time will it finish?`,
                 `A show starts at ${disp(startM)} and runs for ${durTxt}. Find the time it will finish.`,
+                `A concert starts at ${disp(startM)} and goes for ${durTxt}. At what time does it end?`,
+                `A game begins at ${disp(startM)} and lasts ${durTxt}. What time does it finish?`,
             ]);
             return { clue: filmClue,
                 answer: hm(endM), answerDisplay: disp(endM),
@@ -14732,7 +14735,12 @@ function genTime(rng, diff, allowedOps) {
     const asked = askAhead ? cityA : cityB;
     const baseM = ri(rng, 6, 20) * 60 + (offMin % 60 === 0 ? 0 : rc(rng, [0, 30]));
     const targetM = baseM + (askAhead ? offMin : -offMin);
-    return { clue: `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}?`,
+    const zoneClue = rc(rng, [
+        `When it is ${disp(baseM)} in ${given}, what is the time in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}?`,
+        `When it is ${disp(baseM)} in ${given}, what time is it in ${asked}, which is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}?`,
+        `When it is ${disp(baseM)} in ${given}, work out the time in ${asked}. ${asked} is ${offTxt} ${askAhead ? 'ahead' : 'behind'}${STD}.`,
+    ]);
+    return { clue: zoneClue,
         answer: hm(targetM), answerDisplay: disp(targetM),
         worked: `${disp(baseM)} ${askAhead ? '+' : '-'} ${offTxt} $= $ ${disp(targetM)}` };
 }
