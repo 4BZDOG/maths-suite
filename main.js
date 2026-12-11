@@ -577,7 +577,17 @@ function _syncBlankWorkUI(on) {
     if (!on && state.activePage === 6) showPage(1);
 }
 
+/** The fully-empty option only applies when a duplex blank page is on. */
+function _syncPrintOptionsUI() {
+    const off = (document.getElementById('blankPageMode')?.value || 'off') === 'off';
+    const empty = document.getElementById('blankPageEmpty');
+    if (empty) empty.disabled = off;
+    const hint = document.getElementById('blank-empty-hint');
+    if (hint) hint.hidden = !off;
+}
+
 function renderExportPreview() {
+    _syncPrintOptionsUI();
     // Page selection/order decides which preview page carries the hero head.
     syncSettingsFromDOM();
     _applyPageHeads(state.settings);
@@ -730,6 +740,48 @@ function updateUI() {
     document.querySelectorAll('.disp-sub').forEach(el => el.innerText = sub);
     const filenameEl = document.getElementById('exportFilename');
     if (filenameEl) filenameEl.value = _titleToFilename(t);
+    _updateWatermarkUI();
+    _syncAutoTitleHints();
+    _syncFormulaStageRows();
+}
+
+/** Title and subtitle: say whether the field follows the Editor, and offer a reset when it does not. */
+function _syncAutoTitleHints() {
+    const s = state.settings;
+    [
+        ['titleInput', 'titleAutoText', 'titleAutoReset', s.titleAutoValue, LEGACY_TITLE],
+        ['subInput',   'subAutoText',   'subAutoReset',   s.subAutoValue,   LEGACY_SUBTITLE],
+    ].forEach(([inputId, textId, btnId, lastAuto, legacy]) => {
+        const el = document.getElementById(inputId);
+        if (!el) return;
+        const auto = isAutomatic(el.value, lastAuto, legacy);
+        const txt = document.getElementById(textId);
+        if (txt) txt.textContent = auto
+            ? 'Auto-syncs with the Editor until you edit it.'
+            : 'Edited, so it no longer follows the Editor.';
+        const btn = document.getElementById(btnId);
+        if (btn) btn.hidden = auto;
+    });
+}
+
+/**
+ * Hand a title or subtitle back to the automatic text. A blank field counts as
+ * automatic, so refreshAutoTitles() writes the current Editor text into it.
+ */
+function resetAutoTitle(which) {
+    const el = document.getElementById(which === 'sub' ? 'subInput' : 'titleInput');
+    if (!el) return;
+    el.value = '';
+    if (which === 'sub') state.settings.subAutoValue = ''; else state.settings.titleAutoValue = '';
+    refreshAutoTitles();
+    saveState();
+    _syncAutoTitleHints();
+}
+
+/** Formula stage rows: compound interest is a Stage 5 skill only. */
+function _syncFormulaStageRows() {
+    const stage5 = state.stage !== 'Stage 4';
+    document.querySelectorAll('.formula-row-stage5').forEach(el => { el.hidden = !stage5; });
 }
 
 /**
@@ -779,6 +831,16 @@ function updateGlobalFontScale() {
         saveState();
         renderActivePage();
     }
+}
+
+/** Put the global and per-page text sizes back to 1.00x. */
+function resetFontScales() {
+    ['globalFontScale', 'scaleEasyFont', 'scaleMediumFont', 'scaleHardFont', 'scaleKeyFont'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 1;
+    });
+    updateGlobalFontScale();
+    updatePageScales();
 }
 
 function updateTitleScale() {
@@ -1499,6 +1561,7 @@ function setStage(newStage) {
     });
 
     state.stage = newStage;
+    _syncFormulaStageRows();
     state.includePath = false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
 
@@ -1544,6 +1607,22 @@ function renderCodeVisibility() {
             </div>`).join('');
     }
     document.body.classList.toggle('nesa-sidebar-off', !codeVisible(state.settings, 'nesa', 'sidebar'));
+    _syncCodePlacementUI();
+}
+
+/**
+ * Outcome codes print only when a worksheet code is on (the renderers check the
+ * same thing), so the two placement switches are disabled until one is.
+ * Topic Badge is not a code, so it stays available.
+ */
+function _syncCodePlacementUI() {
+    const on = anyCodeVisible(state.settings, 'worksheet');
+    ['psShowOutcomesHeader', 'psShowOutcomeChips'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !on;
+    });
+    const hint = document.getElementById('placement-hint');
+    if (hint) hint.hidden = on;
 }
 
 /** A code switch changed: re-draw the sidebar and the worksheet that read it. */
@@ -1610,6 +1689,12 @@ function setPagesPerDifficulty(n) {
 // Watermark
 // =============================================================
 function _updateWatermarkUI() {
+    // Opacity and Remove only mean something once an image is uploaded.
+    const hasWm = !!state.watermarkSrc;
+    const opacityRow = document.getElementById('wmOpacityRow');
+    if (opacityRow) opacityRow.style.display = hasWm ? '' : 'none';
+    const removeBtn = document.getElementById('btnRemoveWatermark');
+    if (removeBtn) removeBtn.style.display = hasWm ? '' : 'none';
     const wrapper = document.querySelector('.file-upload-wrapper');
     const icon    = wrapper?.querySelector('.file-upload-icon');
     const subtext = wrapper?.querySelector('.file-upload-subtext');
@@ -1715,6 +1800,18 @@ function setAllFormulaHints(scope, val) {
     } else if (FORMULA_DIFFS.includes(scope)) {
         FORMULA_GROUPS.forEach(g => _setFormulaCheckbox(g, scope, val));
     }
+    saveState();
+    renderActivePage();
+}
+
+const FORMULA_PRESETS = {
+    progressive: { easy: true, medium: true, hard: false },
+};
+
+function applyFormulaPreset(name) {
+    const preset = FORMULA_PRESETS[name];
+    if (!preset) return;
+    FORMULA_GROUPS.forEach(g => FORMULA_DIFFS.forEach(d => _setFormulaCheckbox(g, d, preset[d])));
     saveState();
     renderActivePage();
 }
@@ -1863,7 +1960,10 @@ window._puzzleApp = {
     openCustomerPortal,
     _handleUpgradeClick,
     setAllFormulaHints,
+    applyFormulaPreset,
     toggleFormulaHintColumn,
+    resetAutoTitle,
+    resetFontScales,
     syncSeedInput,
     copySeedToClipboard,
     toggleQuickDiagrams,
