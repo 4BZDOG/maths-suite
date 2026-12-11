@@ -9750,6 +9750,8 @@ function genRatiosRates(rng, diff, allowedOps) {
             `Express $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in its {{constraint:simplest form}}.`,
             `Write the ratio $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in {{constraint:simplest form}}.`,
             `Simplify the ratio $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ (convert to the same unit first).`,
+            `Convert to the same unit, then write $${fmt(aBig, big)} : ${fmt(bSmall, small)}$ in simplest form.`,
+            `Find the ratio in simplest form of $${fmt(aBig, big)}$ to $${fmt(bSmall, small)}$, converting to the same unit first.`,
         ]);
         return {
             clue: ph,
@@ -9767,7 +9769,9 @@ function genRatiosRates(rng, diff, allowedOps) {
                 const a = ri(rng, 2, 9) * factor, b = ri(rng, 2, 9) * factor, c = ri(rng, 2, 9) * factor;
                 const g = gcd(gcd(a, b), c);
                 const ph = rc(rng, [`Simplify the ratio $${a} : ${b} : ${c}$.`, `Write $${a} : ${b} : ${c}$ in its {{constraint:simplest form}}.`,
-                    `Give the ratio $${a} : ${b} : ${c}$ in simplest form.`]);
+                    `Give the ratio $${a} : ${b} : ${c}$ in simplest form.`,
+                    `Find the ratio $${a} : ${b} : ${c}$ in its lowest terms.`,
+                    `Reduce $${a} : ${b} : ${c}$ to the smallest whole-number ratio.`]);
                 return { clue: ph, answer: `${a / g} : ${b / g} : ${c / g}`, answerDisplay: `$${a / g} : ${b / g} : ${c / g}$`,
                     worked: `$\\text{GCD} = ${g}, \\; ${a / g} : ${b / g} : ${c / g}$` };
             }
@@ -9776,7 +9780,10 @@ function genRatiosRates(rng, diff, allowedOps) {
             const s = simplify(a, b);
             const ph = rc(rng, [`Simplify $${a} : ${b}$.`, `Reduce $${a} : ${b}$ to its {{constraint:lowest terms}}.`,
                 `The ratio of teeth on two gears is $${a} : ${b}$. Write it in simplest form.`,
-                `Give $${a} : ${b}$ in simplest form.`]);
+                `Give $${a} : ${b}$ in simplest form.`,
+                `Find the simplest form of $${a} : ${b}$.`,
+                `Write $${a} : ${b}$ with the smallest possible whole numbers.`,
+                `Simplify the ratio of $${a}$ to $${b}$.`]);
             return { clue: ph, answer: `${s.n} : ${s.d}`, answerDisplay: `$${s.n} : ${s.d}$`,
                 worked: `$\\div ${gcd(a, b)} \\Rightarrow ${s.n} : ${s.d}$` };
         }
@@ -9791,6 +9798,11 @@ function genRatiosRates(rng, diff, allowedOps) {
             `Give the ratio $${a} : ${b}$ in simplest form.`,
             `Find the simplest form of the ratio $${a} : ${b}$.`,
             `A recipe needs flour and sugar in the ratio $${a} : ${b}$. Write this ratio in simplest form.`,
+            `Write the ratio $${a} : ${b}$ using the smallest whole numbers.`,
+            `Divide both parts of $${a} : ${b}$ by their highest common factor. What is the ratio?`,
+            `What is $${a} : ${b}$ written with the smallest possible whole numbers?`,
+            `Find the simplest ratio equivalent to $${a} : ${b}$.`,
+            `A paint mix uses $${a}$ parts blue to $${b}$ parts white. Write this ratio in lowest terms.`,
         ]);
         return { clue: ph, answer: `${s.n} : ${s.d}`, answerDisplay: `$${s.n} : ${s.d}$`,
             worked: `$\\div ${gcd(a, b)} \\Rightarrow ${s.n} : ${s.d}$` };
@@ -9854,6 +9866,8 @@ function genRatiosRates(rng, diff, allowedOps) {
                     const ph = rc(rng, [
                         `If $${a * mult} : ${b * mult} = ${a} : \\square$, find the missing value.`,
                         `Equivalent ratios: $${a * mult} : ${b * mult} = ${a} : \\square$. Find the missing value.`,
+                        `Find the missing value: $${a * mult} : ${b * mult} = ${a} : \\square$.`,
+                        `Which number goes in the box? $${a * mult} : ${b * mult} = ${a} : \\square$.`,
                     ]);
                     return { clue: ph, answer: String(b), answerDisplay: `$${b}$`,
                         worked: `$\\text{Scale factor} = ${mult}$, so $\\square = ${b * mult} \\div ${mult} = ${b}$` };
@@ -9871,6 +9885,9 @@ function genRatiosRates(rng, diff, allowedOps) {
                 `Find $x$: $${a} : ${b} = x : ${b * mult}$.`,
                 `Equivalent ratios: $${a} : ${b} = \\square : ${b * mult}$. Find the missing value.`,
                 `Find the missing value in $${a} : ${b} = \\square : ${b * mult}$.`,
+                `Find the value of the missing term in $${a} : ${b} = \\square : ${b * mult}$.`,
+                `Which number replaces the square to make $${a} : ${b} = \\square : ${b * mult}$ equivalent?`,
+                `Work out the missing number in $${a} : ${b} = \\square : ${b * mult}$.`,
             ]);
             return { clue: ph, answer: String(a * mult), answerDisplay: `$${a * mult}$`,
                 worked: `$\\text{Scale} = ${b * mult} \\div ${b} = ${mult}, \\; x = ${a} \\times ${mult} = ${a * mult}$` };
@@ -9881,6 +9898,11 @@ function genRatiosRates(rng, diff, allowedOps) {
         const ph = rc(rng, [
             `Complete the equivalent ratio: $${a} : ${b} = \\square : ${b * mult}$.`,
             `If $${a} : ${b}$ is equivalent to $\\square : ${b * mult}$, find the missing number.`,
+            `Find the missing number so that $${a} : ${b} = \\square : ${b * mult}$.`,
+            `Work out the missing value in $${a} : ${b} = \\square : ${b * mult}$.`,
+            `The ratio $${a} : ${b}$ is equal to $\\square : ${b * mult}$. What is the missing number?`,
+            `Which number goes in the box to make $${a} : ${b} = \\square : ${b * mult}$ equivalent?`,
+            `Complete the equivalent ratios: $${a} : ${b} = \\square : ${b * mult}$.`,
         ]);
         return { clue: ph, answer: String(a * mult), answerDisplay: `$${a * mult}$`,
             worked: `$\\text{Scale} = ${b * mult} \\div ${b} = ${mult}, \\; \\square = ${a} \\times ${mult} = ${a * mult}$` };
