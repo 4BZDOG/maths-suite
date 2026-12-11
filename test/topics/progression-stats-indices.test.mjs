@@ -110,7 +110,7 @@ function checkStem(q, diff) {
     if (/\*largest\* value/.test(c)) { assert.equal(a, vals[n - 1], L); return 'max'; }
     let m = c.match(/How many data values are at least \$(\d+)\$\?/);
     if (m) { assert.equal(a, vals.filter(v => v >= Number(m[1])).length, L); return 'atLeast'; }
-    m = c.match(/Work out the \*range\* of the data values that are at least \$(\d+)\$/);
+    m = c.match(/Work out the \*data range\* of the data values that are at least \$(\d+)\$/);
     if (m) {
         const sub = vals.filter(v => v >= Number(m[1]));
         assert.ok(sub.length >= 2, L);
@@ -140,7 +140,7 @@ function checkStem(q, diff) {
         assert.equal(a, med, L);
         return 'median';
     }
-    if (/Find the \*range\*\./.test(c)) { assert.equal(a, vals[n - 1] - vals[0], L); return 'range'; }
+    if (/Find the \*data range\*\./.test(c)) { assert.equal(a, vals[n - 1] - vals[0], L); return 'range'; }
     if (/Find the \*mode\*\./.test(c)) {
         const mo = modeOf(vals);
         assert.notEqual(mo, null, `${L}: mode not unique`);
