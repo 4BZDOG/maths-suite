@@ -224,13 +224,13 @@ const VERIFY = {
             return near(n, want) ? null : `hire ${m[5]} ${ans}`;
         }
         if ((m = clue.match(/plumber charges \$\\\$(\d+)\$ for \$(\d+)\$ hours and \$\\\$(\d+)\$ for \$(\d+)\$ hours\. Find the call-out fee/)
-            || clue.match(/plumber charges \$\\\$(\d+)\$ for a \$(\d+)\$-hour job and \$\\\$(\d+)\$ for a \$(\d+)\$-hour job\. Find the call-out fee/))) {
+            || clue.match(/plumber charges \$\\\$(\d+)\$ for an? \$(\d+)\$-hour job and \$\\\$(\d+)\$ for an? \$(\d+)\$-hour job\. Find the call-out fee/))) {
             const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
             const r = (C2 - C1) / (t2 - t1);
             return near(n, C1 - r * t1) ? null : 'call-out fee';
         }
-        if ((m = clue.match(/taxi fare is \$\\\$(\d+)\$ for a \$(\d+)\$ km trip and \$\\\$(\d+)\$ for a \$(\d+)\$ km trip\. Find the fare for a \$(\d+)\$ km trip/)
-            || clue.match(/taxi charges \$\\\$(\d+)\$ for a \$(\d+)\$ km trip and \$\\\$(\d+)\$ for a \$(\d+)\$ km trip\. What would a \$(\d+)\$ km trip cost\?/))) {
+        if ((m = clue.match(/taxi fare is \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip and \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip\. Find the fare for an? \$(\d+)\$ km trip/)
+            || clue.match(/taxi charges \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip and \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip\. What would an? \$(\d+)\$ km trip cost\?/))) {
             const C1 = Number(m[1]), d1 = Number(m[2]), C2 = Number(m[3]), d2 = Number(m[4]), d3 = Number(m[5]);
             const r = (C2 - C1) / (d2 - d1), F = C1 - r * d1;
             return near(n, F + r * d3) ? null : 'taxi fare';

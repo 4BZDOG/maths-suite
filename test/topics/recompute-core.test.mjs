@@ -174,7 +174,7 @@ const isOp = (s) => /[+*/×÷^]|\\times|\\div|\\cdot|[\d)}]\s*-\s*[\d(\\]/.test(
 // Answer text to an exact rational: 3, -2.5, \frac{3}{5}, 1\frac{5}{12}, (5/3).
 function parseAnswerRat(ans) {
     const s = String(ans).replace(/\$/g, '').replace(/\\\$/g, '').replace(/\\,/g, '')
-        .replace(/\\dfrac/g, '\\frac').replace(/\s+/g, '');
+        .replace(/\\dfrac/g, '\\frac').replace(/\s+/g, '').replace(/^\+(?=\d)/, '');   // "+28" is 28
     let m;
     if ((m = s.match(/^(-?)(\d+)\\frac\{(\d+)\}\{(\d+)\}$/))) {
         const v = add(R(m[2]), R(m[3], m[4]));

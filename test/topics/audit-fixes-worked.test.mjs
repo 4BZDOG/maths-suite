@@ -187,9 +187,11 @@ for (const diff of ['Medium', 'Hard']) {
                 const ratio = q.clue.match(/ratio \$(\d+) : (\d+) : (\d+)\$/);
                 if (!ratio) continue;
                 three++;
-                assert.match(q.worked, /each part\} = \d+, \\; \d+ : \d+ : \d+\$$/, q.worked);
-                const shares = q.answer.split(' : ');
-                assert.ok(q.worked.endsWith(`${shares.join(' : ')}$`), `worked does not end with the shares: ${q.worked}`);
+                assert.match(q.worked, /each part\} = \d+, \\; \\text\{shares\} = \d+, \d+ \\text\{ and \} \d+\$$/, q.worked);
+                // The answer is the three amounts, not a colon ratio: "20, 60 and 100".
+                const [s1, s2, s3] = q.answer.split(/, | and /);
+                assert.ok(q.worked.endsWith(`= ${s1}, ${s2} \\text{ and } ${s3}$`), `worked does not end with the shares: ${q.worked}`);
+                assert.ok(!/:/.test(q.answer), `answer is a colon ratio: ${q.answer}`);
             }
         }
         assert.ok(three > 0, 'no three-part questions were generated');
