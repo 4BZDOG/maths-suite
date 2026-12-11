@@ -57,6 +57,7 @@ test('Rounding decimal places: answer and deciding-digit note agree with the val
             const qs = gen({ topic: 'Rounding', difficulty: diff, count: 8, seed,
                 subOpsFilter: { Rounding: ['decimal-places'] } });
             for (const q of qs) {
+                if (/\\times/.test(q.worked)) continue;   // the two-step area is checked below
                 const vm = q.clue.match(/\$(\d+\.\d+)\$/);
                 const dm = q.clue.match(/(\d+) (?:decimal place|d\.p\.)/);
                 if (!vm || !dm) continue;
