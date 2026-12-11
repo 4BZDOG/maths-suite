@@ -628,12 +628,31 @@ function fracEquivalent(rng, diff) {
     const lim = diff === 'Easy' ? 8 : 12;
     const n = pick(rng, 1, 5), d = pick(rng, n + 1, lim), k = pick(rng, 2, diff === 'Easy' ? 4 : 9);
     if (gcd(n, d) !== 1) return null;
-    if (rng() < 0.5) {
-        return { clue: `Find the missing number: $\\frac{${n}}{${d}} = \\frac{\\square}{${d * k}}$`, answer: String(n * k),
-            worked: `Multiply top and bottom by ${k}: $${n} \\times ${k} = ${n * k}$` };
-    }
-    return { clue: `Find the missing number: $\\frac{${n}}{${d}} = \\frac{${n * k}}{\\square}$`, answer: String(d * k),
-        worked: `Multiply top and bottom by ${k}: $${d} \\times ${k} = ${d * k}$` };
+    const boxTop = rng() < 0.5;
+    const eq = boxTop
+        ? `$\\frac{${n}}{${d}} = \\frac{\\square}{${d * k}}$`
+        : `$\\frac{${n}}{${d}} = \\frac{${n * k}}{\\square}$`;
+    const ans = boxTop ? n * k : d * k;
+    const worked = `Multiply top and bottom by ${k}: $${boxTop ? n : d} \\times ${k} = ${ans}$`;
+    // Medium keeps its original wording; Easy and Hard each get six frames, none shared with Medium.
+    const frames = diff === 'Medium' ? [
+        `Find the missing number: ${eq}`,
+    ] : diff === 'Easy' ? [
+        `Find the missing number: ${eq}`,
+        `What number goes in the box? ${eq}`,
+        `Complete the equivalent fraction: ${eq}`,
+        `Fill in the box to make this equivalent: ${eq}`,
+        `Find the value of the box so that the two fractions are equal: ${eq}`,
+        `Which number belongs in the box? ${eq}`,
+    ] : [
+        `Find the value of the box that makes these fractions equal: ${eq}`,
+        `Work out the number in the box so that the fractions are equivalent: ${eq}`,
+        `Complete the equivalent fraction by finding the box: ${eq}`,
+        `Which value in the box gives equal fractions? ${eq}`,
+        `Find the unknown in the box that keeps the two fractions equal: ${eq}`,
+        `Calculate the missing value that makes these two fractions equivalent: ${eq}`,
+    ];
+    return { clue: rc(rng, frames), answer: String(ans), worked };
 }
 function fracImproper(rng) {
     const d = pick(rng, 2, 9), n = pick(rng, d + 1, d * 2 - 1);
@@ -665,6 +684,9 @@ function fractionOf(rng, diff) {
                 `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
                 `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
                 `Decrease the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
+                `Decrease $\\$${X}$ by a fraction of $\\frac{${num}}{${den}}$.`,
+                `Decrease the price $\\$${X}$ by $\\frac{${num}}{${den}}$ of the price.`,
+                `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$, giving your answer in dollars.`,
             ]);
             return { clue: phDec, answer: String(X - part), answerDisplay: `$\\$${X - part}$`,
                 worked: `$\\frac{${num}}{${den}} \\times \\$${X} = \\$${part}$, so $\\$${X} - \\$${part} = \\$${X - part}$` };
@@ -673,6 +695,9 @@ function fractionOf(rng, diff) {
             `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
             `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
             `Increase the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
+            `Increase $\\$${X}$ by a fraction of $\\frac{${num}}{${den}}$.`,
+            `Increase the price $\\$${X}$ by $\\frac{${num}}{${den}}$ of the price.`,
+            `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$, giving your answer in dollars.`,
         ]);
         return { clue: phInc, answer: String(X + part), answerDisplay: `$\\$${X + part}$`,
             worked: `$\\frac{${num}}{${den}} \\times \\$${X} = \\$${part}$, so $\\$${X} + \\$${part} = \\$${X + part}$` };
@@ -689,6 +714,11 @@ function fractionOf(rng, diff) {
         `Find what fraction of $${X}$ is $${Y}$, in simplest form.`,
         `The total is $${X}$. What fraction of the total is $${Y}$? Give your answer in simplest form.`,
         `Of the $${X}$ items, what fraction is $${Y}$? Simplify your answer.`,
+        `What fraction of $${X}$ is $${Y}$? Write it in its simplest form.`,
+        `Of $${X}$, express $${Y}$ as a fraction in simplest form.`,
+        `The whole is $${X}$. Write $${Y}$ as a fraction of the whole in simplest form.`,
+        `What fraction of the amount $${X}$ is the amount $${Y}$? Simplify.`,
+        `A total of $${X}$ is shared. What fraction is $${Y}$? Give your answer in simplest form.`,
     ]);
     return {
         clue: phFrac,
