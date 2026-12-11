@@ -101,6 +101,22 @@ export function fixedPlan(topic) {
 }
 
 /**
+ * David's case (Dec 2026): Stage 5 with only the nine Stage 4 review topics ticked, every
+ * review skill on, ten sets. Nothing is stored per sub-op (the defaults apply), so the
+ * export must build each set from those defaults, not from a saved list.
+ */
+const REVIEW_NINE = ['Integers', 'Decimals', 'Fractions', 'Percentages', 'Ratios & Rates', 'Length', 'Time', "Pythagoras' Theorem", 'Data Classification and Visualisation'];
+export function stage4ReviewTenSetsPlan() {
+    return {
+        mode: 'review-ten', seed: 'stage 4 review, 10 sets',
+        exportSeed: 1007, copies: 10,
+        stage: 'Stage 5', includePath: false,
+        topics: REVIEW_NINE, subOps: {},
+        paperSize: 'a4', cols: 2, questionsPerSet: 1,
+    };
+}
+
+/**
  * Runs one plan through the harness and every check.
  * Returns { where, mode, findings: [{ check, where, detail }], stats }.
  */
@@ -140,6 +156,12 @@ export function runPlan(plan) {
         }
         for (const f of setFindings(sets, { stage: plan.stage, includePath: plan.includePath })) add(f, `${where} copy ${c + 1}`);
     });
+    // Every set that was asked for must print questions (a blank set is a failure).
+    r.copies.forEach((sets, c) => {
+        if (!sets) return;
+        const n = sets.easy.length + sets.medium.length + sets.hard.length;
+        if (n === 0) add({ check: 'empty-set', detail: `set ${c + 1} printed no questions` }, `${where} copy ${c + 1}`);
+    });
     for (const f of truncationFindings(r.pages, r.copies)) add(f, where);
     return { where, mode: plan.mode, findings, stats };
 }
@@ -151,6 +173,7 @@ export function sweep({ seeds = SEEDS_PER_MODE } = {}) {
         for (let seed = 1; seed <= seeds; seed++) runs.push(runPlan(planFor(mode, seed)));
     }
     for (const topic of Object.keys(reviewOps())) runs.push(runPlan(fixedPlan(topic)));
+    runs.push(runPlan(stage4ReviewTenSetsPlan()));
     return runs;
 }
 

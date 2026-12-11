@@ -46,7 +46,9 @@ test('pdf regression: every known failure names its owner or the plan item it co
 });
 
 test('pdf regression: the sweep covers every mode, every random seed, and every fixed review topic', () => {
-    const random = RUNS.filter(r => typeof r.where === 'string' && !r.where.includes('single'));
+    const david = RUNS.filter(r => r.where.startsWith('review-ten'));
+    assert.equal(david.length, 1, 'the ten-set Stage 4 review export');
+    const random = RUNS.filter(r => typeof r.where === 'string' && !r.where.includes('single') && !r.where.startsWith('review-ten'));
     assert.equal(random.length, Object.keys(MODES).length * 20, 'random exports');
     const fixed = RUNS.filter(r => r.where.includes('single'));
     assert.equal(fixed.length, Object.keys(reviewOps()).length, 'fixed single-topic review exports');
