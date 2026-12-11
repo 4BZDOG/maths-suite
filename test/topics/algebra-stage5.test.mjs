@@ -39,6 +39,20 @@ test('Algebra (Stage 5) expand: factored clue equals expanded answer', () => {
                     checked++;
                     continue;
                 }
+                // exam variant (reverse, find k): the stated x-coefficient must equal the expansion with k = answer
+                const revK = q.clue.match(/\$\(x \+ k\)\((\d+)x ([+-]) (\d+)\)\$/);
+                if (revK) {
+                    const k = Number(q.answer.replace(/^k=/, ''));
+                    const b = Number(revK[1]);
+                    const c = (revK[2] === '-' ? -1 : 1) * Number(revK[3]);
+                    const p = Number([...q.clue.matchAll(/\$(-?\d+)\$/g)].pop()[1]);
+                    for (const x of [-2, -1, 2, 3, 5]) {
+                        assert.ok(approxEqual(evalAt(`(x + ${k})(${b}x + ${c})`, x), b * x * x + p * x + k * c),
+                            `${diff}/seed${seed}: ${q.clue} with k=${k}`);
+                    }
+                    checked++;
+                    continue;
+                }
                 const m = q.clue.match(/\$([^$]+)\$/);
                 if (!m) continue;
                 // exam variant (multiple choice): the keyed option is the expansion
