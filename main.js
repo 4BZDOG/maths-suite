@@ -20,7 +20,7 @@ import { exportPDF } from './pdf/pdfExport.js';
 
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions, generateSetBands } from './generators/mathsQuestionGen.js';
-import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic, isReviewOp } from './generators/subOps.js';
+import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic, isReviewOp, isSubOpActive, isSubOpAllowed } from './generators/subOps.js';
 import { lockScopeOf, isLockInScope } from './core/locks.js';
 import { openModal, closeModal } from './ui/modal.js';
 import { setupSidebarResize, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
@@ -742,11 +742,15 @@ function refreshAutoTitles() {
     if (!titleEl || !subEl) return false;
     const s = state.settings;
     const topics = getActiveTopics();
+    // Only the skills that generate questions name the subtitle: a Path skill
+    // ticked while the Path switch is off, for example, is not on the sheet.
     const tickedOps = topics.flatMap(t => _effectiveSubOpKeys(t)
         .map(k => SUB_OPS[t]?.find(op => op.key === k))
-        .filter(Boolean));
+        .filter(op => op && isSubOpAllowed(op, state.stage, state.includePath, true)));
     const subOpLabels = tickedOps.map(op => op.label);
     const reviewOnly = tickedOps.length > 0 && tickedOps.every(op => isReviewOp(op, state.stage));
+    const hasPath = tickedOps.some(op => op.pathway === 'path' && isSubOpActive(op, state.stage, state.includePath));
+    const hasCore = tickedOps.some(op => op.pathway !== 'path');
     let changed = false;
     if (isAutomatic(titleEl.value, s.titleAutoValue, LEGACY_TITLE)) {
         const next = autoTitle(topics);
@@ -755,7 +759,7 @@ function refreshAutoTitles() {
         s.titleAutoValue = next;
     }
     if (isAutomatic(subEl.value, s.subAutoValue, LEGACY_SUBTITLE)) {
-        const next = autoSubtitle({ stage: state.stage, includePath: state.includePath, subOpLabels, reviewOnly });
+        const next = autoSubtitle({ stage: state.stage, subOpLabels, reviewOnly, hasPath, hasCore });
         if (subEl.value !== next || s.subAutoValue !== next) changed = true;
         subEl.value = next;
         s.subAutoValue = next;

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { SUB_OPS } from '../generators/subOps.js';
 import {
     DEFAULT_TITLE, TOPIC_NAMES, SUB_OP_NAMES, LEGACY_TITLE, LEGACY_SUBTITLE,
-    friendlyTopicName, friendlySubOpName, autoTitle, autoSubtitle, isAutomatic,
+    friendlyTopicName, friendlySubOpName, autoTitle, autoSubtitle, stageSubtitle, isAutomatic,
 } from '../core/autoTitle.js';
 
 const SYMBOLS = /[&\/=+×÷−%²³½]/;
@@ -85,8 +85,15 @@ test('subtitle: more than three skills reads as mixed skills', () => {
     assert.equal(autoSubtitle({ stage: 'Stage 4', subOpLabels }), 'Stage 4 · Mixed skills');
 });
 
-test('subtitle: the Path switch shows on the stage', () => {
-    assert.equal(autoSubtitle({ stage: 'Stage 5', includePath: true }), 'Stage 5 Path');
+test('subtitle: Path is named only when a Path question is on the sheet', () => {
+    // Path questions alone: the stage says Path.
+    assert.equal(stageSubtitle({ stage: 'Stage 5', hasPath: true, hasCore: false }), 'Stage 5 Path');
+    // Path and Core questions together: the stage says Core + Path.
+    assert.equal(stageSubtitle({ stage: 'Stage 5', hasPath: true, hasCore: true }), 'Stage 5 Core + Path');
+    // No Path question on the sheet (the Path switch alone does not count): plain stage.
+    assert.equal(stageSubtitle({ stage: 'Stage 5', hasPath: false, hasCore: true }), 'Stage 5');
+    assert.equal(autoSubtitle({ stage: 'Stage 5', subOpLabels: ['Pythagoras'], hasPath: true, hasCore: true }), 'Stage 5 Core + Path · Pythagoras');
+    assert.equal(autoSubtitle({ stage: 'Stage 5', subOpLabels: ['Pythagoras'], hasPath: false }), 'Stage 5 · Pythagoras');
 });
 
 test('automatic: blank, legacy defaults, or the last automatic value', () => {

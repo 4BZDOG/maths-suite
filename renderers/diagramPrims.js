@@ -668,28 +668,11 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
     const nm = (i) => names[i] || String.fromCharCode(65 + i);
     const cen = [Q.reduce((a, q) => a + q[0], 0) / Q.length, Q.reduce((a, q) => a + q[1], 0) / Q.length];
 
-    // Obstacles (sampled points) that name labels should keep clear of.
-    const obstacles = [];
-    const sample = (a, b) => { for (let t = 0; t <= 1; t += 0.08) obstacles.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); };
-    for (let i = 0; i < legs.length; i++) {
-        sample(Q[i], Q[i + 1]);
-        for (let t = 0; t <= 36; t += 4) obstacles.push([Q[i][0], Q[i][1] - t]);                       // north arrow
-        const am = -Math.PI / 2 + rad(legs[i].bearing) / 2;
-        obstacles.push([Q[i][0] + 33 * Math.cos(am), Q[i][1] + 33 * Math.sin(am)]);                   // bearing label
-        for (let t = 0; t <= 1.0001; t += 0.1) {                                                       // bearing arc
-            const aa = -Math.PI / 2 + rad(legs[i].bearing) * t;
-            obstacles.push([Q[i][0] + 17 * Math.cos(aa), Q[i][1] + 17 * Math.sin(aa)]);
-        }
-    }
-    if (back || closing) sample(Q[Q.length - 1], Q[0]);
-    if (back) for (let t = 0; t <= 36; t += 4) obstacles.push([Q[Q.length - 1][0], Q[Q.length - 1][1] - t]);
-
     let askLabel = null;
     if (ask) {   // right-triangle components of a single leg: east/west is the horizontal part, north/south the vertical
         const [a, b] = [Q[0], Q[1]];
         const corner = [a[0], b[1]];
         items.push(line(a, corner, { dash: true, sw: 1.3, op: 0.8 }), line(corner, b, { dash: true, sw: 1.3, op: 0.8 }));
-        sample(a, corner); sample(corner, b);
         // the "?" label is placed after the legs and north arrows are drawn (see below)
         const cands = [];
         if (ask === 'east' || ask === 'west') {
@@ -701,42 +684,17 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
         }
         askLabel = { cands };
     }
+    // Pass 1: the strokes. Every leg, North arrow and bearing arc is drawn before
+    // any label, so each label below is placed against the whole drawing.
     for (let i = 0; i < legs.length; i++) {
         const a = Q[i], b = Q[i + 1];
         items.push(line(a, b, { sw: 2.2 }));
         items.push(...arrowUp(a[0], a[1], 28));
         const arc = ellipsePts(a[0], a[1], 17, 17, -Math.PI / 2, -Math.PI / 2 + rad(legs[i].bearing), 22);
         items.push(path(arc, { sw: 1.4 }));
-        const am = -Math.PI / 2 + rad(legs[i].bearing) / 2;
-        const bl = legs[i].missingBearing ? { s: '?', color: 'm', bold: true } : { s: `${String(legs[i].bearing).padStart(3, '0')}°` };
-        // Small bearings put the label right beside the North arrow's "N": start it clear of the arrow.
-        const bAnchor = legs[i].bearing < 70 ? 'start' : legs[i].bearing > 290 ? 'end' : 'middle';
-        items.push(text(a[0] + 33 * Math.cos(am) + (bAnchor === 'start' ? 3 : bAnchor === 'end' ? -3 : 0), a[1] + 33 * Math.sin(am) + 4, bl.s, { size: 10, anchor: bAnchor, ...bl }));
-        if (legs[i].dist != null || legs[i].missingDist) {
-            const dl = legs[i].missingDist ? { s: '? ' + unit, color: 'm', bold: true } : { s: `${legs[i].dist} ${unit}` };
-            const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-            const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-            const nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L;     // left normal
-            // The distance goes on whichever side of the leg is clear of strokes and
-            // labels, pushed out until its text clears the leg (LABEL_GAP).
-            const cands = [];
-            for (const off of [14, 18, 22, 26, 30]) for (const sd of [1, -1]) {
-                cands.push({ x: mx + nx * off * sd, y: my + ny * off * sd + centreBase(10) });
-            }
-            const at = freeSpot(cands, dl.s, 10, 'middle', obstaclesOf(items));
-            items.push(text(at.x, at.y, dl.s, { size: 10, ...dl }));
-        }
     }
-    if (askLabel) {
-        const at = freeSpot(askLabel.cands, '? ' + unit, 10, askLabel.cands[0].anchor, obstaclesOf(items));
-        items.push(text(at.x, at.y, '? ' + unit, { size: 10, color: 'm', bold: true, anchor: askLabel.cands[0].anchor }));
-    }
-    if (closing) {
-        const a = Q[Q.length - 1], b = Q[0];
-        items.push(line(a, b, { dash: true, sw: 1.6, op: 0.9 }));
-        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-        items.push(text(mx, my + (my >= cen[1] ? 14 : -6), '? ' + unit, { size: 10, color: 'm', bold: true }));
-    }
+    if (closing) items.push(line(Q[Q.length - 1], Q[0], { dash: true, sw: 1.6, op: 0.9 }));
+    let backArc = null;
     if (back) {   // "bearing of the start from the end": North arrow + unknown arc at the last point
         const a = Q[Q.length - 1], b = Q[0];
         items.push(...arrowUp(a[0], a[1], 28));
@@ -744,10 +702,74 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
         const ang = Math.atan2(b[0] - a[0], -(b[1] - a[1]));   // clockwise from north
         const bt = ((ang % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
         items.push(path(ellipsePts(a[0], a[1], 17, 17, -Math.PI / 2, -Math.PI / 2 + bt, 26), { sw: 1.4, stroke: 'm' }));
-        const am = -Math.PI / 2 + bt / 2;
-        items.push(text(a[0] + 33 * Math.cos(am), a[1] + 33 * Math.sin(am) + 4, '?', { size: 12, color: 'm', bold: true }));
-        obstacles.push([a[0] + 33 * Math.cos(am), a[1] + 33 * Math.sin(am)]);
-        for (let t = 0; t <= 2 * Math.PI; t += 0.3) if (t <= bt) obstacles.push([a[0] + 17 * Math.cos(-Math.PI / 2 + t), a[1] + 17 * Math.sin(-Math.PI / 2 + t)]);
+        backArc = { a, am: -Math.PI / 2 + bt / 2 };
+    }
+
+    // Pass 2: the labels. Each takes the first clear spot (freeSpot): not on a
+    // stroke, an arrow or an arc, and not on another label. The author's usual
+    // spot is tried first, so a clear diagram is drawn as before.
+    // Spots on rings round `c` at angle `ang`, each with the anchor that keeps the text off the stroke.
+    const spotsAround = (c, ang, radii, dy) => {
+        const out = [];
+        for (const r of radii) for (const da of [0, 0.2, -0.2, 0.4, -0.4]) {
+            const t = ang + da, cx = Math.cos(t);
+            const anchor = cx > 0.35 ? 'start' : cx < -0.35 ? 'end' : 'middle';
+            const dx = anchor === 'start' ? 3 : anchor === 'end' ? -3 : 0;
+            out.push({ x: c[0] + r * cx + dx, y: c[1] + r * Math.sin(t) + dy, anchor });
+        }
+        return out;
+    };
+    for (let i = 0; i < legs.length; i++) {
+        const a = Q[i];
+        const am = -Math.PI / 2 + rad(legs[i].bearing) / 2;
+        const bl = legs[i].missingBearing ? { s: '?', color: 'm', bold: true } : { s: `${String(legs[i].bearing).padStart(3, '0')}°` };
+        // Small bearings put the label right beside the North arrow's "N": start it clear of the arrow.
+        const bAnchor = legs[i].bearing < 70 ? 'start' : legs[i].bearing > 290 ? 'end' : 'middle';
+        const usual = { x: a[0] + 33 * Math.cos(am) + (bAnchor === 'start' ? 3 : bAnchor === 'end' ? -3 : 0), y: a[1] + 33 * Math.sin(am) + 4, anchor: bAnchor };
+        // Between North and the leg first; when the wedge is too narrow for the text
+        // (a bearing near North or near the leg), the far side of the leg or of North.
+        const legAng = -Math.PI / 2 + rad(legs[i].bearing);
+        const beyond = [legAng + 0.45, legAng + 0.9, -Math.PI / 2 - 0.45].flatMap(t => spotsAround(a, t, [34, 42], 4));
+        const at = freeSpot([usual, ...spotsAround(a, am, [33, 38, 29, 44], 4), ...beyond], bl.s, 10, bAnchor, obstaclesOf(items));
+        items.push(text(at.x, at.y, bl.s, { size: 10, ...bl, anchor: at.anchor ?? bAnchor }));
+    }
+    for (let i = 0; i < legs.length; i++) {
+        if (!(legs[i].dist != null || legs[i].missingDist)) continue;
+        const a = Q[i], b = Q[i + 1];
+        const dl = legs[i].missingDist ? { s: '? ' + unit, color: 'm', bold: true } : { s: `${legs[i].dist} ${unit}` };
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L;     // left normal
+        // The distance goes on whichever side of the leg is clear of strokes and
+        // labels, pushed out until its text clears the leg (LABEL_GAP).
+        const cands = [];
+        for (const off of [14, 18, 22, 26, 30, 34, 38]) for (const sd of [1, -1]) {
+            cands.push({ x: mx + nx * off * sd, y: my + ny * off * sd + centreBase(10) });
+        }
+        const at = freeSpot(cands, dl.s, 10, 'middle', obstaclesOf(items));
+        items.push(text(at.x, at.y, dl.s, { size: 10, ...dl }));
+    }
+    if (closing) {
+        const a = Q[Q.length - 1], b = Q[0];
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L;
+        const cands = [{ x: mx, y: my + (my >= cen[1] ? 14 : -6), anchor: 'middle' }];
+        for (const off of [10, 14, 18, 22, 26, 30]) for (const sd of [1, -1]) {
+            cands.push({ x: mx + nx * off * sd, y: my + ny * off * sd + centreBase(10), anchor: 'middle' });
+        }
+        const at = freeSpot(cands, '? ' + unit, 10, 'middle', obstaclesOf(items));
+        items.push(text(at.x, at.y, '? ' + unit, { size: 10, color: 'm', bold: true, anchor: 'middle' }));
+    }
+    if (backArc) {
+        const { a, am } = backArc;
+        const usual = { x: a[0] + 33 * Math.cos(am), y: a[1] + 33 * Math.sin(am) + 4, anchor: 'middle' };
+        const at = freeSpot([usual, ...spotsAround(a, am, [33, 38, 29, 44], 4)], '?', 12, 'middle', obstaclesOf(items));
+        items.push(text(at.x, at.y, '?', { size: 12, color: 'm', bold: true, anchor: at.anchor ?? 'middle' }));
+    }
+    if (askLabel) {
+        const at = freeSpot(askLabel.cands, '? ' + unit, 10, askLabel.cands[0].anchor, obstaclesOf(items));
+        items.push(text(at.x, at.y, '? ' + unit, { size: 10, color: 'm', bold: true, anchor: askLabel.cands[0].anchor }));
     }
     // Vertex dots and names; each name takes the free spot (of 8) furthest from lines, arrows and labels.
     // Each name goes to the first clear spot on rings round its vertex, tried in
@@ -1108,7 +1130,7 @@ function obstaclesOf(items) {
 // existing label. Falls back to the first candidate when none is clear.
 function freeSpot(cands, s, size, anchor, ob) {
     for (const c of cands) {
-        const box = labelBox(s, size, c.x, c.y, anchor);
+        const box = labelBox(s, size, c.x, c.y, c.anchor ?? anchor);
         if (ob.segs.some(([a, b]) => segNearBox(box, a, b, LABEL_GAP))) continue;
         if (ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2)) continue;
         return c;

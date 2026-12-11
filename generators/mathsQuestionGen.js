@@ -74,6 +74,12 @@ function _settleAnswerUnit(clue, display) {
     const bare = display.replace(/\$/g, '').trim();
     const scalarX = /\bFind (the value of )?\$?x\$?(\s|\.|,|\?|:|$)/.test(clue);
     if (scalarX) return display.replace(_UNIT_SUFFIX, '');
+    // Measured data: a value read from data in °C or dollars carries that unit. A count does not.
+    const dataUnit = /\((?:°C|in dollars)\)/.exec(clue);
+    if (dataUnit && !/how many/i.test(clue) && /^-?\d+(\.\d+)?$/.test(display.replace(/\$/g, '').trim())) {
+        const num = display.replace(/\$/g, '').trim();
+        return dataUnit[0].includes('°C') ? `$${num}$°C` : `$\\$${num}$`;
+    }
     if (/\$\\?\\\$|\\\$|dollar|\bcents?\b|%|°|\bper\b|\bratio\b|\bangle|\bYes\b|\bNo\b|\bdirected\b|\bEstimate\b|\bsolve\b|\bsimplify\b|\bexpand\b|\bfactor|\bindex\b|standard form|scientific/i.test(clue)) return display;
     if (!/^-?\d+(\.\d+)?$/.test(bare)) return display;
     const unit = _clueUnit(clue);
@@ -81,6 +87,10 @@ function _settleAnswerUnit(clue, display) {
     if (/How many/.test(clue) && !new RegExp(`How many\\s+(${unit.replace(/[²³]/g, '')}|litres?|metres?|grams?)`).test(clue)) return display;
     return `${display} ${unit}`;
 }
+// The significant-figure edge note is its own sentence after the question, whatever the
+// question ends with (no doubled full stop, no missing one before "Note:").
+const SF_EDGE_NOTE = 'Note: trailing zeros are not significant.';
+function sfClue(clue, on) { return on ? `${clue.replace(/\.\s*$/, '')}. ${SF_EDGE_NOTE}` : clue; }
 function percentOfScene(rng, p, W) {
     const n = pickName(rng);
     return rcFresh(rng, [
@@ -372,7 +382,8 @@ function genIntegersHard(rng, op) {
                 `The temperature at midnight was $-${p}$°C. It rose ${q}°C by morning, then fell ${r}°C by noon. What was the temperature at noon?`,
                 `Maya's bank account is overdrawn: its balance is $-${p}$ dollars. She deposits $${q}$ dollars, then pays a bill of $${r}$ dollars. What is her new balance?`,
             ]);
-            return { clue, answer: String(ans), worked: `$-${p} + ${q} - ${r} = ${ans}$` };
+            const shown = /°C/.test(clue) ? `$${ans}$°C` : (ans < 0 ? `$-\\$${-ans}$` : `$\\$${ans}$`);
+            return { clue, answer: String(ans), answerDisplay: shown, worked: `$-${p} + ${q} - ${r} = ${ans}$` };
         }
         if (form === 2) {
             const ans = q - p;
@@ -422,7 +433,7 @@ function genIntegersHard(rng, op) {
         if (form === 2) {
             return {
                 clue: `At night the temperature was $-${a}$°C. In the afternoon it was $${b}$°C. By how many degrees did it rise?`,
-                answer: String(a + b),
+                answer: String(a + b), answerDisplay: `$${a + b}$°C`,
                 worked: `$${b} - (-${a}) = ${b} + ${a} = ${a + b}$`,
             };
         }
@@ -480,7 +491,7 @@ function genIntegersHard(rng, op) {
         if (form === 2) {
             return {
                 clue: `The temperature drops by ${a}°C every hour for ${b} hours. What is the total change in temperature?`,
-                answer: String(-a * b),
+                answer: String(-a * b), answerDisplay: `$${-a * b}$°C`,
                 worked: `$-${a} \\times ${b} = ${-a * b}$`,
             };
         }
@@ -519,7 +530,7 @@ function genIntegersHard(rng, op) {
         if (form === 2) {
             return {
                 clue: `A bank balance changes by $-${a * b}$ dollars over ${b} equal months. What is the change each month?`,
-                answer: String(-a),
+                answer: String(-a), answerDisplay: (-a < 0 ? `$-\\$${a}$` : `$\\$${-a}$`),
                 worked: `$-${a * b} \\div ${b} = ${-a}$`,
             };
         }
@@ -1461,24 +1472,24 @@ function genRounding(rng, diff, allowedOps) {
             const sfLabel = `${sfE} significant figure${sfE > 1 ? 's' : ''}`;
             const sfShort = `${sfE} s.f.`;
             const orderAboveE = Math.pow(10, String(nE).length);            // 10^(number of digits)
-            const edgeE = ansSf >= orderAboveE ? ' Note: trailing zeros are not significant.' : '';
+            const sfOnE = ansSf >= orderAboveE;
             const decSf = Math.floor(nE / (factorE / 10)) % 10;
             const dirSf = decSf >= 5 ? '≥ 5, round up' : '< 5, round down';
             const worked = `$${nE} \\to ${ansSf}$ (next digit $${decSf}$ ${dirSf})`;
             if (rng() < 0.3) {
                 const ctx = rc(rng, [
-                    `About $${nE}$ people attended the fair. Round this to ${sfLabel}${edgeE}.`,
-                    `A town has a population of $${nE}$. Give the population to ${sfLabel}${edgeE}.`,
+                    `About $${nE}$ people attended the fair. Round this to ${sfLabel}.`,
+                    `A town has a population of $${nE}$. Give the population to ${sfLabel}.`,
                 ]);
-                return { clue: ctx, answer: String(ansSf), worked };
+                return { clue: sfClue(ctx, sfOnE), answer: String(ansSf), worked };
             }
             const phSf = rc(rng, [
-                `Round $${nE}$ to ${sfLabel}${edgeE}`,
-                `Write $${nE}$ correct to ${sfLabel}${edgeE}`,
-                `Express $${nE}$ to ${sfShort}${edgeE}`,
-                `Round $${nE}$ to ${sfShort}${edgeE}`,
+                `Round $${nE}$ to ${sfLabel}`,
+                `Write $${nE}$ correct to ${sfLabel}`,
+                `Express $${nE}$ to ${sfShort}`,
+                `Round $${nE}$ to ${sfShort}`,
             ]);
-            return { clue: phSf, answer: String(ansSf), worked };
+            return { clue: sfClue(phSf, sfOnE), answer: String(ansSf), worked };
         }
         // type 2: nearest 100
         const n2 = ri(rng, 150, 9850);
@@ -1576,15 +1587,15 @@ function genRounding(rng, diff, allowedOps) {
             const factor = Math.pow(10, Math.floor(Math.log10(n)));
             const ans = Math.round(n / factor) * factor;
             const orderAbove = Math.pow(10, Math.floor(Math.log10(n)) + 1);
-            const edgeNote = ans >= orderAbove ? ' Note: trailing zeros are not significant.' : '';
+            const sfOn = ans >= orderAbove;
             const ph = rc(rng, [
-                `Round $${n}$ to 1 significant figure${edgeNote}`,
-                `Write $${n}$ correct to 1 significant figure${edgeNote}`,
-                `Express $${n}$ to 1 s.f.${edgeNote}`,
+                `Round $${n}$ to 1 significant figure`,
+                `Write $${n}$ correct to 1 significant figure`,
+                `Express $${n}$ to 1 s.f.`,
             ]);
             const d6 = Math.floor(n / (factor / 10)) % 10;
             const dir6 = d6 >= 5 ? '≥ 5, round up' : '< 5, round down';
-            return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (2nd digit $${d6}$ ${dir6})` };
+            return { clue: sfClue(ph, sfOn), answer: String(ans), worked: `$${n} \\to ${ans}$ (2nd digit $${d6}$ ${dir6})` };
         }
         // type 3: nearest 5
         const n3 = ri(rng, 12, 295);
@@ -1644,15 +1655,15 @@ function genRounding(rng, diff, allowedOps) {
         const ans = Math.round(n / factor) * factor;
         const sfLabel = `${sigFigs} significant figure${sigFigs > 1 ? 's' : ''}`;
         const orderAbove = Math.pow(10, Math.floor(Math.log10(n)) + 1);
-        const edgeNote = ans >= orderAbove ? ' Note: trailing zeros are not significant.' : '';
+        const sfOn = ans >= orderAbove;
         const decidingSf = Math.floor(n / (factor / 10)) % 10;
         const dirSf = decidingSf >= 5 ? '≥ 5, round up' : '< 5, round down';
         const ph = rc(rng, [
-            `Round $${n}$ to ${sfLabel}${edgeNote}`,
-            `Write $${n}$ correct to ${sfLabel}${edgeNote}`,
-            `Express $${n}$ to ${sfLabel}${edgeNote}`,
+            `Round $${n}$ to ${sfLabel}`,
+            `Write $${n}$ correct to ${sfLabel}`,
+            `Express $${n}$ to ${sfLabel}`,
         ]);
-        return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (next digit $${decidingSf}$ ${dirSf})` };
+        return { clue: sfClue(ph, sfOn), answer: String(ans), worked: `$${n} \\to ${ans}$ (next digit $${decidingSf}$ ${dirSf})` };
     }
     if (type === 4) {
         // Multi-step estimate: round every number to the nearest 10 or 100 first.
@@ -1924,12 +1935,16 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const { n: _dn, d: _dd } = simplify(n1 * d2, d1 * n2);
         const _inlineDiv = _dd === 1 ? String(_dn) : `\\frac{${_dn}}{${_dd}}`;
         if (rng() < 0.2) {
-            const wp = rc(rng, [
-                `A rope $\\frac{${n1}}{${d1}}$ m long is cut into pieces of $\\frac{${n2}}{${d2}}$ m. How many pieces?`,
-                `How many $\\frac{${n2}}{${d2}}$ L servings can be poured from $\\frac{${n1}}{${d1}}$ L?`,
-                `A shelf $\\frac{${n1}}{${d1}}$ m wide holds books $\\frac{${n2}}{${d2}}$ m thick. How many books fit?`,
-            ]);
-            return { clue: wp, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
+            // Whole pieces only: a rope cut into pieces gives a whole number of pieces, so the
+            // answer is the whole part of the quotient (3/5 ÷ 1/4 = 12/5 gives 2 full pieces).
+            const num = n1 * d2, den = d1 * n2, whole = Math.floor(num / den);
+            if (whole >= 1) {
+                const rn = num - whole * den, g = gcd(rn, den) || 1;
+                const mixed = rn === 0 ? `${whole}` : `${whole}\\frac{${rn / g}}{${den / g}}`;
+                return { clue: `A rope $\\frac{${n1}}{${d1}}$ m long is cut into full pieces of $\\frac{${n2}}{${d2}}$ m. How many full pieces can be cut?`,
+                    answer: String(whole),
+                    worked: `$\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}} = \\frac{${num}}{${den}} = ${mixed}$, so ${whole} full ${whole === 1 ? 'piece' : 'pieces'}` };
+            }
         }
         const ph = rc(rng, [
             `${calcVerb} $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$`,
@@ -3305,7 +3320,7 @@ function genEquations(rng, diff, allowedOps) {
                 `Cost A is $${aH}n + ${bH}$ dollars and cost B is $${cH}n + ${dH}$ dollars, where $n$ is the number of items. Find $n$ when the costs are equal.`,
             ]);
             return { clue: phH, answer: String(nH), answerDisplay: `$${nH}$`,
-                worked: `Equal costs: $${aH}n + ${bH} = ${cH}n + ${dH}$, so $${aH - cH}n = ${dH - bH}$ and $n = ${nH}$` };
+                worked: `Equal costs: $${aH}n + ${bH} = ${cH}n + ${dH}$, so ${aH - cH === 1 ? '' : `$${aH - cH}n = ${dH - bH}$, so `}$n = ${nH}$` };
         }
         const ans = ri(rng, 1, diff === 'Easy' ? 8 : 12);
         const a = ri(rng, 3, 9);
@@ -5928,10 +5943,11 @@ function _genStatisticsS5Op(rng, diff, op) {
         const mean = data.reduce((a, b) => a + b, 0) / n;
         const variance = data.reduce((s, x) => s + (x - mean) ** 2, 0) / n;
         const sd = round(Math.sqrt(variance), 2);
+        const sdTxt = fixedHU(sd, 2);
         const dctx = rc(rng, DATA_CONTEXTS);
         return { clue: `Calculate the {{concept:population standard deviation}} of the ${dctx} $${data.join(', ')}$ (to 2 d.p.).`,
-            answer: String(sd), answerDisplay: `$${sd}$`,
-            worked: `Mean $= ${round(mean, 2)}$, variance $= ${round(variance, 2)}$, so $\\sigma = ${sd}$ (population).` };
+            answer: sdTxt, answerDisplay: `$${sdTxt}$`,
+            worked: `Mean $= ${round(mean, 2)}$, variance $= ${round(variance, 2)}$, so $\\sigma = ${sdTxt}$ (population).` };
     }
 
     // box plots & the 1.5×IQR outlier rule (MA5-DAT-C-01)
@@ -11074,7 +11090,7 @@ function genLinear(rng, diff, allowedOps) {
             // x = 1 always qualifies, since |m| <= 3 and |c| <= 3.
             const xr = rc(rng, [1, 2, 3].filter(x => Math.abs(m * x + c) <= 7)), yr = m * xr + c;
             return { clue: `Use the graph to find the value of $y$ when $x = ${xr}$.`,
-                answer: String(yr), answerDisplay: `$y = ${yr}$`, worked: `Reading up from $x = ${xr}$ to the line gives $y = ${yr}$.`,
+                answer: String(yr), answerDisplay: `$y = ${yr}$`, worked: `Reading ${yr < 0 ? 'down' : 'up'} from $x = ${xr}$ to the line gives $y = ${yr}$.`,
                 diagram: { type: 'line-graph', essential: true, ...win, lines: [line], points: [[xr, yr, undefined]] } };
         }
         return { clue: 'Write the equation of the line shown in the form $y = mx + c$.',
@@ -11134,7 +11150,7 @@ function genLinear(rng, diff, allowedOps) {
             if (rng() < 0.5) {
                 return {
                     clue: rc(rng, [
-                        `The point $(${x}, \\_)$ lies on the line $y = ${full}$. Find the missing $y$-coordinate.`,
+                        `The point $(${x}, \\square)$ lies on the line $y = ${full}$. Find the missing $y$-coordinate.`,
                         `Find the missing $y$-coordinate of the point $(${x}, ?)$ that lies on $y = ${full}$.`,
                     ]),
                     answer: String(y),
@@ -11144,7 +11160,7 @@ function genLinear(rng, diff, allowedOps) {
             }
             return {
                 clue: rc(rng, [
-                    `The line $y = ${full}$ passes through the point $(\\_, ${y})$. Find the missing $x$-coordinate.`,
+                    `The line $y = ${full}$ passes through the point $(\\square, ${y})$. Find the missing $x$-coordinate.`,
                     `A point on $y = ${full}$ has $y$-coordinate $${y}$. Find its $x$-coordinate.`,
                 ]),
                 answer: String(x),
@@ -13285,7 +13301,7 @@ function _genCompositeRemoved(rng, diff) {
             `Find $w$ when a rectangular hole of length $${l}\\text{ cm}$ and width $w\\text{ cm}$ is cut through a solid with ${DIMS}, running along its height, and the volume left is $${R}\\text{ cm}^3$.`,
         ]),
             answer: String(w), answerDisplay: `$w = ${w}\\text{ cm}$`,
-            worked: `$${R} = ${H}(${L * W} - ${l}w)$, so $${l}w = ${L * W - R / H}$ and $w = ${w}\\text{ cm}$` };
+            worked: `$${R} = ${H}(${L * W} - ${l}w)$, so ${l === 1 ? '' : `$${l}w = ${L * W - R / H}$, so `}$w = ${w}\\text{ cm}$` };
     }
     // the hole's diameter must fit the shorter base side, with walls left (as in Medium)
     const r = ri(rng, 1, Math.min(4, Math.floor((Math.min(L, W) - 2) / 2))), k = r * r * H, Vc = L * W * H;
@@ -15386,7 +15402,7 @@ function genLogarithms(rng, diff, allowedOps) {
         answer: String(x0), answerDisplay: `$x = ${x0}$`,
         worked: a === 1
             ? `$${arg} = ${base}^{${n}} = ${N}$, so $x = ${x0}$.`
-            : `$${arg} = ${base}^{${n}} = ${N}$, so $${a}x = ${N - c}$ and $x = ${x0}$.` };
+            : `$${arg} = ${base}^{${n}} = ${N}$, so ${a === 1 ? '' : `$${a}x = ${N - c}$, so `}$x = ${x0}$.` };
 }
 
 // ---- Functions: notation, domain/range, circles, hyperbolas ----
@@ -15438,7 +15454,7 @@ function _genInverseComposite(rng, diff) {
         `Given $f(x) = ${F}$ and $g(x) = ${G}$, find $x$ if $f(g(x)) = ${kk}$.`,
     ]),
         answer: String(x0), answerDisplay: `$x = ${x0}$`,
-        worked: `$${a * c}x ${sg(K)} = ${kk}$, so $${a * c}x = ${kk - K}$ and $x = ${x0}$` };
+        worked: `$${a * c}x ${sg(K)} = ${kk}$, so ${a * c === 1 ? '' : `$${a * c}x = ${kk - K}$, so `}$x = ${x0}$` };
 }
 
 function genFunctions(rng, diff, allowedOps) {
