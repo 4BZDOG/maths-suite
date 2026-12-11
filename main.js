@@ -42,20 +42,27 @@ import {
 // Constants
 // =============================================================
 const WATERMARK_MAX_BYTES = 2e6;
+// The footer Regenerate button's resting label (same icon as the footer everywhere).
+const REGENERATE_HTML = '<i class="fas fa-sync-alt"></i> Regenerate';
 
-// Labels follow the NESA Mathematics K–10 (2022) focus-area names.
+// Stacked a/b fraction, drawn as text so it reads as a fraction at sidebar size.
+const FRAC_GLYPH = '<span class="glyph-frac"><span>a</span><span>b</span></span>';
+
+// Labels follow the NESA Mathematics K–10 (2022) focus-area names. A topic
+// shows a Font Awesome `icon`, or a typographic `glyph` (HTML, trusted static
+// text) where no icon says the concept: ".1" style decimals, ≈ rounding, aⁿ, a/b.
 const TOPIC_META = {
     // ── Number and Algebra ──
     'Integers':                 { label: 'Computation with Integers',  icon: 'fas fa-hashtag' },
-    'Decimals':                 { label: 'Decimals',                    icon: 'fas fa-superscript' },
-    'Rounding':                 { label: 'Rounding',                    icon: 'fas fa-compress-arrows-alt' },
-    'Fractions':                { label: 'Fractions',                   icon: 'fas fa-divide' },
+    'Decimals':                 { label: 'Decimals',                    glyph: '0.1' },
+    'Rounding':                 { label: 'Rounding',                    glyph: '≈' },
+    'Fractions':                { label: 'Fractions',                   glyph: FRAC_GLYPH },
     'Percentages':              { label: 'Percentages',                  icon: 'fas fa-percent' },
     'Financial Maths':          { label: 'Financial Mathematics',        icon: 'fas fa-dollar-sign' },
     'Ratios & Rates':           { label: 'Ratios and Rates',             icon: 'fas fa-balance-scale' },
     'Algebra':                  { label: 'Algebraic Expressions',        icon: 'fas fa-x' },
     'Indices':                  { label: 'Indices',                      icon: 'fas fa-superscript' },
-    'Algebraic Indices':        { label: 'Algebraic Indices',            icon: 'fas fa-square-root-variable' },
+    'Algebraic Indices':        { label: 'Algebraic Indices',            glyph: 'a<sup>n</sup>' },
     'Equations':                { label: 'Equations',                    icon: 'fas fa-equals' },
     'Linear Relationships':     { label: 'Linear Relationships',         icon: 'fas fa-chart-line' },
     'Non-linear Relationships': { label: 'Non-Linear Relationships',     icon: 'fas fa-bezier-curve' },
@@ -166,7 +173,7 @@ function generateAll() {
 
     _pendingTopicChange = false;
     _updateGenerateButtonState(getActiveTopics().length);
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Regenerate'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = REGENERATE_HTML; }
 }
 
 const debouncedGenerate = debounceFn(generateAll, 300);
@@ -344,9 +351,9 @@ function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
     const pageLabel = pages === 1 ? '1 page' : '2 pages';
     const perPage = (n) => pages > 1 ? `~${Math.ceil(n / pages)}/page` : '';
     const rows = [
-        { label: 'Easy',   icon: 'fa-seedling', n: nEasy,   color: '#10b981', text: 'var(--diff-easy-text)' },
-        { label: 'Medium', icon: 'fa-bolt',     n: nMedium, color: '#f59e0b', text: 'var(--diff-medium-text)' },
-        { label: 'Hard',   icon: 'fa-fire',     n: nHard,   color: '#ef4444', text: 'var(--diff-hard-text)' },
+        { label: 'Easy',   icon: 'fa-seedling', n: nEasy,   text: 'var(--diff-easy-text)' },
+        { label: 'Medium', icon: 'fa-bolt',     n: nMedium, text: 'var(--diff-medium-text)' },
+        { label: 'Hard',   icon: 'fa-fire',     n: nHard,   text: 'var(--diff-hard-text)' },
     ].filter(r => r.n > 0);
     if (rows.length === 0) {
         const generated = (state.generatedSets.easy?.length || 0) + (state.generatedSets.medium?.length || 0) + (state.generatedSets.hard?.length || 0);
@@ -359,7 +366,8 @@ function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
     }
     el.innerHTML = rows.map(r => {
         const sub = pages > 1 ? ` <span style="color:var(--text-muted);">(${perPage(r.n)})</span>` : '';
-        return `<i class="fas ${r.icon}" style="color:${r.color}; font-size:9px; margin-right:4px;"></i><span style="color:${r.text}; font-weight:600;">${r.label}:</span> ${r.n} question${r.n !== 1 ? 's' : ''} across ${pageLabel}${sub}`;
+        // Monochrome icon, the same glyph as the worksheet's band pill (no coloured emoji-style icons).
+        return `<i class="fas ${r.icon} qpp-icon" aria-hidden="true"></i><span style="color:${r.text}; font-weight:600;">${r.label}:</span> ${r.n} question${r.n !== 1 ? 's' : ''} across ${pageLabel}${sub}`;
     }).join('<br>');
 }
 
@@ -1086,13 +1094,10 @@ function _updateParentCheckbox(topicName) {
         return !!(el && el.checked);
     };
     const checked = visible.filter(isChecked).length;
-    // Indeterminate is judged on the default basis (Core and Path ops; review
-    // ops only for a topic that has nothing else), so unticked review ops do
-    // not make a fully-default topic look partial.
-    const basis = core.length + path.length > 0 ? [...core, ...path] : review;
-    const basisChecked = basis.filter(isChecked).length;
+    // Partial (dash) means the same as the x/y pill: some but not all of the
+    // topic's question types are on.
     parentEl.checked = checked > 0;
-    parentEl.indeterminate = checked > 0 && basisChecked < basis.length;
+    parentEl.indeterminate = checked > 0 && checked < visible.length;
     state.selectedTopics[topicName] = checked > 0;
 }
 
@@ -1108,18 +1113,14 @@ function _updateSubOpBadge(topicName) {
     const { core, path, review } = subOpTiers(topicName, state.stage, state.includePath);
     const visible = [...core, ...path, ...review];
     if (visible.length === 0) { badgeEl.hidden = true; return; }
-    // Show the count only when the selection differs from the stage default.
+    // Always show x/y so the count of active question types is visible in every
+    // state. data-state picks the colour: none (muted), partial (amber), full (teal).
     const effective = _effectiveSubOpKeys(topicName);
-    const defaults = defaultSubOpKeys(topicName, state.stage, state.includePath);
-    const same = effective.length === defaults.length && defaults.every(k => effective.includes(k));
     const enabled = visible.filter(op => effective.includes(op.key)).length;
-    if (same) {
-        badgeEl.hidden = true;
-    } else {
-        badgeEl.textContent = `${enabled}/${visible.length}`;
-        badgeEl.hidden = false;
-        badgeEl.title = `${enabled} of ${visible.length} sub-operations enabled`;
-    }
+    badgeEl.textContent = `${enabled}/${visible.length}`;
+    badgeEl.dataset.state = enabled === 0 ? 'none' : enabled === visible.length ? 'full' : 'partial';
+    badgeEl.title = `${enabled} of ${visible.length} question types enabled`;
+    badgeEl.hidden = false;
 }
 
 function _updateAllSubOpBadges() {
@@ -1335,7 +1336,7 @@ function renderTopicTogglesByStrand() {
 
         const sel = topicsInStrand.filter(t => state.selectedTopics[t]).length;
         const collapsed = _collapsedStrands.has(strand);
-        html += `<div class="strand-group${collapsed ? ' collapsed' : ''}" data-strand="${_strandSlug(strand)}">`
+        html += `<div class="strand-group${collapsed ? ' collapsed' : ''}" data-strand="${_strandSlug(strand)}" data-strand-name="${esc(strand)}">`
               + `<button type="button" class="strand-heading" aria-expanded="${collapsed ? 'false' : 'true'}" `
               + `onclick="toggleStrandCollapse('${escJsAttr(strand)}')">`
               + `<i class="strand-chevron fas fa-chevron-down" aria-hidden="true"></i>${strand}`
@@ -1361,12 +1362,12 @@ function renderTopicTogglesByStrand() {
                     ? `<span class="outcome-chip outcome-chip--ac" title="${esc(acTitleFor(acCodes))}">AC ${acCodes.length}</span>`
                     : '');
 
-            html += `<div class="topic-group">
+            html += `<div class="topic-group" data-search="${esc(_topicSearchText(t, meta))}">
                 <label class="topic-toggle-row">
                     <input type="checkbox" id="topic-${topicId}" ${checked}
                            aria-label="${esc(meta.label)}"
                            onchange="toggleTopic('${escJsAttr(t)}')">
-                    <span class="topic-toggle-name"><i class="${meta.icon} topic-icon"></i>${meta.label}</span>
+                    <span class="topic-toggle-name">${_topicIconHtml(meta)}${meta.label}</span>
                     ${chipHtml}
                     <span class="topic-qcount" id="topic-qcount-${topicId}" hidden></span>
                     <span class="sub-op-badge" id="sub-badge-${topicId}" hidden></span>
@@ -1388,6 +1389,70 @@ function renderTopicTogglesByStrand() {
     _updateAllParentCheckboxes();
     renderOutcomes();
     updateTopicCount();
+    _applyTopicFilter();
+}
+
+/** Search text for a topic row: its name, its label and its question types, lower-cased. */
+function _topicSearchText(t, meta) {
+    return [t, meta.label, ...(SUB_OPS[t] || []).map(op => op.label)].join(' ').toLowerCase();
+}
+
+/** A topic's icon: a Font Awesome icon, or a typographic glyph where no icon says the concept. */
+function _topicIconHtml(meta) {
+    return meta.glyph
+        ? `<span class="topic-icon topic-icon--glyph" aria-hidden="true">${meta.glyph}</span>`
+        : `<i class="${meta.icon} topic-icon" aria-hidden="true"></i>`;
+}
+
+// The topic filter text. Ephemeral, like the strand collapse state; it lives in
+// the search box, which survives the re-renders of renderTopicTogglesByStrand().
+let _topicQuery = '';
+
+/** Show only the topics whose name or question types match the filter text. */
+function filterTopics(query) {
+    _topicQuery = (query || '').trim().toLowerCase();
+    _applyTopicFilter();
+}
+
+/**
+ * Apply the filter: hide non-matching topics and any strand left empty. While a
+ * filter is typed, matching strands open so their topics show, unless
+ * `respectCollapse` is set (Collapse all, typed over a filter). The saved
+ * collapse state returns when the filter clears.
+ */
+function _applyTopicFilter(respectCollapse = false) {
+    const container = document.getElementById('topic-toggles');
+    if (!container) return;
+    const filtering = _topicQuery !== '';
+    let shown = 0;
+    container.querySelectorAll('.strand-group').forEach(group => {
+        let inStrand = 0;
+        group.querySelectorAll(':scope > .strand-topics > .topic-group').forEach(row => {
+            const match = !filtering || (row.dataset.search || '').includes(_topicQuery);
+            row.hidden = !match;
+            if (match) inStrand++;
+        });
+        group.hidden = inStrand === 0;
+        shown += inStrand;
+        const collapsed = (respectCollapse || !filtering) && _collapsedStrands.has(group.dataset.strandName);
+        group.classList.toggle('collapsed', collapsed);
+        const btn = group.querySelector('.strand-heading');
+        if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+    const empty = document.getElementById('topic-filter-empty');
+    if (empty) empty.hidden = !(filtering && shown === 0);
+}
+
+/** Collapse or expand every strand's topics at once. Ticks are untouched. */
+function setStrandsCollapsed(collapse) {
+    document.querySelectorAll('#topic-toggles .strand-group').forEach(group => {
+        const name = group.dataset.strandName;
+        if (collapse) _collapsedStrands.add(name); else _collapsedStrands.delete(name);
+        group.classList.toggle('collapsed', collapse);
+        const btn = group.querySelector('.strand-heading');
+        if (btn) btn.setAttribute('aria-expanded', collapse ? 'false' : 'true');
+    });
+    _applyTopicFilter(true);
 }
 
 function setStage(newStage) {
@@ -1713,6 +1778,8 @@ window._puzzleApp = {
     toggleSubOp,
     toggleTopicExpand,
     toggleStrandCollapse,
+    filterTopics,
+    setStrandsCollapsed,
     setTopicsAll,
     setPagesPerDifficulty,
     openModal: (el) => openModal(el),
