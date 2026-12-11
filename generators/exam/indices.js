@@ -464,7 +464,7 @@ function indicialEquationHard(rng) {
             ]),
             answer: D === 1 ? `${N}` : `${N}/${D}`,
             answerDisplay: `$x = ${ansTex}$`,
-            worked: `Write both sides as powers of $${p}$: $${p}^{${coef}x${d ? `+${b * d}` : ''}} = ${p}^{${e}}$, so $${coef}x = ${num}$ and $x = ${ansTex}$.`,
+            worked: `Write both sides as powers of $${p}$: $${p}^{${coef}x${d ? `+${b * d}` : ''}} = ${p}^{${e}}$, so ${coef === 1 ? '' : `$${coef}x = ${num}$, so `}$x = ${ansTex}$.`,
         };
     });
 }

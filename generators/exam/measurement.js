@@ -646,7 +646,7 @@ function classifyShapes(rng, diff) {
         const res = mcq(rng, `The angles of a triangle are $(${a1}x + ${k1})$°, $(${a2}x + ${k2})$° and $${c3}$°. Which value of $x$ is correct?`,
             [`$${x0}$`, `$${x0 + 4}$`, `$${x0 - 3}$`, `$${x0 + 7}$`]);
         return { ...res,
-            worked: `$${a1}x + ${k1} + ${a2}x + ${k2} + ${c3} = 180$, so $${a1 + a2}x = ${180 - c3 - k1 - k2}$ and $x = ${x0}$, which is (${res.answer})` };
+            worked: `$${a1}x + ${k1} + ${a2}x + ${k2} + ${c3} = 180$, so ${a1 + a2 === 1 ? '' : `$${a1 + a2}x = ${180 - c3 - k1 - k2}$, so `}$x = ${x0}$, which is (${res.answer})` };
     }
     const TRUE_WHY = {
         'Every square is a rhombus.': 'a square has four equal sides',

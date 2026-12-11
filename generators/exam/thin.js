@@ -83,7 +83,7 @@ function linMedium(rng) {
         clue,
         answer: linePlain(n, d, c),
         answerDisplay: `$${lineTex(n, d, c)}$`,
-        worked: `$m = \\frac{${y2 - y1}}{${x2 - x1}} = ${mT}$; substituting $(${x1}, ${y1})$ gives $c = ${y1} - (${mT})(${x1}) = ${c}$, so $${lineTex(n, d, c)}$`,
+        worked: `$m = ${y2 - y1 === n && x2 - x1 === d ? '' : `\\frac{${y2 - y1}}{${x2 - x1}} = `}${mT}$; substituting $(${x1}, ${y1})$ gives $c = ${y1} - (${mT})(${x1}) = ${c}$, so $${lineTex(n, d, c)}$`,
         diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true, essential: true },
     };
 }

@@ -447,9 +447,15 @@ function _isAtom(t) {
 }
 // Flattened fraction (key, worked lines, inline): compound parts get brackets,
 // so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
-function _fracFlat(num, den) {
+function _fracFlat(num, den, signBefore = false) {
     const part = t => (_isAtom(t) ? t : `(${t})`);
-    return `${part(num)}/${part(den)}`;
+    const top = signBefore && /^\s*-/.test(num) ? `(${num})` : part(num);
+    return `${top}/${part(den)}`;
+}
+// \frac{a}{b} → a/b, with the offset of the match so a minus sign just before it can be seen.
+const _FRAC_RE = /\\frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
+function _flatFracCb(_m, n, d, off, str) {
+    return _fracFlat(n, d, /[-−]\s*$/.test(str.slice(0, off)));
 }
 // Radicand: bracket only a multi-term radicand (√8, 2√2, but √(x + 1)).
 function _rad(x) { return _isAtom(x) ? x : `(${x})`; }
@@ -485,6 +491,7 @@ function _parseLatex(s) {
         .replace(/\\(?:l|c)?dots(?![A-Za-z])/g, '…')
         .replace(/\\cdot(?![A-Za-z])/g,     '·')
         .replace(/\\sigma(?![A-Za-z])/g,    'σ')
+        .replace(/σ_([A-Za-z0-9])/g, 'σ_($1)')
         .replace(/\\Sigma(?![A-Za-z])|\\sum(?![A-Za-z])/g, 'Σ')
         .replace(/\\mu(?![A-Za-z])/g,       'µ')
         .replace(/\\ell(?![A-Za-z])/g,      'l')
@@ -539,13 +546,13 @@ function _parseLatex(s) {
         // Innermost fractions first, so a fraction inside another one
         // (\dfrac{\log\left(\frac{78}{5}\right)}{\log 10}) is flattened too. The outer
         // rule below takes one level of braces and would leave the inner one raw.
-        .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, n, d) => _fracFlat(n, d))
+        .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_m, n, d, off, str) => _fracFlat(n, d, /[-−]\s*$/.test(str.slice(0, off))))
         // Fractions: \frac{a}{b} → a/b. The numerator/denominator may themselves
         // contain a braced group (an exponent, e.g. \frac{d^{8}}{d^{5}}), so the
         // capture must allow one level of nesting — a plain [^}]+ stops at the
         // first inner "}" and the whole \frac then fails to match, silently
         // dropping the bar and printing "d⁸d⁵" with no division sign.
-        .replace(/\\frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g, (_, n, d) => _fracFlat(n, d))
+        .replace(_FRAC_RE, _flatFracCb).replace(_FRAC_RE, _flatFracCb)
         // Superscripts: convert to Unicode superscript characters
         .replace(/\^\{([^}]+)\}/g,  (_, inner) => _toSuperscript(inner))
         .replace(/\^(\w+)/g,        (_, exp)   => _toSuperscript(exp))
