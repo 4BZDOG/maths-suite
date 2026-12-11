@@ -1953,8 +1953,9 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         if (rng() < 0.2) {
             // Whole pieces only: a rope cut into pieces gives a whole number of pieces, so the
             // answer is the whole part of the quotient (3/5 ÷ 1/4 = 12/5 gives 2 full pieces).
+            // The piece must be shorter than the rope (quotient above 1): a piece as long as the rope is not a cut.
             const num = n1 * d2, den = d1 * n2, whole = Math.floor(num / den);
-            if (whole >= 1) {
+            if (whole >= 1 && num > den) {
                 const rn = num - whole * den, g = gcd(rn, den) || 1;
                 const mixed = rn === 0 ? `${whole}` : `${whole}\\frac{${rn / g}}{${den / g}}`;
                 return { clue: `A rope $\\frac{${n1}}{${d1}}$ m long is cut into full pieces of $\\frac{${n2}}{${d2}}$ m. How many full pieces can be cut?`,
@@ -2630,7 +2631,8 @@ function _genCompleteSquare(rng, diff) {
             clue: `Solve by completing the square:\n$${polyStr([[1, 'x^2'], [b, 'x'], [c, '']])} = 0$`,
             answer: `x=${r1},${r2}`,
             answerDisplay: `$x = ${r1}$ or $x = ${r2}$`,
-            worked: `$(x ${sgn(p)})^2 = ${p * p} ${cTerm(-c)} = ${k * k} \\Rightarrow x ${sgn(p)} = \\pm ${k} \\Rightarrow x = ${r1}, ${r2}$`,
+            // With no constant term, p² is already k², so the square is written once.
+            worked: `$(x ${sgn(p)})^2 = ${c === 0 ? `${k * k}` : `${p * p} ${cTerm(-c)} = ${k * k}`} \\Rightarrow x ${sgn(p)} = \\pm ${k} \\Rightarrow x = ${r1}, ${r2}$`,
         };
     }
 
@@ -5589,7 +5591,9 @@ function _genFactoriseBracket(rng, diff) {
             // Grouping with a coefficient: (px + m)(y + n)
             //   = p·xy + p·n·x + m·y + m·n
             const p = ri(rng, 2, 4);
-            const m = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
+            // (px + m) must have no common factor, or the answer is not fully factorised (3x − 6 is 3(x − 2)).
+            let m = 0;
+            do { m = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1); } while (gcd(p, Math.abs(m)) !== 1);
             const n = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
             const clue = _polyLatex([{ c: p, v: 'xy' }, { c: p * n, v: 'x' }, { c: m, v: 'y' }, { c: m * n, v: '' }]);
             const ans = `(${_polyLatex([{ c: p, v: 'x' }, { c: m, v: '' }])})(${_polyLatex([{ c: 1, v: 'y' }, { c: n, v: '' }])})`;
@@ -15794,6 +15798,20 @@ const ALL_SUBTOPICS = Object.keys(GENERATORS);
 // decimals every number in the displayed answer must show, trailing zeros included:
 // 16 cm -> 16.0 cm, 3.5 -> 3.50. Numbers inside maths powers, subscripts or braces
 // (x^2, \frac{3}{4}) are left alone.
+// The working's final value prints with the answer's decimal places: the answer 87.50 and the
+// working "= 87.5" are one value, so the working ends with 87.50 too.
+function _alignWorkedDp(worked, display) {
+    if (!worked) return worked;
+    const ans = [...String(display).matchAll(/\d+\.\d+/g)];
+    if (!ans.length) return worked;
+    const a = ans[ans.length - 1][0], av = Number(a);
+    const toks = [...String(worked).matchAll(/\d+\.\d+/g)];
+    if (!toks.length) return worked;
+    const last = toks[toks.length - 1];
+    if (Number(last[0]) !== av || last[0].split('.')[1].length >= a.split('.')[1].length) return worked;
+    return worked.slice(0, last.index) + a + worked.slice(last.index + last[0].length);
+}
+
 function _applyStatedDp(clue, display) {
     const m = String(clue).match(/\b(\d+)\s*(?:d\.p\.|decimal places?)/i);
     if (!m || display == null) return display;
@@ -16034,6 +16052,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         const ans = String(q.answer);
         const displayStr = _settleAnswerUnit(q.clue, _applyStatedDp(q.clue, String(q.answerDisplay || ans)));
+        if (q.worked) q.worked = _alignWorkedDp(q.worked, displayStr);
         if (!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') continue;
 
         if (seenClues.has(q.clue)) continue;

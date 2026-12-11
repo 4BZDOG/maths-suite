@@ -102,7 +102,8 @@ test('Decimals multiply-divide Medium: division answers are exact quotients', ()
                 continue;
             }
             const [, dividend, divisor, quot] = w;
-            assert.equal(quot, q.answer, `worked result differs from answer — ${label}`);
+            // Same value; the working may carry the answer's money places (1.20 for $1.20).
+            assert.equal(Number(quot), Number(q.answer), `worked result differs from answer — ${label}`);
             assert.ok(quotientHolds(quot, divisor, dividend), `quotient × divisor ≠ dividend — ${label}`);
             // The clue must carry the same dividend and divisor.
             assert.ok(q.clue.includes(dividend) && q.clue.includes(divisor), `clue numbers differ from working — ${label}`);
