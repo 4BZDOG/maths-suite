@@ -17,6 +17,7 @@ import { aAn } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
 import { validateSemantic } from '../core/semanticMarkup.js';
+import { withFormulaHint } from './formulaHints.js';
 
 
 
@@ -16696,6 +16697,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
         if (ROUNDING_TOPICS.includes(st)) q = _stateRounding(q);
+        q = withFormulaHint(q, st, pickedKey, diff, showFormulas);
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
         q.clue = _tagConstraints(_anArticles(endPunct(tidyMath(q.clue))));

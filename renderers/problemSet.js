@@ -6,6 +6,7 @@ import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 import { maxPerPage } from '../core/density.js';
+import { setCuesShown } from '../core/semanticMarkup.js';
 
 const TOPIC_COLOURS = {
     'Number': '#3b82f6', 'Algebra': '#8b5cf6', 'Geometry': '#10b981',
@@ -21,6 +22,7 @@ const TOPIC_COLOURS = {
 // Medium n+1.., Hard ..). Defaults to 1 for standalone use.
 export function renderProblemSet(container, questions, settings, difficultyLabel, startNum = 1) {
     if (!container) return;
+    setCuesShown(settings.showCues !== false);
 
     const cols               = settings.cols || 2;
     const showTopic          = settings.showTopic || false;

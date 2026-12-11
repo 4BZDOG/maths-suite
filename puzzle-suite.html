@@ -327,6 +327,60 @@
                                 <label><input type="checkbox" id="form-mean-median-hard" onchange="renderActivePage(); saveState();"> Hard</label>
                             </div>
                         </div>
+
+                        <!-- Volume -->
+                        <div class="formula-topic">
+                            <div class="formula-topic-label"><i class="fas fa-cube"></i>Volume</div>
+                            <div class="formula-topic-row">
+                                <label><input type="checkbox" id="form-volume-easy" onchange="renderActivePage(); saveState();"> Easy</label>
+                                <label><input type="checkbox" id="form-volume-medium" onchange="renderActivePage(); saveState();"> Med</label>
+                                <label><input type="checkbox" id="form-volume-hard" onchange="renderActivePage(); saveState();"> Hard</label>
+                            </div>
+                        </div>
+
+                        <!-- Surface Area -->
+                        <div class="formula-topic">
+                            <div class="formula-topic-label"><i class="fas fa-cubes"></i>Surface Area</div>
+                            <div class="formula-topic-row">
+                                <label><input type="checkbox" id="form-surface-area-easy" onchange="renderActivePage(); saveState();"> Easy</label>
+                                <label><input type="checkbox" id="form-surface-area-medium" onchange="renderActivePage(); saveState();"> Med</label>
+                                <label><input type="checkbox" id="form-surface-area-hard" onchange="renderActivePage(); saveState();"> Hard</label>
+                            </div>
+                        </div>
+
+                        <!-- Trigonometry -->
+                        <div class="formula-topic formula-row-stage5">
+                            <div class="formula-topic-label"><i class="fas fa-draw-polygon"></i>Trigonometry</div>
+                            <div class="formula-topic-row">
+                                <label><input type="checkbox" id="form-trigonometry-easy" onchange="renderActivePage(); saveState();"> Easy</label>
+                                <label><input type="checkbox" id="form-trigonometry-medium" onchange="renderActivePage(); saveState();"> Med</label>
+                                <label><input type="checkbox" id="form-trigonometry-hard" onchange="renderActivePage(); saveState();"> Hard</label>
+                            </div>
+                        </div>
+
+                        <!-- Probability -->
+                        <div class="formula-topic">
+                            <div class="formula-topic-label"><i class="fas fa-dice"></i>Probability</div>
+                            <div class="formula-topic-row">
+                                <label><input type="checkbox" id="form-probability-easy" onchange="renderActivePage(); saveState();"> Easy</label>
+                                <label><input type="checkbox" id="form-probability-medium" onchange="renderActivePage(); saveState();"> Med</label>
+                                <label><input type="checkbox" id="form-probability-hard" onchange="renderActivePage(); saveState();"> Hard</label>
+                            </div>
+                        </div>
+
+                        <!-- IQR -->
+                        <div class="formula-topic formula-row-stage5">
+                            <div class="formula-topic-label"><i class="fas fa-chart-simple"></i>IQR</div>
+                            <div class="formula-topic-row">
+                                <label><input type="checkbox" id="form-iqr-easy" onchange="renderActivePage(); saveState();"> Easy</label>
+                                <label><input type="checkbox" id="form-iqr-medium" onchange="renderActivePage(); saveState();"> Med</label>
+                                <label><input type="checkbox" id="form-iqr-hard" onchange="renderActivePage(); saveState();"> Hard</label>
+                            </div>
+                        </div>
+                        <hr class="form-divider">
+                        <div class="toggle-row"><label title="Concept and constraint cues in the question text. Easy shows both, Medium shows constraints, Hard shows neither. Off removes them everywhere, in the preview and the PDF."><i class="fas fa-highlighter toggle-icon"></i>Highlight Concepts &amp; Constraints</label><label class="switch"><input
+                                    type="checkbox" id="showCues" checked onchange="renderActivePage(); saveState();"><span
+                                    class="slider-switch"></span></label></div>
                     </div>
                 </details>
 

@@ -136,7 +136,7 @@ maths-suite/
   for imported `.json` configs. Both import paths (file input + drop zone) MUST
   pass parsed JSON through it before `applyStateToDOM()`. Unit-tested in
   `test/state-import.test.mjs`.
-- `FORMULA_GROUPS` — the formula-sheet group ids (used by both sync functions)
+- `FORMULA_GROUPS` — the Formulas & Hints group ids (used by both sync functions). Eleven groups: the six generator-level hints plus volume, surface-area, trigonometry, probability and iqr, whose hints come from `generators/formulaHints.js`.
 
 **Top-level state keys** (outside `settings`): `selectedTopics`, `selectedSubOps`,
 `stage` (`'Stage 4'`/`'Stage 5'`), `includePath` (Path content, 2022 syllabus), `selectedOutcomes`
@@ -150,7 +150,8 @@ maths-suite/
 `showFormulas` (per-group `{easy,medium,hard}` map), `opts`
 (`{easy,medium,hard,key}` page enable), `pageOrder`, `wmOpacity`, `sidebarWidth`,
 `exportCount`, `previewSeed`, `questionDensity` (`'compact'` = as many as fit, the default;
-`'standard'` = at most 6 per page, `core/density.js`, shared by the preview and the PDF).
+`'standard'` = at most 6 per page, `core/density.js`, shared by the preview and the PDF),
+`showCues` (Formulas & Hints "Highlight Concepts & Constraints"; off makes every `{{concept}}`/`{{constraint}}` cue plain text, via `setCuesShown()` in `core/semanticMarkup.js`).
 When adding one, update both `syncSettingsFromDOM()`
 and `applyStateToDOM()` (see "Adding a New Setting").
 
@@ -357,6 +358,7 @@ themes for visual QA.
   `progression-polynomials.test.mjs`, so keep the wording those tests parse
   (e.g. polynomial clues start `Let $P(x) = …$`, and the factor form puts `k` as
   the constant). Polynomial answers are plain numbers; probability answers use `\frac`.
+- **Formula hints** (`generators/formulaHints.js`): one table keyed by `Topic|sub-op`. `withFormulaHint()` runs in the dispatcher and appends the hint before any MCQ options, only when that group's switch is on for the difficulty. Off by default, so question output is unchanged. `test/formula-hints.test.mjs` checks the table and the switch.
 - **Every question carries a `worked` line** (one line, shown in the key when
   "Show worked" is on; the PDF prints at most 2 wrapped lines).
   `test/topics/worked-*.test.mjs` check every sub-op × difficulty.

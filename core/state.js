@@ -23,7 +23,7 @@ export function subOpDomId(t, opKey) {
 
 // Formula-sheet group ids — single source for syncSettingsFromDOM and
 // applyStateToDOM (the two previously held separate copies that had to match).
-export const FORMULA_GROUPS = ['area-perimeter', 'pythagoras', 'circles', 'simple-interest', 'compound-interest', 'mean-median'];
+export const FORMULA_GROUPS = ['area-perimeter', 'pythagoras', 'circles', 'simple-interest', 'compound-interest', 'mean-median', 'volume', 'surface-area', 'trigonometry', 'probability', 'iqr'];
 
 export const state = {
     // Which subtopics are enabled for generation (includes Stage 5-only topics, defaulting true)
@@ -105,12 +105,18 @@ export const state = {
         showFormulaSheet:      false,
         cols:                  2,
         wmOpacity:       0.15,
+        showCues:        true,   // Formulas & Hints: concept and constraint cues (core/semanticMarkup.js)
         showFormulas: {
             'area-perimeter': { easy: true, medium: false, hard: false },
             'pythagoras': { easy: false, medium: false, hard: false },
             'circles': { easy: false, medium: false, hard: false },
             'simple-interest': { easy: false, medium: false, hard: false },
-            'compound-interest': { easy: false, medium: false, hard: false }
+            'compound-interest': { easy: false, medium: false, hard: false },
+            'volume': { easy: false, medium: false, hard: false },
+            'surface-area': { easy: false, medium: false, hard: false },
+            'trigonometry': { easy: false, medium: false, hard: false },
+            'probability': { easy: false, medium: false, hard: false },
+            'iqr': { easy: false, medium: false, hard: false }
         },
         opts:            { easy: true, medium: true, hard: true, key: true, blank: false },
         pageOrder:       ['easy', 'medium', 'hard', 'blank', 'key'],
@@ -183,6 +189,7 @@ export function syncSettingsFromDOM() {
     s.psShowOutcomesHeader  = getChk('psShowOutcomesHeader',   s.psShowOutcomesHeader);
     s.psShowOutcomeChips    = getChk('psShowOutcomeChips',     s.psShowOutcomeChips);
     s.keyShowWorked         = getChk('keyShowWorked',          s.keyShowWorked);
+    s.showCues              = getChk('showCues',               s.showCues);
     s.showFormulaSheet      = getChk('showFormulaSheet',       s.showFormulaSheet);
     s.showDiagrams          = getChk('psShowDiagrams',         s.showDiagrams);
     s.cols                  = parseInt(getVal('psCols', s.cols), 10);
@@ -383,6 +390,7 @@ export function applyStateToDOM(s) {
     setChk('psShowOutcomesHeader',  cfg.psShowOutcomesHeader);
     setChk('psShowOutcomeChips',    cfg.psShowOutcomeChips);
     setChk('keyShowWorked',         cfg.keyShowWorked);
+    setChk('showCues',              cfg.showCues !== false);
     setChk('showFormulaSheet',      cfg.showFormulaSheet);
     setChk('psShowDiagrams',        cfg.showDiagrams);
     setVal('psCols',                cfg.cols);
