@@ -100,6 +100,7 @@ function mapScale(rng, diff) {
             clue: rc(rng, [
                 `On a map, $${cm}$ cm represents $${km}$ km. Write the scale as a ratio in the form $1 : n$.`,
                 `A map shows $${cm}$ cm for $${km}$ km in real life. Express the scale as $1 : n$.`,
+                `On a map, $${cm}$ cm represents $${km}$ km. What is the scale, written as $1 : n$?`,
             ]),
             answer: `1 : ${n}`, answerDisplay: `$1 : ${grp(n)}$`,
             worked: `$${km}\\text{ km} = ${grp(km * 100000)}$ cm, so $1$ cm $= ${grp(n)}$ cm`,
@@ -113,6 +114,7 @@ function mapScale(rng, diff) {
             clue: rc(rng, [
                 `On a map, $${cm}$ cm stands for $${km}$ km. Write the scale in the form $1 : n$, where $n$ is a whole number.`,
                 `A scale of $${cm}$ cm to $${km}$ km is written as $1 : n$. Find $n$, a whole number.`,
+                `On a map, $${cm}$ cm stands for $${km}$ km. Find the ratio scale $1 : n$, where $n$ is a whole number.`,
             ]),
             answer: `1 : ${n}`, answerDisplay: `$1 : ${grp(n)}$`,
             worked: `$${km}\\text{ km} = ${grp(km * 100000)}$ cm, so $1$ cm $= ${grp(n)}$ cm`,
@@ -125,6 +127,7 @@ function mapScale(rng, diff) {
         return {
             clue: rc(rng, [
                 `A map has a scale of $1 : ${grp(n)}$. Two towns are $${c}$ cm apart on the map. What is the real distance in metres?`,
+                `A map uses $1 : ${grp(n)}$. Two towns are $${c}$ cm apart on the map. How far apart are they in metres in real life?`,
                 `Two towns are $${c}$ cm apart on a map drawn to $1 : ${grp(n)}$. Find the real distance in metres.`,
             ]),
             answer: String(ans), answerDisplay: `$${grp(ans)}$ m`,
@@ -138,6 +141,7 @@ function mapScale(rng, diff) {
         clue: rc(rng, [
             `A map has a scale of $1 : ${grp(n)}$. How many centimetres on the map represent $${km}$ km in real life?`,
             `On a map drawn to $1 : ${grp(n)}$, how many centimetres show $${km}$ km of real distance?`,
+            `Using the scale $1 : ${grp(n)}$, find how many centimetres on a map show $${km}$ km.`,
         ]),
         answer: String(cm), answerDisplay: `$${cm}$ cm`,
         worked: `$${km}\\text{ km} = ${grp(km * 100000)}$ cm, and $${grp(km * 100000)} \\div ${grp(n)} = ${cm}$ cm`,

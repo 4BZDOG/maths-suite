@@ -29,7 +29,7 @@ const EXPECT = {
         if (m) return { v: Number(m[2]) * num(m[1]) / 100000, kind: 'num' };
         m = c.match(/uses a scale of \$1 : (\d+)\$\. A wall is \$(\d+)\$ cm/);
         if (m) return { v: Number(m[2]) * Number(m[1]) / 100, kind: 'num' };
-        m = c.match(/scale of \$1 : ([\d\\,]+)\$\. Two towns are \$(\d+)\$ cm apart on the map\. What is the real distance in metres/);
+        m = c.match(/(?:scale of|uses) \$1 : ([\d\\,]+)\$\. Two towns are \$(\d+)\$ cm apart on the map\. (?:What is the real distance|How far apart are they) in metres/);
         if (m) return { v: Number(m[2]) * num(m[1]) / 100, kind: 'num' };
         m = c.match(/scale of \$1 : ([\d\\,]+)\$\. How many centimetres on the map represent \$(\d+)\$ km/);
         if (m) return { v: Number(m[2]) * 100000 / num(m[1]), kind: 'num' };
@@ -51,7 +51,7 @@ const EXPECT = {
         if (m) return { v: Number(m[1]) * 25000 / 100000, kind: 'num' };
         m = c.match(/Two towns are \$(\d+)\$ cm apart on a map drawn to \$1 : ([\d\\,]+)\$\. Find the real distance in metres/);
         if (m) return { v: Number(m[1]) * num(m[2]) / 100, kind: 'num' };
-        m = c.match(/On a map drawn to \$1 : ([\d\\,]+)\$, how many centimetres show \$(\d+)\$ km/);
+        m = c.match(/(?:On a map drawn to|Using the scale) \$1 : ([\d\\,]+)\$, (?:how many centimetres show|find how many centimetres on a map show) \$(\d+)\$ km/);
         if (m) return { v: Number(m[2]) * 100000 / num(m[1]), kind: 'num' };
         m = c.match(/A scale of \$(\d+)\$ cm to \$(\d+)\$ km is written/);
         if (m) return { v: `1 : ${(Number(m[2]) * 100000) / Number(m[1])}`, kind: 'str' };
