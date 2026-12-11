@@ -137,11 +137,11 @@ test("Pythagoras' Theorem 'Identify & define': equation / hypotenuse-ID answers 
                 subOpsFilter: { "Pythagoras' Theorem": ['identify'] },
             });
             for (const q of qs) {
-                if (/State Pythagoras' theorem/i.test(q.clue)) {
+                if (/State Pythagoras' theorem|Write Pythagoras' theorem as an equation|What is the equation of Pythagoras' theorem/i.test(q.clue)) {
                     assert.equal(q.answer, 'a²+b²=c²', `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
                     assert.ok(q.answer.length <= 10, `${diff}/seed${seed}: answer "${q.answer}" exceeds the 10-char grid limit`);
                     equationChecked++;
-                } else if (/which side is the hypotenuse/i.test(q.clue)) {
+                } else if (/which side is the hypotenuse|is the hypotenuse\?/i.test(q.clue)) {
                     assert.equal(q.answer, 'hypotenuse', `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
                     assert.ok(q.answer.length <= 10, `${diff}/seed${seed}: answer "${q.answer}" exceeds the 10-char grid limit`);
                     const d = q.diagram;
@@ -157,7 +157,7 @@ test("Pythagoras' Theorem 'Identify & define': equation / hypotenuse-ID answers 
                     const right = q.clue.match(/angle(?: is)? (?:at )?\$?([A-Z])\b/)[1];
                     assert.equal(q.answer, tri.split('').filter(x => x !== right).join(''), `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
                     namedChecked = (namedChecked || 0) + 1;
-                } else if (/Rearrange Pythagoras|Make \$[abc]\$ the subject|Using \$b\^2 = c\^2 - a\^2\$/.test(q.clue)) {
+                } else if (/Rearrange Pythagoras|[Mm]ake \$[abc]\$ the subject|rearranging to make|Using \$b\^2 = c\^2 - a\^2\$/.test(q.clue)) {
                     // Hard: rearrange, then evaluate from the two sides given in the clue.
                     const target = q.clue.match(/find \$([abc])\$/)[1];
                     const given = {};

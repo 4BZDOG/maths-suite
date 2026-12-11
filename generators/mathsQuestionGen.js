@@ -15040,6 +15040,18 @@ function _genPythagIdentify(rng, diff) {
                 `a = \\sqrt{c^2 - b^2}`, `$a = \\sqrt{c^2 - b^2} = \\sqrt{${c * c} - ${b * b}} = ${a}$`, 'a'],
             [`Make $c$ the subject of Pythagoras' theorem, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
                 `c = \\sqrt{a^2 + b^2}`, `$c = \\sqrt{a^2 + b^2} = \\sqrt{${a * a} + ${b * b}} = ${c}$`, 'c'],
+            [`Using Pythagoras' theorem, find $a$ when $b = ${b}$ and $c = ${c}$, rearranging to make $a^2$ the subject first.`, a,
+                `a^2 = c^2 - b^2`, `$a^2 = c^2 - b^2 = ${c * c} - ${b * b} = ${a * a}$, so $a = ${a}$`, 'a'],
+            [`Using Pythagoras' theorem, find $b$ when $a = ${a}$ and $c = ${c}$, rearranging to make $b^2$ the subject first.`, b,
+                `b^2 = c^2 - a^2`, `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`, 'b'],
+            [`Using Pythagoras' theorem, find $c$ when $a = ${a}$ and $b = ${b}$, rearranging to make $c^2$ the subject first.`, c,
+                `c^2 = a^2 + b^2`, `$c^2 = a^2 + b^2 = ${a * a} + ${b * b} = ${c * c}$, so $c = ${c}$`, 'c'],
+            [`Using Pythagoras' theorem with $c$ as the hypotenuse, make $b$ the subject, then find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
+                `b = \\sqrt{c^2 - a^2}`, `$b = \\sqrt{c^2 - a^2} = \\sqrt{${c * c} - ${a * a}} = ${b}$`, 'b'],
+            [`Using Pythagoras' theorem with $c$ as the hypotenuse, make $a$ the subject, then find $a$ when $b = ${b}$ and $c = ${c}$.`, a,
+                `a = \\sqrt{c^2 - b^2}`, `$a = \\sqrt{c^2 - b^2} = \\sqrt{${c * c} - ${b * b}} = ${a}$`, 'a'],
+            [`Using Pythagoras' theorem, make $c$ the subject, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
+                `c = \\sqrt{a^2 + b^2}`, `$c = \\sqrt{a^2 + b^2} = \\sqrt{${a * a} + ${b * b}} = ${c}$`, 'c'],
         ]);
         // Both parts in the bold answer: the rearranged formula, then the value asked for.
         return { clue: ph, answer: String(ans), answerDisplay: `$${formula}$; $${subj} = ${ans}$`, worked: work };
@@ -15050,6 +15062,8 @@ function _genPythagIdentify(rng, diff) {
             `State Pythagoras' theorem using $a$ and $b$ for the shorter sides and $c$ for the hypotenuse.`,
             `State Pythagoras' theorem as an equation, where $c$ is the hypotenuse and $a$ and $b$ are the two shorter sides.`,
             `State Pythagoras' theorem in algebraic form, using $a$ and $b$ for the shorter sides and $c$ for the hypotenuse.`,
+            `Write Pythagoras' theorem as an equation, with $c$ as the hypotenuse and $a$ and $b$ as the other two sides.`,
+            `What is the equation of Pythagoras' theorem? Use $a$ and $b$ for the shorter sides and $c$ for the longest side.`,
         ]);
         return { clue: eqClue,
             answer: 'a²+b²=c²', answerDisplay: '$a^2+b^2=c^2$',
@@ -15063,6 +15077,7 @@ function _genPythagIdentify(rng, diff) {
         `Look at the right-angled triangle with sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Which side is the hypotenuse?`,
         `Sides of $${a}$ cm, $${b}$ cm and $${c}$ cm form a right-angled triangle. Which side is the hypotenuse?`,
         `In a right-angled triangle with side lengths $${a}$ cm, $${b}$ cm and $${c}$ cm, which side is the hypotenuse?`,
+        `Which side of this right-angled triangle, with sides $${a}$ cm, $${b}$ cm and $${c}$ cm, is the hypotenuse?`,
     ]);
     return { clue: hypClue,
         answer: 'hypotenuse', answerDisplay: 'hypotenuse',
@@ -15099,6 +15114,11 @@ function _genPythagTriad(rng, diff) {
             `A carpenter tests a triangle with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Is it right-angled, according to Pythagoras' theorem?`,
             `Use Pythagoras' theorem to decide whether a triangle with side lengths $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, has a right angle.`,
             `Check whether the sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, of a triangle form a right-angled triangle by Pythagoras' theorem.`,
+            `Does a triangle with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, have a right angle? Use Pythagoras' theorem to check.`,
+            `A surveyor records sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, for a triangle. Is it right-angled, by Pythagoras' theorem?`,
+            `Use Pythagoras' theorem to test a triangle with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, for a right angle.`,
+            `A gardener has a triangular plot with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$. Does Pythagoras' theorem show a right angle?`,
+            `Decide, with Pythagoras' theorem, whether a triangle with sides $${x}$ m, $${y}$ m and $${z}$ m, i.e. $(${x}, ${y}, ${z})$, is right-angled.`,
         ]);
         const sq = (t) => fixedHU((t * t / 100), 2);
         return { clue: triadClue,
@@ -15137,6 +15157,11 @@ function _genPythagTriad(rng, diff) {
         `Check whether a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ satisfies Pythagoras' theorem: is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?`,
         `Is a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ right-angled? Justify your answer with Pythagoras' theorem, using $(${s1}, ${s2}, ${s3})$.`,
         `Does Pythagoras' theorem hold for sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$? Decide by checking whether $(${s1}, ${s2}, ${s3})$ is a Pythagorean triad.`,
+        `Find out whether a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ is right-angled. Check whether $(${s1}, ${s2}, ${s3})$ is a Pythagorean triad.`,
+        `Does a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ contain a right angle? Answer by testing $(${s1}, ${s2}, ${s3})$ against Pythagoras' theorem.`,
+        `Could a triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ be right-angled? Test $(${s1}, ${s2}, ${s3})$ with Pythagoras' theorem.`,
+        `Decide, using Pythagoras' theorem, whether the triangle with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$ is right-angled: is $(${s1}, ${s2}, ${s3})$ a Pythagorean triad?`,
+        `Working with sides $${s1}\\text{ cm}$, $${s2}\\text{ cm}$ and $${s3}\\text{ cm}$, decide whether the triangle is right-angled. Use Pythagoras' theorem and the triad $(${s1}, ${s2}, ${s3})$.`,
     ]);
     return { clue: triadClue,
         answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
@@ -15219,7 +15244,11 @@ function _genPythagHypotenuse(rng, diff) {
     const fam = ri(rng, 0, 2);
     if (fam === 0) {
         const P = a + b + c;
-        return { clue: `A right-angled triangle has shorter sides $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Find its perimeter.`,
+        const ph = rc(rng, [
+            `A right-angled triangle has shorter sides $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Find its perimeter.`,
+            `The two shorter sides of a right-angled triangle are $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Calculate the perimeter.`,
+        ]);
+        return { clue: ph,
             answer: String(P), answerDisplay: `$${P}\\text{ cm}$`,
             worked: `$c = \\sqrt{${a}^2 + ${b}^2} = ${c}$, so $P = ${a} + ${b} + ${c} = ${P}\\text{ cm}$`,
             diagram: { type: 'right-triangle', a, b, c, missing: 'c' } };
@@ -15235,7 +15264,11 @@ function _genPythagHypotenuse(rng, diff) {
     // irrational hypotenuse, rounded to 1 dp
     const ia = ri(rng, 4, 12), ib = ri(rng, 4, 14);
     const hr = Math.round(Math.sqrt(ia * ia + ib * ib) * 10) / 10;
-    return { clue: `A right-angled triangle has the two shorter sides $${ia}\\text{ cm}$ and $${ib}\\text{ cm}$. Find the hypotenuse, correct to 1 decimal place.`,
+    const phIrr = rc(rng, [
+        `A right-angled triangle has the two shorter sides $${ia}\\text{ cm}$ and $${ib}\\text{ cm}$. Find the hypotenuse, correct to 1 decimal place.`,
+        `Two shorter sides of a right-angled triangle measure $${ia}\\text{ cm}$ and $${ib}\\text{ cm}$. Calculate the hypotenuse, correct to 1 decimal place.`,
+    ]);
+    return { clue: phIrr,
         answer: String(hr), answerDisplay: `$${hr}\\text{ cm}$`,
         worked: `$c = \\sqrt{${ia}^2 + ${ib}^2} = \\sqrt{${ia * ia + ib * ib}} \\approx ${hr}\\text{ cm}$`,
         diagram: { type: 'right-triangle', a: ia, b: ib, c: hr, missing: 'c' } };
@@ -15253,6 +15286,10 @@ function _pythagLegClue(rng, a, c) {
         `A right-angled triangle has a hypotenuse of $${c}\\text{ cm}$. One shorter side is $${a}\\text{ cm}$. What is the length of the other shorter side?`,
         `Given a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and a shorter side of $${a}\\text{ cm}$, find the other shorter side.`,
         `Find the unknown shorter side of a right-angled triangle whose hypotenuse is $${c}\\text{ cm}$ and whose other shorter side is $${a}\\text{ cm}$.`,
+        `The hypotenuse of a right-angled triangle is $${c}\\text{ cm}$. A shorter side is $${a}\\text{ cm}$. Work out the other shorter side.`,
+        `A right-angled triangle with a hypotenuse of $${c}\\text{ cm}$ has one shorter side of $${a}\\text{ cm}$. How long is its other shorter side?`,
+        `In a right-angled triangle, the hypotenuse is $${c}\\text{ cm}$ and a shorter side is $${a}\\text{ cm}$. Find the other shorter side.`,
+        `Using Pythagoras' theorem, find the shorter side of a right-angled triangle whose hypotenuse is $${c}\\text{ cm}$ and whose other shorter side is $${a}\\text{ cm}$.`,
     ]);
 }
 
@@ -15282,6 +15319,8 @@ function _genPythagShortSide(rng, diff) {
             `A $${c}\\text{ m}$ ladder is placed against a wall, with its foot $${a}\\text{ m}$ from the base of the wall. How high up the wall does the top of the ladder reach?`,
             `The top of a $${c}\\text{ m}$ ladder rests against a vertical wall. The bottom of the ladder is $${a}\\text{ m}$ from the wall. How high up the wall is the top of the ladder?`,
             `A $${c}\\text{ m}$ ladder leans against a wall. Its base is $${a}\\text{ m}$ away from the wall. Find the height the ladder reaches up the wall.`,
+            `A ladder $${c}\\text{ m}$ long rests against a wall, with its foot $${a}\\text{ m}$ from the wall. What height up the wall does it reach?`,
+            `A ladder of length $${c}\\text{ m}$ is propped against a wall, $${a}\\text{ m}$ out from the base. Find how high up the wall it reaches.`,
         ]);
         return { clue: ladderClue,
             answer: String(b), answerDisplay: `$${b}\\text{ m}$`,
@@ -15294,6 +15333,8 @@ function _genPythagShortSide(rng, diff) {
         `A right-angled triangle has a hypotenuse of $${c}\\text{ cm}$ and a shorter side of $${a}\\text{ cm}$. Calculate its area.`,
         `Find the area of a right-angled triangle with hypotenuse $${c}\\text{ cm}$ and one shorter side $${a}\\text{ cm}$.`,
         `The hypotenuse of a right-angled triangle is $${c}\\text{ cm}$ and one shorter side is $${a}\\text{ cm}$. Determine the area of the triangle.`,
+        `Work out the area of a right-angled triangle whose hypotenuse is $${c}\\text{ cm}$ and whose shorter side is $${a}\\text{ cm}$.`,
+        `A right-angled triangle has a shorter side of $${a}\\text{ cm}$ and a hypotenuse of $${c}\\text{ cm}$. What is its area?`,
     ]);
     return { clue: areaClue,
         answer: String(A), answerDisplay: `$${A}\\text{ cm}^2$`,
