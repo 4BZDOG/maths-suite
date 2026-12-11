@@ -295,10 +295,12 @@ function remainderEasy(rng) {
     const b = ri(rng, -5, 5), c = ri(rng, -6, 6), a = rc(rng, [-3, -2, -1, 1, 2, 3]);
     const poly = polyStr([[1, 'x^2'], [b, 'x'], [c, '']]);
     const ans = a * a + b * a + c;
+    const pa = a < 0 ? `(${a})` : `${a}`;
     return {
         clue: `${rc(rng, POLY_CTX)} $P(x) = ${poly}$. Find the remainder when $P(x)$ is divided by $${factorTxt(a)}$.`,
         answer: String(ans), answerDisplay: `$${ans}$`,
-        worked: `Remainder $= P(${a}) = ${a}^2 ${sgn(b)} ${Math.abs(b)} \\times ${a} ${sgn(c)} ${Math.abs(c)} = ${ans}$`,
+        // A negative root is bracketed ("(-3)^2", not "-3^2"); a zero term is left out.
+        worked: `Remainder $= P(${a}) = ${pa}^2${b ? ` ${sgn(b)} ${Math.abs(b)} \\times ${pa}` : ''}${c ? ` ${sgn(c)} ${Math.abs(c)}` : ''} = ${ans}$`,
     };
 }
 

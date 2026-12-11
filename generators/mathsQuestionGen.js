@@ -2603,7 +2603,9 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         const ans = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 12);
         const a = ri(rng, 3, 9), c = ri(rng, 1, a - 1), ab = ri(rng, 1, 8);
         const db = a * ab + (a - c) * ans;
-        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${c}${v} + ${db}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${c}${v} + ${db}$. $${a - c}${v} = ${db} - ${a * ab} = ${db - a * ab}$. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$` };
+        // A zero constant on the right is left out ("2m", not "2m + 0").
+        const rhs = `${c}${v}${db === 0 ? '' : ` + ${db}`}`;
+        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${rhs}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${rhs}$. $${a - c}${v} = ${db === 0 ? `-${a * ab}` : `${db} - ${a * ab} = ${db - a * ab}`}$. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$` };
     }
     if (type === 1) {
         // bracket equation: a(v + b) = c
@@ -2941,7 +2943,8 @@ function _genSimultaneousNonlinear(rng, diff) {
     const nz = (lo, hi) => ri(rng, lo, hi) * (rng() < 0.5 ? 1 : -1);
     const parab = (q) => `y = x^2${q === 0 ? '' : q < 0 ? ` - ${-q}` : ` + ${q}`}`;
     const sg = (k) => `${k < 0 ? '-' : '+'} ${Math.abs(k)}`;
-    const quadTxt = (A, B, C) => `${A === 1 ? '' : A}x^2 ${B === 0 ? '' : `${B < 0 ? '-' : '+'} ${Math.abs(B) === 1 ? '' : Math.abs(B)}x `}${sg(C)}`;
+    // A zero term is left out ("x^2 - x", never "x^2 - x + 0").
+    const quadTxt = (A, B, C) => `${A === 1 ? '' : A}x^2${B === 0 ? '' : ` ${B < 0 ? '-' : '+'} ${Math.abs(B) === 1 ? '' : Math.abs(B)}x`}${C === 0 ? '' : ` ${sg(C)}`}`;
 
     // circle cut by an axis-parallel line with integer points
     const axisCircle = () => {
@@ -2973,7 +2976,7 @@ function _genSimultaneousNonlinear(rng, diff) {
                 'Find the $x$-coordinates where the parabola meets the line, solving simultaneously', 'Solve simultaneously for the $x$-values where the curve and line meet'])}:\n$y = x^2$\n$y = ${line}$`,
             answer: `x=${lo},${hi}`,
             answerDisplay: `$x = ${lo}$ or $x = ${hi}$`,
-            worked: `$x^2 = ${line} \\Rightarrow x^2 - ${m}x + ${-c} = 0 \\Rightarrow (x - ${lo})(x - ${hi}) = 0$`,
+            worked: `$x^2 = ${line} \\Rightarrow x^2 - ${m}x${c === 0 ? '' : ` + ${-c}`} = 0 \\Rightarrow (x - ${lo})(x - ${hi}) = 0$`,
         };
     }
 
@@ -2988,7 +2991,7 @@ function _genSimultaneousNonlinear(rng, diff) {
             return {
                 clue: `Solve simultaneously to find both points of intersection:\n$${parab(q)}$\n$y = ${lineStr(m, n)}$`,
                 answer: ptsAns(hit), answerDisplay: `$${ptsDisp(hit)}$`,
-                worked: `$x^2 ${sg(q)} = ${lineStr(m, n)}$ gives $${quadTxt(1, -m, q - n)} = 0$, so $x = ${hit[0][0]}$ or $x = ${hit[1][0]}$; substitute to find $y$.`,
+                worked: `$x^2${q === 0 ? '' : ` ${sg(q)}`} = ${lineStr(m, n)}$ gives $${quadTxt(1, -m, q - n)} = 0$, so $x = ${hit[0][0]}$ or $x = ${hit[1][0]}$; substitute to find $y$.`,
             };
         }
         // circle and an oblique line through two lattice points
@@ -3022,7 +3025,7 @@ function _genSimultaneousNonlinear(rng, diff) {
             return {
                 clue: `The line $y = ${lineStr(m, n)}$ touches the parabola $${parab(q)}$ at exactly one point. Find the point of contact.`,
                 answer: ptsAns(hit), answerDisplay: `$${ptsDisp(hit)}$`,
-                worked: `$x^2 ${sg(q)} = ${lineStr(m, n)}$ gives $${quadTxt(1, -m, q - n)} = 0$, which is $(x ${t < 0 ? '+' : '-'} ${Math.abs(t)})^2 = 0$, so $x = ${t}$ is a repeated root.`,
+                worked: `$x^2${q === 0 ? '' : ` ${sg(q)}`} = ${lineStr(m, n)}$ gives $${quadTxt(1, -m, q - n)} = 0$, which is $${t === 0 ? 'x^2' : `(x ${t < 0 ? '+' : '-'} ${Math.abs(t)})^2`} = 0$, so $x = ${t}$ is a repeated root.`,
             };
         }
         // horizontal / vertical tangent to a circle
@@ -7397,14 +7400,14 @@ function _genTrigGraphs(rng, diff) {
             return {
                 clue: rc(rng, [`Find the maximum value of ${fn} for ${dom}.`, `State the greatest value of ${fn} for ${dom}.`]),
                 answer: String(a + c), answerDisplay: `${a + c}`,
-                worked: `The largest value of $\\${f} x$ is $1$, so the largest $y$ is $${a} \\times 1 ${c < 0 ? '-' : '+'} ${Math.abs(c)} = ${a + c}$.`,
+                worked: `The largest value of $\\${f} x$ is $1$, so the largest $y$ is $${a} \\times 1${c ? ` ${c < 0 ? '-' : '+'} ${Math.abs(c)}` : ''} = ${a + c}$.`,
             };
         }
         if (fam === 'min') {
             return {
                 clue: rc(rng, [`Find the minimum value of ${fn} for ${dom}.`, `State the least value of ${fn} for ${dom}.`]),
                 answer: String(c - a), answerDisplay: `${c - a}`,
-                worked: `The smallest value of $\\${f} x$ is $-1$, so the smallest $y$ is $${a} \\times (-1) ${c < 0 ? '-' : '+'} ${Math.abs(c)} = ${c - a}$.`,
+                worked: `The smallest value of $\\${f} x$ is $-1$, so the smallest $y$ is $${a} \\times (-1)${c ? ` ${c < 0 ? '-' : '+'} ${Math.abs(c)}` : ''} = ${c - a}$.`,
             };
         }
         if (fam === 'xmax' || fam === 'xmin') {
@@ -11238,7 +11241,7 @@ function _genParallelPerp(rng, diff) {
     return {
         clue,
         answer: `${_linePlain(pn, pd, C)}`, answerDisplay: `$${_lineTex(pn, pd, C)}$`,
-        worked: `Equate $${f1} = ${f2}$ to get $x = ${X}$, then $y = ${Y}$; the perpendicular gradient is $${_ltxFrac(pn, pd)}$, so $c = ${Y} ${k < 0 ? '-' : '+'} ${Math.abs(k)} = ${C}$, giving $${_lineTex(pn, pd, C)}$.`,
+        worked: `Equate $${f1} = ${f2}$ to get $x = ${X}$, then $y = ${Y}$; the perpendicular gradient is $${_ltxFrac(pn, pd)}$, so $c = ${Y}${k === 0 ? '' : ` ${k < 0 ? '-' : '+'} ${Math.abs(k)}`} = ${C}$, giving $${_lineTex(pn, pd, C)}$.`,
     };
 }
 
@@ -11695,6 +11698,8 @@ function genLinear(rng, diff, allowedOps) {
     }
 
     if (op === 'midpoint') {
+        // A zero coordinate is left out of the sum ("\frac{14}{2}", not "\frac{14 + 0}{2}").
+        const zsum = (a, b) => [a, b].filter(v => v !== 0).join(' + ') || '0';
         if (diff === 'Easy') {
             const x1 = ri(rng, 0, 8) * 2, y1 = ri(rng, 0, 8) * 2;
             const x2 = ri(rng, 0, 8) * 2, y2 = ri(rng, 0, 8) * 2;
@@ -11713,7 +11718,7 @@ function genLinear(rng, diff, allowedOps) {
                 ]),
                 answer: `(${mx},${my})`,
                 answerDisplay: `$(${mx}, ${my})$`,
-                worked: `$M = \\left(\\frac{${x1} + ${x2}}{2}, \\frac{${y1} + ${y2}}{2}\\right) = (${mx}, ${my})$`,
+                worked: `$M = \\left(\\frac{${zsum(x1, x2)}}{2}, \\frac{${zsum(y1, y2)}}{2}\\right) = (${mx}, ${my})$`,
                 diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true, mid: true },
             };
         }
@@ -11726,7 +11731,7 @@ function genLinear(rng, diff, allowedOps) {
                 clue: `Find the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
                 answer: `(${mx},${my})`,
                 answerDisplay: `$(${mx}, ${my})$`,
-                worked: `$M = \\left(\\frac{${x1} + ${x2}}{2}, \\frac{${y1} + ${y2}}{2}\\right) = (${mx}, ${my})$`,
+                worked: `$M = \\left(\\frac{${zsum(x1, x2)}}{2}, \\frac{${zsum(y1, y2)}}{2}\\right) = (${mx}, ${my})$`,
                 diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true, mid: true },
             };
         }
@@ -11738,7 +11743,7 @@ function genLinear(rng, diff, allowedOps) {
             clue: `The midpoint of $AB$ is $(${mx}, ${my})$. If $A = (${ax}, ${ay})$, find $B$.`,
             answer: `(${bx},${by})`,
             answerDisplay: `$(${bx}, ${by})$`,
-            worked: `$B_x = 2(${mx}) - ${par(ax)} = ${bx}$, $B_y = 2(${my}) - ${par(ay)} = ${by}$`,
+            worked: `$B_x = 2(${mx})${ax === 0 ? '' : ` - ${par(ax)}`} = ${bx}$, $B_y = 2(${my})${ay === 0 ? '' : ` - ${par(ay)}`} = ${by}$`,
         };
     }
 
@@ -11893,7 +11898,7 @@ function genLinear(rng, diff, allowedOps) {
         clue: `Find the equation of the line with gradient $${m}$ passing through $(${x1}, ${y1})$.`,
         answer: _linePlain(m, 1, c),
         answerDisplay: `$y = ${full}$`,
-        worked: `$y - ${par(y1)} = ${m}(x - ${par(x1)})$, so $y = ${full}$`,
+        worked: `$${y1 === 0 ? 'y' : `y - ${par(y1)}`} = ${x1 === 0 ? `${m}x` : `${m}(x - ${par(x1)})`}$, so $y = ${full}$`,
     };
 }
 
@@ -14550,7 +14555,7 @@ function genDataViz(rng, diff, allowedOps) {
             : `What is the {{concept:frequency}} of ${who}?`;
         return { clue: `The tally chart shows a class survey. ${readAsk}`,
             answer: String(f), answerDisplay: `$${f}$`,
-            worked: `$5 \\times ${groups} + ${rem} = ${f}$`,
+            worked: `$5 \\times ${groups}${rem ? ` + ${rem}` : ''} = ${f}$`,
             diagram: { type: 'table', essential: true, head: ['Category', 'Tally', 'Frequency'],
                 rows: pets.map((nm, i) => [nm, { tally: tallies[i] }, i === which ? { q: true } : tallies[i]]) } };
     }
@@ -14593,7 +14598,7 @@ function genDataViz(rng, diff, allowedOps) {
         if (want === 'range') {
             return { clue: `${intro} What is the range?`,
                 answer: String(hi - lo), answerDisplay: `$${hi - lo}$`,
-                worked: `$${hi} - ${lo} = ${hi - lo}$`, diagram: plot };
+                worked: lo === 0 ? `The lowest value is $0$ and the highest is $${hi}$, so the range is $${hi}$.` : `$${hi} - ${lo} = ${hi - lo}$`, diagram: plot };
         }
         if (want === 'count') {
             const vs = Object.keys(counts).map(Number);
@@ -15888,7 +15893,8 @@ function _genInverseComposite(rng, diff) {
         `Given $f(x) = ${F}$ and $g(x) = ${G}$, find $x$ if $f(g(x)) = ${kk}$.`,
     ]),
         answer: String(x0), answerDisplay: `$x = ${x0}$`,
-        worked: `$${a * c}x ${sg(K)} = ${kk}$, so ${a * c === 1 ? '' : `$${a * c}x = ${kk - K}$, so `}$x = ${x0}$` };
+        // A zero constant is left out ("8x = -16", not "8x + 0 = -16").
+        worked: `$${a * c}x${K === 0 ? '' : ` ${sg(K)}`} = ${kk}$, so ${a * c === 1 || K === 0 ? '' : `$${a * c}x = ${kk - K}$, so `}$x = ${x0}$` };
 }
 
 function genFunctions(rng, diff, allowedOps) {
@@ -16008,7 +16014,8 @@ function genFunctions(rng, diff, allowedOps) {
         return { clue: rc(rng, [`A circle has centre $(${h}, ${k})$ and passes through $(${px}, ${py})$. Find $r^2$.`,
                 `The circle with centre $(${h}, ${k})$ passes through the point $(${px}, ${py})$. What is the value of $r^2$?`]),
             answer: String(R2), answerDisplay: `$${R2}$`,
-            worked: `$r^2 = (${px} - (${h}))^2 + (${py} - (${k}))^2 = ${dx * dx} + ${dy * dy} = ${R2}$.` };
+            // A zero difference is left out of the working ("(1 - (1))^2" and "+ 0" are not written).
+            worked: `$r^2 = ${[[px, h, dx], [py, k, dy]].filter(([, , d]) => d !== 0).map(([p0, c0]) => `(${p0}${c0 === 0 ? '' : ` - (${c0})`})^2`).join(' + ')} = ${[dx * dx, dy * dy].filter(v => v !== 0).join(' + ')} = ${R2}$.` };
     }
     if (op === 'circle') {
         // (x−h)² + (y−k)² = r² ⇒ x²+y²+Dx+Ey+F=0
@@ -16018,7 +16025,10 @@ function genFunctions(rng, diff, allowedOps) {
         const diagram = { type: 'coord-circle', h, k, r };
         // The clue asks for completing the square, so the working does it: each
         // (x² + Dx) becomes (x - h)² - h², and the constant moves across to r².
-        const sq = `(x ${h < 0 ? '+' : '-'} ${Math.abs(h)})^2 + (y ${k < 0 ? '+' : '-'} ${Math.abs(k)})^2 = ${r * r}`;
+        // A zero centre coordinate is left out ("x^2", not "(x - 0)^2").
+        const sqX = h === 0 ? 'x^2' : `(x ${h < 0 ? '+' : '-'} ${Math.abs(h)})^2`;
+        const sqY = k === 0 ? 'y^2' : `(y ${k < 0 ? '+' : '-'} ${Math.abs(k)})^2`;
+        const sq = `${sqX} + ${sqY} = ${r * r}`;
         if (rng() < 0.5) {
             return { clue: `Find the {{concept:centre}} of the circle $${eqn}$ (complete the square).`,
                 answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,

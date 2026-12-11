@@ -48,7 +48,8 @@ function lhsTex(a, b) {
     return `${t(a, 'x')} + ${t(b, 'y')}`;
 }
 // signed sum for worked lines: "-2 + 6", "5 - 3"
-const sumTex = (a, b) => `${a} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
+// A zero term is left out, so the sum never reads "14 + 0".
+const sumTex = (a, b) => (a === 0 ? `${b}` : b === 0 ? `${a}` : `${a} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`);
 const par = (n) => (n < 0 ? `(${n})` : `${n}`);
 // nonzero integers the answer depends on: a fraction x-intercept -c/m
 const isFrac = (n, d) => norm(n, d).d !== 1;
@@ -94,7 +95,7 @@ function _midpointMedium(rng) {
         clue,
         answer: `(${bx},${by})`,
         answerDisplay: `$(${bx}, ${by})$`,
-        worked: `$B_x = 2(${mx}) - ${par(ax)} = ${bx}$, $B_y = 2(${my}) - ${par(ay)} = ${by}$`,
+        worked: `$B_x = 2(${mx})${ax === 0 ? '' : ` - ${par(ax)}`} = ${bx}$, $B_y = 2(${my})${ay === 0 ? '' : ` - ${par(ay)}`} = ${by}$`,
     };
 }
 
@@ -175,7 +176,9 @@ function _interceptConstant(rng) {
         clue,
         answer: String(c),
         answerDisplay: `$c = ${c}$`,
-        worked: `Substitute $(${px}, ${py})$ into $y = ${mxTex(m, 1)} + c$: $${py} = ${m * px} + c$, so $c = ${py} - ${par(m * px)} = ${c}$`,
+        worked: m * px === 0
+            ? `Substitute $(${px}, ${py})$ into $y = ${mxTex(m, 1)} + c$: $${py} = c$, so $c = ${c}$`
+            : `Substitute $(${px}, ${py})$ into $y = ${mxTex(m, 1)} + c$: $${py} = ${m * px} + c$, so $c = ${py} - ${par(m * px)} = ${c}$`,
     };
 }
 // Hard (6A): a line through the intercepts (p, 0) and (0, c). Equation, then the area with the axes.

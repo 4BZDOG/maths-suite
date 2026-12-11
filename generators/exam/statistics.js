@@ -343,7 +343,7 @@ function freqEasy(rng) {
         return {
             clue: `${ctx.intro} ${rc(rng, ['What is the range?', 'Use the column graph to find the range.'])}`,
             answer: String(range), diagram,
-            worked: `The lowest value is $${lo}$ and the highest is $${lo + n - 1}$, so the range is $${lo + n - 1} - ${lo} = ${range}$.`,
+            worked: `The lowest value is $${lo}$ and the highest is $${lo + n - 1}$, so the range is $${lo + n - 1}${lo === 0 ? '' : ` - ${lo} = ${range}`}$.`,
         };
     }
     if (kind === 'total') {
@@ -351,7 +351,7 @@ function freqEasy(rng) {
         return {
             clue: `${ctx.intro} ${rc(rng, [`How many ${ctx.unit} are there altogether?`, `Use the column graph to find the total number of ${ctx.unit}.`])}`,
             answer: String(N), diagram,
-            worked: `Add the column heights: $${f.join(' + ')} = ${N}$ ${ctx.unit}.`,
+            worked: `Add the column heights: $${f.filter(v => v !== 0).join(' + ')} = ${N}$ ${ctx.unit}.`,
         };
     }
     const k = lo + ri(rng, 2, n - 2);
@@ -359,7 +359,7 @@ function freqEasy(rng) {
     return {
         clue: `${ctx.intro} ${rc(rng, [ctx.atLeast(k), `Use the column graph to find how many ${ctx.unit} have $${k}$ or more.`])}`,
         answer: String(atLeast), diagram,
-        worked: `Add the columns from $${k}$ upwards: $${f.filter((_, i) => lo + i >= k).join(' + ')} = ${atLeast}$.`,
+        worked: `Add the columns from $${k}$ upwards: $${f.filter((_, i) => lo + i >= k && f[i] !== 0).join(' + ')} = ${atLeast}$.`,
     };
 }
 

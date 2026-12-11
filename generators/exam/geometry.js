@@ -168,7 +168,8 @@ function angleSumHardQuad(rng) {
             clue: tpl(ps.map((p, i) => dx(p, cs[i]))),
             answer: `$x = ${x0}$, smallest angle $${Smin}$°`,
             answerDisplay: `$x = ${x0}$, smallest angle $${Smin}$°`,
-            worked: `Angles sum to $360$°: $${S}x ${plus(C)} = 360$, so $${S}x = ${360 - C}$ and $x = ${x0}$; the smallest angle is $${Smin}$°`,
+            // A zero constant is left out ("8x = 360", not "8x + 0 = 360").
+            worked: `Angles sum to $360$°: $${S}x${C === 0 ? '' : ` ${plus(C)}`} = 360$, so ${C === 0 ? '' : `$${S}x = ${360 - C}$ and `}$x = ${x0}$; the smallest angle is $${Smin}$°`,
         };
     });
 }
