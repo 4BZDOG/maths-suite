@@ -75,3 +75,63 @@ export function triangleProblem(diagram) {
     }
     return null;
 }
+
+// ---- Grammar and format (testing skill, Stage 2) ----------------------------------
+// "a" before a number whose first sound is a vowel: eight, eleven, eighteen, eighty, eight hundred.
+const A_BEFORE_VOWEL_NUMBER = /\ba \$?(?:8|11|18|80|800)\b/i;
+export function articleProblem(clue) {
+    const m = A_BEFORE_VOWEL_NUMBER.exec(String(clue));
+    return m ? `"${m[0]}" should be "an…"` : null;
+}
+
+// Sharing in a ratio: the answer is a quantity per person, not a colon ratio, and the
+// ratio itself is in simplest form with unequal parts.
+const SHARE_WORD = /\b(share|shares|shared|sharing|divide|divided|split)\b/i;
+const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+export function ratioShareProblem(q) {
+    const clue = String(q.clue).replace(/\$/g, ''), ans = String(q.answerDisplay ?? '').replace(/\$/g, '');
+    if (!SHARE_WORD.test(clue) || !/in the ratio/i.test(clue)) return null;
+    if (/\d\s*:\s*\d/.test(ans)) return `ratio printed as the answer "${ans}" (give each share)`;
+    // Every part of the ratio after "in the ratio", e.g. "4 : 8 : 8" (not just the first two).
+    const r = /(\d+(?:\s*:\s*\d+)+)/.exec(clue.slice(clue.search(/in the ratio/i)));
+    if (!r) return null;
+    const parts = r[1].split(':').map((s) => Number(s.trim()));
+    if (parts.every((p) => p === parts[0])) return `equal ratio parts ${parts.join(' : ')}`;
+    if (parts.reduce(gcd) !== 1) return `ratio ${parts.join(' : ')} is not in simplest form`;
+    return null;
+}
+
+// Matchsticks: a k-sided shape uses k matchsticks, and each shape added beside the last
+// shares one side, so n shapes use (k − 1)n + 1. "1 square = 6" is never right.
+const POLYGON_SIDES = { triangles: 3, squares: 4, pentagons: 5, hexagons: 6, octagons: 8 };
+export function matchstickProblem(q) {
+    const clue = String(q.clue);
+    if (!/matchstick/i.test(clue)) return null;
+    const shape = /Joined (\w+)/i.exec(clue);
+    const k = shape && POLYGON_SIDES[shape[1].toLowerCase()];
+    if (!k) return null;
+    const first = /1 shape uses \$?(\d+)/.exec(clue), second = /2 use \$?(\d+)/.exec(clue);
+    if (first && Number(first[1]) !== k) return `1 ${shape[1]} shape uses ${first[1]} matchsticks, not ${k}`;
+    if (second && Number(second[1]) !== 2 * k - 1) return `2 shapes use ${second[1]} matchsticks, not ${2 * k - 1}`;
+    const ans = String(q.answerDisplay ?? '');
+    if (ans && !new RegExp(`T\\s*=\\s*${k - 1}n\\s*\\+\\s*1`).test(ans)) return `rule "${ans}" should be T = ${k - 1}n + 1`;
+    return null;
+}
+
+// Histograms: discrete counts are a column graph with gaps; grouped intervals are a histogram with none.
+export function histogramProblem(diagram) {
+    if (!diagram || diagram.type !== 'histogram' || !Array.isArray(diagram.bins)) return null;
+    const grouped = diagram.bins.some(b => /\d\s*[–-]\s*-?\d/.test(String(b.label)));
+    if (!grouped && !diagram.gapped) return 'discrete counts drawn as a histogram (no gaps)';
+    if (grouped && diagram.gapped) return 'grouped intervals drawn as a column graph (with gaps)';
+    return null;
+}
+
+// Maths delimiters: an odd number of $ means one is missing, and a $ placed inside a number
+// ("60$,000") means a span was cut in the wrong place. An escaped \$ is currency, not a delimiter.
+export function splitDelimiterProblem(clue) {
+    const s = String(clue).replace(/\\\$/g, '');
+    if ((s.match(/\$/g) || []).length % 2) return 'unpaired $ (a maths delimiter is missing)';
+    if (/\d\$[,.]\d/.test(s)) return 'a $ placed inside a number (e.g. "60$,000")';
+    return null;
+}

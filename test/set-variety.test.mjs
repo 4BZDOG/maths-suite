@@ -41,3 +41,26 @@ for (const list of LISTS) {
         }
     });
 }
+
+// A narrow pool (one topic, few wordings) can run out of templates. Whatever it does
+// within a band, it must not reuse a template that an earlier band of the same set printed.
+const NARROW = ['Area', 'Rounding', 'Linear Relationships', 'Geometry'];
+test('set variety: a template printed in one band is not reused in another band of the set (narrow pools)', () => {
+    for (const topic of NARROW) {
+        for (const stage of ['Stage 4', 'Stage 5']) {
+            for (let seed = 1; seed <= 6; seed++) {
+                const { easy, medium, hard } = generateSetBands({ subTopics: [topic], count: 12, seed: seed * 41, stage, includePath: false, showFormulas: false });
+                const bandOf = new Map();
+                for (const [band, qs] of Object.entries({ easy, medium, hard })) {
+                    for (const q of qs) {
+                        const s = shape(q.clue);
+                        const prior = bandOf.get(s);
+                        assert.ok(prior === undefined || prior === band,
+                            `${topic} ${stage} (seed ${seed}): "${s.slice(0, 60)}" in ${prior} and ${band}`);
+                        bandOf.set(s, band);
+                    }
+                }
+            }
+        }
+    }
+});

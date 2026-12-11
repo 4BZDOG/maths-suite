@@ -138,7 +138,7 @@ export function runPlan(plan) {
             if (q.diagram && TRIANGLE_TYPES.includes(q.diagram.type)) stats.triangles++;
             if (/to the nearest cent\./.test(q.clue)) stats.centNotes++;
         }
-        for (const f of setFindings(sets)) add(f, `${where} copy ${c + 1}`);
+        for (const f of setFindings(sets, { stage: plan.stage })) add(f, `${where} copy ${c + 1}`);
     });
     for (const f of truncationFindings(r.pages, r.copies)) add(f, where);
     return { where, mode: plan.mode, findings, stats };
