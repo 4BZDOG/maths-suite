@@ -4,11 +4,6 @@
     "issue": "A worksheet set can repeat a template: the dispatcher allows up to 3 questions per shape in one band as a fallback. Thread: 'Fix issues from external worksheet review' (dedupe). Target: no two questions in one set share a template."
   },
   {
-    "check": "cue-underline",
-    "match": "on a key page",
-    "issue": "Concept underlines appear in answer-key summaries. David's plan: 'Strip concept underlines from the Answer Key summaries'. No owning thread named yet."
-  },
-  {
     "check": "near-empty-page",
     "match": "Hard page has one question",
     "issue": "A Hard band overflows onto a page that holds one question. It appeared after main's batch-export changes (#165 and #170) and the temperature change (#168). Found by this sweep; no owning thread named yet."
@@ -16,11 +11,6 @@
   {
     "check": "truncated-text",
     "issue": "A worked explanation is cut short with an ellipsis in the answer key (pdf/pdfExport.js _drawKeyClueRich). David's plan: explanation overflow/truncation. No owning thread named yet."
-  },
-  {
-    "check": "raw-token",
-    "match": "missing-space-x",
-    "issue": "A multiplication sign has no space before it in printed maths, e.g. 6×4×3 m. David's plan: 'missing space before ×'. No owning thread named yet."
   },
   {
     "check": "text-overlap",
