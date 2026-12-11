@@ -1,0 +1,257 @@
+// =============================================================
+// test/regression/checks.mjs — checks on what the export prints.
+//
+// Each check returns findings: { check, detail }. The sweep (sweep.mjs) adds
+// where the finding came from. Checks read three things:
+//   - the PDF page as test/_pdfHarness.mjs records it: text fragments, text boxes
+//     and lines in millimetres;
+//   - the question sets each copy printed (clue, worked, diagram, …);
+//   - the HTML the preview would show for each clue (renderers/htmlUtils.js).
+// Rules shared with the generator tests live in rules.mjs.
+// =============================================================
+import { formatClue } from '../../renderers/htmlUtils.js';
+import { buildPrims, isPrimDiagram } from '../../renderers/diagramPrims.js';
+import { centNoteProblem, htmlText, rawTokenIds, RAW_TOKENS, shapeKey, triangleProblem } from './rules.mjs';
+
+/** Overlap, in mm (or diagram units), below which two boxes are touching rather than colliding. */
+export const TOL = 0.3;
+
+// Line styles the drawers use (dash pattern, as jsPDF received it).
+const WORKING_RULE = '0.5,1.5';   // "Working" dotted rules, grey 150
+const WRITE_IN = ['0.8,1.2', '0.5,1'];  // answer tracks and key score rules
+const CUE_UNDERLINE = '0.6,0.6';  // the Easy concept underline (pdfExport _drawClueInline)
+const COLUMN_DIVIDER = '170,170,170';
+
+const dashKey = (dash) => (dash && dash.length ? dash.join(',') : '');
+const snip = (s, n = 60) => (String(s).length > n ? String(s).slice(0, n) + '…' : String(s));
+
+// ---- Page roles --------------------------------------------------------------------
+
+// The difficulty spectrum runs along the foot of each question page: grade letters
+// sit on its track and profile words sit beside it (pdf/pdfSpectrum.js).
+const SPECTRUM_TEXT = /^([A-E]|Elementary|Basic|Sound|Thorough|Extensive)(\b|$)/;
+const isSpectrumText = (box, H) => box.y > H - 45 && SPECTRUM_TEXT.test(box.s);
+
+/** 'key' for the answer key, otherwise 'band' (a worksheet page). */
+export function pageRole(page) {
+    return page.text.some(t => /ANSWER KEY/.test(t)) ? 'key' : 'band';
+}
+
+/** Difficulty named by a band page's pill ('EASY' etc.), or null for a running head with none. */
+export function pillBand(page) {
+    const pill = { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' };
+    for (const t of page.text) if (pill[t]) return pill[t];
+    return null;
+}
+
+// ---- Geometry ----------------------------------------------------------------------
+
+function boxesOverlap(a, b) {
+    const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    return ox > TOL && oy > TOL;
+}
+
+/** True when the segment (x1,y1)-(x2,y2) passes through the box, shrunk by `tol` on each side. */
+function segmentHitsBox(seg, box, tol = TOL) {
+    const l = box.x + tol, r = box.x + box.w - tol, t = box.y + tol, b = box.y + box.h - tol;
+    if (r <= l || b <= t) return false;
+    const minX = Math.min(seg.x1, seg.x2), maxX = Math.max(seg.x1, seg.x2);
+    const minY = Math.min(seg.y1, seg.y2), maxY = Math.max(seg.y1, seg.y2);
+    if (maxX < l || minX > r || maxY < t || minY > b) return false;   // cheap reject
+    const len = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1);
+    const steps = Math.max(2, Math.ceil(len / 0.2));
+    for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = seg.x1 + (seg.x2 - seg.x1) * u, y = seg.y1 + (seg.y2 - seg.y1) * u;
+        if (x >= l && x <= r && y >= t && y <= b) return true;
+    }
+    return false;
+}
+
+/**
+ * Checks one PDF page's geometry.
+ * @param {object} page  { text, boxes, lines } from the harness
+ * @param {object} o     { W, H, M, band } — page size and margin in mm, and the page's difficulty
+ */
+export function geometryFindings(page, { W, H, M, band }) {
+    const out = [];
+    const boxes = page.boxes || [];
+    const lines = page.lines || [];
+
+    // Text on text
+    for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+            if (boxesOverlap(boxes[i], boxes[j])) {
+                out.push({ check: 'text-overlap', detail: `"${snip(boxes[i].s, 30)}" over "${snip(boxes[j].s, 30)}"` });
+            }
+        }
+    }
+
+    // Prompt text on a write-in rule (Working dots, answer track, score line)
+    const writeIn = lines.filter(l => WRITE_IN.includes(dashKey(l.dash)) || dashKey(l.dash) === WORKING_RULE);
+    for (const box of boxes) {
+        const hit = writeIn.find(l => segmentHitsBox(l, box));
+        if (hit) out.push({ check: 'prompt-on-working', detail: `"${snip(box.s)}" crosses a ${dashKey(hit.dash) === WORKING_RULE ? 'Working' : 'write-in'} rule` });
+    }
+
+    // Text on any other drawn line (diagram strokes, rules). Column dividers, the
+    // Easy concept underline and the write-in rules above are not prompt text.
+    // The difficulty spectrum's grade markers sit on its track by design.
+    const others = lines.filter(l => !WRITE_IN.includes(dashKey(l.dash)) && dashKey(l.dash) !== WORKING_RULE &&
+        dashKey(l.dash) !== CUE_UNDERLINE && l.rgb.join(',') !== COLUMN_DIVIDER);
+    for (const box of boxes) {
+        if (isSpectrumText(box, H)) continue;
+        const hit = others.find(l => segmentHitsBox(l, box));
+        if (hit) out.push({ check: 'text-on-line', detail: `"${snip(box.s)}" sits on a drawn line at (${hit.x1.toFixed(1)}, ${hit.y1.toFixed(1)})` });
+    }
+
+    // Printing: nothing off the sheet (3 mm, past most printers' edge), and body
+    // text within the margins. The footer and running head sit in the margin by design.
+    const onSheet = (x0, y0, x1, y1) => x0 >= 3 && y0 >= 3 && x1 <= W - 3 && y1 <= H - 3;
+    for (const box of boxes) {
+        if (!onSheet(box.x, box.y, box.x + box.w, box.y + box.h)) {
+            out.push({ check: 'off-page', detail: `"${snip(box.s)}" at (${box.x.toFixed(1)}, ${box.y.toFixed(1)})` });
+        }
+        if (box.x < M - 0.5 || box.x + box.w > W - M + 0.5) {
+            out.push({ check: 'out-of-margin', detail: `"${snip(box.s)}" runs past the side margin` });
+        }
+        // Body text (above the footer band) must not run down into it
+        if (box.y < H - M && box.y + box.h > H - M + 0.5) {
+            out.push({ check: 'out-of-margin', detail: `"${snip(box.s)}" runs into the footer band` });
+        }
+    }
+    for (const l of lines) {
+        const x0 = Math.min(l.x1, l.x2), x1 = Math.max(l.x1, l.x2);
+        const y0 = Math.min(l.y1, l.y2), y1 = Math.max(l.y1, l.y2);
+        if (x0 < 3 || y0 < 3 || x1 > W - 3 || y1 > H - 3) {
+            out.push({ check: 'off-page', detail: `line at (${l.x1.toFixed(1)}, ${l.y1.toFixed(1)})` });
+        }
+        // The spectrum track (foot of the page) may run to the edge: it is a scale, not text
+        const spectrum = y0 > H - 45;
+        if (!spectrum && (x0 < M - 0.5 || x1 > W - M + 0.5)) out.push({ check: 'out-of-margin', detail: `line at (${l.x1.toFixed(1)}, ${l.y1.toFixed(1)}) runs past the side margin` });
+    }
+
+    // Cue markup: the concept underline is an Easy-only cue, so Medium, Hard and the key must not draw it
+    if (band !== 'Easy') {
+        const n = lines.filter(l => dashKey(l.dash) === CUE_UNDERLINE).length;
+        if (n) out.push({ check: 'cue-underline', detail: `${n} concept underline(s) on a ${band ?? 'key'} page` });
+    }
+    return out;
+}
+
+/** Raw-token and near-empty checks for one page. */
+export function pageFindings(page, { role, band }) {
+    const out = [];
+    const joined = page.text.join(' ');
+    for (const id of rawTokenIds(joined)) {
+        const rule = RAW_TOKENS.find(t => t.id === id);
+        const m = rule.re.exec(joined);
+        out.push({ check: 'raw-token', detail: `${id}: ${rule.why}, "${snip(joined.slice(Math.max(0, m.index - 20), m.index + 25), 60)}"` });
+    }
+    if (role === 'band') {
+        if (page.q === 0) out.push({ check: 'blank-page', detail: `${band} page has no questions` });
+        else if (page.q === 1) out.push({ check: 'near-empty-page', detail: `${band} page has one question` });
+    } else {
+        const answers = page.text.filter(t => /^\d+\.\s*$/.test(t)).length;
+        if (answers === 0) out.push({ check: 'blank-page', detail: 'answer key page has no answers' });
+    }
+    return out;
+}
+
+// ---- Diagram labels ---------------------------------------------------------------
+
+/** Segments of a primitive diagram's strokes, in its own units. */
+function strokeSegments(prims) {
+    const segs = [];
+    for (const it of prims.items) {
+        if (it.t === 'path' || it.t === 'poly') {
+            const pts = it.pts || [];
+            for (let i = 0; i + 1 < pts.length; i++) segs.push({ x1: pts[i][0], y1: pts[i][1], x2: pts[i + 1][0], y2: pts[i + 1][1] });
+            if (it.t === 'poly' && pts.length > 2) {
+                const [a, b] = [pts[pts.length - 1], pts[0]];
+                segs.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1] });
+            }
+        } else if (it.t === 'circle') {
+            const n = 36;
+            for (let i = 0; i < n; i++) {
+                const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+                segs.push({ x1: it.cx + it.r * Math.cos(a0), y1: it.cy + it.r * Math.sin(a0), x2: it.cx + it.r * Math.cos(a1), y2: it.cy + it.r * Math.sin(a1) });
+            }
+        }
+    }
+    return segs;
+}
+
+/** Labels of a diagram that sit on one of its own strokes, in diagram units. */
+export function diagramLabelFindings(diagram) {
+    if (!isPrimDiagram(diagram)) return [];
+    const prims = buildPrims(diagram);
+    if (!prims) return [];
+    const segs = strokeSegments(prims);
+    const out = [];
+    for (const it of prims.items) {
+        if (it.t !== 'text' || !it.s || !it.size) continue;
+        // Ink box: average glyph width, cap height above the baseline
+        const w = String(it.s).length * it.size * 0.5;
+        const x0 = it.anchor === 'end' ? it.x - w : it.anchor === 'start' ? it.x : it.x - w / 2;
+        const box = { x: x0, y: it.y - it.size * 0.72, w, h: it.size * 0.72 };
+        const hit = segs.find(s => segmentHitsBox(s, box, 0.5));
+        if (hit) out.push({ check: 'label-on-line', detail: `${diagram.type} label "${snip(it.s, 30)}" sits on a stroke` });
+    }
+    return out;
+}
+
+// ---- Question sets -------------------------------------------------------------------
+
+/** The text of every $…$ maths span in a clue, joined. */
+const maths = (clue) => [...String(clue).matchAll(/\$([^$]*)\$/g)].map(m => m[1]).join(' ');
+
+/** Source-level checks on one copy's question sets (clue, worked, diagram, template). */
+export function setFindings(sets, { band = null } = {}) {
+    const out = [];
+    if (!sets) return out;
+    const all = [...(sets.easy || []), ...(sets.medium || []), ...(sets.hard || [])];
+    const shapes = new Map();
+    for (const q of all) {
+        const why = centNoteProblem(q);
+        if (why) out.push({ check: 'nearest-cent', detail: `${why}: "${snip(q.clue, 50)}"` });
+        const tri = triangleProblem(q.diagram);
+        if (tri) out.push({ check: 'triangle', detail: `${tri}: "${snip(q.clue, 50)}"` });
+        out.push(...diagramLabelFindings(q.diagram));
+
+        // The text the preview shows for this clue: no cue markup at Hard, and no cue spans at Medium/Hard.
+        const html = formatClue(q.clue, { mcqGrid: false, difficulty: q.difficulty || 'Easy' });
+        const prose = htmlText(html).replace(/\$[^$]*\$/g, ' ');
+        for (const id of rawTokenIds(prose)) {
+            if (id === 'latex-leak') continue;   // maths is typeset by KaTeX; only prose is checked here
+            out.push({ check: 'raw-token', detail: `preview ${id}: "${snip(q.clue, 50)}"` });
+        }
+        // A "+ 0" term is wrong inside the maths too, so check the source maths as well
+        if (rawTokenIds(maths(q.clue)).includes('plus-zero')) {
+            out.push({ check: 'raw-token', detail: `preview plus-zero in the maths: "${snip(q.clue, 50)}"` });
+        }
+        if (q.difficulty === 'Hard' && /sem-concept|sem-constraint/.test(html)) {
+            out.push({ check: 'cue-on-hard', detail: `preview draws a cue at Hard: "${snip(q.clue, 50)}"` });
+        }
+        if (q.difficulty === 'Medium' && /sem-concept/.test(html)) {
+            out.push({ check: 'cue-on-hard', detail: `preview draws a concept cue at Medium: "${snip(q.clue, 50)}"` });
+        }
+
+        const shape = shapeKey(q.clue);
+        shapes.set(shape, (shapes.get(shape) || 0) + 1);
+    }
+    for (const [shape, n] of shapes) {
+        if (n > 1) out.push({ check: 'duplicate-template', detail: `${n} questions share a template in one set: "${snip(shape, 60)}"` });
+    }
+    return out;
+}
+
+/** Text in the PDF that the source does not contain (a worked line cut off with an ellipsis). */
+export function truncationFindings(pages, copies) {
+    const printed = pages.some(p => p.text.some(t => t.includes('…')));
+    if (!printed) return [];
+    const source = copies.flatMap(s => s ? [...s.easy, ...s.medium, ...s.hard] : []);
+    const hasEllipsis = source.some(q => /…/.test(`${q.clue} ${q.worked || ''} ${q.answerDisplay || ''}`));
+    return hasEllipsis ? [] : [{ check: 'truncated-text', detail: 'the PDF cuts text short with an ellipsis (…)' }];
+}

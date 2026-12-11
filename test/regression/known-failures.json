@@ -1,0 +1,33 @@
+[
+  {
+    "check": "duplicate-template",
+    "issue": "A worksheet set can repeat a template: the dispatcher allows up to 3 questions per shape in one band as a fallback. Thread: 'Fix issues from external worksheet review' (dedupe). Target: no two questions in one set share a template."
+  },
+  {
+    "check": "near-empty-page",
+    "match": "Hard page has one question",
+    "issue": "A Hard band overflows onto a page that holds one question. It appeared after main's batch-export changes (#165 and #170) and the temperature change (#168). Found by this sweep; no owning thread named yet."
+  },
+  {
+    "check": "truncated-text",
+    "issue": "A worked explanation is cut short with an ellipsis in the answer key (pdf/pdfExport.js _drawKeyClueRich). David's plan: explanation overflow/truncation. No owning thread named yet."
+  },
+  {
+    "check": "text-overlap",
+    "issue": "Prompt text runs into the Working label or into another label, e.g. 'hours.' over 'Working', '80 km' over 'N'. David's plan: Working collisions, flow spacing. No owning thread named yet."
+  },
+  {
+    "check": "raw-token",
+    "match": "plus-zero",
+    "issue": "A '+ 0' term is printed, e.g. y = 6x + 4 + 0 in a Path question. David's plan: '+ 0 in hyperbolas'. No owning thread named yet."
+  },
+  {
+    "check": "out-of-margin",
+    "match": "runs past the side margin",
+    "issue": "Formula text in a Medium question runs past the right margin (' × r × h'). No owning thread named yet."
+  },
+  {
+    "check": "label-on-line",
+    "issue": "Diagram labels sit on a stroke: circle radius labels, line-graph and number-plane tick labels, bearing and angle labels, composite-prism dimensions. Confirmed by screenshot. No owning thread named yet."
+  }
+]
