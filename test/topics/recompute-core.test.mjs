@@ -763,7 +763,7 @@ function vFunctions(clue, ans) {
         }
     }
     if (!defs.f) return null;
-    if (sp.some((s) => /^f\^-1(\(x\))?$/.test(s))) {
+    if (sp.some((s) => /^f\^-1(\(x\))?$/.test(s)) || /\binverse\b/i.test(clue)) {
         const { a, b } = defs.f;
         if (a.n === 0n) return null;
         const pts = [0, 1, 2, 7, -3];

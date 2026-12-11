@@ -354,7 +354,7 @@ const VERIFY = {
             const parts = ans.split('*');
             return parts.length === Number(m[2]) && parts.every(p => p === m[1]) ? null : `expanded ${ans}`;
         }
-        if ((m = clue.match(/Write \$(.+)\$ in index form\./))) {
+        if ((m = clue.match(/Write \$(.+)\$ (?:\*|\{\{constraint:)?in index form(?:\*|\}\})?\./))) {
             const factors = m[1].split(' \\times ');
             const counts = {};
             for (const f of factors) counts[f] = (counts[f] || 0) + 1;

@@ -17,7 +17,7 @@ test('Indices: index-law answers match recomputed values', () => {
             for (const q of qs) {
                 const c = q.clue;
                 // Index-form answers (5^8 for 5^4 × 5^4) are checked by progression-stats-indices.test.mjs
-                if (/leaving your answer in index form/.test(c)) { checked++; continue; }
+                if (/leaving your answer \*?in index form/.test(c)) { checked++; continue; }
                 const ans = Number(q.answer);
                 let m;
 

@@ -153,7 +153,7 @@ test('units: measured word problems carry their unit; "Find x" answers carry non
 test('indices: products above 1000 are written as one power (1,000 seeds)', () => {
     let checked = 0;
     each('Indices', ['Easy', 'Medium', 'Hard'], (q, diff, seed) => {
-        if (!/leaving your answer in index form/.test(q.clue)) return;
+        if (!/leaving your answer (?:\*|\{\{constraint:)?in index form/.test(q.clue)) return;
         checked++;
         assert.match(String(q.answer), /^\d+\^\d+$/, `${diff}/seed${seed}: ${q.clue} → ${q.answer}`);
         const [base, sum] = String(q.answer).split('^').map(Number);

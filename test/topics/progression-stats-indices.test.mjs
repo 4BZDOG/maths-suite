@@ -234,7 +234,7 @@ function checkHcf(q) {
 function checkIndexMul(q, diff) {
     const c = q.clue, raw = String(q.answer), a = Number(raw), L = `indices-multiply ${diff}: ${c}`;
     // Index-form answer (products above 1000): 5^{3} × 5^{2} → 5^5, the powers must share a base and add.
-    if (/leaving your answer in index form/.test(c) && /^\d+\^\d+$/.test(raw)) {
+    if (/leaving your answer (?:\*|\{\{constraint:)?in index form/.test(c) && /^\d+\^\d+$/.test(raw)) {
         const span = c.match(/\$([^$]*)\$/)[1];
         const powers = [...span.matchAll(/(\d+)\^\{(\d+)\}/g)].map(x => [Number(x[1]), Number(x[2])]);
         const base = powers[0][0];

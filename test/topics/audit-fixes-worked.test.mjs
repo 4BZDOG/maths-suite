@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
 import { eqChain, dropRepeatedSteps } from '../../generators/genUtils.js';
 import { cueView } from '../_helpers.mjs';
+import { plainText } from '../../core/semanticMarkup.js';
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = Array.from({ length: 10 }, (_, i) => i * 7919 + 1);
@@ -73,7 +74,8 @@ for (const [topic, ops] of Object.entries(SUB_OPS)) {
             test(`${topic} / ${op.key} / ${diff}: every clue ends with . ? : or !`, () => {
                 for (const seed of SEEDS) {
                     for (const q of gen(topic, op, diff, seed)) {
-                        const lines = q.clue.split('\n').filter(l => l.trim());
+                        // The printed text: a cue's {{…}} markup is not shown, so judge the words it leaves.
+                        const lines = plainText(q.clue).split('\n').filter(l => l.trim());
                         const last = (lines[lines.length - 1] || '').trim();
                         const ok = /[.?:!]$/.test(last)          // sentence or question
                             || /^\([A-D]\) /.test(last)          // multiple-choice option line
