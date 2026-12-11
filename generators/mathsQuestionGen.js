@@ -12544,6 +12544,11 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 `A small triangle is enlarged with scale factor $${k}$. One side of the small triangle is $${orig}$ cm. Find the matching side on the enlarged triangle.`,
                 `Two similar triangles are related by scale factor $${k}$. A side of the smaller one measures $${orig}$ cm. Calculate the matching side on the larger one.`,
                 `Two similar triangles have scale factor $${k}$ between them. If a side on the smaller triangle is $${orig}$ cm, what is the matching side on the larger triangle?`,
+                `Two similar triangles have scale factor $${k}$. The smaller triangle has a side of $${orig}$ cm. Work out the corresponding side on the larger triangle.`,
+                `The smaller of two similar triangles has a side of $${orig}$ cm. The two triangles have scale factor $${k}$. How long is the matching side on the larger triangle?`,
+                `A triangle is enlarged to a similar triangle with scale factor $${k}$. A side of the original triangle is $${orig}$ cm. How long is the matching side of the enlarged triangle?`,
+                `Triangle B is an enlargement of triangle A with scale factor $${k}$. A side of triangle A is $${orig}$ cm. Find the matching side of triangle B.`,
+                `Triangle Y is similar to triangle X, with scale factor $${k}$ from X to Y. A side of X is $${orig}$ cm. What is the length of the matching side of Y?`,
             ]);
             return {
                 clue: ph,
@@ -12572,6 +12577,12 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 `Two similar triangles have corresponding sides $${a}$ cm and $${aImg}$ cm. Calculate the side corresponding to a side of $${b}$ cm.`,
                 `Triangles PQR and STU are similar. The side $${a}$ cm in PQR matches the side $${aImg}$ cm in STU. Find the side in STU that matches the $${b}$ cm side of PQR.`,
                 `The lengths $${a}$ cm and $${aImg}$ cm are matching sides of two similar triangles. Find the matching length for a side of $${b}$ cm.`,
+                `Triangles JKL and MNO are similar. The side $${a}$ cm in JKL matches the side $${aImg}$ cm in MNO. What is the length in MNO that matches the $${b}$ cm side of JKL?`,
+                `Two similar triangles have a pair of matching sides, $${a}$ cm and $${aImg}$ cm. Find the length of the side matching a side of $${b}$ cm.`,
+                `If two similar triangles have corresponding sides of $${a}$ cm and $${aImg}$ cm, what is the length that corresponds to $${b}$ cm?`,
+                `Two similar triangles are drawn with sides $${a}$ cm and $${aImg}$ cm matching each other. Find the matching side for a $${b}$ cm side.`,
+                `In two similar triangles, a side of $${a}$ cm corresponds to a side of $${aImg}$ cm. Find the side that corresponds to a side of $${b}$ cm.`,
+                `A pair of similar triangles has sides $${a}$ cm and $${aImg}$ cm in matching positions. Find the length in the same position as a $${b}$ cm side.`,
             ]);
             return {
                 clue: ph,
@@ -12741,6 +12752,10 @@ function genPropsOfFigures(rng, diff, allowedOps) {
         `The angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$, and the fourth angle is unknown. Find the fourth angle.`,
         `Find the missing angle of a quadrilateral whose other three angles are $${a1}°$, $${a2}°$ and $${a3}°$. Give the {{concept:fourth angle}} in degrees.`,
         `Three of the four interior angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Work out the size of the fourth angle.`,
+        `The first three angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Work out the {{concept:fourth angle}}.`,
+        `Find the {{concept:fourth angle}} of a quadrilateral when three of its angles are $${a1}°$, $${a2}°$ and $${a3}°$.`,
+        `A quadrilateral has interior angles $${a1}°$, $${a2}°$ and $${a3}°$ and one unknown angle. What is the {{concept:fourth angle}}?`,
+        `Calculate the {{concept:fourth angle}} of a quadrilateral with angles $${a1}°$, $${a2}°$, $${a3}°$ and one unknown angle.`,
     ]);
     return {
         clue: ph,

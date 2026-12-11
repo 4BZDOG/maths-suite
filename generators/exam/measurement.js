@@ -640,11 +640,17 @@ const TRI_SIDES_Q = [
     (x, y, z) => `A triangle has sides of $${x}$ cm, $${y}$ cm and $${z}$ cm. Classify the triangle by its sides.`,
     (x, y, z) => `Name the type of triangle with sides $${x}$ cm, $${y}$ cm and $${z}$ cm.`,
     (x, y, z) => `A triangle has side lengths $${x}$ cm, $${y}$ cm and $${z}$ cm. Is it equilateral, isosceles or scalene?`,
+    (x, y, z) => `Look at the triangle with sides $${x}$ cm, $${y}$ cm and $${z}$ cm. Which type of triangle is it, by its sides?`,
+    (x, y, z) => `What kind of triangle has sides of $${x}$ cm, $${y}$ cm and $${z}$ cm?`,
+    (x, y, z) => `Describe a triangle with sides $${x}$ cm, $${y}$ cm and $${z}$ cm, using the words equilateral, isosceles or scalene.`,
 ];
 const TRI_ANGLES_Q = [
     (x, y, z) => `A triangle has angles of $${x}$°, $${y}$° and $${z}$°. Classify the triangle by its angles.`,
     (x, y, z) => `Name the type of triangle with angles $${x}$°, $${y}$° and $${z}$°.`,
     (x, y, z) => `A triangle has angles $${x}$°, $${y}$° and $${z}$°. Is it acute, right-angled or obtuse?`,
+    (x, y, z) => `Look at the triangle with angles $${x}$°, $${y}$° and $${z}$°. Which type of triangle is it, by its angles?`,
+    (x, y, z) => `What kind of triangle has angles of $${x}$°, $${y}$° and $${z}$°?`,
+    (x, y, z) => `Describe a triangle with angles $${x}$°, $${y}$° and $${z}$°, using the words acute, right-angled or obtuse.`,
 ];
 
 // 'classify-shapes' (exclusive): triangles by sides / angles, quadrilaterals by properties.

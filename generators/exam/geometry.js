@@ -42,6 +42,11 @@ const EASY_TRI = [
     (a, b) => `Find the third angle of a triangle whose other two angles are ${a} and ${b}.`,
     (a, b) => `Two angles in a triangle measure ${a} and ${b}. What is the size of the remaining angle?`,
     (a, b) => `Work out the third angle in a triangle with angles ${a} and ${b}.`,
+    (a, b) => `A triangle has two angles of ${a} and ${b}. Work out the third angle.`,
+    (a, b) => `Angles of ${a} and ${b} are two of the three angles in a triangle. Find the other angle.`,
+    (a, b) => `Find the missing angle in a triangle that has angles ${a} and ${b}.`,
+    (a, b) => `Two of the three angles in a triangle are ${a} and ${b}. What is the third angle?`,
+    (a, b) => `A triangle contains angles ${a} and ${b}. Calculate its remaining angle.`,
 ];
 
 function angleSumEasy(rng) {
@@ -61,14 +66,17 @@ const QUAD_TPL = [
     (x, y, z) => `The quadrilateral shown has three angles of ${x}, ${y} and ${z}. Find the fourth angle.`,
     (x, y, z) => `Three of the interior angles of a quadrilateral are ${x}, ${y} and ${z}. Find the size of the marked angle.`,
     (x, y, z) => `A quadrilateral has angles ${x}, ${y} and ${z}, with one angle unknown. Calculate the unknown angle.`,
+    (x, y, z) => `A quadrilateral has three known angles: ${x}, ${y} and ${z}. Find the fourth, unknown angle.`,
 ];
 const ISO_BASE = [
     (b) => `An isosceles triangle has a base angle of ${d(b)}. Find the size of the apex angle.`,
     (b) => `One base angle of an isosceles triangle is ${d(b)}. Find the angle at the top.`,
+    (b) => `An isosceles triangle has a base angle of ${d(b)}, and the two base angles are equal. Find the apex angle.`,
 ];
 const ISO_APEX = [
     (p) => `An isosceles triangle has an apex angle of ${d(p)}. Find the size of each base angle.`,
     (p) => `The angle at the top of an isosceles triangle is ${d(p)}. Calculate one of the equal base angles.`,
+    (p) => `An isosceles triangle has a top angle of ${d(p)}. Work out the size of one base angle.`,
 ];
 const RIGHT_TPL = [
     (a) => `A right-angled triangle has one angle of ${d(a)}. Find the third angle.`,
@@ -306,6 +314,12 @@ const MED_PAIR_STEMS = [
     (a) => `A transversal crosses two parallel lines. One of the angles it forms is ${d(a)}. Find the angle marked ? and state why it has that size.`,
     (a) => `The lines in the diagram are parallel. Given that one angle is ${d(a)}, work out the size of the marked angle and explain.`,
     (a) => `Two parallel lines are crossed by a transversal, as shown. The angle at the top is ${d(a)}. Find the marked angle, with a reason.`,
+    (a) => `Parallel lines are cut by a transversal, and one of the angles formed is ${d(a)}. Work out the marked angle and give a reason.`,
+    (a) => `A transversal cuts two parallel lines. One angle is ${d(a)}. Find the angle marked ? and justify your answer.`,
+    (a) => `Two parallel lines have a transversal across them. If an angle is ${d(a)}, what is the size of the marked angle? Give a reason.`,
+    (a) => `The diagram shows two parallel lines with a transversal. One angle is ${d(a)}. Name the marked angle's size and explain why.`,
+    (a) => `Parallel lines and a transversal form the angles shown. One of them is ${d(a)}. Find the angle marked ?, with a reason.`,
+    (a) => `A pair of parallel lines is cut by a transversal. Given an angle of ${d(a)}, calculate the marked angle and state the reason.`,
 ];
 function anglePairsMedium(rng) {
     const type = rc(rng, PAIR_TYPES), a = ri(rng, 35, 145);
@@ -326,6 +340,7 @@ const HARD_PARALLEL = {
             (a, b) => `Two lines are cut by a transversal. The co-interior angles are ${d(a)} and ${d(b)}. Are the two lines parallel? Justify your answer.`,
             (a, b) => `A transversal meets two lines, giving co-interior angles of ${d(a)} and ${d(b)}. Decide whether the lines are parallel, with a reason.`,
             (a, b) => `Co-interior angles formed by a transversal across two lines measure ${d(a)} and ${d(b)}. Are the lines parallel? Justify.`,
+            (a, b) => `Two lines are cut by a transversal, and their co-interior angles are ${d(a)} and ${d(b)}. Are the lines parallel? Give a reason.`,
         ],
         display: (a, b, yes) => (yes ? 'Yes, co-interior angles sum to 180°' : `No, co-interior angles sum to ${a + b}°, not 180°`),
         worked: (a, b, yes) => `Co-interior angles add to $${a} + ${b} = ${a + b}$°, which ${yes ? 'is' : 'is not'} $180$°, so the lines ${yes ? 'are' : 'are not'} parallel`,
@@ -335,6 +350,7 @@ const HARD_PARALLEL = {
             (a, b) => `A transversal cuts two lines, forming alternate angles of ${d(a)} and ${d(b)}. Are the lines parallel? Justify your answer.`,
             (a, b) => `Two lines are crossed by a transversal. The alternate angles are ${d(a)} and ${d(b)}. Are the lines parallel? Give a reason.`,
             (a, b) => `Alternate angles between two lines and a transversal are ${d(a)} and ${d(b)}. Decide whether the lines are parallel.`,
+            (a, b) => `A transversal crosses two lines, and the alternate angles are ${d(a)} and ${d(b)}. Are the lines parallel? Explain.`,
         ],
         display: (a, b, yes) => (yes ? 'Yes, alternate angles are equal' : `No, the alternate angles are ${a}° and ${b}°, which are not equal`),
         worked: (a, b, yes) => `Alternate angles are equal only when the lines are parallel: ${a} and ${b} are ${yes ? 'equal' : 'not equal'}, so the lines ${yes ? 'are' : 'are not'} parallel`,
@@ -344,6 +360,7 @@ const HARD_PARALLEL = {
             (a, b) => `Corresponding angles formed by a transversal across two lines are ${d(a)} and ${d(b)}. Are the two lines parallel? Justify.`,
             (a, b) => `A transversal crosses two lines. The corresponding angles are ${d(a)} and ${d(b)}. Are the lines parallel? Explain.`,
             (a, b) => `Two lines are cut by a transversal, and the corresponding angles measure ${d(a)} and ${d(b)}. Are the lines parallel?`,
+            (a, b) => `Corresponding angles of ${d(a)} and ${d(b)} are formed by a transversal across two lines. Are the lines parallel? Justify.`,
         ],
         display: (a, b, yes) => (yes ? 'Yes, corresponding angles are equal' : `No, the corresponding angles are ${a}° and ${b}°, which are not equal`),
         worked: (a, b, yes) => `Corresponding angles are equal only when the lines are parallel: ${a} and ${b} are ${yes ? 'equal' : 'not equal'}, so the lines ${yes ? 'are' : 'are not'} parallel`,
