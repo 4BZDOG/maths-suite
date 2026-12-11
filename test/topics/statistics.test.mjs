@@ -216,7 +216,7 @@ test('Statistics stem-and-leaf: median/range/mode match the plotted data', () =>
             const qs = gen({ topic: 'Statistics', difficulty: diff, count: 8, seed,
                 subOpsFilter: { Statistics: ['stem-leaf'] } });
             for (const q of qs) {
-                const wm = q.clue.match(/Find the \*(median|range|mode)\*/);
+                const wm = q.clue.match(/Find the \*(median|data range|mode)\*/);
                 if (!wm) continue;
                 assert.equal(q.diagram?.type, 'stem-leaf', `${diff}/seed${seed}: stem-and-leaf plot missing`);
                 assert.ok(q.diagram.essential, 'stem-and-leaf data must survive the "show diagrams" toggle');
@@ -226,7 +226,7 @@ test('Statistics stem-and-leaf: median/range/mode match the plotted data', () =>
                 let exp;
                 // an even count of scores has a median that is the average of the two middle values
                 if (wm[1] === 'median') exp = data.length % 2 ? data[(data.length - 1) / 2] : (data[data.length / 2 - 1] + data[data.length / 2]) / 2;
-                else if (wm[1] === 'range') exp = data[data.length - 1] - data[0];
+                else if (wm[1] === 'data range') exp = data[data.length - 1] - data[0];
                 else {
                     const c = {};
                     for (const v of data) c[v] = (c[v] || 0) + 1;

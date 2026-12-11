@@ -11,6 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { plainText } from '../../core/semanticMarkup.js';
 
 function gen(topic, op, difficulty, { count = 12, seeds = 6, stage = 'Stage 5' } = {}) {
     const out = [];
@@ -72,7 +73,8 @@ test('Bearing displacement: asks for north/south or east/west, distance to 1 d.p
             if (!/displacement|How far (north|east|south|west)|north or south|east or west/.test(q.clue)) continue;
             const ns = /north or south/.test(q.clue), ew = /east or west/.test(q.clue);
             if (ns || ew) {
-                assert.match(q.clue, /Give the distance to 1 decimal place and the direction\.$/, q.clue);
+                // The constraint "to 1 decimal place" may carry a tag; the wording is the same.
+                assert.match(plainText(q.clue), /Give the distance to 1 decimal place and the direction\.$/, q.clue);
                 assert.match(q.answerDisplay, ns ? /^\d+\.\d km (north|south)$/ : /^\d+\.\d km (east|west)$/, q.answerDisplay);
                 checked++;
             }

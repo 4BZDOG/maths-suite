@@ -16,6 +16,7 @@ import {
 import { aAn } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
+import { validateSemantic } from '../core/semanticMarkup.js';
 
 
 
@@ -263,7 +264,7 @@ function endPunct(clue) {
     // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
     // litre)" still needs its full stop (MCQ option lines are caught above).
     if (/[.?:!"'…]$/.test(t)) return clue;
-    if (/\$$/.test(t)) return clue;      // ends on a maths expression: a full stop there reads as part of it
+    // A clue that ends on a maths span still takes its full stop ("Find the sum of $5.4$ and $3.17$.").
     lines[lines.length - 1] = t + '.';
     return lines.join('\n');
 }
@@ -1923,12 +1924,16 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const { n: _dn, d: _dd } = simplify(n1 * d2, d1 * n2);
         const _inlineDiv = _dd === 1 ? String(_dn) : `\\frac{${_dn}}{${_dd}}`;
         if (rng() < 0.2) {
-            const wp = rc(rng, [
-                `A rope $\\frac{${n1}}{${d1}}$ m long is cut into pieces of $\\frac{${n2}}{${d2}}$ m. How many pieces?`,
-                `How many $\\frac{${n2}}{${d2}}$ L servings can be poured from $\\frac{${n1}}{${d1}}$ L?`,
-                `A shelf $\\frac{${n1}}{${d1}}$ m wide holds books $\\frac{${n2}}{${d2}}$ m thick. How many books fit?`,
-            ]);
-            return { clue: wp, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
+            // Whole pieces only: a rope cut into pieces gives a whole number of pieces, so the
+            // answer is the whole part of the quotient (3/5 ÷ 1/4 = 12/5 gives 2 full pieces).
+            const num = n1 * d2, den = d1 * n2, whole = Math.floor(num / den);
+            if (whole >= 1) {
+                const rn = num - whole * den, g = gcd(rn, den) || 1;
+                const mixed = rn === 0 ? `${whole}` : `${whole}\\frac{${rn / g}}{${den / g}}`;
+                return { clue: `A rope $\\frac{${n1}}{${d1}}$ m long is cut into full pieces of $\\frac{${n2}}{${d2}}$ m. How many full pieces can be cut?`,
+                    answer: String(whole),
+                    worked: `$\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}} = \\frac{${num}}{${den}} = ${mixed}$, so ${whole} full ${whole === 1 ? 'piece' : 'pieces'}` };
+            }
         }
         const ph = rc(rng, [
             `${calcVerb} $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$`,
@@ -3542,7 +3547,7 @@ function _genStemLeaf(rng, diff, _depth = 0) {
             const sub = data.filter(v => v >= T);
             if (sub.length < 2) return _genStemLeaf(rng, diff, _depth + 1);
             const r = sub[sub.length - 1] - sub[0];
-            return out(`${intro} Work out the {{concept:range}} of the data values that are at least $${T}$.`, r,
+            return out(`${intro} Work out the {{concept:data range}} of the data values that are at least $${T}$.`, r,
                 `Values $\\geq ${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
         }
         if (modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
@@ -3553,7 +3558,7 @@ function _genStemLeaf(rng, diff, _depth = 0) {
     // Medium: the standard skill — median, range or mode
     const want = rc(rng, ['median', 'range', 'mode']);
     if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
-    const stem = `${intro} Find the {{concept:${want}}}.`;
+    const stem = `${intro} Find the {{concept:${want === 'range' ? 'data range' : want}}}.`;
     const ans = want === 'median' ? median : want === 'range' ? range : modes[0];
     const worked = want === 'median'
         ? `With $${n}$ ordered values, the median is the middle (${(n + 1) / 2}th) value $= ${median}$.`
@@ -3609,9 +3614,9 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Identify the {{concept:mode}}.`,
         ],
         range: [
-            (data, ctx) => `The ${ctx} recorded over several days are $${data.join(', ')}$. Find the {{concept:range}}.`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Calculate the {{concept:range}}.`,
-            (data, ctx) => `During an experiment the ${ctx} were $${data.join(', ')}$. What is the {{concept:range}}?`,
+            (data, ctx) => `The ${ctx} recorded over several days are $${data.join(', ')}$. Find the {{concept:data range}}.`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Calculate the {{concept:data range}}.`,
+            (data, ctx) => `During an experiment the ${ctx} were $${data.join(', ')}$. What is the {{concept:data range}}?`,
         ],
     };
     if (diff === 'Easy') {
@@ -3695,10 +3700,10 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const ph3 = rng() < 0.3
             ? rc(rng, STAT_STORIES.range).call(null, data3, ctx)
             : rc(rng, [
-                `Find the {{concept:range}} of: $${data3.join(', ')}$`,
-                `Calculate the {{concept:range}} of these ${ctx}: $${data3.join(', ')}$`,
-                `What is the {{concept:range}} of $${data3.join(', ')}$?`,
-                `The ${ctx} are $${data3.join(', ')}$. Find the {{concept:range}}.`,
+                `Find the {{concept:data range}} of: $${data3.join(', ')}$`,
+                `Calculate the {{concept:data range}} of these ${ctx}: $${data3.join(', ')}$`,
+                `What is the {{concept:data range}} of $${data3.join(', ')}$?`,
+                `The ${ctx} are $${data3.join(', ')}$. Find the {{concept:data range}}.`,
             ]);
         return { clue: ph3, answer: String(range3), worked: `$\\text{range} = ${Math.max(...data3)} - ${Math.min(...data3)} = ${range3}$` };
     }
@@ -3710,11 +3715,11 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.range).call(null, data, ctx)
                 : rc(rng, [
-                    `Find the {{concept:range}} of: $${data.join(', ')}$`,
-                    `Calculate the {{concept:range}} of these ${ctx}: $${data.join(', ')}$`,
-                    `Determine the {{concept:range}} of: $${data.join(', ')}$`,
-                    `What is the {{concept:range}} of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:range}}.`,
+                    `Find the {{concept:data range}} of: $${data.join(', ')}$`,
+                    `Calculate the {{concept:data range}} of these ${ctx}: $${data.join(', ')}$`,
+                    `Determine the {{concept:data range}} of: $${data.join(', ')}$`,
+                    `What is the {{concept:data range}} of $${data.join(', ')}$?`,
+                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:data range}}.`,
                 ]);
             return { clue: ph, answer: String(range), worked: `$\\text{range} = ${Math.max(...data)} - ${Math.min(...data)} = ${range}$` };
         }
@@ -3912,11 +3917,11 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const rangeT = maxT - minT;
             const rctx = rc(rng, ['daily temperature readings', 'weekly changes in a share price', 'daily changes in a river level']);
             const phR = rc(rng, [
-                `Find the {{concept:range}} of: $${shownR}$`,
-                `Calculate the {{concept:range}} of these ${rctx}: $${shownR}$`,
-                `Determine the {{concept:range}} of: $${shownR}$`,
-                `The ${rctx} recorded are $${shownR}$. What is the {{concept:range}}?`,
-                `During a trial, the ${rctx} were $${shownR}$. Calculate the {{concept:range}}.`,
+                `Find the {{concept:data range}} of: $${shownR}$`,
+                `Calculate the {{concept:data range}} of these ${rctx}: $${shownR}$`,
+                `Determine the {{concept:data range}} of: $${shownR}$`,
+                `The ${rctx} recorded are $${shownR}$. What is the {{concept:data range}}?`,
+                `During a trial, the ${rctx} were $${shownR}$. Calculate the {{concept:data range}}.`,
             ]);
             return { clue: phR, answer: fixedHU((rangeT / 10), 1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${fixedHU((rangeT / 10), 1)}$` };
         }
@@ -3939,10 +3944,10 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             }
             const range4 = data4[data4.length - 1] - data4[0];
             const phM = rc(rng, [
-                `Find the {{concept:mode}} and the {{concept:range}} of: $${shuffled4.join(', ')}$`,
-                `The ${ctx} are $${shuffled4.join(', ')}$. Find the {{concept:mode}} and the {{concept:range}}.`,
-                `What are the {{concept:mode}} and the {{concept:range}} of $${shuffled4.join(', ')}$?`,
-                `Identify the {{concept:mode}} of these ${ctx}: $${shuffled4.join(', ')}$, then calculate the {{concept:range}}.`,
+                `Find the {{concept:mode}} and the {{concept:data range}} of: $${shuffled4.join(', ')}$`,
+                `The ${ctx} are $${shuffled4.join(', ')}$. Find the {{concept:mode}} and the {{concept:data range}}.`,
+                `What are the {{concept:mode}} and the {{concept:data range}} of $${shuffled4.join(', ')}$?`,
+                `Identify the {{concept:mode}} of these ${ctx}: $${shuffled4.join(', ')}$, then calculate the {{concept:data range}}.`,
             ]);
             return { clue: phM, answer: `${mode4}, ${range4}`, answerDisplay: `mode $${mode4}$, range $${range4}$`,
                 worked: `$\\text{mode} = ${mode4}$ (appears three times, the most often); $\\text{range} = ${data4[data4.length - 1]} - ${data4[0]} = ${range4}$` };
@@ -5951,12 +5956,12 @@ function _genStatisticsS5Op(rng, diff, op) {
             const iqrv = q3v - q1v;
             const readAsks = [
                 { q: 'Find the {{concept:median}}.', a: medv, w: `The median is the line inside the box: $${medv}$.` },
-                { q: 'Find the {{concept:range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'Find the {{concept:data range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
                 { q: 'State the {{concept:upper quartile}} ($Q_3$).', a: q3v, w: `$Q_3$ is the right-hand end of the box: $${q3v}$.` },
                 { q: 'State the {{concept:lower quartile}} ($Q_1$).', a: q1v, w: `$Q_1$ is the left-hand end of the box: $${q1v}$.` },
             ];
             const stepAsks = [
-                { q: 'Find the {{concept:range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'Find the {{concept:data range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
                 { q: 'Find the {{concept:interquartile range (IQR)}}.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
             ];
             const fenceAsks = [
@@ -6031,7 +6036,7 @@ function _genStatisticsS5Op(rng, diff, op) {
         else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the interquartile range ({{concept:IQR}})'; wk = `$\\text{IQR} = Q_3 - Q_1 = ${q3} - ${q1} = ${iqr}$`; }
         else if (choice === 'min') { ans = data[0]; clueQ = 'Find the minimum value'; wk = `Smallest value in the ordered data: $${data[0]}$.`; }
         else if (choice === 'max') { ans = data[n - 1]; clueQ = 'Find the maximum value'; wk = `Largest value in the ordered data: $${data[n - 1]}$.`; }
-        else { ans = data[n - 1] - data[0]; clueQ = 'Find the {{concept:range}}'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
+        else { ans = data[n - 1] - data[0]; clueQ = 'Find the {{concept:data range}}'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
         const dctx = rc(rng, DATA_CONTEXTS);
         const clue = rc(rng, [
             `${clueQ} of: $${data.join(', ')}$`,
@@ -15511,7 +15516,7 @@ function genFunctions(rng, diff, allowedOps) {
             // y = √(a² − x²): domain −a ≤ x ≤ a, range 0 ≤ y ≤ a
             const wantRange = rng() < 0.5;
             const lead = wantRange
-                ? rc(rng, ['State the {{concept:range}} of', 'What is the {{concept:range}} of', 'Find the {{concept:range}} of'])
+                ? rc(rng, ['State the {{concept:data range}} of', 'What is the {{concept:data range}} of', 'Find the {{concept:data range}} of'])
                 : rc(rng, ['State the {{concept:domain}} of', 'What is the {{concept:domain}} of', 'Find the {{concept:domain}} of']);
             return { clue: `${lead} $f(x) = \\sqrt{${a * a} - x^2}$${lead.startsWith('What') ? '?' : '.'}`,
                 answer: wantRange ? `0<=y<=${a}` : `-${a}<=x<=${a}`,
@@ -15762,6 +15767,34 @@ const FORMULA_FAMILIES = [
  * each maths span kept as its shape (digits wildcarded): the same wording with new numbers is
  * one family, while "Solve $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" differ.
  */
+// Constraint phrases that a clue should show in bold on Easy and Medium (the constraint tag).
+// Only plain text is tagged: not a phrase already inside a tag or a maths span, and not when the
+// clue would break the markup limits (two tags, short spans, under 30% of the words).
+const CONSTRAINT_PHRASES = [
+    /\bin terms of\b/,
+    /\bYes or No\b/,
+    /\bpre-GST\b/,
+    /\bthe nearest (?:cent|yen)\b/,
+    /\bto \d+ decimal places?\b/,
+];
+function _tagConstraints(clue) {
+    let out = clue;
+    for (const re of CONSTRAINT_PHRASES) {
+        const m = re.exec(out);
+        if (!m) continue;
+        const before = out.slice(0, m.index);
+        if (before.lastIndexOf('{{') > before.lastIndexOf('}}')) continue;   // inside a tag
+        if ((before.match(/\$/g) || []).length % 2 === 1) continue;          // inside a maths span
+        const cand = before + `{{constraint:${m[0]}}}` + out.slice(m.index + m[0].length);
+        // The markup rules are checked on the line the tag sits on (a multi-line stem checks line by line).
+        const lineStart = cand.lastIndexOf('\n', before.length - 1) + 1;
+        const lineEnd = cand.indexOf('\n', lineStart);
+        const line = cand.slice(lineStart, lineEnd === -1 ? cand.length : lineEnd);
+        if (validateSemantic(line).length === 0) out = cand;
+    }
+    return out;
+}
+
 // "a" becomes "an" before a number said with a vowel sound: eight (8, 80, 82, 800, 8.5, 8-sided),
 // eleven (11) and eighteen (18). Not 110 or 180, which start with "one".
 function _anArticles(clue) {
@@ -15851,13 +15884,19 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
         const used = shapeCount[shape] || 0;
         const family = questionFamily(q.clue);
+        // The same sub-op with the same numbers is the same question at another tier (a sphere of
+        // radius 12 at Easy and again at Medium). Such a pair is a repeat even when the wording differs.
+        const numbers = (q.clue.match(/\d+(?:\.\d+)?/g) || []).join(',');
+        const dataKey = numbers ? `data:${pickedKey}:${numbers}` : null;
         const strict = attempts <= strictUntil;
-        if (strict && (familyUsed.has(family) || priorFamilies.has(family))) return false;
+        const taken = (k) => k != null && (familyUsed.has(k) || priorFamilies.has(k));
+        if (strict && (taken(family) || taken(dataKey))) return false;
         if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) return false;
         shapeCount[shape] = used + 1;
         acceptedShapes.push(shape);
         familyUsed.add(family);
         acceptedFamilies.push(family);
+        if (dataKey) { familyUsed.add(dataKey); acceptedFamilies.push(dataKey); }
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
@@ -15930,7 +15969,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (ROUNDING_TOPICS.includes(st)) q = _stateRounding(q);
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
-        q.clue = _anArticles(endPunct(tidyMath(q.clue)));
+        q.clue = _tagConstraints(_anArticles(endPunct(tidyMath(q.clue))));
         if (q.answerDisplay) q.answerDisplay = _applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
         if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
         if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);

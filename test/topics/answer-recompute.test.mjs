@@ -43,6 +43,11 @@ test('Fractions multiply-divide: recomputed result matches (Medium + Hard)', () 
                 const fr = [...q.clue.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].map(m => [Number(m[1]), Number(m[2])]);
                 if (fr.length !== 2) continue;
                 const [[a, b], [c, d]] = fr;
+                // Whole pieces: a rope cut into full pieces gives the whole part of the quotient.
+                if (/full pieces/.test(q.clue)) {
+                    assert.equal(Number(q.answer), Math.floor((a * d) / (b * c)), `whole pieces — ${q.clue} → ${q.answer}`);
+                    continue;
+                }
                 const ans = parseFractionAnswer(q.answer);
                 const label = `${diff}/seed${seed}: "${q.clue}" → ${q.answer}`;
                 assert.ok(ans, `unparseable answer — ${label}`);
@@ -84,6 +89,7 @@ test('Fractions multiply-divide: Medium multiplies, Hard divides (reciprocal in 
         }
         for (const q of gen({ topic: 'Fractions', difficulty: 'Hard', count: 8, seed,
             subOpsFilter: { Fractions: ['multiply-divide'] } })) {
+            if (/full pieces/.test(q.clue)) continue;   // the whole-piece rope divides, and shows ÷
             assert.match(q.worked, /\\times \\frac/, `Hard should divide via reciprocal: ${q.clue}`);
         }
     }

@@ -38,6 +38,8 @@ const NON_CARD_CONCEPTS = new Set([
     'vertical asymptote', 'axis of symmetry', 'x-intercept', 'y-intercept', 'corresponding', 'hypotenuse',
     'obtuse', 'acute', 'independent', 'outlier', 'lower outlier fence', 'upper outlier fence', 'residual',
     'constant of proportionality',
+    // The range of a function f(x) (stage5extra), not the data range card.
+    'range',
 ]);
 const CARD_TITLES = new Set(Object.values(FORMULA_CARDS).map(c => c.name.toLowerCase()));
 

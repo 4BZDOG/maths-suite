@@ -114,7 +114,6 @@ export function fontGlyphTest(doc, fontName) {
     }
 }
 
-const _SUP_REV = { '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','ⁿ':'n','ˣ':'x','⁺':'+','⁻':'-' };
 const _WINANSI_MAP = {
     'π':'pi', '≈':'~', '≤':'<=', '≥':'>=', '≠':'!=', '√':'sqrt', '∞':'inf',
     'θ':'theta', 'φ':'phi', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle',
@@ -155,7 +154,9 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     const keep = (c) => !!hasGlyph && (c === '√' || hasGlyph(c.codePointAt(0)));
     // Standard font only: collapse runs of superscript characters into caret
     // notation, x⁴→x^4, 2¹²→2^12.
-    if (!hasGlyph) s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣ⁺⁻]+/g, run => '^' + [...run].map(c => _SUP_REV[c] || '').join(''));
+    if (!hasGlyph) s = s.replace(_SUP_RUN_RE, run => '^' + [...run].map(c => _SUP_DOWN[c] || '').join(''));
+    // Subscripts (y₂, d₁) have no caret form in a plain-text string: write them inline, as ASCII.
+    if (!hasGlyph) s = s.replace(_SUBC_RUN_RE, run => [...run].map(c => _SUB_DOWN[c] || '').join(''));
     return s.replace(/[π≈≤≥≠√∞θφαβγσΣ∠Δ△−→⇒∪∩∝□′]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
         .replace(/\u0304/g, c => (keep(c) ? c : _WINANSI_MAP['\u0304']));
 }
@@ -177,8 +178,27 @@ function _toSuperscript(s) {
 // "5" for 5⁰). To render every exponent reliably we draw the superscript run as
 // a smaller, raised glyph using ASCII digits (always present in the subset)
 // rather than trusting the superscript codepoints to exist in the font.
-const _SUP_DOWN = { '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','ⁿ':'n','ˣ':'x','⁺':'+','⁻':'-' };
-const _SUP_RE = /[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣ⁺⁻]/;
+// Superscript glyphs and the ASCII each stands for. Besides the U+2070 block this
+// covers the modifier letters a formula uses (aᵐ, aⁿ, aᵏ): U+1D50 and friends are
+// missing from the subset too, so they must be drawn as raised ASCII as well.
+const _SUP_DOWN = {
+    '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9',
+    '⁺':'+','⁻':'-',
+    'ᵃ':'a','ᵇ':'b','ᶜ':'c','ᵈ':'d','ᵉ':'e','ᶠ':'f','ᵍ':'g','ʰ':'h','ⁱ':'i','ʲ':'j','ᵏ':'k','ˡ':'l',
+    'ᵐ':'m','ⁿ':'n','ᵒ':'o','ᵖ':'p','ʳ':'r','ˢ':'s','ᵗ':'t','ᵘ':'u','ᵛ':'v','ʷ':'w','ˣ':'x','ʸ':'y','ᶻ':'z',
+};
+const _SUP_RE = new RegExp('[' + Object.keys(_SUP_DOWN).join('') + ']');
+const _SUP_RUN_RE = new RegExp('[' + Object.keys(_SUP_DOWN).join('') + ']+', 'g');
+// Subscript glyphs (the U+2080 block plus the lowercase letters a formula uses: y₂, xₘ, dᵢ).
+// The embedded subset has none of them, so a formula's x₁ printed as "x".
+const _SUB_DOWN = {
+    '₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9',
+    '₊':'+','₋':'-','₌':'=','₍':'(','₎':')',
+    'ₐ':'a','ₑ':'e','ₒ':'o','ₓ':'x','ₕ':'h','ₖ':'k','ₗ':'l','ₘ':'m','ₙ':'n','ₚ':'p','ₛ':'s','ₜ':'t',
+    'ᵢ':'i','ᵣ':'r','ᵤ':'u','ᵥ':'v','ⱼ':'j',
+};
+const _SUBC_RE = new RegExp('[' + Object.keys(_SUB_DOWN).join('') + ']');
+const _SUBC_RUN_RE = new RegExp('[' + Object.keys(_SUB_DOWN).join('') + ']+', 'g');
 // _toSuperscript() can't map an exponent that has no Unicode superscript glyph
 // (the "find the missing index" placeholder, e.g. $3^{?}$) and falls back to
 // caret notation "^(?)". Treat that as a superscript run too so it renders as a
@@ -202,7 +222,7 @@ const _SYMBOL_RE = new RegExp(
     '[' + [...new Set([...Object.keys(SYMBOL_FONT_CODE), ...Object.keys(_WINANSI_MAP), '□', '√'])].map(_escRe).join('') + ']|\\u0304'
 );
 const _SUB_RE = /_\(/;
-const _needsRich = s => _SUP_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '') || _BAR_RE.test(s || '');
+const _needsRich = s => _SUP_RE.test(s || '') || _SUBC_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '') || _BAR_RE.test(s || '');
 // Combining macron (U+0304): x̄. The font has no glyph for it, so it is drawn as a rule over the letter.
 const _BAR_RE = /\u0304/;
 
@@ -233,6 +253,15 @@ function _superscriptRuns(s) {
         if (ch === '_' && s[i + 1] === '(') {
             const close = s.indexOf(')', i + 2);
             if (close !== -1) { flush(); runs.push({ sub: true, text: s.slice(i + 2, close) }); i = close; continue; }
+        }
+        // A run of subscript glyphs (x₁₂) is one lowered run, drawn at the subscript size.
+        if (_SUBC_RE.test(ch)) {
+            flush();
+            let t = '';
+            while (i < s.length && _SUBC_RE.test(s[i])) { t += _SUB_DOWN[s[i]]; i++; }
+            i--;
+            runs.push({ sub: true, text: t });
+            continue;
         }
         if (ch === '√') { flush(); runs.push({ radical: true }); continue; }
         if (ch === '□') { flush(); runs.push({ box: true }); continue; }
