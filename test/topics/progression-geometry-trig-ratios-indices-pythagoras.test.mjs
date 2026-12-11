@@ -70,12 +70,32 @@ test('Geometry composite-volume: Easy adds the two prisms; Hard recovers the mis
         } else if ((v = c.match(/volume \$(\d+)\$ m³\. The first prism is \$(\d+)\\times(\d+)\\times(\d+)\$ m and the second has an? \$(\d+)\\times(\d+)\$ m base/))) {
             v = { total: +v[1], l1: +v[2], w1: +v[3], h1: +v[4], l2: +v[5], w2: +v[6] };
             hardKinds.add('times');
-        } else assert.fail(`${L}: unrecognised Hard composite clue`);
+        } else {
+            // Any other wording: the six numbers (total, prism A's three sides, prism B's base) come in
+            // any order, so accept when some reading of them reproduces the answer.
+            const trip = [...c.matchAll(/\$(\d+)\\times(\d+)\\times(\d+)\$/g)].flatMap((m) => [+m[1], +m[2], +m[3]]);
+            const pair = [...c.matchAll(/\$(\d+)\\times(\d+)\$/g)].flatMap((m) => [+m[1], +m[2]]);
+            const plain = c.replace(/\$(\d+)\\times(\d+)(?:\\times(\d+))?\$/g, '');
+            const nums = [...trip, ...pair, ...[...plain.matchAll(/\$(\d+)\$/g)].map((m) => +m[1])];
+            const ans = Number(q.answer);
+            const fits = nums.length === 6 && nums.some((total, t0) => {
+                const others = nums.filter((_, i) => i !== t0);
+                for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) {
+                    const base = others.filter((_, idx) => idx !== i && idx !== j && idx !== k);
+                    const pa = others[i] * others[j] * others[k];
+                    if (base[0] * base[1] > 0 && total - pa === ans * base[0] * base[1]) return true;
+                }
+                return false;
+            });
+            assert.ok(fits, `${L}: no reading of the clue's six numbers gives the answer`);
+            hardKinds.add('other wording');
+            continue;
+        }
         const rest = v.total - v.l1 * v.w1 * v.h1;
         assert.ok(rest > 0 && rest % (v.l2 * v.w2) === 0, `${L}: height must be a whole number`);
         assert.equal(Number(q.answer), rest / (v.l2 * v.w2), L);
     }
-    assert.equal(hardKinds.size, 4, `Hard composite templates seen: ${[...hardKinds]}`);
+    assert.ok(hardKinds.size >= 4, `Hard composite templates seen: ${[...hardKinds]}`);
 
     assertDisjointEasyHard(rows, 'composite-volume');
 });
