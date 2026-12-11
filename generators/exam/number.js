@@ -368,20 +368,20 @@ function fdpEasy(rng) {
         const num = coprimeNum(rng, den);
         const pct = (num * 100) / den;
         const f = `$\\frac{${num}}{${den}}$`;
-        return { clue: rc(rng, [`Change ${f} to a percentage.`, `Write ${f} as a percentage.`, `Express ${f} as a percentage.`]),
+        return { clue: rc(rng, [`Change ${f} to a percentage.`, `Write ${f} as a percentage.`, `Express ${f} as a percentage.`, `What percentage is ${f}?`]),
             answer: String(pct), answerDisplay: `$${pct}\\%$`,
             worked: `$\\frac{${num}}{${den}} \\times 100\\% = ${num} \\times ${100 / den} = ${pct}\\%$` };
     }
     if (k < 0.7) {
         const p = pick(rng, 1, 99);
         const x = p / 100;
-        return { clue: rc(rng, [`Change $${x}$ to a percentage.`, `Write $${x}$ as a percentage.`, `Express $${x}$ as a percentage.`]),
+        return { clue: rc(rng, [`Change $${x}$ to a percentage.`, `Write $${x}$ as a percentage.`, `Express $${x}$ as a percentage.`, `What percentage is $${x}$?`]),
             answer: String(p), answerDisplay: `$${p}\\%$`,
             worked: `$${x} \\times 100\\% = ${p}\\%$` };
     }
     const p = pick(rng, 1, 99);
     const dec = Number(fixedHU((p / 100), 2));
-    return { clue: rc(rng, [`Write $${p}\\%$ as a decimal.`, `Express $${p}\\%$ as a decimal.`, `Change $${p}\\%$ to a decimal.`]),
+    return { clue: rc(rng, [`Write $${p}\\%$ as a decimal.`, `Express $${p}\\%$ as a decimal.`, `Change $${p}\\%$ to a decimal.`, `What is $${p}\\%$ as a decimal?`]),
         answer: String(dec), answerDisplay: `$${dec}$`,
         worked: `$${p}\\% = \\frac{${p}}{100} = ${dec}$` };
 }
