@@ -97,6 +97,9 @@ function percentOfScene(rng, p, W) {
 // ── Ratio-sharing scenarios ─────────────────────────────────────────────────
 // Every stem states the total first ("$T$ …") so the amount can be re-derived from the clue, and
 // keeps the ratio's order meaningful (first person / first ingredient takes the first part).
+// Each stem asks for the amount each part gets, so its answer is a list of amounts (not a colon
+// ratio). `n` is the noun the amounts are counted in; `money` marks a dollar stem.
+const asStem = (o) => ({ clue: o.c, n: o.n, money: !!o.money });
 function ratioStem(rng, diff, T, parts, unitFallback) {
     const R = `$${parts.join(' : ')}$`;
     const [n1, n2, n3] = [pickName(rng), pickName(rng), pickName(rng)];
@@ -104,34 +107,46 @@ function ratioStem(rng, diff, T, parts, unitFallback) {
     const thing = rc(rng, ['lollies', 'marbles', 'stickers', 'trading cards', 'pencils', 'shells', 'coins']);
     const who = three ? `${n1}, ${n2} and ${n3}` : `${n1} and ${n2}`;
     const generic = [
-        `Share $${T}$ ${unitFallback} in the ratio ${R}.`,
-        `Divide $${T}$ ${unitFallback} in the ratio ${R}.`,
+        { c: `Share $${T}$ ${unitFallback} in the ratio ${R}.`, n: unitFallback },
+        { c: `Divide $${T}$ ${unitFallback} in the ratio ${R}.`, n: unitFallback },
     ];
     if (diff === 'Easy') {
-        return rcFresh(rng, [
+        return asStem(rcFresh(rng, [
             ...generic,
-            `${who} share $${T}$ ${thing} in the ratio ${R}. How many does each person get?`,
-            `A bag of $${T}$ ${thing} is divided among ${who} in the ratio ${R}. How many does each person receive?`,
-        ], 'ratio-easy');
+            { c: `${who} share $${T}$ ${thing} in the ratio ${R}. How many does each person get?`, n: thing },
+            { c: `A bag of $${T}$ ${thing} is divided among ${who} in the ratio ${R}. How many does each person receive?`, n: thing },
+        ], 'ratio-easy'));
     }
     if (diff === 'Medium') {
-        return rcFresh(rng, [
+        return asStem(rcFresh(rng, [
             ...generic,
-            three ? `A rope $${T}$ cm long is cut into three pieces in the ratio ${R}. Find the length of each piece.`
-                  : `A rope $${T}$ cm long is cut into two pieces in the ratio ${R}. Find the length of each piece.`,
-            three ? `$${T}$ mL of paint is mixed from red, yellow and white in the ratio ${R}. How much of each colour is used?`
-                  : `$${T}$ mL of paint is mixed from blue and white in the ratio ${R}. How much of each colour is used?`,
-            `${who} share $${T}$ ${thing} in the ratio ${R}. How many does each person get?`,
-        ], 'ratio-medium');
+            three ? { c: `A rope $${T}$ cm long is cut into three pieces in the ratio ${R}. Find the length of each piece.`, n: 'cm' }
+                  : { c: `A rope $${T}$ cm long is cut into two pieces in the ratio ${R}. Find the length of each piece.`, n: 'cm' },
+            three ? { c: `$${T}$ mL of paint is mixed from red, yellow and white in the ratio ${R}. How much of each colour is used?`, n: 'mL' }
+                  : { c: `$${T}$ mL of paint is mixed from blue and white in the ratio ${R}. How much of each colour is used?`, n: 'mL' },
+            { c: `${who} share $${T}$ ${thing} in the ratio ${R}. How many does each person get?`, n: thing },
+        ], 'ratio-medium'));
     }
-    return rcFresh(rng, [
+    return asStem(rcFresh(rng, [
         ...generic,
-        three ? `A business makes a profit of $\\$${T}$, shared among three partners in the ratio ${R}. How much does each partner receive?`
-              : `A business makes a profit of $\\$${T}$, shared between two partners in the ratio ${R}. How much does each partner receive?`,
-        three ? `$${T}$ kg of mix is made from cement, sand and gravel in the ratio ${R}. How many kilograms of each are used?`
-              : `$${T}$ kg of concrete mix is made from cement and sand in the ratio ${R}. How many kilograms of each are used?`,
-        `A fundraiser collects $\\$${T}$, which is split ${three ? 'between three charities' : 'between two charities'} in the ratio ${R}. Find each charity's share.`,
-    ], 'ratio-hard');
+        three ? { c: `A business makes a profit of $\\$${T}$, shared among three partners in the ratio ${R}. How much does each partner receive?`, money: true }
+              : { c: `A business makes a profit of $\\$${T}$, shared between two partners in the ratio ${R}. How much does each partner receive?`, money: true },
+        three ? { c: `$${T}$ kg of mix is made from cement, sand and gravel in the ratio ${R}. How many kilograms of each are used?`, n: 'kg' }
+              : { c: `$${T}$ kg of concrete mix is made from cement and sand in the ratio ${R}. How many kilograms of each are used?`, n: 'kg' },
+        { c: `A fundraiser collects $\\$${T}$, which is split ${three ? 'between three charities' : 'between two charities'} in the ratio ${R}. Find each charity's share.`, money: true },
+    ], 'ratio-hard'));
+}
+
+// The answer to a ratio share: the amounts in order, as plain text for the answer and as
+// maths spans (with the dollar sign for money) for the display, then the stem's noun.
+function _shareAnswer(amounts, stem) {
+    const join = (items) => (items.length === 2
+        ? `${items[0]} and ${items[1]}`
+        : `${items[0]}, ${items[1]} and ${items[2]}`);
+    const plain = amounts.map(String);
+    const shown = amounts.map((v) => `$${stem.money ? '\\$' : ''}${v}$`);
+    const noun = stem.n ? ` ${stem.n}` : '';
+    return { answer: join(plain), display: `${join(shown)}${noun}` };
 }
 
 // ── Integer word problems ───────────────────────────────────────────────────
@@ -9411,9 +9426,10 @@ function genRatiosRates(rng, diff, allowedOps) {
                 return { clue: ph, answer: String(ansVal), answerDisplay: `$${ansVal}$ ${unit}`,
                     worked: `$\\text{Total parts} = ${denom}, \\; \\text{each part} = ${share}, \\; \\text{${which}} = ${ansVal}$` };
             }
-            const ph = ratioStem(rng, diff, total, [a, b, c], unit);
-            return { clue: ph, answer: `${A} : ${B} : ${C}`, answerDisplay: `$${A} : ${B} : ${C}$`,
-                worked: `$\\text{Total parts} = ${denom}, \\; \\text{each part} = ${share}, \\; ${A} : ${B} : ${C}$` };
+            const st = ratioStem(rng, diff, total, [a, b, c], unit);
+            const sh = _shareAnswer([A, B, C], st);
+            return { clue: st.clue, answer: sh.answer, answerDisplay: sh.display,
+                worked: `$\\text{Total parts} = ${denom}, \\; \\text{each part} = ${share}, \\; \\text{shares} = ${A}, ${B} \\text{ and } ${C}$` };
         }
         const partsA = ri(rng, 1, diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4);
         const partsB = ri(rng, 1, diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4);
@@ -9423,9 +9439,10 @@ function genRatiosRates(rng, diff, allowedOps) {
         if (total % denomParts !== 0) return genRatiosRates(rng, diff, allowedOps);
         const shareA = (total / denomParts) * partsA;
         const shareB = total - shareA;
-        const ph = ratioStem(rng, diff, total, [partsA, partsB], unit);
-        return { clue: ph, answer: `${shareA} : ${shareB}`, answerDisplay: `$${shareA} : ${shareB}$`,
-            worked: `$\\text{Total parts} = ${denomParts}, \\; ${shareA} : ${shareB}$` };
+        const st = ratioStem(rng, diff, total, [partsA, partsB], unit);
+        const sh = _shareAnswer([shareA, shareB], st);
+        return { clue: st.clue, answer: sh.answer, answerDisplay: sh.display,
+            worked: `$\\text{Total parts} = ${denomParts}, \\; \\text{shares} = ${shareA} \\text{ and } ${shareB}$` };
     }
 
     if (op === 'equivalent') {
@@ -10950,14 +10967,19 @@ function genLinear(rng, diff, allowedOps) {
         const term = (n) => a * n + b;
         const fmtRule = (a === 1 ? 'n' : `${a}n`) + (b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`);
         const seq = [1, 2, 3, 4].map(term);
-        // Easy: matchstick/toothpick context (the guide's hexagon style)
+        // Easy: matchstick/toothpick context. Joined shapes share one side each time, so each new
+        // shape adds (sides − 1) matchsticks and the first shape uses all its sides: T = (sides − 1)n + 1.
+        // (Squares: 4, 7, 10, so T = 3n + 1.) The rule is fixed by the shape, not drawn at random.
         if (diff === 'Easy' && rng() < 0.5) {
-            const shape = rc(rng, ['squares', 'triangles', 'hexagons', 'pentagons', 'octagons']);
+            const [shape, sides] = rc(rng, [['squares', 4], ['triangles', 3], ['pentagons', 5], ['hexagons', 6], ['octagons', 8]]);
+            const ma = sides - 1, mb = 1;
+            const mTerm = (n) => ma * n + mb;
+            const mRule = `${ma === 1 ? '' : ma}n + 1`;
             return {
-                clue: `A pattern of ${shape} is made from matchsticks. 1 shape uses $${term(1)}$, 2 use $${term(2)}$, 3 use $${term(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
-                answer: `T=${fmtRule}`,
-                answerDisplay: `$T = ${fmtRule}$`,
-                worked: `Each extra shape adds $${a}$ matchsticks, so $T = ${fmtRule}$ (check: $n=1 \\Rightarrow ${term(1)}$).`,
+                clue: `Joined ${shape} are made from matchsticks, each new shape sharing one side with the last. 1 shape uses $${mTerm(1)}$, 2 use $${mTerm(2)}$, 3 use $${mTerm(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
+                answer: `T=${mRule}`,
+                answerDisplay: `$T = ${mRule}$`,
+                worked: `Each extra shape adds $${ma}$ matchsticks, so $T = ${mRule}$ (check: $n=1 \\Rightarrow ${mTerm(1)}$).`,
             };
         }
         if (diff === 'Hard') {
@@ -15733,6 +15755,13 @@ const FORMULA_FAMILIES = [
  * each maths span kept as its shape (digits wildcarded): the same wording with new numbers is
  * one family, while "Solve $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" differ.
  */
+// "a" becomes "an" before a number said with a vowel sound: eight (8, 80, 82, 800, 8.5, 8-sided),
+// eleven (11) and eighteen (18). Not 110 or 180, which start with "one".
+function _anArticles(clue) {
+    return clue.replace(/\b([Aa])(\s+\$?)(8\d*|11|18|80\d*)\b/g,
+        (m, a, sp, n) => (a === 'A' ? 'An' : 'an') + sp + n);
+}
+
 export function questionFamily(clue) {
     const c = String(clue || '');
     const formula = FORMULA_FAMILIES.find((f) => f.re.test(c));
@@ -15894,7 +15923,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (ROUNDING_TOPICS.includes(st)) q = _stateRounding(q);
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
-        q.clue = endPunct(tidyMath(q.clue));
+        q.clue = _anArticles(endPunct(tidyMath(q.clue)));
         if (q.answerDisplay) q.answerDisplay = _applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
         if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
         if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);

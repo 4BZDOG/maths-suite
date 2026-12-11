@@ -110,9 +110,11 @@ function directedContext(rng, diff) {
     if (diff === 'Easy') {
         const c = rcFresh(rng, DIR_CONTEXTS, 'dir-ctx');
         const n = pick(rng, 2, 30);
+        // A directed number shows its sign: +28 for a gain, -28 for a loss.
+        const signed = c.s > 0 ? `+${n}` : `-${n}`;
         return {
-            clue: `Write a directed number for: ${c.t(n)}.`, answer: String(c.s * n),
-            worked: `${c.s > 0 ? 'A gain, rise or above zero is positive' : 'A loss, drop or below zero is negative'}: $${c.s * n}$`,
+            clue: `Write a directed number for: ${c.t(n)}.`, answer: signed,
+            worked: `${c.s > 0 ? 'A gain, rise or above zero is positive' : 'A loss, drop or below zero is negative'}: $${signed}$`,
         };
     }
     if (diff === 'Medium') {

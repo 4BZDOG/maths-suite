@@ -93,8 +93,8 @@ test('Ratios & Rates: three-part ratio split sums to the total', () => {
                 subOpsFilter: { 'Ratios & Rates': ['divide-ratio'] },
             });
             for (const q of qs) {
-                // Three-part answer is "A : B : C" (vs two-part "A : B")
-                const parts = q.answer.split(':').map(s => Number(s.trim()));
+                // Three-part answer is the amounts "A, B and C" (vs two-part "A and B")
+                const parts = q.answer.split(/, | and /).map(s => Number(s.trim()));
                 if (parts.length !== 3 || parts.some(p => !Number.isFinite(p))) continue;
                 // Stated total in clue: "Share $T$ <unit>"
                 const tm = q.clue.match(/\$(\d+)\$\s+\w+/);
