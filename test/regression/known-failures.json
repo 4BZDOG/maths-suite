@@ -1,0 +1,48 @@
+[
+  {
+    "check": "blank-page",
+    "match": "review#",
+    "issue": "Review sets print blank pages once the repeat guard runs out of questions (sets 3+). Thread: 'Fix Stage 5 review findings and blank pages'."
+  },
+  {
+    "check": "near-empty-page",
+    "match": "review#",
+    "issue": "Review band page with a single question, same cause as the blank pages. Thread: 'Fix Stage 5 review findings and blank pages'."
+  },
+  {
+    "check": "duplicate-template",
+    "issue": "A worksheet set can repeat a template: the dispatcher allows up to 3 questions per shape in one band as a fallback. Thread: 'Fix issues from external worksheet review' (dedupe). Target: no two questions in one set share a template."
+  },
+  {
+    "check": "cue-underline",
+    "match": "on a key page",
+    "issue": "Concept underlines appear in answer-key summaries. David's plan: 'Strip concept underlines from the Answer Key summaries'. No owning thread named yet."
+  },
+  {
+    "check": "truncated-text",
+    "issue": "A worked explanation is cut short with an ellipsis in the answer key (pdf/pdfExport.js _drawKeyClueRich). David's plan: explanation overflow/truncation. No owning thread named yet."
+  },
+  {
+    "check": "raw-token",
+    "match": "missing-space-x",
+    "issue": "A multiplication sign has no space before it in printed maths, e.g. 6×4×3 m. David's plan: 'missing space before ×'. No owning thread named yet."
+  },
+  {
+    "check": "text-overlap",
+    "issue": "Prompt text runs into the Working label or into another label, e.g. 'hours.' over 'Working', '80 km' over 'N'. David's plan: Working collisions, flow spacing. No owning thread named yet."
+  },
+  {
+    "check": "raw-token",
+    "match": "plus-zero",
+    "issue": "A '+ 0' term is printed, e.g. y = 6x + 4 + 0 in a Path question. David's plan: '+ 0 in hyperbolas'. No owning thread named yet."
+  },
+  {
+    "check": "out-of-margin",
+    "match": "runs past the side margin",
+    "issue": "Formula text in a Medium question runs past the right margin (' × r × h'). No owning thread named yet."
+  },
+  {
+    "check": "label-on-line",
+    "issue": "Diagram labels sit on a stroke: circle radius labels, line-graph and number-plane tick labels, bearing and angle labels, composite-prism dimensions. Confirmed by screenshot. No owning thread named yet."
+  }
+]

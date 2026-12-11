@@ -4,31 +4,51 @@
 //
 // Questions come from a frozen fixture (test/fixtures/pdf-golden-questions.json,
 // built by tools/make-pdf-fixtures.mjs) so layout goldens are independent of
-// generator wording changes.
+// generator wording changes. The regression sweep (test/pdf-regression.test.mjs)
+// instead asks for freshly generated sets (`generate: true`) in a given stage and
+// Path/Review mode.
+//
+// Besides the question labels, every page records its text boxes and straight
+// lines in millimetres (`boxes`, `lines`), so layout checks can measure where
+// things landed without a browser.
 // =============================================================
 import { readFileSync } from 'node:fs';
 import { jsPDF } from 'jspdf';
 import { state } from '../core/state.js';
-import { createExportDoc, drawExportSync, PDF_MARGIN } from '../pdf/pdfExport.js';
+import { createExportDoc, drawExportSync, createQuestionSets, PDF_MARGIN } from '../pdf/pdfExport.js';
 
 const FIXTURES = JSON.parse(readFileSync(new URL('./fixtures/pdf-golden-questions.json', import.meta.url), 'utf8'));
 const PRISTINE_SETTINGS = structuredClone(state.settings);
 
 export const FIXTURE_KEYS = Object.keys(FIXTURES);
 
+// 1 pt in mm. jsPDF text baselines sit on y; ascent/descent are approximate
+// for the built-in Helvetica (cap height ~0.72 em, descender ~0.21 em).
+const PT_MM = 25.4 / 72;
+const ASCENT = 0.72, DESCENT = 0.22;
+
 /**
  * scenario: { fixture, count, paperSize, cols, questionsPerSet, blankPageMode,
  *             opts, pageOrder, showFormulaSheet, scale, showTopic, chips,
- *             outcomesHeader, showDiagrams, sets (override fixture group), settings }
- * Returns { total, pages: [{ q, last, text }], doc } where q is the number of
- * numbered question labels ("12.") drawn on that PDF page and last the highest.
+ *             outcomesHeader, showDiagrams, sets (override fixture group), settings,
+ *             generate, stage, includePath, topics, subOps, seed }
+ *   generate: true  → every copy comes from createQuestionSets() (the real export
+ *                     path, with the repeat keys of earlier copies passed on).
+ *   stage / includePath / topics / subOps (topic → op keys) set the selection
+ *                     for a generated run; they default to the fixture's.
+ * Returns { total, pages: [{ q, last, text, boxes, lines }], doc, copies } where q is the
+ * number of numbered question labels ("12.") drawn on that PDF page, last the
+ * highest, boxes = [{ s, x, y, w, h }] (mm, top-left origin per jsPDF) and
+ * lines = [{ x1, y1, x2, y2, dash, rgb }]; copies = the { easy, medium, hard } sets
+ * each copy printed.
  */
 export function runExport(sc = {}) {
     const fx = FIXTURES[sc.fixture || 'core'];
-    state.selectedTopics = Object.fromEntries(fx.topics.map(t => [t, true]));
-    state.selectedSubOps = {};
-    state.stage = fx.stage;
-    state.includePath = false;
+    const topics = sc.topics || fx.topics;
+    state.selectedTopics = Object.fromEntries(topics.map(t => [t, true]));
+    state.selectedSubOps = sc.subOps ? structuredClone(sc.subOps) : {};
+    state.stage = sc.stage || fx.stage;
+    state.includePath = !!sc.includePath;
     state.questionsPerSet = sc.questionsPerSet || 1;
     state.generatedSets = { easy: [], medium: [], hard: [] };
     state.settings = Object.assign(structuredClone(PRISTINE_SETTINGS), {
@@ -55,26 +75,80 @@ export function runExport(sc = {}) {
     const pageW = doc.internal.pageSize.getWidth();
     const isLabelX = (x) => Math.abs(x - PDF_MARGIN) < 0.01 || Math.abs(x - (pageW / 2 + 4)) < 0.01;
     const pageInfo = {};
-    const origText = doc.text.bind(doc);
-    doc.text = (t, ...rest) => {
+    const rec = () => {
         const n = doc.internal.getCurrentPageInfo().pageNumber;
-        const rec = (pageInfo[n] ||= { q: 0, last: 0, text: [] });
+        return (pageInfo[n] ||= { q: 0, last: 0, text: [], boxes: [], lines: [] });
+    };
+
+    // Draw state, so each line can be tagged with the dash and colour it was drawn with.
+    let dash = [], rgb = [0, 0, 0];
+    const origDash = doc.setLineDashPattern.bind(doc);
+    doc.setLineDashPattern = (pattern, phase) => { dash = [...pattern]; return origDash(pattern, phase); };
+    const origDraw = doc.setDrawColor.bind(doc);
+    doc.setDrawColor = (...args) => {
+        rgb = args.length === 1 ? [args[0], args[0], args[0]] : args.slice(0, 3);
+        return origDraw(...args);
+    };
+
+    // Italic-style shear (drawDisplayLine): the call's x is offset by shear × (pageH − y)
+    // so the lean cancels at the baseline. Track the shear so boxes report the baseline x.
+    let shear = 0;
+    const shearStack = [];
+    const origSave = doc.saveGraphicsState?.bind(doc), origRestore = doc.restoreGraphicsState?.bind(doc);
+    const origMatrix = doc.setCurrentTransformationMatrix?.bind(doc);
+    if (origSave) doc.saveGraphicsState = () => { shearStack.push(shear); return origSave(); };
+    if (origRestore) doc.restoreGraphicsState = () => { shear = shearStack.pop() ?? 0; return origRestore(); };
+    if (origMatrix) doc.setCurrentTransformationMatrix = (m) => { shear = m?.shx ?? 0; return origMatrix(m); };
+
+    const origText = doc.text.bind(doc);
+    doc.text = (...args) => {
+        const [t, x, y, opts] = args;
+        const r = rec();
         const s = Array.isArray(t) ? t.join(' ') : String(t);
         const m = /^(\d+)\.$/.exec(s);
-        if (m && isLabelX(rest[0])) { rec.q++; rec.last = Math.max(rec.last, +m[1]); }
-        rec.text.push(s);
-        return origText(t, ...rest);
+        if (m && isLabelX(x)) { r.q++; r.last = Math.max(r.last, +m[1]); }
+        r.text.push(s);
+        if (typeof x === 'number' && typeof y === 'number' && !(opts && typeof opts === 'object' && opts.angle)) {
+            const size = doc.getFontSize() * PT_MM;
+            const lh = size * 1.15;
+            const pageH = doc.internal.pageSize.getHeight();
+            const x0 = x + shear * (pageH - y);
+            const rows = (Array.isArray(t) ? t : String(t).split('\n'));
+            rows.forEach((row, i) => {
+                const line = String(row);
+                const w = doc.getTextWidth(line);
+                let left = x0;
+                if (opts && typeof opts === 'object') {
+                    if (opts.align === 'right') left = x0 - w;
+                    else if (opts.align === 'center') left = x0 - w / 2;
+                }
+                r.boxes.push({ s: line, x: left, y: y + i * lh - size * ASCENT, w, h: size * (ASCENT + DESCENT) });
+            });
+        }
+        return origText(...args);
+    };
+
+    const origLine = doc.line.bind(doc);
+    doc.line = (x1, y1, x2, y2, ...rest) => {
+        rec().lines.push({ x1, y1, x2, y2, dash: [...dash], rgb: [...rgb] });
+        return origLine(x1, y1, x2, y2, ...rest);
     };
 
     const count = sc.count || 1;
     const exportBase = sc.seed ?? 1;
     const groups = fx.groups;
-    drawExportSync(doc, {
-        count, exportBase,
-        makeSets: (_cfg, seed) => sc.sets || groups[Math.round((seed - exportBase) / 1_000_000) % groups.length],
-    });
+    // The question sets each copy printed, in order (null for a copy with no topics).
+    const copies = [];
+    const makeSets = (_cfg, seed, usedKeys) => {
+        const sets = sc.generate
+            ? createQuestionSets(state.settings, seed, usedKeys)
+            : (sc.sets || groups[Math.round((seed - exportBase) / 1_000_000) % groups.length]);
+        copies.push(sets);
+        return sets;
+    };
+    drawExportSync(doc, { count, exportBase, makeSets });
     const total = doc.getNumberOfPages();
     const pages = [];
-    for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, text: [] });
-    return { total, pages, doc };
+    for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, text: [], boxes: [], lines: [] });
+    return { total, pages, doc, copies };
 }

@@ -11,7 +11,8 @@
     "test": "node --test",
     "lint": "eslint .",
     "check:css": "node tools/css-check.mjs puzzle-suite.css && node tools/tokens-check.mjs puzzle-suite.css",
-    "check:contrast": "SKIP_SRI=1 bash build.sh && node tools/contrast-check.mjs"
+    "check:contrast": "SKIP_SRI=1 bash build.sh && node tools/contrast-check.mjs",
+    "check:regression": "node tools/regression-sweep.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
