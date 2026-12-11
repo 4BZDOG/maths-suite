@@ -15880,13 +15880,19 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
         const used = shapeCount[shape] || 0;
         const family = questionFamily(q.clue);
+        // The same sub-op with the same numbers is the same question at another tier (a sphere of
+        // radius 12 at Easy and again at Medium). Such a pair is a repeat even when the wording differs.
+        const numbers = (q.clue.match(/\d+(?:\.\d+)?/g) || []).join(',');
+        const dataKey = numbers ? `data:${pickedKey}:${numbers}` : null;
         const strict = attempts <= strictUntil;
-        if (strict && (familyUsed.has(family) || priorFamilies.has(family))) return false;
+        const taken = (k) => k != null && (familyUsed.has(k) || priorFamilies.has(k));
+        if (strict && (taken(family) || taken(dataKey))) return false;
         if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) return false;
         shapeCount[shape] = used + 1;
         acceptedShapes.push(shape);
         familyUsed.add(family);
         acceptedFamilies.push(family);
+        if (dataKey) { familyUsed.add(dataKey); acceptedFamilies.push(dataKey); }
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }

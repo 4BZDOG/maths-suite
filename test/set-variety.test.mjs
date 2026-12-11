@@ -1,8 +1,8 @@
 // =============================================================
 // test/set-variety.test.mjs — one worksheet set does not repeat a question
 // template. Within a set (Easy, Medium and Hard together) no two questions
-// share a clue shape (digits wildcarded) or a question family (see questionFamily).
-// Every band still fills its page.
+// share a clue shape (digits wildcarded), a question family (see questionFamily), or the same
+// sub-op with the same numbers. Every band still fills its page.
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ for (const list of LISTS) {
     test(`set variety: no repeated template or family within a set (${list.label})`, () => {
         for (let seed = 1; seed <= 6; seed++) {
             const { easy, medium, hard } = generateSetBands({ subTopics: list.subTopics, count: 12, seed: seed * 37, stage: list.stage, includePath: list.includePath, showFormulas: false });
-            const shapes = new Set(), families = new Set();
+            const shapes = new Set(), families = new Set(), numbered = new Set();
             for (const [band, qs] of Object.entries({ easy, medium, hard })) {
                 assert.ok(qs.length >= 12, `${band} band fills its page (seed ${seed}): ${qs.length}`);
                 for (const q of qs) {
@@ -29,6 +29,13 @@ for (const list of LISTS) {
                     assert.ok(!shapes.has(s), `repeated shape in ${band} (seed ${seed}): ${q.clue}`);
                     assert.ok(!families.has(f), `repeated family in ${band} (seed ${seed}): ${q.clue}`);
                     shapes.add(s); families.add(f);
+                    // The same sub-op with the same numbers is one question asked twice (across tiers).
+                    const nums = (q.clue.match(/\d+(?:\.\d+)?/g) || []).join(',');
+                    if (nums) {
+                        const key = `${q.subOp}|${nums}`;
+                        assert.ok(!numbered.has(key), `same numbers in ${band} (seed ${seed}): ${q.clue}`);
+                        numbered.add(key);
+                    }
                 }
             }
         }
