@@ -194,19 +194,22 @@ function checkPrimes(q, diff) {
 // ------------------------------------------------------------------
 function checkHcf(q) {
     const c = q.clue, a = Number(q.answer), n = numsIn(c), L = `hcf-lcm: ${c}`;
-    if (/highest common factor|^What is the HCF of/.test(c) && n.length === 2) {
+    // Widened for the reworded questions ("largest number that divides…", "smallest number that is a multiple of…").
+    const isHcf = /highest common factor|^What is the HCF of|largest (?:whole )?number (?:that )?(?:divides|is a factor)/;
+    const isLcm = /lowest common multiple|^Work out the LCM of|smallest (?:positive )?number (?:that is a multiple of|that both)/;
+    if (isHcf.test(c) && n.length === 2) {
         assert.equal(a, gcd(n[0], n[1]), L);
         return 'hcf2';
     }
-    if (/lowest common multiple|^Work out the LCM of/.test(c) && n.length === 2) {
+    if (isLcm.test(c) && n.length === 2) {
         assert.equal(a, lcm(n[0], n[1]), L);
         return 'lcm2';
     }
-    if (/highest common factor|^What is the HCF of/.test(c) && n.length === 3) {
+    if (isHcf.test(c) && n.length === 3) {
         assert.equal(a, gcd(gcd(n[0], n[1]), n[2]), L);
         return 'hcf3';
     }
-    if (/lowest common multiple|^Work out the LCM of/.test(c) && n.length === 3) {
+    if (isLcm.test(c) && n.length === 3) {
         assert.equal(a, lcm(lcm(n[0], n[1]), n[2]), L);
         return 'lcm3';
     }

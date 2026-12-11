@@ -10054,7 +10054,15 @@ function genIndices(rng, diff, allowedOps) {
             const ans = Math.pow(base, exp);
             const expanded = Array(exp).fill(base).join(' \\times ');
             return {
-                clue: `${verb}\n$${base}^{${exp}}$`,
+                clue: rc(rng, [
+                    `${verb}\n$${base}^{${exp}}$`,
+                    `What is $${base}^{${exp}}$?`,
+                    `Find the value of $${base}^{${exp}}$ in full.`,
+                    `Raise $${base}$ to the power of $${exp}$. What is the answer?`,
+                    `What is $${base}$ to the power of $${exp}$?`,
+                    `Multiply $${base}$ by itself $${exp}$ times. What is the result?`,
+                    `Write the value of $${base}^{${exp}}$ as a whole number.`,
+                ]),
                 answer: String(ans),
                 answerDisplay: `$${ans}$`,
                 worked: `$${base}^{${exp}} = ${expanded} = ${ans}$`,
@@ -10138,7 +10146,14 @@ function genIndices(rng, diff, allowedOps) {
             // Above 1000 the product is written in index form (5^8, not 390 625): "Simplify … in index form".
             if (ans > 1000) return _indexFormProduct(base, [m, n], sum);
             return {
-                clue: `${verb}\n$${base}^{${m}} \\times ${base}^{${n}}$`,
+                clue: rc(rng, [
+                    `${verb}\n$${base}^{${m}} \\times ${base}^{${n}}$`,
+                    `What is $${base}^{${m}} \\times ${base}^{${n}}$?`,
+                    `Find the product $${base}^{${m}} \\times ${base}^{${n}}$.`,
+                    `Find the whole-number value of $${base}^{${m}} \\times ${base}^{${n}}$.`,
+                    `Evaluate $${base}^{${m}} \\times ${base}^{${n}}$, giving a whole number.`,
+                    `Work out the value of $${base}^{${m}} \\times ${base}^{${n}}$.`,
+                ]),
                 answer: String(ans),
                 answerDisplay: `$${base}^{${sum}} = ${ans}$`,
                 worked: `$${base}^{${m}} \\times ${base}^{${n}} = ${base}^{${m}+${n}} = ${base}^{${sum}} = ${ans}$`,
@@ -10244,7 +10259,15 @@ function genIndices(rng, diff, allowedOps) {
             const ans = Math.pow(base, extra);
             if (ans > 999999) return null;
             return {
-                clue: `${verb}\n$${base}^{${m}} \\div ${base}^{${n}}$`,
+                clue: rc(rng, [
+                    `${verb}\n$${base}^{${m}} \\div ${base}^{${n}}$`,
+                    `What is $${base}^{${m}} \\div ${base}^{${n}}$?`,
+                    `Find $${base}^{${m}} \\div ${base}^{${n}}$ as a whole number.`,
+                    `Find the quotient $${base}^{${m}} \\div ${base}^{${n}}$.`,
+                    `Evaluate $${base}^{${m}} \\div ${base}^{${n}}$, then write the answer as a whole number.`,
+                    `Use the index law for division to find $${base}^{${m}} \\div ${base}^{${n}}$.`,
+                    `Work out the quotient $${base}^{${m}} \\div ${base}^{${n}}$, giving a whole number.`,
+                ]),
                 answer: String(ans),
                 answerDisplay: `$${base}^{${extra}} = ${ans}$`,
                 worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${extra}} = ${ans}$`,
@@ -10266,7 +10289,14 @@ function genIndices(rng, diff, allowedOps) {
                 };
             }
             return {
-                clue: `Simplify $${base}^{${m}} \\div ${base}^{${n}}$, writing your answer as a power of $${base}$.`,
+                clue: rc(rng, [
+                    `Simplify $${base}^{${m}} \\div ${base}^{${n}}$, writing your answer as a power of $${base}$.`,
+                    `What single power of $${base}$ is equal to $${base}^{${m}} \\div ${base}^{${n}}$?`,
+                    `Which power of $${base}$ equals $${base}^{${m}} \\div ${base}^{${n}}$?`,
+                    `Subtract the indices to simplify $${base}^{${m}} \\div ${base}^{${n}}$, leaving a power of $${base}$.`,
+                    `Simplify the quotient $${base}^{${m}} \\div ${base}^{${n}}$ using the index laws, as a power of $${base}$.`,
+                    `Write $${base}^{${m}} \\div ${base}^{${n}}$ in index form, as a power of $${base}$.`,
+                ]),
                 answer: `${base}^${extra}`,
                 answerDisplay: `$${base}^{${extra}}$`,
                 worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${extra}}$`,
@@ -10285,6 +10315,9 @@ function genIndices(rng, diff, allowedOps) {
             const clue = rc(rng, [
                 `Sam says $${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${k}}$. Explain his error, then give the correct answer as a number.`,
                 `Sam divides ${base} to the power ${m} by ${base} to the power ${n} and gets ${base} to the power ${k}. Explain his mistake, then find the correct value.`,
+                `Sam says $${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${k}}$. Identify his mistake and give the correct answer as a number.`,
+                `Sam thinks $${base}^{${m}} \\div ${base}^{${n}}$ equals $${base}^{${k}}$. Explain the error and calculate the correct value.`,
+                `Sam works out ${base} to the power ${m} divided by ${base} to the power ${n} and writes ${base} to the power ${k}. Find the mistake and the correct answer.`,
             ]);
             return {
                 clue,
@@ -10328,7 +10361,15 @@ function genIndices(rng, diff, allowedOps) {
             const ans = Math.pow(base, prod);
             if (ans > 999999) return null;
             return {
-                clue: `${verb}\n$(${base}^{${m}})^{${n}}$`,
+                clue: rc(rng, [
+                    `${verb}\n$(${base}^{${m}})^{${n}}$`,
+                    `What is $(${base}^{${m}})^{${n}}$?`,
+                    `Find the value of $(${base}^{${m}})^{${n}}$ as a whole number.`,
+                    `What is the value of $(${base}^{${m}})^{${n}}$, written as a whole number?`,
+                    `Find the numerical value of $(${base}^{${m}})^{${n}}$.`,
+                    `Work out $(${base}^{${m}})^{${n}}$ by multiplying the indices.`,
+                    `Evaluate $(${base}^{${m}})^{${n}}$, giving a whole number.`,
+                ]),
                 answer: String(ans),
                 answerDisplay: `$${base}^{${prod}} = ${ans}$`,
                 worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${prod}} = ${ans}$`,
@@ -10350,7 +10391,14 @@ function genIndices(rng, diff, allowedOps) {
                 };
             }
             return {
-                clue: `Simplify $(${base}^{${m}})^{${n}}$, writing your answer as a power of $${base}$.`,
+                clue: rc(rng, [
+                    `Simplify $(${base}^{${m}})^{${n}}$, writing your answer as a power of $${base}$.`,
+                    `Write $(${base}^{${m}})^{${n}}$ as a single power of $${base}$.`,
+                    `Which power of $${base}$ is equal to $(${base}^{${m}})^{${n}}$?`,
+                    `Express $(${base}^{${m}})^{${n}}$ in index form, as a power of $${base}$.`,
+                    `Multiply the indices in $(${base}^{${m}})^{${n}}$. Give your answer as a power of $${base}$.`,
+                    `Simplify $(${base}^{${m}})^{${n}}$ using the power law, leaving a power of $${base}$.`,
+                ]),
                 answer: `${base}^${prod}`,
                 answerDisplay: `$${base}^{${prod}}$`,
                 worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${prod}}$`,
@@ -10369,6 +10417,9 @@ function genIndices(rng, diff, allowedOps) {
             const clue = rc(rng, [
                 `Sam says $(${base}^{${m}})^{${n}} = ${base}^{${m + n}}$. Explain his error, then give the correct answer as a number.`,
                 `Sam works out $(${base}^{${m}})^{${n}}$ and says the answer is ${base} to the power ${m + n}. Explain the mistake and find the correct value.`,
+                `Sam says $(${base}^{${m}})^{${n}} = ${base}^{${m + n}}$. Identify his mistake and give the correct answer as a number.`,
+                `Sam claims that $(${base}^{${m}})^{${n}}$ equals ${base} to the power ${m + n}. Find the error and calculate the correct value.`,
+                `Sam simplifies $(${base}^{${m}})^{${n}}$ and writes ${base} to the power ${m + n}. Explain the mistake, then find the correct answer.`,
             ]);
             return {
                 clue,
@@ -10463,6 +10514,9 @@ function genIndices(rng, diff, allowedOps) {
                 `Is $${n}$ a {{concept:prime}} or {{concept:composite}} number?`,
                 `Is $${n}$ a prime or a composite number?`,
                 `Is $${n}$ a {{concept:prime}} number or a {{concept:composite}} number?`,
+                `Is $${n}$ a prime number, or is it composite?`,
+                `Is $${n}$ a composite or a prime number?`,
+                `Is $${n}$ a number that is prime, or one that is composite?`,
             ]);
             return {
                 clue: phPrime,
@@ -10483,6 +10537,9 @@ function genIndices(rng, diff, allowedOps) {
                 `What is the {{concept:smallest prime factor}} of $${n}$?`,
                 `Write down the smallest prime number that divides $${n}$.`,
                 `Find the smallest prime factor of $${n}$.`,
+                `What is the smallest prime number that divides $${n}$ exactly?`,
+                `Find the smallest prime number that is a factor of $${n}$.`,
+                `Which is the smallest prime that is a factor of $${n}$?`,
             ]);
             return {
                 clue: phSmall,
@@ -10502,6 +10559,9 @@ function genIndices(rng, diff, allowedOps) {
                     `How many {{constraint:factors}} does $${n}$ have, including $1$ and $${n}$?`,
                     `Find the total number of factors of $${n}$, counting $1$ and $${n}$.`,
                     `How many different positive whole numbers divide exactly into $${n}$?`,
+                    `Find the total number of factors of $${n}$, including $1$ and the number itself.`,
+                    `How many different positive whole numbers divide exactly into $${n}$, including $1$ and itself?`,
+                    `Using the prime factorisation of $${n}$, find the total number of factors.`,
                 ]);
                 return {
                     clue: phCount,
@@ -10515,6 +10575,9 @@ function genIndices(rng, diff, allowedOps) {
                 `Find the sum of the distinct prime factors of $${n}$.`,
                 `Add together the different prime numbers that divide $${n}$.`,
                 `What is the total of the distinct prime factors of $${n}$?`,
+                `What is the sum of the different prime numbers that divide $${n}$?`,
+                `Find the total of the distinct primes that divide $${n}$.`,
+                `Add up each distinct prime factor of $${n}$. What is the total?`,
             ]);
             return {
                 clue: phSum,
@@ -10539,12 +10602,15 @@ function genIndices(rng, diff, allowedOps) {
                 `Express $${n}$ as a product of prime numbers in index form.`,
                 `Express $${n}$ as a product of prime factors, using index notation.`,
                 `Write $${n}$ as a product of primes in index notation.`,
+                `Express $${n}$ in index form, using its prime factors.`,
+                `Write $${n}$ as a product of its prime factors, using index form.`,
                 `What are the prime factors of $${n}$? Give your answer in index form.`,
             ])
             : rc(rng, [
                 `Express $${n}$ as a product of its {{concept:prime factors}}.`,
                 `Express $${n}$ as a product of primes.`,
                 `Write $${n}$ as a product of prime numbers.`,
+                `Express $${n}$ as the product of its prime factors, without using powers.`,
                 `What are the prime factors of $${n}$? Write them as a product.`,
             ]);
         return {
@@ -10568,21 +10634,24 @@ function genIndices(rng, diff, allowedOps) {
             if (kind === 0) {
                 const H3 = gcd(gcd(a, b), c);
                 return { clue: rc(rng, [`Find the {{concept:highest common factor}} (HCF) of $${a}$, $${b}$ and $${c}$.`,
-                        `What is the HCF of $${a}$, $${b}$ and $${c}$?`]),
+                        `What is the HCF of $${a}$, $${b}$ and $${c}$?`,
+                        `Find the largest number that divides exactly into $${a}$, $${b}$ and $${c}$.`]),
                     answer: String(H3), answerDisplay: `$${H3}$`,
                     worked: `$\\text{HCF}(${a}, ${b}, ${c}) = ${H3}$` };
             }
             if (kind === 1) {
                 const L3 = lcm(lcm(a, b), c);
                 return { clue: rc(rng, [`Find the {{concept:lowest common multiple}} (LCM) of $${a}$, $${b}$ and $${c}$.`,
-                        `Work out the LCM of $${a}$, $${b}$ and $${c}$.`]),
+                        `Work out the LCM of $${a}$, $${b}$ and $${c}$.`,
+                        `What is the smallest number that is a multiple of $${a}$, $${b}$ and $${c}$?`]),
                     answer: String(L3), answerDisplay: `$${L3}$`,
                     worked: `$\\text{LCM}(${a}, ${b}, ${c}) = ${L3}$` };
             }
             if (kind === 2) {
                 const Lb = lcm(a, b);
                 return { clue: rc(rng, [`Two buses leave the depot every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next leave the depot together?`,
-                        `Two ferries depart a wharf every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next depart together?`]),
+                        `Two ferries depart a wharf every $${a}$ minutes and every $${b}$ minutes. After how many minutes will they next depart together?`,
+                        `Two trams run every $${a}$ minutes and every $${b}$ minutes. How many minutes pass before they next run together?`]),
                     answer: String(Lb), answerDisplay: `$${Lb}$`,
                     worked: `They leave together at multiples of both, so $\\text{LCM}(${a}, ${b}) = ${Lb}$ minutes` };
             }
@@ -10613,11 +10682,17 @@ function genIndices(rng, diff, allowedOps) {
             `Find the {{concept:highest common factor}} (HCF) of $${a}$ and $${b}$.`,
             `What is the {{concept:highest common factor}} of $${a}$ and $${b}$?`,
             `Work out the highest common factor of $${a}$ and $${b}$.`,
+            `Find the largest number that divides exactly into both $${a}$ and $${b}$.`,
+            `Which is the largest whole number that is a factor of both $${a}$ and $${b}$?`,
+            `What is the largest number that divides both $${a}$ and $${b}$ exactly?`,
         ]);
         const phLCM = rc(rng, [
             `Find the {{concept:lowest common multiple}} (LCM) of $${a}$ and $${b}$.`,
             `What is the {{concept:lowest common multiple}} of $${a}$ and $${b}$?`,
             `Work out the lowest common multiple of $${a}$ and $${b}$.`,
+            `Find the smallest positive number that is a multiple of both $${a}$ and $${b}$.`,
+            `What is the smallest number that is a multiple of both $${a}$ and $${b}$?`,
+            `Find the smallest number that both $${a}$ and $${b}$ divide into exactly.`,
         ]);
         return wantHCF
             ? { clue: phHCF,
@@ -10647,6 +10722,10 @@ function genIndices(rng, diff, allowedOps) {
                 `The number $${pat}$ has one missing digit (the ?). What is the smallest digit that makes the number divisible by $${d}$?`,
                 `Find the smallest digit to put in place of the ? so that $${pat}$ is divisible by $${d}$.`,
                 `Which is the smallest digit that can replace the ? in $${pat}$ to make it divisible by $${d}$?`,
+                `Find the smallest digit to put in place of the ? in $${pat}$ so that the number is divisible by $${d}$.`,
+                `Which digit should replace the ? in $${pat}$ to make it divisible by $${d}$? Give the smallest one.`,
+                `A digit is missing from $${pat}$, where the ? stands. What is the smallest digit that makes the number divisible by $${d}$?`,
+                `Find the smallest digit, in place of the ?, that makes $${pat}$ divisible by $${d}$.`,
             ]);
             return { clue: ph, answer: String(x), answerDisplay: String(x),
                 worked: `$${full} = ${d} \\times ${Number(full) / d}$, so the smallest digit is $${x}$` };
@@ -10689,6 +10768,10 @@ function genIndices(rng, diff, allowedOps) {
             `Check with a divisibility test whether $${n}$ is a multiple of $${d}$. Answer Yes or No.`,
             `Is $${n}$ exactly divisible by $${d}$? Use a divisibility test and answer Yes or No.`,
             `Is $${n}$ a multiple of $${d}$? Use a divisibility rule to answer Yes or No.`,
+            `Decide whether $${n}$ is divisible by $${d}$, using a divisibility test. Answer Yes or No.`,
+            `Is $${n}$ a multiple of $${d}$ with no remainder? Use a divisibility rule and answer Yes or No.`,
+            `Is $${n}$ a whole-number multiple of $${d}$? Answer Yes or No.`,
+            `Can $${n}$ be divided by $${d}$ with no remainder? Answer Yes or No.`,
         ]);
         return {
             clue: phDiv,
@@ -10745,7 +10828,14 @@ function genIndices(rng, diff, allowedOps) {
     // Hard: reciprocal-base power (1/a)^(-n) = a^n, or k ÷ a^(-n) = k·a^n
     const base = ri(rng, 2, 6), n = ri(rng, 2, 3), denom = Math.pow(base, n);
     if (rng() < 0.5) {
-        return { clue: `${verb}\n$\\left(\\frac{1}{${base}}\\right)^{-${n}}$`, answer: String(denom), answerDisplay: `$${denom}$`,
+        return { clue: rc(rng, [
+            `${verb}\n$\\left(\\frac{1}{${base}}\\right)^{-${n}}$`,
+            `What is $\\left(\\frac{1}{${base}}\\right)^{-${n}}$?`,
+            `Find the value of $\\left(\\frac{1}{${base}}\\right)^{-${n}}$ as a whole number.`,
+            `Simplify $\\left(\\frac{1}{${base}}\\right)^{-${n}}$, giving a whole number.`,
+            `Write $\\left(\\frac{1}{${base}}\\right)^{-${n}}$ as a whole number.`,
+            `Evaluate $\\left(\\frac{1}{${base}}\\right)^{-${n}}$. Give your answer as a whole number.`,
+        ]), answer: String(denom), answerDisplay: `$${denom}$`,
             worked: `$\\left(\\frac{1}{${base}}\\right)^{-${n}} = ${base}^{${n}} = ${denom}$` };
     }
     const k = ri(rng, 2, 5), ans = k * denom;
