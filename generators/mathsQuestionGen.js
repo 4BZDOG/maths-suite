@@ -292,10 +292,12 @@ function _solveVerbsFor(v) {
 // Pairs [dependent, independent] for substitution questions
 const SUBST_PAIRS = [['y', 'x'], ['A', 't'], ['P', 'n'], ['C', 'm'], ['V', 'r'], ['h', 't'], ['d', 'n']];
 // Data contexts grouped by how they are collected, so the story always fits the data
-// ("a nurse measures heart rates", never "a coach records prices").
-const DATA_MEASURED = ['heights (cm)', 'temperatures (°C)', 'distances (m)', 'times (s)', 'weights (kg)', 'lengths (cm)', 'speeds (km/h)', 'rainfall (mm)', 'heart rates (bpm)', 'reaction times (ms)', 'water usage (L)'];
+// ("a nurse measures heart rates", never "a coach records prices"). Contexts whose values
+// would be unrealistic at this generator's 1–30 range (heights, heart rates, reaction times,
+// hours slept, step counts) are left out rather than clamped: the answers are computed from the raw values.
+const DATA_MEASURED = ['temperatures (°C)', 'distances (m)', 'times (s)', 'weights (kg)', 'lengths (cm)', 'speeds (km/h)', 'rainfall (mm)', 'water usage (L)'];
 const DATA_SCORED = ['scores', 'marks', 'test results', 'quiz results', 'results', 'goals scored', 'points earned'];
-const DATA_COUNTED = ['ages', 'shoe sizes', 'step counts', 'hours slept', 'sales figures', 'prices (in dollars)', 'values'];
+const DATA_COUNTED = ['ages', 'shoe sizes', 'sales figures', 'prices (in dollars)', 'values'];
 const DATA_CONTEXTS = [...DATA_MEASURED, ...DATA_SCORED, ...DATA_COUNTED];
 const DATA_INTRO = {
     measured: ['A scientist measures', 'A student measures', 'A technician records'],
@@ -3492,7 +3494,8 @@ function _genStemLeaf(rng, diff, _depth = 0) {
 
     const ctx = rc(rng, DATA_CONTEXTS);
     const intro = `The stem-and-leaf plot shows ${ctx}.`;
-    const out = (clue, ans, worked) => ({ clue, answer: String(ans), answerDisplay: `$${ans}$`, worked, notes: 'Statistics', diagram: plot });
+    // A price plot prints its answers with a dollar sign, as the mean/median items do.
+    const out = (clue, ans, worked) => ({ clue, answer: String(ans), answerDisplay: intro.includes('prices') ? `$\\$${ans}$` : `$${ans}$`, worked, notes: 'Statistics', diagram: plot });
 
     if (diff === 'Easy') {
         // one direct step: read a count or an end value straight off the plot
@@ -3540,7 +3543,15 @@ function _genStemLeaf(rng, diff, _depth = 0) {
 // ============================================================
 // STATISTICS (Stage 4 core)
 // ============================================================
+// Wrapper: a money data set ("prices (in dollars)") prints its answer with a dollar sign,
+// so the key reads $10, not 10. The raw builder records the context in opts.dataUnit.
 function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
+    const q = _genStatisticsCoreRaw(rng, diff, allowedOps, _depth, opts);
+    if (!q || !opts.dataUnit || q.answerDisplay) return q;
+    return { ...q, answerDisplay: `$\\$${q.answer}$` };
+}
+
+function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (_depth > 30) return null;
     const maps = {
         Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'iqr': [4], 'stem-leaf': [6] },
@@ -3555,6 +3566,7 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (type === 6) return _genStemLeaf(rng, diff, _depth);
 
     const ctx = rc(rng, DATA_CONTEXTS);
+    opts.dataUnit = ctx.startsWith('prices') ? '$' : null;
     // Real-world narrative wrappers (30% chance per question)
     const STAT_STORIES = {
         mean: [
@@ -3593,9 +3605,9 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf
                 : rc(rng, [
-                    `Find the *mean* of: $${data.join(', ')}$${pf}`,
-                    `Calculate the *mean* of these ${ctx}: $${data.join(', ')}$${pf}`,
-                    `Determine the *mean* of: $${data.join(', ')}$${pf}`,
+                    `Find the *mean* of: $${data.join(', ')}$.${pf}`,
+                    `Calculate the *mean* of these ${ctx}: $${data.join(', ')}$.${pf}`,
+                    `Determine the *mean* of: $${data.join(', ')}$.${pf}`,
                     `What is the *mean* of $${data.join(', ')}$?${pf}`,
                     `The ${ctx} recorded are $${data.join(', ')}$. Find the *mean*.${pf}`,
                 ]);
@@ -3716,9 +3728,9 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf2
                 : rc(rng, [
-                    `Calculate the *mean* of: $${data.join(', ')}$${pf2}`,
-                    `Find the *mean* of these ${ctx}: $${data.join(', ')}$${pf2}`,
-                    `Determine the *mean* of: $${data.join(', ')}$${pf2}`,
+                    `Calculate the *mean* of: $${data.join(', ')}$.${pf2}`,
+                    `Find the *mean* of these ${ctx}: $${data.join(', ')}$.${pf2}`,
+                    `Determine the *mean* of: $${data.join(', ')}$.${pf2}`,
                     `The ${ctx} are $${data.join(', ')}$. Calculate the *mean*.${pf2}`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
@@ -3861,7 +3873,7 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (type === 4) {
         // Hard mode/range key: half the time ask for the range of an unsorted,
         // larger set with negatives and tenths (values held as integer tenths so
-        // max − min is exact).
+        // max − min is exact). On Hard the other half is a two-step mode and range (below).
         if (rng() < 0.5) {
             const nR = ri(rng, 9, 11);
             const pool = new Set();
@@ -3894,6 +3906,24 @@ function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
         });
         const reps4 = 3;
         const data4 = [...others4, ...Array(reps4).fill(mode4)].sort((a, b) => a - b);
+        if (diff === 'Hard') {
+            // Hard: two steps on an unsorted list. Count the repeats to find the mode, then
+            // subtract the lowest value from the highest for the range.
+            const shuffled4 = [...data4];
+            for (let i = shuffled4.length - 1; i > 0; i--) {
+                const j = Math.floor(rng() * (i + 1));
+                [shuffled4[i], shuffled4[j]] = [shuffled4[j], shuffled4[i]];
+            }
+            const range4 = data4[data4.length - 1] - data4[0];
+            const phM = rc(rng, [
+                `Find the *mode* and the *range* of: $${shuffled4.join(', ')}$`,
+                `The ${ctx} are $${shuffled4.join(', ')}$. Find the *mode* and the *range*.`,
+                `What are the *mode* and the *range* of $${shuffled4.join(', ')}$?`,
+                `Identify the *mode* of these ${ctx}: $${shuffled4.join(', ')}$, then calculate the *range*.`,
+            ]);
+            return { clue: phM, answer: `${mode4}, ${range4}`, answerDisplay: `mode $${mode4}$, range $${range4}$`,
+                worked: `$\\text{mode} = ${mode4}$ (appears three times, the most often); $\\text{range} = ${data4[data4.length - 1]} - ${data4[0]} = ${range4}$` };
+        }
         const ph4 = rc(rng, [
             `Find the *mode* of: $${data4.join(', ')}$`,
             `Identify the *mode* of these ${ctx}: $${data4.join(', ')}$`,
@@ -8755,7 +8785,9 @@ function genProbability(rng, diff, allowedOps) {
                     clue: phR,
                     answer: String(trials),
                     answerDisplay: `$${trials}$`,
-                    worked: `Total $= \\frac{${count}}{\\frac{${p}}{${q}}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
+                    // Divide by the fraction with \div, not a nested \frac: the PDF text
+                    // converter flattens a nested fraction to "28/(45)".
+                    worked: `Total $= ${count} \\div \\frac{${p}}{${q}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
                 };
             }
             const N = ri(rng, 2, 6) * 10, M = ri(rng, 1, N - 1);
@@ -8891,12 +8923,14 @@ function genProbability(rng, diff, allowedOps) {
         // Hard
         const form = ri(rng, 0, 3);
         if (form === 0) {
-            const cond = rc(rng, ['a face card', 'a number card (2–10)', 'a card less than 5', 'an ace or king',
+            // "a number card from 2 to 4" (not "less than 5"): the ace is not counted as 1, so the
+            // count of 12 is unambiguous.
+            const cond = rc(rng, ['a face card', 'a number card (2–10)', 'a number card from 2 to 4', 'an ace or king',
                 'a red face card', 'a black number card', 'a heart', 'a card greater than 9']);
             let fav;
             if (cond === 'a face card') fav = 12;
             else if (cond === 'a number card (2–10)') fav = 36;
-            else if (cond === 'a card less than 5') fav = 12;
+            else if (cond === 'a number card from 2 to 4') fav = 12;
             else if (cond === 'an ace or king') fav = 8;
             else if (cond === 'a red face card') fav = 6;
             else if (cond === 'a black number card') fav = 18;
@@ -9015,37 +9049,23 @@ function genProbability(rng, diff, allowedOps) {
             return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
                 worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
         }
-        // Hard: "at least one" using complementary method, or two-step
-        if (rng() < 0.4) {
-            // "At least one" in repeated trials
-            const n = rc(rng, [2, 3]);
-            const d = rc(rng, [4, 5, 6]);
-            // success numerator coprime with d, so "$\frac{d-pFail}{d}$" in the clue is simplest
-            const pFail = d - coprimeNum(rng, d);
-            const sFail = simplify(pFail, d);
-            const pNone = Math.pow(pFail / d, n);
-            const pAtLeast = round(1 - pNone, 4);
-            const failFrac = `\\frac{${sFail.n}}{${sFail.d}}`;
-            const ph = rc(rng, [
-                `A coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P(*at least one* head). Round to 4 d.p.`,
-                `The probability of success is $\\frac{${d - pFail}}{${d}}$ per trial. In $${n}$ trials, find P(at least one success). Round to 4 d.p.`,
-            ]);
-            return { clue: ph, answer: String(pAtLeast), answerDisplay: `$${pAtLeast}$`,
-                worked: `$P(\\text{at least 1}) = 1 - (${failFrac})^{${n}} = 1 - ${round(pNone, 4)} = ${pAtLeast}$` };
-        }
-        const d = rc(rng, [10, 12, 15, 20, 25, 50, 100]);
-        const n = ri(rng, 1, d - 1);
-        const s = simplify(n, d);
-        const compS = simplify(d - n, d);
-        const events = ['winning', 'rain tomorrow', 'passing the test', 'a bus arriving on time', 'a defective item', 'selecting a green ball', 'an event occurring'];
-        const event = rc(rng, events);
-        const ph = rc(rng, [
-            `P(${event}) $= \\frac{${s.n}}{${s.d}}$. Find P(not ${event}).`,
-            `The probability of ${event} is $\\frac{${s.n}}{${s.d}}$. Find the *complementary* probability.`,
-            `If $\\frac{${s.n}}{${s.d}}$ of items are defective, what fraction are *not* defective?`,
+        // Hard (Stage 4): two steps. Other-coloured marbles are added, so both the total and
+        // the "not red" count change before the fraction is simplified. The single-step
+        // version was too easy for Hard. The 3-toss "at least one" item is Stage 5 and now
+        // lives in the multi-event op.
+        const red = ri(rng, 3, 12), other = ri(rng, 3, 12), added = ri(rng, 2, 10);
+        const tot = red + other + added, notRed = other + added;
+        const sH = simplify(notRed, tot);
+        const phH = rc(rng, [
+            `A bag holds $${red}$ red marbles and $${other}$ marbles of other colours. Then $${added}$ more marbles of other colours are added. One marble is drawn at random. Find the probability that it is *not* red.`,
+            `A box has $${red}$ red counters and $${other}$ counters that are not red. A further $${added}$ non-red counters are put in. Find P(not red) for one counter chosen at random.`,
+            `A jar contains $${red}$ red sweets and $${other}$ sweets of other flavours. $${added}$ more sweets of other flavours are added, and one sweet is picked at random. What is the probability it is *not* red?`,
+            `There are $${red}$ red cards and $${other}$ blue cards in a pack. Then $${added}$ more blue cards are added. A card is chosen at random. Find P(not red), as a simplified fraction.`,
+            `A bag contains $${red}$ red balls and $${other}$ white balls. $${added}$ more white balls are put in the bag. Find the probability that a ball chosen at random is not red.`,
+            `Ali has $${red}$ red pens and $${other}$ black pens. He buys $${added}$ more black pens and picks one without looking. Find P(the pen is not red), in simplest form.`,
         ]);
-        return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
-            worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
+        return { clue: phH, answer: fracStr(sH.n, sH.d), answerDisplay: `$\\frac{${sH.n}}{${sH.d}}$`,
+            worked: `Total $= ${red} + ${other} + ${added} = ${tot}$; not red $= ${other} + ${added} = ${notRed}$; $P(\\text{not red}) = \\frac{${notRed}}{${tot}} = \\frac{${sH.n}}{${sH.d}}$` };
     }
 
     // ---- with / without replacement (MA5-PRO-C-01): one bag, two draws ----
@@ -9183,7 +9203,7 @@ function genProbability(rng, diff, allowedOps) {
             worked: `$${eqChain('P', `\\frac{1}{${sides}} \\times \\frac{1}{2}`, `\\frac{1}{${sides * 2}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
     }
     // Hard
-    const form = ri(rng, 0, 2);
+    const form = ri(rng, 0, 3);
     if (form === 0) {
         const d1 = rc(rng, [6, 8, 10, 12]), d2 = rc(rng, [6, 8, 10, 12]);
         const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
@@ -9196,6 +9216,23 @@ function genProbability(rng, diff, allowedOps) {
         ]);
         return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
             worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+    }
+    if (form === 3) {
+        // Stage 5 (MA5-PRO-C-01): independent trials, so P(at least one) = 1 - P(none)^n.
+        // Moved here from the Stage 4 complementary op, where it was tagged MA4.
+        const n = rc(rng, [2, 3]);
+        const d = rc(rng, [4, 5, 6]);
+        const pFail = d - coprimeNum(rng, d);
+        const sFail = simplify(pFail, d);
+        const pNone = Math.pow(pFail / d, n);
+        const pAtLeast = round(1 - pNone, 4);
+        const failFrac = `\\frac{${sFail.n}}{${sFail.d}}`;
+        const ph3 = rc(rng, [
+            `A coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P(*at least one* head). Round to 4 d.p.`,
+            `The probability of success is $\\frac{${d - pFail}}{${d}}$ per trial. In $${n}$ independent trials, find P(at least one success). Round to 4 d.p.`,
+        ]);
+        return { clue: ph3, answer: String(pAtLeast), answerDisplay: `$${pAtLeast}$`,
+            worked: `$P(\\text{at least 1}) = 1 - (${failFrac})^{${n}} = 1 - ${round(pNone, 4)} = ${pAtLeast}$` };
     }
     if (form === 1) {
         // Without replacement
@@ -13970,6 +14007,24 @@ function genDataViz(rng, diff, allowedOps) {
 
     if (op === 'tally') {
         if (diff === 'Hard') {
+            // Reverse, two steps: one category's tally is hidden and only the total is given.
+            // Add the known tallies, then take them from the total.
+            const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
+            const vals = pets.map(() => ri(rng, 3, 15));
+            const which = ri(rng, 0, 3);
+            const total = vals.reduce((a, b) => a + b, 0);
+            const missingF = vals[which], knownSum = total - missingF;
+            const who = pets[which];
+            const diagram = { type: 'table', essential: true, head: ['Category', 'Tally'],
+                rows: pets.map((nm, t) => [nm, t === which ? { q: true } : { tally: vals[t] }]) };
+            const askH = rc(rng, [
+                `The tally chart shows $${total}$ responses in total. Find the frequency of *${who}*, whose tally marks are missing.`,
+                `A survey had $${total}$ responses in all. Use the tally chart to find how many responses were for *${who}*.`,
+            ]);
+            return { clue: `Refer to the tally chart. ${askH}`, answer: String(missingF), answerDisplay: `$${missingF}$`,
+                worked: `Known tallies: $${knownSum}$; $${total} - ${knownSum} = ${missingF}$`, diagram };
+        }
+        if (diff === 'Medium') {
             // Two categories counted from their tally marks, then combined
             // (a difference or a total): one more step than reading one row.
             const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
@@ -13996,13 +14051,6 @@ function genDataViz(rng, diff, allowedOps) {
             ]);
             return { clue: ask, answer: String(va - vb), answerDisplay: `$${va - vb}$`,
                 worked: `Count the tally marks: $${va} - ${vb} = ${va - vb}$.`, diagram };
-        }
-        if (diff === 'Medium' && rng() < 0.5) {
-            // reverse: frequency → groups of five + extras
-            const f = ri(rng, 6, 29), groups = Math.floor(f / 5), rem = f % 5;
-            return { clue: `A category in a tally chart has a frequency of $${f}$. How many complete groups of five marks does it have?`,
-                answer: String(groups), answerDisplay: `$${groups}$`,
-                worked: `$${f} \\div 5 = ${groups}$ remainder $${rem}$` };
         }
         const f = diff === 'Easy' ? ri(rng, 2, 9) : ri(rng, 3, 18), groups = Math.floor(f / 5), rem = f % 5;
         const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
@@ -14049,7 +14097,7 @@ function genDataViz(rng, diff, allowedOps) {
         // Easy reads one thing off the plot, Medium uses the standard mode/range/count-above,
         // Hard adds a step (a mean, a sum of value × frequency, or a comparison of two counts).
         const kinds = diff === 'Easy' ? ['total', 'count', 'max']
-            : diff === 'Medium' ? ['mode', 'range', 'more'] : ['mean', 'sum', 'diff'];
+            : diff === 'Medium' ? ['mode', 'range', 'more', 'diff'] : ['mean', 'sum'];
         let want = rc(rng, kinds);
         if (want === 'mode' && modes.length !== 1) want = 'range';
         if (want === 'total') {
@@ -14088,13 +14136,29 @@ function genDataViz(rng, diff, allowedOps) {
         if (want === 'mean') {
             const sum = data.reduce((s, x) => s + x, 0);
             const mean1 = fixedHU((Math.round((sum / n) * 10) / 10), 1);
-            return { clue: `${intro} What is the *mean* of the data values? Give your answer to 1 decimal place.`,
+            const meanAsk = rc(rng, [
+                'What is the *mean* of the data values? Give your answer to 1 decimal place.',
+                'Find the *mean* of the data values, correct to 1 decimal place.',
+                'Calculate the *mean* of all the data values shown. Give your answer to 1 decimal place.',
+                'Work out the *mean* of the values in the dot plot, to 1 decimal place.',
+                'What is the *mean* (average) of the data values? Round your answer to 1 decimal place.',
+                'Using every dot, find the *mean*, correct to 1 decimal place.',
+            ]);
+            return { clue: `${intro} ${meanAsk}`,
                 answer: mean1, answerDisplay: `$${mean1}$`,
                 worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
         }
         if (want === 'sum') {
             const sum = data.reduce((s, x) => s + x, 0);
-            return { clue: `${intro} What is the *sum* of all the data values?`,
+            const sumAsk = rc(rng, [
+                'What is the *sum* of all the data values?',
+                'Add up every data value shown. What is the *sum*?',
+                'Find the *sum* of all the values in the dot plot, counting repeats.',
+                'All the data values add up to a total. What is the *sum*?',
+                'Calculate the *sum* of every dot on the plot, where each dot is one data value.',
+                'Find the *sum* of the data values, including every repeated value.',
+            ]);
+            return { clue: `${intro} ${sumAsk}`,
                 answer: String(sum), answerDisplay: `$${sum}$`,
                 worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
         }

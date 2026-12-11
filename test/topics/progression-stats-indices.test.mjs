@@ -404,8 +404,8 @@ test('Data Classification and Visualisation / dot-plot-read: Easy reads, Medium 
         check: checkDot,
         expected: {
             Easy: ['total', 'count', 'max'],
-            Medium: ['mode', 'range', 'more'],
-            Hard: ['mean', 'sum', 'diff'],
+            Medium: ['mode', 'range', 'more', 'diff'],
+            Hard: ['mean', 'sum'],
         },
     });
 });

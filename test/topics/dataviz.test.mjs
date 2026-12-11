@@ -52,6 +52,15 @@ test('DataViz: recomputed answers match the generator', () => {
                     checked++; continue;
                 }
                 if (/tally chart shows/.test(c)) {
+                    // Hard: one row's tally is hidden and the total is given (total − known rows).
+                    const total = c.match(/(?:shows|had) \$(\d+)\$ responses/);
+                    if (total) {
+                        const qh = dg.rows.findIndex(r => r.some(x => x && x.q));
+                        assert.ok(qh >= 0, `${L}: no hidden tally`);
+                        const known = dg.rows.reduce((s, r, i) => s + (i === qh ? 0 : r[1].tally), 0);
+                        assert.equal(Number(a), Number(total[1]) - known, L);
+                        checked++; continue;
+                    }
                     const qi = dg.rows.findIndex(r => r[2] && r[2].q);
                     assert.ok(qi >= 0, `${L}: no unknown frequency`);
                     assert.equal(Number(a), dg.rows[qi][1].tally, L);

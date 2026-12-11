@@ -98,7 +98,7 @@ test('data-type: Easy and Medium classify categorical vs numerical; Hard discret
     assert.ok(checked > 200, `only ${checked} data-type questions verified`);
 });
 
-test('tally: Easy reads one row; Hard combines two rows (difference or total) from the drawn table', () => {
+test('tally: Easy reads one row; Medium combines two rows; Hard finds a hidden tally from the total', () => {
     let checked = 0;
     for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Easy')) {
         const rows = q.diagram.rows;
@@ -107,14 +107,23 @@ test('tally: Easy reads one row; Hard combines two rows (difference or total) fr
         assert.equal(Number(q.answer), row[1].tally, `Easy/seed${seed}: ${q.clue}`);
         checked++;
     }
-    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Hard')) {
+    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Medium')) {
         const names = [...q.clue.matchAll(/\*(\w+)\*/g)].map(m => m[1]);
-        assert.equal(names.length, 2, `Hard/seed${seed}: ${q.clue}`);
+        assert.equal(names.length, 2, `Medium/seed${seed}: ${q.clue}`);
         const val = (nm) => q.diagram.rows.find(r => r[0] === nm)[1].tally;
         const [a, b] = [val(names[0]), val(names[1])];
         const want = /total|combined/.test(q.clue) ? a + b : a - b;
-        assert.ok(want >= 1 || /total|combined/.test(q.clue), `Hard/seed${seed}: non-positive difference`);
-        assert.equal(Number(q.answer), want, `Hard/seed${seed}: ${q.clue} → ${q.answer}`);
+        assert.ok(want >= 1 || /total|combined/.test(q.clue), `Medium/seed${seed}: non-positive difference`);
+        assert.equal(Number(q.answer), want, `Medium/seed${seed}: ${q.clue} → ${q.answer}`);
+        checked++;
+    }
+    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Hard')) {
+        const total = Number(q.clue.match(/(?:shows|had) \$(\d+)\$ responses/)?.[1]);
+        assert.ok(Number.isFinite(total), `Hard/seed${seed}: no total in ${q.clue}`);
+        const hidden = q.diagram.rows.filter(r => r.some(c => c && c.q));
+        assert.equal(hidden.length, 1, `Hard/seed${seed}: one hidden tally expected`);
+        const known = q.diagram.rows.reduce((s, r) => s + (r[1] && r[1].tally != null ? r[1].tally : 0), 0);
+        assert.equal(Number(q.answer), total - known, `Hard/seed${seed}: ${q.clue} → ${q.answer}`);
         checked++;
     }
     assert.ok(checked > 150, `only ${checked} tally questions verified`);

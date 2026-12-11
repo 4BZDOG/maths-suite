@@ -2,8 +2,9 @@
 //   distribution-shape   Shape of a distribution (skew): histogram / dot plot (Easy),
 //                        five-number summary, stem-and-leaf and mean-vs-median (Medium),
 //                        spread of two sets and skew statements (Hard).
-//   frequency-histogram  Reading a histogram (Easy), a frequency table with an fx column
-//                        (Medium), and medians / means from a table or histogram (Hard).
+//   frequency-histogram  Reading a column graph of whole-number counts (Easy), a frequency table with an fx column
+//                        (Medium), and medians / means from a table or column graph (Hard). Counts are ungrouped
+//                        discrete data, so they use gapped columns (`gapped: true`), never touching bars.
 // Each generator builds its data first, then derives the answer from that data, so the
 // diagram, the clue and the answer always agree.
 
@@ -98,10 +99,10 @@ function shapeEasy(rng) {
     if (!f) return null;
     const lo = ri(rng, 1, 5);
     const useDot = rng() < 0.5;
-    const D = useDot ? 'dot plot' : 'histogram';
+    const D = useDot ? 'dot plot' : 'column graph';
     const diagram = useDot
         ? { type: 'dot-plot', essential: true, counts: Object.fromEntries(f.map((c, i) => [lo + i, c])), lo: lo - 1, hi: lo + f.length }
-        : { type: 'histogram', essential: true, bins: f.map((c, i) => ({ label: lo + i, freq: c })), xTitle: 'Score', yTitle: 'Frequency' };
+        : { type: 'histogram', essential: true, gapped: true, bins: f.map((c, i) => ({ label: lo + i, freq: c })), xTitle: 'Score', yTitle: 'Frequency' };
     const stem = rc(rng, [
         `The ${D} shows the scores of a group of students. Which word best describes the shape of the distribution?`,
         `Look at the ${D}. Which word best describes the shape of the distribution?`,
@@ -181,16 +182,16 @@ function shapeMeanMedian(rng) {
     const lo = ri(rng, 1, 5);
     const ans = kind === 'positively skewed' ? 'greater than' : 'less than';
     const clue = rc(rng, [
-        'The histogram shows the scores of students on a test. Without calculating, is the mean greater than or less than the median?',
-        'The histogram is skewed. Is the mean score greater than or less than the median score?',
-        'Look at the histogram. Is the mean greater than or less than the median?',
+        'The column graph shows the scores of students on a test. Without calculating, is the mean greater than or less than the median?',
+        'The column graph is skewed. Is the mean score greater than or less than the median score?',
+        'Look at the column graph. Is the mean greater than or less than the median?',
     ]);
     return {
         clue, answer: ans, answerDisplay: ans,
         worked: kind === 'positively skewed'
             ? 'The long tail on the high side pulls the mean up, so the mean is greater than the median.'
             : 'The long tail on the low side pulls the mean down, so the mean is less than the median.',
-        diagram: { type: 'histogram', essential: true, bins: f.map((c, i) => ({ label: lo + i, freq: c })), xTitle: 'Score', yTitle: 'Frequency' },
+        diagram: { type: 'histogram', essential: true, gapped: true, bins: f.map((c, i) => ({ label: lo + i, freq: c })), xTitle: 'Score', yTitle: 'Frequency' },
     };
 }
 
@@ -221,14 +222,14 @@ function shapeSpread(rng) {
     const list = other.vals.flatMap((v, i) => Array(other.f[i]).fill(v));
     const ans = histWide ? 'Set A' : 'Set B';
     const clue = rc(rng, [
-        `The histogram shows the scores for Set A. The scores for Set B are: $${list.join(', ')}$. Both sets have a mean of $${M}$. Without calculating, which set has the larger standard deviation?`,
-        `Set A is shown in the histogram. Set B has the scores $${list.join(', ')}$. Both sets have a mean of $${M}$. Without doing any calculations, which set is more spread out (has the larger standard deviation)?`,
-        `Compare the histogram for Set A with the scores of Set B: $${list.join(', ')}$. Both sets have a mean of $${M}$. Do not calculate. Which set has the larger standard deviation?`,
+        `The column graph shows the scores for Set A. The scores for Set B are: $${list.join(', ')}$. Both sets have a mean of $${M}$. Without calculating, which set has the larger standard deviation?`,
+        `Set A is shown in the column graph. Set B has the scores $${list.join(', ')}$. Both sets have a mean of $${M}$. Without doing any calculations, which set is more spread out (has the larger standard deviation)?`,
+        `Compare the column graph for Set A with the scores of Set B: $${list.join(', ')}$. Both sets have a mean of $${M}$. Do not calculate. Which set has the larger standard deviation?`,
     ]);
     return {
         clue, answer: ans, answerDisplay: ans,
         worked: `Both means are $${M}$. ${ans} has scores up to $2$ away from the mean, while the other set has none more than $1$ away, so ${ans} has the larger standard deviation.`,
-        diagram: { type: 'histogram', essential: true, bins: hist.vals.map((v, i) => ({ label: v, freq: hist.f[i] })), xTitle: 'Score', yTitle: 'Frequency' },
+        diagram: { type: 'histogram', essential: true, gapped: true, bins: hist.vals.map((v, i) => ({ label: v, freq: hist.f[i] })), xTitle: 'Score', yTitle: 'Frequency' },
     };
 }
 
@@ -248,15 +249,15 @@ function shapeStatements(rng) {
     const picked = [];
     while (picked.length < 3) { const w = rc(rng, wrongs); if (!picked.includes(w)) picked.push(w); }
     const stem = rc(rng, [
-        'The histogram shows a set of scores. Which statement about the distribution is correct?',
-        'Look at the histogram. Which statement about its shape, mean and median is true?',
-        'Which of these statements about the histogram is correct?',
+        'The column graph shows a set of scores. Which statement about the distribution is correct?',
+        'Look at the column graph. Which statement about its shape, mean and median is true?',
+        'Which of these statements about the column graph is correct?',
     ]);
     const q = mcq(rng, stem, [truth, ...picked]);
     return {
         ...q,
         worked: `${WHY_SHAPE[kind]} So the mean is ${REL[kind]} the median, and the correct statement is the one saying so.`,
-        diagram: { type: 'histogram', essential: true, bins: f.map((c, i) => ({ label: lo + i, freq: c })), xTitle: 'Score', yTitle: 'Frequency' },
+        diagram: { type: 'histogram', essential: true, gapped: true, bins: f.map((c, i) => ({ label: lo + i, freq: c })), xTitle: 'Score', yTitle: 'Frequency' },
     };
 }
 
@@ -271,55 +272,55 @@ function shapeHard(rng) {
 const FREQ_CONTEXTS = [
     {
         x: 'Number of children', lo: [0, 2], unit: 'families',
-        intro: 'The histogram shows the number of children in each family on a street.',
+        intro: 'The column graph shows the number of children in each family on a street.',
         table: (N) => `The frequency table shows the number of children in $${N}$ families.`,
         atLeast: (k) => `How many families have at least $${k}$ children?`,
     },
     {
         x: 'Goals scored', lo: [0, 3], unit: 'matches',
-        intro: 'The histogram shows the number of goals a team scored in each match this season.',
+        intro: 'The column graph shows the number of goals a team scored in each match this season.',
         table: (N) => `The frequency table shows the goals scored by a team in $${N}$ matches.`,
         atLeast: (k) => `In how many matches did the team score at least $${k}$ goals?`,
     },
     {
         x: 'Number of pets', lo: [0, 2], unit: 'households',
-        intro: 'The histogram shows the number of pets owned by each household in a survey.',
+        intro: 'The column graph shows the number of pets owned by each household in a survey.',
         table: (N) => `The frequency table shows the number of pets owned by $${N}$ households.`,
         atLeast: (k) => `How many households own at least $${k}$ pets?`,
     },
     {
         x: 'Books read', lo: [1, 4], unit: 'students',
-        intro: 'The histogram shows the number of books each student read over the holidays.',
+        intro: 'The column graph shows the number of books each student read over the holidays.',
         table: (N) => `The frequency table shows the number of books read by $${N}$ students over the holidays.`,
         atLeast: (k) => `How many students read at least $${k}$ books?`,
     },
     {
         x: 'Quiz score (out of 10)', lo: [2, 4], unit: 'students',
-        intro: 'The histogram shows the quiz scores of a class. Each quiz was marked out of $10$.',
+        intro: 'The column graph shows the quiz scores of a class. Each quiz was marked out of $10$.',
         table: (N) => `The frequency table shows the quiz scores of $${N}$ students.`,
         atLeast: (k) => `How many students scored at least $${k}$ out of 10?`,
     },
     {
         x: 'Number of siblings', lo: [0, 2], unit: 'students',
-        intro: 'The histogram shows the number of brothers and sisters each student in a year group has.',
+        intro: 'The column graph shows the number of brothers and sisters each student in a year group has.',
         table: (N) => `The frequency table shows the number of siblings that $${N}$ students have.`,
         atLeast: (k) => `How many students have at least $${k}$ siblings?`,
     },
     {
         x: 'Days absent', lo: [0, 3], unit: 'students',
-        intro: 'The histogram shows the number of days each student was absent from school last term.',
+        intro: 'The column graph shows the number of days each student was absent from school last term.',
         table: (N) => `The frequency table shows the days absent for $${N}$ students last term.`,
         atLeast: (k) => `How many students were absent for at least $${k}$ days?`,
     },
     {
         x: 'Age (years)', lo: [10, 13], unit: 'members',
-        intro: 'The histogram shows the ages of the members of a sports club.',
+        intro: 'The column graph shows the ages of the members of a sports club.',
         table: (N) => `The frequency table shows the ages of $${N}$ members of a sports club.`,
         atLeast: (k) => `How many members are at least $${k}$ years old?`,
     },
 ];
 
-// Read a histogram of integer values: mode, range, total frequency, or how many reach at least k.
+// Read a column graph of integer values: mode, range, total frequency, or how many reach at least k.
 function freqEasy(rng) {
     const ctx = rc(rng, FREQ_CONTEXTS);
     const n = ri(rng, 5, 7), lo = ri(rng, ctx.lo[0], ctx.lo[1]);
@@ -327,12 +328,12 @@ function freqEasy(rng) {
     const top = Math.max(...f);
     if (f.filter(v => v === top).length !== 1) return null;
     const bins = f.map((c, i) => ({ label: lo + i, freq: c }));
-    const diagram = { type: 'histogram', essential: true, bins, xTitle: ctx.x, yTitle: 'Frequency' };
+    const diagram = { type: 'histogram', essential: true, gapped: true, bins, xTitle: ctx.x, yTitle: 'Frequency' };
     const kind = rc(rng, ['mode', 'range', 'total', 'atleast']);
     if (kind === 'mode') {
         const mode = lo + f.indexOf(top);
         return {
-            clue: `${ctx.intro} ${rc(rng, ['What is the mode?', 'Use the histogram to find the mode.'])}`,
+            clue: `${ctx.intro} ${rc(rng, ['What is the mode?', 'Use the column graph to find the mode.'])}`,
             answer: String(mode), diagram,
             worked: `The tallest column is at $${mode}$, so the mode is $${mode}$.`,
         };
@@ -340,7 +341,7 @@ function freqEasy(rng) {
     if (kind === 'range') {
         const range = n - 1;
         return {
-            clue: `${ctx.intro} ${rc(rng, ['What is the range?', 'Use the histogram to find the range.'])}`,
+            clue: `${ctx.intro} ${rc(rng, ['What is the range?', 'Use the column graph to find the range.'])}`,
             answer: String(range), diagram,
             worked: `The lowest value is $${lo}$ and the highest is $${lo + n - 1}$, so the range is $${lo + n - 1} - ${lo} = ${range}$.`,
         };
@@ -348,7 +349,7 @@ function freqEasy(rng) {
     if (kind === 'total') {
         const N = sum(f);
         return {
-            clue: `${ctx.intro} ${rc(rng, [`How many ${ctx.unit} are there altogether?`, `Use the histogram to find the total number of ${ctx.unit}.`])}`,
+            clue: `${ctx.intro} ${rc(rng, [`How many ${ctx.unit} are there altogether?`, `Use the column graph to find the total number of ${ctx.unit}.`])}`,
             answer: String(N), diagram,
             worked: `Add the column heights: $${f.join(' + ')} = ${N}$ ${ctx.unit}.`,
         };
@@ -356,7 +357,7 @@ function freqEasy(rng) {
     const k = lo + ri(rng, 2, n - 2);
     const atLeast = sum(f.filter((_, i) => lo + i >= k));
     return {
-        clue: `${ctx.intro} ${rc(rng, [ctx.atLeast(k), `Use the histogram to find how many ${ctx.unit} have $${k}$ or more.`])}`,
+        clue: `${ctx.intro} ${rc(rng, [ctx.atLeast(k), `Use the column graph to find how many ${ctx.unit} have $${k}$ or more.`])}`,
         answer: String(atLeast), diagram,
         worked: `Add the columns from $${k}$ upwards: $${f.filter((_, i) => lo + i >= k).join(' + ')} = ${atLeast}$.`,
     };
@@ -441,12 +442,12 @@ function freqHard(rng) {
         const shown = fixedHU(mean, 1);
         return {
             clue: rc(rng, [
-                'The histogram shows the scores of a group of students. Find the mean score, correct to 1 decimal place.',
-                'Use the histogram to find the mean score. Give your answer correct to 1 decimal place.',
-                'Work out the mean score from the histogram, correct to 1 decimal place.',
+                'The column graph shows the scores of a group of students. Find the mean score, correct to 1 decimal place.',
+                'Use the column graph to find the mean score. Give your answer correct to 1 decimal place.',
+                'Work out the mean score from the column graph, correct to 1 decimal place.',
             ]),
             answer: shown,
-            diagram: { type: 'histogram', essential: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
+            diagram: { type: 'histogram', essential: true, gapped: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
             worked: `The total of score $\\times$ frequency is $${S}$ and the total frequency is $${N}$, so the mean $= ${S} \\div ${N} ${eqOrApprox(S / N, shown)} ${shown}$.`,
         };
     }
@@ -472,12 +473,12 @@ function freqHard(rng) {
     }
     return {
         clue: rc(rng, [
-            'The histogram shows the scores of a group of students on a test. Find the median score.',
-            'Use the histogram to find the median score.',
-            'Find the median of the scores shown in the histogram.',
+            'The column graph shows the scores of a group of students on a test. Find the median score.',
+            'Use the column graph to find the median score.',
+            'Find the median of the scores shown in the column graph.',
         ]),
         answer: String(m),
-        diagram: { type: 'histogram', essential: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
+        diagram: { type: 'histogram', essential: true, gapped: true, bins: bins(f), xTitle: 'Score', yTitle: 'Frequency' },
         worked,
     };
 }
