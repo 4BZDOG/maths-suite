@@ -101,3 +101,14 @@ test('not automatic: anything the teacher typed', () => {
     assert.equal(isAutomatic('My Year 8 quiz', 'Fractions', LEGACY_TITLE), false);
     assert.equal(isAutomatic('Week 3 homework', undefined, LEGACY_SUBTITLE), false);
 });
+
+test('subtitle: a Stage 4 review selection names the review, not the Stage 5 it prints under', () => {
+    const subOpLabels = ['Pythagoras', 'Add (+)', 'Subtract (−)', 'Multiply (×)'];
+    assert.equal(
+        autoSubtitle({ stage: 'Stage 5', subOpLabels, reviewOnly: true }),
+        'Stage 4 review · Mixed skills',
+    );
+    assert.equal(autoSubtitle({ stage: 'Stage 5', subOpLabels: ['Add (+)'], reviewOnly: true }), 'Stage 4 review · add');
+    // Mixed in with Stage 5 skills: the stage is Stage 5 and stays so.
+    assert.equal(autoSubtitle({ stage: 'Stage 5', subOpLabels: ['Pythagoras'] }), 'Stage 5 · Pythagoras');
+});

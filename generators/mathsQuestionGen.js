@@ -15782,10 +15782,14 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
     const results = [];
     const seenClues = new Set();
-    // Maths key + answer of each accepted question. `avoidKeys` holds the keys of
-    // questions already printed elsewhere in the same export (other sets), so the
-    // batch does not repeat a template.
-    const seenRepeatKeys = new Set(avoidKeys || []);
+    // Maths key + answer of each accepted question on this page. `avoidKeys` holds
+    // the keys already printed elsewhere in the same export (other sets). That is a
+    // preference, not a rule: a candidate that only collides with it is held in
+    // `reserve` and used at the end if the pool runs short, so a small pool still
+    // fills its page. A blank page is worse than a repeat across sets.
+    const seenRepeatKeys = new Set();
+    const batchKeys = new Set(avoidKeys || []);
+    const reserve = [];
     const shapeCount = {};
     // Variety floor. A "shape" is the clue with its digits wildcarded. Early attempts take
     // one question per shape, and a shape already used by an earlier band of the same set
@@ -15803,6 +15807,41 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     let planIdx = 0;
     const maxAttempts = count * 20;
     const strictUntil = count * 6;
+
+    // Adds a candidate unless it repeats a question or a template already on this page.
+    const acceptCandidate = ({ q, st, diff, pickedKey, ans, displayStr, rk }) => {
+        if (seenClues.has(q.clue)) return false;
+        if (rk != null && seenRepeatKeys.has(rk)) return false;
+        const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
+        const used = shapeCount[shape] || 0;
+        const family = questionFamily(q.clue);
+        const strict = attempts <= strictUntil;
+        if (strict && (familyUsed.has(family) || priorFamilies.has(family))) return false;
+        if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) return false;
+        shapeCount[shape] = used + 1;
+        acceptedShapes.push(shape);
+        familyUsed.add(family);
+        acceptedFamilies.push(family);
+
+        seenClues.add(q.clue);
+        if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
+        results.push({
+            id: 'gen_' + results.length + '_' + (seed || Date.now()),
+            topic: st,                          // the topic the user selected (SUB_OPS key)
+            category: TOPIC_MAP[st] || 'Number', // colour group for the sheet's topic pill
+            difficulty: diff,
+            clue: q.clue || '',
+            answer: ans,
+            answerDisplay: displayStr,
+            notes: st,
+            subOp: pickedKey,
+            diagram: q.diagram || null,
+            worked: q.worked || null,
+            unit: q.unit || null,
+            ...noWorkingField(q),
+        });
+        return true;
+    };
 
     while (results.length < count && attempts < maxAttempts) {
         attempts++;
@@ -15870,36 +15909,16 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         // "Evaluate $5^0$" and "Find the value of $5^0$"): redraw. Bounded by
         // maxAttempts, so a small pool yields a shorter page instead of looping.
         const rk = repeatKey({ clue: q.clue, answer: ans, answerDisplay: displayStr, diagram: q.diagram });
-        if (rk != null && seenRepeatKeys.has(rk)) continue;
+        const cand = { q, st, diff, pickedKey, ans, displayStr, rk };
+        // Printed elsewhere in the export: hold it back while fresh questions last.
+        if (rk != null && batchKeys.has(rk) && !seenRepeatKeys.has(rk)) { reserve.push(cand); continue; }
+        acceptCandidate(cand);
+    }
 
-        const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
-        const used = shapeCount[shape] || 0;
-        const family = questionFamily(q.clue);
-        const strict = attempts <= strictUntil;
-        if (strict && (familyUsed.has(family) || priorFamilies.has(family))) continue;
-        if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) continue;
-        shapeCount[shape] = used + 1;
-        acceptedShapes.push(shape);
-        familyUsed.add(family);
-        acceptedFamilies.push(family);
-
-        seenClues.add(q.clue);
-        if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
-        results.push({
-            id: 'gen_' + results.length + '_' + (seed || Date.now()),
-            topic: st,                          // the topic the user selected (SUB_OPS key)
-            category: TOPIC_MAP[st] || 'Number', // colour group for the sheet's topic pill
-            difficulty: diff,
-            clue: q.clue || '',
-            answer: ans,
-            answerDisplay: displayStr,
-            notes: st,
-            subOp: pickedKey,
-            diagram: q.diagram || null,
-            worked: q.worked || null,
-            unit: q.unit || null,
-            ...noWorkingField(q),
-        });
+    // The export's pool ran short: fill the page with held-back repeats (never twice on this page).
+    for (const cand of reserve) {
+        if (results.length >= count) break;
+        acceptCandidate(cand);
     }
 
     results._requested = count;
