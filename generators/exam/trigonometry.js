@@ -104,6 +104,8 @@ function hardRatio(rng) {
         const clue = rc(rng, [
             `In a right-angled triangle, $\\sin\\theta = ${frac(a, c)}$, where $\\theta$ is acute. Find the exact values of $\\cos\\theta$ and $\\tan\\theta$.`,
             `Sketch a right-angled triangle with an acute angle $\\theta$ where $\\sin\\theta = ${frac(a, c)}$. Use Pythagoras to find $\\cos\\theta$ and $\\tan\\theta$ as fractions.`,
+            `A right-angled triangle has an acute angle $\\theta$ with $\\sin\\theta = ${frac(a, c)}$. Work out the exact values of $\\cos\\theta$ and $\\tan\\theta$.`,
+            `Given $\\sin\\theta = ${frac(a, c)}$ with $\\theta$ acute, find $\\cos\\theta$ and $\\tan\\theta$ as exact fractions.`,
         ]);
         return {
             clue, answer: `${b}/${c}, ${a}/${b}`,
@@ -120,6 +122,8 @@ function hardRatio(rng) {
         const clue = rc(rng, [
             `In a right-angled triangle, $\\sin\\theta = ${frac(a, c)}$, where $\\theta$ is acute. Find the exact values of $\\cos\\theta$ and $\\tan\\theta$, leaving surds in simplest form.`,
             `An acute angle $\\theta$ satisfies $\\sin\\theta = ${frac(a, c)}$. Find $\\cos\\theta$ and $\\tan\\theta$ exactly, using Pythagoras.`,
+            `In a right-angled triangle, $\\sin\\theta = ${frac(a, c)}$ with $\\theta$ acute. Give $\\cos\\theta$ and $\\tan\\theta$ exactly, with surds simplified.`,
+            `Where $\\theta$ is acute and $\\sin\\theta = ${frac(a, c)}$, find the exact value of $\\cos\\theta$ and of $\\tan\\theta$, leaving surds in simplest form.`,
         ]);
         return {
             clue, answer: `√${s}/${c}, ${tanPlain}`,
@@ -139,6 +143,8 @@ function hardRatio(rng) {
     const clue = rc(rng, [
         `In a right-angled triangle, $\\${which}\\theta = ${ratioTex}$ and the ${givenWord} side is $${givenLen}$ cm. Find the length of the ${findWord} side.`,
         `A right-angled triangle has $\\${which}\\theta = ${ratioTex}$ with ${givenWord} side $${givenLen}$ cm. Use the ratio to find the ${findWord} side.`,
+        `In a right triangle, the ratio $\\${which}\\theta = ${ratioTex}$ holds. The ${givenWord} side is $${givenLen}$ cm. Calculate the length of the ${findWord} side.`,
+        `A right-angled triangle has $\\${which}\\theta = ${ratioTex}$, and the ${givenWord} side is $${givenLen}$ cm. Find the ${findWord} side exactly, using the ratio.`,
     ]);
     return {
         clue, answer: String(ans), answerDisplay: `${ans} cm`,

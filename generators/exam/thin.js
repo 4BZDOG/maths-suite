@@ -156,6 +156,12 @@ function trigEasyHeight(rng) {
         `The angle of elevation to the top of a lighthouse, from a point $${d}$ m out from its base, is $${th}$°. How tall is the lighthouse? Give your answer to the nearest metre.`,
         `A billboard stands on level ground. From a point $${d}$ m away, the angle of elevation to its top is $${th}$°. Find the height of the billboard, to the nearest metre.`,
         `Find the height of a building, to the nearest metre, given that the angle of elevation of its top from a point $${d}$ m from its base is $${th}$°.`,
+        `A flagpole stands on level ground. From a point $${d}$ m from its base, the angle of elevation of its top is $${th}$°. Find its height, to the nearest metre.`,
+        `From $${d}$ m from the foot of a wall, the angle of elevation of the top of the wall is $${th}$°. Find the height of the wall, to the nearest metre.`,
+        `A student measures the angle of elevation to the top of a tree as $${th}$° from a point $${d}$ m from its trunk. Calculate the height of the tree, correct to the nearest metre.`,
+        `Find the height of a hill, to the nearest metre, if the angle of elevation of its summit from a point $${d}$ m away on level ground is $${th}$°.`,
+        `At a point $${d}$ m from the bottom of a statue, the angle of elevation to the top is $${th}$°. How tall is the statue? Give your answer to the nearest metre.`,
+        `The angle of elevation of the top of a column is $${th}$° from a point on the ground $${d}$ m from its base. Work out the height of the column, to the nearest metre.`,
     ]);
     return {
         clue,
@@ -216,6 +222,9 @@ function trigHardEye(rng) {
         `A surveyor's eyes are $${e}$ m above the ground. She stands $${d}$ m from the base of a building and measures the angle of elevation of its top, from eye level, as $${th}$°. Find the height of the building, to 1 decimal place.`,
         `The eyes of an observer are $${e}$ m above level ground. The observer is $${d}$ m from a building and the angle of elevation to the top is $${th}$°. Calculate the height of the building (to 1 d.p.).`,
         `From eye level, $${e}$ m above the ground, the angle of elevation of the top of a tower is $${th}$° when measured from a point $${d}$ m away. Find the height of the tower, correct to 1 decimal place.`,
+        `Eye level is $${e}$ m above the ground. From $${d}$ m away, the angle of elevation of a building's top is $${th}$°. Find the height of the building, to 1 d.p.`,
+        `A person whose eyes are $${e}$ m above the ground stands $${d}$ m from a building. The angle of elevation of its top is $${th}$°. Calculate the height of the building (to 1 d.p.).`,
+        `An observer, eyes $${e}$ m above level ground, looks at a tower $${d}$ m away. The angle of elevation to the top is $${th}$°. Give the height of the tower to 1 decimal place.`,
     ]);
     return {
         clue,
@@ -237,6 +246,9 @@ function trigHardDistance(rng) {
         `The top of a $${H}$ m building is seen at an angle of elevation of $${th}$° from eye level. The observer's eyes are $${e}$ m above the ground. How far is the observer from the building, to the nearest metre?`,
         `An observer whose eyes are $${e}$ m above the ground sights the top of a $${H}$ m building at an angle of elevation of $${th}$°. Find the horizontal distance from the observer to the building, to the nearest metre.`,
         `A $${H}$ m tower is viewed from eye level, $${e}$ m above the ground, at an angle of elevation of $${th}$°. Calculate how far the observer stands from the tower, correct to the nearest metre.`,
+        `A $${H}$ m building is seen at an angle of elevation of $${th}$° from eye level, $${e}$ m above the ground. Find the observer's horizontal distance from the building, to the nearest metre.`,
+        `The observer's eyes are $${e}$ m above the ground. A $${H}$ m tower has an angle of elevation of $${th}$° from eye level. How far away is the observer, to the nearest metre?`,
+        `Eyes $${e}$ m above the ground. A $${H}$ m tower is viewed at an angle of elevation of $${th}$°. Calculate the horizontal distance to the tower, correct to the nearest metre.`,
     ]);
     return {
         clue,

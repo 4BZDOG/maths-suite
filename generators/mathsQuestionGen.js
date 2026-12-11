@@ -7992,7 +7992,10 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const opp3 = hyp3 * Math.sin(th), adj3 = hyp3 * Math.cos(th);
                 const area3 = fixedHU((0.5 * opp3 * adj3), 1);
                 return {
-                    clue: `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Find its {{concept:area}}, correct to 1 decimal place.`,
+                    clue: rc(rng, [
+                        `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Find its {{concept:area}}, correct to 1 decimal place.`,
+                        `A right-angled triangle has hypotenuse $${hyp3}$ ${u3} and an angle of $${angle2}$°. Calculate its {{concept:area}}, correct to 1 decimal place.`,
+                    ]),
                     answer: area3, answerDisplay: `${area3} ${u3}²`,
                     worked: `$\\text{opp} = ${hyp3}\\sin(${angle2}°) \\approx ${fixedHU(opp3, 2)}$, $\\text{adj} = ${hyp3}\\cos(${angle2}°) \\approx ${fixedHU(adj3, 2)}$; $A = \\frac{1}{2} \\times \\text{opp} \\times \\text{adj} \\approx ${area3}$ ${u3}²`,
                 };
@@ -8001,7 +8004,10 @@ function genTrigonometry(rng, diff, allowedOps) {
                 const opp3 = triple.a * scale, u3 = _geoUnit(triple.c * scale);
                 const hyp3 = fixedHU((opp3 / Math.sin(th)), 1);
                 return {
-                    clue: `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Find the {{concept:hypotenuse}}, correct to 1 decimal place.`,
+                    clue: rc(rng, [
+                        `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Find the {{concept:hypotenuse}}, correct to 1 decimal place.`,
+                        `A right-angled triangle has opposite side $${opp3}$ ${u3} and an angle of $${angle2}$°. Calculate the {{concept:hypotenuse}}, correct to 1 decimal place.`,
+                    ]),
                     answer: hyp3, answerDisplay: `${hyp3} ${u3}`,
                     worked: `$\\text{hyp} = \\frac{${opp3}}{\\sin(${angle2}°)} \\approx ${hyp3}$ ${u3}`,
                 };
@@ -8009,7 +8015,10 @@ function genTrigonometry(rng, diff, allowedOps) {
             const adj3 = triple.b * scale, u3 = _geoUnit(triple.c * scale);
             const hyp4 = fixedHU((adj3 / Math.cos(th)), 1);
             return {
-                clue: `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Find the {{concept:hypotenuse}}, correct to 1 decimal place.`,
+                clue: rc(rng, [
+                    `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Find the {{concept:hypotenuse}}, correct to 1 decimal place.`,
+                    `A right-angled triangle has adjacent side $${adj3}$ ${u3} and an angle of $${angle2}$°. Calculate the {{concept:hypotenuse}}, correct to 1 decimal place.`,
+                ]),
                 answer: hyp4, answerDisplay: `${hyp4} ${u3}`,
                 worked: `$\\text{hyp} = \\frac{${adj3}}{\\cos(${angle2}°)} \\approx ${hyp4}$ ${u3}`,
             };
@@ -8270,6 +8279,12 @@ function genTrigonometry(rng, diff, allowedOps) {
             ['drone', `A drone flies at a height of $${height}$ m and spots a marker $${dist}$ m away on the ground. Find the {{concept:angle of depression}} from the drone to the marker.`],
             ['ramp', `A ramp rises $${height}$ m over a horizontal distance of $${dist}$ m. Find the angle the ramp makes with the ground.`],
             ['wire', `A guy wire supports a pole $${height}$ m tall. It is anchored $${dist}$ m from the base. Find the angle the wire makes with the ground.`],
+            ['ladder', `A ladder rests against a vertical wall. Its foot is $${dist}$ m from the wall, and its top is $${height}$ m up the wall. Calculate the angle between the ladder and the ground.`],
+            ['elevation', `Standing $${dist}$ m from the foot of a building, you look up at its top. The building is $${height}$ m tall. Calculate the {{concept:angle of elevation}} to the top.`],
+            ['depression', `A lookout is $${height}$ m above the sea. A boat is $${dist}$ m from the foot of the lookout tower. Find the {{concept:angle of depression}} from the lookout to the boat.`],
+            ['drone', `A drone hovers $${height}$ m above a field. A marker lies $${dist}$ m away along the ground. Calculate the {{concept:angle of depression}} from the drone to the marker.`],
+            ['ramp', `A skate ramp rises $${height}$ m across a horizontal base of $${dist}$ m. Find the angle of the ramp to the ground.`],
+            ['wire', `A tent pole is $${height}$ m tall. A rope is fixed to its top and pegged $${dist}$ m from its base. Find the angle between the rope and the ground.`],
         ];
         const [sceneKind, ph] = rc(rng, scenes);
         return {
