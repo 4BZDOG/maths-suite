@@ -8,7 +8,10 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions as generateRaw } from '../../generators/mathsQuestionGen.js';
+import { cueClues } from '../_helpers.mjs';
+// Clues are read through cueView (the cue markup is presentation only).
+const generateMathsQuestions = (opts) => cueClues(generateRaw(opts));
 import { EXAM_OPS } from '../../generators/exam/statistics.js';
 import { mulberry32 } from '../../generators/genUtils.js';
 

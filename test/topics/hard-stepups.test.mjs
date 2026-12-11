@@ -12,7 +12,10 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions as generateRaw } from '../../generators/mathsQuestionGen.js';
+import { cueClues } from '../_helpers.mjs';
+// Clue text is read through cueView (cue markup is presentation only).
+const generateMathsQuestions = (opts) => cueClues(generateRaw(opts));
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const MIN_CHECKED = 40;

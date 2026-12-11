@@ -465,11 +465,11 @@ function wagesEasy(rng) {
         const n = ri(rng, 25, 38), t = ri(rng, 2, 8);
         const pay = round(r * n + 1.5 * r * t, 2);
         const lead = rc(rng, [
-            `An employee is paid ${mon(r)} per hour. In a week they work $${n}$ normal hours and $${t}$ hours at *time-and-a-half*. Find the total pay.`,
-            `Find the gross pay for a week of $${n}$ ordinary hours and $${t}$ hours at *time-and-a-half*, with an hourly rate of ${mon(r)}.`,
-            `At ${mon(r)} per hour, a worker does $${n}$ hours at the normal rate and $${t}$ hours at *time-and-a-half*. What is the weekly pay?`,
-            `Calculate the pay for $${n}$ normal hours plus $${t}$ overtime hours paid at *time-and-a-half*, where the normal rate is ${mon(r)} per hour.`,
-            `${mon(r)} per hour is the ordinary rate. How much is earned for $${n}$ hours at that rate and $${t}$ hours at *time-and-a-half*?`,
+            `An employee is paid ${mon(r)} per hour. In a week they work $${n}$ normal hours and $${t}$ hours at {{concept:time-and-a-half}}. Find the total pay.`,
+            `Find the gross pay for a week of $${n}$ ordinary hours and $${t}$ hours at {{concept:time-and-a-half}}, with an hourly rate of ${mon(r)}.`,
+            `At ${mon(r)} per hour, a worker does $${n}$ hours at the normal rate and $${t}$ hours at {{concept:time-and-a-half}}. What is the weekly pay?`,
+            `Calculate the pay for $${n}$ normal hours plus $${t}$ overtime hours paid at {{concept:time-and-a-half}}, where the normal rate is ${mon(r)} per hour.`,
+            `${mon(r)} per hour is the ordinary rate. How much is earned for $${n}$ hours at that rate and $${t}$ hours at {{concept:time-and-a-half}}?`,
         ]);
         return {
             clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
@@ -501,10 +501,10 @@ function wagesRateFromPay(rng) {
     const eq = n + 1.5 * t;
     const P = round(r * eq, 2);
     const lead = rc(rng, [
-        `In a week an employee works $${n}$ normal hours and $${t}$ hours at *time-and-a-half*. The total pay for the week is ${mon(P)}. Find the normal hourly rate.`,
-        `A worker's total pay for a week is ${mon(P)}, from $${n}$ ordinary hours and $${t}$ hours at *time-and-a-half*. Calculate the ordinary rate per hour.`,
-        `Total weekly pay of ${mon(P)} comes from $${n}$ ordinary hours and $${t}$ hours at *time-and-a-half*. What is the normal rate per hour?`,
-        `Find the normal hourly rate for an employee who earned ${mon(P)} in a week with $${n}$ normal hours and $${t}$ hours at *time-and-a-half*.`,
+        `In a week an employee works $${n}$ normal hours and $${t}$ hours at {{concept:time-and-a-half}}. The total pay for the week is ${mon(P)}. Find the normal hourly rate.`,
+        `A worker's total pay for a week is ${mon(P)}, from $${n}$ ordinary hours and $${t}$ hours at {{concept:time-and-a-half}}. Calculate the ordinary rate per hour.`,
+        `Total weekly pay of ${mon(P)} comes from $${n}$ ordinary hours and $${t}$ hours at {{concept:time-and-a-half}}. What is the normal rate per hour?`,
+        `Find the normal hourly rate for an employee who earned ${mon(P)} in a week with $${n}$ normal hours and $${t}$ hours at {{concept:time-and-a-half}}.`,
     ]);
     return {
         clue: lead, answer: money(r), answerDisplay: `$${money(r)}`,
@@ -517,8 +517,8 @@ function wagesDoubleMC(rng) {
     const r = rc(rng, [20, 21.5, 24, 25.5, 27, 28.5, 30]);
     const h = ri(rng, 2, 6);
     const stem = rc(rng, [
-        `An employee is paid ${mon(r)} per hour. Which expression gives the pay for $${h}$ hours of work at *double time*?`,
-        `At ${mon(r)} per hour, which expression finds the pay for $${h}$ hours worked at *double time*?`,
+        `An employee is paid ${mon(r)} per hour. Which expression gives the pay for $${h}$ hours of work at {{concept:double time}}?`,
+        `At ${mon(r)} per hour, which expression finds the pay for $${h}$ hours worked at {{concept:double time}}?`,
     ]);
     const q = mcq(rng, stem, [
         `$\\$${grp(r)} \\times 2 \\times ${h}$`,
@@ -536,11 +536,11 @@ function wagesDoubleTime(rng) {
         const h = ri(rng, 2, 8);
         const pay = round(2 * r * h, 2);
         const lead = rc(rng, [
-            `An employee is paid ${mon(r)} per hour. Work on a public holiday is paid at *double time*. Find the pay for $${h}$ hours of holiday work.`,
-            `Hours worked on a public holiday are paid at *double time*. At ${mon(r)} per hour, find the pay for $${h}$ hours.`,
-            `A worker earning ${mon(r)} per hour is paid *double time* for $${h}$ hours on a holiday. Calculate the total pay for those hours.`,
-            `Find the pay for $${h}$ hours at *double time*, where the ordinary rate is ${mon(r)} per hour.`,
-            `${mon(r)} per hour is the ordinary rate. What is the pay for $${h}$ hours worked at *double time*?`,
+            `An employee is paid ${mon(r)} per hour. Work on a public holiday is paid at {{concept:double time}}. Find the pay for $${h}$ hours of holiday work.`,
+            `Hours worked on a public holiday are paid at {{concept:double time}}. At ${mon(r)} per hour, find the pay for $${h}$ hours.`,
+            `A worker earning ${mon(r)} per hour is paid {{concept:double time}} for $${h}$ hours on a holiday. Calculate the total pay for those hours.`,
+            `Find the pay for $${h}$ hours at {{concept:double time}}, where the ordinary rate is ${mon(r)} per hour.`,
+            `${mon(r)} per hour is the ordinary rate. What is the pay for $${h}$ hours worked at {{concept:double time}}?`,
         ]);
         return {
             clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
@@ -550,10 +550,10 @@ function wagesDoubleTime(rng) {
     const n = ri(rng, 30, 38), d = ri(rng, 2, 6);
     const pay = round(r * n + 2 * r * d, 2);
     const lead = rc(rng, [
-        `In a week an employee works $${n}$ normal hours and $${d}$ hours at *double time*. Normal pay is ${mon(r)} per hour. Find the total weekly pay.`,
+        `In a week an employee works $${n}$ normal hours and $${d}$ hours at {{concept:double time}}. Normal pay is ${mon(r)} per hour. Find the total weekly pay.`,
         `A worker with $${n}$ ordinary hours in a week, at ${mon(r)} per hour, is also paid double the rate for $${d}$ hours. Find the total weekly pay.`,
-        `This week: $${n}$ ordinary hours at ${mon(r)} per hour, and $${d}$ hours at *double time*. Find the total pay.`,
-        `Find the total weekly wage for $${n}$ normal hours and $${d}$ hours at *double time*, with a rate of ${mon(r)} per hour.`,
+        `This week: $${n}$ ordinary hours at ${mon(r)} per hour, and $${d}$ hours at {{concept:double time}}. Find the total pay.`,
+        `Find the total weekly wage for $${n}$ normal hours and $${d}$ hours at {{concept:double time}}, with a rate of ${mon(r)} per hour.`,
     ]);
     return {
         clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
@@ -577,7 +577,7 @@ function wagesTieredHours(rng) {
     const P = round(t1 + t2 + 2 * r * (H - 39), 2);
     const wholeH = Math.floor(H), mins = Math.round((H - wholeH) * 60);
     const lead = rc(rng, [
-        `A worker is paid ${mon(r)} per hour for the first $35$ hours in a week, *time-and-a-half* for the next $4$ hours and *double time* after that. The total pay for the week is ${mon(P)}. Find the total hours worked, as a decimal and in hours and minutes.`,
+        `A worker is paid ${mon(r)} per hour for the first $35$ hours in a week, {{concept:time-and-a-half}} for the next $4$ hours and {{concept:double time}} after that. The total pay for the week is ${mon(P)}. Find the total hours worked, as a decimal and in hours and minutes.`,
         `The rate is ${mon(r)} per hour for the first $35$ hours, $1.5$ times that rate for the next $4$ hours, and double the rate after $39$ hours. Weekly pay is ${mon(P)}. How many hours were worked? Give the answer as a decimal, then in hours and minutes.`,
     ]);
     return {
@@ -592,10 +592,10 @@ function wagesHard(rng) {
     const n = ri(rng, 30, 38), t = ri(rng, 2, 6), d = ri(rng, 2, 4);
     const pay = round(r * n + 1.5 * r * t + 2 * r * d, 2);
     const lead = rc(rng, [
-        `In a week an employee works $${n}$ normal hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*. The normal rate is ${mon(r)} per hour. Find the total weekly pay.`,
-        `A worker's normal rate is ${mon(r)} per hour. This week they worked $${n}$ ordinary hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*. Calculate the total pay.`,
-        `Find the total pay for a week of $${n}$ normal hours, $${t}$ hours at *time-and-a-half* and $${d}$ hours at *double time*, when the rate is ${mon(r)} per hour.`,
-        `Calculate the gross weekly wage: $${n}$ ordinary hours, $${t}$ overtime hours at *time-and-a-half* and $${d}$ holiday hours at *double time*, at ${mon(r)} per hour.`,
+        `In a week an employee works $${n}$ normal hours, $${t}$ hours at {{concept:time-and-a-half}} and $${d}$ hours at {{concept:double time}}. The normal rate is ${mon(r)} per hour. Find the total weekly pay.`,
+        `A worker's normal rate is ${mon(r)} per hour. This week they worked $${n}$ ordinary hours, $${t}$ hours at {{concept:time-and-a-half}} and $${d}$ hours at {{concept:double time}}. Calculate the total pay.`,
+        `Find the total pay for a week of $${n}$ normal hours, $${t}$ hours at {{concept:time-and-a-half}} and $${d}$ hours at {{concept:double time}}, when the rate is ${mon(r)} per hour.`,
+        `Calculate the gross weekly wage: $${n}$ ordinary hours, $${t}$ overtime hours at {{concept:time-and-a-half}} and $${d}$ holiday hours at {{concept:double time}}, at ${mon(r)} per hour.`,
     ]);
     return {
         clue: lead, answer: money(pay), answerDisplay: `$${money(pay)}`,
@@ -769,7 +769,7 @@ function simpleVariant(rng, diff) {
         const m = rc(rng, [3, 4, 6, 8, 9, 10, 15, 18, 20, 21, 30]);
         const I = round(P * r / 100 * m / 12, 2);
         const lead = rc(rng, [
-            `Find the *simple interest* earned on ${mon(P)} invested at $${r}\\%$ per annum for $${m}$ months.`,
+            `Find the {{concept:simple interest}} earned on ${mon(P)} invested at $${r}\\%$ per annum for $${m}$ months.`,
             `${mon(P)} is invested at $${r}\\%$ p.a. simple interest for $${m}$ months. Calculate the interest, to the nearest cent.`,
             `Determine the simple interest on ${mon(P)} at $${r}\\%$ per annum over a period of $${m}$ months.`,
             `A loan of ${mon(P)} earns simple interest at $${r}\\%$ per annum for $${m}$ months. What interest is earned?`,

@@ -775,7 +775,7 @@ function gstHard(rng, diff) {
     const cut = 11 * pick(rng, 5, 60);  // reduction, also GST-inclusive
     const marked = 11 * k + cut;
     return {
-        clue: `A ${item} is priced at $\\$${marked}$ including $10\\%$ GST. It is reduced by $\\$${cut}$ (including GST). Find the *pre-GST* sale price.`,
+        clue: `A ${item} is priced at $\\$${marked}$ including $10\\%$ GST. It is reduced by $\\$${cut}$ (including GST). Find the {{concept:pre-GST}} sale price.`,
         answer: String(10 * k), answerDisplay: `$\\$${10 * k}$`,
         worked: `Sale price $= \\$${marked} - \\$${cut} = \\$${11 * k}$ (including GST); pre-GST $= \\$${11 * k} \\div 1.1 = \\$${10 * k}$`,
     };

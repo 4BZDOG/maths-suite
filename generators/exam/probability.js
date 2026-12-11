@@ -507,14 +507,14 @@ function rfEasy(rng, diff) {
         const N = 100 * b, tally = `${ex.intro(T)}: ${ex.t}: $${s}$, ${ex.o}: $${o}$.`;
         if (rng() < 0.5) {
             const clue = rc(rng, [
-                `${tally} Find the *relative frequency* of "${ex.t}".`,
+                `${tally} Find the {{concept:relative frequency}} of "${ex.t}".`,
                 `${tally} Write the experimental probability of "${ex.t}" as a simplified fraction.`,
                 `${tally} What is the relative frequency of "${ex.t}"?`,
             ]);
             return { clue, answer: fr(s, T), answerDisplay: fr(s, T), worked: `Relative frequency $= ${rfEq(s, T)}$` };
         }
         const clue = rc(rng, [
-            `${tally} Based on these results, how many times would you *expect* "${ex.t}" in the next $${N}$ ${ex.unit}?`,
+            `${tally} Based on these results, how many times would you expect "${ex.t}" in the next $${N}$ ${ex.unit}?`,
             `${tally} Using the relative frequency, predict how many "${ex.t}" results you would expect in the next $${N}$ ${ex.unit}.`,
             `${tally} Using these results, how many "${ex.t}" would you expect in the next $${N}$ ${ex.unit}?`,
         ]);

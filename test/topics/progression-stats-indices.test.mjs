@@ -62,8 +62,8 @@ function checkBox(q, diff) {
         assert.ok(g.min < g.q1 && g.q1 < g.med && g.med < g.q3 && g.q3 < g.max, `${L}: not ordered`);
         const iqr = g.q3 - g.q1;
         if (/interquartile range/.test(c)) { assert.equal(a, iqr, L); return 'IQR'; }
-        if (/\*median\*/.test(c)) { assert.equal(a, g.med, L); return 'median'; }
-        if (/\*range\*/.test(c)) { assert.equal(a, g.max - g.min, L); return 'range'; }
+        if (/\*?median\*?/.test(c)) { assert.equal(a, g.med, L); return 'median'; }
+        if (/\*?range\*?/.test(c)) { assert.equal(a, g.max - g.min, L); return 'range'; }
         if (/upper quartile/.test(c)) { assert.equal(a, g.q3, L); return 'Q3'; }
         if (/lower quartile/.test(c)) { assert.equal(a, g.q1, L); return 'Q1'; }
         if (/upper outlier fence/.test(c)) { assert.equal(a, g.q3 + 1.5 * iqr, L); return 'fence-upper-plot'; }
@@ -85,12 +85,12 @@ function checkBox(q, diff) {
         assert.ok(approxEqual(U, a + 1.5 * (a - q1)), `${L}: fence does not match Q3 = ${a}`);
         return 'reverse';
     }
-    if (/Find the \*upper\* outlier fence/.test(c)) {
+    if (/Find the \*?upper\*? outlier fence/.test(c)) {
         const q3 = Number(c.match(/Q_3 = (\d+)\$/)[1]);
         assert.equal(a, q3 + 1.5 * (q3 - q1), L);
         return 'fence-upper';
     }
-    if (/Find the \*lower\* outlier fence/.test(c)) {
+    if (/Find the \*?lower\*? outlier fence/.test(c)) {
         const q3 = Number(c.match(/Q_3 = (\d+)\$/)[1]);
         assert.equal(a, q1 - 1.5 * (q3 - q1), L);
         return 'fence-lower';

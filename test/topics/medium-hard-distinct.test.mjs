@@ -24,6 +24,8 @@ const KNOWN_NUMBER = new Set([
 
 // Every other strand.
 const KNOWN_OTHER = new Set([
+    // Hard significant-figure prompts are worded like Medium (the old italic cue was the only difference). Tiering follow-up.
+    'Rounding/sig-figs',
 ]);
 
 const shape = (c) => c.replace(/-?\d+(\.\d+)?/g, '#');
