@@ -17,6 +17,7 @@ import { drawBlankWorkPage, LINE_PITCH_MM } from './pdfDrawBlank.js';
 import { drawPrimDiagramPDF } from './pdfPrims.js';
 import { preferredHeightMM } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
+import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
 import { spectrumLayout } from '../core/spectrum.js';
@@ -392,6 +393,7 @@ function _questionPageMetrics(ctx, pScale) {
         showOutcomeChips:   (cfg.psShowOutcomeChips && anyCodeVisible(cfg, 'worksheet')) || false,
         showOutcomesHeader: (cfg.psShowOutcomesHeader && anyCodeVisible(cfg, 'worksheet')) || false,
         capPages:           cfg.psCapPages || 0,
+        maxPerPage:         maxPerPage(cfg.questionDensity),   // 0 = no limit (compact)
         showDiagrams:       cfg.showDiagrams !== false,   // default true
         stage:              state.stage ?? 'Stage 4',
         DIAG_H:             30 * pScale,                  // allocated height (mm) per diagram
@@ -820,8 +822,10 @@ function _drawMetaRow(ctx, m, item, q, itemX, y) {
  * question numbers continuous down a column and then down the next — unlike
  * shortest-column balancing, which interleaves 1,3,5 / 2,4,6.
  *
- * `flow` carries { cy, col, colY, pagesUsed, pageStartY }. Returns false when
- * the page cap stops further questions, true when the item can be drawn.
+ * `flow` carries { cy, col, colY, pagesUsed, pageStartY, placedOnPage }.
+ * Standard density (m.maxPerPage) starts a new page once placedOnPage reaches
+ * the limit. Returns false when the page cap stops further questions, true when
+ * the item can be drawn.
  */
 function _placeItem(ctx, m, flow, itemH, exportId) {
     const { doc, drawWatermark, scale } = ctx;
@@ -839,7 +843,14 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
         flow.cy         = flow.pageStartY;
         flow.colY       = [flow.pageStartY, flow.pageStartY];
         flow.col        = 0;
+        flow.placedOnPage = 0;
     };
+
+    // Standard density: a page that already holds its maximum starts the next one.
+    if (m.maxPerPage > 0 && flow.placedOnPage >= m.maxPerPage) {
+        if (capPages > 0 && flow.pagesUsed >= capPages) return false;
+        breakToNewPage();
+    }
 
     if (cols === 2) {
         if (flow.colY[flow.col] + itemH > pageBottom) {
@@ -872,7 +883,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
     const { cols, colW, itemGap } = m;
 
     // Per-column Y trackers (2-column mode); cy tracks the single column / deepest extent.
-    const flow = { cy: startY, col: 0, colY: [startY, startY], pagesUsed: 1, pageStartY: startY, onNewPage };
+    const flow = { cy: startY, col: 0, colY: [startY, startY], pagesUsed: 1, pageStartY: startY, onNewPage, placedOnPage: 0 };
 
     const strip = _drawOutcomesStrip(ctx, m, flow.cy);
     if (strip > 0) {
@@ -893,6 +904,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
             overflowCount = questions.length - i;
             break;
         }
+        flow.placedOnPage++;
 
         const itemX = flow.col === 0 ? MARGIN : MARGIN + colW + 8;
         const drawY = cols === 2 ? flow.colY[flow.col] : flow.cy;

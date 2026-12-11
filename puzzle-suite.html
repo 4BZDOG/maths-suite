@@ -336,6 +336,12 @@
                             <option value="2" selected>2 Columns</option>
                         </select>
                         <hr class="form-divider">
+                        <label class="field-label" for="psDensity"><i class="fas fa-table-cells field-icon"></i>Questions per page</label>
+                        <select id="psDensity" aria-label="Questions per page" onchange="renderActivePage(); saveState();">
+                            <option value="compact" selected>Compact: as many as fit</option>
+                            <option value="standard">Standard: up to 6 per page</option>
+                        </select>
+                        <hr class="form-divider">
                         <div class="toggle-row"><label title="Show shape diagrams for geometry questions (triangles, rectangles, circles) with labelled measurements"><i class="fas fa-shapes toggle-icon"></i>Show Diagrams</label><label class="switch"><input
                                     type="checkbox" id="psShowDiagrams" checked onchange="renderActivePage(); syncQuickDiagramsFromState(); saveState();"><span
                                     class="slider-switch"></span></label></div>

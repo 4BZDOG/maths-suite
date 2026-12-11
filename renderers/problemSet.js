@@ -5,6 +5,7 @@ import { getQuestionOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '..
 import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
+import { maxPerPage } from '../core/density.js';
 
 const TOPIC_COLOURS = {
     'Number': '#3b82f6', 'Algebra': '#8b5cf6', 'Geometry': '#10b981',
@@ -141,12 +142,29 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
 
     // Cap-to-N-pages: hide items that overflow the specific page container amount
     if (capPages > 0) {
-        const visibleCount = _capToPages(container, questions.length, capPages);
+        let visibleCount = _capToPages(container, questions.length, capPages);
+        // Standard density: no more than the per-page maximum on each page.
+        const limit = maxPerPage(settings.questionDensity) * capPages;
+        if (limit > 0 && visibleCount > limit) visibleCount = _hideBeyond(container, limit);
         const scoreSep = container.querySelector('.problem-score-sep');
         if (scoreSep) scoreSep.innerHTML = `/ <strong>${visibleCount}</strong>`;
         return visibleCount;
     }
     return questions.length;
+}
+
+/**
+ * Hide the questions past the first `limit` that are still showing, from the
+ * end, so the numbering stays contiguous. Returns how many remain shown.
+ */
+function _hideBeyond(container, limit) {
+    let shown = 0;
+    container.querySelectorAll('.problem-item').forEach(item => {
+        if (item.style.display === 'none') return;
+        if (shown < limit) shown++;
+        else item.style.display = 'none';
+    });
+    return shown;
 }
 
 /**

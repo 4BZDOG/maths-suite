@@ -147,7 +147,9 @@ maths-suite/
 `psShowOutcomesHeader`, `psShowOutcomeChips`, `keyShowWorked`, `showFormulaSheet`,
 `showFormulas` (per-group `{easy,medium,hard}` map), `opts`
 (`{easy,medium,hard,key}` page enable), `pageOrder`, `wmOpacity`, `sidebarWidth`,
-`exportCount`, `previewSeed`. When adding one, update both `syncSettingsFromDOM()`
+`exportCount`, `previewSeed`, `questionDensity` (`'compact'` = as many as fit, the default;
+`'standard'` = at most 6 per page, `core/density.js`, shared by the preview and the PDF).
+When adding one, update both `syncSettingsFromDOM()`
 and `applyStateToDOM()` (see "Adding a New Setting").
 
 ### Shared app shell (`DESIGN.md`)

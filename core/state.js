@@ -88,6 +88,7 @@ export const state = {
         scales:          { easy: 1, medium: 1, hard: 1, key: 1 },
         titleScale:      1,
         paperSize:       'a4',
+        questionDensity: 'compact', // 'compact' (as many as fit) | 'standard' (max 6 per page), core/density.js
         blankPageMode:   'off',   // 'off' | 'odd' (pad odd sets) | 'always' — back-to-back printing
         blankPageEmpty:  false,   // true → duplex padding pages carry no "intentionally left blank" line
         showAnswerKey:   true,
@@ -185,6 +186,7 @@ export function syncSettingsFromDOM() {
     s.showFormulaSheet      = getChk('showFormulaSheet',       s.showFormulaSheet);
     s.showDiagrams          = getChk('psShowDiagrams',         s.showDiagrams);
     s.cols                  = parseInt(getVal('psCols', s.cols), 10);
+    s.questionDensity       = getVal('psDensity', s.questionDensity);
     s.wmOpacity      = parseFloat(
         document.documentElement.style.getPropertyValue('--wm-opacity') || s.wmOpacity
     );
@@ -384,6 +386,7 @@ export function applyStateToDOM(s) {
     setChk('showFormulaSheet',      cfg.showFormulaSheet);
     setChk('psShowDiagrams',        cfg.showDiagrams);
     setVal('psCols',                cfg.cols);
+    setVal('psDensity',             cfg.questionDensity || 'compact');
 
     if (cfg.wmOpacity !== undefined) {
         document.documentElement.style.setProperty('--wm-opacity', cfg.wmOpacity);
