@@ -331,25 +331,45 @@ function _genLinearModels(rng, diff) {
     const rateWork = `$${C2} - ${C1} = ${C2 - C1}$, so the rate is $${C2 - C1} \\div ${t2 - t1} = ${r}$`;
     const feeWork = `$${C1} - ${r} \\times ${t1} = ${F}$`;
     if (k < 0.25) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee?`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the flat fee charged by the bike hire.`]),
+            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the flat fee charged by the bike hire.`,
+            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee, the amount charged regardless of the number of hours?`,
+            `A bike can be hired for $\\$${C1}$ over $${t1}$ hours or $\\$${C2}$ over $${t2}$ hours. Find the flat fee that is always charged.`,
+            `A hire company charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What flat fee does it add to every hire?`,
+            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Work out the flat fee part of the charge.`]),
         answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
     if (k < 0.5) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate?`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged.`]),
+            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged.`,
+            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate, the cost of one extra hour?`,
+            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Work out the hourly rate: how much does each additional hour add?`,
+            `A bike hire firm charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Calculate the hourly rate.`,
+            `Hiring a bike costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged for each hour.`]),
         answer: String(r), answerDisplay: `$\\$${r}$ per hour`, worked: rateWork };
     if (k < 0.65) return { clue: rc(rng, [`A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee.`,
-            `A plumber charges $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. Find the call-out fee.`]),
+            `A plumber charges $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. Find the call-out fee.`,
+            `A plumber's call costs $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. What is the call-out fee, the charge before any hourly work?`,
+            `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee that does not depend on the hours worked.`,
+            `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the call-out charge?`,
+            `A plumber's bill is $\\$${C1}$ for $${t1}$ hours of work and $\\$${C2}$ for $${t2}$ hours of work. Find the call-out fee.`]),
         answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
     if (k < 0.8) {
         // Realistic fares: flagfall $3–$9, $2–$4 per km.
         const Ft = ri(rng, 3, 9), rt = ri(rng, 2, 4);
         const d1 = t1 * 5, d2 = t2 * 5, d3 = ri(rng, 6, 30);
         return { clue: rc(rng, [`A taxi fare is $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the fare for a $${d3}$ km trip.`,
-                `A taxi charges $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What would a $${d3}$ km trip cost?`]),
+                `A taxi charges $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What would a $${d3}$ km trip cost?`,
+                `A taxi costs $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the cost of a $${d3}$ km trip.`,
+                `For taxi trips, a $${d1}$ km trip costs $\\$${Ft + rt * d1}$ and a $${d2}$ km trip costs $\\$${Ft + rt * d2}$. How much would a $${d3}$ km trip cost?`,
+                `Taxi fares are $\\$${Ft + rt * d1}$ for $${d1}$ km and $\\$${Ft + rt * d2}$ for $${d2}$ km. Find the fare for a $${d3}$ km journey.`,
+                `A taxi company quotes $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What should a $${d3}$ km trip cost?`]),
             answer: String(Ft + rt * d3), answerDisplay: `$\\$${Ft + rt * d3}$`,
             worked: `$${Ft + rt * d2} - ${Ft + rt * d1} = ${rt * (d2 - d1)}$, so the rate is $${rt * (d2 - d1)} \\div ${d2 - d1} = ${rt}$ per km. Then $${Ft} + ${rt} \\times ${d3} = ${Ft + rt * d3}$` };
     }
     return { clue: rc(rng, [`A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the monthly fee?`,
-        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Find the monthly fee.`]),
+        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Find the monthly fee.`,
+        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the cost of one month?`,
+        `Gym membership costs $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Calculate the monthly fee.`,
+        `A gym's total charge is $\\$${C1}$ after $${t1}$ months and $\\$${C2}$ after $${t2}$ months. How much does each month cost?`,
+        `Over $${t1}$ months a gym membership costs $\\$${C1}$, and over $${t2}$ months it costs $\\$${C2}$. Find the monthly fee.`]),
         answer: String(r), answerDisplay: `$\\$${r}$ per month`, worked: rateWork };
 }
 

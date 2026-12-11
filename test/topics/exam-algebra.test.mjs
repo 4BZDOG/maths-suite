@@ -217,27 +217,20 @@ const VERIFY = {
             || clue.match(/gym charges a joining fee of \$\\\$(\d+)\$ and then \$\\\$(\d+)\$ for each month\. Find the total cost after \$(\d+)\$ months/))) {
             return near(n, Number(m[1]) + Number(m[2]) * Number(m[3])) ? null : 'gym total';
         }
-        if ((m = clue.match(/costs \$\\\$(\d+)\$ for \$(\d+)\$ hours and \$\\\$(\d+)\$ for \$(\d+)\$ hours\. (?:What is the|Find the) (flat fee|hourly rate)/))) {
-            const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
-            const r = (C2 - C1) / (t2 - t1), F = C1 - r * t1;
-            const want = m[5] === 'flat fee' ? F : r;
-            return near(n, want) ? null : `hire ${m[5]} ${ans}`;
-        }
-        if ((m = clue.match(/plumber charges \$\\\$(\d+)\$ for \$(\d+)\$ hours and \$\\\$(\d+)\$ for \$(\d+)\$ hours\. Find the call-out fee/)
-            || clue.match(/plumber charges \$\\\$(\d+)\$ for an? \$(\d+)\$-hour job and \$\\\$(\d+)\$ for an? \$(\d+)\$-hour job\. Find the call-out fee/))) {
-            const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
-            const r = (C2 - C1) / (t2 - t1);
-            return near(n, C1 - r * t1) ? null : 'call-out fee';
-        }
-        if ((m = clue.match(/taxi fare is \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip and \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip\. Find the fare for an? \$(\d+)\$ km trip/)
-            || clue.match(/taxi charges \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip and \$\\\$(\d+)\$ for an? \$(\d+)\$ km trip\. What would an? \$(\d+)\$ km trip cost\?/))) {
-            const C1 = Number(m[1]), d1 = Number(m[2]), C2 = Number(m[3]), d2 = Number(m[4]), d3 = Number(m[5]);
+        // Hard two-charge wordings (bike hire, plumber, gym, taxi): read the two charges (\$N) and the sizes
+        // they are for ($N$), then take the asked quantity from the words the clue uses for it.
+        const amts = [...clue.matchAll(/\\\$(\d+)\$/g)].map(x => Number(x[1]));
+        const szs = [...clue.matchAll(/(?<!\\)\$(\d+)\$/g)].map(x => Number(x[1]));
+        if (amts.length === 2 && szs.length === 3) {
+            const [C1, C2] = amts, [d1, d2, d3] = szs;
             const r = (C2 - C1) / (d2 - d1), F = C1 - r * d1;
-            return near(n, F + r * d3) ? null : 'taxi fare';
+            return near(n, F + r * d3) ? null : `taxi fare ${ans}`;
         }
-        if ((m = clue.match(/gym charges \$\\\$(\d+)\$ for \$(\d+)\$ months and \$\\\$(\d+)\$ for \$(\d+)\$ months\. (?:What is the|Find the) monthly fee/))) {
-            const C1 = Number(m[1]), t1 = Number(m[2]), C2 = Number(m[3]), t2 = Number(m[4]);
-            return near(n, (C2 - C1) / (t2 - t1)) ? null : 'monthly fee';
+        if (amts.length === 2 && szs.length === 2) {
+            const [C1, C2] = amts, [t1, t2] = szs;
+            const r = (C2 - C1) / (t2 - t1), F = C1 - r * t1;
+            const feeAsked = /flat|call-out|regardless|always charged|does not depend/.test(clue);
+            return near(n, feeAsked ? F : r) ? null : `two-charge ${feeAsked ? 'fee' : 'rate'} ${ans}`;
         }
         // Linear models in context, Easy: substitute a decimal price into s = A - Bd.
         // Medium MC: why d = d0 is not practical, the one option with the negative stall count.

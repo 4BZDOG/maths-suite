@@ -429,39 +429,62 @@ function areaUnits(rng, diff) {
             `How many mm² make up $${v}$ cm²?`,
             `A stamp has an area of $${v}$ cm². What is this area in mm²?`,
             `A label covers $${v}$ cm². Express its area in mm².`,
+            `A card has an area of $${v}$ cm². How many mm² is that?`,
+            `Give the area of $${v}$ cm² in mm².`,
+            `How many square millimetres is $${v}$ cm²?`,
+            `What is $${v}$ cm² in square millimetres?`,
         ]);
         return { clue: mmClue, answer: String(out), answerDisplay: `$${out}\\text{ mm}^2$`,
             worked: `$${v} \\times 100 = ${out}$` };
     }
     if (diff === 'Medium') {
+        // Four conversions, six wordings each: enough distinct templates to fill a band without a repeat.
         const r = rng();
-        if (r < 0.2) {
+        if (r < 0.25) {
             const v = ri(rng, 2, 9), out = v * 10000;
-            return { clue: `Convert $${v}$ ha to m².`, answer: String(out), answerDisplay: `$${grp(out)}\\text{ m}^2$`,
-                worked: `$1\\text{ ha} = 10\\,000\\text{ m}^2$, so $${v} \\times 10\\,000 = ${grp(out)}$` };
-        }
-        if (r < 0.35) {
-            const v = ri(rng, 2, 9), out = v * 10000;
-            return { clue: `How many m² are in $${v}$ ha?`, answer: String(out), answerDisplay: `$${grp(out)}\\text{ m}^2$`,
+            return { clue: rc(rng, [
+                `Convert $${v}$ ha to m².`,
+                `How many m² are in $${v}$ ha?`,
+                `Change $${v}$ hectares into square metres.`,
+                `A paddock is $${v}$ ha. What is its area in m²?`,
+                `Express $${v}$ ha in square metres.`,
+                `How many square metres make up $${v}$ ha?`,
+            ]), answer: String(out), answerDisplay: `$${grp(out)}\\text{ m}^2$`,
                 worked: `$1\\text{ ha} = 10\\,000\\text{ m}^2$, so $${v} \\times 10\\,000 = ${grp(out)}$` };
         }
         if (r < 0.5) {
             const v = ri(rng, 2, 9), m2 = v * 10000;
-            return { clue: `Convert $${grp(m2)}\\text{ m}^2$ to hectares.`, answer: String(v), answerDisplay: `$${v}\\text{ ha}$`,
+            return { clue: rc(rng, [
+                `Convert $${grp(m2)}\\text{ m}^2$ to hectares.`,
+                `How many hectares are in $${grp(m2)}$ m²?`,
+                `Change $${grp(m2)}$ m² into hectares.`,
+                `A farm covers $${grp(m2)}$ m². What is its area in hectares?`,
+                `Express $${grp(m2)}$ square metres in hectares.`,
+                `How many ha make up $${grp(m2)}$ m²?`,
+            ]), answer: String(v), answerDisplay: `$${v}\\text{ ha}$`,
                 worked: `$${grp(m2)} \\div 10\\,000 = ${v}$ ha` };
         }
-        if (r < 0.65) {
-            const v = ri(rng, 2, 9), m2 = v * 10000;
-            return { clue: `How many hectares are in $${grp(m2)}$ m²?`, answer: String(v), answerDisplay: `$${v}\\text{ ha}$`,
-                worked: `$${grp(m2)} \\div 10\\,000 = ${v}$ ha` };
-        }
-        if (r < 0.8) {
+        if (r < 0.75) {
             const v = ri(rng, 2, 9), out = v * 1000000;
-            return { clue: `Convert $${v}$ km² to m².`, answer: String(out), answerDisplay: `$${grp(out)}\\text{ m}^2$`,
+            return { clue: rc(rng, [
+                `Convert $${v}$ km² to m².`,
+                `How many m² are in $${v}$ km²?`,
+                `Change $${v}$ square kilometres into m².`,
+                `A park is $${v}$ km². What is its area in m²?`,
+                `Express $${v}$ km² in square metres.`,
+                `How many square metres make up $${v}$ km²?`,
+            ]), answer: String(out), answerDisplay: `$${grp(out)}\\text{ m}^2$`,
                 worked: `$1\\text{ km}^2 = 1\\,000\\,000\\text{ m}^2$, so $${v} \\times 1\\,000\\,000 = ${grp(out)}$` };
         }
         const v = ri(rng, 2, 9), out = v * 100;
-        return { clue: `Convert $${v}$ km² to hectares.`, answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
+        return { clue: rc(rng, [
+            `Convert $${v}$ km² to hectares.`,
+            `How many hectares are in $${v}$ km²?`,
+            `Change $${v}$ square kilometres into hectares.`,
+            `A reserve is $${v}$ km². What is its area in hectares?`,
+            `Express $${v}$ km² in hectares.`,
+            `How many ha make up $${v}$ km²?`,
+        ]), answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
             worked: `$1\\text{ km}^2 = 100\\text{ ha}$, so $${v} \\times 100 = ${out}$` };
     }
     // Hard: every question needs two steps (a unit change and a product, a sum of areas converted,
@@ -475,6 +498,9 @@ function areaUnits(rng, diff) {
             `A rectangular floor is $${L}$ m by $${W}$ cm. Find its area in m².`,
             `A rectangular rug measures $${L}$ m by $${W}$ cm. Calculate its area in m².`,
             `A rectangular sign is $${L}$ m long and $${W}$ cm wide. What is its area in m²?`,
+            `A rectangular carpet is $${L}$ m long and $${W}$ cm wide. Work out its area in m².`,
+            `A shed floor measures $${L}$ m by $${W}$ cm. What is its area, in square metres?`,
+            `The floor of a room is $${L}$ m by $${W}$ cm. Find the area in m².`,
         ]);
         return { clue, answer: String(out), answerDisplay: `$${out}\\text{ m}^2$`,
             worked: `$${W}$ cm $= ${W / 100}$ m, so $${L} \\times ${W / 100} = ${out}$ m²` };
@@ -488,6 +514,9 @@ function areaUnits(rng, diff) {
             `A rectangular paddock is $${km}$ km long and $${m}$ m wide. Find its area in hectares.`,
             `A rectangular field measures $${km}$ km by $${m}$ m. Calculate its area in hectares.`,
             `A paddock is $${km}$ km long and $${m}$ m wide. What is its area, in hectares?`,
+            `Find the area, in hectares, of a rectangular paddock $${km}$ km by $${m}$ m.`,
+            `A farmer's rectangular paddock is $${km}$ km long and $${m}$ m wide. How many hectares does it cover?`,
+            `Work out how many hectares a rectangular paddock covers if it measures $${km}$ km by $${m}$ m.`,
         ]);
         return { clue, answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
             worked: `$${km}$ km $= ${grp(mLong)}$ m, so $${grp(mLong)} \\times ${m} = ${grp(area)}$ m², and $${grp(area)} \\div 10\\,000 = ${out}$ ha` };
@@ -500,6 +529,9 @@ function areaUnits(rng, diff) {
             `A square paddock has an area of $${ha}$ ha. Find the length of one side in metres.`,
             `A square block of land covers $${ha}$ ha. Find the length of one side, in metres.`,
             `The area of a square paddock is $${ha}$ ha. How long is each side, in metres?`,
+            `The area of a square lot is $${ha}$ ha. What is the length of each side, in metres?`,
+            `A square paddock covers $${ha}$ ha. Calculate the length of its side in metres.`,
+            `Find the side length, in metres, of a square paddock with an area of $${ha}$ ha.`,
         ]);
         return { clue, answer: String(side), answerDisplay: `$${side}\\text{ m}$`,
             worked: `$${ha} \\times 10\\,000 = ${grp(side * side)}$ m², and $\\sqrt{${grp(side * side)}} = ${side}$ m` };
@@ -512,6 +544,9 @@ function areaUnits(rng, diff) {
             `A floor is covered with $${n}$ tiles, each $${a}$ cm by $${b}$ cm. What is the total area of the tiles in m²?`,
             `A wall is covered with $${n}$ tiles, each measuring $${a}$ cm by $${b}$ cm. Find their total area in m².`,
             `$${n}$ tiles, each $${a}$ cm by $${b}$ cm, are laid on a floor. Calculate their total area in m².`,
+            `A kitchen floor is covered with $${n}$ rectangular tiles, each $${a}$ cm by $${b}$ cm. Find the total area in m².`,
+            `Each of $${n}$ tiles measures $${a}$ cm by $${b}$ cm. What is their combined area in m²?`,
+            `A bathroom wall needs $${n}$ tiles, each $${a}$ cm by $${b}$ cm. Calculate the total area covered, in m².`,
         ]);
         return { clue, answer: String(out), answerDisplay: `$${out}\\text{ m}^2$`,
             worked: `One tile is $${a} \\times ${b} = ${tile}$ cm², so $${n} \\times ${tile} = ${grp(total)}$ cm² $= ${out}$ m²` };
@@ -522,6 +557,10 @@ function areaUnits(rng, diff) {
     const clue = rc(rng, [
         `A square block of land has sides of $${sideKm}$ km. Find its area in hectares.`,
         `Each side of a square farm is $${sideKm}$ km long. Calculate its area in hectares.`,
+        `A square reserve has sides of $${sideKm}$ km. What is its area in hectares?`,
+        `The sides of a square park are each $${sideKm}$ km. Find the area in hectares.`,
+        `A square paddock is $${sideKm}$ km along each side. Calculate its area in hectares.`,
+        `Each side of a square block measures $${sideKm}$ km. Work out its area in ha.`,
     ]);
     return { clue, answer: String(out), answerDisplay: `$${out}\\text{ ha}$`,
         worked: `$${sideKm}^2 = ${round(sideKm * sideKm, 4)}$ km², and $1$ km² $= 100$ ha, so $${out}$ ha` };
