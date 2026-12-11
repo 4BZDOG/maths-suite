@@ -1924,12 +1924,16 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
         const { n: _dn, d: _dd } = simplify(n1 * d2, d1 * n2);
         const _inlineDiv = _dd === 1 ? String(_dn) : `\\frac{${_dn}}{${_dd}}`;
         if (rng() < 0.2) {
-            const wp = rc(rng, [
-                `A rope $\\frac{${n1}}{${d1}}$ m long is cut into pieces of $\\frac{${n2}}{${d2}}$ m. How many pieces?`,
-                `How many $\\frac{${n2}}{${d2}}$ L servings can be poured from $\\frac{${n1}}{${d1}}$ L?`,
-                `A shelf $\\frac{${n1}}{${d1}}$ m wide holds books $\\frac{${n2}}{${d2}}$ m thick. How many books fit?`,
-            ]);
-            return { clue: wp, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
+            // Whole pieces only: a rope cut into pieces gives a whole number of pieces, so the
+            // answer is the whole part of the quotient (3/5 ÷ 1/4 = 12/5 gives 2 full pieces).
+            const num = n1 * d2, den = d1 * n2, whole = Math.floor(num / den);
+            if (whole >= 1) {
+                const rn = num - whole * den, g = gcd(rn, den) || 1;
+                const mixed = rn === 0 ? `${whole}` : `${whole}\\frac{${rn / g}}{${den / g}}`;
+                return { clue: `A rope $\\frac{${n1}}{${d1}}$ m long is cut into full pieces of $\\frac{${n2}}{${d2}}$ m. How many full pieces can be cut?`,
+                    answer: String(whole),
+                    worked: `$\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}} = \\frac{${num}}{${den}} = ${mixed}$, so ${whole} full ${whole === 1 ? 'piece' : 'pieces'}` };
+            }
         }
         const ph = rc(rng, [
             `${calcVerb} $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$`,

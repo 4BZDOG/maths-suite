@@ -88,6 +88,9 @@ test('worked solutions are self-consistent (stated result matches answer & arith
             for (let seed = 1; seed <= 120; seed++) {
                 const qs = gen({ topic, difficulty: diff, count: 8, seed });
                 for (const q of qs) {
+                    // The whole-piece rope shows a mixed number, which this parser does not read.
+                    // answer-recompute.test.mjs checks its answer as the whole part of the quotient.
+                    if (/full pieces/.test(q.clue)) continue;
                     const w = parseWorked(q.worked);
                     if (!w) continue;
                     const ans = Number(q.answer);
