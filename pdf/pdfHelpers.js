@@ -439,28 +439,29 @@ function _parseLatex(s) {
         .replace(/\\\$/g,     '$')   // \$ → literal dollar sign
         .replace(/\\%/g,      '%')   // \% → literal percent sign
         // Common symbols
-        .replace(/\\times/g,  '×')
+        // Keep a space either side of ×: "3\\times 3^x" prints "3 × 3ˣ", not "3× 3ˣ".
+        .replace(/(\S)\s*\\times\s*(?=\S)/g, '$1 × ')
         .replace(/\\div/g,    '÷')
         .replace(/\\pm/g,     '±')
         .replace(/\\approx/g, '≈')
-        .replace(/\\neq?\b/g,  '≠')
-        .replace(/\\leq?\b/g,  '≤')
-        .replace(/\\geq?\b/g,  '≥')
+        .replace(/\\neq?(?![A-Za-z])/g,  '≠')
+        .replace(/\\leq?(?![A-Za-z])/g,  '≤')
+        .replace(/\\geq?(?![A-Za-z])/g,  '≥')
         // Arrows, set symbols, relations and dots used in worked solutions
-        .replace(/\\(?:Long)?[Rr]ightarrow\b|\\implies\b/g, (m) => (/R|implies/.test(m) ? '⇒' : '→'))
-        .replace(/\\to\b/g,       '→')
-        .replace(/\\cup\b/g,      '∪')
-        .replace(/\\cap\b/g,      '∩')
-        .replace(/\\propto\b/g,   '∝')
-        .replace(/\\(?:l|c)?dots\b/g, '…')
-        .replace(/\\cdot\b/g,     '·')
-        .replace(/\\sigma\b/g,    'σ')
-        .replace(/\\Sigma\b|\\sum\b/g, 'Σ')
-        .replace(/\\mu\b/g,       'µ')
-        .replace(/\\ell\b/g,      'l')
-        .replace(/\\deg\b/g,      '°')
+        .replace(/\\(?:Long)?[Rr]ightarrow(?![A-Za-z])|\\implies(?![A-Za-z])/g, (m) => (/R|implies/.test(m) ? '⇒' : '→'))
+        .replace(/\\to(?![A-Za-z])/g,       '→')
+        .replace(/\\cup(?![A-Za-z])/g,      '∪')
+        .replace(/\\cap(?![A-Za-z])/g,      '∩')
+        .replace(/\\propto(?![A-Za-z])/g,   '∝')
+        .replace(/\\(?:l|c)?dots(?![A-Za-z])/g, '…')
+        .replace(/\\cdot(?![A-Za-z])/g,     '·')
+        .replace(/\\sigma(?![A-Za-z])/g,    'σ')
+        .replace(/\\Sigma(?![A-Za-z])|\\sum(?![A-Za-z])/g, 'Σ')
+        .replace(/\\mu(?![A-Za-z])/g,       'µ')
+        .replace(/\\ell(?![A-Za-z])/g,      'l')
+        .replace(/\\deg(?![A-Za-z])/g,      '°')
         // LaTeX spacing commands: \; \, \: \! \quad \qquad — spaces, never literal text
-        .replace(/\\(?:q?quad)\b/g, ' ')
+        .replace(/\\(?:q?quad)(?![A-Za-z])/g, ' ')
         .replace(/\\[;:, ]/g,      ' ')
         .replace(/\\!/g,           '')
         .replace(/\\pi/g,     'π')
@@ -492,9 +493,10 @@ function _parseLatex(s) {
         // handled before the plain \sqrt{x} rule below — otherwise the [n] index
         // is left behind and the catch-all \command strip turns "\sqrt[3]{216}"
         // into "[3]216".
-        .replace(/\\sqrt\s*\[([^\]]+)\]\s*\{([^}]+)\}/g, (_, idx, x) => _toSuperscript(idx) + '√' + _rad(x))
+        .replace(/\\sqrt\s*\[([^\]]+)\]\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g, (_, idx, x) => _toSuperscript(idx) + '√' + _rad(x))
         // Square root: \sqrt{8} → √8, \sqrt{x + 1} → √(x + 1)
-        .replace(/\\sqrt\{([^}]+)\}/g, (_, x) => '√' + _rad(x))
+        // The radicand may hold one level of braces (\sqrt{(\tfrac{D}{2})^2 + F}), as \frac does below.
+        .replace(/\\sqrt\{((?:[^{}]|\{[^{}]*\})*)\}/g, (_, x) => '√' + _rad(x))
         .replace(/\\sqrt\s+(\S+)/g,    '√$1')
         // Mixed numbers: "2\frac{2}{63}" must keep a gap between the whole number
         // and the numerator, or the \frac rule below collapses it to "22/63" and
@@ -502,6 +504,13 @@ function _parseLatex(s) {
         // *before* the \frac rule so both clues ("Evaluate 3 8/9 - 1 6/7") and
         // answers ("2 2/63") read correctly.
         .replace(/(\d)\s*\\frac(\s*\{)/g, '$1 \\frac$2')
+        // A log base takes a whole fraction as its argument: \log_3\frac{x}{x - 16}
+        // is log3(x/(x - 16)), not log3x/(x - 16).
+        .replace(/(\\log_(?:\{[^{}]+\}|\w))\s*\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, lg, n, d) => `${lg}\\left(\\frac{${n}}{${d}}\\right)`)
+        // Innermost fractions first, so a fraction inside another one
+        // (\dfrac{\log\left(\frac{78}{5}\right)}{\log 10}) is flattened too. The outer
+        // rule below takes one level of braces and would leave the inner one raw.
+        .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, n, d) => _fracFlat(n, d))
         // Fractions: \frac{a}{b} → a/b. The numerator/denominator may themselves
         // contain a braced group (an exponent, e.g. \frac{d^{8}}{d^{5}}), so the
         // capture must allow one level of nesting — a plain [^}]+ stops at the
@@ -519,7 +528,7 @@ function _parseLatex(s) {
         .replace(/\\log_\{([^{}]+)\}/g, (_, b) => `log_(${b})`)
         .replace(/\\log_(\w)/g, (_, b) => `log_(${b})`)
         .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^[A-Za-z0-9]{1,2}$/.test(t) ? t : `(${t})`))
-        .replace(/([A-Za-z0-9)])_([A-Za-z0-9])/g, '$1$2')
+        .replace(/([A-Za-z0-9)σµ])_([A-Za-z0-9])/g, '$1$2')
         // Trig functions: keep as-is but remove backslash
         .replace(/\\sin/g, 'sin')
         .replace(/\\cos/g, 'cos')

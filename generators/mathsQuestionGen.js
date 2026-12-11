@@ -2531,6 +2531,8 @@ const _pointStr = (x, y) => `(${x},${y})`;
 //   Hard   — a ≠ 1 (form a(x + p)² + q, or solve), or monic with surd roots
 function _genCompleteSquare(rng, diff) {
     const sgn = (k) => `${k < 0 ? '-' : '+'} ${Math.abs(k)}`;
+    // A zero constant is left out of a working line ("2(x - 2)^2 - 8", not "+ 0").
+    const cTerm = (k) => (k === 0 ? '' : ` ${sgn(k)}`);
     const nz = (lo, hi) => ri(rng, lo, hi) * (rng() < 0.5 ? 1 : -1);
     const sqForm = (a, p, q) => `${a === 1 ? '' : a}(x ${sgn(p)})^2 ${sgn(q)}`;
     const sqAns = (a, p, q) => `${a === 1 ? '' : a}(x${p < 0 ? '-' : '+'}${Math.abs(p)})^2${q < 0 ? '-' : '+'}${Math.abs(q)}`;
@@ -2569,7 +2571,7 @@ function _genCompleteSquare(rng, diff) {
                 clue: `Write $${polyStr([[1, 'x^2'], [b, 'x'], [c, '']])}$ in the form $(x + p)^2 + q$.`,
                 answer: sqAns(1, p, q),
                 answerDisplay: `$${sqForm(1, p, q)}$`,
-                worked: `$x^2 ${sgn(b)}x ${sgn(c)} = (x ${sgn(p)})^2 - ${p * p} ${sgn(c)} = ${sqForm(1, p, q)}$`,
+                worked: `$x^2 ${sgn(b)}x ${cTerm(c)} = (x ${sgn(p)})^2 - ${p * p} ${cTerm(c)} = ${sqForm(1, p, q)}$`,
             };
         }
         // solve by completing the square, integer roots (b even)
@@ -2581,7 +2583,7 @@ function _genCompleteSquare(rng, diff) {
             clue: `Solve by completing the square:\n$${polyStr([[1, 'x^2'], [b, 'x'], [c, '']])} = 0$`,
             answer: `x=${r1},${r2}`,
             answerDisplay: `$x = ${r1}$ or $x = ${r2}$`,
-            worked: `$(x ${sgn(p)})^2 = ${p * p} ${sgn(-c)} = ${k * k} \\Rightarrow x ${sgn(p)} = \\pm ${k} \\Rightarrow x = ${r1}, ${r2}$`,
+            worked: `$(x ${sgn(p)})^2 = ${p * p} ${cTerm(-c)} = ${k * k} \\Rightarrow x ${sgn(p)} = \\pm ${k} \\Rightarrow x = ${r1}, ${r2}$`,
         };
     }
 
@@ -2598,7 +2600,7 @@ function _genCompleteSquare(rng, diff) {
             clue: `Write $${polyStr([[a, 'x^2'], [b, 'x'], [c, '']])}$ in the form $a(x + p)^2 + q$.`,
             answer: sqAns(a, p, q),
             answerDisplay: `$${sqForm(a, p, q)}$`,
-            worked: `$${a}(x^2 ${sgn(2 * p)}x) ${sgn(c)} = ${a}(x ${sgn(p)})^2 - ${a * p * p} ${sgn(c)} = ${sqForm(a, p, q)}$`,
+            worked: `$${a}(x^2 ${sgn(2 * p)}x) ${cTerm(c)} = ${a}(x ${sgn(p)})^2 - ${a * p * p} ${cTerm(c)} = ${sqForm(a, p, q)}$`,
         };
     }
     if (v < 0.67) {
@@ -6006,7 +6008,7 @@ function _genStatisticsS5Op(rng, diff, op) {
             // The full summary, written in order: min, Q1, median, Q3, max.
             ans = `${data[0]}, ${q1}, ${med}, ${q3}, ${data[n - 1]}`;
             clueQ = 'Find the {{concept:five-number summary}} (minimum, Q1, median, Q3 and maximum)';
-            wk = `Minimum $${data[0]}$, median $${med}$ and maximum $${data[n - 1]}$; Q_1 is the median of the lower half and Q_3 that of the upper half, giving $${ans}$.`;
+            wk = `Minimum $${data[0]}$, median $${med}$ and maximum $${data[n - 1]}$; $Q_1$ is the median of the lower half and $Q_3$ that of the upper half, giving $${ans}$.`;
         }
         else if (choice === 'Q1') { ans = q1; clueQ = 'Find Q1 (lower quartile)'; wk = `Lower half $${lower.join(', ')}$; its median $= ${q1}$, so $Q_1 = ${q1}$.`; }
         else if (choice === 'Q3') { ans = q3; clueQ = 'Find Q3 (upper quartile)'; wk = `Upper half $${upper.join(', ')}$; its median $= ${q3}$, so $Q_3 = ${q3}$.`; }
@@ -10793,7 +10795,7 @@ function _genParallelPerp(rng, diff) {
         return {
             clue,
             answer: `${_linePlain(pn, pd, C)}`, answerDisplay: `$${_lineTex(pn, pd, C)}$`,
-            worked: `Gradient of the given line $= ${m}$, so the perpendicular gradient is $${_ltxFrac(pn, pd)}$; $c = ${y1} ${k < 0 ? '-' : '+'} ${Math.abs(k)} = ${C}$ (since $x_1 \\div ${m} = ${k}$), so $${_lineTex(pn, pd, C)}$.`,
+            worked: `Gradient of the given line $= ${m}$, so the perpendicular gradient is $${_ltxFrac(pn, pd)}$; $c = ${y1} - (${_ltxFrac(pn, pd)})(${x1}) = ${C}$, so $${_lineTex(pn, pd, C)}$.`,
         };
     }
 
@@ -11134,7 +11136,7 @@ function genLinear(rng, diff, allowedOps) {
                 clue: `Find $y$ when $x = ${x}$ for $y = ${full}$.`,
                 answer: String(y),
                 answerDisplay: `$y = ${y}$`,
-                worked: `$y = ${m}(${x}) + ${c} = ${y}$`,
+                worked: `$y = ${m}(${x})${c === 0 ? '' : (c < 0 ? ` - ${-c}` : ` + ${c}`)} = ${y}$`,
             };
         }
         // Check if point lies on line
@@ -11145,7 +11147,7 @@ function genLinear(rng, diff, allowedOps) {
             clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state {{constraint:Yes}} or {{constraint:No}}.`,
             answer: onLine ? 'Yes' : 'No',
             answerDisplay: onLine ? 'Yes' : 'No',
-            worked: `$y = ${m}(${px}) + ${c} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
+            worked: `$y = ${m}(${px})${c === 0 ? '' : (c < 0 ? ` - ${-c}` : ` + ${c}`)} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,
         };
     }
 
@@ -15540,14 +15542,17 @@ function genFunctions(rng, diff, allowedOps) {
         const D = -2 * h, E = -2 * k, F = h * h + k * k - r * r;
         const eqn = `${polyStr([[1, 'x^2'], [1, 'y^2'], [D, 'x'], [E, 'y'], [F, '']])} = 0`;
         const diagram = { type: 'coord-circle', h, k, r };
+        // The clue asks for completing the square, so the working does it: each
+        // (x² + Dx) becomes (x - h)² - h², and the constant moves across to r².
+        const sq = `(x ${h < 0 ? '+' : '-'} ${Math.abs(h)})^2 + (y ${k < 0 ? '+' : '-'} ${Math.abs(k)})^2 = ${r * r}`;
         if (rng() < 0.5) {
             return { clue: `Find the {{concept:centre}} of the circle $${eqn}$ (complete the square).`,
                 answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
-                worked: `Centre $= (-\\tfrac{D}{2}, -\\tfrac{E}{2}) = (${h}, ${k})$.`, diagram };
+                worked: `Complete the square: $${sq}$, so the centre is $(${h}, ${k})$.`, diagram };
         }
         return { clue: `Find the {{concept:radius}} of the circle $${eqn}$ (complete the square).`,
             answer: String(r), answerDisplay: `$${r}$`,
-            worked: `$r = \\sqrt{(\\tfrac{D}{2})^2 + (\\tfrac{E}{2})^2 - F} = \\sqrt{${h * h} + ${k * k} - (${F})} = ${r}$.`, diagram };
+            worked: `Complete the square: $${sq}$, so $r = \\sqrt{${r * r}} = ${r}$.`, diagram };
     }
 
     if (op === 'hyperbola' && diff === 'Easy') {
@@ -15575,7 +15580,9 @@ function genFunctions(rng, diff, allowedOps) {
     // hyperbola y = a/(x − h) + k: asymptotes x = h, y = k
     const a = ri(rng, 1, 6), h = ri(rng, -4, 4), k = ri(rng, -4, 4);
     const wantV = rng() < 0.5;
-    const body = `\\dfrac{${a}}{x ${sgn(-h)}} ${sgn(k)}`;
+    // A zero shift is left out ("y = 6/(x - 2)", not "+ 0"), and so is a zero h ("1/x").
+    const denom = h === 0 ? 'x' : `x ${sgn(-h)}`;
+    const body = `\\dfrac{${a}}{${denom}}${k === 0 ? '' : ` ${sgn(k)}`}`;
     return { clue: `State the {{concept:${wantV ? 'vertical' : 'horizontal'} asymptote}} of $y = ${body}$.`,
         answer: wantV ? `x=${h}` : `y=${k}`,
         answerDisplay: wantV ? `$x = ${h}$` : `$y = ${k}$`,
