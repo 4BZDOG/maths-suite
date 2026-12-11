@@ -223,7 +223,7 @@ function _genWordProblem(rng, diff) {
         const area = w * (a * x + b);
         return { clue: rc(rng, [`A rectangle has width $${w}$ cm and length $(${a}x + ${b})$ cm. Its area is $${area}$ cm². Find $x$.`,
                 `A rectangle is $${w}$ cm wide and $(${a}x + ${b})$ cm long. Its area is $${area}$ cm². Find $x$.`]),
-            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$${w}(${a}x + ${b}) = ${area}$, so $${a}x = ${area / w - b}$ and $x = ${x}$` };
+            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$${w}(${a}x + ${b}) = ${area}$, so ${a === 1 ? '' : `$${a}x = ${area / w - b}$, so `}$x = ${x}$` };
     }
     if (pick === 1) return _breakEvenHard(rng);
     const x = ri(rng, 2, 10), d1 = ri(rng, 1, 9), d2 = ri(rng, 1, 9), d3 = ri(rng, 1, 9);
