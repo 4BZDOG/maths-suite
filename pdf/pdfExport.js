@@ -8,7 +8,7 @@ import { defaultSubOpKeys } from '../generators/subOps.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
-import { pdfMarkup, plainText } from '../core/semanticMarkup.js';
+import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
@@ -1517,6 +1517,7 @@ export async function exportPDF() {
     }
 
     const cfg = state.settings;
+    setCuesShown(cfg.showCues !== false);
     const pageOrder   = cfg.pageOrder || ['easy', 'medium', 'hard', 'key'];
     const selections  = cfg.opts;
     const selectedPages = pageOrder.filter(p => selections[p]);

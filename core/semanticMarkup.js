@@ -96,9 +96,15 @@ export function validateSemantic(text) {
  * The segments to show at a difficulty, with tags kept only where they are still
  * shown. A tag that fades comes back as a plain segment with its text.
  */
+// Teacher switch ("Highlight Concepts & Constraints", Formulas & Hints). Off turns
+// every cue into plain text, in the preview and the PDF alike. Set from the
+// settings at render and export time (setCuesShown); on by default.
+let cuesShown = true;
+export function setCuesShown(on) { cuesShown = !!on; }
+
 export function fadeForDifficulty(text, difficulty) {
-    const showConcept = difficulty === 'Easy';
-    const showConstraint = difficulty === 'Easy' || difficulty === 'Medium';
+    const showConcept = cuesShown && difficulty === 'Easy';
+    const showConstraint = cuesShown && (difficulty === 'Easy' || difficulty === 'Medium');
     return parseSemantic(text).map(seg => {
         if (seg.kind === CONCEPT && !showConcept) return { text: seg.text, kind: 'plain' };
         if (seg.kind === CONSTRAINT && !showConstraint) return { text: seg.text, kind: 'plain' };
