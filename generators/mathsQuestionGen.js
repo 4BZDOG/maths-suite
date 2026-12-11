@@ -11959,8 +11959,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             'four right angles and diagonals that bisect each other at right angles',
         ] },
         { name: 'rectangle', sym: 2, rot: 2, pairs: 2, bisect: true, eqDiag: true, descs: [
-            'opposite sides equal and four right angles',
-            'four right angles and two pairs of equal opposite sides',
+            'four right angles, two pairs of equal opposite sides and adjacent sides of different lengths',
             'four right angles and adjacent sides of different lengths',
             'four right angles and two pairs of parallel sides with unequal adjacent sides',
         ] },
@@ -11982,7 +11981,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             'exactly one pair of parallel sides and no equal sides',
         ] },
         { name: 'kite', sym: 1, rot: 1, pairs: 0, bisect: false, eqDiag: false, descs: [
-            'two pairs of adjacent equal sides',
+            'two pairs of adjacent equal sides but not all four sides equal',
             'two pairs of adjacent equal sides and one diagonal that bisects the other at right angles',
             'two pairs of adjacent equal sides and no parallel sides',
             'one pair of opposite equal angles and two pairs of adjacent equal sides',
@@ -12074,19 +12073,20 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 worked: `The diagonals of a ${q.name} ${q.bisect ? 'bisect' : 'do not bisect'} each other.`,
             };
         }
+        // "always" matters: an isosceles trapezium has equal diagonals, but not every trapezium does.
         return {
             clue: rc(rng, [
-                `Are the diagonals of a ${n} equal in length? Answer yes or no.`,
-                `Do the diagonals of a ${n} have equal lengths? Answer yes or no.`,
-                `Is one diagonal of a ${n} the same length as the other? Answer yes or no.`,
-                `Are both diagonals of a ${n} the same length? Answer yes or no.`,
-                `Do the diagonals of a ${n} measure the same? Answer yes or no.`,
-                `Are the two diagonals of a ${n} equal? Answer yes or no.`,
+                `Are the diagonals of a ${n} always equal in length? Answer yes or no.`,
+                `Do the diagonals of a ${n} always have equal lengths? Answer yes or no.`,
+                `Is one diagonal of a ${n} always the same length as the other? Answer yes or no.`,
+                `Are both diagonals of every ${n} the same length? Answer yes or no.`,
+                `Do the diagonals of a ${n} always measure the same? Answer yes or no.`,
+                `Are the two diagonals of a ${n} always equal? Answer yes or no.`,
             ]),
             answer: q.eqDiag ? 'Yes' : 'No',
             answerDisplay: q.eqDiag ? 'Yes' : 'No',
             noWorking: true,
-            worked: `The diagonals of a ${q.name} ${q.eqDiag ? 'are equal' : 'are not equal'} in length.`,
+            worked: `The diagonals of a ${q.name} ${q.eqDiag ? 'are always equal' : 'are not always equal'} in length${q.name === 'trapezium' ? ' (an isosceles trapezium has equal diagonals, but not every trapezium does)' : ''}.`,
         };
     }
     // Hard: find missing angle in a quadrilateral
@@ -12945,7 +12945,8 @@ function genLength(rng, diff, allowedOps) {
 
     if (op === 'perimeter') {
         if (diff === 'Easy') {
-            const w = ri(rng, 2, 15), h = ri(rng, 2, 15);
+            let w = ri(rng, 2, 15), h = ri(rng, 2, 15);
+            if (h > w) [w, h] = [h, w];   // length (w here) is never shorter than width (h)
             const rectClue = rc(rng, [
                 `Find the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
                 `Calculate the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
@@ -13261,7 +13262,7 @@ function genVolume(rng, diff, allowedOps) {
                 return { clue: coneHClue,
                     answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                     worked: `$${coeff}\\pi = \\tfrac{1}{3}\\pi (${r})^2 h \\Rightarrow h = \\dfrac{3 \\times ${coeff}}{${r * r}} = ${h}\\text{ cm}$`,
-                    diagram: solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
+                    diagram: solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³` }) };
             }
             const [r, h, l] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]);
             const coneSClue = rc(rng, [
@@ -13389,7 +13390,7 @@ function genVolume(rng, diff, allowedOps) {
             return { clue: cylInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = \\dfrac{${V}\\pi}{\\pi \\times ${r}^2} = \\dfrac{${V}}{${r * r}} = ${h}\\text{ cm}$`,
-                diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³`, givenP: `V = ${V} pi cm³` }) };
+                diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³` }) };
         }
         if (diff === 'Hard' || (diff === 'Medium' && rng() < 0.4)) {
             // numeric answer using π ≈ 3.14, rounded to 1 dp (always at Hard, so Hard never repeats Easy's π form)
@@ -13566,7 +13567,7 @@ function genVolume(rng, diff, allowedOps) {
         return { clue: sphRClue,
             answer: String(r), answerDisplay: `$${r}\\text{ ${hu}}$`,
             worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ ${hu}}$`,
-            ...(hu === 'cm' ? { diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) } : {}) };
+            ...(hu === 'cm' ? { diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³` }) } : {}) };
     }
     if (diff === 'Medium') {
         // Diameter (ten radii x three units x five wordings = 150) or the π ≈ 3.14 numeric form,
@@ -14349,6 +14350,11 @@ function _genPythagIdentify(rng, diff) {
 // assumed, so a wrong perturbation can never silently produce a false "Yes".
 // No diagram: a right-angle diagram would visually assert the very fact
 // (is this a right triangle?) the question asks the student to determine.
+function _isTriangle(a, b, c) {
+    const [p, q, r] = [a, b, c].sort((x, y) => x - y);
+    return p + q > r;   // equal to the longest side means a flat line, not a triangle
+}
+
 function _genPythagTriad(rng, diff) {
     if (diff === 'Hard') {
         // Decimal side lengths in a context: scale a triple by a tenth-multiplier, so the check
@@ -14382,10 +14388,14 @@ function _genPythagTriad(rng, diff) {
         // Easy: sides at most 15. Half the time a Pythagorean triple, otherwise a near miss
         // with fresh whole numbers, so each question has its own sides.
         if (rng() < 0.5) [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15]]);
-        else { a = ri(rng, 3, 12); b = ri(rng, a + 1, 13); c = ri(rng, b + 1, 15); }
+        else {
+            // A near miss must still be a triangle (see _isTriangle), so redraw until it is.
+            do { a = ri(rng, 3, 12); b = ri(rng, a + 1, 13); c = ri(rng, b + 1, 15); } while (!_isTriangle(a, b, c));
+        }
     } else {
         [a, b, c] = _pythagTriple(rng, 5);
-        if (rng() < 0.5) c += ri(rng, 1, 2);
+        // The +1 / +2 near miss keeps a triangle: (3, 4, 5) + 2 would be the flat 3, 4, 7.
+        if (rng() < 0.5) { const bump = ri(rng, 1, 2); c += _isTriangle(a, b, c + bump) ? bump : 1; }
     }
     let sides = [a, b, c];
     if (diff === 'Medium') {
@@ -14473,7 +14483,7 @@ function _genPythagHypotenuse(rng, diff) {
         // distance between two grid points whose offsets are the triple legs
         const x1 = ri(rng, -4, 2), y1 = ri(rng, -4, 2);
         const x2 = x1 + a, y2 = y1 + b;
-        return { clue: `Find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+        return { clue: `Use Pythagoras' theorem to find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
             answer: String(c), answerDisplay: `$${c}$ units`,
             worked: `$d = \\sqrt{(${x2} - ${par(x1)})^2 + (${y2} - ${par(y1)})^2} = \\sqrt{${a}^2 + ${b}^2} = ${c}$`,
             diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true } };
@@ -14492,7 +14502,7 @@ function _genPythagHypotenuse(rng, diff) {
     if (fam === 1) {
         const x1 = ri(rng, -5, 1), y1 = ri(rng, -5, 1);
         const x2 = x1 + a, y2 = y1 + b;
-        return { clue: `Find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+        return { clue: `Use Pythagoras' theorem to find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
             answer: String(c), answerDisplay: `$${c}$ units`,
             worked: `$d = \\sqrt{(${x2} - ${par(x1)})^2 + (${y2} - ${par(y1)})^2} = \\sqrt{${a}^2 + ${b}^2} = ${c}$`,
             diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true } };
