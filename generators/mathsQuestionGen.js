@@ -15686,7 +15686,7 @@ function _applyStatedDp(clue, display) {
         (tok) => fixedHU(Number(tok), dp));
 }
 
-export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null, avoidShapes = null } = {}) {
+export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null, avoidShapes = null, avoidFamilies = null } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
 
@@ -15721,7 +15721,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         return a;
     }
     const topicPlan = [];
-    if (subtopics.length === 0) return Object.assign([], { _shapes: [], _keys: [] });
+    if (subtopics.length === 0) return Object.assign([], { _shapes: [], _keys: [], _families: [] });
     while (topicPlan.length < count) topicPlan.push(...shuffled(subtopics));
 
     const results = [];
@@ -15740,6 +15740,15 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     const priorShapes = new Set(avoidShapes || []);
     const acceptedShapes = [];
     const acceptedKeys = [];
+    // A "family" is the first six words of the clue, with each maths span kept as its shape
+    // (digits wildcarded). So the same wording with new numbers is one family, while "Solve
+    // $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" are different families.
+    const familyOf = (c) => c.replace(/\$([^$]*)\$/g, (_, m) => ' ' + m.replace(/\d+(\.\d+)?/g, '#').replace(/\s+/g, '') + ' ')
+        .replace(/\d+(\.\d+)?/g, '#').split(/\s+/).filter(Boolean).slice(0, 6)
+        .map((t) => t.toLowerCase().replace(/[.,:;?!]+$/, '')).join(' ');
+    const priorFamilies = new Set(avoidFamilies || []);
+    const familyUsed = new Set();
+    const acceptedFamilies = [];
     let attempts = 0;
     let planIdx = 0;
     const maxAttempts = count * 20;
@@ -15815,9 +15824,14 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
         const used = shapeCount[shape] || 0;
-        if (attempts <= strictUntil ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) continue;
+        const family = familyOf(q.clue);
+        const strict = attempts <= strictUntil;
+        if (strict && (familyUsed.has(family) || priorFamilies.has(family))) continue;
+        if (strict ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) continue;
         shapeCount[shape] = used + 1;
         acceptedShapes.push(shape);
+        familyUsed.add(family);
+        acceptedFamilies.push(family);
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
@@ -15842,6 +15856,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     // The shapes and repeat keys this band used, so the next band of the set can avoid them.
     results._shapes = acceptedShapes;
     results._keys = acceptedKeys;
+    results._families = acceptedFamilies;
     results._failCount = count - results.length;
     return results;
 }
@@ -15863,11 +15878,12 @@ export { ALL_SUBTOPICS };
  * across Easy, Medium and Hard. The preview and the PDF both build sets this way.
  */
 export function generateSetBands({ count, seed, avoidKeys = null, ...opts }) {
-    const gen = (difficulty, s, keys, shapes) =>
-        generateMathsQuestions({ ...opts, difficulty, count, seed: s, avoidKeys: keys, avoidShapes: shapes });
-    const easy = gen('Easy', seed, avoidKeys, null);
+    const gen = (difficulty, s, keys, shapes, families) =>
+        generateMathsQuestions({ ...opts, difficulty, count, seed: s, avoidKeys: keys, avoidShapes: shapes, avoidFamilies: families });
+    const easy = gen('Easy', seed, avoidKeys, null, null);
     const keysSoFar = [...(avoidKeys || []), ...easy._keys];
-    const medium = gen('Medium', seed + 1, keysSoFar, easy._shapes);
-    const hard = gen('Hard', seed + 2, [...keysSoFar, ...medium._keys], [...easy._shapes, ...medium._shapes]);
+    const medium = gen('Medium', seed + 1, keysSoFar, easy._shapes, easy._families);
+    const hard = gen('Hard', seed + 2, [...keysSoFar, ...medium._keys], [...easy._shapes, ...medium._shapes],
+        [...easy._families, ...medium._families]);
     return { easy, medium, hard };
 }
