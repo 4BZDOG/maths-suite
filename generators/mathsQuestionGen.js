@@ -5463,7 +5463,17 @@ function _genAlgebraOp(rng, diff, op) {
             const sum = m + n;
             const ans = Math.pow(base, sum);
             if (ans > 99999) return null;
-            return { clue: `${sv}\n$${base}^{${m}} \\times ${base}^{${n}}$`, answer: String(ans), answerDisplay: `$${base}^{${sum}} = ${ans}$`,
+            const prod = `$${base}^{${m}} \\times ${base}^{${n}}$`;
+            // Half the verb-led wordings, half genuinely different frames.
+            const clue = rng() < 0.5 ? `${sv}\n${prod}` : rc(rng, [
+                `The product ${prod} has what value?`,
+                `What number is equal to ${prod}?`,
+                `Use the index laws to find the value of ${prod}.`,
+                `Find the whole number equal to ${prod}.`,
+                `Calculate the product ${prod} as a whole number.`,
+                `Evaluate ${prod} by adding the indices first.`,
+            ]);
+            return { clue, answer: String(ans), answerDisplay: `$${base}^{${sum}} = ${ans}$`,
                 worked: `$${base}^{${m}+${n}} = ${base}^{${sum}} = ${ans}$` };
         }
         if (diff === 'Medium') {
@@ -5476,6 +5486,9 @@ function _genAlgebraOp(rng, diff, op) {
                         `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$, writing your answer as a power of $${base}$.`,
                         `Write $${base}^{${m2}} \\div ${base}^{${n2}}$ as a single power of $${base}$.`,
                         `Simplify $${base}^{${m2}} \\div ${base}^{${n2}}$ and give your answer as a power of $${base}$.`,
+                        `What is $${base}^{${m2}} \\div ${base}^{${n2}}$ as a single power of $${base}$?`,
+                        `Find the power of $${base}$ equal to $${base}^{${m2}} \\div ${base}^{${n2}}$.`,
+                        `Divide $${base}^{${m2}} \\div ${base}^{${n2}}$ and write the answer as a power of $${base}$.`,
                     ]),
                     answer: `${base}^${extra}`,
                     answerDisplay: `$${base}^{${extra}}$`,
@@ -5489,6 +5502,9 @@ function _genAlgebraOp(rng, diff, op) {
                     `Simplify $(${base}^{${m}})^{${n}}$, writing your answer as a power of $${base}$.`,
                     `Write $(${base}^{${m}})^{${n}}$ as a single power of $${base}$.`,
                     `Simplify $(${base}^{${m}})^{${n}}$ and give your answer as a power of $${base}$.`,
+                    `What is $(${base}^{${m}})^{${n}}$ as a single power of $${base}$?`,
+                    `Find the power of $${base}$ equal to $(${base}^{${m}})^{${n}}$.`,
+                    `Work out $(${base}^{${m}})^{${n}}$ and give your answer as a single power of $${base}$.`,
                 ]),
                 answer: `${base}^${prod}`,
                 answerDisplay: `$${base}^{${prod}}$`,
@@ -5510,6 +5526,10 @@ function _genAlgebraOp(rng, diff, op) {
                 `Use the index laws to write $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a power of $${base}$.`,
                 `Find a single index for $${base}$ equal to $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$.`,
                 `What power of $${base}$ is equal to $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$?`,
+                `Write $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ as a single power of $${base}$, with the indices added and subtracted.`,
+                `Combine $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ into a single power of $${base}$.`,
+                `Simplify the expression $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$ and give the result as a power of $${base}$.`,
+                `Work out the single power of $${base}$ equal to $${base}^{${m}} \\times ${base}^{${n}} \\div ${base}^{${p}}$.`,
             ]),
             answer: `${base}^${total}`,
             answerDisplay: `$${base}^{${total}}$`,
@@ -5727,7 +5747,7 @@ function _genExpandSimplify(rng, diff) {
         const a = ri(rng, 2, 6), b = ri(rng, 1, 9), s = rng() < 0.5 ? 1 : -1;
         const clue = `${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])})`;
         const terms = [{ c: a, v: 'x' }, { c: a * s * b, v: '' }];
-        return _mkAlg(clue, rc(rng, ['Expand', 'Expand the brackets', 'Multiply out the brackets', 'Expand and simplify']), terms,
+        return _mkAlg(clue, rc(rng, ['Expand', 'Expand the brackets', 'Multiply out the brackets', 'Expand and simplify', 'Multiply out', 'Remove the brackets']), terms,
             `$${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])}) = ${_polyLatex(terms)}$`);
     }
     if (diff === 'Medium') {
@@ -5737,14 +5757,14 @@ function _genExpandSimplify(rng, diff) {
             const a = ri(rng, 2, 5), b = ri(rng, 2, 5), c = ri(rng, 1, 7), s = rng() < 0.5 ? 1 : -1;
             const clue = `${a}(${_polyLatex([{ c: b, v: 'x' }, { c: s * c, v: '' }])})`;
             const t = [{ c: a * b, v: 'x' }, { c: a * s * c, v: '' }];
-            return _mkAlg(clue, 'Expand', t, _algWorked(clue, t));
+            return _mkAlg(clue, rc(rng, ['Expand', 'Multiply out', 'Expand the brackets']), t, _algWorked(clue, t));
         }
         if (type === 1) {
             // x(x ± b)  → x² ± bx
             const b = ri(rng, 1, 9), s = rng() < 0.5 ? 1 : -1;
             const clue = `x(${_polyLatex([{ c: 1, v: 'x' }, { c: s * b, v: '' }])})`;
             const t = [{ c: 1, v: 'x^2' }, { c: s * b, v: 'x' }];
-            return _mkAlg(clue, 'Expand', t, _algWorked(clue, t));
+            return _mkAlg(clue, rc(rng, ['Expand', 'Multiply out', 'Expand the brackets']), t, _algWorked(clue, t));
         }
         // a(x ± b) ± c  (expand then collect the constant)
         const a = ri(rng, 2, 6), b = ri(rng, 1, 7), c = ri(rng, 1, 9);
@@ -5779,7 +5799,8 @@ function _genFactoriseHCF(rng, diff) {
         const bracket = _polyLatex([{ c: p, v: 'x' }, { c: q * s, v: '' }]);
         return _mkFactorAns(clue, `${h}(${bracket})`,
             `$${h} \\text{ is the HCF}: \\; ${h}(${bracket})$`,
-            rc(rng, ['Factorise', 'Factorise fully', 'Factorise the expression', 'Write in factorised form']));
+            rc(rng, ['Factorise', 'Factorise fully', 'Factorise the expression', 'Write in factorised form',
+                'Factorise by taking out the HCF', 'Write with the HCF outside the bracket']));
     }
     if (diff === 'Medium') {
         // common variable factor: h·x(px ± q)  →  from h·p·x² ± h·q·x
@@ -5789,7 +5810,8 @@ function _genFactoriseHCF(rng, diff) {
         const fac = `${h === 1 ? '' : h}x`;
         const bracket = _polyLatex([{ c: p, v: 'x' }, { c: q * s, v: '' }]);
         return _mkFactorAns(clue, `${fac}(${bracket})`,
-            `$\\text{HCF} = ${fac}: \\; ${fac}(${bracket})$`);
+            `$\\text{HCF} = ${fac}: \\; ${fac}(${bracket})$`,
+            rc(rng, ['Factorise', 'Factorise fully', 'Write in factorised form']));
     }
     // Hard: three coprime terms with a numeric HCF: h(px ± qy ± r)
     let p, q, r; do { p = ri(rng, 1, 6); q = ri(rng, 1, 6); r = ri(rng, 1, 8); } while (!coprime(p, q, r));
