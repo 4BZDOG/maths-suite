@@ -29,5 +29,15 @@
   {
     "check": "label-on-line",
     "issue": "Diagram labels sit on a stroke: circle radius labels, line-graph and number-plane tick labels, bearing and angle labels, composite-prism dimensions. Confirmed by screenshot. No owning thread named yet."
+  },
+  {
+    "check": "ratio-share",
+    "match": "is not in simplest form",
+    "issue": "Stage 4 review sharing questions print a ratio that is not in simplest form, e.g. 2 : 4 or 4 : 8 : 8. The shares are still right, but the ratio should be reduced first. No owning thread named yet."
+  },
+  {
+    "check": "ratio-share",
+    "match": "equal ratio parts",
+    "issue": "Stage 4 review sharing questions use equal parts, e.g. 4 : 4 or 2 : 2 : 2, which is equal sharing rather than a ratio question. No owning thread named yet."
   }
 ]
