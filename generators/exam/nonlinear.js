@@ -211,16 +211,22 @@ function tableEquationOp(rng, diff) {
 
 // Easy: evaluate a given model at a whole t (exact results).
 function growthEasy(rng) {
-    const i = ri(rng, 0, 5);
-    if (i === 3) {
+    const i = ri(rng, 0, 11);
+    if (i === 3 || i === 6 || i === 7) {
         // Decay: a × 0.5^t with a divisible by 2^t, so the answer is whole.
         const a = rc(rng, [160, 240, 320, 480]);
         const t = ri(rng, 1, 4);
         const v = a / 2 ** t;
+        const [clue, sym, unit] = {
+            3: [`A medicine's mass in the bloodstream is $M = ${a} \\times 0.5^t$ mg, where $t$ is the number of hours after a dose. Find $M$ when $t = ${t}$.`, 'M', 'mg'],
+            6: [`A radioactive sample has mass $M = ${a} \\times 0.5^t$ g, where $t$ is the number of years. Find $M$ when $t = ${t}$.`, 'M', 'g'],
+            7: [`The amount of a drug in the body is $M = ${a} \\times 0.5^t$ mg, where $t$ is the number of hours since the dose. Evaluate $M$ when $t = ${t}$.`, 'M', 'mg'],
+        }[i];
         return {
-            clue: `A medicine's mass in the bloodstream is $M = ${a} \\times 0.5^t$ mg, where $t$ is the number of hours after a dose. Find $M$ when $t = ${t}$.`,
-            answer: String(v), answerDisplay: `$${v}$ mg`,
-            worked: `$M = ${a} \\times 0.5^{${t}} = ${v}$ mg`,
+            clue,
+            answer: String(v),
+            answerDisplay: `$${v}$ ${unit}`,
+            worked: `$${sym} = ${a} \\times 0.5^{${t}} = ${v}$ ${unit}`,
         };
     }
     const b = i === 4 ? 3 : rc(rng, [2, 3]);
@@ -233,6 +239,10 @@ function growthEasy(rng) {
         2: [`The number of followers of an account is modelled by $F = ${a} \\times ${b}^t$, where $t$ is the number of weeks. How many followers are there when $t = ${t}$?`, 'F'],
         4: [`A colony of ants grows according to $A = ${a} \\times ${b}^t$, where $t$ is the number of days. Evaluate $A$ when $t = ${t}$.`, 'A'],
         5: [`The area of algae in a pond is $A = ${a} \\times ${b}^t$ m$^2$, where $t$ is the number of weeks. Find $A$ when $t = ${t}$.`, 'A'],
+        8: [`A rumour spreads through a school. The number of students who have heard it is $R = ${a} \\times ${b}^t$, where $t$ is the number of hours after 9 am. Find $R$ when $t = ${t}$.`, 'R'],
+        9: [`The number of mould spores on a piece of bread is $S = ${a} \\times ${b}^t$, where $t$ is the number of days. Find $S$ when $t = ${t}$.`, 'S'],
+        10: [`The number of views of a video is $V = ${a} \\times ${b}^t$, where $t$ is the number of hours after it is posted. Find $V$ when $t = ${t}$.`, 'V'],
+        11: [`The number of fish in a lake is $F = ${a} \\times ${b}^t$, where $t$ is the number of years. Evaluate $F$ when $t = ${t}$.`, 'F'],
     }[i];
     return {
         clue: tpl[0],
@@ -274,7 +284,10 @@ function growthMediumEval(rng) {
         const raw = a * (1 + p / 100) ** t;
         const v = Math.round(raw);
         return {
-            clue: `A population of ${a} grows by ${p}% each year. Estimate the population after ${t} years, to the nearest whole number.`,
+            clue: rc(rng, [
+                `A population of ${a} grows by ${p}% each year. Estimate the population after ${t} years, to the nearest whole number.`,
+                `A population of ${a} grows by ${p}% each year. Predict the population after ${t} years, to the nearest whole number.`,
+            ]),
             answer: String(v),
             answerDisplay: `$${grp(v)}$`,
             worked: `$${a} \\times ${fixedHU((1 + p / 100), 2)}^{${t}} \\approx ${grp(v)}$`,
@@ -305,10 +318,13 @@ function hardFirstExceed(rng) {
     while (a * f ** t <= T) t++;
     if (t !== tStar) return null;
     const v1 = Math.round(a * f ** (t - 1)), v2 = Math.round(a * f ** t);
-    const pop = rng() < 0.5;
-    const clue = pop
-        ? `The population of a town is modelled by $P = ${a} \\times ${fs}^t$, where $t$ is the number of years after 2024. After how many whole years does the population first exceed ${T}?`
-        : `The number of bacteria in a culture is $N = ${a} \\times ${fs}^t$, where $t$ is the number of hours. After how many whole hours does the count first go above ${T}?`;
+    const pick = ri(rng, 0, 2);
+    const pop = pick !== 1;
+    const clue = [
+        `The population of a town is modelled by $P = ${a} \\times ${fs}^t$, where $t$ is the number of years after 2024. After how many whole years does the population first exceed ${T}?`,
+        `The number of bacteria in a culture is $N = ${a} \\times ${fs}^t$, where $t$ is the number of hours. After how many whole hours does the count first go above ${T}?`,
+        `The value of a collectible is modelled by $V = ${a} \\times ${fs}^t$, where $t$ is the number of years after 2020. After how many whole years does the value first exceed ${T}?`,
+    ][pick];
     return {
         clue,
         answer: String(t),
@@ -328,6 +344,7 @@ function hardRate(rng) {
     const clue = rc(rng, [
         `The value of a machine is modelled by $V = ${a} \\times ${fs}^t$, where $t$ is the number of years. Is the value increasing or decreasing, and by what percentage each year?`,
         `A model for the mass of a sample is $M = ${a} \\times ${fs}^t$, with $t$ in years. State whether the mass is growing or shrinking, and the percentage change per year.`,
+        `The value of a car is modelled by $V = ${a} \\times ${fs}^t$, where $t$ is the number of years. Decide whether the value is increasing or decreasing, and find the percentage change each year.`,
     ]);
     return {
         clue,
@@ -347,9 +364,12 @@ function hardCompare(rng) {
     let t = 0;
     while (t <= 60 && !(hA * fA ** t > hB * fB ** t)) t++;
     if (t === 0 || t > 40) return null;
-    const clue = rng() < 0.5
-        ? `Plant A is ${hA} cm tall and grows by ${pA}% each year. Plant B is ${hB} cm tall and grows by ${pB}% each year. After how many whole years is Plant A first taller than Plant B?`
-        : `Two plants start at ${hA} cm and ${hB} cm. Plant A grows by ${pA}% per year and Plant B by ${pB}% per year. After how many whole years does Plant A first become taller than Plant B?`;
+    const pick = ri(rng, 0, 2);
+    const clue = [
+        `Plant A is ${hA} cm tall and grows by ${pA}% each year. Plant B is ${hB} cm tall and grows by ${pB}% each year. After how many whole years is Plant A first taller than Plant B?`,
+        `Two plants start at ${hA} cm and ${hB} cm. Plant A grows by ${pA}% per year and Plant B by ${pB}% per year. After how many whole years does Plant A first become taller than Plant B?`,
+        `Two plants start at ${hA} cm and ${hB} cm. Plant A grows by ${pA}% per year and Plant B by ${pB}% per year. In how many whole years will Plant A first be taller than Plant B?`,
+    ][pick];
     return {
         clue,
         answer: String(t),
@@ -370,9 +390,11 @@ function hardFirstBelow(rng) {
     while (a * f ** t >= T) t++;
     if (t !== tStar) return null;
     const v = a * f ** t;
-    const clue = rng() < 0.5
-        ? `A laptop costs \\$${a} and loses ${p}% of its value each year. Find its value after the first whole year in which it is worth less than \\$${T}. Give your answer to 2 decimal places.`
-        : `A boat is valued at \\$${a} and depreciates by ${p}% a year. What is its value at the end of the first whole year in which it falls below \\$${T}? Give your answer to 2 decimal places.`;
+    const clue = [
+        `A laptop costs \\$${a} and loses ${p}% of its value each year. Find its value after the first whole year in which it is worth less than \\$${T}. Give your answer to 2 decimal places.`,
+        `A boat is valued at \\$${a} and depreciates by ${p}% a year. What is its value at the end of the first whole year in which it falls below \\$${T}? Give your answer to 2 decimal places.`,
+        `A tablet costs \\$${a} and loses ${p}% of its value each year. What is its value at the end of the first whole year in which it is worth less than \\$${T}? Give your answer to 2 decimal places.`,
+    ][ri(rng, 0, 2)];
     return {
         clue,
         answer: money(v),
