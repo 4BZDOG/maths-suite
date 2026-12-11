@@ -266,23 +266,23 @@ function indicesZeroMedium(rng) {
 // ── Algebraic indices (MA5-IND-C-01, MA5-IND-P-01 / P-02) ────────────────────
 const LETTERS = ['a', 'x', 'y', 'm', 'p'];
 
-// alg-coefficients, Easy S1: simplify a quotient with coefficients, e.g. 24a^8 ÷ 3a^2 = 8a^6.
+// alg-coefficients, Easy S1: multiply two single terms with coefficients, e.g. 2a^3 × 4a^2 = 8a^5.
+// (Division with coefficients was the Easy form; it looked harder than Medium's power of a product.)
 function algCoefficientsEasy(rng) {
     const v = rc(rng, LETTERS);
-    const c2 = rc(rng, [2, 3, 4, 5, 6]), q = pick(rng, 2, 9), c1 = c2 * q;
-    const n = pick(rng, 1, 4), m = n + pick(rng, 2, 6);
-    const numer = `${c1}${vp(v, m)}`, denom = `${c2}${vp(v, n)}`;
+    const c1 = pick(rng, 2, 6), c2 = pick(rng, 2, 6);
+    const n = pick(rng, 1, 4), m = pick(rng, 1, 4);
+    const left = `${c1}${vp(v, n)}`, right = `${c2}${vp(v, m)}`;
+    const c = c1 * c2, e = n + m;
     return {
         clue: rc(rng, [
-            `Simplify $${numer} \\div ${denom}$.`,
-            `Simplify $\\dfrac{${numer}}{${denom}}$.`,
-            `Find the simplest form of $${numer} \\div ${denom}$.`,
-            `Write $${numer} \\div ${denom}$ in simplest form.`,
-            `Use index laws to simplify $${numer} \\div ${denom}$.`,
-            `Simplify $${numer} \\div ${denom}$, giving a single term.`,
+            `Simplify $${left} \\times ${right}$.`,
+            `Find the product of $${left}$ and $${right}$, in simplest form.`,
+            `Write $${left} \\times ${right}$ in simplest form.`,
+            `Simplify $${left} \\times ${right}$, giving a single term.`,
         ]),
-        answer: `${q}${vpPlain(v, m - n)}`, answerDisplay: `$${q}${vp(v, m - n)}$`,
-        worked: `$${c1} \\div ${c2} = ${q}$ and $${vp(v, m)} \\div ${vp(v, n)} = ${vp(v, m - n)}$, so the answer is $${q}${vp(v, m - n)}$.`,
+        answer: `${c}${vpPlain(v, e)}`, answerDisplay: `$${c}${vp(v, e)}$`,
+        worked: `$${c1} \\times ${c2} = ${c}$ and $${vp(v, n)} \\times ${vp(v, m)} = ${vp(v, e)}$ (add the indices), so the answer is $${c}${vp(v, e)}$.`,
     };
 }
 
