@@ -11,7 +11,11 @@
 // =============================================================
 import { formatClue } from '../../renderers/htmlUtils.js';
 import { buildPrims, isPrimDiagram } from '../../renderers/diagramPrims.js';
-import { centNoteProblem, htmlText, rawTokenIds, RAW_TOKENS, shapeKey, triangleProblem } from './rules.mjs';
+import { formulaCardsFor } from '../../core/formulaSheet.js';
+import {
+    articleProblem, centNoteProblem, histogramProblem, htmlText, matchstickProblem, RAW_TOKENS,
+    rawTokenIds, ratioShareProblem, shapeKey, splitDelimiterProblem, triangleProblem,
+} from './rules.mjs';
 
 /** Overlap, in mm (or diagram units), below which two boxes are touching rather than colliding. */
 export const TOL = 0.3;
@@ -205,27 +209,64 @@ export function diagramLabelFindings(diagram) {
 // ---- Question sets -------------------------------------------------------------------
 
 /** The text of every $…$ maths span in a clue, joined. */
-const maths = (clue) => [...String(clue).matchAll(/\$([^$]*)\$/g)].map(m => m[1]).join(' ');
+// An escaped dollar (\$) is currency inside the maths, not a maths delimiter, so it is masked first.
+const ESCAPED_DOLLAR = /\\\$/g;
+const maths = (clue) => [...String(clue).replace(ESCAPED_DOLLAR, '\u0001').matchAll(/\$([^$]*)\$/g)].map(m => m[1]).join(' ');
+
+/** Formula cards a set prints: each must keep its variables, and Stage 4 sets carry no Stage 5 card. */
+const STAGE5_CARDS = ['iqr', 'compound-interest', 'depreciation'];
+const CARD_VARIABLES = {
+    'index-laws': [/ᵐ/, /ⁿ/],                    // m and n, as superscripts
+    'linear-gradient': [/x₁/, /x₂/, /y₁/, /y₂/],
+    'midpoint-distance': [/x₁/, /x₂/, /y₁/, /y₂/],
+};
+export function formulaFindings(sets, { stage }) {
+    if (!sets) return [];
+    const cards = formulaCardsFor([...(sets.easy || []), ...(sets.medium || []), ...(sets.hard || [])]);
+    const out = [];
+    for (const c of cards) {
+        const text = c.formulas.join(' ');
+        for (const re of CARD_VARIABLES[c.id] || []) {
+            if (!re.test(text)) out.push({ check: 'formula-card', detail: `${c.name} card lost a variable (${re.source})` });
+        }
+        if (/\b([xy])\s*[−+\-]\s*\1\b/.test(text)) out.push({ check: 'formula-card', detail: `${c.name} card reads "x − x" or "y + y"` });
+        if (c.id === 'percentage-of' && !/÷ 100/.test(text)) out.push({ check: 'formula-card', detail: 'Percentage card does not read (p ÷ 100) × x' });
+        if (stage === 'Stage 4' && STAGE5_CARDS.includes(c.id)) out.push({ check: 'formula-card', detail: `Stage 4 set prints the Stage 5 card ${c.name}` });
+    }
+    const names = cards.map(c => c.name);
+    if (names.includes('Range')) out.push({ check: 'formula-card', detail: 'a Range card is not disambiguated (Data or Probability)' });
+    return out;
+}
 
 /** Source-level checks on one copy's question sets (clue, worked, diagram, template). */
-export function setFindings(sets, { band = null } = {}) {
+export function setFindings(sets, { stage = null } = {}) {
     const out = [];
     if (!sets) return out;
     const all = [...(sets.easy || []), ...(sets.medium || []), ...(sets.hard || [])];
     const shapes = new Map();
+    out.push(...formulaFindings(sets, { stage: stage ?? 'Stage 5' }));
     for (const q of all) {
         const why = centNoteProblem(q);
         if (why) out.push({ check: 'nearest-cent', detail: `${why}: "${snip(q.clue, 50)}"` });
         const tri = triangleProblem(q.diagram);
         if (tri) out.push({ check: 'triangle', detail: `${tri}: "${snip(q.clue, 50)}"` });
         out.push(...diagramLabelFindings(q.diagram));
+        const article = articleProblem(q.clue);
+        if (article) out.push({ check: 'article', detail: `${article}: "${snip(q.clue, 50)}"` });
+        const split = splitDelimiterProblem(q.clue);
+        if (split) out.push({ check: 'split-delimiter', detail: `${split}: "${snip(q.clue, 50)}"` });
+        const share = ratioShareProblem(q);
+        if (share) out.push({ check: 'ratio-share', detail: `${share}: "${snip(q.clue, 50)}"` });
+        const stick = matchstickProblem(q);
+        if (stick) out.push({ check: 'matchstick', detail: `${stick}: "${snip(q.clue, 50)}"` });
+        const hist = histogramProblem(q.diagram);
+        if (hist) out.push({ check: 'histogram', detail: `${hist}: "${snip(q.clue, 50)}"` });
 
         // The text the preview shows for this clue: no cue markup at Hard, and no cue spans at Medium/Hard.
         const html = formatClue(q.clue, { mcqGrid: false, difficulty: q.difficulty || 'Easy' });
-        const prose = htmlText(html).replace(/\$[^$]*\$/g, ' ');
+        const prose = htmlText(html).replace(ESCAPED_DOLLAR, '\u0001').replace(/\$[^$]*\$/g, ' ');
         for (const id of rawTokenIds(prose)) {
-            if (id === 'latex-leak') continue;   // maths is typeset by KaTeX; only prose is checked here
-            out.push({ check: 'raw-token', detail: `preview ${id}: "${snip(q.clue, 50)}"` });
+            out.push({ check: 'raw-token', detail: `preview ${id} outside the maths: "${snip(q.clue, 50)}"` });
         }
         // A "+ 0" term is wrong inside the maths too, so check the source maths as well
         if (rawTokenIds(maths(q.clue)).includes('plus-zero')) {

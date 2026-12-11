@@ -4,8 +4,11 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { geometryFindings, pageFindings, setFindings, truncationFindings } from './checks.mjs';
-import { centNoteProblem, rawTokenIds, shapeKey, triangleProblem } from './rules.mjs';
+import { formulaFindings, geometryFindings, pageFindings, setFindings, truncationFindings } from './checks.mjs';
+import {
+    articleProblem, centNoteProblem, histogramProblem, matchstickProblem, rawTokenIds, ratioShareProblem,
+    shapeKey, splitDelimiterProblem, triangleProblem,
+} from './rules.mjs';
 
 const W = 210, H = 297, M = 10;
 const page = (over = {}) => ({ text: [], boxes: [], lines: [], q: 1, last: 1, ...over });
@@ -128,4 +131,92 @@ test('truncationFindings: an ellipsis the source never wrote means the PDF cut t
     assert.deepEqual(truncationFindings(pages, [{ easy: [{ clue: 'x', worked: 'a' }], medium: [], hard: [] }]).map(f => f.check), ['truncated-text']);
     assert.deepEqual(truncationFindings(pages, [{ easy: [{ clue: 'x', worked: 'a…' }], medium: [], hard: [] }]), []);
     assert.deepEqual(truncationFindings([{ text: ['plain'] }], []), []);
+});
+
+// ---- grammar and format (testing skill, Stage 2) ----------------------------------
+test('articleProblem: "a" before a vowel-sound number is flagged, "an" and other numbers are not', () => {
+    assert.match(articleProblem('Find a $8$ cm side.'), /should be "an/);
+    assert.match(articleProblem('Write a $11$ term sum.'), /should be "an/);
+    assert.match(articleProblem('A tank holds a $800$ L load.'), /should be "an/);
+    assert.equal(articleProblem('Find an $8$ cm side.'), null);
+    assert.equal(articleProblem('Find a $12$ cm side.'), null);
+    assert.equal(articleProblem('A $180$ km trip is 1 800 m longer.'), null, '1800 is not 18 or 80');
+});
+
+test('splitDelimiterProblem: an unpaired $ or a $ inside a number is flagged; escaped currency is not', () => {
+    assert.match(splitDelimiterProblem('Find $x + 2 = 5.'), /unpaired/);
+    assert.match(splitDelimiterProblem('A tank holds 60$,000\\text{ m}^2$ of water.'), /inside a number/);
+    assert.equal(splitDelimiterProblem('Decrease $\\$560$ by $\\frac{5}{7}$.'), null);
+    assert.equal(splitDelimiterProblem('Find $12 + 3$, then add $4$.'), null);
+});
+
+test('ratioShareProblem: every part of a sharing ratio is checked, not just the first two', () => {
+    const q = (clue, answerDisplay = '') => ({ clue, answerDisplay });
+    // Simplest form with unequal parts: fine, including 1 : 1 : 3 (the first two parts match).
+    assert.equal(ratioShareProblem(q('Divide $240$ points in the ratio $1 : 1 : 3$.')), null);
+    assert.equal(ratioShareProblem(q('Share $120$ stickers in the ratio $1 : 2 : 5$.', '$15$, $30$ and $75$')), null);
+    // Not in simplest form: the common factor is 2, 4 or 8.
+    assert.match(ratioShareProblem(q('Divide $60$ cards in the ratio $2 : 4$.')), /2 : 4 is not in simplest form/);
+    assert.match(ratioShareProblem(q('Share $1000$ litres in the ratio $4 : 8 : 8$.')), /4 : 8 : 8 is not in simplest form/);
+    // Equal parts are not a ratio question.
+    assert.match(ratioShareProblem(q('Share $1000$ litres in the ratio $4 : 4$.')), /equal ratio parts 4 : 4/);
+    // A colon ratio given as the answer, rather than each share.
+    assert.match(ratioShareProblem(q('Share $60$ in the ratio $1 : 2$.', '$1 : 2$')), /printed as the answer/);
+    // Not a sharing question: the rule does not apply.
+    assert.equal(ratioShareProblem(q('Write $2 : 4$ in simplest form.')), null);
+});
+
+test('matchstickProblem: k sticks a shape, 2k − 1 for two, and the rule is T = (k − 1)n + 1', () => {
+    const q = (clue, answerDisplay = '') => ({ clue, answerDisplay });
+    assert.equal(matchstickProblem(q('Joined squares. 1 shape uses $4$ matchsticks and 2 use $7$ matchsticks.', 'T = 3n + 1')), null);
+    assert.match(matchstickProblem(q('Joined triangles. 1 shape uses $4$ matchsticks.')), /uses 4 matchsticks, not 3/);
+    assert.match(matchstickProblem(q('Joined squares. 2 use $8$ matchsticks.')), /use 8 matchsticks, not 7/);
+    assert.match(matchstickProblem(q('Joined squares. 1 shape uses $4$ matchsticks.', 'T = 4n + 1')), /should be T = 3n \+ 1/);
+    assert.equal(matchstickProblem(q('Count the sides of a square.')), null, 'not a matchstick question');
+});
+
+test('histogramProblem: grouped intervals are drawn without gaps, discrete counts with gaps', () => {
+    const hist = (gapped, labels) => ({ type: 'histogram', gapped, bins: labels.map(label => ({ label })) });
+    assert.equal(histogramProblem(hist(false, ['0–9', '10–19'])), null);
+    assert.equal(histogramProblem(hist(true, ['1', '2', '3'])), null);
+    assert.match(histogramProblem(hist(true, ['0–9', '10–19'])), /grouped intervals drawn as a column graph/);
+    assert.match(histogramProblem(hist(false, ['1', '2', '3'])), /discrete counts drawn as a histogram/);
+    assert.equal(histogramProblem({ type: 'bar' }), null, 'only histograms are checked');
+});
+
+test('formulaFindings: a Stage 4 set may not print a Stage 5 card; the current sheet is clean', () => {
+    const iqr = { topic: 'Statistics', subOp: 'iqr' };
+    assert.match(formulaFindings({ easy: [iqr], medium: [], hard: [] }, { stage: 'Stage 4' })[0].detail,
+        /Stage 4 set prints the Stage 5 card IQR/);
+    assert.deepEqual(formulaFindings({ easy: [iqr], medium: [], hard: [] }, { stage: 'Stage 5' }), []);
+    // The cards that must keep their variables and wording, as they print now.
+    const cards = [
+        { topic: 'Ratios & Rates', subOp: 'indices-multiply' },      // index laws: m and n
+        { topic: 'Linear Relationships', subOp: 'gradient-two-points' }, // gradient: x₁ x₂ y₁ y₂
+        { topic: 'Linear Relationships', subOp: 'midpoint' },        // midpoint and distance
+        { topic: 'Percentages', subOp: 'find-pct' },                 // (p ÷ 100) × x
+        { topic: 'Statistics', subOp: 'mode-range' },                // Data Range, not "Range"
+    ];
+    assert.deepEqual(formulaFindings({ easy: cards, medium: [], hard: [] }, { stage: 'Stage 4' }), []);
+});
+
+test('setFindings: the grammar, ratio and matchstick rules report under their own check names', () => {
+    const qs = {
+        easy: [
+            { clue: 'Find a $8$ cm side.', answerDisplay: '', difficulty: 'Easy' },
+            { clue: 'Divide $60$ cards in the ratio $2 : 4$.', answerDisplay: '', difficulty: 'Easy' },
+        ],
+        medium: [],
+        hard: [],
+    };
+    const checks = setFindings(qs, { stage: 'Stage 5' }).map(f => f.check);
+    assert.ok(checks.includes('article'), `article not reported: ${checks}`);
+    assert.ok(checks.includes('ratio-share'), `ratio-share not reported: ${checks}`);
+});
+
+test('setFindings: an escaped currency dollar inside maths is not read as a maths delimiter', () => {
+    const at = (clue) => setFindings({ easy: [{ clue, answerDisplay: '', difficulty: 'Easy' }], medium: [], hard: [] }, { stage: 'Stage 5' })
+        .filter(f => f.check === 'raw-token').map(f => f.detail);
+    assert.deepEqual(at('Decrease the amount $\\$560$ by $\\frac{5}{7}$.'), []);
+    assert.equal(at('Find \\frac{1}{2} of $10$.').length, 1, 'a LaTeX command outside the maths is still a leak');
 });
