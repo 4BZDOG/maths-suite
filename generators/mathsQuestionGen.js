@@ -3540,7 +3540,7 @@ function _genStemLeaf(rng, diff, _depth = 0) {
             const sub = data.filter(v => v >= T);
             if (sub.length < 2) return _genStemLeaf(rng, diff, _depth + 1);
             const r = sub[sub.length - 1] - sub[0];
-            return out(`${intro} Work out the {{concept:range}} of the data values that are at least $${T}$.`, r,
+            return out(`${intro} Work out the {{concept:data range}} of the data values that are at least $${T}$.`, r,
                 `Values $\\geq ${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
         }
         if (modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
@@ -3551,7 +3551,7 @@ function _genStemLeaf(rng, diff, _depth = 0) {
     // Medium: the standard skill — median, range or mode
     const want = rc(rng, ['median', 'range', 'mode']);
     if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
-    const stem = `${intro} Find the {{concept:${want}}}.`;
+    const stem = `${intro} Find the {{concept:${want === 'range' ? 'data range' : want}}}.`;
     const ans = want === 'median' ? median : want === 'range' ? range : modes[0];
     const worked = want === 'median'
         ? `With $${n}$ ordered values, the median is the middle (${(n + 1) / 2}th) value $= ${median}$.`
@@ -3607,9 +3607,9 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Identify the {{concept:mode}}.`,
         ],
         range: [
-            (data, ctx) => `The ${ctx} recorded over several days are $${data.join(', ')}$. Find the {{concept:range}}.`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Calculate the {{concept:range}}.`,
-            (data, ctx) => `During an experiment the ${ctx} were $${data.join(', ')}$. What is the {{concept:range}}?`,
+            (data, ctx) => `The ${ctx} recorded over several days are $${data.join(', ')}$. Find the {{concept:data range}}.`,
+            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Calculate the {{concept:data range}}.`,
+            (data, ctx) => `During an experiment the ${ctx} were $${data.join(', ')}$. What is the {{concept:data range}}?`,
         ],
     };
     if (diff === 'Easy') {
@@ -3693,10 +3693,10 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const ph3 = rng() < 0.3
             ? rc(rng, STAT_STORIES.range).call(null, data3, ctx)
             : rc(rng, [
-                `Find the {{concept:range}} of: $${data3.join(', ')}$`,
-                `Calculate the {{concept:range}} of these ${ctx}: $${data3.join(', ')}$`,
-                `What is the {{concept:range}} of $${data3.join(', ')}$?`,
-                `The ${ctx} are $${data3.join(', ')}$. Find the {{concept:range}}.`,
+                `Find the {{concept:data range}} of: $${data3.join(', ')}$`,
+                `Calculate the {{concept:data range}} of these ${ctx}: $${data3.join(', ')}$`,
+                `What is the {{concept:data range}} of $${data3.join(', ')}$?`,
+                `The ${ctx} are $${data3.join(', ')}$. Find the {{concept:data range}}.`,
             ]);
         return { clue: ph3, answer: String(range3), worked: `$\\text{range} = ${Math.max(...data3)} - ${Math.min(...data3)} = ${range3}$` };
     }
@@ -3708,11 +3708,11 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const ph = rng() < 0.3
                 ? rc(rng, STAT_STORIES.range).call(null, data, ctx)
                 : rc(rng, [
-                    `Find the {{concept:range}} of: $${data.join(', ')}$`,
-                    `Calculate the {{concept:range}} of these ${ctx}: $${data.join(', ')}$`,
-                    `Determine the {{concept:range}} of: $${data.join(', ')}$`,
-                    `What is the {{concept:range}} of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:range}}.`,
+                    `Find the {{concept:data range}} of: $${data.join(', ')}$`,
+                    `Calculate the {{concept:data range}} of these ${ctx}: $${data.join(', ')}$`,
+                    `Determine the {{concept:data range}} of: $${data.join(', ')}$`,
+                    `What is the {{concept:data range}} of $${data.join(', ')}$?`,
+                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:data range}}.`,
                 ]);
             return { clue: ph, answer: String(range), worked: `$\\text{range} = ${Math.max(...data)} - ${Math.min(...data)} = ${range}$` };
         }
@@ -3910,11 +3910,11 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const rangeT = maxT - minT;
             const rctx = rc(rng, ['daily temperature readings', 'weekly changes in a share price', 'daily changes in a river level']);
             const phR = rc(rng, [
-                `Find the {{concept:range}} of: $${shownR}$`,
-                `Calculate the {{concept:range}} of these ${rctx}: $${shownR}$`,
-                `Determine the {{concept:range}} of: $${shownR}$`,
-                `The ${rctx} recorded are $${shownR}$. What is the {{concept:range}}?`,
-                `During a trial, the ${rctx} were $${shownR}$. Calculate the {{concept:range}}.`,
+                `Find the {{concept:data range}} of: $${shownR}$`,
+                `Calculate the {{concept:data range}} of these ${rctx}: $${shownR}$`,
+                `Determine the {{concept:data range}} of: $${shownR}$`,
+                `The ${rctx} recorded are $${shownR}$. What is the {{concept:data range}}?`,
+                `During a trial, the ${rctx} were $${shownR}$. Calculate the {{concept:data range}}.`,
             ]);
             return { clue: phR, answer: fixedHU((rangeT / 10), 1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${fixedHU((rangeT / 10), 1)}$` };
         }
@@ -3937,10 +3937,10 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             }
             const range4 = data4[data4.length - 1] - data4[0];
             const phM = rc(rng, [
-                `Find the {{concept:mode}} and the {{concept:range}} of: $${shuffled4.join(', ')}$`,
-                `The ${ctx} are $${shuffled4.join(', ')}$. Find the {{concept:mode}} and the {{concept:range}}.`,
-                `What are the {{concept:mode}} and the {{concept:range}} of $${shuffled4.join(', ')}$?`,
-                `Identify the {{concept:mode}} of these ${ctx}: $${shuffled4.join(', ')}$, then calculate the {{concept:range}}.`,
+                `Find the {{concept:mode}} and the {{concept:data range}} of: $${shuffled4.join(', ')}$`,
+                `The ${ctx} are $${shuffled4.join(', ')}$. Find the {{concept:mode}} and the {{concept:data range}}.`,
+                `What are the {{concept:mode}} and the {{concept:data range}} of $${shuffled4.join(', ')}$?`,
+                `Identify the {{concept:mode}} of these ${ctx}: $${shuffled4.join(', ')}$, then calculate the {{concept:data range}}.`,
             ]);
             return { clue: phM, answer: `${mode4}, ${range4}`, answerDisplay: `mode $${mode4}$, range $${range4}$`,
                 worked: `$\\text{mode} = ${mode4}$ (appears three times, the most often); $\\text{range} = ${data4[data4.length - 1]} - ${data4[0]} = ${range4}$` };
@@ -5949,12 +5949,12 @@ function _genStatisticsS5Op(rng, diff, op) {
             const iqrv = q3v - q1v;
             const readAsks = [
                 { q: 'Find the {{concept:median}}.', a: medv, w: `The median is the line inside the box: $${medv}$.` },
-                { q: 'Find the {{concept:range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'Find the {{concept:data range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
                 { q: 'State the {{concept:upper quartile}} ($Q_3$).', a: q3v, w: `$Q_3$ is the right-hand end of the box: $${q3v}$.` },
                 { q: 'State the {{concept:lower quartile}} ($Q_1$).', a: q1v, w: `$Q_1$ is the left-hand end of the box: $${q1v}$.` },
             ];
             const stepAsks = [
-                { q: 'Find the {{concept:range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
+                { q: 'Find the {{concept:data range}}.', a: mx - mn, w: `$\\text{range} = ${mx} - ${mn} = ${mx - mn}$` },
                 { q: 'Find the {{concept:interquartile range (IQR)}}.', a: iqrv, w: `$\\text{IQR} = Q_3 - Q_1 = ${q3v} - ${q1v} = ${iqrv}$` },
             ];
             const fenceAsks = [
@@ -6029,7 +6029,7 @@ function _genStatisticsS5Op(rng, diff, op) {
         else if (choice === 'IQR') { ans = iqr; clueQ = 'Find the interquartile range ({{concept:IQR}})'; wk = `$\\text{IQR} = Q_3 - Q_1 = ${q3} - ${q1} = ${iqr}$`; }
         else if (choice === 'min') { ans = data[0]; clueQ = 'Find the minimum value'; wk = `Smallest value in the ordered data: $${data[0]}$.`; }
         else if (choice === 'max') { ans = data[n - 1]; clueQ = 'Find the maximum value'; wk = `Largest value in the ordered data: $${data[n - 1]}$.`; }
-        else { ans = data[n - 1] - data[0]; clueQ = 'Find the {{concept:range}}'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
+        else { ans = data[n - 1] - data[0]; clueQ = 'Find the {{concept:data range}}'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
         const dctx = rc(rng, DATA_CONTEXTS);
         const clue = rc(rng, [
             `${clueQ} of: $${data.join(', ')}$`,
@@ -15509,7 +15509,7 @@ function genFunctions(rng, diff, allowedOps) {
             // y = √(a² − x²): domain −a ≤ x ≤ a, range 0 ≤ y ≤ a
             const wantRange = rng() < 0.5;
             const lead = wantRange
-                ? rc(rng, ['State the {{concept:range}} of', 'What is the {{concept:range}} of', 'Find the {{concept:range}} of'])
+                ? rc(rng, ['State the {{concept:data range}} of', 'What is the {{concept:data range}} of', 'Find the {{concept:data range}} of'])
                 : rc(rng, ['State the {{concept:domain}} of', 'What is the {{concept:domain}} of', 'Find the {{concept:domain}} of']);
             return { clue: `${lead} $f(x) = \\sqrt{${a * a} - x^2}$${lead.startsWith('What') ? '?' : '.'}`,
                 answer: wantRange ? `0<=y<=${a}` : `-${a}<=x<=${a}`,
