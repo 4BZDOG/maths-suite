@@ -448,6 +448,7 @@ function currency(rng, diff) {
         const lead = rc(rng, [
             `${audRate(code, r)}. Convert ${amtTxt} to AUD. Round your answer to the nearest cent.`,
             `${audRate(code, r)}. Find the AUD value of ${amtTxt}. Round your answer to the nearest cent.`,
+            `${audRate(code, r)}. Convert ${amtTxt} to AUD, rounding to the nearest cent.`,
         ]);
         return { clue: lead, answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD`,
             worked: `$${amt} \\div ${rateStr(code, r)} \\approx \\$${money(v)}$ AUD` };
@@ -459,7 +460,10 @@ function currency(rng, diff) {
         const rate = fixedHU((pick(rng, 85, 99) / 100), 2);
         const v = Number(fixedHU((ex * Number(rate)), 2));
         return {
-            clue: `A pair of shoes costs $\\$${money(incl)}$ NZD, which includes $15\\%$ GST. Find the price excluding GST, then convert it to AUD at $\\$1$ NZD $= \\$${rate}$ AUD. Give your answer to the nearest cent.`,
+            clue: rc(rng, [
+                `A pair of shoes costs $\\$${money(incl)}$ NZD, which includes $15\\%$ GST. Find the price excluding GST, then convert it to AUD at $\\$1$ NZD $= \\$${rate}$ AUD. Give your answer to the nearest cent.`,
+                `A pair of shoes costs $\\$${money(incl)}$ NZD, with $15\\%$ GST already included. Find the price excluding GST, then convert it to AUD at $\\$1$ NZD $= \\$${rate}$ AUD. Give your answer to the nearest cent.`,
+            ]),
             answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD`,
             worked: `$${money(incl)} \\div 1.15 = ${ex}$, then $${ex} \\times ${rate} = ${money(v)}$`,
         };
@@ -471,7 +475,11 @@ function currency(rng, diff) {
     const sale = P * (100 - d) / 100;                     // whole dollars
     const v = FX[code].dp === 0 ? sale * r : Number(fixedHU((sale * r), 2));
     return {
-        clue: `A camera is marked at $\\$${P}$ AUD and is on sale for $${d}\\%$ off. ${audRate(code, r)}. Convert the discounted price to ${code}. ${roundNote(code)}`,
+        clue: rc(rng, [
+            `A camera is marked at $\\$${P}$ AUD and is on sale for $${d}\\%$ off. ${audRate(code, r)}. Convert the discounted price to ${code}. ${roundNote(code)}`,
+            `A camera marked at $\\$${P}$ AUD is on sale for $${d}\\%$ off. ${audRate(code, r)}. Convert the discounted price to ${code}. ${roundNote(code)}`,
+            `A camera marked at $\\$${P}$ AUD goes on sale for $${d}\\%$ off. ${audRate(code, r)}. What is the discounted price in ${code}? ${roundNote(code)}`,
+        ]),
         answer: String(v), answerDisplay: curTxt(code, v),
         worked: `$${P} \\times ${100 - d}\\% = ${sale}$, then $${sale} \\times ${rateStr(code, r)} = ${numStr(code, v)}$ ${code}`,
     };
@@ -771,7 +779,10 @@ function gstHard(rng, diff) {
         const k1 = pick(rng, 20, 300), k2 = pick(rng, 20, 300);   // inclusive prices 11k1 and 11k2
         const a = 11 * k1, b = 11 * k2, total = a + b;
         return {
-            clue: `A ${item} costs $\\$${a}$ and a printer costs $\\$${b}$, both including $10\\%$ GST. How much of the total cost is GST?`,
+            clue: rc(rng, [
+                `A ${item} costs $\\$${a}$ and a printer costs $\\$${b}$, both including $10\\%$ GST. How much of the total cost is GST?`,
+                `A ${item} is priced at $\\$${a}$ and a printer costs $\\$${b}$, both including $10\\%$ GST. Find how much of the total is GST.`,
+            ]),
             answer: String(k1 + k2), answerDisplay: `$\\$${k1 + k2}$`,
             worked: `Total $= \\$${total}$; GST $= \\$${total} \\div 11 = \\$${k1 + k2}$`,
         };
@@ -780,7 +791,10 @@ function gstHard(rng, diff) {
     const cut = 11 * pick(rng, 5, 60);  // reduction, also GST-inclusive
     const marked = 11 * k + cut;
     return {
-        clue: `A ${item} is priced at $\\$${marked}$ including $10\\%$ GST. It is reduced by $\\$${cut}$ (including GST). Find the {{concept:pre-GST}} sale price.`,
+        clue: rc(rng, [
+            `A ${item} is priced at $\\$${marked}$ including $10\\%$ GST. It is reduced by $\\$${cut}$ (including GST). Find the {{concept:pre-GST}} sale price.`,
+            `A ${item} is marked at $\\$${marked}$ including $10\\%$ GST and is reduced by $\\$${cut}$ (including GST). Find the {{concept:pre-GST}} sale price.`,
+        ]),
         answer: String(10 * k), answerDisplay: `$\\$${10 * k}$`,
         worked: `Sale price $= \\$${marked} - \\$${cut} = \\$${11 * k}$ (including GST); pre-GST $= \\$${11 * k} \\div 1.1 = \\$${10 * k}$`,
     };

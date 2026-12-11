@@ -275,6 +275,7 @@ function taxEasy(rng) {
             `A worker is paid ${mon(rate)} per hour and works $${h}$ hours a week for $52$ weeks. Find the gross annual pay.`,
             `Find the gross annual pay of an employee earning ${mon(rate)} per hour for $${h}$ hours each week.`,
             `${mon(rate)} per hour for $${h}$ hours a week, every week of the year. What is the gross annual pay?`,
+            `A worker on ${mon(rate)} per hour works $${h}$ hours a week for the full $52$ weeks. What is the gross yearly pay?`,
         ]);
         return {
             clue: lead, answer: money(G), answerDisplay: `$${money(G)}`,
@@ -289,6 +290,7 @@ function taxEasy(rng) {
             `Gross annual pay is ${mon(G)}. Work-related deductions of ${mon(D)} are claimed. Find the taxable income.`,
             `A worker earns ${mon(G)} a year and claims deductions of ${mon(D)}. What is the taxable income?`,
             `Taxable income equals gross pay minus deductions. Find the taxable income for gross pay of ${mon(G)} and deductions of ${mon(D)}.`,
+            `Gross pay of ${mon(G)} less deductions of ${mon(D)} gives what taxable income?`,
         ]);
         return {
             clue: lead, answer: String(T), answerDisplay: `$${money(T)}`,
@@ -302,6 +304,7 @@ function taxEasy(rng) {
         `Find the Medicare levy, at $2\\%$ of taxable income, on a taxable income of ${mon(T)}.`,
         `The Medicare levy is $2\\%$ of taxable income. Calculate the levy on a taxable income of ${mon(T)}.`,
         `What is the Medicare levy payable on a taxable income of ${mon(T)}, at $2\\%$?`,
+        `Find the Medicare levy payable on a taxable income of ${mon(T)}, charged at $2\\%$ of that income.`,
     ]);
     return {
         clue: lead, answer: money(L), answerDisplay: `$${money(L)}`,

@@ -4306,6 +4306,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                     `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${n}$ years. Find the final value.${pfM}`,
                     `Find the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
                     `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years. Determine the total amount.${pfM}`,
+                    `A $\\$${P}$ deposit grows at $${r}\\%$ p.a. compound interest for $${n}$ years. What is the closing balance?${pfM}`,
+                    `Find the value of $\\$${P}$ invested for $${n}$ years at $${r}\\%$ p.a., compounded yearly.${pfM}`,
                 ]);
                 return { clue: phA, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}$` };
             }
@@ -4313,6 +4315,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
                 `Calculate the {{concept:interest earned}} on $\\$${P}$ invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years.${pfM}`,
                 `How much {{concept:compound interest}} does $\\$${P}$ earn at $${r}\\%$ p.a. over $${n}$ years?${pfM}`,
                 `Find the {{concept:interest earned}} on $\\$${P}$ at $${r}\\%$ p.a. compound interest for $${n}$ years.${pfM}`,
+                `How much {{concept:compound interest}} does $\\$${P}$ build up at $${r}\\%$ p.a., compounded yearly, over $${n}$ years?${pfM}`,
+                `Work out the interest earned on $\\$${P}$ at $${r}\\%$ p.a., compounded yearly, for $${n}$ years.${pfM}`,
             ]);
             return { clue: phI, answer: String(I), answerDisplay: `$${money(I)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}\\; I = A - P = ${money(A)} - ${P} = \\$${money(I)}$` };
         }
@@ -4412,6 +4416,8 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the total repayment.${pfT}`,
             `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the total owed at the end?${pfT}`,
             `Work out the {{constraint:total}} paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
+            `A $\\$${P}$ investment earns $${r}\\%$ p.a. simple interest for ${yrsT}. What is its total value at the end?${pfT}`,
+            `Find the total owed on a $\\$${P}$ loan at $${r}\\%$ p.a. simple interest after ${yrsT}.${pfT}`,
         ]);
         const workedT = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$; total $= ${P} + ${I} = \\$${total}$`;
         return { clue: phT, answer: String(total), answerDisplay: `$${money(total)}`, worked: workedT };
@@ -6954,6 +6960,11 @@ function _genFinancialS5Op(rng, diff, op) {
                 `A salesperson's sales total $\\$${sales}$. They are paid $${rate}\\%$ commission on these sales. What is the commission?`,
                 `What commission does a salesperson earn at $${rate}\\%$ on sales of $\\$${sales}$?`,
                 `Calculate the amount of commission earned on sales of $\\$${sales}$ at a rate of $${rate}\\%$.`,
+                `A salesperson's commission is $${rate}\\%$ of sales. Sales totalled $\\$${sales}$. Find the commission.`,
+                `Find how much a salesperson earns in commission at $${rate}\\%$ on sales of $\\$${sales}$.`,
+                `A sales assistant is paid $${rate}\\%$ commission. Their sales for the week were $\\$${sales}$. How much commission is earned?`,
+                `Calculate the commission on $\\$${sales}$ worth of sales when the commission rate is $${rate}\\%$.`,
+                `Find the commission payable on sales of $\\$${sales}$ at $${rate}\\%$ commission.`,
             ]);
             return { clue: phCE,
                 answer: String(comm), answerDisplay: `$${money(comm)}`,
@@ -6978,6 +6989,9 @@ function _genFinancialS5Op(rng, diff, op) {
                 `A salesperson earns $${rate}\\%$ commission on all sales above $\\$${thr}$. Sales for the month were $\\$${sales}$. Calculate the commission earned.`,
                 `Commission of $${rate}\\%$ is paid on all sales above $\\$${thr}$. Sales for the month totalled $\\$${sales}$. Find the commission earned.`,
                 `A salesperson is paid $${rate}\\%$ commission on sales above $\\$${thr}$. In a month they sold $\\$${sales}$. How much commission do they earn?`,
+                `Commission at $${rate}\\%$ is paid only on sales above $\\$${thr}$. Sales for the month were $\\$${sales}$. How much commission is earned?`,
+                `A salesperson's commission is $${rate}\\%$ on the part of sales above $\\$${thr}$. Monthly sales were $\\$${sales}$. Find the commission.`,
+                `Commission at $${rate}\\%$ is paid on sales above $\\$${thr}$, and the month's sales were $\\$${sales}$. Calculate the commission.`,
             ]);
             return { clue: phCT,
                 answer: String(comm), answerDisplay: `$${money(comm)}`,
@@ -7046,7 +7060,10 @@ function _genFinancialS5Op(rng, diff, op) {
             const deposit = round(cash * depPct / 100, 2);
             const inst = mkInst(deposit, n);
             const total = round(deposit + inst * n, 2);
-            return { clue: `${item} can be bought on terms with a deposit of $\\$${money(deposit)}$ and $${n}$ ${per} payments of $\\$${inst}$. Calculate the total cost on terms.`,
+            return { clue: rc(rng, [
+                `${item} can be bought on terms with a deposit of $\\$${money(deposit)}$ and $${n}$ ${per} payments of $\\$${inst}$. Calculate the total cost on terms.`,
+                `${item} is available on terms: a deposit of $\\$${money(deposit)}$, then $${n}$ ${per} payments of $\\$${inst}$. What is the total cost on terms?`,
+            ]),
                 answer: String(total), answerDisplay: `$${money(total)}`,
                 worked: `Payments $= ${n} \\times ${inst} = \\$${n * inst}$; total $= ${money(deposit)} + ${n * inst} = \\$${money(total)}$` };
         }
@@ -7122,6 +7139,11 @@ function _genFinancialS5Op(rng, diff, op) {
                 `Find the amount of depreciation per year on $\\$${P}$ at $${r}\\%$ p.a. (straight-line).`,
                 `What is the yearly loss in value of a $\\$${P}$ item that depreciates by $${r}\\%$ each year, using straight-line depreciation?`,
                 `Determine the annual depreciation of an asset bought for $\\$${P}$, using a straight-line rate of $${r}\\%$ per year.`,
+                `An item bought for $\\$${P}$ loses $${r}\\%$ of its original value each year (straight-line). Find the yearly depreciation.`,
+                `Find the straight-line depreciation for one year on an asset worth $\\$${P}$, with a rate of $${r}\\%$ p.a.`,
+                `A $\\$${P}$ machine is depreciated by $${r}\\%$ a year on a straight-line basis. What is the amount of depreciation each year?`,
+                `What is the yearly straight-line depreciation on equipment purchased for $\\$${P}$ at a rate of $${r}\\%$ p.a.?`,
+                `Calculate the annual loss in value of a $\\$${P}$ asset that depreciates at $${r}\\%$ per year, using straight-line depreciation.`,
             ]);
             return { clue: ph, answer: String(annualLoss), answerDisplay: `$${money(annualLoss)}`,
                 worked: `$\\$${P} \\times ${r}\\% = \\$${money(annualLoss)}$` };
@@ -7140,6 +7162,9 @@ function _genFinancialS5Op(rng, diff, op) {
                     `An asset loses $${rr}\\%$ of its value each year (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. What was its original price?`,
                     `Find the purchase price of a vehicle that depreciates at $${rr}\\%$ p.a. on a reducing-balance basis, if its value after $${tt}$ years is $\\$${money(V0)}$.`,
                     `A piece of equipment depreciates at $${rr}\\%$ p.a. (reducing balance). Its value after $${tt}$ years is $\\$${money(V0)}$. Calculate the price it was bought for.`,
+                    `A van depreciates at $${rr}\\%$ p.a. (reducing balance). After $${tt}$ years its value is $\\$${money(V0)}$. Find its purchase price.`,
+                    `A tractor loses $${rr}\\%$ of its value each year on a reducing-balance basis. After $${tt}$ years it is worth $\\$${money(V0)}$. What did it cost when new?`,
+                    `Working backwards, find the price an asset was bought for, given that it depreciates at $${rr}\\%$ p.a. (reducing balance) and is worth $\\$${money(V0)}$ after $${tt}$ years.`,
                 ]);
                 return { clue: ph0, answer: String(P0), answerDisplay: `$${money(P0)}`,
                     worked: `$P = \\dfrac{V}{(1 - r)^n} = \\dfrac{${money(V0)}}{${1 - rr / 100}^{${tt}}} = \\$${money(P0)}$` };
@@ -7156,6 +7181,8 @@ function _genFinancialS5Op(rng, diff, op) {
                 `A vehicle worth $\\$${P1}$ depreciates by $${rS}\\%$ p.a. (reducing balance). After how many whole years will its value first be less than $\\$${X}$?`,
                 `A machine bought for $\\$${P1}$ loses $${rS}\\%$ of its value each year (reducing balance). Find the first whole number of years after which its value is below $\\$${X}$.`,
                 `An item costing $\\$${P1}$ depreciates by $${rS}\\%$ each year on a reducing-balance basis. How many whole years pass before its value drops below $\\$${X}$?`,
+                `A trailer worth $\\$${P1}$ depreciates by $${rS}\\%$ p.a. (reducing balance). In how many whole years will its value first fall below $\\$${X}$?`,
+                `An asset bought for $\\$${P1}$ loses $${rS}\\%$ of its value each year (reducing balance). Find the first whole number of years in which its value drops below $\\$${X}$.`,
             ]);
             const steps = vals.slice(1, kS + 1).map((v, i) => `V_{${i + 1}} = ${money(v)}`).join(',\\; ');
             return { clue: ph1, answer: String(kS), answerDisplay: `${kS} years`,
@@ -13335,6 +13362,9 @@ function _genLoansBnpl(rng, diff) {
                 `A $\\$${P}$ purchase is paid for with buy now pay later in $4$ equal fortnightly instalments. Find the amount of each instalment.`,
                 `Buy now pay later splits a $\\$${P}$ purchase into $4$ equal fortnightly instalments. What is each instalment?`,
                 `An item costing $\\$${P}$ is paid off in $4$ equal fortnightly instalments. Calculate the size of each instalment.`,
+                `A $\\$${P}$ item is bought with buy now pay later and paid back in $4$ equal fortnightly instalments. Work out one instalment.`,
+                `Split a $\\$${P}$ purchase into $4$ equal fortnightly payments. How much is each payment?`,
+                `Four equal fortnightly instalments pay for a $\\$${P}$ item. Find the amount of one instalment.`,
             ]),
                 answer: String(inst), answerDisplay: `$${money(inst)}`,
                 worked: `$\\$${P} \\div 4 = \\$${money(inst)}$ per instalment` };
@@ -13344,6 +13374,9 @@ function _genLoansBnpl(rng, diff) {
             `A $\\$${P}$ purchase is paid with buy now pay later in $4$ equal fortnightly instalments. Each instalment includes a fixed fee of $\\$${fee}$. Find the total amount paid.`,
             `Buy now pay later costs $\\$${P}$ for an item, paid in $4$ instalments, each with a $\\$${fee}$ fee. What is the total amount paid?`,
             `An item priced at $\\$${P}$ is bought in $4$ fortnightly instalments, each with a fixed fee of $\\$${fee}$ added. Calculate the total paid.`,
+            `A buy now pay later plan on a $\\$${P}$ item has $4$ fortnightly instalments, each carrying a $\\$${fee}$ fee. How much is paid altogether?`,
+            `Find the total cost of a $\\$${P}$ purchase paid in $4$ fortnightly instalments with a $\\$${fee}$ fee on each one.`,
+            `A $\\$${P}$ purchase is spread over $4$ fortnightly instalments. Each instalment has a fixed fee of $\\$${fee}$. What is the total amount to pay?`,
         ]),
             answer: String(total), answerDisplay: `$${money(total)}`,
             worked: `Fees $= 4 \\times \\$${fee} = \\$${4 * fee}$, so the total is $\\$${P} + \\$${4 * fee} = \\$${money(total)}$` };
@@ -13402,6 +13435,9 @@ function _genLoansBnpl(rng, diff) {
         return { clue: rc(rng, [
             `An item priced at $\\$${P}$ is bought with buy now pay later in $4$ equal instalments. One instalment is paid late, so a late fee of $\\$${L}$ is charged. The alternative is a credit card charging $${r}\\%$ simple interest per annum on the price for $${m}$ months. How much more does the buy now pay later option cost than the credit card (beyond the price)?`,
             `Buy now pay later on a $\\$${P}$ item includes a $\\$${L}$ late fee for one missed instalment. A credit card at $${r}\\%$ simple interest per annum for $${m}$ months would charge interest on the $\\$${P}$ price. Find how much more the buy now pay later option costs.`,
+            `A $\\$${P}$ item can be bought with buy now pay later in $4$ equal instalments, with a $\\$${L}$ late fee if one instalment is paid late. A credit card charges $${r}\\%$ simple interest per annum for $${m}$ months on the price. How much more does buy now pay later cost, beyond the price?`,
+            `Compare buy now pay later on a $\\$${P}$ item, which includes a $\\$${L}$ late fee for one late instalment, with a credit card at $${r}\\%$ simple interest per annum over $${m}$ months. Find how much more buy now pay later costs.`,
+            `Which costs more beyond the price of a $\\$${P}$ item: buy now pay later with one $\\$${L}$ late fee, or a credit card at $${r}\\%$ simple interest per annum for $${m}$ months? Give the difference.`,
         ]),
             answer: String(L - I), answerDisplay: `$${money(L - I)}`,
             worked: `Card interest $= \\$${P} \\times ${r}\\% \\times \\frac{${m}}{12} = \\$${I}$, and the late fee is $\\$${L}$, so the difference is $\\$${L} - \\$${I} = \\$${money(L - I)}$` };
@@ -13413,6 +13449,10 @@ function _genLoansBnpl(rng, diff) {
         `A flat-rate loan of $\\$${P}$ is repaid over ${t === 1 ? '1 year' : '2 years'} in $${n}$ equal monthly repayments of $\\$${M}$. Find the flat interest rate per annum.`,
         `A $\\$${P}$ loan is repaid in $${n}$ equal monthly repayments of $\\$${M}$ over ${t === 1 ? '1 year' : '2 years'}. Find the flat rate of interest per annum.`,
         `Each monthly repayment on a flat-rate loan of $\\$${P}$ is $\\$${M}$, with $${n}$ repayments in total. What is the flat interest rate per annum?`,
+        `Flat-rate loan repayments: a $\\$${P}$ loan is paid off over ${t === 1 ? '1 year' : '2 years'} in $${n}$ equal monthly repayments of $\\$${M}$. What flat rate per annum is being charged?`,
+        `A loan of $\\$${P}$ is charged flat-rate interest and repaid over ${t === 1 ? '1 year' : '2 years'} in $${n}$ equal monthly repayments of $\\$${M}$. Work out the flat rate of interest per annum.`,
+        `A flat-rate loan of $\\$${P}$ is repaid over ${t === 1 ? '1 year' : '2 years'} with $${n}$ repayments of $\\$${M}$ each. Find the flat interest rate per annum.`,
+        `Repaying $\\$${P}$ over ${t === 1 ? '1 year' : '2 years'} in $${n}$ equal monthly repayments of $\\$${M}$ is a flat-rate loan. What is the flat interest rate per annum?`,
     ]),
         answer: String(r), answerDisplay: `$${r}\\%$`,
         worked: `Total repaid $= ${n} \\times \\$${M} = \\$${M * n}$, so $I = \\$${M * n - P}$ and $r = \\dfrac{${M * n - P} \\times 100}{${P} \\times ${t}} = ${r}\\%$` };
