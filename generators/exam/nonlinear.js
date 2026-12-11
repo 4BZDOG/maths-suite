@@ -55,11 +55,11 @@ function valuesTable(xs, ys, blanks = []) {
 
 const EASY_RULE = [
     (eq) => `Complete the table of values for $y = ${eq}$.`,
-    (eq) => `Copy and complete the table for $y = ${eq}$. Find the missing values of $y$.`,
-    (eq) => `The rule is $y = ${eq}$. Find the missing $y$-values in the table.`,
-    (eq) => `Use $y = ${eq}$ to find the missing values in this table.`,
-    (eq) => `Fill in the missing $y$-values for the rule $y = ${eq}$.`,
-    (eq) => `Find the missing values in this table of values for $y = ${eq}$.`,
+    (eq, n) => `Copy and complete the table for $y = ${eq}$. Find the missing ${n > 1 ? 'values' : 'value'} of $y$.`,
+    (eq, n) => `The rule is $y = ${eq}$. Find the missing $y$-${n > 1 ? 'values' : 'value'} in the table.`,
+    (eq, n) => `Use $y = ${eq}$ to find the missing ${n > 1 ? 'values' : 'value'} in this table.`,
+    (eq, n) => `Fill in the missing $y$-${n > 1 ? 'values' : 'value'} for the rule $y = ${eq}$.`,
+    (eq, n) => `Find the missing ${n > 1 ? 'values' : 'value'} in this table of values for $y = ${eq}$.`,
 ];
 
 // Easy: complete a table of values for x^2 (+ c), 2x^2 / 3x^2 (+ c), 2^x or 3^x (+ c).
@@ -87,7 +87,7 @@ function tableEasy(rng) {
     }
     blanks.sort((p, q) => p - q);
     return {
-        clue: rc(rng, EASY_RULE)(eq),
+        clue: rc(rng, EASY_RULE)(eq, nBlank),
         answer: blanks.map((i) => String(ys[i])).join(', '),
         answerDisplay: blanks.map((i) => `$${ys[i]}$`).join(', '),
         worked: blanks.map((i) => `$y = ${eq}$ at $x = ${xs[i]}$ gives $y = ${ys[i]}$`).join('; '),

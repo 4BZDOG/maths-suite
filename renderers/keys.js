@@ -1,6 +1,7 @@
 // renderers/keys.js — Answer Key: lists all questions with answers across 3 difficulty sets
 import { renderKaTeX } from './katexRender.js';
 import { esc, formatClue } from './htmlUtils.js';
+import { plainText } from '../core/semanticMarkup.js';
 import { getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { ink } from '../core/ink.js';
@@ -77,7 +78,7 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
             html += `<li class="key-item">
                 <div class="key-item-row${longAns ? ' key-item-row--long' : ''}">
                     <span class="key-num">${set.start + i}.</span>
-                    <span class="key-clue katex-target">${formatClue(q.clue, { mcqGrid: false })}</span>
+                    <span class="key-clue katex-target">${formatClue(plainText(q.clue), { mcqGrid: false })}</span>
                     <span class="key-answer${longAns ? ' key-answer--long' : ''}">${ans}</span>
                 </div>
                 ${workedHtml}
