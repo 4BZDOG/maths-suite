@@ -11375,6 +11375,26 @@ function genLinear(rng, diff, allowedOps) {
                 worked: `Rule: $T_n = ${fmtRule}$. $T_{${n}} = ${a} \\times ${n}${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${term(n)}$`,
             };
         }
+        // Medium: the same sequence form, under lead-in sentences that Easy does not use. Easy's bare
+        // wordings take most of the shapes Medium could draw, so these keep a Medium set full while
+        // the no-repeat rule applies. The sequence tail stays in the form the tests parse.
+        if (diff === 'Medium' && rng() < 0.5) {
+            const seqTail = `$${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`;
+            return {
+                clue: rc(rng, [
+                    `The first four terms of a pattern are ${seqTail}. Write a rule for the $n$th term.`,
+                    `Here are the first four terms of a number pattern: ${seqTail}. Give a formula for the $n$th term.`,
+                    `A number pattern begins ${seqTail}. Find a rule for the term in position $n$.`,
+                    `The pattern ${seqTail} has its first term in position $1$. Write an expression for the term in position $n$.`,
+                    `The terms in positions $1$ to $4$ of a pattern are ${seqTail}. Find a rule for the $n$th term.`,
+                    `Continue the pattern ${seqTail} by finding a rule for its $n$th term.`,
+                    `Write down a rule for the term in position $n$ of the pattern ${seqTail}.`,
+                ]),
+                answer: `T=${fmtRule}`,
+                answerDisplay: `$T_n = ${fmtRule}$`,
+                worked: `Common difference $= ${a}$, so $${eqChain('T_n', `${a}n${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`}`, fmtRule)}$`,
+            };
+        }
         return {
             clue: `${rc(rng, ['Write a rule for the $n$th term of the pattern', 'Find a rule for the $n$th term of the pattern',
                 'Give a formula for the $n$th term of the pattern', 'Find the rule for the $n$th term of the number pattern', 'Find an expression for the $n$th term of the sequence', 'Write an expression for the $n$th term of this pattern', 'Give a formula for the $n$th term of this number pattern', 'Find the rule for the $n$th term of this sequence', 'Find a formula for the $n$th term of this pattern'])} $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`,
