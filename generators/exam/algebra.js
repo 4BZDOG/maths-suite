@@ -511,7 +511,7 @@ function _genPointOnLine(rng, diff) {
     const px = ri(rng, -3, 5), onLine = rng() < 0.5;
     const py = m * px + c + (onLine ? 0 : ri(rng, 1, 3));
     return {
-        clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer *Yes* or *No*.`,
+        clue: `Does the point $(${px}, ${py})$ lie on the line $y = ${full}$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
         answer: onLine ? 'Yes' : 'No', answerDisplay: onLine ? 'Yes' : 'No',
         worked: `Substitute $x = ${px}$: $y = ${m * px + c}$; ${onLine ? 'this matches' : 'this does not match'} $y = ${py}$, so the point ${onLine ? 'lies' : 'does not lie'} on the line`,
     };

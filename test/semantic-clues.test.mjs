@@ -18,10 +18,26 @@ import { FORMULA_CARDS } from '../core/formulaSheet.js';
 
 const GEN_DIR = new URL('../generators/', import.meta.url).pathname;
 
-/** Concepts that have no formula-sheet card but are taught and named as such. */
+/**
+ * Concepts that have no formula-sheet card but are taught and named as such.
+ * Legacy *italic* cues in the generators were converted to concept tags, so this
+ * list holds the maths, finance and statistics terms those cues name.
+ */
 const NON_CARD_CONCEPTS = new Set([
     'inversely proportional', 'directly proportional', 'direct proportion',
     'inversely', 'directly', 'five-number summary', 'vertically opposite',
+    'absolute error', 'curved surface area', 'total surface area', 'surface area', 'area', 'perimeter',
+    'circumference', 'population standard deviation', 'upper quartile', 'lower quartile',
+    'interquartile range', 'interquartile range (iqr)', 'annual depreciation', 'flat interest rate',
+    'per compounding period', 'interest earned', 'principal', 'time-and-a-half', 'double time',
+    'holiday loading', 'sale price', 'pre-gst', 'percentage error', 'percentage profit',
+    'angle of elevation', 'angle of depression', 'exact value', 'sine rule', 'cosine rule',
+    'adjacent', 'vertex', 'vertices', 'turning point', 'parallel', 'perpendicular', 'perpendicular height',
+    'slant height', 'arc length', 'congruence test', 'similar', 'sum of the degrees', 'eulerian circuit',
+    'eulerian trail', 'faces', 'edges', 'degree', 'centre', 'radius', 'horizontal asymptote', 'leading coefficient', 'constant term', 'domain',
+    'vertical asymptote', 'axis of symmetry', 'x-intercept', 'y-intercept', 'corresponding', 'hypotenuse',
+    'obtuse', 'acute', 'independent', 'outlier', 'lower outlier fence', 'upper outlier fence', 'residual',
+    'constant of proportionality',
 ]);
 const CARD_TITLES = new Set(Object.values(FORMULA_CARDS).map(c => c.name.toLowerCase()));
 
@@ -52,6 +68,20 @@ test('generator source has no raw <b> or <strong>', () => {
         if (/<b>|<\/b>|<strong>|<\/strong>/.test(src)) offenders.push(f.replace(GEN_DIR, ''));
     }
     assert.deepEqual(offenders, [], 'raw bold markup in generator source');
+});
+
+test('generator source has no legacy *italic* cues (use {{concept:…}} or {{constraint:…}})', () => {
+    // A single-asterisk span is the old emphasis. It bypasses the fade, so it stayed on HARD and printed teal.
+    const legacy = /(?<![*\\$\w])\*([A-Za-z][A-Za-z0-9 ()\-.,]*?)\*(?![*\w])/;
+    const offenders = [];
+    for (const f of jsFiles(GEN_DIR)) {
+        readFileSync(f, 'utf8').split('\n').forEach((ln, i) => {
+            const t = ln.trim();
+            if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return;
+            if (legacy.test(ln)) offenders.push(`${f.replace(GEN_DIR, '')}:${i + 1}`);
+        });
+    }
+    assert.deepEqual(offenders, [], 'legacy italic cue markup in generator source');
 });
 
 test('no ** bold markup survives in generated clues', () => {

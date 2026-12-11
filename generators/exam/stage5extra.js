@@ -266,12 +266,12 @@ function postieNetwork(rng, diff) {
                 : `There are ${odd} junctions with an odd number of streets, which is more than two, so neither.`;
         return {
             clue: rc(rng, [
-                'A postie must walk every street in the network drawn below exactly once. Junctions are the vertices and streets the edges. Classify the route as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.',
-                'Look at the street network below. Can a postie walk every street once? Classify it as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.',
-                'For the network of streets drawn below, classify the postie\'s route as an *Eulerian circuit*, an *Eulerian trail*, or *neither*.',
-                'The postie needs to cover each street of the network below exactly once. Is this an *Eulerian circuit*, an *Eulerian trail*, or *neither*?',
-                'A postie\'s round is drawn below as a network of junctions and streets. Which of *Eulerian circuit*, *Eulerian trail* or *neither* describes it?',
-                'Streets in the drawing below must each be walked once. Decide whether the route is an *Eulerian circuit*, an *Eulerian trail*, or *neither*.',
+                'A postie must walk every street in the network drawn below exactly once. Junctions are the vertices and streets the edges. Classify the route as an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither.',
+                'Look at the street network below. Can a postie walk every street once? Classify it as an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither.',
+                'For the network of streets drawn below, classify the postie\'s route as an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither.',
+                'The postie needs to cover each street of the network below exactly once. Is this an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?',
+                'A postie\'s round is drawn below as a network of junctions and streets. Which of {{concept:Eulerian circuit}}, {{concept:Eulerian trail}} or neither describes it?',
+                'Streets in the drawing below must each be walked once. Decide whether the route is an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither.',
             ]),
             answer: ans, answerDisplay: ans, worked: why, diagram,
         };
@@ -419,7 +419,7 @@ function rangeMedium(rng) {
     const min = Math.min(v1, v2), max = Math.max(v1, v2);
     const expr = polyStr([[a, 'x'], [b, '']]);
     return {
-        clue: `${rc(rng, RANGE_CTX)} $f(x) = ${expr}$ for $${lo} \\le x \\le ${hi}$. State the *range* of $f(x)$.`,
+        clue: `${rc(rng, RANGE_CTX)} $f(x) = ${expr}$ for $${lo} \\le x \\le ${hi}$. State the {{concept:range}} of $f(x)$.`,
         answer: `${min} ≤ y ≤ ${max}`, answerDisplay: `$${min} \\le y \\le ${max}$`,
         worked: `$f(${lo}) = ${v1}$ and $f(${hi}) = ${v2}$, so the range is $${min} \\le y \\le ${max}$.`,
     };
