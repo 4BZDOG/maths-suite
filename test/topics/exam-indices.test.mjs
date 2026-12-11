@@ -295,11 +295,16 @@ test('Indices indices-fraction Hard: which of two large powers is larger, by Big
 });
 
 // ---- Algebraic indices ----------------------------------------------------------------------
-test('Algebraic Indices alg-coefficients Easy: quotient simplified, equal at sample values', () => {
+test('Algebraic Indices alg-coefficients Easy: product of two terms simplified, equal at sample values', () => {
     for (const q of RUNS(entry('Algebraic Indices', 'alg-coefficients').fn, 'Easy')) {
-        const [expr] = spans(q.clue);
+        // Either "$a \times b$" or "the product of $a$ and $b$": two factors either way.
+        const found = [...q.clue.matchAll(/\$(.+?)\$/g)].map(m => m[1]);
+        const factors = found.length === 2 ? found : found[0].split('\\times').map(s => s.trim());
+        const expr = factors.join(' × ');
+        assert.equal(factors.length, 2, `two terms: "${q.clue}"`);
         for (const v of [1.7, 2.5, -1.3]) {
-            assert.ok(near(evalTex(expr, envAll(v)), evalTex(q.answer, envAll(v)), 1e-9), `"${expr}" = "${q.answer}" at ${v}`);
+            const lhs = factors.reduce((acc, f) => acc * evalTex(f, envAll(v)), 1);
+            assert.ok(near(lhs, evalTex(q.answer, envAll(v)), 1e-9), `"${expr}" = "${q.answer}" at ${v}`);
         }
         assert.match(q.answer, /^\d+[a-z]\^\d+$/, `single term with positive index: ${q.answer}`);
     }
