@@ -1858,6 +1858,18 @@ function genRounding(rng, diff, allowedOps) {
 // ============================================================
 // FRACTIONS — answers are always integers or simple decimals
 // ============================================================
+// Easy add / subtract wordings: the calc-verb form, or a question frame, around one maths span.
+function _easyFracSumClue(rng, calcVerb, span) {
+    return rng() < 0.5 ? `${calcVerb} ${span}` : rc(rng, [
+        `What is ${span}?`,
+        `Find the sum of ${span}.`,
+        `What is the total of ${span}?`,
+        `Give the value of ${span}.`,
+        `Evaluate ${span}.`,
+        `Find ${span}.`,
+    ]);
+}
+
 function genFractions(rng, diff, allowedOps, _depth = 0) {
     if (_depth > 20) return null;
     const maps = {
@@ -1902,7 +1914,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
                 const ans = sd1 === 1 ? String(sn1) : `$\\frac{${sn1}}{${sd1}}$`;
                 const inlineAns1 = sd1 === 1 ? String(sn1) : `\\frac{${sn1}}{${sd1}}`;
                 const worked = `$${eqChain(`\\frac{${e1}}{${ld}} + \\frac{${n2}}{${ld}}`, `\\frac{${sumNum}}{${ld}}`, inlineAns1)}$`;
-                return { clue: `${calcVerb} $\\frac{${n1}}{${sd}} + \\frac{${n2}}{${ld}}$`, answer: ans, worked };
+                return { clue: _easyFracSumClue(rng, calcVerb, `$\\frac{${n1}}{${sd}} + \\frac{${n2}}{${ld}}$`), answer: ans, worked };
             }
             const den = rc(rng, [3, 4, 5, 6, 8, 10, 12]);
             const n1 = ri(rng, 1, den - 2), n2 = ri(rng, 1, den - n1 - 1);
@@ -1910,7 +1922,7 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const ans = sd1 === 1 ? String(sn1) : `$\\frac{${sn1}}{${sd1}}$`;
             const inlineAns1 = sd1 === 1 ? String(sn1) : `\\frac{${sn1}}{${sd1}}`;
             const worked = `$${eqChain(`\\frac{${n1}}{${den}} + \\frac{${n2}}{${den}}`, `\\frac{${n1+n2}}{${den}}`, inlineAns1)}$`;
-            return { clue: `${calcVerb} $\\frac{${n1}}{${den}} + \\frac{${n2}}{${den}}$`, answer: ans, worked };
+            return { clue: _easyFracSumClue(rng, calcVerb, `$\\frac{${n1}}{${den}} + \\frac{${n2}}{${den}}$`), answer: ans, worked };
         }
         if (type === 2) {
             const den = rc(rng, [4, 6, 8, 9, 10, 12, 14, 15, 18, 20]);
@@ -2095,6 +2107,8 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             `Divide $\\frac{${n1}}{${d1}}$ by $\\frac{${n2}}{${d2}}$`,
             `Find the quotient of $\\frac{${n1}}{${d1}}$ and $\\frac{${n2}}{${d2}}$`,
             `What is $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$?`,
+            `Work out the division of $\\frac{${n1}}{${d1}}$ by $\\frac{${n2}}{${d2}}$.`,
+            `Find $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$ and give the answer in simplest form.`,
         ]);
         return { clue: ph, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
     }
@@ -2115,6 +2129,8 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const clue = rc(rng, [
                 `The box hides a fraction. Find it: $${smS} + \\square = ${bigS}$`,
                 `Find the missing fraction: $${smS} + \\square = ${bigS}$`,
+                `Find the fraction that completes this sum: $${smS} + \\square = ${bigS}$`,
+                `Complete this sum: $${smS} + \\square = ${bigS}$`,
             ]);
             return { clue, answer: ansH, worked: `$${bigS} - ${smS} = ${inlH}$` };
         }
@@ -2124,12 +2140,16 @@ function genFractions(rng, diff, allowedOps, _depth = 0) {
             const clue = rc(rng, [
                 `Sam says $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain his error, then give the correct answer.`,
                 `Sam works out $${bigS} - ${smS}$ as $\\frac{${wrongTop}}{${wrongBottom}}$. Explain the mistake and find the correct answer.`,
+                `Sam gets $\\frac{${wrongTop}}{${wrongBottom}}$ for $${bigS} - ${smS}$. Explain his error and find the correct difference.`,
+                `Sam's working gives $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain what he did wrong, then give the right answer.`,
             ]);
             return { clue, answer: ansH, worked: `Subtract over a common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
         }
         const clue = rc(rng, [
             `Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`,
             `Ali eats $${bigS}$ of a cake and Ben eats $${smS}$ of it. How much more of the cake did Ali eat?`,
+            `Ali eats $${bigS}$ of a pie and Ben eats $${smS}$ of it. What is the difference between their amounts?`,
+            `How much more pizza did Ali eat than Ben, if Ali ate $${bigS}$ and Ben ate $${smS}$?`,
         ]);
         return { clue, answer: ansH, worked: `Common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
     }
