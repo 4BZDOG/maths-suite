@@ -4,6 +4,7 @@
 import { state, syncSettingsFromDOM } from '../core/state.js';
 import { showToast } from '../ui/toast.js';
 import { generateSetBands } from '../generators/mathsQuestionGen.js';
+import { defaultSubOpKeys } from '../generators/subOps.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
@@ -400,10 +401,13 @@ export function createQuestionSets(cfg, seed, avoidKeys = null) {
     const topics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
     if (topics.length === 0) return null;
     const n = 30; // always generate enough to fill the selected page count
-    const subOpsFilter = Object.keys(state.selectedSubOps).length > 0 ? state.selectedSubOps : null;
     const showFormulas = state.settings.showFormulas;
     const stage        = state.stage ?? 'Stage 4';
     const includePath  = state.includePath ?? false;
+    // The same sub-op choice as the preview (main.js generateAll): each topic's saved list,
+    // or its defaults. Sending only the saved lists left a review-only topic (Stage 4
+    // review in Stage 5, unticked by default) with nothing to draw, so sets 2 onwards were blank.
+    const subOpsFilter = Object.fromEntries(topics.map(t => [t, state.selectedSubOps[t] ?? defaultSubOpKeys(t, stage, includePath)]));
     return generateSetBands({
         subTopics: topics, subOpsFilter, count: n, seed, showFormulas, stage, includePath, avoidKeys,
     });
