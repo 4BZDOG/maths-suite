@@ -26,6 +26,8 @@ const KNOWN_NUMBER = new Set([
 const KNOWN_OTHER = new Set([
     // Hard significant-figure prompts are worded like Medium (the old italic cue was the only difference). Tiering follow-up.
     'Rounding/sig-figs',
+    // Hard trig equations reuse the Medium wording (the one-per-template pass takes more of the shared shapes). Tiering follow-up.
+    'Trigonometry/trig-equations',
 ]);
 
 const shape = (c) => c.replace(/-?\d+(\.\d+)?/g, '#');

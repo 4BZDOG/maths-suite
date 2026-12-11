@@ -15601,10 +15601,18 @@ function _stateRounding(q) {
     const dp = String(q.answer).match(/\d\.(\d+)/);
     if (!dp || STATED_ROUNDING.test(q.clue) || /\n\([A-D]\) /.test(q.clue)) return q;
     if (/\\sqrt|surd/.test(String(q.answerDisplay || ''))) return q;       // an exact surd, not a rounded value
-    const money = /\\\$/.test(q.clue) || /\$/.test(String(q.answerDisplay || ''));
-    const note = money && dp[1].length <= 2
-        ? 'Give your answer to the nearest cent.'
-        : `Give your answer to ${dp[1].length} decimal place${dp[1].length === 1 ? '' : 's'}.`;
+    // A median, mode, range or quartile of listed data is exact (x.5 is not a rounding), so it gets no note.
+    if (/\b(median|mode|range|quartile|interquartile)\b/i.test(q.clue) && !/\bmean\b/i.test(q.clue)) return q;
+    // Money is a currency sign written \$ in the maths. Every answer display has $ delimiters, so $ alone
+    // is not a currency test (it made "57.5 km" and "32.5" read as money). Cents: AUD, USD, NZD, EUR.
+    // GBP gets 2 decimal places, and yen has no cents.
+    const shown = `${q.clue} ${q.answerDisplay || ''}`;
+    const money = /\\\$/.test(shown) || /\b(AUD|USD|NZD|EUR|GBP|JPY)\b/.test(shown);
+    let note;
+    if (/\bJPY\b|yen|¥/i.test(shown)) note = 'Give your answer to the nearest yen.';
+    else if (/\bGBP\b/.test(shown)) note = 'Give your answer to 2 decimal places.';
+    else if (money && dp[1].length <= 2) note = 'Give your answer to the nearest cent.';
+    else note = `Give your answer to ${dp[1].length} decimal place${dp[1].length === 1 ? '' : 's'}.`;
     const base = q.clue.replace(/\s+$/, '');
     return { ...q, clue: `${/[.?!:]$/.test(base) ? base : base + '.'} ${note}` };
 }
@@ -15635,7 +15643,7 @@ function _applyStatedDp(clue, display) {
         (tok) => fixedHU(Number(tok), dp));
 }
 
-export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null } = {}) {
+export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null, avoidShapes = null } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
 
@@ -15670,7 +15678,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         return a;
     }
     const topicPlan = [];
-    if (subtopics.length === 0) return [];
+    if (subtopics.length === 0) return Object.assign([], { _shapes: [], _keys: [] });
     while (topicPlan.length < count) topicPlan.push(...shuffled(subtopics));
 
     const results = [];
@@ -15680,14 +15688,19 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     // batch does not repeat a template.
     const seenRepeatKeys = new Set(avoidKeys || []);
     const shapeCount = {};
-    // Variety floor: at most 3 questions per "shape" (clue with digits
-    // wildcarded) per set, so one template can't dominate a page. 3 balances
-    // variety against generation failures for topics whose enabled sub-ops
-    // produce few distinct templates.
+    // Variety floor. A "shape" is the clue with its digits wildcarded. Early attempts take
+    // one question per shape, and a shape already used by an earlier band of the same set
+    // (avoidShapes) is skipped, so a worksheet does not repeat a template. Once that pass
+    // has had its attempts, up to MAX_SAME_SHAPE per shape may fill the page, so a small
+    // pool (one sub-op, few templates) still reaches a full page.
     const MAX_SAME_SHAPE = 3;
+    const priorShapes = new Set(avoidShapes || []);
+    const acceptedShapes = [];
+    const acceptedKeys = [];
     let attempts = 0;
     let planIdx = 0;
     const maxAttempts = count * 20;
+    const strictUntil = count * 6;
 
     while (results.length < count && attempts < maxAttempts) {
         attempts++;
@@ -15758,11 +15771,13 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (rk != null && seenRepeatKeys.has(rk)) continue;
 
         const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
-        shapeCount[shape] = (shapeCount[shape] || 0) + 1;
-        if (shapeCount[shape] > MAX_SAME_SHAPE) continue;
+        const used = shapeCount[shape] || 0;
+        if (attempts <= strictUntil ? (used > 0 || priorShapes.has(shape)) : used >= MAX_SAME_SHAPE) continue;
+        shapeCount[shape] = used + 1;
+        acceptedShapes.push(shape);
 
         seenClues.add(q.clue);
-        if (rk != null) seenRepeatKeys.add(rk);
+        if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
             topic: st,                          // the topic the user selected (SUB_OPS key)
@@ -15781,6 +15796,9 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     }
 
     results._requested = count;
+    // The shapes and repeat keys this band used, so the next band of the set can avoid them.
+    results._shapes = acceptedShapes;
+    results._keys = acceptedKeys;
     results._failCount = count - results.length;
     return results;
 }
@@ -15795,3 +15813,18 @@ export function noWorkingField(q) {
 }
 
 export { ALL_SUBTOPICS };
+
+/**
+ * The three difficulty bands of one worksheet, built in turn. A later band avoids the maths
+ * (repeat keys) and the clue templates (shapes) of the earlier bands, so no template repeats
+ * across Easy, Medium and Hard. The preview and the PDF both build sets this way.
+ */
+export function generateSetBands({ count, seed, avoidKeys = null, ...opts }) {
+    const gen = (difficulty, s, keys, shapes) =>
+        generateMathsQuestions({ ...opts, difficulty, count, seed: s, avoidKeys: keys, avoidShapes: shapes });
+    const easy = gen('Easy', seed, avoidKeys, null);
+    const keysSoFar = [...(avoidKeys || []), ...easy._keys];
+    const medium = gen('Medium', seed + 1, keysSoFar, easy._shapes);
+    const hard = gen('Hard', seed + 2, [...keysSoFar, ...medium._keys], [...easy._shapes, ...medium._shapes]);
+    return { easy, medium, hard };
+}
