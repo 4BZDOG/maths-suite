@@ -440,7 +440,7 @@ it). Layout tests: `test/spectrum.test.mjs`.
   `nesaMode: false` still turns NESA off until a choice is saved. `codeChipsFor()` returns
   the chips for one focus area, so the preview, key, PDF strip and sidebar share one path.
   To add another state's codes, add an entry to `CODE_SYSTEMS` and a mapping that takes a
-  NESA code to its codes. The "Curriculum codes" card in the Settings tab builds one row per
+  NESA code to its codes. The "Curriculum & Outcomes" card in the Settings tab builds one row per
   system from the registry, so no HTML change is needed. `test/code-systems.test.mjs` covers
   the registry, legacy migration and a fake third system.
 - **Sidebar AC picker** (`core/acFilter.js`, `test/ac-filter.test.mjs`): topic rows show the

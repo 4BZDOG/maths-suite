@@ -449,8 +449,9 @@ details.setting-card {
 
 details.setting-card[open] {
     border-color: var(--border);
-    border-left-color: var(--primary);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    /* The open accent is an inset shadow, not a border: a border is clipped to
+       the rounded corner and looks broken at the top and bottom. */
+    box-shadow: inset 3px 0 0 var(--primary), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 /* Enhancing Settings Delineation */
@@ -3069,7 +3070,7 @@ table.mode-cw td.cell.empty {
 /* Dark mode additions */
 [data-theme="dark"] .filter-bar { background: var(--bg-app); }
 [data-theme="dark"] .filter-select,
-[data-theme="dark"] .wm-select { background: var(--input-bg); color: var(--text-main); border-color: var(--border-control); }
+[data-theme="dark"] .wm-select { background-color: var(--input-bg); color: var(--text-main); border-color: var(--border-control); }
 [data-theme="dark"] .problem-item { background: var(--bg-panel); border-color: var(--border); }
 
 /* ─── Per-question action buttons (reroll / lock) ─────────────────────── */
@@ -4777,8 +4778,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 /* ─── Setting card summary — slightly tighter type ───────────── */
 .card-header-inner { font-size: 0.83rem; font-weight: 700; }
 
-/* ─── Setting card — thicker left accent when open ───────────── */
-details.setting-card[open] { border-left-width: 3px; }
+/* ─── Setting card — the open accent is the inset shadow above ── */
 
 
 } /* end @layer components (sidebar refresh) */
@@ -4870,3 +4870,102 @@ details.setting-card[open] { border-left-width: 3px; }
 .ai-ghost-card { margin: 8px 0 14px; }
 
 } /* end @layer components (editor sidebar) */
+
+/* ─── Settings tab: controls, accordion corners, brand ticks (round 2) ─── */
+@layer components {
+
+/* One custom chevron for every select, 12 px in from the edge, with room for it
+   (padding-right 32 px) so the native arrow no longer sits flush on the border. */
+:root {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2346544f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+[data-theme="dark"] {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b5c4c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+select,
+.wm-select,
+.filter-select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 32px;
+    background-image: var(--select-chevron);
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 10px 6px;
+}
+
+/* An open card's header sits on the card, so the inset accent runs unbroken
+   past the header and down the body. */
+details.setting-card[open] > summary {
+    background: transparent;
+}
+
+/* Browser-default blue (#0075FF) on ticks and radios: use the brand fill. */
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--primary-fill);
+}
+
+/* Per-page difficulty marks: monochrome line icons (leaf, bolt, flame, key). */
+.slider-label .diff-dot,
+.slider-label .diff-dot--easy,
+.slider-label .diff-dot--medium,
+.slider-label .diff-dot--hard,
+.slider-label .diff-dot--key {
+    color: var(--text-muted);
+    font-size: 11px;
+    width: 14px;
+    text-align: center;
+}
+
+/* Short explanatory line under a control */
+.setting-hint {
+    margin: 6px 0 0;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+.setting-hint .link-btn { margin-left: 6px; }
+
+/* A text-only button for a secondary action, such as "Reset" */
+.link-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+.link-btn:hover { color: var(--text-main); }
+.link-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+
+/* A control that needs something else turned on: dimmed switch, the reason
+   is in the hint beside it. Its label stays readable. */
+.switch input:disabled + .slider-switch { opacity: 0.45; cursor: not-allowed; }
+
+/* Sub-group heading inside a card (sentence-free, sits above a few rows) */
+.card-subhead {
+    margin: 12px 0 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+/* Formulas & Hints: the bulk bar's two groups read as labelled rows */
+/* Start the column row on its own line, so Easy, Med and Hard sit together */
+.formula-bulk-break { flex-basis: 100%; height: 0; }
+/* The column buttons match the All on / All off size (an older per-difficulty rule set them to inherit) */
+.formula-bulk-btn.formula-bulk-diff { font-size: 11px; margin-right: 0; }
+.formula-bulk-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 2px;
+}
+.formula-row-stage5[hidden] { display: none; }
+
+} /* end @layer components (settings round 2) */

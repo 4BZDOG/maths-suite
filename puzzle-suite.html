@@ -61,7 +61,7 @@
             <div class="nav-tab" onclick="switchTab('design')" data-tab="design" role="tab" aria-selected="false"
                 tabindex="-1"><i class="fas fa-sliders-h"></i> Settings</div>
             <div class="nav-tab" onclick="switchTab('export')" data-tab="export" role="tab" aria-selected="false"
-                tabindex="-1" title="Page order, copies and file name for the PDF"><i class="fas fa-file-export"></i> Output</div>
+                tabindex="-1" title="Page order, print options, copies and file name for the PDF"><i class="fas fa-print"></i> Output</div>
         </div>
         <div class="scroll-area">
 
@@ -153,13 +153,15 @@
             <div id="panel-design" style="display:none" role="tabpanel">
                 <details class="setting-card" open>
                     <summary>
-                        <div class="card-header-inner"><i class="fas fa-print"></i> Page Setup</div>
+                        <div class="card-header-inner"><i class="fas fa-file-lines"></i> Page Setup</div>
                     </summary>
                     <div class="card-content">
                         <label class="field-label">Main Title</label>
                         <input type="text" id="titleInput" aria-label="Main title" value="Maths Quiz" oninput="updateUI(); saveState()">
+                        <p class="setting-hint"><span id="titleAutoText">Auto-syncs with the Editor until you edit it.</span><button type="button" class="link-btn" id="titleAutoReset" onclick="resetAutoTitle('title')" hidden>Reset to automatic</button></p>
                         <label class="field-label">Subtitle</label>
                         <input type="text" id="subInput" aria-label="Subtitle" value="Stage 4 Review" oninput="updateUI(); saveState()">
+                        <p class="setting-hint"><span id="subAutoText">Auto-syncs with the Editor until you edit it.</span><button type="button" class="link-btn" id="subAutoReset" onclick="resetAutoTitle('sub')" hidden>Reset to automatic</button></p>
                         <label class="field-label field-label--spaced">Title &amp; Subtitle Scale</label>
                         <div class="slider-row">
                             <input type="range" id="titleScale" aria-label="Title and subtitle scale" min="0.4" max="1.5" step="0.05" value="1" oninput="updateTitleScale()">
@@ -178,17 +180,17 @@
                             <div class="file-upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
                             <div class="file-upload-subtext">Click to upload (Max 2MB)</div>
                         </div>
-                        <div class="slider-row" style="margin-top:8px;">
+                        <div class="slider-row" id="wmOpacityRow" style="margin-top:8px; display:none;">
                             <span class="slider-label">Watermark Opacity</span>
                             <input type="range" id="wmOpacity" aria-label="Watermark opacity" min="0" max="1" step="0.05" value="0.15"
                                 oninput="updateOpacity(this.value)">
                             <span id="wmOpacityVal" class="slider-val">0.15</span>
                         </div>
-                        <button onclick="clearWatermark()" class="btn-remove-watermark"
+                        <button onclick="clearWatermark()" class="btn-remove-watermark" id="btnRemoveWatermark" style="display:none;"
                             aria-label="Remove watermark image"><i class="fas fa-trash field-icon"></i>Remove Watermark</button>
                         <div class="ghost-pro-row feature-gated" id="ghost-remove-watermark" style="display:none;"
                             title="Removing the branding watermark requires a Pro subscription.">
-                            <i class="fas fa-stamp"></i><span>Remove branding watermark</span><span class="pro-badge">PRO</span>
+                            <i class="fas fa-stamp"></i><span>Hide 'Maths Suite' Branding</span><span class="pro-badge">PRO</span>
                         </div>
                     </div>
                 </details>
@@ -220,7 +222,7 @@
 
                         <label class="field-label">Per-Page Font Scale</label>
                         <div class="slider-row">
-                            <span class="slider-label"><i class="fas fa-seedling diff-dot diff-dot--easy"></i>Easy</span>
+                            <span class="slider-label"><i class="fas fa-leaf diff-dot diff-dot--easy" aria-hidden="true"></i>Easy</span>
                             <input type="range" id="scaleEasyFont" aria-label="Easy page text size" min="0.5" max="2.0" step="0.05" value="1"
                                 oninput="focusPage(1); updatePageScales()">
                             <span id="scaleEasyFontVal" class="slider-val">1.00x</span>
@@ -243,12 +245,13 @@
                                 oninput="focusPage(4); updatePageScales()">
                             <span id="scaleKeyFontVal" class="slider-val">1.00x</span>
                         </div>
+                        <p class="setting-hint">Global sets the size of all text. Each page size multiplies it, so 1.10x on a 1.20x global prints at 1.32x. <button type="button" class="link-btn" onclick="resetFontScales()">Reset all to 1.00x</button></p>
                     </div>
                 </details>
 
                 <details class="setting-card">
                     <summary>
-                        <div class="card-header-inner"><i class="fas fa-square-root-alt"></i> Formulas &amp; Hints</div>
+                        <div class="card-header-inner"><i class="fas fa-function"></i> Formulas &amp; Hints</div>
                     </summary>
                     <div class="card-content card-content--compact">
                         <p class="card-intro">Show formula hints for specific question types and difficulty levels.</p>
@@ -257,7 +260,9 @@
                         <div class="formula-bulk-bar">
                             <button type="button" class="formula-bulk-btn" onclick="setAllFormulaHints('all', true)" title="Enable hints for all subtopics and difficulties"><i class="fas fa-check-double"></i> All on</button>
                             <button type="button" class="formula-bulk-btn" onclick="setAllFormulaHints('all', false)" title="Disable hints for all subtopics and difficulties"><i class="fas fa-times"></i> All off</button>
-                            <span class="formula-bulk-sep">·</span>
+                            <button type="button" class="formula-bulk-btn" onclick="applyFormulaPreset('progressive')" title="Easy and Medium hints on, Hard off: support fades as the difficulty rises"><i class="fas fa-layer-group"></i> Progressive</button>
+                            <span class="formula-bulk-break" aria-hidden="true"></span>
+                            <span class="formula-bulk-label">Toggle column:</span>
                             <button type="button" class="formula-bulk-btn formula-bulk-diff diff-dot--easy" onclick="toggleFormulaHintColumn('easy')" title="Toggle Easy column for all subtopics">Easy</button>
                             <button type="button" class="formula-bulk-btn formula-bulk-diff diff-dot--medium" onclick="toggleFormulaHintColumn('medium')" title="Toggle Medium column for all subtopics">Med</button>
                             <button type="button" class="formula-bulk-btn formula-bulk-diff diff-dot--hard" onclick="toggleFormulaHintColumn('hard')" title="Toggle Hard column for all subtopics">Hard</button>
@@ -304,7 +309,7 @@
                         </div>
                         
                         <!-- Compound Interest -->
-                        <div class="formula-topic">
+                        <div class="formula-topic formula-row-stage5">
                             <div class="formula-topic-label"><i class="fas fa-chart-bar"></i>Compound Interest</div>
                             <div class="formula-topic-row">
                                 <label><input type="checkbox" id="form-compound-interest-easy" onchange="renderActivePage(); saveState();"> Easy</label>
@@ -336,61 +341,48 @@
                             <option value="2" selected>2 Columns</option>
                         </select>
                         <hr class="form-divider">
-                        <label class="field-label" for="psDensity"><i class="fas fa-table-cells field-icon"></i>Questions per page</label>
+                        <label class="field-label" for="psDensity"><i class="fas fa-table-cells field-icon"></i>Questions per Page</label>
                         <select id="psDensity" aria-label="Questions per page" onchange="renderActivePage(); saveState();">
                             <option value="compact" selected>Compact: as many as fit</option>
                             <option value="standard">Standard: up to 6 per page</option>
                         </select>
+                        <p class="setting-hint">Pages per difficulty (Editor) sets how many pages each band prints. This sets how many questions fit on each page.</p>
                         <hr class="form-divider">
                         <div class="toggle-row"><label title="Show shape diagrams for geometry questions (triangles, rectangles, circles) with labelled measurements"><i class="fas fa-shapes toggle-icon"></i>Show Diagrams</label><label class="switch"><input
                                     type="checkbox" id="psShowDiagrams" checked onchange="renderActivePage(); syncQuickDiagramsFromState(); saveState();"><span
                                     class="slider-switch"></span></label></div>
                         <hr class="form-divider">
-                        <div class="toggle-row"><label><i class="fas fa-tag toggle-icon"></i>Show Topic Badge</label><label class="switch"><input
-                                    type="checkbox" id="psShowTopic" onchange="renderActivePage(); saveState();"><span
-                                    class="slider-switch"></span></label></div>
-                        <hr class="form-divider">
-                        <div class="toggle-row"><label title="Show outcome codes and descriptions at the top of the Answer Key"><i class="fas fa-clipboard-list toggle-icon"></i>Outcomes Header</label><label class="switch"><input
-                                    type="checkbox" id="psShowOutcomesHeader" onchange="renderActivePage(); saveState();"><span
-                                    class="slider-switch"></span></label></div>
-                        <hr class="form-divider">
-                        <div class="toggle-row"><label title="Show outcome code chips on each individual question"><i class="fas fa-circle-nodes toggle-icon"></i>Outcome Chips per Question</label><label class="switch"><input
-                                    type="checkbox" id="psShowOutcomeChips" onchange="renderActivePage(); saveState();"><span
-                                    class="slider-switch"></span></label></div>
-                        <hr class="form-divider">
                         <div class="toggle-row"><label title="Show worked solutions on Answer Key (where available — Pythagoras, Algebra)"><i class="fas fa-pencil-alt toggle-icon"></i>Worked Solutions on Key</label><label class="switch"><input
                                     type="checkbox" id="keyShowWorked" onchange="renderActivePage(); saveState();"><span
-                                    class="slider-switch"></span></label></div>
-                        <hr class="form-divider">
-                        <div class="toggle-row"><label title="Prepend a formula reference sheet page to the exported PDF — lists all relevant formulas for selected topics"><i class="fas fa-book-open toggle-icon"></i>Formula Sheet in PDF</label><label class="switch"><input
-                                    type="checkbox" id="showFormulaSheet" onchange="saveState(); renderExportPreview();"><span
-                                    class="slider-switch"></span></label></div>
-                        <hr class="form-divider">
-                        <div class="toggle-row"><label for="blankPageMode" title="Add a blank page after each set (except the last) so sets never share a sheet when printed double-sided"><i class="fas fa-copy toggle-icon"></i>Blank Page for Duplex</label>
-                            <select id="blankPageMode" onchange="saveState(); renderExportPreview();">
-                                <option value="off">Off</option>
-                                <option value="odd">Pad odd sets only</option>
-                                <option value="always">After every set</option>
-                            </select></div>
-                        <hr class="form-divider">
-                        <div class="toggle-row"><label for="blankPageEmpty" title="Leave the padding pages completely empty — omit the faint &quot;This page is intentionally left blank&quot; line"><i class="fas fa-eraser toggle-icon"></i>Leave Blank Pages Fully Empty</label><label class="switch"><input
-                                    type="checkbox" id="blankPageEmpty" onchange="saveState(); updateBlankPagePreview();"><span
                                     class="slider-switch"></span></label></div>
                     </div>
                 </details>
 
-                <!-- CURRICULUM CODES — one row per code system (core/codeSystems.js).
-                     Each system can be shown on the worksheet, in the sidebar, or both.
-                     The rows are built by renderCodeVisibility() in main.js. -->
+                <!-- CURRICULUM & OUTCOMES — code systems (core/codeSystems.js) and where outcome
+                     codes print on the worksheet. The rows are built by renderCodeVisibility()
+                     in main.js, which also dims the placement switches when no worksheet code is on. -->
                 <details class="setting-card" id="code-vis-card">
                     <summary>
-                        <div class="card-header-inner"><i class="fas fa-tags"></i> Curriculum codes</div>
+                        <div class="card-header-inner"><i class="fas fa-tags"></i> Curriculum &amp; Outcomes</div>
                     </summary>
-                    <div class="card-content card-content--compact" role="group" aria-label="Curriculum codes">
+                    <div class="card-content card-content--compact" role="group" aria-label="Curriculum and outcomes">
                         <div class="code-vis-row code-vis-row--head" aria-hidden="true">
                             <span></span><span>Worksheet</span><span>Sidebar</span>
                         </div>
                         <div id="codeVisibilityRows"></div>
+                        <div class="card-subhead">Worksheet Placement</div>
+                        <div class="toggle-row" id="row-outcomes-header"><label title="Show outcome codes and descriptions at the top of the Answer Key"><i class="fas fa-clipboard-list toggle-icon"></i>Outcomes Header</label><label class="switch"><input
+                                    type="checkbox" id="psShowOutcomesHeader" onchange="renderActivePage(); saveState();"><span
+                                    class="slider-switch"></span></label></div>
+                        <hr class="form-divider">
+                        <div class="toggle-row" id="row-outcome-chips"><label title="Show outcome code chips on each individual question"><i class="fas fa-circle-nodes toggle-icon"></i>Outcome Chips per Question</label><label class="switch"><input
+                                    type="checkbox" id="psShowOutcomeChips" onchange="renderActivePage(); saveState();"><span
+                                    class="slider-switch"></span></label></div>
+                        <hr class="form-divider">
+                        <div class="toggle-row"><label><i class="fas fa-tag toggle-icon"></i>Show Topic Badge</label><label class="switch"><input
+                                    type="checkbox" id="psShowTopic" onchange="renderActivePage(); saveState();"><span
+                                    class="slider-switch"></span></label></div>
+                        <p class="setting-hint" id="placement-hint" hidden>Outcome codes need a worksheet code above. Turn one on to use these.</p>
                     </div>
                 </details>
             </div>
@@ -402,11 +394,11 @@
                         <label class="input-inline field-label" style="margin:0;"><i class="fas fa-file-signature" style="margin-right:4px; opacity:.7;"></i>Filename</label>
                         <input type="text" id="exportFilename" aria-label="File name" value="MathsQuiz" class="flex-2">
                     </div>
-                    <label class="field-label mb-8"><i class="fas fa-sort" style="margin-right:4px; opacity:.7;"></i>Page Order (drag to reorder):</label>
+                    <label class="field-label mb-8"><i class="fas fa-sort" style="margin-right:4px; opacity:.7;"></i>Page Order (Drag to Reorder):</label>
                     <div id="page-order-list" class="sortable-list">
                         <div class="sortable-item" draggable="true" data-page="easy">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-easy" aria-label="Include Easy page"
-                                checked onchange="saveState(); renderExportPreview()"><span><i class="fas fa-seedling page-order-icon"></i>Easy Questions</span>
+                                checked onchange="saveState(); renderExportPreview()"><span><i class="fas fa-leaf page-order-icon"></i>Easy Questions</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="medium">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-medium" aria-label="Include Medium page" checked
@@ -437,6 +429,22 @@
                                 <option value="two">Two columns</option>
                             </select></div>
                     </div>
+                    <hr class="form-divider">
+                    <div class="card-subhead">Print Options</div>
+                    <div class="toggle-row"><label title="Prepend a formula reference sheet page to the exported PDF — lists all relevant formulas for selected topics"><i class="fas fa-book-open toggle-icon"></i>Formula Sheet in PDF</label><label class="switch"><input
+                                type="checkbox" id="showFormulaSheet" onchange="saveState(); renderExportPreview();"><span
+                                class="slider-switch"></span></label></div>
+                    <hr class="form-divider">
+                    <div class="toggle-row"><label for="blankPageMode" title="Add a blank page after each set (except the last) so sets never share a sheet when printed double-sided"><i class="fas fa-copy toggle-icon"></i>Blank Page for Duplex</label>
+                        <select id="blankPageMode" onchange="saveState(); renderExportPreview();">
+                            <option value="off">Off</option>
+                            <option value="odd">Pad odd sets only</option>
+                            <option value="always">After every set</option>
+                        </select></div>
+                    <div class="toggle-row" id="row-blank-empty"><label for="blankPageEmpty" title="Leave the padding pages completely empty — omit the faint &quot;This page is intentionally left blank&quot; line"><i class="fas fa-eraser toggle-icon"></i>Leave Blank Pages Fully Empty</label><label class="switch"><input
+                                type="checkbox" id="blankPageEmpty" onchange="saveState(); updateBlankPagePreview();"><span
+                                class="slider-switch"></span></label></div>
+                    <p class="setting-hint" id="blank-empty-hint" hidden>Needs Blank Page for Duplex. Choose Pad odd sets only or After every set.</p>
                     <hr class="form-divider">
                     <div class="toggle-row"><label><i class="fas fa-fingerprint toggle-icon"></i>Export ID in Footer</label><label class="switch"><input
                                 type="checkbox" id="showExportId" checked onchange="saveState()"><span
@@ -489,7 +497,7 @@
         <div class="preview-toolbar">
             <div class="page-tabs" role="tablist" aria-label="Worksheet pages">
                 <button class="page-btn active" data-page="1" onclick="showPage(1)" role="tab" aria-current="page"
-                    aria-selected="true" tabindex="0" aria-label="Easy page"><i class="fas fa-seedling" aria-hidden="true"></i> Easy</button>
+                    aria-selected="true" tabindex="0" aria-label="Easy page"><i class="fas fa-leaf" aria-hidden="true"></i> Easy</button>
                 <button class="page-btn" data-page="2" onclick="showPage(2)" role="tab"
                     aria-selected="false" tabindex="-1" aria-label="Medium page"><i class="fas fa-bolt" aria-hidden="true"></i> Medium</button>
                 <button class="page-btn" data-page="3" onclick="showPage(3)" role="tab"
@@ -544,7 +552,7 @@
                             <div class="disp-sub">Stage 4 Review</div>
                         </div>
                     </div>
-                    <div class="page-instruction band-row" id="p1-instruction"><span class="band-pill"><i class="fas fa-seedling band-pill-icon" aria-hidden="true"></i>Easy</span><span class="band-dots" data-n="1" aria-hidden="true"><i></i><i></i><i></i></span><span class="band-instr">Solve each problem and write your answer.</span><span class="run-right run-name"><span class="hdr-label">Name</span><span class="hdr-line"></span></span></div>
+                    <div class="page-instruction band-row" id="p1-instruction"><span class="band-pill"><i class="fas fa-leaf band-pill-icon" aria-hidden="true"></i>Easy</span><span class="band-dots" data-n="1" aria-hidden="true"><i></i><i></i><i></i></span><span class="band-instr">Solve each problem and write your answer.</span><span class="run-right run-name"><span class="hdr-label">Name</span><span class="hdr-line"></span></span></div>
                     <div class="p-area" id="p1-area" style="--page-scale: var(--scale-easy, 1)"></div>
                     <div class="p-spectrum" id="p1-spectrum"></div>
                 </div>
