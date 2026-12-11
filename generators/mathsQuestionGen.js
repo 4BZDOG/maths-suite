@@ -11996,8 +11996,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             'four right angles and diagonals that bisect each other at right angles',
         ] },
         { name: 'rectangle', sym: 2, rot: 2, pairs: 2, bisect: true, eqDiag: true, descs: [
-            'opposite sides equal and four right angles',
-            'four right angles and two pairs of equal opposite sides',
+            'four right angles, two pairs of equal opposite sides and adjacent sides of different lengths',
             'four right angles and adjacent sides of different lengths',
             'four right angles and two pairs of parallel sides with unequal adjacent sides',
         ] },
@@ -12019,7 +12018,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
             'exactly one pair of parallel sides and no equal sides',
         ] },
         { name: 'kite', sym: 1, rot: 1, pairs: 0, bisect: false, eqDiag: false, descs: [
-            'two pairs of adjacent equal sides',
+            'two pairs of adjacent equal sides but not all four sides equal',
             'two pairs of adjacent equal sides and one diagonal that bisects the other at right angles',
             'two pairs of adjacent equal sides and no parallel sides',
             'one pair of opposite equal angles and two pairs of adjacent equal sides',
@@ -12111,19 +12110,20 @@ function genPropsOfFigures(rng, diff, allowedOps) {
                 worked: `The diagonals of a ${q.name} ${q.bisect ? 'bisect' : 'do not bisect'} each other.`,
             };
         }
+        // "always" matters: an isosceles trapezium has equal diagonals, but not every trapezium does.
         return {
             clue: rc(rng, [
-                `Are the diagonals of a ${n} equal in length? Answer yes or no.`,
-                `Do the diagonals of a ${n} have equal lengths? Answer yes or no.`,
-                `Is one diagonal of a ${n} the same length as the other? Answer yes or no.`,
-                `Are both diagonals of a ${n} the same length? Answer yes or no.`,
-                `Do the diagonals of a ${n} measure the same? Answer yes or no.`,
-                `Are the two diagonals of a ${n} equal? Answer yes or no.`,
+                `Are the diagonals of a ${n} always equal in length? Answer yes or no.`,
+                `Do the diagonals of a ${n} always have equal lengths? Answer yes or no.`,
+                `Is one diagonal of a ${n} always the same length as the other? Answer yes or no.`,
+                `Are both diagonals of every ${n} the same length? Answer yes or no.`,
+                `Do the diagonals of a ${n} always measure the same? Answer yes or no.`,
+                `Are the two diagonals of a ${n} always equal? Answer yes or no.`,
             ]),
             answer: q.eqDiag ? 'Yes' : 'No',
             answerDisplay: q.eqDiag ? 'Yes' : 'No',
             noWorking: true,
-            worked: `The diagonals of a ${q.name} ${q.eqDiag ? 'are equal' : 'are not equal'} in length.`,
+            worked: `The diagonals of a ${q.name} ${q.eqDiag ? 'are always equal' : 'are not always equal'} in length${q.name === 'trapezium' ? ' (an isosceles trapezium has equal diagonals, but not every trapezium does)' : ''}.`,
         };
     }
     // Hard: find missing angle in a quadrilateral
@@ -12982,7 +12982,8 @@ function genLength(rng, diff, allowedOps) {
 
     if (op === 'perimeter') {
         if (diff === 'Easy') {
-            const w = ri(rng, 2, 15), h = ri(rng, 2, 15);
+            let w = ri(rng, 2, 15), h = ri(rng, 2, 15);
+            if (h > w) [w, h] = [h, w];   // length (w here) is never shorter than width (h)
             const rectClue = rc(rng, [
                 `Find the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
                 `Calculate the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
@@ -13298,7 +13299,7 @@ function genVolume(rng, diff, allowedOps) {
                 return { clue: coneHClue,
                     answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                     worked: `$${coeff}\\pi = \\tfrac{1}{3}\\pi (${r})^2 h \\Rightarrow h = \\dfrac{3 \\times ${coeff}}{${r * r}} = ${h}\\text{ cm}$`,
-                    diagram: solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) };
+                    diagram: solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³` }) };
             }
             const [r, h, l] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]);
             const coneSClue = rc(rng, [
@@ -13426,10 +13427,25 @@ function genVolume(rng, diff, allowedOps) {
             return { clue: cylInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = \\dfrac{${V}\\pi}{\\pi \\times ${r}^2} = \\dfrac{${V}}{${r * r}} = ${h}\\text{ cm}$`,
-                diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³`, givenP: `V = ${V} pi cm³` }) };
+                diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³` }) };
         }
-        if (diff === 'Hard' || (diff === 'Medium' && rng() < 0.4)) {
-            // numeric answer using π ≈ 3.14, rounded to 1 dp (always at Hard, so Hard never repeats Easy's π form)
+        if (diff === 'Hard') {
+            // Multi-step: the diameter is halved, the height is in metres, and the answer is in litres.
+            // No diagram: a printed formula would give the method away (Medium gives the diameter too).
+            const d = 2 * r, hM = rc(rng, [0.5, 0.8, 1.2, 1.5, 2.5]), hCm = Math.round(hM * 100);
+            const Vcm = Math.round(3.14 * r * r * hCm * 100) / 100;
+            const litres = Math.round(Vcm / 10) / 100;
+            const cylLitresClue = rc(rng, [
+                `A cylindrical tank has a diameter of $${d}$ cm and a height of $${hM}$ m. Find its capacity in litres, using $\\pi \\approx 3.14$. Give your answer correct to 2 decimal places.`,
+                `A cylindrical drum is $${d}$ cm across and $${hM}$ m tall. Calculate its capacity in litres, using $\\pi \\approx 3.14$, correct to 2 decimal places.`,
+                `A cylinder has diameter $${d}$ cm and height $${hM}$ m. Use $\\pi \\approx 3.14$ to find its volume in litres, correct to 2 decimal places.`,
+            ]);
+            return { clue: cylLitresClue,
+                answer: String(litres), answerDisplay: `$${litres}\\text{ L}$`,
+                worked: `$r = ${d} \\div 2 = ${r}$ cm and $h = ${hM} \\times 100 = ${hCm}$ cm, so $V \\approx 3.14 \\times ${r * r} \\times ${hCm} = ${Vcm}\\text{ cm}^3 = ${litres}\\text{ L}$` };
+        }
+        if (diff === 'Medium' && rng() < 0.4) {
+            // numeric answer using π ≈ 3.14, rounded to 1 dp
             const Vnum = Math.round(V * 3.14 * 10) / 10;
             const cylNumClue = rc(rng, [
                 `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
@@ -13603,7 +13619,7 @@ function genVolume(rng, diff, allowedOps) {
         return { clue: sphRClue,
             answer: String(r), answerDisplay: `$${r}\\text{ ${hu}}$`,
             worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ ${hu}}$`,
-            ...(hu === 'cm' ? { diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³`, givenP: `V = ${coeff} pi cm³` }) } : {}) };
+            ...(hu === 'cm' ? { diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³` }) } : {}) };
     }
     if (diff === 'Medium') {
         // Diameter (ten radii x three units x five wordings = 150) or the π ≈ 3.14 numeric form,
@@ -13672,26 +13688,30 @@ function genTime(rng, diff, allowedOps) {
 
     // ---- Hard: noon / midnight edge cases (12:xx am = 00:xx, 12:xx pm = 12:xx, 24:00 = 00:00) ----
     if (op === 'convert' && diff === 'Hard') {
+        // Multi-step only: each clue needs a noon / midnight conversion AND an elapsed-time step.
+        // A bare 12-hour <-> 24-hour conversion is Easy / Medium work, so it is not asked for here.
         const r = rng();
-        if (r < 0.3) {
-            const min = rc(rng, [0, 30, ri(rng, 1, 59)]), pm = rng() < 0.5;
-            const h24 = pm ? 12 : 0;
-            return { clue: `Write $12{:}${pad(min)}\\text{ ${pm ? 'pm' : 'am'}}$ in 24-hour time.`,
-                answer: `${pad(h24)}:${pad(min)}`, answerDisplay: `$${pad(h24)}{:}${pad(min)}$`,
-                worked: pm ? `$12{:}${pad(min)}$ pm is just after noon: the hour stays $12$ $\\rightarrow 12{:}${pad(min)}$`
-                    : `$12{:}${pad(min)}$ am is just after midnight: the hour becomes $00$ $\\rightarrow 00{:}${pad(min)}$` };
+        if (r < 0.4) {
+            // a trip that starts at 12:xx am or 12:xx pm; the answer is the finishing time in 24-hour time
+            const startM = (rng() < 0.5 ? 0 : 12) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 12, 60);
+            const endM = startM + dur;
+            return { clue: rc(rng, [
+                    `A tour starts at ${d12(startM)} and lasts ${durTxt(dur)}. What time does it finish? Give your answer in 24-hour time.`,
+                    `A quiz starts at ${d12(startM)} and goes for ${durTxt(dur)}. Write its finishing time in 24-hour time.`,
+                ]),
+                answer: hm(endM), answerDisplay: disp(endM),
+                worked: `${d12(startM)} is ${disp(startM)} in 24-hour time, and ${disp(startM)} $+ ${dur}\\text{ min} = $ ${disp(endM)}` };
         }
-        if (r < 0.6) {
-            const min = rc(rng, [0, 15, ri(rng, 1, 59)]), noon = rng() < 0.5;
-            return { clue: `Write $${noon ? '12' : '00'}{:}${pad(min)}$ as 12-hour time (include am or pm).`,
-                answer: `12:${pad(min)} ${noon ? 'pm' : 'am'}`, answerDisplay: `$12{:}${pad(min)}\\text{ ${noon ? 'pm' : 'am'}}$`,
-                worked: noon ? `$12{:}${pad(min)}$ is just after noon $\\rightarrow 12{:}${pad(min)}\\text{ pm}$`
-                    : `$00{:}${pad(min)}$ is just after midnight, so the hour is $12$ $\\rightarrow 12{:}${pad(min)}\\text{ am}$` };
-        }
-        if (r < 0.75) {
-            return { clue: 'Midnight can be written as $00{:}00$ at the start of a day or $24{:}00$ at the end of a day. Write $24{:}00$ as 12-hour time (include am or pm).',
-                answer: '12:00 am', answerDisplay: '$12{:}00\\text{ am}$',
-                worked: '$24{:}00$ is the same moment as $00{:}00$ (midnight) $\\rightarrow 12{:}00\\text{ am}$' };
+        if (r < 0.7) {
+            // a trip that starts just before noon or midnight and lands after it; the answer is 12-hour time
+            const startM = (rng() < 0.5 ? 11 : 23) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 13, 50);
+            const endM = startM + dur;
+            return { clue: rc(rng, [
+                    `A flight leaves at ${disp(startM)} and lasts ${durTxt(dur)}. Give the landing time as 12-hour time (include am or pm).`,
+                    `A ferry sets off at ${disp(startM)} and the crossing takes ${durTxt(dur)}. Write the arrival time in 12-hour time (include am or pm).`,
+                ]),
+                ...ans12(endM),
+                worked: `${disp(startM)} $+ ${dur}\\text{ min} = $ ${disp(endM)} $\\rightarrow$ ${d12(endM)}` };
         }
         const r2 = rng();
         if (r2 < 0.5) {
@@ -13737,7 +13757,7 @@ function genTime(rng, diff, allowedOps) {
         if (r < 0.7) {
             const crosses = norm(startM) + dur >= 1440;
             return { clue: `A shift starts at ${d12(startM)} and finishes at ${d12(endM)}${crosses ? ' the next day' : ''}. Convert both times to 24-hour time, then calculate how many minutes the shift lasts.`,
-                answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
+                answer: String(dur), answerDisplay: `${disp(startM)} to ${disp(endM)}; $${dur}\\text{ min}$`,
                 worked: `${disp(startM)} to ${disp(endM)} $= ${dur}$ minutes` };
         }
         return { clue: `A train departs at ${disp(startM)} and the journey takes ${durTxt(dur)}. Write the arrival time as 12-hour time (include am or pm).`,
@@ -13810,12 +13830,20 @@ function genTime(rng, diff, allowedOps) {
         }
         const s = ri(rng, 6, 19) * 60 + 5 * ri(rng, 0, 11), dur = 5 * ri(rng, 7, 48), e = s + dur;
         const wrongLen = dur + rc(rng, [40, 20, -20]);
-        return { clue: rc(rng, [
-                `Sam says the film from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain his mistake, then give the correct length of the film in minutes.`,
-                `Mia works out that the lesson from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain her error and give the correct number of minutes.`,
-            ]),
-            answer: String(dur), answerDisplay: `$${dur}\\text{ min}$`,
-            worked: `${disp(s)} to ${disp(e)} $= ${dur}$ minutes` };
+        const gap = Math.abs(wrongLen - dur), tooLong = wrongLen > dur;
+        const hrs = Math.floor(dur / 60), mins = dur % 60;
+        const span = hrs
+            ? `$${hrs}$ ${hrs === 1 ? 'hour' : 'hours'}${mins ? ` $${mins}$ minutes` : ''} $= ${dur}$ minutes`
+            : `$${mins}$ minutes`;
+        const who = rng() < 0.5 ? 'Sam' : 'Mia';
+        const clue = who === 'Sam'
+            ? rc(rng, [`Sam says the film from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain his mistake, then give the correct length of the film in minutes.`])
+            : rc(rng, [`Mia works out that the lesson from ${disp(s)} to ${disp(e)} lasts $${wrongLen}$ minutes. Explain her error and give the correct number of minutes.`]);
+        return { clue,
+            answer: String(dur),
+            // Short on purpose: the dispatcher drops any answer display over 60 characters.
+            answerDisplay: `$${dur}\\text{ min}$: ${who}'s answer is ${gap} min ${tooLong ? 'too long' : 'too short'}`,
+            worked: `${who}'s $${wrongLen}$ minutes is $${gap}$ minutes ${tooLong ? 'too long' : 'too short'}. The correct length, from ${disp(s)} to ${disp(e)}, is ${span}.` };
     }
 
     if (op === 'duration' && rng() < 0.35) {
@@ -14417,8 +14445,6 @@ function _genPythagIdentify(rng, diff) {
                 `b = \\sqrt{c^2 - a^2}`, `$b = \\sqrt{c^2 - a^2} = \\sqrt{${c * c} - ${a * a}} = ${b}$`, 'b'],
             [`Make $a$ the subject of Pythagoras' theorem, with $c$ the hypotenuse, then find $a$ when $b = ${b}$ and $c = ${c}$.`, a,
                 `a = \\sqrt{c^2 - b^2}`, `$a = \\sqrt{c^2 - b^2} = \\sqrt{${c * c} - ${b * b}} = ${a}$`, 'a'],
-            [`Using $b^2 = c^2 - a^2$, find $b$ when $a = ${a}$ and $c = ${c}$.`, b,
-                `b^2 = c^2 - a^2`, `$b^2 = c^2 - a^2 = ${c * c} - ${a * a} = ${b * b}$, so $b = ${b}$`, 'b'],
             [`Make $c$ the subject of Pythagoras' theorem, then find $c$ when $a = ${a}$ and $b = ${b}$.`, c,
                 `c = \\sqrt{a^2 + b^2}`, `$c = \\sqrt{a^2 + b^2} = \\sqrt{${a * a} + ${b * b}} = ${c}$`, 'c'],
         ]);
@@ -14456,6 +14482,11 @@ function _genPythagIdentify(rng, diff) {
 // assumed, so a wrong perturbation can never silently produce a false "Yes".
 // No diagram: a right-angle diagram would visually assert the very fact
 // (is this a right triangle?) the question asks the student to determine.
+function _isTriangle(a, b, c) {
+    const [p, q, r] = [a, b, c].sort((x, y) => x - y);
+    return p + q > r;   // equal to the longest side means a flat line, not a triangle
+}
+
 function _genPythagTriad(rng, diff) {
     if (diff === 'Hard') {
         // Decimal side lengths in a context: scale a triple by a tenth-multiplier, so the check
@@ -14489,10 +14520,14 @@ function _genPythagTriad(rng, diff) {
         // Easy: sides at most 15. Half the time a Pythagorean triple, otherwise a near miss
         // with fresh whole numbers, so each question has its own sides.
         if (rng() < 0.5) [a, b, c] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15]]);
-        else { a = ri(rng, 3, 12); b = ri(rng, a + 1, 13); c = ri(rng, b + 1, 15); }
+        else {
+            // A near miss must still be a triangle (see _isTriangle), so redraw until it is.
+            do { a = ri(rng, 3, 12); b = ri(rng, a + 1, 13); c = ri(rng, b + 1, 15); } while (!_isTriangle(a, b, c));
+        }
     } else {
         [a, b, c] = _pythagTriple(rng, 5);
-        if (rng() < 0.5) c += ri(rng, 1, 2);
+        // The +1 / +2 near miss keeps a triangle: (3, 4, 5) + 2 would be the flat 3, 4, 7.
+        if (rng() < 0.5) { const bump = ri(rng, 1, 2); c += _isTriangle(a, b, c + bump) ? bump : 1; }
     }
     let sides = [a, b, c];
     if (diff === 'Medium') {
@@ -14580,7 +14615,7 @@ function _genPythagHypotenuse(rng, diff) {
         // distance between two grid points whose offsets are the triple legs
         const x1 = ri(rng, -4, 2), y1 = ri(rng, -4, 2);
         const x2 = x1 + a, y2 = y1 + b;
-        return { clue: `Find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+        return { clue: `Use Pythagoras' theorem to find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
             answer: String(c), answerDisplay: `$${c}$ units`,
             worked: `$d = \\sqrt{(${x2} - ${par(x1)})^2 + (${y2} - ${par(y1)})^2} = \\sqrt{${a}^2 + ${b}^2} = ${c}$`,
             diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true } };
@@ -14599,7 +14634,7 @@ function _genPythagHypotenuse(rng, diff) {
     if (fam === 1) {
         const x1 = ri(rng, -5, 1), y1 = ri(rng, -5, 1);
         const x2 = x1 + a, y2 = y1 + b;
-        return { clue: `Find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+        return { clue: `Use Pythagoras' theorem to find the distance between the points $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
             answer: String(c), answerDisplay: `$${c}$ units`,
             worked: `$d = \\sqrt{(${x2} - ${par(x1)})^2 + (${y2} - ${par(y1)})^2} = \\sqrt{${a}^2 + ${b}^2} = ${c}$`,
             diagram: { type: 'number-plane', pts: [[x1, y1], [x2, y2]], line: true } };

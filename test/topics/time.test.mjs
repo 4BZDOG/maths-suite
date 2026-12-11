@@ -88,6 +88,24 @@ test('Time: recomputed answers match the generator', () => {
                     assert.equal(a, `${pad(h24)}:${pad(min)}`, L);
                     checked++; continue;
                 }
+                // Hard trip from 12:xx am / pm: the finishing time, in 24-hour time
+                if (/^A (?:tour|quiz) starts at \$12\{:\}(\d{2})\\text\{ (am|pm)\}\$/.test(c)) {
+                    const sm = c.match(/^A (?:tour|quiz) starts at \$12\{:\}(\d{2})\\text\{ (am|pm)\}\$/);
+                    const start = (sm[2] === 'pm' ? 720 : 0) + Number(sm[1]);
+                    const hrs = c.match(/\$(\d+)\$ hours?/), mins = c.match(/\$(\d+)\$ minutes?/);
+                    const add = (hrs ? Number(hrs[1]) * 60 : 0) + (mins ? Number(mins[1]) : 0);
+                    assert.equal(a, hm(start + add), L);
+                    checked++; continue;
+                }
+                // Hard trip from 11 or 23 o'clock that lands after noon or midnight: the landing time, 12-hour
+                if (/^A (?:flight leaves|ferry sets off) at \$(?:11|23)\{:\}/.test(c)) {
+                    const [start] = times(c);
+                    const hrs = c.match(/\$(\d+)\$ hours?/), mins = c.match(/\$(\d+)\$ minutes?/);
+                    const e = norm(start + (hrs ? Number(hrs[1]) * 60 : 0) + (mins ? Number(mins[1]) : 0));
+                    const h24 = Math.floor(e / 60);
+                    assert.equal(a, `${h24 % 12 || 12}:${pad(e % 60)} ${h24 < 12 ? 'am' : 'pm'}`, L);
+                    checked++; continue;
+                }
                 // convert 24h → 12h
                 if (/as 12-hour time/.test(c) && !/journey takes/.test(c)) {
                     const [t] = times(c);
