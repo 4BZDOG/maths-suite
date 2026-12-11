@@ -122,6 +122,33 @@ function _drawScoreLine(doc, rightX, y, label, count, opts) {
 const WRAP_TOKEN_RE = /\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\d{1,3}(?: \d{3})+(?!\d)|\S+|\s+/g;
 function wrapTokens(text) { return String(text).match(WRAP_TOKEN_RE) || []; }
 
+/**
+ * Wrap a maths answer or worked line for the answer key. It breaks only at a space
+ * outside brackets, so a signed number ("-14.6") or a bracketed surd ("(4 ± 2√19)/6")
+ * is never split. A piece wider than the line keeps its own line, rather than being
+ * cut by character as jsPDF's splitTextToSize would cut it.
+ */
+export function wrapMathsLines(doc, text, width) {
+    const pieces = [];
+    let depth = 0, cur = '';
+    for (const ch of String(text)) {
+        if ('([{'.includes(ch)) depth++;
+        else if (')]}'.includes(ch)) depth = Math.max(0, depth - 1);
+        if (ch === ' ' && depth === 0) { if (cur) pieces.push(cur); cur = ''; }
+        else cur += ch;
+    }
+    if (cur) pieces.push(cur);
+    const lines = [];
+    let line = '';
+    for (const piece of pieces) {
+        const next = line ? `${line} ${piece}` : piece;
+        if (line && doc.getTextWidth(next) > width) { lines.push(line); line = piece; }
+        else line = next;
+    }
+    if (line) lines.push(line);
+    return lines.length ? lines : [''];
+}
+
 function _drawKeyClueRich(doc, prefix, clue, x, y, {
     maxW, lineH, fontSizePt, pdfFont, color, maxLines = 3, dry = false,
 }) {
@@ -1027,8 +1054,8 @@ function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH
     const ansW      = measureSup(doc, ansText, 8 * pScale);
     const longAns   = multiRow || isLongKeyAnswer(rawAns) || ansW > ansStripW - 1;
     const ansLines  = !longAns ? []
-        : multiRow ? rows.flatMap(r => doc.splitTextToSize(latexToText(r, { draw: true }), colW - 6 * pScale))
-        : doc.splitTextToSize(ansText, colW - 6 * pScale);
+        : multiRow ? rows.flatMap(r => wrapMathsLines(doc, latexToText(r, { draw: true }), colW - 6 * pScale))
+        : wrapMathsLines(doc, ansText, colW - 6 * pScale);
     const clueLines = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', 0, 0, {
         maxW: longAns ? colW : clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
         color: MUTED_INK, maxLines: 99, dry: true,
@@ -1037,7 +1064,7 @@ function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH
     if (showWorked && q.worked) {
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(6.5 * pScale);
-        workedLines = doc.splitTextToSize(latexToText(q.worked, { draw: true }), colW - 4);
+        workedLines = wrapMathsLines(doc, latexToText(q.worked, { draw: true }), colW - 4);
     }
     let blockH = Math.max(clueLines * lineH, 5 * pScale);
     if (longAns) blockH += 0.6 * pScale + ansLines.length * lineH;
