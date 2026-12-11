@@ -3510,10 +3510,16 @@ function _genStemLeaf(rng, diff, _depth = 0) {
         const k = rc(rng, ['atLeast', 'rangeAtLeast', 'modeMedian']);
         const T = 10 * ri(rng, 2, 5);
         if (k === 'atLeast') {
-            const cnt = data.filter(v => v >= T).length;
-            if (cnt < 2) return _genStemLeaf(rng, diff, _depth + 1);
-            return out(`${intro} How many data values are at least $${T}$?`, cnt,
-                `Count every leaf on the rows from stem $${T / 10}$ upwards: $${cnt}$.`);
+            // Two steps: count the values from T upwards, then find the median of those values.
+            // (Counting the leaves alone was a one-step item, too easy for Hard.)
+            const sub = data.filter(v => v >= T);
+            if (sub.length < 3) return _genStemLeaf(rng, diff, _depth + 1);
+            const mid = sub.length / 2;
+            const subMed = sub.length % 2 ? sub[(sub.length - 1) / 2] : (sub[mid - 1] + sub[mid]) / 2;
+            if (!Number.isInteger(subMed)) return _genStemLeaf(rng, diff, _depth + 1);
+            return out(`${intro} Add the number of data values that are at least $${T}$ and the {{concept:median}} of those values.`,
+                sub.length + subMed,
+                `Count the values from $${T}$ upwards: $${sub.length}$. Their median is $${subMed}$, so $${sub.length} + ${subMed} = ${sub.length + subMed}$.`);
         }
         if (k === 'rangeAtLeast') {
             const sub = data.filter(v => v >= T);
@@ -8923,27 +8929,21 @@ function genProbability(rng, diff, allowedOps) {
         // Hard
         const form = ri(rng, 0, 3);
         if (form === 0) {
-            // "a number card from 2 to 4" (not "less than 5"): the ace is not counted as 1, so the
-            // count of 12 is unambiguous.
-            const cond = rc(rng, ['a face card', 'a number card (2–10)', 'a number card from 2 to 4', 'an ace or king',
-                'a red face card', 'a black number card', 'a heart', 'a card greater than 9']);
-            let fav;
-            if (cond === 'a face card') fav = 12;
-            else if (cond === 'a number card (2–10)') fav = 36;
-            else if (cond === 'a number card from 2 to 4') fav = 12;
-            else if (cond === 'an ace or king') fav = 8;
-            else if (cond === 'a red face card') fav = 6;
-            else if (cond === 'a black number card') fav = 18;
-            else if (cond === 'a heart') fav = 13;
-            else fav = 16;
-            const total = 52;
-            const s = simplify(fav, total);
-            const ph = rc(rng, [
-                `A standard deck of 52 cards is shuffled. Find P(drawing ${cond}).`,
-                `One card is drawn from a standard 52-card deck. What is P(${cond})?`,
+            // Two steps (Stage 4): some cards are removed first, so the deck total changes before
+            // the probability is found. Every removed card is from a suit other than hearts.
+            const suitOut = rc(rng, ['spades', 'diamonds', 'clubs']);
+            const nOut = ri(rng, 2, 9);
+            const left = 52 - nOut;
+            const sC = simplify(13, left);
+            const outWords = ['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][nOut - 2];
+            const phC = rc(rng, [
+                `${outWords} ${suitOut} are removed from a standard 52-card deck. One card is then drawn at random. Find P(a heart).`,
+                `A standard 52-card deck has ${nOut} ${suitOut} taken out. A card is drawn at random from what remains. What is P(a heart)?`,
+                `${outWords} ${suitOut} are taken out of a standard 52-card deck, then one card is picked at random. Find the probability it is a heart, as a simplified fraction.`,
+                `From a standard 52-card deck, ${nOut} ${suitOut} are removed. Find P(a heart) for a card drawn at random from the remaining cards.`,
             ]);
-            return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$${eqChain('P', `\\frac{${fav}}{52}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+            return { clue: phC, answer: fracStr(sC.n, sC.d), answerDisplay: `$\\frac{${sC.n}}{${sC.d}}$`,
+                worked: `Cards left: $52 - ${nOut} = ${left}$; hearts still in the deck: $13$; $P(\\text{heart}) = \\frac{13}{${left}} = \\frac{${sC.n}}{${sC.d}}$` };
         }
         if (form === 1) {
             const c1 = ri(rng, 2, 8), c2 = ri(rng, 2, 8), c3 = ri(rng, 2, 6), c4 = ri(rng, 1, 5);
@@ -14200,6 +14200,39 @@ function genDataViz(rng, diff, allowedOps) {
             worked: `A ${c[1]} is the most appropriate display here.` };
     }
     if (op === 'graph-choice' && diff === 'Hard') {
+        // two steps: first decide what kind of data it is (grouped or ungrouped, categorical,
+        // a share of a whole, or a change over time), then choose the display that suits it
+        const [desc, type, wrong, why] = rc(rng, [
+            ['the masses of $40$ parcels, measured to one decimal place and grouped into intervals of 5 kg',
+                'histogram', ['column graph', 'sector (pie) graph', 'line graph'],
+                'the masses are continuous and grouped into intervals, so the bars touch in a histogram'],
+            ['the number of siblings each of $30$ students has, where every count is a whole number from 0 to 6',
+                'column graph', ['histogram', 'line graph', 'sector (pie) graph'],
+                'the counts are ungrouped whole numbers, so separate bars with gaps make a column graph'],
+            ['the share of $200$ votes that each candidate received, so each candidate’s part of the whole is visible',
+                'sector (pie) graph', ['column graph', 'line graph', 'histogram'],
+                'each candidate is a part of one whole, so a sector graph is the best choice'],
+            ['the temperature, recorded every hour from 6 am to 6 pm, so the trend through the day can be followed',
+                'line graph', ['column graph', 'histogram', 'sector (pie) graph'],
+                'the temperature is measured over time, so a line graph shows the change'],
+            ['the times, in seconds, of $12$ runners, where every individual time should still be visible',
+                'dot plot', ['histogram', 'sector (pie) graph', 'line graph'],
+                'a dot plot keeps every individual value visible for a small set of data'],
+            ['the number of books sold in each of five genres, so the genres can be compared',
+                'column graph', ['histogram', 'line graph', 'sector (pie) graph'],
+                'the genres are separate categories, so a column graph compares them'],
+        ]);
+        const stemH = rc(rng, [
+            `Which graph is the most suitable to display ${desc}?`,
+            `A teacher records ${desc}. Which graph should be used?`,
+            `Choose the best graph to display ${desc}.`,
+            `Which graph would most clearly show ${desc}?`,
+        ]);
+        const mH = mcq(rng, stemH, [type, ...wrong]);
+        return { clue: mH.clue, answer: mH.answer, answerDisplay: mH.answerDisplay, noWorking: true,
+            worked: `${why.charAt(0).toUpperCase()}${why.slice(1)}. A ${type} is the best choice.` };
+    }
+    if (op === 'graph-choice' && diff === 'Medium' && rng() < 0.5) {
         // worded purpose, no graph named: the student reasons from what the graph must show
         const [purpose, type, why] = rc(rng, [
             ['how a plant’s height grows over several weeks', 'line graph', 'a line graph shows change over time'],
@@ -14252,7 +14285,14 @@ function genDataViz(rng, diff, allowedOps) {
     // data sorted further as discrete (counted) or continuous (measured).
     // Each question is either multiple choice (noWorking: nothing to work out)
     // or asks for the classification and a reason (the working area stays).
+    // Hard is two steps: first decide whether the data is numerical at all (a jersey number
+    // is a label), then whether a numerical value is counted or measured. So Hard mixes in
+    // categorical items and offers three choices.
     const DATA_ITEMS = diff === 'Hard' ? [
+        ['the jersey number of a netball player', 'categorical', 'jersey numbers are labels, not amounts'],
+        ['the colour of a student’s school bag', 'categorical', 'colours are names, not amounts'],
+        ['the postcode someone lives in', 'categorical', 'a postcode is a label for a place'],
+        ['the make of a family’s car', 'categorical', 'car makes are names, not amounts'],
         ['the number of siblings a student has', 'discrete', 'siblings are counted in whole numbers'],
         ['the number of goals scored in a match', 'discrete', 'goals are counted in whole numbers'],
         ['the number of books read by a student this term', 'discrete', 'books are counted in whole numbers'],
@@ -14282,19 +14322,22 @@ function genDataViz(rng, diff, allowedOps) {
     const survey = diff === 'Medium';
     if (rng() < 0.5) {
         const stem = diff === 'Hard'
-            ? rc(rng, [`Which type of numerical data is ${item}?`,
-                `Is the numerical data ${item} discrete or continuous? Choose one.`])
+            ? rc(rng, [`Which type of data is ${item}?`,
+                `Classify the data ${item}. Which type is it?`])
             : survey
                 ? rc(rng, [`A class survey records ${item}. Which type of data is this?`,
                     `A researcher collects data on ${item}. Which type of data is it?`])
                 : rc(rng, [`Which type of data is ${item}?`, `Choose the correct type of data for ${item}.`]);
-        const m = mcq(rng, stem, [cap(kind), cap(other)]);
+        const choices = diff === 'Hard'
+            ? [cap(kind), ...['Categorical', 'Discrete', 'Continuous'].filter(t => t !== cap(kind))]
+            : [cap(kind), cap(other)];
+        const m = mcq(rng, stem, choices);
         return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true, worked };
     }
     const clueText = diff === 'Hard'
-        ? rc(rng, [`Classify the numerical data ${item} as discrete or continuous, and give a reason.`,
-            `State whether the numerical data ${item} is discrete or continuous, and give a reason.`,
-            `Is the numerical data ${item} discrete or continuous? Give a reason.`])
+        ? rc(rng, [`Classify the data ${item} as categorical, discrete or continuous, and give a reason.`,
+            `State whether the data ${item} is categorical, discrete or continuous. Give a reason.`,
+            `Is the data ${item} categorical, discrete or continuous? Give a reason.`])
         : survey
             ? rc(rng, [`A class survey records ${item}. Is this data categorical or numerical? Give a reason.`,
                 `A researcher collects data on ${item}. State whether it is categorical or numerical, and give a reason.`])

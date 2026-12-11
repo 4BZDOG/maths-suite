@@ -33,12 +33,12 @@ test('experimental (Hard reverse): the working divides with \\div, never a neste
     }
 });
 
-test('theoretical (Hard cards): "a number card from 2 to 4", never "a card less than 5"', () => {
+test('theoretical (Hard cards): two-step removed-cards form; no "a card less than 5"', () => {
     const qs = collect(gen, { topic: 'Probability', difficulty: 'Hard', subOpsFilter: { Probability: ['theoretical'] } });
     const cards = qs.filter(q => /standard (52-card )?deck|52-card deck/.test(q.clue));
     assert.ok(cards.length > 5, `only ${cards.length} card questions`);
     for (const q of cards) assert.doesNotMatch(q.clue, /less than 5/, q.clue);
-    assert.ok(cards.some(q => /number card from 2 to 4/.test(q.clue)), 'the 2-to-4 wording never appears');
+    assert.ok(cards.some(q => /removed|taken out/.test(q.clue)), 'the two-step removed-cards form never appears');
 });
 
 test('frequency-histogram: whole-number counts are gapped column graphs, labelled as such', () => {
