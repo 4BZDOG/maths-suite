@@ -1320,6 +1320,8 @@ function _genSciNotation(rng, diff) {
         'Calculate, giving your answer in scientific notation correct to 3 significant figures:',
         'Work out the following. Write your answer in scientific notation to 3 significant figures:',
         'Simplify, giving your answer in scientific notation to 3 significant figures:',
+        'Evaluate, writing the answer in scientific notation with 3 significant figures:',
+        'Find the value, giving the answer in scientific notation to 3 significant figures:',
     ]);
     return { clue: `${sciStem}\n$${bracket(m1, e1)} ${op} ${bracket(m2, e2)}$`,
         answer: `${mStr}e${e}`, answerDisplay: `$${mStr} \\times 10^{${e}}$`,
@@ -1404,6 +1406,8 @@ function genRounding(rng, diff, allowedOps) {
                     `A car park has $${n}$ spaces. Round this to the nearest $10$.`,
                     `A school has $${n}$ students. Round to the nearest $10$.`,
                     `A town has a population of $${n}$. Round to the nearest $10$.`,
+                `A library has $${n}$ books. Round the number to the nearest $10$.`,
+                `A club has $${n}$ members. Estimate this to the nearest $10$.`,
                 ]);
                 return { clue: ctx, answer: String(ans), worked: wk0 };
             }
@@ -1411,6 +1415,8 @@ function genRounding(rng, diff, allowedOps) {
                 `Round $${n}$ to the nearest $10$`,
                 `Write $${n}$ rounded to the nearest $10$`,
                 `Round off $${n}$ to the nearest $10$`,
+                `What is $${n}$ to the nearest $10$?`,
+                `Approximate $${n}$ to the nearest $10$`,
             ]);
             return { clue: ph, answer: String(ans), worked: wk0 };
         }
@@ -1425,12 +1431,18 @@ function genRounding(rng, diff, allowedOps) {
                     `A bag of flour weighs $${n}$ kg. Round this to the nearest {{constraint:whole number}}.`,
                     `A runner completes a lap in $${n}$ seconds. Round to the nearest {{constraint:whole number}}.`,
                     `A plank is $${n}$ m long. Round the length to the nearest {{constraint:whole number}}.`,
+                `A parcel weighs $${n}$ kg. Round this to the nearest {{constraint:whole number}}.`,
+                `A tap drips $${n}$ mL per minute. Give this to the nearest {{constraint:whole number}}.`,
+                `A bottle holds $${n}$ litres. Round the volume to the nearest {{constraint:whole number}}.`,
                 ]);
                 return { clue: ctx, answer: String(Math.round(n)), worked: `$${n} \\to ${Math.round(n)}$ (tenths digit $${frac}$ ${dir1})` };
             }
             const ph = rc(rng, [
                 `Round $${n}$ to the nearest {{constraint:whole number}}`,
                 `Write $${n}$ as a whole number (rounded)`,
+                `What is $${n}$ rounded to the nearest {{constraint:whole number}}?`,
+                `Approximate $${n}$ to the nearest {{constraint:whole number}}`,
+                `Round off $${n}$ to a whole number`,
             ]);
             return { clue: ph, answer: String(Math.round(n)), worked: `$${n} \\to ${Math.round(n)}$ (tenths digit $${frac}$ ${dir1})` };
         }
@@ -1450,6 +1462,10 @@ function genRounding(rng, diff, allowedOps) {
                     `A runner's time is $${displayE}$ seconds. Round this to ${dpE} decimal place${s}.`,
                     `A bag of sugar weighs $${displayE}$ kg. Round the mass to ${dpE} d.p.`,
                     `A plank is $${displayE}$ m long. Give its length correct to ${dpE} decimal place${s}.`,
+                    `The width of a shelf is $${displayE}$ m. Give the width correct to ${dpE} d.p.`,
+                    `A jug holds $${displayE}$ L. Round the volume to ${dpE} decimal place${s}.`,
+                    `A pencil case is $${displayE}$ cm long. Round this to ${dpE} d.p.`,
+                    `A tin holds $${displayE}$ kg. Round this to ${dpE} decimal place${s}.`,
                 ]);
                 return { clue: ctx, answer: ansE, worked };
             }
@@ -1458,6 +1474,11 @@ function genRounding(rng, diff, allowedOps) {
                 `Write $${displayE}$ correct to ${dpE} decimal place${s}`,
                 `Round $${displayE}$ to ${dpE} d.p.`,
                 `Express $${displayE}$ correct to ${dpE} d.p.`,
+                `What is $${displayE}$ correct to ${dpE} decimal place${s}?`,
+                `Approximate $${displayE}$ to ${dpE} d.p.`,
+                `Give $${displayE}$ to ${dpE} decimal place${s}`,
+                `Write $${displayE}$ to ${dpE} decimal place${s}`,
+                `Give $${displayE}$ correct to ${dpE} d.p.`,
             ]);
             return { clue: phE, answer: ansE, worked };
         }
@@ -1480,6 +1501,9 @@ function genRounding(rng, diff, allowedOps) {
                 const ctx = rc(rng, [
                     `About $${nE}$ people attended the fair. Round this to ${sfLabel}.`,
                     `A town has a population of $${nE}$. Give the population to ${sfLabel}.`,
+                    `A stadium holds $${nE}$ people. Give the number to ${sfLabel}.`,
+                    `A village has $${nE}$ residents. Round the figure to ${sfLabel}.`,
+                    `Sales last year were $${nE}$ units. Estimate this to ${sfLabel}.`,
                 ]);
                 return { clue: sfClue(ctx, sfOnE), answer: String(ansSf), worked };
             }
@@ -1488,6 +1512,10 @@ function genRounding(rng, diff, allowedOps) {
                 `Write $${nE}$ correct to ${sfLabel}`,
                 `Express $${nE}$ to ${sfShort}`,
                 `Round $${nE}$ to ${sfShort}`,
+                `What is $${nE}$ to ${sfShort}?`,
+                `Approximate $${nE}$ to ${sfLabel}`,
+                `Write $${nE}$ to ${sfShort}`,
+                `Give $${nE}$ to ${sfShort}`,
             ]);
             return { clue: sfClue(phSf, sfOnE), answer: String(ansSf), worked };
         }
@@ -1501,6 +1529,8 @@ function genRounding(rng, diff, allowedOps) {
                 `A stadium holds $${n2}$ people. Round the capacity to the nearest $100$.`,
                 `A school raised $\\$${n2}$. Estimate to the nearest $100$.`,
                 `A farm has $${n2}$ trees. Round to the nearest $100$.`,
+                `A council planted $${n2}$ trees. Round this to the nearest $100$.`,
+                `A theatre sold $${n2}$ tickets. Estimate the number to the nearest $100$.`,
             ]);
             return { clue: ctx, answer: String(ans2), ...moneyAnswer(ctx, ans2, { whole: true }), worked: `$${n2} \\to ${ans2}$ (tens digit $${d2}$ ${dir2})` };
         }
@@ -1508,6 +1538,8 @@ function genRounding(rng, diff, allowedOps) {
             `Round $${n2}$ to the nearest $100$`,
             `Write $${n2}$ rounded to the nearest $100$`,
             `Approximate $${n2}$ to the nearest $100$`,
+            `What is $${n2}$ to the nearest $100$?`,
+            `Round off $${n2}$ to the nearest $100$`,
         ]);
         return { clue: ph2, answer: String(ans2), worked: `$${n2} \\to ${ans2}$ (tens digit $${d2}$ ${dir2})` };
     }
@@ -1521,6 +1553,11 @@ function genRounding(rng, diff, allowedOps) {
                 `Round $${n}$ to the nearest $100$`,
                 `Approximate $${n}$ to the nearest $100$`,
                 `Write $${n}$ correct to the nearest $100$`,
+            `What is $${n}$ to the nearest $100$?`,
+            `Round off $${n}$ to the nearest $100$`,
+            `Give $${n}$ correct to the nearest $100$`,
+            `Estimate $${n}$ to the nearest $100$`,
+            `Round $${n}$ to the nearest hundred`,
             ]);
             return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (tens digit $${dM0}$ ${dirM0})` };
         }
@@ -1533,6 +1570,16 @@ function genRounding(rng, diff, allowedOps) {
                 `Round $${display}$ to {{constraint:1 decimal place}}`,
                 `Write $${display}$ correct to {{constraint:1 decimal place}}`,
                 `Express $${display}$ to {{constraint:1 decimal place}}`,
+                `What is $${display}$ correct to {{constraint:1 decimal place}}?`,
+                `Give $${display}$ to {{constraint:1 decimal place}}`,
+                `Approximate $${display}$ to {{constraint:1 decimal place}}`,
+                `Round $${display}$ off to {{constraint:1 decimal place}}`,
+                `Correct $${display}$ to {{constraint:1 decimal place}}`,
+                `Give the value of $${display}$ correct to {{constraint:1 decimal place}}`,
+                `Round $${display}$ to one decimal place`,
+                `What is $${display}$ to 1 d.p.?`,
+                `Write $${display}$ to one decimal place`,
+                `Give $${display}$ to 1 d.p.`,
             ]);
             return { clue: ph, answer: ans1dp, worked: `$${display} \\to ${ans1dp}$ (2nd d.p. digit $${deciding1}$ ${dir1dp})` };
         }
@@ -1545,6 +1592,16 @@ function genRounding(rng, diff, allowedOps) {
                 `Round $${display}$ to 2 decimal places`,
                 `Write $${display}$ correct to 2 decimal places`,
                 `Express $${display}$ to 2 d.p.`,
+                `What is $${display}$ correct to 2 decimal places?`,
+                `Give $${display}$ to 2 decimal places`,
+                `Approximate $${display}$ to 2 d.p.`,
+                `Round $${display}$ off to 2 decimal places`,
+                `Correct $${display}$ to 2 d.p.`,
+                `Give the value of $${display}$ correct to 2 decimal places`,
+                `Round $${display}$ to two decimal places`,
+                `What is $${display}$ to 2 d.p.?`,
+                `Write $${display}$ to two decimal places`,
+                `Give $${display}$ to 2 d.p.`,
             ]);
             return { clue: ph, answer: ans2dp, worked: `$${display} \\to ${ans2dp}$ (3rd d.p. digit $${deciding2}$ ${dir2dp})` };
         }
@@ -1558,6 +1615,9 @@ function genRounding(rng, diff, allowedOps) {
                     `A class of $${a}$ students each donates $\\$${b}$. Estimate the total by rounding to the nearest $10$.`,
                     `A garden has $${a}$ rows of $${b}$ plants. Estimate the total by rounding each to the nearest $10$.`,
                     `Tickets cost $\\$${b}$ each and $${a}$ are sold. Estimate the revenue by rounding to the nearest $10$.`,
+                    `A theatre has $${a}$ rows of $${b}$ seats. Estimate the total by rounding each to the nearest $10$.`,
+                    `A shop sells $${a}$ boxes, each holding $${b}$ pens. Estimate the total by rounding to the nearest $10$.`,
+                    `Each of $${a}$ volunteers raises $\\$${b}$. Estimate the total by rounding each to the nearest $10$.`,
                 ]);
                 return { clue: ctx, answer: String(ans), ...moneyAnswer(ctx, ans, { whole: true }), worked: `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$` };
             }
@@ -1565,6 +1625,7 @@ function genRounding(rng, diff, allowedOps) {
                 `{{constraint:Estimate}} $${a} \\times ${b}$ by rounding each number to the nearest $10$`,
                 `By rounding each number to the nearest $10$, estimate $${a} \\times ${b}$`,
                 `Use rounding to the nearest $10$ to {{constraint:estimate}} the product $${a} \\times ${b}$`,
+                `Estimate $${a} \\times ${b}$ by rounding each number to the nearest $10$ first`,
             ]);
             const worked = `$${a} \\times ${b} \\approx ${ra} \\times ${rb} = ${ans}$`;
             return { clue: ph, answer: String(ans), worked };
@@ -1578,6 +1639,11 @@ function genRounding(rng, diff, allowedOps) {
                 `Round $${n}$ to the nearest $${factor}$`,
                 `Write $${n}$ correct to the nearest $${factor}$`,
                 `Approximate $${n}$ to the nearest $${factor}$`,
+                `What is $${n}$ to the nearest $${factor}$?`,
+                `Round off $${n}$ to the nearest $${factor}$`,
+                `Give $${n}$ correct to the nearest $${factor}$`,
+                `Estimate $${n}$ to the nearest $${factor}$`,
+                `What number is $${n}$ when rounded to the nearest $${factor}$?`,
             ]);
             return { clue: ph, answer: String(ans), worked: `$${n} \\to ${ans}$ (nearest $${factor}$)` };
         }
@@ -1592,6 +1658,16 @@ function genRounding(rng, diff, allowedOps) {
                 `Round $${n}$ to 1 significant figure`,
                 `Write $${n}$ correct to 1 significant figure`,
                 `Express $${n}$ to 1 s.f.`,
+                `What is $${n}$ to 1 significant figure?`,
+                `Give $${n}$ correct to 1 significant figure`,
+                `Approximate $${n}$ to 1 significant figure`,
+                `Round off $${n}$ to 1 s.f.`,
+                `Write $${n}$ to 1 s.f.`,
+                `Give $${n}$ to one significant figure`,
+                `Round $${n}$ to one significant figure`,
+                `Express $${n}$ correct to 1 s.f.`,
+                `Approximate $${n}$ to 1 s.f.`,
+                `Give $${n}$ to 1 s.f.`,
             ]);
             const d6 = Math.floor(n / (factor / 10)) % 10;
             const dir6 = d6 >= 5 ? '≥ 5, round up' : '< 5, round down';
@@ -1604,6 +1680,10 @@ function genRounding(rng, diff, allowedOps) {
             `Round $${n3}$ to the nearest $5$`,
             `Write $${n3}$ rounded to the nearest $5$`,
             `A crowd of $${n3}$ is reported to the nearest $5$. State the figure.`,
+            `What is $${n3}$ correct to the nearest $5$?`,
+            `Round $${n3}$ off to the nearest $5$`,
+            `Give $${n3}$ to the nearest $5$`,
+            `Approximate $${n3}$ to the nearest $5$`,
         ]);
         return { clue: ph3, answer: String(ans3), worked: `$${n3} \\to ${ans3}$ (nearest $5$)` };
     }
@@ -1627,6 +1707,14 @@ function genRounding(rng, diff, allowedOps) {
         const ph = rc(rng, [
             `A report says a town has about $${n}$ people. Round this to the nearest $1000$, naming the digit that decides it`,
             `The budget is $\\$${n}$. Give it correct to the nearest $1000$ for the summary page`,
+            `A council reports $${n}$ residents. Round this to the nearest $1000$, naming the digit that decides it`,
+            `A survey counts $${n}$ visitors. Round the total to the nearest $1000$, naming the deciding digit`,
+            `The population is recorded as $${n}$. Round it to the nearest $1000$ and name the digit that decides it`,
+            `The fund holds $\\$${n}$. Give this correct to the nearest $1000$ for the annual report`,
+            `A company has $${n}$ employees. Round this to the nearest $1000$, saying which digit decides it`,
+            `The crowd was $${n}$ people. Round this to the nearest $1000$, naming the digit that decides it`,
+            `Round the figure $${n}$ to the nearest $1000$, naming the digit that decides it`,
+            `A report gives $${n}$ spectators. Round to the nearest $1000$, naming the digit that decides it`,
         ]);
         return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans, { whole: true }), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
     }
@@ -1657,6 +1745,20 @@ function genRounding(rng, diff, allowedOps) {
             `A rectangular sign has sides $${lenS}$ m and $${widS}$ m. Find the area, correct to ${dpA} d.p.`,
             `Find the area of a rectangle with length $${lenS}$ m and width $${widS}$ m, correct to ${dpA} ${dpWord}.`,
             `A rectangular floor is $${lenS}$ m long and $${widS}$ m wide. Calculate its area to ${dpA} ${dpWord}.`,
+            `A rectangular rug is $${lenS}$ m by $${widS}$ m. Work out its area, correct to ${dpA} ${dpWord}.`,
+            `A rectangular pond measures $${lenS}$ m by $${widS}$ m. Find its area to ${dpA} ${dpWord}.`,
+            `A rectangular lawn has sides $${lenS}$ m and $${widS}$ m. Calculate the area, giving ${dpA} ${dpWord}.`,
+            `A rectangular room is $${lenS}$ m long and $${widS}$ m wide. What is its floor area to ${dpA} ${dpWord}?`,
+            `A rectangular board is $${lenS}$ m by $${widS}$ m. Find the area correct to ${dpA} d.p.`,
+            `Find the area of a rectangular mat, $${lenS}$ m by $${widS}$ m, correct to ${dpA} ${dpWord}.`,
+            `A rectangular panel has length $${lenS}$ m and width $${widS}$ m. Calculate its area to ${dpA} d.p.`,
+            `A rectangular deck measures $${lenS}$ m by $${widS}$ m. Work out the area, giving your answer to ${dpA} d.p.`,
+            `A rectangular paddock is $${lenS}$ m long and $${widS}$ m wide. Find its area to ${dpA} ${dpWord}.`,
+            `The area of a rectangle measuring $${lenS}$ m by $${widS}$ m, correct to ${dpA} ${dpWord}, is what?`,
+            `A rectangular garden bed is $${lenS}$ m by $${widS}$ m. Calculate its area to ${dpA} ${dpWord}.`,
+            `A rectangular billboard measures $${lenS}$ m by $${widS}$ m. Find the area, correct to ${dpA} d.p.`,
+            `A rectangular courtyard is $${lenS}$ m by $${widS}$ m. Give its area to ${dpA} ${dpWord}.`,
+            `A rectangular shelf has sides $${lenS}$ m and $${widS}$ m. Find the area, correct to ${dpA} ${dpWord}.`,
         ]);
         return {
             clue: ph,
@@ -1678,6 +1780,12 @@ function genRounding(rng, diff, allowedOps) {
             `Round $${n}$ to ${sfLabel}`,
             `Write $${n}$ correct to ${sfLabel}`,
             `Express $${n}$ to ${sfLabel}`,
+            `What is $${n}$ to ${sfLabel}?`,
+            `Give $${n}$ correct to ${sfLabel}`,
+            `Approximate $${n}$ to ${sfLabel}`,
+            `Round off $${n}$ to ${sfLabel}`,
+            `Give $${n}$ to ${sfLabel}`,
+            `Write $${n}$ to ${sfLabel}`,
         ]);
         return { clue: sfClue(ph, sfOn), answer: String(ans), worked: `$${n} \\to ${ans}$ (next digit $${decidingSf}$ ${dirSf})` };
     }
@@ -1690,6 +1798,9 @@ function genRounding(rng, diff, allowedOps) {
             const ph = rc(rng, [
                 `{{constraint:Estimate}} $${a} \\times ${b} + ${c}$ by rounding each number to the nearest $10$`,
                 `Use rounding to {{constraint:estimate}} the value of $${a} \\times ${b} + ${c}$, rounding each number to the nearest $10$ first`,
+                `{{constraint:Estimate}} $${a} \\times ${b} + ${c}$ by first rounding each number to the nearest $10$`,
+                `Estimate $${a} \\times ${b} + ${c}$ by rounding every number to the nearest $10$ first`,
+                `By rounding each number to the nearest $10$, estimate $${a} \\times ${b} + ${c}$`,
             ]);
             return { clue: ph, answer: String(ans), worked: `$${a} \\times ${b} + ${c} \\approx ${ra} \\times ${rb} + ${rcc} = ${ans}$` };
         }
@@ -1697,7 +1808,12 @@ function genRounding(rng, diff, allowedOps) {
         const rows = ri(rng, 11, 89), seats = ri(rng, 101, 899);
         const rr = Math.round(rows / 10) * 10, rs = Math.round(seats / 100) * 100;
         const ans = rr * rs;
-        const ctx = `A stadium has $${rows}$ rows with $${seats}$ seats in each row. Estimate the total number of seats by rounding the rows to the nearest $10$ and the seats to the nearest $100$`;
+        const ctx = rc(rng, [
+            `A stadium has $${rows}$ rows with $${seats}$ seats in each row. Estimate the total number of seats by rounding the rows to the nearest $10$ and the seats to the nearest $100$`,
+            `A hall has $${rows}$ rows of $${seats}$ chairs. Estimate the number of chairs by rounding the rows to the nearest $10$ and the chairs to the nearest $100$`,
+            `Each of $${rows}$ rows in a stadium seats $${seats}$ people. Estimate the total by rounding the rows to the nearest $10$ and the seats to the nearest $100$`,
+            `A stadium has $${rows}$ rows and $${seats}$ seats per row. Estimate the total seats by rounding the rows to the nearest $10$ and the seats to the nearest $100$`,
+        ]);
         return { clue: ctx, answer: String(ans), worked: `$${rows} \\times ${seats} \\approx ${rr} \\times ${rs} = ${ans}$` };
     }
     if (type === 5) {
@@ -1711,6 +1827,10 @@ function genRounding(rng, diff, allowedOps) {
         const ph = rc(rng, [
             `{{constraint:Estimate}} $${D} \\div ${d}$ by first rounding each number to 1 significant figure`,
             `Round $${D}$ and $${d}$ to 1 significant figure, then estimate $${D} \\div ${d}$`,
+            `Estimate $${D} \\div ${d}$ by rounding $${D}$ and $${d}$ to 1 significant figure first`,
+            `Round each of $${D}$ and $${d}$ to 1 significant figure, then estimate the quotient $${D} \\div ${d}$`,
+            `Using 1 significant figure for each number, estimate $${D} \\div ${d}$`,
+            `{{constraint:Estimate}} $${D} \\div ${d}$ by rounding both numbers to 1 significant figure`,
         ]);
         return { clue: ph, answer: String(ans), worked: `$${D} \\to ${rD}$ and $${d} \\to ${rd}$, so $\\approx ${rD} \\div ${rd} = ${ans}$` };
     }
@@ -1724,6 +1844,12 @@ function genRounding(rng, diff, allowedOps) {
         `Round $${n3sf}$ to 3 significant figures`,
         `Write $${n3sf}$ correct to 3 significant figures`,
         `Express $${n3sf}$ to 3 s.f.`,
+        `What is $${n3sf}$ to 3 significant figures?`,
+        `Give $${n3sf}$ correct to 3 significant figures`,
+        `Approximate $${n3sf}$ to 3 significant figures`,
+        `Round off $${n3sf}$ to 3 s.f.`,
+        `Give $${n3sf}$ to 3 s.f.`,
+        `Write $${n3sf}$ to 3 significant figures`,
     ]);
     return { clue: ph3sf, answer: String(ans3sf), worked: `$${n3sf} \\to ${ans3sf}$ (4th s.f. $${deciding3sf}$ ${dir3sf})` };
 }
