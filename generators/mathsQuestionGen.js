@@ -7297,33 +7297,22 @@ function genTrigonometry(rng, diff, allowedOps) {
             worked: `$${exprTex} = ${_evFmt(v, true)}$`,
         });
         if (diff === 'Easy') {
-            // Acute angles only. Forward: a coefficient of 1 to 4 on the ratio of 30°, 45° or 60°
-            // gives 9 x 4 = 36 expressions in six wordings. Inverse (the other 20%): the exact ratio
-            // is given and the acute angle is asked for (9 ratios, three wordings).
-            if (rng() < 0.8) {
-                const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2, 3, 4]);
-                const v = _evScale(_exactTrig(f, ang), c);
-                const ph = rc(rng, [
-                    `Write the *exact value* of $${t(c, f, ang)}$.`,
-                    `State the *exact value* of $${t(c, f, ang)}$.`,
-                    `Find the *exact value* of $${t(c, f, ang)}$.`,
-                    `Give the *exact value* of $${t(c, f, ang)}$.`,
-                    `Determine the *exact value* of $${t(c, f, ang)}$.`,
-                    `Evaluate $${t(c, f, ang)}$ exactly.`,
-                ]);
-                return { clue: ph,
-                    answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
-                    worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
-            }
-            const fi = rc(rng, FN), angi = rc(rng, ACUTE);
-            const vi = _exactTrig(fi, angi);
-            return { clue: rc(rng, [
-                    `If $\\${fi}\\theta = ${_evFmt(vi, true)}$ and $0° < \\theta < 90°$, find $\\theta$.`,
-                    `Given that $\\${fi}\\theta = ${_evFmt(vi, true)}$ with $\\theta$ acute, find $\\theta$.`,
-                    `Find the acute angle $\\theta$ for which $\\${fi}\\theta = ${_evFmt(vi, true)}$.`,
-                ]),
-                answer: String(angi), answerDisplay: `$${angi}$°`,
-                worked: `$\\${fi}${angi}° = ${_evFmt(vi, true)}$, so $\\theta = ${angi}°$.` };
+            // Acute angles only: a coefficient of 1 to 4 on the exact ratio of 30°, 45° or 60°
+            // gives 9 x 4 = 36 expressions in six wordings. Finding an angle from its ratio is
+            // Hard only (it was the Easy inverse, which repeated the Hard question).
+            const f = rc(rng, FN), ang = rc(rng, ACUTE), c = rc(rng, [1, 2, 3, 4]);
+            const v = _evScale(_exactTrig(f, ang), c);
+            const ph = rc(rng, [
+                `Write the *exact value* of $${t(c, f, ang)}$.`,
+                `State the *exact value* of $${t(c, f, ang)}$.`,
+                `Find the *exact value* of $${t(c, f, ang)}$.`,
+                `Give the *exact value* of $${t(c, f, ang)}$.`,
+                `Determine the *exact value* of $${t(c, f, ang)}$.`,
+                `Evaluate $${t(c, f, ang)}$ exactly.`,
+            ]);
+            return { clue: ph,
+                answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
+                worked: `$${t(c, f, ang)} = ${_evFmt(v, true)}$ (from the 30°–60°–90° and 45°–45°–90° triangles).` };
         }
         if (diff === 'Medium') {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
@@ -7369,10 +7358,13 @@ function genTrigonometry(rng, diff, allowedOps) {
                 answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
                 worked: `$\\dfrac{\\${f1} ${a1}°}{\\${f2} ${a2}°} = ${_evFmt(v, true)}$` };
         }
-        const f = rc(rng, FN), ang = rc(rng, ACUTE);
-        return { clue: `If $\\${f}\\theta = ${_EX_RATIO_TEX[f][ang]}$, find $\\theta$ for $0° < \\theta < 90°$.`,
-            answer: String(ang), answerDisplay: `$\\theta = ${ang}°$`,
-            worked: `$\\${f} ${ang}° = ${_EX_RATIO_TEX[f][ang]}$, so $\\theta = ${ang}°$.` };
+        // Hard: a negative ratio, so the sign and the quadrant give the angle. Sine is
+        // negative in the third quadrant, so θ = 180° + the acute angle.
+        const ang = rc(rng, ACUTE);
+        const vNeg = _evScale(_exactTrig('sin', ang), -1);
+        return { clue: `If $\\sin\\theta = ${_evFmt(vNeg, true)}$ and $180° < \\theta < 270°$, find $\\theta$.`,
+            answer: String(180 + ang), answerDisplay: `$${180 + ang}$°`,
+            worked: `$\\sin ${ang}° = ${_evFmt(_exactTrig('sin', ang), true)}$, and sine is negative in the third quadrant, so $\\theta = 180° + ${ang}° = ${180 + ang}°$.` };
     }
 
     // ---- Trig equations (Stage 5.3 Path) ----

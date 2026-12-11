@@ -352,13 +352,16 @@ test('Trig exact-values: answers equal recomputed values; surds are rationalised
         const ans = evalExact(q.answer);
         assert.ok(!/\/.*√/.test(q.answer), `denominator must be rational: ${tag(item)}`);
         assert.ok(!/(^|[^\d])1√/.test(q.answer), `coefficient 1 should be implicit: ${tag(item)}`);
-        // Inverse wordings (Easy: exact ratio given, acute θ asked; Hard: the same shape with more steps)
+        // Inverse wording, Hard only: a negative sine ratio with θ in the third quadrant
+        // (Easy only asks for exact values, so the two levels ask different things).
         const th = q.clue.match(/\\(sin|cos|tan)\\theta = (.+?)\$/);
         if (th) {
             const target = evalExact(th[2]);
             const ang = +q.answer;
-            assert.ok(ang > 0 && ang < 90 && close(Math[th[1]](rad(ang)), target, 1e-9), tag(item));
-            assert.ok(diff === 'Easy' || diff === 'Hard', tag(item)); seen.theta++;
+            assert.equal(diff, 'Hard', tag(item));
+            assert.ok(/180° < \\theta < 270°/.test(q.clue), tag(item));
+            assert.ok(ang > 180 && ang < 270 && close(Math.sin(rad(ang)), target, 1e-9), tag(item));
+            seen.theta++;
             continue;
         }
         const expr = (q.clue.match(/\$(.+?)\$/) || [])[1];
