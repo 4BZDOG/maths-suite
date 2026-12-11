@@ -16,6 +16,7 @@ import {
 import { aAn } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
+import { validateSemantic } from '../core/semanticMarkup.js';
 
 
 
@@ -263,7 +264,7 @@ function endPunct(clue) {
     // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
     // litre)" still needs its full stop (MCQ option lines are caught above).
     if (/[.?:!"'…]$/.test(t)) return clue;
-    if (/\$$/.test(t)) return clue;      // ends on a maths expression: a full stop there reads as part of it
+    // A clue that ends on a maths span still takes its full stop ("Find the sum of $5.4$ and $3.17$.").
     lines[lines.length - 1] = t + '.';
     return lines.join('\n');
 }
@@ -15755,6 +15756,34 @@ const FORMULA_FAMILIES = [
  * each maths span kept as its shape (digits wildcarded): the same wording with new numbers is
  * one family, while "Solve $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" differ.
  */
+// Constraint phrases that a clue should show in bold on Easy and Medium (the constraint tag).
+// Only plain text is tagged: not a phrase already inside a tag or a maths span, and not when the
+// clue would break the markup limits (two tags, short spans, under 30% of the words).
+const CONSTRAINT_PHRASES = [
+    /\bin terms of\b/,
+    /\bYes or No\b/,
+    /\bpre-GST\b/,
+    /\bthe nearest (?:cent|yen)\b/,
+    /\bto \d+ decimal places?\b/,
+];
+function _tagConstraints(clue) {
+    let out = clue;
+    for (const re of CONSTRAINT_PHRASES) {
+        const m = re.exec(out);
+        if (!m) continue;
+        const before = out.slice(0, m.index);
+        if (before.lastIndexOf('{{') > before.lastIndexOf('}}')) continue;   // inside a tag
+        if ((before.match(/\$/g) || []).length % 2 === 1) continue;          // inside a maths span
+        const cand = before + `{{constraint:${m[0]}}}` + out.slice(m.index + m[0].length);
+        // The markup rules are checked on the line the tag sits on (a multi-line stem checks line by line).
+        const lineStart = cand.lastIndexOf('\n', before.length - 1) + 1;
+        const lineEnd = cand.indexOf('\n', lineStart);
+        const line = cand.slice(lineStart, lineEnd === -1 ? cand.length : lineEnd);
+        if (validateSemantic(line).length === 0) out = cand;
+    }
+    return out;
+}
+
 // "a" becomes "an" before a number said with a vowel sound: eight (8, 80, 82, 800, 8.5, 8-sided),
 // eleven (11) and eighteen (18). Not 110 or 180, which start with "one".
 function _anArticles(clue) {
@@ -15923,7 +15952,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (ROUNDING_TOPICS.includes(st)) q = _stateRounding(q);
 
         // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
-        q.clue = _anArticles(endPunct(tidyMath(q.clue)));
+        q.clue = _tagConstraints(_anArticles(endPunct(tidyMath(q.clue))));
         if (q.answerDisplay) q.answerDisplay = _applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
         if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
         if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
