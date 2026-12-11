@@ -223,10 +223,13 @@ const DIGIT_VALUE_Q = [
     (d, t) => `Find the value of the digit $${d}$ in $${t}$.`,
     (d, t) => `In the number $${t}$, what is the value of the digit $${d}$?`,
     (d, t) => `State the value of the digit $${d}$ in $${t}$.`,
+    (d, t) => `Write the value of the digit $${d}$ in $${t}$.`,
+    (d, t) => `What is the worth of the digit $${d}$ in $${t}$?`,
 ];
 const DIGIT_NAME_Q = [
     (d, t) => `What is the place value of the digit $${d}$ in $${t}$?`,
     (d, t) => `In the number $${t}$, which place is the digit $${d}$ in?`,
+    (d, t) => `Name the place value of the digit $${d}$ in $${t}$.`,
 ];
 // A 3-digit whole part and 3 decimal places; picks a digit (in one of `positions`) that appears once.
 function digitInNumber(rng, positions) {
@@ -268,7 +271,7 @@ function unitDecimal(rng) {
     const [unit, k, hi] = rc(rng, [['tenths', 1, 9], ['hundredths', 2, 99]]);
     const n = pick(rng, 1, hi);
     const v = decStr(n, -k);
-    return { clue: `Write $${n}$ ${unit} as a decimal.`, answer: v, answerDisplay: `$${v}$`,
+    return { clue: rc(rng, [`Write $${n}$ ${unit} as a decimal.`, `Write $${n}$ ${unit} as a decimal number.`]), answer: v, answerDisplay: `$${v}$`,
         worked: `$\\frac{${n}}{${10 ** k}} = ${v}$` };
 }
 function decimalSet(rng, n, dpLo, dpHi) {
@@ -311,18 +314,18 @@ function countUnits(rng) {
     if (rng() < 0.5) {
         const N = pick(rng, 101, 9999);                 // thousandths
         const txt = decStr(N, -3);
-        return { clue: rc(rng, [`How many thousandths are in $${txt}$?`, `How many thousandths make up $${txt}$?`]),
+        return { clue: rc(rng, [`How many thousandths are in $${txt}$?`, `How many thousandths make up $${txt}$?`, `How many thousandths would you need to make $${txt}$?`]),
             answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 1000 = ${N}$` };
     }
     const N = pick(rng, 101, 999);                      // hundredths
     const txt = decStr(N, -2);
-    return { clue: rc(rng, [`How many hundredths are in $${txt}$?`, `How many hundredths make up $${txt}$?`]),
+    return { clue: rc(rng, [`How many hundredths are in $${txt}$?`, `How many hundredths make up $${txt}$?`, `How many hundredths would you need to make $${txt}$?`]),
         answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 100 = ${N}$` };
 }
 function addHundredths(rng) {
     const X = pick(rng, 101, 9999), k = pick(rng, 2, 99);   // X hundredths plus k hundredths
     const sum = (X + k) / 100;
-    return { clue: `What is $${decStr(X, -2)}$ plus $${k}$ hundredths?`, answer: String(sum), answerDisplay: `$${sum}$`,
+    return { clue: rc(rng, [`What is $${decStr(X, -2)}$ plus $${k}$ hundredths?`, `Add $${k}$ hundredths to $${decStr(X, -2)}$.`]), answer: String(sum), answerDisplay: `$${sum}$`,
         worked: `$${decStr(X, -2)} + ${decStr(k, -2)} = ${sum}$` };
 }
 function halfwayDecimal(rng) {
@@ -330,7 +333,7 @@ function halfwayDecimal(rng) {
     if (A === B) return null;
     const a = Math.min(A, B), b = Math.max(A, B);
     const mid = (a + b) / 200;                          // exact to three decimal places
-    return { clue: `What decimal is exactly halfway between $${decStr(a, -2)}$ and $${decStr(b, -2)}$?`,
+    return { clue: rc(rng, [`What decimal is exactly halfway between $${decStr(a, -2)}$ and $${decStr(b, -2)}$?`, `Find the decimal halfway between $${decStr(a, -2)}$ and $${decStr(b, -2)}$.`]),
         answer: String(mid), answerDisplay: `$${mid}$`,
         worked: `$(${decStr(a, -2)} + ${decStr(b, -2)}) \\div 2 = ${mid}$` };
 }
