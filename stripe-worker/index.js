@@ -584,21 +584,23 @@ function normaliseEmail(value) {
 /**
  * The account for an exact provider identity, or for a verified email, created
  * if absent. The caller must have verified the email (a magic link, or a
- * provider that confirms it).
+ * provider that confirms it). With `linkByEmail: false` the email is recorded on
+ * the account but never used to find one, so a sign-in with that provider never
+ * joins an account that another method created.
  */
-async function findOrCreateAccount(env, { email = null, provider = null, subject = null }) {
+async function findOrCreateAccount(env, { email = null, provider = null, subject = null, linkByEmail = true }) {
     if (provider && subject) {
         const hit = await kvGet(env.SUBSCRIPTIONS, `ident:${provider}:${subject}`);
         if (hit?.userId) return hit.userId;
     }
-    const byEmail = email ? await kvGet(env.SUBSCRIPTIONS, `email:${email}`) : null;
+    const byEmail = email && linkByEmail ? await kvGet(env.SUBSCRIPTIONS, `email:${email}`) : null;
     const userId  = byEmail?.userId ?? `acct:${crypto.randomUUID()}`;
     const account = (await kvGet(env.SUBSCRIPTIONS, `account:${userId}`))
         ?? { email: null, providers: [], createdAt: Date.now() };
     if (email && !account.email) account.email = email;
     if (provider && !account.providers.includes(provider)) account.providers.push(provider);
     await kvPut(env.SUBSCRIPTIONS, `account:${userId}`, account);
-    if (email) await kvPut(env.SUBSCRIPTIONS, `email:${email}`, { userId });
+    if (email && linkByEmail) await kvPut(env.SUBSCRIPTIONS, `email:${email}`, { userId });
     if (provider && subject) await kvPut(env.SUBSCRIPTIONS, `ident:${provider}:${subject}`, { userId });
     return userId;
 }
@@ -779,6 +781,10 @@ async function handleComplete(request, env) {
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
+// linksByEmail: a sign-in with this provider may join an existing account with
+// the same address. Google confirms the address is verified, so it may. Microsoft
+// does not confirm it in the id_token (a tenant admin can set any address), so
+// a Microsoft sign-in never joins by email (decision, 2026-12-12).
 const OAUTH_PROVIDERS = {
     google: {
         label:        'Google',
@@ -786,6 +792,7 @@ const OAUTH_PROVIDERS = {
         secretVar:    'GOOGLE_CLIENT_SECRET',
         authUrl:      'https://accounts.google.com/o/oauth2/v2/auth',
         tokenUrl:     'https://oauth2.googleapis.com/token',
+        linksByEmail: true,
     },
     microsoft: {
         label:        'Microsoft',
@@ -793,6 +800,7 @@ const OAUTH_PROVIDERS = {
         secretVar:    'MICROSOFT_CLIENT_SECRET',
         authUrl:      'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
         tokenUrl:     'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+        linksByEmail: false,
     },
 };
 
@@ -962,7 +970,9 @@ async function handleOAuthCallback(request, env, name) {
     });
     if (!check.ok) return _appRedirect(env, `signin_error=${check.reason}`);
 
-    const userId = await findOrCreateAccount(env, { email: check.email, provider: name, subject: check.subject });
+    const userId = await findOrCreateAccount(env, {
+        email: check.email, provider: name, subject: check.subject, linkByEmail: p.linksByEmail,
+    });
     const claim  = await claimAnonymous(env, st.claim, userId);
     const token  = await _issueSigninToken(env, { kind: 'oauth', userId, claim }, 2 * 60 * 1000);
     return _appRedirect(env, `signin=${token}`);
