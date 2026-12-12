@@ -729,3 +729,32 @@ test('oauth: starts are limited per network per day', async () => {
     const r = await call(env, 'POST', '/api/auth/oauth/start', { body: { provider: 'google' }, ip: '7.7.7.7' });
     assert.equal(r.status, 429);
 });
+
+test('oauth: a Microsoft sign-in never joins the account of the same address, a Google one does', async () => {
+    const env = mkEnv({ ...OAUTH_ENV, ...MAIL });
+    // An email sign-in creates the account for this address.
+    const sent = captureMail();
+    await call(env, 'POST', '/api/auth/email/start', { body: { email: 'teacher@example.test' } });
+    const emailDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: tokenFrom(sent[0]) } })).json();
+
+    // Microsoft with that address gets an account of its own, and keeps it on later sign-ins.
+    const ms = await startOAuth(env, 'microsoft');
+    stubTokenEndpoint(() => jsonRes({ id_token: idToken(msClaims(ms.nonce)) }));
+    const msRes = await back(env, 'microsoft', { code: 'ms-code-sep-1', state: ms.state });
+    const msDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(msRes) } })).json();
+    assert.notEqual(msDone.userId, emailDone.userId);
+    assert.equal(msDone.email, 'teacher@example.test');
+
+    const again = await startOAuth(env, 'microsoft');
+    stubTokenEndpoint(() => jsonRes({ id_token: idToken(msClaims(again.nonce)) }));
+    const againRes = await back(env, 'microsoft', { code: 'ms-code-sep-2', state: again.state });
+    const againDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(againRes) } })).json();
+    assert.equal(againDone.userId, msDone.userId);
+
+    // Google, with its verified address, still joins the email account.
+    const g = await startOAuth(env, 'google');
+    stubTokenEndpoint(() => jsonRes({ id_token: idToken(googleClaims(g.nonce)) }));
+    const gRes = await back(env, 'google', { code: 'g-code-sep-1', state: g.state });
+    const gDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(gRes) } })).json();
+    assert.equal(gDone.userId, emailDone.userId);
+});
