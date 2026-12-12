@@ -4426,6 +4426,37 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     margin-top: 4px;
 }
 
+/* Account card (sign in): email field and status line */
+.account-strip .account-label {
+    display: block;
+    font-size: 0.8rem;
+    margin: 8px 0 4px;
+}
+.account-strip .account-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.account-strip .account-input {
+    flex: 1 1 180px;
+    min-width: 0;
+    padding: 7px 10px;
+    /* The card is tinted teal, so the field edge uses --text-muted (3:1 on the card in both themes). */
+    border: 1px solid var(--text-muted);
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.9rem;
+}
+.account-strip .account-status {
+    margin-top: 6px;
+    min-height: 1.2em;
+}
+.account-strip .account-status[data-state="error"] {
+    font-weight: 600;
+}
+
 /* Admin mode banner */
 .admin-mode-banner {
     background: rgba(16, 185, 129, .08);
