@@ -218,12 +218,12 @@ export function isStripeConfigured() {
  * id signed by the worker). No-op when a token is already stored. Returns the
  * current session, or null when the worker is unconfigured / unreachable.
  */
-export async function ensureIdentity() {
+export async function ensureIdentity({ workerUrl = STRIPE_CONFIG.workerUrl } = {}) {
     const session = getSession();
     if (session.token) return session;
-    if (!STRIPE_CONFIG.workerUrl) return null;
+    if (!workerUrl) return null;
     try {
-        const resp = await fetch(`${STRIPE_CONFIG.workerUrl}/api/identity`, { method: 'POST' });
+        const resp = await fetch(`${workerUrl}/api/identity`, { method: 'POST' });
         if (!resp.ok) return null;
         const data = await resp.json();
         if (!data.token || !data.userId) return null;

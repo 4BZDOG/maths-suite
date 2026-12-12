@@ -528,6 +528,33 @@
                     <div class="upsell-actions" id="upsell-actions"></div>
                 </div>
 
+                <!-- Account card: sign in by email link, Google or Microsoft, so a Pro plan and copy
+                     allowance follow the person to another browser. Filled by renderAccountPanel()
+                     in main.js; hidden in admin mode. -->
+                <div id="account-panel" class="upsell-strip account-strip" style="display:none;">
+                    <div class="upsell-title"><i class="fas fa-user-circle" style="margin-right:5px;" aria-hidden="true"></i><span>Your account</span></div>
+                    <div id="account-out">
+                        <div class="upsell-body">Sign in to keep your Pro plan and copy allowance on any device. Free worksheets need no account.</div>
+                        <label class="account-label" for="signin-email">Email address</label>
+                        <div class="account-row">
+                            <input type="email" id="signin-email" class="account-input" autocomplete="email" placeholder="name@example.com">
+                            <button type="button" class="upsell-btn" id="signin-email-btn" onclick="handleSignInEmail()">Email me a sign-in link</button>
+                        </div>
+                        <div class="upsell-actions">
+                            <button type="button" class="upsell-btn upsell-btn--secondary" id="signin-google-btn" onclick="handleProviderSignIn('google')">Sign in with Google</button>
+                            <button type="button" class="upsell-btn upsell-btn--secondary" id="signin-microsoft-btn" onclick="handleProviderSignIn('microsoft')">Sign in with Microsoft</button>
+                        </div>
+                    </div>
+                    <div id="account-in" style="display:none;">
+                        <div class="upsell-body">Signed in as <strong id="account-email"></strong>.</div>
+                        <div class="upsell-actions">
+                            <button type="button" class="upsell-btn upsell-btn--secondary" onclick="handleSignOut()">Sign out</button>
+                        </div>
+                    </div>
+                    <div class="upsell-body account-status" id="signin-status" role="status" aria-live="polite"></div>
+                    <div class="upsell-body account-status" id="account-note"></div>
+                </div>
+
                 <!-- Admin mode banner: visible only when admin tier is active -->
                 <div id="admin-mode-banner" class="admin-mode-banner" style="display:none;">
                     <div class="admin-banner-title"><i class="fas fa-shield-alt" style="margin-right:5px;"></i>Admin Mode</div>

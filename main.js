@@ -32,6 +32,7 @@ import { setupDragAndDrop } from './ui/dropZone.js';
 import { downloadConfig } from './import-export/exportConfig.js';
 import { hasFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, featureComparison, requestedExportCopies } from './payments/access.js';
 import { copyLimitMessage, copyStatusText, allowanceSummary } from './payments/copies.js';
+import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, signedInEmail, signInAvailable } from './payments/signin.js';
 import { proPlanOptions, isPlanConfigured } from './payments/plans.js';
 import { applyEntitlements, bindLockedClicks } from './ui/entitlementsUI.js';
 import { pruneExpiredSession } from './payments/session.js';
@@ -438,6 +439,7 @@ function renderTierUI() {
     // Plan card: Pro features and purchase options for free users, the plan and
     // billing link for Pro users; hidden in admin mode.
     renderPlanStrip(getCurrentTier(), adminOn);
+    renderAccountPanel(adminOn);
 
     // Copies left under the copies input (or the plan's allowance when the worker is not reachable).
     renderCopyStatus();
@@ -564,6 +566,67 @@ function renderPlanStrip(tier, adminOn) {
             actionsEl.append(btn);
         }
     }
+}
+
+/**
+ * Account card: sign in by email link, Google or Microsoft, or the signed-in email
+ * with Sign out. Hidden in admin mode. The sign-in buttons are disabled until a
+ * worker is configured.
+ */
+function renderAccountPanel(adminOn) {
+    const panel = document.getElementById('account-panel');
+    if (!panel) return;
+    if (adminOn) { panel.style.display = 'none'; return; }
+    panel.style.display = '';
+
+    const email = signedInEmail();
+    const ready = signInAvailable();
+    const out = document.getElementById('account-out');
+    const inn = document.getElementById('account-in');
+    if (out) out.style.display = email ? 'none' : '';
+    if (inn) inn.style.display = email ? '' : 'none';
+    const who = document.getElementById('account-email');
+    if (who) who.textContent = email ?? '';
+    for (const id of ['signin-email-btn', 'signin-google-btn', 'signin-microsoft-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !ready;
+    }
+    const note = document.getElementById('account-note');
+    if (note) note.textContent = ready ? '' : 'Sign-in is not available yet.';
+}
+
+function setSigninStatus(message, ok) {
+    const el = document.getElementById('signin-status');
+    if (!el) return;
+    el.textContent = message;
+    el.dataset.state = ok ? 'ok' : 'error';
+}
+
+/** Emails a sign-in link to the address typed in the account card. */
+async function handleSignInEmail() {
+    const input = document.getElementById('signin-email');
+    const btn   = document.getElementById('signin-email-btn');
+    if (btn) btn.disabled = true;
+    try {
+        const r = await requestEmailLink(input?.value ?? '');
+        setSigninStatus(r.message, r.ok);
+    } finally {
+        if (btn) btn.disabled = !signInAvailable();
+    }
+}
+
+/** Sends the browser to Google or Microsoft to sign in. */
+async function handleProviderSignIn(provider) {
+    const r = await providerSignInUrl(provider);
+    if (!r.ok) { setSigninStatus(r.message, false); return; }
+    window.location.assign(r.url);
+}
+
+/** Signs this browser out and returns it to the free plan. */
+async function handleSignOut() {
+    await signOut();
+    renderTierUI();
+    showToast('Signed out. This browser is now on the free plan.', 'success');
 }
 
 /**
@@ -2042,6 +2105,9 @@ window._puzzleApp = {
     openCustomerPortal,
     _handleUpgradeClick,
     _handleManageBilling,
+    handleSignInEmail,
+    handleProviderSignIn,
+    handleSignOut,
     setAllFormulaHints,
     applyFormulaPreset,
     toggleFormulaHintColumn,
@@ -2072,6 +2138,15 @@ window.addEventListener('load', async () => {
     try {
         _step('Restoring saved state…', 15);
         pruneExpiredSession();
+
+        // Finish a sign-in from an email link or a Google / Microsoft redirect (?signin=… / ?signin_error=…).
+        const signin = await handleSignInReturn({
+            search:  window.location.search,
+            replace: () => window.history.replaceState({}, '', window.location.pathname + window.location.hash),
+        });
+        if (signin.status !== 'none') {
+            showToast(signin.message, signin.status === 'error' ? 'warning' : 'success');
+        }
 
         // Handle Stripe Checkout return (?stripe_session=...) before restoring state
         // so renderTierUI() below reflects the newly-purchased tier immediately.

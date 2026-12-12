@@ -102,6 +102,7 @@ maths-suite/
 │   ├── access.js              # hasFeature(), tier API, feature override management
 │   ├── config.js              # TIER, FEATURE flags, TIER_FEATURES, GROUPS, FREE_LIMITS, STRIPE_CONFIG
 │   ├── session.js             # Session/auth stub (get/set/clearSession)
+│   ├── signin.js              # Sign in by email link, Google or Microsoft: requestEmailLink, providerSignInUrl, handleSignInReturn, signOut
 │   └── stripe.js              # Client-side Stripe flow: initiateCheckout, handleCheckoutReturn, refreshSession
 │
 ├── stripe-worker/             # Cloudflare Worker — server-side Stripe proxy (deployed via wrangler)
@@ -509,6 +510,7 @@ Key client functions in `payments/stripe.js`:
 - `initiateCheckout(tier, interval)` — POSTs to `/api/checkout` with the Bearer identity token (server takes the user id from it; a mismatching `userId` is 403), redirects to Stripe-hosted Checkout
 - `reserveCopies(copies)` — POSTs `/api/copies/reserve` before each export. Only an explicit 429 refuses (the toast uses `copyLimitMessage()` from `payments/copies.js`); unconfigured, offline, admin or a broken reply exports unchecked. `releaseCopies(token, used)` refunds an export that did not finish. `exportPDF()` resolves `true` only when the PDF is saved.
 - `handleCheckoutReturn()` — detects `?stripe_session=`, POSTs to `/api/verify`, stores JWT; call **before** restoring app state
+- Sign-in (`payments/signin.js`): `requestEmailLink()` and `providerSignInUrl('google'|'microsoft')` call the worker; `handleSignInReturn()` reads `?signin=` (the one-time token, posted to `/api/auth/complete`) or `?signin_error=`, stores the account session and keeps the admin tier; `signOut()` clears it and takes a fresh anonymous id. The account card (`#account-panel`) is filled by `renderAccountPanel()` in main.js.
 - `refreshSession()` — GETs `/api/me` to re-validate stored JWT; no-op if unconfigured
 - `openCustomerPortal()` — POSTs to `/api/portal`, redirects to Stripe billing portal
 - `isStripeConfigured()` — returns `true` only when `STRIPE_CONFIG.workerUrl` and a price ID are set
