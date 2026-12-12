@@ -13,7 +13,10 @@
 //       return;
 //   }
 // =============================================================
-import { TIER, FEATURE, TIER_FEATURES, FREE_LIMITS, PRICING, GROUPS, ADMIN_KEY } from './config.js';
+import {
+    TIER, FEATURE, TIER_FEATURES, FEATURE_MIN_TIER, FEATURE_META,
+    FREE_LIMITS, PRICING, GROUPS, ADMIN_KEY,
+} from './config.js';
 import { getSession, setSession, clearSession, setAdminSession } from './session.js';
 
 export { TIER, FEATURE, FREE_LIMITS, PRICING, GROUPS, ADMIN_KEY };
@@ -94,6 +97,45 @@ export function getEffectiveFeatureMap() {
 }
 
 /**
+ * The lowest tier that unlocks a feature, from FEATURE_MIN_TIER.
+ * @returns {string|null} a TIER value, or null for an unknown feature
+ */
+export function featureMinTier(featureKey) {
+    return FEATURE_MIN_TIER[featureKey] ?? null;
+}
+
+/**
+ * Every feature that needs a paid tier (min tier above Free), in FEATURE order.
+ * @returns {string[]}
+ */
+export function paidFeatureKeys() {
+    return Object.values(FEATURE).filter(key => {
+        const min = FEATURE_MIN_TIER[key];
+        return min != null && min !== TIER.FREE;
+    });
+}
+
+/**
+ * One row per feature for the plan list: label, description, category, the
+ * tier that unlocks it, and whether the current session already has it.
+ * Built from the entitlements config, so a feature that moves tiers moves here too.
+ * @returns {Array<{key:string,label:string,desc:string,category:string,minTier:string,included:boolean}>}
+ */
+export function featureComparison() {
+    return Object.values(FEATURE).map(key => {
+        const meta = FEATURE_META[key] ?? { label: key, desc: '', category: '' };
+        return {
+            key,
+            label:    meta.label,
+            desc:     meta.desc,
+            category: meta.category,
+            minTier:  FEATURE_MIN_TIER[key] ?? TIER.PRO,
+            included: hasFeature(key),
+        };
+    });
+}
+
+/**
  * Checks feature access and shows an upgrade toast if not available.
  * Returns true if access is granted, false otherwise.
  *
@@ -104,7 +146,7 @@ export function getEffectiveFeatureMap() {
  */
 export function requireFeature(featureKey, showToastFn, customMsg) {
     if (hasFeature(featureKey)) return true;
-    const msg = customMsg || _upgradeMessage(featureKey);
+    const msg = customMsg || lockedMessage(featureKey);
     if (typeof showToastFn === 'function') showToastFn(msg, 'warning');
     return false;
 }
@@ -157,17 +199,13 @@ export function getCheckoutUrl(tier = TIER.PRO) {
 
 // ---- Internal -----------------------------------------------
 
-function _upgradeMessage(featureKey) {
-    const map = {
-        [FEATURE.BULK_EXPORT]:       'Bulk export requires a Pro subscription.',
-        [FEATURE.UNLIMITED_EXPORTS]: 'Unlimited exports require a Pro subscription.',
-        [FEATURE.REMOVE_WATERMARK]:  'Removing the watermark requires a Pro subscription.',
-        [FEATURE.ALL_TOPICS]:        'Access to all topics requires a Pro subscription.',
-        [FEATURE.AI_GENERATION]:     'AI question generation requires a Pro subscription.',
-        [FEATURE.CUSTOM_FONT]:       'Custom fonts require a Pro subscription.',
-        [FEATURE.EXPORT_CONFIG]:     'Saving configurations requires a Pro subscription.',
-        [FEATURE.IMPORT_CSV]:        'CSV import requires a Pro subscription.',
-        [FEATURE.TWO_PAGE_MODE]:     'Two-page difficulty sets require a Pro subscription.',
-    };
-    return map[featureKey] || 'This feature requires a Pro subscription.';
+/**
+ * The message shown when a locked feature is used. Built from FEATURE_META,
+ * so a new feature gets a sensible message without a separate entry.
+ * @param {string} featureKey
+ * @returns {string}
+ */
+export function lockedMessage(featureKey) {
+    const label = FEATURE_META[featureKey]?.label ?? 'This feature';
+    return `${label} requires a Pro subscription.`;
 }

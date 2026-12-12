@@ -473,7 +473,8 @@ if (!hasFeature(FEATURE.BULK_EXPORT)) { showToast('Pro only', 'warning'); return
 Key constants in `payments/config.js`:
 - `TIER` — `{ FREE, PRO, ADMIN }`
 - `FEATURE` — enum of all feature keys (e.g. `BULK_EXPORT`, `AI_GENERATION`, `TWO_PAGE_MODE`)
-- `TIER_FEATURES` — maps each tier to a `Set` of enabled features
+- `FEATURE_MIN_TIER` — **the one place that decides what is paid**: each feature → the lowest tier that unlocks it. Moving a feature between Free and Pro is a one-line edit here. Every feature needs an entry, plus a `FEATURE_META` label (`test/entitlements.test.mjs` fails otherwise).
+- `TIER_FEATURES` — derived from `FEATURE_MIN_TIER` by `buildTierFeatures()`; do not edit by hand
 - `FREE_LIMITS` — `{ BULK_EXPORT_MAX: 50, MONTHLY_EXPORTS: 10 }`
 - `GROUPS` — named feature bundles for the access panel (free, teacher_trial, school, pro, admin)
 
