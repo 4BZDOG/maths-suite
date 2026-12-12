@@ -15,11 +15,11 @@
 // =============================================================
 import {
     TIER, FEATURE, TIER_FEATURES, FEATURE_MIN_TIER, FEATURE_META,
-    FREE_LIMITS, PRICING, GROUPS, ADMIN_KEY,
+    FREE_LIMITS, COPY_ALLOWANCE, PRICING, GROUPS, ADMIN_KEY,
 } from './config.js';
 import { getSession, setSession, clearSession, setAdminSession } from './session.js';
 
-export { TIER, FEATURE, FREE_LIMITS, PRICING, GROUPS, ADMIN_KEY };
+export { TIER, FEATURE, FREE_LIMITS, COPY_ALLOWANCE, PRICING, GROUPS, ADMIN_KEY };
 
 // ---- Core access functions ----------------------------------
 
@@ -157,6 +157,16 @@ export function requireFeature(featureKey, showToastFn, customMsg) {
  */
 export function getBulkExportLimit() {
     return hasFeature(FEATURE.BULK_EXPORT) ? Infinity : FREE_LIMITS.BULK_EXPORT_MAX;
+}
+
+/**
+ * The copy allowance for a tier: `{ week, month }`, or `null` when uncapped.
+ * An unknown tier gets the free allowance, so a typo never grants more.
+ * @param {string} tier
+ * @returns {{week:number, month:number}|null}
+ */
+export function copyAllowanceFor(tier) {
+    return tier in COPY_ALLOWANCE ? COPY_ALLOWANCE[tier] : COPY_ALLOWANCE[TIER.FREE];
 }
 
 /**

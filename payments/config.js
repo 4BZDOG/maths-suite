@@ -38,7 +38,6 @@ export const ADMIN_KEY = 'maths-admin-2026';
 export const FEATURE = Object.freeze({
     // PDF / Export
     BULK_EXPORT:        'bulk_export',       // export multiple copies at once
-    UNLIMITED_EXPORTS:  'unlimited_exports', // no monthly export cap
     REMOVE_WATERMARK:   'remove_watermark',  // hide built-in branding watermark
 
     // Content
@@ -62,7 +61,6 @@ export const FEATURE_MIN_TIER = Object.freeze({
     [FEATURE.EXPORT_CONFIG]:     TIER.FREE,
     [FEATURE.IMPORT_CSV]:        TIER.FREE,
     [FEATURE.BULK_EXPORT]:       TIER.PRO,
-    [FEATURE.UNLIMITED_EXPORTS]: TIER.PRO,
     [FEATURE.REMOVE_WATERMARK]:  TIER.PRO,
     [FEATURE.AI_GENERATION]:     TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
@@ -90,14 +88,28 @@ export function buildTierFeatures(minTierByFeature) {
 // ---- Tier → feature map (derived; do not edit by hand) -------
 export const TIER_FEATURES = buildTierFeatures(FEATURE_MIN_TIER);
 
+// ---- Copy allowances: the most copies each tier may export --------
+// A "copy" is one unique worksheet set in an export. A tier may export at most
+// `week` copies in a calendar week and at most `month` in a calendar month.
+// Weeks start on Monday and months on the 1st, both in Australia/Sydney time.
+// `null` means no cap (admin, internal testing).
+//
+// Enforced on the server: stripe-worker imports this table for POST
+// /api/copies/reserve, so change a number here and redeploy the worker. The
+// browser only shows the numbers. The default amounts are a first proposal.
+export const COPY_ALLOWANCE = Object.freeze({
+    [TIER.FREE]:  Object.freeze({ week: 5,  month: 10  }),
+    [TIER.PRO]:   Object.freeze({ week: 60, month: 200 }),
+    [TIER.ADMIN]: null,
+});
+
 // ---- Free-tier usage limits ---------------------------------
-// Hard limits enforced client-side; backend should also enforce.
-// BULK_EXPORT_MAX is the hard ceiling enforced for ALL tiers (free + pro). 50
-// copies × 4 pages × 30 questions ≈ 6000 PDF questions, which is already a
-// long generation; raising this requires testing PDF memory pressure first.
+// BULK_EXPORT_MAX is the most copies one export may hold, for ALL tiers. It
+// guards browser memory; the weekly and monthly allowances above are the
+// real limit. 50 copies × 4 pages × 30 questions ≈ 6000 PDF questions, which
+// is already a long generation; raising this requires testing PDF memory first.
 export const FREE_LIMITS = Object.freeze({
     BULK_EXPORT_MAX: 50,
-    MONTHLY_EXPORTS: 10,     // max PDF exports per month (enforced server-side by stripe-worker /api/export-count)
 });
 
 // ---- Pro pricing (display, AUD) ------------------------------
@@ -148,7 +160,6 @@ export const FEATURE_CATEGORIES = Object.freeze(['PDF / Export', 'Content', 'Con
 
 export const FEATURE_META = Object.freeze({
     [FEATURE.BULK_EXPORT]:       { label: 'Bulk Export',       desc: 'Export multiple unique copies in one go',   category: 'PDF / Export' },
-    [FEATURE.UNLIMITED_EXPORTS]: { label: 'Unlimited Exports', desc: 'No monthly PDF export cap',                 category: 'PDF / Export' },
     [FEATURE.REMOVE_WATERMARK]:  { label: 'Remove Watermark',  desc: 'Hide branding watermark on exported PDFs',  category: 'PDF / Export' },
     [FEATURE.ALL_TOPICS]:        { label: 'All Topics',        desc: 'Access all maths topic categories',         category: 'Content'      },
     [FEATURE.AI_GENERATION]:     { label: 'AI Generation',     desc: 'AI-assisted question and word generation',  category: 'Content'      },
@@ -189,7 +200,6 @@ export const GROUPS = Object.freeze({
             FEATURE.EXPORT_CONFIG,
             FEATURE.IMPORT_CSV,
             FEATURE.BULK_EXPORT,
-            FEATURE.UNLIMITED_EXPORTS,
             FEATURE.ALL_TOPICS,
             FEATURE.AI_GENERATION,
             FEATURE.CUSTOM_FONT,
