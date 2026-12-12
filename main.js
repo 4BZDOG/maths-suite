@@ -32,6 +32,7 @@ import { setupDragAndDrop } from './ui/dropZone.js';
 import { downloadConfig } from './import-export/exportConfig.js';
 import { hasFeature, FEATURE, TIER, GROUPS, FREE_LIMITS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getBulkExportLimit, getCurrentTier, featureComparison } from './payments/access.js';
 import { proPlanOptions, isPlanConfigured } from './payments/plans.js';
+import { applyEntitlements, bindLockedClicks } from './ui/entitlementsUI.js';
 import { pruneExpiredSession } from './payments/session.js';
 import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, recordExport } from './payments/stripe.js';
 import {
@@ -422,40 +423,28 @@ function renderTierUI() {
         }
     }
 
-    // PRO badge next to the pages-per-difficulty selector
-    const badge = document.getElementById('two-page-pro-badge');
-    if (badge) badge.style.display = isPro ? 'none' : '';
+    // Paid controls, options and PRO pills follow the entitlements config
+    // (data-feature in the markup; see ui/entitlementsUI.js).
+    applyEntitlements();
 
-    // Disable the "2 pages" option for free users; reset if it was somehow selected
+    // A free session cannot stay on 2 pages per difficulty.
     const qpsEl = document.getElementById('questionsPerSet');
-    if (qpsEl) {
-        const opt2 = qpsEl.querySelector('option[value="2"]');
-        if (opt2) opt2.disabled = !isPro;
-        if (!isPro && qpsEl.value === '2') {
-            qpsEl.value = '1';
-            setPagesPerDifficulty(1);
-        }
+    if (qpsEl && !isPro && qpsEl.value === '2') {
+        qpsEl.value = '1';
+        setPagesPerDifficulty(1);
     }
 
     // Plan card: Pro features and purchase options for free users, the plan and
     // billing link for Pro users; hidden in admin mode.
     renderPlanStrip(getCurrentTier(), adminOn);
 
-    // Bulk export tier note
+    // Bulk export tier note: the free limit comes from FREE_LIMITS, not from the markup.
     const bulkNote = document.getElementById('bulk-tier-note');
-    if (bulkNote) bulkNote.style.display = (isPro || adminOn) ? 'none' : '';
+    if (bulkNote) {
+        bulkNote.textContent = `Free plan: bulk export up to ${FREE_LIMITS.BULK_EXPORT_MAX} unique copies.`;
+        bulkNote.style.display = (isPro || adminOn) ? 'none' : '';
+    }
 
-    // Ghost / locked Pro items — greyed, non-interactive upsell affordances
-    // shown only while the feature is locked, hidden once it's unlocked.
-    // Display-only: they never remove a control free users already have.
-    [
-        ['ghost-custom-font',      FEATURE.CUSTOM_FONT],
-        ['ghost-remove-watermark', FEATURE.REMOVE_WATERMARK],
-        ['ghost-ai-generate',      FEATURE.AI_GENERATION],
-    ].forEach(([id, feat]) => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = hasFeature(feat) ? 'none' : '';
-    });
 
     renderExportPreview();
 }
@@ -2114,6 +2103,7 @@ window.addEventListener('load', async () => {
         if (pathWrapper) pathWrapper.style.display = state.stage === 'Stage 5' ? 'block' : 'none';
         renderTopicTogglesByStrand();
         pushHistory();
+        bindLockedClicks();
         renderTierUI();
 
         _step('Generating questions…', 65);

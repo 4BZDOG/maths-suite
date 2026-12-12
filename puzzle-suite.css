@@ -4299,21 +4299,13 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     white-space: nowrap;
 }
 
-/* Dimmed row for a feature the current tier cannot use */
-.feature-gated {
-    opacity: .5;
-    pointer-events: none;
-    position: relative;
-}
-.feature-gated::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    cursor: not-allowed;
-}
+/* A paid control the current plan does not include. Set by applyEntitlements()
+   (ui/entitlementsUI.js). It is not dimmed or removed: the muted text, the PRO
+   pill and the tooltip say it is paid, and a click explains how to subscribe. */
+.is-locked[data-feature] { cursor: pointer; }
 
 /* Ghost / locked Pro upsell row — advertises a Pro feature without offering a
-   working control. Pairs with .feature-gated (dim + non-interactive). */
+   working control. It is a teaser (data-teaser): shown while locked, hidden once unlocked. */
 .ghost-pro-row {
     display: flex;
     align-items: center;
@@ -4328,10 +4320,11 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 }
 .ghost-pro-row > i { width: 14px; text-align: center; font-size: 11px; opacity: 0.7; }
 .ghost-pro-row .pro-badge { margin-left: auto; }
-/* A ghost row is an explanation, not a control: it stays non-interactive
-   (.feature-gated) but must stay legible, so it is not dimmed — the dashed
-   border already marks it as unavailable. At 50% opacity it was 2.3:1. */
-.ghost-pro-row.feature-gated { opacity: 1; }
+/* A ghost row is an explanation. It is not dimmed, so it stays legible (at 50%
+   opacity it was 2.3:1). A locked row is clickable, so its border turns solid
+   on hover and focus, the usual sign of something to press. */
+.ghost-pro-row.is-locked:hover,
+.ghost-pro-row.is-locked:focus-visible { border-style: solid; }
 
 /* =============================================================
    Export Preview Panel

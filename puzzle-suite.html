@@ -108,7 +108,7 @@
                 </div>
 
                 <!-- Generate with AI: a distinct Pro card, placed with the topics it draws on -->
-                <div class="ghost-pro-row feature-gated ai-ghost-card" id="ghost-ai-generate" style="display:none;"
+                <div class="ghost-pro-row ai-ghost-card" id="ghost-ai-generate" data-feature="ai_generation" data-teaser style="display:none;"
                     title="AI question generation requires a Pro subscription.">
                     <i class="fas fa-wand-magic-sparkles"></i><span>Generate with AI</span><span class="pro-badge">PRO</span>
                 </div>
@@ -119,9 +119,9 @@
                 <div class="pgs-per-diff-row">
                     <select id="questionsPerSet" aria-label="Pages per difficulty" class="wm-select" style="flex:1;" onchange="setPagesPerDifficulty(this.value)">
                         <option value="1" selected>1 page per difficulty</option>
-                        <option value="2">2 pages per difficulty</option>
+                        <option value="2" data-feature="two_page_mode">2 pages per difficulty</option>
                     </select>
-                    <span class="pro-badge" id="two-page-pro-badge" style="display:none;" title="Upgrade to Pro to unlock 2-page mode">PRO</span>
+                    <span class="pro-badge" data-feature="two_page_mode" data-pro-badge style="display:none;" title="Upgrade to Pro to unlock 2-page mode">PRO</span>
                 </div>
                 <div id="questions-per-page-summary" class="qpp-summary"></div>
 
@@ -188,7 +188,7 @@
                         </div>
                         <button onclick="clearWatermark()" class="btn-remove-watermark" id="btnRemoveWatermark" style="display:none;"
                             aria-label="Remove watermark image"><i class="fas fa-trash field-icon"></i>Remove Watermark</button>
-                        <div class="ghost-pro-row feature-gated" id="ghost-remove-watermark" style="display:none;"
+                        <div class="ghost-pro-row" id="ghost-remove-watermark" data-feature="remove_watermark" data-teaser style="display:none;"
                             title="Removing the branding watermark requires a Pro subscription.">
                             <i class="fas fa-stamp"></i><span>Hide 'Maths Suite' Branding</span><span class="pro-badge">PRO</span>
                         </div>
@@ -207,7 +207,7 @@
                             <option value="'Lora', serif">Classic (Lora)</option>
                             <option value="'Comic Neue', cursive">Playful (Comic)</option>
                         </select>
-                        <div class="ghost-pro-row feature-gated" id="ghost-custom-font" style="display:none;"
+                        <div class="ghost-pro-row" id="ghost-custom-font" data-feature="custom_font" data-teaser style="display:none;"
                             title="Custom fonts require a Pro subscription.">
                             <i class="fas fa-cloud-arrow-up"></i><span>Upload custom font</span><span class="pro-badge">PRO</span>
                         </div>
