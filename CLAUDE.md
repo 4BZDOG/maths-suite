@@ -475,6 +475,7 @@ Key constants in `payments/config.js`:
 - `FEATURE` — enum of all feature keys (e.g. `BULK_EXPORT`, `AI_GENERATION`, `TWO_PAGE_MODE`)
 - `FEATURE_MIN_TIER` — **the one place that decides what is paid**: each feature → the lowest tier that unlocks it. Moving a feature between Free and Pro is a one-line edit here. Every feature needs an entry, plus a `FEATURE_META` label (`test/entitlements.test.mjs` fails otherwise).
 - `TIER_FEATURES` — derived from `FEATURE_MIN_TIER` by `buildTierFeatures()`; do not edit by hand
+- **Paid controls in the markup**: mark a control `data-feature="<key>"` and `applyEntitlements()` (`ui/entitlementsUI.js`, run from `renderTierUI()`) greys it, disables an `<option>`, and shows the lock message on click. Mark an upsell row `data-teaser` and a PRO pill `data-pro-badge` to show them only while locked. Never hard-code a tier in the UI. `test/entitlements-ui.test.mjs` checks every key against `FEATURE`.
 - `FREE_LIMITS` — `{ BULK_EXPORT_MAX: 50, MONTHLY_EXPORTS: 10 }`
 - `GROUPS` — named feature bundles for the access panel (free, teacher_trial, school, pro, admin)
 
