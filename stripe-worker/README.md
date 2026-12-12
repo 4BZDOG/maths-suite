@@ -40,6 +40,8 @@ redirects. The server is the only thing that holds Stripe secrets.
 | POST   | `/api/copies/reserve` | Reserve copies against this week's and month's allowance; returns a receipt; 429 over it | Bearer token |
 | POST   | `/api/copies/release` | Refund the unused copies of a receipt (once)  | Bearer token           |
 | GET    | `/api/copies`    | This week's and month's usage and remaining (no reserve) | Bearer token   |
+| POST   | `/api/auth/email/start` | Email a one-time sign-in link (same answer for any address) | Bearer token (optional; moves an anonymous browser's Pro and allowance) |
+| POST   | `/api/auth/complete` | Use a sign-in token once; returns a session for the account | None (the token)  |
 | POST   | `/api/webhooks`  | Receive Stripe webhook events                    | `Stripe-Signature`      |
 
 ### Webhook events handled

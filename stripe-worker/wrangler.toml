@@ -49,6 +49,13 @@ APP_URL = ""   # REPLACE
 # Stripe API version to pin. Check https://stripe.com/docs/api/versioning for latest.
 STRIPE_API_VERSION = "2025-04-30"
 
+# Email sign-in. APP_URL is the app's folder URL (no trailing slash). The sign-in
+# link opens APP_URL/puzzle-suite.html. AUTH_FROM_EMAIL must be an address on a
+# domain verified with the mail provider. The API key is a secret:
+#   wrangler secret put RESEND_API_KEY
+# AUTH_FROM_EMAIL = "Maths Suite <login@your-verified-domain>"
+# SIGNIN_EMAILS_PER_IP_DAILY = "20"
+
 # Optional (default shown). Copy allowances per tier live in COPY_ALLOWANCE in
 # payments/config.js; redeploy the worker after changing them.
 # IDENTITY_PER_IP_DAILY = "30"

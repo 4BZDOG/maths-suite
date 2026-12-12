@@ -425,3 +425,105 @@ test('accounts: a session carries the account id, its tier and its email', async
     assert.equal(s.tier, 'free');
     assert.equal(s.claim, 'claimed');
 });
+
+// ---- Email sign-in ------------------------------------------
+
+const MAIL = { RESEND_API_KEY: 're_test_placeholder', AUTH_FROM_EMAIL: 'Maths Suite <login@example.test>' };
+
+// Replaces fetch for this test: the mail API is captured, everything else gets the Stripe stub.
+function captureMail() {
+    const sent = [];
+    globalThis.fetch = async (url, init) => {
+        if (String(url).startsWith('https://api.resend.com/')) {
+            sent.push({ url: String(url), auth: init.headers.Authorization, body: JSON.parse(init.body) });
+            return new Response('{}', { status: 200 });
+        }
+        return new Response(JSON.stringify({ url: 'https://checkout.stripe.test/s' }), { status: 200 });
+    };
+    return sent;
+}
+const tokenFrom = mail => /signin=([\w-]+)/.exec(mail.body.text)[1];
+
+test('email sign-in: needs the mail service configured', async () => {
+    const env = mkEnv();
+    assert.equal((await call(env, 'POST', '/api/auth/email/start', { body: { email: 'a@x.test' } })).status, 503);
+});
+
+test('email sign-in: sends one link to the normalised address, pointing at the app', async () => {
+    const env = mkEnv(MAIL);
+    const sent = captureMail();
+    const r = await call(env, 'POST', '/api/auth/email/start', { body: { email: 'Teacher@School.test' } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), { sent: true });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].url, 'https://api.resend.com/emails');
+    assert.equal(sent[0].auth, `Bearer ${MAIL.RESEND_API_KEY}`);
+    assert.deepEqual(sent[0].body.to, ['teacher@school.test']);
+    assert.ok(sent[0].body.text.includes(`${APP}/puzzle-suite.html?signin=`));
+});
+
+test('email sign-in: refuses a malformed address', async () => {
+    const env = mkEnv(MAIL);
+    captureMail();
+    assert.equal((await call(env, 'POST', '/api/auth/email/start', { body: { email: 'not an address' } })).status, 400);
+});
+
+test('email sign-in: at most three links an hour to one address', async () => {
+    const env = mkEnv(MAIL);
+    const sent = captureMail();
+    for (let i = 0; i < 3; i++) {
+        assert.equal((await call(env, 'POST', '/api/auth/email/start', { body: { email: 't@x.test' } })).status, 200);
+    }
+    assert.equal((await call(env, 'POST', '/api/auth/email/start', { body: { email: 't@x.test' } })).status, 429);
+    assert.equal(sent.length, 3);
+});
+
+test('email sign-in: a link signs in once, creates the account, and is then refused', async () => {
+    const env = mkEnv(MAIL);
+    const sent = captureMail();
+    await call(env, 'POST', '/api/auth/email/start', { body: { email: 'f@x.test' } });
+    const token = tokenFrom(sent[0]);
+    // Only a hash of the token is stored.
+    assert.ok(![...env.SUBSCRIPTIONS.m.keys()].some(k => k.includes(token)));
+    assert.ok(![...env.SUBSCRIPTIONS.m.values()].some(v => String(v).includes(token)));
+
+    const ok = await call(env, 'POST', '/api/auth/complete', { body: { token } });
+    assert.equal(ok.status, 200);
+    const s = await ok.json();
+    assert.match(s.userId, /^acct:/);
+    assert.equal(s.email, 'f@x.test');
+    assert.equal(s.tier, 'free');
+    assert.equal(s.claim, 'none');
+    assert.equal((await call(env, 'POST', '/api/auth/complete', { body: { token } })).status, 400);
+});
+
+test('email sign-in: an expired link is refused', async () => {
+    const env = mkEnv(MAIL);
+    const sent = captureMail();
+    await call(env, 'POST', '/api/auth/email/start', { body: { email: 'g@x.test' } });
+    const token = tokenFrom(sent[0]);
+    const key = [...env.SUBSCRIPTIONS.m.keys()].find(k => k.startsWith('signin:'));
+    const rec = JSON.parse(env.SUBSCRIPTIONS.m.get(key));
+    env.SUBSCRIPTIONS.m.set(key, JSON.stringify({ ...rec, expiresAt: Date.now() - 1 }));
+    assert.equal((await call(env, 'POST', '/api/auth/complete', { body: { token } })).status, 400);
+});
+
+test('email sign-in: a link requested by a signed-in anonymous browser carries its Pro onto the account', async () => {
+    const env = mkEnv(MAIL);
+    const sent = captureMail();
+    const anon = await newIdentity(env);
+    env.SUBSCRIPTIONS.m.set(`user:${anon.userId}`, JSON.stringify({ customerId: 'cus_77', tier: 'pro' }));
+    env.SUBSCRIPTIONS.m.set('customer:cus_77', JSON.stringify({ userId: anon.userId, tier: 'pro', customerId: 'cus_77', subscriptionId: 'sub_77', status: 'active' }));
+    await call(env, 'POST', '/api/auth/email/start', { token: anon.token, body: { email: 'h@x.test' } });
+    const s = await (await call(env, 'POST', '/api/auth/complete', { body: { token: tokenFrom(sent[0]) } })).json();
+    assert.equal(s.claim, 'claimed');
+    assert.equal(s.tier, 'pro');
+    const me = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
+    assert.equal(me.userId, s.userId);
+    assert.equal(me.tier, 'pro');
+});
+
+test('email sign-in: a made-up token is refused', async () => {
+    const env = mkEnv(MAIL);
+    assert.equal((await call(env, 'POST', '/api/auth/complete', { body: { token: 'x'.repeat(40) } })).status, 400);
+});

@@ -82,6 +82,12 @@ export default {
             if (pathname === '/api/copies/release' && request.method === 'POST') {
                 return handleCopiesRelease(request, env);
             }
+            if (pathname === '/api/auth/email/start' && request.method === 'POST') {
+                return handleEmailStart(request, env);
+            }
+            if (pathname === '/api/auth/complete' && request.method === 'POST') {
+                return handleComplete(request, env);
+            }
             if (pathname === '/api/checkout' && request.method === 'POST') {
                 return handleCheckout(request, env);
             }
@@ -628,6 +634,124 @@ async function issueSession(env, userId, claim = 'none') {
     return { userId, tier, token, expiresAt, email: account?.email ?? null, claim };
 }
 
+// ---- Sign-in: email links and POST /api/auth/complete --------
+// A sign-in is a one-time token held in KV under its SHA-256, so the stored
+// value cannot be replayed. The link opens the app (not the worker) with the
+// token, so an email scanner that pre-fetches links does not use it up.
+//   signin:{sha256(token)} → { kind:'email', email, claimFrom, expiresAt, used? }
+//                          | { kind:'oauth', userId, claim, expiresAt, used? }
+// Requires RESEND_API_KEY and AUTH_FROM_EMAIL (secret / var) and APP_URL.
+
+const SIGNIN_TTL_MS                   = 15 * 60 * 1000;
+const SIGNIN_EMAILS_PER_ADDRESS_HOUR  = 3;
+
+function _signinConfigured(env) {
+    return !!(env.RESEND_API_KEY && env.AUTH_FROM_EMAIL && env.APP_URL);
+}
+
+function _randomToken() {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return b64url(bytes);
+}
+
+// The user id on a Bearer token before any alias is applied, or null.
+async function _bearerRawUserId(request, env) {
+    const token = _extractBearer(request);
+    if (!token || !env.JWT_SECRET) return null;
+    const payload = await verifyJwt(token, env.JWT_SECRET).catch(() => null);
+    return payload?.userId ?? null;
+}
+
+async function _issueSigninToken(env, record, ttlMs = SIGNIN_TTL_MS) {
+    const token = _randomToken();
+    await kvPut(env.SUBSCRIPTIONS, `signin:${await sha256Hex(token)}`,
+        { ...record, expiresAt: Date.now() + ttlMs }, { expirationTtl: Math.ceil(ttlMs / 1000) });
+    return token;
+}
+
+async function sendSignInEmail(env, to, link) {
+    const resp = await fetch('https://api.resend.com/emails', {
+        method:  'POST',
+        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body:    JSON.stringify({
+            from:    env.AUTH_FROM_EMAIL,
+            to:      [to],
+            subject: 'Your Maths Suite sign-in link',
+            text:    `Use this link to sign in to Maths Suite. It works once and expires in 15 minutes:\n\n${link}\n\n`
+                   + 'If you did not ask for it, you can ignore this email.',
+        }),
+    }).catch(() => null);
+    return !!resp?.ok;
+}
+
+// ---- POST /api/auth/email/start -----------------------------
+// Body: { email }. Sends a sign-in link. Answers the same whether or not the
+// address has an account, so the endpoint does not reveal who is registered.
+// A signed-in-anonymous browser (Bearer, anon token) has its Pro and allowance
+// moved to the account when the link is used.
+// Returns: { sent: true } · 400 bad address · 429 rate limited · 502 mail failed · 503 not set up
+
+async function handleEmailStart(request, env) {
+    if (!_signinConfigured(env)) {
+        return json({ error: 'Email sign-in is not set up yet' }, 503, env, request);
+    }
+    const email = normaliseEmail((await _readJson(request))?.email);
+    if (!email) return json({ error: 'Enter a valid email address' }, 400, env, request);
+
+    const now  = new Date();
+    const ip   = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    const ipKey   = `signin-ip:${await sha256Hex(ip)}:${now.toISOString().slice(0, 10)}`;
+    const mailKey = `signin-mail:${await sha256Hex(email)}:${now.toISOString().slice(0, 13)}`;
+    const ipUsed   = (await kvGet(env.SUBSCRIPTIONS, ipKey))?.count ?? 0;
+    const mailUsed = (await kvGet(env.SUBSCRIPTIONS, mailKey))?.count ?? 0;
+    if (mailUsed >= SIGNIN_EMAILS_PER_ADDRESS_HOUR || ipUsed >= _intEnv(env.SIGNIN_EMAILS_PER_IP_DAILY, 20)) {
+        return json({ error: 'Too many sign-in links requested. Try again later.' }, 429, env, request);
+    }
+    await kvPut(env.SUBSCRIPTIONS, ipKey,   { count: ipUsed + 1 },   { expirationTtl: 2 * 24 * 60 * 60 });
+    await kvPut(env.SUBSCRIPTIONS, mailKey, { count: mailUsed + 1 }, { expirationTtl: 2 * 60 * 60 });
+
+    const bearerUser = await _bearerRawUserId(request, env);
+    const token = await _issueSigninToken(env, {
+        kind:      'email',
+        email,
+        claimFrom: bearerUser?.startsWith('anon:') ? bearerUser : null,
+    });
+    const link = `${env.APP_URL}/puzzle-suite.html?signin=${token}`;
+    if (!await sendSignInEmail(env, email, link)) {
+        return json({ error: 'The sign-in email could not be sent. Try again shortly.' }, 502, env, request);
+    }
+    return json({ sent: true }, 200, env, request);
+}
+
+// ---- POST /api/auth/complete --------------------------------
+// Body: { token }. Uses a sign-in token once and returns a session for the account.
+// Returns: { userId, tier, token, expiresAt, email, claim } · 400 expired or used
+
+async function handleComplete(request, env) {
+    const token = (await _readJson(request))?.token;
+    if (typeof token !== 'string' || token.length < 20 || token.length > 200) {
+        return json({ error: 'This sign-in link is not valid' }, 400, env, request);
+    }
+    const key    = `signin:${await sha256Hex(token)}`;
+    const record = await kvGet(env.SUBSCRIPTIONS, key);
+    if (!record || record.used || !(record.expiresAt > Date.now())) {
+        return json({ error: 'This sign-in link has expired or was already used. Request a new one.' }, 400, env, request);
+    }
+    await kvPut(env.SUBSCRIPTIONS, key, { ...record, used: true }, { expirationTtl: 300 });
+
+    let userId;
+    let claim = 'none';
+    if (record.kind === 'email') {
+        userId = await findOrCreateAccount(env, { email: record.email, provider: 'email' });
+        claim  = await claimAnonymous(env, record.claimFrom, userId);
+    } else {
+        userId = record.userId;            // a provider sign-in, already linked by its callback
+        claim  = record.claim ?? 'none';
+    }
+    return json(await issueSession(env, userId, claim), 200, env, request);
+}
+
 // ---- POST /api/portal ---------------------------------------
 // Body: { returnUrl? }
 // Returns: { url } — Stripe Customer Portal URL
@@ -932,4 +1056,4 @@ async function _upsertSubscription(env, sub) {
 }
 
 // Exposed for unit tests (test/stripe-worker.test.mjs); Workers ignore extras.
-export { signJwt, verifyJwt, verifyWebhookSignature, normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession };
+export { signJwt, verifyJwt, verifyWebhookSignature, normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession, _issueSigninToken };
