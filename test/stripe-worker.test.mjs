@@ -1,7 +1,8 @@
 // Worker unit tests — mocked KV/env and a stubbed global fetch (no network).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets }
+import worker, { signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets,
+    normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession }
     from '../stripe-worker/index.js';
 import { COPY_ALLOWANCE, FREE_LIMITS, TIER } from '../payments/config.js';
 
@@ -347,4 +348,80 @@ test('me: does not renew a token with plenty of time left', async () => {
     const body = await (await call(env, 'GET', '/api/me', { token })).json();
     assert.equal(body.token, undefined, 'no new token when the current one is still fresh');
     assert.equal(body.tier, 'pro');
+});
+
+// ---- Accounts ------------------------------------------------
+
+test('accounts: emails are normalised, and malformed ones are refused', () => {
+    assert.equal(normaliseEmail('  Teacher@School.Edu.AU '), 'teacher@school.edu.au');
+    assert.equal(normaliseEmail('no-at-sign'), null);
+    assert.equal(normaliseEmail('a b@x.test'), null);
+    assert.equal(normaliseEmail(undefined), null);
+});
+
+test('accounts: an email and a provider identity link to one account', async () => {
+    const env = mkEnv();
+    const viaGoogle = await findOrCreateAccount(env, { email: 'a@x.test', provider: 'google', subject: 'g-1' });
+    assert.match(viaGoogle, /^acct:/);
+    assert.equal(await findOrCreateAccount(env, { email: 'a@x.test' }), viaGoogle);
+    assert.equal(await findOrCreateAccount(env, { provider: 'google', subject: 'g-1' }), viaGoogle);
+    const account = JSON.parse(env.SUBSCRIPTIONS.m.get(`account:${viaGoogle}`));
+    assert.equal(account.email, 'a@x.test');
+    assert.deepEqual(account.providers, ['google']);
+});
+
+test('accounts: a browser that signs in keeps its allowance, and its old token resolves to the account', async () => {
+    const env = mkEnv();
+    const anon = await newIdentity(env);
+    await reserve(env, anon.token, 3);
+    const acct = await findOrCreateAccount(env, { email: 'b@x.test' });
+    assert.equal(await claimAnonymous(env, anon.userId, acct), 'claimed');
+    const status = await (await call(env, 'GET', '/api/copies', { token: anon.token })).json();
+    assert.equal(status.used.week, 3);
+    assert.equal(await claimAnonymous(env, anon.userId, acct), 'already');
+});
+
+test('accounts: a Pro subscription moves to the account, and later webhooks follow it', async () => {
+    const env = mkEnv();
+    const anon = await newIdentity(env);
+    env.SUBSCRIPTIONS.m.set(`user:${anon.userId}`, JSON.stringify({ customerId: 'cus_9', tier: 'pro' }));
+    env.SUBSCRIPTIONS.m.set('customer:cus_9', JSON.stringify({ userId: anon.userId, tier: 'pro', customerId: 'cus_9', subscriptionId: 'sub_9', status: 'active' }));
+    const acct = await findOrCreateAccount(env, { email: 'c@x.test' });
+    assert.equal(await claimAnonymous(env, anon.userId, acct), 'claimed');
+
+    const me = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
+    assert.equal(me.tier, 'pro');
+    assert.equal(me.userId, acct);
+
+    const event = JSON.stringify({ type: 'customer.subscription.updated',
+        data: { object: { id: 'sub_9', customer: 'cus_9', status: 'canceled' } } });
+    const t = Math.floor(Date.now() / 1000);
+    const hook = await worker.fetch(new Request('https://worker.test/api/webhooks', {
+        method: 'POST', headers: { 'stripe-signature': `t=${t},v1=${await sign(event, env.STRIPE_WEBHOOK_SECRET, t)}` }, body: event,
+    }), env);
+    assert.equal(hook.status, 200);
+    const after = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
+    assert.equal(after.tier, 'free');
+});
+
+test('accounts: two subscriptions are never merged; the anonymous id stays separate', async () => {
+    const env = mkEnv();
+    const anon = await newIdentity(env);
+    env.SUBSCRIPTIONS.m.set(`user:${anon.userId}`, JSON.stringify({ customerId: 'cus_a', tier: 'pro' }));
+    const acct = await findOrCreateAccount(env, { email: 'd@x.test' });
+    env.SUBSCRIPTIONS.m.set(`user:${acct}`, JSON.stringify({ customerId: 'cus_b', tier: 'pro' }));
+    assert.equal(await claimAnonymous(env, anon.userId, acct), 'conflict');
+    const me = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
+    assert.equal(me.userId, anon.userId);
+});
+
+test('accounts: a session carries the account id, its tier and its email', async () => {
+    const env = mkEnv();
+    const acct = await findOrCreateAccount(env, { email: 'e@x.test' });
+    const s = await issueSession(env, acct, 'claimed');
+    const payload = await verifyJwt(s.token, env.JWT_SECRET);
+    assert.equal(payload.userId, acct);
+    assert.equal(s.email, 'e@x.test');
+    assert.equal(s.tier, 'free');
+    assert.equal(s.claim, 'claimed');
 });
