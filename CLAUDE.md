@@ -476,7 +476,8 @@ Key constants in `payments/config.js`:
 - `FEATURE_MIN_TIER` — **the one place that decides what is paid**: each feature → the lowest tier that unlocks it. Moving a feature between Free and Pro is a one-line edit here. Every feature needs an entry, plus a `FEATURE_META` label (`test/entitlements.test.mjs` fails otherwise).
 - `TIER_FEATURES` — derived from `FEATURE_MIN_TIER` by `buildTierFeatures()`; do not edit by hand
 - **Paid controls in the markup**: mark a control `data-feature="<key>"` and `applyEntitlements()` (`ui/entitlementsUI.js`, run from `renderTierUI()`) greys it, disables an `<option>`, and shows the lock message on click. Mark an upsell row `data-teaser` and a PRO pill `data-pro-badge` to show them only while locked. Never hard-code a tier in the UI. `test/entitlements-ui.test.mjs` checks every key against `FEATURE`.
-- `FREE_LIMITS` — `{ BULK_EXPORT_MAX: 50, MONTHLY_EXPORTS: 10 }`
+- `FREE_LIMITS` — `{ BULK_EXPORT_MAX: 50 }`, the most copies one export may hold (all tiers)
+- `COPY_ALLOWANCE` — per-tier `{ week, month }` copies a tier may export in a calendar week and month (Sydney time); `null` = uncapped. Enforced server-side by the worker, which imports this table. `copyAllowanceFor(tier)` reads it. `test/copy-allowance.test.mjs` checks it.
 - `GROUPS` — named feature bundles for the access panel (free, teacher_trial, school, pro, admin)
 
 Key functions in `payments/access.js`:
@@ -506,7 +507,7 @@ Architecture: Browser → Cloudflare Worker (`stripe-worker/`) → Stripe API. T
 Key client functions in `payments/stripe.js`:
 - `ensureIdentity()` — POSTs `/api/identity` once; stores the server-signed anonymous user token (never overwrites an admin session's tier)
 - `initiateCheckout(tier, interval)` — POSTs to `/api/checkout` with the Bearer identity token (server takes the user id from it; a mismatching `userId` is 403), redirects to Stripe-hosted Checkout
-- `recordExport()` — POSTs `/api/export-count`; best-effort server-side `FREE_LIMITS.MONTHLY_EXPORTS` cap. Only an explicit 429 blocks; unconfigured/offline/error allows. Wired into `window.exportPDF` in `main.js`
+- `recordExport()` — POSTs `/api/export-count`, the old monthly free cap. Being replaced by copy allowances (`COPY_ALLOWANCE`); see the Stripe worker section once that lands
 - `handleCheckoutReturn()` — detects `?stripe_session=`, POSTs to `/api/verify`, stores JWT; call **before** restoring app state
 - `refreshSession()` — GETs `/api/me` to re-validate stored JWT; no-op if unconfigured
 - `openCustomerPortal()` — POSTs to `/api/portal`, redirects to Stripe billing portal
