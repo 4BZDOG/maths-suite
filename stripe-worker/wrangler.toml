@@ -56,6 +56,16 @@ STRIPE_API_VERSION = "2025-04-30"
 # AUTH_FROM_EMAIL = "Maths Suite <login@your-verified-domain>"
 # SIGNIN_EMAILS_PER_IP_DAILY = "20"
 
+# Sign in with Google and Microsoft. Register this redirect with each provider:
+#   https://<worker-url>/api/auth/oauth/callback/google
+#   https://<worker-url>/api/auth/oauth/callback/microsoft
+# The client ids are not secret; the client secrets are:
+#   wrangler secret put GOOGLE_CLIENT_SECRET
+#   wrangler secret put MICROSOFT_CLIENT_SECRET
+# GOOGLE_CLIENT_ID = ""
+# MICROSOFT_CLIENT_ID = ""
+# OAUTH_STARTS_PER_IP_DAILY = "60"
+
 # Optional (default shown). Copy allowances per tier live in COPY_ALLOWANCE in
 # payments/config.js; redeploy the worker after changing them.
 # IDENTITY_PER_IP_DAILY = "30"

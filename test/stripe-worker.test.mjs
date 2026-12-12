@@ -1,6 +1,7 @@
 // Worker unit tests — mocked KV/env and a stubbed global fetch (no network).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import worker, { signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets,
     normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession }
     from '../stripe-worker/index.js';
@@ -526,4 +527,205 @@ test('email sign-in: a link requested by a signed-in anonymous browser carries i
 test('email sign-in: a made-up token is refused', async () => {
     const env = mkEnv(MAIL);
     assert.equal((await call(env, 'POST', '/api/auth/complete', { body: { token: 'x'.repeat(40) } })).status, 400);
+});
+
+// ---- Sign in with Google and Microsoft ----------------------
+
+// Placeholders only: no real client ids or secrets.
+const OAUTH_ENV = {
+    GOOGLE_CLIENT_ID:        'google-client-placeholder.apps.test',
+    GOOGLE_CLIENT_SECRET:    'google-secret-placeholder',
+    MICROSOFT_CLIENT_ID:     'ms-client-placeholder',
+    MICROSOFT_CLIENT_SECRET: 'ms-secret-placeholder',
+};
+const MS_TID = '11111111-2222-4333-8444-555555555555';
+const MS_ISS = `https://login.microsoftonline.com/${MS_TID}/v2.0`;
+
+// An id_token is read without checking its signature (the worker got it from the token endpoint over TLS).
+const idToken = claims => `${Buffer.from(JSON.stringify({ alg: 'RS256' })).toString('base64url')}.`
+    + `${Buffer.from(JSON.stringify(claims)).toString('base64url')}.unsigned-test-signature`;
+const inOneHour = () => Math.floor(Date.now() / 1000) + 3600;
+const googleClaims = (nonce, over = {}) => ({
+    iss: 'https://accounts.google.com', aud: OAUTH_ENV.GOOGLE_CLIENT_ID, sub: '1234567890',
+    exp: inOneHour(), nonce, email: 'Teacher@Example.test', email_verified: true, ...over,
+});
+const msClaims = (nonce, over = {}) => ({
+    iss: MS_ISS, tid: MS_TID, aud: OAUTH_ENV.MICROSOFT_CLIENT_ID, sub: 'pairwise-sub-test-1',
+    exp: inOneHour(), nonce, preferred_username: 'Teacher@Example.test', ...over,
+});
+const jsonRes = (body, status = 200) => new Response(JSON.stringify(body), { status });
+
+// Replaces fetch for this test: the provider token endpoints answer with `answer(form)`.
+// Returns the token requests made, so a test can check what was sent.
+function stubTokenEndpoint(answer) {
+    const calls = [];
+    globalThis.fetch = async (url, init) => {
+        const u = String(url);
+        if (u.startsWith('https://oauth2.googleapis.com/token')
+            || u.startsWith('https://login.microsoftonline.com/common/oauth2/v2.0/token')) {
+            const form = Object.fromEntries(new URLSearchParams(init.body));
+            calls.push({ url: u, form });
+            return answer(form);
+        }
+        return new Response(JSON.stringify({ url: 'https://checkout.stripe.test/s' }), { status: 200 });
+    };
+    return calls;
+}
+
+/** Starts a sign-in and reads the state, nonce and PKCE challenge from the consent URL. */
+async function startOAuth(env, provider, { token, ip } = {}) {
+    const r = await call(env, 'POST', '/api/auth/oauth/start', { body: { provider }, token, ip });
+    assert.equal(r.status, 200);
+    const url = new URL((await r.json()).url);
+    return {
+        url,
+        state:     url.searchParams.get('state'),
+        nonce:     url.searchParams.get('nonce'),
+        challenge: url.searchParams.get('code_challenge'),
+    };
+}
+
+/** The provider's redirect back to the worker. */
+function back(env, provider, params) {
+    const q = new URLSearchParams(params).toString();
+    return worker.fetch(new Request(`https://worker.test/api/auth/oauth/callback/${provider}?${q}`), env);
+}
+const signinTokenFrom = res => new URL(res.headers.get('Location')).searchParams.get('signin');
+const errorFrom      = res => new URL(res.headers.get('Location')).searchParams.get('signin_error');
+
+test('oauth: needs the provider configured, and refuses an unknown provider', async () => {
+    assert.equal((await call(mkEnv(), 'POST', '/api/auth/oauth/start', { body: { provider: 'google' } })).status, 503);
+    const env = mkEnv(OAUTH_ENV);
+    assert.equal((await call(env, 'POST', '/api/auth/oauth/start', { body: { provider: 'github' } })).status, 400);
+    assert.equal((await call(env, 'POST', '/api/auth/oauth/start', { body: { provider: '__proto__' } })).status, 400);
+});
+
+test('oauth: the Google consent URL carries a state, a nonce and PKCE, and returns to this worker', async () => {
+    const s = await startOAuth(mkEnv(OAUTH_ENV), 'google');
+    assert.equal(s.url.origin + s.url.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
+    assert.equal(s.url.searchParams.get('client_id'), OAUTH_ENV.GOOGLE_CLIENT_ID);
+    assert.equal(s.url.searchParams.get('redirect_uri'), 'https://worker.test/api/auth/oauth/callback/google');
+    assert.equal(s.url.searchParams.get('response_type'), 'code');
+    assert.match(s.url.searchParams.get('scope'), /openid email profile/);
+    assert.equal(s.url.searchParams.get('code_challenge_method'), 'S256');
+    assert.match(s.challenge, /^[\w-]{43}$/);
+    assert.ok(s.state.length >= 40 && s.nonce.length >= 40);
+});
+
+test('oauth: Microsoft uses the common endpoint, so school, work and personal accounts can all sign in', async () => {
+    const s = await startOAuth(mkEnv(OAUTH_ENV), 'microsoft');
+    assert.equal(s.url.origin + s.url.pathname, 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize');
+});
+
+test('oauth: Google sign-in sends the PKCE verifier, creates an account and gives a session once', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const s = await startOAuth(env, 'google');
+    const calls = stubTokenEndpoint(() => jsonRes({ id_token: idToken(googleClaims(s.nonce)) }));
+
+    const res = await back(env, 'google', { code: 'auth-code-test-1', state: s.state });
+    assert.equal(res.status, 302);
+    const token = signinTokenFrom(res);
+    assert.ok(token, 'the app receives a sign-in token');
+
+    assert.equal(calls.length, 1);
+    assert.equal(createHash('sha256').update(calls[0].form.code_verifier).digest('base64url'), s.challenge);
+    assert.equal(calls[0].form.client_secret, OAUTH_ENV.GOOGLE_CLIENT_SECRET);
+    assert.equal(calls[0].form.redirect_uri, 'https://worker.test/api/auth/oauth/callback/google');
+
+    const done = await call(env, 'POST', '/api/auth/complete', { body: { token } });
+    assert.equal(done.status, 200);
+    const session = await done.json();
+    assert.match(session.userId, /^acct:/);
+    assert.equal(session.email, 'teacher@example.test');
+    assert.equal(session.tier, 'free');
+    assert.equal(session.claim, 'none');
+
+    // The sign-in token is single use, and the state cannot be replayed.
+    assert.equal((await call(env, 'POST', '/api/auth/complete', { body: { token } })).status, 400);
+    assert.equal(errorFrom(await back(env, 'google', { code: 'auth-code-test-1', state: s.state })), 'invalid');
+});
+
+test('oauth: Microsoft sign-in checks the tenant against the issuer and reads the address from preferred_username', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const s = await startOAuth(env, 'microsoft');
+    stubTokenEndpoint(() => jsonRes({ id_token: idToken(msClaims(s.nonce)) }));
+
+    const res = await back(env, 'microsoft', { code: 'ms-code-test-1', state: s.state });
+    const done = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(res) } })).json();
+    assert.equal(done.email, 'teacher@example.test');
+    assert.equal(done.tier, 'free');
+});
+
+test('oauth: a Pro browser that signs in with Google keeps its Pro tier and allowance', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const anon = await newIdentity(env);
+    await env.SUBSCRIPTIONS.put(`user:${anon.userId}`, JSON.stringify({ customerId: 'cus_test_placeholder', tier: 'pro' }));
+    const s = await startOAuth(env, 'google', { token: anon.token });
+    stubTokenEndpoint(() => jsonRes({ id_token: idToken(googleClaims(s.nonce)) }));
+
+    const res = await back(env, 'google', { code: 'c-pro-1', state: s.state });
+    const session = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(res) } })).json();
+    assert.equal(session.tier, 'pro');
+    assert.equal(session.claim, 'claimed');
+});
+
+const REFUSED_CLAIMS = [
+    ['a nonce that does not match', 'google', s => googleClaims('not-the-nonce'), 'invalid'],
+    ['an audience of another app', 'google', s => googleClaims(s.nonce, { aud: 'someone-else.apps.test' }), 'invalid'],
+    ['an expired id_token', 'google', s => googleClaims(s.nonce, { exp: Math.floor(Date.now() / 1000) - 60 }), 'invalid'],
+    ['an issuer that is not Google', 'google', s => googleClaims(s.nonce, { iss: 'https://evil.test' }), 'invalid'],
+    ['a Google address that is not verified', 'google', s => googleClaims(s.nonce, { email_verified: false }), 'unverified'],
+    ['a Microsoft tenant that does not match the issuer', 'microsoft',
+        s => msClaims(s.nonce, { tid: '99999999-2222-4333-8444-555555555555' }), 'invalid'],
+    ['a Microsoft account with no address', 'microsoft',
+        s => msClaims(s.nonce, { preferred_username: undefined }), 'noemail'],
+];
+for (const [name, provider, claimsFor, reason] of REFUSED_CLAIMS) {
+    test(`oauth: refuses a sign-in with ${name}`, async () => {
+        const env = mkEnv(OAUTH_ENV);
+        const s = await startOAuth(env, provider);
+        stubTokenEndpoint(() => jsonRes({ id_token: idToken(claimsFor(s)) }));
+        const res = await back(env, provider, { code: 'c-refused', state: s.state });
+        assert.equal(res.status, 302);
+        assert.equal(signinTokenFrom(res), null, 'no session is offered');
+        assert.equal(errorFrom(res), reason);
+    });
+}
+
+test('oauth: a state is single use and cannot be used at the other provider', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const s = await startOAuth(env, 'google');
+    stubTokenEndpoint(() => jsonRes({ id_token: idToken(googleClaims(s.nonce)) }));
+    assert.equal(errorFrom(await back(env, 'microsoft', { code: 'c', state: s.state })), 'invalid');
+    assert.equal(errorFrom(await back(env, 'google', { code: 'c', state: s.state })), 'invalid');
+});
+
+test('oauth: an invented state is refused without asking the provider anything', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const calls = stubTokenEndpoint(() => jsonRes({}));
+    assert.equal(errorFrom(await back(env, 'google', { code: 'c', state: 'made-up-state-value-0123456789' })), 'invalid');
+    assert.equal(calls.length, 0);
+});
+
+test('oauth: a cancelled consent goes back to the app without a token request', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const s = await startOAuth(env, 'google');
+    const calls = stubTokenEndpoint(() => jsonRes({}));
+    assert.equal(errorFrom(await back(env, 'google', { error: 'access_denied', state: s.state })), 'cancelled');
+    assert.equal(calls.length, 0);
+});
+
+test('oauth: a failed token exchange is reported, and nobody is signed in', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const s = await startOAuth(env, 'microsoft');
+    stubTokenEndpoint(() => jsonRes({ error: 'invalid_grant' }, 400));
+    assert.equal(errorFrom(await back(env, 'microsoft', { code: 'c', state: s.state })), 'exchange');
+});
+
+test('oauth: starts are limited per network per day', async () => {
+    const env = mkEnv({ ...OAUTH_ENV, OAUTH_STARTS_PER_IP_DAILY: '2' });
+    await startOAuth(env, 'google', { ip: '7.7.7.7' });
+    await startOAuth(env, 'google', { ip: '7.7.7.7' });
+    const r = await call(env, 'POST', '/api/auth/oauth/start', { body: { provider: 'google' }, ip: '7.7.7.7' });
+    assert.equal(r.status, 429);
 });

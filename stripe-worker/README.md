@@ -42,6 +42,8 @@ redirects. The server is the only thing that holds Stripe secrets.
 | GET    | `/api/copies`    | This week's and month's usage and remaining (no reserve) | Bearer token   |
 | POST   | `/api/auth/email/start` | Email a one-time sign-in link (same answer for any address) | Bearer token (optional; moves an anonymous browser's Pro and allowance) |
 | POST   | `/api/auth/complete` | Use a sign-in token once; returns a session for the account | None (the token)  |
+| POST   | `/api/auth/oauth/start` | Body `{provider}` (`google` or `microsoft`); returns the provider's sign-in URL (PKCE, state and nonce) | Bearer token (optional; as for email sign-in) |
+| GET    | `/api/auth/oauth/callback/:provider` | Where the provider sends the browser back; redirects to the app with `?signin=` or `?signin_error=` | None (the provider's code and state) |
 | POST   | `/api/webhooks`  | Receive Stripe webhook events                    | `Stripe-Signature`      |
 
 ### Webhook events handled
