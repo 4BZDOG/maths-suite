@@ -10,6 +10,10 @@
 //   POST /api/copies/reserve — [Bearer] reserve copies against the week and month allowance; 429 over it
 //   POST /api/copies/release — [Bearer] refund the unused copies of a reservation receipt
 //   GET  /api/copies         — [Bearer] this week's and month's usage, without reserving
+//   POST /api/auth/email/start       — [Bearer, optional] email a one-time sign-in link
+//   POST /api/auth/complete          — use a sign-in token once → session for the account
+//   POST /api/auth/oauth/start       — [Bearer, optional] {provider} → Google or Microsoft consent URL
+//   GET  /api/auth/oauth/callback/:p — provider redirect → app with ?signin= or ?signin_error=
 //   POST /api/webhooks  — handle Stripe webhook events (subscription lifecycle)
 //
 // Environment bindings:
@@ -87,6 +91,13 @@ export default {
             }
             if (pathname === '/api/auth/complete' && request.method === 'POST') {
                 return handleComplete(request, env);
+            }
+            if (pathname === '/api/auth/oauth/start' && request.method === 'POST') {
+                return handleOAuthStart(request, env);
+            }
+            const oauthCallback = pathname.match(/^\/api\/auth\/oauth\/callback\/(google|microsoft)$/);
+            if (oauthCallback && request.method === 'GET') {
+                return handleOAuthCallback(request, env, oauthCallback[1]);
             }
             if (pathname === '/api/checkout' && request.method === 'POST') {
                 return handleCheckout(request, env);
@@ -750,6 +761,211 @@ async function handleComplete(request, env) {
         claim  = record.claim ?? 'none';
     }
     return json(await issueSession(env, userId, claim), 200, env, request);
+}
+
+// ---- Sign in with Google and Microsoft ------------------------
+// Authorisation code flow with PKCE (S256) and a nonce. The state, the PKCE
+// verifier and the nonce are held server-side under the state's hash, and the
+// state is single use. The id_token comes straight from the token endpoint over
+// TLS, so its signature is not re-checked (OpenID Connect Core 3.1.3.7); its
+// issuer, audience, expiry, nonce and email claims are checked instead.
+// Microsoft uses the common endpoint, so school, work and personal accounts
+// can all sign in; its issuer is per tenant and is checked against `tid`.
+//   oauth:{sha256(state)}  → { provider, verifier, nonce, claim, expiresAt, used? }
+//   signin:{sha256(token)} → { kind:'oauth', userId, claim, expiresAt, used? }
+// Requires GOOGLE_CLIENT_ID / MICROSOFT_CLIENT_ID (vars), GOOGLE_CLIENT_SECRET /
+// MICROSOFT_CLIENT_SECRET (secrets) and APP_URL. The redirect URI is
+// <worker origin>/api/auth/oauth/callback/<provider>, and must be registered with the provider.
+
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+const OAUTH_PROVIDERS = {
+    google: {
+        label:        'Google',
+        idVar:        'GOOGLE_CLIENT_ID',
+        secretVar:    'GOOGLE_CLIENT_SECRET',
+        authUrl:      'https://accounts.google.com/o/oauth2/v2/auth',
+        tokenUrl:     'https://oauth2.googleapis.com/token',
+    },
+    microsoft: {
+        label:        'Microsoft',
+        idVar:        'MICROSOFT_CLIENT_ID',
+        secretVar:    'MICROSOFT_CLIENT_SECRET',
+        authUrl:      'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+        tokenUrl:     'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+    },
+};
+
+function _oauthConfigured(env, name) {
+    const p = Object.hasOwn(OAUTH_PROVIDERS, name) ? OAUTH_PROVIDERS[name] : null;
+    return !!(p && env[p.idVar] && env[p.secretVar] && env.APP_URL);
+}
+
+function _oauthRedirectUri(request, name) {
+    return `${new URL(request.url).origin}/api/auth/oauth/callback/${name}`;
+}
+
+async function sha256Bytes(str) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)));
+}
+
+/** Back to the app with the outcome in its query: ?signin=<token> or ?signin_error=<reason>. */
+function _appRedirect(env, query) {
+    return new Response(null, {
+        status:  302,
+        headers: { Location: `${env.APP_URL}/puzzle-suite.html?${query}`, 'Cache-Control': 'no-store' },
+    });
+}
+
+/** The payload of a JWT, without checking its signature, or null. */
+function _decodeIdToken(jwt) {
+    const parts = typeof jwt === 'string' ? jwt.split('.') : [];
+    if (parts.length !== 3) return null;
+    try {
+        return JSON.parse(new TextDecoder().decode(b64urlDecode(parts[1])));
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Checks the claims of an id_token from the token endpoint. Returns
+ * { ok:true, email, subject } or { ok:false, reason } where reason is one of
+ * 'invalid', 'unverified' (Google reports the address as not verified) or
+ * 'noemail' (a Microsoft account with no address to sign in with).
+ */
+export function validateIdClaims(claims, { provider, clientId, nonce, now = Date.now() }) {
+    const invalid = { ok: false, reason: 'invalid' };
+    if (!claims || typeof claims !== 'object') return invalid;
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (!audiences.includes(clientId)) return invalid;
+    if (typeof claims.exp !== 'number' || claims.exp * 1000 <= now) return invalid;
+    if (claims.nonce !== nonce) return invalid;
+    if (typeof claims.sub !== 'string' || !claims.sub) return invalid;
+
+    if (provider === 'google') {
+        const issuerOk = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com';
+        if (!issuerOk) return invalid;
+        if (claims.email_verified !== true && claims.email_verified !== 'true') return { ok: false, reason: 'unverified' };
+        const email = normaliseEmail(claims.email);
+        return email ? { ok: true, email, subject: claims.sub } : invalid;
+    }
+    if (provider === 'microsoft') {
+        // The issuer is https://login.microsoftonline.com/<tid>/v2.0 for every account type.
+        const m = typeof claims.iss === 'string'
+            ? /^https:\/\/login\.microsoftonline\.com\/([0-9a-f-]{36})\/v2\.0$/i.exec(claims.iss)
+            : null;
+        if (!m || typeof claims.tid !== 'string' || claims.tid.toLowerCase() !== m[1].toLowerCase()) return invalid;
+        const email = normaliseEmail(claims.email ?? claims.preferred_username);
+        return email ? { ok: true, email, subject: claims.sub } : { ok: false, reason: 'noemail' };
+    }
+    return invalid;
+}
+
+// ---- POST /api/auth/oauth/start -----------------------------
+// Body: { provider: 'google' | 'microsoft' }. Optional Bearer: an anonymous
+// browser's Pro and allowance move to the account when the sign-in completes.
+// Returns: { url } — the provider's consent page · 400 unknown provider · 429 · 503 not set up
+
+async function handleOAuthStart(request, env) {
+    const name = (await _readJson(request))?.provider;
+    if (!Object.hasOwn(OAUTH_PROVIDERS, name)) {
+        return json({ error: 'Choose Google or Microsoft' }, 400, env, request);
+    }
+    if (!_oauthConfigured(env, name)) {
+        return json({ error: `Sign in with ${OAUTH_PROVIDERS[name].label} is not set up yet` }, 503, env, request);
+    }
+    const ip      = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    const ipKey   = `oauth-ip:${await sha256Hex(ip)}:${new Date().toISOString().slice(0, 10)}`;
+    const ipUsed  = (await kvGet(env.SUBSCRIPTIONS, ipKey))?.count ?? 0;
+    if (ipUsed >= _intEnv(env.OAUTH_STARTS_PER_IP_DAILY, 60)) {
+        return json({ error: 'Too many sign-in attempts. Try again later.' }, 429, env, request);
+    }
+    await kvPut(env.SUBSCRIPTIONS, ipKey, { count: ipUsed + 1 }, { expirationTtl: 2 * 24 * 60 * 60 });
+
+    const p         = OAUTH_PROVIDERS[name];
+    const state     = _randomToken();
+    const nonce     = _randomToken();
+    const verifier  = _randomToken();
+    const challenge = b64url(await sha256Bytes(verifier));
+    const bearerUser = await _bearerRawUserId(request, env);
+    await kvPut(env.SUBSCRIPTIONS, `oauth:${await sha256Hex(state)}`, {
+        provider:  name,
+        verifier,
+        nonce,
+        claim:     bearerUser?.startsWith('anon:') ? bearerUser : null,
+        expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
+    }, { expirationTtl: Math.ceil(OAUTH_STATE_TTL_MS / 1000) });
+
+    const url = new URL(p.authUrl);
+    url.search = new URLSearchParams({
+        client_id:             env[p.idVar],
+        redirect_uri:          _oauthRedirectUri(request, name),
+        response_type:         'code',
+        scope:                 'openid email profile',
+        state,
+        nonce,
+        code_challenge:        challenge,
+        code_challenge_method: 'S256',
+        prompt:                'select_account',
+    }).toString();
+    return json({ url: url.toString() }, 200, env, request);
+}
+
+// ---- GET /api/auth/oauth/callback/:provider -----------------
+// The provider redirects the browser here. Every outcome is a redirect to the
+// app: ?signin=<token> on success (the app then calls /api/auth/complete) or
+// ?signin_error=<reason> ('cancelled', 'invalid', 'unverified', 'noemail', 'exchange').
+
+async function handleOAuthCallback(request, env, name) {
+    if (!_oauthConfigured(env, name)) {
+        return new Response('Sign-in is not set up', { status: 503 });
+    }
+    const q = new URL(request.url).searchParams;
+    if (q.get('error')) return _appRedirect(env, 'signin_error=cancelled');
+
+    const code  = q.get('code');
+    const state = q.get('state');
+    if (!code || !state || code.length > 2000 || state.length > 200) {
+        return _appRedirect(env, 'signin_error=invalid');
+    }
+    const key = `oauth:${await sha256Hex(state)}`;
+    const st  = await kvGet(env.SUBSCRIPTIONS, key);
+    if (!st || st.used || !(st.expiresAt > Date.now())) return _appRedirect(env, 'signin_error=invalid');
+    await kvPut(env.SUBSCRIPTIONS, key, { ...st, used: true }, { expirationTtl: 300 });
+    if (st.provider !== name) return _appRedirect(env, 'signin_error=invalid');
+
+    const p = OAUTH_PROVIDERS[name];
+    let idToken;
+    try {
+        const resp = await fetch(p.tokenUrl, {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body:    new URLSearchParams({
+                grant_type:    'authorization_code',
+                code,
+                redirect_uri:  _oauthRedirectUri(request, name),
+                client_id:     env[p.idVar],
+                client_secret: env[p.secretVar],
+                code_verifier: st.verifier,
+            }),
+            signal:  AbortSignal.timeout(10000),
+        });
+        if (!resp.ok) return _appRedirect(env, 'signin_error=exchange');
+        idToken = (await resp.json())?.id_token;
+    } catch {
+        return _appRedirect(env, 'signin_error=exchange');
+    }
+
+    const check = validateIdClaims(_decodeIdToken(idToken), {
+        provider: name, clientId: env[p.idVar], nonce: st.nonce,
+    });
+    if (!check.ok) return _appRedirect(env, `signin_error=${check.reason}`);
+
+    const userId = await findOrCreateAccount(env, { email: check.email, provider: name, subject: check.subject });
+    const claim  = await claimAnonymous(env, st.claim, userId);
+    const token  = await _issueSigninToken(env, { kind: 'oauth', userId, claim }, 2 * 60 * 1000);
+    return _appRedirect(env, `signin=${token}`);
 }
 
 // ---- POST /api/portal ---------------------------------------
