@@ -7,8 +7,9 @@
 //   POST /api/verify    — verify completed checkout, issue JWT → return session
 //   GET  /api/me        — validate JWT, return current tier
 //   POST /api/portal    — create Customer Portal session → return {url}
-//   POST /api/export-count — [Bearer] count one PDF export; 429 over the free monthly cap
-//   GET  /api/export-count — [Bearer] read this month's count without incrementing
+//   POST /api/copies/reserve — [Bearer] reserve copies against the week and month allowance; 429 over it
+//   POST /api/copies/release — [Bearer] refund the unused copies of a reservation receipt
+//   GET  /api/copies         — [Bearer] this week's and month's usage, without reserving
 //   POST /api/webhooks  — handle Stripe webhook events (subscription lifecycle)
 //
 // Environment bindings:
@@ -17,8 +18,7 @@
 //   JWT_SECRET             — random 32+ char string               (wrangler secret)
 //   PRICE_PRO_MONTHLY      — price_1ABC... from Stripe dashboard   (wrangler secret)
 //   PRICE_PRO_YEARLY       — price_1XYZ... from Stripe dashboard   (wrangler secret)
-//   FREE_MONTHLY_EXPORTS   — free-tier PDF exports per UTC month (default 10;
-//                            keep in sync with FREE_LIMITS.MONTHLY_EXPORTS)
+//                          (copy allowances per tier live in payments/config.js, COPY_ALLOWANCE)
 //   IDENTITY_PER_IP_DAILY  — max anonymous identities issued per IP per day (default 30)
 //   APP_URL                — https://your-pages-site (no slash)   (wrangler.toml [vars])
 //   STRIPE_API_VERSION     — e.g. "2025-04-30"                    (wrangler.toml [vars])
@@ -27,9 +27,13 @@
 //   customer:{customerId}  → { userId, tier, subscriptionId, status, customerId }
 //   user:{userId}          → { customerId, tier }
 //   verified:{sessionId}   → { processedAt } — idempotency guard for /api/verify
-//   exports:{userId}:{YYYY-MM} → { count } — free-tier export counter (TTL ~40 days)
+//   copies:{userId}:w:{YYYY-MM-DD} → { count } — copies reserved in the Sydney week starting that Monday (TTL ~40 days)
+//   copies:{userId}:m:{YYYY-MM}    → { count } — copies reserved in that Sydney month (TTL ~40 days)
+//   copies-released:{jti}          → { at }    — a reservation receipt has been refunded (TTL 2 days)
 //   idrl:{sha256(ip)}:{YYYY-MM-DD} → { count } — anonymous-identity issue rate limit
 // =============================================================
+
+import { COPY_ALLOWANCE, FREE_LIMITS, TIER } from '../payments/config.js';
 
 // ---- CORS ---------------------------------------------------
 // Only allow requests from the known APP_URL origin.
@@ -69,8 +73,14 @@ export default {
             if (pathname === '/api/identity' && request.method === 'POST') {
                 return handleIdentity(request, env);
             }
-            if (pathname === '/api/export-count' && (request.method === 'POST' || request.method === 'GET')) {
-                return handleExportCount(request, env);
+            if (pathname === '/api/copies' && request.method === 'GET') {
+                return handleCopiesStatus(request, env);
+            }
+            if (pathname === '/api/copies/reserve' && request.method === 'POST') {
+                return handleCopiesReserve(request, env);
+            }
+            if (pathname === '/api/copies/release' && request.method === 'POST') {
+                return handleCopiesRelease(request, env);
             }
             if (pathname === '/api/checkout' && request.method === 'POST') {
                 return handleCheckout(request, env);
@@ -281,8 +291,8 @@ async function handleMe(request, env) {
 // ---- POST /api/identity -------------------------------------
 // Issues a signed anonymous-user token ({ userId: 'anon:<uuid>', tier: 'free' }).
 // Presenting a still-valid token returns the same identity (so a browser keeps
-// one id). New identities are rate-limited per IP per day so the monthly export
-// cap cannot be trivially bypassed by minting fresh ids in a loop.
+// one id). New identities are rate-limited per IP per day so the copy allowances
+// cannot be trivially bypassed by minting fresh ids in a loop.
 // Returns: { userId, tier, token, expiresAt }
 
 const IDENTITY_TTL_MS = 365 * 24 * 60 * 60 * 1000;
@@ -320,46 +330,192 @@ async function handleIdentity(request, env) {
     return json({ userId, tier: 'free', token, expiresAt }, 200, env, request);
 }
 
-// ---- POST|GET /api/export-count -----------------------------
-// POST counts one PDF export for the authenticated user this UTC month and
-// returns 429 once a FREE-tier user is over the cap; GET reads without counting.
-// Pro/admin tiers are unlimited (limit: null) and are never counted.
-// Returns: { allowed, count, limit, remaining, resetsAt }
+// ---- Copy allowances: /api/copies ---------------------------
+// A "copy" is one unique worksheet set. A tier may reserve at most
+// COPY_ALLOWANCE[tier].week copies in a Sydney calendar week (Monday start) and
+// .month in a Sydney calendar month. The numbers live in payments/config.js.
 //
-// KV has no atomic increment, so concurrent requests can under-count slightly;
-// this is a soft server-side cap, far stronger than a client-only check.
+// POST /api/copies/reserve  { copies }      debit the allowance, return a receipt
+//                                           { token }. 429 names the full window.
+// POST /api/copies/release  { token, used } refund the copies a receipt reserved
+//                                           but did not use. Each receipt refunds once.
+// GET  /api/copies                          usage and remaining, without reserving.
+//
+// Receipts are signed with a key derived from JWT_SECRET, so a session token
+// cannot stand in for one, and a receipt cannot be forged to claim a refund.
+// KV has no atomic increment, so two requests in the same instant can both pass:
+// this is a soft cap that stops casual over-use, not a hard guarantee.
 
-async function handleExportCount(request, env) {
+const COPY_WINDOWS       = ['week', 'month'];
+const COPY_COUNTER_TTL_S = 40 * 24 * 60 * 60;   // outlives the longest window
+const RECEIPT_TTL_MS     = 2 * 60 * 60 * 1000;  // a receipt can be released for 2 hours
+const RELEASED_TTL_S     = 2 * 24 * 60 * 60;
+const SYDNEY_TZ          = 'Australia/Sydney';
+const WEEKDAY_INDEX      = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+// Calendar date of an instant in Sydney time (no time of day kept).
+function sydneyDay(d = new Date()) {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+            timeZone: SYDNEY_TZ, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short',
+        }).formatToParts(d).map(p => [p.type, p.value])
+    );
+    return {
+        year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),
+        weekday: WEEKDAY_INDEX[parts.weekday],
+    };
+}
+
+// YYYY-MM-DD for a calendar date. Day and month may overflow (Date.UTC wraps them).
+function _ymd(year, month, day) {
+    return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+}
+
+/** The Sydney Monday that starts the current week, as YYYY-MM-DD. */
+export function weekKey(d = new Date()) {
+    const { year, month, day, weekday } = sydneyDay(d);
+    return _ymd(year, month, day - ((weekday + 6) % 7));
+}
+
+/** The current Sydney calendar month, as YYYY-MM. */
+export function sydneyMonthKey(d = new Date()) {
+    const { year, month } = sydneyDay(d);
+    return _ymd(year, month, 1).slice(0, 7);
+}
+
+/** The Sydney calendar date each window restarts: the next Monday and the 1st of next month. */
+export function copyWindowResets(d = new Date()) {
+    const { year, month, day, weekday } = sydneyDay(d);
+    return {
+        week:  _ymd(year, month, day + (7 - ((weekday + 6) % 7))),
+        month: _ymd(year, month + 1, 1),
+    };
+}
+
+// A tier's allowance, or null when uncapped. An unknown tier gets the free one.
+function _allowanceFor(tier) {
+    return tier in COPY_ALLOWANCE ? COPY_ALLOWANCE[tier] : COPY_ALLOWANCE[TIER.FREE];
+}
+
+async function _tierFor(env, auth) {
+    const record = await kvGet(env.SUBSCRIPTIONS, `user:${auth.userId}`);
+    return record?.tier ?? auth.tier;
+}
+
+function _copyKeys(userId, wk, mo) {
+    return { week: `copies:${userId}:w:${wk}`, month: `copies:${userId}:m:${mo}` };
+}
+
+async function _readUsage(env, userId, wk, mo) {
+    const keys = _copyKeys(userId, wk, mo);
+    const used = {};
+    for (const w of COPY_WINDOWS) {
+        used[w] = (await kvGet(env.SUBSCRIPTIONS, keys[w]))?.count ?? 0;
+    }
+    return { keys, used };
+}
+
+function _statusBody(allowance, used, now) {
+    return {
+        limit:     { week: allowance.week, month: allowance.month },
+        used:      { week: used.week, month: used.month },
+        remaining: {
+            week:  Math.max(0, allowance.week - used.week),
+            month: Math.max(0, allowance.month - used.month),
+        },
+        resetsOn:  copyWindowResets(now),
+    };
+}
+
+// The receipt key differs from the session key, so one cannot be used as the other.
+function _receiptSecret(env) {
+    return `${env.JWT_SECRET}|copies`;
+}
+
+async function _readJson(request) {
+    try { return await request.json(); } catch { return null; }
+}
+
+async function handleCopiesStatus(request, env) {
     const auth = await authenticate(request, env);
     if (!auth) return json({ error: 'Unauthorized' }, 401, env, request);
 
-    const record = await kvGet(env.SUBSCRIPTIONS, `user:${auth.userId}`);
-    const tier   = record?.tier ?? auth.tier;
-    const resetsAt = nextMonthStartIso();
-    if (tier === 'pro' || tier === 'admin') {
-        return json({ allowed: true, count: null, limit: null, remaining: null, resetsAt }, 200, env, request);
-    }
+    const tier      = await _tierFor(env, auth);
+    const allowance = _allowanceFor(tier);
+    if (allowance === null) return json({ unlimited: true, tier }, 200, env, request);
 
-    const limit = _intEnv(env.FREE_MONTHLY_EXPORTS, 10);
-    const key   = `exports:${auth.userId}:${monthKey()}`;
-    const count = (await kvGet(env.SUBSCRIPTIONS, key))?.count ?? 0;
-
-    if (request.method === 'GET') {
-        return json({ allowed: count < limit, count, limit, remaining: Math.max(0, limit - count), resetsAt }, 200, env, request);
-    }
-    if (count >= limit) {
-        return json({ allowed: false, count, limit, remaining: 0, resetsAt }, 429, env, request);
-    }
-    await kvPut(env.SUBSCRIPTIONS, key, { count: count + 1 }, { expirationTtl: 40 * 24 * 60 * 60 });
-    return json({ allowed: true, count: count + 1, limit, remaining: limit - count - 1, resetsAt }, 200, env, request);
+    const now = new Date();
+    const { used } = await _readUsage(env, auth.userId, weekKey(now), sydneyMonthKey(now));
+    return json({ unlimited: false, tier, ..._statusBody(allowance, used, now) }, 200, env, request);
 }
 
-function monthKey(d = new Date()) {
-    return d.toISOString().slice(0, 7);
+async function handleCopiesReserve(request, env) {
+    const auth = await authenticate(request, env);
+    if (!auth) return json({ error: 'Unauthorized' }, 401, env, request);
+
+    const copies = (await _readJson(request))?.copies;
+    if (!Number.isInteger(copies) || copies < 1 || copies > FREE_LIMITS.BULK_EXPORT_MAX) {
+        return json({ error: `copies must be a whole number from 1 to ${FREE_LIMITS.BULK_EXPORT_MAX}` }, 400, env, request);
+    }
+
+    const tier      = await _tierFor(env, auth);
+    const allowance = _allowanceFor(tier);
+    if (allowance === null) return json({ unlimited: true, tier, copies, token: null }, 200, env, request);
+
+    const now = new Date();
+    const wk  = weekKey(now);
+    const mo  = sydneyMonthKey(now);
+    const { keys, used } = await _readUsage(env, auth.userId, wk, mo);
+
+    const full = COPY_WINDOWS.filter(w => used[w] + copies > allowance[w]);
+    if (full.length) {
+        // Name the full window that resets last: that is when the user can copy again.
+        const resets = copyWindowResets(now);
+        const window = full.reduce((a, b) => (resets[b] > resets[a] ? b : a));
+        return json({ error: 'allowance_exceeded', window, copies, tier, ..._statusBody(allowance, used, now) }, 429, env, request);
+    }
+
+    for (const w of COPY_WINDOWS) {
+        await kvPut(env.SUBSCRIPTIONS, keys[w], { count: used[w] + copies }, { expirationTtl: COPY_COUNTER_TTL_S });
+    }
+    const token = await signJwt(
+        { typ: 'copies', userId: auth.userId, copies, wk, mo, jti: crypto.randomUUID() },
+        Date.now() + RECEIPT_TTL_MS,
+        _receiptSecret(env),
+    );
+    const after = { week: used.week + copies, month: used.month + copies };
+    return json({ unlimited: false, tier, copies, token, ..._statusBody(allowance, after, now) }, 200, env, request);
 }
 
-function nextMonthStartIso(d = new Date()) {
-    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString();
+async function handleCopiesRelease(request, env) {
+    const auth = await authenticate(request, env);
+    if (!auth) return json({ error: 'Unauthorized' }, 401, env, request);
+
+    const body  = await _readJson(request);
+    const token = typeof body?.token === 'string' ? body.token : '';
+    const receipt = token ? await verifyJwt(token, _receiptSecret(env)).catch(() => null) : null;
+    if (!receipt || receipt.typ !== 'copies' || receipt.userId !== auth.userId) {
+        return json({ error: 'Invalid or expired receipt' }, 400, env, request);
+    }
+
+    // Marker first, so a retry cannot refund the same receipt twice.
+    const doneKey = `copies-released:${receipt.jti}`;
+    if (await kvGet(env.SUBSCRIPTIONS, doneKey)) {
+        return json({ refunded: 0, alreadyReleased: true }, 200, env, request);
+    }
+    await kvPut(env.SUBSCRIPTIONS, doneKey, { at: Date.now() }, { expirationTtl: RELEASED_TTL_S });
+
+    const usedIn = Number.isInteger(body?.used) ? body.used : 0;
+    const used   = Math.min(Math.max(usedIn, 0), receipt.copies);
+    const refund = receipt.copies - used;
+    if (refund > 0) {
+        const keys = _copyKeys(auth.userId, receipt.wk, receipt.mo);
+        for (const w of COPY_WINDOWS) {
+            const count = (await kvGet(env.SUBSCRIPTIONS, keys[w]))?.count ?? 0;
+            await kvPut(env.SUBSCRIPTIONS, keys[w], { count: Math.max(0, count - refund) }, { expirationTtl: COPY_COUNTER_TTL_S });
+        }
+    }
+    return json({ refunded: refund }, 200, env, request);
 }
 
 function _intEnv(v, dflt) {
@@ -686,4 +842,4 @@ async function _upsertSubscription(env, sub) {
 }
 
 // Exposed for unit tests (test/stripe-worker.test.mjs); Workers ignore extras.
-export { signJwt, verifyJwt, verifyWebhookSignature, monthKey, nextMonthStartIso };
+export { signJwt, verifyJwt, verifyWebhookSignature };

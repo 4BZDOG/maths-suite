@@ -37,8 +37,9 @@ redirects. The server is the only thing that holds Stripe secrets.
 | POST   | `/api/verify`    | Validate finished Checkout, issue JWT            | None (sessionId)        |
 | GET    | `/api/me`        | Validate Bearer JWT, return current tier         | Bearer token            |
 | POST   | `/api/portal`    | Create a Stripe Customer Portal session          | Bearer token            |
-| POST   | `/api/export-count` | Count one PDF export; 429 over the free monthly cap | Bearer token         |
-| GET    | `/api/export-count` | Read this month's count (no increment)        | Bearer token            |
+| POST   | `/api/copies/reserve` | Reserve copies against this week's and month's allowance; returns a receipt; 429 over it | Bearer token |
+| POST   | `/api/copies/release` | Refund the unused copies of a receipt (once)  | Bearer token           |
+| GET    | `/api/copies`    | This week's and month's usage and remaining (no reserve) | Bearer token   |
 | POST   | `/api/webhooks`  | Receive Stripe webhook events                    | `Stripe-Signature`      |
 
 ### Webhook events handled
@@ -67,18 +68,22 @@ Other events return 200 (Stripe convention) and are ignored.
   client-supplied `userId` that differs is rejected with 403, and requests
   without a valid token get 401. After purchase `/api/verify` re-issues a
   token for the same `userId` with the paid tier.
-- **Monthly exports.** `POST /api/export-count` increments a KV counter for
-  the verified user and UTC month and returns
-  `{ allowed, count, limit, remaining, resetsAt }`; over the cap it returns
-  429. The cap is `FREE_MONTHLY_EXPORTS` (default 10; keep equal to
-  `FREE_LIMITS.MONTHLY_EXPORTS` in `payments/config.js`). Pro/admin users are
-  unlimited and not counted. KV has no atomic increment, so this is a soft
-  cap, and anonymous ids are limited to `IDENTITY_PER_IP_DAILY` (default 30)
-  new identities per IP per day to blunt id-minting. Optional vars go in
+- **Copy allowances.** A copy is one unique worksheet set. Each tier's weekly
+  and monthly allowance is `COPY_ALLOWANCE` in `payments/config.js`, which the
+  worker imports, so there is no second copy to keep in step. Weeks start on
+  Monday and months on the 1st, both in Australia/Sydney time.
+  `POST /api/copies/reserve` debits the week and the month together and returns
+  a receipt token (valid 2 hours). Over either allowance it returns 429 with
+  the full `window` and `resetsOn`. `POST /api/copies/release` refunds the
+  unused copies of a receipt, once, from the window it was taken from.
+  Receipts are signed with a key derived from `JWT_SECRET`, so a session token
+  cannot pass as one. KV has no atomic increment, so this is a soft cap, and
+  anonymous ids are limited to `IDENTITY_PER_IP_DAILY` (default 30) new
+  identities per IP per day to blunt id-minting. Optional vars go in
   `wrangler.toml [vars]`.
-- The client (`payments/stripe.js` `recordExport()`) calls this best-effort:
-  an unconfigured or unreachable worker never blocks an export; only an
-  explicit 429 does.
+- The client (`payments/stripe.js`) reserves before each export and releases
+  the copies if the export fails. An unconfigured or unreachable worker never
+  blocks an export; only an explicit 429 does.
 
 ---
 
