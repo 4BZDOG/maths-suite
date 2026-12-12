@@ -1,8 +1,9 @@
 // Worker unit tests — mocked KV/env and a stubbed global fetch (no network).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { signJwt, verifyJwt, verifyWebhookSignature, monthKey, nextMonthStartIso }
+import worker, { signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets }
     from '../stripe-worker/index.js';
+import { COPY_ALLOWANCE, FREE_LIMITS, TIER } from '../payments/config.js';
 
 const APP = 'https://app.example.test';
 
@@ -114,54 +115,157 @@ test('checkout: still validates price and redirect origin', async () => {
     })).status, 400);
 });
 
-test('export-count: requires auth', async () => {
+// ---- Copy allowances (/api/copies) --------------------------
+
+function reserve(env, token, copies) {
+    return call(env, 'POST', '/api/copies/reserve', { token, body: { copies } });
+}
+
+function setTier(env, userId, tier) {
+    env.SUBSCRIPTIONS.m.set(`user:${userId}`, JSON.stringify({ customerId: 'cus_1', tier }));
+}
+
+test('copies: every route requires auth', async () => {
     const env = mkEnv();
-    assert.equal((await call(env, 'POST', '/api/export-count')).status, 401);
+    assert.equal((await call(env, 'GET', '/api/copies')).status, 401);
+    assert.equal((await call(env, 'POST', '/api/copies/reserve', { body: { copies: 1 } })).status, 401);
+    assert.equal((await call(env, 'POST', '/api/copies/release', { body: { token: 'x' } })).status, 401);
 });
 
-test('export-count: increments then returns 429 at the free monthly cap', async () => {
-    const env = mkEnv({ FREE_MONTHLY_EXPORTS: '3' });
+test('copies: reserve rejects a count that is not a whole number from 1 to the per-export cap', async () => {
+    const env = mkEnv();
     const id = await newIdentity(env);
-    for (let i = 1; i <= 3; i++) {
-        const r = await call(env, 'POST', '/api/export-count', { token: id.token });
-        assert.equal(r.status, 200);
-        const j = await r.json();
-        assert.equal(j.count, i); assert.equal(j.limit, 3); assert.equal(j.allowed, true);
-        assert.equal(j.remaining, 3 - i);
+    for (const copies of [0, FREE_LIMITS.BULK_EXPORT_MAX + 1, 1.5, '3', undefined]) {
+        assert.equal((await reserve(env, id.token, copies)).status, 400, `copies=${copies}`);
     }
-    const blocked = await call(env, 'POST', '/api/export-count', { token: id.token });
+});
+
+test('copies: free reserves up to the weekly allowance, then 429 names the week', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    const free = COPY_ALLOWANCE[TIER.FREE];
+    const ok = await reserve(env, id.token, free.week);
+    assert.equal(ok.status, 200);
+    const j = await ok.json();
+    assert.match(j.token, /^[\w-]+\.[\w-]+\.[\w-]+$/);
+    assert.equal(j.remaining.week, 0);
+    assert.equal(j.remaining.month, free.month - free.week);
+
+    const blocked = await reserve(env, id.token, 1);
     assert.equal(blocked.status, 429);
-    const j = await blocked.json();
-    assert.equal(j.allowed, false); assert.equal(j.count, 3);
-    assert.equal(j.resetsAt, nextMonthStartIso());
-    // GET peeks without counting.
-    const peek = await (await call(env, 'GET', '/api/export-count', { token: id.token })).json();
-    assert.equal(peek.count, 3); assert.equal(peek.allowed, false);
+    const b = await blocked.json();
+    assert.equal(b.error, 'allowance_exceeded');
+    assert.equal(b.window, 'week');
+    assert.equal(b.resetsOn.week, copyWindowResets().week);
 });
 
-test('export-count: counters are per user and per month key', async () => {
-    const env = mkEnv({ FREE_MONTHLY_EXPORTS: '1' });
-    const a = await newIdentity(env, '2.2.2.2');
-    const b = await newIdentity(env, '3.3.3.3');
-    assert.equal((await call(env, 'POST', '/api/export-count', { token: a.token })).status, 200);
-    assert.equal((await call(env, 'POST', '/api/export-count', { token: a.token })).status, 429);
-    assert.equal((await call(env, 'POST', '/api/export-count', { token: b.token })).status, 200);
-    assert.ok(env.SUBSCRIPTIONS.m.has(`exports:${a.userId}:${monthKey()}`));
-    assert.equal(monthKey(new Date('2026-02-28T23:59:59Z')), '2026-02');
-    assert.equal(nextMonthStartIso(new Date('2026-12-15T00:00:00Z')), '2027-01-01T00:00:00.000Z');
-});
-
-test('export-count: pro tier (from KV) is unlimited and not counted', async () => {
-    const env = mkEnv({ FREE_MONTHLY_EXPORTS: '1' });
+test('copies: the monthly allowance binds when the weekly one has room', async () => {
+    const env = mkEnv();
     const id = await newIdentity(env);
-    env.SUBSCRIPTIONS.m.set(`user:${id.userId}`, JSON.stringify({ customerId: 'cus_1', tier: 'pro' }));
-    for (let i = 0; i < 3; i++) {
-        const r = await call(env, 'POST', '/api/export-count', { token: id.token });
-        assert.equal(r.status, 200);
-        const j = await r.json();
-        assert.equal(j.limit, null); assert.equal(j.allowed, true);
+    env.SUBSCRIPTIONS.m.set(`copies:${id.userId}:m:${sydneyMonthKey()}`,
+        JSON.stringify({ count: COPY_ALLOWANCE[TIER.FREE].month }));
+    const r = await reserve(env, id.token, 1);
+    assert.equal(r.status, 429);
+    const b = await r.json();
+    assert.equal(b.window, 'month');
+    assert.equal(b.resetsOn.month, copyWindowResets().month);
+});
+
+test('copies: when both windows are full, it names the one that resets last', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    const free = COPY_ALLOWANCE[TIER.FREE];
+    env.SUBSCRIPTIONS.m.set(`copies:${id.userId}:w:${weekKey()}`, JSON.stringify({ count: free.week }));
+    env.SUBSCRIPTIONS.m.set(`copies:${id.userId}:m:${sydneyMonthKey()}`, JSON.stringify({ count: free.month }));
+    const b = await (await reserve(env, id.token, 1)).json();
+    const resets = copyWindowResets();
+    assert.equal(b.window, resets.week > resets.month ? 'week' : 'month');
+});
+
+test('copies: a receipt refunds unused copies once, from the window it was taken from', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    const { token: receipt } = await (await reserve(env, id.token, 5)).json();
+
+    const rel = await call(env, 'POST', '/api/copies/release', { token: id.token, body: { token: receipt, used: 2 } });
+    assert.equal(rel.status, 200);
+    assert.equal((await rel.json()).refunded, 3);
+
+    const status = await (await call(env, 'GET', '/api/copies', { token: id.token })).json();
+    assert.equal(status.used.week, 2);
+    assert.equal(status.remaining.week, COPY_ALLOWANCE[TIER.FREE].week - 2);
+    assert.equal(status.remaining.month, COPY_ALLOWANCE[TIER.FREE].month - 2);
+
+    const again = await (await call(env, 'POST', '/api/copies/release', { token: id.token, body: { token: receipt, used: 0 } })).json();
+    assert.equal(again.refunded, 0);
+    assert.equal(again.alreadyReleased, true);
+    const after = await (await call(env, 'GET', '/api/copies', { token: id.token })).json();
+    assert.equal(after.used.week, 2);
+});
+
+test('copies: a receipt belongs to its user and cannot be forged with the session key', async () => {
+    const env = mkEnv();
+    const a = await newIdentity(env, '4.4.4.4');
+    const b = await newIdentity(env, '5.5.5.5');
+    const { token: receipt } = await (await reserve(env, a.token, 2)).json();
+
+    const other = await call(env, 'POST', '/api/copies/release', { token: b.token, body: { token: receipt, used: 0 } });
+    assert.equal(other.status, 400);
+
+    const forged = await signJwt({ typ: 'copies', userId: a.userId, copies: 50, wk: 'x', mo: 'y', jti: 'z' },
+        Date.now() + 60_000, env.JWT_SECRET);
+    assert.equal((await call(env, 'POST', '/api/copies/release', { token: a.token, body: { token: forged, used: 0 } })).status, 400);
+
+    // A session token is not a receipt either.
+    assert.equal((await call(env, 'POST', '/api/copies/release', { token: a.token, body: { token: a.token, used: 0 } })).status, 400);
+});
+
+test('copies: pro (from KV) reserves up to the pro weekly allowance', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    setTier(env, id.userId, 'pro');
+    const pro = COPY_ALLOWANCE[TIER.PRO];
+    for (let left = pro.week; left > 0;) {
+        const n = Math.min(left, FREE_LIMITS.BULK_EXPORT_MAX);
+        assert.equal((await reserve(env, id.token, n)).status, 200);
+        left -= n;
     }
-    assert.ok(![...env.SUBSCRIPTIONS.m.keys()].some(k => k.startsWith('exports:')));
+    const over = await reserve(env, id.token, 1);
+    assert.equal(over.status, 429);
+    assert.equal((await over.json()).window, 'week');
+});
+
+test('copies: admin is uncapped, gets no receipt and writes no counters', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    setTier(env, id.userId, 'admin');
+    const j = await (await reserve(env, id.token, FREE_LIMITS.BULK_EXPORT_MAX)).json();
+    assert.equal(j.unlimited, true);
+    assert.equal(j.token, null);
+    assert.ok(![...env.SUBSCRIPTIONS.m.keys()].some(k => k.startsWith('copies:')));
+});
+
+test('copies: GET reports usage without reserving', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    await reserve(env, id.token, 2);
+    for (let i = 0; i < 2; i++) {
+        const s = await (await call(env, 'GET', '/api/copies', { token: id.token })).json();
+        assert.equal(s.used.week, 2);
+        assert.equal(s.remaining.week, COPY_ALLOWANCE[TIER.FREE].week - 2);
+    }
+});
+
+test('copies: weeks, months and resets follow the Sydney calendar, not UTC', () => {
+    // Sunday 23:59 in Sydney (AEDT, UTC+11) is still the week that began Monday 7 December.
+    assert.equal(weekKey(new Date('2026-12-13T12:59:00Z')), '2026-12-07');
+    // Monday 00:00 in Sydney opens the week of 14 December.
+    assert.equal(weekKey(new Date('2026-12-13T13:00:00Z')), '2026-12-14');
+    assert.deepEqual(copyWindowResets(new Date('2026-12-13T12:59:00Z')), { week: '2026-12-14', month: '2027-01-01' });
+    assert.equal(copyWindowResets(new Date('2026-12-13T13:00:00Z')).week, '2026-12-21');
+    // 1 January 00:00 in Sydney is still 31 December in UTC.
+    assert.equal(sydneyMonthKey(new Date('2026-12-31T12:59:00Z')), '2026-12');
+    assert.equal(sydneyMonthKey(new Date('2026-12-31T13:00:00Z')), '2027-01');
 });
 
 test('fails closed when JWT_SECRET is unset', async () => {
