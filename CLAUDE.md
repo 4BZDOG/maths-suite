@@ -507,7 +507,7 @@ Architecture: Browser → Cloudflare Worker (`stripe-worker/`) → Stripe API. T
 Key client functions in `payments/stripe.js`:
 - `ensureIdentity()` — POSTs `/api/identity` once; stores the server-signed anonymous user token (never overwrites an admin session's tier)
 - `initiateCheckout(tier, interval)` — POSTs to `/api/checkout` with the Bearer identity token (server takes the user id from it; a mismatching `userId` is 403), redirects to Stripe-hosted Checkout
-- `recordExport()` — POSTs `/api/export-count`, the old monthly free cap. Being replaced by copy allowances (`COPY_ALLOWANCE`); see the Stripe worker section once that lands
+- `reserveCopies(copies)` — POSTs `/api/copies/reserve` before each export. Only an explicit 429 refuses (the toast uses `copyLimitMessage()` from `payments/copies.js`); unconfigured, offline, admin or a broken reply exports unchecked. `releaseCopies(token, used)` refunds an export that did not finish. `exportPDF()` resolves `true` only when the PDF is saved.
 - `handleCheckoutReturn()` — detects `?stripe_session=`, POSTs to `/api/verify`, stores JWT; call **before** restoring app state
 - `refreshSession()` — GETs `/api/me` to re-validate stored JWT; no-op if unconfigured
 - `openCustomerPortal()` — POSTs to `/api/portal`, redirects to Stripe billing portal

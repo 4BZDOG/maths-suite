@@ -9,7 +9,8 @@
 //   openCustomerPortal()  POST /api/portal   → portal URL → redirect
 //   refreshSession()      GET  /api/me        → re-validate token on app startup
 //   ensureIdentity()      POST /api/identity  → server-issued anonymous user token
-//   recordExport()        POST /api/export-count → server-side monthly export cap
+//   reserveCopies()       POST /api/copies/reserve → weekly and monthly copy allowance
+//   releaseCopies()       POST /api/copies/release → give back copies an export did not use
 //
 // STRIPE_CONFIG lives in payments/config.js.
 // Stripe secret keys are stored only in Cloudflare Worker secrets (never here).
@@ -17,6 +18,7 @@
 
 import { STRIPE_CONFIG, TIER } from './config.js';
 import { getSession, setSession } from './session.js';
+import { reserveOutcome } from './copies.js';
 
 const RETURN_PARAM = 'stripe_session';
 
@@ -239,31 +241,54 @@ export async function ensureIdentity() {
 }
 
 /**
- * Count one PDF export against the server-side monthly cap (free tier).
- * Best-effort: when the worker is unconfigured, unreachable, or errors, the
- * export is ALLOWED (the local client-side limits still apply). Only an explicit
- * 429 from the worker blocks.
+ * Reserve copies against this week's and this month's allowance before an export.
+ * Only an explicit 429 refuses the export. An unconfigured, unreachable or broken
+ * worker, and the admin tier, export without a check: a network problem never
+ * stops a teacher.
  *
- * @returns {Promise<{allowed:boolean, count:number|null, limit:number|null, resetsAt?:string, source:'server'|'offline'}>}
+ * @param {number} copies  the copies the export will hold
+ * @returns {Promise<{status:'ok'|'limit'|'unchecked', token:string|null, body:object|null}>}
+ *          `token` is the receipt to release if the export does not use its copies.
  */
-export async function recordExport() {
-    const offline = { allowed: true, count: null, limit: null, source: 'offline' };
-    if (!STRIPE_CONFIG.workerUrl) return offline;
-    if (getSession().tier === TIER.ADMIN) return offline;
+export async function reserveCopies(copies) {
+    const unchecked = { status: 'unchecked', token: null, body: null };
+    if (!STRIPE_CONFIG.workerUrl) return unchecked;
+    if (getSession().tier === TIER.ADMIN) return unchecked;
     try {
         const session = await ensureIdentity();
-        if (!session?.token) return offline;
-        const resp = await fetch(`${STRIPE_CONFIG.workerUrl}/api/export-count`, {
+        if (!session?.token) return unchecked;
+        const resp = await fetch(`${STRIPE_CONFIG.workerUrl}/api/copies/reserve`, {
             method:  'POST',
-            headers: { Authorization: `Bearer ${session.token}` },
+            headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ copies }),
         });
-        if (resp.status === 429 || resp.ok) {
-            const d = await resp.json();
-            return { allowed: resp.ok && d.allowed !== false, count: d.count ?? null, limit: d.limit ?? null, resetsAt: d.resetsAt, source: 'server' };
-        }
         if (resp.status === 401) setSession({ token: null, userId: null });  // stale token: re-issue next time
+        const body = await resp.json().catch(() => null);
+        return reserveOutcome(resp.status, body);
     } catch {
-        // Network failure — fall through to allow.
+        return unchecked;   // network failure: allow the export
     }
-    return offline;
+}
+
+/**
+ * Give back the copies of a receipt that the export did not use (for example,
+ * the export failed). The worker refunds each receipt once. Best-effort: if this
+ * fails, the teacher loses those copies and nothing else.
+ *
+ * @param {string|null} token  the receipt from reserveCopies()
+ * @param {number} used        copies the export actually produced
+ */
+export async function releaseCopies(token, used = 0) {
+    if (!token || !STRIPE_CONFIG.workerUrl) return;
+    try {
+        const session = await ensureIdentity();
+        if (!session?.token) return;
+        await fetch(`${STRIPE_CONFIG.workerUrl}/api/copies/release`, {
+            method:  'POST',
+            headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ token, used }),
+        });
+    } catch {
+        // Ignored: see the note above.
+    }
 }

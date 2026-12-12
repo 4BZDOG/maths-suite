@@ -30,11 +30,12 @@ import { setupSortableList } from './ui/pageOrder.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
-import { hasFeature, FEATURE, TIER, GROUPS, FREE_LIMITS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getBulkExportLimit, getCurrentTier, featureComparison } from './payments/access.js';
+import { hasFeature, FEATURE, TIER, GROUPS, FREE_LIMITS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, featureComparison, requestedExportCopies } from './payments/access.js';
+import { copyLimitMessage } from './payments/copies.js';
 import { proPlanOptions, isPlanConfigured } from './payments/plans.js';
 import { applyEntitlements, bindLockedClicks } from './ui/entitlementsUI.js';
 import { pruneExpiredSession } from './payments/session.js';
-import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, recordExport } from './payments/stripe.js';
+import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, reserveCopies, releaseCopies } from './payments/stripe.js';
 import {
     openAccessPanel, closeAccessPanel,
     applyGroupPreset, acpFeatureChange,
@@ -678,9 +679,8 @@ function renderExportPreview() {
     const selHard   = document.getElementById('sel-hard')?.checked   ?? true;
     const selKey    = document.getElementById('sel-key')?.checked    ?? true;
     const selBlank  = !!state.settings.opts?.blank;
-    const tierLimit = getBulkExportLimit();
     const requestedCopies = Math.max(1, parseInt(document.getElementById('bulkCount')?.value, 10) || 1);
-    const copies = Math.min(requestedCopies, tierLimit, FREE_LIMITS.BULK_EXPORT_MAX);
+    const copies = requestedExportCopies(requestedCopies);
     const wasClamped = copies < requestedCopies;
     const pages     = state.questionsPerSet || 1;
     const isPro     = hasFeature(FEATURE.TWO_PAGE_MODE);
@@ -1966,17 +1966,22 @@ window._puzzleApp = {
     openModal: (el) => openModal(el),
     closeModal,
     downloadConfig,
-    // Server-side monthly cap (best-effort: offline/unconfigured worker allows).
+    // Copies are reserved on the server before the PDF is built. A refusal stops
+    // the export and says when the allowance resets. A failed export, or one that
+    // never ran, gives its copies back.
     exportPDF: async (...args) => {
-        const r = await recordExport();
-        if (!r.allowed) {
-            showToast(`Monthly free export limit reached (${r.limit}). Upgrade to Pro for unlimited exports.`, 'warning');
-            return;
+        const copies = requestedExportCopies(document.getElementById('bulkCount')?.value);
+        const r = await reserveCopies(copies);
+        if (r.status === 'limit') {
+            showToast(copyLimitMessage(r.body), 'warning');
+            return false;
         }
         // Topics or options changed since the last "Regenerate": export what is
         // ticked now, not the stale preview (a PDF of unticked topics otherwise).
         if (_pendingTopicChange) generateAll();
-        return exportPDF(...args);
+        const done = await exportPDF(...args);
+        if (!done) await releaseCopies(r.token, 0);
+        return done;
     },
     closeSidebarOnNarrow,
     toggleDarkMode,
