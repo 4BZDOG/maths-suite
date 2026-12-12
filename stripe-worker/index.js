@@ -217,8 +217,8 @@ async function handleVerify(request, env) {
 
     // Prefer userId from metadata; fall back to generating one from customerId
     // so we always have a stable, non-empty identifier.
-    const userId = (session.metadata?.userId || session.subscription?.metadata?.userId)
-        || `stripe:${customerId}`;
+    const userId = await canonicalUserId(env,
+        (session.metadata?.userId || session.subscription?.metadata?.userId) || `stripe:${customerId}`);
 
     const tier = _tierFromSubscription(session.subscription);
     if (tier === 'free') {
@@ -264,11 +264,13 @@ async function handleMe(request, env) {
 
     // KV is the source of truth for current subscription status (updated by webhooks).
     // If KV has no record, trust the JWT rather than punishing the user for KV absence.
-    const record  = await kvGet(env.SUBSCRIPTIONS, `user:${payload.userId}`);
+    const userId  = await canonicalUserId(env, payload.userId);
+    const record  = await kvGet(env.SUBSCRIPTIONS, `user:${userId}`);
+    const account = await kvGet(env.SUBSCRIPTIONS, `account:${userId}`);
     const tier    = record?.tier ?? payload.tier;
 
     const expiresAt = payload.exp ? payload.exp * 1000 : null;
-    const body = { tier, userId: payload.userId, expiresAt };
+    const body = { tier, userId, expiresAt, email: account?.email ?? null };
 
     // Sliding session: a token close to expiry is swapped for a fresh one, so a
     // subscriber who opens the app at least once a month keeps Pro. The new token
@@ -278,10 +280,10 @@ async function handleMe(request, env) {
         // Whole seconds, because the JWT's exp claim is in seconds.
         const renewedExpiry = Math.floor((Date.now() + TOKEN_TTL_MS) / 1000) * 1000;
         body.token = await signJwt({
-            userId:     payload.userId,
+            userId,
             tier,
-            customerId: payload.customerId,
-            ...(payload.anon ? { anon: true } : {}),
+            customerId: payload.customerId ?? record?.customerId,
+            ...(payload.anon && userId.startsWith('anon:') ? { anon: true } : {}),
         }, renewedExpiry, env.JWT_SECRET);
         body.expiresAt = renewedExpiry;
     }
@@ -528,16 +530,102 @@ async function sha256Hex(str) {
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Verifies the Bearer token; returns its payload or null.
+// Verifies the Bearer token; returns its payload (userId resolved to the account) or null.
 async function authenticate(request, env) {
     const token = _extractBearer(request);
     if (!token || !env.JWT_SECRET) return null;
     try {
         const payload = await verifyJwt(token, env.JWT_SECRET);
-        return payload?.userId ? payload : null;
+        if (!payload?.userId) return null;
+        return { ...payload, userId: await canonicalUserId(env, payload.userId) };
     } catch {
         return null;   // malformed token
     }
+}
+
+// ---- Accounts ------------------------------------------------
+// A signed-in user has an account id, `acct:<uuid>`. Everything per user (tier,
+// Stripe customer, copy allowance) lives under that id. An anonymous browser id
+// that signs in becomes an alias for its account, so a token issued before
+// sign-in keeps working and resolves to the account.
+//   alias:{anonUserId}          → { to: accountId }
+//   account:{accountId}         → { email, providers[], createdAt }
+//   email:{email}               → { userId }
+//   ident:{provider}:{subject}  → { userId }
+
+async function canonicalUserId(env, userId) {
+    const alias = await kvGet(env.SUBSCRIPTIONS, `alias:${userId}`);
+    return typeof alias?.to === 'string' ? alias.to : userId;
+}
+
+/** A trimmed, lower-cased address, or null when it does not look like one. */
+function normaliseEmail(value) {
+    const email = String(value ?? '').trim().toLowerCase();
+    return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
+/**
+ * The account for an exact provider identity, or for a verified email, created
+ * if absent. The caller must have verified the email (a magic link, or a
+ * provider that confirms it).
+ */
+async function findOrCreateAccount(env, { email = null, provider = null, subject = null }) {
+    if (provider && subject) {
+        const hit = await kvGet(env.SUBSCRIPTIONS, `ident:${provider}:${subject}`);
+        if (hit?.userId) return hit.userId;
+    }
+    const byEmail = email ? await kvGet(env.SUBSCRIPTIONS, `email:${email}`) : null;
+    const userId  = byEmail?.userId ?? `acct:${crypto.randomUUID()}`;
+    const account = (await kvGet(env.SUBSCRIPTIONS, `account:${userId}`))
+        ?? { email: null, providers: [], createdAt: Date.now() };
+    if (email && !account.email) account.email = email;
+    if (provider && !account.providers.includes(provider)) account.providers.push(provider);
+    await kvPut(env.SUBSCRIPTIONS, `account:${userId}`, account);
+    if (email) await kvPut(env.SUBSCRIPTIONS, `email:${email}`, { userId });
+    if (provider && subject) await kvPut(env.SUBSCRIPTIONS, `ident:${provider}:${subject}`, { userId });
+    return userId;
+}
+
+/**
+ * Moves an anonymous browser's Pro subscription and this week's and month's copy
+ * counts onto the account, then aliases the anonymous id to it.
+ * Returns 'claimed', 'already', 'conflict' (both sides hold a subscription, so
+ * nothing moves) or 'none' (no anonymous id to claim).
+ */
+async function claimAnonymous(env, anonId, userId) {
+    if (!anonId || anonId === userId || !anonId.startsWith('anon:')) return 'none';
+    if (await kvGet(env.SUBSCRIPTIONS, `alias:${anonId}`)) return 'already';
+    const anon = await kvGet(env.SUBSCRIPTIONS, `user:${anonId}`);
+    const acct = await kvGet(env.SUBSCRIPTIONS, `user:${userId}`);
+    if (anon?.customerId && acct?.customerId && anon.customerId !== acct.customerId) return 'conflict';
+    if (anon?.customerId && !acct?.customerId) {
+        await kvPut(env.SUBSCRIPTIONS, `user:${userId}`, { customerId: anon.customerId, tier: anon.tier });
+        const sub = await kvGet(env.SUBSCRIPTIONS, `customer:${anon.customerId}`);
+        if (sub) await kvPut(env.SUBSCRIPTIONS, `customer:${anon.customerId}`, { ...sub, userId });
+    }
+    // Carry the higher of the two counts, so signing in does not reset the allowance.
+    const now  = new Date();
+    const from = _copyKeys(anonId, weekKey(now), sydneyMonthKey(now));
+    const to   = _copyKeys(userId, weekKey(now), sydneyMonthKey(now));
+    for (const w of COPY_WINDOWS) {
+        const a = (await kvGet(env.SUBSCRIPTIONS, from[w]))?.count ?? 0;
+        const b = (await kvGet(env.SUBSCRIPTIONS, to[w]))?.count ?? 0;
+        if (a > b) await kvPut(env.SUBSCRIPTIONS, to[w], { count: a }, { expirationTtl: COPY_COUNTER_TTL_S });
+    }
+    await kvPut(env.SUBSCRIPTIONS, `alias:${anonId}`, { to: userId });
+    return 'claimed';
+}
+
+/** A session token for a user id, with the tier and customer read from KV. */
+async function issueSession(env, userId, claim = 'none') {
+    const record  = await kvGet(env.SUBSCRIPTIONS, `user:${userId}`);
+    const account = await kvGet(env.SUBSCRIPTIONS, `account:${userId}`);
+    const tier      = record?.tier ?? TIER.FREE;
+    const expiresAt = Date.now() + TOKEN_TTL_MS;
+    const token = await signJwt(
+        { userId, tier, ...(record?.customerId ? { customerId: record.customerId } : {}) },
+        expiresAt, env.JWT_SECRET);
+    return { userId, tier, token, expiresAt, email: account?.email ?? null, claim };
 }
 
 // ---- POST /api/portal ---------------------------------------
@@ -549,9 +637,12 @@ async function handlePortal(request, env) {
     if (!token) return json({ error: 'Unauthorized' }, 401, env, request);
 
     const payload = await verifyJwt(token, env.JWT_SECRET);
-    if (!payload) return json({ error: 'Invalid or expired token' }, 401, env, request);
+    if (!payload?.userId) return json({ error: 'Invalid or expired token' }, 401, env, request);
 
-    if (!payload.customerId) {
+    const userId     = await canonicalUserId(env, payload.userId);
+    const record     = await kvGet(env.SUBSCRIPTIONS, `user:${userId}`);
+    const customerId = record?.customerId ?? payload.customerId;
+    if (!customerId) {
         return json({ error: 'No billing account linked to this session' }, 400, env, request);
     }
 
@@ -563,7 +654,7 @@ async function handlePortal(request, env) {
         : (env.APP_URL || '');
 
     const params = new URLSearchParams({
-        customer:   payload.customerId,
+        customer:   customerId,
         return_url: safeReturn,
     });
 
@@ -833,13 +924,12 @@ async function _upsertSubscription(env, sub) {
     const tier       = _tierFromSubscription(sub);
     const record     = (await kvGet(env.SUBSCRIPTIONS, `customer:${customerId}`)) ?? {};
     const updated    = { ...record, tier, subscriptionId: sub.id, status: sub.status, customerId };
+    const owner      = record.userId ? await canonicalUserId(env, record.userId) : null;
     await Promise.all([
         kvPut(env.SUBSCRIPTIONS, `customer:${customerId}`, updated),
-        record.userId
-            ? kvPut(env.SUBSCRIPTIONS, `user:${record.userId}`, { customerId, tier })
-            : Promise.resolve(),
+        owner ? kvPut(env.SUBSCRIPTIONS, `user:${owner}`, { customerId, tier }) : Promise.resolve(),
     ]);
 }
 
 // Exposed for unit tests (test/stripe-worker.test.mjs); Workers ignore extras.
-export { signJwt, verifyJwt, verifyWebhookSignature };
+export { signJwt, verifyJwt, verifyWebhookSignature, normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession };
