@@ -1,12 +1,13 @@
 // =============================================================
-// payments/config.js — Subscription tier definitions & feature flags
+// payments/config.js — Tiers, feature entitlements and billing config
 //
-// HOW TO WIRE UP A REAL BACKEND:
-//   1. Replace TIER_FREE / TIER_PRO with values fetched from your
-//      auth endpoint (e.g. JWT claims, Stripe subscription status).
-//   2. Call session.setSession({ tier, userId, token }) after login.
-//   3. All feature-gate logic already reads from access.js — no
-//      other files need changing.
+// WHAT IS PAID IS DECIDED IN ONE PLACE: FEATURE_MIN_TIER below. Each feature
+// names the lowest tier that unlocks it. Moving a feature between Free and Pro
+// is a one-line edit here. hasFeature(), the greyed controls and the plan list
+// all read from this map, so no other file needs to change.
+//
+// HOW TO WIRE UP A REAL BACKEND: see STRIPE_INTEGRATION.md. Billing state is
+// issued by the Cloudflare Worker (stripe-worker/). The browser only caches it.
 // =============================================================
 
 // ---- Tier identifiers ----------------------------------------
@@ -14,6 +15,13 @@ export const TIER = Object.freeze({
     FREE:  'free',
     PRO:   'pro',
     ADMIN: 'admin', // internal/testing — all features, no limits
+});
+
+// A higher rank includes everything a lower rank includes. Admin sits on top.
+export const TIER_RANK = Object.freeze({
+    [TIER.FREE]:  0,
+    [TIER.PRO]:   1,
+    [TIER.ADMIN]: 2,
 });
 
 // ---- Admin unlock key ----------------------------------------
@@ -25,7 +33,8 @@ export const ADMIN_KEY = 'maths-admin-2026';
 
 
 // ---- Feature keys --------------------------------------------
-// Add new feature keys here as the product grows.
+// Add new feature keys here as the product grows. Each one also needs an entry
+// in FEATURE_MIN_TIER and FEATURE_META (the tests fail if either is missing).
 export const FEATURE = Object.freeze({
     // PDF / Export
     BULK_EXPORT:        'bulk_export',       // export multiple copies at once
@@ -45,32 +54,41 @@ export const FEATURE = Object.freeze({
     TWO_PAGE_MODE:      'two_page_mode',     // 2 pages per difficulty (Pro; free=1 page)
 });
 
-// ---- Tier → feature map -------------------------------------
-// List every feature each tier INCLUDES.
-// When adding a new feature, decide here which tier unlocks it.
-export const TIER_FEATURES = Object.freeze({
-    [TIER.FREE]: new Set([
-        FEATURE.EXPORT_CONFIG,
-        FEATURE.IMPORT_CSV,
-        // Bulk export capped at FREE_LIMITS.BULK_EXPORT_MAX (enforced in pdfExport.js)
-        // AI generation disabled on free tier
-        // All topics available on free (generous free tier)
-        FEATURE.ALL_TOPICS,
-    ]),
-    [TIER.PRO]: new Set([
-        FEATURE.EXPORT_CONFIG,
-        FEATURE.IMPORT_CSV,
-        FEATURE.BULK_EXPORT,
-        FEATURE.UNLIMITED_EXPORTS,
-        FEATURE.REMOVE_WATERMARK,
-        FEATURE.ALL_TOPICS,
-        FEATURE.AI_GENERATION,
-        FEATURE.CUSTOM_FONT,
-        FEATURE.TWO_PAGE_MODE,
-    ]),
-    // Admin has every feature — used for internal testing only.
-    [TIER.ADMIN]: new Set(Object.values(FEATURE)),
+// ---- Entitlements: the lowest tier that unlocks each feature --
+// THE ONLY PLACE a feature's price point is set. To make a feature free, set it
+// to TIER.FREE; to charge for it, set it to TIER.PRO. Admin always has everything.
+export const FEATURE_MIN_TIER = Object.freeze({
+    [FEATURE.ALL_TOPICS]:        TIER.FREE,
+    [FEATURE.EXPORT_CONFIG]:     TIER.FREE,
+    [FEATURE.IMPORT_CSV]:        TIER.FREE,
+    [FEATURE.BULK_EXPORT]:       TIER.PRO,
+    [FEATURE.UNLIMITED_EXPORTS]: TIER.PRO,
+    [FEATURE.REMOVE_WATERMARK]:  TIER.PRO,
+    [FEATURE.AI_GENERATION]:     TIER.PRO,
+    [FEATURE.CUSTOM_FONT]:       TIER.PRO,
+    [FEATURE.TWO_PAGE_MODE]:     TIER.PRO,
 });
+
+/**
+ * Derive tier → Set-of-features from a feature → minimum-tier map.
+ * Pure, so tests can check what a change to the map would do.
+ * @param {Object<string,string>} minTierByFeature
+ * @returns {Readonly<Object<string,Set<string>>>}
+ */
+export function buildTierFeatures(minTierByFeature) {
+    const out = {};
+    for (const tier of Object.values(TIER)) {
+        out[tier] = new Set(
+            Object.entries(minTierByFeature)
+                .filter(([, minTier]) => TIER_RANK[tier] >= TIER_RANK[minTier])
+                .map(([key]) => key)
+        );
+    }
+    return Object.freeze(out);
+}
+
+// ---- Tier → feature map (derived; do not edit by hand) -------
+export const TIER_FEATURES = buildTierFeatures(FEATURE_MIN_TIER);
 
 // ---- Free-tier usage limits ---------------------------------
 // Hard limits enforced client-side; backend should also enforce.
@@ -82,14 +100,20 @@ export const FREE_LIMITS = Object.freeze({
     MONTHLY_EXPORTS: 10,     // max PDF exports per month (enforced server-side by stripe-worker /api/export-count)
 });
 
-// ---- Pricing display (for upgrade prompts) ------------------
+// ---- Pro pricing (display, AUD) ------------------------------
+// The labels below are what the app shows. The Stripe Price IDs in
+// STRIPE_CONFIG.prices must charge the same amounts in AUD. The amounts are
+// placeholders until David confirms them.
 export const PRICING = Object.freeze({
     [TIER.PRO]: {
-        label:      'Pro',
-        monthlyUSD: 9.99,
-        yearlyUSD:  79.99,
+        label:       'Pro',
+        currency:    'AUD',
         // Populated dynamically via initiateCheckout(); not a static href.
         checkoutUrl: null,
+        plans: Object.freeze({
+            monthly: Object.freeze({ interval: 'monthly', amount: 8,  priceLabel: 'A$8',  period: 'a month' }),
+            yearly:  Object.freeze({ interval: 'yearly',  amount: 49, priceLabel: 'A$49', period: 'a year'  }),
+        }),
     },
 });
 
@@ -111,7 +135,8 @@ export const STRIPE_CONFIG = Object.freeze({
     // e.g. 'https://maths-suite-payments.YOUR-SUBDOMAIN.workers.dev'
     workerUrl: '',
 
-    // REPLACE: Stripe Price IDs from your dashboard (Stripe Dashboard → Products)
+    // REPLACE: Stripe Price IDs from your dashboard (Stripe Dashboard → Products).
+    // Use AUD prices that match PRICING above.
     prices: {
         proMonthly: '', // e.g. 'price_1ABC...'
         proYearly:  '', // e.g. 'price_1XYZ...'
