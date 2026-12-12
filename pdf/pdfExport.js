@@ -10,7 +10,7 @@ import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from '
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
-import { clampBulkExportCount, FREE_LIMITS } from '../payments/access.js';
+import { requestedExportCopies, FREE_LIMITS } from '../payments/access.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
 import { formulaCardsFor } from '../core/formulaSheet.js';
@@ -1498,16 +1498,17 @@ export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT
 }
 
 export async function exportPDF() {
-    if (isExporting) return;
+    if (isExporting) return false;
 
     syncSettingsFromDOM();
 
     const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
     if (activeTopics.length === 0) {
         showToast('Select at least one topic to export.', 'error');
-        return;
+        return false;
     }
 
+    let exported = false;   // true once the PDF is saved; the caller gives back unused copies otherwise
     isExporting = true;
     const exportBtn = document.getElementById('export-btn-main');
     const exportBtnOrigHTML = exportBtn ? exportBtn.innerHTML : '';
@@ -1526,7 +1527,7 @@ export async function exportPDF() {
         showToast('Select at least one page.', 'error');
         isExporting = false;
         if (exportBtn) { exportBtn.disabled = false; exportBtn.innerHTML = exportBtnOrigHTML; }
-        return;
+        return false;
     }
 
     const diffInPDF = ['easy', 'medium', 'hard'].filter(p => selectedPages.includes(p));
@@ -1546,7 +1547,7 @@ export async function exportPDF() {
         const el = document.getElementById('bulkCount');
         const raw = el ? Math.max(1, parseInt(el.value, 10) || 1) : 1;
         const ceiling = Math.min(raw, FREE_LIMITS.BULK_EXPORT_MAX);
-        const clamped = clampBulkExportCount(ceiling);
+        const clamped = requestedExportCopies(raw);
         if (clamped < raw) {
             const msg = clamped < ceiling
                 ? `Bulk export limited to ${clamped} on the free plan.`
@@ -1631,6 +1632,7 @@ export async function exportPDF() {
         const copyMsg = count === 1 ? '1 copy' : `${count} copies`;
         const pageMsg = totalPages === 1 ? '1 page' : `${totalPages} pages`;
         showToast(`Exported ${copyMsg} · ${pageMsg}`, 'success');
+        exported = true;
 
     } catch (e) {
         console.error(e);
@@ -1644,4 +1646,5 @@ export async function exportPDF() {
         }
         if (L) { L.style.opacity = '0'; setTimeout(() => L.style.display = 'none', 300); }
     }
+    return exported;
 }

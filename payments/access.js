@@ -170,6 +170,18 @@ export function copyAllowanceFor(tier) {
 }
 
 /**
+ * How many copies an export holds for a requested count: at least 1, at most the
+ * per-export cap and the tier's bulk limit. The PDF and the reservation both use
+ * this, so they always agree on the number.
+ * @param {number|string|undefined} raw  the bulk-count field's value
+ * @returns {number}
+ */
+export function requestedExportCopies(raw) {
+    const n = Math.max(1, parseInt(raw, 10) || 1);
+    return Math.min(n, FREE_LIMITS.BULK_EXPORT_MAX, getBulkExportLimit());
+}
+
+/**
  * Clamps a requested bulk-export count to the tier limit.
  * @param {number} requested
  * @returns {number}

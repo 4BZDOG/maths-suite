@@ -69,6 +69,7 @@ When porting, change these and only these:
 
 - [ ] **Tier names** — `payments/config.js` → `TIER`, `TIER_FEATURES`, `GROUPS`
 - [ ] **Feature keys** — `payments/config.js` → `FEATURE` enum
+- [ ] **Copy allowances** — `payments/config.js` → `COPY_ALLOWANCE` (per tier, weekly and monthly)
 - [ ] **Free-tier limits** — `payments/config.js` → `FREE_LIMITS`
 - [ ] **localStorage key** — `payments/session.js` → `STORAGE_KEY`
 - [ ] **Stripe config** — `payments/config.js` → `STRIPE_CONFIG.publishableKey`,
@@ -122,11 +123,13 @@ the KV record keyed by the user/customer ID inside the JWT.
   user token; `/api/checkout` takes the user id from the verified token and
   rejects (403) a mismatching client-supplied `userId`. Never trust a
   client-sent user id for billing.
-- **Server-side usage limits** — `POST /api/export-count` keeps a KV counter
-  per verified user + UTC month and returns 429 over `FREE_MONTHLY_EXPORTS`.
-  It is a soft cap (KV is not atomic; ids are IP-rate-limited when minted).
-  The client calls it best-effort and falls back gracefully when the worker
-  is unconfigured or offline.
+- **Copy allowances** — `POST /api/copies/reserve` debits a verified user's
+  weekly and monthly copy allowance (`COPY_ALLOWANCE` in `payments/config.js`,
+  Sydney calendar weeks and months) and returns a receipt; 429 over either.
+  `POST /api/copies/release` refunds unused copies once. It is a soft cap (KV
+  is not atomic; ids are IP-rate-limited when minted). The client reserves
+  before each export and falls back gracefully when the worker is unconfigured
+  or offline.
 - **Idempotency** — `verified:{sessionId}` KV entry with 24 h TTL prevents
   a double-issued JWT if the user reloads `?stripe_session=…`.
 - **Cleared sessions** — strip `?stripe_session=` from the URL on first
