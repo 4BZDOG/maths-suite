@@ -205,3 +205,42 @@ test('webhook route: bad signature -> 400, good signature -> 200', async () => {
         method: 'POST', headers: { 'stripe-signature': `t=${t},v1=${await sign(payload, env.STRIPE_WEBHOOK_SECRET, t)}` }, body: payload }), env);
     assert.equal(ok.status, 200);
 });
+
+// ---- /api/me token renewal (sliding session) ----------------
+// Bug this guards: the 30-day token was never renewed, so a subscriber who
+// came back after a month lost Pro without cancelling anything.
+const DAY = 24 * 60 * 60 * 1000;
+
+test('me: renews a token that is close to expiry, keeping customer and tier', async () => {
+    const env = mkEnv();
+    await env.SUBSCRIPTIONS.put('user:user_pro', JSON.stringify({ customerId: 'cus_1', tier: 'pro' }));
+    const nearlyExpired = Date.now() + 3 * DAY;
+    const token = await signJwt({ userId: 'user_pro', tier: 'pro', customerId: 'cus_1' }, nearlyExpired, env.JWT_SECRET);
+    const r = await call(env, 'GET', '/api/me', { token });
+    assert.equal(r.status, 200);
+    const body = await r.json();
+    assert.equal(body.tier, 'pro');
+    assert.ok(body.token, 'a renewed token is returned');
+    const claims = await verifyJwt(body.token, env.JWT_SECRET);
+    assert.equal(claims.userId, 'user_pro');
+    assert.equal(claims.customerId, 'cus_1', 'the Stripe customer survives renewal, so the portal still works');
+    assert.ok(claims.exp * 1000 > Date.now() + 25 * DAY, 'renewed for about 30 days');
+    assert.equal(body.expiresAt, claims.exp * 1000);
+});
+
+test('me: a renewed token carries the current KV tier, so a cancelled subscriber renews as free', async () => {
+    const env = mkEnv();
+    await env.SUBSCRIPTIONS.put('user:user_gone', JSON.stringify({ customerId: 'cus_2', tier: 'free' }));
+    const token = await signJwt({ userId: 'user_gone', tier: 'pro', customerId: 'cus_2' }, Date.now() + 2 * DAY, env.JWT_SECRET);
+    const body = await (await call(env, 'GET', '/api/me', { token })).json();
+    assert.equal(body.tier, 'free');
+    assert.equal((await verifyJwt(body.token, env.JWT_SECRET)).tier, 'free');
+});
+
+test('me: does not renew a token with plenty of time left', async () => {
+    const env = mkEnv();
+    const token = await signJwt({ userId: 'user_fresh', tier: 'pro', customerId: 'cus_3' }, Date.now() + 25 * DAY, env.JWT_SECRET);
+    const body = await (await call(env, 'GET', '/api/me', { token })).json();
+    assert.equal(body.token, undefined, 'no new token when the current one is still fresh');
+    assert.equal(body.tier, 'pro');
+});

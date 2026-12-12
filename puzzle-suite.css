@@ -4410,6 +4410,28 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     transition: opacity .15s;
 }
 .upsell-strip .upsell-btn:hover { opacity: .88; }
+.upsell-strip .upsell-btn:disabled { cursor: default; opacity: 1; }
+/* Outline button: a secondary action, and the "coming soon" state. Text is
+   the muted token, which meets 4.5:1 on the strip in both themes. */
+.upsell-strip .upsell-btn--secondary,
+.upsell-strip .upsell-btn:disabled {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border-control);
+}
+.upsell-strip .upsell-list {
+    margin: 2px 0 0;
+    padding-left: 16px;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+.upsell-strip .upsell-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
 
 /* Admin mode banner */
 .admin-mode-banner {

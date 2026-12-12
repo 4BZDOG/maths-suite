@@ -30,9 +30,10 @@ import { setupSortableList } from './ui/pageOrder.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
-import { hasFeature, FEATURE, PRICING, TIER, GROUPS, FREE_LIMITS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getBulkExportLimit } from './payments/access.js';
+import { hasFeature, FEATURE, TIER, GROUPS, FREE_LIMITS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getBulkExportLimit, getCurrentTier, featureComparison } from './payments/access.js';
+import { proPlanOptions, isPlanConfigured } from './payments/plans.js';
 import { pruneExpiredSession } from './payments/session.js';
-import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, isStripeConfigured, refreshSession, recordExport } from './payments/stripe.js';
+import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, recordExport } from './payments/stripe.js';
 import {
     openAccessPanel, closeAccessPanel,
     applyGroupPreset, acpFeatureChange,
@@ -436,9 +437,9 @@ function renderTierUI() {
         }
     }
 
-    // Upsell strip — shown only on free tier, never when admin mode is active
-    const strip = document.getElementById('upsell-strip');
-    if (strip) strip.style.display = (isPro || adminOn) ? 'none' : '';
+    // Plan card: Pro features and purchase options for free users, the plan and
+    // billing link for Pro users; hidden in admin mode.
+    renderPlanStrip(getCurrentTier(), adminOn);
 
     // Bulk export tier note
     const bulkNote = document.getElementById('bulk-tier-note');
@@ -501,29 +502,103 @@ function openAccessPanelUI() {
     openAccessPanel(() => renderTierUI());
 }
 
+/** Build a plan-card button with its label and click handler. */
+function _planButton(label, className, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = className;
+    btn.textContent = label;
+    if (onClick) btn.addEventListener('click', () => onClick(btn));
+    return btn;
+}
+
 /**
- * Called by the "Upgrade to Pro" button in the upsell strip.
- * If Stripe is configured, starts the checkout flow.
- * Otherwise falls back to the static checkout URL (if set) or shows a toast.
+ * Fill the plan card (#upsell-strip). Free users get the Pro feature list and
+ * one purchase button per plan; a plan that cannot be bought yet is shown as
+ * "coming soon". Pro users get their plan and a billing-portal button.
+ * Admins see no plan card. Text comes from config and is set with textContent.
+ * @param {string}  tier
+ * @param {boolean} adminOn
  */
-async function _handleUpgradeClick(btn) {
-    if (isStripeConfigured()) {
-        const label = btn.textContent;
-        btn.disabled    = true;
-        btn.textContent = 'Loading…';
-        try {
-            await initiateCheckout('pro', 'monthly');
-        } catch (_e) {
-            showToast('Could not start checkout. Please try again.', 'error');
-            btn.disabled    = false;
-            btn.textContent = label;
-        }
+function renderPlanStrip(tier, adminOn) {
+    const strip = document.getElementById('upsell-strip');
+    if (!strip) return;
+    if (adminOn) { strip.style.display = 'none'; return; }
+    strip.style.display = '';
+
+    const titleEl   = document.getElementById('upsell-title');
+    const bodyEl    = document.getElementById('upsell-body');
+    const listEl    = document.getElementById('upsell-list');
+    const actionsEl = document.getElementById('upsell-actions');
+    if (!titleEl || !bodyEl || !listEl || !actionsEl) return;
+
+    const isPro = tier === TIER.PRO;
+    titleEl.textContent = isPro ? 'Your Pro plan' : 'Upgrade to Pro';
+    bodyEl.textContent  = isPro
+        ? 'Thanks for subscribing. Change your plan, payment method or cancel in the billing portal.'
+        : 'Pro adds the features below. Free keeps every worksheet and answer key.';
+
+    listEl.replaceChildren();
+    actionsEl.replaceChildren();
+    if (isPro) {
+        actionsEl.append(_planButton('Manage billing', 'upsell-btn upsell-btn--secondary', _handleManageBilling));
         return;
     }
-    // Fallback: static Stripe Payment Link (set PRICING[TIER.PRO].checkoutUrl in config.js)
-    const url = PRICING?.[TIER.PRO]?.checkoutUrl;
-    if (url) { window.open(url, '_blank', 'noopener'); return; }
-    showToast('Payment not yet configured — check back soon!', 'info');
+    for (const row of featureComparison()) {
+        if (row.minTier === TIER.FREE) continue;
+        const li = document.createElement('li');
+        li.textContent = row.label;
+        listEl.append(li);
+    }
+    for (const opt of proPlanOptions()) {
+        const price = `${opt.priceLabel} ${opt.period}`;
+        if (opt.configured) {
+            actionsEl.append(_planButton(`Subscribe ${price}`, 'upsell-btn',
+                btn => _handleUpgradeClick(btn, opt.interval)));
+        } else {
+            const btn = _planButton(`${price} (coming soon)`, 'upsell-btn', null);
+            btn.disabled = true;
+            btn.title = 'Pro is not available yet.';
+            actionsEl.append(btn);
+        }
+    }
+}
+
+/**
+ * Start Stripe Checkout for a Pro plan. Shows "coming soon" when that plan
+ * has no Price ID or worker yet.
+ * @param {HTMLButtonElement} btn
+ * @param {'monthly'|'yearly'} [interval='monthly']
+ */
+async function _handleUpgradeClick(btn, interval = 'monthly') {
+    if (!isPlanConfigured(interval)) {
+        showToast('Pro is not available yet. Check back soon.', 'info');
+        return;
+    }
+    const label = btn.textContent;
+    btn.disabled    = true;
+    btn.textContent = 'Opening checkout…';
+    try {
+        await initiateCheckout(TIER.PRO, interval);
+    } catch (_e) {
+        showToast('Could not start checkout. Please try again.', 'error');
+        btn.disabled    = false;
+        btn.textContent = label;
+    }
+}
+
+/** Open the Stripe billing portal for a Pro subscriber (cancel, card, plan). */
+async function _handleManageBilling(btn) {
+    const label = btn.textContent;
+    btn.disabled    = true;
+    btn.textContent = 'Opening billing…';
+    try {
+        await openCustomerPortal();
+    } catch (_e) {
+        showToast('Could not open billing. Please try again.', 'error');
+        btn.disabled    = false;
+        btn.textContent = label;
+    }
 }
 
 function _setExportEnabled(enabled, reason) {
@@ -1959,6 +2034,7 @@ window._puzzleApp = {
     initiateCheckout,
     openCustomerPortal,
     _handleUpgradeClick,
+    _handleManageBilling,
     setAllFormulaHints,
     applyFormulaPreset,
     toggleFormulaHintColumn,
