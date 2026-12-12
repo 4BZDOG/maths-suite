@@ -217,7 +217,7 @@ async function handleVerify(request, env) {
     }
 
     // Issue a signed JWT (30-day expiry).
-    const expiresAt = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    const expiresAt = Date.now() + TOKEN_TTL_MS;
     const token     = await signJwt({ userId, tier, customerId }, expiresAt, env.JWT_SECRET);
 
     // Persist subscription and idempotency records in parallel.
@@ -258,7 +258,24 @@ async function handleMe(request, env) {
     const tier    = record?.tier ?? payload.tier;
 
     const expiresAt = payload.exp ? payload.exp * 1000 : null;
-    return json({ tier, userId: payload.userId, expiresAt }, 200, env, request);
+    const body = { tier, userId: payload.userId, expiresAt };
+
+    // Sliding session: a token close to expiry is swapped for a fresh one, so a
+    // subscriber who opens the app at least once a month keeps Pro. The new token
+    // keeps the Stripe customer id (the billing portal needs it) and takes the
+    // current tier from KV, so a cancelled subscriber renews as free.
+    if (expiresAt != null && expiresAt - Date.now() < TOKEN_RENEW_WITHIN_MS) {
+        // Whole seconds, because the JWT's exp claim is in seconds.
+        const renewedExpiry = Math.floor((Date.now() + TOKEN_TTL_MS) / 1000) * 1000;
+        body.token = await signJwt({
+            userId:     payload.userId,
+            tier,
+            customerId: payload.customerId,
+            ...(payload.anon ? { anon: true } : {}),
+        }, renewedExpiry, env.JWT_SECRET);
+        body.expiresAt = renewedExpiry;
+    }
+    return json(body, 200, env, request);
 }
 
 // ---- POST /api/identity -------------------------------------
@@ -269,6 +286,11 @@ async function handleMe(request, env) {
 // Returns: { userId, tier, token, expiresAt }
 
 const IDENTITY_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+
+// Paid sessions last 30 days. /api/me renews a token once it has under 7 days
+// left, so an active subscriber is never signed out by the clock.
+const TOKEN_TTL_MS          = 30 * 24 * 60 * 60 * 1000;
+const TOKEN_RENEW_WITHIN_MS =  7 * 24 * 60 * 60 * 1000;
 
 async function handleIdentity(request, env) {
     const existing = await authenticate(request, env);

@@ -519,11 +519,13 @@
                     <div id="export-preview-body">Generate questions to see export details.</div>
                 </div>
 
-                <!-- Upsell strip: visible for free-tier users -->
+                <!-- Plan card: free users see Pro and the purchase options; Pro users see
+                     their plan. Filled by renderPlanStrip() in main.js; hidden for admin. -->
                 <div id="upsell-strip" class="upsell-strip" style="display:none;">
-                    <div class="upsell-title"><i class="fas fa-star" style="color:#8b5cf6; margin-right:5px;"></i>Upgrade to Pro</div>
-                    <div class="upsell-body">Unlock unlimited bulk export, 2-page difficulty sets, watermark removal, custom fonts, and AI question generation.</div>
-                    <button class="upsell-btn" id="upsell-cta-btn" onclick="_handleUpgradeClick(this)">Upgrade to Pro →</button>
+                    <div class="upsell-title"><i class="fas fa-star" style="color:#8b5cf6; margin-right:5px;"></i><span id="upsell-title">Upgrade to Pro</span></div>
+                    <div class="upsell-body" id="upsell-body"></div>
+                    <ul class="upsell-list" id="upsell-list"></ul>
+                    <div class="upsell-actions" id="upsell-actions"></div>
                 </div>
 
                 <!-- Admin mode banner: visible only when admin tier is active -->

@@ -192,6 +192,8 @@ export async function refreshSession() {
                 tier:      data.tier,
                 userId:    data.userId ?? session.userId,
                 expiresAt: data.expiresAt ?? null,
+                // The worker renews a token that is close to expiry (sliding session).
+                ...(data.token ? { token: data.token } : {}),
             });
         }
     } catch {
