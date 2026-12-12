@@ -57,3 +57,27 @@ export function reserveOutcome(status, body) {
     if (status >= 200 && status < 300 && body) return { status: 'ok', token: body.token ?? null, body };
     return { status: 'unchecked', token: null, body: null };
 }
+
+/**
+ * A plan's allowance in words: "60 copies a week and 200 a month". Admin is uncapped.
+ * @param {string} tier
+ * @returns {string}
+ */
+export function allowanceSummary(tier) {
+    const a = COPY_ALLOWANCE[tier] ?? null;
+    return a ? `${a.week} copies a week and ${a.month} a month` : 'No copy limit';
+}
+
+/**
+ * The line under the copies input: what is left this week and month when the worker
+ * answered, otherwise the plan's allowance from the config.
+ * @param {{tier:string, status:object|null}} args  status is GET /api/copies, or null
+ * @returns {string}
+ */
+export function copyStatusText({ tier, status }) {
+    if (status?.remaining) {
+        return `Copies left: ${status.remaining.week} this week and ${status.remaining.month} this month. `
+            + `The weekly allowance resets on ${formatResetDate(status.resetsOn.week)}.`;
+    }
+    return `Your plan allows ${allowanceSummary(tier)}.`;
+}

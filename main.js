@@ -30,12 +30,12 @@ import { setupSortableList } from './ui/pageOrder.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
-import { hasFeature, FEATURE, TIER, GROUPS, FREE_LIMITS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, featureComparison, requestedExportCopies } from './payments/access.js';
-import { copyLimitMessage } from './payments/copies.js';
+import { hasFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, featureComparison, requestedExportCopies } from './payments/access.js';
+import { copyLimitMessage, copyStatusText, allowanceSummary } from './payments/copies.js';
 import { proPlanOptions, isPlanConfigured } from './payments/plans.js';
 import { applyEntitlements, bindLockedClicks } from './ui/entitlementsUI.js';
 import { pruneExpiredSession } from './payments/session.js';
-import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, reserveCopies, releaseCopies } from './payments/stripe.js';
+import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, reserveCopies, releaseCopies, getCopyStatus } from './payments/stripe.js';
 import {
     openAccessPanel, closeAccessPanel,
     applyGroupPreset, acpFeatureChange,
@@ -439,12 +439,8 @@ function renderTierUI() {
     // billing link for Pro users; hidden in admin mode.
     renderPlanStrip(getCurrentTier(), adminOn);
 
-    // Bulk export tier note: the free limit comes from FREE_LIMITS, not from the markup.
-    const bulkNote = document.getElementById('bulk-tier-note');
-    if (bulkNote) {
-        bulkNote.textContent = `Free plan: bulk export up to ${FREE_LIMITS.BULK_EXPORT_MAX} unique copies.`;
-        bulkNote.style.display = (isPro || adminOn) ? 'none' : '';
-    }
+    // Copies left under the copies input (or the plan's allowance when the worker is not reachable).
+    renderCopyStatus();
 
 
     renderExportPreview();
@@ -510,6 +506,17 @@ function _planButton(label, className, onClick) {
  * @param {string}  tier
  * @param {boolean} adminOn
  */
+// The line under the copies input: copies left this week and month when the worker
+// answers, otherwise the plan's allowance from the config. Hidden in admin mode.
+async function renderCopyStatus() {
+    const el = document.getElementById('bulk-tier-note');
+    if (!el) return;
+    const tier = getCurrentTier();
+    if (tier === TIER.ADMIN) { el.style.display = 'none'; return; }
+    el.textContent = copyStatusText({ tier, status: await getCopyStatus() });
+    el.style.display = '';
+}
+
 function renderPlanStrip(tier, adminOn) {
     const strip = document.getElementById('upsell-strip');
     if (!strip) return;
@@ -525,11 +532,16 @@ function renderPlanStrip(tier, adminOn) {
     const isPro = tier === TIER.PRO;
     titleEl.textContent = isPro ? 'Your Pro plan' : 'Upgrade to Pro';
     bodyEl.textContent  = isPro
-        ? 'Thanks for subscribing. Change your plan, payment method or cancel in the billing portal.'
+        ? `Thanks for subscribing. Your plan allows ${allowanceSummary(TIER.PRO)}. Change your plan, payment method or cancel in the billing portal.`
         : 'Pro adds the features below. Free keeps every worksheet and answer key.';
 
     listEl.replaceChildren();
     actionsEl.replaceChildren();
+    if (!isPro) {
+        const copies = document.createElement('li');
+        copies.textContent = `${allowanceSummary(TIER.PRO)}. Free allows ${allowanceSummary(TIER.FREE)}.`;
+        listEl.append(copies);
+    }
     if (isPro) {
         actionsEl.append(_planButton('Manage billing', 'upsell-btn upsell-btn--secondary', _handleManageBilling));
         return;
@@ -1981,6 +1993,7 @@ window._puzzleApp = {
         if (_pendingTopicChange) generateAll();
         const done = await exportPDF(...args);
         if (!done) await releaseCopies(r.token, 0);
+        renderCopyStatus();
         return done;
     },
     closeSidebarOnNarrow,

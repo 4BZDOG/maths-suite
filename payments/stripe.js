@@ -271,6 +271,28 @@ export async function reserveCopies(copies) {
 }
 
 /**
+ * This week's and month's copy usage from the worker. Reads only an identity the
+ * browser already holds, so looking at the page never mints one. Returns null when
+ * the worker is unconfigured, offline or uncapped, or there is no identity yet.
+ * @returns {Promise<object|null>}
+ */
+export async function getCopyStatus() {
+    if (!STRIPE_CONFIG.workerUrl) return null;
+    const token = getSession().token;
+    if (!token || getSession().tier === TIER.ADMIN) return null;
+    try {
+        const resp = await fetch(`${STRIPE_CONFIG.workerUrl}/api/copies`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!resp.ok) return null;
+        const body = await resp.json();
+        return body?.unlimited ? null : body;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Give back the copies of a receipt that the export did not use (for example,
  * the export failed). The worker refunds each receipt once. Best-effort: if this
  * fails, the teacher loses those copies and nothing else.

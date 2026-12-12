@@ -5,7 +5,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { TIER, FREE_LIMITS } from '../payments/config.js';
-import { formatResetDate, copyLimitMessage, reserveOutcome } from '../payments/copies.js';
+import { formatResetDate, copyLimitMessage, reserveOutcome, allowanceSummary, copyStatusText } from '../payments/copies.js';
 import { requestedExportCopies } from '../payments/access.js';
 
 const SESSION_KEY = 'puzzleSuiteSession_v1';
@@ -84,4 +84,22 @@ test('requestedExportCopies: at least 1, at most the per-export cap, for every t
     }
     setTier(TIER.PRO);
     assert.equal(requestedExportCopies(999), FREE_LIMITS.BULK_EXPORT_MAX);
+});
+
+test('allowanceSummary: each plan in words, admin uncapped', () => {
+    assert.equal(allowanceSummary(TIER.PRO), '60 copies a week and 200 a month');
+    assert.equal(allowanceSummary(TIER.FREE), '5 copies a week and 10 a month');
+    assert.equal(allowanceSummary(TIER.ADMIN), 'No copy limit');
+});
+
+test('copyStatusText: live numbers and the weekly reset when the worker answered', () => {
+    const text = copyStatusText({ tier: TIER.FREE, status: {
+        remaining: { week: 4, month: 9 }, resetsOn: { week: '2026-12-14', month: '2027-01-01' },
+    } });
+    assert.equal(text, 'Copies left: 4 this week and 9 this month. The weekly allowance resets on Monday 14 December.');
+});
+
+test('copyStatusText: falls back to the plan allowance when there is no status', () => {
+    assert.equal(copyStatusText({ tier: TIER.FREE, status: null }), 'Your plan allows 5 copies a week and 10 a month.');
+    assert.equal(copyStatusText({ tier: TIER.PRO, status: null }), 'Your plan allows 60 copies a week and 200 a month.');
 });
