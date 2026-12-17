@@ -217,8 +217,8 @@ test('Equations complete-square: every form is algebraically correct', () => {
 
 // ---------- Equations: quadratic formula ---------------------------
 test('Equations quad-formula: roots, discriminant and rounding are right for every variant', () => {
-    const seen = { easy: 0, surd: 0, dp: 0, disc: 0, rearr: 0, none: 0 };
-    for (const item of collect('Equations', 'quad-formula', DIFFS, 150)) {
+    const seen = { easy: 0, surd: 0, dp: 0, disc: 0, rearr: 0, none: 0, coeffs: 0, oneRoot: 0 };
+    for (const item of collect('Equations', 'quad-formula', DIFFS, 300)) {
         const { diff, q } = item;
         const sp = spans(q.clue)[0];
         const [L, R = '0'] = sp.split(' = ');
@@ -233,6 +233,25 @@ test('Equations quad-formula: roots, discriminant and rounding are right for eve
             seen.disc++;
         } else if (q.answer === 'no real solutions') {
             assert.ok(disc < 0, tag(item)); assert.equal(diff, 'Hard'); seen.none++;
+        } else if (/^a=/.test(q.answer)) {
+            // Easy: name a, b and c (signs kept) for the equation in the first span
+            const m = q.answer.match(/^a=(-?\d+),b=(-?\d+),c=(-?\d+)$/);
+            assert.ok(m, tag(item));
+            assert.deepEqual([+m[1], +m[2], +m[3]], [a, b, c], tag(item));
+            assert.equal(diff, 'Easy', tag(item));
+            seen.coeffs++;
+        } else if (/^x=-?\d+$/.test(q.answer)) {
+            // Easy: one root given (or the larger / smaller asked for); the answer is a root
+            const r = +q.answer.slice(2);
+            assert.equal(diff, 'Easy', tag(item));
+            assert.equal(a, 1, tag(item));
+            assert.ok(close(f(r), 0, 1e-9), tag(item));
+            const exp = [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)];
+            const given = q.clue.match(/is \$x = (-?\d+)\$|has \$x = (-?\d+)\$/);
+            if (given) assert.ok(+(given[1] ?? given[2]) !== r && close(f(+(given[1] ?? given[2])), 0, 1e-9), `other root: ${tag(item)}`);
+            else if (/larger/.test(q.clue)) assert.equal(r, Math.max(...exp), tag(item));
+            else { assert.ok(/smaller/.test(q.clue), tag(item)); assert.equal(r, Math.min(...exp), tag(item)); }
+            seen.oneRoot++;
         } else if (/^x=/.test(q.answer)) {
             const got = q.answer.slice(2).split(',');
             const exp = [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)].sort((x, y) => x - y);
