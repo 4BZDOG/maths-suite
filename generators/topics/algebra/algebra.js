@@ -1037,6 +1037,10 @@ function _plainExpr(s) {
 // with coefficients. Hard: factorise with them, or evaluate a square / product
 // mentally (51², 49 × 51). Answers are built from the identity, so they are
 // correct by construction.
+// Coefficient pairs 1–6 with no common factor, for factorising with an identity.
+const COPRIME_PAIRS = [];
+for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (gcd(a, b) === 1) COPRIME_PAIRS.push([a, b]);
+
 function _genSpecialProducts(rng, diff) {
     const expandVerb = rc(rng, EXPAND_VERBS) + ':';
     const factVerb = rc(rng, FACTORISE_VERBS) + ':';
@@ -1075,8 +1079,9 @@ function _genSpecialProducts(rng, diff) {
     if (rng() < 0.5) {
         const f = ri(rng, 0, 2);
         if (f === 0) {
-            // difference of two squares: 9x² − 25y² = (3x + 5y)(3x − 5y)
-            const p = ri(rng, 1, 6), q = ri(rng, 1, 6);
+            // difference of two squares: 9x² − 25y² = (3x + 5y)(3x − 5y). p and q
+            // share no factor, so the brackets are fully factorised (not 36p² − 36q²).
+            const [p, q] = rc(rng, COPRIME_PAIRS);
             const P = term(p, u), Q = term(q, w);
             return { clue: `${factVerb}\n$${term(p * p, `${u}^2`)} - ${term(q * q, `${w}^2`)}$`,
                 answer: `(${P}+${Q})(${P}-${Q})`, answerDisplay: `$(${P} + ${Q})(${P} - ${Q})$`,
@@ -1089,8 +1094,8 @@ function _genSpecialProducts(rng, diff) {
                 answer: `(${u}+${a})²`, answerDisplay: `$(${u} + ${a})^2$`,
                 worked: `$${a} + ${a} = ${2 * a}$ and $${a} \\times ${a} = ${a * a}$, so $(${u} + ${a})^2$` };
         }
-        // 4x² − 12xy + 9y² = (2x − 3y)²
-        const p = ri(rng, 2, 5), q = ri(rng, 2, 5);
+        // 4x² − 12xy + 9y² = (2x − 3y)², again with p and q sharing no factor
+        const [p, q] = rc(rng, COPRIME_PAIRS.filter(([a, b]) => a >= 2 && a <= 5 && b >= 2 && b <= 5));
         return { clue: `${factVerb}\n$${p * p}${u}^2 - ${2 * p * q}${u}${w} + ${q * q}${w}^2$`,
             answer: `(${p}${u}-${q}${w})²`, answerDisplay: `$(${p}${u} - ${q}${w})^2$`,
             worked: `$${p}${u}$ and $${q}${w}$ are the roots of the square: $(${p}${u} - ${q}${w})^2$` };

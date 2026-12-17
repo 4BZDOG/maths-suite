@@ -233,6 +233,12 @@ test('special-products: clue and answer agree for random values of the pronumera
                         `${diff}: "${q.clue}" → ${q.answerDisplay} at ${JSON.stringify(env)}`);
                 }
             }
+            // a factorised answer is fully factorised: no bracket keeps a common factor
+            for (const [, inner] of q.answerDisplay.matchAll(/\(([^()]+)\)/g)) {
+                const cs = [...inner.matchAll(/(?:^|[+-] )(\d*)[a-z]/g)].map(m => (m[1] === '' ? 1 : +m[1]));
+                const g = cs.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; }, 0);
+                assert.ok(cs.length < 2 || g === 1, `${diff}: bracket (${inner}) has a common factor in "${q.clue}"`);
+            }
             checked++;
         }
         assert.ok(checked > 100, `${diff}: only ${checked} special-products questions checked`);
