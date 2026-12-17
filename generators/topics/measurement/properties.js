@@ -7,6 +7,7 @@
 
 import { fixedHU, rc, ri } from '../../genUtils.js';
 import { genGeometry } from './geometryEngine.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ---- Similar figures, Hard (Core, MA5-GEO-C-01): scale factors only, never area or volume ----
 //   Four routines, each a different kind of problem from Medium (find a side from two matching sides):
@@ -407,6 +408,10 @@ function _genCircleGeometry(rng, diff) {
 }
 
 function genPropsOfFigures(rng, diff, allowedOps) {
+    return retry(() => genPropsOfFiguresOnce(rng, diff, allowedOps), 100);
+}
+
+function genPropsOfFiguresOnce(rng, diff, allowedOps) {
     const OPS = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties', 'circle-geometry'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
@@ -709,7 +714,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
     // Hard: find missing angle in a quadrilateral
     const a1 = ri(rng, 60, 110), a2 = ri(rng, 60, 110), a3 = ri(rng, 50, 100);
     const a4 = 360 - a1 - a2 - a3;
-    if (a4 < 30 || a4 > 170) return genPropsOfFigures(rng, diff, allowedOps);
+    if (a4 < 30 || a4 > 170) return RETRY;
     const ph = rc(rng, [
         `A quadrilateral has angles $${a1}°$, $${a2}°$, and $${a3}°$. Find the {{concept:fourth angle}}.`,
         `Three angles of a quadrilateral are $${a1}°$, $${a2}°$ and $${a3}°$. Calculate the {{concept:fourth angle}}.`,

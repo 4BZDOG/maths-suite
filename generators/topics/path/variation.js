@@ -7,6 +7,7 @@
 // =============================================================
 
 import { aAn, fixedHU, mcq, rc, ri } from '../../genUtils.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ============================================================
 // VARIATION & RATES OF CHANGE (Stage 5)
@@ -25,13 +26,17 @@ const _RATE_PHRASES = {
 };
 
 function _genRatesChange(rng, diff) {
+    return retry(() => _genRatesChangeOnce(rng, diff), 100);
+}
+
+function _genRatesChangeOnce(rng, diff) {
     if (diff === 'Easy') {
         if (rng() < 0.5) {
             // Speed on one straight section of a journey graph (gradient = speed)
             const t1 = ri(rng, 1, 2), dt = ri(rng, 1, 2), t2 = t1 + dt;
             const v = rc(rng, [20, 40, 60]);
             const d1 = rc(rng, [20, 40]), d2 = d1 + v * dt;
-            if (d2 > 120) return _genRatesChange(rng, diff);
+            if (d2 > 120) return RETRY;
             const dEnd = Math.min(120, d2 + rc(rng, [0, 20]));
             return {
                 clue: rc(rng, [
@@ -69,10 +74,10 @@ function _genRatesChange(rng, diff) {
         const a = ri(rng, 1, 2), st = ri(rng, 1, 2), b = a + st, m = ri(rng, 1, 2), c = b + m;
         // The last leg always moves, so the only stationary time is the stop at b
         const d1 = rc(rng, [20, 40, 60]), d2 = d1 + 20 * ri(rng, 1, 3), dEnd = d2 + 20 * ri(rng, 1, 2);
-        if (dEnd > 120 || c >= 6) return _genRatesChange(rng, diff);
+        if (dEnd > 120 || c >= 6) return RETRY;
         const s1 = d1 / a, s3 = (d2 - d1) / m, s5 = (dEnd - d2) / (6 - c);
         const fastest = Math.max(s1, s3, s5);
-        if ([s1, s3, s5].filter(s => s === fastest).length !== 1) return _genRatesChange(rng, diff);
+        if ([s1, s3, s5].filter(s => s === fastest).length !== 1) return RETRY;
         const pts = [[0, 0], [a, d1], [b, d1], [c, d2], [6, dEnd]];
         const diagram = { type: 'distance-time', essential: true, xMax: 6, yMax: 120, pts };
         const variant = rc(rng, ['avg', 'avg', 'stop', 'fast']);
@@ -158,6 +163,10 @@ function _genRatesChange(rng, diff) {
 }
 
 export function genVariation(rng, diff, allowedOps) {
+    return retry(() => genVariationOnce(rng, diff, allowedOps), 100);
+}
+
+function genVariationOnce(rng, diff, allowedOps) {
     const OPS = ['direct-variation', 'inverse-variation', 'rates-of-change'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
@@ -323,7 +332,7 @@ export function genVariation(rng, diff, allowedOps) {
         const x1 = rc(rng, bases), y1 = k * Math.sqrt(x1);
         const x2 = rc(rng, bases.filter(b => b !== x1));
         const y2 = k * Math.sqrt(x2);
-        if (!Number.isInteger(y1) || !Number.isInteger(y2)) return genVariation(rng, diff, allowedOps);
+        if (!Number.isInteger(y1) || !Number.isInteger(y2)) return RETRY;
         return {
             clue: rc(rng, [
                 `$y$ is {{concept:directly proportional}} to $\\sqrt{x}$. When $x = ${x1}$, $y = ${y1}$. Find $y$ when $x = ${x2}$.`,
@@ -342,7 +351,7 @@ export function genVariation(rng, diff, allowedOps) {
         const k = x1 * y1;
         const divisors = [];
         for (let d = 2; d <= k; d++) if (k % d === 0 && d !== x1) divisors.push(d);
-        if (divisors.length === 0) return genVariation(rng, diff, allowedOps);
+        if (divisors.length === 0) return RETRY;
         const x2 = rc(rng, divisors);
         const y2 = k / x2;
         if (type === 0) {
@@ -361,7 +370,7 @@ export function genVariation(rng, diff, allowedOps) {
         const time = ri(rng, 2, 6);
         const dist = speed * time;
         const speed2Arr = [50, 60, 70, 80, 100].filter(s => s !== speed && dist % s === 0);
-        if (speed2Arr.length === 0) return genVariation(rng, diff, allowedOps);
+        if (speed2Arr.length === 0) return RETRY;
         const speed2 = rc(rng, speed2Arr);
         const time2 = dist / speed2;
         return {
@@ -382,7 +391,7 @@ export function genVariation(rng, diff, allowedOps) {
             const k = x1 * y1;
             const divisors = [];
             for (let d = 2; d <= k; d++) if (k % d === 0 && d !== x1) divisors.push(d);
-            if (divisors.length === 0) return genVariation(rng, diff, allowedOps);
+            if (divisors.length === 0) return RETRY;
             const x2 = rc(rng, divisors);
             const y2 = k / x2;
             if (type === 0) {
@@ -412,7 +421,7 @@ export function genVariation(rng, diff, allowedOps) {
             const time1 = ri(rng, 3, 8);
             const dist = speed1 * time1;
             const speed2Arr = [40, 50, 60, 80, 100, 120].filter(s => s !== speed1 && dist % s === 0);
-            if (speed2Arr.length === 0) return genVariation(rng, diff, allowedOps);
+            if (speed2Arr.length === 0) return RETRY;
             const speed2 = rc(rng, speed2Arr);
             const time2 = dist / speed2;
             return {
@@ -429,7 +438,7 @@ export function genVariation(rng, diff, allowedOps) {
         const x1 = ri(rng, 2, 8), y1 = ri(rng, 2, 8);
         const k = x1 * y1;
         const y2 = ri(rng, 2, 8);
-        if (k % y2 !== 0 || y2 === y1) return genVariation(rng, diff, allowedOps);
+        if (k % y2 !== 0 || y2 === y1) return RETRY;
         const x2 = k / y2;
         return {
             clue: `$y$ is {{concept:inversely proportional}} to $x$. When $x = ${x1}$, $y = ${y1}$. Find $x$ when $y = ${y2}$.`,
@@ -444,7 +453,7 @@ export function genVariation(rng, diff, allowedOps) {
         const x1 = ri(rng, 2, 10), y1 = ri(rng, 2, 10);
         const k = x1 * y1;
         const y2 = ri(rng, 2, 8);
-        if (k % y2 !== 0 || y2 === y1) return genVariation(rng, diff, allowedOps);
+        if (k % y2 !== 0 || y2 === y1) return RETRY;
         const x2 = k / y2;
         return {
             clue: rc(rng, [
@@ -461,7 +470,7 @@ export function genVariation(rng, diff, allowedOps) {
         const y1 = ri(rng, 2, 8), s1 = ri(rng, 2, 5);
         const k = y1 * s1;
         const sArr = [2, 3, 4, 5, 6, 8, 10].filter(s => s !== s1 && k % s === 0);
-        if (sArr.length === 0) return genVariation(rng, diff, allowedOps);
+        if (sArr.length === 0) return RETRY;
         const s2 = rc(rng, sArr);
         const y2 = k / s2;
         return {
@@ -477,11 +486,11 @@ export function genVariation(rng, diff, allowedOps) {
     // hType 2: y ∝ 1/x²
     const k = ri(rng, 10, 50);
     const x1Arr = [2, 3, 4, 5].filter(x => Number.isInteger(k / (x * x)));
-    if (x1Arr.length === 0) return genVariation(rng, diff, allowedOps);
+    if (x1Arr.length === 0) return RETRY;
     const x1 = rc(rng, x1Arr);
     const y1 = k / (x1 * x1);
     const x2Arr = [2, 3, 4, 5, 6].filter(x => x !== x1 && Number.isInteger(k / (x * x)));
-    if (x2Arr.length === 0) return genVariation(rng, diff, allowedOps);
+    if (x2Arr.length === 0) return RETRY;
     const x2 = rc(rng, x2Arr);
     const y2 = k / (x2 * x2);
     return {

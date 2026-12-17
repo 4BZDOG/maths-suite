@@ -7,6 +7,7 @@
 // =============================================================
 
 import { fixedHU, rc, ri } from '../../genUtils.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ---- Logarithms: evaluate, log laws, solve equations ----
 // ---- Exponential equations using logs (MA5-LOG-P-01) ----
@@ -70,6 +71,10 @@ function _genExpLogs(rng, diff) {
 }
 
 export function genLogarithms(rng, diff, allowedOps) {
+    return retry(() => genLogarithmsOnce(rng, diff, allowedOps), 100);
+}
+
+function genLogarithmsOnce(rng, diff, allowedOps) {
     const OPS = ['evaluate', 'laws', 'solve', 'exp-equations-logs'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
@@ -175,7 +180,7 @@ export function genLogarithms(rng, diff, allowedOps) {
     // Medium: a logarithm with a linear argument, log_b(ax + c) = n → write as an exponential first
     const a = rc(rng, [1, 2, 3]), x0 = ri(rng, 1, 6), n = rc(rng, [2, 3]);
     const N = base ** n, c = N - a * x0;
-    if (c === 0) return genLogarithms(rng, diff, allowedOps);
+    if (c === 0) return RETRY;
     const arg = `${a === 1 ? '' : a}x ${c < 0 ? '-' : '+'} ${Math.abs(c)}`;
     return { clue: rc(rng, [`Solve for $x$: $\\log_{${base}}(${arg}) = ${n}$.`, `Find $x$ if $\\log_{${base}}(${arg}) = ${n}$.`, `Solve $\\log_{${base}}(${arg}) = ${n}$ for $x$.`,
             `Solve the equation $\\log_{${base}}(${arg}) = ${n}$.`, `Find the value of $x$ when $\\log_{${base}}(${arg}) = ${n}$.`, `Determine $x$, given that $\\log_{${base}}(${arg}) = ${n}$.`]),

@@ -96,6 +96,7 @@ maths-suite/
 │   │   └── variety.js         # questionFamily(), clueShape(), createVarietyGuard(): no repeated template on a page or set
 │   ├── shared/                # helpers used by more than one topic (imported by topics/)
 │   │   ├── opPicker.js        # _filterTypes/_pickType: the older sub-op → internal type pick
+│   │   ├── retry.js           # RETRY + retry(attempt, limit): the one way a generator redraws
 │   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor
 │   │   ├── surds.js           # _surd, _surdStr
 │   │   ├── algebra.js         # ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, _linEqStr, _algTerm, _algExpr
@@ -340,6 +341,7 @@ themes for visual QA.
 
 ### Question Generation (`generators/mathsQuestionGen.js` + `generators/topics/`)
 - **Seeded PRNG**: Mulberry32 — deterministic and reproducible
+- **Retries**: a generator that drew numbers it can't use returns `RETRY` from its `…Once()` attempt; `retry(attempt, limit)` (`generators/shared/retry.js`) runs it again with the same arguments and returns `null` after `limit` tries, so the dispatcher picks another question. Never call a generator from inside itself (`test/shared-retry.test.mjs` fails on it).
 - **Module layout** (refactor in progress; the plan is in PR #231): topic modules import only from `shared/` and `genUtils.js`, never from each other or from `engine/` (the exceptions are files in one topic's folder, such as `statistics/scatter.js`, and the shared geometry engine). A helper used by one topic stays with that topic; one used by two or more goes in `shared/`. `test/generator-dead-exports.test.mjs` fails on an export nothing uses, and lint no longer ignores unused `_names`.
 - **Output snapshot**: `test/generator-snapshot.test.mjs` hashes a fixed sample of every sub-op (Easy/Medium/Hard × 2 seeds × each stage mode it runs in) plus two mixed worksheets, against `test/fixtures/generator-snapshot.json`. A failure names the changed sub-ops. Refactors must keep it passing unchanged; when a change to output is intended, run `npm run snapshot:update` and commit the new fixture with it.
 - **29 topics** (the keys of `SUB_OPS`): the original Stage 4 strands (Integers,

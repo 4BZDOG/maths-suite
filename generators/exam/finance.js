@@ -3,6 +3,7 @@
 // levy, and interest variants, modelled on the school's Year 9 / Year 10 Core assessment tasks.
 
 import { ri, rc, pickName, round, money, mcq, fixedHU } from '../genUtils.js';
+import { RETRY, retry } from '../shared/retry.js';
 
 // Whole amounts are written without thousands separators in clues (as the other money clues are),
 // so every dollar figure reads as one number.
@@ -191,6 +192,10 @@ function incomeMedium(rng) {
 }
 
 function incomeHard(rng) {
+    return retry(() => incomeHardOnce(rng), 100);
+}
+
+function incomeHardOnce(rng) {
     const k = ri(rng, 0, 3);
     if (k <= 1) {
         // Compare two jobs for one week and state the difference.
@@ -210,7 +215,7 @@ function incomeHard(rng) {
             aText = `Job A pays ${mon(p)} for each item packed, and $${items}$ items are packed in a week.`;
             aWorked = `Job A: $${items} \\times ${money(p)} = \\$${money(A)}$`;
         }
-        if (A === B) return incomeHard(rng);
+        if (A === B) return RETRY;
         const winner = A > B ? 'Job A' : 'Job B';
         const diff = round(Math.abs(A - B), 2);
         const bText = `Job B pays ${mon(r)} per hour for $${h}$ hours each week.`;
@@ -386,6 +391,10 @@ function taxReverse(rng) {
 // Hard: the share of an income increase paid as extra tax. The two incomes always lie in different
 // brackets (the increase crosses a boundary), so the answer blends two rates and is never one marginal rate.
 function shareOfIncrease(rng) {
+    return retry(() => shareOfIncreaseOnce(rng), 100);
+}
+
+function shareOfIncreaseOnce(rng) {
     const B = rc(rng, [45000, 135000, 190000]);
     const O = B - ri(rng, 2, 15) * 1000;
     const N = B + ri(rng, 1, 15) * 1000;
@@ -393,7 +402,7 @@ function shareOfIncrease(rng) {
     const pct = Math.round((extra / (N - O)) * 1000) / 10;
     // "Give the answer to 1 decimal place" only when the exact percentage needs that rounding;
     // a result that is exactly 70% (or 70.0%) would ask for a rounding that does nothing.
-    if (Math.abs(extra / (N - O) * 100 - pct) < 1e-9) return shareOfIncrease(rng);   // redraw
+    if (Math.abs(extra / (N - O) * 100 - pct) < 1e-9) return RETRY;   // redraw
     const lead = rc(rng, [
         `A worker's taxable income rises from ${mon(O)} to ${mon(N)}. Using the tax table, what percentage of the increase is paid as extra tax? Give the answer to 1 decimal place.`,
         `Taxable income increases from ${mon(O)} to ${mon(N)}. From the tax table, find the percentage of the extra income that is paid in tax, to 1 decimal place.`,

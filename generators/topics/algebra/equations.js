@@ -9,6 +9,7 @@ import { eqChain, fixedHU, gcd, polyStr, rc, ri } from '../../genUtils.js';
 import { ALGEBRA_VARS, SUBST_PAIRS, _linEqStr, _solveVerbsFor } from '../../shared/algebra.js';
 import { _nearTie } from '../../shared/number.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ============================================================
 // EQUATIONS — granular linear-equation types (NESA Equations
@@ -57,6 +58,10 @@ const _pointStr = (x, y) => `(${x},${y})`;
 //   Medium — write x² + bx + c as (x + p)² + q, or solve with integer roots
 //   Hard   — a ≠ 1 (form a(x + p)² + q, or solve), or monic with surd roots
 function _genCompleteSquare(rng, diff) {
+    return retry(() => _genCompleteSquareOnce(rng, diff), 100);
+}
+
+function _genCompleteSquareOnce(rng, diff) {
     const sgn = (k) => `${k < 0 ? '-' : '+'} ${Math.abs(k)}`;
     // A zero constant is left out of a working line ("2(x - 2)^2 - 8", not "+ 0").
     const cTerm = (k) => (k === 0 ? '' : ` ${sgn(k)}`);
@@ -104,7 +109,7 @@ function _genCompleteSquare(rng, diff) {
         // solve by completing the square, integer roots (b even)
         const r1 = ri(rng, -7, 3), r2 = r1 + 2 * ri(rng, 1, 4);
         const b = -(r1 + r2), c = r1 * r2;
-        if (b === 0) return _genCompleteSquare(rng, diff);
+        if (b === 0) return RETRY;
         const p = b / 2, k = (r2 - r1) / 2;
         return {
             clue: `Solve by completing the square:\n$${polyStr([[1, 'x^2'], [b, 'x'], [c, '']])} = 0$`,
@@ -138,7 +143,7 @@ function _genCompleteSquare(rng, diff) {
         const c = nz(1, 8);
         const D = a * p * p - c;                     // a(x + p)² = D
         const { k, rad } = _surd(a * D);
-        if (D <= 0 || rad === 1 || gcd(k, a) !== 1) return _genCompleteSquare(rng, diff);
+        if (D <= 0 || rad === 1 || gcd(k, a) !== 1) return RETRY;
         const num = -p * a;
         return {
             clue: `Solve by completing the square, leaving your answer in simplest surd form:\n$${polyStr([[a, 'x^2'], [b, 'x'], [c, '']])} = 0$`,
@@ -169,6 +174,10 @@ function _genCompleteSquare(rng, diff) {
 //   Hard   — discriminant and number of solutions, rearrange first, or
 //            "solve or state no real solutions" with a > 1
 function _genQuadFormula(rng, diff) {
+    return retry(() => _genQuadFormulaOnce(rng, diff), 100);
+}
+
+function _genQuadFormulaOnce(rng, diff) {
     const nz = (lo, hi) => ri(rng, lo, hi) * (rng() < 0.5 ? 1 : -1);
     const eqn = (a, b, c) => polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
     const decimalQ = (a, b, c, clue) => {
@@ -221,9 +230,9 @@ function _genQuadFormula(rng, diff) {
     }
     if (diff === 'Medium') {
         const a = ri(rng, 1, 3), b = nz(1, 9), c = nz(1, 8);
-        if (!nonSquare(b * b - 4 * a * c)) return _genQuadFormula(rng, diff);
+        if (!nonSquare(b * b - 4 * a * c)) return RETRY;
         return decimalQ(a, b, c, `Use the quadratic formula to solve, correct to 2 decimal places:\n$${eqn(a, b, c)} = 0$`)
-            || _genQuadFormula(rng, diff);
+            || RETRY;
     }
 
     // Hard
@@ -254,10 +263,10 @@ function _genQuadFormula(rng, diff) {
     if (v < 0.67) {
         // rearrange to ax² + bx + c = 0 first:  a x² = b x + c  →  a x² − b x − c = 0
         const a = ri(rng, 1, 3), b = nz(1, 6), c = nz(1, 8);
-        if (!nonSquare(b * b + 4 * a * c)) return _genQuadFormula(rng, diff);
+        if (!nonSquare(b * b + 4 * a * c)) return RETRY;
         const q = decimalQ(a, -b, -c,
             `Rearrange, then use the quadratic formula to solve, correct to 2 decimal places:\n$${a === 1 ? '' : a}x^2 = ${polyStr([[b, 'x'], [c, '']])}$`);
-        if (!q) return _genQuadFormula(rng, diff);
+        if (!q) return RETRY;
         q.worked = `$${eqn(a, -b, -c)} = 0$. ` + q.worked;
         return q;
     }
@@ -269,8 +278,8 @@ function _genQuadFormula(rng, diff) {
         return { clue, answer: 'no real solutions', answerDisplay: 'No real solutions',
             worked: `$\\Delta = (${b})^2 - 4(${a})(${c}) = ${disc} < 0$, so there are no real solutions.` };
     }
-    if (!nonSquare(disc)) return _genQuadFormula(rng, diff);
-    return decimalQ(a, b, c, clue) || _genQuadFormula(rng, diff);
+    if (!nonSquare(disc)) return RETRY;
+    return decimalQ(a, b, c, clue) || RETRY;
 }
 
 // Simultaneous equations with a curve (Stage 5.2–5.3): a line with a parabola
@@ -290,6 +299,10 @@ function _latticePoints(r) {
 }
 
 function _genSimultaneousNonlinear(rng, diff) {
+    return retry(() => _genSimultaneousNonlinearOnce(rng, diff), 100);
+}
+
+function _genSimultaneousNonlinearOnce(rng, diff) {
     const lineStr = (m, c) => polyStr([[m, 'x'], [c, '']]);
     const ptsAns = (pts) => pts.map(([x, y]) => _pointStr(x, y)).join(',');
     const ptsDisp = (pts) => pts.map(([x, y]) => `(${x}, ${y})`).join(' and ');
@@ -399,7 +412,7 @@ function _genSimultaneousNonlinear(rng, diff) {
         let m, n, d, guard = 0;
         do { m = ri(rng, -6, 6); n = ri(rng, -6, 6); d = m * m - 4 * (q - n); guard++; }
         while (guard < 80 && bad(d));
-        if (bad(d)) return _genSimultaneousNonlinear(rng, diff);
+        if (bad(d)) return RETRY;
         const lineEq = `y = ${lineStr(m, n)}`;
         if (noRoots) {
             return {
@@ -410,7 +423,7 @@ function _genSimultaneousNonlinear(rng, diff) {
         }
         const xs = _quadRoots(1, -m, q - n);
         const hit = xs.map(x => [x, m * x + n]);
-        if (hit.some(([x, y]) => _nearTie(x) || _nearTie(y))) return _genSimultaneousNonlinear(rng, diff);
+        if (hit.some(([x, y]) => _nearTie(x) || _nearTie(y))) return RETRY;
         return {
             clue: `Solve simultaneously, giving the points of intersection correct to 2 decimal places:\n$${parab(q)}$\n$${lineEq}$`,
             answer: hit.map(([x, y]) => _pointStr(_n2(x), _n2(y))).join(','),
@@ -425,7 +438,7 @@ function _genSimultaneousNonlinear(rng, diff) {
         m = rc(rng, [1, -1, 2, -2, 3]); c = nz(1, 9);
         A = 1 + m * m; B = 2 * m * c; C = c * c - r * r; d = B * B - 4 * A * C; guard++;
     } while (guard < 80 && bad(d));
-    if (bad(d)) return _genSimultaneousNonlinear(rng, diff);
+    if (bad(d)) return RETRY;
     const lineEq = `y = ${lineStr(m, c)}`;
     if (noRoots) {
         return {
@@ -436,7 +449,7 @@ function _genSimultaneousNonlinear(rng, diff) {
     }
     const xs = _quadRoots(A, B, C);
     const hit = xs.map(x => [x, m * x + c]);
-    if (hit.some(([x, y]) => _nearTie(x) || _nearTie(y))) return _genSimultaneousNonlinear(rng, diff);
+    if (hit.some(([x, y]) => _nearTie(x) || _nearTie(y))) return RETRY;
     return {
         clue: `Solve simultaneously, giving the points of intersection correct to 2 decimal places:\n$x^2 + y^2 = ${r * r}$\n$${lineEq}$`,
         answer: hit.map(([x, y]) => _pointStr(_n2(x), _n2(y))).join(','),
@@ -450,6 +463,10 @@ function _genSimultaneousNonlinear(rng, diff) {
 // tests parse: Easy = two linear equations, Medium = one equation multiplied first,
 // Hard = a worded set-up or a rearrangement / two-way multiplication.
 function _genEquationsSimultaneous(rng, diff) {
+    return retry(() => _genEquationsSimultaneousOnce(rng, diff), 100);
+}
+
+function _genEquationsSimultaneousOnce(rng, diff) {
     const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
     const sgn = (k) => (k < 0 ? `- ${-k}` : `+ ${k}`);
 
@@ -461,7 +478,7 @@ function _genEquationsSimultaneous(rng, diff) {
             const m1 = rc(rng, SL);
             let m2 = rc(rng, SL); if (m1 === m2) m2 = -m1;
             const c1 = y - m1 * x, c2 = y - m2 * x;
-            if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return _genEquationsSimultaneous(rng, diff);
+            if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return RETRY;
             const e1 = _linEqStr(m1, c1).full, e2 = _linEqStr(m2, c2).full;
             return { clue: `The lines $y = ${e1}$ and $y = ${e2}$ are plotted on the grid. Read the point where they meet to solve the pair of equations.`,
                 answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,

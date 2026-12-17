@@ -10,8 +10,9 @@ import { fixedHU, money, pickName, rc, ri, round } from '../../genUtils.js';
 import { _algExpr, _algTerm } from '../../shared/algebra.js';
 import { EASY_TRIPLES, _geoUnit } from '../../shared/measurement.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
-export function genGeometry(rng, diff, allowedOps, opts = {}, _depth = 0) {
+export function genGeometry(rng, diff, allowedOps, opts = {}) {
     // surface-area is Stage 4+5; composite-volume and similar-triangles are Stage 5 only
     const S5_ONLY = ['composite-volume', 'similar-triangles'];
     const EXTENDED = ['surface-area'];  // available to all stages via _genGeometryS5Op
@@ -22,7 +23,7 @@ export function genGeometry(rng, diff, allowedOps, opts = {}, _depth = 0) {
     if (extPool.length > 0 && (!s4Active.length || rng() < 0.4)) {
         return _genGeometryS5Op(rng, diff, rc(rng, extPool));
     }
-    return _genGeometryCore(rng, diff, allowedOps, opts, _depth);
+    return _genGeometryCore(rng, diff, allowedOps, opts);
 }
 
 // Compact circle area/circumference question for the Easy & Medium bands
@@ -62,8 +63,11 @@ function _circleQuestion(rng, diff, opts) {
         diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
 }
 
-function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
-    if (_depth > 20) return null;
+function _genGeometryCore(rng, diff, allowedOps, opts = {}) {
+    return retry(() => _genGeometryCoreOnce(rng, diff, allowedOps, opts), 21);
+}
+
+function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
     const maps = {
         Easy:   { 'area-perimeter': [0, 1, 3], 'angles': [2], 'circles': [4], 'pythagoras': [5] },
         Medium: { 'area-perimeter': [0, 5, 6, 7], 'pythagoras': [1], 'angles': [2, 3, 4], 'circles': [8] },
@@ -95,7 +99,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             if (shapeForm === 2) {
                 const a = ri(rng, 2, 10) * 2, bTrap = ri(rng, a / 2 + 2, a + 8), height = ri(rng, 2, 10);
                 const ans = ((a + bTrap) * height) / 2;
-                if (!Number.isInteger(ans)) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+                if (!Number.isInteger(ans)) return RETRY;
                 const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
                 const pf = fOn ? ' Use $A = \\frac{1}{2} \\times (a+b) \\times h$.' : '';
                 const ph = rc(rng, [
@@ -279,7 +283,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const angles = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90];
             const a1 = rc(rng, angles);
             const remaining = angles.filter(a => a < 180 - a1 && a !== a1);
-            if (remaining.length === 0) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+            if (remaining.length === 0) return RETRY;
             const a2 = rc(rng, remaining);
             const a3 = 180 - a1 - a2;
             const ph = rc(rng, [
@@ -473,7 +477,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const P = p[0] + p[1] + p[2];
         const k3 = 360 - P * x - k1 - k2;
         const angs = [p[0] * x + k1, p[1] * x + k2, p[2] * x + k3];
-        if (angs.some(v => v < 10 || v > 250)) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+        if (angs.some(v => v < 10 || v > 250)) return RETRY;
         const e = [_algExpr(p[0], k1), _algExpr(p[1], k2), _algExpr(p[2], k3)];
         const K = k1 + k2 + k3;
         const ph = rc(rng, [
@@ -492,7 +496,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const k = rc(rng, [5, 10]);
         const m = 180 - (2 * p + q) * x - 2 * k;
         const base = p * x + k, apex = q * x + m;
-        if (base < 10 || base >= 90 || apex < 10) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+        if (base < 10 || base >= 90 || apex < 10) return RETRY;
         const eB = _algExpr(p, k), eA = _algExpr(q, m);
         const C = 2 * k + m, A2 = 2 * p + q;
         const ph = rc(rng, [
@@ -620,7 +624,7 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     const rW = ri(rng, 4, 10), rH = ri(rng, 3, 8);
     const tH = ri(rng, 2, 6);
     const area = rW * rH + (rW * tH) / 2;
-    if (!Number.isInteger(area)) return _genGeometryCore(rng, diff, allowedOps, opts, _depth + 1);
+    if (!Number.isInteger(area)) return RETRY;
     const u = _geoUnit(Math.max(rW, rH));
     const ph = rc(rng, [
         `A shape is made of a $${rW}$ ${u} × $${rH}$ ${u} rectangle with a triangle (base $${rW}$ ${u}, height $${tH}$ ${u}) on top. Find the total area.`,

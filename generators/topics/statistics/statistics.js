@@ -10,6 +10,7 @@
 import { fixedHU, par, rc, ri, round } from '../../genUtils.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
 import { _genScatter } from './scatter.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // Data contexts grouped by how they are collected, so the story always fits the data
 // ("a nurse measures heart rates", never "a coach records prices"). Contexts whose values
@@ -37,8 +38,11 @@ const dataIntro = (rng, ctx) => rc(rng, DATA_INTRO[dataKind(ctx)]);
 // recoverable from the rendered plot, and an odd count keeps the median exact.
 // Easy reads one value off the plot, Medium uses the standard median/range/mode,
 // and Hard adds a second step (a filtered count or range, or two summaries combined).
-function _genStemLeaf(rng, diff, _depth = 0) {
-    if (_depth > 30) return null;
+function _genStemLeaf(rng, diff) {
+    return retry(() => _genStemLeafOnce(rng, diff), 31);
+}
+
+function _genStemLeafOnce(rng, diff) {
     const n = diff === 'Easy' ? 9 : diff === 'Medium' ? 11 : 13;
     const hi = diff === 'Easy' ? 49 : 69;
     const data = Array.from({ length: n }, () => ri(rng, 10, hi)).sort((a, b) => a - b);
@@ -83,29 +87,29 @@ function _genStemLeaf(rng, diff, _depth = 0) {
             // Two steps: count the values from T upwards, then find the median of those values.
             // (Counting the leaves alone was a one-step item, too easy for Hard.)
             const sub = data.filter(v => v >= T);
-            if (sub.length < 3) return _genStemLeaf(rng, diff, _depth + 1);
+            if (sub.length < 3) return RETRY;
             const mid = sub.length / 2;
             const subMed = sub.length % 2 ? sub[(sub.length - 1) / 2] : (sub[mid - 1] + sub[mid]) / 2;
-            if (!Number.isInteger(subMed)) return _genStemLeaf(rng, diff, _depth + 1);
+            if (!Number.isInteger(subMed)) return RETRY;
             return out(`${intro} Add the number of data values that are at least $${T}$ and the {{concept:median}} of those values.`,
                 sub.length + subMed,
                 `Count the values from $${T}$ upwards: $${sub.length}$. Their median is $${subMed}$, so $${sub.length} + ${subMed} = ${sub.length + subMed}$.`);
         }
         if (k === 'rangeAtLeast') {
             const sub = data.filter(v => v >= T);
-            if (sub.length < 2) return _genStemLeaf(rng, diff, _depth + 1);
+            if (sub.length < 2) return RETRY;
             const r = sub[sub.length - 1] - sub[0];
             return out(`${intro} Work out the {{concept:data range}} of the data values that are at least $${T}$.`, r,
                 `Values $\\geq ${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
         }
-        if (modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+        if (modes.length !== 1) return RETRY;
         return out(`${intro} Add the {{concept:mode}} and the {{concept:median}}.`, modes[0] + median,
             `Mode $= ${modes[0]}$ and median $= ${median}$, so $${modes[0]} + ${median} = ${modes[0] + median}$.`);
     }
 
     // Medium: the standard skill — median, range or mode
     const want = rc(rng, ['median', 'range', 'mode']);
-    if (want === 'mode' && modes.length !== 1) return _genStemLeaf(rng, diff, _depth + 1);
+    if (want === 'mode' && modes.length !== 1) return RETRY;
     const stem = `${intro} Find the {{concept:${want === 'range' ? 'data range' : want}}}.`;
     const ans = want === 'median' ? median : want === 'range' ? range : modes[0];
     const worked = want === 'median'
@@ -121,14 +125,13 @@ function _genStemLeaf(rng, diff, _depth = 0) {
 // ============================================================
 // Wrapper: a money data set ("prices (in dollars)") prints its answer with a dollar sign,
 // so the key reads $10, not 10. The raw builder records the context in opts.dataUnit.
-function _genStatisticsCore(rng, diff, allowedOps, _depth = 0, opts = {}) {
-    const q = _genStatisticsCoreRaw(rng, diff, allowedOps, _depth, opts);
+function _genStatisticsCore(rng, diff, allowedOps, opts = {}) {
+    const q = retry(() => _genStatisticsCoreOnce(rng, diff, allowedOps, opts), 31);
     if (!q || !opts.dataUnit || q.answerDisplay) return q;
     return { ...q, answerDisplay: `$\\$${q.answer}$` };
 }
 
-function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
-    if (_depth > 30) return null;
+function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
     const maps = {
         Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'iqr': [4], 'stem-leaf': [6] },
         Medium: { 'mode-range': [0, 1], 'mean-median': [2, 3, 4], 'iqr': [5], 'stem-leaf': [6] },
@@ -139,7 +142,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
     if (type === -1) return null;
     // stem-and-leaf plot (MA4-DAT-C-01) — handled before the per-difficulty
     // branches since it shares one builder across Easy/Medium/Hard.
-    if (type === 6) return _genStemLeaf(rng, diff, _depth);
+    if (type === 6) return _genStemLeaf(rng, diff);
 
     const ctx = rc(rng, DATA_CONTEXTS);
     opts.dataUnit = ctx.startsWith('prices') ? '$' : null;
@@ -174,7 +177,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const spread = Math.max(1, meanV - 1);
             const others = Array.from({ length: n - 1 }, () => meanV + ri(rng, -spread, spread));
             const last = meanV * n - others.reduce((a, b) => a + b, 0);
-            if (last < 1 || last > 25) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+            if (last < 1 || last > 25) return RETRY;
             const data = [...others, last].sort((a, b) => a - b);
             const fOn = opts.showFormulas?.['mean-median']?.[diff.toLowerCase()];
             const pf = fOn ? ' Use $\\overline{x} = \\text{sum} \\div n$.' : '';
@@ -297,7 +300,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const offset = Math.max(1, Math.floor(meanV / n));
             const others = Array.from({ length: n - 1 }, () => meanV + ri(rng, -offset, offset));
             const last = meanV * n - others.reduce((a, b) => a + b, 0);
-            if (last < 1 || last > 50) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+            if (last < 1 || last > 50) return RETRY;
             const data = [...others, last].sort((a, b) => a - b);
             const fOn2 = opts.showFormulas?.['mean-median']?.[diff.toLowerCase()];
             const pf2 = fOn2 ? ' Use $\\overline{x} = \\text{sum} \\div n$.' : '';
@@ -320,7 +323,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const target3 = mean3 * n3;
             const known3 = Array.from({ length: n3 - 1 }, () => mean3 + ri(rng, -spread3, spread3));
             const missing3 = target3 - known3.reduce((a, b) => a + b, 0);
-            if (missing3 < 1 || missing3 > 50) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+            if (missing3 < 1 || missing3 > 50) return RETRY;
             const display3 = [...known3, '?'].join(', ');
             const fOn3 = opts.showFormulas?.['mean-median']?.[diff.toLowerCase()];
             const pf3 = fOn3 ? ' Use $\\overline{x} = \\text{sum} \\div n$.' : '';
@@ -343,7 +346,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
             const lower = data.slice(0, 4), upper = data.slice(4);
             const q1 = (lower[1] + lower[2]) / 2, q3 = (upper[1] + upper[2]) / 2;
             const iqr = q3 - q1;
-            if (iqr <= 0) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+            if (iqr <= 0) return RETRY;
             const ph = rc(rng, [
                 `Find the {{concept:interquartile range}} of: $${data.join(', ')}$`,
                 `Calculate the {{concept:IQR}} of these ${ctx}: $${data.join(', ')}$`,
@@ -375,7 +378,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const q1 = lower.length % 2 ? lower[Math.floor(lower.length / 2)] : (lower[lower.length / 2 - 1] + lower[lower.length / 2]) / 2;
         const q3 = upper.length % 2 ? upper[Math.floor(upper.length / 2)] : (upper[upper.length / 2 - 1] + upper[upper.length / 2]) / 2;
         const iqr = q3 - q1;
-        if (iqr <= 0) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+        if (iqr <= 0) return RETRY;
         const ph = rng() < 0.3
             ? rc(rng, [
                 `A class of ${n0} students recorded ${ctx} of $${data.join(', ')}$. Find the {{concept:interquartile range}}.`,
@@ -411,7 +414,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const target2 = mean2 * n2;
         const known2 = Array.from({ length: n2 - 1 }, () => mean2 + ri(rng, -spread2, spread2));
         const missing2 = target2 - known2.reduce((a, b) => a + b, 0);
-        if (missing2 < 1 || missing2 > 80) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+        if (missing2 < 1 || missing2 > 80) return RETRY;
         const display2 = [...known2, '?'].join(', ');
         const ph2 = rng() < 0.3
             ? rc(rng, [
@@ -433,12 +436,12 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
         const spread = Math.max(2, Math.floor(meanV * 0.4));
         const others = Array.from({ length: n3 - 1 }, () => meanV + ri(rng, -spread, spread));
         const last = meanV * n3 - others.reduce((a, b) => a + b, 0);
-        if (last < 1 || last > 50) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+        if (last < 1 || last > 50) return RETRY;
         const data = [...others, last].sort((a, b) => a - b);
         const extra = ri(rng, meanV + 3, meanV + 15);
         const newSum = data.reduce((a, b) => a + b, 0) + extra;
         const newMean = newSum / (n3 + 1);
-        if (!Number.isInteger(newMean)) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+        if (!Number.isInteger(newMean)) return RETRY;
         const ph3 = rc(rng, [
             `The ${ctx} are $${data.join(', ')}$. A new value of $${extra}$ is added. Find the new {{concept:mean}}.`,
             `Given the data $${data.join(', ')}$, a value of $${extra}$ is added. Calculate the new {{concept:mean}}.`,
@@ -516,7 +519,7 @@ function _genStatisticsCoreRaw(rng, diff, allowedOps, _depth = 0, opts = {}) {
     const freqs5 = Array.from({ length: k }, () => ri(rng, 1, 6));
     const sumF = freqs5.reduce((a, b) => a + b, 0);
     const sumFX = vals5.reduce((s, v, i) => s + v * freqs5[i], 0);
-    if (sumFX % sumF !== 0) return _genStatisticsCore(rng, diff, allowedOps, _depth + 1, opts);
+    if (sumFX % sumF !== 0) return RETRY;
     const mean5 = sumFX / sumF;
     return {
         clue: `A frequency table shows the values $${vals5.join(', ')}$ occurring with frequencies $${freqs5.join(', ')}$ respectively. Find the {{concept:mean}}.`,
@@ -797,12 +800,12 @@ function _genStatisticsS5Op(rng, diff, op) {
     return null;
 }
 
-export function genStatistics(rng, diff, allowedOps, opts = {}, _depth = 0) {
+export function genStatistics(rng, diff, allowedOps, opts = {}) {
     const S5_KEYS = ['five-number-summary', 'std-dev', 'box-plot', 'bivariate', 'scatter'];
     const s5Active = S5_KEYS.filter(k => allowedOps && allowedOps.includes(k));
     const s4Active = ['mean-median', 'mode-range', 'iqr'].filter(k => !allowedOps || allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
         return _genStatisticsS5Op(rng, diff, rc(rng, s5Active));
     }
-    return _genStatisticsCore(rng, diff, allowedOps, _depth, opts);
+    return _genStatisticsCore(rng, diff, allowedOps, opts);
 }

@@ -10,6 +10,7 @@ import { CALC_VERBS, SOLVE_VERBS, eqChain, gcd, lcm, polyStr, rc, ri } from '../
 import { ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor } from '../../shared/algebra.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
 import { _surd } from '../../shared/surds.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ============================================================
 // ALGEBRA (Stage 4 core)
@@ -166,6 +167,10 @@ function _binomStr(coef, v, k) {
 // Hard: both equations multiplied, fractional or rearranged forms, or a worded set-up
 // (tickets, coins, ages) that must be written as two equations first.
 function _genSimultaneous(rng, diff) {
+    return retry(() => _genSimultaneousOnce(rng, diff), 100);
+}
+
+function _genSimultaneousOnce(rng, diff) {
     const cf = (n) => (n === 1 ? '' : n === -1 ? '-' : String(n));
     const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
 
@@ -226,7 +231,7 @@ function _genSimultaneous(rng, diff) {
         // both equations multiplied: a x + b y = P and c x + d y = Q with b ≠ d
         const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
         const a = ri(rng, 1, 5), c = ri(rng, 1, 5), b = rc(rng, [2, 3]), d = rc(rng, [3, 4, 5]);
-        if (a * d === c * b) return _genSimultaneous(rng, diff);
+        if (a * d === c * b) return RETRY;
         const P = a * x + b * y, Q = c * x + d * y;
         return { clue: `Solve:\n$${cf(a)}x + ${b}y = ${P}$\n$${cf(c)}x + ${d}y = ${Q}$`, ...sol(x, y),
             worked: `Multiply the first equation by ${d} and the second by ${b}: $${a * d}x + ${b * d}y = ${d * P}$ and $${c * b}x + ${b * d}y = ${b * Q}$; subtract: $${cf(a * d - c * b)}x = ${d * P - b * Q}$, so $x = ${x}$ and $y = ${y}$` };
@@ -244,7 +249,7 @@ function _genSimultaneous(rng, diff) {
         const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
         const a = rc(rng, [2, 3]), c = rc(rng, [2, 3]);
         const P = a * x - y, Q = c * y - x;
-        if (P <= 0 || Q <= 0) return _genSimultaneous(rng, diff);
+        if (P <= 0 || Q <= 0) return RETRY;
         return { clue: `Solve:\n$${a}x = y + ${P}$\n$${c}y = x + ${Q}$`, ...sol(x, y),
             worked: `Rearrange to $${a}x - y = ${P}$ and $-x + ${c}y = ${Q}$; multiply the first by ${c} and add: $${a * c - 1}x = ${c * P + Q}$, so $x = ${x}$ and $y = ${a}x - ${P} = ${y}$` };
     }
@@ -292,6 +297,10 @@ function _linearText(k, e) {
 }
 
 function _genAlgebraOp(rng, diff, op) {
+    return retry(() => _genAlgebraOpOnce(rng, diff, op), 100);
+}
+
+function _genAlgebraOpOnce(rng, diff, op) {
     const verb = rc(rng, EXPAND_VERBS) + ':';
 
     if (op === 'expand') {
@@ -381,7 +390,7 @@ function _genAlgebraOp(rng, diff, op) {
         }
         // Trinomial with two negative roots: (x-a)(x-b) = x² - (a+b)x + ab
         const a = ri(rng, 2, 8), b = ri(rng, 1, 7);
-        if (a === b) return _genAlgebraOp(rng, diff, op);
+        if (a === b) return RETRY;
         const mid = a + b, last = a * b;
         return { clue: `${fv}\n$x^2 - ${mid}x + ${last}$`, answer: `(x-${a})(x-${b})`, answerDisplay: `$(x - ${a})(x - ${b})$`,
             worked: `Two numbers that multiply to $${last}$ and add to $-${mid}$ are $-${a}$ and $-${b}$, so $(x - ${a})(x - ${b})$` };
@@ -401,7 +410,7 @@ function _genAlgebraOp(rng, diff, op) {
         const k = diff === 'Hard' && rng() < 0.5 ? rc(rng, [2, 3]) : 1;
         const a = p * r * k, b = (p * s + q * r) * k, c = q * s * k;
         // both binomials must be fully factorised (no hidden common factor)
-        if (b === 0 || gcd(p, Math.abs(q)) !== 1 || gcd(r, Math.abs(s)) !== 1) return _genAlgebraOp(rng, diff, op);
+        if (b === 0 || gcd(p, Math.abs(q)) !== 1 || gcd(r, Math.abs(s)) !== 1) return RETRY;
         const trinomial = polyStr([[a, 'x^2'], [b, 'x'], [c, '']]);
         const f1 = _binomStr(p, 'x', q), f2 = _binomStr(r, 'x', s);
         const pre = k > 1 ? String(k) : '';
@@ -449,7 +458,7 @@ function _genAlgebraOp(rng, diff, op) {
             else { a = ri(rng, 2, 3); b = ri(rng, 1, 3); }
         }
         // (ax + m)(by + n) = ab·xy + an·x + bm·y + mn
-        if (gcd(a, Math.abs(m)) !== 1 || gcd(b, Math.abs(n)) !== 1) return _genAlgebraOp(rng, diff, op);
+        if (gcd(a, Math.abs(m)) !== 1 || gcd(b, Math.abs(n)) !== 1) return RETRY;
         let terms = [[a * b, 'xy'], [a * n, 'x'], [b * m, 'y'], [m * n, '']];
         if (diff === 'Hard') {
             terms = rng() < 0.5 ? [terms[1], terms[2], terms[0], terms[3]] : [terms[3], terms[0], terms[2], terms[1]];
@@ -483,7 +492,7 @@ function _genAlgebraOp(rng, diff, op) {
         if (diff === 'Medium') {
             // a/(x+m) - b/(x+n) → combined over (x+m)(x+n)
             const m = ri(rng, 1, 5), n = ri(rng, 1, 5);
-            if (m === n) return _genAlgebraOp(rng, diff, op);
+            if (m === n) return RETRY;
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6);
             // a(x+n) − b(x+m) = (a−b)x + (an−bm). The collected numerator never shares
             // a factor with (x+m)(x+n) (substituting either root gives a(n−m) or b(n−m) ≠ 0),
@@ -537,7 +546,7 @@ function _genAlgebraOp(rng, diff, op) {
         }
         // Hard: (x-a)(x+b) = 0, one negative root; mid = b-a (coeff of x in expansion)
         const a = ri(rng, 2, 6), b = ri(rng, 1, 5);
-        if (a === b) return _genAlgebraOp(rng, diff, op);
+        if (a === b) return RETRY;
         const mid = b - a, last = -a * b;
         const mStr = mid >= 0 ? `+ ${mid}` : `- ${Math.abs(mid)}`;
         const lStr = last >= 0 ? `+ ${last}` : `- ${Math.abs(last)}`;

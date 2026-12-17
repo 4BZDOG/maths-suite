@@ -9,6 +9,7 @@
 
 import { fixedHU, money, rc, ri, round } from '../../genUtils.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ============================================================
 // FINANCIAL MATHS (Stage 4 core)
@@ -35,8 +36,11 @@ function _compoundCents(P, r, n) {
     return rem * 2 > den ? q + 1 : q;
 }
 
-function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
-    if (_depth > 20) return null;
+function _genFinancialCore(rng, diff, allowedOps, opts = {}) {
+    return retry(() => _genFinancialCoreOnce(rng, diff, allowedOps, opts), 21);
+}
+
+function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
     const maps = {
         Easy:   { 'simple-interest': [0], 'gst': [1], 'markup-profit': [2], 'compound-interest': [3] },
         Medium: { 'markup-profit': [0, 2], 'simple-interest': [1], 'gst': [3], 'compound-interest': [4] },
@@ -123,7 +127,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const cost = ri(rng, 5, 20) * 10;
             const pctProfit = rc(rng, [10, 20, 25, 50]);
             const sell = round(cost * (1 + pctProfit / 100), 2);
-            if (!Number.isInteger(sell)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            if (!Number.isInteger(sell)) return RETRY;
             const ph = rc(rng, [
                 `Find the selling price: cost $\\$${cost}$, mark-up $${pctProfit}\\%$ on cost`,
                 `An item costs $\\$${cost}$. Calculate the selling price after a $${pctProfit}\\%$ mark-up on cost.`,
@@ -156,7 +160,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const orig = ri(rng, 4, 20) * 25;
             const pctOff = rc(rng, [10, 15, 20, 25, 30, 50]);
             const sale = round(orig * (1 - pctOff / 100), 2);
-            if (!Number.isInteger(sale)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            if (!Number.isInteger(sale)) return RETRY;
             const ph = rc(rng, [
                 `A $\\$${orig}$ item is discounted by $${pctOff}\\%$. Find the {{concept:sale price}}.`,
                 `An item originally priced at $\\$${orig}$ is on sale at $${pctOff}\\%$ off. What is the sale price?`,
@@ -170,7 +174,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             // earned I = A − P.
             const P = ri(rng, 2, 20) * 100, r = rc(rng, [2, 3, 4, 5, 6]), n = ri(rng, 3, 4);
             const cents = _compoundCents(P, r, n);
-            if (cents === null) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            if (cents === null) return RETRY;
             const A = round(cents / 100, 2);
             const I = round((cents - P * 100) / 100, 2);
             const fOnM = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
@@ -198,7 +202,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         // type 3: GST-exclusive — find pre-GST price
         const gstInclusive = ri(rng, 5, 30) * 11;
         const preGst = round(gstInclusive / 1.1, 2);
-        if (!Number.isInteger(preGst)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+        if (!Number.isInteger(preGst)) return RETRY;
         const ph3 = rc(rng, [
             `A price including $10\\%$ GST is $\\$${gstInclusive}$. Find the {{concept:pre-GST}} price.`,
             `An item costs $\\$${gstInclusive}$ including GST. What was the price {{constraint:before}} GST?`,
@@ -225,7 +229,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
             const [r, t] = rc(rng, [[10, 2], [20, 2], [5, 2], [8, 2], [10, 3]]);
             const P = ri(rng, 2, 20) * 100;
             const A = round(P * Math.pow(1 + r / 100, t), 2);
-            if (Math.abs(A * 100 - Math.round(A * 100)) > 1e-6) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+            if (Math.abs(A * 100 - Math.round(A * 100)) > 1e-6) return RETRY;
             const yrsH = `$${t}$ years`;
             const ph = rc(rng, [
                 `An investment earns $${r}\\%$ p.a. compound interest for ${yrsH}. Its total amount at the end is $\\$${money(A)}$. Find the {{concept:principal}} (the amount originally invested).${pfH}`,
@@ -241,7 +245,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         const P = ri(rng, 2, 20) * 500, t = ri(rng, 2, 3);
         const [rHi, rLo] = rc(rng, [[10, 5], [8, 4], [10, 6], [6, 4]]);
         const cHi = _compoundCents(P, rHi, t), cLo = _compoundCents(P, rLo, t);
-        if (cHi === null || cLo === null) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+        if (cHi === null || cLo === null) return RETRY;
         const gap = round((cHi - cLo) / 100, 2);
         const ph = rc(rng, [
             `Account X pays $${rHi}\\%$ p.a. compound interest and Account Y pays $${rLo}\\%$ p.a. compound interest. Each account starts with $\\$${P}$ and is left for $${t}$ years. How much more interest does the better account earn? Give your answer to the nearest cent.${pfH}`,
@@ -279,7 +283,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
         // so the clue is a loan or investment context, not the Medium "interest on" wording.
         const P = ri(rng, 2, 20) * 500, r = rc(rng, [4, 6, 7, 8, 12, 15]), t = ri(rng, 2, 5);
         const I = P * r / 100 * t;
-        if (!Number.isInteger(I)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+        if (!Number.isInteger(I)) return RETRY;
         const total = P + I;
         const yrsT = `$${t}$ year${t > 1 ? 's' : ''}`;
         const fOnT = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
@@ -301,7 +305,7 @@ function _genFinancialCore(rng, diff, allowedOps, opts = {}, _depth = 0) {
     {
         const P = ri(rng, 2, 16) * 500, r = rc(rng, [4, 5, 6, 8, 10]), t = ri(rng, 2, 5);
         const I = P * r / 100 * t;
-        if (!Number.isInteger(I)) return _genFinancialCore(rng, diff, allowedOps, opts, _depth + 1);
+        if (!Number.isInteger(I)) return RETRY;
         const yrs = `$${t}$ year${t > 1 ? 's' : ''}`;
         if (rng() < 0.5) {
             // find the rate — clue carries no percentage so it is unambiguous
@@ -949,12 +953,12 @@ function _genLoansBnpl(rng, diff) {
         worked: `Total repaid $= ${n} \\times \\$${M} = \\$${M * n}$, so $I = \\$${M * n - P}$ and $r = \\dfrac{${M * n - P} \\times 100}{${P} \\times ${t}} = ${r}\\%$` };
 }
 
-export function genFinancial(rng, diff, allowedOps, opts = {}, _depth = 0) {
+export function genFinancial(rng, diff, allowedOps, opts = {}) {
     const S5_KEYS = ['depreciation', 'compound-period', 'wages', 'commission', 'term-payments', 'simple-vs-compound', 'loans-bnpl'];
     const s5Active = S5_KEYS.filter(k => allowedOps && allowedOps.includes(k));
     const s4Active = ['simple-interest', 'compound-interest', 'markup-profit', 'gst'].filter(k => !allowedOps || allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
         return _genFinancialS5Op(rng, diff, rc(rng, s5Active));
     }
-    return _genFinancialCore(rng, diff, allowedOps, opts, _depth);
+    return _genFinancialCore(rng, diff, allowedOps, opts);
 }
