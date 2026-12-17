@@ -91,6 +91,9 @@ maths-suite/
 │   ├── genUtils.js            # Shared helpers: Mulberry32 PRNG, ri/rc/rcFresh, gcd/fracStr, verb pools, mcq()
 │   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating, outcomes)
 │   ├── repeatKey.js           # mathsKey()/answerIdentity(): no repeated maths on a page
+│   ├── engine/
+│   │   ├── postprocess.js     # finishQuestion(): rounding note, formula hint, tidyMath, endPunct, articles, constraint tags, dp, answer units
+│   │   └── variety.js         # questionFamily(), clueShape(), createVarietyGuard(): no repeated template on a page or set
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,

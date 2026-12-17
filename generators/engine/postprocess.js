@@ -1,0 +1,221 @@
+// =============================================================
+// generators/engine/postprocess.js
+// The finishing pass every generated question goes through before the
+// dispatcher checks it for repeats: stated rounding, formula hints, tidy
+// maths, sentence punctuation, articles, constraint tags, decimal places
+// and the unit on the bold answer. Pure functions: no rng, no module state.
+// Moved unchanged from generators/mathsQuestionGen.js (refactor step 1).
+// =============================================================
+
+import { dropRepeatedSteps, fixedHU } from '../genUtils.js';
+import { validateSemantic } from '../../core/semanticMarkup.js';
+import { withFormulaHint } from '../formulaHints.js';
+
+// ── Units on bold answers ───────────────────────────────────────────────────
+// A measured answer carries its unit: "78 m", "6.7 L". The unit is read from the clue
+// (plain words and \text{} runs, not the maths), and only when the clue names exactly one
+// unit and asks for that quantity. Counts, ratios, money, angles, percentages, rates and
+// scalar unknowns ("Find x") are left alone, so "x = 4", never "4 cm".
+const UNIT_CANON = {
+    cm: 'cm', mm: 'mm', km: 'km', m: 'm', metre: 'm', metres: 'm',
+    mL: 'mL', ml: 'mL', L: 'L', litre: 'L', litres: 'L',
+    kg: 'kg', g: 'g', gram: 'g', grams: 'g',
+    'cm²': 'cm²', 'm²': 'm²', 'km²': 'km²', 'cm³': 'cm³', 'm³': 'm³',
+    'km/h': 'km/h', 'm/s': 'm/s',
+};
+const UNIT_RE = /(?:^|[^A-Za-z])(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|ml|cm|mm|km|kg|grams?|g|metres?|litres?|L|m)(?![A-Za-z])/g;
+const UNIT_SUFFIX = /\s*(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|cm|mm|km|kg|g|m|L)\s*$/;
+
+/** The one unit a clue names outside its maths (canonical form), or null when it names none or several. */
+export function clueUnit(clue) {
+    const runs = [];
+    const plain = clue.replace(/\\text\{([^}]*)\}/g, (_, t) => { runs.push(t); return ' '; })
+        .replace(/\$[^$]*\$/g, ' ');
+    const found = new Set();
+    for (const hay of [plain, ...runs]) {
+        for (const m of hay.matchAll(UNIT_RE)) found.add(UNIT_CANON[m[1]] || m[1]);
+    }
+    return found.size === 1 ? [...found][0] : null;
+}
+
+// Settles the unit on a bold answer: appends the clue's unit to a bare number, or strips it
+// from a scalar unknown. `display` is the printed answer; the answer value itself is unchanged.
+export function settleAnswerUnit(clue, display) {
+    const bare = display.replace(/\$/g, '').trim();
+    const scalarX = /\bFind (the value of )?\$?x\$?(\s|\.|,|\?|:|$)/.test(clue);
+    if (scalarX) return display.replace(UNIT_SUFFIX, '');
+    // Measured data: a value read from data in °C or dollars carries that unit. A count does not.
+    const dataUnit = /\((?:°C|in dollars)\)/.exec(clue);
+    if (dataUnit && !/how many/i.test(clue) && /^-?\d+(\.\d+)?$/.test(display.replace(/\$/g, '').trim())) {
+        const num = display.replace(/\$/g, '').trim();
+        return dataUnit[0].includes('°C') ? `$${num}$°C` : `$\\$${num}$`;
+    }
+    if (/\$\\?\\\$|\\\$|dollar|\bcents?\b|%|°|\bper\b|\bratio\b|\bangle|\bYes\b|\bNo\b|\bdirected\b|\bEstimate\b|\bsolve\b|\bsimplify\b|\bexpand\b|\bfactor|\bindex\b|standard form|scientific/i.test(clue)) return display;
+    if (!/^-?\d+(\.\d+)?$/.test(bare)) return display;
+    const unit = clueUnit(clue);
+    if (!unit) return display;
+    if (/How many/.test(clue) && !new RegExp(`How many\\s+(${unit.replace(/[²³]/g, '')}|litres?|metres?|grams?)`).test(clue)) return display;
+    return `${display} ${unit}`;
+}
+
+// Tidy maths spans so generated expressions read the way a teacher would write them:
+// no leading coefficient of 1 ("1x" → "x", "1\sqrt{5}" → "\sqrt{5}") and no "+ -3" ("x + -3" → "x - 3").
+export function tidyMath(str) {
+    if (!str || str.indexOf('$') === -1) return str;
+    return str.replace(/\$([^$]*)\$/g, (_, inner) => '$' + inner
+        .replace(/(^|[^0-9A-Za-z.\\_^])1(?=[a-zA-Z](?![a-zA-Z])|\\(?:sqrt|pi|theta)\b)/g, '$1')
+        .replace(/\+\s*-\s*(?=\d)/g, '- ')
+        .replace(/-\s*-(\d+(?:\.\d+)?)/g, '- (-$1)')
+        .replace(/(^|[=+\-]\s*|\s)1(?=\()/g, '$1')
+        + '$');
+}
+
+// Prose clues end like sentences: "Round $4.7$ to the nearest whole number" → "… number.".
+// Left alone: anything that already ends in . ? : ! ) or a quote, and clues that end on a maths
+// expression (a full stop right after "$-10 + 8$" would read as part of it).
+export function endPunct(clue) {
+    if (!clue) return clue;
+    const lines = clue.split('\n');
+    const t = lines[lines.length - 1].trimEnd();
+    if (!t.trim()) return clue;
+    if (/^\s*\$[^$]*\$\s*$/.test(t)) return clue;
+    if (/^\([A-D]\) /.test(t)) return clue;  // multiple-choice option line (genUtils mcq): a full stop would join the option
+    // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
+    // litre)" still needs its full stop (MCQ option lines are caught above).
+    if (/[.?:!"'…]$/.test(t)) return clue;
+    // A clue that ends on a maths span still takes its full stop ("Find the sum of $5.4$ and $3.17$.").
+    lines[lines.length - 1] = t + '.';
+    return lines.join('\n');
+}
+
+// ── Stated rounding ─────────────────────────────────────────────────────────
+// Topics whose answers are often rounded (money, rates, trig, statistics and the like) pass
+// through stateRounding(): when the answer is a decimal and the clue states no accuracy,
+// the clue gets "Give your answer to the nearest cent." (money) or
+// "Give your answer to n decimal place(s)." (n = the key's decimal places).
+// Clue-specific wording (a whole-number rounding, a trig reverse calculation)
+// is written in its generator instead.
+const STATED_ROUNDING = /nearest|decimal place|d\.p\.|significant figure|s\.f\.|correct to|whole number/i;
+export const ROUNDING_TOPICS = ['Financial Maths', 'Trigonometry', 'Ratios & Rates', 'Statistics',
+    'Volume', "Pythagoras' Theorem", 'Equations', 'Linear Relationships',
+    'Variation & Rates of Change', 'Logarithms'];
+
+export function stateRounding(q) {
+    if (!q || typeof q.clue !== 'string' || q.answer == null) return q;
+    const dp = String(q.answer).match(/\d\.(\d+)/);
+    if (!dp || STATED_ROUNDING.test(q.clue) || /\n\([A-D]\) /.test(q.clue)) return q;
+    if (/\\sqrt|surd/.test(String(q.answerDisplay || ''))) return q;       // an exact surd, not a rounded value
+    // A median, mode, range or quartile of listed data is exact (x.5 is not a rounding), so it gets no note.
+    if (/\b(median|mode|range|quartile|interquartile)\b/i.test(q.clue) && !/\bmean\b/i.test(q.clue)) return q;
+    // Money is a currency sign written \$ in the maths. Every answer display has $ delimiters, so $ alone
+    // is not a currency test (it made "57.5 km" and "32.5" read as money). Cents: AUD, USD, NZD, EUR.
+    // GBP gets 2 decimal places, and yen has no cents.
+    const shown = `${q.clue} ${q.answerDisplay || ''}`;
+    const money = /\\\$/.test(shown) || /\b(AUD|USD|NZD|EUR|GBP|JPY)\b/.test(shown);
+    let note;
+    if (/\bJPY\b|yen|¥/i.test(shown)) note = 'Give your answer to the nearest yen.';
+    else if (/\bGBP\b/.test(shown)) note = 'Give your answer to 2 decimal places.';
+    else if (money && dp[1].length <= 2) note = 'Give your answer to the nearest cent.';
+    else note = `Give your answer to ${dp[1].length} decimal place${dp[1].length === 1 ? '' : 's'}.`;
+    const base = q.clue.replace(/\s+$/, '');
+    return { ...q, clue: `${/[.?!:]$/.test(base) ? base : base + '.'} ${note}` };
+}
+
+// A precision stated in the clue ("to 1 d.p.", "correct to 2 decimal places") fixes the
+// decimals every number in the displayed answer must show, trailing zeros included:
+// 16 cm -> 16.0 cm, 3.5 -> 3.50. Numbers inside maths powers, subscripts or braces
+// (x^2, \frac{3}{4}) are left alone.
+export function applyStatedDp(clue, display) {
+    const m = String(clue).match(/\b(\d+)\s*(?:d\.p\.|decimal places?)/i);
+    if (!m || display == null) return display;
+    const dp = Number(m[1]);
+    return String(display).replace(/(?<![A-Za-z_^{\\.\d])-?\d+(?:\.\d+)?(?!\d)/g,
+        (tok) => fixedHU(Number(tok), dp));
+}
+
+// The working's final value prints with the answer's decimal places: the answer 87.50 and the
+// working "= 87.5" are one value, so the working ends with 87.50 too.
+export function alignWorkedDp(worked, display) {
+    if (!worked) return worked;
+    const ans = [...String(display).matchAll(/\d+\.\d+/g)];
+    if (!ans.length) return worked;
+    const a = ans[ans.length - 1][0], av = Number(a);
+    const toks = [...String(worked).matchAll(/\d+\.\d+/g)];
+    if (!toks.length) return worked;
+    const last = toks[toks.length - 1];
+    if (Number(last[0]) !== av || last[0].split('.')[1].length >= a.split('.')[1].length) return worked;
+    return worked.slice(0, last.index) + a + worked.slice(last.index + last[0].length);
+}
+
+// ── Constraint tags ─────────────────────────────────────────────────────────
+// Constraint phrases that a clue should show in bold on Easy and Medium (the constraint tag).
+// Only plain text is tagged: not a phrase already inside a tag or a maths span, and not when the
+// clue would break the markup limits (two tags, short spans, under 30% of the words).
+// Answer-form requirements the answer must respect. Each is a short phrase (at most four words,
+// so it passes validateSemantic); a phrase inside maths is never tagged (see tagConstraints).
+const CONSTRAINT_PHRASES = [
+    /\bin terms of\b/,
+    /\bYes or No\b/,
+    /\bpre-GST\b/,
+    /\bthe nearest (?:cent|yen)\b/,
+    /\bthe nearest (?:whole number|tenth|hundredth|degree|metre|centimetre|millimetre|kilometre|minute|hour|dollar|unit)\b/,
+    /\bto \d+ decimal places?\b/,
+    /\bto \d+ d\.p\.?/,   // the abbreviation's full stop goes inside the tag (the tests read \"d.p.\")
+    /\bto \d+ significant figures?\b/,
+    /\bto \d+ s\.f\.?/,
+    /\bin simplest form\b/,
+    /\bin index form\b/,
+    /\bin (?:standard|scientific) (?:form|notation)\b/,
+    /\bas a (?:fraction|decimal|percentage|mixed number)\b/,
+    /\$\\pi \\approx [\d.]+\$/,   // the given value of pi: only the maths span, so a short prompt keeps its share
+];
+export function tagConstraints(clue) {
+    let out = clue;
+    for (const re of CONSTRAINT_PHRASES) {
+        const m = re.exec(out);
+        if (!m) continue;
+        const before = out.slice(0, m.index);
+        if (before.lastIndexOf('{{') > before.lastIndexOf('}}')) continue;   // inside a tag
+        if ((before.match(/\$/g) || []).length % 2 === 1) continue;          // inside a maths span
+        const cand = before + `{{constraint:${m[0]}}}` + out.slice(m.index + m[0].length);
+        // The markup rules are checked on the line the tag sits on (a multi-line stem checks line by line).
+        const lineStart = cand.lastIndexOf('\n', before.length - 1) + 1;
+        const lineEnd = cand.indexOf('\n', lineStart);
+        const line = cand.slice(lineStart, lineEnd === -1 ? cand.length : lineEnd);
+        if (validateSemantic(line).length === 0) out = cand;
+    }
+    return out;
+}
+
+// "a" becomes "an" before a number said with a vowel sound: eight (8, 80, 82, 800, 8.5, 8-sided),
+// eleven (11) and eighteen (18). Not 110 or 180, which start with "one".
+export function anArticles(clue) {
+    return clue.replace(/\b([Aa])(\s+\$?)(8\d*|11|18|80\d*)\b/g,
+        (m, a, sp, n) => (a === 'A' ? 'An' : 'an') + sp + n);
+}
+
+/**
+ * The whole finishing pass, in the order the dispatcher has always applied it.
+ * `q` is a generator's raw question; it may be mutated (as before) and is returned with
+ * `ans` (the answer as a string) and `displayStr` (the printed answer, unit settled).
+ */
+export function finishQuestion(q, topic, opKey, diff, showFormulas) {
+    if (ROUNDING_TOPICS.includes(topic)) q = stateRounding(q);
+    q = withFormulaHint(q, topic, opKey, diff, showFormulas);
+
+    // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
+    q.clue = tagConstraints(anArticles(endPunct(tidyMath(q.clue))));
+    if (q.answerDisplay) q.answerDisplay = applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
+    if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
+    if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
+
+    const ans = String(q.answer);
+    const displayStr = settleAnswerUnit(q.clue, applyStatedDp(q.clue, String(q.answerDisplay || ans)));
+    if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
+    return { q, ans, displayStr };
+}
+
+/** An answer the page can print: present, a real number if numeric, and short enough for the key. */
+export function isPrintableAnswer(ans, displayStr) {
+    return !(!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity');
+}
