@@ -497,6 +497,32 @@ test('Probability conditional: both P(A|B) and P(B|A); "given that" wording at e
                 }
                 assertFrac(q, nAB, nA, L);
                 hardKinds.add('dice');
+            } else if (/How many \w+ /.test(c)) {
+                // reverse: n(given) × P = n(both), one of the two counts missing
+                const m = c.match(/, \$(\d+)\$ ([^.]+)\. Given that [^,]+, the probability that they [^$]+ is \$\\frac\{(\d+)\}\{(\d+)\}\$\. How many \w+ ([^?]+)\?/);
+                assert.ok(m, L);
+                const [n, p, d] = [+m[1], +m[3], +m[4]];
+                const askBoth = /both|and sing/.test(m[5]);
+                assert.equal(/both|and sing/.test(m[2]), !askBoth, `${L}: the count given and the count asked differ`);
+                assert.equal(Number(q.answer), askBoth ? n * p / d : n * d / p, L);
+                assert.ok(Number.isInteger(Number(q.answer)), L);
+                hardKinds.add(askBoth ? 'missing-both' : 'missing-given');
+            } else if (/\{\{constraint:and\}\}|\*and\*|P\(A \\cap B\)\$\.$/.test(c)) {
+                // two steps: P(A ∩ B) = P(A) × P(B | A)
+                const f = [...c.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].map(x => [+x[1], +x[2]]);
+                assert.equal(f.length, 2, L);
+                assertFrac(q, f[0][0] * f[1][0], f[0][1] * f[1][1], L);
+                hardKinds.add('and-rule');
+            } else if (/find the probability that (?:they|it) (?:own a phone|was made by machine A|took the ridge track)\./.test(c)) {
+                // reverse direction: (share of group A) / (share of A + share of the rest)
+                const m = c.match(/\$(\d+)\$ [^$]*?\$(\d+)\$/);
+                const f = [...c.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].map(x => [+x[1], +x[2]]);
+                assert.ok(m && f.length === 2, L);
+                const [T, nA] = [+m[1], +m[2]], nN = T - nA;
+                const xA = nA * f[0][0] / f[0][1], xN = nN * f[1][0] / f[1][1];
+                assert.ok(Number.isInteger(xA) && Number.isInteger(xN), `${L}: whole counts`);
+                assertFrac(q, xA, xA + xN, L);
+                hardKinds.add('reverse-tree');
             } else {
                 const m = c.match(/P\(A\) = ([\d.]+)\$, \$P\(B\) = ([\d.]+)\$ and \$P\(A \\cap B\) = ([\d.]+)\$\. Given that \$(\w)\$ has occurred, find the probability that \$(\w)\$ also occurs\./);
                 assert.ok(m, L);
@@ -510,7 +536,7 @@ test('Probability conditional: both P(A|B) and P(B|A); "given that" wording at e
     }
     assert.deepEqual([...dirs.Easy].sort(), ['A|B', 'B|A']);
     assert.deepEqual([...dirs.Medium].sort(), ['A|B', 'B|A']);
-    assert.ok(hardKinds.has('P(B|A)') && hardKinds.has('P(A|B)') && hardKinds.size >= 4, `Hard kinds: ${[...hardKinds]}`);
+    assert.ok(hardKinds.has('P(B|A)') && hardKinds.has('P(A|B)') && hardKinds.size >= 8, `Hard kinds: ${[...hardKinds]}`);
 });
 
 // Exam-style Venn (generators/exam/probability.js) draws '?' regions: derive them from the set sizes
