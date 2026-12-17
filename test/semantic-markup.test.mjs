@@ -46,9 +46,14 @@ test('validate: a span longer than four words is a problem', () => {
     assert.ok(problems.some(p => /5 words/.test(p)), problems.join('; '));
 });
 
-test('validate: tagged words must stay under 30% of the prompt', () => {
-    const problems = validateSemantic('{{concept:mean median}} of 1 2');
+test('validate: with two tags, tagged words must stay under 30% of the prompt', () => {
+    const problems = validateSemantic('{{concept:mean}} {{constraint:to 2 d.p.}} of 1 2');
     assert.ok(problems.some(p => /%/.test(p)), problems.join('; '));
+});
+
+test('validate: one tag may be any share of a short prompt', () => {
+    assert.deepEqual(validateSemantic('{{concept:mean median}} of 1 2'), []);
+    assert.deepEqual(validateSemantic('Round $3.456$ {{constraint:to 2 d.p.}}'), []);
 });
 
 test('validate: malformed markup is reported, not thrown', () => {
