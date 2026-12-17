@@ -6,6 +6,7 @@
 // =============================================================
 
 import { eqChain, mcq, rc, ri } from '../../genUtils.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ---- Identify graph type, Core (MA5-NLI-C-02): straight lines, parabolas and exponentials only ----
 //   Easy:   name the type from its equation.
@@ -370,6 +371,10 @@ function _exponentialGraph(rng, diff) {
 
 // ---- Non-linear Relationships (Stage 5 new topic) -----------
 export function genNonLinear(rng, diff, allowedOps) {
+    return retry(() => genNonLinearOnce(rng, diff, allowedOps), 100);
+}
+
+function genNonLinearOnce(rng, diff, allowedOps) {
     const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'exponential-graph', 'identify-graph-path'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
     if (pool.length === 0) return null;
@@ -437,7 +442,7 @@ export function genNonLinear(rng, diff, allowedOps) {
             }
             // x-intercepts from factored form y = (x-r1)(x-r2)
             const r1 = ri(rng, -5, 5), r2 = ri(rng, -5, 5);
-            if (r1 === r2) return genNonLinear(rng, diff, allowedOps);
+            if (r1 === r2) return RETRY;
             const r1Part = r1 > 0 ? `(x - ${r1})` : r1 < 0 ? `(x + ${Math.abs(r1)})` : 'x';
             const r2Part = r2 > 0 ? `(x - ${r2})` : r2 < 0 ? `(x + ${Math.abs(r2)})` : 'x';
             const ph = `Find the $x$-intercepts of $y = ${r1Part}${r2Part}$.`;

@@ -7,8 +7,13 @@
 // =============================================================
 
 import { coprimeNum, eqChain, fracStr, mcq, rc, ri, round, simplify } from '../../genUtils.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 export function genProbability(rng, diff, allowedOps) {
+    return retry(() => genProbabilityOnce(rng, diff, allowedOps), 100);
+}
+
+function genProbabilityOnce(rng, diff, allowedOps) {
     const OPS = ['theoretical', 'experimental', 'complementary', 'multi-event', 'replacement',
                  'conditional', 'venn', 'two-way'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
@@ -339,7 +344,7 @@ export function genProbability(rng, diff, allowedOps) {
                 else if (target === 'a multiple of 3') fav = nums.filter(n => n % 3 === 0).length;
                 else if (target === 'a multiple of 5') fav = nums.filter(n => n % 5 === 0).length;
                 else fav = nums.filter(n => [1, 4, 9, 16].includes(n)).length;
-                if (fav <= 0 || fav >= sides) return genProbability(rng, diff, allowedOps);
+                if (fav <= 0 || fav >= sides) return RETRY;
                 const s = simplify(fav, sides);
                 const phs = [
                     `A fair $${sides}$-sided die is rolled. Find P(${target}).`,
@@ -419,7 +424,7 @@ export function genProbability(rng, diff, allowedOps) {
             else if (cond === 'a multiple of 4') fav = nums.filter(n => n % 4 === 0).length;
             else if (cond === 'odd or greater than 10') fav = nums.filter(n => n % 2 === 1 || n > 10).length;
             else fav = nums.filter(n => n % 2 === 0 && n % 3 === 0).length;
-            if (fav <= 0 || fav >= sides) return genProbability(rng, diff, allowedOps);
+            if (fav <= 0 || fav >= sides) return RETRY;
             const s = simplify(fav, sides);
             const ph = rc(rng, [
                 `A fair $${sides}$-sided die is rolled. Find P(${cond}).`,
@@ -607,7 +612,7 @@ export function genProbability(rng, diff, allowedOps) {
         if (variant === 0) {
             const d = rc(rng, [6, 8, 10, 12]);
             const a = ri(rng, 1, 4), b = ri(rng, 1, d - a - 1);
-            if (b <= 0) return genProbability(rng, diff, allowedOps);
+            if (b <= 0) return RETRY;
             const s = simplify(a + b, d);
             const col1 = rc(rng, ['red', 'blue', 'green']), col2 = rc(rng, ['yellow', 'white', 'purple'].filter(c => c !== col1));
             const col3 = rc(rng, ['black', 'orange', 'pink']);

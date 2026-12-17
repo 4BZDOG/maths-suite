@@ -7,12 +7,16 @@
 import { CALC_VERBS, DIV_VERBS, fixedHU, money, moneyAnswer, rc, ri, round } from '../../genUtils.js';
 import { scaledDecimal } from '../../shared/number.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ============================================================
 // DECIMALS
 // ============================================================
-export function genDecimals(rng, diff, allowedOps, _depth = 0) {
-    if (_depth > 20) return null;
+export function genDecimals(rng, diff, allowedOps) {
+    return retry(() => genDecimalsOnce(rng, diff, allowedOps), 21);
+}
+
+function genDecimalsOnce(rng, diff, allowedOps) {
     // type → sub-op mapping per difficulty
     const maps = {
         Easy:   { 'add-subtract': [0, 3], 'multiply-divide': [1, 2] },
@@ -307,7 +311,7 @@ export function genDecimals(rng, diff, allowedOps, _depth = 0) {
     }
     // type 3: measurement-cost multiply — ensure len has a decimal part
     const lenTenths = ri(rng, 11, 99);
-    if (lenTenths % 10 === 0) return genDecimals(rng, diff, allowedOps, _depth + 1);
+    if (lenTenths % 10 === 0) return RETRY;
     const len = lenTenths / 10;
     const rate = ri(rng, 2, 15);
     const cost3 = round(len * rate, 2);

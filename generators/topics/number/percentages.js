@@ -8,6 +8,7 @@
 import { money, moneyAnswer, pickName, rc, rcFresh, ri, round } from '../../genUtils.js';
 import { _unitFor } from '../../shared/number.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 function percentOfScene(rng, p, W) {
     const n = pickName(rng);
@@ -26,8 +27,11 @@ function percentOfScene(rng, p, W) {
 // ============================================================
 // PERCENTAGES
 // ============================================================
-export function genPercentages(rng, diff, allowedOps, _depth = 0) {
-    if (_depth > 25) return null;
+export function genPercentages(rng, diff, allowedOps) {
+    return retry(() => genPercentagesOnce(rng, diff, allowedOps), 26);
+}
+
+function genPercentagesOnce(rng, diff, allowedOps) {
     const maps = {
         Easy:   { 'find-pct': [0, 2], 'increase-decrease': [1], 'reverse-change': [3] },
         Medium: { 'find-pct': [0, 2], 'increase-decrease': [1, 3] },
@@ -189,7 +193,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
                     return { clue: ph, answer: String(ans), worked };
                 }
             }
-            return genPercentages(rng, diff, allowedOps, _depth + 1);
+            return RETRY;
         }
         if (type === 1) {
             // multiples of 20 guarantee integer results for the percentage pool
@@ -212,7 +216,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const b = rc(rng, [8, 10, 16, 20, 25, 40, 50, 100]);
             const a = ri(rng, 1, b - 1);
             const ans = (a / b) * 100;
-            if (!Number.isInteger(ans)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            if (!Number.isInteger(ans)) return RETRY;
             const ph = rc(rng, [
                 `Express $${a}$ out of $${b}$ as a percentage`,
                 `Write $${a}$ out of $${b}$ as a percentage`,
@@ -259,7 +263,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const pct = rc(rng, [10, 20, 25, 40, 50]);
         const goUp = rng() < 0.5;
         const newVal = round(orig * (goUp ? 1 + pct / 100 : 1 - pct / 100), 2);
-        if (!Number.isInteger(newVal) || newVal <= 0) return genPercentages(rng, diff, allowedOps, _depth + 1);
+        if (!Number.isInteger(newVal) || newVal <= 0) return RETRY;
         const ph = goUp
             ? rc(rng, [
                 `A price rises from $\\$${orig}$ to $\\$${newVal}$. What is the {{concept:percentage increase}}?`,
@@ -280,7 +284,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const a = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75]), b = rc(rng, [10, 20, 25, 40, 50, 60, 80]);
             const N = rc(rng, [1000, 2000, 4000, 5000, 8000]);
             const mid = (b / 100) * N, ans = (a / 100) * mid;
-            if (!Number.isInteger(ans)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            if (!Number.isInteger(ans)) return RETRY;
             const clue = rc(rng, [
                 `Find $${a}\\%$ of $${b}\\%$ of $${N}$`,
                 `Calculate $${a}\\%$ of $${b}\\%$ of $${N}$`,
@@ -293,7 +297,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
             const p1 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w1 = rc(rng, [200, 400, 600, 800, 1000]);
             const p2 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w2 = rc(rng, [200, 400, 600, 800, 1000]);
             const v1 = (p1 * w1) / 100, v2 = (p2 * w2) / 100;
-            if (v1 === v2) return genPercentages(rng, diff, allowedOps, _depth + 1);
+            if (v1 === v2) return RETRY;
             const [pG, wG, vG] = v1 > v2 ? [p1, w1, v1] : [p2, w2, v2];
             const clue = rc(rng, [
                 `Which is greater: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the greater amount.`,
@@ -315,7 +319,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
         }
         const r = rc(rng, [0.5, 1.5, 2.5, 3.5, 7.5, 12.5]), P = rc(rng, [400, 600, 800, 1200, 2000]);
         const ansR = Math.round((r * P) / 100 * 100) / 100;
-        if (!Number.isInteger(ansR)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+        if (!Number.isInteger(ansR)) return RETRY;
         const clueR = `A bank pays interest of $${r}\\%$ per year on $\\$${P}$. How much interest is earned in one year?`;
         return { clue: clueR, answer: String(ansR), ...moneyAnswer(clueR, ansR, { whole: true }),
             worked: `$\\frac{${r}}{100} \\times ${P} = ${ansR}$` };
@@ -329,7 +333,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
         const dir2 = rng() < 0.5 ? 'increased' : 'decreased';
         const afterFirst = dir1 === 'increased' ? orig * (1 + p1 / 100) : orig * (1 - p1 / 100);
         const final = dir2 === 'increased' ? afterFirst * (1 + p2 / 100) : afterFirst * (1 - p2 / 100);
-        if (!Number.isInteger(final) || final <= 0) return genPercentages(rng, diff, allowedOps, _depth + 1);
+        if (!Number.isInteger(final) || final <= 0) return RETRY;
         const ph = rc(rng, [
             `A value of $${orig}$ is ${dir1} by $${p1}\\%$, then ${dir2} by $${p2}\\%$. Find the final value.`,
             `Starting at $${orig}$, a quantity is ${dir1} by $${p1}\\%$ and then ${dir2} by $${p2}\\%$. What is the final amount?`,
@@ -342,7 +346,7 @@ export function genPercentages(rng, diff, allowedOps, _depth = 0) {
     const partial = (pct1 / 100) * whole;
     const pct2 = rc(rng, [10, 20, 25, 50]);
     const ans2 = (pct2 / 100) * partial;
-    if (!Number.isInteger(ans2)) return genPercentages(rng, diff, allowedOps, _depth + 1);
+    if (!Number.isInteger(ans2)) return RETRY;
     const ph = rc(rng, [
         `Find $${pct2}\\%$ of $${pct1}\\%$ of $${whole}$`,
         `Calculate $${pct2}\\%$ of $${pct1}\\%$ of $${whole}$`,

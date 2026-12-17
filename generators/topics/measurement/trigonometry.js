@@ -10,6 +10,7 @@ import { _algTerm } from '../../shared/algebra.js';
 import { _geoUnit } from '../../shared/measurement.js';
 import { _nearTie } from '../../shared/number.js';
 import { _surd } from '../../shared/surds.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ---- Trigonometry (Stage 5 new topic) -----------------------
 const TRIG_TRIPLES = [
@@ -130,6 +131,10 @@ const _toDeg = (r) => r * 180 / Math.PI;
 function _trigQuadrant(th) { return th < 90 ? 1 : th < 180 ? 2 : th < 270 ? 3 : 4; }
 
 function _genTrigGraphs(rng, diff) {
+    return retry(() => _genTrigGraphsOnce(rng, diff), 100);
+}
+
+function _genTrigGraphsOnce(rng, diff) {
     if (diff === 'Easy') {
         if (rng() < 0.5) {
             // The point on the unit circle at 0°, 90°, 180°, 270°, 360° is (cos θ, sin θ)
@@ -149,7 +154,7 @@ function _genTrigGraphs(rng, diff) {
         }
         // Sign of a trig ratio from the quadrant (θ is never a multiple of 90°)
         const th = ri(rng, 91, 359);
-        if (th % 90 === 0) return _genTrigGraphs(rng, diff);
+        if (th % 90 === 0) return RETRY;
         const f = rc(rng, ['sin', 'cos', 'tan']);
         const rad = th * Math.PI / 180;
         const v = f === 'sin' ? Math.sin(rad) : f === 'cos' ? Math.cos(rad) : Math.tan(rad);
@@ -229,7 +234,7 @@ function _genTrigGraphs(rng, diff) {
     } else {
         const v = ri(rng, 10, 95) / 100;
         const alpha = _toDeg(f === 'sin' ? Math.asin(v) : Math.acos(v));
-        if (Math.abs(alpha - Math.floor(alpha) - 0.5) < 0.05) return _genTrigGraphs(rng, diff);
+        if (Math.abs(alpha - Math.floor(alpha) - 0.5) < 0.05) return RETRY;
         sols = _trigSolutions(f, neg, alpha).map(x => Math.round(x));
         rhs = `${neg ? '-' : ''}${v}`;
         alphaTxt = `${round(alpha, 1)}`;
@@ -246,6 +251,10 @@ function _genTrigGraphs(rng, diff) {
 }
 
 export function genTrigonometry(rng, diff, allowedOps) {
+    return retry(() => genTrigonometryOnce(rng, diff, allowedOps), 100);
+}
+
+function genTrigonometryOnce(rng, diff, allowedOps) {
     const OPS = ['find-side', 'find-angle', 'applications', 'sine-rule', 'cosine-rule',
                  'area-rule', 'exact-values', 'trig-equations', 'trig-3d', 'obtuse-angles', 'bearings',
                  'trig-graphs'];
@@ -262,7 +271,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
         if (diff === 'Medium') {
             const A = ri(rng, 30, 100), a = ri(rng, 9, 20), b = ri(rng, 5, a - 2);
             const B = _toDeg(Math.asin(b * Math.sin(_toRad(A)) / a));   // b < a: B is acute and unique
-            if (_nearTie(B, 1)) return genTrigonometry(rng, diff, allowedOps);
+            if (_nearTie(B, 1)) return RETRY;
             const B1 = round(B, 1);
             const ph = rc(rng, [
                 `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. Use the {{concept:sine rule}} to find $\\angle B$ (to 1 d.p.).`,
@@ -301,7 +310,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
             // two angles given: find the third, then use the sine rule
             const B = ri(rng, 30, 80), C = ri(rng, 30, 80), a = ri(rng, 6, 20);
             const A3 = 180 - B - C;
-            if (A3 < 20) return genTrigonometry(rng, diff, allowedOps);
+            if (A3 < 20) return RETRY;
             const b = round(a * Math.sin(_toRad(B)) / Math.sin(_toRad(A3)), 1);
             const ph = rc(rng, [
                 `In a triangle, $a = ${a}$ cm, $\\angle B = ${B}$° and $\\angle C = ${C}$°. Find side $b$ (to 1 d.p.).`,
@@ -427,7 +436,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
                 const a = ri(rng, 8, 20), b = ri(rng, 8, 20), C = ri(rng, 20, 80);
                 const area = round(0.5 * a * b * Math.sin(_toRad(C)), 1);
                 const X = _toDeg(Math.asin(2 * area / (a * b)));
-                if (2 * area / (a * b) > 0.98 || _nearTie(X, 1)) return genTrigonometry(rng, diff, allowedOps);
+                if (2 * area / (a * b) > 0.98 || _nearTie(X, 1)) return RETRY;
                 const X1 = round(X, 1);
                 const ph = rc(rng, [
                     `A triangle has an area of $${area}$ cm². Two of its sides, $${a}$ cm and $${b}$ cm, enclose an {{concept:acute}} angle $C$. Find $C$ (to 1 d.p.).`,
@@ -512,7 +521,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
             const c1 = rc(rng, [1, 1, 2, 3]), c2 = rc(rng, [1, 1, 2, 3]);
             const minus = rng() < 0.5;
-            if (f1 === f2 && a1 === a2) return genTrigonometry(rng, diff, allowedOps);
+            if (f1 === f2 && a1 === a2) return RETRY;
             const v = _evAdd(_evScale(_exactTrig(f1, a1), c1), _evScale(_exactTrig(f2, a2), minus ? -c2 : c2));
             return done(`${t(c1, f1, a1)} ${minus ? '-' : '+'} ${t(c2, f2, a2)}`, v, 'Find the {{concept:exact value}} of');
         }
@@ -603,8 +612,8 @@ export function genTrigonometry(rng, diff, allowedOps) {
         }
         const sols = _trigSolutions(f, neg, alpha).filter(x => x <= domain);
         const shown = exact ? sols : sols.map(x => round(x, 1));
-        if (!exact && (_nearTie(alpha, 1) || shown.length === 0)) return genTrigonometry(rng, diff, allowedOps);
-        if (shown.length === 0) return genTrigonometry(rng, diff, allowedOps);
+        if (!exact && (_nearTie(alpha, 1) || shown.length === 0)) return RETRY;
+        if (shown.length === 0) return RETRY;
         const refTxt = exact ? `${alpha}°` : `${round(alpha, 1)}°`;
         return { clue: `Solve $${lhs} = ${rhs}$ for $0° \\le \\theta \\le ${domain}°$.`,
             answer: shown.join(','), answerDisplay: `$\\theta = ${shown.join('°, ')}°$`,
@@ -925,7 +934,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
                 const be = al + rc(rng, [10, 15, 20, 25]);
                 const cot = (x) => 1 / Math.tan(x * Math.PI / 180);
                 const hh = round(d / (cot(al) - cot(be)), 1);
-                if (!(hh >= 5 && hh <= 200)) return genTrigonometry(rng, diff, allowedOps);
+                if (!(hh >= 5 && hh <= 200)) return RETRY;
                 const ph = rc(rng, [
                     `A person walks $${d}$ m directly towards a tower. The {{concept:angle of elevation}} to the top changes from $${al}$° to $${be}$°. Find the height of the tower (to 1 d.p.).`,
                     `Walking $${d}$ m straight towards a tower changes the {{concept:angle of elevation}} to its top from $${al}$° to $${be}$°. Calculate the tower's height (to 1 d.p.).`,
@@ -944,7 +953,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
                 const be = al + rc(rng, [10, 15, 20, 25]);
                 const cot = (x) => 1 / Math.tan(x * Math.PI / 180);
                 const dd = round(h * (cot(al) - cot(be)), 1);
-                if (!(dd >= 5 && dd <= 300)) return genTrigonometry(rng, diff, allowedOps);
+                if (!(dd >= 5 && dd <= 300)) return RETRY;
                 const ph = rc(rng, [
                     `From the top of a cliff $${h}$ m high, the {{concept:angle of depression}} to a boat is $${al}$°. After the boat sails directly towards the cliff, the angle of depression is $${be}$°. How far did the boat sail (to 1 d.p.)?`,
                     `A lookout is $${h}$ m above sea level. A boat has an {{concept:angle of depression}} of $${al}$°. It then sails straight towards the lookout until the angle of depression is $${be}$°. Find the distance sailed (to 1 d.p.).`,
@@ -1012,9 +1021,9 @@ export function genTrigonometry(rng, diff, allowedOps) {
                 const A = rc(rng, [20, 25, 30, 35, 40]);
                 const a = ri(rng, 6, 12), b = ri(rng, a + 2, a + 10);
                 const s = b * Math.sin(A * Math.PI / 180) / a;
-                if (s >= 1) return genTrigonometry(rng, diff, allowedOps);
+                if (s >= 1) return RETRY;
                 const acute = round(Math.asin(s) * 180 / Math.PI, 1);
-                if (A >= acute) return genTrigonometry(rng, diff, allowedOps);
+                if (A >= acute) return RETRY;
                 const Bo = round(180 - acute, 1);
                 const ph = rc(rng, [
                     `In triangle ABC, $a = ${a}$ cm, $b = ${b}$ cm and $\\angle A = ${A}$°. There are two possible values for $\\angle B$. Find the {{concept:obtuse}} value of $\\angle B$ (to 1 d.p.).`,
@@ -1103,7 +1112,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
             const p3 = (n) => String(n).padStart(3, '0');
             const d1 = rc(rng, [40, 50, 60, 70, 80, 90, 100, 120]);
             const d2 = rc(rng, [20, 30, 40, 50, 60]);
-            if (d2 >= d1) return genTrigonometry(rng, diff, allowedOps);
+            if (d2 >= d1) return RETRY;
             const b1 = rc(rng, [20, 40, 60, 110, 130, 150, 200, 220, 240, 290, 310, 330]);
             const turn = rc(rng, [60, 70, 80, 100, 110, 120]) * (rng() < 0.5 ? 1 : -1);
             const b2 = (b1 + turn + 360) % 360;
@@ -1113,7 +1122,7 @@ export function genTrigonometry(rng, diff, allowedOps) {
             const ex = d1 * Math.sin(b1 * Math.PI / 180) + d2 * Math.sin(b2 * Math.PI / 180);
             const ny = d1 * Math.cos(b1 * Math.PI / 180) + d2 * Math.cos(b2 * Math.PI / 180);
             const brg = (Math.atan2(ex, ny) * 180 / Math.PI + 360) % 360;
-            if (Math.abs(brg % 1 - 0.5) < 0.05) return genTrigonometry(rng, diff, allowedOps);
+            if (Math.abs(brg % 1 - 0.5) < 0.05) return RETRY;
             const legs = [{ bearing: b1, dist: d1 }, { bearing: b2, dist: d2 }];
             const sgn = turn > 0 ? '+' : '-';
             const ang = 180 - ab;

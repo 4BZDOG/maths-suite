@@ -8,6 +8,7 @@
 import { CALC_VERBS, coprimeNum, eqChain, fixedHU, fracStr, gcd, lcm, pickName, rc, rcFresh, ri, round, simplify } from '../../genUtils.js';
 import { _unitFor } from '../../shared/number.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ── "Fraction of an amount" and "percentage of an amount" scenes ─────────────
 // Each returns { c: clue, u: noun for the answer line }. W is always large enough for plurals.
@@ -42,8 +43,11 @@ function _easyFracSumClue(rng, calcVerb, span) {
     ]);
 }
 
-export function genFractions(rng, diff, allowedOps, _depth = 0) {
-    if (_depth > 20) return null;
+export function genFractions(rng, diff, allowedOps) {
+    return retry(() => genFractionsOnce(rng, diff, allowedOps), 21);
+}
+
+function genFractionsOnce(rng, diff, allowedOps) {
     const maps = {
         Easy:   { 'fraction-of': [0, 3], 'add-subtract': [1], 'simplify-convert': [2] },
         Medium: { 'add-subtract': [0], 'multiply-divide': [1], 'simplify-convert': [2, 3, 4] },
@@ -101,10 +105,10 @@ export function genFractions(rng, diff, allowedOps, _depth = 0) {
             // Pick a factor that truly divides den (guarantees GCD > 1 after reduction)
             const divisors = [];
             for (let f = 2; f <= den / 2; f++) { if (den % f === 0) divisors.push(f); }
-            if (divisors.length === 0) return genFractions(rng, diff, allowedOps, _depth + 1);
+            if (divisors.length === 0) return RETRY;
             const factor = rc(rng, divisors);
             const maxMult = den / factor;
-            if (maxMult < 2) return genFractions(rng, diff, allowedOps, _depth + 1);
+            if (maxMult < 2) return RETRY;
             // k in [1, maxMult-1] ensures num < den (no n/n trivial case)
             const num = factor * ri(rng, 1, maxMult - 1);
             const ans = fracStr(num, den);
@@ -289,7 +293,7 @@ export function genFractions(rng, diff, allowedOps, _depth = 0) {
         const dPoolH = [3, 4, 5, 6, 7, 8, 9, 10, 12];
         const dA = rc(rng, dPoolH), dB = rc(rng, dPoolH.filter(d => d !== dA));
         const nA = coprimeNum(rng, dA), nB = coprimeNum(rng, dB);
-        if (nA * dB === nB * dA) return genFractions(rng, diff, allowedOps, _depth + 1);
+        if (nA * dB === nB * dA) return RETRY;
         const [nBig, dBig, nSm, dSm] = nA * dB > nB * dA ? [nA, dA, nB, dB] : [nB, dB, nA, dA];
         const numH = nBig * dSm - nSm * dBig, denH = dBig * dSm;
         const sH = simplify(numH, denH);
@@ -333,7 +337,7 @@ export function genFractions(rng, diff, allowedOps, _depth = 0) {
         const d1 = rc(rng, H2_DENS), d2 = rc(rng, H2_DENS);
         const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
         const p1 = n1 * 100 / d1, p2 = n2 * 100 / d2;
-        if (p1 === p2) return genFractions(rng, diff, allowedOps, _depth + 1);
+        if (p1 === p2) return RETRY;
         const [nL, dL, pL] = p1 > p2 ? [n1, d1, p1] : [n2, d2, p2];
         const [nA, dA, nB, dB] = [n1, d1, n2, d2];
         const clue = rc(rng, [

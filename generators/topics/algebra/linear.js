@@ -8,6 +8,7 @@
 import { eqChain, gcd, lcm, par, rc, ri, simplify } from '../../genUtils.js';
 import { _linEqStr } from '../../shared/algebra.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
+import { RETRY, retry } from '../../shared/retry.js';
 
 // ---- Linear relationships: line-equation formatting helpers ----
 // Signed rational n/d as LaTeX, e.g. (-3, 4) → "-\frac{3}{4}".
@@ -153,6 +154,10 @@ function _genLineEquation(rng, diff) {
 // Hard: the perpendicular needs an extra step first: its gradient from two points,
 // from general form ax + by + c = 0, or through the intersection of two lines.
 function _genParallelPerp(rng, diff) {
+    return retry(() => _genParallelPerpOnce(rng, diff), 100);
+}
+
+function _genParallelPerpOnce(rng, diff) {
     if (diff === 'Easy') {
         const x1 = ri(rng, -5, 5), y1 = ri(rng, -8, 8);
         const m = ri(rng, 1, 4) * (rng() < 0.5 ? 1 : -1);
@@ -258,7 +263,7 @@ function _genParallelPerp(rng, diff) {
     const m2 = rc(rng, [-3, -2, -1, 1, 2, 3].filter(v => v !== m1));
     const k = ri(rng, -3, 3), X = m1 * k, Y = ri(rng, -6, 6);
     const c1 = Y - m1 * X, c2 = Y - m2 * X;
-    if (Math.abs(c1) > 12 || Math.abs(c2) > 12 || c1 === 0 || c2 === 0) return _genParallelPerp(rng, diff);
+    if (Math.abs(c1) > 12 || Math.abs(c2) > 12 || c1 === 0 || c2 === 0) return RETRY;
     const C = Y + k;                          // perpendicular gradient -1/m1 through (X, Y): c = Y + X/m1
     const pn = m1 < 0 ? 1 : -1, pd = Math.abs(m1);
     const f1 = _linEqStr(m1, c1).full, f2 = _linEqStr(m2, c2).full;
@@ -274,6 +279,10 @@ function _genParallelPerp(rng, diff) {
 }
 
 export function genLinear(rng, diff, allowedOps) {
+    return retry(() => genLinearOnce(rng, diff, allowedOps), 100);
+}
+
+function genLinearOnce(rng, diff, allowedOps) {
     const OPS = ['plot-line', 'pattern-rule', 'gradient-two-points', 'midpoint', 'intercepts',
                  'distance', 'line-equation', 'equation-from-gp', 'parallel-perp', 'general-form'];
     const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
@@ -731,7 +740,7 @@ export function genLinear(rng, diff, allowedOps) {
         if (diff === 'Easy') {
             const x1 = ri(rng, 0, 8) * 2, y1 = ri(rng, 0, 8) * 2;
             const x2 = ri(rng, 0, 8) * 2, y2 = ri(rng, 0, 8) * 2;
-            if (x1 === x2 && y1 === y2) return genLinear(rng, diff, allowedOps);
+            if (x1 === x2 && y1 === y2) return RETRY;
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             return {
                 clue: rc(rng, [
@@ -753,7 +762,7 @@ export function genLinear(rng, diff, allowedOps) {
         if (diff === 'Medium') {
             const x1 = ri(rng, -6, 6) * 2, y1 = ri(rng, -6, 6) * 2;
             const x2 = ri(rng, -6, 6) * 2, y2 = ri(rng, -6, 6) * 2;
-            if (x1 === x2 && y1 === y2) return genLinear(rng, diff, allowedOps);
+            if (x1 === x2 && y1 === y2) return RETRY;
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             return {
                 clue: `Find the midpoint of the segment from $(${x1}, ${y1})$ to $(${x2}, ${y2})$.`,
