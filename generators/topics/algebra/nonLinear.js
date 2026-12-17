@@ -376,7 +376,7 @@ export function genNonLinear(rng, diff, allowedOps) {
 
 function genNonLinearOnce(rng, diff, allowedOps) {
     const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'exponential-graph', 'identify-graph-path'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 

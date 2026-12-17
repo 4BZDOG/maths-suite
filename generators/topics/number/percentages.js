@@ -40,7 +40,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
     const filtered = _filterTypes(maps[diff], allowedOps);
 
     if (diff === 'Easy') {
-        const typeE = _pickType(rng, filtered, 3);
+        const typeE = _pickType(rng, filtered);
         if (typeE === -1) return null;
         if (typeE === 2 && rng() < 0.35) {
             const shaded = ri(rng, 5, 95);
@@ -168,7 +168,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
         return { clue: phD, answer: String(saleAns), answerDisplay: `$${money(saleAns)}`, worked: `$${wholeD} - ${discAmtE} = ${saleAns}$` };
     }
     if (diff === 'Medium') {
-        const type = _pickType(rng, filtered, 3);
+        const type = _pickType(rng, filtered);
         if (type === -1) return null;
         if (type === 0) {
             const pct = rc(rng, [5, 10, 15, 20, 30, 35, 40, 60, 65, 70, 80]);
@@ -242,7 +242,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
         return { clue: phDec, answer: String(ansDec), ...moneyAnswer(phDec, ansDec), worked: `$${origDec} \\times ${multDec} = ${ansDec}$` };
     }
     // Hard
-    const type = _pickType(rng, filtered, 4);
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
     if (type === 0) {
         // reverse a percentage increase: find the original

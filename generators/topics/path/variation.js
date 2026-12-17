@@ -168,7 +168,7 @@ export function genVariation(rng, diff, allowedOps) {
 
 function genVariationOnce(rng, diff, allowedOps) {
     const OPS = ['direct-variation', 'inverse-variation', 'rates-of-change'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     if (op === 'rates-of-change') return _genRatesChange(rng, diff);

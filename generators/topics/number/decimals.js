@@ -24,7 +24,7 @@ function genDecimalsOnce(rng, diff, allowedOps) {
         Hard:   { 'multiply-divide': [1, 3, 4], 'add-subtract': [0, 2] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : 4);
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
 
     if (diff === 'Easy') {

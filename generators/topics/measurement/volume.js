@@ -99,7 +99,7 @@ function _genCompositeRemoved(rng, diff) {
 
 export function genVolume(rng, diff, allowedOps) {
     const OPS = ['prism', 'cylinder', 'capacity', 'pyramid', 'cone', 'sphere', 'composite-removed'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     if (op === 'composite-removed') return _genCompositeRemoved(rng, diff);

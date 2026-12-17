@@ -76,7 +76,7 @@ export function genLogarithms(rng, diff, allowedOps) {
 
 function genLogarithmsOnce(rng, diff, allowedOps) {
     const OPS = ['evaluate', 'laws', 'solve', 'exp-equations-logs'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     if (op === 'exp-equations-logs') return _genExpLogs(rng, diff);

@@ -285,7 +285,7 @@ export function genLinear(rng, diff, allowedOps) {
 function genLinearOnce(rng, diff, allowedOps) {
     const OPS = ['plot-line', 'pattern-rule', 'gradient-two-points', 'midpoint', 'intercepts',
                  'distance', 'line-equation', 'equation-from-gp', 'parallel-perp', 'general-form'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 

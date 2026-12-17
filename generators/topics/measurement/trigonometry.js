@@ -258,7 +258,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
     const OPS = ['find-side', 'find-angle', 'applications', 'sine-rule', 'cosine-rule',
                  'area-rule', 'exact-values', 'trig-equations', 'trig-3d', 'obtuse-angles', 'bearings',
                  'trig-graphs'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     if (op === 'trig-graphs') return _genTrigGraphs(rng, diff);

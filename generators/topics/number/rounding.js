@@ -198,8 +198,8 @@ function _genMeasurementError(rng, diff) {
 export function genRounding(rng, diff, allowedOps) {
     // Stage-5 magnitude sub-ops dispatched ahead of the rounding type-maps.
     const S5 = ['sci-notation', 'measurement-error'];
-    const s5Active = S5.filter(k => allowedOps && allowedOps.includes(k));
-    const s4Active = ['nearest', 'decimal-places', 'sig-figs'].filter(k => !allowedOps || allowedOps.includes(k));
+    const s5Active = S5.filter(k => allowedOps.includes(k));
+    const s4Active = ['nearest', 'decimal-places', 'sig-figs'].filter(k => allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
         const op = rc(rng, s5Active);
         return op === 'sci-notation' ? _genSciNotation(rng, diff) : _genMeasurementError(rng, diff);
@@ -210,7 +210,7 @@ export function genRounding(rng, diff, allowedOps) {
         Hard:   { 'nearest': [0, 4, 5], 'decimal-places': [1], 'sig-figs': [2, 3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 4 : diff === 'Medium' ? 6 : 5);
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
 
     if (diff === 'Easy') {

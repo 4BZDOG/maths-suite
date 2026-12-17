@@ -16,7 +16,7 @@ export function genProbability(rng, diff, allowedOps) {
 function genProbabilityOnce(rng, diff, allowedOps) {
     const OPS = ['theoretical', 'experimental', 'complementary', 'multi-event', 'replacement',
                  'conditional', 'venn', 'two-way'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 

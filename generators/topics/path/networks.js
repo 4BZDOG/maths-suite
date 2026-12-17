@@ -48,7 +48,7 @@ function _networkDiagram(degrees) {
 
 export function genNetworks(rng, diff, allowedOps) {
     const OPS = ['euler', 'degree-sum', 'euler-trail'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 
