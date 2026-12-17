@@ -87,7 +87,7 @@ maths-suite/
 │   └── dropZone.js            # Drag-and-drop .json config import
 │
 ├── generators/
-│   ├── mathsQuestionGen.js    # Topic generators + generateMathsQuestions() dispatcher (~12,900 lines; being split into engine/, shared/, topics/)
+│   ├── mathsQuestionGen.js    # Topic generators + generateMathsQuestions() dispatcher (~10,700 lines; being split into engine/, shared/, topics/)
 │   ├── genUtils.js            # Shared helpers: Mulberry32 PRNG, ri/rc/rcFresh, gcd/fracStr, verb pools, mcq()
 │   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating, outcomes)
 │   ├── repeatKey.js           # mathsKey()/answerIdentity(): no repeated maths on a page
@@ -102,6 +102,7 @@ maths-suite/
 │   │   └── measurement.js     # _geoUnit, EASY_TRIPLES
 │   ├── topics/                # one file per topic; exports only its genXxx()
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
+│   │   ├── statistics/        # statistics (+ scatter.js, used only by it), dataViz, probability
 │   │   └── measurement/geometryEngine.js  # genGeometry(): shared by Geometry, Area, Properties of Geometrical Figures
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
