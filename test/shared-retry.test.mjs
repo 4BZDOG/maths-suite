@@ -42,3 +42,28 @@ test('no generator recurses into itself any more', async () => {
     }
     assert.deepEqual(offenders, []);
 });
+
+test('no generator redraws in an unbounded loop', async () => {
+    // A rejection loop must have a limit (for (let tries = 0; tries < N; …) then
+    // return RETRY), so a change that rejects every draw can't freeze the page.
+    // The graph builders' for (;;) is not a redraw: it ends once every degree is placed.
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = new URL('../generators/', import.meta.url).pathname;
+    const ALLOWED = ['_realiseGraph', 'realise'];
+    const offenders = [];
+    (function walk(d) {
+        for (const e of readdirSync(d, { withFileTypes: true })) {
+            const p = join(d, e.name);
+            if (e.isDirectory()) { walk(p); continue; }
+            if (!p.endsWith('.js')) continue;
+            const src = readFileSync(p, 'utf8');
+            for (const m of src.matchAll(/for \(;;\)|while \(true\)/g)) {
+                const before = src.slice(0, m.index);
+                const fn = [...before.matchAll(/function (\w+)\(/g)].pop()?.[1];
+                if (!ALLOWED.includes(fn)) offenders.push(`${p.slice(root.length)}: ${fn}`);
+            }
+        }
+    })(root);
+    assert.deepEqual(offenders, []);
+});

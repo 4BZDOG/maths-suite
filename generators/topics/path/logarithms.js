@@ -30,7 +30,7 @@ function _genExpLogs(rng, diff) {
             worked: `$${a}\\times ${b}^{x} = ${N - k}$, so $${b}^{x} = ${b ** x}$ and $x = \\log_{${b}}(${b ** x}) = ${x}$` };
     }
     if (diff === 'Medium') {
-        for (;;) {
+        for (let tries = 0; tries < 100; tries++) {
             const b = rc(rng, [2, 3, 5]), N = ri(rng, 3, 80);
             let p = 1; while (p < N) p *= b;
             if (p === N) continue;                       // a power of b is an integer answer: Easy's job
@@ -47,9 +47,10 @@ function _genExpLogs(rng, diff) {
                 answer: fixedHU(x, 1), answerDisplay: `$x = ${fixedHU(x, 1)}$`,
                 worked: `$x = \\dfrac{\\log ${N}}{\\log ${b}} = ${fixedHU(x, 1)}$ (1 d.p.)` };
         }
+        return RETRY;
     }
     // Hard: a·b^x = c with a non-integer answer to 2 d.p.
-    for (;;) {
+    for (let tries = 0; tries < 100; tries++) {
         const literal = rng() < 0.25;                    // 2^x = 10 on a quarter of the draws
         const a = literal ? 1 : rc(rng, [1, 2, 3, 5]), b = literal ? 2 : rc(rng, [2, 3, 5, 10]);
         const c = literal ? 10 : ri(rng, 2, 90);
@@ -68,6 +69,7 @@ function _genExpLogs(rng, diff) {
                 ? `$${b}^{x} = ${c}$, so $x = \\dfrac{\\log ${c}}{\\log ${b}} = ${fixedHU(x, 2)}$ (2 d.p.)`
                 : `$${b}^{x} = \\dfrac{${c}}{${a}}$, so $x = \\dfrac{\\log\\left(\\frac{${c}}{${a}}\\right)}{\\log ${b}} = ${fixedHU(x, 2)}$ (2 d.p.)` };
     }
+    return RETRY;
 }
 
 export function genLogarithms(rng, diff, allowedOps) {
