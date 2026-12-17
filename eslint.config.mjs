@@ -24,8 +24,10 @@ export default [
         rules: {
             // Real-bug rules — high signal, low style noise.
             'no-undef':                   'error',
+            // No varsIgnorePattern: a leading underscore once hid four dead helpers in the
+            // question generators, so an unused _name is reported like any other.
             'no-unused-vars': ['warn', {
-                args: 'none', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_',
+                args: 'none', caughtErrorsIgnorePattern: '^_',
             }],
             'no-redeclare':               'error',
             'no-unreachable':             'error',

@@ -23,7 +23,6 @@ export function drawFormulaSheet(ctx, questions, pScale) {
 
     pScale = pScale || 1;
     const availW = PAGE_WIDTH - MARGIN * 2;
-    const _availH = PAGE_HEIGHT - MARGIN * 2;
     // The embedded "latin" font subset has no glyphs for the math symbols these
     // formulas use (π, θ, √, ≤, sin⁻¹, →, …), so they silently vanish in the
     // PDF — not just on the helvetica fallback. Downgrade them to ASCII spellings
