@@ -2,7 +2,7 @@
 // core/state.js — Single source of truth for all app state
 // =============================================================
 
-// Derived from the generator's GENERATORS dispatch table so the two
+// Derived from the generator's topic registry (generators/topics/index.js) so the two
 // can never drift out of sync when new topics are added.
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 export { ALL_SUBTOPICS, SUB_OPS };

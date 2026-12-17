@@ -1,0 +1,73 @@
+// =============================================================
+// generators/topics/index.js
+// The topic registry: every topic the dispatcher can generate, in the
+// order that ALL_SUBTOPICS (and so the topic plan's shuffle) uses.
+//   category  the colour group of the sheet's topic pill
+//   generate  (rng, diff, allowedOps, opts) => question or null
+// Add a topic here, in SUB_OPS (generators/subOps.js) and in the
+// friendly-name and outcome tables in core/.
+// The order of the entries is part of a seed's output: append new
+// topics at the end.
+// =============================================================
+
+import { genGeometry } from './measurement/geometryEngine.js';
+import { genDecimals } from './number/decimals.js';
+import { genFractions } from './number/fractions.js';
+import { genIntegers } from './number/integers.js';
+import { genPercentages } from './number/percentages.js';
+import { genRatiosRates } from './number/ratiosRates.js';
+import { genRounding } from './number/rounding.js';
+import { genDataViz } from './statistics/dataViz.js';
+import { genProbability } from './statistics/probability.js';
+import { genStatistics } from './statistics/statistics.js';
+import { genFinancial } from './finance/financial.js';
+import { genArea } from './measurement/area.js';
+import { genLength } from './measurement/length.js';
+import { genProperties } from './measurement/properties.js';
+import { genPythagoras } from './measurement/pythagoras.js';
+import { genTime } from './measurement/time.js';
+import { genTrigonometry } from './measurement/trigonometry.js';
+import { genVolume } from './measurement/volume.js';
+import { genAlgebra } from './algebra/algebra.js';
+import { genAlgebraicIndices } from './algebra/algebraicIndices.js';
+import { genEquations } from './algebra/equations.js';
+import { genIndices } from './algebra/indices.js';
+import { genLinear } from './algebra/linear.js';
+import { genNonLinear } from './algebra/nonLinear.js';
+import { genFunctions } from './path/functions.js';
+import { genLogarithms } from './path/logarithms.js';
+import { genNetworks } from './path/networks.js';
+import { genPolynomials } from './path/polynomials.js';
+import { genVariation } from './path/variation.js';
+
+export const TOPICS = {
+    'Integers': { category: 'Number', generate: genIntegers },
+    'Decimals': { category: 'Number', generate: genDecimals },
+    'Rounding': { category: 'Number', generate: genRounding },
+    'Fractions': { category: 'Number', generate: genFractions },
+    'Percentages': { category: 'Number', generate: genPercentages },
+    'Algebra': { category: 'Algebra', generate: genAlgebra },
+    'Geometry': { category: 'Geometry', generate: genGeometry },
+    'Statistics': { category: 'Statistics', generate: genStatistics },
+    'Financial Maths': { category: 'Financial Maths', generate: genFinancial },
+    'Trigonometry': { category: 'Trigonometry', generate: genTrigonometry },
+    'Non-linear Relationships': { category: 'Algebra', generate: genNonLinear },
+    'Probability': { category: 'Probability', generate: genProbability },
+    'Ratios & Rates': { category: 'Number', generate: genRatiosRates },
+    'Indices': { category: 'Algebra', generate: genIndices },
+    'Algebraic Indices': { category: 'Algebra', generate: genAlgebraicIndices },
+    'Equations': { category: 'Algebra', generate: genEquations },
+    'Linear Relationships': { category: 'Algebra', generate: genLinear },
+    'Properties of Geometrical Figures': { category: 'Geometry', generate: genProperties },
+    'Variation & Rates of Change': { category: 'Algebra', generate: genVariation },
+    'Length': { category: 'Geometry', generate: genLength },
+    'Area': { category: 'Geometry', generate: genArea },
+    'Volume': { category: 'Geometry', generate: genVolume },
+    'Time': { category: 'Geometry', generate: genTime },
+    "Pythagoras' Theorem": { category: 'Geometry', generate: genPythagoras },
+    'Data Classification and Visualisation': { category: 'Statistics', generate: genDataViz },
+    'Networks': { category: 'Algebra', generate: genNetworks },
+    'Polynomials': { category: 'Algebra', generate: genPolynomials },
+    'Logarithms': { category: 'Algebra', generate: genLogarithms },
+    'Functions': { category: 'Algebra', generate: genFunctions },
+};

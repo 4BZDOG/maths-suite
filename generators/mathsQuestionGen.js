@@ -12,114 +12,13 @@ import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
 import { finishQuestion, isPrintableAnswer } from './engine/postprocess.js';
 import { questionFamily, createVarietyGuard } from './engine/variety.js';
-import { genGeometry } from './topics/measurement/geometryEngine.js';
-import { genDecimals } from './topics/number/decimals.js';
-import { genFractions } from './topics/number/fractions.js';
-import { genIntegers } from './topics/number/integers.js';
-import { genPercentages } from './topics/number/percentages.js';
-import { genRatiosRates } from './topics/number/ratiosRates.js';
-import { genRounding } from './topics/number/rounding.js';
-import { genDataViz } from './topics/statistics/dataViz.js';
-import { genProbability } from './topics/statistics/probability.js';
-import { genStatistics } from './topics/statistics/statistics.js';
-import { genFinancial } from './topics/finance/financial.js';
-import { genArea } from './topics/measurement/area.js';
-import { genLength } from './topics/measurement/length.js';
-import { genProperties } from './topics/measurement/properties.js';
-import { genPythagoras } from './topics/measurement/pythagoras.js';
-import { genTime } from './topics/measurement/time.js';
-import { genTrigonometry } from './topics/measurement/trigonometry.js';
-import { genVolume } from './topics/measurement/volume.js';
-import { genAlgebra } from './topics/algebra/algebra.js';
-import { genAlgebraicIndices } from './topics/algebra/algebraicIndices.js';
-import { genEquations } from './topics/algebra/equations.js';
-import { genIndices } from './topics/algebra/indices.js';
-import { genLinear } from './topics/algebra/linear.js';
-import { genNonLinear } from './topics/algebra/nonLinear.js';
-import { genFunctions } from './topics/path/functions.js';
-import { genLogarithms } from './topics/path/logarithms.js';
-import { genNetworks } from './topics/path/networks.js';
-import { genPolynomials } from './topics/path/polynomials.js';
-import { genVariation } from './topics/path/variation.js';
+import { TOPICS } from './topics/index.js';
 
 // SUB_OPS (selectable sub-operations per topic) lives in ./subOps.js and is
 // re-exported here so existing importers keep working.
 export { SUB_OPS };
 
-// ============================================================
-// DISPATCH table
-// ============================================================
-const GENERATORS = {
-    'Integers':                 genIntegers,
-    'Decimals':                 genDecimals,
-    'Rounding':                 genRounding,
-    'Fractions':                genFractions,
-    'Percentages':              genPercentages,
-    'Algebra':                  genAlgebra,
-    'Geometry':                 genGeometry,
-    'Statistics':               genStatistics,
-    'Financial Maths':          genFinancial,
-    'Trigonometry':             genTrigonometry,
-    'Non-linear Relationships': genNonLinear,
-    'Probability':              genProbability,
-    'Ratios & Rates':           genRatiosRates,
-    // 2022-syllabus focus areas (additive — see comment near SUB_OPS)
-    'Indices':                          genIndices,
-    'Algebraic Indices':                genAlgebraicIndices,
-    'Equations':                        genEquations,
-    'Linear Relationships':             genLinear,
-    'Properties of Geometrical Figures': genProperties,
-    'Variation & Rates of Change':      genVariation,
-    // Measurement & Space focus areas (NESA structure). Area / Pythagoras
-    // reuse the geometry engine; Length / Volume / Time are standalone.
-    'Length':                           genLength,
-    'Area':                             genArea,
-    'Volume':                           genVolume,
-    'Time':                             genTime,
-    "Pythagoras' Theorem":              genPythagoras,
-    // Statistics & Probability focus areas
-    'Data Classification and Visualisation': genDataViz,
-    // Stage 5 Path new topics
-    'Networks':                 genNetworks,
-    'Polynomials':              genPolynomials,
-    'Logarithms':               genLogarithms,
-    'Functions':                genFunctions,
-};
-
-// Map generator sub-topic → clue bank topic field
-const TOPIC_MAP = {
-    'Integers':                 'Number',
-    'Decimals':                 'Number',
-    'Rounding':                 'Number',
-    'Fractions':                'Number',
-    'Percentages':              'Number',
-    'Algebra':                  'Algebra',
-    'Geometry':                 'Geometry',
-    'Statistics':               'Statistics',
-    'Financial Maths':          'Financial Maths',
-    'Trigonometry':             'Trigonometry',
-    'Non-linear Relationships': 'Algebra',
-    'Probability':              'Probability',
-    'Ratios & Rates':           'Number',
-    'Indices':                          'Algebra',
-    'Algebraic Indices':                'Algebra',
-    'Equations':                        'Algebra',
-    'Linear Relationships':             'Algebra',
-    'Properties of Geometrical Figures': 'Geometry',
-    'Variation & Rates of Change':      'Algebra',
-    'Length':                           'Geometry',
-    'Area':                             'Geometry',
-    'Volume':                           'Geometry',
-    'Time':                             'Geometry',
-    "Pythagoras' Theorem":              'Geometry',
-    'Data Classification and Visualisation': 'Statistics',
-    'Networks':                 'Algebra',
-    'Polynomials':              'Algebra',
-    'Logarithms':               'Algebra',
-    'Functions':                'Algebra',
-};
-
-const ALL_SUBTOPICS = Object.keys(GENERATORS);
+const ALL_SUBTOPICS = Object.keys(TOPICS);
 
 // Re-exported so callers keep importing it from here.
 export { questionFamily };
@@ -127,7 +26,7 @@ export { questionFamily };
 /**
  * Generate maths questions.
  * @param {object} opts
- * @param {string}  opts.subTopic    - 'All' | any key of GENERATORS
+ * @param {string}  opts.subTopic    - 'All' | any key of TOPICS (generators/topics/index.js)
  * @param {string}  opts.difficulty  - 'All' | 'Easy' | 'Medium' | 'Hard'
  * @param {number}  opts.count       - number of questions to generate
  * @param {number}  [opts.seed]      - optional seed (uses Date.now() if omitted)
@@ -143,7 +42,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     // subTopics array takes priority over subTopic string
     let subtopics;
     if (subTopics && subTopics.length > 0) {
-        subtopics = subTopics.filter(t => GENERATORS[t]);
+        subtopics = subTopics.filter(t => TOPICS[t]);
         if (subtopics.length === 0) subtopics = ALL_SUBTOPICS;
     } else {
         subtopics = subTopic === 'All' ? ALL_SUBTOPICS : [subTopic];
@@ -204,7 +103,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
             topic: st,                          // the topic the user selected (SUB_OPS key)
-            category: TOPIC_MAP[st] || 'Number', // colour group for the sheet's topic pill
+            category: TOPICS[st].category,     // colour group for the sheet's topic pill
             difficulty: diff,
             clue: q.clue || '',
             answer: ans,
@@ -225,7 +124,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const st = topicPlan[planIdx % topicPlan.length];
         planIdx++;
         const diff = rc(rng, diffs);
-        const gen = GENERATORS[st];
+        const gen = TOPICS[st]?.generate;
         if (!gen) continue;
 
         // Compute stage-allowed keys for this topic. A Stage 4 review op is

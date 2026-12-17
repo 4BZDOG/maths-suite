@@ -87,7 +87,7 @@ maths-suite/
 │   └── dropZone.js            # Drag-and-drop .json config import
 │
 ├── generators/
-│   ├── mathsQuestionGen.js    # generateMathsQuestions() dispatcher + GENERATORS table (~330 lines); topic code lives in topics/
+│   ├── mathsQuestionGen.js    # generateMathsQuestions() dispatcher (~230 lines); topic code lives in topics/
 │   ├── genUtils.js            # Shared helpers: Mulberry32 PRNG, ri/rc/rcFresh, gcd/fracStr, verb pools, mcq()
 │   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating, outcomes)
 │   ├── repeatKey.js           # mathsKey()/answerIdentity(): no repeated maths on a page
@@ -102,6 +102,7 @@ maths-suite/
 │   │   ├── algebra.js         # ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, _linEqStr, _algTerm, _algExpr
 │   │   └── measurement.js     # _geoUnit, EASY_TRIPLES
 │   ├── topics/                # one file per topic; exports only its genXxx()
+│   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
 │   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear
 │   │   ├── statistics/        # statistics (+ scatter.js, used only by it), dataViz, probability
