@@ -10,7 +10,7 @@ import { rc, ri } from '../../genUtils.js';
 // ---- Polynomials: degree, remainder theorem, factor theorem ----
 export function genPolynomials(rng, diff, allowedOps) {
     const OPS = ['degree', 'remainder', 'factor-theorem'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     // Clean term: drops zero terms and "1" coefficients on x-powers.

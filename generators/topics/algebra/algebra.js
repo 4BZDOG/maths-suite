@@ -22,7 +22,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         Hard:   { 'solve': [0, 1, 2], 'substitution': [3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 2 : diff === 'Medium' ? 4 : 3);
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
 
     const v = rc(rng, ALGEBRA_VARS);

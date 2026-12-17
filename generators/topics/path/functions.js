@@ -80,7 +80,7 @@ function _genInverseComposite(rng, diff) {
 
 export function genFunctions(rng, diff, allowedOps) {
     const OPS = ['evaluate', 'inverse-composite', 'domain-range', 'circle', 'hyperbola'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     // A zero shift is no term at all: "x", never "x + 0".

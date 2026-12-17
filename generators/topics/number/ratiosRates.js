@@ -73,7 +73,7 @@ export function genRatiosRates(rng, diff, allowedOps) {
 
 function genRatiosRatesOnce(rng, diff, allowedOps) {
     const OPS = ['simplify', 'unit-ratio', 'divide-ratio', 'equivalent', 'unit-rate', 'speed'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 

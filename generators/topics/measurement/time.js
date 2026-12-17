@@ -9,7 +9,7 @@ import { rc, ri } from '../../genUtils.js';
 // ---- Time: 24-hour conversion, elapsed time, time zones ----
 export function genTime(rng, diff, allowedOps) {
     const OPS = ['convert', 'duration', 'zones'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     const pad = (n) => String(n).padStart(2, '0');

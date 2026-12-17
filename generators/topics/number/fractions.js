@@ -54,7 +54,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
         Hard:   { 'multiply-divide': [0], 'add-subtract': [1], 'simplify-convert': [2] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Hard' ? 2 : (diff === 'Medium' ? 4 : 3));
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
 
     const calcVerb = rc(rng, CALC_VERBS);

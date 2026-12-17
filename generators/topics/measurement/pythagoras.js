@@ -378,10 +378,10 @@ function _genPythagShortSide(rng, diff) {
 }
 
 export function genPythagoras(rng, diff, allowedOps) {
-    const wantIdentify   = !allowedOps || allowedOps.includes('identify');
-    const wantHypotenuse = !allowedOps || allowedOps.includes('hypotenuse');
-    const wantShortSide  = !allowedOps || allowedOps.includes('short-side');
-    const wantTriads     = !allowedOps || allowedOps.includes('triads');
+    const wantIdentify   = allowedOps.includes('identify');
+    const wantHypotenuse = allowedOps.includes('hypotenuse');
+    const wantShortSide  = allowedOps.includes('short-side');
+    const wantTriads     = allowedOps.includes('triads');
     if (!wantIdentify && !wantHypotenuse && !wantShortSide && !wantTriads) return null;
 
     const families = [];

@@ -16,9 +16,9 @@ export function genGeometry(rng, diff, allowedOps, opts = {}) {
     // surface-area is Stage 4+5; composite-volume and similar-triangles are Stage 5 only
     const S5_ONLY = ['composite-volume', 'similar-triangles'];
     const EXTENDED = ['surface-area'];  // available to all stages via _genGeometryS5Op
-    const s5Active  = S5_ONLY.filter(k => allowedOps && allowedOps.includes(k));
-    const extActive = EXTENDED.filter(k => allowedOps && allowedOps.includes(k));
-    const s4Active  = ['area-perimeter', 'pythagoras', 'angles', 'circles'].filter(k => !allowedOps || allowedOps.includes(k));
+    const s5Active  = S5_ONLY.filter(k => allowedOps.includes(k));
+    const extActive = EXTENDED.filter(k => allowedOps.includes(k));
+    const s4Active  = ['area-perimeter', 'pythagoras', 'angles', 'circles'].filter(k => allowedOps.includes(k));
     const extPool   = [...s5Active, ...extActive];
     if (extPool.length > 0 && (!s4Active.length || rng() < 0.4)) {
         return _genGeometryS5Op(rng, diff, rc(rng, extPool));
@@ -77,7 +77,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
         Hard:   { 'circles': opts.circleOnly === 'area' ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4, 10, 11] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 7 : 9);
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
 
     if (diff === 'Easy') {

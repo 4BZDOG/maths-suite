@@ -47,7 +47,7 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         Hard:   { 'compound-interest': [0], 'markup-profit': [1], 'simple-interest': [2, 3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 3);
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
 
     if (diff === 'Easy') {
@@ -955,8 +955,8 @@ function _genLoansBnpl(rng, diff) {
 
 export function genFinancial(rng, diff, allowedOps, opts = {}) {
     const S5_KEYS = ['depreciation', 'compound-period', 'wages', 'commission', 'term-payments', 'simple-vs-compound', 'loans-bnpl'];
-    const s5Active = S5_KEYS.filter(k => allowedOps && allowedOps.includes(k));
-    const s4Active = ['simple-interest', 'compound-interest', 'markup-profit', 'gst'].filter(k => !allowedOps || allowedOps.includes(k));
+    const s5Active = S5_KEYS.filter(k => allowedOps.includes(k));
+    const s4Active = ['simple-interest', 'compound-interest', 'markup-profit', 'gst'].filter(k => allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
         return _genFinancialS5Op(rng, diff, rc(rng, s5Active));
     }

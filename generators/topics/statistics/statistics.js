@@ -138,7 +138,7 @@ function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
         Hard:   { 'iqr': [0], 'mean-median': [1, 2, 3, 5], 'mode-range': [4], 'stem-leaf': [6] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered, diff === 'Easy' ? 4 : diff === 'Medium' ? 4 : 5);
+    const type = _pickType(rng, filtered);
     if (type === -1) return null;
     // stem-and-leaf plot (MA4-DAT-C-01) — handled before the per-difficulty
     // branches since it shares one builder across Easy/Medium/Hard.
@@ -802,8 +802,8 @@ function _genStatisticsS5Op(rng, diff, op) {
 
 export function genStatistics(rng, diff, allowedOps, opts = {}) {
     const S5_KEYS = ['five-number-summary', 'std-dev', 'box-plot', 'bivariate', 'scatter'];
-    const s5Active = S5_KEYS.filter(k => allowedOps && allowedOps.includes(k));
-    const s4Active = ['mean-median', 'mode-range', 'iqr'].filter(k => !allowedOps || allowedOps.includes(k));
+    const s5Active = S5_KEYS.filter(k => allowedOps.includes(k));
+    const s4Active = ['mean-median', 'mode-range', 'iqr'].filter(k => allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
         return _genStatisticsS5Op(rng, diff, rc(rng, s5Active));
     }

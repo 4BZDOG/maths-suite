@@ -15,7 +15,7 @@ import { rc, ri } from '../../genUtils.js';
 export function genAlgebraicIndices(rng, diff, allowedOps) {
     const ALL = ['alg-multiply', 'alg-divide', 'alg-power',
                  'alg-coefficients', 'alg-zero', 'alg-fraction', 'alg-negative'];
-    const pool = ALL.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = ALL.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     const VARS = ['a', 'b', 'd', 'k', 'm', 'n', 'p', 'x', 'y'];

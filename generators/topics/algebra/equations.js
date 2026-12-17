@@ -707,7 +707,7 @@ export function genEquations(rng, diff, allowedOps) {
                  'fractions', 'quadratic-square', 'inequalities', 'simultaneous',
                  'complete-square', 'quad-formula', 'simultaneous-nonlinear',
                  'change-subject', 'cubic-equations'];
-    const pool = ALL.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = ALL.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     // simultaneous equations in context (Algebra keeps the bare pairs)

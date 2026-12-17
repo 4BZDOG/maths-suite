@@ -37,7 +37,7 @@ export function genIndices(rng, diff, allowedOps) {
     const OPS = ['indices-evaluate', 'indices-multiply', 'indices-divide', 'indices-power',
                  'primes', 'hcf-lcm', 'divisibility',
                  'indices-zero', 'indices-fraction', 'indices-negative'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
     const verb = rc(rng, CALC_VERBS);

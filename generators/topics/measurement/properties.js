@@ -413,7 +413,7 @@ function genPropsOfFigures(rng, diff, allowedOps) {
 
 function genPropsOfFiguresOnce(rng, diff, allowedOps) {
     const OPS = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties', 'circle-geometry'];
-    const pool = OPS.filter(k => !allowedOps || allowedOps.includes(k));
+    const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = rc(rng, pool);
 
@@ -743,9 +743,8 @@ function genPropsOfFiguresOnce(rng, diff, allowedOps) {
 export function genProperties(rng, diff, allowedOps, opts = {}) {
     const GEO = ['angles'];
     const PROP = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties', 'circle-geometry'];
-    const a = allowedOps || [...GEO, ...PROP];
-    const useGeo = GEO.filter(k => a.includes(k));
-    const useProp = PROP.filter(k => a.includes(k));
+    const useGeo = GEO.filter(k => allowedOps.includes(k));
+    const useProp = PROP.filter(k => allowedOps.includes(k));
     if (useProp.length && (!useGeo.length || rng() < 0.5)) {
         return genPropsOfFigures(rng, diff, useProp, opts);
     }
