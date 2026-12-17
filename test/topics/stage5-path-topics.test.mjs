@@ -45,10 +45,13 @@ test('Networks Euler: V + F − E = 2 holds for the recomputed answer', () => {
             const qs = genStage5({ topic: 'Networks', difficulty: diff, count: 6, seed,
                 subOpsFilter: { Networks: ['euler'] } });
             for (const q of qs) {
-                const [x, y] = nums(q.clue);
+                const [x, y, z] = nums(q.clue);
                 const a = Number(q.answer);
                 let ok;
-                if (/(?:number of|how many) \*faces\*/.test(q.clue)) ok = a === 2 - x + y;        // x=V, y=E
+                if (/^(Yes|No)$/.test(q.answer)) ok = (q.answer === 'Yes') === (x + z - y === 2);  // claim: x=V, y=E, z=F
+                else if (/each of degree|vertices has degree/.test(q.clue)) ok = a === 2 - x + x * y / 2; // x=V, y=degree
+                else if (/more edges?/.test(q.clue)) ok = a === 2 - x + y + z;                  // x=V, y=E, z=edges added
+                else if (/(?:number of|how many) \*faces\*/.test(q.clue)) ok = a === 2 - x + y;        // x=V, y=E
                 else if (/number of \*vertices\*/.test(q.clue)) ok = a === 2 - y + x; // x=E, y=F
                 else ok = a === x + y - 2;                                            // edges: x=V, y=F
                 assert.ok(ok, `${diff}/seed${seed}: ${q.clue} → ${q.answer}`);
