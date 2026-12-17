@@ -87,14 +87,14 @@ maths-suite/
 │   └── dropZone.js            # Drag-and-drop .json config import
 │
 ├── generators/
-│   ├── mathsQuestionGen.js    # Topic generators + generateMathsQuestions() dispatcher (~1,700 lines; being split into engine/, shared/, topics/)
+│   ├── mathsQuestionGen.js    # generateMathsQuestions() dispatcher + GENERATORS table (~330 lines); topic code lives in topics/
 │   ├── genUtils.js            # Shared helpers: Mulberry32 PRNG, ri/rc/rcFresh, gcd/fracStr, verb pools, mcq()
 │   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating, outcomes)
 │   ├── repeatKey.js           # mathsKey()/answerIdentity(): no repeated maths on a page
 │   ├── engine/
 │   │   ├── postprocess.js     # finishQuestion(): rounding note, formula hint, tidyMath, endPunct, articles, constraint tags, dp, answer units
 │   │   └── variety.js         # questionFamily(), clueShape(), createVarietyGuard(): no repeated template on a page or set
-│   ├── shared/                # helpers used by more than one topic (imported by mathsQuestionGen.js and topics/)
+│   ├── shared/                # helpers used by more than one topic (imported by topics/)
 │   │   ├── opPicker.js        # _filterTypes/_pickType: the older sub-op → internal type pick
 │   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor
 │   │   ├── surds.js           # _surd, _surdStr
@@ -105,6 +105,7 @@ maths-suite/
 │   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear
 │   │   ├── statistics/        # statistics (+ scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
+│   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
 │   │   └── measurement/       # geometryEngine (genGeometry: Geometry, Area, Properties), length, area, volume, time, pythagoras, trigonometry, properties
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
@@ -337,9 +338,9 @@ A dev-only gallery (`node tools/diagram-gallery.mjs` → gitignored
 `tools/diagram-gallery.html`) renders every diagram type across light/dark
 themes for visual QA.
 
-### Question Generation (`generators/mathsQuestionGen.js`)
+### Question Generation (`generators/mathsQuestionGen.js` + `generators/topics/`)
 - **Seeded PRNG**: Mulberry32 — deterministic and reproducible
-- **Module layout** (refactor in progress; the plan is in PR #231): topic modules import only from `shared/` and `genUtils.js`, never from each other or from `engine/`. A helper used by one topic stays with that topic; one used by two or more goes in `shared/`. `test/generator-dead-exports.test.mjs` fails on an export nothing uses, and lint no longer ignores unused `_names`.
+- **Module layout** (refactor in progress; the plan is in PR #231): topic modules import only from `shared/` and `genUtils.js`, never from each other or from `engine/` (the exceptions are files in one topic's folder, such as `statistics/scatter.js`, and the shared geometry engine). A helper used by one topic stays with that topic; one used by two or more goes in `shared/`. `test/generator-dead-exports.test.mjs` fails on an export nothing uses, and lint no longer ignores unused `_names`.
 - **Output snapshot**: `test/generator-snapshot.test.mjs` hashes a fixed sample of every sub-op (Easy/Medium/Hard × 2 seeds × each stage mode it runs in) plus two mixed worksheets, against `test/fixtures/generator-snapshot.json`. A failure names the changed sub-ops. Refactors must keep it passing unchanged; when a change to output is intended, run `npm run snapshot:update` and commit the new fixture with it.
 - **29 topics** (the keys of `SUB_OPS`): the original Stage 4 strands (Integers,
   Decimals, Fractions, Algebra, Geometry, Statistics, Probability…) plus the
