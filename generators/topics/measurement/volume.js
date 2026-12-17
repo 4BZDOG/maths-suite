@@ -17,6 +17,43 @@ import { fixedHU, rc, ri } from '../../genUtils.js';
 const _removedDims = (L, W, H) =>
     `length $${L}\\text{ cm}$, width $${W}\\text{ cm}$ and height $${H}\\text{ cm}$`;
 
+// Medium: a hollow cylinder, V = π(R² − r²)h, exact or to 1 d.p.
+function _pipeMedium(rng) {
+    const R = ri(rng, 3, 8), r = ri(rng, 1, R - 1), h = ri(rng, 5, 20);
+    const k = (R * R - r * r) * h;
+    const dims = `outer radius $${R}\\text{ cm}$, inner radius $${r}\\text{ cm}$ and length $${h}\\text{ cm}$`;
+    const stem = rc(rng, [
+        `A metal pipe is a hollow cylinder with ${dims}. Find the volume of metal`,
+        `A concrete drainage pipe has ${dims}. Calculate the volume of concrete in the pipe`,
+        `A wooden napkin ring is a cylinder with a cylindrical hole through its centre. It has ${dims}. Find the volume of wood`,
+        `A hollow cylinder has ${dims}. Find the volume of the material it is made from`,
+    ]);
+    const worked = `$V = \\pi(${R}^2 - ${r}^2)(${h}) = \\pi(${R * R} - ${r * r})(${h}) = ${k}\\pi`;
+    if (rng() < 0.5) {
+        return { clue: `${stem}, in terms of $\\pi$.`, answer: `${k}π`, answerDisplay: `$${k}\\pi\\text{ cm}^3$`,
+            worked: `${worked}\\text{ cm}^3$` };
+    }
+    const v = fixedHU(k * Math.PI, 1);
+    return { clue: `${stem}, correct to 1 decimal place.`, answer: v, answerDisplay: `$${v}\\text{ cm}^3$`,
+        worked: `${worked} = ${v}\\text{ cm}^3$ (1 d.p.)` };
+}
+
+// Medium: a cuboid with a groove of triangular cross-section cut along its length,
+// V = LWH − ½btL (b is even, so the answer is a whole number).
+function _grooveMedium(rng) {
+    const L = ri(rng, 8, 15), W = ri(rng, 6, 12), H = ri(rng, 4, 9);
+    const b = 2 * ri(rng, 1, Math.floor((W - 2) / 2)), t = ri(rng, 1, H - 2);
+    const block = L * W * H, groove = (b * t / 2) * L, V = block - groove;
+    const DIMS = _removedDims(L, W, H);
+    return { clue: rc(rng, [
+        `A wooden block has ${DIMS}. A groove with a triangular cross-section, of base $${b}\\text{ cm}$ and height $${t}\\text{ cm}$, is cut into the top face along the full length. Find the volume of wood that remains.`,
+        `A cuboid with ${DIMS} has a triangular prism removed along its whole length. The triangular cross-section has base $${b}\\text{ cm}$ and height $${t}\\text{ cm}$. Calculate the remaining volume.`,
+        `A V-shaped channel runs the full length of a concrete block with ${DIMS}. The channel's triangular cross-section has base $${b}\\text{ cm}$ and height $${t}\\text{ cm}$. Find the volume of concrete.`,
+    ]),
+        answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
+        worked: `$V = ${L} \\times ${W} \\times ${H} - \\tfrac{1}{2} \\times ${b} \\times ${t} \\times ${L} = ${block} - ${groove} = ${V}\\text{ cm}^3$` };
+}
+
 function _genCompositeRemoved(rng, diff) {
     if (diff === 'Easy') {
         const L = ri(rng, 6, 12), W = ri(rng, 4, 9), H = ri(rng, 2, 8);
@@ -41,6 +78,11 @@ function _genCompositeRemoved(rng, diff) {
             worked: `$V = ${L} \\times ${W} \\times ${H} - ${l} \\times ${w} \\times ${H} = ${outer} - ${hole} = ${V}\\text{ cm}^3$` };
     }
     if (diff === 'Medium') {
+        // Three solids: a cuboid with a cylindrical hole, a hollow cylinder (pipe),
+        // and a cuboid with a triangular groove cut along its length.
+        const kind = rng();
+        if (kind >= 0.75) return _grooveMedium(rng);
+        if (kind >= 0.5) return _pipeMedium(rng);
         const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 3, 9);
         // the circular hole must fit the base (diameter 2r within the shorter side, with walls left)
         const r = ri(rng, 1, Math.min(4, Math.floor((Math.min(L, W) - 2) / 2)));
