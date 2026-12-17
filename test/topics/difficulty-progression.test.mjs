@@ -330,11 +330,30 @@ function parseLineAnswer(a) {
 }
 
 test('Linear equation-from-gp: every answer passes through the point with the stated gradient', () => {
+    // the gradient of "y = …x …" as printed: 3x, -x, -\frac{3}{2}x
+    const lineGrad = (tex) => {
+        const m = tex.match(/^(-?)(?:\\frac\{(\d+)\}\{(\d+)\}|(\d*))x/);
+        assert.ok(m, `unparsable line ${tex}`);
+        const sg = m[1] ? -1 : 1;
+        return m[2] ? { n: sg * +m[2], d: +m[3] } : { n: sg * (m[4] === '' ? 1 : +m[4]), d: 1 };
+    };
+    // The gradient is stated, taken from a parallel or perpendicular line, or given as a rise over a run.
     const grad = (c) => {
         const f = c.match(/gradient \$(-?)\\frac\{(\d+)\}\{(\d+)\}\$/);
         if (f) return { n: (f[1] ? -1 : 1) * +f[2], d: +f[3] };
         const i = c.match(/gradient \$(-?\d+)\$/);
-        return { n: +i[1], d: 1 };
+        if (i) return { n: +i[1], d: 1 };
+        let l = c.match(/parallel\W* to (?:the line )?\$y = ([^$]+)\$/);
+        if (l) return lineGrad(l[1]);
+        l = c.match(/perpendicular\W* to (?:the line )?\$y = ([^$]+)\$/);
+        if (l) { const g = lineGrad(l[1]); return { n: -Math.sign(g.n) * g.d, d: Math.abs(g.n) }; }
+        let r = c.match(/(rises|falls) \$(\d+)\$ units for every \$(\d+)\$ units/);
+        if (r) return { n: (r[1] === 'rises' ? 1 : -1) * +r[2], d: +r[3] };
+        r = c.match(/\$y\$ (increases|decreases) by \$(\d+)\$ whenever \$x\$ increases by \$(\d+)\$/);
+        if (r) return { n: (r[1] === 'increases' ? 1 : -1) * +r[2], d: +r[3] };
+        r = c.match(/\$x\$ increases by \$1\$, \$y\$ (increases|decreases) by \$(\d+)\$|step of \$1\$ to the right makes \$y\$ go (up|down) by \$(\d+)\$/);
+        assert.ok(r, `no gradient found: ${c}`);
+        return r[1] ? { n: (r[1] === 'increases' ? 1 : -1) * +r[2], d: 1 } : { n: (r[3] === 'up' ? 1 : -1) * +r[4], d: 1 };
     };
     for (const diff of DIFFS) {
         for (const { q, seed } of collect(genStage5, 'Linear Relationships', 'equation-from-gp', diff, 200, 6)) {
@@ -354,7 +373,7 @@ test('Linear equation-from-gp: every answer passes through the point with the st
             }
         }
     }
-    const neg = collect(genStage5, 'Linear Relationships', 'equation-from-gp', 'Hard', 200, 6).filter(x => /gradient \$-\\frac/.test(x.q.clue));
+    const neg = collect(genStage5, 'Linear Relationships', 'equation-from-gp', 'Hard', 200, 6).filter(x => parseLineAnswer(x.q.answer).mn < 0);
     assert.ok(neg.length > 20, 'Hard includes negative fractional gradients');
 });
 
