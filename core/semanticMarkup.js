@@ -20,6 +20,10 @@ export const CONSTRAINT = 'constraint';
 export const MAX_TAGS_PER_QUESTION = 2;
 export const MAX_SPAN_WORDS = 4;
 export const MAX_SPAN_SHARE = 0.3;
+// The share limit only counts once a prompt has two tags. One tag is at most
+// MAX_SPAN_WORDS words, which is never too much bold, and on a short prompt
+// ("Round $3.456$ to 2 d.p.") that one cue is the one most worth showing.
+export const SHARE_LIMIT_FROM_TAGS = 2;
 
 const TAG_RE = /\{\{([a-z]*):([^{}]*)\}\}/g;
 
@@ -66,7 +70,7 @@ function wordCount(s) {
  *   - malformed markup (unclosed, nested, unknown kind, empty tag)
  *   - more than MAX_TAGS_PER_QUESTION tags
  *   - a tagged span longer than MAX_SPAN_WORDS words
- *   - tagged words making up MAX_SPAN_SHARE or more of the prompt
+ *   - with two or more tags, tagged words making up MAX_SPAN_SHARE or more of the prompt
  */
 export function validateSemantic(text) {
     let segments;
@@ -86,7 +90,7 @@ export function validateSemantic(text) {
     }
     const total = wordCount(plainText(text));
     const taggedWords = tagged.reduce((sum, seg) => sum + wordCount(seg.text), 0);
-    if (total > 0 && taggedWords / total >= MAX_SPAN_SHARE) {
+    if (tagged.length >= SHARE_LIMIT_FROM_TAGS && total > 0 && taggedWords / total >= MAX_SPAN_SHARE) {
         problems.push(`tagged words are ${Math.round(100 * taggedWords / total)}% of the prompt (max ${Math.round(100 * MAX_SPAN_SHARE)}%)`);
     }
     return problems;

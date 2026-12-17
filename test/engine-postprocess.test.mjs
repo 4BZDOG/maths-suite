@@ -72,8 +72,10 @@ test('tagConstraints bolds an answer-form phrase only where the markup limits al
         'Write the fraction twelve over sixteen from the recipe card {{constraint:in simplest form}}.');
     assert.equal(tagConstraints('Make x the subject and write it in terms of the other letters given here.'),
         'Make x the subject and write it {{constraint:in terms of}} the other letters given here.');
-    // Too short a clue: the tag would be over 30% of its words, so it stays plain.
-    assert.equal(tagConstraints('Write $0.75$ as a fraction in simplest form.'), 'Write $0.75$ as a fraction in simplest form.');
+    // A short clue still gets its one cue, but not a second: two tags may not be 30% of its words.
+    assert.equal(tagConstraints('Write $0.75$ as a fraction in simplest form.'), 'Write $0.75$ as a fraction {{constraint:in simplest form}}.');
+    assert.equal(tagConstraints('Round $3.456$ to 2 d.p.'), 'Round $3.456$ {{constraint:to 2 d.p.}}');
+    assert.equal(tagConstraints('Write $3$ tenths as a decimal number.'), 'Write $3$ tenths {{constraint:as a decimal number}}.');
     // Inside a maths span: never tagged.
     assert.equal(tagConstraints('Simplify $\\text{in simplest form}$ for the class today please.'),
         'Simplify $\\text{in simplest form}$ for the class today please.');
@@ -88,7 +90,8 @@ test('finishQuestion runs the pass in order and returns the printed answer', () 
     const { q, ans, displayStr } = finishQuestion(
         { clue: 'A rope is $1x$ metres long and costs $\\$4.37$', answer: 4.37, worked: '$= 4.37$' },
         'Financial Maths', 'any', 'Easy', null);
-    // The note is added, then left plain: on this short clue a tag would break the markup limits.
+    // The note is added, then left plain: the escaped dollar in $\\$4.37$ makes the tagger count the
+    // note as inside a maths span (a known gap, listed as a follow-up).
     assert.equal(q.clue, 'A rope is $x$ metres long and costs $\\$4.37$. Give your answer to the nearest cent.');
     assert.equal(ans, '4.37');
     assert.equal(displayStr, '4.37');

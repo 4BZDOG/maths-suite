@@ -150,7 +150,7 @@ export function alignWorkedDp(worked, display) {
 // ── Constraint tags ─────────────────────────────────────────────────────────
 // Constraint phrases that a clue should show in bold on Easy and Medium (the constraint tag).
 // Only plain text is tagged: not a phrase already inside a tag or a maths span, and not when the
-// clue would break the markup limits (two tags, short spans, under 30% of the words).
+// clue would break the markup limits (two tags, short spans, and with two tags under 30% of the words).
 // Answer-form requirements the answer must respect. Each is a short phrase (at most four words,
 // so it passes validateSemantic); a phrase inside maths is never tagged (see tagConstraints).
 const CONSTRAINT_PHRASES = [
@@ -166,7 +166,7 @@ const CONSTRAINT_PHRASES = [
     /\bin simplest form\b/,
     /\bin index form\b/,
     /\bin (?:standard|scientific) (?:form|notation)\b/,
-    /\bas a (?:fraction|decimal|percentage|mixed number)\b/,
+    /\bas a (?:fraction|decimal(?: number)?|percentage|mixed number)\b/,   // \"as a decimal number\" is tagged whole
     /\$\\pi \\approx [\d.]+\$/,   // the given value of pi: only the maths span, so a short prompt keeps its share
 ];
 export function tagConstraints(clue) {
