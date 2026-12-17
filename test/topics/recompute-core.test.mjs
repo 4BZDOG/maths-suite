@@ -591,10 +591,36 @@ function vQuadratic(clue, ans) {
 }
 
 // ---------- Linear Relationships, Length, Time, Logs, Functions ---------
-function vLinearGP(clue, ans) {
+// The gradient of a gradient-and-point clue: stated, taken from a parallel or
+// perpendicular line, or given as a rise over a run.
+function gpSlope(clue) {
     const gm = clue.match(/gradient \$([^$]+)\$/);
-    if (!gm) return null;
-    const slope = evalArith(gm[1]);
+    if (gm) return evalArith(gm[1]);
+    const lineGrad = (tex) => {
+        const m = tex.match(/^y = (-?)(?:\\frac\{(\d+)\}\{(\d+)\}|(\d*))x/);
+        if (!m) return null;
+        const v = m[2] ? R(m[2], m[3]) : R(m[4] === '' ? 1 : m[4]);
+        return m[1] ? neg(v) : v;
+    };
+    let l = clue.match(/parallel\W* to (?:the line )?\$([^$]+)\$/);
+    if (l) return lineGrad(l[1]);
+    l = clue.match(/perpendicular\W* to (?:the line )?\$([^$]+)\$/);
+    if (l) { const g = lineGrad(l[1]); return g && g.n !== 0n ? neg(R(g.d, g.n)) : null; }
+    const runs = [
+        [/(rises|falls) \$(\d+)\$ units for every \$(\d+)\$ units/, (r) => [r[1] === 'rises', r[2], r[3]]],
+        [/\$y\$ (increases|decreases) by \$(\d+)\$ whenever \$x\$ increases by \$(\d+)\$/, (r) => [r[1] === 'increases', r[2], r[3]]],
+        [/\$x\$ increases by \$1\$, \$y\$ (increases|decreases) by \$(\d+)\$/, (r) => [r[1] === 'increases', r[2], 1]],
+        [/step of \$1\$ to the right makes \$y\$ go (up|down) by \$(\d+)\$/, (r) => [r[1] === 'up', r[2], 1]],
+    ];
+    for (const [re, read] of runs) {
+        const r = clue.match(re);
+        if (r) { const [up, rise, run] = read(r); const v = R(rise, run); return up ? v : neg(v); }
+    }
+    return null;
+}
+
+function vLinearGP(clue, ans) {
+    const slope = gpSlope(clue);
     if (!slope) return null;
     let intercept;
     const pt = clue.match(/\((-?\d+),\s*(-?\d+)\)/);

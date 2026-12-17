@@ -916,25 +916,82 @@ function genLinearOnce(rng, diff, allowedOps) {
         };
     }
     if (diff === 'Hard') {
+        // Fractional gradient p/q; x1 is a multiple of q so c is a whole number.
+        // Four kinds: gradient stated, point-gradient form, perpendicular to a
+        // given line, and gradient as a rise over a run.
         let p = ri(rng, 1, 7) * (rng() < 0.5 ? -1 : 1), q = ri(rng, 2, 4);
         if (gcd(Math.abs(p), q) !== 1) p = p > 0 ? 1 : -1;
         const k = ri(rng, 1, 3) * (rng() < 0.5 ? -1 : 1), x1 = q * k, y1 = ri(rng, -8, 8);
         const c = y1 - p * k;
         const mTex = _ltxFrac(p, q);
-        return {
-            clue: `Find the equation of the line with gradient $${mTex}$ passing through $(${x1}, ${y1})$. Give your answer in the form $y = mx + c$.`,
-            answer: _linePlain(p, q, c), answerDisplay: `$${_lineTex(p, q, c)}$`,
-            worked: `$c = ${y1} - (${mTex})(${x1}) = ${y1} - ${par(p * k)} = ${c}$, so $${_lineTex(p, q, c)}$`,
-        };
+        const ans = { answer: _linePlain(p, q, c), answerDisplay: `$${_lineTex(p, q, c)}$` };
+        const fromC = `$c = ${y1} - (${mTex})(${x1}) = ${y1} - ${par(p * k)} = ${c}$, so $${_lineTex(p, q, c)}$`;
+        const v = rng();
+        if (v < 0.4) {
+            return { ...ans, worked: fromC, clue: rc(rng, [
+                `Find the equation of the line with gradient $${mTex}$ passing through $(${x1}, ${y1})$. Give your answer in the form $y = mx + c$.`,
+                `A line with gradient $${mTex}$ passes through $(${x1}, ${y1})$. Write its equation in the form $y = mx + c$.`,
+                `The line through $(${x1}, ${y1})$ has gradient $${mTex}$. Find its equation in the form $y = mx + c$.`,
+            ]) };
+        }
+        if (v < 0.6) {
+            return { ...ans, clue: rc(rng, [
+                `Use the point-gradient form to find the equation of the line with gradient $${mTex}$ through $(${x1}, ${y1})$. Write it in the form $y = mx + c$.`,
+                `Using the point-gradient form, find the equation of the line through $(${x1}, ${y1})$ with gradient $${mTex}$. Give your answer as $y = mx + c$.`,
+            ]), worked: `$${y1 === 0 ? 'y' : `y - ${par(y1)}`} = ${mTex}(x - ${par(x1)})$, so $y = ${mTex}x ${p * k < 0 ? '+' : '-'} ${Math.abs(p * k)}${y1 === 0 ? '' : ` ${y1 < 0 ? '-' : '+'} ${Math.abs(y1)}`}$, giving $${_lineTex(p, q, c)}$` };
+        }
+        if (v < 0.8) {
+            // the given line has gradient -q/p, so p/q is perpendicular to it
+            const k2 = ri(rng, -6, 6);
+            const given = _lineTex(p > 0 ? -q : q, Math.abs(p), k2);
+            const gTex = _ltxFrac(p > 0 ? -q : q, Math.abs(p));
+            return { ...ans, clue: rc(rng, [
+                `Find the equation of the line through $(${x1}, ${y1})$ that is {{concept:perpendicular}} to $${given}$. Give your answer in the form $y = mx + c$.`,
+                `A line passes through $(${x1}, ${y1})$ and is {{concept:perpendicular}} to the line $${given}$. Find its equation in the form $y = mx + c$.`,
+            ]), worked: `The given line has gradient $${gTex}$, so the perpendicular gradient is $${mTex}$. ${fromC}` };
+        }
+        const up = p > 0;
+        return { ...ans, clue: rc(rng, [
+            `A line passes through $(${x1}, ${y1})$ and ${up ? 'rises' : 'falls'} $${Math.abs(p)}$ units for every $${q}$ units it moves to the right. Find its equation in the form $y = mx + c$.`,
+            `On a line through $(${x1}, ${y1})$, $y$ ${up ? 'increases' : 'decreases'} by $${Math.abs(p)}$ whenever $x$ increases by $${q}$. Find the equation of the line, as $y = mx + c$.`,
+        ]), worked: `The gradient is $\\dfrac{\\text{rise}}{\\text{run}} = ${mTex}$. ${fromC}` };
     }
+    // Medium: whole-number gradient, a point off the y-axis. Four kinds: gradient
+    // stated, point-gradient form, parallel to a given line, and the change in y
+    // for each step of 1 in x.
     const m = ri(rng, 1, 5) * (rng() < 0.5 ? -1 : 1);
     const x1 = ri(rng, 1, 5) * (rng() < 0.5 ? -1 : 1), y1 = ri(rng, -6, 6);
     const c = y1 - m * x1;
     const { full } = _linEqStr(m, c);
-    return {
-        clue: `Find the equation of the line with gradient $${m}$ passing through $(${x1}, ${y1})$.`,
-        answer: _linePlain(m, 1, c),
-        answerDisplay: `$y = ${full}$`,
-        worked: `$${y1 === 0 ? 'y' : `y - ${par(y1)}`} = ${x1 === 0 ? `${m}x` : `${m}(x - ${par(x1)})`}$, so $y = ${full}$`,
-    };
+    const ans = { answer: _linePlain(m, 1, c), answerDisplay: `$y = ${full}$` };
+    const pg = `$${y1 === 0 ? 'y' : `y - ${par(y1)}`} = ${m}(x - ${par(x1)})$, so $y = ${full}$`;
+    const v = rng();
+    if (v < 0.4) {
+        return { ...ans, worked: pg, clue: rc(rng, [
+            `Find the equation of the line with gradient $${m}$ passing through $(${x1}, ${y1})$.`,
+            `A line with gradient $${m}$ passes through the point $(${x1}, ${y1})$. Find its equation.`,
+            `Find the equation of the line through $(${x1}, ${y1})$ with gradient $${m}$.`,
+            `Write the equation of the straight line that has gradient $${m}$ and passes through $(${x1}, ${y1})$.`,
+        ]) };
+    }
+    if (v < 0.6) {
+        return { ...ans, worked: pg, clue: rc(rng, [
+            `Use the point-gradient form to find the equation of the line with gradient $${m}$ through $(${x1}, ${y1})$.`,
+            `Starting from the point-gradient form, find the equation of the line through $(${x1}, ${y1})$ with gradient $${m}$.`,
+        ]) };
+    }
+    if (v < 0.8) {
+        let k2 = ri(rng, -8, 8);
+        if (k2 === c) k2 += 3;
+        const given = `y = ${_linEqStr(m, k2).full}`;
+        return { ...ans, clue: rc(rng, [
+            `Find the equation of the line through $(${x1}, ${y1})$ that is {{concept:parallel}} to $${given}$.`,
+            `A line passes through $(${x1}, ${y1})$ and is {{concept:parallel}} to the line $${given}$. Find its equation.`,
+        ]), worked: `Parallel lines have equal gradients, so $m = ${m}$. ${pg}` };
+    }
+    const up = m > 0;
+    return { ...ans, clue: rc(rng, [
+        `A line passes through $(${x1}, ${y1})$. Each time $x$ increases by $1$, $y$ ${up ? 'increases' : 'decreases'} by $${Math.abs(m)}$. Find the equation of the line.`,
+        `On the line through $(${x1}, ${y1})$, each step of $1$ to the right makes $y$ ${up ? 'go up' : 'go down'} by $${Math.abs(m)}$. Find its equation.`,
+    ]), worked: `The gradient is $${m}$. ${pg}` };
 }
