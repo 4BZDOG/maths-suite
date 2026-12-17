@@ -8,7 +8,7 @@ The question generators work well and are heavily tested (4,737 tests pass, lint
 
 The good news is that the file is much less tangled than its size suggests. Almost every helper is used by one topic only, and the public surface is just six exports. That means it can be split into one module per topic by moving code, with no rewriting, and each step can be proved safe with a snapshot test that checks every question comes out byte-for-byte the same.
 
-**Recommended first step:** add that snapshot test (about 3 seconds to run), then delete four dead helpers and fix a depth-guard bug. Nothing else moves until that safety net is in place.
+**Recommended first step:** add that snapshot test (about 3 seconds to run), then delete four dead helpers. Nothing else moves until that safety net is in place.
 
 ## What is there now
 
