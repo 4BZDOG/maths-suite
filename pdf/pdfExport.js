@@ -7,7 +7,7 @@ import { generateSetBands } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys } from '../generators/subOps.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup, _winAnsiSafe } from './pdfHelpers.js';
+import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { requestedExportCopies, FREE_LIMITS } from '../payments/access.js';
