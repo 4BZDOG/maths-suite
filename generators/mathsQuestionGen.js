@@ -11,13 +11,13 @@ import { SUB_OPS, isSubOpAllowed } from './subOps.js';
 import {
     mulberry32, ri, rc, rcFresh, pickName, resetFresh, polyStr, _are, _P, par, round, money, moneyAnswer,
     CALC_VERBS, MULT_VERBS, DIV_VERBS, BODMAS_VERBS, SOLVE_VERBS, gcd, lcm, simplify, fracStr, mcq,
-    coprimeNum, eqChain, dropRepeatedSteps, fixedHU
+    coprimeNum, eqChain, fixedHU
 } from './genUtils.js';
 import { aAn } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
-import { validateSemantic } from '../core/semanticMarkup.js';
-import { withFormulaHint } from './formulaHints.js';
+import { finishQuestion, isPrintableAnswer } from './engine/postprocess.js';
+import { questionFamily, createVarietyGuard } from './engine/variety.js';
 
 
 
@@ -45,49 +45,6 @@ function fractionOfScene(rng, W, num, den) {
 // A scene's unit agrees with the answer: "1 student", "3 students", "1 lolly".
 const _unitFor = (n, u) => (Number(n) === 1 ? u.replace(/ies$/, 'y').replace(/s$/, '') : u);
 
-// ── Units on bold answers ───────────────────────────────────────────────────
-// A measured answer carries its unit: "78 m", "6.7 L". The unit is read from the clue
-// (plain words and \text{} runs, not the maths), and only when the clue names exactly one
-// unit and asks for that quantity. Counts, ratios, money, angles, percentages, rates and
-// scalar unknowns ("Find x") are left alone, so "x = 4", never "4 cm".
-const _UNIT_CANON = {
-    cm: 'cm', mm: 'mm', km: 'km', m: 'm', metre: 'm', metres: 'm',
-    mL: 'mL', ml: 'mL', L: 'L', litre: 'L', litres: 'L',
-    kg: 'kg', g: 'g', gram: 'g', grams: 'g',
-    'cm²': 'cm²', 'm²': 'm²', 'km²': 'km²', 'cm³': 'cm³', 'm³': 'm³',
-    'km/h': 'km/h', 'm/s': 'm/s',
-};
-const _UNIT_RE = /(?:^|[^A-Za-z])(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|ml|cm|mm|km|kg|grams?|g|metres?|litres?|L|m)(?![A-Za-z])/g;
-const _UNIT_SUFFIX = /\s*(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|cm|mm|km|kg|g|m|L)\s*$/;
-function _clueUnit(clue) {
-    const runs = [];
-    const plain = clue.replace(/\\text\{([^}]*)\}/g, (_, t) => { runs.push(t); return ' '; })
-        .replace(/\$[^$]*\$/g, ' ');
-    const found = new Set();
-    for (const hay of [plain, ...runs]) {
-        for (const m of hay.matchAll(_UNIT_RE)) found.add(_UNIT_CANON[m[1]] || m[1]);
-    }
-    return found.size === 1 ? [...found][0] : null;
-}
-// Settles the unit on a bold answer: appends the clue's unit to a bare number, or strips it
-// from a scalar unknown. `display` is the printed answer; the answer value itself is unchanged.
-function _settleAnswerUnit(clue, display) {
-    const bare = display.replace(/\$/g, '').trim();
-    const scalarX = /\bFind (the value of )?\$?x\$?(\s|\.|,|\?|:|$)/.test(clue);
-    if (scalarX) return display.replace(_UNIT_SUFFIX, '');
-    // Measured data: a value read from data in °C or dollars carries that unit. A count does not.
-    const dataUnit = /\((?:°C|in dollars)\)/.exec(clue);
-    if (dataUnit && !/how many/i.test(clue) && /^-?\d+(\.\d+)?$/.test(display.replace(/\$/g, '').trim())) {
-        const num = display.replace(/\$/g, '').trim();
-        return dataUnit[0].includes('°C') ? `$${num}$°C` : `$\\$${num}$`;
-    }
-    if (/\$\\?\\\$|\\\$|dollar|\bcents?\b|%|°|\bper\b|\bratio\b|\bangle|\bYes\b|\bNo\b|\bdirected\b|\bEstimate\b|\bsolve\b|\bsimplify\b|\bexpand\b|\bfactor|\bindex\b|standard form|scientific/i.test(clue)) return display;
-    if (!/^-?\d+(\.\d+)?$/.test(bare)) return display;
-    const unit = _clueUnit(clue);
-    if (!unit) return display;
-    if (/How many/.test(clue) && !new RegExp(`How many\\s+(${unit.replace(/[²³]/g, '')}|litres?|metres?|grams?)`).test(clue)) return display;
-    return `${display} ${unit}`;
-}
 // The significant-figure edge note is its own sentence after the question, whatever the
 // question ends with (no doubled full stop, no missing one before "Note:").
 const SF_EDGE_NOTE = 'Note: trailing zeros are not significant.';
@@ -250,35 +207,6 @@ const wpInt = (rng, op, diff, x, y) => {
 
 
 
-// Tidy maths spans so generated expressions read the way a teacher would write them:
-// no leading coefficient of 1 ("1x" → "x", "1\sqrt{5}" → "\sqrt{5}") and no "+ -3" ("x + -3" → "x - 3").
-function tidyMath(str) {
-    if (!str || str.indexOf('$') === -1) return str;
-    return str.replace(/\$([^$]*)\$/g, (_, inner) => '$' + inner
-        .replace(/(^|[^0-9A-Za-z.\\_^])1(?=[a-zA-Z](?![a-zA-Z])|\\(?:sqrt|pi|theta)\b)/g, '$1')
-        .replace(/\+\s*-\s*(?=\d)/g, '- ')
-        .replace(/-\s*-(\d+(?:\.\d+)?)/g, '- (-$1)')
-        .replace(/(^|[=+\-]\s*|\s)1(?=\()/g, '$1')
-        + '$');
-}
-
-// Prose clues end like sentences: "Round $4.7$ to the nearest whole number" → "… number.".
-// Left alone: anything that already ends in . ? : ! ) or a quote, and clues that end on a maths
-// expression (a full stop right after "$-10 + 8$" would read as part of it).
-function endPunct(clue) {
-    if (!clue) return clue;
-    const lines = clue.split('\n');
-    const t = lines[lines.length - 1].trimEnd();
-    if (!t.trim()) return clue;
-    if (/^\s*\$[^$]*\$\s*$/.test(t)) return clue;
-    if (/^\([A-D]\) /.test(t)) return clue;  // multiple-choice option line (genUtils mcq): a full stop would join the option
-    // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
-    // litre)" still needs its full stop (MCQ option lines are caught above).
-    if (/[.?:!"'…]$/.test(t)) return clue;
-    // A clue that ends on a maths span still takes its full stop ("Find the sum of $5.4$ and $3.17$.").
-    lines[lines.length - 1] = t + '.';
-    return lines.join('\n');
-}
 
 // Round a value given as an integer scaled by 10^(dp+1) down to `dp` decimal
 // places, half-up, using exact integer arithmetic — and report the deciding
@@ -16534,49 +16462,18 @@ const TOPIC_MAP = {
     'Functions':                'Algebra',
 };
 
-// ---- Stated rounding -------------------------------------------------------
-// A decimal answer must say how it was rounded: a student cannot match a key
-// that was rounded without being told the accuracy. Topics whose answers are
-// rounded (money, rates, trig, statistics and the like) pass through
-// _stateRounding(): when the answer is a decimal and the clue states no accuracy,
-// the clue gets "Give your answer to the nearest cent." (money) or
-// "Give your answer to n decimal place(s)." (n = the key's decimal places).
-// Clue-specific wording (a whole-number rounding, a trig reverse calculation)
-// is written in its generator instead.
-const STATED_ROUNDING = /nearest|decimal place|d\.p\.|significant figure|s\.f\.|correct to|whole number/i;
-const ROUNDING_TOPICS = ['Financial Maths', 'Trigonometry', 'Ratios & Rates', 'Statistics',
-    'Volume', "Pythagoras' Theorem", 'Equations', 'Linear Relationships',
-    'Variation & Rates of Change', 'Logarithms'];
-
 // Trig side questions use a Pythagorean triple with the angle rounded to 1 d.p., so the
 // side they ask for is the exact length rounded to a whole number: say so in the clue.
+// (The general stated-rounding note is added in engine/postprocess.js.)
 function _toNearestWhole(clue) {
     const base = clue.replace(/\s+$/, '');
     return `${/[.?!:]$/.test(base) ? base : base + '.'} Give your answer to the nearest whole number.`;
 }
 
-function _stateRounding(q) {
-    if (!q || typeof q.clue !== 'string' || q.answer == null) return q;
-    const dp = String(q.answer).match(/\d\.(\d+)/);
-    if (!dp || STATED_ROUNDING.test(q.clue) || /\n\([A-D]\) /.test(q.clue)) return q;
-    if (/\\sqrt|surd/.test(String(q.answerDisplay || ''))) return q;       // an exact surd, not a rounded value
-    // A median, mode, range or quartile of listed data is exact (x.5 is not a rounding), so it gets no note.
-    if (/\b(median|mode|range|quartile|interquartile)\b/i.test(q.clue) && !/\bmean\b/i.test(q.clue)) return q;
-    // Money is a currency sign written \$ in the maths. Every answer display has $ delimiters, so $ alone
-    // is not a currency test (it made "57.5 km" and "32.5" read as money). Cents: AUD, USD, NZD, EUR.
-    // GBP gets 2 decimal places, and yen has no cents.
-    const shown = `${q.clue} ${q.answerDisplay || ''}`;
-    const money = /\\\$/.test(shown) || /\b(AUD|USD|NZD|EUR|GBP|JPY)\b/.test(shown);
-    let note;
-    if (/\bJPY\b|yen|¥/i.test(shown)) note = 'Give your answer to the nearest yen.';
-    else if (/\bGBP\b/.test(shown)) note = 'Give your answer to 2 decimal places.';
-    else if (money && dp[1].length <= 2) note = 'Give your answer to the nearest cent.';
-    else note = `Give your answer to ${dp[1].length} decimal place${dp[1].length === 1 ? '' : 's'}.`;
-    const base = q.clue.replace(/\s+$/, '');
-    return { ...q, clue: `${/[.?!:]$/.test(base) ? base : base + '.'} ${note}` };
-}
-
 const ALL_SUBTOPICS = Object.keys(GENERATORS);
+
+// Re-exported so callers keep importing it from here.
+export { questionFamily };
 
 /**
  * Generate maths questions.
@@ -16590,99 +16487,6 @@ const ALL_SUBTOPICS = Object.keys(GENERATORS);
  * @param {boolean} [opts.includePath] - include Stage 5 Path ops (default false)
  * @returns {Array} clue bank items
  */
-// A precision stated in the clue ("to 1 d.p.", "correct to 2 decimal places") fixes the
-// decimals every number in the displayed answer must show, trailing zeros included:
-// 16 cm -> 16.0 cm, 3.5 -> 3.50. Numbers inside maths powers, subscripts or braces
-// (x^2, \frac{3}{4}) are left alone.
-// The working's final value prints with the answer's decimal places: the answer 87.50 and the
-// working "= 87.5" are one value, so the working ends with 87.50 too.
-function _alignWorkedDp(worked, display) {
-    if (!worked) return worked;
-    const ans = [...String(display).matchAll(/\d+\.\d+/g)];
-    if (!ans.length) return worked;
-    const a = ans[ans.length - 1][0], av = Number(a);
-    const toks = [...String(worked).matchAll(/\d+\.\d+/g)];
-    if (!toks.length) return worked;
-    const last = toks[toks.length - 1];
-    if (Number(last[0]) !== av || last[0].split('.')[1].length >= a.split('.')[1].length) return worked;
-    return worked.slice(0, last.index) + a + worked.slice(last.index + last[0].length);
-}
-
-function _applyStatedDp(clue, display) {
-    const m = String(clue).match(/\b(\d+)\s*(?:d\.p\.|decimal places?)/i);
-    if (!m || display == null) return display;
-    const dp = Number(m[1]);
-    return String(display).replace(/(?<![A-Za-z_^{\\.\d])-?\d+(?:\.\d+)?(?!\d)/g,
-        (tok) => fixedHU(Number(tok), dp));
-}
-
-// Formulas that one question family covers however the clue is worded: the temperature
-// formula appears as a substitution ("use F = 9C/5 + 32 to find ...") and as a rearrangement.
-const FORMULA_FAMILIES = [
-    { id: 'formula:temperature', re: /\\frac\{9C\}\{5\}|\\dfrac\{9\}\{5\}C/ },
-];
-
-/**
- * The question family of a clue, used to stop one question type repeating within a set. A
- * named formula is one family. Otherwise the family is the first six words of the clue, with
- * each maths span kept as its shape (digits wildcarded): the same wording with new numbers is
- * one family, while "Solve $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" differ.
- */
-// Constraint phrases that a clue should show in bold on Easy and Medium (the constraint tag).
-// Only plain text is tagged: not a phrase already inside a tag or a maths span, and not when the
-// clue would break the markup limits (two tags, short spans, under 30% of the words).
-// Answer-form requirements the answer must respect. Each is a short phrase (at most four words,
-// so it passes validateSemantic); a phrase inside maths is never tagged (see _tagConstraints).
-const CONSTRAINT_PHRASES = [
-    /\bin terms of\b/,
-    /\bYes or No\b/,
-    /\bpre-GST\b/,
-    /\bthe nearest (?:cent|yen)\b/,
-    /\bthe nearest (?:whole number|tenth|hundredth|degree|metre|centimetre|millimetre|kilometre|minute|hour|dollar|unit)\b/,
-    /\bto \d+ decimal places?\b/,
-    /\bto \d+ d\.p\.?/,   // the abbreviation's full stop goes inside the tag (the tests read \"d.p.\")
-    /\bto \d+ significant figures?\b/,
-    /\bto \d+ s\.f\.?/,
-    /\bin simplest form\b/,
-    /\bin index form\b/,
-    /\bin (?:standard|scientific) (?:form|notation)\b/,
-    /\bas a (?:fraction|decimal|percentage|mixed number)\b/,
-    /\$\\pi \\approx [\d.]+\$/,   // the given value of pi: only the maths span, so a short prompt keeps its share
-];
-function _tagConstraints(clue) {
-    let out = clue;
-    for (const re of CONSTRAINT_PHRASES) {
-        const m = re.exec(out);
-        if (!m) continue;
-        const before = out.slice(0, m.index);
-        if (before.lastIndexOf('{{') > before.lastIndexOf('}}')) continue;   // inside a tag
-        if ((before.match(/\$/g) || []).length % 2 === 1) continue;          // inside a maths span
-        const cand = before + `{{constraint:${m[0]}}}` + out.slice(m.index + m[0].length);
-        // The markup rules are checked on the line the tag sits on (a multi-line stem checks line by line).
-        const lineStart = cand.lastIndexOf('\n', before.length - 1) + 1;
-        const lineEnd = cand.indexOf('\n', lineStart);
-        const line = cand.slice(lineStart, lineEnd === -1 ? cand.length : lineEnd);
-        if (validateSemantic(line).length === 0) out = cand;
-    }
-    return out;
-}
-
-// "a" becomes "an" before a number said with a vowel sound: eight (8, 80, 82, 800, 8.5, 8-sided),
-// eleven (11) and eighteen (18). Not 110 or 180, which start with "one".
-function _anArticles(clue) {
-    return clue.replace(/\b([Aa])(\s+\$?)(8\d*|11|18|80\d*)\b/g,
-        (m, a, sp, n) => (a === 'A' ? 'An' : 'an') + sp + n);
-}
-
-export function questionFamily(clue) {
-    const c = String(clue || '');
-    const formula = FORMULA_FAMILIES.find((f) => f.re.test(c));
-    if (formula) return formula.id;
-    return c.replace(/\$([^$]*)\$/g, (_, m) => ' ' + m.replace(/\d+(\.\d+)?/g, '#').replace(/\s+/g, '') + ' ')
-        .replace(/\d+(\.\d+)?/g, '#').split(/\s+/).filter(Boolean).slice(0, 6)
-        .map((t) => t.toLowerCase().replace(/[.,:;?!]+$/, '')).join(' ');
-}
-
 export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null, avoidShapes = null, avoidFamilies = null } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
     resetFresh();   // context variety is per worksheet
@@ -16731,19 +16535,10 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     const seenRepeatKeys = new Set();
     const batchKeys = new Set(avoidKeys || []);
     const reserve = [];
-    const shapeCount = {};
-    // Variety floor. A "shape" is the clue with its digits wildcarded. Early attempts take
-    // one question per shape, and a shape already used by an earlier band of the same set
-    // (avoidShapes) is skipped, so a worksheet does not repeat a template. Once that pass
-    // has had its attempts, up to MAX_SAME_SHAPE per shape may fill the page, so a small
-    // pool (one sub-op, few templates) still reaches a full page.
-    const MAX_SAME_SHAPE = 3;
-    const priorShapes = new Set(avoidShapes || []);
-    const acceptedShapes = [];
+    // Variety floor (engine/variety.js): one question per template while the strict pass
+    // lasts, then up to MAX_SAME_SHAPE per template so a small pool still fills its page.
+    const variety = createVarietyGuard({ avoidShapes, avoidFamilies });
     const acceptedKeys = [];
-    const priorFamilies = new Set(avoidFamilies || []);
-    const familyUsed = new Set();
-    const acceptedFamilies = [];
     let attempts = 0;
     let planIdx = 0;
     const maxAttempts = count * 20;
@@ -16753,22 +16548,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     const acceptCandidate = ({ q, st, diff, pickedKey, ans, displayStr, rk }) => {
         if (seenClues.has(q.clue)) return false;
         if (rk != null && seenRepeatKeys.has(rk)) return false;
-        const shape = q.clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
-        const used = shapeCount[shape] || 0;
-        const family = questionFamily(q.clue);
-        // The same sub-op with the same numbers is the same question at another tier (a sphere of
-        // radius 12 at Easy and again at Medium). Such a pair is a repeat even when the wording differs.
-        const numbers = (q.clue.match(/\d+(?:\.\d+)?/g) || []).join(',');
-        const dataKey = numbers ? `data:${pickedKey}:${numbers}` : null;
-        const strict = attempts <= strictUntil;
-        const taken = (k) => k != null && (familyUsed.has(k) || priorFamilies.has(k));
-        if (strict && (taken(family) || taken(dataKey))) return false;
-        if (priorShapes.has(shape) || (strict ? used > 0 : used >= MAX_SAME_SHAPE)) return false;
-        shapeCount[shape] = used + 1;
-        acceptedShapes.push(shape);
-        familyUsed.add(family);
-        acceptedFamilies.push(family);
-        if (dataKey) { familyUsed.add(dataKey); acceptedFamilies.push(dataKey); }
+        if (!variety.admit(q.clue, pickedKey, attempts <= strictUntil)) return false;
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
@@ -16838,19 +16618,10 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             if (!q && entry && !examTried) q = entry.fn(rng, diff, { stage });
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
-        if (ROUNDING_TOPICS.includes(st)) q = _stateRounding(q);
-        q = withFormulaHint(q, st, pickedKey, diff, showFormulas);
-
-        // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
-        q.clue = _tagConstraints(_anArticles(endPunct(tidyMath(q.clue))));
-        if (q.answerDisplay) q.answerDisplay = _applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
-        if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
-        if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
-
-        const ans = String(q.answer);
-        const displayStr = _settleAnswerUnit(q.clue, _applyStatedDp(q.clue, String(q.answerDisplay || ans)));
-        if (q.worked) q.worked = _alignWorkedDp(q.worked, displayStr);
-        if (!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') continue;
+        // Rounding note, formula hint, tidy maths, punctuation, units (engine/postprocess.js).
+        let ans, displayStr;
+        ({ q, ans, displayStr } = finishQuestion(q, st, pickedKey, diff, showFormulas));
+        if (!isPrintableAnswer(ans, displayStr)) continue;
 
         if (seenClues.has(q.clue)) continue;
 
@@ -16872,9 +16643,9 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
     results._requested = count;
     // The shapes and repeat keys this band used, so the next band of the set can avoid them.
-    results._shapes = acceptedShapes;
+    results._shapes = variety.shapes;
     results._keys = acceptedKeys;
-    results._families = acceptedFamilies;
+    results._families = variety.families;
     results._failCount = count - results.length;
     return results;
 }
