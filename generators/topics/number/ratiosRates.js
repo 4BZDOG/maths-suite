@@ -2,11 +2,38 @@
 // generators/topics/number/ratiosRates.js
 // Ratios & Rates: simplifying, equivalent ratios, unit conversion, sharing
 // in a ratio, map scales, unit rates and speed, distance and time.
-// Moved unchanged from generators/mathsQuestionGen.js (refactor step 3a).
+// Moved from generators/mathsQuestionGen.js (refactor step 3a).
 // =============================================================
 
 import { gcd, money, pickName, rc, rcFresh, ri, round, simplify } from '../../genUtils.js';
 import { RETRY, retry } from '../../shared/retry.js';
+
+// ── Ratio-sharing draws ──────────────────────────────────────────────────────
+// Every (total, parts…) that divides evenly, in simplest form and not equal
+// sharing. Picking one of these at random gives each valid draw the same
+// chance, as the old draw-and-reject loop did, without up to 60 redraws.
+const SHARE_TOTALS = {
+    Easy: [24, 30, 36, 40, 48, 60],
+    Medium: [60, 80, 90, 120, 150, 180, 240],
+    Hard: [200, 250, 300, 400, 500, 600, 800, 1000],
+};
+const SHARE_2 = {}, SHARE_3 = {};
+for (const [diff, totals] of Object.entries(SHARE_TOTALS)) {
+    const max2 = diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4;
+    const max3 = diff === 'Hard' ? 8 : 5;
+    SHARE_2[diff] = [];
+    SHARE_3[diff] = [];
+    for (const total of totals) {
+        for (let a = 1; a <= max2; a++) for (let b = 1; b <= max2; b++) {
+            // 2 : 2 or 3 : 9 isn't in simplest form (and 1 : 1 is a plain halving)
+            if (a !== b && gcd(a, b) === 1 && total % (a + b) === 0) SHARE_2[diff].push([total, a, b]);
+        }
+        for (let a = 1; a <= max3; a++) for (let b = 1; b <= max3; b++) for (let c = 1; c <= max3; c++) {
+            // not equal sharing (4 : 4 : 4) and not a ratio that reduces (2 : 4 : 6)
+            if (!(a === b && b === c) && [a, b, c].reduce(gcd) === 1 && total % (a + b + c) === 0) SHARE_3[diff].push([total, a, b, c]);
+        }
+    }
+}
 
 // ── Ratio-sharing scenarios ─────────────────────────────────────────────────
 // Every stem states the total first ("$T$ …") so the amount can be re-derived from the clue, and
@@ -202,20 +229,13 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
     }
 
     if (op === 'divide-ratio') {
-        const total = diff === 'Easy' ? rc(rng, [24, 30, 36, 40, 48, 60])
-            : diff === 'Medium' ? rc(rng, [60, 80, 90, 120, 150, 180, 240])
-            : rc(rng, [200, 250, 300, 400, 500, 600, 800, 1000]);
         const unit = diff === 'Easy' ? rc(rng, ['lollies', 'marbles', 'cards', 'stickers'])
             : diff === 'Medium' ? rc(rng, ['points', 'tiles', 'cm', 'mL', 'pages'])
             : rc(rng, ['dollars', 'grams', 'litres', 'kilograms', 'metres']);
         // Three-part ratio split — Medium 40%, Hard 60%
         if (diff !== 'Easy' && rng() < (diff === 'Hard' ? 0.6 : 0.4)) {
-            const maxPart = diff === 'Hard' ? 8 : 5;
-            const a = ri(rng, 1, maxPart), b = ri(rng, 1, maxPart), c = ri(rng, 1, maxPart);
-            // Not equal sharing (4 : 4 : 4) and not a ratio that reduces (2 : 4 : 6): redraw.
-            if ((a === b && b === c) || [a, b, c].reduce(gcd) !== 1) return RETRY;
+            const [total, a, b, c] = rc(rng, SHARE_3[diff]);
             const denom = a + b + c;
-            if (total % denom !== 0) return RETRY;
             const share = total / denom;
             const A = share * a, B = share * b, C = share * c;
             if (diff === 'Hard' && rng() < 0.4) {
@@ -231,12 +251,8 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
             return { clue: st.clue, answer: sh.answer, answerDisplay: sh.display,
                 worked: `$\\text{Total parts} = ${denom}, \\; \\text{each part} = ${share}, \\; \\text{shares} = ${A}, ${B} \\text{ and } ${C}$` };
         }
-        const partsA = ri(rng, 1, diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4);
-        const partsB = ri(rng, 1, diff === 'Hard' ? 9 : diff === 'Medium' ? 6 : 4);
+        const [total, partsA, partsB] = rc(rng, SHARE_2[diff]);
         const denomParts = partsA + partsB;
-        // a ratio like 2 : 2 or 3 : 9 isn't in simplest form (and 1 : 1 is a plain halving): keep them rare
-        if (partsA === partsB || gcd(partsA, partsB) > 1) return RETRY;
-        if (total % denomParts !== 0) return RETRY;
         const shareA = (total / denomParts) * partsA;
         const shareB = total - shareA;
         const st = ratioStem(rng, diff, total, [partsA, partsB], unit);
