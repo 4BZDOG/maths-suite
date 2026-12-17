@@ -438,7 +438,7 @@ export const STAGE_OUTCOMES = {
 // Stage 4 codes are listed here. Stage 5 codes are NOT typed in: they are
 // derived below from each op's `outcome` tag in SUB_OPS, so the topic map and
 // the generated questions cannot disagree. Keys match the generator's
-// GENERATORS dict keys. Each entry's `outcomes` is stage-keyed.
+// topic registry keys (generators/topics/index.js). Each entry's `outcomes` is stage-keyed.
 export const TOPIC_OUTCOME_MAP = {
     'Integers': {
         displayName: 'Computation with Integers',
