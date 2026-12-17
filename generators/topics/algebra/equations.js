@@ -194,15 +194,83 @@ function _genQuadFormulaOnce(rng, diff) {
     const nonSquare = (d) => d > 0 && !Number.isInteger(Math.sqrt(d));
 
     if (diff === 'Easy') {
+        // Integer roots, a = 1. Five kinds: solve, solve after rearranging,
+        // name a, b and c, find the other root, find the larger or smaller root.
         let r1 = nz(1, 6), r2 = nz(1, 6);
         if (r1 === r2) r2 = -r2;
         const lo = Math.min(r1, r2), hi = Math.max(r1, r2);
         const b = -(r1 + r2), c = r1 * r2;
+        const formula = `$x = \\dfrac{${-b} \\pm \\sqrt{(${b})^2 - 4(1)(${c})}}{2} = \\dfrac{${-b} \\pm \\sqrt{${b * b - 4 * c}}}{2}$`;
+        const v = rng();
+        if (v < 0.3) {
+            return {
+                clue: rc(rng, [
+                    `Use the quadratic formula to solve:\n$${eqn(1, b, c)} = 0$`,
+                    `Solve $${eqn(1, b, c)} = 0$ using the quadratic formula.`,
+                    `Use the quadratic formula to find both solutions of $${eqn(1, b, c)} = 0$.`,
+                    `Apply the quadratic formula to solve $${eqn(1, b, c)} = 0$.`,
+                ]),
+                answer: `x=${lo},${hi}`,
+                answerDisplay: `$x = ${lo}$ or $x = ${hi}$`,
+                worked: `${formula}, so $x = ${lo}$ or $x = ${hi}$`,
+            };
+        }
+        if (v < 0.5) {
+            // not yet equal to zero: every term moves to the left first
+            if (b === 0) return RETRY;
+            const eq = rng() < 0.5
+                ? `x^2 = ${polyStr([[-b, 'x'], [-c, '']])}`
+                : `${polyStr([[1, 'x^2'], [c, '']])} = ${polyStr([[-b, 'x']])}`;
+            return {
+                clue: rc(rng, [
+                    `Write $${eq}$ in the form $ax^2 + bx + c = 0$, then solve it using the quadratic formula.`,
+                    `Use the quadratic formula to solve $${eq}$.`,
+                    `Rearrange $${eq}$ so that one side is zero, then use the quadratic formula to solve it.`,
+                ]),
+                answer: `x=${lo},${hi}`,
+                answerDisplay: `$x = ${lo}$ or $x = ${hi}$`,
+                worked: `$${eqn(1, b, c)} = 0$, so ${formula}, so $x = ${lo}$ or $x = ${hi}$`,
+            };
+        }
+        if (v < 0.7) {
+            // name the coefficients: a may be 2, 3 or negative here
+            const a = rc(rng, [1, 1, 2, 3, -1, -2]);
+            const bb = nz(1, 9), cc = nz(1, 9);
+            return {
+                clue: rc(rng, [
+                    `To solve $${eqn(a, bb, cc)} = 0$ with the quadratic formula, what values of $a$, $b$ and $c$ do you substitute?`,
+                    `For the equation $${eqn(a, bb, cc)} = 0$, write down $a$, $b$ and $c$ as used in the quadratic formula.`,
+                    `The equation $${eqn(a, bb, cc)} = 0$ is solved with $x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. What are $a$, $b$ and $c$?`,
+                ]),
+                answer: `a=${a},b=${bb},c=${cc}`,
+                answerDisplay: `$a = ${a}$, $b = ${bb}$, $c = ${cc}$`,
+                worked: `Match $${eqn(a, bb, cc)} = 0$ to $ax^2 + bx + c = 0$, keeping each sign: $a = ${a}$, $b = ${bb}$, $c = ${cc}$`,
+            };
+        }
+        if (v < 0.85) {
+            // one root is given: find the other
+            const known = rng() < 0.5 ? lo : hi, other = known === lo ? hi : lo;
+            return {
+                clue: rc(rng, [
+                    `One solution of $${eqn(1, b, c)} = 0$ is $x = ${known}$. Use the quadratic formula to find the other solution.`,
+                    `The equation $${eqn(1, b, c)} = 0$ has $x = ${known}$ as one solution. Find the other solution using the quadratic formula.`,
+                    `Use the quadratic formula on $${eqn(1, b, c)} = 0$. Given that one solution is $x = ${known}$, find the second solution.`,
+                ]),
+                answer: `x=${other}`,
+                answerDisplay: `$x = ${other}$`,
+                worked: `${formula}, so $x = ${lo}$ or $x = ${hi}$. The other solution is $x = ${other}$`,
+            };
+        }
+        // only the larger (or smaller) root
+        const big = rng() < 0.5, want = big ? hi : lo, word = big ? 'larger' : 'smaller';
         return {
-            clue: `Use the quadratic formula to solve:\n$${eqn(1, b, c)} = 0$`,
-            answer: `x=${lo},${hi}`,
-            answerDisplay: `$x = ${lo}$ or $x = ${hi}$`,
-            worked: `$x = \\dfrac{${-b} \\pm \\sqrt{(${b})^2 - 4(1)(${c})}}{2} = \\dfrac{${-b} \\pm \\sqrt{${b * b - 4 * c}}}{2}$, so $x = ${lo}$ or $x = ${hi}$`,
+            clue: rc(rng, [
+                `Use the quadratic formula to find the {{constraint:${word}}} solution of $${eqn(1, b, c)} = 0$.`,
+                `Solve $${eqn(1, b, c)} = 0$ with the quadratic formula and give only the {{constraint:${word}}} solution.`,
+            ]),
+            answer: `x=${want}`,
+            answerDisplay: `$x = ${want}$`,
+            worked: `${formula}, so $x = ${lo}$ or $x = ${hi}$. The ${word} solution is $x = ${want}$`,
         };
     }
 
