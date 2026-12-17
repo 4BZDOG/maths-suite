@@ -192,6 +192,21 @@ function checkCompositeRemoved(q, difficulty) {
         assert.ok(2 * r <= Math.min(a, b) - 2, `radius hole fits the base with walls: ${c}`);
         return;
     }
+    // Medium hollow cylinder: V = π(R² − r²)h
+    const pipe = c.match(/outer radius \$(\d+)\\text\{ cm\}\$, inner radius \$(\d+)\\text\{ cm\}\$ and length \$(\d+)\\text\{ cm\}\$/);
+    if (pipe) {
+        assert.equal(difficulty, 'Medium', `pipe is Medium: ${c}`);
+        const [R, r, h] = pipe.slice(1).map(Number);
+        assert.ok(r < R, `inner radius is smaller: ${c}`);
+        const k = (R * R - r * r) * h;
+        if (/in terms of/.test(c)) assert.equal(q.answer, `${k}π`, `pipe exact: ${c}`);
+        else {
+            assert.ok(near(Number(q.answer), k * Math.PI, 0.05), `pipe 1 d.p.: ${c} → ${q.answer}`);
+            assert.match(q.answer, /\.\d$/, 'one decimal place kept');
+            assert.match(c, /1 (decimal place|d\.p\.)/, 'rounding stated');
+        }
+        return;
+    }
     // every clue names the three dimensions, and the hole is "length $l … and width $w"
     const box = c.match(/length \$(\d+)\\text\{ cm\}\$, width \$(\d+)\\text\{ cm\}\$ and height \$(\d+)\\text\{ cm\}\$/);
     assert.ok(box, `dimensions named (length, width, height): ${c}`);
@@ -201,6 +216,13 @@ function checkCompositeRemoved(q, difficulty) {
         const [l, w] = [Number(hole[1]), Number(hole[2])];
         assert.equal(q.answer, String(L * W * H - l * w * H), `Easy remaining: ${c}`);
         assert.ok(l <= L - 2 && w <= W - 2, `hole leaves walls: ${c}`);
+        return;
+    }
+    if (difficulty === 'Medium' && /triangular/.test(c)) {
+        // a groove of triangular cross-section along the length: V = LWH − ½btL
+        const [b, t] = c.match(/base \$(\d+)\\text\{ cm\}\$ and height \$(\d+)\\text\{ cm\}\$/).slice(1).map(Number);
+        assert.ok(b <= W - 2 && t <= H - 2, `groove leaves walls: ${c}`);
+        assert.equal(q.answer, String(L * W * H - (b * t / 2) * L), `Medium groove: ${c}`);
         return;
     }
     if (difficulty === 'Medium') {
