@@ -29,14 +29,33 @@ test('Networks euler: every (V, E, F) is a possible connected simple planar grap
                 const V = (text.match(/\$(\d+)\$\s+vertices/) || [])[1];
                 const E = (text.match(/\$(\d+)\$\s+edges/) || [])[1];
                 const F = (text.match(/\$(\d+)\$\s+faces/) || [])[1];
-                // The asked quantity is the answer; the other two are in the clue.
                 const vals = { V: V && +V, E: E && +E, F: F && +F };
-                const missing = Object.keys(vals).filter(k => vals[k] === undefined || Number.isNaN(vals[k]));
-                assert.equal(missing.length, 1, `${diff}/seed${seed}: ${q.clue}`);
-                vals[missing[0]] = Number(q.answer);
+                const deg = q.clue.match(/\$(\d+)\$ vertices, each of degree \$(\d+)\$|every one of the \$(\d+)\$ vertices has degree \$(\d+)\$/);
+                const added = q.clue.match(/\$(\d+)\$ more edges?/);
+                let claimed = false;
+                if (/^(Yes|No)$/.test(q.answer)) {
+                    // Hard: a claimed graph; the answer says whether V + F - E = 2
+                    assert.equal(diff, 'Hard');
+                    assert.ok(vals.V && vals.E && vals.F, `${diff}/seed${seed}: ${q.clue}`);
+                    assert.equal(q.answer === 'Yes', vals.V - vals.E + vals.F === 2, `claim: ${q.clue} -> ${q.answer}`);
+                    claimed = true;
+                } else if (deg) {
+                    // Hard: every vertex has the same degree, so E comes from the degree sum
+                    assert.equal(diff, 'Hard');
+                    vals.V = +(deg[1] ?? deg[3]); vals.E = vals.V * +(deg[2] ?? deg[4]) / 2; vals.F = Number(q.answer);
+                } else if (added) {
+                    // Hard: k edges added, so the answer is the faces of the bigger graph
+                    assert.equal(diff, 'Hard');
+                    vals.E += +added[1]; vals.F = Number(q.answer);
+                } else {
+                    // The asked quantity is the answer; the other two are in the clue.
+                    const missing = Object.keys(vals).filter(k => vals[k] === undefined || Number.isNaN(vals[k]));
+                    assert.equal(missing.length, 1, `${diff}/seed${seed}: ${q.clue}`);
+                    vals[missing[0]] = Number(q.answer);
+                }
                 const { V: v, E: e, F: f } = vals;
                 const label = `${diff}/seed${seed}: V=${v} E=${e} F=${f} (${q.clue})`;
-                assert.equal(v - e + f, 2, `Euler's formula fails: ${label}`);
+                if (!claimed) assert.equal(v - e + f, 2, `Euler's formula fails: ${label}`);
                 assert.ok(v >= 4, `V too small: ${label}`);
                 assert.ok(e >= v - 1 && e <= 3 * v - 6, `E outside V-1..3V-6 (planar bound): ${label}`);
                 assert.ok(f >= 1, `F must be at least 1: ${label}`);
@@ -138,8 +157,26 @@ test('euler-trail: Medium and Hard share at most 2 clues over 2 seeds, and Hard 
             subOpsFilter: { Networks: ['euler-trail'] } })) {
             const list = q.diagram ? q.diagram.degrees : (q.clue.match(/degrees? \$([\d, ]+)\$/) || [])[1]?.split(',').map(Number);
             assert.ok(list && list.length > 0, `no degree list: ${q.clue}`);
+            assert.equal(list.reduce((s, d) => s + d, 0) % 2, 0, `odd degree sum: ${q.clue}`);
             const odd = list.filter(d => d % 2 === 1).length;
-            assert.equal(Number(q.answer), odd / 2, `seed${seed}: ${q.clue} -> ${q.answer}`);
+            const L = `seed${seed}: ${q.clue} -> ${q.answer}`;
+            const names = 'ABCDEF'.slice(0, list.length).split('');
+            const joined = q.clue.match(/joining \$([A-F])\$ and \$([A-F])\$|from \$([A-F])\$ to \$([A-F])\$/);
+            if (joined) {
+                // an edge is added between two named vertices: classify the new network
+                const ends = [joined[1] ?? joined[3], joined[2] ?? joined[4]].map(x => names.indexOf(x));
+                const after = list.map((d, k) => (ends.includes(k) ? d + 1 : d));
+                const o2 = after.filter(d => d % 2 === 1).length;
+                assert.equal(q.answer, o2 === 0 ? 'Eulerian circuit' : o2 === 2 ? 'Eulerian trail' : 'neither', L);
+            } else if (/start and finish|ends of any/.test(q.clue)) {
+                // the trail runs between the two odd vertices
+                assert.equal(odd, 2, L);
+                assert.equal(q.answer, names.filter((_, k) => list[k] % 2 === 1).join(' and '), L);
+            } else if (/does not need to finish|may finish anywhere/.test(q.clue)) {
+                assert.equal(Number(q.answer), (odd - 2) / 2, L);
+            } else {
+                assert.equal(Number(q.answer), odd / 2, L);
+            }
             checked++;
         }
     }

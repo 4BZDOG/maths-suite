@@ -46,6 +46,111 @@ function _networkDiagram(degrees) {
     return { type: 'network', degrees: [...degrees], edges };
 }
 
+// Graphs where every vertex has the same degree d (V vertices, d) that can be
+// drawn as connected planar graphs: E = Vd/2 stays within 3V - 6.
+const EQUAL_DEGREE_GRAPHS = [[6, 3], [8, 3], [10, 3], [12, 3], [6, 4], [8, 4], [10, 4], [12, 4], [12, 5]];
+
+// Hard Euler's formula questions beyond finding V or E (v is the draw that chose them, 0.4 to 1).
+function _eulerHardExtra(rng, v, V, E, F) {
+    if (v < 0.6) {
+        // is a claimed (V, E, F) possible? Half the claims are off by 1 or 2 faces.
+        const ok = rng() < 0.5;
+        const Fc = ok ? F : Math.max(1, F + rc(rng, [-2, -1, 1, 2]));
+        const yes = V - E + Fc === 2;
+        const clue = rc(rng, [
+            `A student says they have drawn a connected planar graph with $${V}$ vertices, $${E}$ edges and $${Fc}$ faces. Use Euler's formula to decide whether this is possible. Answer Yes or No.`,
+            `Could a connected planar graph have $${V}$ vertices, $${E}$ edges and $${Fc}$ faces? Check with Euler's formula and answer Yes or No.`,
+        ]);
+        const sum = V + Fc - E;
+        return { clue, answer: yes ? 'Yes' : 'No', answerDisplay: yes ? 'Yes' : 'No',
+            worked: `$V + F - E = ${V} + ${Fc} - ${E} = ${sum}$${yes ? ', which is $2$, so it is possible' : `, not $2$, so it is not possible`}` };
+    }
+    if (v < 0.8) {
+        // every vertex has the same degree: edges from the degree sum, then faces
+        const [n, d] = rc(rng, EQUAL_DEGREE_GRAPHS);
+        const e = n * d / 2, f = 2 - n + e;
+        const clue = rc(rng, [
+            `A connected planar graph has $${n}$ vertices, each of degree $${d}$. Find the number of {{concept:faces}}.`,
+            `In a connected planar network, every one of the $${n}$ vertices has degree $${d}$. How many {{concept:faces}} does it have?`,
+        ]);
+        return { clue, answer: String(f), answerDisplay: `$${f}$`,
+            worked: `Edges $= \\tfrac{1}{2}(${n} \\times ${d}) = ${e}$, so $F = 2 - ${n} + ${e} = ${f}$` };
+    }
+    // edges added without crossings: each new edge splits a face, so F grows by one per edge
+    // a graph already at the planar limit (E = 3V - 6) takes no more edges: ask the claim instead
+    if (E >= 3 * V - 6) return _eulerHardExtra(rng, 0.5, V, E, F);
+    const k = Math.min(rc(rng, [1, 2, 3]), 3 * V - 6 - E);
+    const clue = rc(rng, [
+        `A connected planar graph has $${V}$ vertices and $${E}$ edges. Then $${k}$ more ${k === 1 ? 'edge is' : 'edges are'} drawn between existing vertices, with no edges crossing. How many {{concept:faces}} does the graph have now?`,
+        `A connected planar network with $${V}$ vertices and $${E}$ edges has $${k}$ more ${k === 1 ? 'edge' : 'edges'} added between its vertices, keeping it planar. Find the new number of {{concept:faces}}.`,
+    ]);
+    return { clue, answer: String(F + k), answerDisplay: `$${F + k}$`,
+        worked: `Now $E = ${E} + ${k} = ${E + k}$, so $F = 2 - ${V} + ${E + k} = ${F + k}$` };
+}
+
+const _classify = (odd) => (odd === 0 ? 'Eulerian circuit' : odd === 2 ? 'Eulerian trail' : 'neither');
+
+// A degree list with `odd` odd entries that can be drawn as a connected simple
+// graph, shuffled; null if none turns up in a few tries.
+function _connectedDegrees(rng, n, odd) {
+    for (let tries = 0; tries < 30; tries++) {
+        const deg = [];
+        for (let i = 0; i < n; i++) deg.push(i < odd ? rc(rng, [1, 3]) : rc(rng, [2, 4]));
+        for (let i = deg.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deg[i], deg[j]] = [deg[j], deg[i]]; }
+        if (_networkDiagram(deg)) return deg;
+    }
+    return null;
+}
+
+// Hard Eulerian trail questions beyond "edges to add for a circuit" (v is the
+// draw that chose them, 0.4 to 1). Vertices are named A, B, C, … in the clue.
+function _trailHardExtra(rng, v) {
+    const n = ri(rng, 5, 6);
+    const names = 'ABCDEF'.slice(0, n).split('');
+    const nameList = `${names.slice(0, -1).map(x => `$${x}$`).join(', ')} and $${names[n - 1]}$`;
+    if (v < 0.6) {
+        // which two vertices must an Eulerian trail start and finish at?
+        const deg = _connectedDegrees(rng, n, 2);
+        if (!deg) return null;
+        const ends = names.filter((_, i) => deg[i] % 2 === 1);
+        const clue = rc(rng, [
+            `A connected network has vertices ${nameList} with degrees $${deg.join(', ')}$ respectively. An {{concept:Eulerian trail}} uses every edge once. At which two vertices must it start and finish?`,
+            `The vertices ${nameList} of a connected network have degrees $${deg.join(', ')}$ in that order. Which two vertices are the ends of any {{concept:Eulerian trail}}?`,
+        ]);
+        return { clue, answer: `${ends[0]} and ${ends[1]}`, answerDisplay: `$${ends[0]}$ and $${ends[1]}$`,
+            worked: `$${ends[0]}$ and $${ends[1]}$ are the only odd-degree vertices, so a trail must start at one and finish at the other.` };
+    }
+    if (v < 0.8) {
+        // least edges to add for a trail (two odd vertices may stay odd)
+        const odd = rc(rng, [4, 6].filter(o => o <= n));
+        const deg = _connectedDegrees(rng, n, odd);
+        if (!deg) return null;
+        const add = (odd - 2) / 2;
+        const clue = rc(rng, [
+            `A connected network has vertices of degree $${deg.join(', ')}$. What is the least number of {{concept:edges}} that must be added so that it has an {{concept:Eulerian trail}}? The trail does not need to finish where it starts.`,
+            `A route must use every edge of a connected network once, but may finish anywhere. The vertices have degrees $${deg.join(', ')}$. Find the fewest {{concept:edges}} to add so that such a route exists.`,
+        ]);
+        return { clue, answer: String(add), answerDisplay: `$${add}$`,
+            worked: `$${odd}$ odd-degree vertices; a trail allows $2$, and each new edge fixes $2$, so $\\tfrac{${odd} - 2}{2} = ${add}$` };
+    }
+    // one edge is added between two named vertices: classify the new network
+    const deg = _connectedDegrees(rng, n, rc(rng, [0, 2, 2, 4]));
+    if (!deg) return null;
+    const i = ri(rng, 0, n - 1);
+    let j = ri(rng, 0, n - 2);
+    if (j >= i) j++;
+    const [a, b] = i < j ? [i, j] : [j, i];
+    const after = deg.map((d, k) => (k === a || k === b ? d + 1 : d));
+    const odd = after.filter(d => d % 2 === 1).length;
+    const ans = _classify(odd);
+    const clue = rc(rng, [
+        `A connected network has vertices ${nameList} with degrees $${deg.join(', ')}$ respectively. A new edge is added joining $${names[a]}$ and $${names[b]}$. Does the new network have an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
+        `The vertices ${nameList} of a connected network have degrees $${deg.join(', ')}$ in that order. After an edge from $${names[a]}$ to $${names[b]}$ is added, is there an {{concept:Eulerian circuit}}, an {{concept:Eulerian trail}}, or neither?`,
+    ]);
+    return { clue, answer: ans, answerDisplay: ans,
+        worked: `$${names[a]}$ and $${names[b]}$ each gain $1$, giving degrees $${after.join(', ')}$: $${odd}$ odd ⇒ ${ans}.` };
+}
+
 export function genNetworks(rng, diff, allowedOps) {
     const OPS = ['euler', 'degree-sum', 'euler-trail'];
     const pool = OPS.filter(k => allowedOps.includes(k));
@@ -61,7 +166,12 @@ export function genNetworks(rng, diff, allowedOps) {
         const eHi = Math.min(V + (diff === 'Hard' ? 8 : 5), 3 * V - 6);
         const E = ri(rng, eLo, eHi);
         const F = 2 - V + E;
-        // Hard rearranges the formula (find V or E); Easy and Medium find F.
+        // Hard rearranges the formula (find V or E), checks a claimed graph, finds
+        // the edges from equal degrees first, or adds edges; Easy and Medium find F.
+        if (diff === 'Hard') {
+            const v = rng();
+            if (v >= 0.4) return _eulerHardExtra(rng, v, V, E, F);
+        }
         const ask = diff === 'Hard' ? rc(rng, ['V', 'E']) : 'F';
         // Each ask has several wordings (numbers stay in the same order, so the
         // clue still reads as V/E, E/F or V/F for each ask).
@@ -140,6 +250,11 @@ export function genNetworks(rng, diff, allowedOps) {
     }
 
     if (diff === 'Hard') {
+        const v = rng();
+        if (v >= 0.4) {
+            const extra = _trailHardExtra(rng, v);
+            if (extra) return extra;
+        }
         // Hard is a different question from Medium's classification: how many edges
         // must be added so every vertex has even degree (an Eulerian circuit). Each
         // added edge fixes two odd vertices, so the answer is (odd vertices) / 2.

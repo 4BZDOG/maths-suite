@@ -460,8 +460,8 @@
  "Data Classification and Visualisation|graph-choice|S5": "d1b083f81bafc26c",
  "Data Classification and Visualisation|graph-choice|S5P": "d1b083f81bafc26c",
  "Networks|degree-sum|S5P": "6638d7a9132ace0c",
- "Networks|euler-trail|S5P": "542cfcf4e5984256",
- "Networks|euler|S5P": "2b7c27e6249c4ef0",
+ "Networks|euler-trail|S5P": "f92fe9160b69c000",
+ "Networks|euler|S5P": "3c729bfa708f41a0",
  "Polynomials|degree|S5P": "453d3acd5e39ac93",
  "Polynomials|remainder|S5P": "6420a8d4ea54b38b",
  "Polynomials|factor-theorem|S5P": "8bc637955709f700",
@@ -475,5 +475,5 @@
  "Functions|hyperbola|S5P": "b36d567cce3c5c51",
  "Functions|circle|S5P": "ce3341a2013dcea5",
  "mixed:S4": "1b0be2c2fa8549a5",
- "mixed:S5P": "9c9dc62680217d21"
+ "mixed:S5P": "c7053a3536897e5b"
 }
