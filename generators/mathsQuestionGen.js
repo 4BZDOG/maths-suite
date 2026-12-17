@@ -339,9 +339,6 @@ const dataIntro = (rng, ctx) => rc(rng, DATA_INTRO[dataKind(ctx)]);
 // re-exported here so existing importers keep working.
 export { SUB_OPS };
 
-// Helper: check if a sub-op is allowed (null = all allowed)
-function _ok(allowedOps, key) { return !allowedOps || allowedOps.includes(key); }
-
 // Helper: filter a types array.
 // Returns null when no filter (use original logic),
 // or an array (possibly empty) when filter is active.
@@ -6037,10 +6034,6 @@ function _pearsonR(pts) {
     for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }
     return sxy / Math.sqrt(sxx * syy);
 }
-function _assocClass(r) {
-    const a = Math.abs(r);
-    return a >= 0.8 ? 'strong' : a >= 0.5 ? 'moderate' : a >= 0.2 ? 'weak' : 'none';
-}
 // Sum of squared residuals of the least-squares line through pts.
 function _lsSSE(pts) {
     const n = pts.length;
@@ -7412,7 +7405,6 @@ function _evDiv(u, v) {
     const inv = _ev({ [n]: _qn(v[n][1], v[n][0] * n) });
     return _evMul(u, inv);
 }
-const _evNum = (u) => _EV_BASES.reduce((s, k) => s + u[k][0] / u[k][1] * Math.sqrt(k), 0);
 function _evFmt(u, tex) {
     const bases = _EV_BASES.filter(k => u[k][0] !== 0);
     if (!bases.length) return '0';
@@ -13972,7 +13964,6 @@ function _genLengthConvert(rng, diff) {
 // ---- Composite solids with a part removed (MA5-VOL-C-01): right prisms and cylinders only ----
 // Easy: a rectangular hole through a cuboid (whole numbers). Medium: a cylindrical hole in a
 // cuboid, in terms of π or to 1 d.p. Hard: find the missing hole dimension from the remaining volume.
-const _aBefore = n => ([8, 11, 18].includes(n) || String(n).startsWith('8') ? 'an' : 'a');   // "an 8 cm", "an 11 cm"
 // Composite solids with a part removed. Every clue names its three dimensions
 // (length, width, height) so the hole's orientation is never ambiguous; the hole
 // is always a length × width rectangle that fits the base with walls left.

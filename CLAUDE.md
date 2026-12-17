@@ -14,6 +14,7 @@ npm run lint                   # eslint (CI runs with --max-warnings 0)
 npm run check:css              # esbuild parses puzzle-suite.css + shared tokens match DESIGN.md
 npm run check:contrast         # SKIP_SRI build, then light+dark WCAG check in Chromium
 npm run check:regression       # PDF/HTML output sweep (99 random exports); known failures in test/regression/known-failures.json
+npm run snapshot:update        # re-record test/fixtures/generator-snapshot.json after an intended output change
 ```
 After any JS change just rerun `bash build.sh`. It writes the whole deployable
 site to **`dist/`** (gitignored): `bundle.js`, a *copy* of `puzzle-suite.html`
@@ -86,7 +87,7 @@ maths-suite/
 │   └── dropZone.js            # Drag-and-drop .json config import
 │
 ├── generators/
-│   ├── mathsQuestionGen.js    # Topic generators + generateMathsQuestions() dispatcher (~9700 lines)
+│   ├── mathsQuestionGen.js    # Topic generators + generateMathsQuestions() dispatcher (~16,900 lines)
 │   ├── genUtils.js            # Shared helpers: Mulberry32 PRNG, ri/rc/rcFresh, gcd/fracStr, verb pools, mcq()
 │   ├── subOps.js              # SUB_OPS table (keys, labels, groups, stage gating, outcomes)
 │   ├── repeatKey.js           # mathsKey()/answerIdentity(): no repeated maths on a page
@@ -323,6 +324,7 @@ themes for visual QA.
 
 ### Question Generation (`generators/mathsQuestionGen.js`)
 - **Seeded PRNG**: Mulberry32 — deterministic and reproducible
+- **Output snapshot**: `test/generator-snapshot.test.mjs` hashes a fixed sample of every sub-op (Easy/Medium/Hard × 2 seeds × each stage mode it runs in) plus two mixed worksheets, against `test/fixtures/generator-snapshot.json`. A failure names the changed sub-ops. Refactors must keep it passing unchanged; when a change to output is intended, run `npm run snapshot:update` and commit the new fixture with it.
 - **29 topics** (the keys of `SUB_OPS`): the original Stage 4 strands (Integers,
   Decimals, Fractions, Algebra, Geometry, Statistics, Probability…) plus the
   Stage 5 focus-area topics (Indices, Equations, Linear and Non-linear
