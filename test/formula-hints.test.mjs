@@ -72,6 +72,60 @@ for (const [topic, key, stage, group, includePath = false] of CASES) {
     });
 }
 
+// One hint path: a generator's own formulaHint goes through withFormulaHint like a table hint.
+test('a question\'s own formulaHint is used when on, and never left on the question', () => {
+    const own = { group: 'circles', text: ' Use $A = \\pi r^2$.' };
+    const q = { clue: 'Find the area of a circle with radius $3$ cm', answer: '28.26', formulaHint: own };
+    const on = withFormulaHint(q, 'Geometry', 'circles', 'Easy', ALL_ON('circles'));
+    assert.equal(on.clue, 'Find the area of a circle with radius $3$ cm. Use $A = \\pi r^2$.');
+    assert.equal('formulaHint' in on, false);
+    const off = withFormulaHint(q, 'Geometry', 'circles', 'Easy', {});
+    assert.equal(off.clue, q.clue);
+    assert.equal('formulaHint' in off, false);
+    assert.equal(q.formulaHint, own, 'the input question is not changed');
+});
+
+test('no topic generator reads showFormulas itself', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = new URL('../generators/', import.meta.url).pathname;
+    const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+        e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.js') ? [join(dir, e.name)] : []);
+    for (const f of walk(join(root, 'topics')).concat(walk(join(root, 'exam')))) {
+        assert.doesNotMatch(readFileSync(f, 'utf8'), /showFormulas/, `${f} reads showFormulas: return formulaHint instead`);
+    }
+});
+
+// The six older groups, whose hint depends on the shape asked about.
+const OWN_CASES = [
+    ['Geometry', 'area-perimeter', 'Stage 4', 'area-perimeter', 'Easy'],
+    ['Geometry', 'circles', 'Stage 4', 'circles', 'Hard'],
+    ['Geometry', 'pythagoras', 'Stage 4', 'pythagoras', 'Easy'],
+    ['Financial Maths', 'simple-interest', 'Stage 5', 'simple-interest', 'Easy'],
+    ['Financial Maths', 'compound-interest', 'Stage 5', 'compound-interest', 'Medium'],
+    ['Statistics', 'mean-median', 'Stage 4', 'mean-median', 'Easy'],
+];
+for (const [topic, key, stage, group, difficulty] of OWN_CASES) {
+    test(`${topic} / ${key}: the ${group} switch adds its own hints, as a sentence of their own`, () => {
+        const args = { subTopic: topic, subOpsFilter: { [topic]: [key] }, difficulty, count: 8, stage, includePath: true };
+        let hinted = 0;
+        for (let seed = 1; seed <= 6; seed++) {
+            const on = generateMathsQuestions({ ...args, seed, showFormulas: ALL_ON(group) });
+            const off = generateMathsQuestions({ ...args, seed, showFormulas: {} });
+            // (hinted clues change the page's repeat checks, so the two lists need not match one for one)
+            on.forEach((q, i) => {
+                assert.equal('formulaHint' in q, false, 'formulaHint left on the question');
+                if (off[i]) assert.doesNotMatch(off[i].clue, / Use \$(?!\\pi \\approx)/, `hint while off: ${off[i].clue}`);
+                if (/ Use \$(?!\\pi \\approx)/.test(q.clue)) {
+                    hinted++;
+                    assert.match(q.clue, /[.?!] Use \$/, `the hint is its own sentence: ${q.clue}`);
+                }
+            });
+        }
+        assert.ok(hinted > 0, `no ${group} hints at all`);
+    });
+}
+
 test('the Highlight Concepts & Constraints switch turns every cue into plain text', () => {
     const text = 'Find the {{concept:percentage decrease}} of $40$, to {{constraint:2 d.p.}}';
     try {

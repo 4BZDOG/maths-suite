@@ -179,19 +179,18 @@ function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
             const last = meanV * n - others.reduce((a, b) => a + b, 0);
             if (last < 1 || last > 25) return RETRY;
             const data = [...others, last].sort((a, b) => a - b);
-            const fOn = opts.showFormulas?.['mean-median']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $\\overline{x} = \\text{sum} \\div n$.' : '';
+            const pf = { group: 'mean-median', text: ' Use $\\overline{x} = \\text{sum} \\div n$.' };
             const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf
+                ? rc(rng, STAT_STORIES.mean).call(null, data, ctx)
                 : rc(rng, [
-                    `Find the {{concept:mean}} of: $${data.join(', ')}$.${pf}`,
-                    `Calculate the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.${pf}`,
-                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.${pf}`,
-                    `What is the {{concept:mean}} of $${data.join(', ')}$?${pf}`,
-                    `The ${ctx} recorded are $${data.join(', ')}$. Find the {{concept:mean}}.${pf}`,
+                    `Find the {{concept:mean}} of: $${data.join(', ')}$.`,
+                    `Calculate the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.`,
+                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.`,
+                    `What is the {{concept:mean}} of $${data.join(', ')}$?`,
+                    `The ${ctx} recorded are $${data.join(', ')}$. Find the {{concept:mean}}.`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
-            return { clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
+            return { formulaHint: pf, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
         }
         if (type === 1) {
             const n = (ri(rng, 2, 4) * 2) - 1;
@@ -302,18 +301,17 @@ function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
             const last = meanV * n - others.reduce((a, b) => a + b, 0);
             if (last < 1 || last > 50) return RETRY;
             const data = [...others, last].sort((a, b) => a - b);
-            const fOn2 = opts.showFormulas?.['mean-median']?.[diff.toLowerCase()];
-            const pf2 = fOn2 ? ' Use $\\overline{x} = \\text{sum} \\div n$.' : '';
+            const pf2 = { group: 'mean-median', text: ' Use $\\overline{x} = \\text{sum} \\div n$.' };
             const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.mean).call(null, data, ctx) + pf2
+                ? rc(rng, STAT_STORIES.mean).call(null, data, ctx)
                 : rc(rng, [
-                    `Calculate the {{concept:mean}} of: $${data.join(', ')}$.${pf2}`,
-                    `Find the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.${pf2}`,
-                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.${pf2}`,
-                    `The ${ctx} are $${data.join(', ')}$. Calculate the {{concept:mean}}.${pf2}`,
+                    `Calculate the {{concept:mean}} of: $${data.join(', ')}$.`,
+                    `Find the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.`,
+                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.`,
+                    `The ${ctx} are $${data.join(', ')}$. Calculate the {{concept:mean}}.`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
-            return { clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
+            return { formulaHint: pf2, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
         }
         if (type === 3) {
             // find missing value given mean
@@ -325,20 +323,19 @@ function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
             const missing3 = target3 - known3.reduce((a, b) => a + b, 0);
             if (missing3 < 1 || missing3 > 50) return RETRY;
             const display3 = [...known3, '?'].join(', ');
-            const fOn3 = opts.showFormulas?.['mean-median']?.[diff.toLowerCase()];
-            const pf3 = fOn3 ? ' Use $\\overline{x} = \\text{sum} \\div n$.' : '';
+            const pf3 = { group: 'mean-median', text: ' Use $\\overline{x} = \\text{sum} \\div n$.' };
             const ph3 = rng() < 0.3
                 ? rc(rng, [
-                    `${dataIntro(rng, ctx)} ${ctx} of $${known3.join(', ')}$ and one more value is missing. The {{concept:mean}} is $${mean3}$. Find the missing value.${pf3}`,
-                    ...(dataKind(ctx) === 'scored' ? [`In ${n3} tests, ${n3 - 1} results are $${known3.join(', ')}$. The {{concept:mean}} is $${mean3}$. What is the missing result?${pf3}`] : []),
+                    `${dataIntro(rng, ctx)} ${ctx} of $${known3.join(', ')}$ and one more value is missing. The {{concept:mean}} is $${mean3}$. Find the missing value.`,
+                    ...(dataKind(ctx) === 'scored' ? [`In ${n3} tests, ${n3 - 1} results are $${known3.join(', ')}$. The {{concept:mean}} is $${mean3}$. What is the missing result?`] : []),
                 ])
                 : rc(rng, [
-                    `The {{concept:mean}} of $${display3}$ is $${mean3}$. Find the missing value.${pf3}`,
-                    `${n3} ${ctx} have a {{concept:mean}} of $${mean3}$. ${n3 - 1} are $${known3.join(', ')}$. Find the missing value.${pf3}`,
-                    `Find the missing number if the {{concept:mean}} of $${display3}$ is $${mean3}$.${pf3}`,
-                    `The {{concept:mean}} of these values is $${mean3}$: $${display3}$. What is the missing value?${pf3}`,
+                    `The {{concept:mean}} of $${display3}$ is $${mean3}$. Find the missing value.`,
+                    `${n3} ${ctx} have a {{concept:mean}} of $${mean3}$. ${n3 - 1} are $${known3.join(', ')}$. Find the missing value.`,
+                    `Find the missing number if the {{concept:mean}} of $${display3}$ is $${mean3}$.`,
+                    `The {{concept:mean}} of these values is $${mean3}$: $${display3}$. What is the missing value?`,
                 ]);
-            return { clue: ph3, answer: String(missing3), worked: `$\\text{missing} = ${mean3} \\times ${n3} - (${known3.join(' + ')}) = ${missing3}$` };
+            return { formulaHint: pf3, clue: ph3, answer: String(missing3), worked: `$\\text{missing} = ${mean3} \\times ${n3} - (${known3.join(' + ')}) = ${missing3}$` };
         }
         if (type === 5) {
             // interquartile range on an 8-value set (clean odd-length halves)
