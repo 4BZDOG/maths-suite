@@ -1,7 +1,7 @@
 // generators/exam/number.js — exam-style variants (see ./index.js for the contract).
 // Integers, Decimals, Fractions, Percentages, Financial Maths and Indices.
 
-import { ri, rc, rcFresh, gcd, fracStr, simplify, money, mcq, coprimeNum, CALC_VERBS, MULT_VERBS, DIV_VERBS, fixedHU } from '../genUtils.js';
+import { ri, rc, rcFresh, round, gcd, fracStr, simplify, money, mcq, coprimeNum, CALC_VERBS, MULT_VERBS, DIV_VERBS, fixedHU } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
 
 // ── Small helpers ─────────────────────────────────────────────────────────────
@@ -477,8 +477,9 @@ function currency(rng, diff) {
         return { clue: lead, answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD`,
             worked: `$${amt} \\div ${rateStr(code, r)} \\approx \\$${money(v)}$ AUD` };
     }
-    // Hard: GST-inclusive price converted to AUD, or a sale price converted to a foreign currency.
-    if (rng() < 0.5) {
+    // Hard: GST-inclusive price converted to AUD, a round trip, a price comparison,
+    // or a sale price converted to a foreign currency.
+    if (rng() < 0.25) {
         const ex = ri(rng, 100, 600);
         const incl = Number(fixedHU((ex * 1.15), 2));
         const rate = fixedHU((ri(rng, 85, 99) / 100), 2);
@@ -490,6 +491,45 @@ function currency(rng, diff) {
             ]),
             answer: String(v), answerDisplay: `$\\$${money(v)}$ AUD`,
             worked: `$${money(incl)} \\div 1.15 = ${ex}$, then $${ex} \\times ${rate} = ${money(v)}$`,
+        };
+    }
+    const pick = rng();
+    if (pick < 1 / 3) {
+        // Round trip: change AUD out, spend some, change the rest back at a different rate.
+        const code = rc(rng, ['USD', 'EUR', 'GBP', 'NZD']);
+        const r1 = fxRate(rng, code);
+        const r2 = round(r1 + ri(rng, 2, 5) / 100, 2);
+        const amt = ri(rng, 3, 10) * 100;
+        const foreign = round(amt * r1, 2);
+        const spend = ri(rng, 1, Math.floor(foreign / 20) - 1) * 10;
+        const rest = round(foreign - spend, 2);
+        const back = Number(fixedHU(rest / r2, 2));
+        return {
+            clue: rc(rng, [
+                `Before a trip, Mia changes $\\$${amt}$ AUD into ${code} at ${audRate(code, r1)}. She spends ${curTxt(code, spend)} and changes the rest back at ${audRate(code, r2)}. How many AUD does she get back? Give your answer to the nearest cent.`,
+                `Jack changes $\\$${amt}$ AUD to ${code} when ${audRate(code, r1)}. After spending ${curTxt(code, spend)}, he changes what is left back to AUD when ${audRate(code, r2)}. How much AUD does he receive? Give your answer to the nearest cent.`,
+            ]),
+            answer: String(back), answerDisplay: `$\\$${money(back)}$ AUD`,
+            worked: `$${amt} \\times ${rateStr(code, r1)} = ${numStr(code, foreign)}$ ${code}; $${numStr(code, foreign)} - ${numStr(code, spend)} = ${numStr(code, rest)}$ ${code}; $${numStr(code, rest)} \\div ${rateStr(code, r2)} \\approx \\$${money(back)}$ AUD`,
+        };
+    }
+    if (pick < 2 / 3) {
+        // Compare a local AUD price with an overseas price: the saving in AUD.
+        const code = rc(rng, ['USD', 'EUR', 'GBP']);
+        const r = fxRate(rng, code);
+        const aud = ri(rng, 15, 60) * 10;
+        let f = ri(rng, Math.round(aud * r * 0.8), Math.round(aud * r * 1.2));
+        if (Math.abs(aud - f / r) < 5) f = Math.round(aud * r * 0.85);   // keep a clear gap
+        const conv = f / r;
+        const gap = Number(fixedHU(Math.abs(aud - conv), 2));
+        const overseas = curTxt(code, f);
+        return {
+            clue: rc(rng, [
+                `Headphones cost $\\$${aud}$ AUD in an Australian shop and ${overseas} on an overseas website. ${audRate(code, r)}. Ignoring postage, how much cheaper in AUD is the lower price? Give your answer to the nearest cent.`,
+                `A game console is $\\$${aud}$ AUD locally or ${overseas} from an overseas store. ${audRate(code, r)}. Find the difference between the two prices in AUD, to the nearest cent.`,
+            ]),
+            answer: String(gap), answerDisplay: `$\\$${money(gap)}$ AUD`,
+            worked: `$${numStr(code, f)} \\div ${rateStr(code, r)} \\approx \\$${money(conv)}$ AUD; difference $= \\$${money(gap)}$ AUD`,
         };
     }
     const code = rc(rng, Object.keys(FX));
@@ -834,7 +874,20 @@ function pctSuccessive(rng, diff) {
 function gstHard(rng, diff) {
     if (diff !== 'Hard') return null;
     const item = rcFresh(rng, ['laptop', 'bicycle', 'desk', 'camera', 'sofa'], 'gst-items');
-    if (rng() < 0.5) {
+    const kind = rng();
+    if (kind < 0.34) {
+        // Working back from the GST amount: GST is one-eleventh of the inclusive price.
+        const g = ri(rng, 12, 250);
+        return {
+            clue: rc(rng, [
+                `The price of a ${item} includes $\\$${g}$ of $10\\%$ GST. Find the price of the ${item} including GST.`,
+                `A receipt shows that $\\$${g}$ of the price of a ${item} is $10\\%$ GST. What is the full price including GST?`,
+            ]),
+            answer: String(11 * g), answerDisplay: `$\\$${11 * g}$`,
+            worked: `GST is $10\\%$ of the pre-GST price, so the pre-GST price is $\\$${g} \\times 10 = \\$${10 * g}$ and the full price is $\\$${10 * g} + \\$${g} = \\$${11 * g}$`,
+        };
+    }
+    if (kind < 0.67) {
         const k1 = ri(rng, 20, 300), k2 = ri(rng, 20, 300);   // inclusive prices 11k1 and 11k2
         const a = 11 * k1, b = 11 * k2, total = a + b;
         return {

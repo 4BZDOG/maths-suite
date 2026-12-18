@@ -59,6 +59,23 @@ test('Financial: SI, GST, markup, discount, compound answers match recomputed va
                     assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: GST sale "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
                     checked++; continue;
                 }
+                // --- Hard GST: the GST component is given, the inclusive price is 11 times it
+                if (/of \$10\\%\$ GST|is \$10\\%\$ GST/.test(c) && D.length >= 1) {
+                    assert.ok(approxEqual(ans, D[0] * 11), `${diff}/seed${seed}: GST component "${c.slice(0,70)}…" → ${ans} (expected ${D[0] * 11})`);
+                    checked++; continue;
+                }
+                // --- Hard markup, reverse: cost = sell ÷ (1 + pct/100)
+                if (/cost price|cost the shop/.test(c) && /markup|adds/.test(c) && D.length >= 1 && P.length >= 1) {
+                    const exp = D[0] / (1 + P[0] / 100);
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: reverse markup "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
+                // --- Hard markup then discount: profit = cost (1 + m)(1 − d) − cost
+                if (/profit/i.test(c) && /discount|off the marked/.test(c) && D.length >= 1 && P.length >= 2) {
+                    const exp = D[0] * (1 + P[0] / 100) * (1 - P[1] / 100) - D[0];
+                    assert.ok(exp > 0 && approxEqual(ans, exp, 0.011), `${diff}/seed${seed}: markup then discount "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
                 // --- Pre-GST: pre = total / 1.1.  Discriminator: the question asks
                 // for the pre-GST / *before* GST price explicitly. Check this FIRST
                 // because the "before GST" setup also appears in GST-add clues.

@@ -252,6 +252,8 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             worked: `$A_1 = ${P}(1 + ${rHi / 100})^{${t}} = \\$${money(cHi / 100)}$; $A_2 = ${P}(1 + ${rLo / 100})^{${t}} = \\$${money(cLo / 100)}$; difference $= \\$${money(gap)}$` };
     }
     if (type === 1) {
+        const kind = rc(rng, ['pct', 'reverse', 'markup-discount', 'bulk']);
+        if (kind !== 'pct') return _markupHardMore(rng, kind);
         // percentage profit given cost and selling price
         const cost = ri(rng, 2, 15) * 100;
         const pct = rc(rng, [5, 10, 20, 25, 50]);
@@ -316,6 +318,50 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         ]);
         return { clue: ph, answer: String(t), answerDisplay: `${t} years`, worked: `$n = \\frac{${I}}{${P} \\times ${r / 100}} = \\frac{${I}}{${P * r / 100}} = ${t}$ years` };
     }
+}
+
+// Markup Hard, further kinds: the cost price from a marked-up selling price, the profit
+// after a markup then a discount, and the percentage profit on a bulk purchase.
+function _markupHardMore(rng, kind) {
+    const item = rc(rng, ['jacket', 'lamp', 'backpack', 'pair of boots', 'watch']);
+    if (kind === 'reverse') {
+        const cost = ri(rng, 2, 30) * 20;
+        const pct = rc(rng, [20, 25, 30, 40, 50, 60]);
+        const sell = cost * (100 + pct) / 100;
+        const clue = rc(rng, [
+            `A shop sells a ${item} for $\\$${sell}$. This price includes a $${pct}\\%$ markup on the cost price. Find the cost price.`,
+            `After a $${pct}\\%$ markup on cost, a ${item} sells for $\\$${sell}$. What did the ${item} cost the shop?`,
+            `A retailer adds $${pct}\\%$ to the cost price of a ${item} and sells it for $\\$${sell}$. Find the cost price.`,
+        ]);
+        return { clue, answer: String(cost), answerDisplay: `$${money(cost)}`,
+            worked: `Selling price $= ${100 + pct}\\%$ of cost, so cost $= \\$${sell} \\div ${(100 + pct) / 100} = \\$${cost}$` };
+    }
+    if (kind === 'markup-discount') {
+        const cost = ri(rng, 2, 20) * 20;
+        const [m, d] = rc(rng, [[25, 10], [40, 10], [50, 20], [50, 25], [60, 25], [80, 20], [100, 25]]);
+        const marked = cost * (100 + m) / 100;
+        const final = round(marked * (100 - d) / 100, 2);
+        const profit = round(final - cost, 2);
+        const clue = rc(rng, [
+            `A shop buys a ${item} for $\\$${cost}$, marks it up by $${m}\\%$, then sells it at a $${d}\\%$ discount. Find the profit.`,
+            `A ${item} costs a retailer $\\$${cost}$. The retailer adds a $${m}\\%$ markup, then offers $${d}\\%$ off the marked price. How much profit is made?`,
+            `A ${item} bought for $\\$${cost}$ is marked up $${m}\\%$ and later sold with a $${d}\\%$ discount. Calculate the profit.`,
+        ]);
+        return { clue, answer: money(profit), answerDisplay: `$${money(profit)}`,
+            worked: `Marked price $= ${cost} \\times ${(100 + m) / 100} = \\$${marked}$; sale price $= ${marked} \\times ${(100 - d) / 100} = \\$${money(final)}$; profit $= ${money(final)} - ${cost} = \\$${money(profit)}$` };
+    }
+    // bulk: buy n items for one total, sell each at a set price
+    const n = rc(rng, [20, 24, 30, 40, 50]);
+    const c = rc(rng, [4, 8, 12, 16, 20]);
+    const pct = rc(rng, [25, 50, 75]);
+    const each = c * (100 + pct) / 100;
+    const things = rc(rng, ['caps', 'mugs', 'T-shirts', 'notebooks']);
+    const clue = rc(rng, [
+        `A trader buys $${n}$ ${things} for $\\$${n * c}$ altogether and sells every one for $\\$${each}$. Find the {{concept:percentage profit}}.`,
+        `A stall pays $\\$${n * c}$ for $${n}$ ${things} and sells each for $\\$${each}$. What percentage profit is made on the cost?`,
+    ]);
+    return { clue, answer: String(pct), answerDisplay: `${pct}%`,
+        worked: `Cost of one $= ${n * c} \\div ${n} = \\$${c}$; profit on one $= ${each} - ${c} = \\$${each - c}$; $\\frac{${each - c}}{${c}} \\times 100 = ${pct}\\%$` };
 }
 
 // ---- Financial Stage 5 operations ---------------------------
