@@ -917,6 +917,21 @@ export const PRINT_BANDS = {
 };
 const INSTRUCTION = 'Solve each problem and write your answer.';
 const WORKING_INSTRUCTION = 'Use this page for your working.';
+const WORKED_INSTRUCTION = 'Worked answers: teacher copy';
+const WORKED_STAMP = 'WORKED ANSWERS';
+// Blue 700 (core/worked.js WORKED_INK), kept local so pdfHelpers needs no core import.
+const WORKED_STAMP_INK = [29, 78, 216];
+
+/** "WORKED ANSWERS" in the worked-answers ink, right-aligned at (right, y). Returns its width. */
+function _workedStamp(doc, right, y, { pt, pdfFont }) {
+    doc.setFont(pdfFont, 'bold');
+    doc.setFontSize(pt);
+    doc.setTextColor(...WORKED_STAMP_INK);
+    const charSpace = pt * MM_PER_PT * 0.08;
+    const w = doc.getTextWidth(WORKED_STAMP) + (WORKED_STAMP.length - 1) * charSpace;
+    doc.text(WORKED_STAMP, right - w, y, { charSpace });
+    return w;
+}
 
 const _stripEmoji = (t) => String(t || '').replace(/\p{Extended_Pictographic}|️|‍/gu, '').replace(/\s{2,}/g, ' ').trim();
 
@@ -1066,7 +1081,9 @@ function _writeField(doc, label, x, y, endX, { pt, pdfFont }) {
  * Draw a page head.
  *
  * opts: { title, sub, band ('easy'|'medium'|'hard'|'key'|'blank'), hero, setIndicator,
- *         pScale, cont (continuation page of the same band) }
+ *         pScale, cont (continuation page of the same band), worked }
+ * `worked` is the worked-answers copy of a band page: the same head, with a
+ * WORKED ANSWERS stamp in place of the Name / Class / Date fields.
  * The 'blank' band is the working page: the same head as a worksheet, with a
  * WORKING pill and no difficulty dots or icon.
  * HERO (first page of a set): display title + subtitle on the left,
@@ -1075,7 +1092,7 @@ function _writeField(doc, label, x, y, endX, { pt, pdfFont }) {
  * the title) on the right and a light rule — about 22 mm less than the hero.
  * @returns {number} Y where content should start
  */
-export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = false, setIndicator = '', pScale, cont = false } = {}) {
+export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = false, setIndicator = '', pScale, cont = false, worked = false } = {}) {
     const { doc, PAGE_WIDTH, MARGIN, scale, pdfFont } = ctx;
     const ps = pScale || scale || 1;
     const ts = ctx.titleScale || 1;
@@ -1092,7 +1109,8 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
     // The band row: pill + dots, the instruction, and (hero only) the set tag.
     const bandRow = (y, { rightReserve }) => {
         const x = drawBandPill(doc, MARGIN, y, { label: bandInfo.label, dots: bandInfo.dots, solid: isKey, icon: (isKey || isBlank) ? null : (PRINT_BANDS[band] ? band : 'easy'), pScale: ps, pdfFont });
-        const instr = isKey ? 'Teacher copy' : isBlank ? WORKING_INSTRUCTION : (cont ? `${INSTRUCTION} (continued)` : INSTRUCTION);
+        const base = worked ? WORKED_INSTRUCTION : INSTRUCTION;
+        const instr = isKey ? 'Teacher copy' : isBlank ? WORKING_INSTRUCTION : (cont ? `${base} (continued)` : base);
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(8 * ps);
         doc.setTextColor(...PRINT_MUTED);
@@ -1104,7 +1122,7 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
 
     if (hero) {
         // Right-hand Name / Class / Date block (the key's hero carries no fields).
-        const fieldsW = isKey ? 0 : 70;
+        const fieldsW = isKey ? 0 : worked ? 36 * ps : 70;
         const titleMaxW = right - MARGIN - fieldsW - (fieldsW ? 6 : 0);
         // One line down to 14 pt; past that, two lines (wrapped at a space) so
         // a long title stays readable instead of shrinking to a whisper.
@@ -1142,7 +1160,7 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
             headBottom = titleY + titlePt * MM_PER_PT * 0.22 + capMm(subPt) + 2.2 * ps;
             doc.text(st, MARGIN, headBottom);
         }
-        if (fieldsW) {
+        if (fieldsW && !worked) {
             const fx = right - fieldsW;
             const fpt = 7.5 * ps;
             _writeField(doc, 'NAME', fx, MARGIN + 4 * ps, right, { pt: fpt, pdfFont });
@@ -1150,6 +1168,7 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
             _writeField(doc, 'CLASS', fx, MARGIN + 11 * ps, classEnd, { pt: fpt, pdfFont });
             _writeField(doc, 'DATE', classEnd + 3, MARGIN + 11 * ps, right, { pt: fpt, pdfFont });
         }
+        if (worked) _workedStamp(doc, right, MARGIN + 4 * ps, { pt: 9 * ps, pdfFont });
         const ruleY = Math.max(headBottom, MARGIN + 11 * ps) + 4 * ps;
         doc.setDrawColor(...PRINT_INK);
         doc.setLineWidth(0.53);                      // 1.5 pt, as on the sudoku sheet
@@ -1173,6 +1192,16 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
         const fit = _fitDisplay(doc, label, 8.5 * ps, 6 * ps, (right - MARGIN) * 0.5, pdfFont);
         reserve = measureDisplay(doc, fit.text, fit.pt, pdfFont) + 2;
         drawDisplayLine(doc, fit.text, right, rowY, { fontPt: fit.pt, pdfFont, align: 'right' });
+    } else if (worked) {
+        const sw = _workedStamp(doc, right, rowY, { pt: 7.5 * ps, pdfFont });
+        reserve = sw + 2;
+        if (setTxt) {
+            doc.setFont(pdfFont, 'bold');
+            doc.setFontSize(7.5 * ps);
+            doc.setTextColor(...PRINT_INK);
+            doc.text(setTxt, right - sw - 4, rowY, { align: 'right' });
+            reserve += 4 + doc.getTextWidth(setTxt);
+        }
     } else {
         const fpt = 7.5 * ps;
         let fx = right - 62;

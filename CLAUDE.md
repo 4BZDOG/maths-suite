@@ -57,6 +57,7 @@ maths-suite/
 │   ├── history.js             # Undo/redo DOM wiring (max 50 snapshots, Ctrl+Z/Y)
 │   ├── historyCore.js         # DOM-free snapshot/restore/stack logic (unit-tested)
 │   ├── ink.js                 # ink(): print-safe text shade of an accent (>= 4.5:1 on white)
+│   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
 │   └── outcomes.js            # NESA Stage 4 & Stage 5 outcome codes & mappings (~401 lines)
 │
 ├── renderers/                 # HTML preview generators (write directly to DOM)
@@ -168,7 +169,7 @@ maths-suite/
 `showAnswerKey`, `showExportId`, `showTopic`, `showDiagrams`,
 `psShowOutcomesHeader`, `psShowOutcomeChips`, `keyShowWorked`, `showFormulaSheet`,
 `showFormulas` (per-group `{easy,medium,hard}` map), `opts`
-(`{easy,medium,hard,key}` page enable), `pageOrder`, `wmOpacity`, `sidebarWidth`,
+(`{easy,medium,hard,key,blank,worked}` page enable), `pageOrder`, `wmOpacity`, `sidebarWidth`,
 `exportCount`, `previewSeed`, `questionDensity` (`'compact'` = as many as fit, the default;
 `'standard'` = at most 6 per page, `core/density.js`, shared by the preview and the PDF),
 `showCues` (Formulas & Hints "Highlight Concepts & Constraints"; off makes every `{{concept}}`/`{{constraint}}` cue plain text, via `setCuesShown()` in `core/semanticMarkup.js`).
@@ -267,6 +268,17 @@ CSS custom properties used throughout:
    emoji. `drawSetFooter()` adds the title + "Page n of N" to every page of a set.
    The HTML preview mirrors this with `.page--lead` / `.page--running`
    (`_applyPageHeads()` in main.js).
+   The **worked-answers copy** (page type `'worked'`, Pro: `FEATURE.WORKED_ANSWERS`)
+   repeats each printed band page with `drawQuestionPage(…, { worked: true })`: the
+   same questions per page, numbering and layout, a "WORKED ANSWERS" stamp in place of
+   Name/Class/Date, each question's `worked` steps written in blue ink
+   (`WORKED_INK`) on its working lines and the answer on its answer track.
+   `core/worked.js` splits the working into steps (`workedSegments`) and fits them to
+   the lines (`packWorkedRows`); `_workedLayout()` in pdfExport.js closes rows up
+   (8.5 → 7.5 → 6.5 pt) before an area gains rules, and gives a long answer a longer
+   track before wrapping it. With no band page ticked it prints the whole worksheet
+   alone. `createExportEnv({ workedAllowed })` overrides the plan check (tests run as
+   free); `test/worked.test.mjs` covers it.
 7. Passes layout `{ x, y, w, h }` to each `drawXxx()` function
 
 ### Emoji in PDF
@@ -585,8 +597,8 @@ signature check in `pdfFonts.js` guards what gets registered.
 7. If affects PDF, pass via `cfg` (which is `state.settings`) or add to `buildCtx()` return
 
 ## Adding a New PDF Page Type
-The live page types are the three difficulty bands, the answer key, and the
-optional formula sheet. To add another:
+The live page types are the three difficulty bands, the answer key, the
+blank working page, the worked-answers copy (Pro), and the optional formula sheet. To add another:
 1. Add/extend a renderer in `renderers/` for the HTML preview
 2. Add a drawer in `pdf/pdfDrawXxx.js` (see `pdfDrawFormulas.js` as the model)
 3. Register it in the `pdfExport.js` page loop

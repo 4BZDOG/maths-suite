@@ -118,8 +118,9 @@ export const state = {
             'probability': { easy: false, medium: false, hard: false },
             'iqr': { easy: false, medium: false, hard: false }
         },
-        opts:            { easy: true, medium: true, hard: true, key: true, blank: false },
-        pageOrder:       ['easy', 'medium', 'hard', 'blank', 'key'],
+        opts:            { easy: true, medium: true, hard: true, key: true, blank: false, worked: false },
+        // 'worked' is the worked-answers teacher copy (Pro): the question pages again with the working filled in.
+        pageOrder:       ['easy', 'medium', 'hard', 'blank', 'key', 'worked'],
         // Blank working page (opts.blank): ruled lines or a 5 mm grid, one or two columns.
         blankWorkPattern: 'lines',
         blankWorkLayout:  'full',
@@ -203,6 +204,7 @@ export function syncSettingsFromDOM() {
         hard:   getChk('sel-hard',   s.opts.hard),
         key:    getChk('sel-key',    s.opts.key),
         blank:  getChk('sel-blank',  s.opts.blank),
+        worked: getChk('sel-worked', s.opts.worked),
     };
 
     // Sync formulas
@@ -329,7 +331,7 @@ export function applyStateToDOM(s) {
         }
         if (state.settings.pageOrder) {
             // migrate old page names
-            const validPages = ['easy','medium','hard','blank','key'];
+            const validPages = ['easy','medium','hard','blank','key','worked'];
             const migrated = state.settings.pageOrder
                 .map(p => ({ ps:'easy', ws:'medium', cw:'hard', scr:null, notes:'easy' }[p] || p))
                 .filter((p, i, a) => p && validPages.includes(p) && a.indexOf(p) === i);
@@ -411,11 +413,13 @@ export function applyStateToDOM(s) {
         cfg.opts.hard   = cfg.opts.hard   ?? true;
         cfg.opts.key    = cfg.opts.key    ?? true;
         cfg.opts.blank  = cfg.opts.blank  ?? false;   // saved states from before the working page
+        cfg.opts.worked = cfg.opts.worked ?? false;   // saved states from before the worked copy
         setChk('sel-easy',   cfg.opts.easy);
         setChk('sel-medium', cfg.opts.medium);
         setChk('sel-hard',   cfg.opts.hard);
         setChk('sel-key',    cfg.opts.key);
         setChk('sel-blank',  cfg.opts.blank);
+        setChk('sel-worked', cfg.opts.worked);
     }
     setVal('blankWorkPattern', cfg.blankWorkPattern);
     setVal('blankWorkLayout',  cfg.blankWorkLayout);

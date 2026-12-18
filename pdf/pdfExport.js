@@ -21,6 +21,8 @@ import { ink } from '../core/ink.js';
 import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
+import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
+import { hasFeature, FEATURE } from '../payments/access.js';
 import { spectrumLayout } from '../core/spectrum.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE } from '../core/autoTitle.js';
@@ -470,7 +472,118 @@ function _questionPageMetrics(ctx, pScale) {
         // Content stops above the difficulty spectrum (drawn on every question page).
         pageBottom:         spectrumTop(PAGE_HEIGHT, MARGIN) - SPECTRUM_GAP_MM,
         spectrum:           null,                          // set per band by drawQuestionPage
+        worked:             false,                         // worked-answers copy (set by drawQuestionPage)
     };
+}
+
+// ── Worked answers (Pro: FEATURE.WORKED_ANSWERS) ─────────────────────────────
+// The worked copy is the student sheet with each question's working written on
+// its working lines and the answer on its answer track, in blue ink. Rows sit on
+// the rules when they fit; with more rows than rules they close up (down to
+// WORKED_MIN_PITCH) inside the same area, so the item keeps its height; only
+// past that does the area gain extra rules.
+const WORKED_PT       = 8.5;   // ink size (pt, × page scale)
+const WORKED_PT_SMALL = 7.5;   // used when the rows have to close up
+const WORKED_PT_TINY  = 6.5;   // last size tried before the area grows
+const WORKED_MIN_PITCH = 4.4;  // mm between ink baselines at the closest (8.5 and 7.5 pt)
+const WORKED_MIN_PITCH_TINY = 3.6; // mm, at 6.5 pt
+const WORKED_ROW_LIFT = 1.0;   // mm a baseline sits above its rule
+const WORKED_ANS_PT   = 9;     // answer on the track (pt, × page scale)
+
+/** Rows of working for a question at `pt`, wrapped to `width` (mm). */
+function _workedRows(doc, item, width, pt, pdfFont, maxRows) {
+    if (!item.worked) return [];
+    doc.setFont(pdfFont, 'normal');
+    doc.setFontSize(pt);
+    const segs = workedSegments(item.worked).map(sg => ({ ...sg, text: latexToText(sg.text, { draw: true }) }));
+    return packWorkedRows(segs, width, t => measureSup(doc, t, pt), (t, w) => wrapMathsLines(doc, t, w), { maxRows });
+}
+
+/**
+ * Where the working ink goes for one question: the rows, the number of rules
+ * (at least the student sheet's), and each row's baseline as an offset from the
+ * "Working" label's baseline. Also the answer, as rows for the answer track.
+ */
+function _workedLayout(ctx, m, item, workingCount) {
+    const { doc, pdfFont } = ctx;
+    const { pScale, colW, SECTION_PAD, workingLineSpacing } = m;
+    const inkW = colW - 15;                 // clueX + 1 to just inside the rules' end
+    const out = { rows: [], baselines: [], lines: workingCount, pt: WORKED_PT * pScale, ans: null };
+
+    if (workingCount > 0 && item.worked) {
+        const capOf = (pt) => pt * 0.3528 * 0.72;
+        // Offsets from the label baseline: rule k (1-based) is at PAD + k × spacing.
+        const plan = (rows, n, pt) => {
+            const ruleY = (k) => SECTION_PAD + k * workingLineSpacing;
+            if (rows <= n) return { pitch: workingLineSpacing, baselines: rows === 0 ? [] : Array.from({ length: rows }, (_, k) => ruleY(k + 1) - WORKED_ROW_LIFT) };
+            const lastBase = ruleY(n) - WORKED_ROW_LIFT;
+            const firstBase = 2.6 + capOf(pt);         // clear of the "Working" label above
+            const pitch = Math.min(workingLineSpacing, (lastBase - firstBase) / (rows - 1));
+            const minPitch = pt < WORKED_PT_SMALL * pScale ? WORKED_MIN_PITCH_TINY : WORKED_MIN_PITCH;
+            if (pitch < minPitch * Math.max(1, pScale)) return null;
+            return { pitch, baselines: Array.from({ length: rows }, (_, k) => lastBase - (rows - 1 - k) * pitch) };
+        };
+        let chosen = null;
+        for (const base of [WORKED_PT, WORKED_PT_SMALL, WORKED_PT_TINY]) {
+            const pt = base * pScale;
+            const rows = _workedRows(doc, item, inkW, pt, pdfFont, workingCount);
+            const p = plan(rows.length, workingCount, pt);
+            if (p) { chosen = { rows, pt, n: workingCount, ...p }; break; }
+        }
+        if (!chosen) {
+            // More working than the area holds even closed up: add rules until it fits.
+            const pt = WORKED_PT_TINY * pScale;
+            const rows = _workedRows(doc, item, inkW, pt, pdfFont, workingCount);
+            let n = workingCount, p = null;
+            while (!(p = plan(rows.length, n, pt))) n++;
+            chosen = { rows, pt, n, ...p };
+        }
+        out.rows = chosen.rows;
+        out.closed = chosen.pitch < workingLineSpacing;   // rows closer than the rules: re-rule under them
+        out.pt = chosen.pt;
+        out.lines = chosen.n;
+        out.baselines = chosen.baselines;
+    }
+
+    // The answer: on the track when it fits. A longer answer (a sentence, a reason)
+    // first gets a longer track, reaching left towards the working; only past that
+    // is it wrapped, the last row on the track and the rows before it stacked above
+    // (right-aligned, so the label stays clear).
+    const raw = workedAnswerText(item);
+    if (raw) {
+        const rightEdge = colW - 4;                          // offsets from itemX
+        const trackLength = Math.min(46 * pScale, colW - 26);
+        doc.setFont(pdfFont, 'normal');
+        doc.setFontSize(8 * pScale);
+        const wideTrack = Math.max(trackLength, rightEdge - 2 - doc.getTextWidth('Answer:') - 2);
+        const text = latexToText(raw, { draw: true });
+        doc.setFont(pdfFont, 'bold');
+        const widthAt = (pt) => { doc.setFontSize(pt); return measureSup(doc, text, pt); };
+        let pt = WORKED_ANS_PT * pScale, track = trackLength;
+        if (widthAt(pt) > track - 1) pt = WORKED_PT_SMALL * pScale;
+        if (widthAt(pt) > track - 1) track = Math.min(wideTrack, Math.max(trackLength, widthAt(pt) + 2));
+        doc.setFontSize(pt);
+        let rows = [text];
+        if (measureSup(doc, text, pt) > track - 1) {
+            rows = wrapMathsLines(doc, text, rightEdge - 9);
+            const last = rows[rows.length - 1];
+            if (measureSup(doc, last, pt) > track - 1) rows.splice(rows.length - 1, 1, ...wrapMathsLines(doc, last, track - 1));
+        }
+        const rowH = pt * 0.3528 * 1.35;
+        out.ans = { rows, pt, rowH, track, aboveH: (rows.length - 1) * rowH };
+    }
+    return out;
+}
+
+/** Write the working rows (worked copy). `y` is the "Working" label's baseline. */
+function _drawWorkedRows(ctx, q, clueX, y) {
+    const { doc, pdfFont } = ctx;
+    const w = q.worked;
+    if (!w || !w.rows.length) return;
+    doc.setFont(pdfFont, 'normal');
+    doc.setFontSize(w.pt);
+    doc.setTextColor(...WORKED_INK);
+    w.rows.forEach((row, i) => drawSup(doc, row, clueX + 1, y + w.baselines[i], w.pt));
 }
 
 /**
@@ -750,7 +863,11 @@ function _measureQuestion(ctx, m, item) {
     const plan = _planClue(ctx, m, item);
     const clueBlockH = plan.layout.end;
 
-    const workingCount = item.noWorking ? 0 : (item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1);
+    let workingCount = item.noWorking ? 0 : (item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1);
+    // Worked copy: the ink layout may need more rules (rarely) and a taller answer track.
+    const worked = m.worked ? _workedLayout(ctx, m, item, workingCount) : null;
+    if (worked) workingCount = worked.lines;
+    const ansAboveH = worked?.ans ? worked.ans.aboveH : 0;
     // Look outcomes up by the question's own op (item.subOp), else its sub-topic key (item.notes); item.category is only the pill colour group
     const itemCodes = m.showOutcomeChips && item.notes ? getQuestionOutcomeCodes(item, stage) : [];
     const hasMeta = (m.showTopic && item.topic) || itemCodes.length > 0;
@@ -764,10 +881,10 @@ function _measureQuestion(ctx, m, item) {
     const itemH = clueBlockH + SECTION_PAD
         + (hasDiagram ? diagH + SECTION_PAD : 0)
         + (workingCount > 0 ? SECTION_PAD + workingCount * workingLineSpacing + SECTION_PAD : 0)
-        + answerLineSpacing + SECTION_PAD + 6 * pScale
+        + ansAboveH + answerLineSpacing + SECTION_PAD + 6 * pScale
         + metaH + itemGap;
 
-    return { plan, clueBlockH, workingCount, itemCodes, hasMeta, hasDiagram, diagH, itemH };
+    return { plan, clueBlockH, workingCount, itemCodes, hasMeta, hasDiagram, diagH, itemH, worked };
 }
 
 /** Draw the clue from its plan; returns the Y at the bottom of its ink. */
@@ -797,23 +914,30 @@ function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
     doc.setFontSize(6.5 * pScale);
     doc.setTextColor(...MUTED_INK);
     doc.text('Working', clueX, nextY);
+    const labelY = nextY;
     nextY += SECTION_PAD;
-    for (let wl = 0; wl < q.workingCount; wl++) {
-        nextY += workingLineSpacing;
+    // Worked copy with the rows closed up: a rule under each row instead, in the same area.
+    const ruleYs = q.worked?.closed
+        ? q.worked.baselines.map(b => labelY + b + WORKED_ROW_LIFT)
+        : Array.from({ length: q.workingCount }, (_, wl) => nextY + (wl + 1) * workingLineSpacing);
+    for (const ry of ruleYs) {
         doc.setDrawColor(150, 150, 150);       // was 1.35:1 — vanished on greyscale lasers
         doc.setLineWidth(0.25);
         doc.setLineDashPattern([0.5, 1.5], 0);
-        doc.line(clueX, nextY, itemX + colW - 4, nextY);
+        doc.line(clueX, ry, itemX + colW - 4, ry);
         doc.setLineDashPattern([], 0);
     }
+    nextY += q.workingCount * workingLineSpacing;
+    if (q.worked) _drawWorkedRows(ctx, q, clueX, labelY);
     return nextY + SECTION_PAD;
 }
 
 /** Right-aligned "Answer: ____ unit" marking track; returns the Y below it. */
-function _drawAnswerTrack(ctx, m, item, itemX, y) {
+function _drawAnswerTrack(ctx, m, item, itemX, y, q = null) {
     const { doc, pdfFont } = ctx;
     const { pScale, colW, answerLineSpacing, SECTION_PAD } = m;
-    const lineY = y + answerLineSpacing;
+    const ans = q?.worked?.ans || null;
+    const lineY = y + (ans ? ans.aboveH : 0) + answerLineSpacing;
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(8 * pScale);
     doc.setTextColor(...MUTED_INK);
@@ -823,7 +947,7 @@ function _drawAnswerTrack(ctx, m, item, itemX, y) {
     // left of a fixed-length track so teachers can scan answers in a
     // consistent vertical "rail" down the page.
     const rightEdge   = itemX + colW - 4;
-    const trackLength = Math.min(46 * pScale, colW - 26);
+    const trackLength = ans?.track ?? Math.min(46 * pScale, colW - 26);
     const trackStart  = rightEdge - trackLength;
     doc.text('Answer:', trackStart - 2, lineY, { align: 'right' });
     doc.setDrawColor(...RULE_GREY);
@@ -831,6 +955,17 @@ function _drawAnswerTrack(ctx, m, item, itemX, y) {
     doc.setLineDashPattern([0.8, 1.2], 0);
     doc.line(trackStart, lineY, rightEdge, lineY);
     doc.setLineDashPattern([], 0);
+    if (ans) {
+        // Worked copy: the answer in ink, right-aligned on the track (earlier rows above it).
+        doc.setFont(pdfFont, 'bold');
+        doc.setFontSize(ans.pt);
+        doc.setTextColor(...WORKED_INK);
+        const last = ans.rows.length - 1;
+        ans.rows.forEach((row, i) => {
+            const w = measureSup(doc, row, ans.pt);
+            drawSup(doc, row, rightEdge - 1 - w, lineY - 1.0 - (last - i) * ans.rowH, ans.pt);
+        });
+    }
     return lineY + SECTION_PAD;
 }
 
@@ -963,12 +1098,16 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
  * Draw a question page (Easy / Medium / Hard) in PDF.
  * Returns the number of questions that did NOT fit (overflow count).
  */
-function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1, onNewPage = null, spectrum = null) {
+function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1, onNewPage = null, spectrum = null, { worked = false, noCap = false } = {}) {
     if (!questions || !questions.length) return 0;
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, scale, pdfFont } = ctx;
     pScale = pScale || scale;
     const m = _questionPageMetrics(ctx, pScale);
     m.spectrum = spectrum;                              // every page of this band carries it
+    m.worked = worked;
+    // The worked copy prints exactly the questions the student sheet printed (the
+    // caller slices them), so its own page cap and per-page limit are lifted.
+    if (noCap) { m.capPages = 0; }
     const { cols, colW, itemGap } = m;
 
     // Per-column Y trackers (2-column mode); cy tracks the single column / deepest extent.
@@ -1017,7 +1156,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
         if (q.workingCount > 0) nextY = _drawWorkingArea(ctx, m, q, clueX, itemX, nextY);
 
         // ── Answer line: right-aligned marking track ─────────────────
-        nextY = _drawAnswerTrack(ctx, m, item, itemX, nextY);
+        nextY = _drawAnswerTrack(ctx, m, item, itemX, nextY, q);
 
         // ── Meta row ─────────────────────────────────────────────────
         if (q.hasMeta) nextY = _drawMetaRow(ctx, m, item, q, itemX, nextY);
@@ -1338,7 +1477,7 @@ export function createExportDoc(jsPDF, cfg) {
  * page selection and per-page font scales. `env.setFont()` rebuilds the
  * context after a custom font has been registered.
  */
-export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetica', wmImg = null, activeTopics = null, selectedPages = null } = {}) {
+export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetica', wmImg = null, activeTopics = null, selectedPages = null, workedAllowed = null } = {}) {
     const isLetter    = (cfg.paperSize || 'a4') === 'letter';
     const dims = { PAGE_WIDTH: isLetter ? 215.9 : 210, PAGE_HEIGHT: isLetter ? 279.4 : 297, MARGIN: PDF_MARGIN };
     const scale = parseFloat(cfg.globalFontScale) || 1;
@@ -1351,6 +1490,8 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
         doc, cfg, dims, scale, getPScale, wmImg,
         activeTopics: activeTopics || Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]),
         selectedPages: selectedPages || pageOrder.filter(p => cfg.opts?.[p]),
+        // Worked answers is a Pro page (payments/config.js). Without it the page is skipped.
+        workedAllowed: workedAllowed ?? hasFeature(FEATURE.WORKED_ANSWERS),
         isFirstPage: true,
         ctx: null,
         usedKeys: new Set(),   // repeat keys of every question printed in this export
@@ -1433,10 +1574,17 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     // The first band page of the set carries the hero head (title + Name /
     // Class / Date); every other page a one-line running head.
     let heroDone = false;
-    const head = (band, ps, cont = false) => {
+    const head = (band, ps, cont = false, worked = false) => {
         const hero = !heroDone && band !== 'key';
         if (hero) heroDone = true;
-        return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont });
+        return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont, worked });
+    };
+    // The worked copy opens with its own hero head, like a fresh student sheet.
+    let workedHeroDone = false;
+    const workedHead = (band, ps, cont = false) => {
+        const hero = !workedHeroDone;
+        workedHeroDone = true;
+        return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont, worked: true });
     };
 
     for (const pType of selectedPages) {
@@ -1456,6 +1604,31 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             const sy = head(pType, ps);
             const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, presentBands, state.stage ?? 'Stage 4'));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
+
+        } else if (pType === 'worked') {
+            // Worked answers (Pro): each band page again, with the working and answer in ink.
+            // It prints the questions the student pages printed. Placed before them in the
+            // page order it uses the same page cap instead. With no question page ticked it
+            // is a copy of the whole worksheet on its own, numbered from 1.
+            if (!env.workedAllowed) continue;
+            const studentBands = ['easy', 'medium', 'hard'].filter(b => selectedPages.includes(b));
+            const solo = studentBands.length === 0;
+            const bands = solo ? ['easy', 'medium', 'hard'] : studentBands;
+            const wPresent = solo ? bands.filter(k => (sets[k] || []).length > 0) : presentBands;
+            let soloNum = 1;
+            for (const band of bands) {
+                const known = solo ? null : visibleCounts[band];
+                const qs = (sets[band] || []).slice(0, known ?? (sets[band] || []).length);
+                if (!qs.length) continue;
+                addPage();
+                const ps = getPScale(band);
+                const sy = workedHead(band, ps);
+                const start = solo ? soloNum : startNumFor(band);
+                const overflow = drawQuestionPage(ctx, qs, sy, ps, exportId, start, () => workedHead(band, ps, true),
+                    spectrumLayout(band, wPresent, state.stage ?? 'Stage 4'),
+                    { worked: true, noCap: known != null });
+                soloNum += qs.length - overflow;
+            }
 
         } else if (pType === 'key') {
             addPage();
@@ -1515,8 +1688,8 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
 }
 
 /** Synchronous whole-export driver (used by tests; the UI loops itself to show progress). */
-export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets } = {}) {
-    const env = createExportEnv(doc, { pdfFont });
+export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedAllowed = null } = {}) {
+    const env = createExportEnv(doc, { pdfFont, workedAllowed });
     for (let i = 0; i < count; i++) drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
     return env;
 }
@@ -1545,7 +1718,11 @@ export async function exportPDF() {
     setCuesShown(cfg.showCues !== false);
     const pageOrder   = cfg.pageOrder || ['easy', 'medium', 'hard', 'key'];
     const selections  = cfg.opts;
-    const selectedPages = pageOrder.filter(p => selections[p]);
+    let selectedPages = pageOrder.filter(p => selections[p]);
+    if (selectedPages.includes('worked') && !hasFeature(FEATURE.WORKED_ANSWERS)) {
+        selectedPages = selectedPages.filter(p => p !== 'worked');
+        showToast('Worked answers are part of the Pro plan, so this PDF leaves them out.', 'info');
+    }
 
     if (selectedPages.length === 0) {
         showToast('Select at least one page.', 'error');
@@ -1555,7 +1732,7 @@ export async function exportPDF() {
     }
 
     const diffInPDF = ['easy', 'medium', 'hard'].filter(p => selectedPages.includes(p));
-    if (diffInPDF.length < 3) {
+    if (diffInPDF.length > 0 && diffInPDF.length < 3) {
         const skipped = ['Easy', 'Medium', 'Hard'].filter((_, i) => !diffInPDF.includes(['easy', 'medium', 'hard'][i]));
         showToast(`PDF will only include ${diffInPDF.map(d => d[0].toUpperCase() + d.slice(1)).join(' + ')} difficulty. Uncheck fix: Page Order → tick ${skipped.join(', ')}.`, 'warning');
     }

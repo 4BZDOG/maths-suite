@@ -4320,6 +4320,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 }
 .ghost-pro-row > i { width: 14px; text-align: center; font-size: 11px; opacity: 0.7; }
 .ghost-pro-row .pro-badge { margin-left: auto; }
+.sortable-item .pro-badge { margin-left: auto; }
 /* A ghost row is an explanation. It is not dimmed, so it stays legible (at 50%
    opacity it was 2.3:1). A locked row is clickable, so its border turns solid
    on hover and focus, the usual sign of something to press. */
