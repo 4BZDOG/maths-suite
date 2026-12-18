@@ -6,6 +6,7 @@
 // =============================================================
 
 import { CALC_VERBS, eqChain, gcd, lcm, rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // Worked line for a prime factorisation: the division ladder, or the count of
 // divisions by each prime when the ladder would run past one printed line.
@@ -39,7 +40,7 @@ export function genIndices(rng, diff, allowedOps) {
                  'indices-zero', 'indices-fraction', 'indices-negative'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     const verb = rc(rng, CALC_VERBS);
 
     if (op === 'indices-evaluate') {

@@ -9,6 +9,7 @@ import { eqChain, gcd, lcm, par, rc, ri, simplify } from '../../genUtils.js';
 import { _linEqStr } from '../../shared/algebra.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Linear relationships: line-equation formatting helpers ----
 // Signed rational n/d as LaTeX, e.g. (-3, 4) → "-\frac{3}{4}".
@@ -287,7 +288,7 @@ function genLinearOnce(rng, diff, allowedOps) {
                  'distance', 'line-equation', 'equation-from-gp', 'parallel-perp', 'general-form'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     if (op === 'parallel-perp') return _genParallelPerp(rng, diff);
     if (op === 'line-equation') return _genLineEquation(rng, diff);

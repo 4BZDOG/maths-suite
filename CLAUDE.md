@@ -361,9 +361,13 @@ themes for visual QA.
   topic list can never drift between the generator and state
 - **One op per question**: `generateMathsQuestions()` first picks one allowed
   sub-op key uniformly (in `SUB_OPS` order, so tick order never changes a
-  seed's output), then asks the topic generator for that key alone
-  (`gen(rng, diff, [key])`). Every ticked option gets a fair share of the
-  page, whatever the generator's internal type weighting.
+  seed's output), then calls that op's entry in the topic registry,
+  `TOPICS[topic].ops[key](rng, diff, ctx)` (`generators/topics/index.js`;
+  `ctx` is `{ stage, includePath, showFormulas }`, the shape the exam variants
+  take too). Every ticked option gets a fair share of the page, whatever the
+  generator's internal type weighting. Inside a topic, pick among sub-ops or
+  question types with `pickOp()` (`generators/shared/opPicker.js`), which draws
+  no random number when there is only one to choose from.
 - **Exam-style variants** (`generators/exam/`): each module exports
   `EXAM_OPS = { topic: { subOpKey: { fn(rng, diff, {stage}), exclusive } } }`.
   An `exclusive` key (one only the exam module implements, e.g. Integers

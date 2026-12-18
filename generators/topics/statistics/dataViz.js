@@ -6,13 +6,14 @@
 // =============================================================
 
 import { fixedHU, gcd, mcq, rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Data classification & visualisation ----
 export function genDataViz(rng, diff, allowedOps) {
     const OPS = ['frequency-total', 'tally', 'dot-plot-read', 'graph-choice', 'data-type'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     if (op === 'frequency-total') {
         const n = diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 6;

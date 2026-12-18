@@ -7,6 +7,7 @@
 // =============================================================
 
 import { polyStr, rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Functions: notation, domain/range, circles, hyperbolas ----
 // ---- Inverse & composite functions (MA5-FNC-P-01), linear f and g ----
@@ -82,7 +83,7 @@ export function genFunctions(rng, diff, allowedOps) {
     const OPS = ['evaluate', 'inverse-composite', 'domain-range', 'circle', 'hyperbola'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     // A zero shift is no term at all: "x", never "x + 0".
     const sgn = (k) => k === 0 ? '' : k < 0 ? `- ${-k}` : `+ ${k}`;
     if (op === 'inverse-composite') return _genInverseComposite(rng, diff);

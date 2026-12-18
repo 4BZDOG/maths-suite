@@ -7,6 +7,7 @@
 
 import { eqChain, mcq, rc, ri } from '../../genUtils.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Identify graph type, Core (MA5-NLI-C-02): straight lines, parabolas and exponentials only ----
 //   Easy:   name the type from its equation.
@@ -54,8 +55,14 @@ function _identifyGraphCore(rng, diff) {
         if (type === 'straight line') eq = _lineEq(rc(rng, [1, -1, 2, -2, 3]), ri(rng, -5, 5));
         else if (type === 'parabola') eq = _quadEq(rc(rng, [1, -1, 2, -2]), ri(rng, -5, 5));
         else {
+            // 10 powers, each alone, shifted up or down, or scaled: 130 equations, so
+            // exponentials are not redrawn as repeats more often than lines and parabolas.
             const base = rc(rng, [2, 3, 4, 5, 10]);
-            eq = rng() < 0.3 ? `y = ${base}^{-x}` : `y = ${base}^x`;
+            const pow = rng() < 0.3 ? `${base}^{-x}` : `${base}^x`;
+            const form = rng();
+            if (form < 0.4) eq = `y = ${pow}`;
+            else if (form < 0.7) { const k = rc(rng, [-3, -2, -1, 1, 2, 3, 4, 5]); eq = `y = ${pow} ${k < 0 ? '-' : '+'} ${Math.abs(k)}`; }
+            else eq = `y = ${rc(rng, [2, 3, 4, 5])} \\times ${pow}`;
         }
         const ph = rng() < 0.25
             ? rc(rng, [
@@ -378,7 +385,7 @@ function genNonLinearOnce(rng, diff, allowedOps) {
     const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'exponential-graph', 'identify-graph-path'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     if (op === 'parabola-features') {
         const hPool = diff === 'Easy' ? [-3, -2, -1, 1, 2, 3, 4] : [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
