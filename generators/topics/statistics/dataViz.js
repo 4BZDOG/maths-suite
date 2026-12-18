@@ -281,12 +281,12 @@ export function genDataViz(rng, diff, allowedOps) {
     if (op === 'graph-choice' && diff === 'Easy') {
         // one direct step: a familiar purpose matched to its graph (three types)
         const c = rc(rng, [
-            ['the favourite colours of a class', 'column graph'],
-            ['the number of pets owned by each student', 'column graph'],
+            ['how many students chose each favourite colour, so the colours can be compared', 'column graph'],
+            ['how many students own each kind of pet, so the pets can be compared', 'column graph'],
             ['how temperature changes over a day', 'line graph'],
             ['a plant’s height measured each week', 'line graph'],
-            ['the percentage of students in each house team', 'sector (pie) graph'],
-            ['the share of a budget spent in each category', 'sector (pie) graph'],
+            ['what part of the whole school is in each house team', 'sector (pie) graph'],
+            ['what part of the whole budget is spent in each category', 'sector (pie) graph'],
         ]);
         const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'What type of graph best shows']);
         // A choice between three graph types, so nothing to work out.
@@ -352,16 +352,16 @@ export function genDataViz(rng, diff, allowedOps) {
     }
     if (op === 'graph-choice') {
         const c = rc(rng, [
-            ['the favourite colours of a class', 'column graph'],
-            ['the number of pets owned by each student', 'column graph'],
-            ['the proportion of a budget spent in each category', 'sector (pie) graph'],
-            ['the percentage of students in each house team', 'sector (pie) graph'],
+            ['how many students chose each favourite colour, so the colours can be compared', 'column graph'],
+            ['how many students own each kind of pet, so the pets can be compared', 'column graph'],
+            ['what part of the whole budget is spent in each category', 'sector (pie) graph'],
+            ['what part of the whole school is in each house team', 'sector (pie) graph'],
             ['how temperature changes over a day', 'line graph'],
             ['a plant’s height measured each week', 'line graph'],
             ['the spread of a set of test scores', 'dot plot'],
             ['the times for a class to run 100 m', 'dot plot'],
-            ['the number of votes each candidate received in a school election', 'column graph'],
-            ['the number of students who walk, ride or catch the bus to school', 'column graph'],
+            ['the number of votes each candidate received in a school election, so the candidates can be compared', 'column graph'],
+            ['the number of students who walk, ride or catch the bus to school, so the ways of travelling can be compared', 'column graph'],
             ['the share of a family’s weekly budget spent on food, rent and transport', 'sector (pie) graph'],
             ['how a day’s 24 hours are split between sleep, school and other activities', 'sector (pie) graph'],
             ['the number of visitors to a museum each month for a year', 'line graph'],

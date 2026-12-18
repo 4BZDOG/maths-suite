@@ -70,9 +70,9 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             const price = ri(rng, 5, 50) * 10;
             const ph = rc(rng, [
                 `Find the price after $10\\%$ GST is added to $\\$${price}$`,
-                `Calculate the GST-inclusive price for an item costing $\\$${price}$`,
+                `Calculate the price including $10\\%$ GST for an item costing $\\$${price}$`,
                 `A product costs $\\$${price}$ before GST. Find the total price including $10\\%$ GST.`,
-                `Find the GST-inclusive price of an item costing $\\$${price}$ before GST is added.`,
+                `Find the price of an item costing $\\$${price}$ once $10\\%$ GST is added.`,
                 `What is the total cost of a $\\$${price}$ item after adding $10\\%$ GST?`,
                 `Add $10\\%$ GST to $\\$${price}$. What is the final price?`,
                 `Find the total price of a $\\$${price}$ item once $10\\%$ GST has been added.`,
@@ -201,8 +201,8 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         if (!Number.isInteger(preGst)) return RETRY;
         const ph3 = rc(rng, [
             `A price including $10\\%$ GST is $\\$${gstInclusive}$. Find the {{concept:pre-GST}} price.`,
-            `An item costs $\\$${gstInclusive}$ including GST. What was the price {{constraint:before}} GST?`,
-            `The GST-inclusive price is $\\$${gstInclusive}$. Calculate the pre-GST price.`,
+            `An item costs $\\$${gstInclusive}$ including $10\\%$ GST. What was the price {{constraint:before}} GST?`,
+            `The price including $10\\%$ GST is $\\$${gstInclusive}$. Calculate the pre-GST price.`,
             `An item costs $\\$${gstInclusive}$ including $10\\%$ GST. Find the {{concept:pre-GST}} price.`,
             `Work out the price {{constraint:before}} GST of an item costing $\\$${gstInclusive}$ including $10\\%$ GST.`,
             `What is the pre-GST price of an item that costs $\\$${gstInclusive}$ including $10\\%$ GST?`,
@@ -210,7 +210,7 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             `An invoice totals $\\$${gstInclusive}$ with $10\\%$ GST included. What is the pre-GST amount?`,
             `Remove the $10\\%$ GST from $\\$${gstInclusive}$ to find the pre-GST price.`,
             `A shop displays $\\$${gstInclusive}$ for an item with $10\\%$ GST included. Find its pre-GST price.`,
-            `Find the pre-GST price of a product, if its GST-inclusive price is $\\$${gstInclusive}$.`,
+            `Find the pre-GST price of a product that costs $\\$${gstInclusive}$ including $10\\%$ GST.`,
             `The total cost of a service, with $10\\%$ GST included, is $\\$${gstInclusive}$. Find the pre-GST cost.`,
         ]);
         return { clue: ph3, answer: String(preGst), answerDisplay: `$${money(preGst)}`, worked: `$\\$${gstInclusive} \\div 1.1 = \\$${preGst}$` };

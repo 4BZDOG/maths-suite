@@ -134,9 +134,9 @@ test('tally: Easy reads one row; Medium combines two rows; Hard finds a hidden t
 
 test('graph-choice: Easy names the graph for a familiar purpose; Hard matches the multiple-choice option to the purpose', () => {
     const EASY = [
-        ['favourite colours', 'column graph'], ['number of pets owned', 'column graph'],
+        ['each favourite colour', 'column graph'], ['each kind of pet', 'column graph'],
         ['temperature changes over a day', 'line graph'], ['plant’s height measured each week', 'line graph'],
-        ['percentage of students in each house team', 'sector (pie) graph'], ['share of a budget', 'sector (pie) graph'],
+        ['whole school is in each house team', 'sector (pie) graph'], ['whole budget', 'sector (pie) graph'],
     ];
     // Hard is two steps: first decide what kind of data it is, then choose the display.
     const HARD = [
