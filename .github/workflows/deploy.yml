@@ -1,5 +1,6 @@
 # Build, test & deploy Maths Suite to GitHub Pages.
-#   - Tests run on every push to main AND on pull requests (so they gate PR #…).
+#   - Tests run on every push to main AND on every pull request, whatever branch
+#     it targets (so a PR stacked on another PR is checked too).
 #   - Build + deploy only run on main / manual dispatch, and only after tests pass.
 
 name: Build & Deploy
@@ -8,7 +9,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:          # allows manual runs from the GitHub Actions tab
 
 permissions:
