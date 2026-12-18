@@ -3,8 +3,8 @@
 // Shared, DOM-free helpers for the question generators: the seeded PRNG,
 // random picks, fraction/number formatting and the NESA verb pools.
 // Imported by mathsQuestionGen.js and the exam-style modules in
-// generators/exam/, so every generator shares one "fresh pick" memory
-// (resetFresh() is called once per worksheet by generateMathsQuestions).
+// generators/exam/. rcFresh()'s memory belongs to the rng it is given, so
+// each worksheet (one rng) has its own and nothing carries over between calls.
 // =============================================================
 
 // Seeded PRNG (Mulberry32)
@@ -29,11 +29,15 @@ export const NAMES = ['Mia', 'Liam', 'Aarav', 'Chloe', 'Noah', 'Priya', 'Jack', 
 // "Fresh" random pick: like rc() but avoids re-using an item from the same pool until the
 // pool is exhausted, so one worksheet doesn't repeat the same context (pizza, pizza, pizza).
 // Costs exactly one rng() call, same as rc(), so seeds stay deterministic.
-const _freshUsed = new Map();
+// The memory is kept per rng: a worksheet's generator calls share one rng, so
+// they share one memory, and a new rng (a new worksheet or a test) starts empty.
+const _freshByRng = new WeakMap();
 export function rcFresh(rng, arr, key) {
     const k = key || arr.map(String).join('|').slice(0, 80);
-    let used = _freshUsed.get(k);
-    if (!used) { used = new Set(); _freshUsed.set(k, used); }
+    let pools = _freshByRng.get(rng);
+    if (!pools) { pools = new Map(); _freshByRng.set(rng, pools); }
+    let used = pools.get(k);
+    if (!used) { used = new Set(); pools.set(k, used); }
     let idx = [];
     for (let i = 0; i < arr.length; i++) if (!used.has(i)) idx.push(i);
     if (idx.length === 0) { used.clear(); idx = arr.map((_, i) => i); }
@@ -42,7 +46,6 @@ export function rcFresh(rng, arr, key) {
     return arr[pick];
 }
 export const pickName = (rng) => rcFresh(rng, NAMES, 'names');
-export function resetFresh() { _freshUsed.clear(); }
 
 // Build "3x^2 - x + 4" from [[coef, 'x^2'], [coef, 'x'], [coef, '']]: zero terms vanish and a
 // coefficient of 1 is implicit, so a generated polynomial reads the way a teacher would write it.

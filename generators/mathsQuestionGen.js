@@ -7,7 +7,7 @@
 // =============================================================
 
 import { SUB_OPS, isSubOpAllowed } from './subOps.js';
-import { mulberry32, rc, resetFresh } from './genUtils.js';
+import { mulberry32, rc } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
 import { finishQuestion, isPrintableAnswer } from './engine/postprocess.js';
@@ -37,7 +37,6 @@ export { questionFamily };
  */
 export function generateMathsQuestions({ subTopic = 'All', subTopics = null, subOpsFilter = null, difficulty = 'All', count = 10, seed, showFormulas, stage = 'Stage 4', includePath = false, avoidKeys = null, avoidShapes = null, avoidFamilies = null } = {}) {
     const rng = mulberry32(seed != null ? seed : Date.now());
-    resetFresh();   // context variety is per worksheet
 
     // subTopics array takes priority over subTopic string
     let subtopics;
