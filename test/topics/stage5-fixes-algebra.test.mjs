@@ -257,11 +257,13 @@ test('Hard step-up: Functions evaluate Hard is a composition f(g(k))', () => {
     }
 });
 
-test('Hard step-up: Indices indices-zero Hard combines zero and negative indices with a pronumeral', () => {
-    for (const { q } of collect('Indices', 'indices-zero', 'Hard', 100)) {
-        assert.match(q.clue, /x\^0/, `no zero index on a pronumeral: "${q.clue}"`);
-        assert.match(q.clue, /x\^\{-\d+\}/, `no negative index: "${q.clue}"`);
+test('Hard step-up: Indices indices-zero Hard combines zero and negative indices', () => {
+    const qs = collect('Indices', 'indices-zero', 'Hard', 100).map(({ q }) => q);
+    for (const q of qs) {
+        assert.match(q.clue, /\^0/, `no zero index: "${q.clue}"`);
+        assert.match(q.clue, /\^\{-\d+\}/, `no negative index: "${q.clue}"`);
     }
+    assert.ok(qs.some((q) => /x\^0/.test(q.clue)), 'some Hard clues put the zero index on a pronumeral');
 });
 
 // ---- Logarithms kind by difficulty ----------------------------------------

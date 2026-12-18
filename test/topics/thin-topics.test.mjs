@@ -25,6 +25,7 @@ const CASES = [
     ['Properties of Geometrical Figures', 'Stage 5', 'medium', 4],
     ['Rounding', 'Stage 4', 'easy', 6],
     ['Financial Maths', 'Stage 4', 'hard', 8],
+    ['Indices', 'Stage 5', 'hard', 6],
 ];
 
 for (const [topic, stage, band, minKinds] of CASES) {

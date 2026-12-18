@@ -43,6 +43,7 @@ function answerValue(a) {
     const s = String(a).replace(/\$/g, '').replace(/\\d?frac\{(\d+)\}\{(\d+)\}/g, '($1/$2)');
     const f = s.match(/^1\/(\d+)$/);
     if (f) return 1 / Number(f[1]);
+    if (/^\d+\^\{-?\d+\}$/.test(s)) return exprValue(s);      // a power answer, e.g. 3^{-2}
     return /^[-0-9./()]+$/.test(s) ? Function(`"use strict"; return (${s});`)() : Number(a);
 }
 // Exam-style multiple choice (generators/exam/indices.js): the answer is the option letter.
@@ -73,6 +74,10 @@ test('Indices (Stage 5) zero & negative: recomputed value matches answer', () =>
                     if (q.clue.includes('\n(A) ')) {
                         // multiple choice: the answer letter's option has the stem's value
                         assert.ok(approxEqual(clueValue(q.clue), answerValue(optionText(q))), label);
+                    } else if (/\$(\d+)\^n = /.test(q.clue)) {
+                        // "Find n if b^n = 1/b^k": b to the answer equals the right-hand side
+                        const [, b, rhs] = q.clue.match(/\$(\d+)\^n = ([^$]+)\$/);
+                        assert.ok(approxEqual(Number(b) ** Number(q.answer), exprValue(rhs)), label);
                     } else if (identityHolds(q.clue, q.answer) !== null) {
                         // "Find k if …": both sides of the identity agree at k = answer
                         assert.ok(identityHolds(q.clue, q.answer), label);

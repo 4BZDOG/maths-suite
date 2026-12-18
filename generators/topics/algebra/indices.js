@@ -34,6 +34,42 @@ function _indexFormProduct(base, exps, sum) {
     };
 }
 
+// indices-negative Hard, further kinds. 'frac': (a/b)^(-n) = (b/a)^n. 'sum': a^(-1) + b^(-1)
+// as one fraction. 'solve': find n in a^n = 1/a^k. 'write': 1/a^k as a power with a negative index.
+function _negIndexHardMore(rng, kind, verb) {
+    const g = (x, y) => (y === 0 ? x : g(y, x % y));
+    if (kind === 'frac') {
+        const [a, b] = rc(rng, [[2, 3], [3, 2], [2, 5], [5, 2], [3, 4], [4, 3], [3, 5], [5, 3]]);
+        const n = rc(rng, [2, 2, 3]);
+        const num = b ** n, den = a ** n;
+        return { clue: `${verb}\n$\\left(\\frac{${a}}{${b}}\\right)^{-${n}}$`, answer: `${num}/${den}`, answerDisplay: `$\\frac{${num}}{${den}}$`,
+            worked: `$\\left(\\frac{${a}}{${b}}\\right)^{-${n}} = \\left(\\frac{${b}}{${a}}\\right)^{${n}} = \\frac{${num}}{${den}}$` };
+    }
+    if (kind === 'sum') {
+        const [a, b] = rc(rng, [[2, 3], [2, 5], [3, 4], [2, 6], [4, 6], [3, 5], [4, 5], [2, 7]]);
+        let num = a + b, den = a * b;
+        const d = g(num, den);
+        num /= d; den /= d;
+        return { clue: `${verb}\n$${a}^{-1} + ${b}^{-1}$`, answer: `${num}/${den}`, answerDisplay: `$\\frac{${num}}{${den}}$`,
+            worked: `$${a}^{-1} + ${b}^{-1} = \\frac{1}{${a}} + \\frac{1}{${b}} = \\frac{${b} + ${a}}{${a * b}} = \\frac{${num}}{${den}}$` };
+    }
+    const [base, k] = rc(rng, [[2, 3], [2, 4], [2, 5], [3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [5, 2], [5, 3], [10, 2], [10, 3]]);
+    const pow = base ** k;
+    if (kind === 'solve') {
+        return { clue: rc(rng, [
+            `Find the value of $n$ if $${base}^n = \\frac{1}{${pow}}$.`,
+            `Solve $${base}^n = \\frac{1}{${pow}}$ for $n$.`,
+        ]), answer: String(-k), answerDisplay: `$n = -${k}$`,
+            worked: `$\\frac{1}{${pow}} = \\frac{1}{${base}^{${k}}} = ${base}^{-${k}}$, so $n = -${k}$` };
+    }
+    // write as a power
+    return { clue: rc(rng, [
+        `Write $\\frac{1}{${pow}}$ as a power of $${base}$.`,
+        `Express $\\frac{1}{${pow}}$ as a power of $${base}$ with a negative index.`,
+    ]), answer: `${base}^{-${k}}`, answerDisplay: `$${base}^{-${k}}$`,
+        worked: `$\\frac{1}{${pow}} = \\frac{1}{${base}^{${k}}} = ${base}^{-${k}}$` };
+}
+
 export function genIndices(rng, diff, allowedOps) {
     const OPS = ['indices-evaluate', 'indices-multiply', 'indices-divide', 'indices-power',
                  'primes', 'hcf-lcm', 'divisibility',
@@ -478,7 +514,14 @@ export function genIndices(rng, diff, allowedOps) {
         // Hard: a zero index and a negative index together, with a pronumeral to substitute
         // (x⁰ = 1 and x⁻ⁿ = 1/xⁿ), so the working is more than Medium's numeric zero index
         const hx = rc(rng, [2, 3, 4]), hm = ri(rng, 2, 6), ha = ri(rng, 2, 9);
-        if (rng() < 0.5) {
+        const kindZ = rng();
+        if (kindZ < 1 / 3) {
+            // A fraction built from a zero and two negative indices: (a⁰ + b⁻¹) ÷ c⁻¹ = c(1 + 1/b)
+            const b = ri(rng, 2, 5), k = ri(rng, 1, 3), c = b * k, a = ri(rng, 2, 9), ans = k * (b + 1);
+            return { clue: `${verb}\n$\\dfrac{${a}^0 + ${b}^{-1}}{${c}^{-1}}$`, answer: String(ans), answerDisplay: `$${ans}$`,
+                worked: `$${a}^0 = 1$, $${b}^{-1} = \\dfrac{1}{${b}}$ and dividing by $${c}^{-1}$ multiplies by $${c}$: $\\left(1 + \\dfrac{1}{${b}}\\right) \\times ${c} = ${c} + ${k} = ${ans}$` };
+        }
+        if (kindZ < 2 / 3) {
             const coef = hm * hx * hx, ans = ha + hm;
             return { clue: `${verb}\n$${ha}x^0 + ${coef}x^{-2}$, when $x = ${hx}$`, answer: String(ans), answerDisplay: `$${ans}$`,
                 worked: `$${ha} \\times ${hx}^0 + ${coef} \\times ${hx}^{-2} = ${ha} \\times 1 + \\dfrac{${coef}}{${hx * hx}} = ${ha} + ${hm} = ${ans}$` };
@@ -823,9 +866,12 @@ export function genIndices(rng, diff, allowedOps) {
         return { clue: `${verb}\n$${base}^{-${n}}$`, answer: `1/${denom}`, answerDisplay: `$\\frac{1}{${denom}}$`,
             worked: `$${base}^{-${n}} = \\frac{1}{${base}^${n}} = \\frac{1}{${denom}}$` };
     }
-    // Hard: reciprocal-base power (1/a)^(-n) = a^n, or k ÷ a^(-n) = k·a^n
+    // Hard: reciprocal-base power (1/a)^(-n) = a^n, or k ÷ a^(-n) = k·a^n, or one of the
+    // further kinds in _negIndexHardMore (fraction base, a sum, an unknown index, write as a power)
+    const kindN = rc(rng, ['recip', 'divide', 'frac', 'sum', 'solve', 'write']);
+    if (kindN !== 'recip' && kindN !== 'divide') return _negIndexHardMore(rng, kindN, verb);
     const base = ri(rng, 2, 6), n = ri(rng, 2, 3), denom = Math.pow(base, n);
-    if (rng() < 0.5) {
+    if (kindN === 'recip') {
         return { clue: rc(rng, [
             `${verb}\n$\\left(\\frac{1}{${base}}\\right)^{-${n}}$`,
             `What is $\\left(\\frac{1}{${base}}\\right)^{-${n}}$?`,
