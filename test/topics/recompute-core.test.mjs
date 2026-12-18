@@ -427,6 +427,11 @@ function vFractionsAddSub(clue, ans) {
 
 // ---------- Rounding -----------------------------------------------------
 function vRounding(clue, ans) {
+    const cash = clue.match(/\$\\\$(\d+\.\d\d)\$.*nearest \$5\$ cents/);
+    if (cash) {
+        // Cash rounding: the total goes to the nearest 5 cents.
+        return ratCheck(roundTo(decR(cash[1]), decR('0.05')), ans);
+    }
     const sp = maths(clue);
     // Units follow "nearest": "nearest $100$", "nearest $100$ and $10$", "nearest whole number".
     const unitClause = clue.match(/nearest\s+((?:\*whole number\*|(?:\$\d+\$|\d+)(?:\s+and\s+(?:\$\d+\$|\d+))?))/);
