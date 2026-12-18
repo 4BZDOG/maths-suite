@@ -7,7 +7,7 @@
 
 import { fixedHU, moneyAnswer, rc, ri, round } from '../../genUtils.js';
 import { scaledDecimal } from '../../shared/number.js';
-import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 
 // The significant-figure edge note is its own sentence after the question, whatever the
 // question ends with (no doubled full stop, no missing one before "Note:").
@@ -201,7 +201,7 @@ export function genRounding(rng, diff, allowedOps) {
     const s5Active = S5.filter(k => allowedOps.includes(k));
     const s4Active = ['nearest', 'decimal-places', 'sig-figs'].filter(k => allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
-        const op = rc(rng, s5Active);
+        const op = pickOp(rng, s5Active);
         return op === 'sci-notation' ? _genSciNotation(rng, diff) : _genMeasurementError(rng, diff);
     }
     const maps = {

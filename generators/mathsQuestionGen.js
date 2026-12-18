@@ -124,8 +124,8 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const st = topicPlan[planIdx % topicPlan.length];
         planIdx++;
         const diff = rc(rng, diffs);
-        const gen = TOPICS[st]?.generate;
-        if (!gen) continue;
+        const ops = TOPICS[st]?.ops;
+        if (!ops) continue;
 
         // Compute stage-allowed keys for this topic. A Stage 4 review op is
         // allowed only when the caller names it in subOpsFilter.
@@ -159,11 +159,12 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             //   still fills the page.
             const key = rc(rng, stageAllowedKeys.filter(k => allowedOps.includes(k)));
             pickedKey = key;
+            const ctx = { stage, includePath, showFormulas };
             const entry = EXAM_OPS[st]?.[key] || null;
             let examTried = false;
-            if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, { stage }); }
-            if (!q && !entry?.exclusive) q = gen(rng, diff, [key], { showFormulas, stage, includePath });
-            if (!q && entry && !examTried) q = entry.fn(rng, diff, { stage });
+            if (entry && (entry.exclusive || rng() < EXAM_SHARE)) { examTried = true; q = entry.fn(rng, diff, ctx); }
+            if (!q && !entry?.exclusive) q = ops[key]?.(rng, diff, ctx) ?? null;
+            if (!q && entry && !examTried) q = entry.fn(rng, diff, ctx);
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
         // Rounding note, formula hint, tidy maths, punctuation, units (engine/postprocess.js).

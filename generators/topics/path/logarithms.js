@@ -8,6 +8,7 @@
 
 import { fixedHU, rc, ri } from '../../genUtils.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Logarithms: evaluate, log laws, solve equations ----
 // ---- Exponential equations using logs (MA5-LOG-P-01) ----
@@ -80,7 +81,7 @@ function genLogarithmsOnce(rng, diff, allowedOps) {
     const OPS = ['evaluate', 'laws', 'solve', 'exp-equations-logs'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     if (op === 'exp-equations-logs') return _genExpLogs(rng, diff);
 
     if (op === 'evaluate') {

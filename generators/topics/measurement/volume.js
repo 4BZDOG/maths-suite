@@ -6,6 +6,7 @@
 // =============================================================
 
 import { fixedHU, rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Volume: prisms, cylinders & capacity (S4); pyramids & spheres (S5) ----
 // ---- Composite solids with a part removed (MA5-VOL-C-01): right prisms and cylinders only ----
@@ -143,7 +144,7 @@ export function genVolume(rng, diff, allowedOps) {
     const OPS = ['prism', 'cylinder', 'capacity', 'pyramid', 'cone', 'sphere', 'composite-removed'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     if (op === 'composite-removed') return _genCompositeRemoved(rng, diff);
     const solid = (kind, dims, find, extra) => ({ type: 'solid', kind, dims, find, ...extra });
 

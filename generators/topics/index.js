@@ -4,6 +4,9 @@
 // order that ALL_SUBTOPICS (and so the topic plan's shuffle) uses.
 //   category  the colour group of the sheet's topic pill
 //   generate  (rng, diff, allowedOps, opts) => question or null
+//   ops       { [sub-op key]: (rng, diff, ctx) => question or null }, one
+//             entry per SUB_OPS key; ctx is { stage, includePath } plus the hint switches,
+//             the same shape the exam variants take. The dispatcher calls these.
 // Add a topic here, in SUB_OPS (generators/subOps.js) and in the
 // friendly-name and outcome tables in core/.
 // The order of the entries is part of a seed's output: append new
@@ -39,6 +42,7 @@ import { genLogarithms } from './path/logarithms.js';
 import { genNetworks } from './path/networks.js';
 import { genPolynomials } from './path/polynomials.js';
 import { genVariation } from './path/variation.js';
+import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
     'Integers': { category: 'Number', generate: genIntegers },
@@ -71,3 +75,11 @@ export const TOPICS = {
     'Logarithms': { category: 'Algebra', generate: genLogarithms },
     'Functions': { category: 'Algebra', generate: genFunctions },
 };
+
+// One entry point per sub-op. Each topic generator already makes one sub-op
+// at a time, so an entry asks its topic for that key alone; the topic picks
+// no random op of its own when it has only one to choose from (step 6b).
+for (const [topic, t] of Object.entries(TOPICS)) {
+    t.ops = Object.fromEntries((SUB_OPS[topic] || []).map(({ key }) =>
+        [key, (rng, diff, ctx) => t.generate(rng, diff, [key], ctx)]));
+}

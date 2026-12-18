@@ -8,6 +8,7 @@
 
 import { aAn, fixedHU, mcq, rc, ri } from '../../genUtils.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ============================================================
 // VARIATION & RATES OF CHANGE (Stage 5)
@@ -170,7 +171,7 @@ function genVariationOnce(rng, diff, allowedOps) {
     const OPS = ['direct-variation', 'inverse-variation', 'rates-of-change'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     if (op === 'rates-of-change') return _genRatesChange(rng, diff);
 
     if (op === 'direct-variation') {

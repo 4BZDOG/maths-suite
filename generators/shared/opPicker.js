@@ -22,5 +22,12 @@ export function _filterTypes(typeMap, allowedOps) {
 // Helper: pick one of the filtered types, or -1 when there are none.
 export function _pickType(rng, filtered) {
     if (filtered.length === 0) return -1; // signals "nothing available"
-    return rc(rng, filtered);
+    return pickOp(rng, filtered);
+}
+
+// Pick one of a list of sub-ops (or question types), drawing a random number
+// only when there is a real choice. The dispatcher asks for one sub-op at a
+// time, so a list of one is the usual case and costs no draw (step 6b).
+export function pickOp(rng, list) {
+    return list.length === 1 ? list[0] : rc(rng, list);
 }
