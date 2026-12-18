@@ -159,9 +159,21 @@ test('every diagram text item draws with the Symbol font or Latin-1 body text', 
 test('\\tfrac is drawn as a fraction, not run-together digits', () => {
     // Triangle-area, cone and sphere working lines write "\tfrac{1}{2}".
     assert.equal(latexToText('$V = \\tfrac{1}{2} \\times 8 \\times 5 \\times 12$'), 'V = 1/2 × 8 × 5 × 12');
-    assert.equal(latexToText('$\\tfrac{4}{3}\\pi r^3$', { draw: true }).startsWith('4/3'), true);
+    assert.equal(latexToText('$\\tfrac{4}{3}\\pi r^3$', { draw: true }).startsWith('(4/3)π'), true);
 });
 
 test('θ is a single term, so tan(θ/2) keeps its grouping', () => {
     assert.equal(latexToText('$\\tan\\left(\\frac{\\theta}{2}\\right) = \\frac{15}{20}$'), 'tan(θ/2) = 15/20');
+});
+
+test('a flattened fraction that multiplies a letter, bracket or π keeps its brackets', () => {
+    // Worksheet review: "y = -1/2x - 4" reads as -1 over 2x.
+    assert.equal(latexToText('$y = -\\frac{1}{2}x - 4$'), 'y = -(1/2)x - 4');
+    assert.equal(latexToText('$A = \\frac{1}{2}bh$'), 'A = (1/2)bh');
+    assert.equal(latexToText('$\\frac{x+1}{2}(x-3)$'), '((x+1)/2)(x-3)');
+    assert.equal(latexToText('$V = \\frac{1}{3}\\pi r^2 h$'), 'V = (1/3)π r² h');
+    // Nothing follows straight on, so no brackets are needed.
+    assert.equal(latexToText('$\\frac{3}{4} \\times 8$'), '3/4 × 8');
+    assert.equal(latexToText('$\\frac{x}{2} + 1$'), 'x/2 + 1');
+    assert.equal(latexToText('$\\frac{2}{3}$ of the class'), '2/3 of the class');
 });
