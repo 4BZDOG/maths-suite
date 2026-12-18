@@ -87,41 +87,38 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             if (shapeForm === 1) {
                 const base = ri(rng, 3, 15), height = ri(rng, 2, 10);
                 const ans = base * height;
-                const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-                const pf = fOn ? ' Use $A = b \\times h$.' : '';
+                const pf = { group: 'area-perimeter', text: ' Use $A = b \\times h$.' };
                 const ph = rc(rng, [
-                    `Find the {{concept:area}} of a parallelogram with base $${base}$ ${u} and perpendicular height $${height}$ ${u}.${pf}`,
-                    `A parallelogram has base $${base}$ ${u} and height $${height}$ ${u}. Find its area.${pf}`,
-                    `Calculate the {{concept:area}} of a parallelogram: base $${base}$ ${u}, height $${height}$ ${u}.${pf}`,
+                    `Find the {{concept:area}} of a parallelogram with base $${base}$ ${u} and perpendicular height $${height}$ ${u}.`,
+                    `A parallelogram has base $${base}$ ${u} and height $${height}$ ${u}. Find its area.`,
+                    `Calculate the {{concept:area}} of a parallelogram: base $${base}$ ${u}, height $${height}$ ${u}.`,
                 ]);
-                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = ${base} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'parallelogram', unit: u, base, height, missing: 'area' } };
+                return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = ${base} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'parallelogram', unit: u, base, height, missing: 'area' } };
             }
             if (shapeForm === 2) {
                 const a = ri(rng, 2, 10) * 2, bTrap = ri(rng, a / 2 + 2, a + 8), height = ri(rng, 2, 10);
                 const ans = ((a + bTrap) * height) / 2;
                 if (!Number.isInteger(ans)) return RETRY;
-                const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-                const pf = fOn ? ' Use $A = \\frac{1}{2} \\times (a+b) \\times h$.' : '';
+                const pf = { group: 'area-perimeter', text: ' Use $A = \\frac{1}{2} \\times (a+b) \\times h$.' };
                 const ph = rc(rng, [
-                    `Find the {{concept:area}} of a trapezium with parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, and height $${height}$ ${u}.${pf}`,
-                    `A trapezium has parallel sides of $${a}$ ${u} and $${bTrap}$ ${u} with a perpendicular height of $${height}$ ${u}. Find its area.${pf}`,
-                    `Calculate the {{concept:area}} of a trapezium: parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, height $${height}$ ${u}.${pf}`,
+                    `Find the {{concept:area}} of a trapezium with parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, and height $${height}$ ${u}.`,
+                    `A trapezium has parallel sides of $${a}$ ${u} and $${bTrap}$ ${u} with a perpendicular height of $${height}$ ${u}. Find its area.`,
+                    `Calculate the {{concept:area}} of a trapezium: parallel sides $${a}$ ${u} and $${bTrap}$ ${u}, height $${height}$ ${u}.`,
                 ]);
                 const diagA = Math.min(a, bTrap), diagB = Math.max(a, bTrap);
-                return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', unit: u, a: diagA, b: diagB, height, missing: 'area' } };
+                return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times (${a} + ${bTrap}) \\times ${height} = \\frac{1}{2} \\times ${a + bTrap} \\times ${height} = ${ans}$ ${u}²`, diagram: { type: 'trapezium', unit: u, a: diagA, b: diagB, height, missing: 'area' } };
             }
             // Length is never shorter than width (a 2 cm × 12 cm 'length' reads as a mistake).
             let l = ri(rng, 2, 15), w = ri(rng, 2, 12);
             if (w > l) [l, w] = [w, l];
-            const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $A = l \\times w$.' : '';
+            const pf = { group: 'area-perimeter', text: ' Use $A = l \\times w$.' };
             const ph = rc(rng, [
-                `Find the {{concept:area}} of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.${pf}`,
-                `Calculate the {{concept:area}} of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.${pf}`,
-                `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its area.${pf}`,
-                `What is the {{concept:area}} of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
+                `Find the {{concept:area}} of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.`,
+                `Calculate the {{concept:area}} of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.`,
+                `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its area.`,
+                `What is the {{concept:area}} of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?`,
             ]);
-            return { clue: ph, answer: String(l * w), answerDisplay: `${l * w} ${u}²`, unit: `${u}²`, worked: `$A = ${l} \\times ${w} = ${l * w}$ ${u}²`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'area' } };
+            return { formulaHint: pf, clue: ph, answer: String(l * w), answerDisplay: `${l * w} ${u}²`, unit: `${u}²`, worked: `$A = ${l} \\times ${w} = ${l * w}$ ${u}²`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'area' } };
         }
         if (type === 2) {
             const a = ri(rng, 25, 155);
@@ -160,50 +157,48 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
         if (type === 1) {
             const l = ri(rng, 3, 15), w = ri(rng, 2, l);
             const u = _geoUnit(Math.max(l, w));
-            const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $P = 2l + 2w$.' : '';
+            const pf = { group: 'area-perimeter', text: ' Use $P = 2l + 2w$.' };
             const ph = rc(rng, [
-                `Find the {{concept:perimeter}} of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.${pf}`,
-                `Calculate the {{concept:perimeter}} of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.${pf}`,
-                `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its perimeter.${pf}`,
-                `What is the {{concept:perimeter}} of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?${pf}`,
+                `Find the {{concept:perimeter}} of a rectangle with length $${l}$ ${u} and width $${w}$ ${u}.`,
+                `Calculate the {{concept:perimeter}} of a rectangle: length $${l}$ ${u}, width $${w}$ ${u}.`,
+                `A rectangle has length $${l}$ ${u} and width $${w}$ ${u}. Determine its perimeter.`,
+                `What is the {{concept:perimeter}} of a rectangle measuring $${l}$ ${u} by $${w}$ ${u}?`,
             ]);
-            return { clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'perimeter' } };
+            return { formulaHint: pf, clue: ph, answer: String(2 * (l + w)), answerDisplay: `${2 * (l + w)} ${u}`, worked: `$P = 2(${l} + ${w}) = 2 \\times ${l + w} = ${2 * (l + w)}$ ${u}`, diagram: { type: 'rectangle', unit: u, l, w, missing: 'perimeter' } };
         }
         if (type === 4) return _circleQuestion(rng, diff, opts);
         if (type === 5) {
             // Easy Pythagoras: hypotenuse from a Pythagorean triad, so the answer is a whole number.
             const [a, b, c] = rc(rng, EASY_TRIPLES);
             const u = 'cm';
-            const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
+            const pf = { group: 'pythagoras', text: ' Use $a^2 + b^2 = c^2$.' };
             const ph = rc(rng, [
-                `A right-angled triangle has legs $${a}$ ${u} and $${b}$ ${u}. Find the {{concept:hypotenuse}}.${pf}`,
-                `Calculate the {{concept:hypotenuse}} of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `Find the length of the {{concept:hypotenuse}} of a right-angled triangle whose shorter sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `A right triangle has two sides of $${a}$ ${u} and $${b}$ ${u} meeting at the right angle. Determine the {{concept:hypotenuse}}.${pf}`,
-                `The two shorter sides of a right-angled triangle are $${a}$ ${u} and $${b}$ ${u}. Find the length of the longest side, the {{concept:hypotenuse}}.${pf}`,
-                `A right-angled triangle has a horizontal side of $${a}$ ${u} and a vertical side of $${b}$ ${u}. Calculate the length of the slanted side (the {{concept:hypotenuse}}).${pf}`,
-                `Two perpendicular sides of a right triangle measure $${a}$ ${u} and $${b}$ ${u}. Use Pythagoras' theorem to find the {{concept:hypotenuse}}.${pf}`,
-                `Find the {{concept:hypotenuse}} of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}, meeting at a right angle.${pf}`,
-                `Work out the {{concept:hypotenuse}} of a right-angled triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `Find the longest side of a right triangle whose legs are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `The legs of a right-angled triangle are $${a}$ ${u} and $${b}$ ${u}. What is the length of the hypotenuse?${pf}`,
-                `A right-angled triangle has short sides $${a}$ ${u} and $${b}$ ${u}. Calculate the {{concept:hypotenuse}}.${pf}`,
-                `Use Pythagoras' theorem to find the length of the hypotenuse of a triangle with legs $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `A right triangle has legs of $${a}$ ${u} and $${b}$ ${u}. Find the length of its hypotenuse.${pf}`,
-                `Find the hypotenuse of a right-angled triangle in which the other two sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `Calculate the length of the longest side of a right-angled triangle with shorter sides $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `Right-angled triangle: legs $${a}$ ${u} and $${b}$ ${u}. Find the hypotenuse.${pf}`,
-                `Find the length of the {{concept:hypotenuse}} when the two perpendicular sides are $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `A right-angled triangle has sides $${a}$ ${u} and $${b}$ ${u} adjacent to the right angle. Find the hypotenuse.${pf}`,
-                `Find the slanted side of a right triangle that has a horizontal leg of $${a}$ ${u} and a vertical leg of $${b}$ ${u}.${pf}`,
-                `A right-angled triangle has its right angle between sides of $${a}$ ${u} and $${b}$ ${u}. How long is the hypotenuse?${pf}`,
-                `Determine the length of the hypotenuse of a right triangle with shorter sides $${a}$ ${u} and $${b}$ ${u}.${pf}`,
-                `Find the {{concept:hypotenuse}} of the right-angled triangle with legs $${a}$ ${u} and $${b}$ ${u}, using Pythagoras' theorem.${pf}`,
-                `Two sides of a right triangle, $${a}$ ${u} and $${b}$ ${u}, form the right angle. Find the third side.${pf}`,
+                `A right-angled triangle has legs $${a}$ ${u} and $${b}$ ${u}. Find the {{concept:hypotenuse}}.`,
+                `Calculate the {{concept:hypotenuse}} of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}.`,
+                `Find the length of the {{concept:hypotenuse}} of a right-angled triangle whose shorter sides are $${a}$ ${u} and $${b}$ ${u}.`,
+                `A right triangle has two sides of $${a}$ ${u} and $${b}$ ${u} meeting at the right angle. Determine the {{concept:hypotenuse}}.`,
+                `The two shorter sides of a right-angled triangle are $${a}$ ${u} and $${b}$ ${u}. Find the length of the longest side, the {{concept:hypotenuse}}.`,
+                `A right-angled triangle has a horizontal side of $${a}$ ${u} and a vertical side of $${b}$ ${u}. Calculate the length of the slanted side (the {{concept:hypotenuse}}).`,
+                `Two perpendicular sides of a right triangle measure $${a}$ ${u} and $${b}$ ${u}. Use Pythagoras' theorem to find the {{concept:hypotenuse}}.`,
+                `Find the {{concept:hypotenuse}} of a right triangle with legs $${a}$ ${u} and $${b}$ ${u}, meeting at a right angle.`,
+                `Work out the {{concept:hypotenuse}} of a right-angled triangle with legs $${a}$ ${u} and $${b}$ ${u}.`,
+                `Find the longest side of a right triangle whose legs are $${a}$ ${u} and $${b}$ ${u}.`,
+                `The legs of a right-angled triangle are $${a}$ ${u} and $${b}$ ${u}. What is the length of the hypotenuse?`,
+                `A right-angled triangle has short sides $${a}$ ${u} and $${b}$ ${u}. Calculate the {{concept:hypotenuse}}.`,
+                `Use Pythagoras' theorem to find the length of the hypotenuse of a triangle with legs $${a}$ ${u} and $${b}$ ${u}.`,
+                `A right triangle has legs of $${a}$ ${u} and $${b}$ ${u}. Find the length of its hypotenuse.`,
+                `Find the hypotenuse of a right-angled triangle in which the other two sides are $${a}$ ${u} and $${b}$ ${u}.`,
+                `Calculate the length of the longest side of a right-angled triangle with shorter sides $${a}$ ${u} and $${b}$ ${u}.`,
+                `Right-angled triangle: legs $${a}$ ${u} and $${b}$ ${u}. Find the hypotenuse.`,
+                `Find the length of the {{concept:hypotenuse}} when the two perpendicular sides are $${a}$ ${u} and $${b}$ ${u}.`,
+                `A right-angled triangle has sides $${a}$ ${u} and $${b}$ ${u} adjacent to the right angle. Find the hypotenuse.`,
+                `Find the slanted side of a right triangle that has a horizontal leg of $${a}$ ${u} and a vertical leg of $${b}$ ${u}.`,
+                `A right-angled triangle has its right angle between sides of $${a}$ ${u} and $${b}$ ${u}. How long is the hypotenuse?`,
+                `Determine the length of the hypotenuse of a right triangle with shorter sides $${a}$ ${u} and $${b}$ ${u}.`,
+                `Find the {{concept:hypotenuse}} of the right-angled triangle with legs $${a}$ ${u} and $${b}$ ${u}, using Pythagoras' theorem.`,
+                `Two sides of a right triangle, $${a}$ ${u} and $${b}$ ${u}, form the right angle. Find the third side.`,
             ]);
-            return { clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
+            return { formulaHint: pf, clue: ph, answer: String(c), answerDisplay: `${c} ${u}`,
                 worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
                 diagram: { type: 'right-triangle', unit: u, a, b, c, missing: 'c' } };
         }
@@ -225,22 +220,20 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             const h = ri(rng, 3, 18);
             const u = _geoUnit(Math.max(b, h));
             const ans = (b * h) / 2;
-            const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $A = \\frac{1}{2}bh$.' : '';
+            const pf = { group: 'area-perimeter', text: ' Use $A = \\frac{1}{2}bh$.' };
             const ph = rc(rng, [
-                `Find the {{concept:area}} of a triangle with base $${b}$ ${u} and perpendicular height $${h}$ ${u}.${pf}`,
-                `Calculate the {{concept:area}} of a triangle: base $${b}$ ${u}, height $${h}$ ${u}.${pf}`,
-                `A triangle has base $${b}$ ${u} and height $${h}$ ${u}. Determine its area.${pf}`,
+                `Find the {{concept:area}} of a triangle with base $${b}$ ${u} and perpendicular height $${h}$ ${u}.`,
+                `Calculate the {{concept:area}} of a triangle: base $${b}$ ${u}, height $${h}$ ${u}.`,
+                `A triangle has base $${b}$ ${u} and height $${h}$ ${u}. Determine its area.`,
             ]);
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${ans}$ ${u}²`, diagram: { type: 'triangle-area', unit: u, base: b, height: h } };
+            return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${ans}$ ${u}²`, diagram: { type: 'triangle-area', unit: u, base: b, height: h } };
         }
         if (type === 1) {
             const triples = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [7, 24, 25]];
             const [a, b, c] = rc(rng, triples);
             const scale = ri(rng, 1, 3);
             const u = _geoUnit(c * scale);
-            const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
+            const pf = { group: 'pythagoras', text: ' Use $a^2 + b^2 = c^2$.' };
             const A = a * scale, B = b * scale, C = c * scale;
             // ~40% chance: a real-world problem-solving context (find the
             // hypotenuse-length without naming "right triangle"/"hypotenuse").
@@ -266,18 +259,18 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
                 };
             }
             const ph = rc(rng, [
-                `A right-angled triangle has legs $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the {{concept:hypotenuse}}.${pf}`,
-                `Calculate the {{concept:hypotenuse}} of a right triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
-                `Determine the {{concept:hypotenuse}} given legs of $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
-                `Find the length of the {{concept:hypotenuse}} of a right triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
-                `A right-angled triangle has two shorter sides of $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the longest side.${pf}`,
-                `Use Pythagoras' theorem to find the {{concept:hypotenuse}} of a triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
-                `Work out the hypotenuse of a right-angled triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.${pf}`,
-                `Two perpendicular sides of a right triangle are $${a * scale}$ ${u} and $${b * scale}$ ${u}. Calculate the length of the hypotenuse.${pf}`,
-                `The sides adjacent to the right angle of a triangle are $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the hypotenuse.${pf}`,
+                `A right-angled triangle has legs $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the {{concept:hypotenuse}}.`,
+                `Calculate the {{concept:hypotenuse}} of a right triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.`,
+                `Determine the {{concept:hypotenuse}} given legs of $${a * scale}$ ${u} and $${b * scale}$ ${u}.`,
+                `Find the length of the {{concept:hypotenuse}} of a right triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.`,
+                `A right-angled triangle has two shorter sides of $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the longest side.`,
+                `Use Pythagoras' theorem to find the {{concept:hypotenuse}} of a triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.`,
+                `Work out the hypotenuse of a right-angled triangle with legs $${a * scale}$ ${u} and $${b * scale}$ ${u}.`,
+                `Two perpendicular sides of a right triangle are $${a * scale}$ ${u} and $${b * scale}$ ${u}. Calculate the length of the hypotenuse.`,
+                `The sides adjacent to the right angle of a triangle are $${a * scale}$ ${u} and $${b * scale}$ ${u}. Find the hypotenuse.`,
             ]);
             const worked = `$${a*scale}^2 + ${b*scale}^2 = ${(a*scale)**2} + ${(b*scale)**2} = ${(c*scale)**2}$, so $c = ${c*scale}$ ${u}`;
-            return { clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
+            return { formulaHint: pf, clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
         }
         if (type === 2) {
             const angles = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90];
@@ -343,14 +336,13 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             if ((d1 * d2) % 2 !== 0) d2 += 1;
             const ans = (d1 * d2) / 2;
             const u = _geoUnit(Math.max(d1, d2));
-            const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $A = \\frac{1}{2} d_1 d_2$.' : '';
+            const pf = { group: 'area-perimeter', text: ' Use $A = \\frac{1}{2} d_1 d_2$.' };
             const ph = rc(rng, [
-                `Find the {{concept:area}} of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
-                `A ${shape} has diagonals of $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
-                `Calculate the {{concept:area}} of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
+                `Find the {{concept:area}} of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.`,
+                `A ${shape} has diagonals of $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.`,
+                `Calculate the {{concept:area}} of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.`,
             ]);
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
+            return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
         }
         if (type === 8) return _circleQuestion(rng, diff, opts);
         // type 6: parallelogram — find base given area and height (inverse)
@@ -373,36 +365,33 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             const r = d / 2;
             const u = _geoUnit(d);
             const ans = round(3.14 * r * r, 2);
-            const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $A = \\pi r^2$.' : '';
+            const pf = { group: 'circles', text: ' Use $A = \\pi r^2$.' };
             const ph = rc(rng, [
-                `Find the {{concept:area}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-                `Calculate the {{concept:area}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-                `A circle has diameter $${d}$ ${u}. Find its area. Use $\\pi \\approx 3.14$.${pf}`,
+                `Find the {{concept:area}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
+                `Calculate the {{concept:area}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
+                `A circle has diameter $${d}$ ${u}. Find its area. Use $\\pi \\approx 3.14$.`,
             ]);
             const workedCircA = `$r = ${d} \\div 2 = ${r},\\; A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`;
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
+            return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
         }
         const r = ri(rng, 2, 12);
         const u = _geoUnit(r);
         const ans = round(3.14 * r * r, 2);
-        const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $A = \\pi r^2$.' : '';
+        const pf = { group: 'circles', text: ' Use $A = \\pi r^2$.' };
         const ph = rc(rng, [
-            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
         ]);
         const workedCircA = `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = 3.14 \\times ${r*r} = ${ans}$ ${u}²`;
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
+        return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
     }
     if (type === 1) {
         const triples = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [9, 40, 41]];
         const [a, b, c] = rc(rng, triples);
         const scale = ri(rng, 1, 3);
         const u = _geoUnit(c * scale);
-        const fOn = opts.showFormulas?.['pythagoras']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $a^2 + b^2 = c^2$.' : '';
+        const pf = { group: 'pythagoras', text: ' Use $a^2 + b^2 = c^2$.' };
         const C = c * scale, A = a * scale, B = b * scale;
         // ~40% chance: real-world problem solving (find a leg given the
         // hypotenuse-length and one leg, without naming the triangle parts).
@@ -424,17 +413,17 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             };
         }
         const ph = rc(rng, [
-            `A right triangle has hypotenuse $${c * scale}$ ${u} and one leg $${a * scale}$ ${u}. Find the other leg.${pf}`,
-            `Calculate the missing leg: hypotenuse $${c * scale}$ ${u}, known leg $${a * scale}$ ${u}.${pf}`,
-            `Determine the unknown side of a right triangle with hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.${pf}`,
-            `A right-angled triangle has a hypotenuse of $${c * scale}$ ${u} and a leg of $${a * scale}$ ${u}. Find the length of the other leg.${pf}`,
-            `Find the missing leg of a right triangle, given the hypotenuse is $${c * scale}$ ${u} and one leg is $${a * scale}$ ${u}.${pf}`,
-            `The hypotenuse of a right-angled triangle is $${c * scale}$ ${u}. One of the other sides is $${a * scale}$ ${u}. Find the remaining side.${pf}`,
-            `Use Pythagoras' theorem to find the unknown leg, given hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.${pf}`,
-            `A right triangle has a leg of $${a * scale}$ ${u} and a hypotenuse of $${c * scale}$ ${u}. Calculate the length of the other leg.${pf}`,
+            `A right triangle has hypotenuse $${c * scale}$ ${u} and one leg $${a * scale}$ ${u}. Find the other leg.`,
+            `Calculate the missing leg: hypotenuse $${c * scale}$ ${u}, known leg $${a * scale}$ ${u}.`,
+            `Determine the unknown side of a right triangle with hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.`,
+            `A right-angled triangle has a hypotenuse of $${c * scale}$ ${u} and a leg of $${a * scale}$ ${u}. Find the length of the other leg.`,
+            `Find the missing leg of a right triangle, given the hypotenuse is $${c * scale}$ ${u} and one leg is $${a * scale}$ ${u}.`,
+            `The hypotenuse of a right-angled triangle is $${c * scale}$ ${u}. One of the other sides is $${a * scale}$ ${u}. Find the remaining side.`,
+            `Use Pythagoras' theorem to find the unknown leg, given hypotenuse $${c * scale}$ ${u} and leg $${a * scale}$ ${u}.`,
+            `A right triangle has a leg of $${a * scale}$ ${u} and a hypotenuse of $${c * scale}$ ${u}. Calculate the length of the other leg.`,
         ]);
         const worked2 = `$${c*scale}^2 - ${a*scale}^2 = ${(c*scale)**2} - ${(a*scale)**2} = ${(b*scale)**2}$, so $b = ${b*scale}$ ${u}`;
-        return { clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`, worked: worked2, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'b' } };
+        return { formulaHint: pf, clue: ph, answer: String(b * scale), answerDisplay: `${b * scale} ${u}`, worked: worked2, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'b' } };
     }
     if (type === 3) {
         const a = rc(rng, [35, 48, 52, 67, 73, 112, 127]);
@@ -516,28 +505,26 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             const r = d / 2;
             const u = _geoUnit(d);
             const ans = round(3.14 * d, 2);
-            const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $C = \\pi d$.' : '';
+            const pf = { group: 'circles', text: ' Use $C = \\pi d$.' };
             const ph = rc(rng, [
-                `Find the {{concept:circumference}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-                `Calculate the {{concept:circumference}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-                `A circle has diameter $${d}$ ${u}. Find its circumference. Use $\\pi \\approx 3.14$.${pf}`,
+                `Find the {{concept:circumference}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
+                `Calculate the {{concept:circumference}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
+                `A circle has diameter $${d}$ ${u}. Find its circumference. Use $\\pi \\approx 3.14$.`,
             ]);
             const workedCircC = `$C = \\pi d \\approx 3.14 \\times ${d} = ${ans}$ ${u}`;
-            return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
+            return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
         }
         const r = ri(rng, 2, 18);
         const u = _geoUnit(r);
         const ans = round(2 * 3.14 * r, 2);
-        const fOn = opts.showFormulas?.['circles']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $C = 2\\pi r$.' : '';
+        const pf = { group: 'circles', text: ' Use $C = 2\\pi r$.' };
         const ph = rc(rng, [
-            `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
-            `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.${pf}`,
+            `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
         ]);
         const workedCircC = `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`;
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
+        return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
     }
     if (type === 5) {
         // find radius given area
@@ -558,15 +545,14 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
         const h4 = ri(rng, 3, 18);
         const area4 = (b4 * h4) / 2;
         const u4 = _geoUnit(Math.max(b4, h4));
-        const fOn4 = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-        const pf4 = fOn4 ? ' Use $A = \\frac{1}{2}bh$.' : '';
+        const pf4 = { group: 'area-perimeter', text: ' Use $A = \\frac{1}{2}bh$.' };
         const ph4 = rc(rng, [
-            `A triangle has area $${area4}$ ${u4}² and base $${b4}$ ${u4}. Find its {{concept:perpendicular height}}.${pf4}`,
-            `The area of a triangle is $${area4}$ ${u4}² and its base is $${b4}$ ${u4}. Calculate the height.${pf4}`,
-            `Find the height of a triangle with area $${area4}$ ${u4}² and base $${b4}$ ${u4}.${pf4}`,
-            `A triangle with base $${b4}$ ${u4} has area $${area4}$ ${u4}². Determine the {{concept:perpendicular height}}.${pf4}`,
+            `A triangle has area $${area4}$ ${u4}² and base $${b4}$ ${u4}. Find its {{concept:perpendicular height}}.`,
+            `The area of a triangle is $${area4}$ ${u4}² and its base is $${b4}$ ${u4}. Calculate the height.`,
+            `Find the height of a triangle with area $${area4}$ ${u4}² and base $${b4}$ ${u4}.`,
+            `A triangle with base $${b4}$ ${u4} has area $${area4}$ ${u4}². Determine the {{concept:perpendicular height}}.`,
         ]);
-        return { clue: ph4, answer: String(h4), answerDisplay: `${h4} ${u4}`, worked: `$h = 2 \\times ${area4} \\div ${b4} = ${2 * area4} \\div ${b4} = ${h4}$ ${u4}` };
+        return { formulaHint: pf4, clue: ph4, answer: String(h4), answerDisplay: `${h4} ${u4}`, worked: `$h = 2 \\times ${area4} \\div ${b4} = ${2 * area4} \\div ${b4} = ${h4}$ ${u4}` };
     }
     if (type === 8) {
         // rhombus / kite area from diagonals (larger): A = ½ d₁ d₂
@@ -575,14 +561,13 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
         if ((d1 * d2) % 2 !== 0) d2 += 1;
         const ans = (d1 * d2) / 2;
         const u = _geoUnit(Math.max(d1, d2));
-        const fOn = opts.showFormulas?.['area-perimeter']?.[diff.toLowerCase()];
-        const pf = fOn ? ' Use $A = \\frac{1}{2} d_1 d_2$.' : '';
+        const pf = { group: 'area-perimeter', text: ' Use $A = \\frac{1}{2} d_1 d_2$.' };
         const ph = rc(rng, [
-            `Find the {{concept:area}} of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
-            `A ${shape} has diagonals $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.${pf}`,
-            `Calculate the {{concept:area}} of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.${pf}`,
+            `Find the {{concept:area}} of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.`,
+            `A ${shape} has diagonals $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.`,
+            `Calculate the {{concept:area}} of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.`,
         ]);
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
+        return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
     }
     if (type === 9) {
         // sector of a circle: area = (θ/360)·πr², arc length = (θ/360)·2πr

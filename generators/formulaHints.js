@@ -14,7 +14,11 @@ const SOHCAHTOA = ' Use $\\sin\\theta = \\frac{\\text{opp}}{\\text{hyp}}$, $\\co
 /** Hint groups, in the order the card lists them. */
 export const FORMULA_HINT_GROUPS = ['volume', 'surface-area', 'trigonometry', 'probability', 'iqr'];
 
-/** "Topic|key" → { group, text }. Ops not listed here get no hint (on purpose: see bearings). */
+/**
+ * "Topic|key" → { group, text }. Ops not listed here get no hint (on purpose: see bearings).
+ * A generator whose op covers several shapes (area of a parallelogram, a trapezium …) returns its
+ * own `formulaHint: { group, text }` instead; withFormulaHint() applies both the same way.
+ */
 export const FORMULA_HINTS = {
     'Volume|prism':            { group: 'volume', text: ' Use $V = Ah$, where $A$ is the cross-section area.' },
     'Volume|cylinder':         { group: 'volume', text: ' Use $V = \\pi r^2 h$.' },
@@ -45,22 +49,29 @@ export const FORMULA_HINTS = {
  * @param {string} difficulty   'Easy' | 'Medium' | 'Hard'
  * @param {object} showFormulas state.settings.showFormulas (per-group { easy, medium, hard })
  */
-export function formulaHintFor(topic, key, difficulty, showFormulas) {
-    const h = FORMULA_HINTS[`${topic}|${key}`];
+export function formulaHintFor(topic, key, difficulty, showFormulas, own = null) {
+    const h = own || FORMULA_HINTS[`${topic}|${key}`];
     if (!h) return '';
     return showFormulas?.[h.group]?.[String(difficulty || '').toLowerCase()] ? h.text : '';
 }
 
 /**
  * Return the question with its hint added to the stem. A multiple-choice clue
- * keeps its "(A) …" lines last, so the hint goes in before them.
+ * keeps its "(A) …" lines last, so the hint goes in before them. The question's
+ * own `formulaHint` (if any) wins over the table, and is never left on the output.
  */
 export function withFormulaHint(q, topic, key, difficulty, showFormulas) {
-    const hint = formulaHintFor(topic, key, difficulty, showFormulas);
+    let own = null;
+    if (q && q.formulaHint) {
+        own = q.formulaHint;
+        q = { ...q };
+        delete q.formulaHint;
+    }
+    const hint = formulaHintFor(topic, key, difficulty, showFormulas, own);
     if (!hint || typeof q?.clue !== 'string' || q.clue.includes(hint.trim())) return q;
     const at = q.clue.indexOf('\n(A) ');
-    const clue = at >= 0
-        ? q.clue.slice(0, at) + hint + q.clue.slice(at)
-        : q.clue + hint;
+    const stem = (at >= 0 ? q.clue.slice(0, at) : q.clue).replace(/\s+$/, '');
+    const ended = /[.?!:]$/.test(stem) ? stem : `${stem}.`;      // the hint is a sentence of its own
+    const clue = ended + hint + (at >= 0 ? q.clue.slice(at) : '');
     return { ...q, clue };
 }
