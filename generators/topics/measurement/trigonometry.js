@@ -11,6 +11,7 @@ import { _geoUnit } from '../../shared/measurement.js';
 import { _nearTie } from '../../shared/number.js';
 import { _surd } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Trigonometry (Stage 5 new topic) -----------------------
 const TRIG_TRIPLES = [
@@ -260,7 +261,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
                  'trig-graphs'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     if (op === 'trig-graphs') return _genTrigGraphs(rng, diff);
 
     // ---- Sine rule (MA5-TRG-C-02) ----

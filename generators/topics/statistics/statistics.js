@@ -8,7 +8,7 @@
 // =============================================================
 
 import { fixedHU, par, rc, ri, round } from '../../genUtils.js';
-import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 import { _genScatter } from './scatter.js';
 import { RETRY, retry } from '../../shared/retry.js';
 
@@ -802,7 +802,7 @@ export function genStatistics(rng, diff, allowedOps, opts = {}) {
     const s5Active = S5_KEYS.filter(k => allowedOps.includes(k));
     const s4Active = ['mean-median', 'mode-range', 'iqr'].filter(k => allowedOps.includes(k));
     if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
-        return _genStatisticsS5Op(rng, diff, rc(rng, s5Active));
+        return _genStatisticsS5Op(rng, diff, pickOp(rng, s5Active));
     }
     return _genStatisticsCore(rng, diff, allowedOps, opts);
 }

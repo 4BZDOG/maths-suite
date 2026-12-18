@@ -8,7 +8,7 @@
 
 import { CALC_VERBS, SOLVE_VERBS, eqChain, gcd, lcm, polyStr, rc, ri } from '../../genUtils.js';
 import { ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor } from '../../shared/algebra.js';
-import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 import { _surd } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
 
@@ -1225,7 +1225,7 @@ export function genAlgebra(rng, diff, allowedOps, opts = {}) {
 
     if (pool.length === 0) return _genAlgebraCore(rng, diff, allowedOps);
     for (let attempt = 0; attempt < 6; attempt++) {
-        const q = rc(rng, pool)();
+        const q = pickOp(rng, pool)();
         if (q) return q;
     }
     return null;

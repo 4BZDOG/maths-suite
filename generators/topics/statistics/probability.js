@@ -8,6 +8,7 @@
 
 import { coprimeNum, eqChain, fracStr, mcq, rc, ri, round, simplify } from '../../genUtils.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 export function genProbability(rng, diff, allowedOps) {
     return retry(() => genProbabilityOnce(rng, diff, allowedOps), 100);
@@ -18,7 +19,7 @@ function genProbabilityOnce(rng, diff, allowedOps) {
                  'conditional', 'venn', 'two-way'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     const cap = (w) => w[0].toUpperCase() + w.slice(1);
     // simplified-fraction answer fields for a favourable / total pair (always a proper fraction)

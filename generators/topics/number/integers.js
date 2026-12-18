@@ -6,6 +6,7 @@
 // =============================================================
 
 import { BODMAS_VERBS, CALC_VERBS, DIV_VERBS, MULT_VERBS, _P, _are, moneyAnswer, pickName, rc, rcFresh, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ── Integer word problems ───────────────────────────────────────────────────
 // Wide banks (names + settings) so a worksheet rarely repeats a scenario. Numbers are always wrapped
@@ -374,7 +375,7 @@ export function genIntegers(rng, diff, allowedOps) {
     let pool = diff === 'Easy' ? ['+', '-', '×', '÷'] : ['+', '-', '×', '÷', 'bodmas'];
     if (allowedOps) pool = pool.filter(op => allowedOps.includes(OP_MAP[op]));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     if (diff === 'Hard') return genIntegersHard(rng, op);
 
     if (op === '+') {

@@ -27,3 +27,10 @@ test('every topic has a generator and a known category', () => {
 test('every rounding topic is a registry topic', () => {
     for (const t of ROUNDING_TOPICS) assert.ok(TOPICS[t], t);
 });
+
+test('every topic has one op entry per SUB_OPS key', () => {
+    for (const [name, t] of Object.entries(TOPICS)) {
+        assert.deepEqual(Object.keys(t.ops), SUB_OPS[name].map(op => op.key), name);
+        for (const fn of Object.values(t.ops)) assert.equal(typeof fn, 'function', name);
+    }
+});

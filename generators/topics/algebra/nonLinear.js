@@ -7,6 +7,7 @@
 
 import { eqChain, mcq, rc, ri } from '../../genUtils.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Identify graph type, Core (MA5-NLI-C-02): straight lines, parabolas and exponentials only ----
 //   Easy:   name the type from its equation.
@@ -384,7 +385,7 @@ function genNonLinearOnce(rng, diff, allowedOps) {
     const OPS = ['parabola-features', 'parabola-sketch', 'identify-graph', 'exponential-graph', 'identify-graph-path'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     if (op === 'parabola-features') {
         const hPool = diff === 'Easy' ? [-3, -2, -1, 1, 2, 3, 4] : [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];

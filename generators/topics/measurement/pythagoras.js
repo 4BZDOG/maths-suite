@@ -6,6 +6,7 @@
 
 import { fixedHU, par, rc, ri } from '../../genUtils.js';
 import { EASY_TRIPLES } from '../../shared/measurement.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Pythagoras' Theorem ----
 // A fresh integer triple every call (Euclid's formula) instead of a fixed list
@@ -389,7 +390,7 @@ export function genPythagoras(rng, diff, allowedOps) {
     if (wantHypotenuse) families.push('hypotenuse');
     if (wantShortSide)  families.push('short-side');
     if (wantTriads)      families.push('triads');
-    const family = rc(rng, families);
+    const family = pickOp(rng, families);
 
     if (family === 'identify')    return _genPythagIdentify(rng, diff);
     if (family === 'triads')      return _genPythagTriad(rng, diff);

@@ -6,13 +6,14 @@
 // =============================================================
 
 import { rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Polynomials: degree, remainder theorem, factor theorem ----
 export function genPolynomials(rng, diff, allowedOps) {
     const OPS = ['degree', 'remainder', 'factor-theorem'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     // Clean term: drops zero terms and "1" coefficients on x-powers.
     const _term = (coef, suffix) => {
         if (coef === 0) return '';

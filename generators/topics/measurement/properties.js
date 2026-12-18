@@ -8,6 +8,7 @@
 import { fixedHU, rc, ri } from '../../genUtils.js';
 import { genGeometry } from './geometryEngine.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Similar figures, Hard (Core, MA5-GEO-C-01): scale factors only, never area or volume ----
 //   Four routines, each a different kind of problem from Medium (find a side from two matching sides):
@@ -415,7 +416,7 @@ function genPropsOfFiguresOnce(rng, diff, allowedOps) {
     const OPS = ['congruent-tests', 'similar-ratio', 'similar-area-volume', 'quad-properties', 'circle-geometry'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     if (op === 'circle-geometry') return _genCircleGeometry(rng, diff);
 

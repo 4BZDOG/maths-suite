@@ -6,6 +6,7 @@
 // =============================================================
 
 import { rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Networks: Euler's formula, degree sum, Eulerian trails ----
 // Realise a degree sequence as a simple graph (Havel–Hakimi). Returns an edge
@@ -155,7 +156,7 @@ export function genNetworks(rng, diff, allowedOps) {
     const OPS = ['euler', 'degree-sum', 'euler-trail'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     if (op === 'euler') {
         // V + F - E = 2 for a connected planar graph. A simple connected planar

@@ -10,6 +10,7 @@ import { ALGEBRA_VARS, SUBST_PAIRS, _linEqStr, _solveVerbsFor } from '../../shar
 import { _nearTie } from '../../shared/number.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ============================================================
 // EQUATIONS — granular linear-equation types (NESA Equations
@@ -833,7 +834,7 @@ export function genEquations(rng, diff, allowedOps) {
                  'change-subject', 'cubic-equations'];
     const pool = ALL.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     // simultaneous equations in context (Algebra keeps the bare pairs)
     if (op === 'simultaneous') return _genEquationsSimultaneous(rng, diff);
     if (op === 'complete-square') return _genCompleteSquare(rng, diff);

@@ -5,13 +5,14 @@
 // =============================================================
 
 import { rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ---- Time: 24-hour conversion, elapsed time, time zones ----
 export function genTime(rng, diff, allowedOps) {
     const OPS = ['convert', 'duration', 'zones'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     const pad = (n) => String(n).padStart(2, '0');
     const norm = (m) => ((m % 1440) + 1440) % 1440;
     const hm = (m) => { m = norm(m); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
