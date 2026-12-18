@@ -317,7 +317,7 @@ export function genIndices(rng, diff, allowedOps) {
             return {
                 clue,
                 answer: String(ans),
-                answerDisplay: `$${ans}$`,
+                answerDisplay: `$${ans}$ (subtract the indices, don't divide)`,
                 worked: `$${base}^{${m}} \\div ${base}^{${n}} = ${base}^{${m}-${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }
@@ -419,7 +419,7 @@ export function genIndices(rng, diff, allowedOps) {
             return {
                 clue,
                 answer: String(ans),
-                answerDisplay: `$${ans}$`,
+                answerDisplay: `$${ans}$ (multiply the indices, don't add)`,
                 worked: `$(${base}^{${m}})^{${n}} = ${base}^{${m} \\times ${n}} = ${base}^{${correct}} = ${ans}$`,
             };
         }

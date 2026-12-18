@@ -288,6 +288,7 @@ function genDecimalsOnce(rng, diff, allowedOps) {
         return {
             clue: `Sam says $${a} - ${b} = ${wrongH2}$. Explain his error, then give the correct answer.`,
             answer: String(diffH2),
+            answerDisplay: `$${diffH2}$ (Sam's answer is 0.1 too large)`,
             worked: `Sam's answer is $0.1$ too large: $${a} - ${b} = ${diffH2}$`,
         };
     }

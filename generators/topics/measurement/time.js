@@ -58,11 +58,11 @@ export function genTime(rng, diff, allowedOps) {
             const min = ri(rng, 0, 59);
             if (rng() < 0.5) {
                 return { clue: `Sam says $12{:}${pad(min)}\\text{ pm}$ is $00{:}${pad(min)}$ in 24-hour time. Explain his error, then give the correct 24-hour time.`,
-                    answer: `12:${pad(min)}`, answerDisplay: `$12{:}${pad(min)}$`,
+                    answer: `12:${pad(min)}`, answerDisplay: `$12{:}${pad(min)}$ (12 pm is noon)`,
                     worked: `12 pm is noon, so the hour stays $12$ $\\rightarrow 12{:}${pad(min)}$` };
             }
             return { clue: `Ali says $12{:}${pad(min)}\\text{ am}$ is $12{:}${pad(min)}$ in 24-hour time. Explain why he is wrong and give the correct 24-hour time.`,
-                answer: `00:${pad(min)}`, answerDisplay: `$00{:}${pad(min)}$`,
+                answer: `00:${pad(min)}`, answerDisplay: `$00{:}${pad(min)}$ (12 am is midnight)`,
                 worked: `12 am is just after midnight, so the hour becomes $00$ $\\rightarrow 00{:}${pad(min)}$` };
         }
         // Elapsed time where one end is 12:xx am or 12:xx pm (the trip crosses noon or midnight).
@@ -279,7 +279,7 @@ export function genTime(rng, diff, allowedOps) {
             `Alex works out the time in ${dest} as ${disp(wrong)} when it is ${disp(T)} in ${given}${STD}. Explain the mistake and give the correct time in ${dest}.`,
             `A call is made from ${given} at ${disp(T)}. Jo says the time in ${dest} is ${disp(wrong)}${STD}. Explain why Jo is wrong and give the correct time in ${dest}.`,
         ]);
-        return { clue, answer: hm(correct), answerDisplay: disp(correct),
+        return { clue, answer: hm(correct), answerDisplay: `${disp(correct)} (the time given is one hour out)`,
             worked: `${disp(T)} $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(correct)}; the time given is one hour out` };
     }
 
