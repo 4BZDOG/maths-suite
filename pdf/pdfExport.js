@@ -22,7 +22,6 @@ import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
 import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
-import { hasFeature, FEATURE } from '../payments/access.js';
 import { spectrumLayout } from '../core/spectrum.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE } from '../core/autoTitle.js';
@@ -476,7 +475,7 @@ function _questionPageMetrics(ctx, pScale) {
     };
 }
 
-// ── Worked answers (Pro: FEATURE.WORKED_ANSWERS) ─────────────────────────────
+// ── Worked answers ──────────────────────────────────────────────
 // The worked copy is the student sheet with each question's working written on
 // its working lines and the answer on its answer track, in blue ink. Rows sit on
 // the rules when they fit; with more rows than rules they close up (down to
@@ -1477,7 +1476,7 @@ export function createExportDoc(jsPDF, cfg) {
  * page selection and per-page font scales. `env.setFont()` rebuilds the
  * context after a custom font has been registered.
  */
-export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetica', wmImg = null, activeTopics = null, selectedPages = null, workedAllowed = null } = {}) {
+export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetica', wmImg = null, activeTopics = null, selectedPages = null } = {}) {
     const isLetter    = (cfg.paperSize || 'a4') === 'letter';
     const dims = { PAGE_WIDTH: isLetter ? 215.9 : 210, PAGE_HEIGHT: isLetter ? 279.4 : 297, MARGIN: PDF_MARGIN };
     const scale = parseFloat(cfg.globalFontScale) || 1;
@@ -1490,8 +1489,6 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
         doc, cfg, dims, scale, getPScale, wmImg,
         activeTopics: activeTopics || Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]),
         selectedPages: selectedPages || pageOrder.filter(p => cfg.opts?.[p]),
-        // Worked answers is a Pro page (payments/config.js). Without it the page is skipped.
-        workedAllowed: workedAllowed ?? hasFeature(FEATURE.WORKED_ANSWERS),
         isFirstPage: true,
         ctx: null,
         usedKeys: new Set(),   // repeat keys of every question printed in this export
@@ -1606,11 +1603,10 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'worked') {
-            // Worked answers (Pro): each band page again, with the working and answer in ink.
+            // Worked answers: each band page again, with the working and answer in ink.
             // It prints the questions the student pages printed. Placed before them in the
             // page order it uses the same page cap instead. With no question page ticked it
             // is a copy of the whole worksheet on its own, numbered from 1.
-            if (!env.workedAllowed) continue;
             const studentBands = ['easy', 'medium', 'hard'].filter(b => selectedPages.includes(b));
             const solo = studentBands.length === 0;
             const bands = solo ? ['easy', 'medium', 'hard'] : studentBands;
@@ -1688,8 +1684,8 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
 }
 
 /** Synchronous whole-export driver (used by tests; the UI loops itself to show progress). */
-export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedAllowed = null } = {}) {
-    const env = createExportEnv(doc, { pdfFont, workedAllowed });
+export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets } = {}) {
+    const env = createExportEnv(doc, { pdfFont });
     for (let i = 0; i < count; i++) drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
     return env;
 }
@@ -1718,11 +1714,7 @@ export async function exportPDF() {
     setCuesShown(cfg.showCues !== false);
     const pageOrder   = cfg.pageOrder || ['easy', 'medium', 'hard', 'key'];
     const selections  = cfg.opts;
-    let selectedPages = pageOrder.filter(p => selections[p]);
-    if (selectedPages.includes('worked') && !hasFeature(FEATURE.WORKED_ANSWERS)) {
-        selectedPages = selectedPages.filter(p => p !== 'worked');
-        showToast('Worked answers are part of the Pro plan, so this PDF leaves them out.', 'info');
-    }
+    const selectedPages = pageOrder.filter(p => selections[p]);
 
     if (selectedPages.length === 0) {
         showToast('Select at least one page.', 'error');

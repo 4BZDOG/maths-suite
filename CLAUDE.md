@@ -268,7 +268,7 @@ CSS custom properties used throughout:
    emoji. `drawSetFooter()` adds the title + "Page n of N" to every page of a set.
    The HTML preview mirrors this with `.page--lead` / `.page--running`
    (`_applyPageHeads()` in main.js).
-   The **worked-answers copy** (page type `'worked'`, Pro: `FEATURE.WORKED_ANSWERS`)
+   The **worked-answers copy** (page type `'worked'`, free on every plan)
    repeats each printed band page with `drawQuestionPage(…, { worked: true })`: the
    same questions per page, numbering and layout, a "WORKED ANSWERS" stamp in place of
    Name/Class/Date, each question's `worked` steps written in blue ink
@@ -277,9 +277,8 @@ CSS custom properties used throughout:
    the lines (`packWorkedRows`); `_workedLayout()` in pdfExport.js closes rows up
    (8.5 → 7.5 → 6.5 pt) before an area gains rules, and gives a long answer a longer
    track before wrapping it. With no band page ticked it prints the whole worksheet
-   alone. `createExportEnv({ workedAllowed })` overrides the plan check (tests run as
-   free); `test/worked.test.mjs` covers it. The preview shows the same copy through
-   the toolbar's **Worked** quick toggle (`toggleQuickWorked()`, session only, Pro):
+   alone; `test/worked.test.mjs` covers it. The preview shows the same copy through
+   the toolbar's **Worked** quick toggle (`toggleQuickWorked()`, session only):
    `renderProblemSet(…, { previewWorked: true })` writes the steps on the working
    lines (`workedRowsForLines()`) and the answer on the answer line.
 7. Passes layout `{ x, y, w, h }` to each `drawXxx()` function
