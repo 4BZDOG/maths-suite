@@ -76,6 +76,26 @@ test('Financial: SI, GST, markup, discount, compound answers match recomputed va
                     assert.ok(exp > 0 && approxEqual(ans, exp, 0.011), `${diff}/seed${seed}: markup then discount "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
                     checked++; continue;
                 }
+                // --- Two items and GST: the total with GST added, or the total before GST
+                if (/GST/.test(c) && /costs? \$\\\$\d+\$ and a |is \$\\\$\d+\$ and a /.test(c) && D.length >= 2) {
+                    const pre = /both including|^Including/.test(c);
+                    const exp = pre ? (D[0] + D[1]) / 1.1 : (D[0] + D[1]) * 1.1;
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: GST two items "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
+                // --- Profit in dollars: sell − cost, times the number of items when there are several
+                if (/profit/i.test(c) && !/percentage/i.test(c) && P.length === 0 && D.length >= 2) {
+                    const n = /each/.test(c) ? Number(c.match(/(?:buys|buys) \$(\d+)\$/)[1]) : 1;
+                    const exp = n * (D[1] - D[0]);
+                    assert.ok(exp > 0 && approxEqual(ans, exp), `${diff}/seed${seed}: profit "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
+                // --- Percentage discount from the marked and sale prices
+                if (/percentage discount/.test(c) && D.length >= 2) {
+                    const exp = (D[0] - D[1]) / D[0] * 100;
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: percentage discount "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
                 // --- Pre-GST: pre = total / 1.1.  Discriminator: the question asks
                 // for the pre-GST / *before* GST price explicitly. Check this FIRST
                 // because the "before GST" setup also appears in GST-add clues.

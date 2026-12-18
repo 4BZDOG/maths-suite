@@ -463,6 +463,18 @@ function currency(rng, diff) {
         return { clue: lead, answer: String(v), answerDisplay: curTxt(code, v),
             worked: `$\\$${amt} \\times ${rateStr(code, r)} = ${numStr(code, v)}$ ${code}` };
     }
+    if (diff === 'Medium' && rng() < 1 / 3) {
+        // AUD out, less a flat fee charged in the foreign currency.
+        const code = rc(rng, ['USD', 'NZD', 'GBP', 'EUR']);
+        const r = fxRate(rng, code);
+        const amt = ri(rng, 10, 50) * 10, fee = ri(rng, 2, 8);
+        const gross = round(amt * r, 2), net = round(gross - fee, 2);
+        return { clue: rc(rng, [
+            `Sam changes $\\$${amt}$ AUD into ${code} at ${audRate(code, r)}. The exchange keeps a fee of ${curTxt(code, fee)}. How many ${code} does Sam receive?`,
+            `${audRate(code, r)}. A traveller converts $\\$${amt}$ AUD to ${code}, and a fee of ${curTxt(code, fee)} is taken off. How many ${code} are left?`,
+        ]), answer: String(net), answerDisplay: curTxt(code, net),
+            worked: `$\\$${amt} \\times ${rateStr(code, r)} = ${numStr(code, gross)}$ ${code}, then $${numStr(code, gross)} - ${numStr(code, fee)} = ${numStr(code, net)}$ ${code}` };
+    }
     if (diff === 'Medium') {
         const code = rc(rng, ['USD', 'NZD', 'GBP', 'EUR', 'JPY']);
         const r = fxRate(rng, code);
