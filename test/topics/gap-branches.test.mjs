@@ -141,6 +141,36 @@ test('Rounding decimal-places Easy: answer and deciding digit recomputed', () =>
     for (let seed = 1; seed <= SEEDS; seed++) {
         for (const q of genAll('Rounding', 'Easy', 'decimal-places', seed)) {
             const label = `seed${seed}: "${q.clue}" → ${q.answer} / ${q.worked}`;
+            const div = q.clue.match(/\$(\d+) \\div (\d+)/);
+            const disp = q.clue.match(/(\d+\.\d+)\\ldots/);
+            const dpc = q.clue.match(/(\d) (?:decimal places?|d\.p\.)/);
+            if (disp) {
+                // Calculator display: check the shown digits against p ÷ q, then round p ÷ q itself.
+                assert.ok(div && dpc, `unparseable calculator clue — ${label}`);
+                const [, p, d] = div;
+                const shown = disp[1];
+                const dpTxt = dpc[1];
+                const dp = Number(dpTxt);
+                const P = BigInt(p), D = BigInt(d);
+                const places = shown.split('.')[1].length;
+                const trunc = (P * 10n ** BigInt(places)) / D;
+                const tStr = trunc.toString().padStart(places + 1, '0');
+                assert.equal(shown, `${tStr.slice(0, -places)}.${tStr.slice(-places)}`, `display digits wrong — ${label}`);
+                const { answer } = roundHalfUpStr(shown.slice(0, shown.indexOf('.') + dp + 2), dp);
+                assert.equal(q.answer, answer, `wrong answer — ${label}`);
+                checked++;
+                continue;
+            }
+            const which = q.clue.match(/^Which .*?\$(\d+\.\d)\$.*?\$1\$ decimal place\?/);
+            if (which) {
+                // Multiple choice: exactly the keyed option rounds to the target.
+                const opts = [...q.clue.matchAll(/\(([A-D])\) \$(\d+\.\d\d)\$/g)];
+                assert.equal(opts.length, 4, `expected four options — ${label}`);
+                const hits = opts.filter((o) => roundHalfUpStr(o[2], 1).answer === which[1]).map((o) => o[1]);
+                assert.deepEqual(hits, [q.answer], `keyed option is not the only match — ${label}`);
+                checked++;
+                continue;
+            }
             const src = q.clue.match(/\$(\d+\.\d+)\$/);
             const dpm = q.clue.match(/(\d) (?:decimal places?|d\.p\.)/);
             assert.ok(src && dpm, `unparseable clue — ${label}`);

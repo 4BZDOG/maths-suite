@@ -5,7 +5,7 @@
 // Moved unchanged from generators/mathsQuestionGen.js (refactor step 3a).
 // =============================================================
 
-import { fixedHU, moneyAnswer, rc, ri, round } from '../../genUtils.js';
+import { fixedHU, mcq, moneyAnswer, rc, ri, round } from '../../genUtils.js';
 import { scaledDecimal } from '../../shared/number.js';
 import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 
@@ -195,6 +195,78 @@ function _genMeasurementError(rng, diff) {
         worked: `$\\frac{${absErr}}{${measured}} \\times 100 = ${pct}\\%$` };
 }
 
+// ---- Rounding, Easy: kinds beside "round n to ..." (Stage 4, MA4-FRC-C-01) ----
+//   7  estimate a sum or difference by rounding each number to the nearest 100 first
+//   8  cash rounding: a bill paid in cash is rounded to the nearest 5 cents
+//   9  round a calculator display (a recurring decimal) to 1 or 2 decimal places
+//   10 multiple choice: which number rounds to a given 1 d.p. value
+function _roundingEasyMore(rng, type) {
+    const r100 = (n) => Math.round(n / 100) * 100;
+    if (type === 7) {
+        let a = ri(rng, 120, 980), b = ri(rng, 120, 980);
+        if (a % 100 === 50) a += 1;
+        if (b % 100 === 50) b += 1;
+        const minus = rng() < 0.4 && r100(a) !== r100(b);
+        if (minus && a < b) [a, b] = [b, a];
+        const ra = r100(a), rb = r100(b), est = minus ? ra - rb : ra + rb;
+        const sign = minus ? '-' : '+';
+        const clue = rc(rng, [
+            `Estimate $${a} ${sign} ${b}$ by first rounding each number to the nearest $100$.`,
+            `Round each number to the nearest $100$, then estimate $${a} ${sign} ${b}$.`,
+            `By rounding both numbers to the nearest $100$, estimate the value of $${a} ${sign} ${b}$.`,
+        ]);
+        return { clue, answer: String(est), worked: `$${a} \\to ${ra}$ and $${b} \\to ${rb}$, so $${ra} ${sign} ${rb} = ${est}$` };
+    }
+    if (type === 8) {
+        const dollars = ri(rng, 2, 49);
+        let cents = ri(rng, 1, 98);
+        if (cents % 5 === 0) cents += 1;
+        const last = cents % 10;
+        const roundedCents = Math.round(cents / 5) * 5;
+        const total = dollars * 100 + roundedCents;
+        const shown = `${dollars}.${String(cents).padStart(2, '0')}`;
+        const paid = `${Math.floor(total / 100)}.${String(total % 100).padStart(2, '0')}`;
+        const clue = rc(rng, [
+            `A shopping bill comes to $\\$${shown}$. Cash payments are rounded to the nearest $5$ cents. How much is paid in cash?`,
+            `Lunch costs $\\$${shown}$, paid in cash. Cash totals are rounded to the nearest $5$ cents. What amount is paid?`,
+            `A bus fare of $\\$${shown}$ is paid in coins, so it is rounded to the nearest $5$ cents. How much is paid?`,
+        ]);
+        const dir = [1, 2, 6, 7].includes(last) ? 'down' : 'up';
+        return { clue, answer: paid, answerDisplay: `$${paid}`,
+            worked: `The cents end in $${last}$, which rounds ${dir} to the nearest $5$ cents: $\\$${shown} \\to \\$${paid}$` };
+    }
+    if (type === 9) {
+        const q = rc(rng, [3, 6, 7, 9, 11]);
+        let p = ri(rng, q + 1, 9 * q);
+        if (p % q === 0) p += 1;
+        if (q === 6 && p % 3 === 0) p += 1;   // keep the decimal recurring
+        const dp = rc(rng, [1, 2]);
+        const shown = (Math.floor((p / q) * 1e6) / 1e6).toFixed(6);
+        const ans = (Math.round((p / q) * 10 ** dp) / 10 ** dp).toFixed(dp);
+        const s = dp > 1 ? 's' : '';
+        const clue = rc(rng, [
+            `A calculator shows $${p} \\div ${q} = ${shown}\\ldots$ Round the answer to ${dp} decimal place${s}.`,
+            `Ali works out $${p} \\div ${q}$ on a calculator and gets $${shown}\\ldots$ Write the answer correct to ${dp} d.p.`,
+            `The screen shows $${shown}\\ldots$ after working out $${p} \\div ${q}$. Give the answer to ${dp} decimal place${s}.`,
+        ]);
+        const dec = shown.split('.')[1][dp];
+        return { clue, answer: ans, worked: `The next digit after ${dp} d.p. is $${dec}$, so $${shown}\\ldots \\to ${ans}$` };
+    }
+    // type 10: which number rounds to t (1 d.p.)?
+    const T = ri(rng, 1, 9) * 100 + ri(rng, 1, 8) * 10;           // t in hundredths, e.g. 350 = 3.5
+    const pickFrom = (offs) => T + rc(rng, offs);
+    const right = pickFrom([-5, -4, -3, -2, -1, 1, 2, 3, 4]);
+    const wrong = new Set();
+    for (const offs of [[-9, -8, -7, -6], [5, 6, 7, 8, 9], [11, 12, 13, 14, -12, -13]]) wrong.add(pickFrom(offs));
+    const fmt = (h) => `$${(h / 100).toFixed(2)}$`;
+    const t = (T / 100).toFixed(1);
+    const m = mcq(rng, rc(rng, [
+        `Which number rounds to $${t}$ correct to $1$ decimal place?`,
+        `Which of these is $${t}$ when rounded to $1$ decimal place?`,
+    ]), [fmt(right), ...[...wrong].map(fmt)]);
+    return { ...m, worked: `${fmt(right)} has hundredths digit $${Math.abs(right) % 10}$, so it rounds to $${t}$; each of the others rounds to a different value` };
+}
+
 export function genRounding(rng, diff, allowedOps) {
     // Stage-5 magnitude sub-ops dispatched ahead of the rounding type-maps.
     const S5 = ['sci-notation', 'measurement-error'];
@@ -205,7 +277,7 @@ export function genRounding(rng, diff, allowedOps) {
         return op === 'sci-notation' ? _genSciNotation(rng, diff) : _genMeasurementError(rng, diff);
     }
     const maps = {
-        Easy:   { 'nearest': [0, 1, 2], 'decimal-places': [3], 'sig-figs': [4] },
+        Easy:   { 'nearest': [0, 1, 2, 7, 8], 'decimal-places': [3, 9, 10], 'sig-figs': [4] },
         Medium: { 'nearest': [0, 3, 4, 5], 'decimal-places': [1, 2], 'sig-figs': [6] },
         Hard:   { 'nearest': [0, 4, 5], 'decimal-places': [1], 'sig-figs': [2, 3] },
     };
@@ -214,6 +286,7 @@ export function genRounding(rng, diff, allowedOps) {
     if (type === -1) return null;
 
     if (diff === 'Easy') {
+        if (type >= 7) return _roundingEasyMore(rng, type);
         if (type === 0) {
             const n = ri(rng, 100, 9999);
             const ans = Math.round(n / 10) * 10;
