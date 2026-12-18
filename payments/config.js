@@ -39,6 +39,7 @@ export const FEATURE = Object.freeze({
     // PDF / Export
     BULK_EXPORT:        'bulk_export',       // export multiple copies at once
     REMOVE_WATERMARK:   'remove_watermark',  // hide built-in branding watermark
+    WORKED_ANSWERS:     'worked_answers',    // worked-answers copy of the student sheet
 
     // Content
     ALL_TOPICS:         'all_topics',        // access to all topic categories
@@ -62,6 +63,7 @@ export const FEATURE_MIN_TIER = Object.freeze({
     [FEATURE.IMPORT_CSV]:        TIER.FREE,
     [FEATURE.BULK_EXPORT]:       TIER.PRO,
     [FEATURE.REMOVE_WATERMARK]:  TIER.PRO,
+    [FEATURE.WORKED_ANSWERS]:    TIER.PRO,
     [FEATURE.AI_GENERATION]:     TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
     [FEATURE.TWO_PAGE_MODE]:     TIER.PRO,
@@ -161,6 +163,7 @@ export const FEATURE_CATEGORIES = Object.freeze(['PDF / Export', 'Content', 'Con
 export const FEATURE_META = Object.freeze({
     [FEATURE.BULK_EXPORT]:       { label: 'Bulk Export',       desc: 'Export multiple unique copies in one go',   category: 'PDF / Export' },
     [FEATURE.REMOVE_WATERMARK]:  { label: 'Remove Watermark',  desc: 'Hide branding watermark on exported PDFs',  category: 'PDF / Export' },
+    [FEATURE.WORKED_ANSWERS]:    { label: 'Worked Answers',    desc: 'A copy of the worksheet with the working and answer written on each question', category: 'PDF / Export' },
     [FEATURE.ALL_TOPICS]:        { label: 'All Topics',        desc: 'Access all maths topic categories',         category: 'Content'      },
     [FEATURE.AI_GENERATION]:     { label: 'AI Generation',     desc: 'AI-assisted question and word generation',  category: 'Content'      },
     [FEATURE.CUSTOM_FONT]:       { label: 'Custom Font',       desc: 'Choose custom fonts for PDF exports',       category: 'Content'      },
@@ -204,6 +207,7 @@ export const GROUPS = Object.freeze({
             FEATURE.AI_GENERATION,
             FEATURE.CUSTOM_FONT,
             FEATURE.TWO_PAGE_MODE,
+            FEATURE.WORKED_ANSWERS,
         ]),
     },
     pro: {

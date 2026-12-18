@@ -282,7 +282,7 @@ function updateStatus() {
 const _PAGE_IDS = { easy: 'page1', medium: 'page2', hard: 'page3', key: 'page4', blank: 'page6' };
 function _applyPageHeads(s) {
     const order = s.pageOrder || ['easy', 'medium', 'hard', 'key'];
-    const lead = order.find(p => p !== 'key' && s.opts?.[p] !== false);
+    const lead = order.find(p => p !== 'key' && p !== 'worked' && s.opts?.[p] !== false);
     Object.entries(_PAGE_IDS).forEach(([key, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -754,6 +754,7 @@ function renderExportPreview() {
     const selHard   = document.getElementById('sel-hard')?.checked   ?? true;
     const selKey    = document.getElementById('sel-key')?.checked    ?? true;
     const selBlank  = !!state.settings.opts?.blank;
+    const selWorked = !!state.settings.opts?.worked && hasFeature(FEATURE.WORKED_ANSWERS);
     const requestedCopies = Math.max(1, parseInt(document.getElementById('bulkCount')?.value, 10) || 1);
     const copies = requestedExportCopies(requestedCopies);
     const wasClamped = copies < requestedCopies;
@@ -766,7 +767,7 @@ function renderExportPreview() {
         { label: 'Hard',   icon: 'fa-fire',     n: hard,   color: '#ef4444', text: 'var(--diff-hard-text)',   sel: selHard   },
     ].filter(r => r.sel && r.n > 0);
 
-    if (diffRows.length === 0 && !selKey && !selBlank) {
+    if (diffRows.length === 0 && !selKey && !selBlank && !selWorked) {
         _syncBlankPreview(false);
         body.innerHTML = '<span style="color:var(--text-muted);">No pages selected. Tick at least one row in <em>Page Selection &amp; Order</em> to enable export.</span>';
         _setExportEnabled(false, 'Select at least one page to export');
@@ -804,6 +805,18 @@ function renderExportPreview() {
         html += `<div class="ep-row">
             <span style="font-weight:600;"><i class="fas fa-note-sticky" style="color:#6366f1; margin-right:5px; font-size:10px;"></i>Working page</span>
             <span style="color:var(--text-muted);">${patternTxt}, ${layoutTxt} · 1 page</span>
+        </div>`;
+    }
+
+    if (selWorked) {
+        // The teacher copy: the question pages again, with the working written in.
+        const rows = diffRows.length ? diffRows : [{ n: easy }, { n: medium }, { n: hard }].filter(r => r.n > 0);
+        const wPages = rows.length * pages;
+        const wQs    = rows.reduce((t, r) => t + r.n, 0);
+        pageCount += wPages;
+        html += `<div class="ep-row">
+            <span style="font-weight:600;"><i class="fas fa-pen-nib" style="color:#1d4ed8; margin-right:5px; font-size:10px;"></i>Worked answers</span>
+            <span style="color:var(--text-muted);">${wQs} question${wQs !== 1 ? 's' : ''} · ${wPages} page${wPages !== 1 ? 's' : ''}</span>
         </div>`;
     }
 

@@ -1,0 +1,136 @@
+// =============================================================
+// test/worked.test.mjs — the worked-answers copy (FEATURE.WORKED_ANSWERS).
+//
+// core/worked.js splits a question's worked solution into the steps a teacher
+// writes on the working lines; the PDF export draws them, in ink, on a copy of
+// each question page. These tests check the splitting, and that the PDF copy
+// mirrors the student pages question for question, keeps its ink inside the
+// columns, and is left out for the free plan.
+// =============================================================
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
+import { FEATURE, FEATURE_MIN_TIER, TIER } from '../payments/config.js';
+import { runExport } from './_pdfHarness.mjs';
+
+const texts = (segs) => segs.map(s => s.text);
+
+// ── Splitting ────────────────────────────────────────────────────────────────
+
+test('worked segments: ", so" is a soft break and keeps its word', () => {
+    const segs = workedSegments('$2n = 10 - 4 = 6$, so $n = 3$');
+    assert.deepEqual(texts(segs), ['$2n = 10 - 4 = 6$', 'so $n = 3$']);
+    assert.deepEqual(segs.map(s => s.hard), [true, false]);
+});
+
+test('worked segments: sentences start new lines and lose the full stop after maths', () => {
+    const segs = workedSegments('$7x + 15 = 113$. $7x = 113 - 15 = 98$. $x = 98 \\div 7 = 14$');
+    assert.deepEqual(texts(segs), ['$7x + 15 = 113$', '$7x = 113 - 15 = 98$', '$x = 98 \\div 7 = 14$']);
+    assert.ok(segs.every(s => s.hard));
+});
+
+test('worked segments: a label ends at its colon', () => {
+    const segs = workedSegments('LCD = $35$: $\\frac{15}{35} - \\frac{14}{35} = \\frac{1}{35}$');
+    assert.deepEqual(texts(segs), ['LCD = $35$:', '$\\frac{15}{35} - \\frac{14}{35} = \\frac{1}{35}$']);
+});
+
+test('worked segments: never split inside maths or brackets', () => {
+    const segs = workedSegments('$a, so b. C; d: e$ (x, so y. Z)');
+    assert.equal(segs.length, 1);
+    const prose = workedSegments('Hours of study is changed, so it goes on the horizontal axis.');
+    assert.deepEqual(texts(prose), ['Hours of study is changed', 'so it goes on the horizontal axis']);
+});
+
+test('worked segments: an escaped dollar is not a maths delimiter', () => {
+    const segs = workedSegments('Cost is \\$40, so the change is \\$10');
+    assert.deepEqual(texts(segs), ['Cost is \\$40', 'so the change is \\$10']);
+});
+
+test('worked segments: empty or missing working gives no segments', () => {
+    assert.deepEqual(workedSegments(null), []);
+    assert.deepEqual(workedSegments('   '), []);
+});
+
+// ── Packing onto lines ───────────────────────────────────────────────────────
+
+const len = (t) => t.length;
+const chop = (t, w) => t.match(new RegExp(`.{1,${w}}`, 'g'));
+
+test('pack rows: each step gets its own line when there are lines enough', () => {
+    const segs = workedSegments('$2n = 6$, so $n = 3$');
+    assert.deepEqual(packWorkedRows(segs, 40, len, chop, { maxRows: 2 }), ['$2n = 6$', 'so $n = 3$']);
+});
+
+test('pack rows: soft steps join the row before when lines run short', () => {
+    const segs = workedSegments('$2n = 6$, so $n = 3$');
+    assert.deepEqual(packWorkedRows(segs, 40, len, chop, { maxRows: 1 }), ['$2n = 6$ so $n = 3$']);
+});
+
+test('pack rows: a hard step always starts a row, and a long row is wrapped', () => {
+    const segs = workedSegments('$a = 1$. $bbbbbbbbbbbb$');
+    assert.deepEqual(packWorkedRows(segs, 8, len, chop, { maxRows: 1 }), ['$a = 1$', '$bbbbbbb', 'bbbbb$']);
+});
+
+// ── Answer line ──────────────────────────────────────────────────────────────
+
+test('answer text: the display form, with a two-row answer on one line', () => {
+    assert.equal(workedAnswerText({ answer: '3', answerDisplay: '$n = 3$' }), '$n = 3$');
+    assert.equal(workedAnswerText({ answer: '19' }), '19');
+    assert.equal(workedAnswerText({ answerDisplay: '$x = 2 \\\\ y = 3$' }), '$x = 2$, $y = 3$');
+});
+
+// ── Plan ─────────────────────────────────────────────────────────────────────
+
+test('worked answers is a Pro feature', () => {
+    assert.equal(FEATURE.WORKED_ANSWERS, 'worked_answers');
+    assert.equal(FEATURE_MIN_TIER[FEATURE.WORKED_ANSWERS], TIER.PRO);
+});
+
+// ── PDF ──────────────────────────────────────────────────────────────────────
+
+const isInk = (b) => b.ink?.length === 3 && b.ink.every((v, i) => v === WORKED_INK[i]);
+const isWorkedPage = (p) => p.text.includes('WORKED ANSWERS');
+const STUDENT = { easy: true, medium: true, hard: true, key: false };
+
+test('PDF: the worked copy repeats each question page with the same questions', () => {
+    const r = runExport({ generate: true, seed: 7, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'], workedAllowed: true });
+    const student = r.pages.filter(p => !isWorkedPage(p));
+    const worked  = r.pages.filter(isWorkedPage);
+    assert.equal(worked.length, student.length, 'one worked page per question page');
+    assert.deepEqual(worked.map(p => p.q), student.map(p => p.q), 'same questions per page');
+    assert.deepEqual(worked.map(p => p.last), student.map(p => p.last), 'same numbering');
+    for (const p of worked) {
+        assert.ok(p.boxes.filter(isInk).length >= p.q, 'working and answers in ink on every worked page');
+        assert.ok(!p.text.some(t => /^Name/.test(t)), 'no Name / Class / Date on the teacher copy');
+    }
+    for (const p of student) assert.equal(p.boxes.filter(isInk).length, 0, 'no ink on the student pages');
+});
+
+test('PDF: worked ink stays inside the page margins', () => {
+    for (const settings of [{}, { paperSize: 'letter' }, { cols: 1 }, { scale: 1.2 }]) {
+        const r = runExport({ generate: true, seed: 3, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'], workedAllowed: true, ...settings });
+        const W = r.doc.internal.pageSize.getWidth(), H = r.doc.internal.pageSize.getHeight();
+        for (const p of r.pages.filter(isWorkedPage)) {
+            for (const b of p.boxes.filter(isInk)) {
+                assert.ok(b.x >= 9.9 && b.x + b.w <= W - 9.9, `ink "${b.s}" runs past the side margin (${JSON.stringify(settings)})`);
+                assert.ok(b.y >= 9.9 && b.y + b.h <= H - 9.9, `ink "${b.s}" runs past the top or bottom (${JSON.stringify(settings)})`);
+            }
+        }
+    }
+});
+
+test('PDF: the worked copy alone is the whole worksheet, numbered from 1', () => {
+    const r = runExport({ generate: true, seed: 11, opts: { easy: false, medium: false, hard: false, key: false, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'], workedAllowed: true });
+    assert.ok(r.total >= 3);
+    assert.ok(r.pages.every(isWorkedPage));
+    const shown = r.pages.reduce((t, p) => t + p.q, 0);
+    assert.equal(Math.max(...r.pages.map(p => p.last)), shown, 'numbers run 1..n with no gaps');
+});
+
+test('PDF: the free plan leaves the worked copy out', () => {
+    const sc = { generate: true, seed: 5, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'] };
+    const free = runExport({ ...sc, workedAllowed: false });
+    const none = runExport({ ...sc, opts: STUDENT });
+    assert.equal(free.total, none.total);
+    assert.ok(!free.pages.some(isWorkedPage));
+});

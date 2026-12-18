@@ -470,6 +470,10 @@
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-key" aria-label="Include answer key" checked
                                 onchange="saveState(); renderExportPreview()"><span><i class="fas fa-key page-order-icon"></i>Answer Key</span>
                         </div>
+                        <div class="sortable-item" draggable="true" data-page="worked" title="A teacher copy of the question pages with the working and answer written on each question">
+                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-worked" aria-label="Include worked answers copy" data-feature="worked_answers"
+                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span><span class="pro-badge" data-feature="worked_answers" data-pro-badge style="display:none;" title="Upgrade to Pro to unlock worked answers">PRO</span>
+                        </div>
                     </div>
                     <div id="blank-work-options" class="blank-work-options" hidden>
                         <div class="blank-work-row"><label for="blankWorkPattern" title="Writing lines are ruled every 8 mm. The grid uses 5 mm squares, like maths graph paper."><i class="fas fa-border-all toggle-icon"></i>Working page pattern</label>

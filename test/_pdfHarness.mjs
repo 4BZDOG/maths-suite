@@ -31,14 +31,15 @@ const ASCENT = 0.72, DESCENT = 0.22;
  * scenario: { fixture, count, paperSize, cols, questionsPerSet, blankPageMode,
  *             opts, pageOrder, showFormulaSheet, scale, showTopic, chips,
  *             outcomesHeader, showDiagrams, sets (override fixture group), settings,
- *             generate, stage, includePath, topics, subOps, seed }
+ *             generate, stage, includePath, topics, subOps, seed, workedAllowed }
  *   generate: true  → every copy comes from createQuestionSets() (the real export
  *                     path, with the repeat keys of earlier copies passed on).
  *   stage / includePath / topics / subOps (topic → op keys) set the selection
  *                     for a generated run; they default to the fixture's.
+ *   workedAllowed: true draws the worked-answers copy (a Pro feature; Node runs as free).
  * Returns { total, pages: [{ q, last, text, boxes, lines }], doc, copies } where q is the
  * number of numbered question labels ("12.") drawn on that PDF page, last the
- * highest, boxes = [{ s, x, y, w, h }] (mm, top-left origin per jsPDF) and
+ * highest, boxes = [{ s, x, y, w, h, ink }] (mm, ink the text colour [r, g, b], top-left origin per jsPDF) and
  * lines = [{ x1, y1, x2, y2, dash, rgb }]; copies = the { easy, medium, hard } sets
  * each copy printed.
  */
@@ -81,13 +82,19 @@ export function runExport(sc = {}) {
     };
 
     // Draw state, so each line can be tagged with the dash and colour it was drawn with.
-    let dash = [], rgb = [0, 0, 0];
+    let dash = [], rgb = [0, 0, 0], ink = [0, 0, 0];
     const origDash = doc.setLineDashPattern.bind(doc);
     doc.setLineDashPattern = (pattern, phase) => { dash = [...pattern]; return origDash(pattern, phase); };
     const origDraw = doc.setDrawColor.bind(doc);
     doc.setDrawColor = (...args) => {
         rgb = args.length === 1 ? [args[0], args[0], args[0]] : args.slice(0, 3);
         return origDraw(...args);
+    };
+
+    const origTextColor = doc.setTextColor.bind(doc);
+    doc.setTextColor = (...args) => {
+        ink = args.length === 1 && typeof args[0] === 'number' ? [args[0], args[0], args[0]] : args.slice(0, 3);
+        return origTextColor(...args);
     };
 
     // Italic-style shear (drawDisplayLine): the call's x is offset by shear × (pageH − y)
@@ -122,7 +129,7 @@ export function runExport(sc = {}) {
                     if (opts.align === 'right') left = x0 - w;
                     else if (opts.align === 'center') left = x0 - w / 2;
                 }
-                r.boxes.push({ s: line, x: left, y: y + i * lh - size * ASCENT, w, h: size * (ASCENT + DESCENT) });
+                r.boxes.push({ s: line, x: left, y: y + i * lh - size * ASCENT, w, h: size * (ASCENT + DESCENT), ink: [...ink] });
             });
         }
         return origText(...args);
@@ -146,7 +153,7 @@ export function runExport(sc = {}) {
         copies.push(sets);
         return sets;
     };
-    drawExportSync(doc, { count, exportBase, makeSets });
+    drawExportSync(doc, { count, exportBase, makeSets, workedAllowed: sc.workedAllowed ?? null });
     const total = doc.getNumberOfPages();
     const pages = [];
     for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, text: [], boxes: [], lines: [] });
