@@ -461,16 +461,19 @@ export function genIndices(rng, diff, allowedOps) {
                 worked: `Any non-zero number to the power $0$ equals $1$.` };
         }
         if (diff === 'Medium') {
-            const base = ri(rng, 2, 20), extra = ri(rng, 1, 5);
+            // A step up from Easy's a^0 × b: the zero index sits beside a coefficient or a
+            // bracket, so the student decides what the power applies to.
+            const base = ri(rng, 2, 20), a = ri(rng, 2, 9);
             if (rng() < 0.5) {
-                // two zero-index terms: a^0 + b^0 + k = 2 + k
-                const b2 = ri(rng, 2, 20), ans = 2 + extra;
-                return { clue: `${verb}\n$${base}^0 + ${b2}^0 + ${extra}$`, answer: String(ans), answerDisplay: `$${ans}$`,
-                    worked: `$1 + 1 + ${extra} = ${ans}$` };
+                // a × b^0 + c^2 = a + c²
+                const c = ri(rng, 2, 6), ans = a + c * c;
+                return { clue: `${verb}\n$${a} \\times ${base}^0 + ${c}^2$`, answer: String(ans), answerDisplay: `$${ans}$`,
+                    worked: `$${a} \\times 1 + ${c * c} = ${ans}$` };
             }
-            const ans = 1 + extra;
-            return { clue: `${verb}\n$${base}^0 + ${extra}$`, answer: String(ans), answerDisplay: `$${ans}$`,
-                worked: `$${base}^0 + ${extra} = 1 + ${extra} = ${ans}$` };
+            // a x^0 + (b y)^0 = a + 1: the power applies to x alone, then to the whole bracket
+            const b = ri(rng, 2, 9), ans = a + 1;
+            return { clue: `${verb}\n$${a}x^0 + (${b}y)^0$, where $x$ and $y$ are not zero`, answer: String(ans), answerDisplay: `$${ans}$`,
+                worked: `$${a}x^0 = ${a} \\times 1 = ${a}$ and $(${b}y)^0 = 1$, so the total is $${ans}$` };
         }
         // Hard: a zero index and a negative index together, with a pronumeral to substitute
         // (x⁰ = 1 and x⁻ⁿ = 1/xⁿ), so the working is more than Medium's numeric zero index

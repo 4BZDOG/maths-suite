@@ -51,13 +51,23 @@ export function genDataViz(rng, diff, allowedOps) {
             }
         }
         if (diff === 'Hard' && r >= 0.66) {
-            // Hard: one frequency is blank and the total is given; work it out.
+            // Hard: one frequency is blank, and only its share of all responses is given, so the
+            // student finds the total from the other categories first. (Total minus the rest, with
+            // the total given, is a one-step Medium question.)
             const mi = ri(rng, 0, n - 1);
-            const others = freqs.filter((_, i) => i !== mi);
-            return { clue: `The frequency table shows ${ctx}, but one frequency is missing. The total number of responses is $${total}$. Find the missing frequency for ${cats[mi]}.`,
-                answer: String(freqs[mi]), answerDisplay: `$${freqs[mi]}$`,
-                worked: `$${total} - (${others.join(' + ')}) = ${freqs[mi]}$`,
-                diagram: { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, i === mi ? '?' : freqs[i]]) } };
+            // Pick the share first, then nudge one other frequency up until the total works out whole.
+            const pc = rc(rng, [20, 25, 40]);
+            const den = (100 - pc) / gcd(pc, 100 - pc);
+            const j = (mi + 1) % n;
+            let known = freqs.reduce((a, b, i) => (i === mi ? a : a + b), 0);
+            while (known % den !== 0) { freqs[j] += 1; known += 1; }
+            {
+                const miss = (known * pc) / (100 - pc), tot = known + miss;
+                return { clue: `The frequency table shows ${ctx}, but the frequency for ${cats[mi]} is missing. ${cats[mi]} made up $${pc}\\%$ of all responses. Find the missing frequency.`,
+                    answer: String(miss), answerDisplay: `$${miss}$`,
+                    worked: `The other categories make $${known}$, which is $${100 - pc}\\%$ of the total, so the total is $${known} \\div ${(100 - pc) / 100} = ${tot}$ and the missing frequency is $${tot} - ${known} = ${miss}$`,
+                    diagram: { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, i === mi ? '?' : freqs[i]]) } };
+            }
         }
         if (diff !== 'Easy' && r < 0.33) {
             // which category has the highest frequency (the mode)?
