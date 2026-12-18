@@ -3,7 +3,8 @@
 //
 // jsPDF's splitTextToSize cuts a word wider than the line by character, so
 // "-14.6" printed as "-1" / "4.6" in a narrow key column, and it breaks
-// "(4 ± 2√19)/6" inside the brackets. wrapMathsLines breaks only outside brackets.
+// "(4 ± 2√19)/6" inside the brackets. wrapMathsLines breaks only outside brackets,
+// except inside a bracketed reason in words that is wider than the line.
 // =============================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,4 +42,11 @@ test('lines are packed greedily and keep every word', () => {
     const lines = wrapMathsLines(doc, 'x = -14.6 or x = 3 or x = 7', 12);
     assert.equal(lines.join(' '), 'x = -14.6 or x = 3 or x = 7');
     for (const line of lines) assert.ok(doc.getTextWidth(line) <= 12 || !line.includes(' '));
+});
+
+test('a bracketed reason in words wraps when it is wider than the line', () => {
+    const text = '105° (opposite angles of a cyclic quad sum to 180°)';
+    const lines = wrapMathsLines(doc, text, 50);
+    assert.equal(lines.join(' '), text);
+    for (const line of lines) assert.ok(doc.getTextWidth(line) <= 50, `too wide: ${line}`);
 });

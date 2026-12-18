@@ -55,8 +55,14 @@ function _identifyGraphCore(rng, diff) {
         if (type === 'straight line') eq = _lineEq(rc(rng, [1, -1, 2, -2, 3]), ri(rng, -5, 5));
         else if (type === 'parabola') eq = _quadEq(rc(rng, [1, -1, 2, -2]), ri(rng, -5, 5));
         else {
+            // 10 powers, each alone, shifted up or down, or scaled: 130 equations, so
+            // exponentials are not redrawn as repeats more often than lines and parabolas.
             const base = rc(rng, [2, 3, 4, 5, 10]);
-            eq = rng() < 0.3 ? `y = ${base}^{-x}` : `y = ${base}^x`;
+            const pow = rng() < 0.3 ? `${base}^{-x}` : `${base}^x`;
+            const form = rng();
+            if (form < 0.4) eq = `y = ${pow}`;
+            else if (form < 0.7) { const k = rc(rng, [-3, -2, -1, 1, 2, 3, 4, 5]); eq = `y = ${pow} ${k < 0 ? '-' : '+'} ${Math.abs(k)}`; }
+            else eq = `y = ${rc(rng, [2, 3, 4, 5])} \\times ${pow}`;
         }
         const ph = rng() < 0.25
             ? rc(rng, [
