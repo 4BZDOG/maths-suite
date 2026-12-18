@@ -68,19 +68,31 @@ test('Venn diagram questions: regions are consistent and answers match', () => {
     for (const q of collect('Probability', 'venn', { fn: genStage5 })) {
         const d = q.diagram;
         if (!d || d.type !== 'venn' || !d.essential) continue;
-        const { a, ab, b, out } = d.regions;
+        // Easy "missing region" form: one region is '?', and the four regions add to the total
+        const keys = ['a', 'ab', 'b', 'out'];
+        const gap = keys.filter(k => d.regions[k] === '?');
+        assert.ok(gap.length <= 1, `at most one missing region: ${JSON.stringify(d)}`);
+        const filled = { ...d.regions };
+        if (gap.length) filled[gap[0]] = d.total - keys.filter(k => k !== gap[0]).reduce((t, k) => t + d.regions[k], 0);
+        const { a, ab, b, out } = filled;
         assert.equal(a + ab + b + out, d.total, `regions don't sum to the total: ${JSON.stringify(d)}`);
+        assert.ok(a > 0 && ab > 0 && b > 0 && out > 0, `every region non-empty: ${JSON.stringify(d)}`);
         const [la, lb] = d.labels.map(x => x.toLowerCase());
         let k;
-        if (/likes \*both\*/.test(q.clue)) k = ab;
-        else if (/likes \*neither\*/.test(q.clue)) k = out;
-        else if (new RegExp(`likes ${la} \\*only\\*`).test(q.clue)) k = a;
-        else if (new RegExp(`likes ${lb} \\*only\\*`).test(q.clue)) k = b;
-        else if (new RegExp(`likes ${la} \\(in total\\)`).test(q.clue)) k = a + ab;
+        if (gap.length) {
+            assert.match(q.clue, /missing number|question mark/, `a '?' region is asked about: ${q.clue}`);
+            k = filled[gap[0]];
+        } else if (/likes? \*both\*/.test(q.clue)) k = ab;
+        else if (/likes? \*neither\*/.test(q.clue)) k = out;
+        else if (new RegExp(`likes? ${la} \\*only\\*`).test(q.clue)) k = a;
+        else if (new RegExp(`likes? ${lb} \\*only\\*`).test(q.clue)) k = b;
+        else if (new RegExp(`likes? ${la} \\(in total\\)`).test(q.clue)) k = a + ab;
+        else if (new RegExp(`like ${lb} \\(in total\\)`).test(q.clue)) k = b + ab;
         else if (new RegExp(`likes ${la} \\*or\\* ${lb}`).test(q.clue)) k = a + ab + b;
         else if (/Given that|does \*not\* like|but \*not\*|\*neither\* .* \*nor\*/.test(q.clue)) continue;   // Medium/Hard forms: recomputed in difficulty-progression.test.mjs
         else assert.fail(`unrecognised Venn question: ${q.clue}`);
-        assert.equal(normFrac(q.answer), fracAns(k, d.total), `${q.clue} → ${q.answer}`);
+        if (/How many|how many|missing number/.test(q.clue)) assert.equal(q.answer, String(k), `${q.clue} → ${q.answer}`);
+        else assert.equal(normFrac(q.answer), fracAns(k, d.total), `${q.clue} → ${q.answer}`);
         checked++;
     }
     assert.ok(checked > 15, `only ${checked} full-Venn questions verified`);

@@ -67,7 +67,11 @@ function genProbabilityOnce(rng, diff, allowedOps) {
                 answer: p.answer, answerDisplay: p.answerDisplay,
                 worked: `$P = \\frac{n(\\text{both})}{n(${given})} = \\frac{${both}}{${nGiven}} = \\frac{${p.s.n}}{${p.s.d}}$`, diagram: venn };
         }
-        if (rng() < 0.5) {
+        const hardKind = rng();
+        if (hardKind >= 0.8) return _condTreeReverse(rng);
+        if (hardKind >= 0.65) return _condAndRule(rng);
+        if (hardKind >= 0.5) return _condMissingCount(rng);
+        if (hardKind < 0.25) {
             // given NOT: P(A | B′) = n(A only) / n(not B)
             const aGivenNotB = rng() < 0.5;
             const [given, find, nGiven, nFind] = aGivenNotB ? [subjB, subjA, nB, nA] : [subjA, subjB, nA, nB];
@@ -109,6 +113,9 @@ function genProbabilityOnce(rng, diff, allowedOps) {
         const partial = { type: 'venn', labels: [cap(labelA), cap(labelB)], total, sets: { a: nA, b: nB }, regions: { a: '?', ab: both, b: '?', out: '?' } };
         const survey = `The Venn diagram shows the results of a survey of $${total}$ people.`;
         if (diff === 'Easy') {
+            const easyKind = rng();
+            if (easyKind >= 0.7) return _vennMissing(rng, labelA, labelB, total, full);
+            if (easyKind >= 0.4) return _vennCount(rng, labelA, labelB, total, full);
             // read the count straight off the diagram
             const asks = [
                 { d: `likes ${labelA} {{constraint:only}}`, v: onlyA }, { d: `likes ${labelB} {{constraint:only}}`, v: onlyB },
@@ -722,4 +729,113 @@ function genProbabilityOnce(rng, diff, allowedOps) {
     ]);
     return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
         worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}} \\times \\frac{${n3}}{${d3}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+}
+
+// ---- Hard conditional probability: further kinds ------------------------------
+
+// a proper fraction p/q in lowest terms, with q from qMin to qMax
+function _condFrac(rng, qMin = 3, qMax = 8) {
+    const q = ri(rng, qMin, qMax);
+    return { p: coprimeNum(rng, q), q };
+}
+const _tex = (f) => `\\frac{${f.p}}{${f.q}}`;
+
+// Reverse: the conditional probability is given and a count is missing.
+function _condMissingCount(rng) {
+    const f = _condFrac(rng);
+    const k = ri(rng, 3, 8);
+    const nGiven = f.q * k, both = f.p * k;
+    const T = nGiven + ri(rng, 12, 40);
+    const ctx = rc(rng, [
+        { who: 'members', where: `In a club of $${T}$ members`, given: 'play netball', one: 'a member plays netball', also: 'also play basketball', bothQ: 'play both netball and basketball', givenQ: 'play netball' },
+        { who: 'students', where: `At a school camp of $${T}$ students`, given: 'chose kayaking', one: 'a student chose kayaking', also: 'also chose archery', bothQ: 'chose both kayaking and archery', givenQ: 'chose kayaking' },
+        { who: 'people', where: `Of the $${T}$ people at a cinema`, given: 'bought popcorn', one: 'a person bought popcorn', also: 'also bought a drink', bothQ: 'bought both popcorn and a drink', givenQ: 'bought popcorn' },
+        { who: 'students', where: `In a year group of $${T}$ students`, given: 'learn a musical instrument', one: 'a student learns an instrument', also: 'also sing in the choir', bothQ: 'learn an instrument and sing in the choir', givenQ: 'learn a musical instrument' },
+    ]);
+    const cond = `Given that ${ctx.one}, the probability that they ${ctx.also} is $${_tex(f)}$.`;
+    if (rng() < 0.5) {
+        return { clue: `${ctx.where}, $${nGiven}$ ${ctx.given}. ${cond} How many ${ctx.who} ${ctx.bothQ}?`,
+            answer: String(both), answerDisplay: `$${both}$`,
+            worked: `$${_tex(f)} \\times ${nGiven} = ${both}$` };
+    }
+    return { clue: `${ctx.where}, $${both}$ ${ctx.bothQ}. ${cond} How many ${ctx.who} ${ctx.givenQ}?`,
+        answer: String(nGiven), answerDisplay: `$${nGiven}$`,
+        worked: `$${both} \\div ${_tex(f)} = ${both} \\times \\frac{${f.q}}{${f.p}} = ${nGiven}$` };
+}
+
+// Two steps: P(A and B) = P(A) × P(B | A).
+function _condAndRule(rng) {
+    const f1 = _condFrac(rng), f2 = _condFrac(rng);
+    const s = simplify(f1.p * f2.p, f1.q * f2.q);
+    const a = `$${_tex(f1)}$`, b = `$${_tex(f2)}$`;
+    const clue = rc(rng, [
+        `The probability that it rains on a school day is ${a}. Given that it rains, the probability that the school bus is late is ${b}. Find the probability that on a school day it rains {{constraint:and}} the bus is late.`,
+        `A factory makes ${a} of its parts on machine A. Given that a part is made on machine A, the probability that it is faulty is ${b}. Find the probability that a part chosen at random was made on machine A {{constraint:and}} is faulty.`,
+        `The probability that a student catches the bus to school is ${a}. Given that a student catches the bus, the probability that they live more than $5$ km away is ${b}. Find the probability that a student chosen at random catches the bus {{constraint:and}} lives more than $5$ km away.`,
+        `For events $A$ and $B$, $P(A) = ${_tex(f1)}$ and the probability of $B$, given that $A$ has occurred, is ${b}. Find $P(A \\cap B)$.`,
+    ]);
+    return { clue, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+        worked: `$P(A \\cap B) = P(A) \\times P(B|A) = ${_tex(f1)} \\times ${_tex(f2)} = \\frac{${s.n}}{${s.d}}$` };
+}
+
+// Reverse direction: the group is split one way, then asked about the other way.
+function _condTreeReverse(rng) {
+    const f1 = _condFrac(rng, 2, 5), f2 = _condFrac(rng, 2, 5);
+    const nA = f1.q * ri(rng, 4, 12), nN = f2.q * ri(rng, 4, 12);
+    const T = nA + nN;
+    const xA = nA * f1.p / f1.q, xN = nN * f2.p / f2.q;
+    const s = simplify(xA, xA + xN);
+    const a = `$${_tex(f1)}$`, b = `$${_tex(f2)}$`;
+    const clue = rc(rng, [
+        `Of $${T}$ Year 9 students, $${nA}$ own a phone. ${a} of the phone owners and ${b} of the other students use the school's study app. Given that a student uses the study app, find the probability that they own a phone.`,
+        `A factory makes $${T}$ parts an hour: machine A makes $${nA}$ and machine B makes the rest. ${a} of machine A's parts and ${b} of machine B's parts need checking again. Given that a part needs checking again, find the probability that it was made by machine A.`,
+        `In a group of $${T}$ hikers, $${nA}$ took the ridge track and the rest took the valley track. ${a} of those on the ridge track and ${b} of those on the valley track saw a lyrebird. Given that a hiker saw a lyrebird, find the probability that they took the ridge track.`,
+    ]);
+    return { clue, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+        worked: `First group: $${_tex(f1)} \\times ${nA} = ${xA}$; the rest: $${_tex(f2)} \\times ${nN} = ${xN}$; $P = \\frac{${xA}}{${xA} + ${xN}} = \\frac{${s.n}}{${s.d}}$` };
+}
+
+// ---- Easy Venn diagrams: further kinds ----------------------------------------
+
+// Read a count (not a probability) straight off the diagram.
+function _vennCount(rng, labelA, labelB, total, full) {
+    const { a, ab, b, out } = full.regions;
+    const pick = rc(rng, [
+        { d: `like ${labelA} {{constraint:only}}`, v: a, w: `the ${labelA} circle outside the overlap` },
+        { d: `like ${labelB} {{constraint:only}}`, v: b, w: `the ${labelB} circle outside the overlap` },
+        { d: `like {{constraint:both}}`, v: ab, w: 'the overlap' },
+        { d: `like {{constraint:neither}}`, v: out, w: 'outside both circles' },
+        { d: `like ${labelA} (in total)`, v: a + ab, w: `both parts of the ${labelA} circle: $${a} + ${ab}$` },
+        { d: `like ${labelB} (in total)`, v: b + ab, w: `both parts of the ${labelB} circle: $${b} + ${ab}$` },
+    ]);
+    const clue = rc(rng, [
+        `The Venn diagram shows the results of a survey of $${total}$ people. How many people ${pick.d}?`,
+        `$${total}$ people were asked whether they like ${labelA} and ${labelB}. Use the Venn diagram to find how many people ${pick.d}.`,
+        `The Venn diagram sorts $${total}$ people by whether they like ${labelA} and ${labelB}. How many of them ${pick.d}?`,
+    ]);
+    return { clue, answer: String(pick.v), answerDisplay: `$${pick.v}$`,
+        worked: `Read ${pick.w}: $${pick.v}$ people`, diagram: full };
+}
+
+// One region is missing: the four regions add to the total.
+function _vennMissing(rng, labelA, labelB, total, full) {
+    const key = rc(rng, ['a', 'ab', 'b', 'out']);
+    const missing = full.regions[key];
+    const regions = { ...full.regions, [key]: '?' };
+    const others = ['a', 'ab', 'b', 'out'].filter(k => k !== key).map(k => full.regions[k]);
+    const diagram = { ...full, regions };
+    const lead = rc(rng, [
+        `The Venn diagram shows the results of a survey of $${total}$ people about ${labelA} and ${labelB}, but one number is missing.`,
+        `$${total}$ people were asked whether they like ${labelA} and ${labelB}. One region of the Venn diagram is marked with a question mark.`,
+    ]);
+    const work = `$${total} - ${others.join(' - ')} = ${missing}$`;
+    if (rng() < 0.6) {
+        const ask = rc(rng, ['Find the missing number.', 'How many people belong in the region marked with a question mark?']);
+        return { clue: `${lead} ${ask}`, answer: String(missing), answerDisplay: `$${missing}$`,
+            worked: `The four regions add to $${total}$: ${work}`, diagram };
+    }
+    const s = simplify(missing, total);
+    return { clue: `${lead} Find the probability that a person chosen at random is in the region marked with a question mark.`,
+        answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+        worked: `Missing region: ${work}; $P = \\frac{${missing}}{${total}} = \\frac{${s.n}}{${s.d}}$`, diagram };
 }

@@ -497,6 +497,32 @@ test('Probability conditional: both P(A|B) and P(B|A); "given that" wording at e
                 }
                 assertFrac(q, nAB, nA, L);
                 hardKinds.add('dice');
+            } else if (/How many \w+ /.test(c)) {
+                // reverse: n(given) × P = n(both), one of the two counts missing
+                const m = c.match(/, \$(\d+)\$ ([^.]+)\. Given that [^,]+, the probability that they [^$]+ is \$\\frac\{(\d+)\}\{(\d+)\}\$\. How many \w+ ([^?]+)\?/);
+                assert.ok(m, L);
+                const [n, p, d] = [+m[1], +m[3], +m[4]];
+                const askBoth = /both|and sing/.test(m[5]);
+                assert.equal(/both|and sing/.test(m[2]), !askBoth, `${L}: the count given and the count asked differ`);
+                assert.equal(Number(q.answer), askBoth ? n * p / d : n * d / p, L);
+                assert.ok(Number.isInteger(Number(q.answer)), L);
+                hardKinds.add(askBoth ? 'missing-both' : 'missing-given');
+            } else if (/\{\{constraint:and\}\}|\*and\*|P\(A \\cap B\)\$\.$/.test(c)) {
+                // two steps: P(A ∩ B) = P(A) × P(B | A)
+                const f = [...c.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].map(x => [+x[1], +x[2]]);
+                assert.equal(f.length, 2, L);
+                assertFrac(q, f[0][0] * f[1][0], f[0][1] * f[1][1], L);
+                hardKinds.add('and-rule');
+            } else if (/find the probability that (?:they|it) (?:own a phone|was made by machine A|took the ridge track)\./.test(c)) {
+                // reverse direction: (share of group A) / (share of A + share of the rest)
+                const m = c.match(/\$(\d+)\$ [^$]*?\$(\d+)\$/);
+                const f = [...c.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].map(x => [+x[1], +x[2]]);
+                assert.ok(m && f.length === 2, L);
+                const [T, nA] = [+m[1], +m[2]], nN = T - nA;
+                const xA = nA * f[0][0] / f[0][1], xN = nN * f[1][0] / f[1][1];
+                assert.ok(Number.isInteger(xA) && Number.isInteger(xN), `${L}: whole counts`);
+                assertFrac(q, xA, xA + xN, L);
+                hardKinds.add('reverse-tree');
             } else {
                 const m = c.match(/P\(A\) = ([\d.]+)\$, \$P\(B\) = ([\d.]+)\$ and \$P\(A \\cap B\) = ([\d.]+)\$\. Given that \$(\w)\$ has occurred, find the probability that \$(\w)\$ also occurs\./);
                 assert.ok(m, L);
@@ -510,7 +536,7 @@ test('Probability conditional: both P(A|B) and P(B|A); "given that" wording at e
     }
     assert.deepEqual([...dirs.Easy].sort(), ['A|B', 'B|A']);
     assert.deepEqual([...dirs.Medium].sort(), ['A|B', 'B|A']);
-    assert.ok(hardKinds.has('P(B|A)') && hardKinds.has('P(A|B)') && hardKinds.size >= 4, `Hard kinds: ${[...hardKinds]}`);
+    assert.ok(hardKinds.has('P(B|A)') && hardKinds.has('P(A|B)') && hardKinds.size >= 8, `Hard kinds: ${[...hardKinds]}`);
 });
 
 // Exam-style Venn (generators/exam/probability.js) draws '?' regions: derive them from the set sizes
@@ -605,7 +631,34 @@ test('Probability venn: Easy reads a region, Medium union/complement, Hard condi
             if (exam) {
                 regions = examRegions(d);
             } else if (d.essential) {
-                regions = d.regions; labels = d.labels.map(x => x.toLowerCase());
+                regions = { ...d.regions }; labels = d.labels.map(x => x.toLowerCase());
+                // Easy "missing region": one '?' region, filled from the total
+                const gap = Object.keys(regions).filter(k => regions[k] === '?');
+                if (gap.length) {
+                    assert.equal(diff, 'Easy', `${L}: missing region is Easy`);
+                    regions[gap[0]] = d.total - Object.values(regions).filter(v => v !== '?').reduce((t, v) => t + v, 0);
+                    assert.match(c, /missing number|question mark/, L);
+                    if (/missing number|How many people belong/.test(c)) assert.equal(q.answer, String(regions[gap[0]]), L);
+                    else assertFrac(q, regions[gap[0]], d.total, L);
+                    assert.ok(Object.values(regions).every(v => v > 0), `${L}: all regions non-empty`);
+                    seen[diff].add('read');
+                    continue;
+                }
+                // Easy counts: "how many people like …" read straight off the diagram
+                if (/[Hh]ow many (?:people|of them) like/.test(c)) {
+                    assert.equal(diff, 'Easy', `${L}: counting is Easy`);
+                    const [la, lb] = labels, { a, ab, b, out } = regions;
+                    const v = new RegExp(`like ${la} \\*only\\*`).test(c) ? a
+                        : new RegExp(`like ${lb} \\*only\\*`).test(c) ? b
+                        : /like \*both\*/.test(c) ? ab
+                        : /like \*neither\*/.test(c) ? out
+                        : new RegExp(`like ${la} \\(in total\\)`).test(c) ? a + ab
+                        : new RegExp(`like ${lb} \\(in total\\)`).test(c) ? b + ab : null;
+                    assert.ok(v != null, `${L}: unrecognised count`);
+                    assert.equal(q.answer, String(v), L);
+                    seen[diff].add('read');
+                    continue;
+                }
             } else {
                 // Medium text-only form: rebuild the regions from the counts in the clue
                 const m = c.match(/survey of \$(\d+)\$ people, \$(\d+)\$ like (\w+), \$(\d+)\$ like (\w+), and \$(\d+)\$ like both/);
