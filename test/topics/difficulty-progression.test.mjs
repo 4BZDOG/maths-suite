@@ -631,7 +631,34 @@ test('Probability venn: Easy reads a region, Medium union/complement, Hard condi
             if (exam) {
                 regions = examRegions(d);
             } else if (d.essential) {
-                regions = d.regions; labels = d.labels.map(x => x.toLowerCase());
+                regions = { ...d.regions }; labels = d.labels.map(x => x.toLowerCase());
+                // Easy "missing region": one '?' region, filled from the total
+                const gap = Object.keys(regions).filter(k => regions[k] === '?');
+                if (gap.length) {
+                    assert.equal(diff, 'Easy', `${L}: missing region is Easy`);
+                    regions[gap[0]] = d.total - Object.values(regions).filter(v => v !== '?').reduce((t, v) => t + v, 0);
+                    assert.match(c, /missing number|question mark/, L);
+                    if (/missing number|How many people belong/.test(c)) assert.equal(q.answer, String(regions[gap[0]]), L);
+                    else assertFrac(q, regions[gap[0]], d.total, L);
+                    assert.ok(Object.values(regions).every(v => v > 0), `${L}: all regions non-empty`);
+                    seen[diff].add('read');
+                    continue;
+                }
+                // Easy counts: "how many people like …" read straight off the diagram
+                if (/[Hh]ow many (?:people|of them) like/.test(c)) {
+                    assert.equal(diff, 'Easy', `${L}: counting is Easy`);
+                    const [la, lb] = labels, { a, ab, b, out } = regions;
+                    const v = new RegExp(`like ${la} \\*only\\*`).test(c) ? a
+                        : new RegExp(`like ${lb} \\*only\\*`).test(c) ? b
+                        : /like \*both\*/.test(c) ? ab
+                        : /like \*neither\*/.test(c) ? out
+                        : new RegExp(`like ${la} \\(in total\\)`).test(c) ? a + ab
+                        : new RegExp(`like ${lb} \\(in total\\)`).test(c) ? b + ab : null;
+                    assert.ok(v != null, `${L}: unrecognised count`);
+                    assert.equal(q.answer, String(v), L);
+                    seen[diff].add('read');
+                    continue;
+                }
             } else {
                 // Medium text-only form: rebuild the regions from the counts in the clue
                 const m = c.match(/survey of \$(\d+)\$ people, \$(\d+)\$ like (\w+), \$(\d+)\$ like (\w+), and \$(\d+)\$ like both/);

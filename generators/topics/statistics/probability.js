@@ -113,6 +113,9 @@ function genProbabilityOnce(rng, diff, allowedOps) {
         const partial = { type: 'venn', labels: [cap(labelA), cap(labelB)], total, sets: { a: nA, b: nB }, regions: { a: '?', ab: both, b: '?', out: '?' } };
         const survey = `The Venn diagram shows the results of a survey of $${total}$ people.`;
         if (diff === 'Easy') {
+            const easyKind = rng();
+            if (easyKind >= 0.7) return _vennMissing(rng, labelA, labelB, total, full);
+            if (easyKind >= 0.4) return _vennCount(rng, labelA, labelB, total, full);
             // read the count straight off the diagram
             const asks = [
                 { d: `likes ${labelA} {{constraint:only}}`, v: onlyA }, { d: `likes ${labelB} {{constraint:only}}`, v: onlyB },
@@ -790,4 +793,49 @@ function _condTreeReverse(rng) {
     ]);
     return { clue, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
         worked: `First group: $${_tex(f1)} \\times ${nA} = ${xA}$; the rest: $${_tex(f2)} \\times ${nN} = ${xN}$; $P = \\frac{${xA}}{${xA} + ${xN}} = \\frac{${s.n}}{${s.d}}$` };
+}
+
+// ---- Easy Venn diagrams: further kinds ----------------------------------------
+
+// Read a count (not a probability) straight off the diagram.
+function _vennCount(rng, labelA, labelB, total, full) {
+    const { a, ab, b, out } = full.regions;
+    const pick = rc(rng, [
+        { d: `like ${labelA} {{constraint:only}}`, v: a, w: `the ${labelA} circle outside the overlap` },
+        { d: `like ${labelB} {{constraint:only}}`, v: b, w: `the ${labelB} circle outside the overlap` },
+        { d: `like {{constraint:both}}`, v: ab, w: 'the overlap' },
+        { d: `like {{constraint:neither}}`, v: out, w: 'outside both circles' },
+        { d: `like ${labelA} (in total)`, v: a + ab, w: `both parts of the ${labelA} circle: $${a} + ${ab}$` },
+        { d: `like ${labelB} (in total)`, v: b + ab, w: `both parts of the ${labelB} circle: $${b} + ${ab}$` },
+    ]);
+    const clue = rc(rng, [
+        `The Venn diagram shows the results of a survey of $${total}$ people. How many people ${pick.d}?`,
+        `$${total}$ people were asked whether they like ${labelA} and ${labelB}. Use the Venn diagram to find how many people ${pick.d}.`,
+        `The Venn diagram sorts $${total}$ people by whether they like ${labelA} and ${labelB}. How many of them ${pick.d}?`,
+    ]);
+    return { clue, answer: String(pick.v), answerDisplay: `$${pick.v}$`,
+        worked: `Read ${pick.w}: $${pick.v}$ people`, diagram: full };
+}
+
+// One region is missing: the four regions add to the total.
+function _vennMissing(rng, labelA, labelB, total, full) {
+    const key = rc(rng, ['a', 'ab', 'b', 'out']);
+    const missing = full.regions[key];
+    const regions = { ...full.regions, [key]: '?' };
+    const others = ['a', 'ab', 'b', 'out'].filter(k => k !== key).map(k => full.regions[k]);
+    const diagram = { ...full, regions };
+    const lead = rc(rng, [
+        `The Venn diagram shows the results of a survey of $${total}$ people about ${labelA} and ${labelB}, but one number is missing.`,
+        `$${total}$ people were asked whether they like ${labelA} and ${labelB}. One region of the Venn diagram is marked with a question mark.`,
+    ]);
+    const work = `$${total} - ${others.join(' - ')} = ${missing}$`;
+    if (rng() < 0.6) {
+        const ask = rc(rng, ['Find the missing number.', 'How many people belong in the region marked with a question mark?']);
+        return { clue: `${lead} ${ask}`, answer: String(missing), answerDisplay: `$${missing}$`,
+            worked: `The four regions add to $${total}$: ${work}`, diagram };
+    }
+    const s = simplify(missing, total);
+    return { clue: `${lead} Find the probability that a person chosen at random is in the region marked with a question mark.`,
+        answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+        worked: `Missing region: ${work}; $P = \\frac{${missing}}{${total}} = \\frac{${s.n}}{${s.d}}$`, diagram };
 }
