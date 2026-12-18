@@ -9,7 +9,7 @@
 import { fixedHU, money, pickName, rc, ri, round } from '../../genUtils.js';
 import { _algExpr, _algTerm } from '../../shared/algebra.js';
 import { EASY_TRIPLES, _geoUnit } from '../../shared/measurement.js';
-import { _filterTypes, _pickType } from '../../shared/opPicker.js';
+import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 import { RETRY, retry } from '../../shared/retry.js';
 
 export function genGeometry(rng, diff, allowedOps, opts = {}) {
@@ -21,7 +21,7 @@ export function genGeometry(rng, diff, allowedOps, opts = {}) {
     const s4Active  = ['area-perimeter', 'pythagoras', 'angles', 'circles'].filter(k => allowedOps.includes(k));
     const extPool   = [...s5Active, ...extActive];
     if (extPool.length > 0 && (!s4Active.length || rng() < 0.4)) {
-        return _genGeometryS5Op(rng, diff, rc(rng, extPool));
+        return _genGeometryS5Op(rng, diff, pickOp(rng, extPool));
     }
     return _genGeometryCore(rng, diff, allowedOps, opts);
 }

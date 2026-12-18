@@ -7,6 +7,7 @@
 
 import { gcd, money, pickName, rc, rcFresh, ri, round, simplify } from '../../genUtils.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ── Ratio-sharing draws ──────────────────────────────────────────────────────
 // Every (total, parts…) that divides evenly, in simplest form and not equal
@@ -102,7 +103,7 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
     const OPS = ['simplify', 'unit-ratio', 'divide-ratio', 'equivalent', 'unit-rate', 'speed'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
 
     if (op === 'unit-ratio') {
         // A ratio whose two quantities are in DIFFERENT units of the same kind:

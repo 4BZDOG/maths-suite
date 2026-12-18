@@ -5,6 +5,7 @@
 // =============================================================
 
 import { rc, ri } from '../../genUtils.js';
+import { pickOp } from '../../shared/opPicker.js';
 
 // ============================================================
 // ALGEBRAIC INDICES — index laws applied to variable bases
@@ -17,7 +18,7 @@ export function genAlgebraicIndices(rng, diff, allowedOps) {
                  'alg-coefficients', 'alg-zero', 'alg-fraction', 'alg-negative'];
     const pool = ALL.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
-    const op = rc(rng, pool);
+    const op = pickOp(rng, pool);
     const VARS = ['a', 'b', 'd', 'k', 'm', 'n', 'p', 'x', 'y'];
     const v = rc(rng, VARS);
     const simp = rc(rng, ['Simplify:', 'Simplify the expression:', 'Simplify:']);
