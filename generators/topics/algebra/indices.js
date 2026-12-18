@@ -755,18 +755,18 @@ export function genIndices(rng, diff, allowedOps) {
         let evidence = '';
         if (d === 3 || d === 9) evidence = ` (digit sum $= ${digitSum}$)`;
         const phDiv = rc(rng, [
-            `Is $${n}$ divisible by $${d}$? Use a divisibility test (answer Yes or No).`,
-            `Using a divisibility test, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
-            `Without dividing, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
-            `Without a calculator, is $${n}$ divisible by $${d}$? Answer Yes or No.`,
-            `Use a divisibility test: is $${n}$ divisible by $${d}$? Answer Yes or No.`,
-            `Check with a divisibility test whether $${n}$ is a multiple of $${d}$. Answer Yes or No.`,
-            `Is $${n}$ exactly divisible by $${d}$? Use a divisibility test and answer Yes or No.`,
-            `Is $${n}$ a multiple of $${d}$? Use a divisibility rule to answer Yes or No.`,
-            `Decide whether $${n}$ is divisible by $${d}$, using a divisibility test. Answer Yes or No.`,
-            `Is $${n}$ a multiple of $${d}$ with no remainder? Use a divisibility rule and answer Yes or No.`,
-            `Is $${n}$ a whole-number multiple of $${d}$? Answer Yes or No.`,
-            `Can $${n}$ be divided by $${d}$ with no remainder? Answer Yes or No.`,
+            `Is $${n}$ divisible by $${d}$? Use a divisibility test. Answer yes or no.`,
+            `Using a divisibility test, is $${n}$ divisible by $${d}$? Answer yes or no.`,
+            `Without dividing, is $${n}$ divisible by $${d}$? Answer yes or no.`,
+            `Without a calculator, is $${n}$ divisible by $${d}$? Answer yes or no.`,
+            `Use a divisibility test: is $${n}$ divisible by $${d}$? Answer yes or no.`,
+            `Check with a divisibility test whether $${n}$ is a multiple of $${d}$. Answer yes or no.`,
+            `Is $${n}$ exactly divisible by $${d}$? Use a divisibility test and answer yes or no.`,
+            `Is $${n}$ a multiple of $${d}$? Use a divisibility rule to answer yes or no.`,
+            `Decide whether $${n}$ is divisible by $${d}$, using a divisibility test. Answer yes or no.`,
+            `Is $${n}$ a multiple of $${d}$ with no remainder? Use a divisibility rule and answer yes or no.`,
+            `Is $${n}$ a whole-number multiple of $${d}$? Answer yes or no.`,
+            `Can $${n}$ be divided by $${d}$ with no remainder? Answer yes or no.`,
         ]);
         return {
             clue: phDiv,

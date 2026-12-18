@@ -613,8 +613,8 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
     const u = _geoUnit(Math.max(rW, rH));
     const ph = rc(rng, [
         `A shape is made of a $${rW}$ ${u} × $${rH}$ ${u} rectangle with a triangle (base $${rW}$ ${u}, height $${tH}$ ${u}) on top. Find the total area.`,
-        `Find the {{concept:area}} of a composite figure: a $${rW}$ × $${rH}$ ${u} rectangle plus a triangle with base $${rW}$ ${u} and height $${tH}$ ${u}.`,
-        `Calculate the total {{concept:area}}: rectangle $${rW}$ × $${rH}$ ${u}, triangle base $${rW}$ ${u} height $${tH}$ ${u}.`,
+        `Find the {{concept:area}} of a composite figure: a $${rW}$ ${u} × $${rH}$ ${u} rectangle plus a triangle with base $${rW}$ ${u} and height $${tH}$ ${u}.`,
+        `Calculate the total {{concept:area}} of a $${rW}$ ${u} × $${rH}$ ${u} rectangle joined to a triangle with base $${rW}$ ${u} and height $${tH}$ ${u}.`,
     ]);
     return { clue: ph, answer: String(area), answerDisplay: `${area} ${u}²`, worked: `$A = ${rW} \\times ${rH} + \\frac{1}{2} \\times ${rW} \\times ${tH} = ${rW * rH} + ${(rW * tH) / 2} = ${area}$ ${u}²` };
 }

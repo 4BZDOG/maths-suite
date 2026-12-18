@@ -93,7 +93,7 @@ function verifyExponential(q, diff) {
             const want = String(Math.pow(b, xs[idx]));
             return q.answer === want ? null : `expected ${want}`;
         }
-        if (/Answer yes or no/.test(c)) {
+        if (/Answer (\{\{constraint:)?yes or no/.test(c)) {
             const b = Number(c.match(/y = (\d+)\^x/)[1]);
             const [x, y] = c.match(/\((\d+), (\d+)\)/).slice(1).map(Number);
             const want = Math.pow(b, x) === y ? 'Yes' : 'No';

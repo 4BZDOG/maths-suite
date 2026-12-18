@@ -384,15 +384,34 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
         }
     };
 
+    // Every piece in drawing order: atomic maths runs and prose tokens (words and spaces).
+    // A segment may interleave prose with atomic math runs (\x03…\x04).
+    const pieces = [];
     for (const seg of segs) {
-        applyStyle(seg);
-        // A segment may interleave prose with atomic math runs (\x03…\x04).
         const parts = seg.t.split(/(\x03[^\x04]*\x04)/);
         for (const part of parts) {
             if (!part) continue;
-            if (part.charCodeAt(0) === 3) drawUnit(part.slice(1, -1), seg);
-            else                          drawWrapped(part.replace(/[\x03\x04]/g, ''), seg);
+            if (part.charCodeAt(0) === 3) pieces.push({ unit: true, t: part.slice(1, -1), seg });
+            else for (const tok of wrapTokens(part.replace(/[\x03\x04]/g, ''))) pieces.push({ unit: false, t: tok, seg });
         }
+    }
+    const isSpace = (pc) => !pc.unit && pc.t.trim() === '';
+    for (let i = 0; i < pieces.length; i++) {
+        const pc = pieces[i];
+        applyStyle(pc.seg);
+        // A word is every piece between two spaces: "$x$-coordinate" or "$4.5$." is one word,
+        // so a line never breaks between the maths and the text joined to it.
+        if (!isSpace(pc) && (i === 0 || isSpace(pieces[i - 1])) && curX > x) {
+            let w = 0;
+            for (let j = i; j < pieces.length && !isSpace(pieces[j]); j++) {
+                applyStyle(pieces[j].seg);
+                w += measureSup(doc, pieces[j].t, fontSizePt);
+            }
+            applyStyle(pc.seg);
+            if (curX + w > x + maxW + 0.5 && w <= maxW + 0.5) { curY += lineH; curX = x; applyStyle(pc.seg); }
+        }
+        if (pc.unit) drawUnit(pc.t, pc.seg);
+        else         drawWrapped(pc.t, pc.seg);
     }
     return curY;
 }

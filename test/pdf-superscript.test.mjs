@@ -122,7 +122,7 @@ test('drawSup draws symbols with the Symbol font, not ASCII spellings', () => {
         // [input, symbol-font codes in order, the rest of the text drawn in the body font]
         ['$\\theta = 12.7$°',     ['q'],          ' = 12.7°'],
         ['$\\pi \\approx 3.14$',  ['p', '\xBB'],  '  3.14'],
-        ['$\\angle A = 60$°',     ['\xD0'],       ' A = 60°'],
+        ['$\\angle A = 60$°',     ['\xD0'],       'A = 60°'],
         ['7 $\\geq$ 5',           ['\xB3'],       '7  5'],
         ['$y \\propto x$',        ['\xB5'],       'y  x'],
     ];

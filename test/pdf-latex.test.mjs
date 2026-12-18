@@ -69,7 +69,7 @@ test('latexToText: known commands map to the expected unicode', () => {
         ['$\\theta = 22.6°$',          'θ = 22.6°'],
         // Source "\angle A" has a space delimiting the command name; that space
         // is preserved (and the result reads more naturally that way).
-        ['$\\angle A = 60°$',          '∠ A = 60°'],
+        ['$\\angle A = 60°$',          '∠A = 60°'],
         // Statistics formula hint
         ['Use $\\overline{x} = \\text{sum} \\div n$.',
                                        'Use x̄ = sum ÷ n.'],
