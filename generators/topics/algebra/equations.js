@@ -977,7 +977,7 @@ export function genEquations(rng, diff, allowedOps) {
         if (d === 0) return null; // avoid a "+ 0" RHS constant
         return { clue: `${sv}\n$${a}${v} + ${b} = ${c}${v} ${pm(d)}$`, answer: String(ans),
             answerDisplay: `$${v} = ${ans}$`,
-            worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$, so $${v} = ${d - b} \\div ${a - c} = ${ans}$` };
+            worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$${a - c === 1 ? '' : `, so $${v} = ${d - b} \\div ${a - c} = ${ans}$`}` };
     }
 
     // -------- brackets:  a(x + b) = c  (Hard adds both sides) --------

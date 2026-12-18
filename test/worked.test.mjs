@@ -162,3 +162,26 @@ test('preview: more steps than lines close up in the same space', () => {
     renderProblemSet(box, [q], { previewWorked: true }, 'Easy', 1);
     assert.match(box.innerHTML, /problem-working-closed" style="--worked-lines:1;--worked-rows:3"/);
 });
+
+// ---- worked steps a teacher would write -----------------------
+test('worked steps: no divide-by-1 step, both amounts compared, expansion shown', async () => {
+    const { generateMathsQuestions } = await import('../generators/mathsQuestionGen.js');
+    const qs = (topic, op, difficulty) => {
+        const out = [];
+        for (let seed = 1; seed <= 40; seed++) {
+            out.push(...generateMathsQuestions({ subTopics: [topic], subOpsFilter: { [topic]: [op] },
+                difficulty, count: 6, seed, stage: 'Stage 5', includePath: true }));
+        }
+        return out;
+    };
+    for (const q of qs('Algebra', 'solve', 'Hard')) {
+        assert.ok(!/\\div 1 =/.test(q.worked), `divides by 1: ${q.worked}`);
+    }
+    const cmp = qs('Percentages', 'find-pct', 'Hard').filter(q => /larger|greater/.test(q.clue));
+    assert.ok(cmp.length > 0, 'no comparison questions generated');
+    for (const q of cmp) {
+        assert.equal((q.worked.match(/\\frac/g) || []).length, 2, `one amount only: ${q.worked}`);
+    }
+    const exp = qs('Algebra', 'expand-simplify', 'Hard');
+    assert.ok(exp.some(q => /collect like terms/.test(q.worked)), 'expansion step missing');
+});

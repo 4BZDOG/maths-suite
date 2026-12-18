@@ -88,7 +88,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
             const ans = ri(rng, 1, 10);
             const a = ri(rng, 3, 7), c = ri(rng, 1, a - 1), b = ri(rng, 2, 20);
             const d = (a - c) * ans + b;
-            return { clue: `${solveVerb}\n$${a}${v} + ${b} = ${c}${v} + ${d}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$. $${v} = ${d - b} \\div ${a - c} = ${ans}$` };
+            return { clue: `${solveVerb}\n$${a}${v} + ${b} = ${c}${v} + ${d}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$${a - c === 1 ? '' : `. $${v} = ${d - b} \\div ${a - c} = ${ans}$`}` };
         }
         if (type === 3) {
             // word-problem solve (linear)
@@ -122,7 +122,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         const db = a * ab + (a - c) * ans;
         // A zero constant on the right is left out ("2m", not "2m + 0").
         const rhs = `${c}${v}${db === 0 ? '' : ` + ${db}`}`;
-        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${rhs}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${rhs}$. $${a - c}${v} = ${db === 0 ? `-${a * ab}` : `${db} - ${a * ab} = ${db - a * ab}`}$. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$` };
+        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${rhs}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${rhs}$. $${a - c}${v} = ${db === 0 ? `-${a * ab}` : `${db} - ${a * ab} = ${db - a * ab}`}$${a - c === 1 ? '' : `. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$`}` };
     }
     if (type === 1) {
         // bracket equation: a(v + b) = c
@@ -804,6 +804,16 @@ function _algWorked(lhs, terms) {
     return `$${lhs} = ${_polyLatex(_combineTerms(terms))}$`;
 }
 
+// Expand, then collect: shows the multiplied-out brackets before the like terms
+// are gathered, so the worked answer has the step a student actually writes.
+function _expandWorked(lhs, terms) {
+    const expanded = _polyLatex(terms);
+    const collected = _polyLatex(_combineTerms(terms));
+    return expanded === collected
+        ? `$${lhs} = ${collected}$`
+        : `$${lhs} = ${expanded}$, then collect like terms: $${collected}$`;
+}
+
 // ---- 1. Adding & subtracting like terms --------------------
 function _genLikeTerms(rng, diff) {
     const v = rc(rng, _ALG_VARS);
@@ -870,7 +880,7 @@ function _genExpandSimplify(rng, diff) {
         const s1 = rng() < 0.5 ? 1 : -1, s2 = rng() < 0.5 ? 1 : -1;
         const clue = `${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s1 * b, v: '' }])}) ${s2 > 0 ? '+' : '-'} ${c}`;
         const t = [{ c: a, v: 'x' }, { c: a * s1 * b, v: '' }, { c: s2 * c, v: '' }];
-        return _mkAlg(clue, 'Expand and simplify', t, _algWorked(clue, t));
+        return _mkAlg(clue, 'Expand and simplify', t, _expandWorked(clue, t));
     }
     // Hard: a(x ± b) - c(x ± d) → collect like terms. The second bracket is always
     // subtracted, so the student carries the minus through it ("+ c(x ± d)" is a Medium step).
@@ -882,7 +892,7 @@ function _genExpandSimplify(rng, diff) {
     const clue = `${left} ${sBracket > 0 ? '+' : '-'} ${right}`;
     const terms = [{ c: a, v: 'x' }, { c: a * s1 * b, v: '' },
         { c: sBracket * c, v: 'x' }, { c: sBracket * c * s2 * d, v: '' }];
-    return _mkAlg(clue, 'Expand and simplify', terms, _algWorked(clue, terms));
+    return _mkAlg(clue, 'Expand and simplify', terms, _expandWorked(clue, terms));
 }
 
 // ---- 3. Factorise using the highest common factor ----------

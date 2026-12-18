@@ -60,7 +60,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
                 `A student scored $${a}$ out of $${b}$. What percentage is this?`,
                 `In a test, $${a}$ of $${b}$ questions were correct. What percentage is that?`,
             ]);
-            const worked = `$\\frac{${a}}{${b}} \\times 100 = ${pct}$`;
+            const worked = `$\\frac{${a}}{${b}} \\times 100 = ${pct}\\%$`;
             return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked };
         }
         if (typeE === 0) {
@@ -115,8 +115,8 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             const up = rng() < 0.5;
             const newC = up ? oldC + changeC : oldC - changeC;
             const worked = up
-                ? `$\\frac{${newC} - ${oldC}}{${oldC}} \\times 100 = ${pctC}$`
-                : `$\\frac{${oldC} - ${newC}}{${oldC}} \\times 100 = ${pctC}$`;
+                ? `$\\frac{${newC} - ${oldC}}{${oldC}} \\times 100 = ${pctC}\\%$`
+                : `$\\frac{${oldC} - ${newC}}{${oldC}} \\times 100 = ${pctC}\\%$`;
             const phC = up
                 ? rc(rng, [
                     `A price rose from $\\$${oldC}$ to $\\$${newC}$. Find the percentage increase.`,
@@ -150,7 +150,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
                 `Increase the price of $\\$${wholeUp}$ by $${pctUp}\\%$. What is the new price?`,
             ]);
             const incAmt = Math.round(wholeUp * pctUp / 100);
-            return { clue: phUp, answer: String(incAns), answerDisplay: `$${money(incAns)}`, worked: `$${wholeUp} + ${incAmt} = ${incAns}$` };
+            return { clue: phUp, answer: String(incAns), answerDisplay: `$${money(incAns)}`, worked: `$${pctUp}\\%$ of $${wholeUp} = ${incAmt}$, so $${wholeUp} + ${incAmt} = ${incAns}$` };
         }
         const pctD = rc(rng, [10, 20, 25, 50]);
         const denomD = { 10: 10, 20: 5, 25: 4, 50: 2 };
@@ -165,7 +165,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             `Reduce $\\$${wholeD}$ by $${pctD}\\%$. What is the sale price?`,
         ]);
         const discAmtE = Math.round(wholeD * pctD / 100);
-        return { clue: phD, answer: String(saleAns), answerDisplay: `$${money(saleAns)}`, worked: `$${wholeD} - ${discAmtE} = ${saleAns}$` };
+        return { clue: phD, answer: String(saleAns), answerDisplay: `$${money(saleAns)}`, worked: `$${pctD}\\%$ of $${wholeD} = ${discAmtE}$, so $${wholeD} - ${discAmtE} = ${saleAns}$` };
     }
     if (diff === 'Medium') {
         const type = _pickType(rng, filtered);
@@ -298,14 +298,16 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             const p2 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w2 = rc(rng, [200, 400, 600, 800, 1000]);
             const v1 = (p1 * w1) / 100, v2 = (p2 * w2) / 100;
             if (v1 === v2) return RETRY;
-            const [pG, wG, vG] = v1 > v2 ? [p1, w1, v1] : [p2, w2, v2];
+            // Work out both amounts, smaller first, so the worked answer ends on the larger one.
+            const [[pS, wS, vS], [pG, wG, vG]] = v1 > v2
+                ? [[p2, w2, v2], [p1, w1, v1]] : [[p1, w1, v1], [p2, w2, v2]];
             const clue = rc(rng, [
                 `Which is greater: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the greater amount.`,
                 `Find the larger amount, $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$.`,
                 `Which amount is larger: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$? Give the larger amount.`,
                 `Give the greater of these two amounts: $${p1}\\%$ of $${w1}$ or $${p2}\\%$ of $${w2}$.`,
             ]);
-            return { clue, answer: String(vG), worked: `$\\frac{${pG}}{100} \\times ${wG} = ${vG}$` };
+            return { clue, answer: String(vG), worked: `$\\frac{${pS}}{100} \\times ${wS} = ${vS}$, which is less than $\\frac{${pG}}{100} \\times ${wG} = ${vG}$` };
         }
         if (k < 0.75) {
             const p = rc(rng, [20, 30, 40, 60, 70, 80]), w = rc(rng, [200, 300, 350, 400, 500, 600]);
