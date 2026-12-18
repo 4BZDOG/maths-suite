@@ -162,9 +162,10 @@ const VERIFY = {
     'Decimals/place-value': (q) => {
         if (q.clue.includes('(A)')) return checkMC(q, /smallest/.test(q.clue) ? 'smallest' : 'largest');
         if (/^(Write from|Order these decimals from)/.test(q.clue)) return checkOrder(q);
-        const unit = q.clue.match(/Write \$(\d+)\$ (tenths|hundredths) (?:\{\{constraint:)?as a decimal/);
+        const unit = q.clue.match(/Write \$(\d+)\$ (tenths?|hundredths?) (?:\{\{constraint:)?as a decimal/);
         if (unit) {
-            const k = unit[2] === 'tenths' ? 10 : 100;
+            const k = unit[2].startsWith('tenth') ? 10 : 100;
+            assert.equal(unit[2].endsWith('s'), unit[1] !== '1', `singular for one: ${q.clue}`);
             assert.ok(near(Number(q.answer), Number(unit[1]) / k, 1e-12), `unit decimal: "${q.clue}"`);
             return;
         }
