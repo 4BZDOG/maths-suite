@@ -139,9 +139,14 @@ export function wrapMathsLines(doc, text, width) {
         else cur += ch;
     }
     if (cur) pieces.push(cur);
+    // A bracketed reason in words, e.g. "(opposite angles of a cyclic quad sum
+    // to 180°)", is prose, not maths: when it is wider than the line it wraps at
+    // its own spaces, so it cannot run past the column into the next one.
+    const words = pieces.flatMap(p => (p.includes(' ') && /[A-Za-z]{3}/.test(p) && doc.getTextWidth(p) > width)
+        ? p.split(' ') : [p]);
     const lines = [];
     let line = '';
-    for (const piece of pieces) {
+    for (const piece of words) {
         const next = line ? `${line} ${piece}` : piece;
         if (line && doc.getTextWidth(next) > width) { lines.push(line); line = piece; }
         else line = next;
