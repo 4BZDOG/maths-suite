@@ -9,7 +9,8 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
+import { workedSegments, packWorkedRows, workedRowsForLines, workedAnswerText, WORKED_INK } from '../core/worked.js';
+import { renderProblemSet } from '../renderers/problemSet.js';
 import { FEATURE, FEATURE_MIN_TIER, TIER } from '../payments/config.js';
 import { runExport } from './_pdfHarness.mjs';
 
@@ -133,4 +134,31 @@ test('PDF: the free plan leaves the worked copy out', () => {
     const none = runExport({ ...sc, opts: STUDENT });
     assert.equal(free.total, none.total);
     assert.ok(!free.pages.some(isWorkedPage));
+});
+
+// ── Preview ──────────────────────────────────────────────────────────────────
+
+test('preview rows: one step per line, soft steps join when lines run short', () => {
+    const segs = workedSegments('$2n = 10 - 4 = 6$, so $n = 3$');
+    assert.deepEqual(workedRowsForLines(segs, 2), ['$2n = 10 - 4 = 6$', 'so $n = 3$']);
+    assert.deepEqual(workedRowsForLines(segs, 1), ['$2n = 10 - 4 = 6$ so $n = 3$']);
+    const hard = workedSegments('$a = 1$. $b = 2$. $c = 3$');
+    assert.equal(workedRowsForLines(hard, 1).length, 3, 'hard steps stay apart; the caller closes them up');
+});
+
+test('preview: the worked view writes the steps on the lines and the answer on its line', () => {
+    const box = { innerHTML: '' };
+    const q = { clue: 'Solve: $2n + 4 = 10$', answer: '3', answerDisplay: '$n = 3$', difficulty: 'Medium', topic: 'Algebra', worked: '$2n = 10 - 4 = 6$, so $n = 3$' };
+    renderProblemSet(box, [q], { previewWorked: true }, 'Medium', 1);
+    assert.equal((box.innerHTML.match(/class="problem-worked-row/g) || []).length, 2);
+    assert.match(box.innerHTML, /problem-worked-answer[^>]*>\$n = 3\$/);
+    renderProblemSet(box, [q], {}, 'Medium', 1);
+    assert.doesNotMatch(box.innerHTML, /problem-worked/, 'no ink unless the view is on');
+});
+
+test('preview: more steps than lines close up in the same space', () => {
+    const box = { innerHTML: '' };
+    const q = { clue: 'Solve', answer: '14', difficulty: 'Easy', topic: 'Algebra', worked: '$7x + 15 = 113$. $7x = 98$. $x = 14$' };
+    renderProblemSet(box, [q], { previewWorked: true }, 'Easy', 1);
+    assert.match(box.innerHTML, /problem-working-closed" style="--worked-lines:1;--worked-rows:3"/);
 });

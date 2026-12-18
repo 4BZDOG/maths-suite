@@ -278,7 +278,10 @@ CSS custom properties used throughout:
    (8.5 → 7.5 → 6.5 pt) before an area gains rules, and gives a long answer a longer
    track before wrapping it. With no band page ticked it prints the whole worksheet
    alone. `createExportEnv({ workedAllowed })` overrides the plan check (tests run as
-   free); `test/worked.test.mjs` covers it.
+   free); `test/worked.test.mjs` covers it. The preview shows the same copy through
+   the toolbar's **Worked** quick toggle (`toggleQuickWorked()`, session only, Pro):
+   `renderProblemSet(…, { previewWorked: true })` writes the steps on the working
+   lines (`workedRowsForLines()`) and the answer on the answer line.
 7. Passes layout `{ x, y, w, h }` to each `drawXxx()` function
 
 ### Emoji in PDF
