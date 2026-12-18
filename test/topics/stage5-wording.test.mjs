@@ -44,7 +44,7 @@ test('Scientific notation: powers of ten are bracketed, mantissa keeps 3 s.f.', 
             assert.ok(a, `${twoSf ? '2' : '3'} s.f. mantissa: ${q.answer}`);
             assert.ok(Number(a[1]) >= 1 && Number(a[1]) < 10, `mantissa in [1,10): ${q.answer}`);
             const dp = twoSf ? '\\d\\.\\d' : '\\d\\.\\d{2}';
-            assert.match(q.answerDisplay, new RegExp(`^\\$${dp} \\\\times 10\\^\\{-?\\d+\\}\\$$`), q.answerDisplay);
+            assert.match(q.answerDisplay, new RegExp(`^\\$${dp} \\\\times 10\\^\\{-?\\d+\\}\\$( \\(.+\\))?$`), q.answerDisplay);
             assert.match(q.worked, new RegExp(`(\\\\Rightarrow|\\\\approx|=) ${dp} \\\\times 10\\^\\{-?\\d+\\}`), q.worked);
             checked++;
         }

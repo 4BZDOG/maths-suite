@@ -684,7 +684,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
                 `A student wrote $\\sqrt{${k * k * n}} = ${wrongVal}$. Find the correct answer in simplest surd form.`,
                 `Find the error in this working, then give the correct simplest surd: $\\sqrt{${k * k * n}} = ${wrongVal}$.`,
             ]);
-            return { clue: ph, answer: `${k}√${n}`, answerDisplay: `$${k}\\sqrt{${n}}$`,
+            return { clue: ph, answer: `${k}√${n}`, answerDisplay: `$${k}\\sqrt{${n}}$ (the square root of ${k * k} is ${k})`,
                 worked: `$\\sqrt{${k * k * n}} = \\sqrt{${k}^2 \\times ${n}} = ${k}\\sqrt{${n}}$; the student multiplied instead of taking the square root of $${k}^2$` };
         }
         // Difficulty scaling: Easy k=2-3, Medium k=2-5, Hard k=3-7

@@ -48,7 +48,7 @@ function _sciHard(rng) {
         return {
             clue: `${who} calculates $(${M1 / 10} \\times 10^{${e1}}) \\times (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${fixedHU(P, 2)} \\times 10^{${e}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
             answer: `${fixedHU(mant, 2)}e${e3}`,
-            answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e3}}$`,
+            answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e3}}$ (the first part must be under 10)`,
             worked: `Mantissa must lie in $[1, 10)$: $${fixedHU(P, 2)} \\times 10^{${e}} \\Rightarrow ${fixedHU(mant, 2)} \\times 10^{${e3}}$`,
         };
     }
@@ -61,7 +61,7 @@ function _sciHard(rng) {
         return {
             clue: `Sam calculates $(${M1 / 10} \\times 10^{${e1}}) \\div (${M2 / 10} \\times 10^{${e2}})$ and writes the answer as $${fixedHU(q, 3)} \\times 10^{${e1 - e2}}$. Explain the error, then write the correct answer in scientific notation to 3 significant figures.`,
             answer: `${fixedHU(mant, 2)}e${e}`,
-            answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e}}$`,
+            answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e}}$ (the first part must be at least 1)`,
             worked: `Mantissa must lie in $[1, 10)$: $${fixedHU(q, 3)} \\times 10^{${e1 - e2}} \\Rightarrow ${fixedHU(mant, 2)} \\times 10^{${e}}$`,
         };
     }
@@ -521,6 +521,7 @@ export function genRounding(rng, diff, allowedOps) {
             return {
                 clue: `Sam rounds $${n}$ to the nearest $1000$ and gets $${wrong}$. Explain his error, then give the correct answer.`,
                 answer: String(ans),
+                answerDisplay: `$${ans}$ (hundreds digit is ${dH0}, so round ${dH0 >= 5 ? 'up' : 'down'})`,
                 worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0}); Sam rounded the wrong way`,
             };
         }

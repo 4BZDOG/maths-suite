@@ -315,7 +315,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
                 `Sam works out $${p}\\%$ of $${w}$ as $${w / 10}$. Explain the mistake and give the correct value.`,
                 `Sam finds $${p}\\%$ of $${w}$ to be $${w / 10}$. Explain his error, then find the correct value.`,
             ]);
-            return { clue, answer: String(ans), worked: `Sam found $10\\%$ of $${w}$ instead: $\\frac{${p}}{100} \\times ${w} = ${ans}$` };
+            return { clue, answer: String(ans), answerDisplay: `$${ans}$ (Sam found 10%, not ${p}%)`, worked: `Sam found $10\\%$ of $${w}$ instead: $\\frac{${p}}{100} \\times ${w} = ${ans}$` };
         }
         const r = rc(rng, [0.5, 1.5, 2.5, 3.5, 7.5, 12.5]), P = rc(rng, [400, 600, 800, 1200, 2000]);
         const ansR = Math.round((r * P) / 100 * 100) / 100;

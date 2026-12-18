@@ -319,7 +319,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
                 `Sam gets $\\frac{${wrongTop}}{${wrongBottom}}$ for $${bigS} - ${smS}$. Explain his error and find the correct difference.`,
                 `Sam's working gives $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain what he did wrong, then give the right answer.`,
             ]);
-            return { clue, answer: ansH, worked: `Subtract over a common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
+            return { clue, answer: ansH, answerDisplay: `$${inlH}$ (he subtracted tops and bottoms)`, worked: `Subtract over a common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
         }
         const clue = rc(rng, [
             `Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`,
