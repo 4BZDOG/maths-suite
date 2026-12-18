@@ -309,7 +309,25 @@ const VERIFY = {
             assert.ok(near(Number(q.answer), (incl / 1.15) * r2, 0.005 + 1e-6), `NZD to AUD: "${q.clue}"`);
             return;
         }
-        const rate = Number(q.clue.match(/\$\\\$1\$ AUD \$= (?:\\\$)?([\d.]+)\$ [A-Z]{3}/)[1]);
+        const rates = [...q.clue.matchAll(/\$\\\$1\$ AUD \$= (?:\\\$)?([\d.]+)\$ [A-Z]{3}/g)].map(m => Number(m[1]));
+        const rate = rates[0];
+        if (/(?:the rest|what is left) back/.test(q.clue)) {
+            // Round trip: AUD out at the first rate, spend, the rest back at the second rate.
+            const amt = Number(q.clue.match(/changes \$\\\$(\d+)\$ AUD/)[1]);
+            const spent = Number(q.clue.match(/spend(?:s|ing) \$(?:\\\$)?([\d.]+)\$/)[1]);
+            assert.equal(rates.length, 2, `two rates: "${q.clue}"`);
+            assert.ok(rates[1] > rates[0], `the return rate gives less back: "${q.clue}"`);
+            assert.ok(near(Number(q.answer), (amt * rate - spent) / rates[1], 0.005 + 1e-9), `round trip: "${q.clue}"`);
+            return;
+        }
+        if (/overseas/.test(q.clue)) {
+            // Local AUD price against an overseas price converted at the rate.
+            const aud = Number(q.clue.match(/\$\\\$(\d+)\$ AUD/)[1]);
+            const f = Number(q.clue.match(/(?:and|or) \$(?:\\\$)?([\d.]+)\$ [A-Z]{3}/)[1]);
+            assert.ok(near(Number(q.answer), Math.abs(aud - f / rate), 0.005 + 1e-9), `price comparison: "${q.clue}"`);
+            assert.ok(Number(q.answer) >= 5, `a clear price gap: "${q.clue}"`);
+            return;
+        }
         if (/on sale/.test(q.clue)) {
             const P = Number(q.clue.match(/marked at \$\\\$(\d+)\$ AUD/)[1]);
             const d = Number(q.clue.match(/(\d+)\\%\$ off/)[1]);
@@ -334,6 +352,11 @@ const VERIFY = {
         if (/printer costs/.test(q.clue)) {
             // two GST-inclusive items: the GST in the total is (sum) ÷ 11
             assert.ok(near(Number(q.answer), (cash[0] + cash[1]) / 11, 1e-9), `GST pair: "${q.clue}"`);
+            return;
+        }
+        if (/of \$10\\%\$ GST|is \$10\\%\$ GST/.test(q.clue)) {
+            // the GST component is given: the inclusive price is 11 times it
+            assert.ok(near(Number(q.answer), 11 * cash[0], 1e-9), `GST component given: "${q.clue}"`);
             return;
         }
         if (/is reduced by/.test(q.clue)) {

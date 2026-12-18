@@ -137,6 +137,7 @@ function gst(clue) {
     const c = cashes(clue);
     if (/printer costs/.test(clue)) return (c[0] + c[1]) / 11;
     if (/reduced by/.test(clue)) return (c[0] - c[1]) / 1.1;
+    if (/of \$10\\%\$ GST|is \$10\\%\$ GST/.test(clue)) return 11 * c[0];
     return undefined;
 }
 
