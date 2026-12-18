@@ -4,30 +4,13 @@
 // angle questions with algebraic expressions (Geometry and Properties of Geometrical Figures).
 // Every template chooses its answer first and builds the question from it, so answers are exact.
 import { ri, rc, lcm, mcq, money, pickName } from '../genUtils.js';
+import { randomSign as sgn, capitalise as cap } from '../shared/number.js';
+import { polyTex, numTex } from '../shared/algebra.js';
 
-const sgn = (rng) => (rng() < 0.5 ? -1 : 1);
 const SIGN = (c) => (c < 0 ? '-' : '+');
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
 // "add 5 to both sides" / "subtract 6 from both sides", undoing a constant b on the left.
 const undoTxt = (b) => (b < 0 ? `add $${-b}$ to both sides` : `subtract $${b}$ from both sides`);
 
-// Signed polynomial text from [{ c, v }] (v '' = constant). A coefficient of 1 is hidden.
-function polyTex(terms) {
-    let out = '';
-    for (const { c, v } of terms) {
-        if (c === 0) continue;
-        const mag = Math.abs(c);
-        const body = v === '' ? `${mag}` : (mag === 1 ? v : `${mag}${v}`);
-        out += out === '' ? (c < 0 ? `-${body}` : body) : (c < 0 ? ` - ${body}` : ` + ${body}`);
-    }
-    return out;
-}
-// Coefficient text: n·v, or n alone when v is ''.
-function numTex(n, v) {
-    const m = Math.abs(n);
-    const body = v === '' ? String(m) : m === 1 ? v : `${m}${v}`;
-    return (n < 0 ? '-' : '') + body;
-}
 // Dollar amount in cents → "$\$35.45" as written inside a clue's maths span.
 const costTex = (cents) => `$\\$${money(cents / 100)}$`;
 

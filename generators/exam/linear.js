@@ -5,7 +5,7 @@
 // Gradients may be fractions (written with \frac). Simultaneous solving is Path content,
 // so the intersection-point variants give the point and ask for a constant (substitution only).
 
-import { ri, rc, simplify, mcq, fixedHU } from '../genUtils.js';
+import { ri, rc, simplify, mcq, fixedHU, par } from '../genUtils.js';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const sg = (rng) => (rng() < 0.5 ? -1 : 1);
@@ -50,7 +50,6 @@ function lhsTex(a, b) {
 // signed sum for worked lines: "-2 + 6", "5 - 3"
 // A zero term is left out, so the sum never reads "14 + 0".
 const sumTex = (a, b) => (a === 0 ? `${b}` : b === 0 ? `${a}` : `${a} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`);
-const par = (n) => (n < 0 ? `(${n})` : `${n}`);
 // nonzero integers the answer depends on: a fraction x-intercept -c/m
 const isFrac = (n, d) => norm(n, d).d !== 1;
 

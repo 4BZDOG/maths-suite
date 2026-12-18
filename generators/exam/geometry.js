@@ -4,6 +4,7 @@
 //   Stage 5 Path (Ext): congruence proofs with one missing reason or statement.
 
 import { ri, rc, mcq } from '../genUtils.js';
+import { firstOf } from '../shared/retry.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const d = (n) => `$${n}$°`;                        // degrees written outside the maths span
@@ -15,10 +16,7 @@ function expr(p, c) {
 }
 const dx = (p, c) => `$(${expr(p, c)})$°`;         // algebraic angle, bracketed as in the papers
 const plus = (c) => (c < 0 ? `- ${-c}` : `+ ${c}`);
-const retry = (fn, tries = 400) => {
-    for (let i = 0; i < tries; i++) { const r = fn(); if (r) return r; }
-    return null;
-};
+const retry = firstOf(400);
 // Distinct capital letters for point names. O is never used: it is the intersection point.
 const LETTERS = 'ABCDEFGHIJKLMNPQRSTUVWXYZ';
 function letters(rng, n) {

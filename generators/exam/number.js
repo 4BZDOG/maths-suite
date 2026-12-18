@@ -2,6 +2,7 @@
 // Integers, Decimals, Fractions, Percentages, Financial Maths and Indices.
 
 import { ri, rc, rcFresh, gcd, fracStr, simplify, money, mcq, coprimeNum, CALC_VERBS, MULT_VERBS, DIV_VERBS, fixedHU } from '../genUtils.js';
+import { firstOf } from '../shared/retry.js';
 
 // ── Small helpers ─────────────────────────────────────────────────────────────
 const sgn = (n) => (n < 0 ? `-${Math.abs(n)}` : `${n}`);          // plain signed integer
@@ -19,8 +20,7 @@ function decStr(N, e) {
     }
     return (neg && s !== '0' ? '-' : '') + s;
 }
-const pick = (rng, lo, hi) => ri(rng, lo, hi);
-const fromTry = (fn, tries = 200) => { for (let i = 0; i < tries; i++) { const r = fn(i); if (r) return r; } return null; };
+const fromTry = firstOf(200);
 
 // ── Integers / order-compare (exclusive) ──────────────────────────────────────
 function ordSorted(rng, n, lo, hi, distinct = true) {
@@ -45,9 +45,9 @@ function orderCompare(rng, diff) {
                 worked: `Reading the number line from left to right: $${asc.join(', ')}$`,
             };
         }
-        const a = pick(rng, -15, 15);
-        let b = pick(rng, -15, 15);
-        while (b === a) b = pick(rng, -15, 15);
+        const a = ri(rng, -15, 15);
+        let b = ri(rng, -15, 15);
+        while (b === a) b = ri(rng, -15, 15);
         return {
             clue: `Write < or > between $${a}$ and $${b}$ to make a true statement.`,
             answer: a < b ? '<' : '>', answerDisplay: `$${a} ${a < b ? '<' : '>'} ${b}$`,
@@ -72,11 +72,11 @@ function orderCompare(rng, diff) {
         while (items.length < 5) {
             const k = rng();
             let txt, v;
-            if (k < 0.2) { const a = pick(rng, 2, 5), e = pick(rng, 2, 3); txt = `-${a}^{${e}}`; v = -(a ** e); }
-            else if (k < 0.4) { const a = pick(rng, 2, 5), e = pick(rng, 2, 3); txt = `(-${a})^{${e}}`; v = (-a) ** e; }
-            else if (k < 0.6) { const c = pick(rng, 1, 20); txt = `-${c}`; v = -c; }
-            else if (k < 0.8) { const p = pick(rng, 0, 9), q = pick(rng, 1, 12); txt = `${p} - ${q}`; v = p - q; }
-            else { const n = pick(rng, 1, 6); txt = `(-1)^{${n}}`; v = (-1) ** n; }
+            if (k < 0.2) { const a = ri(rng, 2, 5), e = ri(rng, 2, 3); txt = `-${a}^{${e}}`; v = -(a ** e); }
+            else if (k < 0.4) { const a = ri(rng, 2, 5), e = ri(rng, 2, 3); txt = `(-${a})^{${e}}`; v = (-a) ** e; }
+            else if (k < 0.6) { const c = ri(rng, 1, 20); txt = `-${c}`; v = -c; }
+            else if (k < 0.8) { const p = ri(rng, 0, 9), q = ri(rng, 1, 12); txt = `${p} - ${q}`; v = p - q; }
+            else { const n = ri(rng, 1, 6); txt = `(-1)^{${n}}`; v = (-1) ** n; }
             if (vals.includes(v)) continue;
             vals.push(v); items.push({ txt, v });
         }
@@ -109,7 +109,7 @@ const DIR_CONTEXTS = [
 function directedContext(rng, diff) {
     if (diff === 'Easy') {
         const c = rcFresh(rng, DIR_CONTEXTS, 'dir-ctx');
-        const n = pick(rng, 2, 30);
+        const n = ri(rng, 2, 30);
         // A directed number shows its sign: +28 for a gain, -28 for a loss.
         const signed = c.s > 0 ? `+${n}` : `-${n}`;
         return {
@@ -120,8 +120,8 @@ function directedContext(rng, diff) {
     if (diff === 'Medium') {
         const k = rng();
         if (k < 0.25) {
-            const start = -pick(rng, 5, 30) * 10;
-            const dive = pick(rng, 2, 9) * 5;
+            const start = -ri(rng, 5, 30) * 10;
+            const dive = ri(rng, 2, 9) * 5;
             const subClue = rc(rng, [
                 `A submarine is at $${start}$ m. It dives down $${dive}$ m more. What is its new depth?`,
                 `A submarine is at $${start}$ m. It dives a further $${dive}$ m. What is its new depth?`,
@@ -135,7 +135,7 @@ function directedContext(rng, diff) {
             };
         }
         if (k < 0.5) {
-            const f = pick(rng, 1, 12), below = pick(rng, 1, 6);
+            const f = ri(rng, 1, 12), below = ri(rng, 1, 6);
             return {
                 clue: rc(rng, [
                     `A lift starts on floor $${f}$ and goes down to ${below === 1 ? '$1$ floor' : `$${below}$ floors`} below ground level. How many floors does it travel down?`,
@@ -146,7 +146,7 @@ function directedContext(rng, diff) {
             };
         }
         if (k < 0.75) {
-            const a = pick(rng, 1, 12), b = pick(rng, 2, 15);
+            const a = ri(rng, 1, 12), b = ri(rng, 2, 15);
             const tempClue = rc(rng, [
                 `The temperature changes from $-${a}°$C to $${b}°$C. By how many degrees does it rise?`,
                 `At dawn the temperature is $-${a}°$C. By midday it has risen to $${b}°$C. By how many degrees has it risen?`,
@@ -158,7 +158,7 @@ function directedContext(rng, diff) {
                 worked: `$${b} - (-${a}) = ${a + b}$`,
             };
         }
-        const s = pick(rng, 20, 150), b = pick(rng, 1, Math.min(60, s - 1));
+        const s = ri(rng, 20, 150), b = ri(rng, 1, Math.min(60, s - 1));
         return {
             clue: rc(rng, [
                 `I spent $\\$${s}$ on a helmet. My balance is now $-\\$${b}$. How much was in the account before?`,
@@ -171,7 +171,7 @@ function directedContext(rng, diff) {
     // Hard
     const k = rng();
     if (k < 0.4) {
-        const q = pick(rng, 8, 20), p = pick(rng, 2, 5), m = pick(rng, 1, 2), w = pick(rng, 1, 4);
+        const q = ri(rng, 8, 20), p = ri(rng, 2, 5), m = ri(rng, 1, 2), w = ri(rng, 1, 4);
         if (w >= q) return null;
         const total = (q - w) * p - w * m;
         if (total <= 0) return null;
@@ -187,7 +187,7 @@ function directedContext(rng, diff) {
         };
     }
     if (k < 0.7) {
-        const q = pick(rng, 8, 20), p = pick(rng, 2, 5), m = pick(rng, 1, 2), c = pick(rng, 3, q - 1);
+        const q = ri(rng, 8, 20), p = ri(rng, 2, 5), m = ri(rng, 1, 2), c = ri(rng, 3, q - 1);
         const total = c * p - (q - c) * m;
         return {
             clue: rc(rng, [
@@ -200,7 +200,7 @@ function directedContext(rng, diff) {
             worked: `Let $c$ be the number correct: $${p}c - ${m}(${q} - c) = ${total}$, so $c = ${c}$`,
         };
     }
-    const h = pick(rng, 100, 900), t = pick(rng, 100, 900);
+    const h = ri(rng, 100, 900), t = ri(rng, 100, 900);
     const mtnClue = rc(rng, [
         `A mountain top is at $${h}$ m above sea level. An ocean trench is at $-${t}$ m. What is the difference in height between the two?`,
         `A mountain peak rises to $${h}$ m above sea level, and the bottom of an ocean trench is at $-${t}$ m. Find the vertical distance between them.`,
@@ -235,8 +235,8 @@ const DIGIT_NAME_Q = [
 function digitInNumber(rng, positions) {
     return fromTry(() => {
         const pos = rc(rng, positions);
-        const ip = pick(rng, 100, 999);
-        const N = ip * 1000 + pick(rng, 1, 999);
+        const ip = ri(rng, 100, 999);
+        const N = ip * 1000 + ri(rng, 1, 999);
         if (N % 10 === 0) return null;   // no trailing zero ("766.720")
         const intPart = String(Math.floor(N / 1000)), fracPart = String(N % 1000).padStart(3, '0');
         let d;
@@ -269,7 +269,7 @@ function digitQuestion(rng, positions, kind) {
 // "Write 7 hundredths as a decimal."
 function unitDecimal(rng) {
     const [unit, k, hi] = rc(rng, [['tenths', 1, 9], ['hundredths', 2, 99]]);
-    const n = pick(rng, 1, hi);
+    const n = ri(rng, 1, hi);
     const v = decStr(n, -k);
     return { clue: rc(rng, [`Write $${n}$ ${unit} as a decimal.`, `Write $${n}$ ${unit} as a decimal number.`]), answer: v, answerDisplay: `$${v}$`,
         worked: `$\\frac{${n}}{${10 ** k}} = ${v}$` };
@@ -277,7 +277,7 @@ function unitDecimal(rng) {
 function decimalSet(rng, n, dpLo, dpHi) {
     const set = [];
     while (set.length < n) {
-        const dp = pick(rng, dpLo, dpHi), N = pick(rng, 1, 10 ** dp - 1);
+        const dp = ri(rng, dpLo, dpHi), N = ri(rng, 1, 10 ** dp - 1);
         const v = N / 10 ** dp;
         if (set.some(s => Math.abs(s.v - v) < 1e-12)) continue;
         set.push({ v, txt: decStr(N, -dp) });
@@ -298,7 +298,7 @@ function orderDecimals(rng, dpLo, dpHi, desc) {
 function largestOrSmallest(rng, wantMax) {
     const vals = [];
     while (vals.length < 4) {
-        const dp = pick(rng, 1, 3), N = pick(rng, 1, 10 ** dp - 1);
+        const dp = ri(rng, 1, 3), N = ri(rng, 1, 10 ** dp - 1);
         const v = N / 10 ** dp;
         if (vals.some(x => Math.abs(x.v - v) < 1e-12)) continue;
         vals.push({ v, txt: decStr(N, -dp) });
@@ -312,24 +312,24 @@ function largestOrSmallest(rng, wantMax) {
 // halfway between two others. Medium digit and ordering wordings are not used here.
 function countUnits(rng) {
     if (rng() < 0.5) {
-        const N = pick(rng, 101, 9999);                 // thousandths
+        const N = ri(rng, 101, 9999);                 // thousandths
         const txt = decStr(N, -3);
         return { clue: rc(rng, [`How many thousandths are in $${txt}$?`, `How many thousandths make up $${txt}$?`, `How many thousandths would you need to make $${txt}$?`]),
             answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 1000 = ${N}$` };
     }
-    const N = pick(rng, 101, 999);                      // hundredths
+    const N = ri(rng, 101, 999);                      // hundredths
     const txt = decStr(N, -2);
     return { clue: rc(rng, [`How many hundredths are in $${txt}$?`, `How many hundredths make up $${txt}$?`, `How many hundredths would you need to make $${txt}$?`]),
         answer: String(N), answerDisplay: `$${N}$`, worked: `$${txt} \\times 100 = ${N}$` };
 }
 function addHundredths(rng) {
-    const X = pick(rng, 101, 9999), k = pick(rng, 2, 99);   // X hundredths plus k hundredths
+    const X = ri(rng, 101, 9999), k = ri(rng, 2, 99);   // X hundredths plus k hundredths
     const sum = (X + k) / 100;
     return { clue: rc(rng, [`What is $${decStr(X, -2)}$ plus $${k}$ hundredths?`, `Add $${k}$ hundredths to $${decStr(X, -2)}$.`]), answer: String(sum), answerDisplay: `$${sum}$`,
         worked: `$${decStr(X, -2)} + ${decStr(k, -2)} = ${sum}$` };
 }
 function halfwayDecimal(rng) {
-    const A = pick(rng, 101, 9899), B = pick(rng, 101, 9899);
+    const A = ri(rng, 101, 9899), B = ri(rng, 101, 9899);
     if (A === B) return null;
     const a = Math.min(A, B), b = Math.max(A, B);
     const mid = (a + b) / 200;                          // exact to three decimal places
@@ -376,13 +376,13 @@ function fdpEasy(rng) {
             worked: `$\\frac{${num}}{${den}} \\times 100\\% = ${num} \\times ${100 / den} = ${pct}\\%$` };
     }
     if (k < 0.7) {
-        const p = pick(rng, 1, 99);
+        const p = ri(rng, 1, 99);
         const x = p / 100;
         return { clue: rc(rng, [`Change $${x}$ to a percentage.`, `Write $${x}$ as a percentage.`, `Express $${x}$ as a percentage.`, `What percentage is $${x}$?`]),
             answer: String(p), answerDisplay: `$${p}\\%$`,
             worked: `$${x} \\times 100\\% = ${p}\\%$` };
     }
-    const p = pick(rng, 1, 99);
+    const p = ri(rng, 1, 99);
     const dec = Number(fixedHU((p / 100), 2));
     return { clue: rc(rng, [`Write $${p}\\%$ as a decimal.`, `Express $${p}\\%$ as a decimal.`, `Change $${p}\\%$ to a decimal.`, `What is $${p}\\%$ as a decimal?`]),
         answer: String(dec), answerDisplay: `$${dec}$`,
@@ -402,19 +402,19 @@ function fdpOrder(rng, diff) {
         const k = rng();
         let txt, v;
         if (diff === 'Hard' && k < 0.2) {
-            const w = pick(rng, 1, 2), den = pick(rng, 2, 9), num = pick(rng, 1, den - 1);
+            const w = ri(rng, 1, 2), den = ri(rng, 2, 9), num = ri(rng, 1, den - 1);
             if (gcd(num, den) !== 1) continue;
             v = w + num / den; txt = `$${w}\\frac{${num}}{${den}}$`;
         } else if (diff === 'Hard' && k < 0.4) {
-            const p = pick(rng, 101, 250); v = p / 100; txt = `$${p}\\%$`;
+            const p = ri(rng, 101, 250); v = p / 100; txt = `$${p}\\%$`;
         } else if (k < 0.6) {
-            const den = pick(rng, 2, diff === 'Hard' ? 9 : 10), num = pick(rng, 1, den - 1);
+            const den = ri(rng, 2, diff === 'Hard' ? 9 : 10), num = ri(rng, 1, den - 1);
             if (gcd(num, den) !== 1) continue;
             v = num / den; txt = `$\\frac{${num}}{${den}}$`;
         } else if (k < 0.8) {
-            const p = pick(rng, 1, 99); v = p / 100; txt = `$${p / 100}$`;
+            const p = ri(rng, 1, 99); v = p / 100; txt = `$${p / 100}$`;
         } else {
-            const p = pick(rng, 1, 99); v = p / 100; txt = `$${p}\\%$`;
+            const p = ri(rng, 1, 99); v = p / 100; txt = `$${p}\\%$`;
         }
         if (values.some(x => Math.abs(x - v) < 1e-9)) continue;
         values.push(v); ITEMS.push({ txt, v });
@@ -435,7 +435,7 @@ const FX = {
     EUR: { lo: 55, hi: 65, dp: 2, sym: '' },
     JPY: { lo: 90, hi: 110, dp: 0, sym: '' },
 };
-const fxRate = (rng, code) => (FX[code].dp === 0 ? pick(rng, FX[code].lo, FX[code].hi) : pick(rng, FX[code].lo, FX[code].hi) / 100);
+const fxRate = (rng, code) => (FX[code].dp === 0 ? ri(rng, FX[code].lo, FX[code].hi) : ri(rng, FX[code].lo, FX[code].hi) / 100);
 const rateStr = (code, r) => (FX[code].dp === 0 ? String(r) : money(r));
 const numStr = (code, v) => (FX[code].dp === 0 ? String(v) : money(v));
 // Amount in maths with its currency symbol, e.g. $\$36.00$ USD or $95$ JPY.
@@ -448,7 +448,7 @@ function currency(rng, diff) {
     if (diff === 'Easy') {
         const code = rc(rng, Object.keys(FX));
         const r = fxRate(rng, code);
-        const amt = pick(rng, 2, 50) * 10;
+        const amt = ri(rng, 2, 50) * 10;
         const v = FX[code].dp === 0 ? amt * r : Number(fixedHU((amt * r), 2));
         const lead = rc(rng, [
             `${audRate(code, r)}. Convert $\\$${amt}$ AUD to ${code}.`,
@@ -460,7 +460,7 @@ function currency(rng, diff) {
     if (diff === 'Medium') {
         const code = rc(rng, ['USD', 'NZD', 'GBP', 'EUR', 'JPY']);
         const r = fxRate(rng, code);
-        const amt = FX[code].dp === 0 ? pick(rng, 20, 400) * 100 : pick(rng, 20, 400);
+        const amt = FX[code].dp === 0 ? ri(rng, 20, 400) * 100 : ri(rng, 20, 400);
         const v = Number(fixedHU((amt / r), 2));
         const amtTxt = `$${FX[code].sym}${amt}$ ${code}`;
         const lead = rc(rng, [
@@ -473,9 +473,9 @@ function currency(rng, diff) {
     }
     // Hard: GST-inclusive price converted to AUD, or a sale price converted to a foreign currency.
     if (rng() < 0.5) {
-        const ex = pick(rng, 100, 600);
+        const ex = ri(rng, 100, 600);
         const incl = Number(fixedHU((ex * 1.15), 2));
-        const rate = fixedHU((pick(rng, 85, 99) / 100), 2);
+        const rate = fixedHU((ri(rng, 85, 99) / 100), 2);
         const v = Number(fixedHU((ex * Number(rate)), 2));
         return {
             clue: rc(rng, [
@@ -488,7 +488,7 @@ function currency(rng, diff) {
     }
     const code = rc(rng, Object.keys(FX));
     const r = fxRate(rng, code);
-    const P = pick(rng, 1, 8) * 100;
+    const P = ri(rng, 1, 8) * 100;
     const d = rc(rng, [10, 20, 25, 30, 40]);
     const sale = P * (100 - d) / 100;                     // whole dollars
     const v = FX[code].dp === 0 ? sale * r : Number(fixedHU((sale * r), 2));
@@ -507,11 +507,11 @@ function currency(rng, diff) {
 function subtractChain(rng, diff) {
     const n = diff === 'Easy' ? 3 : diff === 'Medium' ? 4 : 5;
     const lim = diff === 'Easy' ? 9 : diff === 'Medium' ? 20 : 50;
-    const start = pick(rng, diff === 'Easy' ? -9 : -lim, diff === 'Easy' ? 9 : lim);
+    const start = ri(rng, diff === 'Easy' ? -9 : -lim, diff === 'Easy' ? 9 : lim);
     let expr = sgn(start);
     let total = start;
     for (let i = 0; i < n - 1; i++) {
-        const b = pick(rng, diff === 'Hard' ? -lim : 1, lim);
+        const b = ri(rng, diff === 'Hard' ? -lim : 1, lim);
         if (b === 0) return null;
         total -= b;
         expr += b < 0 ? ` - (${b})` : ` - ${b}`;
@@ -520,7 +520,7 @@ function subtractChain(rng, diff) {
 }
 function subtractNeg(rng, diff) {
     const lim = diff === 'Medium' ? 20 : 40;
-    const a = pick(rng, -lim, lim), b = pick(rng, -lim, lim);
+    const a = ri(rng, -lim, lim), b = ri(rng, -lim, lim);
     if (a === b || b === 0 || (a > 0 && b > 0)) return null;   // keep a negative in play
     return { clue: `${rc(rng, CALC_VERBS)} $${sgn(a)} - ${parN(b)}$`, answer: String(a - b), worked: `$${sgn(a)} - ${parN(b)} = ${a - b}$` };
 }
@@ -534,15 +534,15 @@ function integerSubtract(rng, diff) {
 function integerDivide(rng, diff) {
     if (diff === 'Hard') {
         // chained: a ÷ b ÷ c with an integer result at each step
-        const c = pick(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
-        const b = pick(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
-        const q = pick(rng, 2, 12) * (rng() < 0.5 ? -1 : 1);
+        const c = ri(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
+        const b = ri(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
+        const q = ri(rng, 2, 12) * (rng() < 0.5 ? -1 : 1);
         const a = q * b * c;
         return { clue: `${rc(rng, DIV_VERBS)} $${sgn(a)} \\div ${parN(b)} \\div ${parN(c)}$`, answer: String(q), worked: `$${sgn(a)} \\div ${parN(b)} \\div ${parN(c)} = ${q}$` };
     }
     const lim = diff === 'Easy' ? 12 : diff === 'Medium' ? 20 : 30;
-    const d = pick(rng, 2, lim) * (rng() < 0.5 ? -1 : 1);
-    const q = pick(rng, 2, lim) * (rng() < 0.5 ? -1 : 1);
+    const d = ri(rng, 2, lim) * (rng() < 0.5 ? -1 : 1);
+    const q = ri(rng, 2, lim) * (rng() < 0.5 ? -1 : 1);
     const a = q * d;
     return { clue: `${rc(rng, DIV_VERBS)} $${sgn(a)} \\div ${parN(d)}$`, answer: String(q), worked: `$${sgn(a)} \\div ${parN(d)} = ${q}$` };
 }
@@ -553,12 +553,12 @@ function integerBodmas(rng, diff) {
     if (diff === 'Easy') {
         const k = rng();
         if (k < 0.5) {
-            const a = pick(rng, 1, 15), b = pick(rng, 2, 9), c = pick(rng, 2, 9);
+            const a = ri(rng, 1, 15), b = ri(rng, 2, 9), c = ri(rng, 2, 9);
             return { clue: `${verb}\n$${a} - ${b} \\times ${c}$`, answer: String(a - b * c),
                 worked: `$${a} - ${b} \\times ${c} = ${a} - ${b * c} = ${a - b * c}$` };
         }
         if (k < 0.75) {
-            const a = pick(rng, 1, 9), b = pick(rng, 2, 9), c = pick(rng, 2, 6);
+            const a = ri(rng, 1, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 6);
             return { clue: `${verb}\n$-${a} + ${b} \\times (-${c})$`, answer: String(-a - b * c),
                 worked: `$-${a} + ${b} \\times (-${c}) = -${a} - ${b * c} = ${-a - b * c}$` };
         }
@@ -567,7 +567,7 @@ function integerBodmas(rng, diff) {
     if (diff === 'Medium') return integerPowers(rng, 'Medium', verb);
     // Hard: [(-a)^2 - b] ÷ (-c) with an integer result
     if (rng() < 0.5) {
-        const a = pick(rng, 2, 7), c = pick(rng, 2, 6), k = pick(rng, 1, 8) * (rng() < 0.5 ? -1 : 1);
+        const a = ri(rng, 2, 7), c = ri(rng, 2, 6), k = ri(rng, 1, 8) * (rng() < 0.5 ? -1 : 1);
         const b = a * a - c * k;
         if (b < 1 || b > 40) return null;
         return { clue: `${verb}\n$[(-${a})^2 - ${b}] \\div (-${c})$`, answer: String(-k), worked: `$[(-${a})^2 - ${b}] \\div (-${c}) = ${-k}$` };
@@ -575,8 +575,8 @@ function integerBodmas(rng, diff) {
     return null;
 }
 function integerPowers(rng, diff, verb) {
-    const b = diff === 'Hard' ? pick(rng, 2, 9) : pick(rng, 2, 5);
-    const e = diff === 'Hard' ? pick(rng, 2, 4) : pick(rng, 2, 3);
+    const b = diff === 'Hard' ? ri(rng, 2, 9) : ri(rng, 2, 5);
+    const e = diff === 'Hard' ? ri(rng, 2, 4) : ri(rng, 2, 3);
     const k = rng();
     if (k < 0.5) return { clue: `${verb}\n$(-${b})^{${e}}$`, answer: String((-b) ** e),
         worked: `$(-${b})^{${e}} = ${Array(e).fill(`(-${b})`).join(' \\times ')} = ${(-b) ** e}$` };
@@ -587,9 +587,9 @@ function integerPowers(rng, diff, verb) {
 // ── Decimals / multiply-divide (extra) ────────────────────────────────────────
 function decimalMulDiv(rng, diff) {
     if (diff === 'Easy') {
-        const dp = pick(rng, 1, 3), N = pick(rng, 11, 99999);
+        const dp = ri(rng, 1, 3), N = ri(rng, 11, 99999);
         const x = decStr(N, -dp);
-        const k = pick(rng, 1, 3), f = 10 ** k;
+        const k = ri(rng, 1, 3), f = 10 ** k;
         if (rng() < 0.5) return { clue: `${rc(rng, MULT_VERBS)} $${x} \\times ${f}$`, answer: decStr(N, k - dp),
             worked: `$${x} \\times ${f} = ${decStr(N, k - dp)}$` };
         return { clue: `${rc(rng, DIV_VERBS)} $${x} \\div ${f}$`, answer: decStr(N, -k - dp),
@@ -598,14 +598,14 @@ function decimalMulDiv(rng, diff) {
     if (diff === 'Medium') {
         const k = rng();
         if (k < 0.4) {
-            const d1 = pick(rng, 1, 2), d2 = pick(rng, 1, 2);
-            const N1 = pick(rng, 2, 10 ** d1 * 9), N2 = pick(rng, 2, 10 ** d2 * 9);
+            const d1 = ri(rng, 1, 2), d2 = ri(rng, 1, 2);
+            const N1 = ri(rng, 2, 10 ** d1 * 9), N2 = ri(rng, 2, 10 ** d2 * 9);
             return { clue: `${rc(rng, MULT_VERBS)} $${decStr(N1, -d1)} \\times ${decStr(N2, -d2)}$`, answer: decStr(N1 * N2, -(d1 + d2)),
                 worked: `$${decStr(N1, -d1)} \\times ${decStr(N2, -d2)} = ${decStr(N1 * N2, -(d1 + d2))}$` };
         }
         // ÷ a decimal with an exact quotient: dividend = q × divisor
-        const dv = pick(rng, 1, 2), Nv = pick(rng, 2, 10 ** dv * 9);
-        const qN = pick(rng, 2, 99), dq = rng() < 0.5 ? 0 : 1;
+        const dv = ri(rng, 1, 2), Nv = ri(rng, 2, 10 ** dv * 9);
+        const qN = ri(rng, 2, 99), dq = rng() < 0.5 ? 0 : 1;
         const dividend = qN * Nv;               // scale 10^-(dv+dq)
         return {
             clue: `${rc(rng, DIV_VERBS)} $${decStr(dividend, -(dv + dq))} \\div ${decStr(Nv, -dv)}$`,
@@ -620,8 +620,8 @@ function decimalMulDiv(rng, diff) {
         { n: 'fabric', unit: 'metre', pre: 'A shop charges' },
     ], 'unit-items');
     if (rng() < 0.5) {
-        const price = pick(rng, 150, 320) / 100;
-        const qty = pick(rng, 10, 100);
+        const price = ri(rng, 150, 320) / 100;
+        const qty = ri(rng, 10, 100);
         const total = Number(fixedHU((price * qty), 2));
         return {
             clue: `${item.pre} $\\$${fixedHU(price, 2)}$ per ${item.unit}. Find the cost of $${qty}$ ${item.unit}s.`,
@@ -629,8 +629,8 @@ function decimalMulDiv(rng, diff) {
             worked: `$${fixedHU(price, 2)} \\times ${qty} = ${fixedHU(total, 2)}$`,
         };
     }
-    const cents = pick(rng, 1000, 9000);
-    const qty = pick(rng, 3, 12);
+    const cents = ri(rng, 1000, 9000);
+    const qty = ri(rng, 3, 12);
     if ((2 * cents) % qty === 0 && ((2 * cents) / qty) % 2 === 1) return null;   // exact half-cent tie
     const cost = cents / 100;
     const unit = Number(fixedHU((cost / qty), 2));
@@ -644,7 +644,7 @@ function decimalMulDiv(rng, diff) {
 // ── Fractions / simplify-convert (extra: equivalent box, MC improper) ─────────
 function fracEquivalent(rng, diff) {
     const lim = diff === 'Easy' ? 8 : 12;
-    const n = pick(rng, 1, 5), d = pick(rng, n + 1, lim), k = pick(rng, 2, diff === 'Easy' ? 4 : 9);
+    const n = ri(rng, 1, 5), d = ri(rng, n + 1, lim), k = ri(rng, 2, diff === 'Easy' ? 4 : 9);
     if (gcd(n, d) !== 1) return null;
     const boxTop = rng() < 0.5;
     const eq = boxTop
@@ -673,11 +673,11 @@ function fracEquivalent(rng, diff) {
     return { clue: rc(rng, frames), answer: String(ans), worked };
 }
 function fracImproper(rng) {
-    const d = pick(rng, 2, 9), n = pick(rng, d + 1, d * 2 - 1);
+    const d = ri(rng, 2, 9), n = ri(rng, d + 1, d * 2 - 1);
     if (gcd(n, d) !== 1) return null;
     const wrong = [];
     while (wrong.length < 3) {
-        const wd = pick(rng, 3, 12), wn = pick(rng, 1, wd - 1);
+        const wd = ri(rng, 3, 12), wn = ri(rng, 1, wd - 1);
         const s = `$\\frac{${wn}}{${wd}}$`;
         if (wrong.includes(s) || gcd(wn, wd) !== 1) continue;
         wrong.push(s);
@@ -694,7 +694,7 @@ function fractionsSimplifyConvert(rng, diff) {
 function fractionOf(rng, diff) {
     if (diff === 'Easy') return null;
     if (diff === 'Medium') {
-        const den = pick(rng, 2, 8), num = coprimeNum(rng, den), k = pick(rng, 2, 12);
+        const den = ri(rng, 2, 8), num = coprimeNum(rng, den), k = ri(rng, 2, 12);
         const X = den * k * 10;
         const part = (num * X) / den;
         if (rng() < 0.5) {
@@ -721,7 +721,7 @@ function fractionOf(rng, diff) {
             worked: `$\\frac{${num}}{${den}} \\times \\$${X} = \\$${part}$, so $\\$${X} + \\$${part} = \\$${X + part}$` };
     }
     // Hard: what fraction of X is Y (simplest form)
-    const X = pick(rng, 2, 20) * 5, Y = pick(rng, Math.ceil(X / 10), X - 1);
+    const X = ri(rng, 2, 20) * 5, Y = ri(rng, Math.ceil(X / 10), X - 1);
     if (gcd(X, Y) === 1) return null;   // keep it a simplifying question
     const g = gcd(X, Y);
     const phFrac = rc(rng, [
@@ -747,7 +747,7 @@ function fractionOf(rng, diff) {
 
 // ── Fractions / multiply-divide (extra: Easy whole × fraction) ────────────────
 function fractionWholeMul(rng) {
-    const d = pick(rng, 2, 8), n = coprimeNum(rng, d), w = pick(rng, 2, 24);
+    const d = ri(rng, 2, 8), n = coprimeNum(rng, d), w = ri(rng, 2, 24);
     const ans = fracStr(n * w, d);
     const s = simplify(n * w, d);
     const wk = `$\\frac{${n}}{${d}} \\times ${w} = \\frac{${n * w}}{${d}} = ${s.d === 1 ? s.n : `\\frac{${s.n}}{${s.d}}`}$`;
@@ -759,7 +759,7 @@ function fractionWholeMul(rng) {
 function pctReverse(rng, diff) {
     if (diff === 'Easy') return null;
     if (diff === 'Medium') {
-        const a = pick(rng, 2, 20) * 5, b = pick(rng, 2, 40) * 5;
+        const a = ri(rng, 2, 20) * 5, b = ri(rng, 2, 40) * 5;
         if (a === b) return null;
         // The clue names the direction, so the answer is always a positive percentage.
         const up = b > a;
@@ -782,7 +782,7 @@ function pctReverse(rng, diff) {
         };
     }
     if (diff === 'Medium' || rng() < 0.5) {
-        const marked = pick(rng, 2, 40) * 50, sold = marked - pick(rng, 1, 30) * 10;
+        const marked = ri(rng, 2, 40) * 50, sold = marked - ri(rng, 1, 30) * 10;
         if (sold <= 0 || sold >= marked) return null;
         const v = Number(fixedHU((((marked - sold) / marked) * 100), 1));
         const item = rcFresh(rng, ['washing machine', 'bicycle', 'laptop', 'couch', 'microwave'], 'disc-items');
@@ -793,7 +793,7 @@ function pctReverse(rng, diff) {
         };
     }
     const p = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75, 80]);
-    const orig = pick(rng, 5, 60) * 20;
+    const orig = ri(rng, 5, 60) * 20;
     const sale = orig * (100 - p) / 100;
     if (!Number.isInteger(sale)) return null;
     return {
@@ -806,8 +806,8 @@ function pctReverse(rng, diff) {
 // ── Percentages / increase-decrease (extra: Hard successive change) ───────────
 function pctSuccessive(rng, diff) {
     if (diff !== 'Hard') return null;
-    const P = pick(rng, 10, 200) * 100;
-    const up = pick(rng, 5, 30), down = pick(rng, 5, 30);
+    const P = ri(rng, 10, 200) * 100;
+    const up = ri(rng, 5, 30), down = ri(rng, 5, 30);
     const v = (P * (100 + up) * (100 - down)) / 10000;
     return {
         clue: `An investment of $\\$${P}$ increases by $${up}\\%$, then decreases by $${down}\\%$ the next month. What is it worth now?`,
@@ -824,7 +824,7 @@ function gstHard(rng, diff) {
     if (diff !== 'Hard') return null;
     const item = rcFresh(rng, ['laptop', 'bicycle', 'desk', 'camera', 'sofa'], 'gst-items');
     if (rng() < 0.5) {
-        const k1 = pick(rng, 20, 300), k2 = pick(rng, 20, 300);   // inclusive prices 11k1 and 11k2
+        const k1 = ri(rng, 20, 300), k2 = ri(rng, 20, 300);   // inclusive prices 11k1 and 11k2
         const a = 11 * k1, b = 11 * k2, total = a + b;
         return {
             clue: rc(rng, [
@@ -835,8 +835,8 @@ function gstHard(rng, diff) {
             worked: `Total $= \\$${total}$; GST $= \\$${total} \\div 11 = \\$${k1 + k2}$`,
         };
     }
-    const k = pick(rng, 30, 300);       // sale price (incl. GST) = 11k, so pre-GST = 10k
-    const cut = 11 * pick(rng, 5, 60);  // reduction, also GST-inclusive
+    const k = ri(rng, 30, 300);       // sale price (incl. GST) = 11k, so pre-GST = 10k
+    const cut = 11 * ri(rng, 5, 60);  // reduction, also GST-inclusive
     const marked = 11 * k + cut;
     return {
         clue: rc(rng, [
@@ -854,7 +854,7 @@ function gstHard(rng, diff) {
 function indicesNegHard(rng) {
     if (rng() < 0.4) return null;
     const verb = rc(rng, CALC_VERBS);
-    const b = pick(rng, 2, 5), e = pick(rng, 2, 4), c = pick(rng, 2, 4), f = pick(rng, 2, 3);
+    const b = ri(rng, 2, 5), e = ri(rng, 2, 4), c = ri(rng, 2, 4), f = ri(rng, 2, 3);
     const v1 = (-b) ** e, v2 = (-c) ** f, ans = v1 * v2;
     return { clue: `${verb} $(-${b})^{${e}} \\times (-${c})^{${f}}$`, answer: String(ans),
         worked: `$(-${b})^{${e}} \\times (-${c})^{${f}} = ${v1} \\times (${v2}) = ${ans}$` };
@@ -862,8 +862,8 @@ function indicesNegHard(rng) {
 function indicesNegBase(rng, diff) {
     if (diff === 'Easy') return null;
     if (diff === 'Hard') return indicesNegHard(rng);
-    const b = pick(rng, 2, 5);
-    const e = pick(rng, 2, 4);
+    const b = ri(rng, 2, 5);
+    const e = ri(rng, 2, 4);
     const verb = rc(rng, CALC_VERBS);
     if (rng() < 0.5) return { clue: `${verb} $(-${b})^{${e}}$`, answer: String((-b) ** e),
         worked: `$(-${b})^{${e}} = ${Array(e).fill(`(-${b})`).join(' \\times ')} = ${(-b) ** e}$` };

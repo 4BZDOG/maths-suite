@@ -2,8 +2,8 @@
 // Measurement & Space and Ratios & Rates wording modelled on the school's Stage 4 papers.
 
 import { ri, rc, pickName, gcd, simplify, round, money, mcq, fixedHU } from '../genUtils.js';
+import { groupThin as grp } from '../shared/number.js';
 
-const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
 
 // ── Ratios & Rates ───────────────────────────────────────────────────────────
 

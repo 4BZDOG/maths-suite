@@ -8,14 +8,13 @@
 // Every fn returns a question at Easy, Medium and Hard.
 
 import { ri, rc, mcq, money, moneyAnswer, fixedHU } from '../genUtils.js';
+import { groupThin as grp, capitalise as cap, nonZero } from '../shared/number.js';
+import { firstOf } from '../shared/retry.js';
 
-const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
 const pm = (n) => (n > 0 ? '+' : '-');
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const units = (m) => `${m} unit${m === 1 ? '' : 's'}`;
-const nonZero = (rng, lo, hi) => { let v; do { v = ri(rng, lo, hi); } while (v === 0); return v; };
 // Retry a generator until it yields a question (each attempt draws fresh numbers).
-const retry = (f, tries = 400) => { for (let i = 0; i < tries; i++) { const q = f(); if (q) return q; } return null; };
+const retry = firstOf(400);
 
 // ── Equation text (LaTeX, without the surrounding $) ────────────────────────────
 // a x^2 + c with a in {±1, ±2, ±3}; c may be 0.

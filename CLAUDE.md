@@ -371,7 +371,10 @@ themes for visual QA.
   difficulty; a non-exclusive entry is an extra variant of an existing op,
   used `EXAM_SHARE` of the time, and a `null` falls back to the topic's own
   generator. If the topic's own generator then has nothing at that
-  difficulty, the exam variant gets a second try. Tests:
+  difficulty, the exam variant gets a second try. Small helpers the exam
+  modules share (`firstOf(limit)` retry, `randomSign`, `nonZero`, `groupThin`,
+  `polyTex`, `powTex`, `RAD`, …) live in `generators/shared/`: import them, with
+  an alias if the module calls them by an older name, rather than redefining. Tests:
   `test/topics/exam-*.test.mjs` recompute every answer from the clue text.
 - **A-grade extension variants** (`generators/exam/extension.js`): Hard-only
   non-exclusive entries (a `null` below Hard) that ask for an unknown parameter,

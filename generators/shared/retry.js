@@ -17,3 +17,11 @@ export function retry(attempt, limit) {
     }
     return null;
 }
+
+// Exam modules: run make() up to `limit` times and return its first truthy
+// result, or null. Each module builds its own with the limit it used before,
+// e.g. `const fromTry = firstOf(300)`; a call can still pass its own limit.
+export const firstOf = (limit) => (make, tries = limit) => {
+    for (let i = 0; i < tries; i++) { const q = make(); if (q) return q; }
+    return null;
+};

@@ -8,6 +8,7 @@
 // both halves.
 
 import { ri, rc, mcq, round, fixedHU } from '../genUtils.js';
+import { signOf as sgn, eqOrApprox } from '../shared/number.js';
 
 // Group names read after "the" with no "group" following them: "the Class 9A", "the Year 10",
 // "the boys". Keep them to about 8 characters: box-plot labels sit on the left of the plot and
@@ -15,7 +16,6 @@ import { ri, rc, mcq, round, fixedHU } from '../genUtils.js';
 // "the boys", but "Class 9B" and "Year 10" (no article before a class or year name).
 const the = (g) => (/^(Class|Year) /.test(g) ? g : `the ${g}`);
 const PAIRS = [['Class 8A', 'Class 8B'], ['Class 9A', 'Class 9B'], ['Year 9', 'Year 10'], ['boys', 'girls']];
-const eqOrApprox = (exact, shown) => (Math.abs(exact - Number(shown)) < 1e-9 ? '=' : '\\approx');
 const INTROS = [
     'The back-to-back stem-and-leaf plot shows the scores for two groups.',
     'The back-to-back stem-and-leaf plot compares the test scores of two groups.',
@@ -35,7 +35,6 @@ export function fiveNum(s) {
 }
 const iqrOf = (s) => { const f = fiveNum(s); return f.q3 - f.q1; };
 const rangeOf = (s) => s[s.length - 1] - s[0];
-const sgn = (x) => (x > 0 ? 1 : x < 0 ? -1 : 0);
 // The one value occurring most often, or null when the top count is tied or 1.
 function uniqueMode(s) {
     const c = new Map();

@@ -6,11 +6,11 @@
 // fractions with pronumeral denominators, x + 1/x identities) is attached only to
 // Path ops; the expansion and numerical-denominator fraction styles are Core.
 import { ri, rc, gcd, lcm, par, mcq, fixedHU } from '../genUtils.js';
+import { EXAM_EXPAND_VERBS as EXPAND_VERBS, timesBr } from '../shared/algebra.js';
 
 const sg = (k) => (k < 0 ? '-' : '+');            // sign that joins a term to what precedes it
 const ab = Math.abs;
 const nz = (rng, lo, hi) => ri(rng, lo, hi) * (rng() < 0.5 ? -1 : 1);   // signed, non-zero
-const EXPAND_VERBS = ['Expand and simplify:', 'Expand:', 'Multiply out:', 'Expand the brackets:'];
 const FACTORISE_VERBS = ['Factorise:', 'Factorise fully:', 'Factorise completely:'];
 const AF_VERBS = ['Simplify:', 'Simplify fully:', 'Simplify fully by factorising:', 'Simplify, factorising where possible:'];
 
@@ -33,8 +33,6 @@ const xLin = (k) => (k === 0 ? 'x' : `x ${sg(k)} ${ab(k)}`);
 const coefVar = (c, v) => (ab(c) === 1 ? v : `${ab(c)}${v}`);
 // Signed multiple of m: 1 → "m", -1 → "-m", -3 → "-3m".
 const mTerm = (c) => (c === 1 ? 'm' : c === -1 ? '-m' : `${c}m`);
-// k(inner), with k = 1 written as just the bracket.
-const timesBr = (k, inner) => (k === 1 ? `(${inner})` : `${k}(${inner})`);
 // Up to n distinct items chosen at random (fewer if the pool is smaller).
 function pickN(rng, arr, n) {
     const pool = arr.slice(), out = [];
@@ -93,7 +91,7 @@ function _genExpandCore(rng, diff) {
 }
 
 // S4 (Hard, Path): x + 1/x = k, so x² + 1/x² = k² - 2 and x³ + 1/x³ = k³ - 3k.
-function _genSpecialProducts(rng, diff) {
+function _reciprocalPowerSum(rng, diff) {
     if (diff !== 'Hard') return null;
     const k = ri(rng, 2, 9), cube = rng() < 0.5;
     const pw = cube ? 3 : 2;
@@ -290,7 +288,7 @@ function _genAlgFracCoreMC(rng, diff) {
 export const EXAM_OPS = {
     'Algebra': {
         'expand':              { fn: _genExpandCore, exclusive: false },
-        'special-products':    { fn: _genSpecialProducts, exclusive: false },
+        'special-products':    { fn: _reciprocalPowerSum, exclusive: false },
         'factorise':           { fn: _genFactoriseMonicReverse, exclusive: false },
         'factorise-nonmonic':  { fn: _genNonmonic, exclusive: false },
         'factorise-grouping':  { fn: _genGroupingMC, exclusive: false },

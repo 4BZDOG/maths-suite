@@ -11,18 +11,15 @@
 // =============================================================
 
 import { ri, rc, mcq, fixedHU } from '../genUtils.js';
+import { nonZero, nearHalf as onTie } from '../shared/number.js';
+import { RAD } from '../shared/measurement.js';
+import { powTex as vp, powPlain as vpPlain } from '../shared/algebra.js';
+import { firstOf } from '../shared/retry.js';
 import { _linearHelpers } from './linear.js';
 
 const { fracTex, fracPlain, lineTex, linePlain } = _linearHelpers;
-const RAD = Math.PI / 180;
 const tanD = (deg) => Math.tan(deg * RAD);
-// true when x sits so close to a half-unit that rounding is ambiguous
-const onTie = (x) => Math.abs(x - Math.floor(x) - 0.5) < 0.02;
-const attempt = (make, tries = 60) => {
-    for (let i = 0; i < tries; i++) { const q = make(i); if (q) return q; }
-    return null;
-};
-const nonZero = (rng, lo, hi) => { let v; do { v = ri(rng, lo, hi); } while (v === 0); return v; };
+const attempt = firstOf(60);
 const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 // Lead-in phrases: the line and grid clues carry no numbers, so these keep the wording varied
 // (identical clue strings are dropped from a worksheet).
@@ -261,8 +258,6 @@ function trigHardDistance(rng) {
 
 // ── Algebraic Indices / alg-negative-evaluate ───────────────────────────────────
 const VARS = ['a', 'b', 'x', 'y', 'm', 'p'];
-const vp = (v, e) => (e === 1 ? v : `${v}^{${e}}`);
-const vpPlain = (v, e) => (e === 1 ? v : `${v}^${e}`);
 const pickTwo = (rng) => { const a = rc(rng, VARS); let b; do { b = rc(rng, VARS); } while (b === a); return [a, b]; };
 // Build a result with positive indices: coefficient num/den, then [variable, exponent] terms.
 // Negative exponents go to the denominator. Plain form "a^6/(4b^4)" (parsed by the tests), TeX too.
