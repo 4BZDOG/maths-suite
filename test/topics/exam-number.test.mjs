@@ -334,6 +334,13 @@ const VERIFY = {
             assert.ok(near(Number(q.answer), (P * (100 - d) / 100) * rate, 0.005 + 1e-9), `sale price: "${q.clue}"`);
             return;
         }
+        if (/fee of/.test(q.clue)) {
+            // AUD out at the rate, less a flat fee in the foreign currency.
+            const amt = Number(q.clue.match(/(?:changes|converts) \$\\\$(\d+)\$ AUD/)[1]);
+            const fee = Number(q.clue.match(/fee of \$(?:\\\$)?([\d.]+)\$/)[1]);
+            assert.ok(near(Number(q.answer), amt * rate - fee, 0.005 + 1e-9), `currency less a fee: "${q.clue}"`);
+            return;
+        }
         const fwd = q.clue.match(/Convert \$\\\$(\d+)\$ AUD|is \$\\\$(\d+)\$ AUD worth/);
         if (fwd) {
             const amt = Number(fwd[1] || fwd[2]);

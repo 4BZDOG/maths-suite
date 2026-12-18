@@ -51,6 +51,12 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
     if (type === -1) return null;
 
     if (diff === 'Easy') {
+        // Further Easy kinds: two items with GST added, and profit in dollars.
+        if (type === 1 && rng() < 0.4) return _finEasyMedMore(rng, 'gst-two');
+        if (type === 2) {
+            const k = rc(rng, ['sell', 'sell', 'profit', 'profit-many']);
+            if (k !== 'sell') return _finEasyMedMore(rng, k);
+        }
         if (type === 0) {
             const P = ri(rng, 2, 20) * 100;
             const r = rc(rng, [5, 10]);
@@ -121,6 +127,9 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         return { clue: ph2, answer: String(sell2), answerDisplay: `$${money(sell2)}`, worked: `$\\$${cost2} \\times ${1 + pct2 / 100} = \\$${sell2}$` };
     }
     if (diff === 'Medium') {
+        // Further Medium kinds: the percentage discount, and two GST-inclusive items.
+        if (type === 2 && rng() < 0.5) return _finEasyMedMore(rng, 'pct-discount');
+        if (type === 3 && rng() < 0.4) return _finEasyMedMore(rng, 'gst-two-pre');
         if (type === 0) {
             const cost = ri(rng, 5, 20) * 10;
             const pctProfit = rc(rng, [10, 20, 25, 50]);
@@ -318,6 +327,53 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         ]);
         return { clue: ph, answer: String(t), answerDisplay: `${t} years`, worked: `$n = \\frac{${I}}{${P} \\times ${r / 100}} = \\frac{${I}}{${P * r / 100}} = ${t}$ years` };
     }
+}
+
+// Easy and Medium, further kinds. 'gst-two': two pre-GST prices, the total with GST.
+// 'profit': profit in dollars. 'profit-many': profit on several items bought and sold
+// at unit prices. 'pct-discount': the percentage off from an old and a sale price.
+// 'gst-two-pre': two GST-inclusive prices, the total before GST.
+function _finEasyMedMore(rng, kind) {
+    const [x, y] = rc(rng, [['cap', 'scarf'], ['book', 'pen set'], ['lamp', 'globe'], ['meal', 'drink']]);
+    if (kind === 'gst-two') {
+        const a = ri(rng, 2, 20) * 10, b = ri(rng, 1, 10) * 10, tot = (a + b) * 11 / 10;
+        return { clue: rc(rng, [
+            `A ${x} costs $\\$${a}$ and a ${y} costs $\\$${b}$, before GST. Find the total price including $10\\%$ GST.`,
+            `Before GST, a ${x} is $\\$${a}$ and a ${y} is $\\$${b}$. What is the total cost once $10\\%$ GST is added?`,
+        ]), answer: String(tot), answerDisplay: `$${money(tot)}`,
+            worked: `$\\$${a} + \\$${b} = \\$${a + b}$, then $\\$${a + b} \\times 1.1 = \\$${tot}$` };
+    }
+    if (kind === 'profit') {
+        const c = ri(rng, 2, 20) * 5, s = c + ri(rng, 1, 10) * 5;
+        return { clue: rc(rng, [
+            `A shop buys a ${x} for $\\$${c}$ and sells it for $\\$${s}$. How much profit does it make?`,
+            `A ${x} that cost the shop $\\$${c}$ is sold for $\\$${s}$. Find the profit.`,
+        ]), answer: String(s - c), answerDisplay: `$${money(s - c)}`,
+            worked: `Profit $=$ selling price $-$ cost price $= \\$${s} - \\$${c} = \\$${s - c}$` };
+    }
+    if (kind === 'profit-many') {
+        const n = ri(rng, 3, 12), c = ri(rng, 2, 9), s = c + ri(rng, 1, 5);
+        return { clue: rc(rng, [
+            `Tom buys $${n}$ ${x}s for $\\$${c}$ each and sells them all for $\\$${s}$ each. Find his total profit.`,
+            `A stall buys $${n}$ ${x}s at $\\$${c}$ each and sells every one for $\\$${s}$. What is the total profit?`,
+        ]), answer: String(n * (s - c)), answerDisplay: `$${money(n * (s - c))}`,
+            worked: `Profit on one $= \\$${s} - \\$${c} = \\$${s - c}$, so the total is $${n} \\times \\$${s - c} = \\$${n * (s - c)}$` };
+    }
+    if (kind === 'pct-discount') {
+        const orig = ri(rng, 2, 20) * 20, pct = rc(rng, [10, 20, 25, 30, 40, 50]), sale = orig * (100 - pct) / 100;
+        return { clue: rc(rng, [
+            `A ${x} marked at $\\$${orig}$ is on sale for $\\$${sale}$. What percentage discount is this?`,
+            `The price of a ${x} drops from $\\$${orig}$ to $\\$${sale}$ in a sale. Find the percentage discount.`,
+        ]), answer: String(pct), answerDisplay: `${pct}%`,
+            worked: `Discount $= \\$${orig} - \\$${sale} = \\$${orig - sale}$, and $\\frac{${orig - sale}}{${orig}} \\times 100 = ${pct}\\%$` };
+    }
+    // gst-two-pre
+    const a = 11 * ri(rng, 2, 30), b = 11 * ri(rng, 1, 15), pre = (a + b) / 1.1;
+    return { clue: rc(rng, [
+        `A ${x} costs $\\$${a}$ and a ${y} costs $\\$${b}$, both including $10\\%$ GST. What is the total price before GST?`,
+        `Including $10\\%$ GST, a ${x} is $\\$${a}$ and a ${y} is $\\$${b}$. Find their total price before GST.`,
+    ]), answer: String(Math.round(pre)), answerDisplay: `$${money(Math.round(pre))}`,
+        worked: `$\\$${a} + \\$${b} = \\$${a + b}$ including GST, then $\\$${a + b} \\div 1.1 = \\$${Math.round(pre)}$` };
 }
 
 // Markup Hard, further kinds: the cost price from a marked-up selling price, the profit
