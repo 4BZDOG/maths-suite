@@ -2024,7 +2024,10 @@ function clearLabels(prims) {
         return { x0, x1: x0 + w, y0: y - it.size * 0.72, y1: y };
     };
     const hits = (b, list) => list.some(s => strokeHitsRect(s, { x0: b.x0 + 0.5, y0: b.y0 + 0.5, x1: b.x1 - 0.5, y1: b.y1 - 0.5 }));
-    const inCanvas = b => b.x0 >= 0 && b.y0 >= 0 && b.x1 <= (prims.w ?? Infinity) && b.y1 <= (prims.h ?? Infinity);
+    // The glyph box above is tight; a label's full height (cap height plus accents
+    // and the PDF's ascent) reaches one em above its baseline, so keep that much
+    // inside the top edge, as fitPrims and the diagram tests do.
+    const inCanvas = (b, it) => b.x0 >= 0 && b.y1 - it.size >= 0 && b.x1 <= (prims.w ?? Infinity) && b.y1 <= (prims.h ?? Infinity);
     const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     const grow = (b, m) => ({ x0: b.x0 - m, x1: b.x1 + m, y0: b.y0 - m, y1: b.y1 + m });
     const texts = items.filter(it => it.t === 'text' && it.size && it.s != null);
@@ -2035,7 +2038,7 @@ function clearLabels(prims) {
         const others = texts.filter(o => o !== it).map(o => boxOf(o));
         for (const [dx, dy] of [[0, 0], ...LABEL_NUDGES]) {
             const b = boxOf(it, it.x + dx, it.y + dy);
-            if (!inCanvas(b) || hits(b, obstacles) || others.some(o => overlaps(grow(o, 1), grow(b, 1)))) continue;
+            if (!inCanvas(b, it) || hits(b, obstacles) || others.some(o => overlaps(grow(o, 1), grow(b, 1)))) continue;
             it.x += dx; it.y += dy;
             items = knockOutGrid(items, [b]);
             break;
