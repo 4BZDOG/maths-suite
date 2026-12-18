@@ -57,15 +57,14 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             const t = ri(rng, 1, 3);
             const I = P * r / 100 * t;
             const yrs = `$${t}$ year${t > 1 ? 's' : ''}`;
-            const fOn = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $I = Prn$.' : '';
+            const pf = { group: 'simple-interest', text: ' Use $I = Prn$.' };
             const ph = rc(rng, [
-                `Calculate the {{concept:simple interest}} on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
-                `Find the {{concept:simple interest}} earned on $\\$${P}$ invested at $${r}\\%$ per year for ${yrs}.${pf}`,
-                `Determine the interest on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
+                `Calculate the {{concept:simple interest}} on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.`,
+                `Find the {{concept:simple interest}} earned on $\\$${P}$ invested at $${r}\\%$ per year for ${yrs}.`,
+                `Determine the interest on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.`,
             ]);
             const worked = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$`;
-            return { clue: ph, answer: String(I), answerDisplay: `$${money(I)}`, worked };
+            return { formulaHint: pf, clue: ph, answer: String(I), answerDisplay: `$${money(I)}`, worked };
         }
         if (type === 1) {
             const price = ri(rng, 5, 50) * 10;
@@ -93,18 +92,17 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             const P = ri(rng, 2, 10) * 100, r = rc(rng, [5, 10]);
             const A1 = P * (100 + r) / 100;
             const A = round(_compoundCents(P, r, 2) / 100, 2);
-            const fOnE = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
-            const pfE = fOnE ? ' Use $A = P(1+r)^n$.' : '';
+            const pfE = { group: 'compound-interest', text: ' Use $A = P(1+r)^n$.' };
             const phE = rc(rng, [
-                `Find the total amount after $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years.${pfE}`,
-                `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $2$ years. Find the final value.${pfE}`,
-                `Calculate the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $2$ years.${pfE}`,
-                `An amount of $\\$${P}$ earns $${r}\\%$ p.a. compound interest for $2$ years. What is the total amount at the end?${pfE}`,
-                `What is the total amount when $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years?${pfE}`,
-                `Find the total amount on a $\\$${P}$ investment earning $${r}\\%$ p.a. compounded yearly for $2$ years.${pfE}`,
-                `A $\\$${P}$ investment earns $${r}\\%$ p.a. compound interest for $2$ years. Calculate its total amount.${pfE}`,
+                `Find the total amount after $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years.`,
+                `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $2$ years. Find the final value.`,
+                `Calculate the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $2$ years.`,
+                `An amount of $\\$${P}$ earns $${r}\\%$ p.a. compound interest for $2$ years. What is the total amount at the end?`,
+                `What is the total amount when $\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $2$ years?`,
+                `Find the total amount on a $\\$${P}$ investment earning $${r}\\%$ p.a. compounded yearly for $2$ years.`,
+                `A $\\$${P}$ investment earns $${r}\\%$ p.a. compound interest for $2$ years. Calculate its total amount.`,
             ]);
-            return { clue: phE, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$\\text{Year 1: } ${P} \\times ${1 + r / 100} = \\$${A1}\\; \\text{Year 2: } ${A1} \\times ${1 + r / 100} = \\$${money(A)}$` };
+            return { formulaHint: pfE, clue: phE, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$\\text{Year 1: } ${P} \\times ${1 + r / 100} = \\$${A1}\\; \\text{Year 2: } ${A1} \\times ${1 + r / 100} = \\$${money(A)}$` };
         }
         // type 2: markup → selling price (easy numbers)
         const cost2 = ri(rng, 2, 10) * 10;
@@ -145,15 +143,14 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             const P = ri(rng, 2, 12) * 1000, r = rc(rng, [4, 5, 6, 8, 10]), t = ri(rng, 1, 4);
             const I = P * r / 100 * t;
             const yrs = `$${t}$ year${t > 1 ? 's' : ''}`;
-            const fOn = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
-            const pf = fOn ? ' Use $I = Prn$.' : '';
+            const pf = { group: 'simple-interest', text: ' Use $I = Prn$.' };
             const ph = rc(rng, [
-                `Calculate the {{concept:simple interest}} on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.${pf}`,
-                `Find the {{concept:simple interest}} earned on a $\\$${P}$ investment at $${r}\\%$ p.a. over ${yrs}.${pf}`,
-                `Determine the interest on $\\$${P}$ at $${r}\\%$ per annum for ${yrs}.${pf}`,
+                `Calculate the {{concept:simple interest}} on $\\$${P}$ at $${r}\\%$ p.a. for ${yrs}.`,
+                `Find the {{concept:simple interest}} earned on a $\\$${P}$ investment at $${r}\\%$ p.a. over ${yrs}.`,
+                `Determine the interest on $\\$${P}$ at $${r}\\%$ per annum for ${yrs}.`,
             ]);
             const workedSI = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$`;
-            return { clue: ph, answer: String(I), answerDisplay: `$${money(I)}`, worked: workedSI };
+            return { formulaHint: pf, clue: ph, answer: String(I), answerDisplay: `$${money(I)}`, worked: workedSI };
         }
         if (type === 2) {
             // discount → sale price
@@ -177,27 +174,26 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             if (cents === null) return RETRY;
             const A = round(cents / 100, 2);
             const I = round((cents - P * 100) / 100, 2);
-            const fOnM = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
-            const pfM = fOnM ? ' Use $A = P(1+r)^n$.' : '';
+            const pfM = { group: 'compound-interest', text: ' Use $A = P(1+r)^n$.' };
             if (rng() < 0.5) {
                 const phA = rc(rng, [
-                    `Calculate the total amount after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
-                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${n}$ years. Find the final value.${pfM}`,
-                    `Find the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${n}$ years.${pfM}`,
-                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years. Determine the total amount.${pfM}`,
-                    `A $\\$${P}$ deposit grows at $${r}\\%$ p.a. compound interest for $${n}$ years. What is the closing balance?${pfM}`,
-                    `Find the value of $\\$${P}$ invested for $${n}$ years at $${r}\\%$ p.a., compounded yearly.${pfM}`,
+                    `Calculate the total amount after compound interest: $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years.`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compound interest for $${n}$ years. Find the final value.`,
+                    `Find the final value of $\\$${P}$ compounded at $${r}\\%$ p.a. for $${n}$ years.`,
+                    `$\\$${P}$ is invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years. Determine the total amount.`,
+                    `A $\\$${P}$ deposit grows at $${r}\\%$ p.a. compound interest for $${n}$ years. What is the closing balance?`,
+                    `Find the value of $\\$${P}$ invested for $${n}$ years at $${r}\\%$ p.a., compounded yearly.`,
                 ]);
-                return { clue: phA, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}$` };
+                return { formulaHint: pfM, clue: phA, answer: String(A), answerDisplay: `$${money(A)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}$` };
             }
             const phI = rc(rng, [
-                `Calculate the {{concept:interest earned}} on $\\$${P}$ invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years.${pfM}`,
-                `How much {{concept:compound interest}} does $\\$${P}$ earn at $${r}\\%$ p.a. over $${n}$ years?${pfM}`,
-                `Find the {{concept:interest earned}} on $\\$${P}$ at $${r}\\%$ p.a. compound interest for $${n}$ years.${pfM}`,
-                `How much {{concept:compound interest}} does $\\$${P}$ build up at $${r}\\%$ p.a., compounded yearly, over $${n}$ years?${pfM}`,
-                `Work out the interest earned on $\\$${P}$ at $${r}\\%$ p.a., compounded yearly, for $${n}$ years.${pfM}`,
+                `Calculate the {{concept:interest earned}} on $\\$${P}$ invested at $${r}\\%$ p.a. compounded yearly for $${n}$ years.`,
+                `How much {{concept:compound interest}} does $\\$${P}$ earn at $${r}\\%$ p.a. over $${n}$ years?`,
+                `Find the {{concept:interest earned}} on $\\$${P}$ at $${r}\\%$ p.a. compound interest for $${n}$ years.`,
+                `How much {{concept:compound interest}} does $\\$${P}$ build up at $${r}\\%$ p.a., compounded yearly, over $${n}$ years?`,
+                `Work out the interest earned on $\\$${P}$ at $${r}\\%$ p.a., compounded yearly, for $${n}$ years.`,
             ]);
-            return { clue: phI, answer: String(I), answerDisplay: `$${money(I)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}\\; I = A - P = ${money(A)} - ${P} = \\$${money(I)}$` };
+            return { formulaHint: pfM, clue: phI, answer: String(I), answerDisplay: `$${money(I)}`, worked: `$A = ${P} \\times ${1 + r / 100}^{${n}} = \\$${money(A)}\\; I = A - P = ${money(A)} - ${P} = \\$${money(I)}$` };
         }
         // type 3: GST-exclusive — find pre-GST price
         const gstInclusive = ri(rng, 5, 30) * 11;
@@ -221,8 +217,7 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
     }
     // Hard
     if (type === 0) {
-        const fOnH = opts.showFormulas?.['compound-interest']?.[diff.toLowerCase()];
-        const pfH = fOnH ? ' Use $A = P(1+r)^n$.' : '';
+        const pfH = { group: 'compound-interest', text: ' Use $A = P(1+r)^n$.' };
         if (rng() < 0.5) {
             // Reverse: the final amount is given, find the principal. P is a multiple of
             // 100, so A is exact to the cent for every rate / year pair below.
@@ -232,13 +227,13 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
             if (Math.abs(A * 100 - Math.round(A * 100)) > 1e-6) return RETRY;
             const yrsH = `$${t}$ years`;
             const ph = rc(rng, [
-                `An investment earns $${r}\\%$ p.a. compound interest for ${yrsH}. Its total amount at the end is $\\$${money(A)}$. Find the {{concept:principal}} (the amount originally invested).${pfH}`,
-                `After ${yrsH} at $${r}\\%$ p.a. compound interest, an investment is worth $\\$${money(A)}$. Calculate the original amount invested.${pfH}`,
-                `$\\$${money(A)}$ is the total amount after ${yrsH} of compound interest at $${r}\\%$ p.a. Find the {{concept:principal}}.${pfH}`,
-                `What sum of money, invested at $${r}\\%$ p.a. compound interest for ${yrsH}, grows to $\\$${money(A)}$? Find the {{concept:principal}}.${pfH}`,
-                `A lump sum earns $${r}\\%$ p.a. compound interest over ${yrsH} and is then worth $\\$${money(A)}$. How much was originally invested?${pfH}`,
+                `An investment earns $${r}\\%$ p.a. compound interest for ${yrsH}. Its total amount at the end is $\\$${money(A)}$. Find the {{concept:principal}} (the amount originally invested).`,
+                `After ${yrsH} at $${r}\\%$ p.a. compound interest, an investment is worth $\\$${money(A)}$. Calculate the original amount invested.`,
+                `$\\$${money(A)}$ is the total amount after ${yrsH} of compound interest at $${r}\\%$ p.a. Find the {{concept:principal}}.`,
+                `What sum of money, invested at $${r}\\%$ p.a. compound interest for ${yrsH}, grows to $\\$${money(A)}$? Find the {{concept:principal}}.`,
+                `A lump sum earns $${r}\\%$ p.a. compound interest over ${yrsH} and is then worth $\\$${money(A)}$. How much was originally invested?`,
             ]);
-            return { clue: ph, answer: String(P), answerDisplay: `$${money(P)}`,
+            return { formulaHint: pfH, clue: ph, answer: String(P), answerDisplay: `$${money(P)}`,
                 worked: `$P = \\dfrac{A}{(1+r)^n} = \\dfrac{${money(A)}}{${1 + r / 100}^{${t}}} = \\$${money(P)}$` };
         }
         // Compare two accounts: the same principal and time at two rates, the difference in interest.
@@ -248,12 +243,12 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         if (cHi === null || cLo === null) return RETRY;
         const gap = round((cHi - cLo) / 100, 2);
         const ph = rc(rng, [
-            `Account X pays $${rHi}\\%$ p.a. compound interest and Account Y pays $${rLo}\\%$ p.a. compound interest. Each account starts with $\\$${P}$ and is left for $${t}$ years. How much more interest does the better account earn? Give your answer to the nearest cent.${pfH}`,
-            `$\\$${P}$ is invested for $${t}$ years. Option 1 pays $${rHi}\\%$ p.a. compound interest and Option 2 pays $${rLo}\\%$ p.a. compound interest. Find the difference in the interest earned, to the nearest cent.${pfH}`,
-            `Two savers each invest $\\$${P}$ for $${t}$ years. Saver A earns $${rHi}\\%$ p.a. compound interest and Saver B earns $${rLo}\\%$ p.a. compound interest. How much more interest does Saver A earn than Saver B? Give your answer to the nearest cent.${pfH}`,
-            `A bank offers $${rHi}\\%$ p.a. or $${rLo}\\%$ p.a. compound interest on $\\$${P}$ held for $${t}$ years. Find how much extra interest the higher rate earns, to the nearest cent.${pfH}`,
+            `Account X pays $${rHi}\\%$ p.a. compound interest and Account Y pays $${rLo}\\%$ p.a. compound interest. Each account starts with $\\$${P}$ and is left for $${t}$ years. How much more interest does the better account earn? Give your answer to the nearest cent.`,
+            `$\\$${P}$ is invested for $${t}$ years. Option 1 pays $${rHi}\\%$ p.a. compound interest and Option 2 pays $${rLo}\\%$ p.a. compound interest. Find the difference in the interest earned, to the nearest cent.`,
+            `Two savers each invest $\\$${P}$ for $${t}$ years. Saver A earns $${rHi}\\%$ p.a. compound interest and Saver B earns $${rLo}\\%$ p.a. compound interest. How much more interest does Saver A earn than Saver B? Give your answer to the nearest cent.`,
+            `A bank offers $${rHi}\\%$ p.a. or $${rLo}\\%$ p.a. compound interest on $\\$${P}$ held for $${t}$ years. Find how much extra interest the higher rate earns, to the nearest cent.`,
         ]);
-        return { clue: ph, answer: money(gap), answerDisplay: `$${money(gap)}`,
+        return { formulaHint: pfH, clue: ph, answer: money(gap), answerDisplay: `$${money(gap)}`,
             worked: `$A_1 = ${P}(1 + ${rHi / 100})^{${t}} = \\$${money(cHi / 100)}$; $A_2 = ${P}(1 + ${rLo / 100})^{${t}} = \\$${money(cLo / 100)}$; difference $= \\$${money(gap)}$` };
     }
     if (type === 1) {
@@ -286,20 +281,19 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         if (!Number.isInteger(I)) return RETRY;
         const total = P + I;
         const yrsT = `$${t}$ year${t > 1 ? 's' : ''}`;
-        const fOnT = opts.showFormulas?.['simple-interest']?.[diff.toLowerCase()];
-        const pfT = fOnT ? ' Use $I = Prn$ and add $P$.' : '';
+        const pfT = { group: 'simple-interest', text: ' Use $I = Prn$ and add $P$.' };
         const phT = rc(rng, [
-            `A loan of $\\$${P}$ charges $${r}\\%$ simple interest per year for ${yrsT}. Find the total amount to repay (principal plus interest).${pfT}`,
-            `Mia borrows $\\$${P}$ at $${r}\\%$ p.a. simple interest for ${yrsT}. How much must she repay altogether?${pfT}`,
-            `Find the total value of a $\\$${P}$ investment earning $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
-            `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the total repayment.${pfT}`,
-            `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the total owed at the end?${pfT}`,
-            `Work out the {{constraint:total}} paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.${pfT}`,
-            `A $\\$${P}$ investment earns $${r}\\%$ p.a. simple interest for ${yrsT}. What is its total value at the end?${pfT}`,
-            `Find the total owed on a $\\$${P}$ loan at $${r}\\%$ p.a. simple interest after ${yrsT}.${pfT}`,
+            `A loan of $\\$${P}$ charges $${r}\\%$ simple interest per year for ${yrsT}. Find the total amount to repay (principal plus interest).`,
+            `Mia borrows $\\$${P}$ at $${r}\\%$ p.a. simple interest for ${yrsT}. How much must she repay altogether?`,
+            `Find the total value of a $\\$${P}$ investment earning $${r}\\%$ p.a. simple interest over ${yrsT}.`,
+            `$\\$${P}$ is borrowed for ${yrsT} at $${r}\\%$ p.a. simple interest. Calculate the total repayment.`,
+            `A $\\$${P}$ loan with $${r}\\%$ p.a. simple interest runs for ${yrsT}. What is the total owed at the end?`,
+            `Work out the {{constraint:total}} paid back on a $\\$${P}$ loan charging $${r}\\%$ p.a. simple interest over ${yrsT}.`,
+            `A $\\$${P}$ investment earns $${r}\\%$ p.a. simple interest for ${yrsT}. What is its total value at the end?`,
+            `Find the total owed on a $\\$${P}$ loan at $${r}\\%$ p.a. simple interest after ${yrsT}.`,
         ]);
         const workedT = `$I = Prn = ${P} \\times \\frac{${r}}{100} \\times ${t} = \\$${I}$; total $= ${P} + ${I} = \\$${total}$`;
-        return { clue: phT, answer: String(total), answerDisplay: `$${money(total)}`, worked: workedT };
+        return { formulaHint: pfT, clue: phT, answer: String(total), answerDisplay: `$${money(total)}`, worked: workedT };
     }
     // type 3: inverse simple interest — find the rate or the time
     {

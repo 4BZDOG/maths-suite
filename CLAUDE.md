@@ -156,7 +156,7 @@ maths-suite/
   for imported `.json` configs. Both import paths (file input + drop zone) MUST
   pass parsed JSON through it before `applyStateToDOM()`. Unit-tested in
   `test/state-import.test.mjs`.
-- `FORMULA_GROUPS` — the Formulas & Hints group ids (used by both sync functions). Eleven groups: the six generator-level hints plus volume, surface-area, trigonometry, probability and iqr, whose hints come from `generators/formulaHints.js`.
+- `FORMULA_GROUPS` — the Formulas & Hints group ids (used by both sync functions). Eleven groups: area-perimeter, pythagoras, circles, simple-interest, compound-interest and mean-median (hints the generator returns per shape) plus volume, surface-area, trigonometry, probability and iqr (hints from the table in `generators/formulaHints.js`). Both kinds are applied by `withFormulaHint()`.
 
 **Top-level state keys** (outside `settings`): `selectedTopics`, `selectedSubOps`,
 `stage` (`'Stage 4'`/`'Stage 5'`), `includePath` (Path content, 2022 syllabus), `selectedOutcomes`
@@ -381,7 +381,7 @@ themes for visual QA.
   `progression-polynomials.test.mjs`, so keep the wording those tests parse
   (e.g. polynomial clues start `Let $P(x) = …$`, and the factor form puts `k` as
   the constant). Polynomial answers are plain numbers; probability answers use `\frac`.
-- **Formula hints** (`generators/formulaHints.js`): one table keyed by `Topic|sub-op`. `withFormulaHint()` runs in the dispatcher and appends the hint before any MCQ options, only when that group's switch is on for the difficulty. Off by default, so question output is unchanged. `test/formula-hints.test.mjs` checks the table and the switch.
+- **Formula hints** (`generators/formulaHints.js`): one table keyed by `Topic|sub-op`, for ops with one formula. An op that covers several shapes (area of a parallelogram, a trapezium …) returns its own `formulaHint: { group, text }` instead. Generators never read `showFormulas`. `withFormulaHint()` runs in `finishQuestion()` before the rounding note, ends the stem with a full stop, puts the hint before any MCQ options, adds it only when that group's switch is on for the difficulty, and always removes `formulaHint` from the question. Off by default, so question output is unchanged. `test/formula-hints.test.mjs` checks the table, the switch, and that no generator reads `showFormulas`.
 - **Every question carries a `worked` line** (one line, shown in the key when
   "Show worked" is on; the PDF prints at most 2 wrapped lines).
   `test/topics/worked-*.test.mjs` check every sub-op × difficulty.

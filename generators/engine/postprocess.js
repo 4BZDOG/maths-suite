@@ -200,8 +200,9 @@ export function anArticles(clue) {
  * `ans` (the answer as a string) and `displayStr` (the printed answer, unit settled).
  */
 export function finishQuestion(q, topic, opKey, diff, showFormulas) {
-    if (ROUNDING_TOPICS.includes(topic)) q = stateRounding(q);
+    // The hint comes first, so a rounding note added after it stays the clue's last sentence.
     q = withFormulaHint(q, topic, opKey, diff, showFormulas);
+    if (ROUNDING_TOPICS.includes(topic)) q = stateRounding(q);
 
     // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
     q.clue = tagConstraints(anArticles(endPunct(tidyMath(q.clue))));
