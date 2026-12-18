@@ -31,12 +31,11 @@ const ASCENT = 0.72, DESCENT = 0.22;
  * scenario: { fixture, count, paperSize, cols, questionsPerSet, blankPageMode,
  *             opts, pageOrder, showFormulaSheet, scale, showTopic, chips,
  *             outcomesHeader, showDiagrams, sets (override fixture group), settings,
- *             generate, stage, includePath, topics, subOps, seed, workedAllowed }
+ *             generate, stage, includePath, topics, subOps, seed }
  *   generate: true  → every copy comes from createQuestionSets() (the real export
  *                     path, with the repeat keys of earlier copies passed on).
  *   stage / includePath / topics / subOps (topic → op keys) set the selection
  *                     for a generated run; they default to the fixture's.
- *   workedAllowed: true draws the worked-answers copy (a Pro feature; Node runs as free).
  * Returns { total, pages: [{ q, last, text, boxes, lines }], doc, copies } where q is the
  * number of numbered question labels ("12.") drawn on that PDF page, last the
  * highest, boxes = [{ s, x, y, w, h, ink }] (mm, ink the text colour [r, g, b], top-left origin per jsPDF) and
@@ -153,7 +152,7 @@ export function runExport(sc = {}) {
         copies.push(sets);
         return sets;
     };
-    drawExportSync(doc, { count, exportBase, makeSets, workedAllowed: sc.workedAllowed ?? null });
+    drawExportSync(doc, { count, exportBase, makeSets });
     const total = doc.getNumberOfPages();
     const pages = [];
     for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, text: [], boxes: [], lines: [] });

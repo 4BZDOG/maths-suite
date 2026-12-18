@@ -320,7 +320,7 @@ function renderActivePage() {
     const pages = state.questionsPerSet || 1;
     const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
     // Worked answers view: the preview's toggle (session only), Pro like the PDF copy.
-    const previewWorked = !!state.previewWorked && hasFeature(FEATURE.WORKED_ANSWERS);
+    const previewWorked = !!state.previewWorked;
     const sWithTopics = { ...s, activeTopics, stage: state.stage, psCapPages: pages, previewWorked };
 
     // Continuous numbering across difficulties: Easy starts at 1, Medium
@@ -757,7 +757,7 @@ function renderExportPreview() {
     const selHard   = document.getElementById('sel-hard')?.checked   ?? true;
     const selKey    = document.getElementById('sel-key')?.checked    ?? true;
     const selBlank  = !!state.settings.opts?.blank;
-    const selWorked = !!state.settings.opts?.worked && hasFeature(FEATURE.WORKED_ANSWERS);
+    const selWorked = !!state.settings.opts?.worked;
     const requestedCopies = Math.max(1, parseInt(document.getElementById('bulkCount')?.value, 10) || 1);
     const copies = requestedExportCopies(requestedCopies);
     const wasClamped = copies < requestedCopies;
@@ -2009,11 +2009,9 @@ function toggleQuickDiagrams() {
 /**
  * Preview toolbar "Worked" toggle: show the question pages with each question's
  * working and answer written in, as the PDF's worked-answers copy prints them.
- * Pro (FEATURE.WORKED_ANSWERS); on the free plan the button is locked and its
- * click shows the plan message (ui/entitlementsUI.js). Preview only, not saved.
+ * Free for every plan. Preview only, not saved.
  */
 function toggleQuickWorked() {
-    if (!hasFeature(FEATURE.WORKED_ANSWERS)) return;
     state.previewWorked = !state.previewWorked;
     syncQuickWorked();
     renderActivePage();
@@ -2022,7 +2020,7 @@ function toggleQuickWorked() {
 function syncQuickWorked() {
     const btn = document.getElementById('quick-worked');
     if (!btn) return;
-    const on = !!state.previewWorked && hasFeature(FEATURE.WORKED_ANSWERS);
+    const on = !!state.previewWorked;
     btn.setAttribute('aria-pressed', String(on));
     btn.classList.toggle('quick-toggle--off', !on);
 }

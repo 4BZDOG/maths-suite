@@ -4,7 +4,7 @@
 //
 // Every generated question carries `worked`: one string of working with inline
 // $…$ maths, such as "$5p = -14 - 11 = -25$, so $p = -5$". The worked-answers
-// copy (a Pro page type, FEATURE.WORKED_ANSWERS) writes it on the question's
+// copy (page type 'worked') writes it on the question's
 // working lines. These helpers only split the string; the PDF and the preview
 // measure and wrap the pieces themselves.
 //

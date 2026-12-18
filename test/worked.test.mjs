@@ -1,5 +1,5 @@
 // =============================================================
-// test/worked.test.mjs — the worked-answers copy (FEATURE.WORKED_ANSWERS).
+// test/worked.test.mjs — the worked-answers copy (free on every plan).
 //
 // core/worked.js splits a question's worked solution into the steps a teacher
 // writes on the working lines; the PDF export draws them, in ink, on a copy of
@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { workedSegments, packWorkedRows, workedRowsForLines, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { renderProblemSet } from '../renderers/problemSet.js';
-import { FEATURE, FEATURE_MIN_TIER, TIER } from '../payments/config.js';
+import { FEATURE, FEATURE_META } from '../payments/config.js';
 import { runExport } from './_pdfHarness.mjs';
 
 const texts = (segs) => segs.map(s => s.text);
@@ -82,9 +82,9 @@ test('answer text: the display form, with a two-row answer on one line', () => {
 
 // ── Plan ─────────────────────────────────────────────────────────────────────
 
-test('worked answers is a Pro feature', () => {
-    assert.equal(FEATURE.WORKED_ANSWERS, 'worked_answers');
-    assert.equal(FEATURE_MIN_TIER[FEATURE.WORKED_ANSWERS], TIER.PRO);
+test('worked answers is free: no plan feature gates it', () => {
+    assert.ok(!Object.values(FEATURE).includes('worked_answers'));
+    assert.ok(!Object.values(FEATURE_META).some(m => /worked/i.test(m.label)));
 });
 
 // ── PDF ──────────────────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ const isWorkedPage = (p) => p.text.includes('WORKED ANSWERS');
 const STUDENT = { easy: true, medium: true, hard: true, key: false };
 
 test('PDF: the worked copy repeats each question page with the same questions', () => {
-    const r = runExport({ generate: true, seed: 7, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'], workedAllowed: true });
+    const r = runExport({ generate: true, seed: 7, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'] });
     const student = r.pages.filter(p => !isWorkedPage(p));
     const worked  = r.pages.filter(isWorkedPage);
     assert.equal(worked.length, student.length, 'one worked page per question page');
@@ -109,7 +109,7 @@ test('PDF: the worked copy repeats each question page with the same questions', 
 
 test('PDF: worked ink stays inside the page margins', () => {
     for (const settings of [{}, { paperSize: 'letter' }, { cols: 1 }, { scale: 1.2 }]) {
-        const r = runExport({ generate: true, seed: 3, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'], workedAllowed: true, ...settings });
+        const r = runExport({ generate: true, seed: 3, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'], ...settings });
         const W = r.doc.internal.pageSize.getWidth(), H = r.doc.internal.pageSize.getHeight();
         for (const p of r.pages.filter(isWorkedPage)) {
             for (const b of p.boxes.filter(isInk)) {
@@ -121,19 +121,16 @@ test('PDF: worked ink stays inside the page margins', () => {
 });
 
 test('PDF: the worked copy alone is the whole worksheet, numbered from 1', () => {
-    const r = runExport({ generate: true, seed: 11, opts: { easy: false, medium: false, hard: false, key: false, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'], workedAllowed: true });
+    const r = runExport({ generate: true, seed: 11, opts: { easy: false, medium: false, hard: false, key: false, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'] });
     assert.ok(r.total >= 3);
     assert.ok(r.pages.every(isWorkedPage));
     const shown = r.pages.reduce((t, p) => t + p.q, 0);
     assert.equal(Math.max(...r.pages.map(p => p.last)), shown, 'numbers run 1..n with no gaps');
 });
 
-test('PDF: the free plan leaves the worked copy out', () => {
-    const sc = { generate: true, seed: 5, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'] };
-    const free = runExport({ ...sc, workedAllowed: false });
-    const none = runExport({ ...sc, opts: STUDENT });
-    assert.equal(free.total, none.total);
-    assert.ok(!free.pages.some(isWorkedPage));
+test('PDF: the free plan gets the worked copy', () => {
+    const r = runExport({ generate: true, seed: 5, opts: { ...STUDENT, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'] });
+    assert.ok(r.pages.some(isWorkedPage));
 });
 
 // ── Preview ──────────────────────────────────────────────────────────────────

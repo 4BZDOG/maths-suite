@@ -471,8 +471,8 @@
                                 onchange="saveState(); renderExportPreview()"><span><i class="fas fa-key page-order-icon"></i>Answer Key</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="worked" title="A teacher copy of the question pages with the working and answer written on each question">
-                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-worked" aria-label="Include worked answers copy" data-feature="worked_answers"
-                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span><span class="pro-badge" data-feature="worked_answers" data-pro-badge style="display:none;" title="Upgrade to Pro to unlock worked answers">PRO</span>
+                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-worked" aria-label="Include worked answers copy"
+                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span>
                         </div>
                     </div>
                     <div id="blank-work-options" class="blank-work-options" hidden>
@@ -611,7 +611,7 @@
                     <!-- Worked answers view (Pro): the working and answers written in, as the
                          PDF's worked copy prints them. Preview only. -->
                     <button id="quick-worked" class="quick-toggle quick-toggle--off" type="button"
-                            onclick="toggleQuickWorked()" aria-pressed="false" data-feature="worked_answers"
+                            onclick="toggleQuickWorked()" aria-pressed="false"
                             title="Show the worked answers on the question pages">
                         <i class="fas fa-pen-nib" aria-hidden="true"></i>
                         <span class="quick-toggle-label">Worked</span>
