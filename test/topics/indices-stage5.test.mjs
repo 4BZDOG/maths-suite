@@ -32,6 +32,10 @@ function clueValue(clue) {
         e = e.replace(/(\d+)x\^\{-(\d+)\}/g, (_, c, n) => `(${c}/(${xAt[1]}**${n}))`)
             .replace(/(\d+)x\^0/g, (_, c) => c);
     }
+    // "a x^0 + (b y)^0, where x and y are not zero": each power of zero is 1
+    if (/are not zero/.test(clue)) {
+        e = e.replace(/(\d+)[a-z]\^0/g, (_, c) => c).replace(/\((\d+)[a-z]\)\^0/g, '1');
+    }
     return exprValue(e);
 }
 // An answer as a number: "1/64", "3", "-4", "\frac{1}{4}" (multiple-choice option text).

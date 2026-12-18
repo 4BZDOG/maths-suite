@@ -298,13 +298,17 @@ function orderDecimals(rng, dpLo, dpHi, desc) {
     };
 }
 function largestOrSmallest(rng, wantMax) {
+    // Hard: the options share their tenths digit and differ in length (0.6, 0.65, 0.605,
+    // 0.598), so "the longest is largest" and "the shortest is smallest" both fail.
+    const d = ri(rng, 2, 8), e = ri(rng, 1, 9), f = ri(rng, 1, 9), g = ri(rng, 1, 9), h = ri(rng, 1, 9);
+    const pool = [d * 100, d * 100 + e * 10, d * 100 + f, (d - 1) * 100 + 90 + g, d * 100 + e * 10 + h, d * 100 + 10 * ((e + 4) % 10)];
     const vals = [];
-    while (vals.length < 4) {
-        const dp = ri(rng, 1, 3), N = ri(rng, 1, 10 ** dp - 1);
-        const v = N / 10 ** dp;
-        if (vals.some(x => Math.abs(x.v - v) < 1e-12)) continue;
-        vals.push({ v, txt: decStr(N, -dp) });
+    for (const N of pool) {
+        if (vals.length === 4) break;
+        if (vals.some(x => x.N === N)) continue;
+        vals.push({ N, v: N / 1000, txt: String(N / 1000) });
     }
+    if (vals.length < 4) return null;
     const best = vals.reduce((a, b) => (wantMax ? (b.v > a.v ? b : a) : (b.v < a.v ? b : a)));
     const mc = mcq(rng, wantMax ? 'Which is the largest?' : 'Which is the smallest?',
         [`$${best.txt}$`, ...vals.filter(x => x !== best).map(x => `$${x.txt}$`)]);
@@ -356,8 +360,8 @@ function placeValue(rng, diff) {
     // Hard: largest / smallest (multiple choice), counting units of a place, adding hundredths,
     // and a decimal halfway between two others.
     const k = rng();
-    if (k < 0.2) return largestOrSmallest(rng, true);
-    if (k < 0.4) return largestOrSmallest(rng, false);
+    if (k < 0.2) return largestOrSmallest(rng, true) || countUnits(rng);
+    if (k < 0.4) return largestOrSmallest(rng, false) || countUnits(rng);
     if (k < 0.55) return countUnits(rng);
     if (k < 0.7) return addHundredths(rng);
     return halfwayDecimal(rng) || countUnits(rng);
@@ -722,28 +726,33 @@ function fractionOf(rng, diff) {
         return { clue: phInc, answer: String(X + part), answerDisplay: `$\\$${X + part}$`,
             worked: `$\\frac{${num}}{${den}} \\times \\$${X} = \\$${part}$, so $\\$${X} + \\$${part} = \\$${X + part}$` };
     }
-    // Hard: what fraction of X is Y (simplest form)
-    const X = ri(rng, 2, 20) * 5, Y = ri(rng, Math.ceil(X / 10), X - 1);
-    if (gcd(X, Y) === 1) return null;   // keep it a simplifying question
-    const g = gcd(X, Y);
+    // Hard: what fraction of one quantity is another, in different units, so the student
+    // converts first ("What fraction of 2 hours is 40 minutes?"). Same units is a Medium skill.
+    const UNITS = [
+        { big: ['hour', 'hours'], small: 'minutes', k: 60, step: 5 },
+        { big: ['day', 'days'], small: 'hours', k: 24, step: 1 },
+        { big: ['kilogram', 'kilograms'], small: 'grams', k: 1000, step: 50 },
+        { big: ['metre', 'metres'], small: 'centimetres', k: 100, step: 5 },
+        { big: ['litre', 'litres'], small: 'millilitres', k: 1000, step: 50 },
+        { big: ['dollar', 'dollars'], small: 'cents', k: 100, step: 5 },
+    ];
+    const u = rc(rng, UNITS);
+    const X = ri(rng, 2, 4), whole = X * u.k;
+    const Y = ri(rng, 1, Math.floor((whole - 1) / u.step)) * u.step;
+    if (Y <= 0 || Y >= whole) return null;
+    const g = gcd(whole, Y);
+    if (g === 1) return null;
+    const big = `$${X}$ ${X === 1 ? u.big[0] : u.big[1]}`, small = `$${Y}$ ${u.small}`;
     const phFrac = rc(rng, [
-        `What fraction of $${X}$ is $${Y}$? Give your answer in simplest form.`,
-        `What fraction of $${X}$ is $${Y}$? Simplify your answer.`,
-        `Of $${X}$, what fraction is $${Y}$? Give your answer in simplest form.`,
-        `Calculate what fraction of $${X}$ is $${Y}$. Write your answer in simplest form.`,
-        `Find what fraction of $${X}$ is $${Y}$, in simplest form.`,
-        `The total is $${X}$. What fraction of the total is $${Y}$? Give your answer in simplest form.`,
-        `Of the $${X}$ items, what fraction is $${Y}$? Simplify your answer.`,
-        `What fraction of $${X}$ is $${Y}$? Write it in its simplest form.`,
-        `Of $${X}$, express $${Y}$ as a fraction in simplest form.`,
-        `The whole is $${X}$. Write $${Y}$ as a fraction of the whole in simplest form.`,
-        `What fraction of the amount $${X}$ is the amount $${Y}$? Simplify.`,
-        `A total of $${X}$ is shared. What fraction is $${Y}$? Give your answer in simplest form.`,
+        `What fraction of ${big} is ${small}? Give your answer in simplest form.`,
+        `Write ${small} as a fraction of ${big}, in simplest form.`,
+        `Express ${small} as a fraction of ${big}. Simplify your answer.`,
+        `What fraction of ${big} is ${small}? Write it in its simplest form.`,
     ]);
     return {
         clue: phFrac,
-        answer: fracStr(Y, X),
-        worked: `$\\frac{${Y}}{${X}} = \\frac{${Y / g}}{${X / g}}$ (divide top and bottom by ${g})`,
+        answer: fracStr(Y, whole),
+        worked: `${big} $= ${whole}$ ${u.small}, so $\\frac{${Y}}{${whole}} = \\frac{${Y / g}}{${whole / g}}$ (divide top and bottom by ${g})`,
     };
 }
 

@@ -409,7 +409,8 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
     };
     // Each phrasing keeps the "d km in t hours" / "at s km/h for t hours" / "d km at s km/h" shapes.
     const speedQ = (hard) => {
-        const t = hard ? rc(rng, [2, 3, 4, 5, 6, 8]) : ri(rng, 1, diff === 'Easy' ? 3 : 5);
+        // Medium starts at 2 hours: "80 km in 1 hour" reads the answer off the clue.
+        const t = hard ? rc(rng, [2, 3, 4, 5, 6, 8]) : ri(rng, diff === 'Easy' ? 1 : 2, diff === 'Easy' ? 3 : 5);
         const sp = pickSpeed(), d = sp * t;
         return { clue: rc(rng, [
                 `A ${ctx.v} travels $${d}$ km in ${hrs(t)}. Find its speed.`,
@@ -418,7 +419,7 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
             ]), answer: String(sp), answerDisplay: `${sp} km/h`, worked: `$s = ${d} \\div ${t} = ${sp}$ km/h` };
     };
     const distQ = (hard) => {
-        const sp = pickSpeed(), t = hard ? rc(rng, [2, 3, 4, 5, 2.5, 3.5]) : ri(rng, 1, diff === 'Easy' ? 3 : 4);
+        const sp = pickSpeed(), t = hard ? rc(rng, [2, 3, 4, 5, 2.5, 3.5]) : ri(rng, diff === 'Easy' ? 1 : 2, diff === 'Easy' ? 3 : 4);
         const d = sp * t;
         return { clue: rc(rng, [
                 `A ${ctx.v} travels at $${sp}$ km/h for ${hrs(t)}. Find the distance.`,
@@ -426,7 +427,7 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
             ]), answer: String(d), answerDisplay: `${d} km`, worked: `$d = ${sp} \\times ${t} = ${d}$ km` };
     };
     const timeQ = (hard) => {
-        const sp = pickSpeed(), t = ri(rng, hard ? 2 : 1, hard ? 6 : 5), d = sp * t;
+        const sp = pickSpeed(), t = ri(rng, hard || diff === 'Medium' ? 2 : 1, hard ? 6 : 5), d = sp * t;
         return { clue: rc(rng, [
                 `A ${ctx.v} travels $${d}$ km at $${sp}$ km/h. How long does the journey take?`,
                 `Find the time taken for a ${ctx.v} to travel $${d}$ km at $${sp}$ km/h.`,

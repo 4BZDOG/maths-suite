@@ -872,9 +872,10 @@ function _genExpandSimplify(rng, diff) {
         const t = [{ c: a, v: 'x' }, { c: a * s1 * b, v: '' }, { c: s2 * c, v: '' }];
         return _mkAlg(clue, 'Expand and simplify', t, _algWorked(clue, t));
     }
-    // Hard: a(x ± b) ± c(x ± d) → collect like terms
+    // Hard: a(x ± b) - c(x ± d) → collect like terms. The second bracket is always
+    // subtracted, so the student carries the minus through it ("+ c(x ± d)" is a Medium step).
     const a = ri(rng, 2, 5), b = ri(rng, 1, 8), c = ri(rng, 2, 5), d = ri(rng, 1, 8);
-    const s1 = rng() < 0.5 ? 1 : -1, s2 = rng() < 0.5 ? 1 : -1, sBracket = rng() < 0.5 ? 1 : -1;
+    const s1 = rng() < 0.5 ? 1 : -1, s2 = rng() < 0.5 ? 1 : -1, sBracket = -1;
     if (a + sBracket * c === 0) return null;                  // keep an x term in the answer
     const left = `${a}(${_polyLatex([{ c: 1, v: 'x' }, { c: s1 * b, v: '' }])})`;
     const right = `${c}(${_polyLatex([{ c: 1, v: 'x' }, { c: s2 * d, v: '' }])})`;

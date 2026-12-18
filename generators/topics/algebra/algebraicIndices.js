@@ -71,12 +71,14 @@ export function genAlgebraicIndices(rng, diff, allowedOps) {
             };
         }
         if (diff === 'Medium') {
+            // Three factors, two with coefficients: multiply the numbers and add the indices.
             const a = ri(rng, 2, 4), b = ri(rng, 2, 4), c = ri(rng, 2, 4), s = a + b + c;
+            const k1 = ri(rng, 2, 5), k2 = ri(rng, 2, 4), k = k1 * k2;
             return {
-                clue: `${simp}\n$${P(v, a)} \\times ${P(v, b)} \\times ${P(v, c)}$`,
-                answer: `${v}^${s}`,
-                answerDisplay: `$${P(v, s)}$`,
-                worked: `$${v}^{${a}+${b}+${c}} = ${P(v, s)}$`,
+                clue: `${simp}\n$${k1}${P(v, a)} \\times ${P(v, b)} \\times ${k2}${P(v, c)}$`,
+                answer: `${k}${v}^${s}`,
+                answerDisplay: `$${k}${P(v, s)}$`,
+                worked: `$${k1} \\times ${k2} = ${k}$ and $${v}^{${a}+${b}+${c}} = ${P(v, s)}$, so the product is $${k}${P(v, s)}$`,
             };
         }
         // Hard: two different pronumerals

@@ -244,7 +244,15 @@ const VERIFY = {
             assert.ok(near(Number(q.answer), exp, 1e-9), `fraction change: "${q.clue}"`);
             return;
         }
-        const X = Number(sp[0]), Y = Number(sp[1]);
+        let X = Number(sp[0]), Y = Number(sp[1]);
+        // Hard converts units first: the worked line opens "$2$ hours $= 120$ minutes".
+        const conv = String(q.worked || '').match(/^\$(\d+)\$ [a-z]+ \$= (\d+)\$ [a-z]+/);
+        if (conv) {
+            const whole = Number(conv[1]);
+            const rest = sp.map(Number);
+            rest.splice(rest.indexOf(whole), 1);
+            X = Number(conv[2]); Y = rest[0];
+        }
         const fm = q.answer.match(/^\$\\frac\{(\d+)\}\{(\d+)\}\$$/);
         if (fm) {
             const p = Number(fm[1]), r = Number(fm[2]);
