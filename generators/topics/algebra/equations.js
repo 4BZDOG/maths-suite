@@ -274,7 +274,10 @@ function _genQuadFormulaOnce(rng, diff) {
         };
     }
 
-    if (diff === 'Medium' && rng() < 0.5) {
+    // Medium: four kinds. Exact surd answers, answers to 2 decimal places,
+    // expand the brackets first, or only the positive solution.
+    const mv = diff === 'Medium' ? rng() : 1;
+    if (mv < 0.35) {
         // exact answers in surd form
         const a = ri(rng, 1, 3);
         let b, c, disc, guard = 0;
@@ -289,18 +292,71 @@ function _genQuadFormulaOnce(rng, diff) {
         const roots = _surdRoots(-b, k, rad, 2 * a);
         // working: √disc → k√rad (simplest surd), then cancel the common factor
         const simpleSurd = k === 1 ? `\\sqrt{${rad}}` : `${k}\\sqrt{${rad}}`;
+        const eq = `$${eqn(a, b, c)} = 0$`;
         return {
-            clue: `Use the quadratic formula to solve, giving exact answers:\n$${eqn(a, b, c)} = 0$`,
+            clue: rc(rng, [
+                `Use the quadratic formula to solve, giving exact answers:\n${eq}`,
+                `Solve ${eq} using the quadratic formula. Leave your answers in simplest surd form.`,
+                `Find the {{constraint:exact}} solutions of ${eq} using the quadratic formula.`,
+                `Use the quadratic formula to solve ${eq}. Write the solutions as simplified surds.`,
+            ]),
             answer: roots.key,
             answerDisplay: `$x = ${roots.tex}$`,
             worked: `$x = \\dfrac{${-b} \\pm \\sqrt{(${b})^2 - 4(${a})(${c})}}{2(${a})} = \\dfrac{${-b} \\pm \\sqrt{${disc}}}{${2 * a}} = \\dfrac{${-b} \\pm ${simpleSurd}}{${2 * a}} = ${roots.tex}$`,
         };
     }
-    if (diff === 'Medium') {
+    if (mv < 0.65) {
         const a = ri(rng, 1, 3), b = nz(1, 9), c = nz(1, 8);
         if (!nonSquare(b * b - 4 * a * c)) return RETRY;
-        return decimalQ(a, b, c, `Use the quadratic formula to solve, correct to 2 decimal places:\n$${eqn(a, b, c)} = 0$`)
-            || RETRY;
+        const eq = `$${eqn(a, b, c)} = 0$`;
+        return decimalQ(a, b, c, rc(rng, [
+            `Use the quadratic formula to solve, correct to 2 decimal places:\n${eq}`,
+            `Solve ${eq} with the quadratic formula. Give both answers correct to 2 decimal places.`,
+            `Use the quadratic formula to find both solutions of ${eq}, correct to 2 decimal places.`,
+            `Apply the quadratic formula to ${eq}. Round each solution correct to 2 decimal places.`,
+        ])) || RETRY;
+    }
+    if (mv < 0.85) {
+        // brackets first: x(x + p) = q or (x + p)(x + q) = r, then the formula
+        const fac = (p) => `(x ${p < 0 ? '-' : '+'} ${Math.abs(p)})`;
+        let lhs, b, c;
+        if (rng() < 0.5) {
+            const p = nz(1, 7), q = nz(2, 12);
+            lhs = `x${fac(p)} = ${q}`; b = p; c = -q;
+        } else {
+            const p = nz(1, 6), q = nz(1, 6), r = nz(2, 12);
+            if (p === q) return RETRY;
+            lhs = `${fac(p)}${fac(q)} = ${r}`; b = p + q; c = p * q - r;
+        }
+        if (!nonSquare(b * b - 4 * c)) return RETRY;
+        const q = decimalQ(1, b, c, rc(rng, [
+            `Expand the brackets, then use the quadratic formula to solve, correct to 2 decimal places:\n$${lhs}$`,
+            `Solve $${lhs}$ using the quadratic formula. Expand first and give your answers correct to 2 decimal places.`,
+            `Expand and write $${lhs}$ in the form $ax^2 + bx + c = 0$. Then solve it with the quadratic formula, correct to 2 decimal places.`,
+        ]));
+        if (!q) return RETRY;
+        q.worked = `Expand and make one side zero: $${eqn(1, b, c)} = 0$. ` + q.worked;
+        return q;
+    }
+    if (diff === 'Medium') {
+        // c/a < 0, so one solution is positive and one is negative
+        const a = ri(rng, 1, 3), b = nz(1, 7), c = -ri(rng, 1, 9);
+        const disc = b * b - 4 * a * c;
+        if (!nonSquare(disc)) return RETRY;
+        const [lo, hi] = _quadRoots(a, b, c);
+        if (_nearTie(hi)) return RETRY;
+        const sh = _n2(hi), sl = _n2(lo);
+        const eq = `$${eqn(a, b, c)} = 0$`;
+        return {
+            clue: rc(rng, [
+                `Use the quadratic formula to find the {{constraint:positive}} solution of ${eq}, correct to 2 decimal places.`,
+                `The equation ${eq} has one positive and one negative solution. Use the quadratic formula to find the {{constraint:positive}} one, correct to 2 decimal places.`,
+                `Solve ${eq} with the quadratic formula and give only the {{constraint:positive}} solution, correct to 2 decimal places.`,
+            ]),
+            answer: `x=${sh}`,
+            answerDisplay: `$x \\approx ${sh}$`,
+            worked: `$x = \\dfrac{${-b} \\pm \\sqrt{(${b})^2 - 4(${a})(${c})}}{2(${a})} = \\dfrac{${-b} \\pm \\sqrt{${disc}}}{${2 * a}}$, so $x \\approx ${sh}$ or $x \\approx ${sl}$. The positive solution is $x \\approx ${sh}$`,
+        };
     }
 
     // Hard
