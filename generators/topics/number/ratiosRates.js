@@ -300,7 +300,8 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
                 `Work out the missing number in $${a} : ${b} = \\square : ${b * mult}$.`,
             ]);
             return { clue: ph, answer: String(a * mult), answerDisplay: `$${a * mult}$`,
-                worked: `$\\text{Scale} = ${b * mult} \\div ${b} = ${mult}, \\; x = ${a} \\times ${mult} = ${a * mult}$` };
+                // Name the unknown the way the clue does (x or the empty square).
+                worked: `$\\text{Scale} = ${b * mult} \\div ${b} = ${mult}, \\; ${ph.includes('= x :') ? 'x' : '\\square'} = ${a} \\times ${mult} = ${a * mult}$` };
         }
         const a = ri(rng, 1, diff === 'Easy' ? 5 : 8);
         let b = ri(rng, 1, diff === 'Easy' ? 5 : 8); while (b === a) b = ri(rng, 1, diff === 'Easy' ? 5 : 8);
