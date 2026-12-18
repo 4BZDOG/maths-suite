@@ -217,7 +217,7 @@ test('Equations complete-square: every form is algebraically correct', () => {
 
 // ---------- Equations: quadratic formula ---------------------------
 test('Equations quad-formula: roots, discriminant and rounding are right for every variant', () => {
-    const seen = { easy: 0, surd: 0, dp: 0, disc: 0, rearr: 0, none: 0, coeffs: 0, oneRoot: 0 };
+    const seen = { easy: 0, surd: 0, dp: 0, disc: 0, rearr: 0, none: 0, coeffs: 0, oneRoot: 0, positive: 0, brackets: 0 };
     for (const item of collect('Equations', 'quad-formula', DIFFS, 300)) {
         const { diff, q } = item;
         const sp = spans(q.clue)[0];
@@ -240,6 +240,14 @@ test('Equations quad-formula: roots, discriminant and rounding are right for eve
             assert.deepEqual([+m[1], +m[2], +m[3]], [a, b, c], tag(item));
             assert.equal(diff, 'Easy', tag(item));
             seen.coeffs++;
+        } else if (/^x=-?\d+\.\d{2}$/.test(q.answer)) {
+            // Medium: only the positive solution, to 2 d.p.; the roots have opposite signs
+            const r = +q.answer.slice(2);
+            assert.equal(diff, 'Medium', tag(item));
+            assert.ok(/positive/.test(q.clue) && /decimal places/.test(q.clue), tag(item));
+            assert.ok(c / a < 0, `roots must have opposite signs: ${tag(item)}`);
+            assert.ok(close(r, (-b + Math.sqrt(disc)) / (2 * a), 0.00501), tag(item));
+            seen.positive++;
         } else if (/^x=-?\d+$/.test(q.answer)) {
             // Easy: one root given (or the larger / smaller asked for); the answer is a root
             const r = +q.answer.slice(2);
@@ -263,6 +271,7 @@ test('Equations quad-formula: roots, discriminant and rounding are right for eve
                 });
                 assert.ok(!Number.isInteger(Math.sqrt(disc)), 'decimal answers need a non-square discriminant');
                 if (/^Rearrange/.test(q.clue)) { assert.equal(diff, 'Hard'); assert.ok(/=/.test(sp) && !/= 0$/.test(sp), tag(item)); seen.rearr++; }
+                else if (/^Expand|Expand first/.test(q.clue)) { assert.equal(diff, 'Medium'); assert.ok(/\)/.test(sp), tag(item)); seen.brackets++; }
                 else seen.dp++;
                 if (diff === 'Medium') assert.ok(a >= 1 && a <= 3, tag(item));
             } else {
