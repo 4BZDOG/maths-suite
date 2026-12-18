@@ -215,6 +215,8 @@ function directedContext(rng, diff) {
 
 // ── Decimals / place-value (exclusive) ────────────────────────────────────────
 const POS_NAME = { 2: 'hundreds', 1: 'tens', 0: 'ones', '-1': 'tenths', '-2': 'hundredths', '-3': 'thousandths' };
+// The place word for a count: "3 tenths", but "1 tenth".
+const placeWord = (n, name) => (n === 1 ? name.slice(0, -1) : name);
 // Place value of a digit position as a plain decimal string: 100, 10, 1, 0.1, 0.01, 0.001.
 const placeUnit = (pos) => (pos >= 0 ? String(10 ** pos) : fixedHU((0.1 ** -pos), -pos));
 // Each wording is a separate clue shape, so the worksheet cap spreads the questions across them.
@@ -262,7 +264,7 @@ function digitQuestion(rng, positions, kind) {
     return {
         clue: rc(rng, DIGIT_VALUE_Q)(q.d, q.txt),
         answer: valStr,
-        answerDisplay: `$${valStr}$ (${q.d} ${POS_NAME[q.pos]})`,
+        answerDisplay: `$${valStr}$ (${q.d} ${placeWord(q.d, POS_NAME[q.pos])})`,
         worked: `$${q.d} \\times ${placeUnit(q.pos)} = ${valStr}$`,
     };
 }
@@ -271,7 +273,7 @@ function unitDecimal(rng) {
     const [unit, k, hi] = rc(rng, [['tenths', 1, 9], ['hundredths', 2, 99]]);
     const n = ri(rng, 1, hi);
     const v = decStr(n, -k);
-    return { clue: rc(rng, [`Write $${n}$ ${unit} as a decimal.`, `Write $${n}$ ${unit} as a decimal number.`]), answer: v, answerDisplay: `$${v}$`,
+    return { clue: rc(rng, [`Write $${n}$ ${placeWord(n, unit)} as a decimal.`, `Write $${n}$ ${placeWord(n, unit)} as a decimal number.`]), answer: v, answerDisplay: `$${v}$`,
         worked: `$\\frac{${n}}{${10 ** k}} = ${v}$` };
 }
 function decimalSet(rng, n, dpLo, dpHi) {

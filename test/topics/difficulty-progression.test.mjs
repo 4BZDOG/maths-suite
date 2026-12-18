@@ -177,7 +177,7 @@ test('Financial term-payments: answers recompute; difficulty changes the questio
             } else if (/simple interest at/.test(c)) {
                 const [C, p, r, y] = n; const bal = C - C * p / 100;
                 exp = cents(bal * (1 + r * y / 100) / (12 * y)); type = 'simple-interest-instalment';
-            } else if (/deposit as a percentage of the cash price/.test(c)) {
+            } else if (/deposit \*?as a percentage\*? of the cash price/.test(c)) {
                 const [C, cnt, m, T] = n; exp = cents((T - cnt * m) / C * 100); type = 'deposit-pct';
             } else if (/how much more the buyer pays/.test(c)) {
                 const [C, p, cnt, m] = n; exp = cents(C * p / 100 + cnt * m - C); assert.ok(exp > 0, L); type = 'extra-cost';
