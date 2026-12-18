@@ -37,10 +37,12 @@ export function genLength(rng, diff, allowedOps) {
             if (r < 0.4) {
                 const s = ri(rng, 3, 12), n = rc(rng, [3, 5, 6, 8]);
                 const shape = { 3: 'triangle', 5: 'pentagon', 6: 'hexagon', 8: 'octagon' }[n];
+                const named = n === 3 ? 'equilateral triangle' : `regular ${shape}`;
+                const an = n === 3 ? 'an' : 'a';
                 const polyClue = rc(rng, [
-                    `A regular ${shape} has sides of $${s}\\text{ cm}$. Find its perimeter.`,
-                    `Each side of a regular ${shape} is $${s}\\text{ cm}$ long. Calculate its perimeter.`,
-                    `Find the perimeter of a regular ${shape} with sides of $${s}\\text{ cm}$.`,
+                    `${an === 'an' ? 'An' : 'A'} ${named} has sides of $${s}\\text{ cm}$. Find its perimeter.`,
+                    `Each side of ${an} ${named} is $${s}\\text{ cm}$ long. Calculate its perimeter.`,
+                    `Find the perimeter of ${an} ${named} with sides of $${s}\\text{ cm}$.`,
                 ]);
                 return { clue: polyClue,
                     answer: String(n * s), answerDisplay: `$${n * s}\\text{ cm}$`,

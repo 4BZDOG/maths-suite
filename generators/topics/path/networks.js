@@ -59,8 +59,8 @@ function _eulerHardExtra(rng, v, V, E, F) {
         const Fc = ok ? F : Math.max(1, F + rc(rng, [-2, -1, 1, 2]));
         const yes = V - E + Fc === 2;
         const clue = rc(rng, [
-            `A student says they have drawn a connected planar graph with $${V}$ vertices, $${E}$ edges and $${Fc}$ faces. Use Euler's formula to decide whether this is possible. Answer Yes or No.`,
-            `Could a connected planar graph have $${V}$ vertices, $${E}$ edges and $${Fc}$ faces? Check with Euler's formula and answer Yes or No.`,
+            `A student says they have drawn a connected planar graph with $${V}$ vertices, $${E}$ edges and $${Fc}$ faces. Use Euler's formula to decide whether this is possible. Answer yes or no.`,
+            `Could a connected planar graph have $${V}$ vertices, $${E}$ edges and $${Fc}$ faces? Check with Euler's formula and answer yes or no.`,
         ]);
         const sum = V + Fc - E;
         return { clue, answer: yes ? 'Yes' : 'No', answerDisplay: yes ? 'Yes' : 'No',

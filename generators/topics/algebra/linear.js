@@ -422,10 +422,10 @@ function genLinearOnce(rng, diff, allowedOps) {
                 const isYes = yes || (V - b) / a >= 1 && Number.isInteger((V - b) / a);
                 return {
                     clue: rc(rng, [
-                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
-                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer {{constraint:Yes}} or {{constraint:No}}.`,
-                        `Does the rule $T_n = ${fmtRule}$ produce the value $${V}$ for some whole number $n \\geq 1$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
-                        `Can $${V}$ be written as $T_n = ${fmtRule}$ for a whole number $n \\geq 1$? Answer {{constraint:Yes}} or {{constraint:No}}.`,
+                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer {{constraint:yes or no}}.`,
+                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer {{constraint:yes or no}}.`,
+                        `Does the rule $T_n = ${fmtRule}$ produce the value $${V}$ for some whole number $n \\geq 1$? Answer {{constraint:yes or no}}.`,
+                        `Can $${V}$ be written as $T_n = ${fmtRule}$ for a whole number $n \\geq 1$? Answer {{constraint:yes or no}}.`,
                     ]),
                     answer: isYes ? 'Yes' : 'No',
                     answerDisplay: isYes ? 'Yes' : 'No',
@@ -613,7 +613,7 @@ function genLinearOnce(rng, diff, allowedOps) {
         const onLine = rng() < 0.5;
         const py = onLine ? (m * px + c) : (m * px + c + ri(rng, 1, 4));
         return {
-            clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state {{constraint:Yes}} or {{constraint:No}}.`,
+            clue: `Check by substitution whether $(${px}, ${py})$ lies on $y = ${full}$. Justify, then state {{constraint:yes or no}}.`,
             answer: onLine ? 'Yes' : 'No',
             answerDisplay: onLine ? 'Yes' : 'No',
             worked: `$y = ${m}(${px})${c === 0 ? '' : (c < 0 ? ` - ${-c}` : ` + ${c}`)} = ${m * px + c}$. Since $${m * px + c}$ ${onLine ? 'matches' : 'does not match'} $${py}$, the answer is ${onLine ? 'Yes' : 'No'}.`,

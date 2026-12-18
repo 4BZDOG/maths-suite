@@ -171,10 +171,10 @@ export function genPolynomials(rng, diff, allowedOps) {
         const pTxt = _polyOf([1, b, c]);
         const Pa = _at([1, b, c], a);
         const clue = rc(rng, [
-            `Test whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. Answer Yes or No.`,
-            `Is $${_div(a)}$ a factor of $P(x) = ${pTxt}$? Answer Yes or No.`,
-            `Substitute to decide whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. Answer Yes or No.`,
-            `Does $${_div(a)}$ divide $P(x) = ${pTxt}$ exactly? Answer Yes or No.`,
+            `Test whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. Answer yes or no.`,
+            `Is $${_div(a)}$ a factor of $P(x) = ${pTxt}$? Answer yes or no.`,
+            `Substitute to decide whether $${_div(a)}$ is a factor of $P(x) = ${pTxt}$. Answer yes or no.`,
+            `Does $${_div(a)}$ divide $P(x) = ${pTxt}$ exactly? Answer yes or no.`,
         ]);
         const isFactor = Pa === 0;
         return { clue, answer: isFactor ? 'Yes' : 'No', answerDisplay: isFactor ? 'Yes' : 'No',
@@ -248,7 +248,7 @@ export function genPolynomials(rng, diff, allowedOps) {
     const Pk = a * k ** 3 + b * k ** 2 + c * k + dd;
     const poly2 = _poly(a, b, c, dd);
     const div = k < 0 ? `(x + ${-k})` : `(x - ${k})`;
-    return { clue: `Using the factor theorem, is $${div}$ a factor of $P(x) = ${poly2}$? Answer Yes or No.`,
+    return { clue: `Using the factor theorem, is $${div}$ a factor of $P(x) = ${poly2}$? Answer yes or no.`,
         answer: Pk === 0 ? 'Yes' : 'No', answerDisplay: Pk === 0 ? 'Yes' : 'No',
         worked: Pk === 0
             ? `$P(${k}) = 0$, so $${div}$ is a factor.`

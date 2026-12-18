@@ -44,6 +44,8 @@ test('Length: recomputed answers match the generator', () => {
                 }
                 let m = c.match(/A regular (\w+) has sides of \$(\d+)/);
                 if (m) { assert.ok(approxEqual(a, POLY[m[1]] * Number(m[2])), L); checked++; continue; }
+                m = c.match(/equilateral triangle (?:has sides of|is|with sides of) \$(\d+)/) || c.match(/side of an equilateral triangle is \$(\d+)/);
+                if (m) { assert.ok(approxEqual(a, 3 * Number(m[1])), L); checked++; continue; }
                 if (/parallelogram has side lengths/.test(c)) {
                     assert.ok(approxEqual(a, 2 * (ns[0] + ns[1])), L); checked++; continue;
                 }

@@ -85,7 +85,10 @@ export function endPunct(clue) {
     if (/^\([A-D]\) /.test(t)) return clue;  // multiple-choice option line (genUtils mcq): a full stop would join the option
     // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
     // litre)" still needs its full stop (MCQ option lines are caught above).
-    if (/[.?:!"'…]$/.test(t)) return clue;
+    // A closing tag holds its own words: "Round to {{constraint:2 d.p.}}" already ends in a
+    // full stop, so another would print "d.p..".
+    const words = t.replace(/\{\{[a-z]+:([^{}]*)\}\}/g, '$1');
+    if (/[.?:!"'…]$/.test(words)) return clue;
     // A clue that ends on a maths span still takes its full stop ("Find the sum of $5.4$ and $3.17$.").
     lines[lines.length - 1] = t + '.';
     return lines.join('\n');
@@ -158,7 +161,7 @@ export function alignWorkedDp(worked, display) {
 // so it passes validateSemantic); a phrase inside maths is never tagged (see tagConstraints).
 const CONSTRAINT_PHRASES = [
     /\bin terms of\b/,
-    /\bYes or No\b/,
+    /\byes or no\b/,
     /\bpre-GST\b/,
     /\bthe nearest (?:cent|yen)\b/,
     /\bthe nearest (?:whole number|tenth|hundredth|degree|metre|centimetre|millimetre|kilometre|minute|hour|dollar|unit)\b/,
@@ -193,7 +196,8 @@ export function tagConstraints(clue) {
 // "a" becomes "an" before a number said with a vowel sound: eight (8, 80, 82, 800, 8.5, 8-sided),
 // eleven (11) and eighteen (18). Not 110 or 180, which start with "one".
 export function anArticles(clue) {
-    return clue.replace(/\b([Aa])(\s+\$?)(8\d*|11|18|80\d*)\b/g,
+    // "$\\$80$" reads "eighty dollars" too, so "A $80 item" → "An $80 item".
+    return clue.replace(/\b([Aa])(\s+\$?(?:\\\$)?)(8\d*|11|18|80\d*)\b/g,
         (m, a, sp, n) => (a === 'A' ? 'An' : 'an') + sp + n);
 }
 

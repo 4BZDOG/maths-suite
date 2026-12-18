@@ -58,8 +58,8 @@ export function latexToText(str, { draw = false } = {}) {
     let s = _protectEscapedDollars(str);
     // Replace $$...$$ and $...$ blocks with converted unicode
     s = s
-        .replace(/\$\$([^$]+)\$\$/g, (_, m) => _parseLatex(_restoreDollars(m)))
-        .replace(/\$([^$]+)\$/g, (_, m) => _parseLatex(_restoreDollars(m)));
+        .replace(/\$\$([^$]+)\$\$/g, (_, m) => _mathMinus(_parseLatex(_restoreDollars(m))))
+        .replace(/\$([^$]+)\$/g, (_, m) => _mathMinus(_parseLatex(_restoreDollars(m))));
     // Restore any remaining escaped dollar signs as literal $
     s = _restoreDollars(s);
     // Strip the small markdown-emphasis subset used in clue templates so
@@ -86,6 +86,15 @@ export function latexToText(str, { draw = false } = {}) {
 // glyphs it lacks). `false` turns the mapping off (unit tests, preview).
 let _asciiFallback = false;
 export function setLatexAsciiFallback(on) { _asciiFallback = typeof on === 'function' ? on : !!on; }
+
+// Maths prints a true minus sign (U+2212, as KaTeX shows it in the preview) when the
+// embedded font has the glyph; the standard font, and unit tests, keep the ASCII hyphen.
+// A hyphen counts as a minus when it starts the maths or follows a space, bracket or
+// operator, so a hyphenated word inside \text{} ("x-intercept", "24-hour") stays as it is.
+function _mathMinus(t) {
+    if (typeof _asciiFallback !== 'function' || !_asciiFallback(0x2212)) return t;
+    return t.replace(/(^|[\s(\[=+×÷,:<>≤≥≠≈])-(?=[\s\d.(√πA-Za-zθ])/g, '$1−');
+}
 
 /**
  * Apply the active glyph fallback to text about to be measured or drawn.
@@ -116,7 +125,7 @@ export function fontGlyphTest(doc, fontName) {
 
 const _WINANSI_MAP = {
     'π':'pi', '≈':'~', '≤':'<=', '≥':'>=', '≠':'!=', '√':'sqrt', '∞':'inf',
-    'θ':'theta', 'φ':'phi', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle',
+    'θ':'theta', 'φ':'phi', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle ',
     'Δ':'Delta', '△':'triangle ',
     '⇒':'=>',   // U+21D2 implies
     '∪':'U',    // union
@@ -518,7 +527,7 @@ function _parseLatex(s) {
         .replace(/\\alpha/g, 'α')
         .replace(/\\beta/g,  'β')
         .replace(/\\gamma/g, 'γ')
-        .replace(/\\angle/g, '∠')
+        .replace(/\\angle\s*/g, '∠')
         .replace(/\\triangle\s*/g, '△')
         .replace(/\\Delta/g, 'Δ')
         // \overline{x} → x̄ (combining macron). Used in stats formula hints.
@@ -563,8 +572,10 @@ function _parseLatex(s) {
         // subscript under the baseline (the PDF's ASCII fallback writes log5).
         .replace(/\\log_\{([^{}]+)\}/g, (_, b) => `log_(${b})`)
         .replace(/\\log_(\w)/g, (_, b) => `log_(${b})`)
-        .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^[A-Za-z0-9]{1,2}$/.test(t) ? t : `(${t})`))
-        .replace(/([A-Za-z0-9)σµ])_([A-Za-z0-9])/g, '$1$2')
+        // Other short subscripts are lowered the same way (T_n, Q_1, x_{12}), so T_n reads
+        // as T with a small n, not "Tn"; measuring and the plain-text path write them inline.
+        .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^[A-Za-z0-9]{1,2}$/.test(t) ? `_(${t})` : `(${t})`))
+        .replace(/([A-Za-z0-9)σµ])_([A-Za-z0-9])(?!\()/g, '$1_($2)')
         // Trig functions: keep as-is but remove backslash
         .replace(/\\sin/g, 'sin')
         .replace(/\\cos/g, 'cos')

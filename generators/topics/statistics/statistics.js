@@ -16,7 +16,7 @@ import { RETRY, retry } from '../../shared/retry.js';
 // ("a nurse measures heart rates", never "a coach records prices"). Contexts whose values
 // would be unrealistic at this generator's 1–30 range (heights, heart rates, reaction times,
 // hours slept, step counts) are left out rather than clamped: the answers are computed from the raw values.
-const DATA_MEASURED = ['temperatures (°C)', 'distances (m)', 'times (s)', 'weights (kg)', 'lengths (cm)', 'speeds (km/h)', 'rainfall (mm)', 'water usage (L)'];
+const DATA_MEASURED = ['temperatures (°C)', 'distances (m)', 'times (s)', 'weights (kg)', 'lengths (cm)', 'speeds (km/h)', 'rainfall readings (mm)', 'water usage readings (L)'];
 
 const DATA_SCORED = ['scores', 'marks', 'test results', 'quiz results', 'results', 'goals scored', 'points earned'];
 
