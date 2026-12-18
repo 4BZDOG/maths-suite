@@ -16,6 +16,7 @@
 //   conditional (Medium, Path): multiple choice, with misconception distractors (e.g. 14/60 for 14/30).
 
 import { ri, rc, simplify, gcd, mcq, fixedHU } from '../genUtils.js';
+import { capitalise as cap } from '../shared/number.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 // Simplified fraction as TeX (no dollar signs), or a whole number.
@@ -428,7 +429,6 @@ function vennReverse(rng) {
 // ── venn 9A S4 (Hard, algebra): neither = k × both fixes the overlap; then a conditional ──
 // Let x play both. Then |A| + |B| − x + k·x = total, so x = (total − |A| − |B|) ÷ (k − 1).
 const INSTRUMENTS = [['piano', 'guitar'], ['violin', 'flute'], ['drums', 'trumpet'], ['cello', 'clarinet'], ['recorder', 'ukulele']];
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
 function vennAlgebra(rng) {
     const [a, b] = rc(rng, INSTRUMENTS);
     const x = ri(rng, 2, 6), k = rc(rng, [2, 3]), onlyA = ri(rng, 3, 10), onlyB = ri(rng, 3, 10);

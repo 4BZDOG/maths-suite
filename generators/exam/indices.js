@@ -7,14 +7,11 @@
 // $\sqrt{}$, $\sqrt[3]{}$); answers are plain text, as in the other exam modules.
 
 import { ri, rc, gcd, mcq } from '../genUtils.js';
+import { powTex as vp, powPlain as vpPlain } from '../shared/algebra.js';
+import { firstOf } from '../shared/retry.js';
 
-const pick = (rng, lo, hi) => ri(rng, lo, hi);
-const fromTry = (fn, tries = 300) => { for (let i = 0; i < tries; i++) { const r = fn(i); if (r) return r; } return null; };
+const fromTry = firstOf(300);
 
-// Power of a letter in LaTeX (hides a unit exponent): ('x', 1) → 'x', ('x', 4) → 'x^{4}'.
-const vp = (v, e) => (e === 1 ? v : `${v}^{${e}}`);
-// Plain-text power for answers: ('x', 4) → 'x^4'.
-const vpPlain = (v, e) => (e === 1 ? v : `${v}^${e}`);
 // Exact decimal from an integer scaled by 10^e: decStr(45, -5) → '0.00045'. Returns a string.
 function decStr(N, e) {
     let s = String(Math.abs(N));
@@ -34,7 +31,7 @@ const surdTerm = (c, r) => (c === 1 ? `\\sqrt{${r}}` : `${c}\\sqrt{${r}}`);
 // A mantissa with one decimal place, 1.1 to 9.9: N / 10. Never a whole number.
 function mantissaDigits(rng) {
     let N;
-    do { N = pick(rng, 11, 99); } while (N % 10 === 0);
+    do { N = ri(rng, 11, 99); } while (N % 10 === 0);
     return N;
 }
 // Value = (N / 10) × 10^E = N × 10^(E-1).
@@ -43,7 +40,7 @@ function mantissaDigits(rng) {
 function sciEasyDirections(rng) {
     if (rng() < 0.5) {
         const N = mantissaDigits(rng);
-        const E = rng() < 0.5 ? pick(rng, 4, 9) : -pick(rng, 2, 7);
+        const E = rng() < 0.5 ? ri(rng, 4, 9) : -ri(rng, 2, 7);
         const plain = decStr(N, E - 1), m = decStr(N, -1);
         return {
             clue: rc(rng, [
@@ -60,7 +57,7 @@ function sciEasyDirections(rng) {
     }
     // scientific → decimal; 6.2 × 10^8 and 2.8 × 10^-5 are the paper's own examples
     const PAPER = [[62, 8], [28, -5]];
-    const [N, E] = rng() < 0.3 ? rc(rng, PAPER) : [mantissaDigits(rng), rng() < 0.5 ? pick(rng, 2, 9) : -pick(rng, 2, 7)];
+    const [N, E] = rng() < 0.3 ? rc(rng, PAPER) : [mantissaDigits(rng), rng() < 0.5 ? ri(rng, 2, 9) : -ri(rng, 2, 7)];
     const plain = decStr(N, E - 1), m = decStr(N, -1);
     return {
         clue: rc(rng, [
@@ -79,7 +76,7 @@ function sciEasyDirections(rng) {
 // S2 Medium: find the power of ten k in a number written as a × 10^k.
 function sciMediumK(rng) {
     const N = mantissaDigits(rng);
-    const E = rng() < 0.5 ? pick(rng, 3, 9) : -pick(rng, 3, 8);
+    const E = rng() < 0.5 ? ri(rng, 3, 9) : -ri(rng, 3, 8);
     const plain = decStr(N, E - 1), m = decStr(N, -1);
     return {
         clue: rc(rng, [
@@ -98,7 +95,7 @@ function sciMediumK(rng) {
 // S3 Easy MC: which option is a number correctly written in scientific notation?
 // Distractors are the usual misconceptions: a mantissa of 45 or 0.45, or a sign flip.
 function sciMC(rng) {
-    const N = mantissaDigits(rng), E = pick(rng, 2, 6);
+    const N = mantissaDigits(rng), E = ri(rng, 2, 6);
     const plain = decStr(N, E - 1), m = decStr(N, -1);
     const q = mcq(rng, rc(rng, [
         `Which is $${plain}$ correctly written in scientific notation?`,
@@ -123,7 +120,7 @@ function sciMC(rng) {
 function sciHard(rng) {
     return fromTry(() => {
         const A = mantissaDigits(rng), B = mantissaDigits(rng);
-        const e1 = pick(rng, 3, 8), e2 = (rng() < 0.5 ? -1 : 1) * pick(rng, 2, 6);
+        const e1 = ri(rng, 3, 8), e2 = (rng() < 0.5 ? -1 : 1) * ri(rng, 2, 6);
         const divide = rng() < 0.6;
         // the mantissa as the fraction num/den, and the power of ten
         let num = divide ? A : A * B, den = divide ? B : 100, E = divide ? e1 - e2 : e1 + e2;
@@ -158,7 +155,7 @@ function sciHard(rng) {
 // Indices / negative index, Easy: write b^-n as a fraction or 10^-n as a decimal, or pick the MC answer.
 function indicesNegEasy(rng) {
     if (rng() < 0.6) {
-        const b = rc(rng, [2, 3, 4, 5, 6, 7]), n = pick(rng, 2, 4), den = b ** n;
+        const b = rc(rng, [2, 3, 4, 5, 6, 7]), n = ri(rng, 2, 4), den = b ** n;
         return {
             clue: rc(rng, [
                 `Write $${b}^{-${n}}$ as a fraction.`,
@@ -173,7 +170,7 @@ function indicesNegEasy(rng) {
         };
     }
     if (rng() < 0.5) {
-        const n = pick(rng, 2, 5), dec = decStr(1, -n);
+        const n = ri(rng, 2, 5), dec = decStr(1, -n);
         return {
             clue: rc(rng, [
                 `Write $10^{-${n}}$ as a decimal.`,
@@ -188,7 +185,7 @@ function indicesNegEasy(rng) {
         };
     }
     // S3 Easy MC: which is b^-n as a fraction (sign and reciprocal misconceptions)
-    const b = rc(rng, [2, 3, 4, 5]), n = pick(rng, 2, 3), den = b ** n;
+    const b = rc(rng, [2, 3, 4, 5]), n = ri(rng, 2, 3), den = b ** n;
     const q = mcq(rng, rc(rng, [
         `Which is $${b}^{-${n}}$ written as a fraction?`,
         `Which is $${b}^{-${n}}$ as a fraction?`,
@@ -207,7 +204,7 @@ function indicesNegEasy(rng) {
 
 // Indices / negative index, Medium: S2 find k in b^k = 1 / b^n.
 function indicesNegMedium(rng) {
-    const b = rc(rng, [2, 3, 4, 5, 6, 7, 10]), n = pick(rng, 2, 5), k = -n, den = b ** n;
+    const b = rc(rng, [2, 3, 4, 5, 6, 7, 10]), n = ri(rng, 2, 5), k = -n, den = b ** n;
     return {
         clue: rc(rng, [
             `Find $k$ if $${b}^{k} = \\dfrac{1}{${den}}$.`,
@@ -224,7 +221,7 @@ function indicesNegMedium(rng) {
 
 // Indices / zero index, Easy MC: 3 × 7^0 + (3 × 7)^0 (the zero-index misconceptions).
 function indicesZeroMC(rng) {
-    const c = pick(rng, 2, 9), b = rc(rng, [2, 3, 5, 7]);
+    const c = ri(rng, 2, 9), b = rc(rng, [2, 3, 5, 7]);
     const correct = c + 1;
     const expr = `${c} \\times ${b}^{0} + (${c} \\times ${b})^{0}`;
     const q = mcq(rng, rc(rng, [
@@ -245,7 +242,7 @@ function indicesZeroMC(rng) {
 
 // Indices / zero index, Medium: S2 find k in an identity that needs a zero index.
 function indicesZeroMedium(rng) {
-    const b = rc(rng, [2, 3, 5, 7]), m = pick(rng, 2, 6);
+    const b = rc(rng, [2, 3, 5, 7]), m = ri(rng, 2, 6);
     const eq = rng() < 0.5
         ? `\\dfrac{${b}^{${m}}}{${b}^{${m}}} = ${b}^{k}`
         : `${b}^{${m}} \\times ${b}^{k} = ${b}^{${m}}`;
@@ -270,8 +267,8 @@ const LETTERS = ['a', 'x', 'y', 'm', 'p'];
 // (Division with coefficients was the Easy form; it looked harder than Medium's power of a product.)
 function algCoefficientsEasy(rng) {
     const v = rc(rng, LETTERS);
-    const c1 = pick(rng, 2, 6), c2 = pick(rng, 2, 6);
-    const n = pick(rng, 1, 4), m = pick(rng, 1, 4);
+    const c1 = ri(rng, 2, 6), c2 = ri(rng, 2, 6);
+    const n = ri(rng, 1, 4), m = ri(rng, 1, 4);
     const left = `${c1}${vp(v, n)}`, right = `${c2}${vp(v, m)}`;
     const c = c1 * c2, e = n + m;
     return {
@@ -289,8 +286,8 @@ function algCoefficientsEasy(rng) {
 // alg-divide, Medium S2: find k in a quotient identity, e.g. 12x^9 ÷ 3x^k = 4x^3, k = 6.
 function algDivideMedium(rng) {
     const v = rc(rng, LETTERS);
-    const c2 = pick(rng, 2, 5), q = pick(rng, 2, 6), c1 = c2 * q;
-    const n = pick(rng, 1, 4), k = pick(rng, 2, 6), m = n + k;
+    const c2 = ri(rng, 2, 5), q = ri(rng, 2, 6), c1 = c2 * q;
+    const n = ri(rng, 1, 4), k = ri(rng, 2, 6), m = n + k;
     const id = `${c1}${vp(v, m)} \\div ${c2}${v}^{k} = ${q}${vp(v, n)}`;
     return {
         clue: rc(rng, [
@@ -309,7 +306,7 @@ function algDivideMedium(rng) {
 // alg-power, Medium S2: find k in (c x^k)^p × x^m = c^p x^(pk+m), e.g. (2x^k)^3 × x^4 = 8x^19, k = 5.
 function algPowerMedium(rng) {
     const v = rc(rng, LETTERS);
-    const p = rc(rng, [2, 3]), c = rc(rng, [2, 3]), k = pick(rng, 2, 6), mm = pick(rng, 1, 6);
+    const p = rc(rng, [2, 3]), c = rc(rng, [2, 3]), k = ri(rng, 2, 6), mm = ri(rng, 1, 6);
     const total = p * k + mm, cp = c ** p;
     const id = `(${c}${v}^{k})^{${p}} \\times ${vp(v, mm)} = ${cp}${vp(v, total)}`;
     return {
@@ -328,7 +325,7 @@ function algPowerMedium(rng) {
 
 // alg-zero, Easy S3 MC: 3x^0 + (3x)^0 with x ≠ 0 (the zero-index misconceptions).
 function algZeroMC(rng) {
-    const v = rc(rng, ['x', 'a', 'y', 'm']), c = pick(rng, 2, 9);
+    const v = rc(rng, ['x', 'a', 'y', 'm']), c = ri(rng, 2, 9);
     const correct = c + 1;
     const expr = `${c}${v}^{0} + (${c}${v})^{0}`;
     const q = mcq(rng, rc(rng, [
@@ -349,7 +346,7 @@ function algZeroMC(rng) {
 
 // alg-negative, Easy S1 (Path): write c x^-n with positive indices, e.g. 3x^-4 = 3/x^4.
 function algNegativeEasy(rng) {
-    const v = rc(rng, LETTERS), c = pick(rng, 2, 9), n = pick(rng, 2, 5);
+    const v = rc(rng, LETTERS), c = ri(rng, 2, 9), n = ri(rng, 2, 5);
     return {
         clue: rc(rng, [
             `Write $${c}${v}^{-${n}}$ with positive indices.`,
@@ -367,7 +364,7 @@ function algNegativeEasy(rng) {
 // alg-negative, Hard S4 (Path): (p/q)^n ÷ p^s q^-t with positive indices, e.g. (p/q)^3 ÷ pq^-2 = p^2/q.
 function algNegativeHard(rng) {
     const [p, q] = rc(rng, [['p', 'q'], ['x', 'y'], ['a', 'b'], ['m', 'k']]);
-    const n = pick(rng, 2, 4), s = pick(rng, 1, n - 1), t = pick(rng, 1, n - 1);
+    const n = ri(rng, 2, 4), s = ri(rng, 1, n - 1), t = ri(rng, 1, n - 1);
     const A = n - s, B = n - t;             // result p^A / q^B, both positive
     const clue = `$\\left(\\dfrac{${p}}{${q}}\\right)^{${n}} \\div ${vp(p, s)} ${q}^{-${t}}$`;
     return {
@@ -444,7 +441,7 @@ function indicesLargerHard(rng) {
 function indicialEquationHard(rng) {
     return fromTry(() => {
         const p = rc(rng, [2, 3, 5]), a = rc(rng, [1, 2]), b = rc(rng, [2, 3]);
-        const u = rc(rng, [1, 2, 3]), d = rc(rng, [0, 1, 2]), e = pick(rng, 2, 4);
+        const u = rc(rng, [1, 2, 3]), d = rc(rng, [0, 1, 2]), e = ri(rng, 2, 4);
         const coef = a * u + b, num = e - b * d;      // (a·u + b)·x + b·d = e
         if (num <= 0) return null;
         const g = gcd(num, coef), N = num / g, D = coef / g;
@@ -476,8 +473,8 @@ const SQUAREFREE = [2, 3, 5, 6, 7, 10, 11];
 function surdsSimplifyMedium(rng) {
     return fromTry(() => {
         const r = rc(rng, SQUAREFREE);
-        const u1 = pick(rng, 2, 5), u2 = pick(rng, 2, 5), u3 = pick(rng, 2, 5);
-        const c1 = pick(rng, 1, 3), c2 = pick(rng, 1, 3), c3 = pick(rng, 1, 3);
+        const u1 = ri(rng, 2, 5), u2 = ri(rng, 2, 5), u3 = ri(rng, 2, 5);
+        const c1 = ri(rng, 1, 3), c2 = ri(rng, 1, 3), c3 = ri(rng, 1, 3);
         if (new Set([u1, u2, u3]).size < 3) return null; // three different surds, so none cancels or merges by sight
         const T = c1 * u1 + c2 * u2 - c3 * u3;      // coefficient of √r after simplifying
         if (T <= 0) return null;
@@ -502,7 +499,7 @@ function surdsSimplifyMedium(rng) {
 
 // surds-operate, Hard S2 (Path): find k in √k + c√r = d√r, e.g. √k + 2√5 = 5√5 gives k = 45.
 function surdsOperateHard(rng) {
-    const r = rc(rng, [2, 3, 5, 6, 7]), d = pick(rng, 3, 7), c = pick(rng, 1, d - 2); // d - c >= 2: k = r is trivial
+    const r = rc(rng, [2, 3, 5, 6, 7]), d = ri(rng, 3, 7), c = ri(rng, 1, d - 2); // d - c >= 2: k = r is trivial
     const g = d - c, k = g * g * r;
     const id = `\\sqrt{k} + ${surdTerm(c, r)} = ${surdTerm(d, r)}`;
     return {

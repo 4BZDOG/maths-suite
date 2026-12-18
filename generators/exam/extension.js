@@ -14,13 +14,11 @@
 // =============================================================
 
 import { ri, rc, gcd, fracStr } from '../genUtils.js';
+import { nonZero as nz } from '../shared/number.js';
+import { firstOf } from '../shared/retry.js';
 
 const HARD = 'Hard';
-const attempt = (make, tries = 60) => {
-    for (let i = 0; i < tries; i++) { const q = make(i); if (q) return q; }
-    return null;
-};
-const nz = (rng, lo, hi) => { let v; do { v = ri(rng, lo, hi); } while (v === 0); return v; };
+const attempt = firstOf(60);
 // Signed text after a term: 3 → " + 3", -3 → " - 3".
 const plus = (n) => (n < 0 ? ` - ${-n}` : ` + ${n}`);
 // Term with a numeric coefficient, e.g. (4, 'x^2') → " + 4x^2"; (-1, 'x') → " - x"; (5, '') → " + 5".

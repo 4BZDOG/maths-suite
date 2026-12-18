@@ -9,6 +9,8 @@
 // diagram, the clue and the answer always agree.
 
 import { ri, rc, mcq, fixedHU } from '../genUtils.js';
+import { signOf as sgn, eqOrApprox } from '../shared/number.js';
+import { firstOf } from '../shared/retry.js';
 
 const SHAPES = ['positively skewed', 'negatively skewed', 'symmetrical', 'bimodal'];
 const WHY_SHAPE = {
@@ -20,10 +22,7 @@ const WHY_SHAPE = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const sum = (a) => a.reduce((s, v) => s + v, 0);
-const sgn = (x) => (x > 0 ? 1 : x < 0 ? -1 : 0);
-// Maths for a worked line: "=" when the shown value is exact, "\approx" when rounding changed it.
-const eqOrApprox = (exact, shown) => (Math.abs(exact - Number(shown)) < 1e-9 ? '=' : '\\approx');
-const fromTry = (fn, tries = 200) => { for (let i = 0; i < tries; i++) { const r = fn(i); if (r) return r; } return null; };
+const fromTry = firstOf(200);
 
 // Frequencies f over the consecutive values lo, lo+1, … → total N, sum of value × frequency S, mean.
 function moments(f, lo) {

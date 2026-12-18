@@ -14,16 +14,17 @@
 // any answer display longer than 60 characters.
 
 import { ri, rc, mcq, fixedHU } from '../genUtils.js';
+import { capitalise as cap } from '../shared/number.js';
+import { firstOf } from '../shared/retry.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const fromTry = (fn, tries = 300) => { for (let i = 0; i < tries; i++) { const r = fn(i); if (r) return r; } return null; };
+const fromTry = firstOf(300);
 const shuffled = (rng, arr) => {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
 };
 const sumOf = (a) => a.reduce((s, v) => s + v, 0);
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // Multiple choice with exactly four distinct options; `correct` is the right option text.
 function mc(rng, stem, correct, wrong, worked) {

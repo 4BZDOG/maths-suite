@@ -1,9 +1,10 @@
 // generators/exam/algebra.js — exam-style variants (see ./index.js for the contract).
 import { ri, rc, pickName, gcd, lcm, fracStr, money, mcq, _P, SOLVE_VERBS } from '../genUtils.js';
+import { randomSign as sgn } from '../shared/number.js';
+import { polyTex, numTex, EXAM_EXPAND_VERBS as EXPAND_VERBS, timesBr } from '../shared/algebra.js';
 
 const VARS = ['a', 'b', 'm', 'n', 'p', 'r', 's', 't', 'x', 'y'];
 const BOX = '\\square';
-const sgn = (rng) => (rng() < 0.5 ? -1 : 1);
 
 function pickDistinct(rng, k) {
     const out = [];
@@ -24,17 +25,6 @@ function addExps(...lists) {
     const m = new Map();
     for (const list of lists) for (const [v, e] of list) m.set(v, (m.get(v) || 0) + e);
     return [...m.entries()];
-}
-// Signed polynomial text from [{ c, v }] (v '' = constant). Coefficient 1 is implicit.
-function polyTex(terms) {
-    let out = '';
-    for (const { c, v } of terms) {
-        if (c === 0) continue;
-        const mag = Math.abs(c);
-        const body = v === '' ? `${mag}` : (mag === 1 ? v : `${mag}${v}`);
-        out += out === '' ? (c < 0 ? `-${body}` : body) : (c < 0 ? ` - ${body}` : ` + ${body}`);
-    }
-    return out;
 }
 // Join a positive leading piece with signed pieces [{ c, body }] (body is unsigned text).
 function signedJoin(first, rest) {
@@ -576,12 +566,6 @@ function reduce(n, d) {
     const g = gcd(Math.abs(n), d) || 1;
     return [n / g, d / g];
 }
-// Coefficient text: n·v, or just n when v is '' (a constant).
-function numTex(n, v) {
-    const m = Math.abs(n);
-    const body = v === '' ? String(m) : m === 1 ? v : `${m}${v}`;
-    return (n < 0 ? '-' : '') + body;
-}
 // LaTeX (n·v)/d; a whole result is written without a fraction.
 function fracTex(n, d, v) {
     if (d === 1) return numTex(n, v);
@@ -610,8 +594,6 @@ function coprimeIn(rng, lo, hi, d) {
 const absGcd = (a, b) => gcd(Math.abs(a), Math.abs(b));
 // Worked line: name the simplified form only when simplifying changed something.
 const simplifiesTo = (changed, disp) => (changed ? `, which simplifies to $${disp}$` : '');
-// k(inner) with k = 1 written as just the bracket.
-const timesBr = (k, inner) => (k === 1 ? `(${inner})` : `${k}(${inner})`);
 function _genAlgFractionsCore(rng, diff) {
     const v = rc(rng, VARS);
     const verb = rc(rng, FRAC_VERBS);
@@ -741,7 +723,6 @@ function _genAlgFractionsCore(rng, diff) {
 }
 
 // ---- Algebra / expand (extra: negative constants, leading coefficient above 1) ----
-const EXPAND_VERBS = ['Expand and simplify:', 'Expand:', 'Multiply out:', 'Expand the brackets:'];
 // (coef·x + k) as written in a clue: (2x - 3), (x + 5).
 function factorTex(coef, k) {
     const xs = coef === 1 ? 'x' : `${coef}x`;

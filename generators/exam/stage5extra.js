@@ -11,9 +11,9 @@
 // its own degrees and edges.
 
 import { ri, rc, polyStr, mcq } from '../genUtils.js';
+import { nonZero as nz } from '../shared/number.js';
 
 const sgn = (v) => (v < 0 ? '-' : '+');
-const nz = (rng, lo, hi) => { let v = 0; while (v === 0) v = ri(rng, lo, hi); return v; };
 // Divisor / factor for root r: (x - r), or (x + |r|) when r is negative.
 const factorTxt = (r) => (r < 0 ? `(x + ${-r})` : `(x - ${r})`);
 

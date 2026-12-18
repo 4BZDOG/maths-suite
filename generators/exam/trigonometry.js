@@ -3,8 +3,10 @@
 // nearest minute, ladders and angles of depression, bearings, and (Path) 3D diagonals.
 
 import { ri, rc, gcd, mcq, round, fixedHU } from '../genUtils.js';
+import { nearHalf as onTie } from '../shared/number.js';
+import { RAD } from '../shared/measurement.js';
+import { firstOf } from '../shared/retry.js';
 
-const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
 const PRIMITIVE = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [12, 35, 37]];
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'];
@@ -12,8 +14,6 @@ const TOWNS = [['Bourke', 'Nyngan'], ['Dubbo', 'Cobar'], ['Gulgong', 'Mudgee'], 
 const pad2 = (n) => String(n).padStart(2, '0');
 const pad3 = (n) => String(n).padStart(3, '0');
 const frac = (n, d) => `\\frac{${n}}{${d}}`;
-// A value within 0.02 of a half-unit could round either way under float error: skip it.
-const onTie = (x) => Math.abs(x - Math.floor(x) - 0.5) < 0.02;
 const squareFree = (n) => { for (let p = 2; p * p <= n; p++) if (n % (p * p) === 0) return false; return true; };
 
 // sin θ = a/c with s = c² − a² squarefree, so cos θ = √s/c exactly and tan θ = a/√s.
@@ -24,10 +24,7 @@ for (let c = 2; c <= 12; c++) for (let a = 1; a < c; a++) {
 }
 
 // Calls make() until it returns a question (it returns null on a tie or an out-of-range draw).
-function attempt(make, tries = 40) {
-    for (let t = 0; t < tries; t++) { const q = make(); if (q) return q; }
-    return null;
-}
+const attempt = firstOf(40);
 
 // ── Write trig ratios (exclusive) ───────────────────────────────────────────
 

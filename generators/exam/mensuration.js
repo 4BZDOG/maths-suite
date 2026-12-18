@@ -4,9 +4,9 @@
 // school's Year 9 Path assessment tasks (spec sections 7A and 7B).
 
 import { ri, rc, mcq, fixedHU } from '../genUtils.js';
+import { groupThin as grp } from '../shared/number.js';
 
 const pi = Math.PI;
-const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
 const dp1 = (x) => (Number.isInteger(x) ? String(x) : fixedHU(x, 1));
 const dp2 = (x) => fixedHU(x, 2);
 
