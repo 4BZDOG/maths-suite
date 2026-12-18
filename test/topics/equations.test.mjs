@@ -85,13 +85,15 @@ test('Equations quadratic-square: ± root satisfies the equation', () => {
                 const am = String(q.answer).match(/^±(\d+)$/);
                 if (!am) continue;
                 const root = +am[1];
-                // a x² = c, or a x² ± b = c (the exam variant with a constant term)
-                const em = q.clue.match(/\$(\d*)([a-z])\^2(?: ([+-]) (\d+))? = (-?\d+)\$/);
+                // a x² = c, a x² ± b = c (the exam variant with a constant term), or
+                // a x² ± b = k x² ± d (Hard: x² on both sides)
+                const em = q.clue.match(/\$(\d*)([a-z])\^2(?: ([+-]) (\d+))? = (?:(\d*)\2\^2 ([+-]) (\d+)|(-?\d+))\$/);
                 assert.ok(em, `${diff}/seed${seed}: no x²=a span in "${q.clue}"`);
                 const a = em[1] === '' ? 1 : +em[1];
                 const b = em[3] ? (em[3] === '-' ? -1 : 1) * +em[4] : 0;
-                const c = +em[5];
-                assert.equal(a * root * root + b, c,
+                const k = em[8] !== undefined ? 0 : (em[5] === '' ? 1 : +em[5]);
+                const c = em[8] !== undefined ? +em[8] : (em[6] === '-' ? -1 : 1) * +em[7];
+                assert.equal(a * root * root + b, k * root * root + c,
                     `${diff}/seed${seed}: ${q.clue} answer ±${root}`);
                 checked++;
             }

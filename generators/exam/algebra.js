@@ -846,9 +846,20 @@ function _genBracketsVariant(rng, diff) {
 // a x² + b = c with a root r: a r² = c - b, so x = ±r.
 function _genQuadSquareVariant(rng, diff) {
     if (diff === 'Easy') return null;
-    const hard = diff === 'Hard';
-    const a = ri(rng, 2, hard ? 9 : 5), r = ri(rng, 2, hard ? 12 : 9);
-    const b = sgn(rng) * ri(rng, 1, hard ? 30 : 12);
+    if (diff === 'Hard') {
+        // x² on both sides: collect the x² terms first ("ax² ± b = kx² ± d"). Medium has x² once.
+        const k = ri(rng, 1, 4), m = ri(rng, 2, 5), a = k + m, r = ri(rng, 2, 10);
+        const b = sgn(rng) * ri(rng, 1, 30);
+        const d = m * r * r + b;
+        if (d === 0) return null;
+        const term = (n) => `${n < 0 ? '-' : '+'} ${Math.abs(n)}`;
+        const kx = k === 1 ? 'x^2' : `${k}x^2`;
+        return { clue: `${rc(rng, SOLVE_VERBS)}\n$${a}x^2 ${term(b)} = ${kx} ${term(d)}$`,
+            answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$`,
+            worked: `$${a}x^2 - ${kx} = ${d} ${b < 0 ? '+' : '-'} ${Math.abs(b)}$, so $${m}x^2 = ${m * r * r}$, $x^2 = ${r * r}$ and $x = \\pm ${r}$` };
+    }
+    const a = ri(rng, 2, 5), r = ri(rng, 2, 9);
+    const b = sgn(rng) * ri(rng, 1, 12);
     const c = a * r * r + b;
     return { clue: `${rc(rng, SOLVE_VERBS)}\n$${a}x^2 ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${c}$`,
         answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$`,

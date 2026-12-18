@@ -11,7 +11,7 @@ import { mulberry32, rc } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
 import { finishQuestion, isPrintableAnswer } from './engine/postprocess.js';
-import { questionFamily, createVarietyGuard } from './engine/variety.js';
+import { questionFamily, createVarietyGuard, templateSig } from './engine/variety.js';
 import { TOPICS } from './topics/index.js';
 
 // SUB_OPS (selectable sub-operations per topic) lives in ./subOps.js and is
@@ -83,19 +83,22 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     const batchKeys = new Set(avoidKeys || []);
     const reserve = [];
     // Variety floor (engine/variety.js): one question per template while the strict pass
-    // lasts, then up to MAX_SAME_SHAPE per template so a small pool still fills its page.
+    // lasts, then up to MAX_SAME_TEMPLATE per template however it is worded, then up to
+    // MAX_SAME_SHAPE per wording so a small pool still fills its page.
     const variety = createVarietyGuard({ avoidShapes, avoidFamilies });
     const acceptedKeys = [];
     let attempts = 0;
     let planIdx = 0;
     const maxAttempts = count * 20;
     const strictUntil = count * 6;
+    const midUntil = count * 12;
 
     // Adds a candidate unless it repeats a question or a template already on this page.
     const acceptCandidate = ({ q, st, diff, pickedKey, ans, displayStr, rk }) => {
         if (seenClues.has(q.clue)) return false;
         if (rk != null && seenRepeatKeys.has(rk)) return false;
-        if (!variety.admit(q.clue, pickedKey, attempts <= strictUntil)) return false;
+        const pass = attempts <= strictUntil ? true : attempts <= midUntil ? 'mid' : false;
+        if (!variety.admit(q.clue, pickedKey, pass, templateSig(pickedKey, q.clue, displayStr, q.diagram))) return false;
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }

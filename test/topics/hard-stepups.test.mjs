@@ -69,9 +69,10 @@ function solve(clue) {
     let m;
     // a(v + b) = cv ± d  (unknowns on both sides, bracket on the left)
     // (a coefficient of 1 is printed without its digit, so the digit is optional)
-    if ((m = clue.match(/\$(\d+)\(([a-z]) \+ (\d+)\) = (\d*)\2 ([+-]) (\d+)\$/))) {
+    // (a constant of 0 on the right is not printed: "a(v + b) = cv")
+    if ((m = clue.match(/\$(\d+)\(([a-z]) \+ (\d+)\) = (\d*)\2(?: ([+-]) (\d+))?\$/))) {
         const a = Number(m[1]), ab = Number(m[3]), c = m[4] === '' ? 1 : Number(m[4]);
-        const db = (m[5] === '+' ? 1 : -1) * Number(m[6]);
+        const db = m[5] ? (m[5] === '+' ? 1 : -1) * Number(m[6]) : 0;
         return (db - a * ab) / (a - c);
     }
     // a(v + b) = c
