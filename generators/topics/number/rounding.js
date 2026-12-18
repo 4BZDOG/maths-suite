@@ -583,6 +583,7 @@ export function genRounding(rng, diff, allowedOps) {
         return {
             clue: ph,
             answer: ansA,
+            answerDisplay: `$${ansA}$ m²`,
             worked: `$${lenS} \\times ${widS} = ${exactStr} \\to ${ansA}$, and the ${dpA + 1}${dpA + 1 === 2 ? 'nd' : 'rd'} decimal place digit is $${deciding}$ (${dirA})`,
         };
     }

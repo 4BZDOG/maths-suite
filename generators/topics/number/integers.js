@@ -124,13 +124,16 @@ function genIntegersHard(rng, op) {
         }
         if (form === 2) {
             const ans = q - p;
+            const who = rc(rng, ['Sam', 'Ava']);
+            const why = `${who} treated $+${q}$ as $-${q}$`;
             return {
-                clue: rc(rng, [
-                    `Sam says $-${p} + ${q} = ${-p - q}$. Explain Sam's mistake, then give the correct answer.`,
-                    `Ava says $-${p} + ${q} = ${-p - q}$. Explain her mistake, then find the correct answer.`,
-                ]),
+                clue: who === 'Sam'
+                    ? `Sam says $-${p} + ${q} = ${-p - q}$. Explain Sam's mistake, then give the correct answer.`
+                    : `Ava says $-${p} + ${q} = ${-p - q}$. Explain Ava's mistake, then find the correct answer.`,
                 answer: String(ans),
-                worked: `Sam treated $+${q}$ as $-${q}$: $-${p} + ${q} = ${ans}$`,
+                // The key answers both parts: the mistake, then the correct value.
+                answerDisplay: `$${ans}$ (${why})`,
+                worked: `${why}: $-${p} + ${q} = ${ans}$`,
             };
         }
         if (form === 3) {
@@ -173,6 +176,7 @@ function genIntegersHard(rng, op) {
             return {
                 clue: `Alex says $${a} - (-${b}) = ${a - b}$. Explain the error, then give the correct answer.`,
                 answer: String(a + b),
+                answerDisplay: `$${a + b}$ (subtracting a negative adds)`,
                 worked: `Subtracting a negative adds: $${a} - (-${b}) = ${a} + ${b} = ${a + b}$`,
             };
         }
@@ -229,6 +233,7 @@ function genIntegersHard(rng, op) {
                     `Alex says $(-${a}) \\times (-${b}) = ${-a * b}$. Explain what has gone wrong, then find the correct product.`,
                 ]),
                 answer: String(a * b),
+                answerDisplay: `$${a * b}$ (two negatives multiply to a positive)`,
                 worked: `Two negatives make a positive: $(-${a}) \\times (-${b}) = ${a * b}$`,
             };
         }
@@ -333,6 +338,7 @@ function genIntegersHard(rng, op) {
         return {
             clue: `Sam says $${a} + ${b} \\times ${c} = ${(a + b) * c}$. Explain the error, then give the correct answer.`,
             answer: String(a + b * c),
+            answerDisplay: `$${a + b * c}$ (multiply before adding)`,
             worked: `Multiplication first: $${a} + ${b} \\times ${c} = ${a} + ${b * c} = ${a + b * c}$`,
         };
     }

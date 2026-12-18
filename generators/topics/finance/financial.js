@@ -348,7 +348,7 @@ function _simpleVsCompound(rng, diff) {
             `Compare two ways of earning on $\\$${P}$ at $${r}\\%$ p.a. for $2$ years: find the simple interest, and the compound interest compounded yearly.`,
             `An investment of $\\$${P}$ grows at $${r}\\%$ p.a. for $2$ years. Find its simple interest and its compound interest (compounded yearly).`,
         ]), answer: `SI=${cents(siC)}, CI=${cents(ciC)}`,
-            answerDisplay: `$\\text{SI} = ${cents(siC)}, \\; \\text{CI} = ${cents(ciC)}$`,
+            answerDisplay: `$\\text{SI} = \\$${cents(siC)}, \\; \\text{CI} = \\$${cents(ciC)}$`,
             worked: `$SI = ${P} \\times \\frac{${r}}{100} \\times 2 = ${cents(siC)}$; $CI = ${P}\\left(1 + \\frac{${r}}{100}\\right)^2 - ${P} = ${cents(ciC)}$` };
     }
     if (diff === 'Medium') {
@@ -368,7 +368,7 @@ function _simpleVsCompound(rng, diff) {
                 `Find how much more interest yearly compounding earns than simple interest on $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years. Round to the nearest cent.`,
                 `Calculate the extra interest from compounding yearly, rather than paying simple interest, on $\\$${P}$ at $${r}\\%$ p.a. for $${n}$ years. Give the answer to the nearest cent.`,
                 `For $\\$${P}$ invested at $${r}\\%$ p.a. over $${n}$ years, find the compound interest minus the simple interest (compounded yearly). Round to the nearest cent.`,
-            ]), answer: cents(gap), answerDisplay: `$${cents(gap)}$`,
+            ]), answer: cents(gap), answerDisplay: `$\\$${cents(gap)}$`,
                 worked: `Compound: $${P}\\left(1 + \\frac{${r}}{100}\\right)^{${n}} = \\$${cents(A)}$; simple: $${P} \\times \\frac{${r}}{100} \\times ${n} = \\$${cents(siC)}$; difference $= \\$${cents(gap)}$` };
         }
         // which option earns more: A simple at rA, B compound at rB (same principal and period)
