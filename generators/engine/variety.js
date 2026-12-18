@@ -41,8 +41,28 @@ export function dataKey(opKey, clue) {
     return numbers ? `data:${opKey}:${numbers}` : null;
 }
 
+/**
+ * A question's template whatever its wording: the sub-op, the shapes of its maths spans (sorted,
+ * digits wildcarded), the shape of its answer and its diagram type. "A tank holds $9000\text{ cm}^3$.
+ * How many litres?" and "Convert $4000\text{ cm}^3$ into litres" are one template; the family
+ * (first six words) tells them apart, so a page could print the same question five ways.
+ */
+export function templateSig(opKey, clue, answer, diagram) {
+    // Numbers (with their sign) and single-letter pronumerals are wildcarded ($x^{3}$ and
+    // $a^{-5}$ are one shape).
+    const wild = (s) => String(s ?? '').replace(/-?\d+(\.\d+)?/g, '#')
+        .replace(/(?<![\\A-Za-z])[A-Za-z](?![A-Za-z])/g, 'v').replace(/\s+/g, '');
+    const spans = (String(clue || '').match(/\$(?:\\.|[^\\$])*\$/g) || []).map(wild).sort().join('|');
+    // The answer's form only: its words (units, currency codes, "discrete") do not count.
+    const form = wild(answer).replace(/[A-Za-z]+/g, '');
+    const kind = diagram ? (diagram.type || diagram.kind || 'diagram') : '';
+    return `sig:${opKey}:${spans}:${form}:${kind}`;
+}
+
 // Once the strict pass is over, up to this many questions of one shape may fill a page.
 export const MAX_SAME_SHAPE = 3;
+// In the middle pass, up to this many questions of one template (templateSig) may share a page.
+export const MAX_SAME_TEMPLATE = 2;
 
 /**
  * Variety floor for one page. A "shape" is the clue with its digits wildcarded. While `strict`,
@@ -51,26 +71,32 @@ export const MAX_SAME_SHAPE = 3;
  * so a worksheet does not repeat a template. After that, up to MAX_SAME_SHAPE per shape may
  * fill the page, so a small pool (one sub-op, few templates) still reaches a full page.
  *
- * admit(clue, opKey, strict) records and returns true when the page can take the clue, and
+ * admit(clue, opKey, strict, sig) records and returns true when the page can take the clue, and
  * returns false (recording nothing) otherwise. `shapes` and `families` list what was admitted,
- * in order, for the next band to avoid.
+ * in order, for the next band to avoid. With a template signature (templateSig), the strict pass
+ * also takes one question per template, and `strict === 'mid'` (the pass after it) takes up to
+ * MAX_SAME_TEMPLATE per template before the page falls back to the shape limit alone.
  */
 export function createVarietyGuard({ avoidShapes = null, avoidFamilies = null } = {}) {
     const priorShapes = new Set(avoidShapes || []);
     const priorFamilies = new Set(avoidFamilies || []);
     const shapeCount = {};
     const familyUsed = new Set();
+    const sigCount = {};
     const shapes = [];
     const families = [];
     const taken = (k) => k != null && (familyUsed.has(k) || priorFamilies.has(k));
-    function admit(clue, opKey, strict) {
+    function admit(clue, opKey, strict, sig = null) {
         const shape = clueShape(clue);
         const used = shapeCount[shape] || 0;
         const family = questionFamily(clue);
         const dk = dataKey(opKey, clue);
-        if (strict && (taken(family) || taken(dk))) return false;
-        if (priorShapes.has(shape) || (strict ? used > 0 : used >= MAX_SAME_SHAPE)) return false;
+        const sigUsed = sig ? (sigCount[sig] || 0) : 0;
+        if (strict === true && (taken(family) || taken(dk) || (sig && (sigUsed > 0 || priorFamilies.has(sig))))) return false;
+        if (strict === 'mid' && sigUsed >= MAX_SAME_TEMPLATE) return false;
+        if (priorShapes.has(shape) || (strict === true ? used > 0 : used >= MAX_SAME_SHAPE)) return false;
         shapeCount[shape] = used + 1;
+        if (sig) { sigCount[sig] = sigUsed + 1; if (sigUsed === 0) families.push(sig); }
         shapes.push(shape);
         familyUsed.add(family);
         families.push(family);

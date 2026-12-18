@@ -107,7 +107,8 @@ test('similar-triangles (Medium): the answer length is not given in the clue', (
 test('corresponding angles (Hard): the answer is not the angle given in the clue', () => {
     let checked = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
-        const qs = genStage5({ topic: 'Properties of Geometrical Figures', difficulty: 'Hard', count: 8, seed,
+        // A page holds each template once or twice, so a full page gives enough of this one.
+        const qs = genStage5({ topic: 'Properties of Geometrical Figures', difficulty: 'Hard', count: 16, seed,
             subOpsFilter: { 'Properties of Geometrical Figures': ['angles'] } });
         for (const q of qs) {
             if (!/corresponding/i.test(q.clue)) continue;
