@@ -10,6 +10,101 @@ import { genGeometry } from './geometryEngine.js';
 import { RETRY, retry } from '../../shared/retry.js';
 import { pickOp } from '../../shared/opPicker.js';
 
+// ---- Similar figures, Easy and Medium: the kinds beside the plain matching-side question ----
+const _TRI_SIDES = [[3, 4, 5], [4, 5, 6], [5, 6, 7], [2, 3, 4], [5, 5, 8], [6, 8, 10]];
+const _TRI_EVEN = [[4, 6, 8], [6, 8, 10], [4, 4, 6], [2, 4, 4], [8, 10, 12], [6, 6, 10]];
+function _similarRatioEasyMore(rng, kind) {
+    const k = rc(rng, [2, 3, 4, 5]);
+    if (kind === 'reduce') {
+        const small = ri(rng, 3, 10), big = small * k;
+        const clue = rc(rng, [
+            `Triangle B is a reduction of triangle A with scale factor $\\frac{1}{${k}}$. A side of triangle A is $${big}$ cm. Find the matching side of triangle B.`,
+            `A triangle is reduced by a scale factor of $\\frac{1}{${k}}$. One side of the original triangle is $${big}$ cm. How long is the matching side of the reduced triangle?`,
+            `A photo of a triangle is reduced with scale factor $\\frac{1}{${k}}$. A side of the original triangle is $${big}$ cm. Find the matching side in the reduced photo.`,
+        ]);
+        return { clue, answer: String(small), answerDisplay: `${small} cm`,
+            worked: `Reduced side $= ${big} \\times \\frac{1}{${k}} = ${small}$ cm`,
+            diagram: { type: 'similar', small: ['? cm', '', ''], big: [`${big} cm`, '', ''] } };
+    }
+    if (kind === 'factor') {
+        const w = ri(rng, 2, 6);
+        let h = ri(rng, 3, 9);
+        if (h === w) h += 1;
+        const clue = rc(rng, [
+            `Rectangle A measures $${w}$ cm by $${h}$ cm. Rectangle B is {{concept:similar}} to A and measures $${w * k}$ cm by $${h * k}$ cm. What is the scale factor from A to B?`,
+            `A rectangle $${w}$ cm by $${h}$ cm is enlarged to a similar rectangle $${w * k}$ cm by $${h * k}$ cm. Find the scale factor of the enlargement.`,
+            `Two similar rectangles measure $${w}$ cm by $${h}$ cm and $${w * k}$ cm by $${h * k}$ cm. What scale factor takes the smaller rectangle to the larger one?`,
+        ]);
+        return { clue, answer: String(k), answerDisplay: `$${k}$`,
+            worked: `Scale factor $= ${w * k} \\div ${w} = ${k}$ (and $${h * k} \\div ${h} = ${k}$ too)` };
+    }
+    if (kind === 'perimeter') {
+        const [a, b, c] = rc(rng, _TRI_SIDES);
+        const per = (a + b + c) * k;
+        const clue = rc(rng, [
+            `A triangle has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. It is enlarged with scale factor $${k}$. Find the perimeter of the enlarged triangle.`,
+            `A triangle with sides $${a}$ cm, $${b}$ cm and $${c}$ cm is enlarged by scale factor $${k}$. What is the perimeter of the new triangle?`,
+            `Triangle B is an enlargement of triangle A with scale factor $${k}$. Triangle A has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. Find the perimeter of triangle B.`,
+        ]);
+        return { clue, answer: String(per), answerDisplay: `${per} cm`,
+            worked: `Sides of the enlarged triangle: $${a * k}$, $${b * k}$ and $${c * k}$ cm, so the perimeter is $${a * k} + ${b * k} + ${c * k} = ${per}$ cm`,
+            diagram: { type: 'similar', small: [`${a} cm`, `${b} cm`, `${c} cm`], big: ['', '', ''] } };
+    }
+    // ratio: the scale factor written as a ratio of matching sides
+    const s0 = ri(rng, 3, 10);
+    const clue = rc(rng, [
+        `Two similar shapes have matching sides in the ratio $1 : ${k}$. A side of the smaller shape is $${s0}$ cm. Find the matching side of the larger shape.`,
+        `The sides of two similar triangles are in the ratio $1 : ${k}$. A side of the smaller triangle is $${s0}$ cm. How long is the matching side of the larger triangle?`,
+        `Matching sides of two similar figures are in the ratio $1 : ${k}$. The smaller figure has a side of $${s0}$ cm. Find the matching side on the larger figure.`,
+    ]);
+    return { clue, answer: String(s0 * k), answerDisplay: `${s0 * k} cm`,
+        worked: `The ratio $1 : ${k}$ means a scale factor of $${k}$, so the side is $${s0} \\times ${k} = ${s0 * k}$ cm` };
+}
+function _similarRatioMediumMore(rng, kind) {
+    const k = rc(rng, [1.5, 2, 2.5, 3]);
+    if (kind === 'rect-side') {
+        const w = 2 * ri(rng, 2, 5);
+        let h = 2 * ri(rng, 3, 7);
+        if (h <= w) h = w + 2;
+        const W = w * k, H = h * k;
+        const clue = rc(rng, [
+            `Rectangle A is $${w}$ cm by $${h}$ cm. Rectangle B is {{concept:similar}} to A, and its longer side is $${H}$ cm. Find the shorter side of rectangle B.`,
+            `A rectangle measures $${w}$ cm by $${h}$ cm. A similar rectangle has a longer side of $${H}$ cm. How long is its shorter side?`,
+            `Two rectangles are similar. The first is $${w}$ cm by $${h}$ cm, and the second has a longer side of $${H}$ cm. Find the second rectangle's shorter side.`,
+        ]);
+        return { clue, answer: String(W), answerDisplay: `${W} cm`,
+            worked: `Scale factor $= \\frac{${H}}{${h}} = ${k}$. Shorter side $= ${w} \\times ${k} = ${W}$ cm.` };
+    }
+    if (kind === 'perimeter') {
+        const [a, b, c] = rc(rng, _TRI_EVEN);
+        const kk = rc(rng, [1.5, 2.5, 3]);
+        const per = (a + b + c) * kk;
+        const clue = rc(rng, [
+            `The smaller of two similar triangles has sides $${a}$ cm, $${b}$ cm and $${c}$ cm. The shortest side of the larger triangle is $${a * kk}$ cm. Find the perimeter of the larger triangle.`,
+            `Two triangles are similar. The smaller has sides $${a}$ cm, $${b}$ cm and $${c}$ cm, and the larger has a shortest side of $${a * kk}$ cm. What is the perimeter of the larger triangle?`,
+        ]);
+        return { clue, answer: String(per), answerDisplay: `${per} cm`,
+            worked: `Scale factor $= \\frac{${a * kk}}{${a}} = ${kk}$. Perimeter $= (${a} + ${b} + ${c}) \\times ${kk} = ${per}$ cm.`,
+            diagram: { type: 'similar', small: [`${a} cm`, `${b} cm`, `${c} cm`], big: [`${a * kk} cm`, '', ''] } };
+    }
+    // test: are two rectangles similar? Matching sides must share one scale factor.
+    const w = 2 * ri(rng, 2, 5);
+    let h = 2 * ri(rng, 3, 7);
+    if (h <= w) h = w + 2;
+    const W = w * k, yes = rng() < 0.5;
+    const H = yes ? h * k : h * k + rc(rng, [-2, -1, 1, 2]);
+    const clue = rc(rng, [
+        `Rectangle A is $${w}$ cm by $${h}$ cm and rectangle B is $${W}$ cm by $${H}$ cm. Are the rectangles {{concept:similar}}? Give a reason.`,
+        `Is a $${w}$ cm by $${h}$ cm rectangle similar to a $${W}$ cm by $${H}$ cm rectangle? Explain using scale factors.`,
+    ]);
+    const kH = Math.round((H / h) * 1000) / 1000;
+    return yes
+        ? { clue, answer: 'Yes', answerDisplay: `Yes, both scale factors are $${k}$`,
+            worked: `$${W} \\div ${w} = ${k}$ and $${H} \\div ${h} = ${k}$: the same, so they are similar.` }
+        : { clue, answer: 'No', answerDisplay: 'No, the scale factors differ',
+            worked: `$${W} \\div ${w} = ${k}$ but $${H} \\div ${h} ${Number.isInteger(H / h * 1000) ? '=' : '\\approx'} ${kH}$: different, so they are not similar.` };
+}
+
 // ---- Similar figures, Hard (Core, MA5-GEO-C-01): scale factors only, never area or volume ----
 //   Four routines, each a different kind of problem from Medium (find a side from two matching sides):
 //   a. two-step: the scale factor (as a fraction) is found from two matching sides, then used to reduce a side;
@@ -509,6 +604,11 @@ function genPropsOfFiguresOnce(rng, diff, allowedOps) {
 
     if (op === 'similar-ratio') {
         if (diff === 'Easy') {
+            // Stage 5 Core has only this op for the topic, so Easy mixes five one-step kinds:
+            // enlarge a side, reduce one (fraction scale factor), find the scale factor,
+            // the perimeter of an enlarged triangle, and a scale factor given as a ratio.
+            const kind = rc(rng, ['enlarge', 'reduce', 'factor', 'perimeter', 'ratio']);
+            if (kind !== 'enlarge') return _similarRatioEasyMore(rng, kind);
             const k = rc(rng, [2, 3, 4, 5]);
             const orig = ri(rng, 3, 10);
             const image = orig * k;
@@ -535,6 +635,11 @@ function genPropsOfFiguresOnce(rng, diff, allowedOps) {
             };
         }
         if (diff === 'Medium') {
+            // Four two-step kinds: the scale factor from a matching pair then a side (below),
+            // a missing rectangle side, an enlarged triangle's perimeter, and whether two
+            // rectangles are similar.
+            const kind = rc(rng, ['pair', 'pair', 'rect-side', 'perimeter', 'test']);
+            if (kind !== 'pair') return _similarRatioMediumMore(rng, kind);
             // Find the scale factor, then a missing side
             // The asked side must be a different side of PQR from the given pair, and its
             // matching length must not already appear in the clue (else the answer is given).
