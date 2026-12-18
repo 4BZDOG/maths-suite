@@ -50,6 +50,7 @@ test('Networks Euler: V + F − E = 2 holds for the recomputed answer', () => {
                 let ok;
                 if (/^(Yes|No)$/.test(q.answer)) ok = (q.answer === 'Yes') === (x + z - y === 2);  // claim: x=V, y=E, z=F
                 else if (/each of degree|vertices has degree/.test(q.clue)) ok = a === 2 - x + x * y / 2; // x=V, y=degree
+                else if (/not counting the outside region/i.test(q.clue)) ok = a === 1 - x + y;       // enclosed regions: F - 1, x=V, y=E
                 else if (/more edges?/.test(q.clue)) ok = a === 2 - x + y + z;                  // x=V, y=E, z=edges added
                 else if (/(?:number of|how many) \*faces\*/.test(q.clue)) ok = a === 2 - x + y;        // x=V, y=E
                 else if (/number of \*vertices\*/.test(q.clue)) ok = a === 2 - y + x; // x=E, y=F

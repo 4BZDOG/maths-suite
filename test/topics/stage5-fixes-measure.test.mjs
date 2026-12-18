@@ -43,6 +43,10 @@ test('Networks euler: every (V, E, F) is a possible connected simple planar grap
                     // Hard: every vertex has the same degree, so E comes from the degree sum
                     assert.equal(diff, 'Hard');
                     vals.V = +(deg[1] ?? deg[3]); vals.E = vals.V * +(deg[2] ?? deg[4]) / 2; vals.F = Number(q.answer);
+                } else if (/not counting the outside region/i.test(q.clue)) {
+                    // Medium: enclosed regions are every face but the outside one
+                    assert.equal(diff, 'Medium');
+                    vals.F = Number(q.answer) + 1;
                 } else if (added) {
                     // Hard: k edges added, so the answer is the faces of the bigger graph
                     assert.equal(diff, 'Hard');

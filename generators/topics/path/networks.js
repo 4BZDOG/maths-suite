@@ -152,6 +152,45 @@ function _trailHardExtra(rng, v) {
         worked: `$${names[a]}$ and $${names[b]}$ each gain $1$, giving degrees $${after.join(', ')}$: $${odd}$ odd ⇒ ${ans}.` };
 }
 
+// Solids whose vertices and edges form a connected planar graph, so V + F - E = 2.
+// [name, vertices, edges, faces]
+const EULER_SOLIDS = [
+    ['triangular pyramid', 4, 6, 4], ['cube', 8, 12, 6], ['rectangular prism', 8, 12, 6],
+    ['triangular prism', 6, 9, 5], ['square pyramid', 5, 8, 5], ['pentagonal prism', 10, 15, 7],
+    ['hexagonal prism', 12, 18, 8], ['pentagonal pyramid', 6, 10, 6], ['hexagonal pyramid', 7, 12, 7],
+    ['octahedron', 6, 12, 8], ['octagonal prism', 16, 24, 10], ['heptagonal pyramid', 8, 14, 8],
+];
+
+// Easy and Medium: Euler's formula for a named solid. Easy finds the faces;
+// Medium may find the vertices or the edges instead.
+function _eulerSolid(rng, diff) {
+    const [name, V, E, F] = rc(rng, EULER_SOLIDS);
+    const ask = diff === 'Easy' ? 'F' : rc(rng, ['F', 'V', 'E']);
+    if (ask === 'F') {
+        return { clue: rc(rng, [
+                `A ${name} has $${V}$ vertices and $${E}$ edges. Use Euler's formula to find the number of {{concept:faces}}.`,
+                `The corners and edges of a ${name} form a connected planar graph with $${V}$ vertices and $${E}$ edges. Work out how many {{concept:faces}} the ${name} has.`,
+                `Count the faces of a ${name} with Euler's formula: it has $${V}$ vertices and $${E}$ edges. Find the number of {{concept:faces}}.`,
+            ]),
+            answer: String(F), answerDisplay: `$${F}$`,
+            worked: `$F = 2 - V + E = 2 - ${V} + ${E} = ${F}$` };
+    }
+    if (ask === 'V') {
+        return { clue: rc(rng, [
+                `A ${name} has $${E}$ edges and $${F}$ faces. Use Euler's formula to find the number of {{concept:vertices}}.`,
+                `Without counting corners, use Euler's formula: a ${name} has $${E}$ edges and $${F}$ faces. Find the number of {{concept:vertices}}.`,
+            ]),
+            answer: String(V), answerDisplay: `$${V}$`,
+            worked: `$V = 2 - F + E = 2 - ${F} + ${E} = ${V}$` };
+    }
+    return { clue: rc(rng, [
+            `A ${name} has $${V}$ vertices and $${F}$ faces. Use Euler's formula to work out its number of {{concept:edges}}.`,
+            `Use Euler's formula on a ${name}, which has $${V}$ vertices and $${F}$ faces. How many {{concept:edges}} does it have?`,
+        ]),
+        answer: String(E), answerDisplay: `$${E}$`,
+        worked: `$E = V + F - 2 = ${V} + ${F} - 2 = ${E}$` };
+}
+
 export function genNetworks(rng, diff, allowedOps) {
     const OPS = ['euler', 'degree-sum', 'euler-trail'];
     const pool = OPS.filter(k => allowedOps.includes(k));
@@ -172,6 +211,20 @@ export function genNetworks(rng, diff, allowedOps) {
         if (diff === 'Hard') {
             const v = rng();
             if (v >= 0.4) return _eulerHardExtra(rng, v, V, E, F);
+        } else {
+            // Easy: 40% a named solid. Medium: 30% a named solid, 30% the faces
+            // inside the graph (the outside region is not counted).
+            const v = rng();
+            if (v < (diff === 'Easy' ? 0.4 : 0.3)) return _eulerSolid(rng, diff);
+            if (diff === 'Medium' && v < 0.6) {
+                return { clue: rc(rng, [
+                        `A connected planar graph has $${V}$ vertices and $${E}$ edges. How many of its {{concept:faces}} are enclosed, not counting the outside region?`,
+                        `A connected planar network with $${V}$ vertices and $${E}$ edges is drawn with no edges crossing. Not counting the outside region, how many enclosed {{concept:faces}} are there?`,
+                        `Euler's formula counts the outside region as a face. A connected planar graph has $${V}$ vertices and $${E}$ edges. How many {{concept:faces}} does it have, not counting the outside region?`,
+                    ]),
+                    answer: String(F - 1), answerDisplay: `$${F - 1}$`,
+                    worked: `$F = 2 - ${V} + ${E} = ${F}$, and one face is the outside region, so $${F} - 1 = ${F - 1}$` };
+            }
         }
         const ask = diff === 'Hard' ? rc(rng, ['V', 'E']) : 'F';
         // Each ask has several wordings (numbers stay in the same order, so the
