@@ -638,7 +638,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
         return { clue: ph,
             answer: String(angle), answerDisplay: `${angle}°`,
             worked: `$\\theta = \\tan^{-1}\\frac{${h}}{${c}} = ${angle}°$`,
-            diagram: { type: 'cuboid-diag', unit: 'cm', l: a, w: b, h } };
+            diagram: { type: 'cuboid-diag', unit: 'cm', l: a, w: b, h, baseDiag: c } };
     }
 
     if (op === 'trig-3d' && diff === 'Hard') {

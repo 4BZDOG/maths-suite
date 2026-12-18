@@ -203,7 +203,7 @@
  "Trigonometry|elevation-depression|S5P": "1558c008a18c450a",
  "Trigonometry|bearings|S5": "c211930c7c8f21b2",
  "Trigonometry|bearings|S5P": "c211930c7c8f21b2",
- "Trigonometry|trig-3d|S5P": "8e10bf86d232a359",
+ "Trigonometry|trig-3d|S5P": "3b487a743f16e8c3",
  "Trigonometry|obtuse-angles|S5P": "c01c5f35bf089d36",
  "Trigonometry|trig-equations|S5P": "f4600608128c4160",
  "Trigonometry|trig-graphs|S5P": "676364c047c3fa45",
@@ -377,7 +377,7 @@
  "Properties of Geometrical Figures|angle-pairs|S4": "b3719e4fa4c5597e",
  "Properties of Geometrical Figures|angle-pairs|S5": "b3719e4fa4c5597e",
  "Properties of Geometrical Figures|angle-pairs|S5P": "b3719e4fa4c5597e",
- "Properties of Geometrical Figures|congruent-tests|S5P": "a4cb744b4cbd9002",
+ "Properties of Geometrical Figures|congruent-tests|S5P": "83f3d92b945a6d93",
  "Properties of Geometrical Figures|proof-reasons|S5P": "e44d650fdc6ef97e",
  "Properties of Geometrical Figures|similar-ratio|S5": "b89a7c1967a31b06",
  "Properties of Geometrical Figures|similar-ratio|S5P": "b89a7c1967a31b06",
@@ -408,7 +408,7 @@
  "Area|area-units|S5P": "65f9597095892c09",
  "Area|surface-area|S5": "031f84568b2a7f98",
  "Area|surface-area|S5P": "031f84568b2a7f98",
- "Area|surface-area-path|S5P": "96fe73cf424fc4ef",
+ "Area|surface-area-path|S5P": "97a2f186c8f46005",
  "Volume|prism|S4": "fb64ad5d64c7282d",
  "Volume|prism|S5": "fb64ad5d64c7282d",
  "Volume|prism|S5P": "fb64ad5d64c7282d",
@@ -475,5 +475,5 @@
  "Functions|hyperbola|S5P": "39b0b5334244dc0b",
  "Functions|circle|S5P": "96e6e416402b348b",
  "mixed:S4": "aa2727255985c068",
- "mixed:S5P": "c7cf468edbeca1c5"
+ "mixed:S5P": "34b43059443fdfe7"
 }

@@ -27,7 +27,7 @@ function easyPyramid(rng) {
         ]),
         answer: String(total), answerDisplay: `$${total}$ cm²`,
         worked: `Square base $${s}^2 = ${s * s}$ cm², four triangles $4 \\times \\frac{1}{2} \\times ${s} \\times ${l} = ${2 * s * l}$ cm², total $${total}$ cm².`,
-        diagram: { type: 'solid', kind: 'pyramid', dims: { s }, find: 'SA' },
+        diagram: { type: 'solid', kind: 'pyramid', dims: { s, sl: l }, find: 'SA' },
     };
 }
 
@@ -59,7 +59,7 @@ function easyConeCurved(rng) {
         ]),
         answer: v, answerDisplay: `$${v}$ cm²`,
         worked: `Curved surface $= \\pi r l = \\pi \\times ${r} \\times ${l} = ${v}$ cm², to 1 d.p.`,
-        diagram: { type: 'solid', kind: 'cone', dims: { r } },
+        diagram: { type: 'solid', kind: 'cone', dims: { r, sl: l } },
     };
 }
 

@@ -969,6 +969,16 @@ function _fitDisplay(doc, text, startPt, minPt, maxW, pdfFont) {
     return { pt, text: t.trimEnd() + '…' };
 }
 
+/** A footer title as at most two wrapped lines at `pt`, the second shortened with … if needed. */
+function _footerLines(doc, text, pt, maxW, pdfFont) {
+    const lines = _wrapDisplay(doc, text, pt, maxW, pdfFont);
+    if (lines.length <= 2 && lines.every(l => measureDisplay(doc, l, pt, pdfFont) <= maxW)) return lines;
+    let second = lines.slice(1).join(' ');
+    if (lines.length === 1) return [_fitDisplay(doc, lines[0], pt, pt, maxW, pdfFont).text];
+    while (second.length > 1 && measureDisplay(doc, second + '…', pt, pdfFont) > maxW) second = second.slice(0, -1);
+    return [lines[0], second.trimEnd() + '…'];
+}
+
 /** Greedy word wrap for a display line. */
 function _wrapDisplay(doc, text, pt, maxW, pdfFont) {
     const words = String(text).toUpperCase().split(/\s+/).filter(Boolean);
@@ -1187,8 +1197,13 @@ export function drawSetFooter(ctx, { title = '', page, pages }) {
     const y = PAGE_HEIGHT - 5;
     const t = _headText(title, pdfFont);
     if (t) {
-        const fit = _fitDisplay(doc, t, 6, 5, PAGE_WIDTH / 2 - MARGIN - 18, pdfFont);
-        drawDisplayLine(doc, fit.text, MARGIN, y, { fontPt: fit.pt, color: PRINT_MUTED, pdfFont });
+        // One line when the title fits at 5 pt or more; otherwise two lines (the second ending
+        // in … only if even that is too short), so a long title is not cut to a stub.
+        const maxW = PAGE_WIDTH / 2 - MARGIN - 18;
+        const fit = _fitDisplay(doc, t, 6, 5, maxW, pdfFont);
+        const lines = fit.text.endsWith('…') ? _footerLines(doc, t, 5, maxW, pdfFont) : [fit.text];
+        const pt = lines.length > 1 ? 5 : fit.pt;
+        lines.forEach((l, i) => drawDisplayLine(doc, l, MARGIN, y - (lines.length - 1 - i) * 2.2, { fontPt: pt, color: PRINT_MUTED, pdfFont }));
     }
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(6.5);

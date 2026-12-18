@@ -190,7 +190,7 @@ function strokeSegments(prims) {
 }
 
 /** Labels of a diagram that sit on one of its own strokes, in diagram units. */
-export function diagramLabelFindings(diagram) {
+export function diagramLabelFindings(diagram, { tol = 0.5 } = {}) {
     if (!isPrimDiagram(diagram)) return [];
     const prims = buildPrims(diagram);
     if (!prims) return [];
@@ -202,7 +202,7 @@ export function diagramLabelFindings(diagram) {
         const w = String(it.s).length * it.size * 0.5;
         const x0 = it.anchor === 'end' ? it.x - w : it.anchor === 'start' ? it.x : it.x - w / 2;
         const box = { x: x0, y: it.y - it.size * 0.72, w, h: it.size * 0.72 };
-        const hit = segs.find(s => segmentHitsBox(s, box, 0.5));
+        const hit = segs.find(s => segmentHitsBox(s, box, tol));
         if (hit) out.push({ check: 'label-on-line', detail: `${diagram.type} label "${snip(it.s, 30)}" sits on a stroke` });
     }
     return out;
