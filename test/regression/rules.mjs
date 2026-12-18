@@ -15,7 +15,8 @@ const EXACT_STAT = /\b(median|mode|range)\b/;
 
 /** A reason the "nearest cent" note is wrong for this question, or null when it is right or absent. */
 export function centNoteProblem(q) {
-    if (!/to the nearest cent\./.test(q.clue)) return null;
+    // The note may carry its highlight: "to {{constraint:the nearest cent}}."
+    if (!/to (?:\{\{constraint:)?the nearest cent(?:\}\})?\./.test(q.clue)) return null;
     // The answer's own currency decides it (a conversion from GBP to AUD is still cents).
     const ans = q.answerDisplay || '';
     const money = /\\\$/.test(q.clue) || CENT_CURRENCY.test(ans);

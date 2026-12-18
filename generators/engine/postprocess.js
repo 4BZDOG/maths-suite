@@ -176,7 +176,7 @@ export function tagConstraints(clue) {
         if (!m) continue;
         const before = out.slice(0, m.index);
         if (before.lastIndexOf('{{') > before.lastIndexOf('}}')) continue;   // inside a tag
-        if ((before.match(/\$/g) || []).length % 2 === 1) continue;          // inside a maths span
+        if ((before.match(/(?<!\\)\$/g) || []).length % 2 === 1) continue;  // inside a maths span (an escaped \$ is a dollar sign)
         const cand = before + `{{constraint:${m[0]}}}` + out.slice(m.index + m[0].length);
         // The markup rules are checked on the line the tag sits on (a multi-line stem checks line by line).
         const lineStart = cand.lastIndexOf('\n', before.length - 1) + 1;
