@@ -19,12 +19,12 @@ import { withFormulaHint } from '../formulaHints.js';
 const UNIT_CANON = {
     cm: 'cm', mm: 'mm', km: 'km', m: 'm', metre: 'm', metres: 'm',
     mL: 'mL', ml: 'mL', L: 'L', litre: 'L', litres: 'L',
-    kg: 'kg', g: 'g', gram: 'g', grams: 'g',
+    kg: 'kg', g: 'g', gram: 'g', grams: 'g', seconds: 's',
     'cm²': 'cm²', 'm²': 'm²', 'km²': 'km²', 'cm³': 'cm³', 'm³': 'm³',
     'km/h': 'km/h', 'm/s': 'm/s',
 };
-const UNIT_RE = /(?:^|[^A-Za-z])(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|ml|cm|mm|km|kg|grams?|g|metres?|litres?|L|m)(?![A-Za-z])/g;
-const UNIT_SUFFIX = /\s*(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|cm|mm|km|kg|g|m|L)\s*$/;
+const UNIT_RE = /(?:^|[^A-Za-z])(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|ml|cm|mm|km|kg|grams?|g|metres?|litres?|seconds|L|m)(?![A-Za-z])/g;
+const UNIT_SUFFIX = /\s*(km\/h|m\/s|cm²|m²|km²|cm³|m³|mL|cm|mm|km|kg|g|m|L|s)\s*$/;
 
 /** The one unit a clue names outside its maths (canonical form), or null when it names none or several. */
 export function clueUnit(clue) {
@@ -44,17 +44,20 @@ export function settleAnswerUnit(clue, display) {
     const bare = display.replace(/\$/g, '').trim();
     const scalarX = /\bFind (the value of )?\$?x\$?(\s|\.|,|\?|:|$)/.test(clue);
     if (scalarX) return display.replace(UNIT_SUFFIX, '');
-    // Measured data: a value read from data in °C or dollars carries that unit. A count does not.
-    const dataUnit = /\((?:°C|in dollars)\)/.exec(clue);
+    // Measured data: a value read from data labelled with its unit ("temperatures (°C)",
+    // "times (s)", "prices (in dollars)") carries that unit. A count does not.
+    const dataUnit = /\s\((°C|in dollars|s|mm|cm|m|km|kg|g|L|mL|km\/h)\)/.exec(clue);
     if (dataUnit && !/how many/i.test(clue) && /^-?\d+(\.\d+)?$/.test(display.replace(/\$/g, '').trim())) {
         const num = display.replace(/\$/g, '').trim();
-        return dataUnit[0].includes('°C') ? `$${num}$°C` : `$\\$${num}$`;
+        if (dataUnit[1] === '°C') return `$${num}$°C`;
+        if (dataUnit[1] === 'in dollars') return `$\\$${num}$`;
+        return `${display.trim()} ${dataUnit[1]}`;
     }
     if (/\$\\?\\\$|\\\$|dollar|\bcents?\b|%|°|\bper\b|\bratio\b|\bangle|\bYes\b|\bNo\b|\bdirected\b|\bEstimate\b|\bsolve\b|\bsimplify\b|\bexpand\b|\bfactor|\bindex\b|standard form|scientific/i.test(clue)) return display;
     if (!/^-?\d+(\.\d+)?$/.test(bare)) return display;
     const unit = clueUnit(clue);
     if (!unit) return display;
-    if (/How many/.test(clue) && !new RegExp(`How many\\s+(${unit.replace(/[²³]/g, '')}|litres?|metres?|grams?)`).test(clue)) return display;
+    if (/How many/.test(clue) && !new RegExp(`How many\\s+(${unit.replace(/[²³]/g, '')}|litres?|metres?|grams?|seconds)`).test(clue)) return display;
     return `${display} ${unit}`;
 }
 
@@ -194,6 +197,28 @@ export function anArticles(clue) {
         (m, a, sp, n) => (a === 'A' ? 'An' : 'an') + sp + n);
 }
 
+// Diagrams that label lengths take the clue's length unit, so a figure reads "l = 7 cm",
+// not a bare "l = 7". Only a clue that names one length unit (cm² and cm³ count as cm) sets
+// it; a diagram that already has its own unit keeps it.
+const UNIT_DIAGRAMS = new Set(['rectangle', 'right-triangle', 'general-triangle', 'composite-prism',
+    'triangle-area', 'circle', 'right-triangle-trig', 'parallelogram', 'trapezium', 'solid', 'cuboid-diag']);
+const LENGTH_BASE = { mm: 'mm', cm: 'cm', m: 'm', km: 'km', 'cm²': 'cm', 'm²': 'm', 'km²': 'km', 'cm³': 'cm', 'm³': 'm' };
+export function settleDiagramUnit(diagram, clue) {
+    if (!diagram || diagram.unit != null || !UNIT_DIAGRAMS.has(diagram.type)) return diagram;
+    const runs = [];
+    const plain = String(clue || '').replace(/\\text\{([^}]*)\}/g, (_, t) => { runs.push(t); return ' '; })
+        .replace(/\$[^$]*\$/g, ' ');
+    const found = new Set();
+    for (const hay of [plain, ...runs]) {
+        for (const m of hay.matchAll(UNIT_RE)) {
+            const base = LENGTH_BASE[UNIT_CANON[m[1]] || m[1]];
+            if (base) found.add(base);
+        }
+    }
+    if (found.size === 1) diagram.unit = [...found][0];
+    return diagram;
+}
+
 /**
  * The whole finishing pass, in the order the dispatcher has always applied it.
  * `q` is a generator's raw question; it may be mutated (as before) and is returned with
@@ -209,6 +234,8 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     if (q.answerDisplay) q.answerDisplay = applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
     if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
     if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
+
+    if (q.diagram) settleDiagramUnit(q.diagram, q.clue);
 
     const ans = String(q.answer);
     const displayStr = settleAnswerUnit(q.clue, applyStatedDp(q.clue, String(q.answerDisplay || ans)));

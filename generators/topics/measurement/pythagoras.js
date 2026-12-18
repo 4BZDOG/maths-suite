@@ -102,8 +102,8 @@ function _genPythagIdentify(rng, diff) {
             `What is the equation of Pythagoras' theorem? Use $a$ and $b$ for the shorter sides and $c$ for the longest side.`,
         ]);
         return { clue: eqClue,
-            answer: 'a²+b²=c²', answerDisplay: '$a^2+b^2=c^2$',
-            worked: `Pythagoras' theorem: $a^2+b^2=c^2$.` };
+            answer: 'a²+b²=c²', answerDisplay: '$a^2 + b^2 = c^2$',
+            worked: `Pythagoras' theorem: $a^2 + b^2 = c^2$.` };
     }
     // The triangle clue states its side lengths so each wording is a distinct question.
     const [a, b, c] = rc(rng, EASY_TRIPLES);
@@ -116,7 +116,7 @@ function _genPythagIdentify(rng, diff) {
         `Which side of this right-angled triangle, with sides $${a}$ cm, $${b}$ cm and $${c}$ cm, is the hypotenuse?`,
     ]);
     return { clue: hypClue,
-        answer: 'hypotenuse', answerDisplay: 'hypotenuse',
+        answer: `${c} cm`, answerDisplay: `$${c}$ cm (the hypotenuse)`,
         worked: `The hypotenuse is the longest side — the one opposite the right angle.`,
         diagram: { type: 'right-triangle', a, b, c, missing: null } };
 }

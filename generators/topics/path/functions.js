@@ -151,7 +151,7 @@ export function genFunctions(rng, diff, allowedOps) {
             // y = √(a² − x²): domain −a ≤ x ≤ a, range 0 ≤ y ≤ a
             const wantRange = rng() < 0.5;
             const lead = wantRange
-                ? rc(rng, ['State the {{concept:data range}} of', 'What is the {{concept:data range}} of', 'Find the {{concept:data range}} of'])
+                ? rc(rng, ['State the {{concept:range}} of', 'What is the {{concept:range}} of', 'Find the {{concept:range}} of'])
                 : rc(rng, ['State the {{concept:domain}} of', 'What is the {{concept:domain}} of', 'Find the {{concept:domain}} of']);
             return { clue: `${lead} $f(x) = \\sqrt{${a * a} - x^2}$${lead.startsWith('What') ? '?' : '.'}`,
                 answer: wantRange ? `0<=y<=${a}` : `-${a}<=x<=${a}`,

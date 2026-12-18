@@ -142,7 +142,9 @@ test("Pythagoras' Theorem 'Identify & define': equation / hypotenuse-ID answers 
                     assert.ok(q.answer.length <= 10, `${diff}/seed${seed}: answer "${q.answer}" exceeds the 10-char grid limit`);
                     equationChecked++;
                 } else if (/which side is the hypotenuse|is the hypotenuse\?/i.test(q.clue)) {
-                    assert.equal(q.answer, 'hypotenuse', `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
+                    // The answer names the side by its length (the review flagged a bare "hypotenuse").
+                    const longest = Math.max(...[...q.clue.matchAll(/\$(\d+)\$ cm/g)].map(m => Number(m[1])));
+                    assert.equal(q.answer, `${longest} cm`, `${diff}/seed${seed}: "${q.clue}" → "${q.answer}"`);
                     assert.ok(q.answer.length <= 10, `${diff}/seed${seed}: answer "${q.answer}" exceeds the 10-char grid limit`);
                     const d = q.diagram;
                     assert.ok(d && d.type === 'right-triangle', `${diff}/seed${seed}: missing/wrong diagram for "${q.clue.slice(0, 60)}…"`);

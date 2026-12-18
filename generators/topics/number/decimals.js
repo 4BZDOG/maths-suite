@@ -154,7 +154,7 @@ function genDecimalsOnce(rng, diff, allowedOps) {
                 const ctx = rc(rng, [
                     `A piece of fabric costs $\\$${money(a)}$ per metre. Find the cost of $${b}$ metres.`,
                     `Each bag weighs $${a}$ kg. What is the total mass of $${b}$ bags?`,
-                    `A car uses $${a}$ L of fuel per trip. How much fuel is used in $${b}$ trips?`,
+                    `A car uses $${a}$ L of fuel on each trip. How much fuel is used in $${b}$ trips?`,
                 ]);
                 return { clue: ctx, answer: String(ansM), ...moneyAnswer(ctx, ansM), worked: `$${a} \\times ${b} = ${ansM}$` };
             }
@@ -232,12 +232,12 @@ function genDecimalsOnce(rng, diff, allowedOps) {
         const a = ri(rng, 105, 999) / 100, b = ri(rng, 105, 999) / 100, c = ri(rng, 105, 999) / 100;
         const ans = round(a + b + c, 2);
         if (rng() < 0.25) {
-            const ctx = rc(rng, [
-                `Three parcels weigh $${a}$ kg, $${b}$ kg and $${c}$ kg. Find the total mass.`,
-                `A painter buys $${a}$ L, $${b}$ L and $${c}$ L of paint. How much paint in total?`,
-                `Three runners complete times of $${a}$ s, $${b}$ s and $${c}$ s. Find the combined time.`,
+            const [ctx, unit] = rc(rng, [
+                [`Three parcels weigh $${a}$ kg, $${b}$ kg and $${c}$ kg. Find the total mass.`, 'kg'],
+                [`A painter buys $${a}$ L, $${b}$ L and $${c}$ L of paint. How much paint in total?`, 'L'],
+                [`Three runners complete times of $${a}$ s, $${b}$ s and $${c}$ s. Find the combined time.`, 's'],
             ]);
-            return { clue: ctx, answer: String(ans), worked: `$${a} + ${b} + ${c} = ${ans}$` };
+            return { clue: ctx, answer: String(ans), answerDisplay: `$${ans}$ ${unit}`, worked: `$${a} + ${b} + ${c} = ${ans}$` };
         }
         const ph = rc(rng, [
             `${rc(rng, CALC_VERBS)} $${a} + ${b} + ${c}$`,
@@ -251,12 +251,14 @@ function genDecimalsOnce(rng, diff, allowedOps) {
         const a = ri(rng, 25, 99) / 10, b = ri(rng, 12, 39) / 10;
         const ans = round(a / b, 2);
         if (rng() < 0.25) {
-            const ctx = rc(rng, [
-                `A $${a}$ m length of wire is divided into $${b}$ m sections. How many sections? Round to {{constraint:2 d.p.}}`,
-                `$${a}$ kg of flour is shared among $${b}$ recipes. How much per recipe? Round to {{constraint:2 d.p.}}`,
-                `A journey of $${a}$ km takes $${b}$ hours. Find the speed in km/h, correct to {{constraint:2 d.p.}}`,
+            // Each context divides two measured quantities, so the answer is a measurement
+            // (never a count of sections or recipes, which would have to be whole).
+            const [ctx, unit] = rc(rng, [
+                [`A rectangular tile has an area of $${a}$ m² and a width of $${b}$ m. Find its length, correct to {{constraint:2 decimal places}}.`, 'm'],
+                [`A rope is $${a}$ m long, which is $${b}$ times the length of a second rope. How long is the second rope, correct to {{constraint:2 decimal places}}?`, 'm'],
+                [`A journey of $${a}$ km takes $${b}$ hours. Find the average speed in km/h, correct to {{constraint:2 decimal places}}.`, 'km/h'],
             ]);
-            return { clue: ctx, answer: String(ans), worked: `$${a} \\div ${b} = ${ans}$` };
+            return { clue: ctx, answer: String(ans), answerDisplay: `$${ans}$ ${unit}`, worked: `$${a} \\div ${b} = ${ans}$` };
         }
         const ph = rc(rng, [
             `Calculate $${a} \\div ${b}$, giving your answer to {{constraint:2 decimal places}}.`,
