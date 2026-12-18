@@ -463,8 +463,16 @@ function _fracFlat(num, den, signBefore = false) {
 }
 // \frac{a}{b} → a/b, with the offset of the match so a minus sign just before it can be seen.
 const _FRAC_RE = /\\frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
-function _flatFracCb(_m, n, d, off, str) {
-    return _fracFlat(n, d, /[-−]\s*$/.test(str.slice(0, off)));
+// A flattened fraction straight before a letter, a bracket or π multiplies it, so it keeps
+// brackets: -\frac{1}{2}x is "-(1/2)x", since "-1/2x" reads as -1 over 2x.
+const _FRAC_TIMES_NEXT = /^(?:[A-Za-z(√πθαβ]|\\(?:pi|theta|alpha|beta|sqrt|left)(?![A-Za-z]))/;
+function _flatFrac(m, n, d, off, str) {
+    const flat = _fracFlat(n, d, /[-−]\s*$/.test(str.slice(0, off)));
+    if (!_FRAC_TIMES_NEXT.test(str.slice(off + m.length))) return flat;
+    return /^\(.*\)$/.test(flat) && !/\)\//.test(flat) ? flat : `(${flat})`;
+}
+function _flatFracCb(m, n, d, off, str) {
+    return _flatFrac(m, n, d, off, str);
 }
 // Radicand: bracket only a multi-term radicand (√8, 2√2, but √(x + 1)).
 function _rad(x) { return _isAtom(x) ? x : `(${x})`; }
@@ -555,7 +563,7 @@ function _parseLatex(s) {
         // Innermost fractions first, so a fraction inside another one
         // (\dfrac{\log\left(\frac{78}{5}\right)}{\log 10}) is flattened too. The outer
         // rule below takes one level of braces and would leave the inner one raw.
-        .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_m, n, d, off, str) => _fracFlat(n, d, /[-−]\s*$/.test(str.slice(0, off))))
+        .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, _flatFrac)
         // Fractions: \frac{a}{b} → a/b. The numerator/denominator may themselves
         // contain a braced group (an exponent, e.g. \frac{d^{8}}{d^{5}}), so the
         // capture must allow one level of nesting — a plain [^}]+ stops at the
