@@ -319,7 +319,9 @@ function renderActivePage() {
     // Always cap to the selected number of pages (1 or 2)
     const pages = state.questionsPerSet || 1;
     const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
-    const sWithTopics = { ...s, activeTopics, stage: state.stage, psCapPages: pages };
+    // Worked answers view: the preview's toggle (session only), Pro like the PDF copy.
+    const previewWorked = !!state.previewWorked && hasFeature(FEATURE.WORKED_ANSWERS);
+    const sWithTopics = { ...s, activeTopics, stage: state.stage, psCapPages: pages, previewWorked };
 
     // Continuous numbering across difficulties: Easy starts at 1, Medium
     // continues from Easy's last visible question, Hard from Medium's. The
@@ -428,6 +430,7 @@ function renderTierUI() {
     // Paid controls, options and PRO pills follow the entitlements config
     // (data-feature in the markup; see ui/entitlementsUI.js).
     applyEntitlements();
+    syncQuickWorked();
 
     // A free session cannot stay on 2 pages per difficulty.
     const qpsEl = document.getElementById('questionsPerSet');
@@ -2003,6 +2006,27 @@ function toggleQuickDiagrams() {
     saveState();
 }
 
+/**
+ * Preview toolbar "Worked" toggle: show the question pages with each question's
+ * working and answer written in, as the PDF's worked-answers copy prints them.
+ * Pro (FEATURE.WORKED_ANSWERS); on the free plan the button is locked and its
+ * click shows the plan message (ui/entitlementsUI.js). Preview only, not saved.
+ */
+function toggleQuickWorked() {
+    if (!hasFeature(FEATURE.WORKED_ANSWERS)) return;
+    state.previewWorked = !state.previewWorked;
+    syncQuickWorked();
+    renderActivePage();
+}
+
+function syncQuickWorked() {
+    const btn = document.getElementById('quick-worked');
+    if (!btn) return;
+    const on = !!state.previewWorked && hasFeature(FEATURE.WORKED_ANSWERS);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('quick-toggle--off', !on);
+}
+
 /** Sync the quick-toggle UI to the canonical setting on load / restore. */
 function syncQuickDiagramsFromState() {
     const checkbox = document.getElementById('psShowDiagrams');
@@ -2129,6 +2153,7 @@ window._puzzleApp = {
     syncSeedInput,
     copySeedToClipboard,
     toggleQuickDiagrams,
+    toggleQuickWorked,
     syncQuickDiagramsFromState,
     setCodeVisibility,
     rerollQuestion,

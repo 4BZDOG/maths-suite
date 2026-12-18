@@ -105,6 +105,26 @@ export function packWorkedRows(segments, width, measure, wrap, { maxRows = Infin
 }
 
 /**
+ * Steps for `lines` working lines when nothing can be measured (the HTML preview,
+ * where the browser wraps each row): one step per line when they fit; otherwise
+ * soft steps join the step before them, last first, until they fit or no soft
+ * step is left. The result may still hold more rows than lines (the caller closes
+ * them up).
+ * @param {Array<{ text: string, hard: boolean }>} segments
+ * @param {number} lines
+ * @returns {string[]}
+ */
+export function workedRowsForLines(segments, lines) {
+    const rows = segments.filter(s => s.text.trim()).map(s => ({ text: s.text.trim(), hard: s.hard }));
+    for (let i = rows.length - 1; i > 0 && rows.length > lines; i--) {
+        if (rows[i].hard) continue;
+        rows[i - 1].text = `${rows[i - 1].text} ${rows[i].text}`;
+        rows.splice(i, 1);
+    }
+    return rows.map(r => r.text);
+}
+
+/**
  * The answer as one line for the answer track: rows of a multi-line answer (a
  * simultaneous pair "x = 2 \\ y = 3") are joined with a comma.
  * @param {{ answerDisplay?: string, answer?: string }} q

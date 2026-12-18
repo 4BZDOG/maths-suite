@@ -2725,6 +2725,42 @@ table.mode-cw td.cell.empty {
     border-bottom: 2px solid #cbd5e1;
     min-width: 60px;
 }
+/* Worked answers view (Pro): the working and answer in blue ink, as the PDF's
+   worked copy prints them (WORKED_INK_HEX in core/worked.js, 6.7:1 on white). */
+.problem-set-grid--worked .problem-working-line {
+    display: flex;
+    align-items: flex-end;
+    height: auto;
+    min-height: 30px;
+}
+.problem-worked-row {
+    color: #1d4ed8;
+    font-size: calc(0.74rem * var(--global-font-scale) * var(--page-scale));
+    line-height: 1.25;
+    padding: 0 0 2px 2px;
+    overflow-wrap: anywhere;
+}
+.problem-working-closed {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(var(--worked-lines) * 30px);
+}
+.problem-working-line--closed { flex: 1 1 0; min-height: 0; }
+.problem-working-line--closed .problem-worked-row { font-size: calc(0.66rem * var(--global-font-scale) * var(--page-scale)); }
+.problem-answer-line--worked {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    height: auto;
+    min-height: 22px;
+}
+.problem-worked-answer {
+    color: #1d4ed8;
+    font-weight: 700;
+    text-align: right;
+    padding: 0 2px 1px 0;
+    overflow-wrap: anywhere;
+}
 /* Geometry diagram — shown between question clue and working lines */
 .problem-diagram {
     margin: 5px 0 4px;

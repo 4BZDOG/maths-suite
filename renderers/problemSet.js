@@ -7,6 +7,7 @@ import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 import { maxPerPage } from '../core/density.js';
 import { setCuesShown } from '../core/semanticMarkup.js';
+import { workedSegments, workedRowsForLines, workedAnswerText } from '../core/worked.js';
 
 const TOPIC_COLOURS = {
     'Number': '#3b82f6', 'Algebra': '#8b5cf6', 'Geometry': '#10b981',
@@ -34,6 +35,9 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     const showDiagrams       = settings.showDiagrams !== false;   // default true
     const stage              = settings.stage || DEFAULT_STAGE;
     const activeTopics       = settings.activeTopics || [];
+    // Worked answers view (Pro): each question's working and answer written in ink,
+    // as the PDF's worked copy prints them. The caller checks the plan.
+    const showWorked         = !!settings.previewWorked;
 
     if (!questions || questions.length === 0) {
         container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:40px;">
@@ -63,7 +67,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         }
     }
 
-    let html = outcomesHeaderHtml + `<div class="problem-set-grid" data-cols="${cols}">`;
+    let html = outcomesHeaderHtml + `<div class="problem-set-grid${showWorked ? ' problem-set-grid--worked' : ''}" data-cols="${cols}">`;
 
     questions.forEach((item, i) => {
         const topicColor = TOPIC_COLOURS[item.category || item.topic] || '#64748b';
@@ -99,9 +103,13 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         const workingHtml = workingCount > 0
             ? `<div class="problem-working-area">
                 <span class="problem-working-label">Working:</span>
-                ${'<span class="problem-working-line"></span>'.repeat(workingCount)}
+                ${showWorked ? _workedLinesHtml(item, workingCount) : '<span class="problem-working-line"></span>'.repeat(workingCount)}
                </div>`
             : '';
+        const answerInk = showWorked ? workedAnswerText(item) : '';
+        const answerLineHtml = answerInk
+            ? `<span class="problem-answer-line problem-answer-line--worked"><span class="problem-worked-answer katex-target">${formatClue(answerInk, { mcqGrid: false })}</span></span>`
+            : '<span class="problem-answer-line"></span>';
 
         const isLocked = item._locked === true;
         const qNum = startNum + i;
@@ -122,7 +130,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             ${workingHtml}
             <div class="problem-answer-box">
                 <span class="problem-answer-label">Answer:</span>
-                <span class="problem-answer-line"></span>
+                ${answerLineHtml}
             </div>
             ${metaRowHtml}
         </div>`;
@@ -153,6 +161,22 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         return visibleCount;
     }
     return questions.length;
+}
+
+/**
+ * The working lines of the worked view: one step per line, the steps written in
+ * ink. More steps than lines close up inside the same height, each on a rule of
+ * its own, as in the PDF.
+ */
+function _workedLinesHtml(item, lines) {
+    const rows = workedRowsForLines(workedSegments(item.worked), lines);
+    const ink = (t) => `<span class="problem-worked-row katex-target">${formatClue(t, { mcqGrid: false })}</span>`;
+    if (rows.length <= lines) {
+        return Array.from({ length: lines }, (_, i) =>
+            `<span class="problem-working-line">${rows[i] ? ink(rows[i]) : ''}</span>`).join('');
+    }
+    return `<span class="problem-working-closed" style="--worked-lines:${lines};--worked-rows:${rows.length}">${rows
+        .map(r => `<span class="problem-working-line problem-working-line--closed">${ink(r)}</span>`).join('')}</span>`;
 }
 
 /**
