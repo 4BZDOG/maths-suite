@@ -47,7 +47,7 @@ function dimV(x, y1, y2, label, o = {}) {
 }
 
 // Dimension label for a measurement; the unknown one shows a red "?".
-const SHOWN = { ht: 'h' };   // internal key → label shown on the diagram
+const SHOWN = { ht: 'h', sl: 'l' };   // internal key → label shown on the diagram
 const dimLabel = (key, val, unit, missing) => {
     const n = SHOWN[key] || key;
     return key === missing ? { s: `${n} = ?`, color: 'm', bold: true } : { s: `${n} = ${val} ${unit}`.trim() };
@@ -88,8 +88,10 @@ function fitPrims(items, pad = 6) {
 // diagram: { type:'solid', kind, dims, unit?, find?, given?, hint? }
 //   kind : 'prism' | 'tri-prism' | 'cylinder' | 'cone' | 'sphere' | 'hemisphere' | 'pyramid'
 //   dims : prism {l,w,h}; tri-prism {b,ht,L}; cylinder {r,h}; cone {r,h?}; sphere {r};
-//          hemisphere {r}; pyramid {s,h?}. A cone or pyramid with no h is drawn
-//          without its height label (the clue gives the slant height instead).
+//          hemisphere {r}; pyramid {s,h?}. A cone or pyramid may also take sl, its slant
+//          height: drawn on a sloping face (pyramid) or edge (cone) and labelled l. The
+//          vertical height is drawn only when h is given, so a slant height is never
+//          shown where the perpendicular height belongs.
 //   find : 'V' | 'SA' (shown as "V = ?") — or a dimension key to show as "?"
 //   given: text for a known quantity, e.g. "V = 120 cm³"
 
@@ -106,6 +108,7 @@ const FORMULA = {
 function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true }) {
     const items = [];
     const u = unit;
+    let slantNote = null;   // a pyramid's slant height, listed under the question block
     const lab = (key) => dimLabel(key, dims[key], u, find);
     const T = (x, y, key, o = {}) => { const l = lab(key); items.push(text(x, y, l.s, { size: 10, ...l, ...o })); };
 
@@ -152,16 +155,21 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
     } else if (kind === 'cone') {
         const { r, h } = dims;
         const rx = 40, ry = 12, cx = 100, top = 22;
-        const Hp = Math.max(56, Math.min(96, rx * 2 * ((h ?? 1.2 * r) / (2 * r)) * 0.9)), bot = top + Hp;
+        const hDraw = h ?? (dims.sl != null ? Math.sqrt(Math.max(1, dims.sl ** 2 - r ** 2)) : 1.2 * r);
+        const Hp = Math.max(56, Math.min(96, rx * 2 * (hDraw / (2 * r)) * 0.9)), bot = top + Hp;
         items.push(poly([[cx, top], [cx + rx, bot], ...ellipsePts(cx, bot, rx, ry, 0, Math.PI, 24).slice(1, -1), [cx - rx, bot]], { fill: 'tint', stroke: 'none', sw: 0 }));
         items.push(path(ellipsePts(cx, bot, rx, ry, Math.PI, 2 * Math.PI, 24), { dash: true, op: 0.55 }));
         items.push(path(ellipsePts(cx, bot, rx, ry, 0, Math.PI, 24)));
         items.push(line([cx, top], [cx - rx, bot]), line([cx, top], [cx + rx, bot]));
-        items.push(line([cx, top], [cx, bot], { dash: true, sw: 1.2, op: 0.8 }));
-        items.push(path([[cx + 6, bot], [cx + 6, bot - 6], [cx, bot - 6]], { sw: 1.2 }));
+        if (h != null) {
+            items.push(line([cx, top], [cx, bot], { dash: true, sw: 1.2, op: 0.8 }));
+            items.push(path([[cx + 6, bot], [cx + 6, bot - 6], [cx, bot - 6]], { sw: 1.2 }));
+        }
         items.push(line([cx, bot], [cx + rx, bot], { dash: true, sw: 1.2, op: 0.9 }));
         T(cx + rx / 2 + 2, bot + ry + 14, 'r');
         if (h != null) items.push(...dimV(cx - rx - 14, top, bot, lab('h').s, lab('h')));
+        // The slant height is the right-hand edge itself: labelled just outside it.
+        if (dims.sl != null) T(cx + rx / 2 + 8, (top + bot) / 2, 'sl', { anchor: 'start' });
     } else if (kind === 'sphere') {
         const R = 52, cx = 96, cy = 76;
         items.push(circle(cx, cy, R, { fill: 'tint' }));
@@ -173,16 +181,29 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
         // square base (dims.s) or rectangular base (dims.l × dims.w)
         const bl = dims.l ?? dims.s, bd = dims.w ?? dims.s, rect = dims.l != null;
         const bw = 70, dx = 28 * Math.max(0.6, Math.min(1.1, bd / bl)), dy = 18, x = 30, yb = 128;
-        const Hp = Math.max(52, Math.min(92, bw * ((dims.h ?? 0.9 * bl) / bl) * 0.9));
+        const hDraw = dims.h ?? (dims.sl != null ? Math.sqrt(Math.max(1, dims.sl ** 2 - (bl / 2) ** 2)) : 0.9 * bl);
+        const Hp = Math.max(52, Math.min(92, bw * (hDraw / bl) * 0.9));
         const A = [x, yb], B = [x + bw, yb], C = [x + bw + dx, yb - dy], D = [x + dx, yb - dy];
         const O = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2], P = [O[0], O[1] - Hp];
         items.push(line(P, D, { dash: true, op: 0.55 }), line(D, A, { dash: true, op: 0.55 }), line(D, C, { dash: true, op: 0.55 }));
         items.push(poly([P, A, B]), poly([P, B, C]));
-        items.push(line(P, O, { dash: true, sw: 1.2, op: 0.8 }), circle(O[0], O[1], 1.6, { fill: 'g', stroke: 'g', sw: 0 }));
         T((A[0] + B[0]) / 2, yb + 14, rect ? 'l' : 's');
         if (rect) T((B[0] + C[0]) / 2 + 6, (B[1] + C[1]) / 2 + 12, 'w', { anchor: 'start' });
-        items.push(line([A[0] - 14, P[1]], [P[0], P[1]], { stroke: 'f', sw: 1, dash: true }), line([A[0] - 14, O[1]], [O[0], O[1]], { stroke: 'f', sw: 1, dash: true }));
-        if (dims.h != null) items.push(...dimV(A[0] - 14, P[1], O[1], lab('h').s, lab('h')));
+        if (dims.h != null) {
+            items.push(line(P, O, { dash: true, sw: 1.2, op: 0.8 }), circle(O[0], O[1], 1.6, { fill: 'g', stroke: 'g', sw: 0 }));
+            items.push(line([A[0] - 14, P[1]], [P[0], P[1]], { stroke: 'f', sw: 1, dash: true }), line([A[0] - 14, O[1]], [O[0], O[1]], { stroke: 'f', sw: 1, dash: true }));
+            items.push(...dimV(A[0] - 14, P[1], O[1], lab('h').s, lab('h')));
+        }
+        if (dims.sl != null) {
+            // Slant height: apex to the midpoint of the front base edge, square to that edge. The
+            // face is too narrow for the full label, so the face carries "l" and the value is
+            // listed under the question block.
+            const M = [(A[0] + B[0]) / 2, yb];
+            items.push(line(P, M, { dash: true, sw: 1.2, op: 0.9 }), path([[M[0] + 5, yb], [M[0] + 5, yb - 5], [M[0], yb - 5]], { sw: 1.1 }));
+            const t = 0.55, L = [P[0] + (M[0] - P[0]) * t + 5, P[1] + (M[1] - P[1]) * t + 4];
+            items.push(text(L[0], L[1], 'sl' === find ? 'l = ?' : 'l', { anchor: 'start', size: 10, ...('sl' === find ? { color: 'm', bold: true } : {}) }));
+            slantNote = dimLabel('sl', dims.sl, u, find);
+        }
     } else if (kind === 'hemisphere') {
         // Solid dome on a flat base: the front rim solid, the back rim dashed.
         const R = 52, cx = 96, cy = 96;
@@ -205,8 +226,12 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
         items.push(text(bx, my, `${find} = ?`, { anchor: 'start', size: 17, color: 'm', bold: true }));
         // A long plain-text formula (the PDF's p) is set smaller, so the block stays within the canvas budget.
         if (f && hint) items.push(text(bx, my + 19, f[0], { anchor: 'start', size: f[1].length > 26 ? 7 : 9, op: 0.75, p: f[1] }));
+        if (slantNote) items.push(text(bx, my + (f && hint ? 36 : 20), slantNote.s, { anchor: 'start', size: 10, ...slantNote }));
     } else if (given) {
         items.push(text(bx, my + 4, given, { anchor: 'start', size: 12, p: givenP }));
+        if (slantNote) items.push(text(bx, my + 22, slantNote.s, { anchor: 'start', size: 10, ...slantNote }));
+    } else if (slantNote) {
+        items.push(text(bx, my + 4, slantNote.s, { anchor: 'start', size: 10, ...slantNote }));
     }
     return fitPrims(items);
 
@@ -818,7 +843,9 @@ function bearingPrims({ legs, names = ['A', 'B', 'C', 'D'], unit = 'km', ask, cl
 }
 
 // diagram: { type:'cuboid-diag', l, w, h, unit?, find:'angle', angle? }
-function cuboidDiagPrims({ l, w, h, unit = 'cm', angle }) {
+// baseDiag: when the clue gives the base diagonal (not the base edges), that diagonal is
+// labelled and the two base edges are left unlabelled, so the figure matches the question.
+function cuboidDiagPrims({ l, w, h, unit = 'cm', angle, baseDiag }) {
     const items = [];
     const Lp = 96, Hp = Math.max(40, Math.min(80, Lp * (h / l))), k = Math.max(0.6, Math.min(1.1, w / l));
     const dx = 36 * k, dy = 22 * k, x = 16, yb = 128;
@@ -839,9 +866,23 @@ function cuboidDiagPrims({ l, w, h, unit = 'cm', angle }) {
     for (const r of [36, 42, 48, 56, 64]) acands.push({ x: FBL[0] + r * Math.cos(arc.mid), y: FBL[1] + r * Math.sin(arc.mid) + centreBase(11) });
     const aAt = freeSpot(acands, al.s, 11, 'middle', obstaclesOf(items));
     items.push(text(aAt.x, aAt.y, al.s, { size: 11, ...al }));
-    items.push(text((FBL[0] + FBR[0]) / 2, yb + 14, `${l} ${unit}`, { size: 10 }));
     items.push(text(x - 6, yb - Hp / 2 + 4, `${h} ${unit}`, { anchor: 'end', size: 10 }));
-    items.push(text((FBR[0] + BBR[0]) / 2 + 8, (FBR[1] + BBR[1]) / 2 + 14, `${w} ${unit}`, { anchor: 'start', size: 10 }));
+    if (baseDiag != null) {
+        // Just above the base diagonal (between it and the body diagonal), clear of the angle label;
+        // below it the gap to the front edge is too thin.
+        const s = `${baseDiag} ${unit}`;
+        const L = Math.hypot(BBR[0] - FBL[0], BBR[1] - FBL[1]), nx = (BBR[1] - FBL[1]) / L, ny = -(BBR[0] - FBL[0]) / L;
+        const cands = [];
+        for (const t of [0.55, 0.65, 0.45, 0.75]) for (const d of [9, 12, 16]) {
+            const mx = FBL[0] + (BBR[0] - FBL[0]) * t, my = FBL[1] + (BBR[1] - FBL[1]) * t;
+            cands.push({ x: mx + nx * d, y: my + ny * d + centreBase(10) });
+        }
+        const at = freeSpot(cands, s, 10, 'middle', obstaclesOf(items));
+        items.push(text(at.x, at.y, s, { size: 10 }));
+    } else {
+        items.push(text((FBL[0] + FBR[0]) / 2, yb + 14, `${l} ${unit}`, { size: 10 }));
+        items.push(text((FBR[0] + BBR[0]) / 2 + 8, (FBR[1] + BBR[1]) / 2 + 14, `${w} ${unit}`, { anchor: 'start', size: 10 }));
+    }
     return fitPrims(items, 6);
 }
 
@@ -1038,8 +1079,10 @@ function similarPrims({ shape = [7, 6, 5], small = [], big = [] }) {
     return fitPrims(items, 6);
 }
 
-// diagram: { type:'congruent', test:'SSS'|'SAS'|'AAS'|'RHS' }
-function congruentPrims({ test }) {
+// diagram: { type:'congruent', test:'SSS'|'SAS'|'AAS'|'RHS', names?:['ABC','DEF'] }
+// names: the clue's triangle names, lettered at corresponding vertices (letter i of each name
+// on vertex i), so a clue that names CDE and HIJ shows those letters.
+function congruentPrims({ test, names }) {
     const items = [];
     const shape = test === 'RHS' ? [3, 5, 4] : [6, 5, 4];   // RHS: right angle at B (3² + 4² = 5²)
     const make = (x0, mirror) => {
@@ -1048,7 +1091,7 @@ function congruentPrims({ test }) {
         if (mirror) { const cx = x0 + 56; T = T.map(([x, y]) => [2 * cx - x, y]); }
         return T;
     };
-    for (const [x0, mirror] of [[8, false], [150, true]]) {
+    for (const [x0, mirror] of [[8, false], [names ? 180 : 150, true]]) {   // room for the letters between them
         const T = make(x0, mirror);
         items.push(poly(T, { fill: mirror ? 'tint' : 'gtint' }));
         if (test === 'SSS') { items.push(...tick(T[0], T[1], 1), ...tick(T[1], T[2], 2), ...tick(T[2], T[0], 3)); }
@@ -1059,6 +1102,14 @@ function congruentPrims({ test }) {
             const la = Math.hypot(a[0] - v[0], a[1] - v[1]), lb = Math.hypot(b[0] - v[0], b[1] - v[1]);
             items.push(rightMark(v[0], v[1], (a[0] - v[0]) / la, (a[1] - v[1]) / la, (b[0] - v[0]) / lb, (b[1] - v[1]) / lb, 9),
                 ...tick(T[1], T[2], 1), ...tick(T[0], T[2], 2));
+        }
+        const name = names?.[mirror ? 1 : 0];
+        if (name) {
+            const gx = (T[0][0] + T[1][0] + T[2][0]) / 3, gy = (T[0][1] + T[1][1] + T[2][1]) / 3;
+            T.forEach(([vx, vy], i) => {
+                const L = Math.hypot(vx - gx, vy - gy) || 1;
+                items.push(text(vx + (vx - gx) / L * 11, vy + (vy - gy) / L * 11 + centreBase(11), name[i], { size: 11, bold: true }));
+            });
         }
     }
     return fitPrims(items, 6);
@@ -1097,8 +1148,14 @@ function clockPrims({ faces }) {
             items.push(text(cx + 34 * Math.sin(a), cy - 34 * Math.cos(a) + 3.6, String(n), { size: 10, bold: true }));
         }
         const am = (f.m * Math.PI) / 30, ah = (((f.h % 12) + f.m / 60) * Math.PI) / 6;
-        items.push(line([cx, cy], [cx + 20 * Math.sin(ah), cy - 20 * Math.cos(ah)], { stroke: 'l', sw: 3.4, op: 0.95 }));
-        items.push(line([cx, cy], [cx + 28 * Math.sin(am), cy - 28 * Math.cos(am)], { stroke: 'l', sw: 2, op: 0.95 }));
+        // Hands are filled shapes in the diagram ink, not grey strokes: the PDF caps a stroke's width,
+        // which drew both hands the same thickness and the same grey as the ticks and numerals.
+        const hand = (a, len, w) => {
+            const ux = Math.sin(a), uy = -Math.cos(a), px = -uy * w / 2, py = ux * w / 2;
+            return poly([[cx - ux * 5 + px * 0.6, cy - uy * 5 + py * 0.6], [cx + px, cy + py], [cx + ux * len, cy + uy * len],
+                [cx - px, cy - py], [cx - ux * 5 - px * 0.6, cy - uy * 5 - py * 0.6]], { fill: 'g', stroke: 'g', sw: 0.6 });
+        };
+        items.push(hand(ah, 21, 6), hand(am, 30, 3.4));
         items.push(circle(cx, cy, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
         if (f.label) items.push(text(cx, cy + R + 16, f.label, { size: 11, bold: true }));
     });
@@ -1364,7 +1421,9 @@ function triangleAreaPrims({ base, height, unit }) {
         ...dimTicks([lx, ap[1]], [lx, y0], 4),
         text(cx, y0 + 17, `b = ${base}${sfx(unit)}`, { size: 11 }),
         text(lx + 6, (ap[1] + y0) / 2 + 4, `h = ${height}${sfx(unit)}`, { anchor: 'start', size: 11 }),
-        lbl(cx - 22, y0 - 6, 'A = ?', { missing: true, size: 13 }),
+        // Beside the apex, clear of the dashed height and both sloping sides (it sat in the
+        // narrow corner by the height on flat triangles)
+        lbl(cx + 14, ap[1] - 2, 'A = ?', { anchor: 'start', missing: true, size: 13 }),
     ], 5);
 }
 
@@ -1377,7 +1436,9 @@ function circlePrims({ r, missing, unit }) {
         line([cx, cy], [cx + rPx, cy], { dash: true }),
         circle(cx, cy, 2.8, { fill: 'g', stroke: 'g', sw: 0 }),
         text(cx - 7, cy + 13, 'O', { size: 10 }),
-        text(cx + rPx / 2, cy - 8, `r = ${r}${sfx(unit)}`, { size: 11 }),
+        // Centred over the radius, but pulled left when the text is wider than the radius so it
+        // never crosses the circle ("r = 3 mm" ran into the outline on a small circle)
+        text(Math.min(cx + rPx / 2, cx + rPx - 10 - labelHalf(`r = ${r}${sfx(unit)}`, 11).hw), cy - 8, `r = ${r}${sfx(unit)}`, { size: 11 }),
         lbl(cx + rPx + 18, cy - 7, area ? 'A = ?' : 'C = ?', { anchor: 'start', missing: true, size: 14 }),
         text(cx + rPx + 18, cy + 11, area ? 'A = πr²' : 'C = 2πr', { anchor: 'start', size: 9, op: 0.7, p: area ? 'A = π × r²' : 'C = 2 × π × r' }),
     ], 5);
@@ -1542,12 +1603,16 @@ function parallelTransversalPrims({ a, angleType, labels }) {
     // Label site for the sector between the ray to p and the ray to q at vertex V. A wide sector takes
     // its label on the bisector; a thin one (under 60°) takes it beside the horizontal ray, outside
     // the transversal, so the text never sits on the lines.
-    const sector = (V, p, q) => {
+    // A wide sector's label is centred on the bisector, as far out as its own box needs to clear
+    // the arc and every line (a baseline set on the bisector let a label below the vertex rise
+    // into its arc).
+    const strokes = [[[xL, y1], [xR, y1]], [[xL, y2], [xR, y2]], [down, up]];
+    const sector = (V, p, q, s, size) => {
         const u = (w) => { const L = Math.hypot(w[0], w[1]) || 1; return [w[0] / L, w[1] / L]; };
         const d1 = u([p[0] - V[0], p[1] - V[1]]), d2 = u([q[0] - V[0], q[1] - V[1]]);
         const b = u([d1[0] + d2[0], d1[1] + d2[1]]);
         const spread = Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1]))) / rad;
-        if (spread >= 60) return { x: V[0] + (r + 10) * b[0], y: V[1] + (r + 10) * b[1], anchor: 'middle' };
+        if (spread >= 60) return { ...bisectorLabelAt(V, p, q, s, size, r, strokes), anchor: 'middle' };
         const h = Math.abs(d1[1]) < 1e-9 ? d1 : d2;         // the horizontal ray of this sector
         const side = h[0] < 0 ? -1 : 1;
         const below = b[1] > 0;
@@ -1555,8 +1620,8 @@ function parallelTransversalPrims({ a, angleType, labels }) {
     };
     const [a1, a2] = [arcAt(...S1.arc, r), arcAt(...S2.arc, r)];
     items.push(...a1, ...a2);
-    const pos1 = sector(...S1.arc), pos2 = sector(...S2.arc);
     const top = labels ? labels[0] : `${a}°`;
+    const pos1 = sector(...S1.arc, top, 11), pos2 = sector(...S2.arc, labels ? labels[1] : '?', labels ? 11 : 13);
     // The parallel-line ticks sit on either pair of x-positions that keeps clear of both labels:
     // a label beside a ray can run into ticks at 48 and 54 (the left) when it sits to the left.
     const tickSets = [[48, 54], [170, 176], [84, 90]];
@@ -1581,13 +1646,16 @@ function straightLineAnglesPrims({ a }) {
     const lx = 16, rx = 168, py = 68, px = 84, r = 22, len = 52;
     const rad = (180 - a) * Math.PI / 180;
     const ray = [px + len * Math.cos(rad), py - len * Math.sin(rad)];
-    const m1 = ((180 - a / 2) * Math.PI) / 180, m2 = ((180 - a) / 2) * Math.PI / 180;
+    const sides = [[[lx, py], [rx, py]], [[px, py], ray]];
+    const lblAt = (p, s, o) => lbl(p.x, p.y, s, o);
     return fitPrims([
         line([lx, py], [rx, py], { sw: 1.8 }),
         line([px, py], ray, { stroke: 'l', sw: 1.6, op: 0.8 }),
         ...arcAt([px, py], [lx, py], ray, r), ...arcAt([px, py], ray, [rx, py], r),
-        lbl(px + (r + 14) * Math.cos(m1), py - (r + 14) * Math.sin(m1), `${a}°`),
-        lbl(px + (r + 14) * Math.cos(m2), py - (r + 14) * Math.sin(m2), '?', { missing: true, size: 13 }),
+        // Each label is centred on its sector's bisector, clear of the arc and both lines
+        // (a fixed offset let a wide label touch the arc).
+        lblAt(bisectorLabelAt([px, py], [lx, py], ray, `${a}°`, 11, r, sides), `${a}°`),
+        lblAt(bisectorLabelAt([px, py], ray, [rx, py], '?', 13, r, sides), '?', { missing: true, size: 13 }),
     ], 5);
 }
 
@@ -1782,18 +1850,37 @@ function quadDiagonalsPrims({ type, d1, d2, unit }) {
 
 // diagram: { type:'sector', r, theta, missing:'area'|'arc' }
 function sectorPrims({ r, theta, missing, unit }) {
-    const cx = 78, cy = 78, rPx = Math.min(58, Math.max(40, r * 4));
+    const cx = 78, cy = 78, rPx = Math.min(62, Math.max(50, r * 4));
     const arc = [];
     for (let i = 0; i <= 40; i++) { const a = (theta * Math.PI / 180) * (i / 40); arc.push([cx + rPx * Math.cos(a), cy - rPx * Math.sin(a)]); }
     const isArc = missing === 'arc';
-    return fitPrims([
-        poly([[cx, cy], ...arc], { sw: 2 }),
-        circle(cx, cy, 2.6, { fill: 'g', stroke: 'g', sw: 0 }),
-        text(cx + rPx / 2, cy + 13, `r = ${r}${sfx(unit)}`, { size: 10 }),
-        text(cx + 16, cy - 7, `${theta}°`, { anchor: 'start', size: 10 }),
-        lbl(cx + rPx + 18, cy - 6, isArc ? 'ℓ = ?' : 'A = ?', { anchor: 'start', missing: true, size: 14, p: isArc ? 'l = ?' : 'A = ?' }),
-        text(cx + rPx + 18, cy + 12, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
-    ], 5);
+    // Every label takes the first spot clear of both radii, the arc and the labels before it: fixed
+    // spots put "r = 6 mm" on the closing radius of a 270° sector and "30°" on a thin one's edge.
+    // (The centre dot is drawn last: as an obstacle it crowded the angle out of a small sector.)
+    const items = [poly([[cx, cy], ...arc], { sw: 2 })];
+    const spot = (s, size, cands, anchor = 'middle') => freeSpot(cands, s, size, anchor, obstaclesOf(items));
+    const rS = `r = ${r}${sfx(unit)}`;
+    const rHw = labelHalf(rS, 10).hw;
+    const rAt = spot(rS, 10, [
+        ...[[0.5, 13], [0.55, -13], [0.7, 13], [0.65, -13], [0.8, 22]].map(([f, dy]) => ({ x: cx + rPx * f, y: cy + dy })),
+        { x: cx - rPx - LABEL_GAP - 2 - rHw, y: cy + 4 },   // a nearly full circle: beside it, on the left
+    ]);
+    items.push(text(rAt.x, rAt.y, rS, { size: 10 }));
+    // The angle sits on the sector's bisector: inside it where there is room, else just outside the arc.
+    const half = (theta / 2) * Math.PI / 180, bx = Math.cos(half), by = -Math.sin(half);
+    const tS = `${theta}°`, { hw, hh } = labelHalf(tS, 10), ext = hw * Math.abs(bx) + hh * Math.abs(by);
+    const tCands = [];
+    for (let t = ext + 4; t <= rPx - ext; t += 1) tCands.push({ x: cx + bx * t, y: cy + by * t + centreBase(10) });
+    for (const g of [LABEL_GAP, LABEL_GAP + 8]) tCands.push({ x: cx + bx * (rPx + ext + g), y: cy + by * (rPx + ext + g) + centreBase(10) });
+    const tAt = spot(tS, 10, tCands);
+    items.push(text(tAt.x, tAt.y, tS, { size: 10 }));
+    // The unknown and its formula go to the right of the sector, below an angle label that sits there.
+    const aS = isArc ? 'ℓ = ?' : 'A = ?';
+    const aAt = spot(aS, 14, [-6, 22, 38].map(dy => ({ x: cx + rPx + 18, y: cy + dy })), 'start');
+    items.push(lbl(aAt.x, aAt.y, aS, { anchor: 'start', missing: true, size: 14, p: isArc ? 'l = ?' : 'A = ?' }),
+        text(aAt.x, aAt.y + 18, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
+        circle(cx, cy, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
+    return fitPrims(items, 5);
 }
 
 // diagram: { type:'coord-circle', h, k, r }

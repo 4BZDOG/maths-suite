@@ -432,19 +432,21 @@ function genPropsOfFiguresOnce(rng, diff, allowedOps) {
             // Named wordings: the triangle names are maths, so each name pair is its own question
             // (4 pairs x 4 tests = 16), on top of the four unnamed wordings.
             const [n1, n2] = rc(rng, [['ABC', 'DEF'], ['PQR', 'XYZ'], ['LMN', 'STU'], ['JKL', 'GHI']]);
-            return {
-                clue: rc(rng, [
+            const clue = rc(rng, [
                     `Two triangles share ${t.desc}. State the {{concept:congruence test}} that applies.`,
                     `Two triangles have ${t.desc}. Which {{concept:congruence test}} applies?`,
                     `Two triangles have ${t.desc}. Name the test that proves they are congruent.`,
                     `Triangles $${n1}$ and $${n2}$ share ${t.desc}. State the {{concept:congruence test}} that applies.`,
                     `Triangles $${n1}$ and $${n2}$ have ${t.desc}. Which {{concept:congruence test}} applies?`,
-                ]),
+                ]);
+            return {
+                clue,
                 answer: t.name,
                 answerDisplay: t.name,
                 noWorking: true,
                 worked: `${t.desc} → ${t.name}`,
-                diagram: { type: 'congruent', test: t.name },
+                // A clue that names the triangles has its vertex letters on the diagram.
+                diagram: { type: 'congruent', test: t.name, ...(clue.includes(`$${n1}$`) ? { names: [n1, n2] } : {}) },
             };
         }
         if (diff === 'Medium') {
@@ -456,8 +458,7 @@ function genPropsOfFiguresOnce(rng, diff, allowedOps) {
                 ['BCD', 'EFG'], ['KLM', 'NOP'], ['RST', 'UVW'], ['FGH', 'JKM'],
                 ['TUV', 'WXY'], ['CDE', 'HIJ'], ['MNO', 'PQS'], ['ORS', 'ABX'],
             ]);
-            return {
-                clue: rc(rng, [
+            const clue = rc(rng, [
                     'The markings show the equal sides and angles in two triangles. Which {{concept:congruence test}} proves the triangles are congruent?',
                     'Equal sides and angles are marked on each triangle. State the {{concept:congruence test}} that proves they are congruent.',
                     `Triangles $${n1}$ and $${n2}$ are marked as shown. Which {{concept:congruence test}} proves they are congruent?`,
@@ -465,11 +466,13 @@ function genPropsOfFiguresOnce(rng, diff, allowedOps) {
                     `Use the markings on triangles $${n1}$ and $${n2}$ to name the {{concept:congruence test}} that proves they are congruent.`,
                     `Triangles $${n1}$ and $${n2}$ are marked with equal sides and angles. Name the {{concept:congruence test}} that proves they are congruent.`,
                     `The marks on triangles $${n1}$ and $${n2}$ show which parts are equal. Which {{concept:congruence test}} proves they are congruent?`,
-                ]),
+                ]);
+            return {
+                clue,
                 answer: t.name,
                 answerDisplay: t.name,
                 worked: `The marks show ${t.desc} → ${t.name}.`,
-                diagram: { type: 'congruent', test: t.name, essential: true },
+                diagram: { type: 'congruent', test: t.name, essential: true, ...(clue.includes(`$${n1}$`) ? { names: [n1, n2] } : {}) },
             };
         }
         // Hard: given measurements, identify the test and find a missing value
