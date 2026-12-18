@@ -23,6 +23,7 @@ function bandStats(topic, stage, band, seeds = 6) {
 const CASES = [
     ['Properties of Geometrical Figures', 'Stage 5', 'easy', 5],
     ['Properties of Geometrical Figures', 'Stage 5', 'medium', 4],
+    ['Properties of Geometrical Figures', 'Stage 5', 'hard', 8],
     ['Rounding', 'Stage 4', 'easy', 6],
     ['Financial Maths', 'Stage 4', 'easy', 7],
     ['Financial Maths', 'Stage 4', 'medium', 6],

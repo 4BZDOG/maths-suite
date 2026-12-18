@@ -111,8 +111,11 @@ function _similarRatioMediumMore(rng, kind) {
 //   b. the scale factor as a decimal from two matching sides (terminating decimals only);
 //   c. scale drawings / maps: 1 : n converted to a real distance, or a real distance to a map length;
 //   d. two-step similar triangles: a line parallel to the base across a triangle, with a part-length given.
+//   e-h (_similarRatioHardMore): named similar triangles, shadows, a map's scale from two lengths,
+//   and the perimeter of a similar triangle.
 function _similarRatioHard(rng) {
-    const v = ri(rng, 0, 3);
+    const v = ri(rng, 0, 7);
+    if (v >= 4) return _similarRatioHardMore(rng, ['named', 'shadow', 'map-scale', 'perimeter'][v - 4]);
 
     if (v === 0) {
         const [p, q] = rc(rng, [[1, 2], [1, 4], [3, 4], [2, 5], [3, 5], [1, 5], [3, 8], [5, 8], [3, 10], [7, 10], [2, 3], [3, 7]]);
@@ -196,6 +199,75 @@ function _similarRatioHard(rng) {
         clue: ph, answer: String(bc), answerDisplay: `${bc} cm`,
         worked: `$AB = ${a} + ${b} = ${a + b}$ cm, so the scale factor is $\\frac{${a + b}}{${a}}$. $BC = ${d} \\times \\frac{${a + b}}{${a}} = ${bc}$ cm.`,
     };
+}
+
+function _similarRatioHardMore(rng, kind) {
+    if (kind === 'named') {
+        // AB : PQ = s : t, so QR = BC × t / s.
+        for (let tries = 0; tries < 10; tries++) {
+            const a = ri(rng, 2, 5), b = ri(rng, 2, 9), s = ri(rng, 2, 6), t = ri(rng, 2, 6);
+            if (a === b || s === t) continue;
+            const AB = a * s, BC = b * s, PQ = a * t, QR = b * t;
+            if ([AB, BC, PQ].includes(QR)) continue;
+            const [T1, T2] = rc(rng, [['ABC', 'PQR'], ['LMN', 'XYZ'], ['DEF', 'STU']]);
+            const [A, B, C] = T1.split(''), [P2, Q, R2] = T2.split('');
+            const ph = rc(rng, [
+                `Triangle $${T1}$ is similar to triangle $${T2}$, with $${A}$ matching $${P2}$, $${B}$ matching $${Q}$ and $${C}$ matching $${R2}$. $${A}${B} = ${AB}$ cm, $${B}${C} = ${BC}$ cm and $${P2}${Q} = ${PQ}$ cm. Find $${Q}${R2}$.`,
+                `In similar triangles $${T1}$ and $${T2}$, the vertices match in order ($${A}$ to $${P2}$, $${B}$ to $${Q}$, $${C}$ to $${R2}$). Given $${A}${B} = ${AB}$ cm, $${B}${C} = ${BC}$ cm and $${P2}${Q} = ${PQ}$ cm, find the length of $${Q}${R2}$.`,
+            ]);
+            return {
+                clue: ph, answer: String(QR), answerDisplay: `${QR} cm`,
+                worked: `Scale factor $= \\frac{${P2}${Q}}{${A}${B}} = \\frac{${PQ}}{${AB}} = \\frac{${t}}{${s}}$, so $${Q}${R2} = ${BC} \\times \\frac{${t}}{${s}} = ${QR}$ cm.`,
+            };
+        }
+        return null;
+    }
+    if (kind === 'shadow') {
+        // The post and the tree make similar triangles with their shadows.
+        let h10, s0, k, h0, S, ans;
+        do {
+            h10 = ri(rng, 12, 19); s0 = rc(rng, [2, 3, 4, 5]); k = ri(rng, 3, 8);
+            h0 = h10 / 10; S = s0 * k; ans = Number((h10 * k / 10).toFixed(2));
+        } while ([h0, s0, S].includes(ans));
+        const [obj, big] = rc(rng, [['post', 'tree'], ['person', 'building'], ['stick', 'flagpole']]);
+        const ph = rc(rng, [
+            `A $${h0}$ m ${obj} casts a shadow $${s0}$ m long. At the same time, a ${big} casts a shadow $${S}$ m long. Find the height $h$ of the ${big}, in metres.`,
+            `At one time of day, a ${obj} of height $${h0}$ m has a $${s0}$ m shadow and a nearby ${big} has a $${S}$ m shadow. The two make similar triangles. Find the ${big}'s height $h$ in metres.`,
+        ]);
+        return {
+            clue: ph, answer: String(ans), answerDisplay: `${ans} m`,
+            worked: `Scale factor $= \\frac{${S}}{${s0}} = ${k}$, so $h = ${h0} \\times ${k} = ${ans}$ m.`,
+        };
+    }
+    if (kind === 'map-scale') {
+        // A map length and the real distance give the scale 1 : n.
+        const n = rc(rng, [10000, 20000, 25000, 50000]), L = ri(rng, 2, 20);
+        const D = Number((L * n / 100000).toFixed(6));
+        const ph = rc(rng, [
+            `On a map, a road that is $${D}$ km long is drawn $${L}$ cm long. Write the scale of the map in the form $1:n$.`,
+            `Two towns $${D}$ km apart are $${L}$ cm apart on a map. Find the map's scale, written as $1:n$.`,
+        ]);
+        return {
+            clue: ph, answer: `1:${n}`, answerDisplay: `$1:${n}$`,
+            worked: `$${D}$ km $= ${D * 100000}$ cm, and $${D * 100000} \\div ${L} = ${n}$, so the scale is $1:${n}$.`,
+        };
+    }
+    // perimeter: the scale factor from the shortest sides, then the perimeter scales by it.
+    for (let tries = 0; tries < 10; tries++) {
+        const [a, b, c] = rc(rng, [[3, 4, 5], [4, 5, 7], [5, 6, 8], [4, 6, 7], [6, 8, 9], [2, 3, 4], [5, 7, 10], [3, 5, 7]]);
+        const k = rc(rng, [2, 3, 4, 1.5, 2.5]);
+        const s = a * k, per = (a + b + c) * k;
+        if (!Number.isInteger(s) || !Number.isInteger(per) || [a, b, c, s].includes(per)) continue;
+        const ph = rc(rng, [
+            `A triangle has sides of $${a}$ cm, $${b}$ cm and $${c}$ cm. A similar triangle has its shortest side $${s}$ cm. Find the perimeter of the similar triangle.`,
+            `The sides of a triangle are $${a}$ cm, $${b}$ cm and $${c}$ cm. It is enlarged to a similar triangle whose shortest side is $${s}$ cm. What is the perimeter of the enlarged triangle?`,
+        ]);
+        return {
+            clue: ph, answer: String(per), answerDisplay: `${per} cm`,
+            worked: `Scale factor $= \\frac{${s}}{${a}} = ${k}$, and the perimeter $= (${a} + ${b} + ${c}) \\times ${k} = ${per}$ cm.`,
+        };
+    }
+    return null;
 }
 
 // ---- Similar figures: area and volume ratios (Path, MA5-GEO-P-01) ----
