@@ -152,7 +152,7 @@ export function runPlan(plan) {
             stats.questions++;
             if (q.diagram) stats.diagrams++;
             if (q.diagram && TRIANGLE_TYPES.includes(q.diagram.type)) stats.triangles++;
-            if (/to the nearest cent\./.test(q.clue)) stats.centNotes++;
+            if (/to (?:\{\{constraint:)?the nearest cent(?:\}\})?\./.test(q.clue)) stats.centNotes++;
         }
         for (const f of setFindings(sets, { stage: plan.stage, includePath: plan.includePath })) add(f, `${where} copy ${c + 1}`);
     });

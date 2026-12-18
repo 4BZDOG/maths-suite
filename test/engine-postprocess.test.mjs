@@ -76,6 +76,9 @@ test('tagConstraints bolds an answer-form phrase only where the markup limits al
     assert.equal(tagConstraints('Write $0.75$ as a fraction in simplest form.'), 'Write $0.75$ as a fraction {{constraint:in simplest form}}.');
     assert.equal(tagConstraints('Round $3.456$ to 2 d.p.'), 'Round $3.456$ {{constraint:to 2 d.p.}}');
     assert.equal(tagConstraints('Write $3$ tenths as a decimal number.'), 'Write $3$ tenths {{constraint:as a decimal number}}.');
+    // An escaped dollar sign in a money amount is not a maths delimiter.
+    assert.equal(tagConstraints('A phone costs $\\$249$ plus GST. Find the total price, correct to the nearest cent.'),
+        'A phone costs $\\$249$ plus GST. Find the total price, correct to {{constraint:the nearest cent}}.');
     // Inside a maths span: never tagged.
     assert.equal(tagConstraints('Simplify $\\text{in simplest form}$ for the class today please.'),
         'Simplify $\\text{in simplest form}$ for the class today please.');
@@ -90,9 +93,8 @@ test('finishQuestion runs the pass in order and returns the printed answer', () 
     const { q, ans, displayStr } = finishQuestion(
         { clue: 'A rope is $1x$ metres long and costs $\\$4.37$', answer: 4.37, worked: '$= 4.37$' },
         'Financial Maths', 'any', 'Easy', null);
-    // The note is added, then left plain: the escaped dollar in $\\$4.37$ makes the tagger count the
-    // note as inside a maths span (a known gap, listed as a follow-up).
-    assert.equal(q.clue, 'A rope is $x$ metres long and costs $\\$4.37$. Give your answer to the nearest cent.');
+    // The note is added and tagged: the escaped dollar in $\\$4.37$ is a dollar sign, not a maths delimiter.
+    assert.equal(q.clue, 'A rope is $x$ metres long and costs $\\$4.37$. Give your answer to {{constraint:the nearest cent}}.');
     assert.equal(ans, '4.37');
     assert.equal(displayStr, '4.37');
     // A topic outside ROUNDING_TOPICS gets no note.
