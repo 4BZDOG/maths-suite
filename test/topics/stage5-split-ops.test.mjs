@@ -185,6 +185,26 @@ test('similar-ratio Hard: each answer is recomputed from the clue', () => {
             assert.equal(q.answer, String(small / big), c);
             assert.equal(String(Number(q.answer)), q.answer, `terminating: ${q.answer}`);
             kinds.add('decimal');
+        } else if (/with \$[A-Z]\$ matching|match in order/.test(c)) {
+            // Named similar triangles: QR = BC × PQ / AB (the second and third lengths over the first).
+            const [AB, BC, PQ] = [...c.matchAll(/= (\d+)\$ cm/g)].map(m => Number(m[1]));
+            assert.equal(q.answer, String(BC * PQ / AB), c);
+            kinds.add('named');
+        } else if (/shadow/.test(c)) {
+            // Height = the small height × (big shadow ÷ small shadow).
+            const [h0, s0, S] = dollarNums(c);
+            assert.ok(Math.abs(Number(q.answer) - h0 * S / s0) < 1e-9, c);
+            kinds.add('shadow');
+        } else if (/1:n/.test(c)) {
+            // The scale 1 : n from D km drawn as L cm: n = D × 10⁵ ÷ L.
+            const [D, L] = dollarNums(c);
+            assert.equal(q.answer, `1:${Math.round(D * 100000 / L)}`, c);
+            kinds.add('map-scale');
+        } else if (/perimeter/.test(c)) {
+            // Perimeter of the similar triangle: (a + b + c) × s ÷ a.
+            const [a, b, cc, s] = dollarNums(c);
+            assert.equal(q.answer, String((a + b + cc) * s / a), c);
+            kinds.add('perimeter');
         } else if (/parallel/.test(c)) {
             // Two-step similar triangles: BC = DE × (AD + DB) / AD.
             const AD = Number(c.match(/AD = (\d+)/)[1]), DB = Number(c.match(/DB = (\d+)/)[1]), DE = Number(c.match(/DE = (\d+)/)[1]);
@@ -210,7 +230,7 @@ test('similar-ratio Hard: each answer is recomputed from the clue', () => {
         }
         assert.ok(q.worked && !q.worked.includes('\n'), `one-line worked: ${q.worked}`);
     }
-    assert.deepEqual([...kinds].sort(), ['decimal', 'map-cm', 'map-km', 'parallel', 'reduce']);
+    assert.deepEqual([...kinds].sort(), ['decimal', 'map-cm', 'map-km', 'map-scale', 'named', 'parallel', 'perimeter', 'reduce', 'shadow']);
 });
 
 // ---------------------------------------------------------------
