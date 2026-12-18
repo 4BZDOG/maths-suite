@@ -25,6 +25,7 @@ const CASES = [
     ['Properties of Geometrical Figures', 'Stage 5', 'medium', 4],
     ['Properties of Geometrical Figures', 'Stage 5', 'hard', 8],
     ['Rounding', 'Stage 4', 'easy', 6],
+    ['Volume', 'Stage 4', 'easy', 9],
     ['Financial Maths', 'Stage 4', 'easy', 7],
     ['Financial Maths', 'Stage 4', 'medium', 6],
     ['Financial Maths', 'Stage 4', 'hard', 8],

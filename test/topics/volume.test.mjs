@@ -42,6 +42,36 @@ test('Volume: recomputed answers match the generator', () => {
                     assert.ok(approxEqual(ans, l * w * h), `${label} (expected ${l * w * h})`);
                     checked++; continue;
                 }
+                // --- Easy: a cube from one edge
+                if (/cube has edges|edge of a cube/.test(c)) {
+                    assert.ok(approxEqual(ans, ns[0] ** 3), `${label} (expected ${ns[0] ** 3})`);
+                    checked++; continue;
+                }
+                // --- Easy: unit cubes filling a box (the "1 cm" cube is not a box side)
+                if (/\$1\\text\{ cm\}\$ cubes/.test(c)) {
+                    const dims = ns.filter(n => n !== 1);   // box sides are at least 2
+                    const exp = dims[0] * dims[1] * dims[2];
+                    assert.equal(dims.length, 3, label);
+                    assert.ok(approxEqual(ans, exp), `${label} (expected ${exp})`);
+                    checked++; continue;
+                }
+                // --- Easy: V = Ah from a base or cross-sectional area
+                if (/cross-sectional area|base area/.test(c)) {
+                    const A = Number(c.match(/\$(\d+)\\text\{ cm\}\^2/)[1]), h = Number(c.match(/height of \$(\d+)/)[1]);
+                    assert.ok(approxEqual(ans, A * h), `${label} (expected ${A * h})`);
+                    checked++; continue;
+                }
+                // --- Easy: a box's capacity in millilitres (1 cm³ = 1 mL)
+                if (/long, \$\d+\\text\{ cm\}\$ wide and/.test(c) && /millilitres/.test(c)) {
+                    const [l, w, h] = ns;
+                    assert.ok(approxEqual(ans, l * w * h), `${label} (expected ${l * w * h})`);
+                    checked++; continue;
+                }
+                // --- Easy: millilitres to litres
+                if (/\\text\{ mL\}\$/.test(c) && /litres/.test(c)) {
+                    assert.ok(approxEqual(ans, ns[0] / 1000), `${label} (expected ${ns[0] / 1000})`);
+                    checked++; continue;
+                }
                 // --- triangular prism: base / height / length
                 if (/triangular prism/.test(c)) {
                     const [b, ht, L] = ns;

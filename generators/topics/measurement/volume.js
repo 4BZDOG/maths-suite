@@ -140,6 +140,56 @@ function _genCompositeRemoved(rng, diff) {
         worked: `$${k} = r^2 \\times ${H}$, so $r^2 = ${r * r}$ and $r = ${r}\\text{ cm}$` };
 }
 
+// Easy, further kinds. 'cube': the volume from one edge. 'base': a prism from its
+// cross-sectional area and height. 'unit-cubes': how many 1 cm cubes fill a box.
+// 'cyl-base': a cylinder from its base area and height. 'ml-to-l': millilitres to litres.
+// 'box-ml': the capacity of a box in millilitres.
+function _volumeEasyMore(rng, kind, solid) {
+    if (kind === 'cube') {
+        const a = ri(rng, 2, 10), V = a * a * a;
+        return { clue: rc(rng, [
+            `A cube has edges of length $${a}\\text{ cm}$. Find its volume.`,
+            `Each edge of a cube is $${a}\\text{ cm}$ long. What is the volume of the cube?`,
+        ]), answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
+            worked: `$V = ${a} \\times ${a} \\times ${a} = ${V}\\text{ cm}^3$`,
+            diagram: solid('prism', { l: a, w: a, h: a }, 'V') };
+    }
+    if (kind === 'base' || kind === 'cyl-base') {
+        const A = ri(rng, 6, 40), h = ri(rng, 2, 12), V = A * h;
+        const what = kind === 'base' ? rc(rng, ['prism', 'hexagonal prism', 'trapezoidal prism']) : 'cylinder';
+        const area = kind === 'base' ? 'cross-sectional area' : 'base area';
+        return { clue: rc(rng, [
+            `A ${what} has a ${area} of $${A}\\text{ cm}^2$ and a height of $${h}\\text{ cm}$. Find its volume.`,
+            `Find the volume of a ${what} with a ${area} of $${A}\\text{ cm}^2$ and a height of $${h}\\text{ cm}$.`,
+        ]), answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
+            worked: `$V = Ah = ${A} \\times ${h} = ${V}\\text{ cm}^3$` };
+    }
+    if (kind === 'unit-cubes') {
+        const l = ri(rng, 2, 6), w = ri(rng, 2, 5), h = ri(rng, 2, 4), n = l * w * h;
+        return { clue: rc(rng, [
+            `How many $1\\text{ cm}$ cubes are needed to fill a box that is $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$?`,
+            `A box measuring $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$ is packed with $1\\text{ cm}$ cubes. How many cubes fit?`,
+        ]), answer: String(n), answerDisplay: `${n} cubes`,
+            worked: `$${l} \\times ${w} = ${l * w}$ cubes in each layer, and $${h}$ layers give $${l * w} \\times ${h} = ${n}$ cubes` };
+    }
+    if (kind === 'ml-to-l') {
+        const mL = ri(rng, 3, 95) * 100;
+        const L = mL / 1000;
+        return { clue: rc(rng, [
+            `Convert $${mL}\\text{ mL}$ to litres (L).`,
+            `A bottle holds $${mL}\\text{ mL}$. How many litres is this?`,
+        ]), answer: String(L), answerDisplay: `$${L}\\text{ L}$`,
+            worked: `$${mL} \\div 1000 = ${L}\\text{ L}$` };
+    }
+    // box-ml: 1 cm³ holds 1 mL
+    const l = ri(rng, 2, 12), w = ri(rng, 2, 10), h = ri(rng, 2, 10), V = l * w * h;
+    return { clue: rc(rng, [
+        `A box is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. How many millilitres of water does it hold when full?`,
+        `A container is shaped like a rectangular prism, $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. What is its capacity in millilitres (mL)?`,
+    ]), answer: String(V), answerDisplay: `$${V}\\text{ mL}$`,
+        worked: `$V = ${l} \\times ${w} \\times ${h} = ${V}\\text{ cm}^3$, and $1\\text{ cm}^3 = 1\\text{ mL}$, so it holds $${V}\\text{ mL}$` };
+}
+
 export function genVolume(rng, diff, allowedOps) {
     const OPS = ['prism', 'cylinder', 'capacity', 'pyramid', 'cone', 'sphere', 'composite-removed'];
     const pool = OPS.filter(k => allowedOps.includes(k));
@@ -217,6 +267,10 @@ export function genVolume(rng, diff, allowedOps) {
 
     if (op === 'prism') {
         if (diff === 'Easy') {
+            const k = rc(rng, ['box', 'box', 'cube', 'base', 'unit-cubes']);
+            if (k !== 'box') return _volumeEasyMore(rng, k, solid);
+        }
+        if (diff === 'Easy') {
             const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 10);
             const prismClue = rc(rng, [
                 `Find the volume of a rectangular prism $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$.`,
@@ -292,6 +346,7 @@ export function genVolume(rng, diff, allowedOps) {
     }
 
     if (op === 'cylinder') {
+        if (diff === 'Easy' && rng() < 0.3) return _volumeEasyMore(rng, 'cyl-base', solid);
         const r = ri(rng, 2, 9), h = ri(rng, 2, 12), V = r * r * h;
         if (diff === 'Hard' && rng() < 0.5) {
             // inverse: find the height given the volume in terms of π
@@ -357,7 +412,10 @@ export function genVolume(rng, diff, allowedOps) {
     if (op === 'capacity') {
         // 1 cm³ = 1 mL, 1000 mL = 1 L, 1000 cm³ = 1 L
         if (diff === 'Easy') {
-            // direct cm³ → mL (1:1) or mL ↔ L
+            // direct cm³ → mL (1:1) or mL ↔ L, or mL → L, or a box's capacity in mL
+            const kc = rng();
+            if (kc < 0.2) return _volumeEasyMore(rng, 'ml-to-l', solid);
+            if (kc < 0.4) return _volumeEasyMore(rng, 'box-ml', solid);
             if (rng() < 0.5) {
                 const v = ri(rng, 50, 900);
                 const mlClue = rc(rng, [
