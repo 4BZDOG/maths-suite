@@ -178,6 +178,10 @@ async function handleCheckout(request, env) {
     params.set('metadata[userId]', userId);
     params.set('subscription_data[metadata][userId]', userId);
     params.set('client_reference_id', userId);
+    // Tag both with this app, so a webhook from a shared Stripe account can tell
+    // whose subscription it is (isOwnSubscription).
+    params.set('metadata[app]', APP_ID);
+    params.set('subscription_data[metadata][app]', APP_ID);
 
     // If we already have a Stripe customer for this userId, reuse it so the
     // customer doesn't need to re-enter their card details.
@@ -249,6 +253,11 @@ async function handleVerify(request, env) {
     // so we always have a stable, non-empty identifier.
     const userId = await canonicalUserId(env,
         (session.metadata?.userId || session.subscription?.metadata?.userId) || `stripe:${customerId}`);
+
+    // A checkout for another app on the same Stripe account buys nothing here.
+    if (session.subscription && !isOwnSubscription(env, session.subscription)) {
+        return json({ error: 'Not a subscription for this app' }, 403, env, request);
+    }
 
     const tier = _tierFromSubscription(session.subscription);
     if (tier === 'free') {
@@ -1111,6 +1120,7 @@ async function handleWebhook(request, env) {
 
         case 'customer.subscription.deleted': {
             const sub        = event.data.object;
+            if (!isOwnSubscription(env, sub)) break; // another app's subscription
             const customerId = _idOf(sub.customer);
             const record     = await kvGet(env.SUBSCRIPTIONS, `customer:${customerId}`);
             if (record) {
@@ -1351,6 +1361,25 @@ function _isAllowedUrl(url, env) {
     }
 }
 
+// One Stripe account bills both Maths Suite and Puzzle Suite, and each app's
+// webhook endpoint receives every subscription event on the account. A
+// subscription belongs to this worker when it is tagged with this app
+// (metadata.app, set at checkout) or holds one of this worker's own prices.
+// With no prices configured (local dev) and no tag, it is accepted.
+// If one plan comes to cover both apps, accept the other app's tag here too
+// (or drop the check).
+export const APP_ID = 'maths-suite';
+
+function isOwnSubscription(env, sub) {
+    const tag = sub?.metadata?.app;
+    if (tag) return tag === APP_ID;
+    const known = new Set([env.PRICE_PRO_MONTHLY, env.PRICE_PRO_YEARLY].filter(Boolean));
+    if (known.size === 0) return true;
+    const items = sub?.items?.data;
+    if (!Array.isArray(items)) return false;
+    return items.some(item => known.has(_idOf(item?.price)));
+}
+
 // A Stripe field that may be an id or an expanded object.
 function _idOf(v) {
     return typeof v === 'string' ? v : (v?.id ?? null);
@@ -1363,6 +1392,9 @@ function _idOf(v) {
 async function _upsertSubscription(env, sub, fallbackUserId = null) {
     const customerId = _idOf(sub.customer);
     if (!customerId) return;
+    // Another app's subscription on the same Stripe account (Puzzle Suite shares
+    // it): leave it alone, so it never gives Pro here.
+    if (!isOwnSubscription(env, sub)) return;
     const tier       = _tierFromSubscription(sub);
     const record     = (await kvGet(env.SUBSCRIPTIONS, `customer:${customerId}`)) ?? {};
     const linkedId   = record.userId || sub.metadata?.userId || fallbackUserId || null;
@@ -1376,4 +1408,4 @@ async function _upsertSubscription(env, sub, fallbackUserId = null) {
 }
 
 // Exposed for unit tests (test/stripe-worker.test.mjs); Workers ignore extras.
-export { signJwt, verifyJwt, verifyWebhookSignature, normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession, _issueSigninToken };
+export { isOwnSubscription, signJwt, verifyJwt, verifyWebhookSignature, normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession, _issueSigninToken };

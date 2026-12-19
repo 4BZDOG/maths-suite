@@ -59,6 +59,12 @@ Register the endpoint with API version `2025-04-30.basil` (the same as
 
 Other events return 200 (Stripe convention) and are ignored.
 
+The Stripe account is shared with Puzzle Suite, whose subscriptions reach this
+webhook too. The worker only acts on its own: checkout tags the session and
+subscription with `metadata.app = "maths-suite"`, and `isOwnSubscription()`
+accepts a subscription with that tag, or with no tag and one of this worker's
+prices. If one plan comes to cover both apps, widen that check.
+
 ### KV schema (binding `SUBSCRIPTIONS`)
 
 | Key                       | Value                              | TTL      |

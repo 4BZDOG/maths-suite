@@ -2,7 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import worker, { signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets,
+import worker, { isOwnSubscription, signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets,
     normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession }
     from '../stripe-worker/index.js';
 import { COPY_ALLOWANCE, FREE_LIMITS, TIER, WORKED_ALLOWANCE } from '../payments/config.js';
@@ -395,7 +395,7 @@ test('accounts: a Pro subscription moves to the account, and later webhooks foll
     assert.equal(me.userId, acct);
 
     const event = JSON.stringify({ type: 'customer.subscription.updated',
-        data: { object: { id: 'sub_9', customer: 'cus_9', status: 'canceled' } } });
+        data: { object: { id: 'sub_9', customer: 'cus_9', status: 'canceled', metadata: { app: 'maths-suite' } } } });
     const t = Math.floor(Date.now() / 1000);
     const hook = await worker.fetch(new Request('https://worker.test/api/webhooks', {
         method: 'POST', headers: { 'stripe-signature': `t=${t},v1=${await sign(event, env.STRIPE_WEBHOOK_SECRET, t)}` }, body: event,
@@ -822,7 +822,7 @@ function stubSubscription(sub) {
 test('webhooks: checkout.session.completed gives Pro to the user who started checkout', async () => {
     const env = mkEnv();
     const anon = await newIdentity(env);
-    const seen = stubSubscription({ id: 'sub_c', customer: 'cus_c', status: 'active', metadata: { userId: anon.userId } });
+    const seen = stubSubscription({ id: 'sub_c', customer: 'cus_c', status: 'active', metadata: { userId: anon.userId, app: 'maths-suite' } });
     const r = await postEvent(env, 'checkout.session.completed', {
         id: 'cs_test_1', mode: 'subscription', customer: 'cus_c', subscription: 'sub_c',
         metadata: { userId: anon.userId }, client_reference_id: anon.userId,
@@ -839,7 +839,8 @@ test('webhooks: customer.subscription.created finds its user from the subscripti
     const env = mkEnv();
     const anon = await newIdentity(env);
     await postEvent(env, 'customer.subscription.created',
-        { id: 'sub_n', customer: 'cus_n', status: 'active', metadata: { userId: anon.userId } });
+        { id: 'sub_n', customer: 'cus_n', status: 'active', metadata: { userId: anon.userId },
+          items: { data: [{ price: { id: 'price_m' } }] } });
     const me = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
     assert.equal(me.tier, 'pro');
 });
@@ -848,7 +849,7 @@ test('webhooks: a Basil invoice re-syncs the subscription named under parent', a
     const env = mkEnv({ STRIPE_API_VERSION: '2025-04-30.basil' });
     env.SUBSCRIPTIONS.m.set('user:u_r', JSON.stringify({ customerId: 'cus_r', tier: 'pro' }));
     env.SUBSCRIPTIONS.m.set('customer:cus_r', JSON.stringify({ userId: 'u_r', tier: 'pro', customerId: 'cus_r' }));
-    const seen = stubSubscription({ id: 'sub_r', customer: 'cus_r', status: 'unpaid', metadata: {} });
+    const seen = stubSubscription({ id: 'sub_r', customer: 'cus_r', status: 'unpaid', metadata: { app: 'maths-suite' } });
     await postEvent(env, 'invoice.payment_succeeded', {
         id: 'in_1', customer: 'cus_r', parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_r' } },
     });
@@ -887,4 +888,59 @@ test('checkout: a user whose subscription ended can subscribe again, on the same
     const r = await call(env, 'POST', '/api/checkout', { token: id.token, body });
     assert.equal(r.status, 200);
     assert.equal(new URLSearchParams(stripeCalls[0].body).get('customer'), 'cus_e');
+});
+
+// ---- One Stripe account, two apps ---------------------------
+// Bug this guards: Maths Suite and Puzzle Suite share one Stripe account, so
+// each worker's webhook gets the other's subscriptions. Without a check, a
+// A$5 Puzzle Suite subscription could unlock Maths Suite Pro.
+
+test('own subscriptions: tagged with this app or holding our price; nothing else', () => {
+    const env = mkEnv();
+    assert.equal(isOwnSubscription(env, { metadata: { app: 'maths-suite' } }), true);
+    assert.equal(isOwnSubscription(env, { metadata: { app: 'puzzle-suite' } }), false);
+    assert.equal(isOwnSubscription(env, { metadata: {}, items: { data: [{ price: 'price_y' }] } }), true);
+    assert.equal(isOwnSubscription(env, { metadata: {}, items: { data: [{ price: { id: 'price_puzzle' } }] } }), false);
+    assert.equal(isOwnSubscription(env, { metadata: {} }), false, 'untagged with no items is not ours');
+    assert.equal(isOwnSubscription(mkEnv({ PRICE_PRO_MONTHLY: '', PRICE_PRO_YEARLY: '' }), { metadata: {} }), true,
+        'local dev with no prices accepts it');
+});
+
+test('own subscriptions: checkout tags the session and subscription with this app', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    await call(env, 'POST', '/api/checkout', { token: id.token,
+        body: { priceId: 'price_m', successUrl: `${APP}/ok`, cancelUrl: `${APP}/no` } });
+    const sent = new URLSearchParams(stripeCalls[0].body);
+    assert.equal(sent.get('metadata[app]'), 'maths-suite');
+    assert.equal(sent.get('subscription_data[metadata][app]'), 'maths-suite');
+});
+
+test('own subscriptions: a Puzzle Suite subscription never gives or takes Maths Suite Pro', async () => {
+    const env = mkEnv();
+    const anon = await newIdentity(env);
+    await postEvent(env, 'customer.subscription.created',
+        { id: 'sub_pz', customer: 'cus_pz', status: 'active', metadata: { userId: anon.userId, app: 'puzzle-suite' } });
+    assert.equal((await (await call(env, 'GET', '/api/me', { token: anon.token })).json()).tier, 'free');
+    assert.equal(env.SUBSCRIPTIONS.m.has('customer:cus_pz'), false);
+
+    // A paying Maths Suite customer keeps Pro when a Puzzle Suite subscription on
+    // the same Stripe customer is cancelled.
+    env.SUBSCRIPTIONS.m.set('user:u_both', JSON.stringify({ customerId: 'cus_both', tier: 'pro' }));
+    env.SUBSCRIPTIONS.m.set('customer:cus_both', JSON.stringify({ userId: 'u_both', tier: 'pro', customerId: 'cus_both' }));
+    await postEvent(env, 'customer.subscription.deleted',
+        { id: 'sub_pz2', customer: 'cus_both', status: 'canceled', metadata: { app: 'puzzle-suite' } });
+    assert.equal(JSON.parse(env.SUBSCRIPTIONS.m.get('user:u_both')).tier, 'pro');
+});
+
+test('own subscriptions: /api/verify refuses a finished Puzzle Suite checkout', async () => {
+    const env = mkEnv();
+    globalThis.fetch = async () => new Response(JSON.stringify({
+        id: 'cs_test_pz', status: 'complete', payment_status: 'paid', customer: 'cus_pz',
+        metadata: { userId: 'anon:x' },
+        subscription: { id: 'sub_pz', status: 'active', metadata: { app: 'puzzle-suite' } },
+    }), { status: 200 });
+    const r = await call(env, 'POST', '/api/verify', { body: { sessionId: 'cs_test_pz' } });
+    assert.equal(r.status, 403);
+    assert.equal(env.SUBSCRIPTIONS.m.has('user:anon:x'), false);
 });
