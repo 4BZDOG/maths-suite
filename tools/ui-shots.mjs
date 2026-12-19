@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // UI screenshots for review — maths-suite only (not one of the shared shell tools).
 //
-//   SKIP_SRI=1 bash build.sh && node tools/ui-shots.mjs [outDir=ui-shots]
+//   SKIP_SRI=1 bash build.sh && node tools/ui-shots.mjs [outDir=ui-shots] [--log]
 //
 // Serves dist/, opens the app in headless Chromium at desktop and tablet widths,
 // and saves a PNG of each state worth looking at before a UI change merges: the
 // sidebar with the usage meter, the Plan and usage dialog (free, nearly full,
 // Pro, dark), on desktop and tablet. CI runs it after the contrast check and
-// uploads the folder as the "ui-screenshots" artifact of the run.
+// uploads the folder as the "ui-screenshots" artifact of the run. With --log it
+// also prints each picture as a JPEG in the job log ("UISHOT <name> <base64>"),
+// for a reviewer who can read the run's log but not download its artifacts:
+//   gh api repos/OWNER/REPO/actions/jobs/JOB/logs | grep UISHOT
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, statSync, createReadStream } from 'node:fs';
@@ -17,7 +20,9 @@ import { recordLocalExport, LOCAL_USAGE_KEY } from '../payments/usage.js';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const OUT = process.argv[2] || 'ui-shots';
+const args = process.argv.slice(2);
+const LOG = args.includes('--log');
+const OUT = args.find(a => !a.startsWith('--')) || 'ui-shots';
 const ROOT = resolve('dist');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
@@ -72,6 +77,10 @@ for (const shot of SHOTS) {
     for (const step of shot.steps) { await page.evaluate(step); await page.waitForTimeout(250); }
     await page.waitForTimeout(400);
     await page.screenshot({ path: join(OUT, `${shot.name}.png`) });
+    if (LOG) {
+        const jpg = await page.screenshot({ type: 'jpeg', quality: 70 });
+        console.log(`UISHOT ${shot.name} ${jpg.toString('base64')}`);
+    }
     if (errors.length) { failed++; console.log(`✗ ${shot.name}: ${errors.join(' | ')}`); } else console.log(`✓ ${shot.name}`);
     await ctx.close();
 }
