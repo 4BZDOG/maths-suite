@@ -7,7 +7,7 @@
 // =============================================================
 
 import { CALC_VERBS, SOLVE_VERBS, eqChain, gcd, lcm, polyStr, rc, ri } from '../../genUtils.js';
-import { ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor } from '../../shared/algebra.js';
+import { ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, bothSidesWorked } from '../../shared/algebra.js';
 import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 import { _surd } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
@@ -88,7 +88,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
             const ans = ri(rng, 1, 10);
             const a = ri(rng, 3, 7), c = ri(rng, 1, a - 1), b = ri(rng, 2, 20);
             const d = (a - c) * ans + b;
-            return { clue: `${solveVerb}\n$${a}${v} + ${b} = ${c}${v} + ${d}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$${a - c === 1 ? '' : `. $${v} = ${d - b} \\div ${a - c} = ${ans}$`}` };
+            return { clue: `${solveVerb}\n$${a}${v} + ${b} = ${c}${v} + ${d}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: bothSidesWorked(v, a, b, c, d) };
         }
         if (type === 3) {
             // word-problem solve (linear)
@@ -122,7 +122,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         const db = a * ab + (a - c) * ans;
         // A zero constant on the right is left out ("2m", not "2m + 0").
         const rhs = `${c}${v}${db === 0 ? '' : ` + ${db}`}`;
-        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${rhs}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${a}${v} + ${a * ab} = ${rhs}$. $${a - c}${v} = ${db === 0 ? `-${a * ab}` : `${db} - ${a * ab} = ${db - a * ab}`}$${a - c === 1 ? '' : `. $${v} = ${db - a * ab} \\div ${a - c} = ${ans}$`}` };
+        return { clue: `${solveVerb}\n$${a}(${v} + ${ab}) = ${rhs}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `Expand: $${a}${v} + ${a * ab} = ${rhs}$, then ${bothSidesWorked(v, a, a * ab, c, db)}` };
     }
     if (type === 1) {
         // bracket equation: a(v + b) = c
@@ -314,14 +314,14 @@ function _genAlgebraOpOnce(rng, diff, op) {
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a + b, last = a * b;
             return { clue: `${verb}\n$(x + ${a})(x + ${b})$`, answer: `x²+${mid}x+${last}`, answerDisplay: `$x^2 + ${mid}x + ${last}$`,
-                worked: `$x^2 + ${b}x + ${a}x + ${last} = x^2 + ${mid}x + ${last}$` };
+                worked: `$(x + ${a})(x + ${b}) = x^2 + ${b}x + ${a}x + ${last} = x^2 + ${mid}x + ${last}$` };
         }
         if (diff === 'Medium') {
             if (rng() < 0.4) {
                 // difference of two squares (x + a)(x − a) = x² − a²
                 const a = ri(rng, 2, 9);
                 return { clue: `${verb}\n$(x + ${a})(x - ${a})$`, answer: `x²-${a * a}`, answerDisplay: `$x^2 - ${a * a}$`,
-                    worked: `$x^2 - ${a}x + ${a}x - ${a * a} = x^2 - ${a * a}$` };
+                    worked: `$(x + ${a})(x - ${a}) = x^2 - ${a}x + ${a}x - ${a * a} = x^2 - ${a * a}$` };
             }
             const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
             const mid = a - b, last = -a * b;
@@ -331,7 +331,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
             const lStr = last >= 0 ? `+${last}` : `${last}`;
             const lDisp = last >= 0 ? ` + ${last}` : ` - ${Math.abs(last)}`;
             return { clue: `${verb}\n$(x + ${a})(x - ${b})$`, answer: `x²${midPart}${lStr}`, answerDisplay: `$x^2${midDisp}${lDisp}$`,
-                worked: `$x^2 - ${b}x + ${a}x - ${a * b} = x^2${midDisp}${lDisp}$` };
+                worked: `$(x + ${a})(x - ${b}) = x^2 - ${b}x + ${a}x - ${a * b} = x^2${midDisp}${lDisp}$` };
         }
         // Hard: (ax + b)(cx + d) or a perfect square (ax + b)²
         if (rng() < 0.4) {
@@ -339,7 +339,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
             const lead = a * a, mid = 2 * a * b, last = b * b;
             return { clue: `${rc(rng, EXPAND_VERBS)}:\n$(${a}x + ${b})^2$`,
                 answer: `${lead}x²+${mid}x+${last}`, answerDisplay: `$${lead}x^2 + ${mid}x + ${last}$`,
-                worked: `$(${a}x + ${b})(${a}x + ${b}) = ${lead}x^2 + ${mid}x + ${last}$` };
+                worked: `$(${a}x + ${b})^2 = (${a}x + ${b})(${a}x + ${b}) = ${lead}x^2 + ${a * b}x + ${a * b}x + ${last} = ${lead}x^2 + ${mid}x + ${last}$` };
         }
         const a = ri(rng, 2, 4), b = ri(rng, 1, 6), c = ri(rng, 2, 4), d = ri(rng, 1, 6);
         const lead = a * c, mid2 = a * d + b * c, last2 = b * d;
@@ -347,7 +347,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
         const expandVerb = rc(rng, EXPAND_VERBS) + ':';
         // "8x^2 + 28x + 24": a space after the sign as well as before it (a bare "+28x" read as a typo)
         return { clue: `${expandVerb}\n$(${a}x + ${b})(${c}x + ${d})$`, answer: `${lead}x²${m2Str}x+${last2}`, answerDisplay: `$${lead}x^2 ${mid2 >= 0 ? '+' : '-'} ${Math.abs(mid2)}x + ${last2}$`,
-            worked: `$${lead}x^2 + ${a * d}x + ${b * c}x + ${last2} = ${lead}x^2 + ${mid2}x + ${last2}$` };
+            worked: `$(${a}x + ${b})(${c}x + ${d}) = ${lead}x^2 + ${a * d}x + ${b * c}x + ${last2} = ${lead}x^2 + ${mid2}x + ${last2}$` };
     }
 
     if (op === 'factorise') {
@@ -804,6 +804,18 @@ function _algWorked(lhs, terms) {
     return `$${lhs} = ${_polyLatex(_combineTerms(terms))}$`;
 }
 
+// Like terms gathered side by side before they are added ("4m^2 - 3m^2 + 5m - 4m + 8 - 3"),
+// the line a student writes between the question and the answer.
+function _groupWorked(lhs, terms) {
+    const order = [];
+    for (const t of terms) if (t.c !== 0 && !order.includes(t.v)) order.push(t.v);
+    const grouped = _polyLatex(order.flatMap(v => terms.filter(t => t.v === v)));
+    const collected = _polyLatex(_combineTerms(terms));
+    return grouped === lhs || grouped === collected
+        ? `$${lhs} = ${collected}$`
+        : `$${lhs} = ${grouped} = ${collected}$`;
+}
+
 // Expand, then collect: shows the multiplied-out brackets before the like terms
 // are gathered, so the worked answer has the step a student actually writes.
 function _expandWorked(lhs, terms) {
@@ -822,11 +834,11 @@ function _genLikeTerms(rng, diff) {
         if (rng() < 0.5) {
             const a = ri(rng, 2, 9), b = ri(rng, 2, 9);
             const t = [{ c: a, v }, { c: b, v }];
-            return _mkAlg(_polyLatex(t), 'Simplify', t, _algWorked(_polyLatex(t), t));
+            return _mkAlg(_polyLatex(t), 'Simplify', t, _groupWorked(_polyLatex(t), t));
         }
         const a = ri(rng, 6, 12), b = ri(rng, 1, a - 1);
         const t = [{ c: a, v }, { c: -b, v }];
-        return _mkAlg(_polyLatex(t), 'Simplify', t, _algWorked(_polyLatex(t), t));
+        return _mkAlg(_polyLatex(t), 'Simplify', t, _groupWorked(_polyLatex(t), t));
     }
     if (diff === 'Medium') {
         // two variables, four terms scrambled; later occurrences may be negative
@@ -836,7 +848,7 @@ function _genLikeTerms(rng, diff) {
         const b2 = ri(rng, 1, 5) * (rng() < 0.5 ? -1 : 1);
         if (a1 + a2 === 0 || b1 + b2 === 0) return null;     // keep both variables present
         const terms = [{ c: a1, v }, { c: b1, v: w }, { c: a2, v }, { c: b2, v: w }];
-        return _mkAlg(_polyLatex(terms), 'Simplify', terms, _algWorked(_polyLatex(terms), terms));
+        return _mkAlg(_polyLatex(terms), 'Simplify', terms, _groupWorked(_polyLatex(terms), terms));
     }
     // Hard: a quadratic-ish mix — v², v and a constant, scrambled
     const sq1 = ri(rng, 1, 4), sq2 = ri(rng, 1, 3) * (rng() < 0.5 ? -1 : 1);
@@ -846,7 +858,7 @@ function _genLikeTerms(rng, diff) {
     const sqv = `${v}^2`;
     const terms = [{ c: sq1, v: sqv }, { c: l1, v }, { c: c1, v: '' },
         { c: sq2, v: sqv }, { c: l2, v }, { c: c2, v: '' }];
-    return _mkAlg(_polyLatex(terms), 'Simplify', terms, _algWorked(_polyLatex(terms), terms));
+    return _mkAlg(_polyLatex(terms), 'Simplify', terms, _groupWorked(_polyLatex(terms), terms));
 }
 
 // ---- 2. Expand brackets and simplify -----------------------
@@ -946,7 +958,10 @@ function _genFactoriseBracket(rng, diff) {
             const n = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
             const clue = _polyLatex([{ c: p, v: 'xy' }, { c: p * n, v: 'x' }, { c: m, v: 'y' }, { c: m * n, v: '' }]);
             const ans = `(${_polyLatex([{ c: p, v: 'x' }, { c: m, v: '' }])})(${_polyLatex([{ c: 1, v: 'y' }, { c: n, v: '' }])})`;
-            return _mkFactorAns(clue, ans, `$\\text{Group in pairs and factor}: \\; ${ans}$`);
+            // Each pair's common factor first, then the shared bracket: the two lines a student writes.
+            const yb = _polyLatex([{ c: 1, v: 'y' }, { c: n, v: '' }]);
+            const pairs = `${p}x(${yb}) ${m < 0 ? '-' : '+'} ${Math.abs(m) === 1 ? '' : Math.abs(m)}(${yb})`;
+            return _mkFactorAns(clue, ans, `Factor each pair: $${clue} = ${pairs}$, then take out $(${yb})$: $${ans}$`);
         }
         // Grouping: (x + m)(y + n) = xy + n·x + m·y + m·n  (four terms)
         const x = 'x', y = 'y';

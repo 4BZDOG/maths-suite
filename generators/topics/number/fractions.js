@@ -300,6 +300,10 @@ function genFractionsOnce(rng, diff, allowedOps) {
         const inlH = sH.d === 1 ? String(sH.n) : `\\frac{${sH.n}}{${sH.d}}`;
         const ansH = fracStr(numH, denH);
         const bigS = `\\frac{${nBig}}{${dBig}}`, smS = `\\frac{${nSm}}{${dSm}}`;
+        // Over the lowest common denominator, then subtract the tops: one step a line.
+        const lcdH = lcm(dBig, dSm), tBig = nBig * (lcdH / dBig), tSm = nSm * (lcdH / dSm);
+        const overH = `\\frac{${tBig}}{${lcdH}} - \\frac{${tSm}}{${lcdH}} = \\frac{${tBig - tSm}}{${lcdH}}`;
+        const subH = `$${bigS} - ${smS} = ${overH}${(tBig - tSm) / lcdH === sH.n / sH.d && sH.d === lcdH ? '' : ` = ${inlH}`}$`;
         const kH = rng();
         if (kH < 0.3) {
             const clue = rc(rng, [
@@ -308,7 +312,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
                 `Find the fraction that completes this sum: $${smS} + \\square = ${bigS}$`,
                 `Complete this sum: $${smS} + \\square = ${bigS}$`,
             ]);
-            return { clue, answer: ansH, worked: `$${bigS} - ${smS} = ${inlH}$` };
+            return { clue, answer: ansH, worked: subH };
         }
         if (kH < 0.65 && nBig > nSm && dBig > dSm) {
             // Sam subtracts the tops and the bottoms; his fraction is not the true difference.
@@ -319,7 +323,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
                 `Sam gets $\\frac{${wrongTop}}{${wrongBottom}}$ for $${bigS} - ${smS}$. Explain his error and find the correct difference.`,
                 `Sam's working gives $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain what he did wrong, then give the right answer.`,
             ]);
-            return { clue, answer: ansH, answerDisplay: `$${inlH}$ (he subtracted tops and bottoms)`, worked: `Subtract over a common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
+            return { clue, answer: ansH, answerDisplay: `$${inlH}$ (he subtracted tops and bottoms)`, worked: `Subtract over the common denominator $${lcdH}$: ${subH}` };
         }
         const clue = rc(rng, [
             `Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`,
@@ -327,7 +331,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
             `Ali eats $${bigS}$ of a pie and Ben eats $${smS}$ of it. What is the difference between their amounts?`,
             `How much more pizza did Ali eat than Ben, if Ali ate $${bigS}$ and Ben ate $${smS}$?`,
         ]);
-        return { clue, answer: ansH, worked: `Common denominator $${dBig * dSm}$: $${bigS} - ${smS} = ${inlH}$` };
+        return { clue, answer: ansH, worked: `Common denominator $${lcdH}$: ${subH}` };
     }
     // type 2 (Hard): compare two fractions as percentages, order three fractions by their
     // percentages, or write a mixed number as a decimal correct to 2 d.p.

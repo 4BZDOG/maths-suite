@@ -273,7 +273,10 @@ CSS custom properties used throughout:
    same questions per page, numbering and layout, a "WORKED ANSWERS" stamp in place of
    Name/Class/Date, each question's `worked` steps written in blue ink
    (`WORKED_INK`) on its working lines and the answer on its answer track.
-   `core/worked.js` splits the working into steps (`workedSegments`) and fits them to
+   `core/worked.js` splits the working into steps (`workedSegments`): sentences, ", so"
+   clauses and each "=" of a chain get their own line, so working runs down the page
+   (`verticalSteps`; a short left side such as "5p" is written again, arithmetic gets a
+   leading "="), and fits them to
    the lines (`packWorkedRows`); `_workedLayout()` in pdfExport.js closes rows up
    (8.5 → 7.5 → 6.5 pt) before an area gains rules, and gives a long answer a longer
    track before wrapping it. With no band page ticked it prints the whole worksheet

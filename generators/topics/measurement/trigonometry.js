@@ -495,10 +495,14 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
         const FN = ['sin', 'cos', 'tan'];
         const ACUTE = [30, 45, 60];
         const t = (c, f, ang, sq) => `${c > 1 ? c : ''}\\${f}${sq ? '^2' : ''} ${ang}°`;
-        const done = (exprTex, v, intro) => ({
+        // An exact ratio in brackets, ready to substitute: \left(\frac{\sqrt{3}}{2}\right).
+        const E = (f, ang) => `\\left(${_evFmt(_exactTrig(f, ang), true)}\\right)`;
+        // subTex: the expression with each ratio's exact value put in, the line a
+        // student writes between the question and the answer.
+        const done = (exprTex, v, intro, subTex) => ({
             clue: `${intro} $${exprTex}$.`,
             answer: _evFmt(v, false), answerDisplay: `$${_evFmt(v, true)}$`,
-            worked: `$${exprTex} = ${_evFmt(v, true)}$`,
+            worked: subTex ? `$${exprTex} = ${subTex} = ${_evFmt(v, true)}$` : `$${exprTex} = ${_evFmt(v, true)}$`,
         });
         if (diff === 'Easy') {
             // Acute angles only: a coefficient of 1 to 4 on the exact ratio of 30°, 45° or 60°
@@ -524,7 +528,8 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
             const minus = rng() < 0.5;
             if (f1 === f2 && a1 === a2) return RETRY;
             const v = _evAdd(_evScale(_exactTrig(f1, a1), c1), _evScale(_exactTrig(f2, a2), minus ? -c2 : c2));
-            return done(`${t(c1, f1, a1)} ${minus ? '-' : '+'} ${t(c2, f2, a2)}`, v, 'Find the {{concept:exact value}} of');
+            return done(`${t(c1, f1, a1)} ${minus ? '-' : '+'} ${t(c2, f2, a2)}`, v, 'Find the {{concept:exact value}} of',
+                `${c1 > 1 ? c1 : ''}${E(f1, a1)} ${minus ? '-' : '+'} ${c2 > 1 ? c2 : ''}${E(f2, a2)}`);
         }
         const w = rng();
         if (w < 0.15) {
@@ -537,7 +542,8 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
         if (w < 0.30) {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
             const v = _evMul(_exactTrig(f1, a1), _exactTrig(f2, a2));
-            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}°`, v, 'Find the {{concept:exact value}} of');
+            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}°`, v, 'Find the {{concept:exact value}} of',
+                `${E(f1, a1)} \\times ${E(f2, a2)}`);
         }
         if (w < 0.50) {
             const [f1, f2, f3, f4] = [0, 1, 2, 3].map(() => rc(rng, FN));
@@ -546,14 +552,16 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
             const p = _evMul(_exactTrig(f1, a1), _exactTrig(f2, a2));
             const q = _evMul(_exactTrig(f3, a3), _exactTrig(f4, a4));
             const v = _evAdd(p, minus ? _evScale(q, -1) : q);
-            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}° ${minus ? '-' : '+'} \\${f3} ${a3}° \\times \\${f4} ${a4}°`, v, 'Find the {{concept:exact value}} of');
+            return done(`\\${f1} ${a1}° \\times \\${f2} ${a2}° ${minus ? '-' : '+'} \\${f3} ${a3}° \\times \\${f4} ${a4}°`, v, 'Find the {{concept:exact value}} of',
+                `${E(f1, a1)}${E(f2, a2)} ${minus ? '-' : '+'} ${E(f3, a3)}${E(f4, a4)} = ${_evFmt(p, true)} ${minus ? '-' : '+'} ${_evFmt(q, true)}`);
         }
         if (w < 0.65) {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
             const minus = rng() < 0.5;
             const e1 = _exactTrig(f1, a1), e2 = _exactTrig(f2, a2);
             const v = _evAdd(_evMul(e1, e1), minus ? _evScale(_evMul(e2, e2), -1) : _evMul(e2, e2));
-            return done(`${t(1, f1, a1, true)} ${minus ? '-' : '+'} ${t(1, f2, a2, true)}`, v, 'Find the {{concept:exact value}} of');
+            return done(`${t(1, f1, a1, true)} ${minus ? '-' : '+'} ${t(1, f2, a2, true)}`, v, 'Find the {{concept:exact value}} of',
+                `${E(f1, a1)}^2 ${minus ? '-' : '+'} ${E(f2, a2)}^2 = ${_evFmt(_evMul(e1, e1), true)} ${minus ? '-' : '+'} ${_evFmt(_evMul(e2, e2), true)}`);
         }
         if (w < 0.80) {
             const f1 = rc(rng, FN), f2 = rc(rng, FN), a1 = rc(rng, ACUTE), a2 = rc(rng, ACUTE);
