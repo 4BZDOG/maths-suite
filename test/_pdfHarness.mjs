@@ -31,12 +31,13 @@ const ASCENT = 0.72, DESCENT = 0.22;
  * scenario: { fixture, count, paperSize, cols, questionsPerSet, blankPageMode,
  *             opts, pageOrder, showFormulaSheet, scale, showTopic, chips,
  *             outcomesHeader, showDiagrams, sets (override fixture group), settings,
- *             generate, stage, includePath, topics, subOps, seed }
+ *             generate, stage, includePath, topics, subOps, seed, workedPlacement }
  *   generate: true  → every copy comes from createQuestionSets() (the real export
  *                     path, with the repeat keys of earlier copies passed on).
  *   stage / includePath / topics / subOps (topic → op keys) set the selection
  *                     for a generated run; they default to the fixture's.
- * Returns { total, pages: [{ q, last, text, boxes, lines }], doc, copies } where q is the
+ *   workedPlacement: 'each' | 'end' | 'file' | 'end-file' (settings.workedPlacement).
+ * Returns { total, pages: [{ q, last, text, boxes, lines }], doc, copies, worked } where q is the
  * number of numbered question labels ("12.") drawn on that PDF page, last the
  * highest, boxes = [{ s, x, y, w, h, ink }] (mm, ink the text colour [r, g, b], top-left origin per jsPDF) and
  * lines = [{ x1, y1, x2, y2, dash, rgb }]; copies = the { easy, medium, hard } sets
@@ -64,6 +65,7 @@ export function runExport(sc = {}) {
         opts: sc.opts || { easy: true, medium: true, hard: true, key: true },
         pageOrder: sc.pageOrder || ['easy', 'medium', 'hard', 'key'],
         showExportId: true,
+        workedPlacement: sc.workedPlacement || 'each',
         ...(sc.settings || {}),
     });
 
@@ -152,9 +154,27 @@ export function runExport(sc = {}) {
         copies.push(sets);
         return sets;
     };
-    drawExportSync(doc, { count, exportBase, makeSets });
+    // A separate worked-answers PDF: its pages' text and numbered labels.
+    const workedDoc = createExportDoc(jsPDF, state.settings);
+    const wInfo = {};
+    const wText = workedDoc.text.bind(workedDoc);
+    workedDoc.text = (...args) => {
+        const n = workedDoc.internal.getCurrentPageInfo().pageNumber;
+        const r = (wInfo[n] ||= { q: 0, last: 0, text: [] });
+        const str = Array.isArray(args[0]) ? args[0].join(' ') : String(args[0]);
+        const m = /^(\d+)\.$/.exec(str);
+        if (m && isLabelX(args[1])) { r.q++; r.last = Math.max(r.last, +m[1]); }
+        r.text.push(str);
+        return wText(...args);
+    };
+    const env = drawExportSync(doc, { count, exportBase, makeSets, workedDoc });
     const total = doc.getNumberOfPages();
     const pages = [];
     for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, text: [], boxes: [], lines: [] });
-    return { total, pages, doc, copies };
+    let worked = null;
+    if (env.workedEnv) {
+        const wTotal = workedDoc.getNumberOfPages();
+        worked = { total: wTotal, pages: Array.from({ length: wTotal }, (_, i) => wInfo[i + 1] || { q: 0, last: 0, text: [] }) };
+    }
+    return { total, pages, doc, copies, worked };
 }

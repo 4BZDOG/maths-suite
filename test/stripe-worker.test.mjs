@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import worker, { signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets,
     normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession }
     from '../stripe-worker/index.js';
-import { COPY_ALLOWANCE, FREE_LIMITS, TIER } from '../payments/config.js';
+import { COPY_ALLOWANCE, FREE_LIMITS, TIER, WORKED_ALLOWANCE } from '../payments/config.js';
 
 const APP = 'https://app.example.test';
 
@@ -757,4 +757,39 @@ test('oauth: a Microsoft sign-in never joins the account of the same address, a 
     const gRes = await back(env, 'google', { code: 'g-code-sep-1', state: g.state });
     const gDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(gRes) } })).json();
     assert.equal(gDone.userId, emailDone.userId);
+});
+
+// ---- Worked-answer copies are tracked on the account ----------------------
+
+test('copies: worked-answer copies are counted on their own and shown in the status', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    const ok = await call(env, 'POST', '/api/copies/reserve', { token: id.token, body: { copies: 3, worked: 3 } });
+    assert.equal(ok.status, 200);
+    const j = await ok.json();
+    assert.deepEqual(j.worked.used, { week: 3, month: 3 });
+    assert.equal(j.worked.limit, WORKED_ALLOWANCE[TIER.FREE]);   // null: tracked, not capped
+    await call(env, 'POST', '/api/copies/reserve', { token: id.token, body: { copies: 1 } });
+    const status = await (await call(env, 'GET', '/api/copies', { token: id.token })).json();
+    assert.deepEqual(status.worked.used, { week: 3, month: 3 }, 'a copy without worked answers is not counted');
+    assert.equal(status.used.week, 4);
+});
+
+test('copies: worked must be a whole number from 0 to copies', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    for (const worked of [-1, 3, 1.5, '1']) {
+        const r = await call(env, 'POST', '/api/copies/reserve', { token: id.token, body: { copies: 2, worked } });
+        assert.equal(r.status, 400, `worked=${worked}`);
+    }
+});
+
+test('copies: a released receipt gives back its worked-answer copies too', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    const { token: receipt } = await (await call(env, 'POST', '/api/copies/reserve', { token: id.token, body: { copies: 4, worked: 4 } })).json();
+    const rel = await (await call(env, 'POST', '/api/copies/release', { token: id.token, body: { token: receipt, used: 1 } })).json();
+    assert.equal(rel.workedRefunded, 3);
+    const status = await (await call(env, 'GET', '/api/copies', { token: id.token })).json();
+    assert.deepEqual(status.worked.used, { week: 1, month: 1 });
 });

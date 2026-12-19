@@ -319,7 +319,7 @@ function renderActivePage() {
     // Always cap to the selected number of pages (1 or 2)
     const pages = state.questionsPerSet || 1;
     const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
-    // Worked answers view: the preview's toggle (session only), Pro like the PDF copy.
+    // Worked answers view: the preview's toggle (session only).
     const previewWorked = !!state.previewWorked;
     const sWithTopics = { ...s, activeTopics, stage: state.stage, psCapPages: pages, previewWorked };
 
@@ -816,10 +816,12 @@ function renderExportPreview() {
         const rows = diffRows.length ? diffRows : [{ n: easy }, { n: medium }, { n: hard }].filter(r => r.n > 0);
         const wPages = rows.length * pages;
         const wQs    = rows.reduce((t, r) => t + r.n, 0);
-        pageCount += wPages;
+        const wPlace = state.settings.workedPlacement || 'each';
+        // A separate PDF adds no pages to this file's sets.
+        if (wPlace !== 'file') pageCount += wPages;
         html += `<div class="ep-row">
             <span style="font-weight:600;"><i class="fas fa-pen-nib" style="color:#1d4ed8; margin-right:5px; font-size:10px;"></i>Worked answers</span>
-            <span style="color:var(--text-muted);">${wQs} question${wQs !== 1 ? 's' : ''} · ${wPages} page${wPages !== 1 ? 's' : ''}</span>
+            <span style="color:var(--text-muted);">${wQs} question${wQs !== 1 ? 's' : ''} · ${wPages} page${wPages !== 1 ? 's' : ''} · ${WORKED_PLACE_TEXT[wPlace]}</span>
         </div>`;
     }
 
@@ -2011,6 +2013,33 @@ function toggleQuickDiagrams() {
  * working and answer written in, as the PDF's worked-answers copy prints them.
  * Free for every plan. Preview only, not saved.
  */
+/** How the export summary names each worked-answers place. */
+const WORKED_PLACE_TEXT = {
+    each: 'with each set', end: 'after all sets', file: 'separate PDF', 'end-file': 'after all sets + separate PDF',
+};
+
+/**
+ * Export → Print Options → Worked Answers: Off, or where the copy goes. It and the
+ * page order's Worked Answers tick are one setting: Off clears the tick, any other
+ * choice sets it (and "With each set" uses the tick's place in the page order).
+ */
+function onWorkedPlacementChange() {
+    const sel = document.getElementById('workedPlacement');
+    const chk = document.getElementById('sel-worked');
+    if (chk && sel) chk.checked = sel.value !== 'off';
+    saveState();
+    renderExportPreview();
+}
+
+/** The page order's Worked Answers tick: ticking it picks the last place used. */
+function onWorkedPageToggle() {
+    const sel = document.getElementById('workedPlacement');
+    const chk = document.getElementById('sel-worked');
+    if (sel && chk) sel.value = chk.checked ? (state.settings.workedPlacement || 'each') : 'off';
+    saveState();
+    renderExportPreview();
+}
+
 function toggleQuickWorked() {
     state.previewWorked = !state.previewWorked;
     syncQuickWorked();
@@ -2081,7 +2110,11 @@ window._puzzleApp = {
     // never ran, gives its copies back.
     exportPDF: async (...args) => {
         const copies = requestedExportCopies(document.getElementById('bulkCount')?.value);
-        const r = await reserveCopies(copies);
+        // Each copy with a worked-answers copy (in the PDF or a separate one) is also
+        // counted on the account, for usage and billing (WORKED_ALLOWANCE).
+        syncSettingsFromDOM();
+        const worked = state.settings.opts?.worked ? copies : 0;
+        const r = await reserveCopies(copies, { worked });
         if (r.status === 'limit') {
             showToast(copyLimitMessage(r.body), 'warning');
             return false;
@@ -2152,6 +2185,8 @@ window._puzzleApp = {
     copySeedToClipboard,
     toggleQuickDiagrams,
     toggleQuickWorked,
+    onWorkedPlacementChange,
+    onWorkedPageToggle,
     syncQuickDiagramsFromState,
     setCodeVisibility,
     rerollQuestion,

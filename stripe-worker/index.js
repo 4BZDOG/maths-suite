@@ -34,10 +34,12 @@
 //   copies:{userId}:w:{YYYY-MM-DD} → { count } — copies reserved in the Sydney week starting that Monday (TTL ~40 days)
 //   copies:{userId}:m:{YYYY-MM}    → { count } — copies reserved in that Sydney month (TTL ~40 days)
 //   copies-released:{jti}          → { at }    — a reservation receipt has been refunded (TTL 2 days)
+//   worked:{userId}:w:{YYYY-MM-DD} → { count } — of those copies, the ones with a worked-answers copy (week)
+//   worked:{userId}:m:{YYYY-MM}    → { count } — the same for the month (both TTL ~40 days)
 //   idrl:{sha256(ip)}:{YYYY-MM-DD} → { count } — anonymous-identity issue rate limit
 // =============================================================
 
-import { COPY_ALLOWANCE, FREE_LIMITS, TIER } from '../payments/config.js';
+import { COPY_ALLOWANCE, FREE_LIMITS, TIER, WORKED_ALLOWANCE } from '../payments/config.js';
 
 // ---- CORS ---------------------------------------------------
 // Only allow requests from the known APP_URL origin.
@@ -354,8 +356,11 @@ async function handleIdentity(request, env) {
 // COPY_ALLOWANCE[tier].week copies in a Sydney calendar week (Monday start) and
 // .month in a Sydney calendar month. The numbers live in payments/config.js.
 //
-// POST /api/copies/reserve  { copies }      debit the allowance, return a receipt
+// POST /api/copies/reserve  { copies, worked? }  debit the allowance, return a receipt
 //                                           { token }. 429 names the full window.
+//                                           `worked` (0..copies) counts the copies that
+//                                           carry a worked-answers copy; they are tracked
+//                                           on their own (WORKED_ALLOWANCE) for billing.
 // POST /api/copies/release  { token, used } refund the copies a receipt reserved
 //                                           but did not use. Each receipt refunds once.
 // GET  /api/copies                          usage and remaining, without reserving.
@@ -425,6 +430,27 @@ function _copyKeys(userId, wk, mo) {
     return { week: `copies:${userId}:w:${wk}`, month: `copies:${userId}:m:${mo}` };
 }
 
+function _workedKeys(userId, wk, mo) {
+    return { week: `worked:${userId}:w:${wk}`, month: `worked:${userId}:m:${mo}` };
+}
+
+async function _readWorked(env, userId, wk, mo) {
+    const keys = _workedKeys(userId, wk, mo);
+    const used = {};
+    for (const w of COPY_WINDOWS) used[w] = (await kvGet(env.SUBSCRIPTIONS, keys[w]))?.count ?? 0;
+    return { keys, used };
+}
+
+// A tier's worked-answers cap: null tracks without a cap.
+function _workedAllowanceFor(tier) {
+    return tier in WORKED_ALLOWANCE ? WORKED_ALLOWANCE[tier] : WORKED_ALLOWANCE[TIER.FREE];
+}
+
+function _workedBody(tier, used) {
+    const limit = _workedAllowanceFor(tier);
+    return { worked: { used: { week: used.week, month: used.month }, limit: limit ? { week: limit.week, month: limit.month } : null } };
+}
+
 async function _readUsage(env, userId, wk, mo) {
     const keys = _copyKeys(userId, wk, mo);
     const used = {};
@@ -464,17 +490,24 @@ async function handleCopiesStatus(request, env) {
     if (allowance === null) return json({ unlimited: true, tier }, 200, env, request);
 
     const now = new Date();
-    const { used } = await _readUsage(env, auth.userId, weekKey(now), sydneyMonthKey(now));
-    return json({ unlimited: false, tier, ..._statusBody(allowance, used, now) }, 200, env, request);
+    const wk = weekKey(now), mo = sydneyMonthKey(now);
+    const { used } = await _readUsage(env, auth.userId, wk, mo);
+    const worked = await _readWorked(env, auth.userId, wk, mo);
+    return json({ unlimited: false, tier, ..._statusBody(allowance, used, now), ..._workedBody(tier, worked.used) }, 200, env, request);
 }
 
 async function handleCopiesReserve(request, env) {
     const auth = await authenticate(request, env);
     if (!auth) return json({ error: 'Unauthorized' }, 401, env, request);
 
-    const copies = (await _readJson(request))?.copies;
+    const reqBody = await _readJson(request);
+    const copies = reqBody?.copies;
     if (!Number.isInteger(copies) || copies < 1 || copies > FREE_LIMITS.BULK_EXPORT_MAX) {
         return json({ error: `copies must be a whole number from 1 to ${FREE_LIMITS.BULK_EXPORT_MAX}` }, 400, env, request);
+    }
+    const worked = reqBody?.worked ?? 0;
+    if (!Number.isInteger(worked) || worked < 0 || worked > copies) {
+        return json({ error: 'worked must be a whole number from 0 to copies' }, 400, env, request);
     }
 
     const tier      = await _tierFor(env, auth);
@@ -486,24 +519,32 @@ async function handleCopiesReserve(request, env) {
     const mo  = sydneyMonthKey(now);
     const { keys, used } = await _readUsage(env, auth.userId, wk, mo);
 
+    const wUsage = await _readWorked(env, auth.userId, wk, mo);
+    // Name the full window that resets last: that is when the user can copy again.
+    const resets = copyWindowResets(now);
+    const lastReset = (ws) => ws.reduce((a, b) => (resets[b] > resets[a] ? b : a));
     const full = COPY_WINDOWS.filter(w => used[w] + copies > allowance[w]);
     if (full.length) {
-        // Name the full window that resets last: that is when the user can copy again.
-        const resets = copyWindowResets(now);
-        const window = full.reduce((a, b) => (resets[b] > resets[a] ? b : a));
-        return json({ error: 'allowance_exceeded', window, copies, tier, ..._statusBody(allowance, used, now) }, 429, env, request);
+        return json({ error: 'allowance_exceeded', window: lastReset(full), copies, tier, ..._statusBody(allowance, used, now), ..._workedBody(tier, wUsage.used) }, 429, env, request);
+    }
+    const wCap = _workedAllowanceFor(tier);
+    const wFull = wCap && worked > 0 ? COPY_WINDOWS.filter(w => wUsage.used[w] + worked > wCap[w]) : [];
+    if (wFull.length) {
+        return json({ error: 'allowance_exceeded', limit: 'worked', window: lastReset(wFull), copies, tier, ..._statusBody(allowance, used, now), ..._workedBody(tier, wUsage.used) }, 429, env, request);
     }
 
     for (const w of COPY_WINDOWS) {
         await kvPut(env.SUBSCRIPTIONS, keys[w], { count: used[w] + copies }, { expirationTtl: COPY_COUNTER_TTL_S });
+        if (worked > 0) await kvPut(env.SUBSCRIPTIONS, wUsage.keys[w], { count: wUsage.used[w] + worked }, { expirationTtl: COPY_COUNTER_TTL_S });
     }
     const token = await signJwt(
-        { typ: 'copies', userId: auth.userId, copies, wk, mo, jti: crypto.randomUUID() },
+        { typ: 'copies', userId: auth.userId, copies, worked, wk, mo, jti: crypto.randomUUID() },
         Date.now() + RECEIPT_TTL_MS,
         _receiptSecret(env),
     );
     const after = { week: used.week + copies, month: used.month + copies };
-    return json({ unlimited: false, tier, copies, token, ..._statusBody(allowance, after, now) }, 200, env, request);
+    const wAfter = { week: wUsage.used.week + worked, month: wUsage.used.month + worked };
+    return json({ unlimited: false, tier, copies, token, ..._statusBody(allowance, after, now), ..._workedBody(tier, wAfter) }, 200, env, request);
 }
 
 async function handleCopiesRelease(request, env) {
@@ -534,7 +575,16 @@ async function handleCopiesRelease(request, env) {
             await kvPut(env.SUBSCRIPTIONS, keys[w], { count: Math.max(0, count - refund) }, { expirationTtl: COPY_COUNTER_TTL_S });
         }
     }
-    return json({ refunded: refund }, 200, env, request);
+    // Worked-answer copies go back with the copies that carried them.
+    const wRefund = Math.min(receipt.worked ?? 0, refund);
+    if (wRefund > 0) {
+        const wKeys = _workedKeys(auth.userId, receipt.wk, receipt.mo);
+        for (const w of COPY_WINDOWS) {
+            const count = (await kvGet(env.SUBSCRIPTIONS, wKeys[w]))?.count ?? 0;
+            await kvPut(env.SUBSCRIPTIONS, wKeys[w], { count: Math.max(0, count - wRefund) }, { expirationTtl: COPY_COUNTER_TTL_S });
+        }
+    }
+    return json({ refunded: refund, workedRefunded: wRefund }, 200, env, request);
 }
 
 function _intEnv(v, dflt) {

@@ -10,6 +10,9 @@ import { STAGE_OUTCOMES } from './outcomes.js';
 export { STAGE_OUTCOMES };
 import { defaultSubOpKeys } from '../generators/subOps.js';
 
+/** Where the worked-answers copy can go (settings.workedPlacement). */
+export const WORKED_PLACEMENTS = ['each', 'end', 'file', 'end-file'];
+
 // Canonical topic → DOM-id slug. Every element id derived from a topic name
 // ('topic-…', 'subop-…', 'subs-…', 'outcomes-for-…') MUST go through this —
 // a divergent copy of the regex silently breaks state restore and undo/redo
@@ -90,6 +93,10 @@ export const state = {
         paperSize:       'a4',
         questionDensity: 'compact', // 'compact' (as many as fit) | 'standard' (max 6 per page), core/density.js
         blankPageMode:   'off',   // 'off' | 'odd' (pad odd sets) | 'always' — back-to-back printing
+        // Where the worked-answers copy goes when opts.worked is on: 'each' (inside each
+        // set, at its place in pageOrder), 'end' (after all the sets), 'file' (a separate
+        // PDF) or 'end-file' (both). Export → Print Options → Worked Answers.
+        workedPlacement: 'each',
         blankPageEmpty:  false,   // true → duplex padding pages carry no "intentionally left blank" line
         showAnswerKey:   true,
         showExportId:    true,
@@ -119,7 +126,7 @@ export const state = {
             'iqr': { easy: false, medium: false, hard: false }
         },
         opts:            { easy: true, medium: true, hard: true, key: true, blank: false, worked: false },
-        // 'worked' is the worked-answers teacher copy (Pro): the question pages again with the working filled in.
+        // 'worked' is the worked-answers teacher copy: the question pages again with the working filled in.
         pageOrder:       ['easy', 'medium', 'hard', 'blank', 'key', 'worked'],
         // Blank working page (opts.blank): ruled lines or a 5 mm grid, one or two columns.
         blankWorkPattern: 'lines',
@@ -174,6 +181,9 @@ export function syncSettingsFromDOM() {
     s.titleScale     = parseFloat(getVal('titleScale', s.titleScale));
     s.paperSize      = getVal('paperSize', s.paperSize);
     s.blankPageMode  = getVal('blankPageMode', s.blankPageMode);
+    // "Off" in the Worked Answers select only turns the copy off; the last place stays.
+    const wp = getVal('workedPlacement', s.workedPlacement);
+    if (WORKED_PLACEMENTS.includes(wp)) s.workedPlacement = wp;
     s.blankPageEmpty = getChk('blankPageEmpty', s.blankPageEmpty);
     s.blankWorkPattern = getVal('blankWorkPattern', s.blankWorkPattern);
     s.blankWorkLayout  = getVal('blankWorkLayout',  s.blankWorkLayout);
@@ -371,6 +381,8 @@ export function applyStateToDOM(s) {
     setVal('titleScale',  cfg.titleScale);
     setVal('paperSize',   cfg.paperSize);
     setVal('blankPageMode', cfg.blankPageMode || 'off');
+    if (!WORKED_PLACEMENTS.includes(cfg.workedPlacement)) cfg.workedPlacement = 'each';
+    setVal('workedPlacement', cfg.opts?.worked ? cfg.workedPlacement : 'off');
     setChk('blankPageEmpty', cfg.blankPageEmpty);
     setChk('showAnswerKey', cfg.showAnswerKey);
     setChk('showExportId',  cfg.showExportId);

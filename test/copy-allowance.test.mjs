@@ -47,3 +47,8 @@ test('the old unlimited-exports feature is gone; allowances replace it', () => {
         assert.ok(key in FEATURE_MIN_TIER && key in FEATURE_META, `${key} needs a tier and a label`);
     }
 });
+
+test('worked-answer copies have an entry for every tier (null tracks without a cap)', async () => {
+    const { WORKED_ALLOWANCE } = await import('../payments/config.js');
+    for (const tier of Object.values(TIER)) assert.ok(tier in WORKED_ALLOWANCE, `missing WORKED_ALLOWANCE entry for ${tier}`);
+});

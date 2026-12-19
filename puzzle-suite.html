@@ -472,7 +472,7 @@
                         </div>
                         <div class="sortable-item" draggable="true" data-page="worked" title="A teacher copy of the question pages with the working and answer written on each question">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-worked" aria-label="Include worked answers copy"
-                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span>
+                                onchange="onWorkedPageToggle()"><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span>
                         </div>
                     </div>
                     <div id="blank-work-options" class="blank-work-options" hidden>
@@ -492,6 +492,15 @@
                     <div class="toggle-row"><label title="Prepend a formula reference sheet page to the exported PDF — lists all relevant formulas for selected topics"><i class="fas fa-book-open toggle-icon"></i>Formula Sheet in PDF</label><label class="switch"><input
                                 type="checkbox" id="showFormulaSheet" onchange="saveState(); renderExportPreview();"><span
                                 class="slider-switch"></span></label></div>
+                    <hr class="form-divider">
+                    <div class="toggle-row"><label for="workedPlacement" title="A teacher copy of each worksheet with the working and answer written on every question. With each set follows the page order; the other choices collect every set's copy at the end of the PDF or in a second file"><i class="fas fa-pen-nib toggle-icon"></i>Worked Answers</label>
+                        <select id="workedPlacement" onchange="onWorkedPlacementChange()">
+                            <option value="off">Off</option>
+                            <option value="each">With each set</option>
+                            <option value="end">After all sets</option>
+                            <option value="file">Separate PDF</option>
+                            <option value="end-file">After all sets + separate PDF</option>
+                        </select></div>
                     <hr class="form-divider">
                     <div class="toggle-row"><label for="blankPageMode" title="Add a blank page after each set (except the last) so sets never share a sheet when printed double-sided"><i class="fas fa-copy toggle-icon"></i>Blank Page for Duplex</label>
                         <select id="blankPageMode" onchange="saveState(); renderExportPreview();">

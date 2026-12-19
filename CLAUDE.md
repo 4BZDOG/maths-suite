@@ -269,6 +269,11 @@ CSS custom properties used throughout:
    The HTML preview mirrors this with `.page--lead` / `.page--running`
    (`_applyPageHeads()` in main.js).
    The **worked-answers copy** (page type `'worked'`, free on every plan)
+   goes where `settings.workedPlacement` says (Export → Print Options → Worked
+   Answers): `'each'` inside every set at its page-order place, `'end'` after all
+   the sets, `'file'` a second PDF (`<name>-worked-answers.pdf`) or `'end-file'`
+   both (`workedPlan()`, `drawWorkedSet()`); each copy reserved with it is counted on
+   the account (`reserveCopies(copies, { worked })`, `WORKED_ALLOWANCE`). It
    repeats each printed band page with `drawQuestionPage(…, { worked: true })`: the
    same questions per page, numbering and layout, a "WORKED ANSWERS" stamp in place of
    Name/Class/Date, each question's `worked` steps written in blue ink

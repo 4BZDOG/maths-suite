@@ -130,6 +130,13 @@ the KV record keyed by the user/customer ID inside the JWT.
   is not atomic; ids are IP-rate-limited when minted). The client reserves
   before each export and falls back gracefully when the worker is unconfigured
   or offline.
+- **Worked-answer copies** — the reserve body also takes `worked` (0 to
+  `copies`): the copies that carry a worked-answers copy, in the PDF, after all
+  the sets or in a separate PDF. They are counted on their own per Sydney week
+  and month (`worked:{userId}:w|m:…` in KV), shown in `GET /api/copies` as
+  `worked.used`, refunded with their copies, and capped by `WORKED_ALLOWANCE`
+  in `payments/config.js` (all `null` for now: tracked, not capped; a cap
+  answers 429 with `limit: 'worked'`).
 - **Idempotency** — `verified:{sessionId}` KV entry with 24 h TTL prevents
   a double-issued JWT if the user reloads `?stripe_session=…`.
 - **Cleared sessions** — strip `?stripe_session=` from the URL on first
