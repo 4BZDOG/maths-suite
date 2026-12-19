@@ -1,0 +1,16 @@
+{
+  "name": "Maths Suite: NSW maths worksheet generator",
+  "short_name": "Maths Suite",
+  "description": "Make differentiated NSW Stage 4 and Stage 5 maths worksheets with answer keys and worked answers.",
+  "lang": "en-AU",
+  "start_url": "./puzzle-suite.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0d6e6e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
