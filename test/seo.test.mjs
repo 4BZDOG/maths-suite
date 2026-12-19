@@ -116,3 +116,39 @@ test('no preconnect hint points at a host the SRI stamper would try to hash', ()
         assert.ok(!/cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/.test(m[1]), m[1]);
     }
 });
+
+// ---- The guide page: plain text search engines can read without the app ----
+const guide = read('static/nsw-maths-worksheets.html');
+const guideHead = guide.slice(0, guide.indexOf('</head>'));
+const GUIDE = `${SITE}nsw-maths-worksheets.html`;
+
+test('the guide page has its own title, description and canonical address', () => {
+    const title = decode(guideHead.match(/<title>([^<]*)<\/title>/)[1]);
+    assert.ok(title.length >= 30 && title.length <= 65, `title is ${title.length} chars`);
+    const desc = guideHead.match(/<meta name="description" content="([^"]*)"/)[1];
+    assert.ok(desc.length >= 120 && desc.length <= 230, `description is ${desc.length} chars`);
+    assert.equal(guideHead.match(/<link rel="canonical" href="([^"]+)">/)[1], GUIDE);
+    assert.match(guide, /<html lang="en-AU">/);
+    for (const u of guideHead.matchAll(/https:\/\/4bzdog\.github\.io[^"<\s]*/g)) {
+        assert.ok(u[0].startsWith(SITE), u[0]);
+    }
+    JSON.parse(guideHead.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+});
+
+test('the guide page has one h1 and links to the app', () => {
+    assert.equal((guide.match(/<h1[\s>]/g) || []).length, 1);
+    assert.match(guide, /href="puzzle-suite.html"/);
+});
+
+test('the guide page lists every Stage 4 and Stage 5 topic the app offers', async () => {
+    const { STAGE_TOPICS } = await import('../core/outcomes.js');
+    const text = decode(guide);
+    for (const topic of new Set(Object.values(STAGE_TOPICS).flat())) {
+        assert.ok(text.includes(`<li>${topic}</li>`), `"${topic}" is not listed on the guide page`);
+    }
+});
+
+test('the sitemap lists the guide page and the app links to it', () => {
+    assert.ok(sitemap.includes(`<loc>${GUIDE}</loc>`));
+    assert.match(html, /<noscript>[\s\S]*href="nsw-maths-worksheets.html"[\s\S]*<\/noscript>/);
+});

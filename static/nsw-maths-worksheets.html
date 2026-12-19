@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSW Maths Worksheets for Years 7 to 10 | Maths Suite</title>
+    <!-- A plain page that search engines can read without running the app.
+         Keep its facts in step with the app: test/seo.test.mjs checks that
+         every Stage 4 and Stage 5 topic in core/outcomes.js is listed here. -->
+    <meta name="description" content="Make free, differentiated NSW maths worksheets for Stage 4 and Stage 5 (Years 7 to 10). Easy, Medium and Hard questions with answer keys and worked answers, mapped to NESA K–10 outcomes, as print-ready PDFs.">
+    <link rel="canonical" href="https://4bzdog.github.io/maths-suite/nsw-maths-worksheets.html">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Maths Suite">
+    <meta property="og:locale" content="en_AU">
+    <meta property="og:title" content="NSW Maths Worksheets for Years 7 to 10">
+    <meta property="og:description" content="Free, differentiated Stage 4 and Stage 5 maths worksheets with answer keys and worked answers, mapped to NESA outcomes.">
+    <meta property="og:url" content="https://4bzdog.github.io/maths-suite/nsw-maths-worksheets.html">
+    <meta property="og:image" content="https://4bzdog.github.io/maths-suite/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Maths Suite: free maths worksheet generator for NSW Stage 4 and Stage 5, with answer keys, worked answers and NESA outcomes.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="NSW Maths Worksheets for Years 7 to 10">
+    <meta name="twitter:description" content="Free, differentiated Stage 4 and Stage 5 maths worksheets with answer keys and worked answers, mapped to NESA outcomes.">
+    <meta name="twitter:image" content="https://4bzdog.github.io/maths-suite/og-image.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "NSW Maths Worksheets for Years 7 to 10",
+        "url": "https://4bzdog.github.io/maths-suite/nsw-maths-worksheets.html",
+        "inLanguage": "en-AU",
+        "description": "How Maths Suite makes free, differentiated NSW Stage 4 and Stage 5 maths worksheets with answer keys and worked answers, and the topics it covers.",
+        "audience": { "@type": "EducationalAudience", "educationalRole": "teacher" },
+        "mainEntity": {
+            "@type": "WebApplication",
+            "name": "Maths Suite",
+            "url": "https://4bzdog.github.io/maths-suite/puzzle-suite.html",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Any (runs in a web browser)",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AUD" }
+        }
+    }
+    </script>
+    <meta name="theme-color" content="#0d6e6e">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+        /* Shell tokens from DESIGN.md (subset). No web fonts: this page should load instantly. */
+        :root {
+            --font-ui: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --primary: #0d6e6e;
+            --primary-hover: #095757;
+            --primary-light: #d3ebe8;
+            --bg-app: #e6ebe9;
+            --bg-panel: #ffffff;
+            --border: #c9d3d0;
+            --text-main: #14201e;
+            --text-muted: #46524f;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: var(--font-ui);
+            font-size: 1.0625rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            background: var(--bg-app);
+        }
+        a { color: var(--primary); }
+        a:hover { color: var(--primary-hover); }
+        a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+        header.site {
+            background: var(--bg-panel);
+            border-bottom: 2px solid var(--text-main);
+        }
+        .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+        header.site .wrap { display: flex; align-items: center; gap: 12px; padding-block: 14px; }
+        header.site img { width: 32px; height: 32px; }
+        .wordmark {
+            font-weight: 800;
+            font-style: italic;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        main { padding-block: 32px 48px; }
+        h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 12px; }
+        h2 { font-size: 1.35rem; margin: 36px 0 10px; }
+        h3 { font-size: 1.1rem; margin: 20px 0 6px; }
+        .lead { font-size: 1.15rem; color: var(--text-muted); margin: 0 0 20px; }
+        .cta {
+            display: inline-block;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+            padding: 12px 22px;
+            border-radius: 6px;
+        }
+        .cta:hover { background: var(--primary-hover); color: #fff; }
+        .card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 24px 20px;
+            margin-top: 28px;
+        }
+        ul.topics { columns: 2 220px; padding-left: 1.2em; margin: 6px 0; }
+        ul.topics li { break-inside: avoid; }
+        dt { font-weight: 700; margin-top: 14px; }
+        dd { margin: 2px 0 0; }
+        footer { color: var(--text-muted); font-size: 0.95rem; padding-bottom: 32px; }
+    </style>
+</head>
+
+<body>
+    <header class="site">
+        <div class="wrap">
+            <img src="favicon.svg" alt="" width="32" height="32">
+            <a class="wordmark" href="puzzle-suite.html">Maths Suite</a>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <h1>NSW maths worksheets for Years 7 to 10</h1>
+        <p class="lead">Maths Suite makes differentiated maths worksheets for NSW Stage 4 and Stage 5 in a few clicks. Every sheet comes with an answer key and worked answers, and the questions are mapped to NESA Mathematics K–10 (2022) outcomes. It is free, runs in your browser and needs no account.</p>
+        <p><a class="cta" href="puzzle-suite.html">Make a worksheet</a></p>
+
+        <section class="card" aria-labelledby="what-you-get">
+            <h2 id="what-you-get">What you get</h2>
+            <ul>
+                <li><strong>Three difficulty levels.</strong> Easy questions cover grades E to D, Medium covers C to B, and Hard is multi-step work towards grade A, on the NESA Common Grade Scale.</li>
+                <li><strong>Answer keys and worked answers.</strong> A key for every question, plus a worked answers copy that sets out the steps line by line, the way students write them.</li>
+                <li><strong>NESA and ACARA codes.</strong> Each question can show its NESA outcome code (MA4 and MA5) and the matching Australian Curriculum v9 code.</li>
+                <li><strong>Diagrams and formula sheets.</strong> Shapes, angles, graphs and data displays, with optional formula hints and a formula sheet at the front.</li>
+                <li><strong>Unique copies.</strong> Export up to 50 different versions of a sheet in one PDF, so students sitting together get different questions.</li>
+                <li><strong>Print-ready PDF.</strong> One vector PDF on A4 or US Letter, with blank pages for double-sided printing if you need them.</li>
+                <li><strong>Repeatable.</strong> Every sheet has a seed, so you can make the same sheet again later.</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="topics">
+            <h2 id="topics">Topics covered</h2>
+            <h3>Stage 4 (Years 7 and 8)</h3>
+            <ul class="topics">
+                <li>Integers</li>
+                <li>Decimals</li>
+                <li>Rounding</li>
+                <li>Fractions</li>
+                <li>Percentages</li>
+                <li>Financial Maths</li>
+                <li>Ratios &amp; Rates</li>
+                <li>Algebra</li>
+                <li>Indices</li>
+                <li>Algebraic Indices</li>
+                <li>Equations</li>
+                <li>Linear Relationships</li>
+                <li>Length</li>
+                <li>Area</li>
+                <li>Volume</li>
+                <li>Time</li>
+                <li>Properties of Geometrical Figures</li>
+                <li>Pythagoras' Theorem</li>
+                <li>Data Classification and Visualisation</li>
+                <li>Statistics</li>
+                <li>Probability</li>
+            </ul>
+            <h3>Stage 5 (Years 9 and 10)</h3>
+            <p>Stage 5 adds harder question types across the shared topics, such as expanding, factorising, solving quadratics and index laws. Stage 4 topics can be included for review. It also adds:</p>
+            <ul class="topics">
+                <li>Non-linear Relationships</li>
+                <li>Variation &amp; Rates of Change</li>
+                <li>Trigonometry</li>
+            </ul>
+            <h3>Stage 5 Path (towards Stage 6)</h3>
+            <ul class="topics">
+                <li>Networks</li>
+                <li>Polynomials</li>
+                <li>Logarithms</li>
+                <li>Functions</li>
+                <li>Surds, simultaneous equations and logarithm laws</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="how">
+            <h2 id="how">How it works</h2>
+            <ol>
+                <li>Choose Stage 4 or Stage 5, and switch on Path content if you want it.</li>
+                <li>Tick the topics and question types for your class. The preview fills with questions straight away.</li>
+                <li>Set the title, the number of pages per difficulty and what to print, then export the PDF.</li>
+            </ol>
+            <p>Questions are made in your browser from a random seed, and your settings are kept in your browser for next time.</p>
+        </section>
+
+        <section class="card" aria-labelledby="faq">
+            <h2 id="faq">Questions teachers ask</h2>
+            <dl>
+                <dt>Is it free?</dt>
+                <dd>Yes. Making and printing worksheets, answer keys and worked answers is free, with no account.</dd>
+                <dt>Which syllabus does it follow?</dt>
+                <dd>The NSW Mathematics K–10 Syllabus (2022) from NESA, for Stage 4 and Stage 5 including the Path focus areas. Australian Curriculum v9 codes are shown beside the NESA codes.</dd>
+                <dt>Can I use it for a mixed-ability class?</dt>
+                <dd>Yes. Each sheet has Easy, Medium and Hard pages on the same topics, so every student can work on the same content at the right level.</dd>
+                <dt>Does it work on a school laptop?</dt>
+                <dd>It runs in any up-to-date web browser on a laptop or desktop. Nothing needs to be installed.</dd>
+            </dl>
+        </section>
+
+        <p style="margin-top:32px"><a class="cta" href="puzzle-suite.html">Make a worksheet</a></p>
+    </main>
+
+    <footer class="wrap">
+        <p>More classroom tools are at <a href="https://4bzdog.github.io/">4bzdog.github.io</a>.</p>
+    </footer>
+</body>
+
+</html>
