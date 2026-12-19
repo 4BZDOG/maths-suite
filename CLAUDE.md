@@ -15,6 +15,7 @@ npm run check:css              # esbuild parses puzzle-suite.css + shared tokens
 npm run check:contrast         # SKIP_SRI build, then light+dark WCAG check in Chromium
 npm run check:regression       # PDF/HTML output sweep (99 random exports); known failures in test/regression/known-failures.json
 npm run snapshot:update        # re-record test/fixtures/generator-snapshot.json after an intended output change
+node tools/ui-shots.mjs        # after a SKIP_SRI build: PNGs of the sidebar and Plan and usage dialog (desktop, tablet) in ui-shots/; CI uploads them as the "ui-screenshots" artifact
 ```
 After any JS change just rerun `bash build.sh`. It writes the whole deployable
 site to **`dist/`** (gitignored): `bundle.js`, a *copy* of `puzzle-suite.html`
@@ -85,6 +86,7 @@ maths-suite/
 │   ├── zoom.js                # Preview zoom 0.5x–2x
 │   ├── pageOrder.js           # Sortable page ordering via drag handles
 │   ├── accessPanel.js         # Admin feature-flag override panel (modal)
+│   ├── planDashboard.js       # Plan pill (brand band), usage meter (above Export PDF), Plan and usage <dialog>
 │   └── dropZone.js            # Drag-and-drop .json config import
 │
 ├── generators/
@@ -123,7 +125,8 @@ maths-suite/
 │   ├── config.js              # TIER, FEATURE flags, TIER_FEATURES, GROUPS, FREE_LIMITS, STRIPE_CONFIG
 │   ├── session.js             # Session/auth stub (get/set/clearSession)
 │   ├── signin.js              # Sign in by email link, Google or Microsoft: requestEmailLink, providerSignInUrl, handleSignInReturn, signOut
-│   └── stripe.js              # Client-side Stripe flow: initiateCheckout, handleCheckoutReturn, refreshSession
+│   ├── stripe.js              # Client-side Stripe flow: initiateCheckout, handleCheckoutReturn, refreshSession
+│   └── usage.js               # Pure: usageView() for the meter and dialog, Sydney week/month windows, in-browser tally
 │
 ├── stripe-worker/             # Cloudflare Worker — server-side Stripe proxy (deployed via wrangler)
 │   ├── index.js               # Routes: /api/checkout, /api/verify, /api/me, /api/portal, /api/webhooks
@@ -563,6 +566,16 @@ Key client functions in `payments/stripe.js`:
 - `handleCheckoutReturn()` — detects `?stripe_session=`, POSTs to `/api/verify`, stores JWT; call **before** restoring app state
 - Sign-in (`payments/signin.js`): `requestEmailLink()` and `providerSignInUrl('google'|'microsoft')` call the worker; `handleSignInReturn()` reads `?signin=` (the one-time token, posted to `/api/auth/complete`) or `?signin_error=`, stores the account session and keeps the admin tier; `signOut()` clears it and takes a fresh anonymous id. The account card (`#account-panel`) is filled by `renderAccountPanel()` in main.js.
 - `refreshSession()` — GETs `/api/me` to re-validate stored JWT; no-op if unconfigured
+- **Plan and usage** (`ui/planDashboard.js`, `payments/usage.js`): the plan pill in the brand band and the
+  "Plan and usage" link under the sidebar meter open a `<dialog id="plan-dialog">` with this month's and
+  this week's copies, the Free / Pro table (allowances from `COPY_ALLOWANCE`, prices from `PRICING`, rows
+  from `featureComparison()`), the upgrade or Manage billing button and the account card (`#account-panel`).
+  The meter (`#usage-dock`, between the scroll area and the footer) draws the month's used copies solid and
+  the copies the next export will use hatched (one cell per copy up to 20). `usageView()` reads the worker's
+  `GET /api/copies` (`getCopyStatus()`) when it answers; otherwise main.js keeps a tally in this browser
+  (`mathsSuiteUsageV1`, counted after an export the worker did not check), which is shown, never enforced.
+  The Stripe actions are passed in with `setPlanHandlers({ upgrade, manageBilling })`; the dialog never
+  calls Stripe itself. `test/usage.test.mjs` checks the browser's Sydney windows match the worker's.
 - `openCustomerPortal()` — POSTs to `/api/portal`, redirects to Stripe billing portal
 - `isStripeConfigured()` — returns `true` only when `STRIPE_CONFIG.workerUrl` and a price ID are set
 

@@ -24,3 +24,6 @@ bundle.js
 
 # Dev-only generated diagram gallery (regenerate with node tools/diagram-gallery.mjs)
 tools/diagram-gallery.html
+
+# UI screenshots (node tools/ui-shots.mjs; CI uploads them as an artifact)
+ui-shots/
