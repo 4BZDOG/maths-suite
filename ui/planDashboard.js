@@ -218,7 +218,8 @@ function _renderLead(tier, view) {
     let text = `You're on the ${name} plan.`;
     if (view.capped) {
         const w = view[view.binding];
-        text += ` ${_copies(w.left)} left ${view.binding === 'week' ? 'this week' : `in ${monthName()}`}.`;
+        const when = view.binding === 'week' ? 'this week' : `in ${monthName()}`;
+        text += w.left === 0 ? ` No copies left ${when}.` : ` ${_copies(w.left)} left ${when}.`;
         text += view.source === 'account'
             ? ' Copies are counted on your account, on every device.'
             : ' Copies are counted on this browser.';
