@@ -44,6 +44,9 @@
         <div class="brand">
             <h1><span class="brand-icon" aria-hidden="true"><i class="fas fa-square-root-alt"></i></span><span class="brand-name">Maths Suite</span></h1>
             <div class="brand-actions" role="toolbar" aria-label="App actions">
+                <!-- Plan pill: the plan's name; opens Plan and usage (ui/planDashboard.js) -->
+                <button type="button" class="plan-pill" id="plan-pill" data-plan="free" onclick="openPlanDialog()"
+                    title="Your plan: Free. Open plan and usage" aria-label="Free plan. Open plan and usage">Free</button>
                 <button onclick="toggleDarkMode()" title="Toggle dark mode" id="btn-dark"
                     aria-label="Toggle dark mode"><i class="fas fa-moon" aria-hidden="true"></i></button>
                 <button onclick="downloadConfig()" title="Save config (Ctrl+S)"
@@ -522,7 +525,6 @@
                             class="input-large-center" oninput="saveState(); renderExportPreview()">
                         <span class="text-bold-small"><i class="fas fa-copy" style="margin-right:5px; opacity:.7;"></i>Unique Copies (Bulk)</span>
                     </div>
-                    <p class="cap-page-hint" id="bulk-tier-note" style="display:none;">Free plan: bulk export up to 50 unique copies.</p>
                 </div>
 
                 <!-- Export preview: shows exactly what the PDF will contain -->
@@ -530,42 +532,6 @@
                     <div class="ep-title"><i class="fas fa-file-pdf" style="margin-right:4px; opacity:.6;"></i>Export Preview</div>
                     <hr class="ep-divider">
                     <div id="export-preview-body">Generate questions to see export details.</div>
-                </div>
-
-                <!-- Plan card: free users see Pro and the purchase options; Pro users see
-                     their plan. Filled by renderPlanStrip() in main.js; hidden for admin. -->
-                <div id="upsell-strip" class="upsell-strip" style="display:none;">
-                    <div class="upsell-title"><i class="fas fa-star" style="color:#8b5cf6; margin-right:5px;"></i><span id="upsell-title">Upgrade to Pro</span></div>
-                    <div class="upsell-body" id="upsell-body"></div>
-                    <ul class="upsell-list" id="upsell-list"></ul>
-                    <div class="upsell-actions" id="upsell-actions"></div>
-                </div>
-
-                <!-- Account card: sign in by email link, Google or Microsoft, so a Pro plan and copy
-                     allowance follow the person to another browser. Filled by renderAccountPanel()
-                     in main.js; hidden in admin mode. -->
-                <div id="account-panel" class="upsell-strip account-strip" style="display:none;">
-                    <div class="upsell-title"><i class="fas fa-user-circle" style="margin-right:5px;" aria-hidden="true"></i><span>Your account</span></div>
-                    <div id="account-out">
-                        <div class="upsell-body">Sign in to keep your Pro plan and copy allowance on any device. Free worksheets need no account.</div>
-                        <label class="account-label" for="signin-email">Email address</label>
-                        <div class="account-row">
-                            <input type="email" id="signin-email" class="account-input" autocomplete="email" placeholder="name@example.com">
-                            <button type="button" class="upsell-btn" id="signin-email-btn" onclick="handleSignInEmail()">Email me a sign-in link</button>
-                        </div>
-                        <div class="upsell-actions">
-                            <button type="button" class="upsell-btn upsell-btn--secondary" id="signin-google-btn" onclick="handleProviderSignIn('google')">Sign in with Google</button>
-                            <button type="button" class="upsell-btn upsell-btn--secondary" id="signin-microsoft-btn" onclick="handleProviderSignIn('microsoft')">Sign in with Microsoft</button>
-                        </div>
-                    </div>
-                    <div id="account-in" style="display:none;">
-                        <div class="upsell-body">Signed in as <strong id="account-email"></strong>.</div>
-                        <div class="upsell-actions">
-                            <button type="button" class="upsell-btn upsell-btn--secondary" onclick="handleSignOut()">Sign out</button>
-                        </div>
-                    </div>
-                    <div class="upsell-body account-status" id="signin-status" role="status" aria-live="polite"></div>
-                    <div class="upsell-body account-status" id="account-note"></div>
                 </div>
 
                 <!-- Admin mode banner: visible only when admin tier is active -->
@@ -577,6 +543,19 @@
                         <button class="admin-banner-btn" onclick="setAdminMode(false)">Exit Admin Mode</button>
                     </div>
                 </div>
+            </div>
+        </div>
+        <!-- Usage meter: this month's copies, with this export's copies drawn on the
+             same bar. Filled by renderPlanUI() (ui/planDashboard.js); hidden when uncapped. -->
+        <div class="usage-dock" id="usage-dock" hidden>
+            <div class="usage-dock-head">
+                <span class="usage-dock-title" id="usage-dock-title">Copies this month</span>
+                <span class="usage-dock-count" id="usage-dock-count"></span>
+            </div>
+            <div class="meter" id="usage-dock-meter"></div>
+            <div class="usage-dock-foot">
+                <p class="usage-dock-note" id="usage-dock-note" aria-live="polite"></p>
+                <button type="button" class="usage-dock-link" onclick="openPlanDialog()">Plan and usage</button>
             </div>
         </div>
         <div class="footer-actions">
@@ -738,6 +717,81 @@
     </main>
 
     <!-- Access Control Panel overlay (admin only) -->
+    <!-- Plan and usage: copies used this month and week, the plans, upgrade or billing,
+         and the account. Filled by ui/planDashboard.js; opened from the plan pill and
+         the usage meter. -->
+    <dialog id="plan-dialog" class="plan-dialog" aria-labelledby="pd-title">
+        <header class="pd-head">
+            <div>
+                <h2 id="pd-title" class="pd-title">Plan and usage</h2>
+                <p class="pd-lead" id="pd-lead"></p>
+            </div>
+            <button type="button" class="pd-close" onclick="closePlanDialog()" aria-label="Close plan and usage"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <div class="pd-body">
+            <section class="pd-section" aria-labelledby="pd-usage-title">
+                <h3 class="section-label" id="pd-usage-title">Copies</h3>
+                <div id="pd-usage">
+                    <div class="pd-windows">
+                        <div class="pd-window pd-window--month" id="pd-month"></div>
+                        <div class="pd-window" id="pd-week"></div>
+                    </div>
+                    <p class="pd-note">One copy is one set of worksheets in an export, with its answer key. Ten copies of a worksheet use ten.</p>
+                    <p class="pd-note" id="pd-worked"></p>
+                </div>
+                <p class="pd-note" id="pd-uncapped" hidden>This plan has no copy limit.</p>
+            </section>
+            <section class="pd-section" aria-labelledby="pd-plans-title">
+                <div class="pd-plans-head">
+                    <h3 class="section-label" id="pd-plans-title">Plans</h3>
+                    <div class="pd-interval" role="radiogroup" aria-label="Billing period">
+                        <label><input type="radio" name="pd-interval" value="monthly" checked onchange="setPlanInterval(this.value)"><span>Monthly</span></label>
+                        <label><input type="radio" name="pd-interval" value="yearly" onchange="setPlanInterval(this.value)"><span>Yearly</span></label>
+                    </div>
+                </div>
+                <table class="pd-plan-table" id="pd-plan-table">
+                    <caption class="sr-only">Free and Pro plans compared</caption>
+                    <thead>
+                        <tr>
+                            <td></td>
+                            <th scope="col" data-col="free"><span class="pd-plan-name">Free</span><span class="pd-plan-cap" id="pd-cap-free"></span></th>
+                            <th scope="col" data-col="pro"><span class="pd-plan-name">Pro</span><span class="pd-plan-cap" id="pd-cap-pro"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div class="pd-plan-foot">
+                    <p class="pd-note" id="pd-saving"></p>
+                    <div class="pd-plan-action" id="pd-plan-action"></div>
+                    <p class="pd-note" id="pd-plan-note" aria-live="polite"></p>
+                </div>
+            </section>
+            <section class="pd-section pd-account" id="account-panel" aria-labelledby="pd-account-title">
+                <h3 class="section-label" id="pd-account-title">Account</h3>
+                <div id="account-out">
+                    <p class="pd-note">Sign in to keep your plan and copy count on any device. Free worksheets need no account.</p>
+                    <label class="account-label" for="signin-email">Email address</label>
+                    <div class="account-row">
+                        <input type="email" id="signin-email" class="account-input" autocomplete="email" placeholder="name@example.com">
+                        <button type="button" class="btn-sec" id="signin-email-btn" onclick="handleSignInEmail()">Email me a sign-in link</button>
+                    </div>
+                    <div class="account-row">
+                        <button type="button" class="btn-sec" id="signin-google-btn" onclick="handleProviderSignIn('google')"><i class="fab fa-google" aria-hidden="true"></i> Sign in with Google</button>
+                        <button type="button" class="btn-sec" id="signin-microsoft-btn" onclick="handleProviderSignIn('microsoft')"><i class="fab fa-microsoft" aria-hidden="true"></i> Sign in with Microsoft</button>
+                    </div>
+                </div>
+                <div id="account-in" style="display:none;">
+                    <p class="pd-note">Signed in as <strong id="account-email"></strong>.</p>
+                    <div class="account-row">
+                        <button type="button" class="btn-sec" onclick="handleSignOut()">Sign out</button>
+                    </div>
+                </div>
+                <p class="pd-note account-status" id="signin-status" role="status" aria-live="polite"></p>
+                <p class="pd-note account-status" id="account-note"></p>
+            </section>
+        </div>
+    </dialog>
+
     <div id="access-panel-overlay" class="access-panel-overlay" style="display:none;" role="presentation">
         <div id="access-panel" class="access-panel" role="dialog" aria-modal="true" aria-labelledby="access-panel-heading">
             <div class="acp-header">

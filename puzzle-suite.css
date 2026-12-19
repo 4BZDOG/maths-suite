@@ -4400,99 +4400,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     margin-top: 4px;
 }
 
-/* =============================================================
-   Upsell Upgrade Strip
-   ============================================================= */
-.upsell-strip {
-    background: var(--primary-light);
-    border: 1px solid rgba(13, 110, 110,.2);
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-top: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-.upsell-strip .upsell-title {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-main);
-}
-.upsell-strip .upsell-body {
-    font-size: 11px;
-    color: var(--text-muted);
-    line-height: 1.5;
-}
-.upsell-strip .upsell-btn {
-    align-self: flex-start;
-    background: var(--primary-fill);
-    color: #fff;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 14px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-block;
-    margin-top: 2px;
-    transition: opacity .15s;
-}
-.upsell-strip .upsell-btn:hover { opacity: .88; }
-.upsell-strip .upsell-btn:disabled { cursor: default; opacity: 1; }
-/* Outline button: a secondary action, and the "coming soon" state. Text is
-   the muted token, which meets 4.5:1 on the strip in both themes. */
-.upsell-strip .upsell-btn--secondary,
-.upsell-strip .upsell-btn:disabled {
-    background: transparent;
-    color: var(--text-muted);
-    border: 1px solid var(--border-control);
-}
-.upsell-strip .upsell-list {
-    margin: 2px 0 0;
-    padding-left: 16px;
-    font-size: 11px;
-    color: var(--text-muted);
-    line-height: 1.6;
-}
-.upsell-strip .upsell-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 4px;
-}
-
-/* Account card (sign in): email field and status line */
-.account-strip .account-label {
-    display: block;
-    font-size: 0.8rem;
-    margin: 8px 0 4px;
-}
-.account-strip .account-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-.account-strip .account-input {
-    flex: 1 1 180px;
-    min-width: 0;
-    padding: 7px 10px;
-    /* The card is tinted teal, so the field edge uses --text-muted (3:1 on the card in both themes). */
-    border: 1px solid var(--text-muted);
-    border-radius: 8px;
-    background: var(--input-bg);
-    color: var(--text-main);
-    font: inherit;
-    font-size: 0.9rem;
-}
-.account-strip .account-status {
-    margin-top: 6px;
-    min-height: 1.2em;
-}
-.account-strip .account-status[data-state="error"] {
-    font-weight: 600;
-}
-
 /* Admin mode banner */
 .admin-mode-banner {
     background: rgba(16, 185, 129, .08);
@@ -5051,3 +4958,357 @@ input[type="radio"] {
 .formula-row-stage5[hidden] { display: none; }
 
 } /* end @layer components (settings round 2) */
+
+/* =============================================================
+   Plan and usage — plan pill, usage meter, Plan and usage dialog
+   (ui/planDashboard.js). Product components on the shared shell:
+   flat, one ink-teal accent, rules not shadows (DESIGN.md §0).
+   ============================================================= */
+@layer components {
+
+/* ---- Plan pill (brand band, first action; DESIGN.md §3 optional pill) ---- */
+.brand-actions .plan-pill {
+    width: auto;
+    height: 24px;
+    padding: 0 10px;
+    margin-right: 4px;
+    align-self: center;
+    border-radius: 999px;
+    font: 700 0.7rem/1 var(--font-ui);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    /* Free: outlined in ink teal */
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+}
+.brand-actions .plan-pill:hover {
+    background: var(--hover-bg);
+    color: var(--primary);
+    border-color: var(--primary);
+}
+/* Pro and Admin: solid. White sits on --primary-fill, never on --primary. */
+.brand-actions .plan-pill[data-plan="pro"],
+.brand-actions .plan-pill[data-plan="admin"] {
+    background: var(--primary-fill);
+    border-color: var(--primary-fill);
+    color: #fff;
+}
+.brand-actions .plan-pill[data-plan="pro"]:hover,
+.brand-actions .plan-pill[data-plan="admin"]:hover {
+    background: var(--primary-fill-hover);
+    border-color: var(--primary-fill-hover);
+    color: #fff;
+}
+
+/* ---- Meter: copies as cells (small allowances) or one bar ---------------- */
+/* Used copies are solid ink teal; the copies the next export will use are
+   hatched, like a proof mark for "about to print"; the rest is the empty tray. */
+.meter {
+    --meter-used: var(--primary-fill);
+    --meter-pending: var(--primary);
+    --meter-track: var(--input-bg);
+    position: relative;
+    display: flex;
+    height: 10px;
+    border: 1px solid var(--border-control);
+    border-radius: 3px;
+    background: var(--meter-track);
+    overflow: hidden;
+}
+[data-theme="dark"] .meter { --meter-used: var(--primary); }
+.meter--over { --meter-pending: var(--danger); }
+[data-theme="dark"] .meter--over { --meter-pending: #f97066; }
+
+.meter-fill { height: 100%; flex: none; transition: width .25s ease; }
+.meter-fill--used { background: var(--meter-used); }
+.meter-fill--pending,
+.meter-cell--pending {
+    background: repeating-linear-gradient(-45deg,
+        var(--meter-pending) 0 2px, transparent 2px 5px);
+}
+
+/* Cells: one per copy, a 2 px gap between, so a teacher can count them. */
+.meter--cells {
+    gap: 2px;
+    padding: 2px;
+    height: 14px;
+    background: var(--bg-panel);
+}
+.meter-cell {
+    flex: 1;
+    border-radius: 1px;
+    background: var(--meter-track);
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+.meter-cell--used { background: var(--meter-used); box-shadow: none; }
+.meter-cell--pending { box-shadow: inset 0 0 0 1px var(--meter-pending); }
+
+@media (prefers-reduced-motion: reduce) {
+    .meter-fill { transition: none; }
+}
+
+/* ---- Usage dock: sits on the sidebar footer, above Export PDF ----------- */
+.usage-dock {
+    padding: 10px 16px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-panel);
+    display: grid;
+    gap: 6px;
+}
+.usage-dock[hidden] { display: none; }
+.usage-dock-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+.usage-dock-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+.usage-dock-count {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+.usage-dock-foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+.usage-dock-note {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+.usage-dock-note[data-tone="over"] { color: var(--danger); font-weight: 600; }
+[data-theme="dark"] .usage-dock-note[data-tone="over"] { color: #fda29b; }
+.usage-dock-link {
+    flex: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: 600 0.75rem/1.4 var(--font-ui);
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+.usage-dock-link:hover { color: var(--primary-hover); }
+.usage-dock-link:focus-visible,
+.pd-close:focus-visible,
+.pd-interval input:focus-visible + span {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* ---- Plan and usage dialog ---------------------------------------------- */
+.plan-dialog {
+    width: min(680px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-panel);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    box-shadow: var(--shadow-paper);
+}
+.plan-dialog::backdrop { background: rgba(20, 32, 30, .45); }
+.plan-dialog[open] { display: flex; flex-direction: column; }
+
+.pd-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px 14px;
+    border-bottom: 2px solid var(--brand-rule);   /* the print rule, as on the brand band */
+}
+.pd-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+.pd-lead {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+.pd-close {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+}
+.pd-close:hover { background: var(--hover-bg); color: var(--text-main); }
+
+.pd-body {
+    overflow-y: auto;
+    padding: 4px 20px 20px;
+}
+.pd-section + .pd-section { margin-top: 6px; }
+.pd-section .section-label { margin-top: 18px; }
+
+.pd-windows {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 24px;
+}
+.pd-window-heading {
+    margin: 0 0 2px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+.pd-figure {
+    margin: 0 0 8px;
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    color: var(--text-main);
+}
+/* The month's count is the one large number in the dialog. */
+.pd-figure-num {
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+.pd-window:not(.pd-window--month) .pd-figure-num { font-size: 1.5rem; }
+.pd-figure-of { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.pd-window-note,
+.pd-note {
+    margin: 8px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.pd-note:empty { display: none; }
+
+.pd-plans-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.pd-plans-head .section-label { flex: 1; }
+.pd-interval {
+    display: inline-flex;
+    margin-top: 10px;
+    padding: 3px;
+    gap: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--input-bg);
+}
+.pd-interval label { position: relative; cursor: pointer; }
+.pd-interval input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pd-interval span {
+    display: block;
+    padding: 5px 12px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.pd-interval input:checked + span {
+    background: var(--bg-panel);
+    border-color: var(--border);
+    color: var(--primary);
+}
+
+.pd-plan-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+.pd-plan-table th,
+.pd-plan-table td {
+    padding: 7px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+.pd-plan-table thead th {
+    vertical-align: bottom;
+    border-bottom: 1px solid var(--border-control);
+    border-top: 2px solid transparent;
+}
+/* The current plan's column carries the print rule along its top. */
+.pd-plan-table thead th.is-current { border-top-color: var(--brand-rule); }
+.pd-plan-name { display: block; font-size: 1rem; font-weight: 800; color: var(--text-main); }
+.pd-plan-cap { display: block; font-size: 0.75rem; font-weight: 600; color: var(--primary); min-height: 1.1em; }
+.pd-plan-table tbody th { font-weight: 600; color: var(--text-main); width: 46%; }
+.pd-plan-table td { color: var(--text-main); width: 27%; }
+.pd-plan-table .pd-row-price td { font-weight: 700; }
+.pd-plan-table .pd-row-paid .pd-col-free { color: var(--text-muted); }
+
+.pd-plan-foot {
+    display: grid;
+    grid-template-columns: 46% 1fr;
+    column-gap: 0;
+    align-items: start;
+    margin-top: 12px;
+}
+.pd-plan-foot #pd-saving { grid-column: 1 / -1; margin-top: 0; }
+.pd-plan-action { grid-column: 2; display: flex; padding-left: 10px; }
+.pd-plan-foot #pd-plan-note { grid-column: 2; padding-left: 10px; }
+.pd-action.btn-main { flex: 1; min-height: 44px; font-weight: 700; }
+.pd-action.btn-sec { margin-top: 0; }
+
+/* Account */
+.pd-account .account-label {
+    display: block;
+    margin: 10px 0 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+.pd-account .account-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.pd-account .account-label + .account-row { margin-top: 0; }
+.pd-account .account-row .btn-sec { margin-top: 0; }
+.pd-account .account-input {
+    flex: 1 1 200px;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control);
+    background: var(--input-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.9rem;
+}
+.pd-account .account-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+.pd-account .account-status[data-state="error"] { color: var(--danger); font-weight: 600; }
+.pd-account[hidden] { display: none; }
+
+@media (max-width: 560px) {
+    .pd-windows { grid-template-columns: 1fr; gap: 16px; }
+    .pd-plan-foot { grid-template-columns: 1fr; }
+    .pd-plan-action, .pd-plan-foot #pd-plan-note { grid-column: 1; padding-left: 0; }
+}
+
+} /* end @layer components (plan and usage) */

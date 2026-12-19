@@ -14,6 +14,11 @@
       "scope": "#access-panel-overlay"
     },
     {
+      "name": "plan and usage",
+      "setup": "localStorage.setItem('mathsSuiteUsageV1', JSON.stringify({})); window.openPlanDialog()",
+      "scope": "#plan-dialog"
+    },
+    {
       "name": "paper: Easy",
       "setup": "['psShowTopic','psShowOutcomesHeader','psShowOutcomeChips','keyShowWorked','psShowDiagrams'].forEach(id => { const c = document.getElementById(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } }); window.showPage(1); window.resetZoom();",
       "scope": ".viewport",

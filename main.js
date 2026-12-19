@@ -30,10 +30,12 @@ import { setupSortableList } from './ui/pageOrder.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
-import { hasFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, featureComparison, requestedExportCopies } from './payments/access.js';
-import { copyLimitMessage, copyStatusText, allowanceSummary } from './payments/copies.js';
+import { hasFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies } from './payments/access.js';
+import { copyLimitMessage } from './payments/copies.js';
+import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from './payments/usage.js';
+import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
 import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, signedInEmail, signInAvailable } from './payments/signin.js';
-import { proPlanOptions, isPlanConfigured } from './payments/plans.js';
+import { isPlanConfigured } from './payments/plans.js';
 import { applyEntitlements, bindLockedClicks } from './ui/entitlementsUI.js';
 import { pruneExpiredSession } from './payments/session.js';
 import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, reserveCopies, releaseCopies, getCopyStatus } from './payments/stripe.js';
@@ -439,13 +441,10 @@ function renderTierUI() {
         setPagesPerDifficulty(1);
     }
 
-    // Plan card: Pro features and purchase options for free users, the plan and
-    // billing link for Pro users; hidden in admin mode.
-    renderPlanStrip(getCurrentTier(), adminOn);
+    // Plan pill, usage meter and the Plan and usage dialog (ui/planDashboard.js).
+    // The account card lives in that dialog.
     renderAccountPanel(adminOn);
-
-    // Copies left under the copies input (or the plan's allowance when the worker is not reachable).
-    renderCopyStatus();
+    refreshUsage();
 
 
     renderExportPreview();
@@ -493,82 +492,38 @@ function openAccessPanelUI() {
     openAccessPanel(() => renderTierUI());
 }
 
-/** Build a plan-card button with its label and click handler. */
-function _planButton(label, className, onClick) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = className;
-    btn.textContent = label;
-    if (onClick) btn.addEventListener('click', () => onClick(btn));
-    return btn;
+// ---- Copy usage: plan pill, sidebar meter, Plan and usage dialog ----------
+// The worker's count (GET /api/copies) once the payment server is deployed;
+// otherwise the tally this browser keeps (payments/usage.js). The meter also
+// draws the copies the next export would use, from the Unique Copies input.
+let _usageStatus = null;
+
+function _localUsage() {
+    try { return readLocalUsage(localStorage.getItem(LOCAL_USAGE_KEY)); } catch { return null; }
 }
 
-/**
- * Fill the plan card (#upsell-strip). Free users get the Pro feature list and
- * one purchase button per plan; a plan that cannot be bought yet is shown as
- * "coming soon". Pro users get their plan and a billing-portal button.
- * Admins see no plan card. Text comes from config and is set with textContent.
- * @param {string}  tier
- * @param {boolean} adminOn
- */
-// The line under the copies input: copies left this week and month when the worker
-// answers, otherwise the plan's allowance from the config. Hidden in admin mode.
-async function renderCopyStatus() {
-    const el = document.getElementById('bulk-tier-note');
-    if (!el) return;
+function _pendingCopies() {
+    return requestedExportCopies(document.getElementById('bulkCount')?.value);
+}
+
+/** Redraw the pill, meter and dialog from the last known usage (no network). */
+function drawUsage() {
     const tier = getCurrentTier();
-    if (tier === TIER.ADMIN) { el.style.display = 'none'; return; }
-    el.textContent = copyStatusText({ tier, status: await getCopyStatus() });
-    el.style.display = '';
+    renderPlanUI(tier, usageView({ tier, status: _usageStatus, local: _localUsage(), pending: _pendingCopies() }));
 }
 
-function renderPlanStrip(tier, adminOn) {
-    const strip = document.getElementById('upsell-strip');
-    if (!strip) return;
-    if (adminOn) { strip.style.display = 'none'; return; }
-    strip.style.display = '';
+/** Ask the worker for this week's and month's usage, then redraw. */
+async function refreshUsage() {
+    drawUsage();
+    _usageStatus = await getCopyStatus();
+    drawUsage();
+}
 
-    const titleEl   = document.getElementById('upsell-title');
-    const bodyEl    = document.getElementById('upsell-body');
-    const listEl    = document.getElementById('upsell-list');
-    const actionsEl = document.getElementById('upsell-actions');
-    if (!titleEl || !bodyEl || !listEl || !actionsEl) return;
-
-    const isPro = tier === TIER.PRO;
-    titleEl.textContent = isPro ? 'Your Pro plan' : 'Upgrade to Pro';
-    bodyEl.textContent  = isPro
-        ? `Thanks for subscribing. Your plan allows ${allowanceSummary(TIER.PRO)}. Change your plan, payment method or cancel in the billing portal.`
-        : 'Pro adds the features below. Free keeps every worksheet and answer key.';
-
-    listEl.replaceChildren();
-    actionsEl.replaceChildren();
-    if (!isPro) {
-        const copies = document.createElement('li');
-        copies.textContent = `${allowanceSummary(TIER.PRO)}. Free allows ${allowanceSummary(TIER.FREE)}.`;
-        listEl.append(copies);
-    }
-    if (isPro) {
-        actionsEl.append(_planButton('Manage billing', 'upsell-btn upsell-btn--secondary', _handleManageBilling));
-        return;
-    }
-    for (const row of featureComparison()) {
-        if (row.minTier === TIER.FREE) continue;
-        const li = document.createElement('li');
-        li.textContent = row.label;
-        listEl.append(li);
-    }
-    for (const opt of proPlanOptions()) {
-        const price = `${opt.priceLabel} ${opt.period}`;
-        if (opt.configured) {
-            actionsEl.append(_planButton(`Subscribe ${price}`, 'upsell-btn',
-                btn => _handleUpgradeClick(btn, opt.interval)));
-        } else {
-            const btn = _planButton(`${price} (coming soon)`, 'upsell-btn', null);
-            btn.disabled = true;
-            btn.title = 'Pro is not available yet.';
-            actionsEl.append(btn);
-        }
-    }
+/** Count an export in this browser's tally (used while the worker is not answering). */
+function _recordExportLocally(copies, worked) {
+    try {
+        localStorage.setItem(LOCAL_USAGE_KEY, recordLocalExport(localStorage.getItem(LOCAL_USAGE_KEY), { copies, worked }));
+    } catch { /* storage full or blocked: the meter just shows less */ }
 }
 
 /**
@@ -579,8 +534,8 @@ function renderPlanStrip(tier, adminOn) {
 function renderAccountPanel(adminOn) {
     const panel = document.getElementById('account-panel');
     if (!panel) return;
-    if (adminOn) { panel.style.display = 'none'; return; }
-    panel.style.display = '';
+    panel.hidden = adminOn;
+    if (adminOn) return;
 
     const email = signedInEmail();
     const ready = signInAvailable();
@@ -735,6 +690,8 @@ function renderExportPreview() {
     syncSettingsFromDOM();
     _applyPageHeads(state.settings);
     _syncBlankWorkUI(!!state.settings.opts?.blank);
+    // The meter shows what this export (Unique Copies) will use.
+    drawUsage();
     const panel = document.getElementById('export-preview-panel');
     const body  = document.getElementById('export-preview-body');
     if (!panel || !body) return;
@@ -2116,6 +2073,8 @@ window._puzzleApp = {
         const worked = state.settings.opts?.worked ? copies : 0;
         const r = await reserveCopies(copies, { worked });
         if (r.status === 'limit') {
+            // The refusal carries this week's and month's counts: show them on the meter.
+            if (r.body?.used) { _usageStatus = r.body; drawUsage(); }
             showToast(copyLimitMessage(r.body), 'warning');
             return false;
         }
@@ -2124,7 +2083,9 @@ window._puzzleApp = {
         if (_pendingTopicChange) generateAll();
         const done = await exportPDF(...args);
         if (!done) await releaseCopies(r.token, 0);
-        renderCopyStatus();
+        // No worker answered, so nothing counted the export: count it in this browser.
+        if (done && r.status === 'unchecked' && getCurrentTier() !== TIER.ADMIN) _recordExportLocally(copies, worked);
+        refreshUsage();
         return done;
     },
     closeSidebarOnNarrow,
@@ -2138,6 +2099,9 @@ window._puzzleApp = {
     updateUI,
     renderTierUI,
     renderExportPreview,
+    openPlanDialog,
+    closePlanDialog,
+    setPlanInterval,
     updateBlankPagePreview,
     updateGlobalFontScale,
     updateTitleScale,
@@ -2268,6 +2232,8 @@ window.addEventListener('load', async () => {
         renderTopicTogglesByStrand();
         pushHistory();
         bindLockedClicks();
+        setPlanHandlers({ upgrade: _handleUpgradeClick, manageBilling: _handleManageBilling });
+        bindPlanDialog();
         renderTierUI();
 
         _step('Generating questions…', 65);
