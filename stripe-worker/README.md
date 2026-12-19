@@ -128,6 +128,32 @@ Other events return 200 (Stripe convention) and are ignored.
 
 ---
 
+## Deploy from GitHub (no terminal)
+
+`.github/workflows/deploy-worker.yml` deploys this worker whenever it or
+`payments/config.js` changes on `main`, and by hand from the Actions tab. It
+passes (and does nothing) until the Cloudflare secrets exist.
+`deploy-ci.sh` creates the KV namespace and `JWT_SECRET` itself, and passes
+`APP_URL` and the Pro price ids (from `payments/config.js`) as vars.
+
+1. Create a free Cloudflare account and open **Workers & Pages** once, so the
+   account gets its `workers.dev` address.
+2. Cloudflare → My Profile → API Tokens → Create Token → template
+   **Edit Cloudflare Workers**. Copy the token.
+3. GitHub → this repo → Settings → Secrets and variables → Actions → New
+   repository secret, for each of:
+   - `CLOUDFLARE_API_TOKEN` — the token from step 2
+   - `CLOUDFLARE_ACCOUNT_ID` — Workers & Pages → Account ID
+   - `STRIPE_SECRET_KEY` — Stripe → Developers → API keys → Secret key
+   - `STRIPE_WEBHOOK_SECRET` — later, once the webhook endpoint exists
+   Optional variable `APP_URL` if the app isn't at
+   `https://<owner>.github.io/<repo>`.
+4. Actions → **Deploy payment server** → Run workflow. The run's summary shows
+   the worker address; put it in `payments/config.js → STRIPE_CONFIG.workerUrl`
+   and register the webhook (below) at `<worker address>/api/webhooks`.
+
+The manual steps below do the same from a terminal.
+
 ## Cloudflare setup
 
 1. **Create a KV namespace**
