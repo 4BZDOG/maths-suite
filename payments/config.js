@@ -159,11 +159,14 @@ export const STRIPE_CONFIG = Object.freeze({
     // e.g. 'https://maths-suite-payments.YOUR-SUBDOMAIN.workers.dev'
     workerUrl: '',
 
-    // REPLACE: Stripe Price IDs from your dashboard (Stripe Dashboard → Products).
-    // Use AUD prices that match PRICING above.
+    // Stripe Price IDs (not secret). These are the TEST-MODE prices of the
+    // "Maths Suite Pro" product (A$8 a month, A$49 a year, AUD), lookup keys
+    // maths_suite_pro_monthly / maths_suite_pro_yearly. The worker's
+    // PRICE_PRO_MONTHLY / PRICE_PRO_YEARLY secrets must hold the same ids.
+    // Going live needs the live-mode ids here and in the worker.
     prices: {
-        proMonthly: '', // e.g. 'price_1ABC...'
-        proYearly:  '', // e.g. 'price_1XYZ...'
+        proMonthly: 'price_1UoKElFpZDq83bkBhKK6PdgS',
+        proYearly:  'price_1UoKEmFpZDq83bkBK7aHok5z',
     },
 });
 
