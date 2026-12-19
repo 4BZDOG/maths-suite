@@ -494,7 +494,8 @@ function _workedRows(doc, item, width, pt, pdfFont, maxRows) {
     if (!item.worked) return [];
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(pt);
-    const segs = workedSegments(item.worked).map(sg => ({ ...sg, text: latexToText(sg.text, { draw: true }) }));
+    const segs = workedSegments(item.worked).map(sg => ({ ...sg, text: latexToText(sg.text, { draw: true }),
+        join: sg.join == null ? undefined : latexToText(sg.join, { draw: true }) }));
     return packWorkedRows(segs, width, t => measureSup(doc, t, pt), (t, w) => wrapMathsLines(doc, t, w), { maxRows });
 }
 
@@ -523,11 +524,16 @@ function _workedLayout(ctx, m, item, workingCount) {
             return { pitch, baselines: Array.from({ length: rows }, (_, k) => lastBase - (rows - 1 - k) * pitch) };
         };
         let chosen = null;
-        for (const base of [WORKED_PT, WORKED_PT_SMALL, WORKED_PT_TINY]) {
-            const pt = base * pScale;
-            const rows = _workedRows(doc, item, inkW, pt, pdfFont, workingCount);
-            const p = plan(rows.length, workingCount, pt);
-            if (p) { chosen = { rows, pt, n: workingCount, ...p }; break; }
+        // Working goes down the page, one step a line: first try every step on its own
+        // row (closed up, smaller ink), and only then pack steps side by side.
+        for (const maxRows of [Infinity, workingCount]) {
+            for (const base of [WORKED_PT, WORKED_PT_SMALL, WORKED_PT_TINY]) {
+                const pt = base * pScale;
+                const rows = _workedRows(doc, item, inkW, pt, pdfFont, maxRows);
+                const p = plan(rows.length, workingCount, pt);
+                if (p) { chosen = { rows, pt, n: workingCount, ...p }; break; }
+            }
+            if (chosen) break;
         }
         if (!chosen) {
             // More working than the area holds even closed up: add rules until it fits.

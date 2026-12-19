@@ -20,14 +20,34 @@ const texts = (segs) => segs.map(s => s.text);
 
 test('worked segments: ", so" is a soft break and keeps its word', () => {
     const segs = workedSegments('$2n = 10 - 4 = 6$, so $n = 3$');
-    assert.deepEqual(texts(segs), ['$2n = 10 - 4 = 6$', 'so $n = 3$']);
-    assert.deepEqual(segs.map(s => s.hard), [true, false]);
+    assert.deepEqual(texts(segs), ['$2n = 10 - 4$', '$2n = 6$', 'so $n = 3$']);
+    assert.deepEqual(segs.map(s => s.hard), [true, false, false]);
+});
+
+test('worked segments: a chain is written down the page, one "=" a line', () => {
+    // A pronumeral on the left is written again; plain arithmetic gets a leading "=".
+    assert.deepEqual(texts(workedSegments('$x + 6 = 39 \\div 3 = 13$')), ['$x + 6 = 39 \\div 3$', '$x + 6 = 13$']);
+    assert.deepEqual(texts(workedSegments('$3 \\times 6 - 9 = 18 - 9 = 9$')), ['$3 \\times 6 - 9 = 18 - 9$', '$= 9$']);
+    assert.deepEqual(texts(workedSegments('$A = \\pi r^2 \\approx 28.27$ cm²')), ['$A = \\pi r^2$', '$A \\approx 28.27$ cm²']);
+    // Statements in one span, and side-by-side statements, each get a line.
+    assert.deepEqual(texts(workedSegments('$Q_1 = 15, Q_3 = 35$')), ['$Q_1 = 15,$', '$Q_3 = 35$']);
+    assert.deepEqual(texts(workedSegments('$\\sin\\theta = 0.8 \\Rightarrow \\theta = 53.1°$')), ['$\\sin\\theta = 0.8$', '$\\theta = 53.1°$']);
+    assert.deepEqual(texts(workedSegments('$4t + 24 = 2t + 34$, $2t = 10$')), ['$4t + 24 = 2t + 34$,', '$2t = 10$']);
+    // A list stays on its line; brackets and fractions are never cut.
+    assert.deepEqual(texts(workedSegments('$-20$, $(-1)^2 = 1$, $3$')), ['$-20$, $(-1)^2 = 1$, $3$']);
+    assert.equal(workedSegments('$\\frac{a = b}{c} = 2$').length, 1);
+});
+
+test('worked segments: a step joins back as it was written', () => {
+    const segs = workedSegments('$x + 6 = 39 \\div 3 = 13$');
+    assert.equal(segs[1].join, '$= 13$');
+    assert.deepEqual(workedRowsForLines(segs, 1), ['$x + 6 = 39 \\div 3$ $= 13$']);
 });
 
 test('worked segments: sentences start new lines and lose the full stop after maths', () => {
     const segs = workedSegments('$7x + 15 = 113$. $7x = 113 - 15 = 98$. $x = 98 \\div 7 = 14$');
-    assert.deepEqual(texts(segs), ['$7x + 15 = 113$', '$7x = 113 - 15 = 98$', '$x = 98 \\div 7 = 14$']);
-    assert.ok(segs.every(s => s.hard));
+    assert.deepEqual(texts(segs), ['$7x + 15 = 113$', '$7x = 113 - 15$', '$7x = 98$', '$x = 98 \\div 7$', '$x = 14$']);
+    assert.deepEqual(segs.map(s => s.hard), [true, true, false, true, false]);
 });
 
 test('worked segments: a label ends at its colon', () => {
@@ -137,8 +157,9 @@ test('PDF: the free plan gets the worked copy', () => {
 
 test('preview rows: one step per line, soft steps join when lines run short', () => {
     const segs = workedSegments('$2n = 10 - 4 = 6$, so $n = 3$');
-    assert.deepEqual(workedRowsForLines(segs, 2), ['$2n = 10 - 4 = 6$', 'so $n = 3$']);
-    assert.deepEqual(workedRowsForLines(segs, 1), ['$2n = 10 - 4 = 6$ so $n = 3$']);
+    assert.deepEqual(workedRowsForLines(segs, 3), ['$2n = 10 - 4$', '$2n = 6$', 'so $n = 3$']);
+    assert.deepEqual(workedRowsForLines(segs, 2), ['$2n = 10 - 4$', '$2n = 6$ so $n = 3$']);
+    assert.deepEqual(workedRowsForLines(segs, 1), ['$2n = 10 - 4$ $= 6$ so $n = 3$']);
     const hard = workedSegments('$a = 1$. $b = 2$. $c = 3$');
     assert.equal(workedRowsForLines(hard, 1).length, 3, 'hard steps stay apart; the caller closes them up');
 });

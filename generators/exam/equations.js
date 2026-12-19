@@ -145,7 +145,12 @@ function _genFractionsTwoSided(rng, diff) {
         const K = A * p1 - B * p2, R = L * V - A * b1 + B * b2;
         const inner1 = polyTex([{ c: p1, v }, { c: b1, v: '' }]);
         const inner2 = polyTex([{ c: p2, v }, { c: b2, v: '' }]);
-        const middle = K === 1 ? `so $${v} = ${x0}$` : `so $${numTex(K, v)} = ${R}$ and $${v} = ${x0}$`;
+        // Expand, collect, then solve: each a line down the page on the worked copy.
+        const expanded = polyTex([{ c: A * p1, v }, { c: A * b1, v: '' }, { c: -B * p2, v }, { c: -B * b2, v: '' }]);
+        const k0 = A * b1 - B * b2;
+        const collected = k0 === 0 ? '' : `, so $${polyTex([{ c: K, v }, { c: k0, v: '' }])} = ${L * V}$`;
+        const solve = K === 1 ? `, so $${v} = ${x0}$` : `, so $${numTex(K, v)} = ${R}$ and $${v} = ${x0}$`;
+        const middle = `then expand: $${expanded} = ${L * V}$${collected}${solve}`;
         return { clue: `${rc(rng, verbs)}\n$\\frac{${inner1}}{${d1}} - \\frac{${inner2}}{${d2}} = ${V}$`,
             answer: String(x0), answerDisplay: `$${v} = ${x0}$`,
             worked: `Multiply by $${L}$: $${A === 1 ? '' : A}(${inner1}) - ${B === 1 ? '' : B}(${inner2}) = ${L * V}$, ${middle}` };

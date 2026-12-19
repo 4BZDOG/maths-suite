@@ -6,7 +6,7 @@
 // =============================================================
 
 import { eqChain, fixedHU, gcd, polyStr, rc, ri } from '../../genUtils.js';
-import { ALGEBRA_VARS, SUBST_PAIRS, _linEqStr, _solveVerbsFor } from '../../shared/algebra.js';
+import { ALGEBRA_VARS, SUBST_PAIRS, _linEqStr, _solveVerbsFor, bothSidesWorked } from '../../shared/algebra.js';
 import { _nearTie } from '../../shared/number.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
@@ -682,7 +682,7 @@ function _genEquationsSimultaneousOnce(rng, diff) {
     const a = rc(rng, [2, 3, 4]), c = rc(rng, [2, 3]), b = rc(rng, [1, 2, 3]), d = rc(rng, [1, 2, 3]);
     const P = a * x + b * y, Q = c * x - d * y;
     return { clue: `Solve:\n$${a}x + ${b}y = ${P}$\n$${c}x - ${d}y = ${Q}$`, ...sol(x, y),
-        worked: `Multiply the first equation by ${c} and the second by ${a}: $${a * c}x + ${b * c}y = ${P * c}$ and $${a * c}x - ${a * d}y = ${Q * a}$; subtract, so $x = ${x}$ and $y = ${y}$` };
+        worked: `Multiply the first equation by ${c} and the second by ${a}: $${a * c}x + ${b * c}y = ${P * c}$ and $${a * c}x - ${a * d}y = ${Q * a}$, then subtract: $${b * c + a * d}y = ${P * c - Q * a}$, so $y = ${y}$, then substitute into the first: $${a}x + ${b}(${y}) = ${P}$, so $${a}x = ${a * x}$ and $x = ${x}$` };
 }
 
 // ---- Stage 5 Path: change of subject (MA5-EQU-P-02) ----------------------
@@ -967,7 +967,7 @@ export function genEquations(rng, diff, allowedOps) {
                 `A dance studio charges $\\$${bH}$ to join and $\\$${aH}$ per lesson. A second studio charges $\\$${dH}$ to join and $\\$${cH}$ per lesson. After how many lessons do both studios cost the same?`,
             ]);
             return { clue: phH, answer: String(nH), answerDisplay: `$${nH}$`,
-                worked: `Equal costs: $${aH}n + ${bH} = ${cH}n + ${dH}$, so ${aH - cH === 1 ? '' : `$${aH - cH}n = ${dH - bH}$, so `}$n = ${nH}$` };
+                worked: `Equal costs: $${aH}n + ${bH} = ${cH}n + ${dH}$, then ${bothSidesWorked('n', aH, bH, cH, dH)}` };
         }
         const ans = ri(rng, 1, diff === 'Easy' ? 8 : 12);
         const a = ri(rng, 3, 9);
@@ -977,7 +977,7 @@ export function genEquations(rng, diff, allowedOps) {
         if (d === 0) return null; // avoid a "+ 0" RHS constant
         return { clue: `${sv}\n$${a}${v} + ${b} = ${c}${v} ${pm(d)}$`, answer: String(ans),
             answerDisplay: `$${v} = ${ans}$`,
-            worked: `$${a - c}${v} = ${d} - ${b} = ${d - b}$${a - c === 1 ? '' : `, so $${v} = ${d - b} \\div ${a - c} = ${ans}$`}` };
+            worked: bothSidesWorked(v, a, b, c, d) };
     }
 
     // -------- brackets:  a(x + b) = c  (Hard adds both sides) --------
@@ -1002,7 +1002,7 @@ export function genEquations(rng, diff, allowedOps) {
         const d = (a - c) * ans + a * b;
         return { clue: `${sv}\n$${a}(${v} + ${b}) = ${c}${v} + ${d}$`, answer: String(ans),
             answerDisplay: `$${v} = ${ans}$`,
-            worked: `$${a}${v} + ${a * b} = ${c}${v} + ${d}$, $${a - c}${v} = ${d - a * b}$, so $${v} = ${ans}$` };
+            worked: `Expand: $${a}${v} + ${a * b} = ${c}${v} + ${d}$, then ${bothSidesWorked(v, a, a * b, c, d)}` };
     }
 
     // -------- equations with substitution: sub known values into a
