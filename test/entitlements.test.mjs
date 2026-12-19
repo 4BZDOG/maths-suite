@@ -48,9 +48,9 @@ test('minimum tiers are real tiers, and admin is never a minimum', () => {
     }
 });
 
-test('tier sets match the product as it stands: Free has three features, Pro and Admin have all', () => {
+test('tier sets match the product as it stands: Free has four features, Pro and Admin have all', () => {
     assert.deepEqual([...TIER_FEATURES[TIER.FREE]].sort(),
-        [FEATURE.ALL_TOPICS, FEATURE.EXPORT_CONFIG, FEATURE.IMPORT_CSV].sort());
+        [FEATURE.ALL_TOPICS, FEATURE.EXPORT_CONFIG, FEATURE.IMPORT_CSV, FEATURE.BULK_EXPORT].sort());
     assert.deepEqual([...TIER_FEATURES[TIER.PRO]].sort(), [...ALL_FEATURES].sort());
     assert.deepEqual([...TIER_FEATURES[TIER.ADMIN]].sort(), [...ALL_FEATURES].sort());
 });
@@ -72,7 +72,7 @@ test('hasFeature: a Free session has only Free features', () => {
     setTier(TIER.FREE);
     assert.equal(hasFeature(FEATURE.ALL_TOPICS), true);
     assert.equal(hasFeature(FEATURE.EXPORT_CONFIG), true);
-    assert.equal(hasFeature(FEATURE.BULK_EXPORT), false);
+    assert.equal(hasFeature(FEATURE.BULK_EXPORT), true, 'bulk export is free while testing');
     assert.equal(hasFeature(FEATURE.TWO_PAGE_MODE), false);
 });
 
@@ -85,14 +85,14 @@ test('hasFeature: a Pro session has every feature, and an admin session too', ()
 
 test('hasFeature: a per-session override still wins over the tier', () => {
     setTier(TIER.FREE);
-    setFeatureOverrides({ [FEATURE.BULK_EXPORT]: true });
-    assert.equal(hasFeature(FEATURE.BULK_EXPORT), true);
+    setFeatureOverrides({ [FEATURE.TWO_PAGE_MODE]: true });
+    assert.equal(hasFeature(FEATURE.TWO_PAGE_MODE), true);
     setFeatureOverrides({ [FEATURE.ALL_TOPICS]: false });
     assert.equal(hasFeature(FEATURE.ALL_TOPICS), false);
 });
 
 test('featureMinTier and paidFeatureKeys read the same map', () => {
-    assert.equal(featureMinTier(FEATURE.BULK_EXPORT), TIER.PRO);
+    assert.equal(featureMinTier(FEATURE.TWO_PAGE_MODE), TIER.PRO);
     assert.equal(featureMinTier(FEATURE.ALL_TOPICS), TIER.FREE);
     assert.equal(featureMinTier('not_a_feature'), null);
     const paid = paidFeatureKeys();
@@ -105,10 +105,10 @@ test('featureComparison lists every feature once, with its tier and whether this
     const rows = featureComparison();
     assert.equal(rows.length, ALL_FEATURES.length);
     assert.deepEqual(rows.map(r => r.key), ALL_FEATURES, 'rows follow FEATURE order');
-    const bulk = rows.find(r => r.key === FEATURE.BULK_EXPORT);
-    assert.equal(bulk.minTier, TIER.PRO);
-    assert.equal(bulk.included, false);
-    assert.equal(bulk.label, FEATURE_META[FEATURE.BULK_EXPORT].label);
+    const twoPage = rows.find(r => r.key === FEATURE.TWO_PAGE_MODE);
+    assert.equal(twoPage.minTier, TIER.PRO);
+    assert.equal(twoPage.included, false);
+    assert.equal(twoPage.label, FEATURE_META[FEATURE.TWO_PAGE_MODE].label);
     assert.equal(rows.find(r => r.key === FEATURE.ALL_TOPICS).included, true);
 });
 

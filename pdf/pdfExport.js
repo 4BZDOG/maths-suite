@@ -1845,7 +1845,7 @@ export async function exportPDF() {
         const clamped = requestedExportCopies(raw);
         if (clamped < raw) {
             const msg = clamped < ceiling
-                ? `Bulk export limited to ${clamped} on the free plan.`
+                ? `This plan exports ${clamped} ${clamped === 1 ? 'copy' : 'copies'} at a time. Bulk export is on the Pro plan.`
                 : `Bulk export capped at ${FREE_LIMITS.BULK_EXPORT_MAX} copies.`;
             showToast(msg, 'warning');
         }

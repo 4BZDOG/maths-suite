@@ -152,11 +152,12 @@ export function requireFeature(featureKey, showToastFn, customMsg) {
 }
 
 /**
- * Returns the effective bulk export limit for the current tier.
- * Pro users get unlimited (returns Infinity); free users get FREE_LIMITS.BULK_EXPORT_MAX.
+ * The most copies one export may hold for this session: FREE_LIMITS.BULK_EXPORT_MAX
+ * with the bulk export feature, FREE_LIMITS.WITHOUT_BULK without it. Whether a plan
+ * has bulk export is set in FEATURE_MIN_TIER (payments/config.js).
  */
 export function getBulkExportLimit() {
-    return hasFeature(FEATURE.BULK_EXPORT) ? Infinity : FREE_LIMITS.BULK_EXPORT_MAX;
+    return hasFeature(FEATURE.BULK_EXPORT) ? FREE_LIMITS.BULK_EXPORT_MAX : FREE_LIMITS.WITHOUT_BULK;
 }
 
 /**

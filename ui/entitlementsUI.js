@@ -45,6 +45,8 @@ export function applyEntitlements(root = document) {
         if (isBadge) continue;
 
         if (el.tagName === 'OPTION') { el.disabled = locked; continue; }
+        // A locked number or text field keeps its value but cannot be typed in.
+        if (el.tagName === 'INPUT') el.readOnly = locked;
 
         // Keep the tooltip the markup gave, and restore it when the feature unlocks.
         if (!('origTitle' in el.dataset)) el.dataset.origTitle = el.getAttribute('title') ?? '';

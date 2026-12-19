@@ -57,11 +57,12 @@ const FEATURE_PHRASE = {
     remove_watermark: 'no watermark',
     custom_font:      'your choice of font',
     two_page_mode:    'two pages per difficulty',
+    bulk_export:      'many copies in one export',
 };
 // Paid features left out of the plan table and the offer: AI generation is not
-// built yet, and bulk export is not limited on Free today (a free export can hold
-// as many copies as the allowance has left), so listing it would not be true.
-const NOT_LISTED = new Set(['ai_generation', 'bulk_export']);
+// built yet. Every other feature follows FEATURE_MIN_TIER: one on Free is not listed
+// as a Pro extra, and moving it to Pro lists it here and in the offer.
+const NOT_LISTED = new Set(['ai_generation']);
 
 /** The paid features worth naming to a Free user, in config order. */
 export function proFeatures() {

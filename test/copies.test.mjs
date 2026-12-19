@@ -86,6 +86,15 @@ test('requestedExportCopies: at least 1, at most the per-export cap, for every t
     assert.equal(requestedExportCopies(999), FREE_LIMITS.BULK_EXPORT_MAX);
 });
 
+test('without bulk export a session exports one copy at a time (what moving it to Pro does)', () => {
+    // Bulk export is free while testing; a session without the feature stands in
+    // for Free once FEATURE_MIN_TIER moves it to Pro.
+    store.set(SESSION_KEY, JSON.stringify({ tier: TIER.FREE, featureOverrides: { bulk_export: false } }));
+    assert.equal(requestedExportCopies(12), FREE_LIMITS.WITHOUT_BULK);
+    store.set(SESSION_KEY, JSON.stringify({ tier: TIER.FREE, featureOverrides: { bulk_export: true } }));
+    assert.equal(requestedExportCopies(12), 12);
+});
+
 test('allowanceSummary: each plan in words, admin uncapped', () => {
     assert.equal(allowanceSummary(TIER.PRO), '60 copies a week and 200 a month');
     assert.equal(allowanceSummary(TIER.FREE), '5 copies a week and 10 a month');

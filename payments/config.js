@@ -60,7 +60,11 @@ export const FEATURE_MIN_TIER = Object.freeze({
     [FEATURE.ALL_TOPICS]:        TIER.FREE,
     [FEATURE.EXPORT_CONFIG]:     TIER.FREE,
     [FEATURE.IMPORT_CSV]:        TIER.FREE,
-    [FEATURE.BULK_EXPORT]:       TIER.PRO,
+    // Bulk export is free while the suite is in testing (David, 20 Dec 2026).
+    // Change TIER.FREE to TIER.PRO to make it paid: Free then exports one copy at a
+    // time (FREE_LIMITS.WITHOUT_BULK), the copies box greys out with a PRO pill, and
+    // Plan and usage lists it under Pro. Nothing else needs to change.
+    [FEATURE.BULK_EXPORT]:       TIER.FREE,
     [FEATURE.REMOVE_WATERMARK]:  TIER.PRO,
     [FEATURE.AI_GENERATION]:     TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
@@ -122,6 +126,8 @@ export const WORKED_ALLOWANCE = Object.freeze({
 // is already a long generation; raising this requires testing PDF memory first.
 export const FREE_LIMITS = Object.freeze({
     BULK_EXPORT_MAX: 50,
+    // Copies one export may hold without the bulk export feature.
+    WITHOUT_BULK: 1,
 });
 
 // ---- Pro pricing (display, AUD) ------------------------------
