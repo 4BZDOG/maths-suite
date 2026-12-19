@@ -861,3 +861,30 @@ test('webhooks: an event for a customer with no known user changes no user', asy
     await postEvent(env, 'customer.subscription.updated', { id: 'sub_x', customer: 'cus_x', status: 'active', metadata: {} });
     assert.equal([...env.SUBSCRIPTIONS.m.keys()].filter(k => k.startsWith('user:')).length, 0);
 });
+
+// ---- Checkout: one subscription per user ---------------------
+// Bug this guards: a Pro user who pressed Upgrade again (say, to switch to
+// yearly) got a second checkout and a second subscription, so a double charge.
+
+test('checkout: a user with an active Pro subscription gets 409, not a second checkout', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    env.SUBSCRIPTIONS.m.set(`user:${id.userId}`, JSON.stringify({ customerId: 'cus_p', tier: 'pro' }));
+    env.SUBSCRIPTIONS.m.set('customer:cus_p', JSON.stringify({ userId: id.userId, tier: 'pro', status: 'active', customerId: 'cus_p' }));
+    const body = { priceId: 'price_y', successUrl: `${APP}/ok`, cancelUrl: `${APP}/no` };
+    const r = await call(env, 'POST', '/api/checkout', { token: id.token, body });
+    assert.equal(r.status, 409);
+    assert.equal((await r.json()).code, 'already_subscribed');
+    assert.equal(stripeCalls.length, 0, 'no checkout session was created');
+});
+
+test('checkout: a user whose subscription ended can subscribe again, on the same customer', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    env.SUBSCRIPTIONS.m.set(`user:${id.userId}`, JSON.stringify({ customerId: 'cus_e', tier: 'free' }));
+    env.SUBSCRIPTIONS.m.set('customer:cus_e', JSON.stringify({ userId: id.userId, tier: 'free', status: 'canceled', customerId: 'cus_e' }));
+    const body = { priceId: 'price_m', successUrl: `${APP}/ok`, cancelUrl: `${APP}/no` };
+    const r = await call(env, 'POST', '/api/checkout', { token: id.token, body });
+    assert.equal(r.status, 200);
+    assert.equal(new URLSearchParams(stripeCalls[0].body).get('customer'), 'cus_e');
+});
