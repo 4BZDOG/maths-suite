@@ -583,10 +583,13 @@
                                 type="checkbox" id="showExportId" checked onchange="saveState()"><span
                                 class="slider-switch"></span></label></div>
                     <hr class="form-divider">
+                    <!-- Greys out with a PRO pill only while bulk export is a paid feature
+                         (FEATURE_MIN_TIER in payments/config.js); free for now. -->
                     <div class="bulk-export-row">
                         <input type="number" id="bulkCount" aria-label="Unique copies" value="1" min="1" max="50"
-                            class="input-large-center" oninput="saveState(); renderExportPreview()">
+                            class="input-large-center" data-feature="bulk_export" oninput="saveState(); renderExportPreview()">
                         <span class="text-bold-small"><i class="fas fa-copy" style="margin-right:5px; opacity:.7;"></i>Unique Copies (Bulk)</span>
+                        <span class="pro-badge" data-feature="bulk_export" data-pro-badge style="display:none;" title="Bulk export is on the Pro plan">PRO</span>
                     </div>
                 </div>
 
