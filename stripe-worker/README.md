@@ -48,9 +48,14 @@ redirects. The server is the only thing that holds Stripe secrets.
 
 ### Webhook events handled
 
-- `customer.subscription.updated` — sync tier on plan change
+- `checkout.session.completed` — give Pro to the user who started checkout,
+  even if they close the tab before `/api/verify` runs
+- `customer.subscription.created` / `customer.subscription.updated` — sync tier
 - `customer.subscription.deleted` — downgrade to free
 - `invoice.payment_succeeded` — re-sync after renewal
+
+Register the endpoint with API version `2025-04-30.basil` (the same as
+`STRIPE_API_VERSION`), so event payloads have the shapes the worker reads.
 
 Other events return 200 (Stripe convention) and are ignored.
 
@@ -111,6 +116,8 @@ Other events return 200 (Stripe convention) and are ignored.
    below), create a webhook in Stripe Dashboard → Developers → Webhooks
    pointing to `https://<your-worker>.workers.dev/api/webhooks`. Subscribe
    to:
+   - `checkout.session.completed`
+   - `customer.subscription.created`
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
    - `invoice.payment_succeeded`
@@ -138,7 +145,7 @@ Other events return 200 (Stripe convention) and are ignored.
    ```toml
    [vars]
    APP_URL            = "https://your-site.example.com"   # no trailing slash
-   STRIPE_API_VERSION = "2025-04-30"
+   STRIPE_API_VERSION = "2025-04-30.basil"
    ```
 
    `APP_URL` is used for CORS and validating return URLs.

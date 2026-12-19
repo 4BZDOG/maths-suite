@@ -19,7 +19,9 @@
 #
 # 5. Register a webhook endpoint in your Stripe Dashboard pointing to:
 #      https://<worker-url>/api/webhooks
-#    Events to listen for:
+#    with API version 2025-04-30.basil. Events to listen for:
+#      checkout.session.completed
+#      customer.subscription.created
 #      customer.subscription.updated
 #      customer.subscription.deleted
 #      invoice.payment_succeeded
@@ -47,7 +49,7 @@ id      = ""   # REPLACE: KV namespace ID
 APP_URL = ""   # REPLACE
 
 # Stripe API version to pin. Check https://stripe.com/docs/api/versioning for latest.
-STRIPE_API_VERSION = "2025-04-30"
+STRIPE_API_VERSION = "2025-04-30.basil"
 
 # Email sign-in. APP_URL is the app's folder URL (no trailing slash). The sign-in
 # link opens APP_URL/puzzle-suite.html. AUTH_FROM_EMAIL must be an address on a

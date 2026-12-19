@@ -25,7 +25,9 @@
 //                          (copy allowances per tier live in payments/config.js, COPY_ALLOWANCE)
 //   IDENTITY_PER_IP_DAILY  — max anonymous identities issued per IP per day (default 30)
 //   APP_URL                — https://your-pages-site (no slash)   (wrangler.toml [vars])
-//   STRIPE_API_VERSION     — e.g. "2025-04-30"                    (wrangler.toml [vars])
+//   STRIPE_API_VERSION     — e.g. "2025-04-30.basil" (needs the  (wrangler.toml [vars])
+//                            release name; register the webhook
+//                            endpoint with the same version)
 //
 // KV namespace binding: SUBSCRIPTIONS
 //   customer:{customerId}  → { userId, tier, subscriptionId, status, customerId }
@@ -1080,13 +1082,27 @@ async function handleWebhook(request, env) {
     }
 
     switch (event.type) {
+        case 'checkout.session.completed': {
+            // Backstop for /api/verify: a buyer who pays and closes the tab
+            // before the redirect still gets Pro on the id that started checkout.
+            const session = event.data.object;
+            const subId   = _idOf(session.subscription);
+            if (session.mode === 'subscription' && subId) {
+                const sub = await stripeGet(env, `/v1/subscriptions/${subId}`);
+                await _upsertSubscription(env, sub,
+                    session.metadata?.userId || session.client_reference_id || null);
+            }
+            break;
+        }
+
+        case 'customer.subscription.created':
         case 'customer.subscription.updated':
             await _upsertSubscription(env, event.data.object);
             break;
 
         case 'customer.subscription.deleted': {
             const sub        = event.data.object;
-            const customerId = sub.customer;
+            const customerId = _idOf(sub.customer);
             const record     = await kvGet(env.SUBSCRIPTIONS, `customer:${customerId}`);
             if (record) {
                 await Promise.all([
@@ -1103,9 +1119,12 @@ async function handleWebhook(request, env) {
 
         case 'invoice.payment_succeeded': {
             // Renewal — re-sync subscription status from Stripe in case the plan changed.
+            // Basil moved the subscription id to parent.subscription_details;
+            // the old top-level field is read too, for older endpoint versions.
             const invoice = event.data.object;
-            if (invoice.subscription) {
-                const sub = await stripeGet(env, `/v1/subscriptions/${invoice.subscription}`);
+            const subId   = _idOf(invoice.parent?.subscription_details?.subscription ?? invoice.subscription);
+            if (subId) {
+                const sub = await stripeGet(env, `/v1/subscriptions/${subId}`);
                 await _upsertSubscription(env, sub);
             }
             break;
@@ -1128,11 +1147,15 @@ async function handleWebhook(request, env) {
 // ---- Stripe API helpers -------------------------------------
 
 const STRIPE_API     = 'https://api.stripe.com';
+// Stripe version ids carry the release name ("2025-04-30.basil"); a bare date
+// is not a version Stripe knows. The webhook endpoint should be registered with
+// the same version, so event payloads have the shapes this file reads.
+const DEFAULT_STRIPE_API_VERSION = '2025-04-30.basil';
 
 function _stripeHeaders(env, extra = {}) {
     return {
         Authorization:   `Bearer ${env.STRIPE_SECRET_KEY}`,
-        'Stripe-Version': env.STRIPE_API_VERSION || '2025-04-30',
+        'Stripe-Version': env.STRIPE_API_VERSION || DEFAULT_STRIPE_API_VERSION,
         ...extra,
     };
 }
@@ -1319,12 +1342,24 @@ function _isAllowedUrl(url, env) {
     }
 }
 
-async function _upsertSubscription(env, sub) {
-    const customerId = sub.customer;
+// A Stripe field that may be an id or an expanded object.
+function _idOf(v) {
+    return typeof v === 'string' ? v : (v?.id ?? null);
+}
+
+// Sync one subscription into KV. The owner is the user already linked to the
+// customer; failing that, the user id the worker wrote into the checkout
+// (session or subscription metadata), so a webhook that beats /api/verify, or
+// arrives when the buyer never came back, still lands on the right user.
+async function _upsertSubscription(env, sub, fallbackUserId = null) {
+    const customerId = _idOf(sub.customer);
+    if (!customerId) return;
     const tier       = _tierFromSubscription(sub);
     const record     = (await kvGet(env.SUBSCRIPTIONS, `customer:${customerId}`)) ?? {};
-    const updated    = { ...record, tier, subscriptionId: sub.id, status: sub.status, customerId };
-    const owner      = record.userId ? await canonicalUserId(env, record.userId) : null;
+    const linkedId   = record.userId || sub.metadata?.userId || fallbackUserId || null;
+    const owner      = linkedId ? await canonicalUserId(env, linkedId) : null;
+    const updated    = { ...record, tier, subscriptionId: sub.id, status: sub.status, customerId,
+                         ...(owner ? { userId: owner } : {}) };
     await Promise.all([
         kvPut(env.SUBSCRIPTIONS, `customer:${customerId}`, updated),
         owner ? kvPut(env.SUBSCRIPTIONS, `user:${owner}`, { customerId, tier }) : Promise.resolve(),
