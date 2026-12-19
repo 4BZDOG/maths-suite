@@ -103,3 +103,11 @@ test('copyStatusText: falls back to the plan allowance when there is no status',
     assert.equal(copyStatusText({ tier: TIER.FREE, status: null }), 'Your plan allows 5 copies a week and 10 a month.');
     assert.equal(copyStatusText({ tier: TIER.PRO, status: null }), 'Your plan allows 60 copies a week and 200 a month.');
 });
+
+test('copyLimitMessage: a full worked-answers allowance says so and offers exporting without it', () => {
+    const msg = copyLimitMessage({ limit: 'worked', window: 'month', copies: 2, tier: 'free',
+        remaining: { week: 3, month: 5 }, resetsOn: { week: '2026-12-21', month: '2027-01-01' } });
+    assert.match(msg, /worked answers allowance for this month/);
+    assert.match(msg, /Export without worked answers/);
+    assert.match(msg, /Friday 1 January/);
+});

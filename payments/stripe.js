@@ -247,10 +247,12 @@ export async function ensureIdentity({ workerUrl = STRIPE_CONFIG.workerUrl } = {
  * stops a teacher.
  *
  * @param {number} copies  the copies the export will hold
+ * @param {{worked?: number}} [opts]  worked: how many of them carry a worked-answers copy
+ *        (tracked on the account for usage and billing, see WORKED_ALLOWANCE)
  * @returns {Promise<{status:'ok'|'limit'|'unchecked', token:string|null, body:object|null}>}
  *          `token` is the receipt to release if the export does not use its copies.
  */
-export async function reserveCopies(copies) {
+export async function reserveCopies(copies, { worked = 0 } = {}) {
     const unchecked = { status: 'unchecked', token: null, body: null };
     if (!STRIPE_CONFIG.workerUrl) return unchecked;
     if (getSession().tier === TIER.ADMIN) return unchecked;
@@ -260,7 +262,7 @@ export async function reserveCopies(copies) {
         const resp = await fetch(`${STRIPE_CONFIG.workerUrl}/api/copies/reserve`, {
             method:  'POST',
             headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ copies }),
+            body:    JSON.stringify({ copies, worked }),
         });
         if (resp.status === 401) setSession({ token: null, userId: null });  // stale token: re-issue next time
         const body = await resp.json().catch(() => null);

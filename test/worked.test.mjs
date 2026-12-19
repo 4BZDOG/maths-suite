@@ -203,3 +203,42 @@ test('worked steps: no divide-by-1 step, both amounts compared, expansion shown'
     const exp = qs('Algebra', 'expand-simplify', 'Hard');
     assert.ok(exp.some(q => /collect like terms/.test(q.worked)), 'expansion step missing');
 });
+
+// ── Where the worked copy goes ───────────────────────────────────────────────
+
+const placeSc = (workedPlacement, count = 2) => ({ generate: true, seed: 9, count, workedPlacement,
+    opts: { ...STUDENT, key: true, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'key', 'worked'] });
+
+test('PDF placement: after all sets puts every set\'s worked copy after the last set', () => {
+    const each = runExport(placeSc('each'));
+    const end  = runExport(placeSc('end'));
+    assert.equal(end.total, each.total, 'same pages, in another order');
+    const firstWorked = end.pages.findIndex(isWorkedPage);
+    assert.ok(firstWorked > 0);
+    assert.ok(end.pages.slice(firstWorked).every(isWorkedPage), 'nothing but worked pages after the first one');
+    assert.deepEqual(end.pages.filter(isWorkedPage).map(p => p.q), each.pages.filter(isWorkedPage).map(p => p.q));
+    assert.equal(end.worked, null, 'no second file');
+});
+
+test('PDF placement: a separate PDF holds the worked copies; the main PDF has none', () => {
+    const each = runExport(placeSc('each'));
+    const file = runExport(placeSc('file'));
+    assert.ok(!file.pages.some(isWorkedPage));
+    assert.equal(file.total, each.total - each.pages.filter(isWorkedPage).length);
+    assert.ok(file.worked && file.worked.total === each.pages.filter(isWorkedPage).length);
+    assert.ok(file.worked.pages.every(p => p.text.includes('WORKED ANSWERS')));
+    assert.deepEqual(file.worked.pages.map(p => p.q), each.pages.filter(isWorkedPage).map(p => p.q));
+});
+
+test('PDF placement: both after all sets and a separate PDF', () => {
+    const r = runExport(placeSc('end-file'));
+    const inMain = r.pages.filter(isWorkedPage).length;
+    assert.ok(inMain > 0 && r.worked?.total === inMain);
+});
+
+test('PDF placement: with only the worked page ticked, the worked copy is the PDF itself', () => {
+    const r = runExport({ generate: true, seed: 4, workedPlacement: 'file',
+        opts: { easy: false, medium: false, hard: false, key: false, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'worked'] });
+    assert.ok(r.total > 0 && r.pages.every(isWorkedPage));
+    assert.equal(r.worked, null);
+});

@@ -1609,28 +1609,9 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'worked') {
-            // Worked answers: each band page again, with the working and answer in ink.
-            // It prints the questions the student pages printed. Placed before them in the
-            // page order it uses the same page cap instead. With no question page ticked it
-            // is a copy of the whole worksheet on its own, numbered from 1.
-            const studentBands = ['easy', 'medium', 'hard'].filter(b => selectedPages.includes(b));
-            const solo = studentBands.length === 0;
-            const bands = solo ? ['easy', 'medium', 'hard'] : studentBands;
-            const wPresent = solo ? bands.filter(k => (sets[k] || []).length > 0) : presentBands;
-            let soloNum = 1;
-            for (const band of bands) {
-                const known = solo ? null : visibleCounts[band];
-                const qs = (sets[band] || []).slice(0, known ?? (sets[band] || []).length);
-                if (!qs.length) continue;
-                addPage();
-                const ps = getPScale(band);
-                const sy = workedHead(band, ps);
-                const start = solo ? soloNum : startNumFor(band);
-                const overflow = drawQuestionPage(ctx, qs, sy, ps, exportId, start, () => workedHead(band, ps, true),
-                    spectrumLayout(band, wPresent, state.stage ?? 'Stage 4'),
-                    { worked: true, noCap: known != null });
-                soloNum += qs.length - overflow;
-            }
+            // After all the sets or in a separate PDF: drawn later from this set's record.
+            if (env.workedDeferred) continue;
+            _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
 
         } else if (pType === 'key') {
             addPage();
@@ -1649,6 +1630,12 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             };
             drawKeyPage(ctx, keySets, sy, ps, exportId, keyStartNums);
         }
+    }
+
+    // A worked copy that goes after all the sets (or in its own PDF) keeps what it needs:
+    // the questions this set printed, its numbering and its export ID.
+    if (env.workedDeferred && selectedPages.includes('worked')) {
+        env.workedQueue.push({ sets, visibleCounts: { ...visibleCounts }, presentBands, exportId });
     }
 
     // Every question this set prints so far in the export: later sets avoid repeating
@@ -1673,7 +1660,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     // Back-to-back printing: a blank page keeps the next set on a fresh sheet.
     // 'odd' pads only sets with an odd page count; 'always' adds one after every set.
     // Never after the final set (nothing follows it).
-    if (i < count - 1 && !env.isFirstPage) {
+    if ((i < count - 1 || env.workedFollows) && !env.isFirstPage) {
         const setPages = doc.getNumberOfPages() - pagesBeforeSet;
         const mode = cfg.blankPageMode || 'off';
         if (mode === 'always' || (mode === 'odd' && setPages % 2 === 1)) {
@@ -1689,10 +1676,119 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     }
 }
 
-/** Synchronous whole-export driver (used by tests; the UI loops itself to show progress). */
-export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets } = {}) {
+/**
+ * The worked-answers copy of one set: each band page again, with the working and
+ * answer in ink. It prints the questions the student pages printed. Placed before
+ * them in the page order it uses the same page cap instead. With no question page
+ * ticked it is a copy of the whole worksheet on its own, numbered from 1.
+ */
+function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage }) {
+    const { getPScale, selectedPages, ctx } = env;
+    const studentBands = ['easy', 'medium', 'hard'].filter(b => selectedPages.includes(b));
+    const solo = studentBands.length === 0;
+    const bands = solo ? ['easy', 'medium', 'hard'] : studentBands;
+    const wPresent = solo ? bands.filter(k => (sets[k] || []).length > 0) : presentBands;
+    let soloNum = 1;
+    for (const band of bands) {
+        const known = solo ? null : visibleCounts[band];
+        const qs = (sets[band] || []).slice(0, known ?? (sets[band] || []).length);
+        if (!qs.length) continue;
+        addPage();
+        const ps = getPScale(band);
+        const sy = workedHead(band, ps);
+        const start = solo ? soloNum : startNumFor(band);
+        const overflow = drawQuestionPage(ctx, qs, sy, ps, exportId, start, () => workedHead(band, ps, true),
+            spectrumLayout(band, wPresent, state.stage ?? 'Stage 4'),
+            { worked: true, noCap: known != null });
+        soloNum += qs.length - overflow;
+    }
+}
+
+/**
+ * Where the worked-answers copy goes for this export: { each, end, file }. 'each'
+ * keeps it inside every set (its place in the page order). With no other page
+ * ticked the worked copy is the whole PDF, so it is drawn in place.
+ */
+export function workedPlan(cfg, selectedPages) {
+    if (!selectedPages.includes('worked')) return { each: false, end: false, file: false };
+    const place = cfg.workedPlacement || 'each';
+    if (selectedPages.every(p => p === 'worked')) return { each: true, end: false, file: false };
+    return { each: place === 'each', end: place === 'end' || place === 'end-file', file: place === 'file' || place === 'end-file' };
+}
+
+/** Get an export env ready to collect worked copies for after the sets or another file. */
+export function prepareWorkedDeferral(env, plan) {
+    env.workedDeferred = plan.end || plan.file;
+    env.workedFollows  = plan.end;
+    env.workedQueue    = [];
+}
+
+/**
+ * Draw one set's worked copy from its record (prepareWorkedDeferral), after all the
+ * sets of `env`'s PDF or into a second PDF. Each copy opens with its own head and
+ * carries its own "Page n of N" footer; duplex padding follows the export's setting.
+ */
+export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub = '' } = {}) {
+    const { doc, cfg, dims, ctx } = env;
+    const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
+    const { sets, visibleCounts, presentBands, exportId } = rec;
+    const pagesBefore = env.isFirstPage ? 0 : doc.getNumberOfPages();
+    const addPage = () => {
+        if (!env.isFirstPage) doc.addPage();
+        env.isFirstPage = false;
+        ctx.drawWatermark();
+    };
+    const setIndicator = count > 1 ? `SET ${i + 1}` : '';
+    let heroDone = false;
+    const workedHead = (band, ps, cont = false) => {
+        const hero = !heroDone;
+        heroDone = true;
+        return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont, worked: true });
+    };
+    const startNumFor = (diff) => {
+        const cnt = (k) => visibleCounts[k] ?? (sets[k] || []).length;
+        if (diff === 'easy')   return 1;
+        if (diff === 'medium') return 1 + cnt('easy');
+        return 1 + cnt('easy') + cnt('medium');
+    };
+    _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
+
+    const end = doc.getNumberOfPages();
+    for (let p = pagesBefore + 1; !env.isFirstPage && p <= end; p++) {
+        doc.setPage(p);
+        drawSetFooter(ctx, { title, page: p - pagesBefore, pages: end - pagesBefore });
+    }
+    doc.setPage(end);
+    if (i < count - 1 && !env.isFirstPage) {
+        const mode = cfg.blankPageMode || 'off';
+        if (mode === 'always' || (mode === 'odd' && (end - pagesBefore) % 2 === 1)) {
+            doc.addPage();
+            if (!cfg.blankPageEmpty) {
+                doc.setFont(ctx.pdfFont || 'helvetica', 'normal');
+                doc.setFontSize(7);
+                doc.setTextColor(...MUTED_INK);
+                doc.text('This page is intentionally left blank', PAGE_WIDTH / 2, PAGE_HEIGHT - MARGIN, { align: 'center' });
+            }
+        }
+    }
+}
+
+/**
+ * Synchronous whole-export driver (used by tests; the UI loops itself to show progress).
+ * `workedDoc` receives the worked copies when the plan puts them in a separate PDF;
+ * the result then carries `workedEnv`.
+ */
+export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null } = {}) {
     const env = createExportEnv(doc, { pdfFont });
+    const plan = workedPlan(env.cfg, env.selectedPages);
+    prepareWorkedDeferral(env, plan);
     for (let i = 0; i < count; i++) drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
+    if (plan.end) env.workedQueue.forEach((rec, k) => drawWorkedSet(env, rec, k, count, { title, sub }));
+    if (plan.file && workedDoc) {
+        const wenv = createExportEnv(workedDoc, { pdfFont, selectedPages: env.selectedPages });
+        env.workedQueue.forEach((rec, k) => drawWorkedSet(wenv, rec, k, count, { title, sub }));
+        env.workedEnv = wenv;
+    }
     return env;
 }
 
@@ -1782,6 +1878,9 @@ export async function exportPDF() {
         }
 
         const env = createExportEnv(doc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });
+        // Worked answers with each set, after all the sets, or in a second PDF.
+        const wPlan = workedPlan(cfg, selectedPages);
+        prepareWorkedDeferral(env, wPlan);
 
         const fontSelectVal = cfg.font || "'Inter', sans-serif";
         const fontName = FONT_SELECT_MAP[fontSelectVal];
@@ -1821,11 +1920,32 @@ export async function exportPDF() {
             drawExportSet(env, i, count, exportBase, { title, sub });
         }
 
+        if (wPlan.end) {
+            if (T) T.innerText = 'Adding worked answers...';
+            await new Promise(r => setTimeout(r, 10));
+            env.workedQueue.forEach((rec, k) => drawWorkedSet(env, rec, k, count, { title, sub }));
+        }
+
         if (T) T.innerText = 'Saving PDF...';
         if (B) B.style.width = '100%';
         await new Promise(r => setTimeout(r, 100));
 
         doc.save(filename + '.pdf');
+
+        // The worked answers on their own: a second file with the same font and watermark.
+        if (wPlan.file && env.workedQueue.length) {
+            if (T) T.innerText = 'Saving worked answers PDF...';
+            const wdoc = createExportDoc(jsPDF, cfg);
+            if (pdfFont !== 'helvetica') {
+                const ok = await loadFontForPDF(wdoc, pdfFont, 400);
+                if (ok && !(await loadFontForPDF(wdoc, pdfFont, 700))) aliasBoldToRegular(wdoc, pdfFont);
+            }
+            const wenv = createExportEnv(wdoc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });
+            wenv.setFont(pdfFont);
+            env.workedQueue.forEach((rec, k) => drawWorkedSet(wenv, rec, k, count, { title, sub }));
+            await new Promise(r => setTimeout(r, 300));   // let the first download start
+            wdoc.save(filename + '-worked-answers.pdf');
+        }
 
         const totalPages = doc.getNumberOfPages();
         const copyMsg = count === 1 ? '1 copy' : `${count} copies`;

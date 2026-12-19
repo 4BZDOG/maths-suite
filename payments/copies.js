@@ -30,8 +30,13 @@ export function formatResetDate(ymd) {
  *        The worker's 429 body.
  * @returns {string}
  */
-export function copyLimitMessage({ window: windowKey, copies, tier, remaining, resetsOn }) {
+export function copyLimitMessage({ window: windowKey, copies, tier, remaining, resetsOn, limit }) {
     const words = WINDOW_WORDS[windowKey] ?? WINDOW_WORDS.week;
+    // The worked-answers allowance (WORKED_ALLOWANCE) is full, not the copy allowance.
+    if (limit === 'worked') {
+        return `You have used the worked answers allowance for ${words.period}. `
+            + `Export without worked answers, or wait until your ${words.adjective} allowance resets on ${formatResetDate(resetsOn[windowKey])}.`;
+    }
     const left  = Math.max(0, remaining?.[windowKey] ?? 0);
     const head  = left === 0
         ? `You have used all the copies for ${words.period}.`

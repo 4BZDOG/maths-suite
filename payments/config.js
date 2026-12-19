@@ -103,6 +103,18 @@ export const COPY_ALLOWANCE = Object.freeze({
     [TIER.ADMIN]: null,
 });
 
+// ---- Worked-answer copies: tracked per account -------------
+// Every reserved copy that carries a worked-answers copy (in the PDF, at its end
+// or in a separate file) is also counted on its own, per Sydney week and month,
+// so usage can be reported and billed. `null` tracks without a cap; a number
+// caps it the way COPY_ALLOWANCE caps copies (the worker answers 429 with
+// `limit: 'worked'`). Enforced by stripe-worker, like COPY_ALLOWANCE.
+export const WORKED_ALLOWANCE = Object.freeze({
+    [TIER.FREE]:  null,
+    [TIER.PRO]:   null,
+    [TIER.ADMIN]: null,
+});
+
 // ---- Free-tier usage limits ---------------------------------
 // BULK_EXPORT_MAX is the most copies one export may hold, for ALL tiers. It
 // guards browser memory; the weekly and monthly allowances above are the
