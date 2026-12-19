@@ -20,6 +20,14 @@ import { showToast } from './toast.js';
 const LOCK_CLASS = 'is-locked';
 const LOCKED_SELECTOR = `.${LOCK_CLASS}[data-feature]`;
 let _clicksBound = false;
+let _onLocked = null;
+
+/**
+ * What a press on a locked control does: main.js opens Plan and usage at that
+ * feature. Without a handler it shows the lock message.
+ * @param {(featureKey:string) => void} fn
+ */
+export function setLockedHandler(fn) { _onLocked = fn; }
 
 /**
  * Apply the current session's entitlements to every data-feature element.
@@ -62,7 +70,10 @@ export function bindLockedClicks() {
     if (_clicksBound) return;
     _clicksBound = true;
 
-    const explain = el => showToast(`${lockedMessage(el.dataset.feature)} Plans are in the Export tab.`, 'info');
+    const explain = el => {
+        if (_onLocked) _onLocked(el.dataset.feature);
+        else showToast(lockedMessage(el.dataset.feature), 'info');
+    };
     const lockedFrom = target =>
         (target instanceof Element) ? target.closest(LOCKED_SELECTOR) : null;
 

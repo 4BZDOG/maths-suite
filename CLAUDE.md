@@ -530,7 +530,7 @@ Key constants in `payments/config.js`:
 - `FEATURE` — enum of all feature keys (e.g. `BULK_EXPORT`, `AI_GENERATION`, `TWO_PAGE_MODE`)
 - `FEATURE_MIN_TIER` — **the one place that decides what is paid**: each feature → the lowest tier that unlocks it. Moving a feature between Free and Pro is a one-line edit here. Every feature needs an entry, plus a `FEATURE_META` label (`test/entitlements.test.mjs` fails otherwise).
 - `TIER_FEATURES` — derived from `FEATURE_MIN_TIER` by `buildTierFeatures()`; do not edit by hand
-- **Paid controls in the markup**: mark a control `data-feature="<key>"` and `applyEntitlements()` (`ui/entitlementsUI.js`, run from `renderTierUI()`) greys it, disables an `<option>`, and shows the lock message on click. Mark an upsell row `data-teaser` and a PRO pill `data-pro-badge` to show them only while locked. Never hard-code a tier in the UI. `test/entitlements-ui.test.mjs` checks every key against `FEATURE`.
+- **Paid controls in the markup**: mark a control `data-feature="<key>"` and `applyEntitlements()` (`ui/entitlementsUI.js`, run from `renderTierUI()`) greys it, disables an `<option>`, and a click on it opens Plan and usage at that feature's row (`setLockedHandler()`; the lock message toast is the fallback). Mark an upsell row `data-teaser` and a PRO pill `data-pro-badge` to show them only while locked. Never hard-code a tier in the UI. `test/entitlements-ui.test.mjs` checks every key against `FEATURE`.
 - `FREE_LIMITS` — `{ BULK_EXPORT_MAX: 50 }`, the most copies one export may hold (all tiers)
 - `COPY_ALLOWANCE` — per-tier `{ week, month }` copies a tier may export in a calendar week and month (Sydney time); `null` = uncapped. Enforced server-side by the worker, which imports this table. `copyAllowanceFor(tier)` reads it. `test/copy-allowance.test.mjs` checks it.
 - `GROUPS` — named feature bundles for the access panel (free, teacher_trial, school, pro, admin)
@@ -575,7 +575,7 @@ Key client functions in `payments/stripe.js`:
   `GET /api/copies` (`getCopyStatus()`) when it answers; otherwise main.js keeps a tally in this browser
   (`mathsSuiteUsageV1`, counted after an export the worker did not check), which is shown, never enforced.
   The Stripe actions are passed in with `setPlanHandlers({ upgrade, manageBilling })`; the dialog never
-  calls Stripe itself. `test/usage.test.mjs` checks the browser's Sydney windows match the worker's.
+  calls Stripe itself. On the Free plan the meter adds what Pro gives (`proOfferText()`, from `COPY_ALLOWANCE` and the paid features) and a See Pro / Get more copies button; an export the worker refuses opens the dialog with the refusal as a notice. `test/usage.test.mjs` checks the browser's Sydney windows match the worker's.
 - `openCustomerPortal()` — POSTs to `/api/portal`, redirects to Stripe billing portal
 - `isStripeConfigured()` — returns `true` only when `STRIPE_CONFIG.workerUrl` and a price ID are set
 

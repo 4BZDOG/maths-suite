@@ -36,7 +36,7 @@ import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from '.
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
 import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, signedInEmail, signInAvailable } from './payments/signin.js';
 import { isPlanConfigured } from './payments/plans.js';
-import { applyEntitlements, bindLockedClicks } from './ui/entitlementsUI.js';
+import { applyEntitlements, bindLockedClicks, setLockedHandler } from './ui/entitlementsUI.js';
 import { pruneExpiredSession } from './payments/session.js';
 import { handleCheckoutReturn, initiateCheckout, openCustomerPortal, refreshSession, reserveCopies, releaseCopies, getCopyStatus } from './payments/stripe.js';
 import {
@@ -2075,7 +2075,7 @@ window._puzzleApp = {
         if (r.status === 'limit') {
             // The refusal carries this week's and month's counts: show them on the meter.
             if (r.body?.used) { _usageStatus = r.body; drawUsage(); }
-            showToast(copyLimitMessage(r.body), 'warning');
+            openPlanDialog({ notice: copyLimitMessage(r.body) });
             return false;
         }
         // Topics or options changed since the last "Regenerate": export what is
@@ -2234,6 +2234,7 @@ window.addEventListener('load', async () => {
         bindLockedClicks();
         setPlanHandlers({ upgrade: _handleUpgradeClick, manageBilling: _handleManageBilling });
         bindPlanDialog();
+        setLockedHandler(feature => openPlanDialog({ feature }));
         renderTierUI();
 
         _step('Generating questions…', 65);
