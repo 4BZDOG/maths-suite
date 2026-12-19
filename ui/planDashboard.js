@@ -43,6 +43,14 @@ function _el(tag, className, text) {
     return n;
 }
 
+/** "Two-Page Mode" → "Two-page mode"; words in capitals (CSV, PDF) stay. */
+export function sentenceCase(label) {
+    return label.split(' ').map((w, i) => {
+        if (i === 0 || /^[A-Z0-9]{2,}$/.test(w)) return w;
+        return w.toLowerCase();
+    }).join(' ').replace(/-([A-Z])(?=[a-z])/g, (_, c) => `-${c.toLowerCase()}`);
+}
+
 const _copies = n => `${n} ${n === 1 ? 'copy' : 'copies'}`;
 
 /**
@@ -105,7 +113,10 @@ function _renderDock(view) {
     if (title) title.textContent = `Copies in ${monthName()}`;
     if (count) count.textContent = `${m.used} of ${m.limit}`;
     const meter = document.getElementById('usage-dock-meter');
-    if (meter) drawMeter(meter, m, `Copies used in ${monthName()}`);
+    // The bar shows the month; it turns red when this export cannot go through,
+    // even when it is the week's copies that run out first.
+    if (meter) drawMeter(meter, { ...m, over: view[view.binding].over || (m.pending > 0 && view[view.binding].full) },
+        `Copies used in ${monthName()}`);
     const s = meterSentence(view);
     if (note) { note.textContent = s.text; note.dataset.tone = s.tone; }
     dock.dataset.tone = s.tone;
@@ -199,10 +210,12 @@ function _renderPlans(tier) {
     row('Price', 'A$0', `${plan.priceLabel} ${plan.period}`, 'pd-row-price');
     row('Copies a month', String(f.month), String(p.month));
     row('Copies a week', String(f.week), String(p.week));
+    // Everything both plans have goes in one row; then each paid feature.
+    row('Every topic, answer keys and worked answers', 'Yes', 'Yes');
     for (const feat of featureComparison()) {
         if (feat.key === 'ai_generation') continue;   // planned, not built yet
-        const inFree = feat.minTier === TIER.FREE;
-        row(feat.label, inFree ? 'Yes' : 'No', 'Yes', inFree ? null : 'pd-row-paid');
+        if (feat.minTier === TIER.FREE) continue;
+        row(sentenceCase(feat.label), 'No', 'Yes', 'pd-row-paid');
     }
 
     const saving = document.getElementById('pd-saving');
@@ -277,7 +290,6 @@ export function openPlanDialog() {
     if (!dlg) return;
     _renderDialog();
     if (!dlg.open) dlg.showModal();
-    dlg.querySelector('.pd-close')?.focus();
 }
 
 export function closePlanDialog() {

@@ -5025,7 +5025,7 @@ input[type="radio"] {
 .meter-fill--pending,
 .meter-cell--pending {
     background: repeating-linear-gradient(-45deg,
-        var(--meter-pending) 0 2px, transparent 2px 5px);
+        var(--meter-pending) 0 2.5px, transparent 2.5px 5px);
 }
 
 /* Cells: one per copy, a 2 px gap between, so a teacher can count them. */
@@ -5177,7 +5177,7 @@ input[type="radio"] {
     margin: 0 0 8px;
     display: flex;
     align-items: baseline;
-    gap: 2px;
+    gap: 6px;
     color: var(--text-main);
 }
 /* The month's count is the one large number in the dialog. */
@@ -5235,7 +5235,6 @@ input[type="radio"] {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
 }
 .pd-plan-table th,
 .pd-plan-table td {
