@@ -793,3 +793,71 @@ test('copies: a released receipt gives back its worked-answer copies too', async
     const status = await (await call(env, 'GET', '/api/copies', { token: id.token })).json();
     assert.deepEqual(status.worked.used, { week: 1, month: 1 });
 });
+
+// ---- Webhooks on the Basil API version ----------------------
+// Bugs these guard: the Stripe-Version header was a bare date, which is not a
+// version id Stripe knows; Basil moved an invoice's subscription id under
+// parent.subscription_details, so renewals were skipped; and a buyer who paid
+// and closed the tab before /api/verify never got Pro.
+
+async function postEvent(env, type, object) {
+    const event = JSON.stringify({ type, data: { object } });
+    const t = Math.floor(Date.now() / 1000);
+    return worker.fetch(new Request('https://worker.test/api/webhooks', {
+        method: 'POST',
+        headers: { 'stripe-signature': `t=${t},v1=${await sign(event, env.STRIPE_WEBHOOK_SECRET, t)}` },
+        body: event,
+    }), env);
+}
+
+function stubSubscription(sub) {
+    const seen = [];
+    globalThis.fetch = async (url, init) => {
+        seen.push({ url: String(url), version: init?.headers?.['Stripe-Version'] });
+        return new Response(JSON.stringify(sub), { status: 200 });
+    };
+    return seen;
+}
+
+test('webhooks: checkout.session.completed gives Pro to the user who started checkout', async () => {
+    const env = mkEnv();
+    const anon = await newIdentity(env);
+    const seen = stubSubscription({ id: 'sub_c', customer: 'cus_c', status: 'active', metadata: { userId: anon.userId } });
+    const r = await postEvent(env, 'checkout.session.completed', {
+        id: 'cs_test_1', mode: 'subscription', customer: 'cus_c', subscription: 'sub_c',
+        metadata: { userId: anon.userId }, client_reference_id: anon.userId,
+    });
+    assert.equal(r.status, 200);
+    assert.match(seen[0].url, /\/v1\/subscriptions\/sub_c$/);
+    assert.equal(seen[0].version, '2025-04-30.basil', 'a version id with its release name');
+    const me = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
+    assert.equal(me.tier, 'pro');
+    assert.equal(JSON.parse(env.SUBSCRIPTIONS.m.get('customer:cus_c')).userId, anon.userId);
+});
+
+test('webhooks: customer.subscription.created finds its user from the subscription metadata', async () => {
+    const env = mkEnv();
+    const anon = await newIdentity(env);
+    await postEvent(env, 'customer.subscription.created',
+        { id: 'sub_n', customer: 'cus_n', status: 'active', metadata: { userId: anon.userId } });
+    const me = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
+    assert.equal(me.tier, 'pro');
+});
+
+test('webhooks: a Basil invoice re-syncs the subscription named under parent', async () => {
+    const env = mkEnv({ STRIPE_API_VERSION: '2025-04-30.basil' });
+    env.SUBSCRIPTIONS.m.set('user:u_r', JSON.stringify({ customerId: 'cus_r', tier: 'pro' }));
+    env.SUBSCRIPTIONS.m.set('customer:cus_r', JSON.stringify({ userId: 'u_r', tier: 'pro', customerId: 'cus_r' }));
+    const seen = stubSubscription({ id: 'sub_r', customer: 'cus_r', status: 'unpaid', metadata: {} });
+    await postEvent(env, 'invoice.payment_succeeded', {
+        id: 'in_1', customer: 'cus_r', parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_r' } },
+    });
+    assert.match(seen[0].url, /\/v1\/subscriptions\/sub_r$/);
+    assert.equal(JSON.parse(env.SUBSCRIPTIONS.m.get('user:u_r')).tier, 'free');
+});
+
+test('webhooks: an event for a customer with no known user changes no user', async () => {
+    const env = mkEnv();
+    await postEvent(env, 'customer.subscription.updated', { id: 'sub_x', customer: 'cus_x', status: 'active', metadata: {} });
+    assert.equal([...env.SUBSCRIPTIONS.m.keys()].filter(k => k.startsWith('user:')).length, 0);
+});
