@@ -107,7 +107,8 @@ jobs:
       # index.html, .nojekyll) into dist/; the tracked source HTML is untouched.
       - name: Verify deployable files
         run: |
-          for f in puzzle-suite.html index.html puzzle-suite.css bundle.js .nojekyll; do
+          for f in puzzle-suite.html index.html puzzle-suite.css bundle.js .nojekyll \
+                   sitemap.xml og-image.png favicon.svg site.webmanifest; do
             test -f "dist/$f" || { echo "missing dist/$f"; exit 1; }
           done
           grep -q 'integrity="sha384-' dist/puzzle-suite.html

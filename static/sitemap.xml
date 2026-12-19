@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every page a search engine should find. Absolute URLs on the one site
+     address used in puzzle-suite.html's <head>; test/seo.test.mjs checks both. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://4bzdog.github.io/maths-suite/puzzle-suite.html</loc>
+  </url>
+</urlset>

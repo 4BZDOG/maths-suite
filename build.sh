@@ -5,6 +5,7 @@
 #   dist/puzzle-suite.html  copy of the source HTML with SRI hashes + a fresh
 #                           ?v=<content-hash> cache-bust stamped in
 #   dist/puzzle-suite.css, dist/index.html, dist/.nojekyll   copied as-is
+#   dist/<everything in static/>  icons, share image, manifest, sitemap
 #
 # The tracked source files (puzzle-suite.html etc.) are NEVER modified, so a
 # local build leaves the working tree clean. CI deploys dist/ as-is.
@@ -22,6 +23,9 @@ npx esbuild main.js --bundle --minify --outfile="$OUT/bundle.js"
 
 # Runtime files that need no transformation.
 cp puzzle-suite.css index.html .nojekyll "$OUT/"
+# Static site files served from the site root: icons, share image, web app
+# manifest and sitemap (see static/ and tools/seo-images.py).
+cp -R static/. "$OUT/"
 cp puzzle-suite.html "$OUT/puzzle-suite.html"
 
 # Stamp Subresource Integrity hashes for all CDN resources (HTML tags + the

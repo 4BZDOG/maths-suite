@@ -1,0 +1,118 @@
+// Search and sharing setup: the <head> tags, the sitemap and the static files
+// they point to. Guards against a tag going missing in an edit, the site
+// address drifting between files, and the build not shipping a file the
+// <head> links to.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+
+const read = rel => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+const exists = rel => existsSync(new URL(`../${rel}`, import.meta.url));
+
+const SITE = 'https://4bzdog.github.io/maths-suite/';
+const APP = `${SITE}puzzle-suite.html`;
+
+const html = read('puzzle-suite.html');
+const head = html.slice(0, html.indexOf('</head>'));
+const index = read('index.html');
+const sitemap = read('static/sitemap.xml');
+
+const meta = (attr, name) => {
+    const m = head.match(new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`));
+    return m ? m[1] : null;
+};
+const decode = s => s.replace(/&amp;/g, '&');
+
+test('the page is marked as Australian English', () => {
+    assert.match(html, /<html lang="en-AU">/);
+    assert.match(index, /<html lang="en-AU">/);
+});
+
+test('title and description are a useful length for search results', () => {
+    const title = decode(head.match(/<title>([^<]*)<\/title>/)[1]);
+    assert.ok(title.length >= 30 && title.length <= 65, `title is ${title.length} chars: ${title}`);
+    assert.match(title, /NSW/);
+    assert.match(title, /Worksheet/i);
+    const desc = meta('name', 'description');
+    assert.ok(desc, 'missing meta description');
+    assert.ok(desc.length >= 120 && desc.length <= 230, `description is ${desc.length} chars`);
+    assert.match(desc, /Stage 4/);
+    assert.match(desc, /NESA/);
+});
+
+test('the app page and the root both point search engines at one address', () => {
+    const canon = head.match(/<link rel="canonical" href="([^"]+)">/)[1];
+    assert.equal(canon, APP);
+    assert.equal(index.match(/<link rel="canonical" href="([^"]+)">/)[1], APP);
+    assert.equal(meta('property', 'og:url'), APP);
+});
+
+test('every absolute address on this site uses the one site base', () => {
+    const urls = [head, index, sitemap]
+        .flatMap(s => [...s.matchAll(/https:\/\/4bzdog\.github\.io[^"<\s]*/g)].map(m => m[0]));
+    assert.ok(urls.length > 5);
+    for (const u of urls) assert.ok(u.startsWith(SITE), `${u} is not under ${SITE}`);
+});
+
+test('share tags are complete', () => {
+    for (const p of ['og:type', 'og:title', 'og:description', 'og:image', 'og:image:alt', 'og:locale']) {
+        assert.ok(meta('property', p), `missing ${p}`);
+    }
+    for (const n of ['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']) {
+        assert.ok(meta('name', n), `missing ${n}`);
+    }
+    assert.equal(meta('name', 'twitter:card'), 'summary_large_image');
+    assert.equal(meta('property', 'og:image'), `${SITE}og-image.png`);
+});
+
+test('the structured data parses and describes a free education web app', () => {
+    const m = head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(m, 'missing JSON-LD');
+    const data = JSON.parse(m[1]);
+    assert.equal(data['@context'], 'https://schema.org');
+    assert.equal(data['@type'], 'WebApplication');
+    assert.equal(data.url, APP);
+    assert.equal(data.applicationCategory, 'EducationalApplication');
+    assert.equal(data.offers.price, '0');
+    assert.equal(data.inLanguage, 'en-AU');
+});
+
+test('every local file the <head> links to is in static/ and so ships in the build', () => {
+    const local = [...head.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"/g)].map(m => m[1]);
+    assert.ok(local.length >= 4);
+    for (const f of [...local, 'og-image.png', 'sitemap.xml']) {
+        assert.ok(exists(`static/${f}`), `static/${f} is missing`);
+    }
+    assert.match(read('build.sh'), /cp -R static\/\. "\$OUT\/"/);
+});
+
+test('the share image is a 1200 x 630 PNG', () => {
+    const buf = readFileSync(new URL('../static/og-image.png', import.meta.url));
+    assert.equal(buf.toString('latin1', 1, 4), 'PNG');
+    assert.equal(buf.readUInt32BE(16), 1200);
+    assert.equal(buf.readUInt32BE(20), 630);
+});
+
+test('the web app manifest parses and its icons exist', () => {
+    const mf = JSON.parse(read('static/site.webmanifest'));
+    assert.equal(mf.short_name, 'Maths Suite');
+    for (const icon of mf.icons) assert.ok(exists(`static/${icon.src}`), icon.src);
+});
+
+test('the sitemap lists the app page and only pages that exist', () => {
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+    assert.ok(locs.includes(APP));
+    const shipped = new Set([...readdirSync(new URL('../static/', import.meta.url)), 'puzzle-suite.html', 'index.html']);
+    for (const loc of locs) {
+        const file = loc.slice(SITE.length) || 'index.html';
+        assert.ok(shipped.has(file), `${loc} is not a page the build ships`);
+    }
+});
+
+test('no preconnect hint points at a host the SRI stamper would try to hash', () => {
+    // tools/stamp-sri.mjs hashes every <link href="https://cdn.jsdelivr.net/…">
+    // and cdnjs link, so a bare preconnect to those hosts would break the build.
+    for (const m of head.matchAll(/<link rel="(?:preconnect|dns-prefetch)" href="([^"]+)"/g)) {
+        assert.ok(!/cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/.test(m[1]), m[1]);
+    }
+});

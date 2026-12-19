@@ -142,6 +142,24 @@ If you own a domain and want `https://puzzlesuite.com` instead of the default Gi
    ```
 3. **In GitHub → Settings → Pages → Custom domain**, enter your domain and click Save
 4. **Check "Enforce HTTPS"** once DNS propagates (~15 minutes to 48 hours)
+5. **Move the search tags to the new address.** The canonical link, share tags
+   and structured data in `puzzle-suite.html`'s `<head>`, plus `index.html` and
+   `static/sitemap.xml`, all name `https://4bzdog.github.io/maths-suite/`.
+   Replace that base everywhere at once; `test/seo.test.mjs` fails if they
+   disagree.
+
+---
+
+## Search and sharing
+
+- `static/` holds files served from the site root as they are: the icons,
+  the 1200 × 630 share card (`og-image.png`), the web app manifest and
+  `sitemap.xml`. `build.sh` copies it all into `dist/`.
+- Redraw the icons and share card with `python3 tools/seo-images.py`
+  (needs Pillow), then commit the PNGs.
+- Crawlers only read `robots.txt` at a host's root, so for the GitHub Pages
+  address it lives in the `4bzdog.github.io` site, not here. Point it (or
+  Google Search Console) at `https://4bzdog.github.io/maths-suite/sitemap.xml`.
 
 ---
 
