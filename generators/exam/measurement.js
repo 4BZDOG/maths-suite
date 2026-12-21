@@ -857,17 +857,19 @@ function compositeArea(rng, diff) {
     if (diff === 'Easy') {
         const W = ri(rng, 6, 14), H = ri(rng, 5, 12), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3);
         const per = 2 * (W + H);
+        const clue = rc(rng, [
+            `An L-shaped garden has six straight outside edges measuring $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Find its perimeter.`,
+            `The outline of an L-shaped paddock has sides $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. What is its perimeter?`,
+            `Find the perimeter of an L-shaped floor whose six edges are $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m long.`,
+            `An L-shaped shed has walls of $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Calculate the total length of all the walls.`,
+            `The boundary of an L-shaped lot is made of six straight fences: $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. How much fencing is needed to enclose it?`,
+            `Six straight edges make up an L-shaped table top: $${W}$ cm, $${H - q}$ cm, $${p}$ cm, $${q}$ cm, $${W - p}$ cm and $${H}$ cm. Find its perimeter.`,
+        ]);
+        const u = /table top/.test(clue) ? 'cm' : 'm';   // each wording names its unit
         return {
-            clue: rc(rng, [
-                `An L-shaped garden has six straight outside edges measuring $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Find its perimeter.`,
-                `The outline of an L-shaped paddock has sides $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. What is its perimeter?`,
-                `Find the perimeter of an L-shaped floor whose six edges are $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m long.`,
-                `An L-shaped shed has walls of $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Calculate the total length of all the walls.`,
-                `The boundary of an L-shaped lot is made of six straight fences: $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. How much fencing is needed to enclose it?`,
-                `Six straight edges make up an L-shaped table top: $${W}$ cm, $${H - q}$ cm, $${p}$ cm, $${q}$ cm, $${W - p}$ cm and $${H}$ cm. Find its perimeter.`,
-            ]),
-            answer: String(per), answerDisplay: `${per} m`,
-            worked: `$${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ m`,
+            clue,
+            answer: String(per), answerDisplay: `${per} ${u}`,
+            worked: `$${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ ${u}`,
         };
     }
     if (diff === 'Medium') {

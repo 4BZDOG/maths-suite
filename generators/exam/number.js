@@ -695,7 +695,7 @@ function decimalMulDiv(rng, diff) {
     return {
         clue: `$${qty}$ ${item.unit}s of ${item.n} cost $\\$${fixedHU(cost, 2)}$ in total. Find the cost of one ${item.unit}, correct to the nearest cent.`,
         answer: String(unit), answerDisplay: `$\\$${money(unit)}$`,
-        worked: `$${fixedHU(cost, 2)} \\div ${qty} \\approx ${fixedHU(unit, 2)}$`,
+        worked: `$${fixedHU(cost, 2)} \\div ${qty} ${cents % qty === 0 ? '=' : '\\approx'} ${fixedHU(unit, 2)}$`,
     };
 }
 

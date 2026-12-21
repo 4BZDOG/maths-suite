@@ -80,8 +80,8 @@ function _sciHard(rng) {
     return {
         clue,
         answer: `${fixedHU(mant, 2)}e${e}`,
-        answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e}}$`,
-        worked: `Time: $(${dist}) \\div (${speed}) \\Rightarrow ${fixedHU(mant, 2)} \\times 10^{${e}}$ s`,
+        answerDisplay: `$${fixedHU(mant, 2)} \\times 10^{${e}}\\text{ s}$`,
+        worked: `Time: $(${dist}) \\div (${speed}) \\approx ${fixedHU(mant, 2)} \\times 10^{${e}}$ s`,
     };
 }
 
