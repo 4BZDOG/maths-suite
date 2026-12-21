@@ -497,6 +497,10 @@ function _parseLatex(s) {
         // alone in a sentence, "then $\\times m^3 = …$") keeps its sign: the rule above
         // needs a character on both sides, and the catch-all \command strip would drop it.
         .replace(/\\times(?![A-Za-z])/g, '×')
+        // Trig functions read apart from a coefficient and a Greek argument, as KaTeX sets
+        // them: "38 sin(33°)", "72 tan 50°", "sin θ" (not "38sin", "sinθ").
+        .replace(/([\d)])\s*\\(sin|cos|tan)(?![A-Za-z])/g, '$1 \\$2')
+        .replace(/\\(sin|cos|tan)\s*(?=\\(?:theta|alpha|beta|gamma|varphi)(?![A-Za-z]))/g, '\\$1 ')
         .replace(/\\div/g,    '÷')
         .replace(/\\pm/g,     '±')
         .replace(/\\approx/g, '≈')
