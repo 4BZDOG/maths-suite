@@ -678,7 +678,8 @@ function _metaPills(ctx, m, item, itemCodes, topicPad, chipPad) {
     if (m.showTopic && item.topic) {
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(6 * pScale);
-        pills.push({ text: item.topic.toUpperCase(), w: doc.getTextWidth(item.topic.toUpperCase()) + topicPad, style: 'topic' });
+        const label = (item.badge || item.topic).toUpperCase();   // item.badge: the focus area asked (engine/focus.js)
+        pills.push({ text: label, w: doc.getTextWidth(label) + topicPad, style: 'topic' });
     }
     if (itemCodes.length > 0) {
         doc.setFont(pdfFont, 'bold');

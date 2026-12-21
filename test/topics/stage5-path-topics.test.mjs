@@ -191,7 +191,9 @@ test('Networks: attached graph diagram realises the stated degree sequence', () 
     assert.ok(checked > 20, `only ${checked} network diagrams verified`);
 });
 
-test('Functions: graph diagrams carry parameters consistent with the answer', () => {
+// A graph of the circle or hyperbola would show the centre, radius or asymptote the question
+// asks for (the old diagrams even labelled them), so these questions draw none.
+test('Functions: circle and asymptote questions draw no graph that gives the answer away', () => {
     let checked = 0;
     for (const diff of DIFFS) {
         for (let seed = 1; seed <= 120; seed++) {
@@ -199,26 +201,14 @@ test('Functions: graph diagrams carry parameters consistent with the answer', ()
                 const qs = genStage5({ topic: 'Functions', difficulty: diff, count: 4, seed,
                     subOpsFilter: { Functions: [op] } });
                 for (const q of qs) {
-                    if (!q.diagram) continue;
-                    if (q.diagram.type === 'coord-circle') {
-                        // the displayed equation must expand to this centre/radius
-                        const em = q.clue.match(/x\^2 \+ y\^2 ([+-]) (\d+)x ([+-]) (\d+)y ([+-]) (\d+) = 0/);
-                        if (!em) continue;
-                        const D = (em[1] === '-' ? -1 : 1) * +em[2], E = (em[3] === '-' ? -1 : 1) * +em[4], F = (em[5] === '-' ? -1 : 1) * +em[6];
-                        assert.ok(approxEqual(q.diagram.h, -D / 2)); assert.ok(approxEqual(q.diagram.k, -E / 2));
-                        assert.ok(approxEqual(q.diagram.r, Math.sqrt(q.diagram.h ** 2 + q.diagram.k ** 2 - F)));
-                        checked++;
-                    } else if (q.diagram.type === 'hyperbola') {
-                        const asy = q.answer.match(/^([xy])=(-?\d+)$/);
-                        if (asy) assert.equal(asy[1] === 'x' ? q.diagram.h : q.diagram.k, Number(asy[2]),
-                            `${diff}/seed${seed}: asymptote ${q.answer} vs diagram`);
-                        checked++;
-                    }
+                    if (!/centre|radius|asymptote/.test(q.clue)) continue;
+                    assert.equal(q.diagram, null, `${diff}/seed${seed}: ${q.clue}`);
+                    checked++;
                 }
             }
         }
     }
-    assert.ok(checked > 20, `only ${checked} function diagrams verified`);
+    assert.ok(checked > 20, `only ${checked} questions checked`);
 });
 
 test('Functions: f(k) evaluation and circle centre/radius are correct', () => {

@@ -157,7 +157,7 @@ export function genFunctions(rng, diff, allowedOps) {
                 answer: wantRange ? `0<=y<=${a}` : `-${a}<=x<=${a}`,
                 answerDisplay: wantRange ? `$0 \\le y \\le ${a}$` : `$-${a} \\le x \\le ${a}$`,
                 worked: wantRange ? `The semicircle reaches from $0$ up to $${a}$.` : `Need $${a * a} - x^2 \\ge 0 \\Rightarrow -${a} \\le x \\le ${a}$.`,
-                diagram: { type: 'semicircle', a } };
+            };   // no graph: its r = a label gives the domain and range away
         }
         // y = 1/(x − h): domain x ≠ h, range y ≠ 0
         const h = ri(rng, -4, 4);
@@ -165,7 +165,7 @@ export function genFunctions(rng, diff, allowedOps) {
                 `Find the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
             answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
             worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.`,
-            diagram: { type: 'hyperbola', a: 1, h, k: 0 } };
+        };   // no graph: its labelled asymptote x = h is the answer
     }
 
     if (op === 'circle' && diff === 'Easy') {
@@ -204,7 +204,7 @@ export function genFunctions(rng, diff, allowedOps) {
         const h = ri(rng, -4, 4), k = ri(rng, -4, 4), r = ri(rng, 2, 6);
         const D = -2 * h, E = -2 * k, F = h * h + k * k - r * r;
         const eqn = `${polyStr([[1, 'x^2'], [1, 'y^2'], [D, 'x'], [E, 'y'], [F, '']])} = 0`;
-        const diagram = { type: 'coord-circle', h, k, r };
+        // No diagram: the graph would show the centre and radius the question asks the student to find.
         // The clue asks for completing the square, so the working does it: each
         // (x² + Dx) becomes (x - h)² - h², and the constant moves across to r².
         // A zero centre coordinate is left out ("x^2", not "(x - 0)^2").
@@ -214,11 +214,11 @@ export function genFunctions(rng, diff, allowedOps) {
         if (rng() < 0.5) {
             return { clue: `Find the {{concept:centre}} of the circle $${eqn}$ (complete the square).`,
                 answer: `(${h},${k})`, answerDisplay: `$(${h}, ${k})$`,
-                worked: `Complete the square: $${sq}$, so the centre is $(${h}, ${k})$.`, diagram };
+                worked: `Complete the square: $${sq}$, so the centre is $(${h}, ${k})$.` };
         }
         return { clue: `Find the {{concept:radius}} of the circle $${eqn}$ (complete the square).`,
             answer: String(r), answerDisplay: `$${r}$`,
-            worked: `Complete the square: $${sq}$, so $r = \\sqrt{${r * r}} = ${r}$.`, diagram };
+            worked: `Complete the square: $${sq}$, so $r = \\sqrt{${r * r}} = ${r}$.` };
     }
 
     if (op === 'hyperbola' && diff === 'Easy') {
@@ -253,5 +253,5 @@ export function genFunctions(rng, diff, allowedOps) {
         answer: wantV ? `x=${h}` : `y=${k}`,
         answerDisplay: wantV ? `$x = ${h}$` : `$y = ${k}$`,
         worked: wantV ? `Vertical asymptote where the denominator is zero: $x = ${h}$.` : `Horizontal asymptote at the vertical shift: $y = ${k}$.`,
-        diagram: { type: 'hyperbola', a, h, k } };
+    };   // no graph: its labelled asymptotes are the answer
 }
