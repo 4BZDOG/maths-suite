@@ -161,7 +161,8 @@ function verifyJoined(q) {
     assert.ok(AB < AC, `AB is shorter than the diagonal AC: "${q.clue}"`);
     const theta = Math.acos(AB / AC) * DEG;
     assert.equal(Number(m[1]) * 60 + Number(m[2]), Math.round(theta * 60), `${q.clue} → ${q.answer} (exact ${theta.toFixed(4)}°)`);
-    assert.equal(q.diagram, null);
+    // The figure shows where B and D lie, with the clue's three lengths (not AC, the first step).
+    assert.deepEqual(q.diagram, { type: 'joined-right-triangles', AD, DC, AB, AC: Math.round(AC), unit: 'cm' });
 }
 
 // ---- sides with a given angle in degrees and minutes -----------------------------

@@ -227,7 +227,8 @@ function joinedAngle(rng) {
         clue, answer: `${dm.d}°${pad2(dm.m)}′`,
         answerDisplay: `$\\angle BAC = ${dm.d}$°$${pad2(dm.m)}$′`,
         worked: `$AC = \\sqrt{${AD}^2 + ${DC}^2} = ${AC}$ cm, so $\\cos\\angle BAC = \\frac{${AB}}{${AC}} \\Rightarrow \\angle BAC \\approx ${dm.d}$°$${pad2(dm.m)}$′`,
-        diagram: null,
+        // Without a figure the reader has to guess where B and D lie; AC is not labelled (it is the first step).
+        diagram: { type: 'joined-right-triangles', AD, DC, AB, AC, unit: 'cm' },
     };
 }
 

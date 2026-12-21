@@ -83,6 +83,7 @@ export const SAMPLES = [
     ['congruent: AAS',            { type: 'congruent', test: 'AAS' }],
     ['congruent: RHS',            { type: 'congruent', test: 'RHS' }],
     ['quadrilateral angles',      { type: 'quad-angles', angles: [85, 96, 72, '?'] }],
+    ['two right triangles on a diagonal', { type: 'joined-right-triangles', AD: 9, DC: 12, AB: 10, AC: 15, unit: 'cm' }],
     ['clocks (duration)',         { type: 'clock', faces: [{ h: 2, m: 35, label: 'Start' }, { h: 4, m: 10, label: 'Finish' }] }],
     ['fraction bar',              { type: 'fraction', kind: 'bar', parts: 8, shaded: 6 }],
     ['fraction pie',              { type: 'fraction', kind: 'pie', parts: 6, shaded: 4 }],
