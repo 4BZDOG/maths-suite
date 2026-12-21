@@ -1192,8 +1192,20 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
     const rowY = MARGIN + 3.5 * ps;
     let reserve;
     if (isKey) {
+        // A long title may use the row up to the short "Teacher copy" note (not just half of it)
+        // and close up to 5 pt before it is cut, so the key's head reads like the footer's.
+        doc.setFont(pdfFont, 'normal');
+        doc.setFontSize(8 * ps);
+        const avail = Math.max((right - MARGIN) * 0.5, right - MARGIN - 34 * ps - doc.getTextWidth('Teacher copy') - 6);
         const label = setTxt ? `${titleTxt} · ${setTxt}` : titleTxt;
-        const fit = _fitDisplay(doc, label, 8.5 * ps, 6 * ps, (right - MARGIN) * 0.5, pdfFont);
+        let fit = _fitDisplay(doc, label, 8.5 * ps, 6 * ps, (right - MARGIN) * 0.5, pdfFont);
+        if (fit.text.endsWith('…')) fit = _fitDisplay(doc, label, 8.5 * ps, 5 * ps, avail, pdfFont);
+        // Still too long: cut the title, never the set number after it.
+        if (fit.text.endsWith('…') && setTxt) {
+            const tail = ` · ${setTxt}`;
+            const head = _fitDisplay(doc, titleTxt, fit.pt, fit.pt, avail - measureDisplay(doc, tail, fit.pt, pdfFont), pdfFont);
+            fit = { text: head.text + tail, pt: fit.pt };
+        }
         reserve = measureDisplay(doc, fit.text, fit.pt, pdfFont) + 2;
         drawDisplayLine(doc, fit.text, right, rowY, { fontPt: fit.pt, pdfFont, align: 'right' });
     } else if (worked) {

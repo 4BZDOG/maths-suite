@@ -800,12 +800,34 @@ function _planClue(ctx, m, item) {
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(fontPt);
 
+    // One part per line of the stem: a line holding a stacked fraction is laid out as a fraction
+    // row (room above for its numerator), so it never runs into the instruction above it.
+    const pushStemLines = (stem) => {
+        stem.split('\n').forEach((raw, i) => {
+            const text = pdfMarkup(raw.trim(), item.difficulty);
+            const indent = i === 0 ? 0 : 2;
+            const w = width - indent;
+            const lines = _lineCount(doc, _cueStrip(text), w);
+            const frac = hasFraction(text) && lines === 1;
+            parts.push({
+                spec: frac ? { frac: true } : { lines },
+                draw: (x, b) => {
+                    if (frac) { drawFractionClue(doc, _cueStrip(text).replace(/\*\*/g, ''), x + indent, b, fontOpts); return b; }
+                    return _drawClueInline(doc, text, x + indent, b, w, fontPt, pdfFont, color, L, item.difficulty);
+                },
+            });
+        });
+    };
+
     const parsed = parseMcqOptions(item.clue || '');
     if (parsed) {
-        parts.push({
-            spec: { lines: _lineCount(doc, _cueStrip(pdfMarkup(parsed.stem, item.difficulty)), width) },
-            draw: (x, b) => _drawClueInline(doc, parsed.stem, x, b, width, fontPt, pdfFont, color, L, item.difficulty),
-        });
+        if (/\n/.test(parsed.stem) && hasFraction(parsed.stem)) pushStemLines(parsed.stem);
+        else {
+            parts.push({
+                spec: { lines: _lineCount(doc, _cueStrip(pdfMarkup(parsed.stem, item.difficulty)), width) },
+                draw: (x, b) => _drawClueInline(doc, parsed.stem, x, b, width, fontPt, pdfFont, color, L, item.difficulty),
+            });
+        }
         const cellW = isMcqGrid(parsed) ? _mcqGridCellW(doc, parsed, m, pdfFont) : null;
         if (cellW !== null) {
             const gap = 4 * pScale;
@@ -840,20 +862,7 @@ function _planClue(ctx, m, item) {
             });
         }
     } else {
-        (item.clue || '').split('\n').forEach((raw, i) => {
-            const text = pdfMarkup(raw.trim(), item.difficulty);
-            const indent = i === 0 ? 0 : 2;
-            const w = width - indent;
-            const lines = _lineCount(doc, _cueStrip(text), w);
-            const frac = hasFraction(text) && lines === 1;
-            parts.push({
-                spec: frac ? { frac: true } : { lines },
-                draw: (x, b) => {
-                    if (frac) { drawFractionClue(doc, _cueStrip(text).replace(/\*\*/g, ''), x + indent, b, fontOpts); return b; }
-                    return _drawClueInline(doc, text, x + indent, b, w, fontPt, pdfFont, color, L, item.difficulty);
-                },
-            });
-        });
+        pushStemLines(item.clue || '');
     }
     return { parts, pScale, layout: layoutClueStack(parts.map(p => p.spec), pScale) };
 }
@@ -956,10 +965,21 @@ function _drawAnswerTrack(ctx, m, item, itemX, y, q = null) {
     const trackLength = ans?.track ?? Math.min(46 * pScale, colW - 26);
     const trackStart  = rightEdge - trackLength;
     doc.text('Answer:', trackStart - 2, lineY, { align: 'right' });
+    // Worked copy: the dotted leader stops short of the inked answer, so the answer never sits
+    // on the dots ("Answer: ........ (B) Categorical").
+    let leaderEnd = rightEdge;
+    if (ans) {
+        doc.setFont(pdfFont, 'bold');
+        doc.setFontSize(ans.pt);
+        const lastW = measureSup(doc, ans.rows[ans.rows.length - 1], ans.pt);
+        leaderEnd = Math.max(trackStart, rightEdge - 1 - lastW - 1.5);
+        doc.setFont(pdfFont, 'normal');
+        doc.setFontSize(8 * pScale);
+    }
     doc.setDrawColor(...RULE_GREY);
     doc.setLineWidth(0.4);
     doc.setLineDashPattern([0.8, 1.2], 0);
-    doc.line(trackStart, lineY, rightEdge, lineY);
+    if (leaderEnd > trackStart) doc.line(trackStart, lineY, leaderEnd, lineY);
     doc.setLineDashPattern([], 0);
     if (ans) {
         // Worked copy: the answer in ink, right-aligned on the track (earlier rows above it).
@@ -1683,6 +1703,51 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
  * them in the page order it uses the same page cap instead. With no question page
  * ticked it is a copy of the whole worksheet on its own, numbered from 1.
  */
+/**
+ * Worked copy: does this band's page of questions fit on one page at page scale `ps`?
+ * Mirrors _placeItem's flow (two columns, then a new page) without drawing.
+ */
+function _fitsOnePage(ctx, questions, startY, ps, worked) {
+    const m = _questionPageMetrics(ctx, ps);
+    m.worked = worked;
+    const { cols, pageBottom } = m;
+    const colY = [startY, startY];
+    let col = 0;
+    for (const item of questions) {
+        const { itemH, hasMeta } = _measureQuestion(ctx, m, item);
+        // drawQuestionPage checks the measured height but moves down by the drawn one, which
+        // leaves out the measure's 6 mm reserve and draws the meta row 2 mm shorter (at most).
+        const drawnH = itemH - 6 * ps - (hasMeta ? 2 * ps : 0);
+        if (cols === 2) {
+            if (colY[col] + itemH > pageBottom) {
+                if (col === 1) return false;
+                col = 1;
+                if (colY[col] + itemH > pageBottom) return false;
+            }
+            colY[col] += drawnH;
+        } else {
+            if (colY[0] + itemH > pageBottom) return false;
+            colY[0] += drawnH;
+        }
+    }
+    return true;
+}
+
+/**
+ * The page scale for one band of the worked copy. Its ink (working rows, a wrapped answer)
+ * can make a question taller than on the student sheet, which pushed the last question or
+ * two onto a page of its own. Each band keeps the student page's questions on one page:
+ * the scale closes up in small steps (to 85%) until they fit.
+ */
+function _workedBandScale(ctx, m0, questions, startY, ps) {
+    if (m0.showOutcomesHeader || m0.maxPerPage > 0) return ps;   // laid out by the strip / density rules
+    if (!_fitsOnePage(ctx, questions, startY, ps, false)) return ps;   // the student band ran onto a second page too
+    for (const k of [1, 0.95, 0.9, 0.85]) {
+        if (_fitsOnePage(ctx, questions, startY, ps * k, true)) return ps * k;
+    }
+    return ps;
+}
+
 function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage }) {
     const { getPScale, selectedPages, ctx } = env;
     const studentBands = ['easy', 'medium', 'hard'].filter(b => selectedPages.includes(b));
@@ -1698,7 +1763,9 @@ function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands,
         const ps = getPScale(band);
         const sy = workedHead(band, ps);
         const start = solo ? soloNum : startNumFor(band);
-        const overflow = drawQuestionPage(ctx, qs, sy, ps, exportId, start, () => workedHead(band, ps, true),
+        // A band the student sheet printed on one page stays on one page here.
+        const wps = known != null ? _workedBandScale(ctx, _questionPageMetrics(ctx, ps), qs, sy, ps) : ps;
+        const overflow = drawQuestionPage(ctx, qs, sy, wps, exportId, start, () => workedHead(band, ps, true),
             spectrumLayout(band, wPresent, state.stage ?? 'Stage 4'),
             { worked: true, noCap: known != null });
         soloNum += qs.length - overflow;
