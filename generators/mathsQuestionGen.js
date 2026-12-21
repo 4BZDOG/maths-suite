@@ -13,6 +13,7 @@ import { repeatKey } from './repeatKey.js';
 import { finishQuestion, isPrintableAnswer } from './engine/postprocess.js';
 import { questionFamily, createVarietyGuard, templateSig } from './engine/variety.js';
 import { TOPICS } from './topics/index.js';
+import { measurementFocus } from './engine/focus.js';
 
 // SUB_OPS (selectable sub-operations per topic) lives in ./subOps.js and is
 // re-exported here so existing importers keep working.
@@ -102,6 +103,10 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
+        // The pill and outcome chip follow what the question asks (a perimeter set by an Area op
+        // is Length), not only the op that made it (engine/focus.js).
+        const opOutcome = (SUB_OPS[st] || []).find(o => o.key === pickedKey)?.outcome ?? null;
+        const focus = measurementFocus(st, opOutcome, q.clue, displayStr);
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),
             topic: st,                          // the topic the user selected (SUB_OPS key)
@@ -112,6 +117,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             answerDisplay: displayStr,
             notes: st,
             subOp: pickedKey,
+            ...(focus ? { badge: focus.badge, outcome: focus.outcome } : {}),
             diagram: q.diagram || null,
             worked: q.worked || null,
             unit: q.unit || null,

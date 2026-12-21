@@ -72,7 +72,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     questions.forEach((item, i) => {
         const topicColor = TOPIC_COLOURS[item.category || item.topic] || '#64748b';
         const topicBadge = showTopic
-            ? `<span class="problem-tag" style="background:${topicColor}18; color:${ink(topicColor)}; border:1px solid ${topicColor}35;">${esc(item.topic)}</span>`
+            ? `<span class="problem-tag" style="background:${topicColor}18; color:${ink(topicColor)}; border:1px solid ${topicColor}35;">${esc(item.badge || item.topic)}</span>`
             : '';
 
         // item.notes holds the specific sub-topic key (e.g. 'Integers') which maps to outcomes;
