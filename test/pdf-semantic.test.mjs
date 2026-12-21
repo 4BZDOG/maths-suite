@@ -1,6 +1,6 @@
 // =============================================================
-// test/pdf-semantic.test.mjs — the PDF draws {{concept}} cues as a dotted underline,
-// and {{constraint}} cues in bold, by difficulty. A recording stand-in for jsPDF
+// test/pdf-semantic.test.mjs — the PDF draws {{concept}} and {{constraint}} cues as
+// bold keywords (never an underline), by difficulty. A recording stand-in for jsPDF
 // checks the drawing calls; positions still come from the real drawer.
 // =============================================================
 import test from 'node:test';
@@ -9,14 +9,15 @@ import { _drawClueInline } from '../pdf/pdfExport.js';
 
 function recorder() {
     const calls = [];
+    let style = 'normal';
     const doc = {
-        setFont(family, style) { calls.push(['font', style]); },
+        setFont(family, s) { style = s; calls.push(['font', s]); },
         setFontSize() {}, setTextColor() {}, setDrawColor() {}, setLineWidth() {},
         setLineDashPattern(a) { calls.push(['dash', a.length ? 'dotted' : 'solid']); },
         line() { calls.push(['line']); },
         getTextWidth(s) { return s.length * 1.5; },
         getCharSpace() { return 0; }, setCharSpace() {},
-        text() {}, splitTextToSize(s) { return [s]; },
+        text(t) { calls.push(['text', String(t), style]); }, splitTextToSize(s) { return [s]; },
         internal: { getCurrentPageInfo() { return { pageNumber: 1 }; } },
         saveGraphicsState() {}, restoreGraphicsState() {},
     };
@@ -31,15 +32,16 @@ function draw(difficulty) {
     return calls;
 }
 
-test('Easy: the concept is underlined with a dotted line', () => {
+test('Easy: the concept is a bold keyword with no underline', () => {
     const calls = draw('Easy');
-    assert.ok(calls.some(c => c[0] === 'dash' && c[1] === 'dotted'), 'dotted underline drawn');
-    assert.ok(calls.some(c => c[0] === 'line'), 'a line is drawn');
+    assert.ok(calls.some(c => c[0] === 'text' && /mean/.test(c[1]) && c[2] === 'bold'), 'mean drawn in bold');
+    assert.ok(!calls.some(c => c[0] === 'line'), 'no underline');
 });
 
-test('Medium: the concept is plain, so no underline', () => {
+test('Medium: the concept is plain, so not bold and no underline', () => {
     const calls = draw('Medium');
     assert.ok(!calls.some(c => c[0] === 'line'), 'no underline at Medium');
+    assert.ok(calls.some(c => c[0] === 'text' && /mean/.test(c[1]) && c[2] !== 'bold'), 'mean drawn plain');
 });
 
 test('Hard: neither cue is drawn', () => {

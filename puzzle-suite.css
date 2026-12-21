@@ -2814,22 +2814,15 @@ table.mode-cw td.cell.empty {
     line-height: 1.6;
 }
 /* Semantic cues in question prompts ({{concept:…}} and {{constraint:…}}, see
-   core/semanticMarkup.js). Concept: a dotted underline on a pale tint, so the
-   operation reads as a label. Constraint: bold ink. Both keep the text colour
-   (inherit), so they print in greyscale. */
+   core/semanticMarkup.js): both are bold keywords in the text colour (inherit),
+   as the PDF prints them, so they read the same on screen and in greyscale. */
 .sem-concept {
-    border-bottom: 1.5px dotted #1b7f5a;
-    background: #eef7f3;
-    padding: 0 2px;
-    border-radius: 2px;
+    font-weight: 700;
+    color: inherit;
 }
 .sem-constraint {
     font-weight: 700;
     color: inherit;
-}
-[data-theme="dark"] .sem-concept {
-    border-bottom-color: #2dd4bf;
-    background: rgba(45, 212, 191, 0.16);
 }
 /* Inline emphasis inside a clue body — kept in sync with the PDF inline
    renderer so HTML preview and exported PDF look consistent.
