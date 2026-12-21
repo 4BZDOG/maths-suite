@@ -340,6 +340,12 @@ const VERIFY = {
     },
     'Algebraic Indices/alg-multiply': (clue, ans, disp) => {
         if (clue.includes('\n(A)')) {
+            // Hard: "(3m)^2" is 9m^2 (the index applies to the coefficient too).
+            const pw = clue.match(/Which is the same as \$\((\d)([a-z])\)\^(\d+)\$\?/);
+            if (pw) {
+                const want = `${Math.pow(Number(pw[1]), Number(pw[3]))}${pw[2]}^${pw[3]}`;
+                return mcCheck(clue, ans, (opt) => opt === `$${want}$`, 'power of a product');
+            }
             const st = clue.match(/Which is the same as \$([a-z])\^(\d+)\$\?/);
             const want = st[1].repeat(Number(st[2]));
             return mcCheck(clue, ans, (opt) => {

@@ -230,11 +230,13 @@ test('Financial compound-interest Hard: recomputes principal and comparison answ
 });
 
 // ---- Financial Maths / compound-period -----------------------------------
-test('Financial compound-period Hard: recomputes rate-per-period, principal and yearly-vs-periodic answers', () => {
+test('Financial compound-period Hard: recomputes principal and yearly-vs-periodic answers', () => {
     const hard = make('Financial Maths', 'compound-period', 'Hard');
     verifyAll('compound-period Hard', hard, compoundPeriod, 0.011);
     const medium = make('Financial Maths', 'compound-period', 'Medium');
-    assert.ok(has(hard, /compounding period/), 'Hard asks for the rate per compounding period');
+    // The rate per period alone is one division: an Easy question, not a Hard one.
+    assert.ok(none(hard, /per compounding period|each compounding period/), 'Hard does not ask for the rate per period alone');
+    assert.ok(has(make('Financial Maths', 'compound-period', 'Easy'), /compounding period/), 'Easy asks for the rate per compounding period');
     assert.ok(has(hard, /principal/), 'Hard asks for the principal from a quarterly or monthly amount');
     assert.ok(has(hard, /yearly/) && has(hard, /rather than yearly|compounded yearly with/), 'Hard compares yearly with more frequent compounding');
     assert.ok(none(medium, /compounding period|principal|rather than yearly|compounded yearly with/), 'Medium is only the forward amount');

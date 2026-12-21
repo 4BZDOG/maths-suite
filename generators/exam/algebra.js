@@ -539,15 +539,17 @@ function _genAlgMultiplyExtra(rng, diff) {
             worked: `$${v}^${n} = ${Array(n).fill(v).join(' \\times ')}$` };
     }
     if (diff === 'Hard' && rng() < 0.5) {
-        const v = rc(rng, VARS), n = ri(rng, 2, 4);
-        const correct = `$${Array(n).fill(v).join(' \\times ')}$`;
-        const mq = mcq(rng, `Which is the same as $${v}^${n}$?`, [
-            correct,
-            `$${n} \\times ${v}$`,
-            `$${n}${v} + ${n}${v} + ${n}${v}$`,
-            `$${v} + ${v} + ${v}$`,
+        // The index applies to the coefficient too: (3m)² = 9m², not 3m² or 6m² ("Which is the
+        // same as m²?" was the meaning of an index, an Easy question).
+        const v = rc(rng, VARS), n = ri(rng, 2, 3), k = ri(rng, 2, 3);
+        const kn = Math.pow(k, n);
+        const mq = mcq(rng, `Which is the same as $(${k}${v})^${n}$?`, [
+            `$${kn}${v}^${n}$`,
+            `$${k}${v}^${n}$`,
+            k * n === kn ? `$${kn}${v}^{${n + 1}}$` : `$${k * n}${v}^${n}$`,   // (2m)² : 2 × 2 = 2²
+            `$${kn}${v}$`,
         ]);
-        return { ...mq, worked: `$${v}^${n}$ means $${v}$ multiplied by itself ${n} times` };
+        return { ...mq, worked: `$(${k}${v})^${n} = ${Array(n).fill(`${k}${v}`).join(' \\times ')} = ${kn}${v}^${n}$` };
     }
     const [v, w] = pickDistinct(rng, 2).sort();
     const a = ri(rng, 2, 4), b = ri(rng, 1, 3);
