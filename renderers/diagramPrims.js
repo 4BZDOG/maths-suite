@@ -1339,6 +1339,36 @@ function rightTrianglePrims({ a, b, c, missing, unit }) {
     ], 5);
 }
 
+// diagram: { type:'joined-right-triangles', AD, DC, AB, AC, unit } — quadrilateral ABCD with
+// right angles at B and D and the diagonal AC they share; ∠BAC is marked as the unknown.
+// Drawn to the given lengths (A left, C right on the diagonal, B above it, D below).
+function joinedRightTrianglesPrims({ AD, DC, AB, AC, unit = 'cm' }) {
+    const L = 150, k = L / AC;
+    const A = [20, 74], C = [20 + L, 74];
+    const alpha = Math.atan2(DC, AD);                 // ∠DAC: tan = DC / AD
+    const theta = Math.acos(Math.min(1, AB / AC));    // ∠BAC: cos = AB / AC
+    const D = [A[0] + AD * k * Math.cos(alpha), A[1] + AD * k * Math.sin(alpha)];
+    const B = [A[0] + AB * k * Math.cos(theta), A[1] - AB * k * Math.sin(theta)];
+    const unitV = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / d, (q[1] - p[1]) / d]; };
+    const [bax, bay] = unitV(B, A), [bcx, bcy] = unitV(B, C);
+    const [dax, day] = unitV(D, A), [dcx, dcy] = unitV(D, C);
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const mAB = mid(A, B), mAD = mid(A, D), mDC = mid(D, C);
+    return fitPrims([
+        poly([A, B, C, D]),
+        line(A, C, { dash: true, sw: 1.2, op: 0.8 }),
+        rAng(B[0], B[1], bax, bay, bcx, bcy, 7, 1.3),
+        rAng(D[0], D[1], dax, day, dcx, dcy, 7, 1.3),
+        ...arcAt(A, B, C, 20, { stroke: 'm' }),
+        lbl(A[0] - 6, A[1] + 4, 'A', { anchor: 'end' }), lbl(B[0], B[1] - 7, 'B'),
+        lbl(C[0] + 6, C[1] + 4, 'C', { anchor: 'start' }), lbl(D[0], D[1] + 15, 'D'),
+        lbl(mAB[0] - 6, mAB[1] - 4, `${AB}${sfx(unit)}`, { anchor: 'end', size: 10 }),
+        lbl(mAD[0] - 6, mAD[1] + 12, `${AD}${sfx(unit)}`, { anchor: 'end', size: 10 }),
+        lbl(mDC[0] + 6, mDC[1] + 12, `${DC}${sfx(unit)}`, { anchor: 'start', size: 10 }),
+        lbl(A[0] + 30, A[1] - 6, '?', { anchor: 'start', missing: true, size: 11 }),
+    ], 5);
+}
+
 // diagram: { type:'triangle-angles', a1, a2, a3, missing:'a3' }
 function triangleAnglesPrims({ a1, a2, a3, missing }) {
     const A = [20, 104], B = [164, 104], C = [86, 18];
@@ -2078,7 +2108,7 @@ function circleTheoremFit(d) {
     return p;
 }
 
-const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims };
+const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 /** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
 export function preferredHeightMM(diagram, wMM, ps, base) {

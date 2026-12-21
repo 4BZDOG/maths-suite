@@ -191,8 +191,8 @@
  "Trigonometry|trig-ratios|S5P": "d920d21818865bc7",
  "Trigonometry|find-side|S5": "fa322cf7b1979aa3",
  "Trigonometry|find-side|S5P": "fa322cf7b1979aa3",
- "Trigonometry|find-angle|S5": "bf13f2d88cde2f16",
- "Trigonometry|find-angle|S5P": "bf13f2d88cde2f16",
+ "Trigonometry|find-angle|S5": "ac042874c36ce608",
+ "Trigonometry|find-angle|S5P": "ac042874c36ce608",
  "Trigonometry|applications|S5": "f93041be43612de5",
  "Trigonometry|applications|S5P": "f93041be43612de5",
  "Trigonometry|exact-values|S5P": "1d101922d9e06202",
@@ -475,5 +475,5 @@
  "Functions|hyperbola|S5P": "4c6d3a86d61bf2e7",
  "Functions|circle|S5P": "6a465c198a563a7e",
  "mixed:S4": "51421a374f72f0ad",
- "mixed:S5P": "79204f26d292a868"
+ "mixed:S5P": "9aff699f81362e8f"
 }
