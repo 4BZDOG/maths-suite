@@ -468,7 +468,7 @@ function letterComplement(rng, diff) {
         ]);
         return {
             clue, answer: fr(N - v, N), answerDisplay: fr(N - v, N),
-            worked: `Vowels to exclude: $${v}$ out of $${N}$ letters, so $${pEq(N - v, N)}$`,
+            worked: `$${v}$ of the $${N}$ letters ${v === 1 ? 'is a vowel' : 'are vowels'}, so $${pEq(N - v, N)}$`,
         };
     }
     const distinctLetters = [...new Set(L)];
@@ -482,7 +482,7 @@ function letterComplement(rng, diff) {
     ]);
     return {
         clue, answer: fr(N - c, N), answerDisplay: fr(N - c, N),
-        worked: `Letters $\\text{${X}}$ to exclude: $${c}$ out of $${N}$ letters, so $${pEq(N - c, N)}$`,
+        worked: `$${c}$ of the $${N}$ letters ${c === 1 ? 'is' : 'are'} $\\text{${X}}$, so $${pEq(N - c, N)}$`,
     };
 }
 

@@ -404,7 +404,7 @@ function genRatiosRatesOnce(rng, diff, allowedOps) {
     const kmhToMs = (kmh) => {
         const ms = kmh / 3.6;
         return { clue: rc(rng, [
-                `Convert $${kmh}$ km/h to m/s. ($1$ km/h $= \\frac{1}{3.6}$ m/s.)`,
+                `Given that $1$ km/h $= \\frac{1}{3.6}$ m/s, convert $${kmh}$ km/h to m/s.`,
                 `A ${ctx.v} travels at $${kmh}$ km/h. Express this speed in m/s.`,
             ]), answer: String(ms), answerDisplay: `${ms} m/s`, worked: `$${kmh} \\div 3.6 = ${ms}$ m/s` };
     };

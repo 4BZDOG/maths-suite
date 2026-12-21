@@ -159,7 +159,7 @@ function _genPythagTriad(rng, diff) {
         const sq = (t) => fixedHU((t * t / 100), 2);
         return { clue: triadClue,
             answer: isTriad ? 'Yes' : 'No', answerDisplay: isTriad ? 'Yes' : 'No',
-            worked: `$${x}^2 + ${y}^2 = ${fixedHU(((A * A + B * B) / 100), 2)}$ and $${z}^2 = ${sq(C)}$ — ${isTriad ? 'equal, so the corner is a right angle.' : 'not equal, so the corner is not a right angle.'}` };
+            worked: `$${x}^2 + ${y}^2 = ${fixedHU(((A * A + B * B) / 100), 2)}$ and $${z}^2 = ${sq(C)}$ — ${isTriad ? 'equal, so it has a right angle.' : 'not equal, so it has no right angle.'}` };
     }
 
     // Easy: small triples, longest side last. Medium: the same check, but the three sides are

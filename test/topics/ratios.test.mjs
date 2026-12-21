@@ -73,7 +73,8 @@ test('Ratios & Rates: km/h → m/s conversion (÷ 3.6)', () => {
             subOpsFilter: { 'Ratios & Rates': ['speed'] },
         });
         for (const q of qs) {
-            const m = q.clue.match(/\$(\d+)\$\s*km\/h.*\bm\/s\b/);
+            // "Given that $1$ km/h = 1/3.6 m/s, convert …": read the speed being converted, not the given rate.
+            const m = q.clue.replace(/\$1\$ km\/h \$= \\frac\{1\}\{3\.6\}\$ m\/s/, '').match(/\$(\d+)\$\s*km\/h.*\bm\/s\b/);
             if (!m) continue;
             const kmh = +m[1];
             assert.ok(Math.abs(Number(q.answer) - kmh / 3.6) < 1e-9,

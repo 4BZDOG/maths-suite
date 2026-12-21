@@ -190,7 +190,7 @@ function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
                     `The ${ctx} recorded are $${data.join(', ')}$. Find the {{concept:mean}}.`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
-            return { formulaHint: pf, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
+            return { formulaHint: pf, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${data.join(' + ')}) \\div ${n} = ${sum} \\div ${n} = ${meanV}$` };
         }
         if (type === 1) {
             const n = (ri(rng, 2, 4) * 2) - 1;
@@ -311,7 +311,7 @@ function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
                     `The ${ctx} are $${data.join(', ')}$. Calculate the {{concept:mean}}.`,
                 ]);
             const sum = data.reduce((a, b) => a + b, 0);
-            return { formulaHint: pf2, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${sum}) \\div ${n} = ${meanV}$` };
+            return { formulaHint: pf2, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${data.join(' + ')}) \\div ${n} = ${sum} \\div ${n} = ${meanV}$` };
         }
         if (type === 3) {
             // find missing value given mean

@@ -493,6 +493,10 @@ function _parseLatex(s) {
         // Common symbols
         // Keep a space either side of ×: "3\\times 3^x" prints "3 × 3ˣ", not "3× 3ˣ".
         .replace(/(\S)\s*\\times\s*(?=\S)/g, '$1 × ')
+        // A \times at either end of a maths run (between two stacked fractions, "$\\times$"
+        // alone in a sentence, "then $\\times m^3 = …$") keeps its sign: the rule above
+        // needs a character on both sides, and the catch-all \command strip would drop it.
+        .replace(/\\times(?![A-Za-z])/g, '×')
         .replace(/\\div/g,    '÷')
         .replace(/\\pm/g,     '±')
         .replace(/\\approx/g, '≈')

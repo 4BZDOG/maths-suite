@@ -274,13 +274,20 @@ export function genTime(rng, diff, allowedOps) {
         const T = ri(rng, 6, 22) * 60 + 5 * ri(rng, 0, 11);
         const correct = T + sign * offMin;
         const wrong = correct + rc(rng, [60, -60]);
+        // The time difference is given, as in every other time-zone question, so the error can be explained.
+        const diffTxt = `${dest} is ${offTxt} ${askAhead ? 'ahead of' : 'behind'} ${given}${STD}.`;
         const clue = rc(rng, [
-            `Sam says that when it is ${disp(T)} in ${given}, it is ${disp(wrong)} in ${dest}${STD}. Explain his error, then give the correct time in ${dest} in 24-hour time.`,
-            `Alex works out the time in ${dest} as ${disp(wrong)} when it is ${disp(T)} in ${given}${STD}. Explain the mistake and give the correct time in ${dest}.`,
-            `A call is made from ${given} at ${disp(T)}. Jo says the time in ${dest} is ${disp(wrong)}${STD}. Explain why Jo is wrong and give the correct time in ${dest}.`,
+            `${diffTxt} Sam says that when it is ${disp(T)} in ${given}, it is ${disp(wrong)} in ${dest}. Explain his error, then give the correct time in ${dest} in 24-hour time.`,
+            `${diffTxt} Alex works out the time in ${dest} as ${disp(wrong)} when it is ${disp(T)} in ${given}. Explain the mistake and give the correct time in ${dest}.`,
+            `${diffTxt} A call is made from ${given} at ${disp(T)}. Jo says the time in ${dest} is ${disp(wrong)}. Explain why Jo is wrong and give the correct time in ${dest}.`,
         ]);
-        return { clue, answer: hm(correct), answerDisplay: `${disp(correct)} (the time given is one hour out)`,
-            worked: `${disp(T)} $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(correct)}; the time given is one hour out` };
+        // Why it is wrong: the difference went the wrong way (wrong = T − sign × offset), or it is an hour out.
+        const addWord = sign > 0 ? 'add' : 'subtract', otherWord = sign > 0 ? 'subtract' : 'add';
+        const why = wrong === T - sign * offMin
+            ? `${addWord} ${offMin} min, not ${otherWord}`
+            : `${addWord} ${offMin} min; the time given is one hour out`;
+        return { clue, answer: hm(correct), answerDisplay: `${disp(correct)} (${why})`,
+            worked: `${dest} is ${askAhead ? 'ahead' : 'behind'}, so ${addWord}: ${disp(T)} $${sign > 0 ? '+' : '-'} ${offMin}\\text{ min} = $ ${disp(correct)}. ${wrong === T - sign * offMin ? `The time given ${otherWord}s the difference instead.` : 'The time given is one hour out.'}` };
     }
 
     const askAhead = rng() < 0.5;

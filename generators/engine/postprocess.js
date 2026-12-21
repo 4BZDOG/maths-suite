@@ -223,6 +223,36 @@ export function settleDiagramUnit(diagram, clue) {
     return diagram;
 }
 
+// "Write as a single fraction:" only fits when the answer is a fraction. When dividing
+// every term leaves a plain expression ((24b − 20y) ÷ 4 = 6b − 5y), the instruction
+// reads "Simplify" instead.
+const SINGLE_FRACTION_VERB = /^(?:Write|Express|Give)(?: it)? as a single (?:simplified )?fraction(?:,? (?:in simplest form|simplified))?:?(?=\s*\n)/;
+export function fitFractionVerb(clue, display) {
+    if (typeof clue !== 'string' || !SINGLE_FRACTION_VERB.test(clue)) return clue;
+    if (/\\[dt]?frac|\//.test(String(display ?? ''))) return clue;
+    return clue.replace(SINGLE_FRACTION_VERB, 'Simplify:');
+}
+
+// A unit after a sum or difference needs brackets: "(350 − 5π) cm³", not "350 − 5π cm³",
+// which reads as 350 minus 5π cubic centimetres.
+const UNIT_TAIL = /^\$(.+?)\s*\\text\{\s*(mm|cm|m|km|mL|L|kg|g|s)\s*\}(\^\{?[23]\}?)?\$$/;
+export function bracketCompoundUnit(display) {
+    const s = String(display ?? '');
+    const m = UNIT_TAIL.exec(s);
+    if (!m) return s;
+    const body = m[1].trim();
+    // A + or − between terms at the top level (not a leading sign, not inside brackets or braces).
+    let depth = 0, binary = false;
+    for (let i = 0; i < body.length; i++) {
+        const ch = body[i];
+        if (ch === '(' || ch === '{' || ch === '[') depth++;
+        else if (ch === ')' || ch === '}' || ch === ']') depth--;
+        else if ((ch === '+' || ch === '-') && depth === 0 && i > 0 && /\s/.test(body[i - 1]) && /\s/.test(body[i + 1] || '')) binary = true;
+    }
+    if (!binary || /^\(.*\)$/.test(body)) return s;
+    return `$(${body})\\text{ ${m[2]}}${m[3] || ''}$`;
+}
+
 /**
  * The whole finishing pass, in the order the dispatcher has always applied it.
  * `q` is a generator's raw question; it may be mutated (as before) and is returned with
@@ -242,7 +272,8 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     if (q.diagram) settleDiagramUnit(q.diagram, q.clue);
 
     const ans = String(q.answer);
-    const displayStr = settleAnswerUnit(q.clue, applyStatedDp(q.clue, String(q.answerDisplay || ans)));
+    const displayStr = bracketCompoundUnit(settleAnswerUnit(q.clue, applyStatedDp(q.clue, String(q.answerDisplay || ans))));
+    q.clue = fitFractionVerb(q.clue, displayStr);
     if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
     return { q, ans, displayStr };
 }

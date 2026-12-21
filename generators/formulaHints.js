@@ -37,7 +37,7 @@ export const FORMULA_HINTS = {
     'Trigonometry|area-rule':   { group: 'trigonometry', text: ' Use $A = \\frac{1}{2}ab\\sin C$.' },
     'Probability|theoretical':  { group: 'probability', text: ' Use $P(\\text{event}) = \\frac{\\text{favourable outcomes}}{\\text{total outcomes}}$.' },
     'Probability|experimental': { group: 'probability', text: ' Use $P(\\text{event}) \\approx \\frac{\\text{frequency}}{\\text{number of trials}}$.' },
-    'Probability|complementary':{ group: 'probability', text: ' Use $P(\\text{not } A) = 1 - P(A)$.' },
+    'Probability|complementary':{ group: 'probability', text: ' Use $P(\\text{not }A) = 1 - P(A)$.' },
     'Statistics|iqr':           { group: 'iqr', text: ' Use $\\text{IQR} = Q_3 - Q_1$.' },
 };
 
@@ -60,6 +60,20 @@ export function formulaHintFor(topic, key, difficulty, showFormulas, own = null)
  * keeps its "(A) …" lines last, so the hint goes in before them. The question's
  * own `formulaHint` (if any) wins over the table, and is never left on the output.
  */
+// The table gives one formula per op, but some wordings already hand over part of it: a
+// cylinder given by its base area is V = Ah, not V = πr²h, and a rectangular prism or cube
+// is worked as length × width × height (the diagram's own label). Read the clue for those.
+export function hintForClue(topic, key, clue) {
+    const c = String(clue || '');
+    if (topic === 'Volume' && (key === 'cylinder' || key === 'prism') && /base area|cross-sectional area|cross-section area/i.test(c)) {
+        return { group: 'volume', text: key === 'cylinder' ? ' Use $V = Ah$, where $A$ is the base area.' : ' Use $V = Ah$, where $A$ is the cross-section area.' };
+    }
+    if (topic === 'Volume' && key === 'prism' && /rectangular prism|\bcube\b|\bbox\b|cuboid/i.test(c)) {
+        return { group: 'volume', text: ' Use $V = l \\times w \\times h$.' };
+    }
+    return null;
+}
+
 export function withFormulaHint(q, topic, key, difficulty, showFormulas) {
     let own = null;
     if (q && q.formulaHint) {
@@ -67,6 +81,7 @@ export function withFormulaHint(q, topic, key, difficulty, showFormulas) {
         q = { ...q };
         delete q.formulaHint;
     }
+    if (!own) own = hintForClue(topic, key, q?.clue);
     const hint = formulaHintFor(topic, key, difficulty, showFormulas, own);
     if (!hint || typeof q?.clue !== 'string' || q.clue.includes(hint.trim())) return q;
     const at = q.clue.indexOf('\n(A) ');

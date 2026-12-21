@@ -188,7 +188,7 @@ export function genAlgebraicIndices(rng, diff, allowedOps) {
             clue: `${simp}\n$(${c}${P(v, m)})^{${n}} \\times ${P(v, p)}$`,
             answer: `${cp}${v}^${tot}`,
             answerDisplay: `$${cp}${P(v, tot)}$`,
-            worked: `$(${c}${P(v, m)})^{${n}} = ${cp}${P(v, m * n)}$, then $\\times ${P(v, p)} = ${cp}${P(v, tot)}$`,
+            worked: `$(${c}${P(v, m)})^{${n}} = ${cp}${P(v, m * n)}$, then $${cp}${P(v, m * n)} \\times ${P(v, p)} = ${cp}${P(v, tot)}$`,
         };
     }
 

@@ -39,7 +39,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
                         `When $${a}$ is subtracted from a number, the result is $${ans - a}$. What is the number?`,
                         `A number minus $${a}$ gives $${ans - a}$. Find the number.`,
                     ]);
-                    return { clue, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${ans - a} + ${a} = ${ans}$` };
+                    return { clue, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `Let the number be $${v}$: $${v} - ${a} = ${ans - a}$, so $${v} = ${ans - a} + ${a} = ${ans}$` };
                 }
                 return { clue: `${solveVerb}\n$${v} - ${a} = ${ans - a}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${ans - a} + ${a} = ${ans}$` };
             }
@@ -50,7 +50,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
                     `A number plus $${a}$ gives $${ans + a}$. Find the number.`,
                     `Think of a number. Add $${a}$. The answer is $${ans + a}$. What is the number?`,
                 ]);
-                return { clue, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${ans + a} - ${a} = ${ans}$` };
+                return { clue, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `Let the number be $${v}$: $${v} + ${a} = ${ans + a}$, so $${v} = ${ans + a} - ${a} = ${ans}$` };
             }
             return { clue: `${solveVerb}\n$${v} + ${a} = ${ans + a}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${ans + a} - ${a} = ${ans}$` };
         }
@@ -63,7 +63,7 @@ function _genAlgebraCore(rng, diff, allowedOps) {
                     `$${a}$ times a number equals $${a * ans}$. Find the number.`,
                     `Think of a number. Multiply it by $${a}$. The answer is $${a * ans}$. What is the number?`,
                 ]);
-                return { clue, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${a * ans} \\div ${a} = ${ans}$` };
+                return { clue, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `Let the number be $${v}$: $${a}${v} = ${a * ans}$, so $${v} = ${a * ans} \\div ${a} = ${ans}$` };
             }
             return { clue: `${solveVerb}\n$${a}${v} = ${a * ans}$`, answer: String(ans), answerDisplay: `$${v} = ${ans}$`, worked: `$${v} = ${a * ans} \\div ${a} = ${ans}$` };
         }

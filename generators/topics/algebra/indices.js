@@ -91,7 +91,7 @@ export function genIndices(rng, diff, allowedOps) {
                     `Find the value of $${base}^{${exp}}$ in full.`,
                     `Raise $${base}$ to the power of $${exp}$. What is the answer?`,
                     `What is $${base}$ to the power of $${exp}$?`,
-                    `Multiply $${base}$ by itself $${exp}$ times. What is the result?`,
+                    `Multiply $${exp}$ factors of $${base}$ together. What is the result?`,
                     `Write the value of $${base}^{${exp}}$ as a whole number.`,
                 ]),
                 answer: String(ans),
