@@ -875,23 +875,11 @@ function _genFinancialS5Op(rng, diff, op) {
 
     // compound-period: compounding more than once per year
     if (diff === 'Hard') {
-        // Hard works with the compounding period itself: the rate per period, the
-        // principal from a quarterly / monthly final amount, or the gain on yearly
-        // compounding (Core, MA5-FIN-C-02).
+        // Hard works with the compounding period over several steps: the principal from a
+        // quarterly / monthly final amount, or the gain on yearly compounding (Core,
+        // MA5-FIN-C-02). The rate per period alone is one division, so it is an Easy question.
         const kindH = rng();
-        if (kindH < 0.25) {
-            // rate per period: the annual rate divided by the periods per year
-            const nH = rc(rng, [2, 4]);
-            const rH = nH === 2 ? rc(rng, [4, 6, 8, 10, 12]) : rc(rng, [4, 8, 12, 16, 20]);
-            const per = nH === 2 ? 'half-yearly' : 'quarterly';
-            const phRP = rc(rng, [
-                `An investment earns $${rH}\\%$ p.a., compounded ${per}. What is the interest rate {{concept:per compounding period}}? Give your answer as a percentage.`,
-                `Interest of $${rH}\\%$ per year is compounded ${per}. Find the rate charged in each compounding period, as a percentage.`,
-            ]);
-            return { clue: phRP, answer: String(rH / nH), answerDisplay: `${rH / nH}%`,
-                worked: `$\\frac{${rH}}{${nH}} = ${rH / nH}\\%$ per period` };
-        }
-        if (kindH < 0.6) {
+        if (kindH < 0.5) {
             // the principal from the final amount (the factor is applied with the period count)
             const nH = rc(rng, [4, 12]), rH = rc(rng, [4, 8, 12]), tH = rc(rng, [1, 2]);
             const factor = Math.pow(1 + rH / (100 * nH), nH * tH);
@@ -919,6 +907,18 @@ function _genFinancialS5Op(rng, diff, op) {
         ]);
         return { clue: phG, answer: money(gapH), answerDisplay: `$${money(gapH)}`,
             worked: `Yearly: $${PH}(1 + ${rH / 100})^{${tH}}$; ${perH}: $${PH}\\left(1 + \\frac{${rH}}{${100 * nH}}\\right)^{${nH * tH}}$; difference $= \\$${money(gapH)}$` };
+    }
+    if (diff === 'Easy' && rng() < 0.3) {
+        // rate per period: the annual rate divided by the periods per year
+        const nE = rc(rng, [2, 4]);
+        const rE = nE === 2 ? rc(rng, [4, 6, 8, 10, 12]) : rc(rng, [4, 8, 12, 16, 20]);
+        const perE = nE === 2 ? 'half-yearly' : 'quarterly';
+        const phRP = rc(rng, [
+            `An investment earns $${rE}\\%$ p.a., compounded ${perE}. What is the interest rate {{concept:per compounding period}}? Give your answer as a percentage.`,
+            `Interest of $${rE}\\%$ per year is compounded ${perE}. Find the rate charged in each compounding period, as a percentage.`,
+        ]);
+        return { clue: phRP, answer: String(rE / nE), answerDisplay: `${rE / nE}%`,
+            worked: `$\\frac{${rE}}{${nE}} = ${rE / nE}\\%$ per period` };
     }
     const [P2Lo, P2Hi, nPerPool, t2Hi] =
         diff === 'Easy'   ? [1, 5,  [2, 4],     1] :

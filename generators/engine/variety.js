@@ -77,6 +77,46 @@ export const MAX_SAME_TEMPLATE = 2;
  * also takes one question per template, and `strict === 'mid'` (the pass after it) takes up to
  * MAX_SAME_TEMPLATE per template before the page falls back to the shape limit alone.
  */
+// A printed page shows the first questions of a band (up to about ten). spreadPage() orders the
+// band so that, in any run of PAGE_WINDOW questions, each sub-op, template (templateSig) and
+// worded answer ("Parabola: it has the x² term.") appears once, and at most two are "Sam says …
+// explain his error" questions, as far as the band's other questions allow. It only reorders:
+// the band holds the same questions.
+export const PAGE_WINDOW = 10;
+const ERROR_SPOT = /\b(?:says|claims|writes|thinks|works out)\b.*\b(?:Explain|error|mistake|wrong)\b/i;
+
+/** The spreading keys of one question: [{ key, cap }]. */
+export function spreadKeys(q) {
+    const keys = [{ key: `op:${q.topic}|${q.subOp}`, cap: 1 },
+        { key: templateSig(q.subOp, q.clue, q.answerDisplay ?? q.answer, q.diagram), cap: 1 }];
+    if (ERROR_SPOT.test(String(q.clue || ''))) keys.push({ key: 'error-spotting', cap: 2 });
+    // A worded answer outside the maths (two or more words): the same one means the same idea.
+    const words = String(q.answerDisplay ?? '').replace(/\$[^$]*\$/g, ' ').match(/[A-Za-z]{2,}/g) || [];
+    if (words.length >= 2) keys.push({ key: `ans:${q.subOp}:${String(q.answerDisplay).trim()}`, cap: 1 });
+    return keys;
+}
+
+/**
+ * Reorder a band so each window of PAGE_WINDOW questions keeps to the caps in spreadKeys().
+ * Greedy and stable: at each place the first remaining question that breaks no cap is taken;
+ * when every one breaks a cap, the first that breaks them least (a small pool still fills its page).
+ */
+export function spreadPage(items, window = PAGE_WINDOW) {
+    const pending = items.map((q) => ({ q, keys: spreadKeys(q) }));
+    const out = [];
+    while (pending.length) {
+        const recent = out.slice(-(window - 1));
+        const count = (k) => recent.reduce((n, r) => n + (r.keys.some(x => x.key === k) ? 1 : 0), 0);
+        let best = 0, bestOver = Infinity;
+        for (let i = 0; i < pending.length && bestOver > 0; i++) {
+            const over = pending[i].keys.reduce((n, { key, cap }) => n + Math.max(0, count(key) - cap + 1), 0);
+            if (over < bestOver) { best = i; bestOver = over; }
+        }
+        out.push(pending.splice(best, 1)[0]);
+    }
+    return out.map(r => r.q);
+}
+
 export function createVarietyGuard({ avoidShapes = null, avoidFamilies = null } = {}) {
     const priorShapes = new Set(avoidShapes || []);
     const priorFamilies = new Set(avoidFamilies || []);

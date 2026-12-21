@@ -675,12 +675,14 @@ function genProbabilityOnce(rng, diff, allowedOps) {
         const numProd = n1 * n2, denProd = d1 * d2;
         const s = simplify(numProd, denProd);
         const col1 = rc(rng, ['red', 'blue', 'white']), col2 = rc(rng, ['green', 'yellow', 'black']);
+        // Reverse: the product is given and one probability is missing (Medium multiplies).
+        const b = simplify(n2, d2);
         const ph = rc(rng, [
-            `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col2}) $= \\frac{${n2}}{${d2}}$. The events are {{concept:independent}}. Find P(${col1} and ${col2}).`,
-            `A spinner shows ${col1} with probability $\\frac{${n1}}{${d1}}$ and a die shows ${col2} with probability $\\frac{${n2}}{${d2}}$. Find P(both occur).`,
+            `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col1} and ${col2}) $= \\frac{${s.n}}{${s.d}}$. The events are {{concept:independent}}. Find P(${col2}).`,
+            `A spinner shows ${col1} with probability $\\frac{${n1}}{${d1}}$. Spun with a die, P(${col1} and ${col2}) $= \\frac{${s.n}}{${s.d}}$, and the two are {{concept:independent}}. Find the probability the die shows ${col2}.`,
         ]);
-        return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-            worked: `$${eqChain('P', `\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}`, `\\frac{${numProd}}{${denProd}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+        return { clue: ph, answer: fracStr(b.n, b.d), answerDisplay: `$\\frac{${b.n}}{${b.d}}$`,
+            worked: `$P(${col2}) = \\frac{${s.n}}{${s.d}} \\div \\frac{${n1}}{${d1}} = \\frac{${s.n * d1}}{${s.d * n1}} = \\frac{${b.n}}{${b.d}}$` };
     }
     if (form === 3) {
         // Stage 5 (MA5-PRO-C-01): independent trials, so P(at least one) = 1 - P(none)^n.

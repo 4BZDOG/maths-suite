@@ -11,7 +11,7 @@ import { mulberry32, rc } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
 import { finishQuestion, isPrintableAnswer } from './engine/postprocess.js';
-import { questionFamily, createVarietyGuard, templateSig } from './engine/variety.js';
+import { questionFamily, createVarietyGuard, templateSig, spreadPage } from './engine/variety.js';
 import { TOPICS } from './topics/index.js';
 import { measurementFocus } from './engine/focus.js';
 
@@ -197,6 +197,11 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (results.length >= count) break;
         acceptCandidate(cand);
     }
+
+    // Order the band so the questions a page prints first do not bunch one sub-op, template or
+    // explain-the-error form together (engine/variety.js); the band holds the same questions.
+    const spread = spreadPage(results);
+    results.splice(0, results.length, ...spread);
 
     results._requested = count;
     // The shapes and repeat keys this band used, so the next band of the set can avoid them.
