@@ -246,20 +246,28 @@ function verticalSteps(seg) {
  * @param {(t: string, w: number) => string[]} wrap
  * @returns {string[]}
  */
+// A step that ends a statement with a comma ("Q₁ = 8,") keeps it when the next step is
+// written after it on the same row; its `join` form drops the comma for the end of a row.
+function _keepComma(join, text) {
+    return /,\$$/.test(text) && !/,\$$/.test(join) ? join.replace(/\$$/, ',$') : join;
+}
+
 export function packWorkedRows(segments, width, measure, wrap, { maxRows = Infinity } = {}) {
     const fit = (rows) => rows.flatMap(r => (measure(r) <= width ? [r] : wrap(r, width)));
     const texts = segments.map(s => s.text.trim()).filter(Boolean);
     const spread = fit(texts);
     if (spread.length <= maxRows) return spread;
     const rows = [];
-    let row = '';
+    let row = '', lastText = '';
     for (const seg of segments) {
         const t = seg.text.trim();
         if (!t) continue;
         const j = (seg.join ?? t).trim();
-        if (row && !seg.hard && measure(`${row} ${j}`) <= width) { row = `${row} ${j}`; continue; }
+        const head = row ? _keepComma(row, lastText) : row;
+        if (row && !seg.hard && measure(`${head} ${j}`) <= width) { row = `${head} ${j}`; lastText = t; continue; }
         if (row) rows.push(row);
         row = t;
+        lastText = t;
     }
     if (row) rows.push(row);
     return fit(rows);
@@ -279,8 +287,8 @@ export function workedRowsForLines(segments, lines) {
     const rows = segments.filter(s => s.text.trim()).map(s => ({ text: s.text.trim(), hard: s.hard, join: (s.join ?? s.text).trim() }));
     for (let i = rows.length - 1; i > 0 && rows.length > lines; i--) {
         if (rows[i].hard) continue;
+        rows[i - 1].join = `${_keepComma(rows[i - 1].join, rows[i - 1].text)} ${rows[i].join}`;
         rows[i - 1].text = `${rows[i - 1].text} ${rows[i].join}`;
-        rows[i - 1].join = `${rows[i - 1].join} ${rows[i].join}`;
         rows.splice(i, 1);
     }
     return rows.map(r => r.text);

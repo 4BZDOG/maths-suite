@@ -9,6 +9,7 @@ import { fixedHU, rc, ri } from '../../genUtils.js';
 import { genGeometry } from './geometryEngine.js';
 import { RETRY, retry } from '../../shared/retry.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { groupThin } from '../../shared/number.js';
 
 // ---- Similar figures, Easy and Medium: the kinds beside the plain matching-side question ----
 const _TRI_SIDES = [[3, 4, 5], [4, 5, 6], [5, 6, 7], [2, 3, 4], [5, 5, 8], [6, 8, 10]];
@@ -165,9 +166,9 @@ function _similarRatioHard(rng) {
             const cm = Lt * n / 10;                     // actual length in cm (whole)
             const ans = Number(fixedHU((cm / 100000), 6));
             const ph = rc(rng, [
-                `On a map drawn to a scale of $1:${n}$, two towns are $${Lt / 10}$ cm apart. Find the actual distance between the towns in km.`,
-                `A map has a scale of $1:${n}$. Two landmarks are $${Lt / 10}$ cm apart on the map. How far apart are they in real life, in km?`,
-                `Using a scale of $1:${n}$, a distance on a map is $${Lt / 10}$ cm. Calculate the real distance in kilometres.`,
+                `On a map drawn to a scale of $1 : ${groupThin(n)}$, two towns are $${Lt / 10}$ cm apart. Find the actual distance between the towns in km.`,
+                `A map has a scale of $1 : ${groupThin(n)}$. Two landmarks are $${Lt / 10}$ cm apart on the map. How far apart are they in real life, in km?`,
+                `Using a scale of $1 : ${groupThin(n)}$, a distance on a map is $${Lt / 10}$ cm. Calculate the real distance in kilometres.`,
             ]);
             return {
                 clue: ph, answer: String(ans), answerDisplay: `${ans} km`,
@@ -178,8 +179,8 @@ function _similarRatioHard(rng) {
         const Dt = ri(rng, 10, 90);                     // real distance in tenths of a km
         const mapCm = Number(fixedHU((Dt * 10000 / n), 6));
         const ph = rc(rng, [
-            `A road is $${Dt / 10}$ km long. How long is it on a map drawn to a scale of $1:${n}$? Give your answer in cm.`,
-            `A map is drawn to a scale of $1:${n}$. A walking track is $${Dt / 10}$ km long. Find its length on the map in cm.`,
+            `A road is $${Dt / 10}$ km long. How long is it on a map drawn to a scale of $1 : ${groupThin(n)}$? Give your answer in cm.`,
+            `A map is drawn to a scale of $1 : ${groupThin(n)}$. A walking track is $${Dt / 10}$ km long. Find its length on the map in cm.`,
         ]);
         return {
             clue: ph, answer: String(mapCm), answerDisplay: `${mapCm} cm`,
@@ -244,12 +245,12 @@ function _similarRatioHardMore(rng, kind) {
         const n = rc(rng, [10000, 20000, 25000, 50000]), L = ri(rng, 2, 20);
         const D = Number((L * n / 100000).toFixed(6));
         const ph = rc(rng, [
-            `On a map, a road that is $${D}$ km long is drawn $${L}$ cm long. Write the scale of the map in the form $1:n$.`,
-            `Two towns $${D}$ km apart are $${L}$ cm apart on a map. Find the map's scale, written as $1:n$.`,
+            `On a map, a road that is $${D}$ km long is drawn $${L}$ cm long. Write the scale of the map in the form $1 : n$.`,
+            `Two towns $${D}$ km apart are $${L}$ cm apart on a map. Find the map's scale, written as $1 : n$.`,
         ]);
         return {
-            clue: ph, answer: `1:${n}`, answerDisplay: `$1:${n}$`,
-            worked: `$${D}$ km $= ${D * 100000}$ cm, and $${D * 100000} \\div ${L} = ${n}$, so the scale is $1:${n}$.`,
+            clue: ph, answer: `1:${n}`, answerDisplay: `$1 : ${groupThin(n)}$`,
+            worked: `$${D}$ km $= ${groupThin(D * 100000)}$ cm, and $${groupThin(D * 100000)} \\div ${L} = ${groupThin(n)}$, so the scale is $1 : ${groupThin(n)}$.`,
         };
     }
     // perimeter: the scale factor from the shortest sides, then the perimeter scales by it.

@@ -195,7 +195,7 @@ test('similar-ratio Hard: each answer is recomputed from the clue', () => {
             const [h0, s0, S] = dollarNums(c);
             assert.ok(Math.abs(Number(q.answer) - h0 * S / s0) < 1e-9, c);
             kinds.add('shadow');
-        } else if (/1:n/.test(c)) {
+        } else if (/1 : n/.test(c)) {
             // The scale 1 : n from D km drawn as L cm: n = D × 10⁵ ÷ L.
             const [D, L] = dollarNums(c);
             assert.equal(q.answer, `1:${Math.round(D * 100000 / L)}`, c);
@@ -210,15 +210,15 @@ test('similar-ratio Hard: each answer is recomputed from the clue', () => {
             const AD = Number(c.match(/AD = (\d+)/)[1]), DB = Number(c.match(/DB = (\d+)/)[1]), DE = Number(c.match(/DE = (\d+)/)[1]);
             assert.equal(q.answer, String(DE * (AD + DB) / AD), c);
             kinds.add('parallel');
-        } else if (/1:\d/.test(c) && /in cm/.test(c)) {
+        } else if (/1 : \d/.test(c) && /in cm/.test(c)) {
             // Real distance in km → map length in cm: D km = D × 10⁵ cm, divided by n.
-            const n = Number(c.match(/1:(\d+)/)[1]);
+            const n = Number(c.match(/1 : ([\d\\,]+)/)[1].replace(/\\,/g, ''));
             const D = Number(c.match(/\$(\d+(?:\.\d+)?)\$ km/)[1]);
             assert.equal(Number(q.answer), Number((D * 100000 / n).toFixed(6)), c);
             kinds.add('map-cm');
-        } else if (/1:\d/.test(c)) {
+        } else if (/1 : \d/.test(c)) {
             // Map length in cm → real distance in km: L × n cm, then ÷ 100 000.
-            const n = Number(c.match(/1:(\d+)/)[1]);
+            const n = Number(c.match(/1 : ([\d\\,]+)/)[1].replace(/\\,/g, ''));
             const L = Number(c.match(/\$(\d+(?:\.\d+)?)\$ cm/)[1]);
             assert.equal(Number(q.answer), Number((L * n / 100000).toFixed(6)), c);
             kinds.add('map-km');

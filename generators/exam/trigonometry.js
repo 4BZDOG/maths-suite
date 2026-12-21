@@ -9,7 +9,8 @@ import { firstOf } from '../shared/retry.js';
 
 const DEG = 180 / Math.PI;
 const PRIMITIVE = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [12, 35, 37]];
-const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'];
+// Side pronumerals: never h, b, o or a, which read as hypotenuse, base, opposite and adjacent.
+const LETTERS = ['c', 'd', 'e', 'f', 'g', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'];
 const TOWNS = [['Bourke', 'Nyngan'], ['Dubbo', 'Cobar'], ['Gulgong', 'Mudgee'], ['Moree', 'Walgett']];
 const pad2 = (n) => String(n).padStart(2, '0');
 const pad3 = (n) => String(n).padStart(3, '0');
@@ -260,11 +261,11 @@ function rearrangeMC(rng) {
     const L = ri(rng, 2, 30);                        // opposite side in cm (whole, so the options need no rounding)
     const Ls = String(L);
     const stem = rc(rng, [
-        `In a right-angled triangle, $\\sin ${A}°=\\frac{${Ls}}{x}$, where $x$ is the hypotenuse in cm. Which expression correctly gives $x$?`,
-        `The equation $\\sin ${A}°=\\frac{${Ls}}{x}$ comes from a right-angled triangle with hypotenuse $x$ cm. Which rearrangement is correct?`,
-        `Solve $\\sin ${A}°=\\frac{${Ls}}{x}$ for $x$, where $x$ is the hypotenuse in cm. Which option is correct?`,
-        `A right-angled triangle has hypotenuse $x$ cm and $\\sin ${A}°=\\frac{${Ls}}{x}$. Which rearrangement makes $x$ the subject?`,
-        `Rearrange $\\sin ${A}°=\\frac{${Ls}}{x}$ to make $x$ the subject. Which option is correct?`,
+        `In a right-angled triangle, $\\sin ${A}° = \\frac{${Ls}}{x}$, where $x$ is the hypotenuse in cm. Which expression correctly gives $x$?`,
+        `The equation $\\sin ${A}° = \\frac{${Ls}}{x}$ comes from a right-angled triangle with hypotenuse $x$ cm. Which rearrangement is correct?`,
+        `Solve $\\sin ${A}° = \\frac{${Ls}}{x}$ for $x$, where $x$ is the hypotenuse in cm. Which option is correct?`,
+        `A right-angled triangle has hypotenuse $x$ cm and $\\sin ${A}° = \\frac{${Ls}}{x}$. Which rearrangement makes $x$ the subject?`,
+        `Rearrange $\\sin ${A}° = \\frac{${Ls}}{x}$ to make $x$ the subject. Which option is correct?`,
     ]);
     const q = mcq(rng, stem, [
         `$x = ${Ls} \\div \\sin ${A}°$`,

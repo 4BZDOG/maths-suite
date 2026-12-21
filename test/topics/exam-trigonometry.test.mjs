@@ -175,7 +175,7 @@ function verifySideDM(q) {
 
 // find-side Medium, multiple choice (8A S3): only the division by sin gives x.
 function verifySideMC(q) {
-    const stemM = q.clue.match(/\\sin (\d+)°=\\frac\{([\d.]+)\}\{x\}/);
+    const stemM = q.clue.match(/\\sin (\d+)° = \\frac\{([\d.]+)\}\{x\}/);
     assert.ok(stemM, `sin equation in stem: "${q.clue}"`);
     const A = Number(stemM[1]), L = Number(stemM[2]);
     const truth = L / Math.sin(A * RAD);
