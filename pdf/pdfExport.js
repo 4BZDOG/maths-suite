@@ -215,15 +215,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
                 doc.setFont(pdfFont, style);
                 doc.setTextColor(...drawColor);
             }
-            const x0 = curX;
             curX = dry ? curX + tw : drawSup(doc, token, curX, curY, fontSizePt);
-            if (!dry && seg.concept && curX > x0) {
-                doc.setDrawColor(...color);
-                doc.setLineWidth(0.25);
-                doc.setLineDashPattern([0.6, 0.6], 0);
-                doc.line(x0, curY + 0.9, curX, curY + 0.9);
-                doc.setLineDashPattern([], 0);
-            }
         }
     }
     return line + 1;
@@ -236,13 +228,12 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
 function _parseEmphasisSegments(text) {
     const segs = [];
     // Match ** bold ** and * italic * markers
-    // \u000b…\u000c marks a concept (pdfMarkup): drawn with a dotted underline.
-    const re = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*?)\*|\u000b([^\u000c]*)\u000c)(?!\*)/g;
+    // Concepts and constraints both arrive as **bold** (pdfMarkup).
+    const re = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*?)\*)(?!\*)/g;
     let lastIdx = 0, m;
     while ((m = re.exec(text)) !== null) {
         if (m.index > lastIdx) segs.push({ t: text.slice(lastIdx, m.index), bold: false, italic: false });
         if (m[0].startsWith('**')) segs.push({ t: m[2], bold: true,  italic: false });
-        else if (m[0].startsWith('\u000b')) segs.push({ t: m[4], bold: false, italic: false, concept: true });
         else                        segs.push({ t: m[3], bold: false, italic: true  });
         lastIdx = m.index + m[0].length;
     }
@@ -358,18 +349,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
         const w = measureSup(doc, text, fontSizePt);
         if (w > maxW + 0.5) { charBreak(text, seg); return; }
         if (curX + w > x + maxW + 0.5 && curX > x) { curY += lineH; curX = x; applyStyle(seg); }
-        const x0 = curX;
         curX = drawSup(doc, text, curX, curY, fontSizePt);
-        cueUnderline(seg, x0, curX, curY);
-    };
-    // Dotted underline under a concept cue (print-safe: no tint needed).
-    const cueUnderline = (seg, x0, x1, yy) => {
-        if (!seg.concept || x1 <= x0) return;
-        doc.setDrawColor(...color);
-        doc.setLineWidth(0.25);
-        doc.setLineDashPattern([0.6, 0.6], 0);
-        doc.line(x0, yy + 0.9, x1, yy + 0.9);
-        doc.setLineDashPattern([], 0);
     };
     // Prose run: wrap on word boundaries.
     const drawWrapped = (text, seg) => {
@@ -379,9 +359,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
             if (token.trim() === '') { curX += tw; continue; }
             if (curX + tw > x + maxW + 0.5 && curX > x) { curY += lineH; curX = x; applyStyle(seg); }
             if (tw > maxW + 0.5) { charBreak(token, seg); continue; }
-            const x0 = curX;
             curX = drawSup(doc, token, curX, curY, fontSizePt);
-            cueUnderline(seg, x0, curX, curY);
         }
     };
 

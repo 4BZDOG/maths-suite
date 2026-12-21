@@ -89,9 +89,9 @@ test('HTML: Hard output has no tag classes at all', () => {
     assert.doesNotMatch(html, /sem-concept|sem-constraint|<strong/);
 });
 
-test('PDF form: concept becomes an underline marker, constraint becomes bold, by difficulty', () => {
+test('PDF form: concept and constraint become bold keywords, by difficulty', () => {
     const text = 'Find the {{concept:mean}} {{constraint:to 2 d.p.}}.';
-    assert.equal(pdfMarkup(text, 'Easy'), 'Find the \u000bmean\u000c **to 2 d.p.**.');
+    assert.equal(pdfMarkup(text, 'Easy'), 'Find the **mean** **to 2 d.p.**.');
     assert.equal(pdfMarkup(text, 'Medium'), 'Find the mean **to 2 d.p.**.');
     assert.equal(pdfMarkup(text, 'Hard'), 'Find the mean to 2 d.p..');
 });
