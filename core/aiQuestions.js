@@ -154,7 +154,7 @@ const CUE_TAG_RE = /\{\{(concept|constraint):([^{}$]{1,60})\}\}/g;
 const MAX_CUE_TAGS = 2;
 
 const BANNED = Object.freeze([
-    [/\*\*|__|`/, 'markdown'],
+    [/\*|__|`/, 'markdown'],
     [/<\/?[a-z][^>]*>/i, 'html'],
     [/\\(?:textbf|textit|emph|mathbf|boldsymbol|bf|bfseries|color|textcolor|colorbox|href|url|includegraphics|input|begin|end|write|def|newcommand)\b/, 'raw_markup'],
     [/https?:\/\/|www\.|\]\(/i, 'link'],

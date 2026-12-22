@@ -37,6 +37,7 @@ import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, 
 import { copyLimitMessage } from './payments/copies.js';
 import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from './payments/usage.js';
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
+import { initAiDialog } from './ui/aiDialog.js';
 import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, signedInEmail, signInAvailable } from './payments/signin.js';
 import { isPlanConfigured } from './payments/plans.js';
 import { applyEntitlements, bindLockedClicks, setLockedHandler } from './ui/entitlementsUI.js';
@@ -2363,6 +2364,8 @@ window.addEventListener('load', async () => {
         bindLockedClicks();
         setPlanHandlers({ upgrade: _handleUpgradeClick, manageBilling: _handleManageBilling });
         bindPlanDialog();
+        // Generate with AI: the drafts go into the sets, so the preview re-renders and the state is saved.
+        initAiDialog({ onApplied: () => { renderActivePage(); saveState(); } });
         setLockedHandler(feature => openPlanDialog({ feature }));
         renderTierUI();
 
