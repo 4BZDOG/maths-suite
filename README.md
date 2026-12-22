@@ -127,6 +127,11 @@ profile for each, taken from the NESA A–E general descriptors for the stage.
   page can be left fully empty.
 - **Unique copies** — export several different sets in one PDF. The free tier
   allows up to 50 copies per export (`FREE_LIMITS.BULK_EXPORT_MAX`).
+- **Answer keys in their own PDF** — for a batch, *Print Options → Answer Keys →
+  Separate PDF* prints the keys in a second file (`<name>-answer-keys.pdf`), one
+  key per sheet. Each key is headed with its set number and worksheet ID, and the
+  sheets print the same ID, so each key matches its sheet. Part of batch export,
+  so it follows the bulk export plan (`FEATURE.BULK_EXPORT`).
 - **PDF export** — a single vector PDF via jsPDF. Maths is rendered with KaTeX
   in the preview. Emoji use a canvas fallback.
 - **Watermark** — upload a PNG or JPG logo and set its opacity.

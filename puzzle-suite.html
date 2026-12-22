@@ -568,6 +568,14 @@
                             <option value="end-file">After all sets + separate PDF</option>
                         </select></div>
                     <hr class="form-divider">
+                    <!-- Separate answer-key PDF for a batch: each key is headed with its sheet's SET number and
+                         worksheet ID. Pro-gated with bulk export (the option greys out, see ui/entitlementsUI.js). -->
+                    <div class="toggle-row"><label for="keyPlacement" title="Each answer key follows its worksheet, headed with the set number and worksheet ID. Separate PDF prints the keys in their own file, so the worksheets can go to students without them. Sheets print their ID so each key matches its sheet"><i class="fas fa-key toggle-icon"></i>Answer Keys</label>
+                        <select id="keyPlacement" onchange="onKeyPlacementChange()">
+                            <option value="each">With each set</option>
+                            <option value="file" data-feature="bulk_export">Separate PDF</option>
+                        </select></div>
+                    <hr class="form-divider">
                     <div class="toggle-row"><label for="blankPageMode" title="Add a blank page after each set (except the last) so sets never share a sheet when printed double-sided"><i class="fas fa-copy toggle-icon"></i>Blank Page for Duplex</label>
                         <select id="blankPageMode" onchange="saveState(); renderExportPreview();">
                             <option value="off">Off</option>

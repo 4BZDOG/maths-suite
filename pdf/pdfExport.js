@@ -10,7 +10,8 @@ import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from '
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
-import { requestedExportCopies, FREE_LIMITS } from '../payments/access.js';
+import { requestedExportCopies, FREE_LIMITS, hasFeature } from '../payments/access.js';
+import { FEATURE } from '../payments/config.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
 import { formulaCardsFor } from '../core/formulaSheet.js';
@@ -1490,15 +1491,22 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
         return scale * (val !== undefined ? parseFloat(val) || 1 : 1);
     };
     const pageOrder = cfg.pageOrder || ['easy', 'medium', 'hard', 'key'];
+    const pagesToDraw = selectedPages || pageOrder.filter(p => cfg.opts?.[p]);
+    // With the answer keys in their own PDF, every page of the sheets and the keys carries the
+    // worksheet ID: that ID is how a key is matched to its sheet.
+    const keysInOwnFile = keyPlan(cfg, pagesToDraw).file;
     const env = {
         doc, cfg, dims, scale, getPScale, wmImg,
         activeTopics: activeTopics || Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]),
-        selectedPages: selectedPages || pageOrder.filter(p => cfg.opts?.[p]),
+        selectedPages: pagesToDraw,
         isFirstPage: true,
         ctx: null,
         usedKeys: new Set(),   // repeat keys of every question printed in this export
+        keysDeferred: false,   // true: the answer keys go to their own PDF (prepareKeyDeferral)
+        keyQueue: [],          // each set's key record, drawn after the sets (drawKeySet)
         setFont(font) {
             env.ctx = buildCtx(doc, font, wmImg, scale, dims, cfg);
+            if (keysInOwnFile) env.ctx.showExportId = true;
         },
     };
     env.setFont(pdfFont);
@@ -1613,21 +1621,12 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
 
         } else if (pType === 'key') {
+            // In its own PDF: drawn after the sets from this set's record (prepareKeyDeferral).
+            if (env.keysDeferred) continue;
             addPage();
             const ps = getPScale('key');
             const sy = head('key', ps);
-            // Always trim answer key to only questions that were rendered on question pages
-            const keySets = {
-                easy:   (sets.easy   || []).slice(0, visibleCounts.easy   ?? (sets.easy   || []).length),
-                medium: (sets.medium || []).slice(0, visibleCounts.medium ?? (sets.medium || []).length),
-                hard:   (sets.hard   || []).slice(0, visibleCounts.hard   ?? (sets.hard   || []).length),
-            };
-            const keyStartNums = {
-                Easy:   startNumFor('easy'),
-                Medium: startNumFor('medium'),
-                Hard:   startNumFor('hard'),
-            };
-            drawKeyPage(ctx, keySets, sy, ps, exportId, keyStartNums);
+            drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts));
         }
     }
 
@@ -1635,6 +1634,10 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     // the questions this set printed, its numbering and its export ID.
     if (env.workedDeferred && selectedPages.includes('worked')) {
         env.workedQueue.push({ sets, visibleCounts: { ...visibleCounts }, presentBands, exportId });
+    }
+    // The same for the answer key when it is printed in its own PDF.
+    if (env.keysDeferred && selectedPages.includes('key')) {
+        env.keyQueue.push({ sets, visibleCounts: { ...visibleCounts }, exportId });
     }
 
     // Every question this set prints so far in the export: later sets avoid repeating
@@ -1750,6 +1753,70 @@ function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands,
     }
 }
 
+/** The questions an answer key shows: those the set printed on its question pages. */
+function keySetsOf(sets, visibleCounts) {
+    return {
+        easy:   (sets.easy   || []).slice(0, visibleCounts.easy   ?? (sets.easy   || []).length),
+        medium: (sets.medium || []).slice(0, visibleCounts.medium ?? (sets.medium || []).length),
+        hard:   (sets.hard   || []).slice(0, visibleCounts.hard   ?? (sets.hard   || []).length),
+    };
+}
+
+/** The first number of each band, continuing the sheet's numbering (Easy 1.., Medium n+1.., Hard ..). */
+function keyStartNumsOf(sets, visibleCounts) {
+    const cnt = (k) => visibleCounts[k] ?? (sets[k] || []).length;
+    return { Easy: 1, Medium: 1 + cnt('easy'), Hard: 1 + cnt('easy') + cnt('medium') };
+}
+
+/**
+ * Export → Print Options → Answer Keys as it applies to this session. A separate PDF is
+ * part of batch export, so it follows bulk export's tier (FEATURE_MIN_TIER): on the free
+ * plan the keys stay with each set.
+ */
+export function effectiveKeyPlacement(cfg = state.settings) {
+    return cfg.keyPlacement === 'file' && hasFeature(FEATURE.BULK_EXPORT) ? 'file' : 'each';
+}
+
+/**
+ * Where the answer keys go for this export: { each, file }. A separate PDF needs a
+ * question page ticked as well; with the key alone it is the whole PDF, so it stays in place.
+ */
+export function keyPlan(cfg, selectedPages) {
+    if (!selectedPages.includes('key')) return { each: false, file: false };
+    if (selectedPages.every(p => p === 'key')) return { each: true, file: false };
+    const file = effectiveKeyPlacement(cfg) === 'file';
+    return { each: !file, file };
+}
+
+/** Keys in their own PDF: each set's key is kept and drawn after the sets (drawKeySet). */
+export function prepareKeyDeferral(env, plan) {
+    env.keysDeferred = plan.file;
+    env.keyQueue = [];
+}
+
+/**
+ * Draw one set's answer key into the separate answer-key PDF: a page headed with the set
+ * number and the worksheet ID, so it matches the sheet with the same ID.
+ */
+export function drawKeySet(env, rec, i, count, { title = DEFAULT_TITLE, sub = '' } = {}) {
+    const { doc, ctx } = env;
+    const { sets, visibleCounts, exportId } = rec;
+    const pagesBefore = env.isFirstPage ? 0 : doc.getNumberOfPages();
+    if (!env.isFirstPage) doc.addPage();
+    env.isFirstPage = false;
+    ctx.drawWatermark();
+    const ps = env.getPScale('key');
+    const setIndicator = [count > 1 ? `SET ${i + 1}` : '', `ID ${exportId}`].filter(Boolean).join(' · ');
+    const sy = drawPageHead(ctx, { title, sub, band: 'key', hero: false, setIndicator, pScale: ps });
+    drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts));
+    const end = doc.getNumberOfPages();
+    for (let p = pagesBefore + 1; !env.isFirstPage && p <= end; p++) {
+        doc.setPage(p);
+        drawSetFooter(ctx, { title, page: p - pagesBefore, pages: end - pagesBefore });
+    }
+    doc.setPage(end);
+}
+
 /**
  * Where the worked-answers copy goes for this export: { each, end, file }. 'each'
  * keeps it inside every set (its place in the page order). With no other page
@@ -1824,16 +1891,22 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
  * `workedDoc` receives the worked copies when the plan puts them in a separate PDF;
  * the result then carries `workedEnv`.
  */
-export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null } = {}) {
+export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null, keyDoc = null } = {}) {
     const env = createExportEnv(doc, { pdfFont });
     const plan = workedPlan(env.cfg, env.selectedPages);
     prepareWorkedDeferral(env, plan);
+    prepareKeyDeferral(env, keyPlan(env.cfg, env.selectedPages));
     for (let i = 0; i < count; i++) drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
     if (plan.end) env.workedQueue.forEach((rec, k) => drawWorkedSet(env, rec, k, count, { title, sub }));
     if (plan.file && workedDoc) {
         const wenv = createExportEnv(workedDoc, { pdfFont, selectedPages: env.selectedPages });
         env.workedQueue.forEach((rec, k) => drawWorkedSet(wenv, rec, k, count, { title, sub }));
         env.workedEnv = wenv;
+    }
+    if (env.keysDeferred && keyDoc) {
+        const kenv = createExportEnv(keyDoc, { pdfFont, selectedPages: env.selectedPages });
+        env.keyQueue.forEach((rec, k) => drawKeySet(kenv, rec, k, count, { title, sub }));
+        env.keyEnv = kenv;
     }
     return env;
 }
@@ -1927,6 +2000,7 @@ export async function exportPDF() {
         // Worked answers with each set, after all the sets, or in a second PDF.
         const wPlan = workedPlan(cfg, selectedPages);
         prepareWorkedDeferral(env, wPlan);
+        prepareKeyDeferral(env, keyPlan(cfg, selectedPages));
 
         const fontSelectVal = cfg.font || "'Inter', sans-serif";
         const fontName = FONT_SELECT_MAP[fontSelectVal];
@@ -1991,6 +2065,21 @@ export async function exportPDF() {
             env.workedQueue.forEach((rec, k) => drawWorkedSet(wenv, rec, k, count, { title, sub }));
             await new Promise(r => setTimeout(r, 300));   // let the first download start
             wdoc.save(filename + '-worked-answers.pdf');
+        }
+
+        // The answer keys on their own: a second file, one key per sheet, matched by worksheet ID.
+        if (env.keysDeferred && env.keyQueue.length) {
+            if (T) T.innerText = 'Saving answer keys PDF...';
+            const kdoc = createExportDoc(jsPDF, cfg);
+            if (pdfFont !== 'helvetica') {
+                const ok = await loadFontForPDF(kdoc, pdfFont, 400);
+                if (ok && !(await loadFontForPDF(kdoc, pdfFont, 700))) aliasBoldToRegular(kdoc, pdfFont);
+            }
+            const kenv = createExportEnv(kdoc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });
+            kenv.setFont(pdfFont);
+            env.keyQueue.forEach((rec, k) => drawKeySet(kenv, rec, k, count, { title, sub }));
+            await new Promise(r => setTimeout(r, 300));   // let the download start
+            kdoc.save(filename + '-answer-keys.pdf');
         }
 
         const totalPages = doc.getNumberOfPages();

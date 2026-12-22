@@ -66,6 +66,7 @@ export function runExport(sc = {}) {
         pageOrder: sc.pageOrder || ['easy', 'medium', 'hard', 'key'],
         showExportId: true,
         workedPlacement: sc.workedPlacement || 'each',
+        keyPlacement: sc.keyPlacement || 'each',
         ...(sc.settings || {}),
     });
 
@@ -167,7 +168,17 @@ export function runExport(sc = {}) {
         r.text.push(str);
         return wText(...args);
     };
-    const env = drawExportSync(doc, { count, exportBase, makeSets, workedDoc });
+    // A separate answer-key PDF (keyPlacement 'file'): its pages' text, as for the worked copy.
+    const keyDoc = createExportDoc(jsPDF, state.settings);
+    const kInfo = {};
+    const kText = keyDoc.text.bind(keyDoc);
+    keyDoc.text = (...args) => {
+        const n = keyDoc.internal.getCurrentPageInfo().pageNumber;
+        const r = (kInfo[n] ||= { text: [] });
+        r.text.push(Array.isArray(args[0]) ? args[0].join(' ') : String(args[0]));
+        return kText(...args);
+    };
+    const env = drawExportSync(doc, { count, exportBase, makeSets, workedDoc, keyDoc });
     const total = doc.getNumberOfPages();
     const pages = [];
     for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, text: [], boxes: [], lines: [] });
@@ -176,5 +187,10 @@ export function runExport(sc = {}) {
         const wTotal = workedDoc.getNumberOfPages();
         worked = { total: wTotal, pages: Array.from({ length: wTotal }, (_, i) => wInfo[i + 1] || { q: 0, last: 0, text: [] }) };
     }
-    return { total, pages, doc, copies, worked };
+    let keys = null;
+    if (env.keyEnv) {
+        const kTotal = keyDoc.getNumberOfPages();
+        keys = { total: kTotal, pages: Array.from({ length: kTotal }, (_, i) => kInfo[i + 1] || { text: [] }) };
+    }
+    return { total, pages, doc, copies, worked, keys };
 }

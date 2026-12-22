@@ -16,7 +16,7 @@ import { acCodesForOps, acCodesOfOp, acDescriptor } from './core/acFilter.js';
 import { SPECTRUM_BANDS, spectrumLayout, gradeBandChip } from './core/spectrum.js';
 import { autoTitle, autoSubtitle, isAutomatic, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
 
-import { exportPDF } from './pdf/pdfExport.js';
+import { exportPDF, keyPlan } from './pdf/pdfExport.js';
 
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions, generateSetBands } from './generators/mathsQuestionGen.js';
@@ -783,12 +783,22 @@ function renderExportPreview() {
     }
 
     if (selKey) {
-        pageCount += 1;
+        // The key alone, or a key with the other pages in one PDF: in place. Otherwise its own PDF.
+        const previewPages = [selEasy && 'easy', selMedium && 'medium', selHard && 'hard', selBlank && 'blank', selWorked && 'worked', selKey && 'key'].filter(Boolean);
+        const keyFile = keyPlan(state.settings, previewPages).file;
         const keyTotal = (selEasy ? easy : 0) + (selMedium ? medium : 0) + (selHard ? hard : 0);
-        html += `<div class="ep-row">
-            <span style="font-weight:600;"><i class="fas fa-key" style="color:var(--primary); margin-right:5px; font-size:10px;"></i>Answer Key</span>
-            <span style="color:var(--text-muted);">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · 1 page</span>
-        </div>`;
+        if (keyFile) {
+            html += `<div class="ep-row">
+                <span style="font-weight:600;"><i class="fas fa-key" style="color:var(--primary); margin-right:5px; font-size:10px;"></i>Answer Keys</span>
+                <span style="color:var(--text-muted);">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · ${copies} page${copies !== 1 ? 's' : ''} · separate PDF</span>
+            </div>`;
+        } else {
+            pageCount += 1;
+            html += `<div class="ep-row">
+                <span style="font-weight:600;"><i class="fas fa-key" style="color:var(--primary); margin-right:5px; font-size:10px;"></i>Answer Key</span>
+                <span style="color:var(--text-muted);">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · 1 page</span>
+            </div>`;
+        }
     }
 
     // Duplex padding: one blank page after each non-final set when enabled.
@@ -1988,6 +1998,12 @@ function onWorkedPlacementChange() {
     renderExportPreview();
 }
 
+/** Export → Print Options → Answer Keys: with each set, or one separate PDF (batch export, Pro). */
+function onKeyPlacementChange() {
+    saveState();
+    renderExportPreview();
+}
+
 /** The page order's Worked Answers tick: ticking it picks the last place used. */
 function onWorkedPageToggle() {
     const sel = document.getElementById('workedPlacement');
@@ -2150,6 +2166,7 @@ window._puzzleApp = {
     toggleQuickDiagrams,
     toggleQuickWorked,
     onWorkedPlacementChange,
+    onKeyPlacementChange,
     onWorkedPageToggle,
     syncQuickDiagramsFromState,
     setCodeVisibility,
