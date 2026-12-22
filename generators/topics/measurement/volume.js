@@ -190,7 +190,7 @@ function _volumeEasyMore(rng, kind, solid) {
         worked: `$V = ${l} \\times ${w} \\times ${h} = ${V}\\text{ cm}^3$, and $1\\text{ cm}^3 = 1\\text{ mL}$, so it holds $${V}\\text{ mL}$` };
 }
 
-export function genVolume(rng, diff, allowedOps) {
+export function genVolume(rng, diff, allowedOps, ctx) {
     const OPS = ['prism', 'cylinder', 'capacity', 'pyramid', 'cone', 'sphere', 'composite-removed'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
@@ -293,7 +293,8 @@ export function genVolume(rng, diff, allowedOps) {
         }
         if (diff === 'Hard') {
             const r = rng();
-            if (r < 0.45) {
+            // The two-block composite is Stage 5 content; Stage 4 sheets keep the reverse (missing height) form.
+            if (r < 0.45 && ctx?.stage === 'Stage 5') {
                 // composite "L-shaped" solid: two stacked rectangular prisms
                 const l1 = ri(rng, 4, 10), w1 = ri(rng, 3, 8), h1 = ri(rng, 2, 6);
                 const l2 = ri(rng, 2, l1 - 1), h2 = ri(rng, 2, 6);
