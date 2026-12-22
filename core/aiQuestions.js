@@ -17,7 +17,7 @@
 // a teacher reviews every draft before it prints (see the Generate with AI dialog).
 // =============================================================
 
-import { SUB_OPS, isSubOpActive } from '../generators/subOps.js';
+import { SUB_OPS, isSubOpActive, subOpCodeIn } from '../generators/subOps.js';
 import { verifyAnswer, AGREES, DISAGREES } from './aiVerify.js';
 
 export const AI_STAGES = Object.freeze(['Stage 4', 'Stage 5']);
@@ -60,7 +60,7 @@ export function parseAiRequest(body) {
         const id = `${item.topic}\u0000${item.key}`;
         if (seen.has(id)) continue;
         seen.add(id);
-        ops.push({ ref: ops.length + 1, topic: item.topic, key: item.key, label: op.label, outcome: op.outcome ?? null });
+        ops.push({ ref: ops.length + 1, topic: item.topic, key: item.key, label: op.label, outcome: subOpCodeIn(op, stage) ?? null });
     }
     return { ok: true, request: { stage, includePath, difficulty, count, ops } };
 }

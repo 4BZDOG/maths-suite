@@ -96,6 +96,20 @@ test('Financial: SI, GST, markup, discount, compound answers match recomputed va
                     assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: percentage discount "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
                     checked++; continue;
                 }
+                // --- Easy GST on a quantity: n items at a price before GST, the total with GST
+                if (/GST/.test(c) && /\$[2-5]\$ (?:caps|books|lamps|meals)\b/.test(c) && D.length >= 1) {
+                    const n = Number(c.match(/\$([2-5])\$ (?:caps|books|lamps|meals)\b/)[1]);
+                    const exp = Math.round(n * D[0] * 1.1 * 100) / 100;
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: GST quantity "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
+                // --- Medium GST: the pre-GST price of one of n items, from their total with GST
+                if (/GST/.test(c) && /one item/.test(c) && /(?:\$(\d+)\$|\b(\d+)) (?:identical )?items/.test(c) && D.length >= 1) {
+                    const n = Number(c.match(/(?:\$(\d+)\$|\b(\d+)) (?:identical )?items/).slice(1).find(Boolean));
+                    const exp = Math.round(D[0] / 1.1 / n * 100) / 100;
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: GST one of ${n} "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
                 // --- Pre-GST: pre = total / 1.1.  Discriminator: the question asks
                 // for the pre-GST / *before* GST price explicitly. Check this FIRST
                 // because the "before GST" setup also appears in GST-add clues.
@@ -103,6 +117,15 @@ test('Financial: SI, GST, markup, discount, compound answers match recomputed va
                     const exp = Math.round(D[0] / 1.1 * 100) / 100;
                     assert.ok(approxEqual(ans, exp),
                         `${diff}/seed${seed}: pre-GST "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
+                    checked++; continue;
+                }
+                // --- Hard GST: a percentage off first (a single item, or n items on their total), then 10% GST
+                if (/GST/.test(c) && /reduced by \$\d+\\%\$|discounted by \$\d+\\%\$|takes \$\d+\\%\$ off|after a \$\d+\\%\$ discount/.test(c) && D.length >= 1) {
+                    const d = Number(c.match(/(?:reduced by|discounted by|takes|after a) \$(\d+)\\%\$/)[1]);
+                    const nm = c.match(/\$(\d+)\$ (?:identical )?items/);
+                    const n = nm ? Number(nm[1]) : 1;
+                    const exp = Math.round(n * D[0] * (1 - d / 100) * 1.1 * 100) / 100;
+                    assert.ok(approxEqual(ans, exp), `${diff}/seed${seed}: GST after ${d}% off "${c.slice(0,70)}…" → ${ans} (expected ${exp})`);
                     checked++; continue;
                 }
                 // --- GST add: total = price * 1.1

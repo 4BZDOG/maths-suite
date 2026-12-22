@@ -16,7 +16,7 @@
 // saved setups (core/savedSetups.js) are not gated.
 // =============================================================
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
-import { defaultSubOpKeys, isSubOpActive } from '../generators/subOps.js';
+import { defaultSubOpKeys, isSubOpActive, subOpCodeIn } from '../generators/subOps.js';
 import { STAGE_TOPICS, findOutcome } from './outcomes.js';
 
 /** Stages a preset can belong to, in the order the picker lists them. */
@@ -98,7 +98,7 @@ export function presetOps(preset) {
     const includePath = !!preset.path;
     for (const topic of STAGE_TOPICS[preset.stage] ?? []) {
         const keys = (SUB_OPS[topic] ?? [])
-            .filter(op => isSubOpActive(op, preset.stage, includePath) && preset.codes.includes(op.outcome))
+            .filter(op => isSubOpActive(op, preset.stage, includePath) && preset.codes.includes(subOpCodeIn(op, preset.stage)))
             .map(op => op.key);
         if (keys.length) picked[topic] = keys;
     }

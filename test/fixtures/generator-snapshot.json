@@ -156,13 +156,12 @@
  "Statistics|statistical-inquiry|S5P": "845ba82c10f2dadd",
  "Statistics|distribution-shape|S5": "0adfb3029408415e",
  "Statistics|distribution-shape|S5P": "0adfb3029408415e",
- "Financial Maths|markup-profit|S4": "187723310a6fcf76",
- "Financial Maths|markup-profit|S5": "187723310a6fcf76",
- "Financial Maths|markup-profit|S5P": "187723310a6fcf76",
- "Financial Maths|gst|S4": "38e35ce64d299b55",
- "Financial Maths|gst|S5": "38e35ce64d299b55",
- "Financial Maths|gst|S5P": "38e35ce64d299b55",
- "Financial Maths|currency|S4": "27b67730e2c9862f",
+ "Financial Maths|markup-profit|S4": "9de7b3794a402b96",
+ "Financial Maths|markup-profit|S5": "9de7b3794a402b96",
+ "Financial Maths|markup-profit|S5P": "9de7b3794a402b96",
+ "Financial Maths|gst|S4": "706110bd83013770",
+ "Financial Maths|gst|S5": "706110bd83013770",
+ "Financial Maths|gst|S5P": "706110bd83013770",
  "Financial Maths|currency|S5": "27b67730e2c9862f",
  "Financial Maths|currency|S5P": "27b67730e2c9862f",
  "Financial Maths|income-types|S5": "2c7d9c0e7f3f9335",
@@ -474,6 +473,6 @@
  "Functions|domain-range|S5P": "3da5c90e3ee64b2e",
  "Functions|hyperbola|S5P": "4c6d3a86d61bf2e7",
  "Functions|circle|S5P": "6a465c198a563a7e",
- "mixed:S4": "51421a374f72f0ad",
- "mixed:S5P": "9aff699f81362e8f"
+ "mixed:S4": "3ead3121bbde97b4",
+ "mixed:S5P": "e0f8ce52111e5b1e"
 }

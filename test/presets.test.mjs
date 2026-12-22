@@ -7,7 +7,7 @@ import {
     CURRICULUM_PRESETS, PRESET_STAGES, findPreset, presetGroup, presetOps,
     presetSelection, presetSummary, presetFocusAreas,
 } from '../core/presets.js';
-import { SUB_OPS, isSubOpActive, isReviewOp, defaultSubOpKeys } from '../generators/subOps.js';
+import { SUB_OPS, isSubOpActive, isReviewOp, defaultSubOpKeys, subOpCodeIn } from '../generators/subOps.js';
 import { STAGE_TOPICS, STAGE_OUTCOMES, findOutcome } from '../core/outcomes.js';
 import { ALL_SUBTOPICS, generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { restoreInto, snapshotFrom, snapshotsEqual } from '../core/historyCore.js';
@@ -55,7 +55,7 @@ describe('preset definitions', () => {
             for (const code of p.codes) {
                 const taught = STAGE_TOPICS[p.stage]
                     .flatMap(t => SUB_OPS[t] ?? [])
-                    .some(op => op.outcome === code && isSubOpActive(op, p.stage, !!p.path));
+                    .some(op => subOpCodeIn(op, p.stage) === code && isSubOpActive(op, p.stage, !!p.path));
                 assert.ok(taught, `${p.id}: no question type at ${p.stage} teaches ${code}`);
             }
         }
@@ -77,7 +77,7 @@ describe('stage and Path rules', () => {
                 assert.ok(STAGE_TOPICS['Stage 4'].includes(topic), `${p.id}: ${topic} is not a Stage 4 topic`);
                 assert.ok(isSubOpActive(op, 'Stage 4', false), `${p.id}: ${op.key} is not active in Stage 4`);
                 assert.ok(!op.stages || op.stages.includes('Stage 4'), `${p.id}: ${op.key} is Stage 5 only`);
-                assert.ok(op.outcome.startsWith('MA4-'), `${p.id}: ${op.key} teaches ${op.outcome}`);
+                assert.ok(subOpCodeIn(op, 'Stage 4').startsWith('MA4-'), `${p.id}: ${op.key} teaches ${subOpCodeIn(op, 'Stage 4')}`);
             }
         }
     });
@@ -88,7 +88,7 @@ describe('stage and Path rules', () => {
                 assert.ok(STAGE_TOPICS['Stage 5'].includes(topic), `${p.id}: ${topic}`);
                 assert.notEqual(op.pathway, 'path', `${p.id}: ${op.key} is a Path op`);
                 assert.ok(!isReviewOp(op, 'Stage 5'), `${p.id}: ${op.key} is a Stage 4 review op`);
-                assert.match(op.outcome, /^MA5-[A-Z]{3}-C-\d{2}$/, `${p.id}: ${op.key} teaches ${op.outcome}`);
+                assert.match(subOpCodeIn(op, 'Stage 5'), /^MA5-[A-Z]{3}-C-\d{2}$/, `${p.id}: ${op.key} teaches ${subOpCodeIn(op, 'Stage 5')}`);
             }
         }
     });

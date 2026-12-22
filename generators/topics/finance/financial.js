@@ -44,7 +44,7 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
     const maps = {
         Easy:   { 'simple-interest': [0], 'gst': [1], 'markup-profit': [2], 'compound-interest': [3] },
         Medium: { 'markup-profit': [0, 2], 'simple-interest': [1], 'gst': [3], 'compound-interest': [4] },
-        Hard:   { 'compound-interest': [0], 'markup-profit': [1], 'simple-interest': [2, 3] },
+        Hard:   { 'compound-interest': [0], 'markup-profit': [1], 'simple-interest': [2, 3], 'gst': [4] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
     const type = _pickType(rng, filtered);
@@ -52,9 +52,14 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
 
     if (diff === 'Easy') {
         // Further Easy kinds: two items with GST added, and profit in dollars.
-        if (type === 1 && rng() < 0.4) return _finEasyMedMore(rng, 'gst-two');
+        if (type === 1) {
+            const g = rc(rng, ['gst-add', 'gst-two', 'gst-qty']);
+            if (g === 'gst-two') return _finEasyMedMore(rng, g);
+            if (g === 'gst-qty') return _finExtra(rng, g);
+        }
         if (type === 2) {
-            const k = rc(rng, ['sell', 'sell', 'profit', 'profit-many']);
+            const k = rc(rng, ['sell', 'profit', 'profit-many', 'discount']);
+            if (k === 'discount') return _finExtra(rng, k);
             if (k !== 'sell') return _finEasyMedMore(rng, k);
         }
         if (type === 0) {
@@ -128,8 +133,16 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
     }
     if (diff === 'Medium') {
         // Further Medium kinds: the percentage discount, and two GST-inclusive items.
-        if (type === 2 && rng() < 0.5) return _finEasyMedMore(rng, 'pct-discount');
-        if (type === 3 && rng() < 0.4) return _finEasyMedMore(rng, 'gst-two-pre');
+        if (type === 2) {
+            const m = rc(rng, ['base', 'pct-discount', 'profit-pct']);
+            if (m === 'pct-discount') return _finEasyMedMore(rng, m);
+            if (m === 'profit-pct') return _finExtra(rng, m);
+        }
+        if (type === 3) {
+            const m = rc(rng, ['base', 'gst-two-pre', 'gst-qty-pre']);
+            if (m === 'gst-two-pre') return _finEasyMedMore(rng, m);
+            if (m === 'gst-qty-pre') return _finExtra(rng, m);
+        }
         if (type === 0) {
             const cost = ri(rng, 5, 20) * 10;
             const pctProfit = rc(rng, [10, 20, 25, 50]);
@@ -225,6 +238,12 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         return { clue: ph3, answer: String(preGst), answerDisplay: `$${money(preGst)}`, worked: `$\\$${gstInclusive} \\div 1.1 = \\$${preGst}$` };
     }
     // Hard
+    if (type === 4) return _finExtra(rng, rc(rng, ['disc-gst', 'gst-qty-disc']));
+    if (type === 1) {
+        const m = rc(rng, ['base', 'profit-reverse', 'markup-qty']);
+        if (m === 'profit-reverse') return _finExtra(rng, m);
+        if (m === 'markup-qty') return _finExtra(rng, m);
+    }
     if (type === 0) {
         const pfH = { group: 'compound-interest', text: ' Use $A = P(1+r)^n$.' };
         if (rng() < 0.5) {
@@ -327,6 +346,91 @@ function _genFinancialCoreOnce(rng, diff, allowedOps, opts = {}) {
         ]);
         return { clue: ph, answer: String(t), answerDisplay: `${t} years`, worked: `$n = \\frac{${I}}{${P} \\times ${r / 100}} = \\frac{${I}}{${P * r / 100}} = ${t}$ years` };
     }
+}
+
+// Further Stage 4 kinds. Each has its own maths (a quantity, a second percentage, a
+// reverse step), so the variety guard counts it as a new kind and a band of ten mixes enough.
+function _finExtra(rng, kind) {
+    if (kind === 'gst-qty') {
+        const n = rc(rng, [2, 3, 4, 5]), P = ri(rng, 2, 20) * 5;
+        const item = rc(rng, [['cap', 'caps'], ['book', 'books'], ['lamp', 'lamps'], ['meal', 'meals']]);
+        const total = round(n * P * 1.1, 2);
+        return { clue: rc(rng, [
+            `Each ${item[0]} costs $\\$${P}$ before GST. Find the total cost of $${n}$ ${item[1]} including $10\\%$ GST.`,
+            `Before GST, $${n}$ ${item[1]} cost $\\$${P}$ each. What is the total to pay once $10\\%$ GST is added?`,
+            `A shop sells $${n}$ ${item[1]} at $\\$${P}$ each plus $10\\%$ GST. Find the total price.`,
+        ]), answer: String(total), answerDisplay: `$${money(total)}`,
+            worked: `$${n} \\times \\$${P} = \\$${n * P}$, then $\\$${n * P} \\times 1.1 = \\$${money(total)}$` };
+    }
+    if (kind === 'discount') {
+        // a quantity and a percentage off the total: the maths differs from a single-item sale
+        const n = rc(rng, [2, 3, 4, 5]), P = ri(rng, 2, 40) * 5, r = rc(rng, [10, 20, 25, 50]);
+        const save = round(n * P * r / 100, 2);
+        return { clue: rc(rng, [
+            `$${n}$ identical items cost $\\$${P}$ each. The total is marked $${r}\\%$ off. How much is saved?`,
+            `A shop sells $${n}$ items at $\\$${P}$ each and takes $${r}\\%$ off the total. Find the discount in dollars.`,
+            `Find the saving when $${n}$ items priced at $\\$${P}$ each are sold at $${r}\\%$ off the total.`,
+        ]), answer: String(save), answerDisplay: `$${money(save)}`,
+            worked: `Total $= ${n} \\times \\$${P} = \\$${n * P}$, and the discount is $${r}\\%$ of $\\$${n * P} = \\$${money(save)}$` };
+    }
+    if (kind === 'profit-pct') {
+        const C = ri(rng, 2, 20) * 20, pct = rc(rng, [10, 20, 25, 50]), S = C * (100 + pct) / 100;
+        return { clue: rc(rng, [
+            `A shop buys an item for $\\$${C}$ and sells it for $\\$${S}$. Find the profit as a percentage of the cost price.`,
+            `An item costs $\\$${C}$ and is sold for $\\$${S}$. What is the percentage profit, based on the cost price?`,
+            `A trader pays $\\$${C}$ for a product and sells it for $\\$${S}$. Calculate the profit as a percentage of the cost.`,
+        ]), answer: String(pct), answerDisplay: `$${pct}\\%$`,
+            worked: `Profit $= \\$${S} - \\$${C} = \\$${S - C}$, so the profit is $\\dfrac{${S - C}}{${C}} \\times 100 = ${pct}\\%$ of the cost price` };
+    }
+    if (kind === 'gst-qty-pre') {
+        const n = rc(rng, [2, 3, 4]), u = ri(rng, 2, 20) * 10, T = n * u * 11 / 10;
+        return { clue: rc(rng, [
+            `${n} identical items cost $\\$${T}$ in total, including $10\\%$ GST. Find the price of one item before GST.`,
+            `A total of $\\$${T}$ is paid for ${n} items, including $10\\%$ GST. What is the pre-GST price of one item?`,
+            `${n} identical items come to $\\$${T}$ with $10\\%$ GST included. Find the cost of one item before GST.`,
+        ]), answer: String(u), answerDisplay: `$${u}$`,
+            worked: `$\\$${T} \\div 1.1 = \\$${n * u}$, then $\\$${n * u} \\div ${n} = \\$${u}$` };
+    }
+    if (kind === 'gst-qty-disc') {
+        // n items before GST, a percentage off the total, then GST on the reduced total
+        const n = rc(rng, [2, 3, 4, 5]), P = ri(rng, 2, 20) * 10, d = rc(rng, [10, 20, 25]);
+        const pre = round(n * P * (100 - d) / 100, 2), total = round(pre * 1.1, 2);
+        return { clue: rc(rng, [
+            `$${n}$ identical items cost $\\$${P}$ each before GST. The total is then reduced by $${d}\\%$. Find the final amount to pay, including $10\\%$ GST.`,
+            `A shop sells $${n}$ items at $\\$${P}$ each plus GST. It takes $${d}\\%$ off the total. What is the final price, including $10\\%$ GST?`,
+            `Find the total to pay, including $10\\%$ GST, for $${n}$ items priced at $\\$${P}$ each before GST, after a $${d}\\%$ discount on the total.`,
+        ]), answer: money(total), answerDisplay: `$${money(total)}`,
+            worked: `Total before GST $= ${n} \\times \\$${P} = \\$${n * P}$; after $${d}\\%$ off, $\\$${money(pre)}$; then $\\$${money(pre)} \\times 1.1 = \\$${money(total)}$` };
+    }
+    if (kind === 'disc-gst') {
+        const P = ri(rng, 2, 40) * 10, d = rc(rng, [10, 20, 25]);
+        const sale = round(P * (100 - d) / 100, 2), final = round(sale * 1.1, 2);
+        return { clue: rc(rng, [
+            `A $\\$${P}$ item is reduced by $${d}\\%$. Find the final price, including $10\\%$ GST.`,
+            `An item priced at $\\$${P}$ is discounted by $${d}\\%$. What is the total to pay, including $10\\%$ GST?`,
+            `A shop takes $${d}\\%$ off a $\\$${P}$ product. Find the final price, including $10\\%$ GST.`,
+        ]), answer: money(final), answerDisplay: `$${money(final)}`,
+            worked: `Sale price $= \\$${P} \\times \\dfrac{${100 - d}}{100} = \\$${money(sale)}$; then $\\$${money(sale)} \\times 1.1 = \\$${money(final)}$` };
+    }
+    if (kind === 'markup-qty') {
+        // n items marked up by a percentage: the total selling price of all of them
+        const n = rc(rng, [2, 3, 4, 5]), C = ri(rng, 2, 20) * 20, m = rc(rng, [10, 20, 25, 50]);
+        const each = C * (100 + m) / 100, total = n * each;
+        return { clue: rc(rng, [
+            `A shop buys $${n}$ identical items for $\\$${C}$ each and marks every one up by $${m}\\%$ on cost. Find the total selling price of all $${n}$ items.`,
+            `Each of $${n}$ items costs $\\$${C}$. The shop adds $${m}\\%$ to the cost of every item and sells them all. What is the total income?`,
+            `A retailer marks up $${n}$ items costing $\\$${C}$ each by $${m}\\%$. Find the total amount received for all $${n}$ items.`,
+        ]), answer: String(total), answerDisplay: `$${money(total)}`,
+            worked: `Each item sells for $\\$${C} \\times \\dfrac{${100 + m}}{100} = \\$${money(each)}$, so $${n} \\times \\$${money(each)} = \\$${money(total)}$` };
+    }
+    // profit-reverse: the cost price from the selling price and a percentage profit on cost
+    const C = ri(rng, 2, 20) * 20, pct = rc(rng, [10, 20, 25, 50]), S = C * (100 + pct) / 100;
+    return { clue: rc(rng, [
+        `An item is sold for $\\$${S}$, making a profit of $${pct}\\%$ on its cost price. Find the cost price.`,
+        `A trader sells a product for $\\$${S}$ and makes a $${pct}\\%$ profit on the cost. What was the cost price?`,
+        `After a $${pct}\\%$ profit on the cost price, an item sells for $\\$${S}$. Find the original cost.`,
+    ]), answer: String(C), answerDisplay: `$${C}$`,
+        worked: `Sale price $= \\dfrac{${100 + pct}}{100} \\times$ cost, so cost $= \\$${S} \\div \\dfrac{${100 + pct}}{100} = \\$${C}$` };
 }
 
 // Easy and Medium, further kinds. 'gst-two': two pre-GST prices, the total with GST.

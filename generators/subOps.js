@@ -123,9 +123,11 @@ export const SUB_OPS = {
         { key: 'distribution-shape', label: 'Shape of a distribution (skew)', group: 'Shape of distributions', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
     ],
     'Financial Maths': [
-        { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
-        { key: 'gst',               label: 'GST',                        group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
-        { key: 'currency',          label: 'Currency conversion',        group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
+        // Discounts, GST and profit: MA4-FRC-C-01 on Stage 4 sheets, MA5-FIN-C-01 on Stage 5 sheets
+        // (outcomeByStage). Currency conversion is in no Stage 4 source, so it stays Stage 5 only.
+        { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', outcome: 'MA4-FRC-C-01', outcomeByStage: { 'Stage 5': 'MA5-FIN-C-01' } },
+        { key: 'gst',               label: 'GST',                        group: 'Buying and selling', outcome: 'MA4-FRC-C-01', outcomeByStage: { 'Stage 5': 'MA5-FIN-C-01' } },
+        { key: 'currency',          label: 'Currency conversion',        group: 'Buying and selling', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'income-types',    label: 'Salary, piecework & income types', group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'wages',           label: 'Wages / overtime / loading', group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'commission',      label: 'Commission / PAYG tax',      group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
@@ -344,6 +346,14 @@ export const SUB_OPS = {
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */
 export function isStage4Only(op) {
     return !!op.stages && op.stages.includes('Stage 4') && !op.stages.includes('Stage 5');
+}
+
+/**
+ * The NESA code an op teaches on sheets for `stage`: its `outcomeByStage` entry when it has one
+ * (an op taught under a different code in each stage), else its `outcome`.
+ */
+export function subOpCodeIn(op, stage) {
+    return op?.outcomeByStage?.[stage] ?? op?.outcome ?? null;
 }
 
 /**
