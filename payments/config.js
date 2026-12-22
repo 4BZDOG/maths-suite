@@ -43,6 +43,7 @@ export const FEATURE = Object.freeze({
     // Content
     ALL_TOPICS:         'all_topics',        // access to all topic categories
     AI_GENERATION:      'ai_generation',     // AI-assisted question generation
+    CURRICULUM_PRESETS: 'curriculum_presets', // ready-made setups by NESA focus area (core/presets.js)
     CUSTOM_FONT:        'custom_font',       // upload custom PDF fonts
 
     // Config
@@ -67,6 +68,7 @@ export const FEATURE_MIN_TIER = Object.freeze({
     [FEATURE.BULK_EXPORT]:       TIER.FREE,
     [FEATURE.REMOVE_WATERMARK]:  TIER.PRO,
     [FEATURE.AI_GENERATION]:     TIER.PRO,
+    [FEATURE.CURRICULUM_PRESETS]: TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
     [FEATURE.TWO_PAGE_MODE]:     TIER.PRO,
 });
@@ -184,6 +186,7 @@ export const FEATURE_META = Object.freeze({
     [FEATURE.REMOVE_WATERMARK]:  { label: 'Remove Watermark',  desc: 'Hide branding watermark on exported PDFs',  category: 'PDF / Export' },
     [FEATURE.ALL_TOPICS]:        { label: 'All Topics',        desc: 'Access all maths topic categories',         category: 'Content'      },
     [FEATURE.AI_GENERATION]:     { label: 'AI Generation',     desc: 'AI-assisted question and word generation',  category: 'Content'      },
+    [FEATURE.CURRICULUM_PRESETS]: { label: 'Curriculum Presets', desc: 'Ready-made worksheet setups by NESA focus area', category: 'Content'  },
     [FEATURE.CUSTOM_FONT]:       { label: 'Custom Font',       desc: 'Choose custom fonts for PDF exports',       category: 'Content'      },
     [FEATURE.EXPORT_CONFIG]:     { label: 'Export Config',     desc: 'Save and load JSON configuration files',    category: 'Config'       },
     [FEATURE.IMPORT_CSV]:        { label: 'Import CSV',        desc: 'Import word / clue lists via CSV',          category: 'Config'       },
@@ -212,6 +215,7 @@ export const GROUPS = Object.freeze({
             FEATURE.ALL_TOPICS,
             FEATURE.AI_GENERATION,
             FEATURE.CUSTOM_FONT,
+            FEATURE.CURRICULUM_PRESETS,
         ]),
     },
     school: {
@@ -225,6 +229,7 @@ export const GROUPS = Object.freeze({
             FEATURE.AI_GENERATION,
             FEATURE.CUSTOM_FONT,
             FEATURE.TWO_PAGE_MODE,
+            FEATURE.CURRICULUM_PRESETS,
         ]),
     },
     pro: {

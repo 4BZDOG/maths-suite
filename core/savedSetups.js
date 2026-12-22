@@ -1,0 +1,153 @@
+// =============================================================
+// core/savedSetups.js — A teacher's own named selections, kept in this browser
+//
+// A saved setup is a name plus the selection it held: stage, Path switch,
+// topics, question types and outcome filter (the undo snapshot, minus the
+// pages-per-difficulty setting). No account or billing is involved, so this
+// works for everyone, and it is not Pro-gated.
+//
+// Stored under SETUPS_KEY in localStorage, separate from the main app state so
+// the Reset button and config imports never touch it. Everything read back is
+// checked the way sanitizeImportedState() checks an imported config: an entry
+// that does not validate is dropped, not repaired.
+//
+// Pure logic: the storage object is passed in, so the module runs under Node
+// (test/saved-setups.test.mjs).
+// =============================================================
+import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
+import { snapshotFrom } from './historyCore.js';
+
+export const SETUPS_KEY = 'mathsSuiteSetupsV1';
+export const MAX_SETUPS = 20;
+export const SETUP_NAME_MAX = 60;
+
+const ID_RE = /^[a-z0-9-]{1,40}$/i;
+const STAGES = ['Stage 4', 'Stage 5'];
+// Focus-area codes: MA4-INT-C-01, MA5-IND-P-02, … and the shared MAO-WM-01.
+const CODE_RE = /^(MA[45]-[A-Z]{2,4}-[CP]-\d{2}|MAO-WM-01)$/;
+
+const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** A selection snapshot from the live state, without pages per difficulty. */
+export function setupSnapshotFrom(st) {
+    const selection = snapshotFrom(st);
+    delete selection.questionsPerSet;
+    return selection;
+}
+
+/**
+ * Check one stored selection. Returns the cleaned snapshot, or null when the
+ * stage, a topic, an op key or a code is not one the app knows.
+ */
+export function sanitiseSelection(raw) {
+    if (!isPlainObject(raw)) return null;
+    if (!STAGES.includes(raw.stage)) return null;
+
+    const selectedTopics = {};
+    if (!isPlainObject(raw.selectedTopics)) return null;
+    for (const [topic, on] of Object.entries(raw.selectedTopics)) {
+        if (!ALL_SUBTOPICS.includes(topic) || typeof on !== 'boolean') continue;
+        selectedTopics[topic] = on;
+    }
+
+    const selectedSubOps = {};
+    if (raw.selectedSubOps !== undefined && !isPlainObject(raw.selectedSubOps)) return null;
+    for (const [topic, keys] of Object.entries(raw.selectedSubOps ?? {})) {
+        const known = (SUB_OPS[topic] ?? []).map(op => op.key);
+        if (!known.length || !Array.isArray(keys)) continue;
+        selectedSubOps[topic] = keys.filter(k => typeof k === 'string' && known.includes(k));
+    }
+
+    const selectedOutcomes = {};
+    if (raw.selectedOutcomes !== undefined && !isPlainObject(raw.selectedOutcomes)) return null;
+    for (const [code, on] of Object.entries(raw.selectedOutcomes ?? {})) {
+        if (CODE_RE.test(code) && typeof on === 'boolean') selectedOutcomes[code] = on;
+    }
+
+    return {
+        selectedTopics,
+        selectedSubOps,
+        stage: raw.stage,
+        includePath: raw.stage === 'Stage 5' && raw.includePath === true,
+        selectedOutcomes,
+    };
+}
+
+/** Check one stored setup entry. Returns the cleaned setup, or null. */
+export function sanitiseSetup(raw) {
+    if (!isPlainObject(raw)) return null;
+    if (typeof raw.id !== 'string' || !ID_RE.test(raw.id)) return null;
+    if (typeof raw.name !== 'string') return null;
+    const name = raw.name.trim().slice(0, SETUP_NAME_MAX);
+    if (!name) return null;
+    const selection = sanitiseSelection(raw.selection);
+    if (!selection) return null;
+    const savedAt = Number.isFinite(raw.savedAt) ? raw.savedAt : 0;
+    return { id: raw.id, name, savedAt, selection };
+}
+
+/** Check a whole stored list: invalid entries are dropped, the newest MAX_SETUPS kept. */
+export function sanitiseSetups(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const entry of raw) {
+        const setup = sanitiseSetup(entry);
+        if (!setup || seen.has(setup.id)) continue;
+        seen.add(setup.id);
+        out.push(setup);
+    }
+    out.sort((a, b) => b.savedAt - a.savedAt);
+    return out.slice(0, MAX_SETUPS);
+}
+
+/** Read the saved list from storage. A missing, blocked or corrupt entry reads as an empty list. */
+export function readSetups(storage) {
+    try {
+        const raw = storage?.getItem(SETUPS_KEY);
+        return raw ? sanitiseSetups(JSON.parse(raw)) : [];
+    } catch {
+        return [];
+    }
+}
+
+/** Write the list to storage. Returns false when the browser refuses (full, blocked). */
+export function writeSetups(storage, list) {
+    try {
+        storage.setItem(SETUPS_KEY, JSON.stringify(sanitiseSetups(list)));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function newId(now, existing) {
+    let id;
+    do {
+        id = now.toString(36) + Math.random().toString(36).slice(2, 8);
+    } while (existing.some(s => s.id === id));
+    return id;
+}
+
+/**
+ * Save a selection under `name`. A name already in use (ignoring case and
+ * spaces at the ends) is overwritten in place. Returns the new list, the saved
+ * setup and whether an existing one was replaced.
+ */
+export function saveSetup(list, name, selection, now = Date.now()) {
+    const clean = sanitiseSetups(list);
+    const trimmed = String(name ?? '').trim().slice(0, SETUP_NAME_MAX);
+    const selectionClean = sanitiseSelection(selection);
+    if (!trimmed || !selectionClean) return { list: clean, setup: null, replaced: false };
+
+    const key = trimmed.toLowerCase();
+    const match = clean.find(s => s.name.toLowerCase() === key);
+    const setup = { id: match ? match.id : newId(now, clean), name: trimmed, savedAt: now, selection: selectionClean };
+    const others = clean.filter(s => s !== match);
+    return { list: sanitiseSetups([setup, ...others]), setup, replaced: !!match };
+}
+
+/** The list without the setup with this id. */
+export function deleteSetup(list, id) {
+    return sanitiseSetups(list).filter(s => s.id !== id);
+}

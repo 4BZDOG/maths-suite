@@ -4,7 +4,10 @@
 import { state, ALL_SUBTOPICS, SUB_OPS, setGeneratedSets, setActivePage, applyStateToDOM, syncSettingsFromDOM, topicSlug, sanitizeImportedState } from './core/state.js';
 import { esc, escJsAttr } from './renderers/htmlUtils.js';
 import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
-import { pushHistory, undo, redo } from './core/history.js';
+import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
+import { findPreset, presetSelection } from './core/presets.js';
+import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom } from './core/savedSetups.js';
+import { renderPresetOptions, renderPresetDetail, renderSetupOptions } from './ui/presetsPanel.js';
 import { saveState, loadRawState, hardReset } from './core/storage.js';
 
 import { renderProblemSet } from './renderers/problemSet.js';
@@ -30,7 +33,7 @@ import { setupSortableList } from './ui/pageOrder.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
-import { hasFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies } from './payments/access.js';
+import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies } from './payments/access.js';
 import { copyLimitMessage } from './payments/copies.js';
 import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from './payments/usage.js';
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
@@ -1745,6 +1748,7 @@ function setCodeVisibility() {
     renderCodeVisibility();
     renderTopicTogglesByStrand();
     renderOutcomes();
+    showPresetDetail(document.getElementById('preset-select')?.value);
     renderActivePage();
     saveState();
 }
@@ -1788,6 +1792,105 @@ function _afterHistoryRestore() {
     _updateAllSubOpBadges();
     saveState();
     generateAll();
+}
+
+// =============================================================
+// Curriculum presets and saved setups (core/presets.js, core/savedSetups.js)
+// =============================================================
+
+/** This browser's localStorage, or null where the browser blocks it. */
+function _setupStorage() {
+    try { return window.localStorage; } catch { return null; }
+}
+
+/**
+ * Apply a stored selection (a preset or a saved setup) through the undo
+ * restore, then record it so Undo returns to the selection before. Pages per
+ * difficulty are the teacher's own setting, so they are kept.
+ */
+function _applySelection(selection, message) {
+    restoreSnapshot({ ...selection, questionsPerSet: state.questionsPerSet }, () => {
+        _syncFormulaStageRows();
+        _afterHistoryRestore();
+    });
+    pushHistory();
+    if (message) showToast(message, 'success');
+}
+
+function showPresetDetail(presetId) {
+    renderPresetDetail(document.getElementById('preset-detail'), presetId, {
+        showCodes: codeVisible(state.settings, 'nesa', 'sidebar'),
+    });
+}
+
+function applyCurriculumPreset() {
+    if (!requireFeature(FEATURE.CURRICULUM_PRESETS, showToast)) return;
+    const preset = findPreset(document.getElementById('preset-select')?.value);
+    if (!preset) { showToast('Choose a preset first.', 'warning'); return; }
+    _applySelection(presetSelection(preset), `Set up "${preset.label}". Undo returns your last selection.`);
+}
+
+function _renderSavedSetups(selectId = null) {
+    const setups = readSetups(_setupStorage());
+    renderSetupOptions({
+        select: document.getElementById('setup-select'),
+        controls: [document.getElementById('setup-load'), document.getElementById('setup-delete')],
+    }, setups, selectId);
+    return setups;
+}
+
+function saveCurrentSetup() {
+    syncSettingsFromDOM();
+    const nameEl = document.getElementById('setup-name');
+    const name = (nameEl?.value ?? '').trim();
+    if (!name) { showToast('Name the setup first.', 'warning'); nameEl?.focus(); return; }
+    if (!getActiveTopics().length) { showToast('Select at least one topic before saving a setup.', 'warning'); return; }
+    const storage = _setupStorage();
+    const { list, setup, replaced } = saveSetup(readSetups(storage), name, setupSnapshotFrom(state));
+    if (!setup) { showToast('That name could not be saved.', 'warning'); return; }
+    if (!writeSetups(storage, list)) {
+        showToast('This browser would not store the setup. Check that browser storage is allowed.', 'warning');
+        return;
+    }
+    if (nameEl) nameEl.value = '';
+    _renderSavedSetups(setup.id);
+    showToast(replaced ? `Updated "${setup.name}".` : `Saved "${setup.name}".`, 'success');
+}
+
+function loadSavedSetup() {
+    const id = document.getElementById('setup-select')?.value;
+    const setup = readSetups(_setupStorage()).find(s => s.id === id);
+    if (!setup) { showToast('Choose a saved setup to load.', 'warning'); return; }
+    _applySelection(setup.selection, `Loaded "${setup.name}". Undo returns your last selection.`);
+}
+
+/**
+ * Delete the chosen saved setup. The first press asks for a second press on the
+ * same button; choosing another setup or pressing elsewhere cancels it.
+ */
+let _pendingSetupDelete = null;
+function onSavedSetupChange() {
+    _pendingSetupDelete = null;
+    const btn = document.getElementById('setup-delete');
+    if (btn) btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Delete';
+}
+function deleteSavedSetup() {
+    const storage = _setupStorage();
+    const id = document.getElementById('setup-select')?.value;
+    const btn = document.getElementById('setup-delete');
+    const setup = readSetups(storage).find(s => s.id === id);
+    if (!setup) return;
+    if (_pendingSetupDelete !== id) {
+        _pendingSetupDelete = id;
+        if (btn) btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Confirm delete';
+        showToast(`Press Delete again to remove "${setup.name}".`, 'info');
+        return;
+    }
+    _pendingSetupDelete = null;
+    writeSetups(storage, deleteSetup(readSetups(storage), id));
+    if (btn) btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Delete';
+    _renderSavedSetups();
+    showToast(`Deleted "${setup.name}".`, 'info');
 }
 
 function setPagesPerDifficulty(n) {
@@ -2155,6 +2258,12 @@ window._puzzleApp = {
     setCodeVisibility,
     rerollQuestion,
     toggleLockQuestion,
+    applyCurriculumPreset,
+    showPresetDetail,
+    saveCurrentSetup,
+    loadSavedSetup,
+    deleteSavedSetup,
+    onSavedSetupChange,
 };
 
 Object.assign(window, window._puzzleApp);
@@ -2231,6 +2340,9 @@ window.addEventListener('load', async () => {
         if (pathWrapper) pathWrapper.style.display = state.stage === 'Stage 5' ? 'block' : 'none';
         renderTopicTogglesByStrand();
         pushHistory();
+        renderPresetOptions(document.getElementById('preset-select'));
+        showPresetDetail(document.getElementById('preset-select')?.value);
+        _renderSavedSetups();
         bindLockedClicks();
         setPlanHandlers({ upgrade: _handleUpgradeClick, manageBilling: _handleManageBilling });
         bindPlanDialog();
