@@ -6,7 +6,7 @@
 // de-duplicates each question (generators/engine/).
 // =============================================================
 
-import { SUB_OPS, isSubOpAllowed } from './subOps.js';
+import { SUB_OPS, isSubOpAllowed, subOpCodeIn } from './subOps.js';
 import { mulberry32, rc } from './genUtils.js';
 import { EXAM_OPS, EXAM_SHARE } from './exam/index.js';
 import { repeatKey } from './repeatKey.js';
@@ -105,7 +105,8 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }
         // The pill and outcome chip follow what the question asks (a perimeter set by an Area op
         // is Length), not only the op that made it (engine/focus.js).
-        const opOutcome = (SUB_OPS[st] || []).find(o => o.key === pickedKey)?.outcome ?? null;
+        const pickedOp = (SUB_OPS[st] || []).find(o => o.key === pickedKey);
+        const opOutcome = pickedOp ? subOpCodeIn(pickedOp, stage) : null;
         const focus = measurementFocus(st, opOutcome, q.clue, displayStr);
         results.push({
             id: 'gen_' + results.length + '_' + (seed || Date.now()),

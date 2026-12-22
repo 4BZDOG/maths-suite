@@ -12,7 +12,7 @@
 // cannot drift from the questions each option makes.
 // =============================================================
 
-import { SUB_OPS } from '../generators/subOps.js';
+import { SUB_OPS, subOpCodeIn } from '../generators/subOps.js';
 
 export const DEFAULT_STAGE = 'Stage 4';
 
@@ -614,7 +614,8 @@ for (const topic of Object.keys(SUB_OPS)) {
     const entry = TOPIC_OUTCOME_MAP[topic] ?? (TOPIC_OUTCOME_MAP[topic] = { displayName: topic, outcomes: {} });
     const codes = [];
     for (const op of SUB_OPS[topic]) {
-        if (op.outcome && !codes.includes(op.outcome)) codes.push(op.outcome);
+        const code = subOpCodeIn(op, 'Stage 5');
+        if (code && !codes.includes(code)) codes.push(code);
     }
     const s5 = codes.filter(c => c.startsWith('MA5-'));
     const review = codes.filter(c => c.startsWith('MA4-') && !s5.includes(c));
@@ -668,7 +669,8 @@ export function findOutcome(code, stage = 'Stage 4') {
  * @returns {string[]}
  */
 export function opOutcomeCodesIn(topic, op, stage) {
-    if (op?.outcome && findOutcome(op.outcome, stage)) return [op.outcome];
+    const code = subOpCodeIn(op, stage);
+    if (code && findOutcome(code, stage)) return [code];
     return getTopicOutcomeCodes(topic, stage);
 }
 
@@ -684,7 +686,8 @@ export function getQuestionOutcomeCodes(item, stage = 'Stage 4') {
     // A question that teaches another focus area than its op's carries its own code (generators/engine/focus.js).
     if (item?.outcome && findOutcome(item.outcome, stage)) return [item.outcome];
     const op = item?.subOp ? (SUB_OPS[item.notes] || []).find(o => o.key === item.subOp) : null;
-    if (op?.outcome && findOutcome(op.outcome, stage)) return [op.outcome];
+    const code = subOpCodeIn(op, stage);
+    if (code && findOutcome(code, stage)) return [code];
     return item?.notes ? getTopicOutcomeCodes(item.notes, stage) : [];
 }
 

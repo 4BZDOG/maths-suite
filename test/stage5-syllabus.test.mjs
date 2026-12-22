@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SUB_OPS, isReviewOp, isSubOpAllowed, defaultSubOpKeys, subOpTiers } from '../generators/subOps.js';
+import { SUB_OPS, isReviewOp, isSubOpAllowed, defaultSubOpKeys, subOpTiers, subOpCodeIn } from '../generators/subOps.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { STAGE_OUTCOMES, getOutcomesForTopics, getQuestionOutcomeCodes, getTopicsForStage } from '../core/outcomes.js';
 
@@ -29,8 +29,9 @@ test('Stage 5 outcome list has the 41 verbatim focus-area codes, no duplicates',
 test('every Stage 5 op has an outcome that exists in the Stage 5 list', () => {
     for (const { topic, op } of allOps()) {
         if (!onStage5(op)) continue;
-        assert.ok(typeof op.outcome === 'string', `${topic}/${op.key}: outcome`);
-        assert.ok(S5.has(op.outcome), `${topic}/${op.key}: ${op.outcome} is not a Stage 5 focus-area code`);
+        const code5 = subOpCodeIn(op, 'Stage 5');
+        assert.ok(typeof code5 === 'string', `${topic}/${op.key}: outcome`);
+        assert.ok(S5.has(code5), `${topic}/${op.key}: ${code5} is not a Stage 5 focus-area code`);
     }
 });
 
