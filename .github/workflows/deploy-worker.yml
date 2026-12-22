@@ -1,4 +1,5 @@
 # Deploy the payment server (stripe-worker/) to Cloudflare Workers.
+#   - Setup, click by click, including sign-in: stripe-worker/SETUP.md.
 #   - Runs when the worker or payments/config.js changes on main, and by hand
 #     from the Actions tab ("Run workflow").
 #   - Does nothing (and passes) until the Cloudflare secrets below exist, so it
@@ -9,8 +10,8 @@
 #                            → template "Edit Cloudflare Workers"
 #   CLOUDFLARE_ACCOUNT_ID  — Cloudflare → Workers & Pages → Account ID
 #   STRIPE_SECRET_KEY      — Stripe → Developers → API keys → Secret key (sk_test_…)
-#   STRIPE_WEBHOOK_SECRET  — Stripe → Developers → Webhooks → the endpoint →
-#                            Signing secret (whsec_…); add after the webhook exists
+#   STRIPE_WEBHOOK_SECRET  — Stripe → Workbench → Webhooks → the endpoint → Reveal
+#                            (whsec_…); add after the webhook exists
 # Repository variable (optional, same page → Variables):
 #   APP_URL — the app's address with no trailing slash, if not
 #             https://<owner>.github.io/<repo> (for example a custom domain)
