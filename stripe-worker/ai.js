@@ -170,6 +170,13 @@ export async function draftQuestions({ env, kv, userId, tier, body, dayKey, mont
     }
     if (!result.ok) {
         console.error('[ai] provider', result.status, result.reason);
+        // An HTTP error means the provider refused the request and billed nothing, so the
+        // reservation goes back (an outage must not use up the month). A reply with no tool
+        // call and a timeout may have been billed, so their reservation stays.
+        if (result.reason === 'http') {
+            const spentNow = (await kvRead(kv, keys.spend))?.usd ?? spentBefore + reserve;
+            await kvWrite(kv, keys.spend, { usd: Math.max(0, spentNow - reserve) });
+        }
         return reply(502, { error: 'ai_provider_error' });
     }
 

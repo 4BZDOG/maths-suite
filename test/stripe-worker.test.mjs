@@ -107,6 +107,16 @@ test('checkout: binds Stripe metadata to the verified userId', async () => {
     assert.equal(sent.get('client_reference_id'), id.userId);
 });
 
+test('checkout: with no Pro price configured, it sells nothing (an unset price must not mean any price)', async () => {
+    // deploy-ci.sh leaves a price variable out when its id is blank. Accepting any
+    // price then would let a buyer pick any recurring price on the Stripe account.
+    const env = mkEnv({ PRICE_PRO_MONTHLY: undefined, PRICE_PRO_YEARLY: undefined });
+    const id = await newIdentity(env);
+    const body = { priceId: 'price_anything_on_the_account', successUrl: `${APP}/ok`, cancelUrl: `${APP}/no` };
+    assert.equal((await call(env, 'POST', '/api/checkout', { token: id.token, body })).status, 503);
+    assert.equal(stripeCalls.length, 0);
+});
+
 test('checkout: still validates price and redirect origin', async () => {
     const env = mkEnv();
     const id = await newIdentity(env);
@@ -516,12 +526,28 @@ test('email sign-in: a link requested by a signed-in anonymous browser carries i
     env.SUBSCRIPTIONS.m.set(`user:${anon.userId}`, JSON.stringify({ customerId: 'cus_77', tier: 'pro' }));
     env.SUBSCRIPTIONS.m.set('customer:cus_77', JSON.stringify({ userId: anon.userId, tier: 'pro', customerId: 'cus_77', subscriptionId: 'sub_77', status: 'active' }));
     await call(env, 'POST', '/api/auth/email/start', { token: anon.token, body: { email: 'h@x.test' } });
-    const s = await (await call(env, 'POST', '/api/auth/complete', { body: { token: tokenFrom(sent[0]) } })).json();
+    const s = await (await call(env, 'POST', '/api/auth/complete', { token: anon.token, body: { token: tokenFrom(sent[0]) } })).json();
     assert.equal(s.claim, 'claimed');
     assert.equal(s.tier, 'pro');
     const me = await (await call(env, 'GET', '/api/me', { token: anon.token })).json();
     assert.equal(me.userId, s.userId);
     assert.equal(me.tier, 'pro');
+});
+
+test('email sign-in: a link opened in another browser does not carry the requesting browser\'s id onto the account', async () => {
+    // Otherwise the requester's token keeps working as the account: a way in that the
+    // account holder never agreed to. Only the browser that asked may claim its id.
+    const env = mkEnv(MAIL);
+    const sent = captureMail();
+    const requester = await newIdentity(env, '2.2.2.2');
+    await call(env, 'POST', '/api/auth/email/start', { token: requester.token, body: { email: 'victim@x.test' } });
+    const other = await newIdentity(env, '3.3.3.3');
+    const done = await (await call(env, 'POST', '/api/auth/complete', { token: other.token, body: { token: tokenFrom(sent[0]) } })).json();
+    assert.match(done.userId, /^acct:/);
+    assert.equal(done.claim, 'none');
+    const me = await (await call(env, 'GET', '/api/me', { token: requester.token })).json();
+    assert.equal(me.userId, requester.userId);
+    assert.equal((await call(env, 'POST', '/api/account/delete', { token: requester.token, body: { confirm: 'DELETE' } })).status, 400);
 });
 
 test('email sign-in: a made-up token is refused', async () => {
@@ -572,13 +598,19 @@ function stubTokenEndpoint(answer) {
     return calls;
 }
 
-/** Starts a sign-in and reads the state, nonce and PKCE challenge from the consent URL. */
+/**
+ * Starts a sign-in in a browser and reads the state, nonce and PKCE challenge from the
+ * consent URL. The browser is `token`'s identity, or a new one. The sign-in must
+ * finish in that same browser, so the caller sends `token` back on complete.
+ */
 async function startOAuth(env, provider, { token, ip } = {}) {
+    if (!token) token = (await newIdentity(env, ip)).token;
     const r = await call(env, 'POST', '/api/auth/oauth/start', { body: { provider }, token, ip });
     assert.equal(r.status, 200);
     const url = new URL((await r.json()).url);
     return {
         url,
+        token,
         state:     url.searchParams.get('state'),
         nonce:     url.searchParams.get('nonce'),
         challenge: url.searchParams.get('code_challenge'),
@@ -632,16 +664,16 @@ test('oauth: Google sign-in sends the PKCE verifier, creates an account and give
     assert.equal(calls[0].form.client_secret, OAUTH_ENV.GOOGLE_CLIENT_SECRET);
     assert.equal(calls[0].form.redirect_uri, 'https://worker.test/api/auth/oauth/callback/google');
 
-    const done = await call(env, 'POST', '/api/auth/complete', { body: { token } });
+    const done = await call(env, 'POST', '/api/auth/complete', { token: s.token, body: { token } });
     assert.equal(done.status, 200);
     const session = await done.json();
     assert.match(session.userId, /^acct:/);
     assert.equal(session.email, 'teacher@example.test');
     assert.equal(session.tier, 'free');
-    assert.equal(session.claim, 'none');
+    assert.equal(session.claim, 'claimed');   // the browser that started it, as an anonymous id
 
     // The sign-in token is single use, and the state cannot be replayed.
-    assert.equal((await call(env, 'POST', '/api/auth/complete', { body: { token } })).status, 400);
+    assert.equal((await call(env, 'POST', '/api/auth/complete', { token: s.token, body: { token } })).status, 400);
     assert.equal(errorFrom(await back(env, 'google', { code: 'auth-code-test-1', state: s.state })), 'invalid');
 });
 
@@ -651,7 +683,7 @@ test('oauth: Microsoft sign-in checks the tenant against the issuer and reads th
     stubTokenEndpoint(() => jsonRes({ id_token: idToken(msClaims(s.nonce)) }));
 
     const res = await back(env, 'microsoft', { code: 'ms-code-test-1', state: s.state });
-    const done = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(res) } })).json();
+    const done = await (await call(env, 'POST', '/api/auth/complete', { token: s.token, body: { token: signinTokenFrom(res) } })).json();
     assert.equal(done.email, 'teacher@example.test');
     assert.equal(done.tier, 'free');
 });
@@ -664,9 +696,29 @@ test('oauth: a Pro browser that signs in with Google keeps its Pro tier and allo
     stubTokenEndpoint(() => jsonRes({ id_token: idToken(googleClaims(s.nonce)) }));
 
     const res = await back(env, 'google', { code: 'c-pro-1', state: s.state });
-    const session = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(res) } })).json();
+    const session = await (await call(env, 'POST', '/api/auth/complete', { token: anon.token, body: { token: signinTokenFrom(res) } })).json();
     assert.equal(session.tier, 'pro');
     assert.equal(session.claim, 'claimed');
+});
+
+test('oauth: a sign-in finishes only in the browser that started it, so a link sent to someone else signs nobody in', async () => {
+    // The attacker starts a sign-in with their own Google account and gets the victim's
+    // browser to open the callback with it. The victim's browser must not take it.
+    const env = mkEnv(OAUTH_ENV);
+    const attacker = await newIdentity(env, '4.4.4.4');
+    const s = await startOAuth(env, 'google', { token: attacker.token });
+    stubTokenEndpoint(() => jsonRes({ id_token: idToken(googleClaims(s.nonce, { sub: 'attacker-sub-1', email: 'attacker@example.test' })) }));
+    const res = await back(env, 'google', { code: 'c-csrf-1', state: s.state });
+    const victim = await newIdentity(env, '5.5.5.5');
+    const refused = await call(env, 'POST', '/api/auth/complete', { token: victim.token, body: { token: signinTokenFrom(res) } });
+    assert.equal(refused.status, 400);
+    assert.equal((await refused.json()).error.includes('browser'), true);
+    const me = await (await call(env, 'GET', '/api/me', { token: victim.token })).json();
+    assert.equal(me.userId, victim.userId);
+    assert.equal(me.email, null);
+    // The attacker's browser, the one that started it, can finish it, as it always could.
+    const own = await call(env, 'POST', '/api/auth/complete', { token: attacker.token, body: { token: signinTokenFrom(res) } });
+    assert.equal(own.status, 200);
 });
 
 const REFUSED_CLAIMS = [
@@ -741,21 +793,21 @@ test('oauth: a Microsoft sign-in never joins the account of the same address, a 
     const ms = await startOAuth(env, 'microsoft');
     stubTokenEndpoint(() => jsonRes({ id_token: idToken(msClaims(ms.nonce)) }));
     const msRes = await back(env, 'microsoft', { code: 'ms-code-sep-1', state: ms.state });
-    const msDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(msRes) } })).json();
+    const msDone = await (await call(env, 'POST', '/api/auth/complete', { token: ms.token, body: { token: signinTokenFrom(msRes) } })).json();
     assert.notEqual(msDone.userId, emailDone.userId);
     assert.equal(msDone.email, 'teacher@example.test');
 
     const again = await startOAuth(env, 'microsoft');
     stubTokenEndpoint(() => jsonRes({ id_token: idToken(msClaims(again.nonce)) }));
     const againRes = await back(env, 'microsoft', { code: 'ms-code-sep-2', state: again.state });
-    const againDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(againRes) } })).json();
+    const againDone = await (await call(env, 'POST', '/api/auth/complete', { token: again.token, body: { token: signinTokenFrom(againRes) } })).json();
     assert.equal(againDone.userId, msDone.userId);
 
     // Google, with its verified address, still joins the email account.
     const g = await startOAuth(env, 'google');
     stubTokenEndpoint(() => jsonRes({ id_token: idToken(googleClaims(g.nonce)) }));
     const gRes = await back(env, 'google', { code: 'g-code-sep-1', state: g.state });
-    const gDone = await (await call(env, 'POST', '/api/auth/complete', { body: { token: signinTokenFrom(gRes) } })).json();
+    const gDone = await (await call(env, 'POST', '/api/auth/complete', { token: g.token, body: { token: signinTokenFrom(gRes) } })).json();
     assert.equal(gDone.userId, emailDone.userId);
 });
 
@@ -940,7 +992,33 @@ test('own subscriptions: /api/verify refuses a finished Puzzle Suite checkout', 
         metadata: { userId: 'anon:x' },
         subscription: { id: 'sub_pz', status: 'active', metadata: { app: 'puzzle-suite' } },
     }), { status: 200 });
-    const r = await call(env, 'POST', '/api/verify', { body: { sessionId: 'cs_test_pz' } });
+    const token = await signJwt({ userId: 'anon:x', tier: 'free' }, Date.now() + 60_000, env.JWT_SECRET);
+    const r = await call(env, 'POST', '/api/verify', { token, body: { sessionId: 'cs_test_pz' } });
     assert.equal(r.status, 403);
     assert.equal(env.SUBSCRIPTIONS.m.has('user:anon:x'), false);
+});
+
+test('verify: the session id alone gives nothing; only the buyer\'s own browser gets the Pro token and billing portal', async () => {
+    // The session id sits in the address bar and in history. With it alone, anyone could
+    // take the Pro token, which carries the Stripe customer id that opens the billing portal.
+    const env = mkEnv();
+    const buyer = await newIdentity(env, '6.6.6.6');
+    const thief = await newIdentity(env, '7.7.7.7');
+    globalThis.fetch = async () => new Response(JSON.stringify({
+        id: 'cs_test_steal', status: 'complete', payment_status: 'paid', customer: 'cus_v',
+        metadata: { userId: buyer.userId },
+        subscription: { id: 'sub_v', status: 'active', metadata: { app: 'maths-suite', userId: buyer.userId } },
+    }), { status: 200 });
+
+    assert.equal((await call(env, 'POST', '/api/verify', { body: { sessionId: 'cs_test_steal' } })).status, 401);
+    assert.equal((await call(env, 'POST', '/api/verify', { token: thief.token, body: { sessionId: 'cs_test_steal' } })).status, 403);
+    assert.equal(env.SUBSCRIPTIONS.m.has('verified:cs_test_steal'), false, 'nothing was issued to the thief');
+
+    const ok = await call(env, 'POST', '/api/verify', { token: buyer.token, body: { sessionId: 'cs_test_steal' } });
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).tier, 'pro');
+
+    // Once issued, the stored token is still only for the buyer.
+    assert.equal((await call(env, 'POST', '/api/verify', { token: thief.token, body: { sessionId: 'cs_test_steal' } })).status, 403);
+    assert.equal((await call(env, 'POST', '/api/verify', { token: buyer.token, body: { sessionId: 'cs_test_steal' } })).status, 200);
 });

@@ -94,9 +94,10 @@ export async function _verifyCheckout(sessionId, waits = VERIFY_WAITS_MS) {
     for (const wait of waits) {
         if (wait) await new Promise(r => setTimeout(r, wait));
         try {
+            // The buyer's own token: the worker refuses a session id held by another browser.
             const resp = await fetch(`${STRIPE_CONFIG.workerUrl}/api/verify`, {
                 method:  'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getSession().token}` },
                 body:    JSON.stringify({ sessionId }),
             });
             if (resp.ok) return resp.json();

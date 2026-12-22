@@ -323,3 +323,25 @@ test('a failed call still counts against the request caps, so a retry loop is bo
     const { day } = aiUsageKeys('acct:teacher1', sydneyKeys().day, sydneyKeys().month);
     assert.equal(JSON.parse(env.SUBSCRIPTIONS.m.get(day)).count, 1);
 });
+
+function spentThisMonth(env) {
+    const { spend } = aiUsageKeys('acct:teacher1', sydneyKeys().day, sydneyKeys().month);
+    return JSON.parse(env.SUBSCRIPTIONS.m.get(spend) ?? '{"usd":0}').usd;
+}
+
+test('a provider outage gives back what each refused call reserved, so retries cannot use up the month budget', async () => {
+    // The provider refused every call (HTTP 529) and billed nothing, but each call
+    // reserved its worst case first. Five retries must leave the spend at zero.
+    globalThis.fetch = async () => new Response('{"error":"overloaded"}', { status: 529 });
+    const env = mkEnv();
+    const token = await tokenFor(env, TIER.PRO);
+    for (let i = 0; i < 5; i++) assert.equal((await ask(env, token, GOOD_REQUEST)).status, 502);
+    assert.equal(spentThisMonth(env), 0);
+});
+
+test('a timed-out call keeps its reservation, because the provider may still have billed it', async () => {
+    globalThis.fetch = async () => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); };
+    const env = mkEnv();
+    await ask(env, await tokenFor(env, TIER.PRO), GOOD_REQUEST);
+    assert.ok(spentThisMonth(env) > 0);
+});

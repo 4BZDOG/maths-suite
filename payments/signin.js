@@ -144,7 +144,8 @@ export async function handleSignInReturn({
 
     let result;
     try {
-        result = await _post(workerUrl, '/api/auth/complete', { token });
+        // This browser's token proves it is the one that started the sign-in.
+        result = await _post(workerUrl, '/api/auth/complete', { token }, getSession().token);
     } catch {
         return { status: 'error', message: NETWORK_FAILURE };
     }
