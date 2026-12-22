@@ -12,11 +12,16 @@
 //   Medium  concept plain, constraint shown
 //   Hard    neither shown
 //
+// Maths keywords and directive terms (core/keywords.js) are bold at every
+// difficulty, not faded. promptSegments() adds them to the plain text.
+//
 // Pure (no DOM, no jsPDF): the preview, the PDF and the tests share it.
 // =============================================================
+import { boldKeywords } from './keywords.js';
 
 export const CONCEPT = 'concept';
 export const CONSTRAINT = 'constraint';
+const PLAIN = 'plain';
 export const MAX_TAGS_PER_QUESTION = 2;
 export const MAX_SPAN_WORDS = 4;
 export const MAX_SPAN_SHARE = 0.3;
@@ -117,31 +122,44 @@ export function fadeForDifficulty(text, difficulty) {
 }
 
 /**
+ * Keywords are bold at every difficulty, so they do not fade with the cues. To fade
+ * them like the cues, return false here for the harder levels. Follows the
+ * Highlight Concepts & Constraints switch, so turning that off turns this off too.
+ */
+function keywordsShown() { return cuesShown; }
+
+/**
+ * The prompt's segments at a difficulty. Plain text has its keywords marked **…**
+ * (see core/keywords.js) unless `keywords` is false, as for an answer, working line
+ * or key summary, which print plain. Cue segments keep their kind and text.
+ */
+export function promptSegments(text, difficulty, { keywords = true } = {}) {
+    return fadeForDifficulty(text, difficulty).map(seg =>
+        seg.kind === PLAIN && keywords && keywordsShown() ? { text: boldKeywords(seg.text), kind: PLAIN } : seg);
+}
+
+/**
  * HTML for a prompt at a difficulty. `esc` escapes text for HTML (pass the
  * renderer's esc()). Concept spans use `sem-concept`; constraint spans use
- * `sem-constraint` on a <strong>.
+ * `sem-constraint` on a <strong>; keywords use <strong>.
  */
 export function semanticHtml(text, difficulty, esc) {
-    return fadeForDifficulty(text, difficulty).map(seg => {
+    return promptSegments(text, difficulty).map(seg => {
         const body = esc(seg.text);
         if (seg.kind === CONCEPT) return `<span class="sem-concept">${body}</span>`;
         if (seg.kind === CONSTRAINT) return `<strong class="sem-constraint">${body}</strong>`;
-        return body;
+        return body.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     }).join('');
 }
 
 /**
- * The prompt in the PDF's emphasis form, at a difficulty. A concept and a constraint
- * both become **…** (bold keywords, as on screen). Other text is unchanged.
+ * The prompt in the PDF's emphasis form, at a difficulty. Cues and keywords both
+ * become **…** (bold). Other text is unchanged.
  */
 export function pdfMarkup(text, difficulty) {
     const s = String(text ?? '');
-    if (!s.includes('{{')) return s;
+    if (!s.includes('{{')) return keywordsShown() ? boldKeywords(s) : s;
     let segs;
-    try { segs = fadeForDifficulty(s, difficulty); } catch { return s; }
-    return segs.map(seg => {
-        if (seg.kind === CONCEPT) return '**' + seg.text + '**';
-        if (seg.kind === CONSTRAINT) return '**' + seg.text + '**';
-        return seg.text;
-    }).join('');
+    try { segs = promptSegments(s, difficulty); } catch { return s; }
+    return segs.map(seg => (seg.kind === PLAIN ? seg.text : '**' + seg.text + '**')).join('');
 }

@@ -24,7 +24,9 @@ function recorder() {
     return { doc, calls };
 }
 
-const CLUE = 'Find the {{concept:mean}} of the data, {{constraint:to 2 d.p.}}.';
+// The concept is not a maths keyword (those are bold at every difficulty, core/keywords.js), so this
+// clue tests only the cue fade; "Consider" is not a keyword either.
+const CLUE = 'Consider the {{concept:ogive}} of the data, {{constraint:to 2 d.p.}}.';
 
 function draw(difficulty) {
     const { doc, calls } = recorder();
@@ -34,14 +36,14 @@ function draw(difficulty) {
 
 test('Easy: the concept is a bold keyword with no underline', () => {
     const calls = draw('Easy');
-    assert.ok(calls.some(c => c[0] === 'text' && /mean/.test(c[1]) && c[2] === 'bold'), 'mean drawn in bold');
+    assert.ok(calls.some(c => c[0] === 'text' && /ogive/.test(c[1]) && c[2] === 'bold'), 'ogive drawn in bold');
     assert.ok(!calls.some(c => c[0] === 'line'), 'no underline');
 });
 
 test('Medium: the concept is plain, so not bold and no underline', () => {
     const calls = draw('Medium');
     assert.ok(!calls.some(c => c[0] === 'line'), 'no underline at Medium');
-    assert.ok(calls.some(c => c[0] === 'text' && /mean/.test(c[1]) && c[2] !== 'bold'), 'mean drawn plain');
+    assert.ok(calls.some(c => c[0] === 'text' && /ogive/.test(c[1]) && c[2] !== 'bold'), 'ogive drawn plain');
 });
 
 test('Hard: neither cue is drawn', () => {

@@ -84,18 +84,21 @@ test('HTML: classes on tagged spans, escaped text, no tags left', () => {
     assert.doesNotMatch(html, /\{\{|\}\}/);
 });
 
-test('HTML: Hard output has no tag classes at all', () => {
-    const html = semanticHtml('Find the {{concept:mean}} {{constraint:to 2 d.p.}}', 'Hard', esc);
-    assert.doesNotMatch(html, /sem-concept|sem-constraint|<strong/);
+test('HTML: Hard output has no cue classes; the keyword "Find" is bold', () => {
+    const html = semanticHtml('Find the {{concept:ogive}} {{constraint:to 2 d.p.}}', 'Hard', esc);
+    assert.doesNotMatch(html, /sem-concept|sem-constraint/);
+    assert.match(html, /<strong>Find<\/strong>/);
+    assert.doesNotMatch(html, /<strong>to 2/);
 });
 
 test('PDF form: concept and constraint become bold keywords, by difficulty', () => {
-    const text = 'Find the {{concept:mean}} {{constraint:to 2 d.p.}}.';
-    assert.equal(pdfMarkup(text, 'Easy'), 'Find the **mean** **to 2 d.p.**.');
-    assert.equal(pdfMarkup(text, 'Medium'), 'Find the mean **to 2 d.p.**.');
-    assert.equal(pdfMarkup(text, 'Hard'), 'Find the mean to 2 d.p..');
+    const text = 'Consider the {{concept:ogive}} {{constraint:to 2 d.p.}}.';
+    assert.equal(pdfMarkup(text, 'Easy'), 'Consider the **ogive** **to 2 d.p.**.');
+    assert.equal(pdfMarkup(text, 'Medium'), 'Consider the ogive **to 2 d.p.**.');
+    assert.equal(pdfMarkup(text, 'Hard'), 'Consider the ogive to 2 d.p..');
 });
 
-test('PDF form: text without tags is returned unchanged', () => {
-    assert.equal(pdfMarkup('Evaluate $2^3$.', 'Hard'), 'Evaluate $2^3$.');
+test('PDF form: text without cues keeps its words; only the keywords are bold', () => {
+    assert.equal(pdfMarkup('Evaluate $2^3$.', 'Hard'), '**Evaluate** $2^3$.');
+    assert.equal(pdfMarkup('The ball is red.', 'Hard'), 'The ball is red.');
 });

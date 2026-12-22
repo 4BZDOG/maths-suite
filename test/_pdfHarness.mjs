@@ -9,8 +9,8 @@
 // Path/Review mode.
 //
 // Besides the question labels, every page records its text boxes and straight
-// lines in millimetres (`boxes`, `lines`), so layout checks can measure where
-// things landed without a browser.
+// lines in millimetres (`boxes`, `lines`; a box also says whether it is `bold`), so layout
+// checks can measure where things landed without a browser.
 // =============================================================
 import { readFileSync } from 'node:fs';
 import { jsPDF } from 'jspdf';
@@ -141,7 +141,7 @@ export function runExport(sc = {}) {
                     if (opts.align === 'right') left = x0 - w;
                     else if (opts.align === 'center') left = x0 - w / 2;
                 }
-                r.boxes.push({ s: line, x: left, y: y + i * lh - size * ASCENT, w, h: size * (ASCENT + DESCENT), ink: [...ink] });
+                r.boxes.push({ s: line, x: left, y: y + i * lh - size * ASCENT, w, h: size * (ASCENT + DESCENT), ink: [...ink], bold: doc.getFont().fontStyle === 'bold' });
             });
         }
         return origText(...args);

@@ -69,31 +69,46 @@ const BAND_STOPS = {
 const STOP_AT = [0.12, 0.6];
 
 /**
+ * Where the Hard stop (Extensive) sits: the middle of the last column of the
+ * question grid, as a fraction of the track. Two columns put it in the right-hand
+ * column (its middle is past the centre gutter, about 76% across); one column
+ * puts it in the middle of the page. Its ring and label are centred there as one
+ * unit, so the label is not clipped by the right-hand arrow.
+ */
+const LAST_COLUMN_CENTRE = { 1: 0.5, 2: 0.76 };
+
+/**
  * Layout for one question page's spectrum.
  *
  * `presentBands` lists the difficulties that have questions in this worksheet.
  * A page joins to its neighbour only when a neighbour in the scale (a lower or
  * higher difficulty) is present, so a worksheet with only Easy questions shows
- * a closed E → D track with no arrows. `stage` picks the grade profiles.
+ * a closed E → D track with no arrows. `stage` picks the grade profiles, and
+ * `cols` (1 or 2) places the Hard stop in the last column of the question grid.
  *
- * Each stop carries `label`, the text printed beside its ring: the grade word
- * and its profile, e.g. "Sound: routine, familiar".
+ * Each stop carries `word` (the grade descriptor, printed bold), `profile` (printed
+ * after it) and `label`, the two together, e.g. "Sound: routine, familiar". `at` is
+ * the stop's place along the track; `centred` means the ring and label are centred
+ * on `at` rather than starting at it.
+ *
+ * `openEnd` is true for the top band (Hard): the track trails on past its last
+ * stop with a dashed line and an open arrowhead, not a closing tick.
  *
  * @param {'easy'|'medium'|'hard'} band
  * @param {string[]} presentBands
  * @param {'Stage 4'|'Stage 5'} [stage='Stage 4']
- * `openEnd` is true for the top band (Hard): the track trails on past its last
- * stop with a dashed line and an open arrowhead, not a closing tick.
+ * @param {1|2} [cols=2]
  *
  * @returns {{ band: string, stops: {grade: string, word: string, profile: string,
- *             label: string, at: number}[], joinLeft: boolean, joinRight: boolean,
- *             openEnd: boolean } | null}
+ *             label: string, at: number, centred: boolean}[], joinLeft: boolean,
+ *             joinRight: boolean, openEnd: boolean } | null}
  */
-export function spectrumLayout(band, presentBands = [], stage = 'Stage 4') {
+export function spectrumLayout(band, presentBands = [], stage = 'Stage 4', cols = 2) {
     const i = SPECTRUM_BANDS.indexOf(band);
     if (i < 0) return null;
     const present = new Set(presentBands);
     const profiles = GRADE_PROFILES[stage] ?? GRADE_PROFILES['Stage 4'];
+    const isHard = band === 'hard';
     return {
         band,
         stops: BAND_STOPS[band].map((s, k) => {
@@ -102,7 +117,8 @@ export function spectrumLayout(band, presentBands = [], stage = 'Stage 4') {
                 ...s,
                 profile,
                 label: `${s.word}: ${profile}`,
-                at: STOP_AT[k],
+                at: isHard ? (LAST_COLUMN_CENTRE[cols] ?? LAST_COLUMN_CENTRE[2]) : STOP_AT[k],
+                centred: isHard,
             };
         }),
         joinLeft:  SPECTRUM_BANDS.slice(0, i).some(b => present.has(b)),

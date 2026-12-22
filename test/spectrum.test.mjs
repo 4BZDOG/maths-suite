@@ -110,26 +110,26 @@ test('the preview markup places each stop and draws the join edges it was given'
     assert.match(html, /class="spec-track spec-track--join-left spec-track--join-right"/);
     assert.match(html, /<span class="spec-stop" style="left:12%">/);
     assert.match(html, /<span class="spec-stop" style="left:60%">/);
-    assert.match(html, /<span class="spec-dot">C<\/span><span class="spec-word">Sound: routine, familiar<\/span>/);
-    assert.match(html, /<span class="spec-dot">B<\/span><span class="spec-word">Thorough: applied, two-step<\/span>/);
+    assert.match(html, /<span class="spec-dot">C<\/span><span class="spec-word"><strong class="spec-grade">Sound<\/strong>: routine, familiar<\/span>/);
+    assert.match(html, /<span class="spec-dot">B<\/span><span class="spec-word"><strong class="spec-grade">Thorough<\/strong>: applied, two-step<\/span>/);
     assert.match(html, /aria-label="Difficulty spectrum: C Sound \(routine, familiar\) to B Thorough \(applied, two-step\)"/);
 });
 
 test('the Hard band runs solid to its A stop, then a dashed open end with no closing tick', () => {
     const html = renderSpectrumHtml(spectrumLayout('hard', SPECTRUM_BANDS));
-    assert.match(html, /<span class="spec-stop" style="left:12%"><span class="spec-dot">A<\/span><span class="spec-word">Extensive: unfamiliar, multi-step<\/span>/);
+    assert.match(html, /<span class="spec-stop spec-stop--centred" style="left:76%"><span class="spec-dot">A<\/span><span class="spec-word"><strong class="spec-grade">Extensive<\/strong>: unfamiliar, multi-step<\/span>/);
     assert.doesNotMatch(html, /Hard<\/span>/, 'no closing Hard word');
     assert.doesNotMatch(html, /spec-stop--end/);
     assert.match(html, /spec-track--open-end/);
     assert.doesNotMatch(html, /spec-track--cap-right/, 'an open end gets no tick');
-    assert.match(html, /<i class="spec-line" aria-hidden="true" style="right:88%"><\/i><i class="spec-tail" aria-hidden="true" style="left:12%"><\/i>/);
+    assert.match(html, /<i class="spec-line" aria-hidden="true" style="right:24%"><\/i><i class="spec-tail" aria-hidden="true" style="left:76%"><\/i>/);
     assert.match(html, /spec-track--join-left/, 'Hard joins Medium on the left');
 });
 
 test('the stage reaches the preview markup', () => {
     const html = renderSpectrumHtml(spectrumLayout('easy', SPECTRUM_BANDS, 'Stage 5'));
-    assert.match(html, /<span class="spec-word">Elementary: identification<\/span>/);
-    assert.match(html, /<span class="spec-word">Basic: direct formula<\/span>/);
+    assert.match(html, /<span class="spec-word"><strong class="spec-grade">Elementary<\/strong>: identification<\/span>/);
+    assert.match(html, /<span class="spec-word"><strong class="spec-grade">Basic<\/strong>: direct formula<\/span>/);
 });
 
 test('a band with no layout renders nothing', () => {

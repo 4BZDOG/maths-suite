@@ -21,17 +21,22 @@ test('Medium: concept fades to plain text, constraint stays bold', () => {
     assert.match(html, /<strong class="sem-constraint">to 2 d\.p\.<\/strong>/);
 });
 
-test('Hard: neither cue is drawn, the words remain', () => {
+test('Hard: neither cue is drawn; the words remain, and the keywords stay bold', () => {
     const html = formatClue(CLUE, { difficulty: 'Hard' });
-    assert.doesNotMatch(html, /sem-concept|sem-constraint|<strong/);
-    assert.match(html, /percentage decrease/);
+    assert.doesNotMatch(html, /sem-concept|sem-constraint/);
+    // "percentage decrease" is a keyword (bold at every level); "to 2 d.p." is a constraint and fades.
+    assert.match(html, /<strong>percentage decrease<\/strong>/);
     assert.match(html, /to 2 d\.p\./);
+    assert.doesNotMatch(html, /<strong>to 2/);
 });
 
-test('no keyword colouring: a leading command verb is not wrapped', () => {
-    const html = formatClue('Calculate: the area of the rectangle.', { difficulty: 'Easy' });
-    assert.doesNotMatch(html, /clue-verb/);
-    assert.doesNotMatch(html, /<strong/);
+test('a leading command verb and a keyword are bold, as keywords, at every difficulty', () => {
+    const clue = 'Calculate: the area of the rectangle.';
+    for (const difficulty of ['Easy', 'Medium', 'Hard']) {
+        const html = formatClue(clue, { difficulty });
+        assert.match(html, /<strong>Calculate<\/strong>: the <strong>area<\/strong> of the rectangle\./, difficulty);
+    }
+    assert.doesNotMatch(formatClue(clue, { difficulty: 'Easy' }), /clue-verb/);
 });
 
 test('existing **bold** emphasis still renders in the preview', () => {

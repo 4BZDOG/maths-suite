@@ -11,10 +11,11 @@ export function renderSpectrumHtml(layout) {
         layout.joinLeft ? 'spec-track--join-left' : 'spec-track--cap-left',
         layout.openEnd ? 'spec-track--open-end' : (layout.joinRight ? 'spec-track--join-right' : 'spec-track--cap-right'),
     ].join(' ');
+    // The grade descriptor is bold; its profile follows in the regular weight (as the PDF).
     const stops = layout.stops.map(s =>
-        `<span class="spec-stop" style="left:${s.at * 100}%">` +
+        `<span class="spec-stop${s.centred ? ' spec-stop--centred' : ''}" style="left:${s.at * 100}%">` +
             `<span class="spec-dot">${esc(s.grade)}</span>` +
-            `<span class="spec-word">${esc(s.label)}</span>` +
+            `<span class="spec-word"><strong class="spec-grade">${esc(s.word)}</strong>: ${esc(s.profile)}</span>` +
         `</span>`
     ).join('');
     // Open end: solid to the last stop, then dashed on towards A (not a claimed grade).

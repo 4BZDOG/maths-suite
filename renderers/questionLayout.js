@@ -43,12 +43,13 @@ export function parseMcqOptions(clue) {
 }
 
 /**
- * Plain-text length of a maths-bearing string: $ delimiters, LaTeX commands
- * and grouping braces are dropped, so "$\frac{3}{4}$" counts as 3 and
- * "$45\%$" as 3.
+ * Plain-text length of a maths-bearing string: $ delimiters, LaTeX commands,
+ * grouping braces and ** emphasis markers are dropped, so "$\frac{3}{4}$" counts
+ * as 3 and "$45\%$" as 3.
  */
 export function plainLength(text) {
     return String(text ?? '')
+        .replace(/\*/g, '')
         .replace(/\\\$/g, '')
         .replace(/\$/g, '')
         .replace(/\\[a-zA-Z]+/g, '')

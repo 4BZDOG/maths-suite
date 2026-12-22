@@ -1,6 +1,7 @@
 // renderers/htmlUtils.js — Shared HTML rendering utilities
 import { parseMcqOptions, isMcqGrid, splitMathList } from './questionLayout.js';
-import { fadeForDifficulty } from '../core/semanticMarkup.js';
+import { promptSegments } from '../core/semanticMarkup.js';
+import { MATHS_SPAN_RE } from '../core/keywords.js';
 
 export function esc(str) {
     if (!str) return '';
@@ -52,7 +53,7 @@ export function detectVerb(s) {
 // HTML-escaped string, while leaving any KaTeX math regions ($...$) untouched.
 function applyMarkdownEmphasis(escaped) {
     // Split on math regions (preserves them as separate segments).
-    const parts = escaped.split(/(\$[^$]+\$)/g);
+    const parts = escaped.split(new RegExp(`(${MATHS_SPAN_RE.source})`, 'g'));
     return parts.map(seg => {
         if (seg.startsWith('$') && seg.endsWith('$')) {
             // A long list of numbers in one span cannot wrap; one span per item can.
@@ -82,9 +83,9 @@ function _formatOneLine(s) {
  *  - Leaves $...$ math segments untouched so KaTeX still renders them.
  *  - Lines separated by \n render as block elements (equation on new line).
  */
-export function formatClue(clue, { mcqGrid = true, difficulty = 'Easy' } = {}) {
+export function formatClue(clue, { mcqGrid = true, difficulty = 'Easy', keywords = true } = {}) {
     if (!clue) return '';
-    const s = semanticSentinels(String(clue), difficulty);
+    const s = semanticSentinels(String(clue), difficulty, { keywords });
     return restoreSemantic(_formatClueSentinels(s, mcqGrid));
 }
 
@@ -93,13 +94,13 @@ const SEM = { conceptOpen: '\u0002', conceptClose: '\u0003', constraintOpen: '\u
 
 /**
  * Replace {{concept:…}} / {{constraint:…}} with sentinels, keeping only the tags
- * still shown at this difficulty (core/semanticMarkup.js). Malformed markup is left as written,
- * so test/semantic-markup.test.mjs can flag it.
+ * still shown at this difficulty, and mark the keywords of plain text **…**
+ * (core/semanticMarkup.js). Malformed markup is left as written, so
+ * test/semantic-markup.test.mjs can flag it.
  */
-export function semanticSentinels(text, difficulty) {
-    if (!text.includes('{{')) return text;
+export function semanticSentinels(text, difficulty, { keywords = true } = {}) {
     let segs;
-    try { segs = fadeForDifficulty(text, difficulty); } catch { return text; }
+    try { segs = promptSegments(text, difficulty, { keywords }); } catch { return text; }
     return segs.map(seg => {
         if (seg.kind === 'concept') return SEM.conceptOpen + seg.text + SEM.conceptClose;
         if (seg.kind === 'constraint') return SEM.constraintOpen + seg.text + SEM.constraintClose;
