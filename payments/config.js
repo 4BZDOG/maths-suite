@@ -109,6 +109,27 @@ export const COPY_ALLOWANCE = Object.freeze({
     [TIER.ADMIN]: null,
 });
 
+// ---- AI question drafting (Pro) -----------------------------
+// `enabled` is the app's switch. The worker also answers only when its AI_ENABLED
+// variable is "1" and the ANTHROPIC_API_KEY secret is set (stripe-worker/wrangler.toml),
+// so both are off until David sets them. Nothing is called until then.
+//
+// The models table prices each call. The worker refuses any model that is not
+// listed, so every call can be costed. USD per million tokens, from Anthropic's
+// pricing page (checked 22 Dec 2026): change these if the prices change.
+export const AI_CONFIG = Object.freeze({
+    enabled: false,
+    model: 'claude-sonnet-5-6',
+    models: Object.freeze({
+        'claude-sonnet-5-6': Object.freeze({ input: 2,    output: 10   }),
+        'claude-haiku-5-5':  Object.freeze({ input: 0.10, output: 0.50 }),
+    }),
+    maxOutputTokens: 4000,
+    // Per signed-in user, in Sydney days and months. Admin is not capped here.
+    requestsPerDay:   20,
+    requestsPerMonth: 150,
+});
+
 // ---- Worked-answer copies: tracked per account -------------
 // Every reserved copy that carries a worked-answers copy (in the PDF, at its end
 // or in a separate file) is also counted on its own, per Sydney week and month,

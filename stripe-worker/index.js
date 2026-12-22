@@ -15,6 +15,7 @@
 //   POST /api/auth/oauth/start       — [Bearer, optional] {provider} → Google or Microsoft consent URL
 //   GET  /api/auth/oauth/callback/:p — provider redirect → app with ?signin= or ?signin_error=
 //   POST /api/webhooks  — handle Stripe webhook events (subscription lifecycle)
+//   POST /api/ai/questions — [Bearer, Pro] draft questions with the model (stripe-worker/ai.js)
 //
 // Environment bindings:
 //   STRIPE_SECRET_KEY      — sk_live_... or sk_test_...           (wrangler secret)
@@ -39,9 +40,12 @@
 //   worked:{userId}:w:{YYYY-MM-DD} → { count } — of those copies, the ones with a worked-answers copy (week)
 //   worked:{userId}:m:{YYYY-MM}    → { count } — the same for the month (both TTL ~40 days)
 //   idrl:{sha256(ip)}:{YYYY-MM-DD} → { count } — anonymous-identity issue rate limit
+//   ai:{userId}:d:{YYYY-MM-DD} / ai:{userId}:m:{YYYY-MM} → { count } — AI draft requests (ai.js)
+//   ai-spend:m:{YYYY-MM} → { usd } — the month's AI spend, reserved before each call (ai.js)
 // =============================================================
 
 import { COPY_ALLOWANCE, FREE_LIMITS, TIER, WORKED_ALLOWANCE } from '../payments/config.js';
+import { draftQuestions } from './ai.js';
 
 // ---- CORS ---------------------------------------------------
 // Only allow requests from the known APP_URL origin.
@@ -118,6 +122,9 @@ export default {
             if (pathname === '/api/webhooks' && request.method === 'POST') {
                 return handleWebhook(request, env);
             }
+            if (pathname === '/api/ai/questions' && request.method === 'POST') {
+                return handleAiQuestions(request, env);
+            }
             return json({ error: 'Not found' }, 404, env, request);
         } catch (e) {
             console.error('[worker]', e);
@@ -125,6 +132,34 @@ export default {
         }
     },
 };
+
+// ---- POST /api/ai/questions ---------------------------------
+// Requires: Authorization: Bearer <token>. Body: a request as core/aiQuestions.js
+// parseAiRequest() takes (stage, includePath, difficulty, count, subOps). The
+// tier comes from the account record, never from the client. Rules and limits
+// are in stripe-worker/ai.js.
+async function handleAiQuestions(request, env) {
+    const auth = await authenticate(request, env);
+    if (!auth) return json({ error: 'Unauthorized' }, 401, env, request);
+    const tier = await _tierFor(env, auth);
+    const now = new Date();
+    const { status, body } = await draftQuestions({
+        env,
+        kv: env.SUBSCRIPTIONS,
+        userId: auth.userId,
+        tier,
+        body: await _readJson(request),
+        dayKey: sydneyDayKey(now),
+        monthKey: sydneyMonthKey(now),
+    });
+    return json(body, status, env, request);
+}
+
+/** The Sydney calendar day as YYYY-MM-DD, for the AI request counter. */
+function sydneyDayKey(d = new Date()) {
+    const { year, month, day } = sydneyDay(d);
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
 
 // ---- POST /api/checkout -------------------------------------
 // Requires: Authorization: Bearer <token from /api/identity or /api/verify>
