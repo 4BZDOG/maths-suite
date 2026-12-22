@@ -404,7 +404,7 @@ for (const [topic, key] of EXCLUSIVE) {
             for (let seed = 1; seed <= SEEDS_EXCL; seed++) {
                 const qs = generateMathsQuestions({
                     subTopic: topic, subOpsFilter: { [topic]: [key] }, difficulty: diff,
-                    count: 10, seed, stage: 'Stage 4', includePath: true,
+                    count: 10, seed, stage: key === 'currency' ? 'Stage 5' : 'Stage 4', includePath: true,
                 });
                 assert.ok(qs.length > 0, `${topic}/${key}/${diff}/seed${seed}: no questions`);
                 for (const q of qs) {

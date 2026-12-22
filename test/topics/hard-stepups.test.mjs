@@ -136,6 +136,13 @@ function depreciation(clue) {
 function gst(clue) {
     const c = cashes(clue);
     if (/printer costs/.test(clue)) return (c[0] + c[1]) / 11;
+    // a percentage off first (one item, or n items on their total), then 10% GST
+    const off = clue.match(/(?:reduced by|discounted by|takes|after a) \$(\d+)\\%\$/);
+    if (/GST/.test(clue) && off) {
+        const n = Number((clue.match(/\$(\d+)\$ (?:identical )?items/) || [0, 1])[1]);
+        const price = Number((clue.match(/\\\$(\d+)\$/) || [])[1]);
+        return n * price * (1 - Number(off[1]) / 100) * 1.1;
+    }
     if (/reduced by/.test(clue)) return (c[0] - c[1]) / 1.1;
     if (/of \$10\\%\$ GST|is \$10\\%\$ GST/.test(clue)) return 11 * c[0];
     return undefined;

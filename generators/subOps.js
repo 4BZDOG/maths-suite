@@ -123,9 +123,11 @@ export const SUB_OPS = {
         { key: 'distribution-shape', label: 'Shape of a distribution (skew)', group: 'Shape of distributions', stages: ['Stage 5'], outcome: 'MA5-DAT-C-01' },
     ],
     'Financial Maths': [
-        { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
-        { key: 'gst',               label: 'GST',                        group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
-        { key: 'currency',          label: 'Currency conversion',        group: 'Buying and selling', outcome: 'MA5-FIN-C-01' },
+        // Stage 4 (MA4-FRC-C-01): discounts, GST and profit. Stage 5 shows them as Stage 4 review.
+        // Currency conversion is in no Stage 4 source, so it stays Stage 5 only.
+        { key: 'markup-profit',     label: 'Markup / Discount / Profit', group: 'Buying and selling', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'gst',               label: 'GST',                        group: 'Buying and selling', stages: ['Stage 4'], outcome: 'MA4-FRC-C-01' },
+        { key: 'currency',          label: 'Currency conversion',        group: 'Buying and selling', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'income-types',    label: 'Salary, piecework & income types', group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'wages',           label: 'Wages / overtime / loading', group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },
         { key: 'commission',      label: 'Commission / PAYG tax',      group: 'Earning', stages: ['Stage 5'], outcome: 'MA5-FIN-C-01' },

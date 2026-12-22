@@ -21,8 +21,9 @@ const CELLS = [
     ['Fractions', 'multiply-divide', ['Easy'], 'Stage 4'],
     ['Percentages', 'fdp-convert-order', DIFFS_ALL, 'Stage 4'],
     ['Percentages', 'reverse-change', ['Medium'], 'Stage 4'],
-    ['Financial Maths', 'gst', ['Hard'], 'Stage 4'],
-    ['Financial Maths', 'currency', DIFFS_ALL, 'Stage 4'],
+    ['Financial Maths', 'gst', DIFFS_ALL, 'Stage 4'],
+    ['Financial Maths', 'markup-profit', DIFFS_ALL, 'Stage 4'],
+    ['Financial Maths', 'currency', DIFFS_ALL, 'Stage 5'],   // Stage 5 only (currency is in no Stage 4 source)
     ['Financial Maths', 'compound-period', DIFFS_ALL, 'Stage 5'],
     ['Financial Maths', 'depreciation', DIFFS_ALL, 'Stage 5'],
 ];
