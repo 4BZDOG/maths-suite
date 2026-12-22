@@ -42,14 +42,16 @@ function run({ haveKv = false, haveJwt = false, env = {} } = {}) {
     cpSync(join(ROOT, 'stripe-worker/wrangler.toml'), join(dir, 'stripe-worker/wrangler.toml'));
     cpSync(join(ROOT, 'payments'), join(dir, 'payments'), { recursive: true });
     writeFileSync(join(dir, 'calls.log'), '');
+    const summaryFile = join(dir, 'summary.md');
     const out = execFileSync('bash', ['stripe-worker/deploy-ci.sh'], {
         cwd: dir,
         encoding: 'utf8',
         env: { PATH: process.env.PATH, HOME: process.env.HOME, REPO: '4BZDOG/maths-suite',
-            WRANGLER: stubWrangler(dir, { haveKv, haveJwt }), SKIP_SMOKE: '1', ...env },
+            WRANGLER: stubWrangler(dir, { haveKv, haveJwt }), SKIP_SMOKE: '1', GITHUB_STEP_SUMMARY: summaryFile, ...env },
     });
     return {
         out,
+        summary: readFileSync(summaryFile, 'utf8'),
         calls: readFileSync(join(dir, 'calls.log'), 'utf8').trim().split('\n'),
         toml: readFileSync(join(dir, 'stripe-worker/wrangler.toml'), 'utf8'),
     };
@@ -113,4 +115,27 @@ test('deploy-ci: sign-in settings are left out, and no sign-in secret is uploade
     const deploy = calls.find(c => c.startsWith('deploy'));
     assert.ok(!/GOOGLE_CLIENT_ID|MICROSOFT_CLIENT_ID|AUTH_FROM_EMAIL/.test(deploy));
     assert.ok(!calls.some(c => /RESEND_API_KEY|GOOGLE_CLIENT_SECRET|MICROSOFT_CLIENT_SECRET/.test(c)));
+});
+
+test('deploy-ci: AI drafting is passed as off when AI_ENABLED is not "1", and the key is uploaded only when given', () => {
+    const { summary, calls } = run({ haveKv: true, haveJwt: true, env: { AI_ENABLED: 'yes' } });
+    const deploy = calls.find(c => c.startsWith('deploy'));
+    assert.match(deploy, /--var AI_ENABLED:0 /, 'anything other than "1" is off');
+    assert.ok(!/AI_MONTHLY_BUDGET_USD|AI_MODEL/.test(deploy), 'budget and model are left out when not given');
+    assert.ok(!calls.some(c => c.startsWith('secret put ANTHROPIC_API_KEY')), 'no key given, none uploaded');
+    assert.match(summary, /AI drafting: switch off, key not set, monthly budget not set/);
+});
+
+test('deploy-ci: AI drafting goes on only with AI_ENABLED "1", and the key is uploaded and never printed', () => {
+    const key = 'sk-ant-DO_NOT_PRINT_abc';
+    const { out, summary, calls } = run({ haveKv: true, haveJwt: true, env: {
+        AI_ENABLED: '1', AI_MONTHLY_BUDGET_USD: '10', AI_MODEL: 'claude-haiku-5-5', ANTHROPIC_API_KEY: key,
+    } });
+    const deploy = calls.find(c => c.startsWith('deploy'));
+    assert.match(deploy, /--var AI_ENABLED:1 /);
+    assert.match(deploy, /--var AI_MONTHLY_BUDGET_USD:10 /);
+    assert.match(deploy, /--var AI_MODEL:claude-haiku-5-5/);
+    assert.ok(calls.includes(`secret put ANTHROPIC_API_KEY | stdin=${key}`), 'the key is piped to wrangler');
+    assert.ok(!out.includes('DO_NOT_PRINT') && !summary.includes('DO_NOT_PRINT'), 'the key is not printed');
+    assert.match(summary, /AI drafting: switch on, key set, monthly budget 10/);
 });
