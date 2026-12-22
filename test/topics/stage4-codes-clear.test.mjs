@@ -18,6 +18,7 @@ const CLEAR = [
     ['Area', 'circles', 'MA4-ARE-C-01', 'MA5-ARE-C-01'],
     ['Volume', 'capacity', 'MA4-VOL-C-01', 'MA5-VOL-C-01'],
     ['Volume', 'cylinder', 'MA4-VOL-C-01', 'MA5-VOL-C-01'],
+    ['Volume', 'prism', 'MA4-VOL-C-01', 'MA5-VOL-C-01'],
     ['Linear Relationships', 'intercepts', 'MA4-LIN-C-01', 'MA5-LIN-C-01'],
     ['Linear Relationships', 'linear-models', 'MA4-LIN-C-01', 'MA5-LIN-C-01'],
     ['Geometry', 'area-perimeter', 'MA4-ARE-C-01', 'MA5-ARE-C-01'],
@@ -29,10 +30,9 @@ const CLEAR = [
     ['Algebra', 'solve', 'MA4-EQU-C-01', 'MA5-EQU-C-01'],
 ];
 
-// Pending David's decision (see the header). Keys are SUB_OPS topic/op.
-const PENDING = [
-    ['Volume', 'prism'],
-];
+// Pending David's decision (see the header). Keys are SUB_OPS topic/op. Empty: the Volume
+// prism moved to CLEAR once NESA's Stage 4 lesson confirmed MA4-VOL-C-01 covers right prisms.
+const PENDING = [];
 
 const opOf = (topic, key) => SUB_OPS[topic].find((o) => o.key === key);
 
