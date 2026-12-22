@@ -312,6 +312,8 @@ export function truncationFindings(pages, copies) {
     const printed = pages.some(p => p.text.some(t => t.includes('…')));
     if (!printed) return [];
     const source = copies.flatMap(s => s ? [...s.easy, ...s.medium, ...s.hard] : []);
-    const hasEllipsis = source.some(q => /…/.test(`${q.clue} ${q.worked || ''} ${q.answerDisplay || ''}`));
+    // \ldots, \dots and \cdots are written in the source as maths and print as "…" (pdfHelpers latexToText),
+    // so a printed ellipsis may come from them as well as from a literal "…".
+    const hasEllipsis = source.some(q => /…|\\(?:l|c)?dots(?![A-Za-z])/.test(`${q.clue} ${q.worked || ''} ${q.answerDisplay || ''}`));
     return hasEllipsis ? [] : [{ check: 'truncated-text', detail: 'the PDF cuts text short with an ellipsis (…)' }];
 }

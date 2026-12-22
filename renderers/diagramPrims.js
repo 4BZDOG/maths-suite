@@ -991,24 +991,57 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery, lines
 function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], points = [] }) {
     const f = cartesian({ xMin, xMax, yMin, yMax, lines });
     const items = [...f.items];
-    lines.forEach((ln, i) => {
+    // Every line is drawn before any label is placed, so a label is kept clear of all of them.
+    const drawn = lines.map(ln => {
         const seg = clipSeg(f.X(xMin), f.Y(ln.m * xMin + ln.c), f.X(xMax), f.Y(ln.m * xMax + ln.c), f.px0, f.py0, f.px1, f.py1);
-        if (!seg) return;
-        items.push(path(seg, { stroke: ln.color === 'm' ? 'm' : 'g', sw: 2.2 }));
-        if (ln.label) {
-            // Spots along the clipped line, from its top end inwards and from its bottom end: each
-            // above the stroke first, then below. A spot must stay inside the frame's margin so the
-            // canvas does not grow; the first one that clears the strokes and labels is used.
-            const cands = [];
-            for (const t of [1, 0.85, 0.7, 0.55, 0.4, 0.15, 0]) {
-                const px = seg[0][0] + (seg[1][0] - seg[0][0]) * t, py = seg[0][1] + (seg[1][1] - seg[0][1]) * t;
-                const r = px > (f.px0 + f.px1) / 2, an = r ? 'end' : 'start', ddx = r ? -4 : 4;
-                cands.push({ x: px + ddx, y: py - 6, anchor: an }, { x: px + ddx, y: py + (ln.m > 0 ? 14 : 16), anchor: an });
-            }
-            const inFrame = cands.filter(c => c.y >= f.py0 - 12 && c.y <= f.py1 + 2);
-            const at = freeSpot(inFrame.length ? inFrame : [cands[0]], ln.label, 10, cands[0].anchor, obstaclesOf(items));
-            items.push(text(at.x, at.y, ln.label, { anchor: at.anchor, size: 10, bold: true, color: ln.color === 'm' ? 'm' : 'l' }));
+        if (seg) items.push(path(seg, { stroke: ln.color === 'm' ? 'm' : 'g', sw: 2.2 }));
+        return { ln, seg };
+    });
+    // Labels cut the grid where they sit (knockOutGrid, as on the number plane), so grid lines are
+    // not obstacles: a label is kept clear of the drawn lines, axes and points only.
+    const labelBoxes = [];
+    const strokeObstacles = () => obstaclesOf(items.filter(it => !isGridLine(it)));
+    drawn.forEach(({ ln, seg }) => {
+        if (!seg || !ln.label) return;
+        // Spots along the clipped line, from its top end inwards and from its bottom end: each
+        // above the stroke first, then below. A spot must stay inside the frame's margin so the
+        // canvas does not grow; the first one that clears the strokes and labels is used.
+        const cands = [];
+        for (const t of [1, 0.85, 0.7, 0.55, 0.4, 0.15, 0]) {
+            const px = seg[0][0] + (seg[1][0] - seg[0][0]) * t, py = seg[0][1] + (seg[1][1] - seg[0][1]) * t;
+            const r = px > (f.px0 + f.px1) / 2, an = r ? 'end' : 'start', ddx = r ? -4 : 4;
+            cands.push({ x: px + ddx, y: py - 6, anchor: an }, { x: px + ddx, y: py + (ln.m > 0 ? 14 : 16), anchor: an });
         }
+        const inFrame = cands.filter(c => c.y >= f.py0 - 12 && c.y <= f.py1 + 2);
+        const ob = strokeObstacles();
+        let at = freeSpot(inFrame.length ? inFrame : [cands[0]], ln.label, 10, cands[0].anchor, ob);
+        if (!clearSpot(at, ln.label, 10, ob, labelBoxes)) {
+            // No spot beside the line is clear (a steep line among others): the nearest clear spot in
+            // the frame, with a 2-unit clearance from strokes, so the label still names its line.
+            const along = [];
+            for (let t = 0; t <= 1; t += 0.02) along.push([seg[0][0] + (seg[1][0] - seg[0][0]) * t, seg[0][1] + (seg[1][1] - seg[0][1]) * t]);
+            const grid = [];
+            for (let x = f.px0 + 4; x <= f.px1 - 4; x += 3) for (let y = f.py0 + 10; y <= f.py1 - 2; y += 3) {
+                for (const anchor of ['start', 'end']) {
+                    const d = Math.min(...along.map(([qx, qy]) => Math.hypot(qx - x, qy - y)));
+                    grid.push({ x, y, anchor, d });
+                }
+            }
+            grid.sort((a, b) => a.d - b.d);
+            let found = grid.find(c => clearSpot(c, ln.label, 10, ob, labelBoxes, 1));
+            if (!found) {
+                // Still none: the label may reach just outside the frame, and the canvas grows to take it.
+                const outside = [];
+                for (let x = f.px0 - 60; x <= f.px1 + 8; x += 3) for (let y = f.py0 - 8; y <= f.py1 + 8; y += 3) {
+                    for (const anchor of ['start', 'end']) outside.push({ x, y, anchor, d: Math.min(...along.map(([qx, qy]) => Math.hypot(qx - x, qy - y))) });
+                }
+                outside.sort((a, b) => a.d - b.d);
+                found = outside.find(c => clearSpot(c, ln.label, 10, ob, labelBoxes, 1));
+            }
+            if (found) at = found;
+        }
+        labelBoxes.push(labelBox(ln.label, 10, at.x, at.y, at.anchor));
+        items.push(text(at.x, at.y, ln.label, { anchor: at.anchor, size: 10, bold: true, color: ln.color === 'm' ? 'm' : 'l' }));
     });
     for (const [x, y, lb] of points) {
         items.push(circle(f.X(x), f.Y(y), 3.6, { fill: 'm', stroke: 'm', sw: 0 }));
@@ -1031,7 +1064,7 @@ function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], 
         }) || cands[0];
         items.push(text(pick.x, pick.y, s, { anchor: pick.anchor, size: sz, bold: true, color: 'm' }));
     }
-    return fitPrims(items, 4);
+    return fitPrims(knockOutGrid(items, labelBoxes), 4);
 }
 
 // Triangle vertices from side lengths (base AB, then BC, CA), scaled so the base is `base` px.
@@ -1259,6 +1292,14 @@ function obstaclesOf(items) {
         } else if (it.t === 'text') boxes.push(labelBox(it.s, it.size, it.x, it.y, it.anchor));
     }
     return { segs, boxes };
+}
+// True when a label of `s` at candidate c keeps `clear` units from every stroke and every
+// other label (the boxes of text and of earlier labels must not touch either).
+function clearSpot(c, s, size, ob, labelBoxesList, clear = LABEL_GAP) {
+    const box = labelBox(s, size, c.x, c.y, c.anchor);
+    if (ob.segs.some(([a, b]) => segNearBox(box, a, b, clear))) return false;
+    return !ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2)
+        && !labelBoxesList.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2);
 }
 // First candidate centre (cx, cy) whose text box clears every stroke and every
 // existing label. Falls back to the first candidate when none is clear.

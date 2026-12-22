@@ -609,6 +609,14 @@ To deploy the worker, use the Deployment section below (CI). A manual deploy is 
   text is never stored or logged.
 - The client sends skill keys and a level, never free text, so the model cannot be steered by
   the caller. The app-side switch is `AI_CONFIG.enabled`, false until David turns it on.
+- Client: `core/aiDrafts.js` (pure: the ticked skills, `placeDrafts()` puts kept drafts into the
+  unlocked slots of a level and locks them with `_lockScope`, so Generate keeps them; `aiErrorMessage()`),
+  `payments/aiClient.js` (the POST, returns every reply with its status), `ui/aiDialog.js` (the
+  "Generate with AI" dialog: levels, count, keep boxes, add to the worksheet). The entry button
+  `#btn-ai-generate` is `hidden` unless the switch is on, and carries `data-feature="ai_generation"`,
+  so a Free press opens Plan and usage. `test/ai-client.test.mjs` checks the dialog's ids exist in the page.
+- Drafts are not labelled on the page yet: they are locked questions, shown with the lock. Marking
+  them in the preview and the PDF is a follow-up.
 - The checks cannot prove the mathematics. A teacher reviews drafts before they print.
 
 ### CDN dependencies & SRI

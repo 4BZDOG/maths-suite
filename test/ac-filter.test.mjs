@@ -5,7 +5,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { acCodesForOps, opMatchesAc, acDescriptor } from '../core/acFilter.js';
+import { acCodesForOps, acCodesOfOp, opMatchesAc, acDescriptor } from '../core/acFilter.js';
 import { acCodesFor, AC_DESCRIPTORS } from '../core/acara.js';
 
 test('acCodesForOps: the sorted, unique union of the ops’ AC codes', () => {
@@ -43,4 +43,33 @@ test('acDescriptor: the descriptor text for a known code, empty for an unknown o
     const known = Object.keys(AC_DESCRIPTORS)[0];
     assert.equal(acDescriptor(known), AC_DESCRIPTORS[known].text);
     assert.equal(acDescriptor('AC9NOT00'), '');
+});
+
+// A Stage 4 row must not list Year 9 or 10 AC codes that come from a Stage 5 tag on a
+// both-stage op (Algebra's expand-simplify is tagged MA5-ALG-C-01).
+import { SUB_OPS } from '../generators/subOps.js';
+import { getTopicOutcomeCodes } from '../core/outcomes.js';
+const YEAR_9_10 = /^AC9M(9|10)/;
+
+test('Stage 4 sidebar: a both-stage op shows the Stage 4 AC codes, never Year 9 or 10 codes', () => {
+    const op = SUB_OPS.Algebra.find(o => o.key === 'expand-simplify');
+    assert.equal(op.outcome, 'MA5-ALG-C-01', 'the op is tagged with a Stage 5 code');
+    const shown = acCodesOfOp(op, { topic: 'Algebra', stage: 'Stage 4' });
+    assert.deepEqual(shown.filter(c => YEAR_9_10.test(c)), []);
+    const expected = [...new Set(getTopicOutcomeCodes('Algebra', 'Stage 4').flatMap(c => acCodesFor(c)))].sort();
+    assert.deepEqual(shown, expected);
+});
+
+test('Stage 4 sidebar: the topic AC picker lists only the codes its Stage 4 outcomes map to', () => {
+    for (const topic of ['Algebra', 'Equations', 'Geometry', 'Area', 'Volume', 'Statistics', 'Financial Maths', 'Algebraic Indices', 'Linear Relationships']) {
+        const ops = SUB_OPS[topic].filter(o => !o.stages || o.stages.includes('Stage 4'));
+        const codes = acCodesForOps(ops, { topic, stage: 'Stage 4' });
+        const stage4 = new Set(getTopicOutcomeCodes(topic, 'Stage 4').flatMap(c => acCodesFor(c)));
+        assert.deepEqual(codes.filter(c => !stage4.has(c)), [], `${topic}: ${codes.join(' ')}`);
+    }
+});
+
+test('Stage 5 sidebar: an op keeps its own Stage 5 codes', () => {
+    const op = SUB_OPS.Algebra.find(o => o.key === 'expand-simplify');
+    assert.deepEqual(acCodesOfOp(op, { topic: 'Algebra', stage: 'Stage 5' }), acCodesOfOp(op));
 });

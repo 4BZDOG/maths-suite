@@ -37,6 +37,7 @@ import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, 
 import { copyLimitMessage } from './payments/copies.js';
 import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from './payments/usage.js';
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
+import { initAiDialog } from './ui/aiDialog.js';
 import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, deleteAccount, signedInEmail, signInAvailable } from './payments/signin.js';
 import { isPlanConfigured } from './payments/plans.js';
 import { applyEntitlements, bindLockedClicks, setLockedHandler } from './ui/entitlementsUI.js';
@@ -1419,7 +1420,7 @@ function _buildSubOpsPanels() {
                 const pathBadge = op.pathway === 'path'
                     ? ' <span class="path-badge" title="Path content: NESA 2022 Stage 5 Path focus area ' + op.outcome + '">Path</span>'
                     : '';
-                return `<label class="sub-op-row" data-ac="${acCodesOfOp(op).join(' ')}">
+                return `<label class="sub-op-row" data-ac="${acCodesOfOp(op, { topic: t, stage: state.stage }).join(' ')}">
                     <input type="checkbox" id="subop-${topicId}-${op.key}" ${checked ? 'checked' : ''}
                            onchange="toggleSubOp('${escJsAttr(t)}', '${escJsAttr(op.key)}')">
                     <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${op.label}</span>${pathBadge}</span>
@@ -1455,7 +1456,7 @@ function _buildSubOpsPanels() {
 /** The AC codes a topic's question types teach, for the current stage and Path setting. */
 function _topicAcCodes(t) {
     const { core, path, review } = subOpTiers(t, state.stage, state.includePath);
-    return acCodesForOps([...core, ...path, ...review]);
+    return acCodesForOps([...core, ...path, ...review], { topic: t, stage: state.stage });
 }
 
 /** The AC picker under a topic: a disclosure listing the topic's AC codes with their descriptors. */
@@ -2391,6 +2392,8 @@ window.addEventListener('load', async () => {
         bindLockedClicks();
         setPlanHandlers({ upgrade: _handleUpgradeClick, manageBilling: _handleManageBilling });
         bindPlanDialog();
+        // Generate with AI: the drafts go into the sets, so the preview re-renders and the state is saved.
+        initAiDialog({ onApplied: () => { renderActivePage(); saveState(); } });
         setLockedHandler(feature => openPlanDialog({ feature }));
         renderTierUI();
 
