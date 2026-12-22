@@ -133,6 +133,12 @@ test('truncationFindings: an ellipsis the source never wrote means the PDF cut t
     assert.deepEqual(truncationFindings([{ text: ['plain'] }], []), []);
 });
 
+test('truncationFindings: a "…" the maths printed from \\ldots in the source is not a cut', () => {
+    const pages = [{ text: ['2, 4, 6, 8, …'] }];
+    assert.deepEqual(truncationFindings(pages, [{ easy: [{ clue: 'Continue $2, 4, 6, 8, \\ldots$' }], medium: [], hard: [] }]), []);
+    assert.deepEqual(truncationFindings(pages, [{ easy: [{ clue: 'Continue the pattern.', worked: 'Add 2.' }], medium: [], hard: [] }]).map(f => f.check), ['truncated-text']);
+});
+
 // ---- grammar and format (testing skill, Stage 2) ----------------------------------
 test('articleProblem: "a" before a vowel-sound number is flagged, "an" and other numbers are not', () => {
     assert.match(articleProblem('Find a $8$ cm side.'), /should be "an/);

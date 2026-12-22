@@ -7,9 +7,5 @@
     "check": "near-empty-page",
     "match": "Hard page has one question",
     "issue": "A Hard band overflows onto a page that holds one question. It appeared after main's batch-export changes (#165 and #170) and the temperature change (#168). Found by this sweep; no owning thread named yet."
-  },
-  {
-    "check": "truncated-text",
-    "issue": "A worked explanation is cut short with an ellipsis in the answer key (pdf/pdfExport.js _drawKeyClueRich). David's plan: explanation overflow/truncation. No owning thread named yet."
   }
 ]
