@@ -596,11 +596,20 @@ Worker handlers are unit-tested (mocked KV, stubbed `fetch`) in `test/stripe-wor
 
 To deploy the worker, use the Deployment section below (CI). A manual deploy is `cd stripe-worker && npm install && wrangler deploy`, with secrets set by `wrangler secret put`.
 
-### AI Question Generation — PLANNED (not yet implemented)
-The legacy BYOK module from the vocabulary-puzzle product has been removed. AI
-question generation remains on the roadmap (see `monetisation.md`); the
-`FEATURE.AI_GENERATION` flag in `payments/config.js` is kept for it. When built,
-design it fresh against the maths generator's question shape.
+### AI question drafting (Pro, switched off)
+- `core/aiQuestions.js` (pure, shared by the app and the worker): `parseAiRequest()` checks a
+  request against `SUB_OPS` for its stage and Path setting; `buildAiPrompt()` builds the prompt
+  from the table only; `checkDraft()` / `validateAiBatch()` keep a draft only if its maths, cue
+  tags, units and working pass; `toWorksheetQuestion()` gives the generator's question shape
+  (`source: 'ai'`).
+- `stripe-worker/ai.js` serves `POST /api/ai/questions`. The Anthropic key stays on the worker
+  (`ANTHROPIC_API_KEY` secret). The tier comes from `FEATURE_MIN_TIER`, the per-user caps from
+  `AI_CONFIG` (`payments/config.js`), the monthly budget from `AI_MONTHLY_BUDGET_USD`, and nothing
+  is called unless `AI_ENABLED` is `"1"`, the key is set and the budget is above zero. Question
+  text is never stored or logged.
+- The client sends skill keys and a level, never free text, so the model cannot be steered by
+  the caller. The app-side switch is `AI_CONFIG.enabled`, false until David turns it on.
+- The checks cannot prove the mathematics. A teacher reviews drafts before they print.
 
 ### CDN dependencies & SRI
 All CDN resources (KaTeX, Font Awesome in `puzzle-suite.html`; jsPDF lazily in
