@@ -71,7 +71,7 @@ export const STAGE_TOPICS = {
         // Number and Algebra
         'Integers', 'Decimals', 'Rounding', 'Fractions', 'Percentages',
         'Financial Maths', 'Ratios & Rates',
-        'Algebra', 'Indices', 'Algebraic Indices', 'Equations', 'Linear Relationships',
+        'Algebra', 'Indices', 'Equations', 'Linear Relationships',
         // Measurement and Space
         'Length', 'Area', 'Volume', 'Time',
         'Properties of Geometrical Figures', "Pythagoras' Theorem",

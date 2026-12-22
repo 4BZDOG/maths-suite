@@ -88,7 +88,7 @@ test('time-zone "explain the error" questions give the time difference', () => {
 });
 
 test('index working shows both factors of the last product', () => {
-    const qs = many({ subTopic: 'Algebraic Indices', difficulty: 'Hard', stage: 'Stage 4' }, 80).filter(q => /then \$/.test(q.worked || '') && /\)\^\{\d+\}/.test(q.worked));
+    const qs = many({ subTopic: 'Algebraic Indices', difficulty: 'Hard', stage: 'Stage 5' }, 80).filter(q => /then \$/.test(q.worked || '') && /\)\^\{\d+\}/.test(q.worked));
     assert.ok(qs.length > 0);
     for (const q of qs) assert.doesNotMatch(q.worked, /then \$\\times/, q.worked);
 });

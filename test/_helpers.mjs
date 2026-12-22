@@ -11,13 +11,15 @@ export const STAGE4_TOPICS = [
     'Algebra', 'Geometry', 'Statistics', 'Financial Maths',
     'Probability', 'Ratios & Rates',
     // 2022-syllabus focus areas
-    'Indices', 'Algebraic Indices', 'Equations', 'Linear Relationships',
+    'Indices', 'Equations', 'Linear Relationships',
     // NESA Measurement & Space + Statistics focus areas
     'Length', 'Area', 'Volume', 'Time', "Pythagoras' Theorem",
     'Data Classification and Visualisation',
 ];
 export const STAGE5_TOPICS = [
     'Trigonometry', 'Non-linear Relationships',
+    // Algebraic Indices: letter bases are Stage 5 content (MA5-IND-C-01), so it is Stage 5 only
+    'Algebraic Indices',
     // 2022-syllabus focus areas (Stage 5 only)
     'Properties of Geometrical Figures', 'Variation & Rates of Change',
 ];

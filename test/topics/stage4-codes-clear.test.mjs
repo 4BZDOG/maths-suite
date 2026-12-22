@@ -27,10 +27,6 @@ const CLEAR = [
 // Pending David's decision (see the header). Keys are SUB_OPS topic/op.
 const PENDING = [
     ['Algebra', 'solve'],
-    ['Algebraic Indices', 'alg-multiply'],
-    ['Algebraic Indices', 'alg-divide'],
-    ['Algebraic Indices', 'alg-power'],
-    ['Algebraic Indices', 'alg-coefficients'],
     ['Equations', 'brackets'],
     ['Equations', 'both-sides'],
     ['Equations', 'fractions'],
