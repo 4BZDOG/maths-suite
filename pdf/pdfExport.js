@@ -1782,8 +1782,11 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     // how many of their questions print, so it is drawn after them, still inside this set.
     const lastBandAt = selectedPages.reduce((at, p, k) => (BAND_KEYS.includes(p) ? k : at), -1);
     const afterBands = [];
+    // The page runs this set draws, in drawing order: { pType, from, to } (see _orderSetPages).
+    const pieces = [];
 
     for (const [at, pType] of selectedPages.entries()) {
+        const from = env.isFirstPage ? 0 : doc.getNumberOfPages();
         if (pType === 'blank') {
             addPage();
             const ps = getPScale('blank');          // no per-band scale: the global font scale only
@@ -1816,10 +1819,12 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             const sy = head('key', ps);
             drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts, selectedPages));
         }
+        if (doc.getNumberOfPages() > from) pieces.push({ pType, from: from + 1, to: doc.getNumberOfPages() });
     }
 
     // The worked copy or key that came before its question pages, now that their counts are known.
     for (const pType of afterBands) {
+        const from = doc.getNumberOfPages();
         if (pType === 'key') {
             addPage();
             const ps = getPScale('key');
@@ -1828,7 +1833,10 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         } else {
             _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
         }
+        if (doc.getNumberOfPages() > from) pieces.push({ pType, from: from + 1, to: doc.getNumberOfPages() });
     }
+    // Page Order: a key or worked copy placed first was drawn after its questions; move it into place.
+    _orderSetPages(doc, pieces, selectedPages);
 
     // A worked copy that goes after all the sets (or in its own PDF) keeps what it needs:
     // the questions this set printed, its numbering and its export ID.
@@ -1928,6 +1936,30 @@ function _workedBandScale(ctx, m0, questions, startY, ps) {
         if (_fitsOnePage(ctx, questions, startY, ps * k, true)) return ps * k;
     }
     return ps;
+}
+
+/**
+ * Puts a set's pages into Page Order. `pieces` are the page runs the set drew, in drawing order
+ * ({ pType, from, to }, page numbers, contiguous). A key or worked copy placed before its question
+ * pages is drawn after them, because it needs their counts; here its pages move into place.
+ * jsPDF's movePage moves one page to a new index and shifts the rest, as this loop does on `cur`.
+ */
+function _orderSetPages(doc, pieces, selectedPages) {
+    const rank = (pType) => selectedPages.indexOf(pType);
+    const runs = (list) => list.flatMap(pc => Array.from({ length: pc.to - pc.from + 1 }, (_, k) => pc.from + k));
+    const drawn = runs(pieces);
+    if (!drawn.length) return;
+    const wanted = runs([...pieces].sort((a, b) => rank(a.pType) - rank(b.pType)));
+    if (drawn.every((page, k) => page === wanted[k])) return;
+    const first = drawn[0];
+    const cur = [...drawn];          // cur[k] is the page now at index first + k
+    wanted.forEach((page, k) => {
+        const j = cur.indexOf(page, k);
+        if (j !== k) {
+            doc.movePage(first + j, first + k);
+            cur.splice(k, 0, ...cur.splice(j, 1));
+        }
+    });
 }
 
 function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage }) {
