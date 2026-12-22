@@ -89,7 +89,7 @@ export const SUB_OPS = {
         { key: 'factorise',       label: 'Factorise (monic quadratics)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
         { key: 'factorise-nonmonic', label: 'Factorise (non-monic)', group: 'Factorising', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-02', pathTags: ['Adv'] },
         { key: 'alg-fractions',   label: 'Algebraic fractions',    group: 'Algebraic fractions', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ALG-P-01', pathTags: ['Adv'] },
-        { key: 'solve',           label: 'Solve equations',        group: 'Equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'solve',           label: 'Solve equations',        group: 'Equations', outcome: 'MA4-EQU-C-01', outcomeByStage: { 'Stage 5': 'MA5-EQU-C-01' } },
         { key: 'quadratic-solve', label: 'Solve quadratics',       group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'simultaneous',   label: 'Simultaneous equations (algebraic methods)', group: 'Equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },
         { key: 'surds-simplify', label: 'Simplify surds',         group: 'Surds', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-IND-P-02', pathTags: ['Adv'] },
@@ -223,14 +223,14 @@ export const SUB_OPS = {
     'Equations': [
         { key: 'one-step',     label: 'One-step',                group: 'Linear equations', stages: ['Stage 4'], outcome: 'MA4-EQU-C-01' },
         { key: 'two-step',     label: 'Two-step',                group: 'Linear equations', stages: ['Stage 4'], outcome: 'MA4-EQU-C-01' },
-        { key: 'brackets',     label: 'With brackets',           group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
-        { key: 'both-sides',   label: 'Variables on both sides', group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
-        { key: 'fractions',    label: 'With fractions',          group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'brackets',     label: 'With brackets',           group: 'Linear equations', outcome: 'MA4-EQU-C-01', outcomeByStage: { 'Stage 5': 'MA5-EQU-C-01' } },
+        { key: 'both-sides',   label: 'Variables on both sides', group: 'Linear equations', stages: ['Stage 5'], outcome: 'MA5-EQU-C-01' },
+        { key: 'fractions',    label: 'With fractions',          group: 'Linear equations', outcome: 'MA4-EQU-C-01', outcomeByStage: { 'Stage 5': 'MA5-EQU-C-01' } },
         // Mixed: simple substitution (Core) and change of subject (Path).
         // Kept Core: Path-tagging would hide the Stage 4 substitution ops
         // when Path is off. Listed in the review notes for a later split.
-        { key: 'substitution', label: 'With substitution',       group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
-        { key: 'word-problems', label: 'Form and solve (worded)', group: 'Linear equations', outcome: 'MA5-EQU-C-01' },
+        { key: 'substitution', label: 'With substitution',       group: 'Linear equations', outcome: 'MA4-EQU-C-01', outcomeByStage: { 'Stage 5': 'MA5-EQU-C-01' } },
+        { key: 'word-problems', label: 'Form and solve (worded)', group: 'Linear equations', outcome: 'MA4-EQU-C-01', outcomeByStage: { 'Stage 5': 'MA5-EQU-C-01' } },
         // Stage 5: Equations and Inequalities
         { key: 'inequalities', label: 'Linear inequalities',     group: 'Inequalities', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-01', pathTags: ['Adv'] },
         { key: 'simultaneous', label: 'Simultaneous equations (graphs & word problems)',  group: 'Simultaneous equations', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-EQU-P-02', pathTags: ['Adv'] },

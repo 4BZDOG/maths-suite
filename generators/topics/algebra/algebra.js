@@ -15,11 +15,13 @@ import { RETRY, retry } from '../../shared/retry.js';
 // ============================================================
 // ALGEBRA (Stage 4 core)
 // ============================================================
-function _genAlgebraCore(rng, diff, allowedOps) {
+function _genAlgebraCore(rng, diff, allowedOps, stage) {
+    // Stage 4 (two steps at most): the both-sides and three-step fraction types are Stage 5 only.
+    const s4 = stage === 'Stage 4';
     const maps = {
         Easy:   { 'solve': [0, 1, 2] },
-        Medium: { 'solve': [0, 1, 2, 3], 'substitution': [4] },
-        Hard:   { 'solve': [0, 1, 2], 'substitution': [3] },
+        Medium: s4 ? { 'solve': [0, 1, 3], 'substitution': [4] } : { 'solve': [0, 1, 2, 3], 'substitution': [4] },
+        Hard:   s4 ? { 'solve': [1, 5], 'substitution': [3] } : { 'solve': [0, 1, 2], 'substitution': [3] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
     const type = _pickType(rng, filtered);
@@ -129,6 +131,16 @@ function _genAlgebraCore(rng, diff, allowedOps) {
         const a1 = ri(rng, 2, 6), ans1 = ri(rng, 1, 10), b1 = ri(rng, 1, 8);
         const rhs = a1 * (ans1 + b1);
         return { clue: `${solveVerb}\n$${a1}(${v} + ${b1}) = ${rhs}$`, answer: String(ans1), answerDisplay: `$${v} = ${ans1}$`, worked: `$${v} + ${b1} = ${rhs} \\div ${a1} = ${ans1 + b1}$. $${v} = ${ans1 + b1} - ${b1} = ${ans1}$` };
+    }
+    if (type === 5) {
+        // Stage 4 (two steps at most): a negative fraction of the unknown, -v/a + b = c, so v = a(b - c)
+        const a5 = ri(rng, 2, 6), m5 = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 9), c5 = ri(rng, 1, 12);
+        const b5 = c5 + m5;
+        if (b5 === 0) return null;
+        const bs5 = b5 < 0 ? `- ${-b5}` : `+ ${b5}`;
+        const xs5 = a5 * m5;
+        return { clue: `${solveVerb}\n$-\\dfrac{${v}}{${a5}} ${bs5} = ${c5}$`, answer: String(xs5), answerDisplay: `$${v} = ${xs5}$`,
+            worked: `$-\\dfrac{${v}}{${a5}} = ${c5 - b5}$, so $\\dfrac{${v}}{${a5}} = ${m5}$ and $${v} = ${a5} \\times ${m5 < 0 ? `(${m5})` : m5} = ${xs5}$` };
     }
     if (type === 2) {
         // one algebraic fraction: (k v + b) / a = c, so k v = a c - b, then v = (a c - b) / k
@@ -1254,9 +1266,9 @@ export function genAlgebra(rng, diff, allowedOps, opts = {}) {
         else if (S5_KEYS.includes(k)) pool.push(() => _genAlgebraOp(rng, diff, k));
     }
     const coreKeys = allowedOps.filter(k => k === 'solve' || k === 'substitution');
-    if (coreKeys.length) pool.push(() => _genAlgebraCore(rng, diff, coreKeys));
+    if (coreKeys.length) pool.push(() => _genAlgebraCore(rng, diff, coreKeys, opts?.stage));
 
-    if (pool.length === 0) return _genAlgebraCore(rng, diff, allowedOps);
+    if (pool.length === 0) return _genAlgebraCore(rng, diff, allowedOps, opts?.stage);
     for (let attempt = 0; attempt < 6; attempt++) {
         const q = pickOp(rng, pool)();
         if (q) return q;

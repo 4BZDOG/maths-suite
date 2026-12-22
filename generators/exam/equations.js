@@ -125,8 +125,8 @@ function _genSubstitutionSolve(rng, diff) {
 // ---- 5A S4: two fractions with a subtraction, Hard ----------------------------------------
 const FRAC_PRONUMERALS = ['x', 'a', 'm', 'n', 't', 'y'];
 // (p1 x + b1)/d1 − (p2 x + b2)/d2 = V with an integer solution x0; V is a non-zero whole number.
-function _genFractionsTwoSided(rng, diff) {
-    if (diff !== 'Hard') return null;
+function _genFractionsTwoSided(rng, diff, ctx) {
+    if (diff !== 'Hard' || ctx?.stage === 'Stage 4') return null; // Stage 4 has no two-sided fractions
     const v = rc(rng, FRAC_PRONUMERALS);
     const verbs = ['Solve:', 'Solve the equation:', `Find $${v}$:`, `Determine $${v}$:`, `Solve for $${v}$:`, `Calculate $${v}$:`];
     for (let t = 0; t < 400; t++) {

@@ -144,8 +144,8 @@ const VERIFY = {
             || clue.match(/Three consecutive even numbers add to \$(\d+)\$\. What is the largest/))) {
             return 3 * n - 6 === Number(m[1]) ? null : 'consecutive even';
         }
-        if ((m = clue.match(/(?:width \$(\d+)\$ cm and length|rectangle is \$(\d+)\$ cm wide and) \$\((\d+)x \+ (\d+)\)\$ cm(?: long)?\. Its area is \$(\d+)\$ cm/))) {
-            return Number(m[1] || m[2]) * (Number(m[3]) * n + Number(m[4])) === Number(m[5]) ? null : 'rectangle area';
+        if ((m = clue.match(/(?:width \$(\d+)\$ cm and length|rectangle is \$(\d+)\$ cm wide and) \$\((\d*)x \+ (\d+)\)\$ cm(?: long)?\. Its area is \$(\d+)\$ cm/))) {
+            return Number(m[1] || m[2]) * (Number(m[3] || 1) * n + Number(m[4])) === Number(m[5]) ? null : 'rectangle area';
         }
         if ((m = clue.match(/angles of a triangle are \$x\$°, \$\(2x \+ (\d+)\)\$° and \$\(3x - (\d+)\)\$°/)
             || clue.match(/the three angles are \$x\$°, \$\(2x \+ (\d+)\)\$° and \$\(3x - (\d+)\)\$°/))) {

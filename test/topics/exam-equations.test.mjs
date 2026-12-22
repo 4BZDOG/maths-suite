@@ -321,7 +321,7 @@ test('Equations Path variants (inequalities, change-subject, simultaneous) are w
 // ---- wiring: the new variants are routed through generateMathsQuestions -------------------
 test('Equations and angle variants fill pages through generateMathsQuestions', () => {
     const cases = [
-        ['Equations', 'both-sides', 'Easy', 'Stage 4', false],
+        ['Equations', 'both-sides', 'Easy', 'Stage 5', false],
         ['Equations', 'two-step', 'Easy', 'Stage 4', false],
         ['Equations', 'substitution', 'Medium', 'Stage 4', false],
         ['Equations', 'fractions', 'Hard', 'Stage 4', false],

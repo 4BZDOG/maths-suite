@@ -39,10 +39,12 @@ test('Algebra solve: substituting the stated answer satisfies the equation', () 
                 const eqm = q.clue.match(/\$([^$]*=[^$]*)\$/);
                 if (!eqm) continue;
                 const raw = eqm[1];
-                if (!new RegExp(`\\b${v}\\b|\\d${v}\\b|\\\\frac\\{${v}\\}`).test(raw)) continue;
+                if (!new RegExp(`\\b${v}\\b|\\d${v}\\b|\\\\d?frac\\{${v}\\}`).test(raw)) continue;
                 const [lhs, rhs] = raw.split('=');
-                const L = evalPlainExpr(substituteVar(lhs, v, value));
-                const R = evalPlainExpr(substituteVar(rhs, v, value));
+                // a bare number on one side (a one-sided solve) is read directly
+                const evalSide = (s) => (/^\s*-?\d+(?:\.\d+)?\s*$/.test(s) ? Number(s) : evalPlainExpr(s));
+                const L = evalSide(substituteVar(lhs, v, value));
+                const R = evalSide(substituteVar(rhs, v, value));
                 if (L === null || R === null) continue;     // skip shapes we don't model
                 assert.ok(approxEqual(L, R),
                     `${diff}/seed${seed}: ${v}=${value} fails "${raw}" (LHS ${L} vs RHS ${R})`);

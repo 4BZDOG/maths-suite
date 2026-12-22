@@ -827,7 +827,7 @@ function _genCubic(rng, diff) {
         worked: `$x = \\sqrt[3]{${k}} \\approx ${s}$` };
 }
 
-export function genEquations(rng, diff, allowedOps) {
+export function genEquations(rng, diff, allowedOps, ctx) {
     const ALL = ['one-step', 'two-step', 'both-sides', 'brackets', 'substitution',
                  'fractions', 'quadratic-square', 'inequalities', 'simultaneous',
                  'complete-square', 'quad-formula', 'simultaneous-nonlinear',
@@ -996,6 +996,16 @@ export function genEquations(rng, diff, allowedOps) {
                 answerDisplay: `$${v} = ${ans}$`,
                 worked: `$${v} - ${b} = ${rhs} \\div ${a} = ${ans - b}$, so $${v} = ${ans}$` };
         }
+        if (ctx?.stage === 'Stage 4') {
+            // Stage 4 (two steps at most): a negative factor outside the bracket, so the
+            // answer takes one division and one subtraction.
+            const a = ri(rng, 2, 6), ans = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 12), b = ri(rng, 1, 8);
+            const rhs = -a * (ans + b);
+            if (rhs === 0) return null;
+            return { clue: `${sv}\n$-${a}(${v} + ${b}) = ${rhs}$`, answer: String(ans),
+                answerDisplay: `$${v} = ${ans}$`,
+                worked: `$${v} + ${b} = ${rhs} \\div (-${a}) = ${ans + b}$, so $${v} = ${ans}$` };
+        }
         // Hard: a(x + b) = cx + d
         const a = ri(rng, 3, 6), ans = ri(rng, 1, 8), b = ri(rng, 1, 7);
         const c = ri(rng, 1, a - 1);
@@ -1099,6 +1109,18 @@ export function genEquations(rng, diff, allowedOps) {
             return { clue: `${sv}\n$\\dfrac{${v} + ${a}}{${b}} = ${c}$`, answer: String(x),
                 answerDisplay: `$${v} = ${x}$`,
                 worked: `$${v} + ${a} = ${c} \\times ${b} = ${b * c}$, so $${v} = ${b * c} - ${a} = ${x}$` };
+        }
+        if (ctx?.stage === 'Stage 4') {
+            // Stage 4 (two steps at most): a negative fraction of x, -x/a + b = c, so
+            // x = a(b - c): subtract b, then multiply by -a.
+            const a = ri(rng, 2, 6), m = rng() < 0.4 ? -ri(rng, 1, 9) : ri(rng, 1, 9), c = ri(rng, 1, 12);
+            const b = c + m;
+            if (b === 0) return null;
+            const bs = b < 0 ? `- ${-b}` : `+ ${b}`;
+            const xs = a * m;
+            return { clue: `${sv}\n$-\\dfrac{${v}}{${a}} ${bs} = ${c}$`, answer: String(xs),
+                answerDisplay: `$${v} = ${xs}$`,
+                worked: `$-\\dfrac{${v}}{${a}} = ${c - b}$, so $\\dfrac{${v}}{${a}} = ${m}$ and $${v} = ${a} \\times ${m < 0 ? `(${m})` : m} = ${xs}$` };
         }
         // Hard: (ax + b)/c = d
         const aa = ri(rng, 2, 5), cc = ri(rng, 2, 5), x = ri(rng, 2, 8), d = ri(rng, 2, 9);
