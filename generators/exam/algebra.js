@@ -178,7 +178,7 @@ function _breakEvenHard(rng) {
     };
 }
 
-function _genWordProblem(rng, diff) {
+function _genWordProblem(rng, diff, ctx) {
     if (diff === 'Easy') {
         if (rng() < 0.4) return _wpEasyExtra(rng);
         if (rng() < 0.5) {
@@ -209,13 +209,18 @@ function _genWordProblem(rng, diff) {
     }
     // Hard
     if (rng() < 0.4) return _wpHardExtra(rng);
-    const pick = ri(rng, 0, 2);
+    let pick = ri(rng, 0, 2);
+    // Stage 4: the break-even form is a both-sides equation, so it is not used there
+    if (pick === 1 && ctx?.stage === 'Stage 4') pick = 2;
     if (pick === 0) {
-        const w = ri(rng, 2, 9), x = ri(rng, 1, 12), a = ri(rng, 2, 5), b = ri(rng, 1, 9);
+        const w = ri(rng, 2, 9), x = ri(rng, 1, 12), a0 = ri(rng, 2, 5), b = ri(rng, 1, 9);
+        // Stage 4: the length is (x + b), so the answer takes one division and one subtraction
+        const a = ctx?.stage === 'Stage 4' ? 1 : a0;
+        const ax = a === 1 ? 'x' : `${a}x`;
         const area = w * (a * x + b);
-        return { clue: rc(rng, [`A rectangle has width $${w}$ cm and length $(${a}x + ${b})$ cm. Its area is $${area}$ cm². Find $x$.`,
-                `A rectangle is $${w}$ cm wide and $(${a}x + ${b})$ cm long. Its area is $${area}$ cm². Find $x$.`]),
-            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$${w}(${a}x + ${b}) = ${area}$, so ${a === 1 ? '' : `$${a}x = ${area / w - b}$, so `}$x = ${x}$` };
+        return { clue: rc(rng, [`A rectangle has width $${w}$ cm and length $(${ax} + ${b})$ cm. Its area is $${area}$ cm². Find $x$.`,
+                `A rectangle is $${w}$ cm wide and $(${ax} + ${b})$ cm long. Its area is $${area}$ cm². Find $x$.`]),
+            answer: String(x), answerDisplay: `$x = ${x}$`, worked: `$${w}(${ax} + ${b}) = ${area}$, so ${a === 1 ? '' : `$${a}x = ${area / w - b}$, so `}$x = ${x}$` };
     }
     if (pick === 1) return _breakEvenHard(rng);
     const x = ri(rng, 2, 10), d1 = ri(rng, 1, 9), d2 = ri(rng, 1, 9), d3 = ri(rng, 1, 9);
@@ -474,9 +479,10 @@ function _genTwoStepBox(rng, diff) {
 }
 
 // ---- Equations / substitution (extra: temperature formula) ---------
-function _genFormulaSubst(rng, diff) {
+function _genFormulaSubst(rng, diff, ctx) {
     const F = (k) => 9 * k + 32;     // F = 9C/5 + 32 with C = 5k
     if (diff === 'Hard') {
+        if (ctx?.stage === 'Stage 4') return null; // finding C takes three steps
         const k = ri(rng, 1, 12);
         return { clue: `Use $F = \\frac{9C}{5} + 32$ to find $C$ when $F = ${F(k)}$.`,
             answer: String(5 * k), answerDisplay: `$C = ${5 * k}$`,
@@ -813,16 +819,16 @@ function _fracEachSideEq(rng, v, verb) {
     }
     return null;
 }
-function _genFractionsVariant(rng, diff) {
-    if (diff !== 'Hard') return null;
+function _genFractionsVariant(rng, diff, ctx) {
+    if (diff !== 'Hard' || ctx?.stage === 'Stage 4') return null; // Stage 4 fractions: topics/algebra/equations.js
     const v = rc(rng, EQ_VARS), verb = rc(rng, EQ_VERBS);
     return rng() < 0.5 ? (_fracSumEq(rng, v, verb) || _fracEachSideEq(rng, v, verb))
         : (_fracEachSideEq(rng, v, verb) || _fracSumEq(rng, v, verb));
 }
 // al(be·v + ga) - de(ep·v + ze) = R. The solution x0 is chosen first (an integer, or a half), and
 // R is worked out from it, so the answer is exact and the equation is never degenerate.
-function _genBracketsVariant(rng, diff) {
-    if (diff !== 'Hard') return null;
+function _genBracketsVariant(rng, diff, ctx) {
+    if (diff !== 'Hard' || ctx?.stage === 'Stage 4') return null; // Stage 4 brackets: topics/algebra/equations.js
     const v = rc(rng, EQ_VARS), verb = rc(rng, EQ_VERBS);
     for (let t = 0; t < 400; t++) {
         const x0 = rng() < 0.25 ? sgn(rng) * (2 * ri(rng, 1, 5) - 1) / 2 : sgn(rng) * ri(rng, 1, 9);

@@ -22,16 +22,15 @@ const CLEAR = [
     ['Linear Relationships', 'linear-models', 'MA4-LIN-C-01', 'MA5-LIN-C-01'],
     ['Geometry', 'area-perimeter', 'MA4-ARE-C-01', 'MA5-ARE-C-01'],
     ['Geometry', 'circles', 'MA4-ARE-C-01', 'MA5-ARE-C-01'],
+    ['Equations', 'brackets', 'MA4-EQU-C-01', 'MA5-EQU-C-01'],
+    ['Equations', 'fractions', 'MA4-EQU-C-01', 'MA5-EQU-C-01'],
+    ['Equations', 'substitution', 'MA4-EQU-C-01', 'MA5-EQU-C-01'],
+    ['Equations', 'word-problems', 'MA4-EQU-C-01', 'MA5-EQU-C-01'],
+    ['Algebra', 'solve', 'MA4-EQU-C-01', 'MA5-EQU-C-01'],
 ];
 
 // Pending David's decision (see the header). Keys are SUB_OPS topic/op.
 const PENDING = [
-    ['Algebra', 'solve'],
-    ['Equations', 'brackets'],
-    ['Equations', 'both-sides'],
-    ['Equations', 'fractions'],
-    ['Equations', 'substitution'],
-    ['Equations', 'word-problems'],
     ['Volume', 'prism'],
 ];
 
