@@ -123,5 +123,5 @@ test('the Free offer names what Pro adds, from the config', async () => {
     assert.ok(!keys.includes('ai_generation'), 'AI generation is not built yet');
     assert.ok(!keys.includes('bulk_export'), 'bulk export is free while testing, so it is not a Pro extra');
     assert.equal(proOfferText(),
-        `Pro gives you ${COPY_ALLOWANCE[TIER.PRO].month} copies a month, no watermark, your choice of font and two pages per difficulty.`);
+        `Pro gives you ${COPY_ALLOWANCE[TIER.PRO].month} copies a month, no watermark, ready-made curriculum presets, your choice of font and two pages per difficulty.`);
 });

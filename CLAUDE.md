@@ -59,7 +59,9 @@ maths-suite/
 │   ├── historyCore.js         # DOM-free snapshot/restore/stack logic (unit-tested)
 │   ├── ink.js                 # ink(): print-safe text shade of an accent (>= 4.5:1 on white)
 │   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
-│   └── outcomes.js            # NESA Stage 4 & Stage 5 outcome codes & mappings (~401 lines)
+│   ├── outcomes.js            # NESA Stage 4 & Stage 5 outcome codes & mappings (~401 lines)
+│   ├── presets.js             # Curriculum presets: focus-area codes → sub-op selections (Pro, see "Curriculum presets")
+│   └── savedSetups.js         # A teacher's named setups in localStorage (validated; not gated)
 │
 ├── renderers/                 # HTML preview generators (write directly to DOM)
 │   ├── problemSet.js          # Maths question grid (difficulty bands, outcome chips)
@@ -87,6 +89,7 @@ maths-suite/
 │   ├── pageOrder.js           # Sortable page ordering via drag handles
 │   ├── accessPanel.js         # Admin feature-flag override panel (modal)
 │   ├── planDashboard.js       # Plan pill (brand band), usage meter (above Export PDF), Plan and usage <dialog>
+│   ├── presetsPanel.js        # Curriculum presets card in the Editor tab (picker, detail line, saved setups)
 │   └── dropZone.js            # Drag-and-drop .json config import
 │
 ├── generators/
@@ -512,6 +515,13 @@ it). Layout tests: `test/spectrum.test.mjs`.
   the descriptors per band. Every question type uses the same three bands, so the label is one
   shared model, not a per-type table. `test/spectrum.test.mjs` pins the text and titles.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
+- **Curriculum presets** (`core/presets.js`, `ui/presetsPanel.js`): each preset lists focus-area codes (`codes`), and its
+  question types are every sub-op that teaches one of those codes at the preset's stage, under the sidebar's stage and
+  Path rules (`presetOps()`). `presetSelection()` gives the snapshot shape `restoreInto()` takes, so applying a preset
+  goes through `restoreSnapshot()` (core/history.js) and Undo returns the previous selection. Pages per difficulty are
+  kept. Ready-made presets are Pro (`FEATURE.CURRICULUM_PRESETS`); a teacher's saved setups (`core/savedSetups.js`,
+  localStorage key `mathsSuiteSetupsV1`) are free and survive Reset. `test/presets.test.mjs` pins the stage rules and
+  that every preset generates questions. Add a preset by adding a row to `CURRICULUM_PRESETS` only.
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;
   `state.includePath` toggles the NESA 2022 Stage 5 *Path* focus areas (labelled "Path" in the UI)

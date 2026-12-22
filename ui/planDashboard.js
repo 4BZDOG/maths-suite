@@ -57,6 +57,7 @@ const FEATURE_PHRASE = {
     remove_watermark: 'no watermark',
     custom_font:      'your choice of font',
     two_page_mode:    'two pages per difficulty',
+    curriculum_presets: 'ready-made curriculum presets',
     bulk_export:      'many copies in one export',
 };
 // Paid features left out of the plan table and the offer: AI generation is not

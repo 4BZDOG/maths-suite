@@ -38,6 +38,13 @@ function _restore(snap, onComplete) {
 export function undo(onComplete) { _restore(hist.undo(), onComplete); }
 export function redo(onComplete) { _restore(hist.redo(), onComplete); }
 
+/**
+ * Apply a selection that did not come from the undo stack (a curriculum preset
+ * or a saved setup): the same restore as undo, then the caller records it with
+ * pushHistory() so Undo returns to the selection before it.
+ */
+export function restoreSnapshot(snap, onComplete) { _restore(snap, onComplete); }
+
 export function canUndo() { return hist.canUndo(); }
 export function canRedo() { return hist.canRedo(); }
 

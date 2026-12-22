@@ -152,6 +152,52 @@
                     </label>
                 </div>
 
+                <!-- CURRICULUM PRESETS — ready-made setups by NESA focus area (core/presets.js), and the teacher's
+                     own saved setups kept in this browser (core/savedSetups.js). Drawn by ui/presetsPanel.js. -->
+                <details class="preset-card" id="preset-card">
+                    <summary class="preset-card-summary">
+                        <i class="fas fa-chevron-down preset-card-chevron" aria-hidden="true"></i>
+                        <i class="fas fa-bookmark" aria-hidden="true"></i>
+                        <span>Curriculum presets</span>
+                        <span class="pro-badge" data-feature="curriculum_presets" data-pro-badge style="display:none;"
+                            title="Curriculum presets are a Pro feature">PRO</span>
+                    </summary>
+                    <div class="preset-card-body">
+                        <label class="preset-label" for="preset-select">Start from a focus area</label>
+                        <div class="preset-row">
+                            <select id="preset-select" class="wm-select preset-select" aria-describedby="preset-detail"
+                                onchange="showPresetDetail(this.value)"></select>
+                            <button type="button" class="btn-sec btn-sec--compact" id="preset-apply"
+                                data-feature="curriculum_presets" onclick="applyCurriculumPreset()"
+                                title="Set the stage, topics and question types for this focus area. Undo puts your last selection back.">
+                                <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Apply</button>
+                        </div>
+                        <div class="preset-detail" id="preset-detail" aria-live="polite"></div>
+
+                        <div class="preset-divider" role="presentation"></div>
+
+                        <label class="preset-label" for="setup-select">My saved setups</label>
+                        <div class="preset-row">
+                            <select id="setup-select" class="wm-select preset-select" aria-label="My saved setups"
+                                onchange="onSavedSetupChange()"></select>
+                            <button type="button" class="btn-sec btn-sec--compact" id="setup-load" onclick="loadSavedSetup()">
+                                <i class="fas fa-folder-open" aria-hidden="true"></i> Load</button>
+                            <button type="button" class="btn-sec btn-sec--compact" id="setup-delete" onclick="deleteSavedSetup()"
+                                title="Delete the chosen saved setup (press twice)">
+                                <i class="fas fa-trash-can" aria-hidden="true"></i> Delete</button>
+                        </div>
+                        <div class="preset-row">
+                            <input id="setup-name" type="text" class="preset-name" maxlength="60" autocomplete="off"
+                                placeholder="Name for this setup" aria-label="Name for this setup"
+                                onkeydown="if (event.key === 'Enter') { event.preventDefault(); saveCurrentSetup(); }">
+                            <button type="button" class="btn-sec btn-sec--compact" onclick="saveCurrentSetup()"
+                                title="Save the current topics, question types, stage and Path choice under this name">
+                                <i class="fas fa-floppy-disk" aria-hidden="true"></i> Save current</button>
+                        </div>
+                        <p class="preset-note">Saved setups stay in this browser only. Resetting the app does not remove them.</p>
+                    </div>
+                </details>
+
                 <!-- MATHS TOPICS — rendered dynamically by renderTopicTogglesByStrand() -->
                 <div class="section-label"><i class="fas fa-calculator"></i>Maths topics</div>
                 <div class="topic-finder">

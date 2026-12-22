@@ -4810,6 +4810,76 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     font-size: 0.8rem;
     color: var(--text-muted);
 }
+/* ─── Curriculum presets card (Editor tab, ui/presetsPanel.js) ──────── */
+.preset-card {
+    margin: 12px 0 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-panel);
+}
+.preset-card-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+.preset-card-summary::-webkit-details-marker { display: none; }
+.preset-card-summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.preset-card-summary .pro-badge { margin-left: auto; }
+.preset-card-chevron { font-size: 0.68rem; color: var(--text-muted); transition: transform 0.15s ease; }
+.preset-card[open] .preset-card-chevron { transform: rotate(180deg); }
+.preset-card-body { padding: 2px 10px 10px; }
+.preset-label {
+    display: block;
+    margin: 6px 0 4px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+.preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.preset-select {
+    flex: 1 1 160px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 0.8rem;
+    padding: 5px 28px 5px 8px;
+}
+.preset-name {
+    flex: 1 1 140px;
+    min-width: 0;
+    padding: 5px 8px;
+    font: inherit;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-control);
+    border-radius: 5px;
+}
+.preset-name:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.preset-detail { font-size: 0.78rem; color: var(--text-muted); }
+.preset-detail:empty { display: none; }
+.preset-detail-line { display: block; }
+.preset-areas {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.preset-divider { height: 1px; margin: 10px 0 8px; background: var(--border); }
+.preset-note { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-muted); }
+
 .strand-group[hidden],
 .topic-group[hidden] { display: none; }
 
