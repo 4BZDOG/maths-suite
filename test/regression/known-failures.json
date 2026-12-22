@@ -11,13 +11,5 @@
   {
     "check": "truncated-text",
     "issue": "A worked explanation is cut short with an ellipsis in the answer key (pdf/pdfExport.js _drawKeyClueRich). David's plan: explanation overflow/truncation. No owning thread named yet."
-  },
-  {
-    "check": "text-overlap",
-    "issue": "Prompt text runs into the Working label or into another label, e.g. 'hours.' over 'Working', '80 km' over 'N'. David's plan: Working collisions, flow spacing. No owning thread named yet."
-  },
-  {
-    "check": "label-on-line",
-    "issue": "Diagram labels sit on a stroke. Cleared: line-graph and number-plane tick and point labels, circle radius labels, hyperbola and composite-prism labels, bearing names and distances, circle-theorem angle labels, parallel-transversal labels and ticks, the semicircle radius label and line-graph end labels. Still open: sector radius labels (r = 11 cm), a few coord-circle and number-plane point labels, two parallel-transversal labels, and one line-graph point label."
   }
 ]
