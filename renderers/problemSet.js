@@ -92,6 +92,9 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             ? `<div class="problem-meta-row">${topicBadge}${outcomeChipsHtml}</div>`
             : '';
 
+        // AI drafts are labelled on screen only: the PDF never draws this flag.
+        const aiFlag = aiDraftFlagHtml(item);
+
         // Diagram (geometry questions only, when enabled)
         const diagramHtml = (showDiagrams || item.diagram?.essential) && item.diagram
             ? `<div class="problem-diagram">${renderDiagramSVG(item.diagram)}</div>`
@@ -126,6 +129,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
                 <div class="problem-clue katex-target">${formatClue(item.clue, { difficulty: item.difficulty })}</div>
                 ${actionsHtml}
             </div>
+            ${aiFlag}
             ${diagramHtml}
             ${workingHtml}
             <div class="problem-answer-box">
@@ -168,6 +172,19 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
  * ink. More steps than lines close up inside the same height, each on a rule of
  * its own, as in the PDF.
  */
+/**
+ * The on-screen flag for a drafted question (source 'ai', see core/aiQuestions.js).
+ * It tells the teacher which drafts were worked out and which still need checking.
+ * The printed sheet hides it (print CSS), and the PDF does not use this renderer.
+ */
+export function aiDraftFlagHtml(item) {
+    if (item?.source !== 'ai') return '';
+    const text = item.checked === true
+        ? 'AI draft: maths checked'
+        : 'AI draft: maths not checked, check before printing';
+    return `<div class="problem-ai-flag" role="note">${esc(text)}</div>`;
+}
+
 function _workedLinesHtml(item, lines) {
     const rows = workedRowsForLines(workedSegments(item.worked), lines);
     const ink = (t) => `<span class="problem-worked-row katex-target">${formatClue(t, { mcqGrid: false })}</span>`;

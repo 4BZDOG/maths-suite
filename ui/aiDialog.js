@@ -200,6 +200,7 @@ function renderResults() {
                 <p class="ai-draft-answer"><span class="ai-draft-label">Answer</span> ${formatClue(d.answerDisplay || d.answer, { difficulty: level })}</p>
                 <p class="ai-draft-working"><span class="ai-draft-label">Working</span> ${formatClue(d.worked, { difficulty: level })}</p>
                 <p class="ai-draft-skill">${esc(skillLabel(d.topic, d.subOp))}</p>
+                <p class="ai-draft-skill">${d.checked === true ? 'Maths checked: the answer was worked out independently.' : 'Maths not checked: work it through before printing.'}</p>
             </li>`;
         });
         html += '</ol>';
