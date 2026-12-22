@@ -118,7 +118,6 @@
  "Geometry|pythagoras|S4": "09e56687efa508a9",
  "Geometry|pythagoras|S5": "09e56687efa508a9",
  "Geometry|pythagoras|S5P": "09e56687efa508a9",
- "Geometry|surface-area|S4": "817729849c74b990",
  "Geometry|surface-area|S5": "817729849c74b990",
  "Geometry|surface-area|S5P": "817729849c74b990",
  "Geometry|composite-volume|S5": "7d0d33521c84239d",
@@ -473,6 +472,6 @@
  "Functions|domain-range|S5P": "3da5c90e3ee64b2e",
  "Functions|hyperbola|S5P": "4c6d3a86d61bf2e7",
  "Functions|circle|S5P": "6a465c198a563a7e",
- "mixed:S4": "3ead3121bbde97b4",
+ "mixed:S4": "b806cb82ba24d2cc",
  "mixed:S5P": "e0f8ce52111e5b1e"
 }

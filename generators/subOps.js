@@ -101,7 +101,7 @@ export const SUB_OPS = {
         { key: 'area-perimeter',    label: 'Area / Perimeter', outcome: 'MA4-ARE-C-01', outcomeByStage: { 'Stage 5': 'MA5-ARE-C-01' } },
         { key: 'circles',           label: 'Circles', outcome: 'MA4-ARE-C-01', outcomeByStage: { 'Stage 5': 'MA5-ARE-C-01' } },
         { key: 'pythagoras',        label: 'Pythagoras', stages: ['Stage 4'], outcome: 'MA4-PYT-C-01' },
-        { key: 'surface-area',      label: 'Surface area', outcome: 'MA5-ARE-C-01' },
+        { key: 'surface-area',      label: 'Surface area', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },
         { key: 'composite-volume',  label: 'Composite volume',       stages: ['Stage 5'], outcome: 'MA5-VOL-C-01' },
         { key: 'similar-triangles', label: 'Similar triangles',      stages: ['Stage 5'], outcome: 'MA5-GEO-C-01' },
     ],
