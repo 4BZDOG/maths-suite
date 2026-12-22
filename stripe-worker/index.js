@@ -1368,7 +1368,9 @@ function _isAllowedUrl(url, env) {
 // With no prices configured (local dev) and no tag, it is accepted.
 // If one plan comes to cover both apps, accept the other app's tag here too
 // (or drop the check).
-export const APP_ID = 'maths-suite';
+// Not exported: the Workers runtime rejects a non-function named export of the
+// entry module, so a value like this would stop the worker from starting.
+const APP_ID = 'maths-suite';
 
 function isOwnSubscription(env, sub) {
     const tag = sub?.metadata?.app;
