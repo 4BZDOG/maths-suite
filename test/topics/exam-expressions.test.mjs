@@ -271,13 +271,23 @@ test('expand (Easy direct): the factorised clue expands to the stated answer', (
     assert.ok(direct > 40, `direct Easy expansions seen ${direct} times`);
 });
 
-test('expand (Easy multiple choice): exactly the keyed expansion matches (x ± a)²', () => {
+test('expand (Easy): no squared-binomial multiple choice, which is a Medium step', () => {
+    // Regression: Easy used to give the (x ± a)² multiple choice half the time.
+    const e = EXAM_OPS.Algebra.expand;
+    for (let seed = 1; seed <= SEEDS; seed++) {
+        const q = e.fn(mulberry32(seed), 'Easy', { stage: 'Stage 5' });
+        assert.ok(q, `Easy/seed${seed} must succeed`);
+        assert.ok(!/Which is the expansion/.test(q.clue), `Easy/seed${seed} is a squared-binomial multiple choice: ${q.clue}`);
+    }
+});
+
+test('expand (Medium multiple choice): exactly the keyed expansion matches (x ± a)²', () => {
     const e = EXAM_OPS.Algebra.expand;
     let mc = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
-        const q = e.fn(mulberry32(seed), 'Easy', { stage: 'Stage 5' });
+        const q = e.fn(mulberry32(seed), 'Medium', { stage: 'Stage 5' });
         if (!/Which is the expansion/.test(q.clue)) continue;
-        verifyExpand(q, `Easy/seed${seed}`);
+        verifyExpand(q, `Medium/seed${seed}`);
         mc++;
     }
     assert.ok(mc > 40, `MC expansions seen ${mc} times`);

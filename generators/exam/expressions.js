@@ -84,9 +84,11 @@ function _expandReverse(rng) {
         worked: `Expanding gives $x^2 + (a - ${c})x - ${c}a$, so $a - ${c} = ${mid}$ gives $a = ${a}$, and $b = -${c} \\times ${par(a)} = ${b}$` };
 }
 
+// Easy is one product of two brackets. The squared binomial (a perfect square, with a middle
+// term to get right) is a Medium step, so it moves up with the reverse form.
 function _genExpandCore(rng, diff) {
-    if (diff === 'Easy') return rng() < 0.5 ? _expandDirect(rng) : _expandSquareMC(rng);
-    if (diff === 'Medium') return _expandReverse(rng);
+    if (diff === 'Easy') return _expandDirect(rng);
+    if (diff === 'Medium') return rng() < 0.5 ? _expandReverse(rng) : _expandSquareMC(rng);
     return null;
 }
 
