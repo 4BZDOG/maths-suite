@@ -44,7 +44,7 @@ STRIPE_API_VERSION = "2025-04-30.basil"
 # domain verified with the mail provider. The API key is a GitHub secret
 # (RESEND_API_KEY).
 # AUTH_FROM_EMAIL = "Maths Suite <login@your-verified-domain>"
-# SIGNIN_EMAILS_PER_IP_DAILY = "20"
+# SIGNIN_EMAILS_PER_IP_DAILY = "100"
 
 # Sign in with Google and Microsoft. Register this redirect with each provider:
 #   https://<worker-url>/api/auth/oauth/callback/google
@@ -53,11 +53,11 @@ STRIPE_API_VERSION = "2025-04-30.basil"
 # secrets: GOOGLE_CLIENT_SECRET and MICROSOFT_CLIENT_SECRET.
 # GOOGLE_CLIENT_ID = ""
 # MICROSOFT_CLIENT_ID = ""
-# OAUTH_STARTS_PER_IP_DAILY = "60"
+# OAUTH_STARTS_PER_IP_DAILY = "200"
 
 # Optional (default shown). Copy allowances per tier live in COPY_ALLOWANCE in
 # payments/config.js; redeploy the worker after changing them.
-# IDENTITY_PER_IP_DAILY = "30"
+# IDENTITY_PER_IP_DAILY = "200"
 
 # AI question drafting (Pro, "Generate with AI"). Off by default. Set from GitHub,
 # not here: the deploy passes AI_ENABLED, AI_MONTHLY_BUDGET_USD and AI_MODEL as

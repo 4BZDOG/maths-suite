@@ -68,6 +68,16 @@ test('identity: issues a signed anonymous token and re-issues the same id', asyn
     assert.equal(again.userId, a.userId);
 });
 
+test('identity: a school on one public address can get identities for its staff; the daily brake is 200', async () => {
+    // Teachers at one school share one address, so a low per-address cap would stop the
+    // staff. The cap still stops one address minting identities without limit.
+    const env = mkEnv();
+    for (let i = 0; i < 200; i++) {
+        assert.equal((await call(env, 'POST', '/api/identity', { ip: '10.20.30.40' })).status, 200, `browser ${i + 1}`);
+    }
+    assert.equal((await call(env, 'POST', '/api/identity', { ip: '10.20.30.40' })).status, 429);
+});
+
 test('identity: rate-limited per IP', async () => {
     const env = mkEnv({ IDENTITY_PER_IP_DAILY: '2' });
     await newIdentity(env, '9.9.9.9');
@@ -489,6 +499,16 @@ test('email sign-in: at most three links an hour to one address', async () => {
     assert.equal(sent.length, 3);
 });
 
+test('email sign-in: a school on one public address can send links to its staff; the daily brake is 100', async () => {
+    const env = mkEnv(MAIL);
+    captureMail();
+    for (let i = 0; i < 100; i++) {
+        const r = await call(env, 'POST', '/api/auth/email/start', { body: { email: `staff${i}@school.test` }, ip: '10.20.30.40' });
+        assert.equal(r.status, 200, `staff member ${i + 1}`);
+    }
+    assert.equal((await call(env, 'POST', '/api/auth/email/start', { body: { email: 'late@school.test' }, ip: '10.20.30.40' })).status, 429);
+});
+
 test('email sign-in: a link signs in once, creates the account, and is then refused', async () => {
     const env = mkEnv(MAIL);
     const sent = captureMail();
@@ -772,6 +792,16 @@ test('oauth: a failed token exchange is reported, and nobody is signed in', asyn
     const s = await startOAuth(env, 'microsoft');
     stubTokenEndpoint(() => jsonRes({ error: 'invalid_grant' }, 400));
     assert.equal(errorFrom(await back(env, 'microsoft', { code: 'c', state: s.state })), 'exchange');
+});
+
+test('oauth: a school on one public address can start sign-ins for its staff; the daily brake is 200', async () => {
+    const env = mkEnv(OAUTH_ENV);
+    const token = (await newIdentity(env, '10.20.30.41')).token;
+    for (let i = 0; i < 200; i++) {
+        await startOAuth(env, 'google', { token, ip: '10.20.30.40' });
+    }
+    const r = await call(env, 'POST', '/api/auth/oauth/start', { body: { provider: 'google' }, token, ip: '10.20.30.40' });
+    assert.equal(r.status, 429);
 });
 
 test('oauth: starts are limited per network per day', async () => {

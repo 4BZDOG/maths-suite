@@ -51,6 +51,12 @@ Switch the Stripe Dashboard to **test mode** for steps 1 to 4.
    holds their price IDs. The app's prices are placeholders until the amounts
    are confirmed. If the IDs in `payments/config.js` do not exist in this
    account, make the prices and then open a pull request for the new IDs.
+   **Set both price IDs before the first deploy.** The deploy reads them from
+   `STRIPE_CONFIG.prices` in `payments/config.js` and passes them to the worker.
+   A blank ID is left out, and the worker then refuses every checkout with a 503
+   ("Pro is not on sale yet"). Test mode and live mode have different price IDs,
+   so the IDs must be the ones for the key you deploy with. Going live means
+   changing the key and the IDs together, in one pull request.
 2. **Turn on the customer portal.** Go to **Settings → Billing → Customer
    portal**. Turn it on, allow cancelling and switching plans for the Pro
    products, and save. Without this, **Manage billing** fails.
@@ -174,6 +180,18 @@ sign-in, Google sign-in and Microsoft sign-in.
 Each deploy passes the sign-in variables, so a deploy cannot drop them. The
 secrets are uploaded whenever they are given.
 
+**Release order.** The worker and the app depend on each other. The app now
+sends its token to `/api/verify` and `/api/auth/complete`, and the worker now
+requires it for a Google or Microsoft sign-in and for verifying a checkout. So:
+
+1. Deploy the worker (above), and check that `/api/identity` answers.
+2. Only then merge the change that sets `workerUrl` (section 7). The app is
+   published to GitHub Pages on every push to `main`, so the merge is when the
+   live app starts talking to the worker.
+3. Do not run this worker against an app built before the sign-in and checkout
+   changes of PR #317. Google and Microsoft sign-in would fail, and a returning
+   buyer would wait for the webhook.
+
 ---
 
 ## 7. Point the app at the worker
@@ -182,6 +200,10 @@ Set `STRIPE_CONFIG.workerUrl` in `payments/config.js` to `WORKER`, with no
 trailing slash. This is a code change, so open a pull request for it. Until it
 is set, the app treats the worker as absent, and Pro and sign-in show "coming
 soon".
+
+Merge it only after section 6 is done, and with both Pro price IDs set (section
+2). Merging publishes the app straight away, so the live app would then point at
+the worker.
 
 ---
 

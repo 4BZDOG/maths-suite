@@ -100,9 +100,11 @@ prices. If one plan comes to cover both apps, widen that check.
   unused copies of a receipt, once, from the window it was taken from.
   Receipts are signed with a key derived from `JWT_SECRET`, so a session token
   cannot pass as one. KV has no atomic increment, so this is a soft cap, and
-  anonymous ids are limited to `IDENTITY_PER_IP_DAILY` (default 30) new
-  identities per IP per day to blunt id-minting. Optional vars go in
-  `wrangler.toml [vars]`.
+  anonymous ids are limited to `IDENTITY_PER_IP_DAILY` (default 200) new
+  identities per IP per day to blunt id-minting. The daily caps (identities 200,
+  sign-in links 100, OAuth starts 200 per IP) are set high because a school shares
+  one public address; they still stop a single address from minting ids or sending
+  mail without limit. Optional vars go in `wrangler.toml [vars]`.
 - The client (`payments/stripe.js`) reserves before each export and releases
   the copies if the export fails. An unconfigured or unreachable worker never
   blocks an export; only an explicit 429 does.

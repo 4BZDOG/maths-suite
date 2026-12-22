@@ -24,7 +24,7 @@
 //   PRICE_PRO_MONTHLY      — price_1ABC... from Stripe dashboard   (wrangler secret)
 //   PRICE_PRO_YEARLY       — price_1XYZ... from Stripe dashboard   (wrangler secret)
 //                          (copy allowances per tier live in payments/config.js, COPY_ALLOWANCE)
-//   IDENTITY_PER_IP_DAILY  — max anonymous identities issued per IP per day (default 30)
+//   IDENTITY_PER_IP_DAILY  — max anonymous identities issued per IP per day (default 200; a school shares one address)
 //   APP_URL                — https://your-pages-site (no slash)   (wrangler.toml [vars])
 //   STRIPE_API_VERSION     — e.g. "2025-04-30.basil" (needs the  (wrangler.toml [vars])
 //                            release name; register the webhook
@@ -415,7 +415,7 @@ async function handleIdentity(request, env) {
     const ip    = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     const day   = new Date().toISOString().slice(0, 10);
     const rlKey = `idrl:${await sha256Hex(ip)}:${day}`;
-    const max   = _intEnv(env.IDENTITY_PER_IP_DAILY, 30);
+    const max   = _intEnv(env.IDENTITY_PER_IP_DAILY, 200);
     const used  = (await kvGet(env.SUBSCRIPTIONS, rlKey))?.count ?? 0;
     if (used >= max) {
         return json({ error: 'Too many identities requested from this network' }, 429, env, request);
@@ -855,7 +855,7 @@ async function handleEmailStart(request, env) {
     const mailKey = `signin-mail:${await sha256Hex(email)}:${now.toISOString().slice(0, 13)}`;
     const ipUsed   = (await kvGet(env.SUBSCRIPTIONS, ipKey))?.count ?? 0;
     const mailUsed = (await kvGet(env.SUBSCRIPTIONS, mailKey))?.count ?? 0;
-    if (mailUsed >= SIGNIN_EMAILS_PER_ADDRESS_HOUR || ipUsed >= _intEnv(env.SIGNIN_EMAILS_PER_IP_DAILY, 20)) {
+    if (mailUsed >= SIGNIN_EMAILS_PER_ADDRESS_HOUR || ipUsed >= _intEnv(env.SIGNIN_EMAILS_PER_IP_DAILY, 100)) {
         return json({ error: 'Too many sign-in links requested. Try again later.' }, 429, env, request);
     }
     await kvPut(env.SUBSCRIPTIONS, ipKey,   { count: ipUsed + 1 },   { expirationTtl: 2 * 24 * 60 * 60 });
@@ -1031,7 +1031,7 @@ async function handleOAuthStart(request, env) {
     const ip      = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     const ipKey   = `oauth-ip:${await sha256Hex(ip)}:${new Date().toISOString().slice(0, 10)}`;
     const ipUsed  = (await kvGet(env.SUBSCRIPTIONS, ipKey))?.count ?? 0;
-    if (ipUsed >= _intEnv(env.OAUTH_STARTS_PER_IP_DAILY, 60)) {
+    if (ipUsed >= _intEnv(env.OAUTH_STARTS_PER_IP_DAILY, 200)) {
         return json({ error: 'Too many sign-in attempts. Try again later.' }, 429, env, request);
     }
     await kvPut(env.SUBSCRIPTIONS, ipKey, { count: ipUsed + 1 }, { expirationTtl: 2 * 24 * 60 * 60 });

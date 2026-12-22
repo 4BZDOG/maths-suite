@@ -73,6 +73,9 @@ read -r PRICE_M PRICE_Y < <(node --input-type=module -e '
 vars=(--var "APP_URL:$APP_URL")
 [ "$PRICE_M" != "-" ] && vars+=(--var "PRICE_PRO_MONTHLY:$PRICE_M")
 [ "$PRICE_Y" != "-" ] && vars+=(--var "PRICE_PRO_YEARLY:$PRICE_Y")
+if [ "$PRICE_M" = "-" ] || [ "$PRICE_Y" = "-" ]; then
+  echo "::warning::A Pro price ID is blank in payments/config.js. Checkout answers 503 until both are set."
+fi
 # Sign-in settings go on every deploy: a deploy can overwrite vars that are
 # only set in the Cloudflare dashboard, so they are passed from GitHub instead.
 [ -n "${GOOGLE_CLIENT_ID:-}" ] && vars+=(--var "GOOGLE_CLIENT_ID:$GOOGLE_CLIENT_ID")
