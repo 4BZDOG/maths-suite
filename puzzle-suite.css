@@ -5473,4 +5473,11 @@ input[type="radio"] {
 .ai-draft-label { margin-right: 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .ai-draft-skill { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
 .ai-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border); }
+/* AI draft flag: shown on screen beside a drafted question. Print hides it (below). */
+.problem-ai-flag { display: inline-block; margin: 2px 0 6px; padding: 2px 10px; border: 1px dashed var(--border-control); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 } /* end @layer components (generate with AI) */
+
+/* The printed sheet never carries the AI draft flag. */
+@media print {
+    .problem-ai-flag { display: none !important; }
+}

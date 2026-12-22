@@ -11,11 +11,14 @@
 // A draft is kept only if every check passes; a failed check drops that one
 // question and the rest of the batch still counts. The checks catch broken
 // markup, unpaired maths, missing working and an answer the working does not
-// reach. They cannot prove the mathematics, so a teacher reviews drafts before
-// they print (see the Generate with AI dialog).
+// reach. Where the clue is a plain calculation or a linear equation, the answer
+// is also worked out here (core/aiVerify.js): a wrong answer is dropped, and a
+// right one is marked checked. Other drafts are kept and marked unchecked, so
+// a teacher reviews every draft before it prints (see the Generate with AI dialog).
 // =============================================================
 
 import { SUB_OPS, isSubOpActive } from '../generators/subOps.js';
+import { verifyAnswer, AGREES, DISAGREES } from './aiVerify.js';
 
 export const AI_STAGES = Object.freeze(['Stage 4', 'Stage 5']);
 export const AI_DIFFICULTIES = Object.freeze(['Easy', 'Medium', 'Hard']);
@@ -236,9 +239,16 @@ export function checkDraft(raw, request) {
     const numbers = (answer.match(/\d+(?:\.\d+)?/g) || []);
     if (numbers.some(n => !worked.includes(n))) return { ok: false, code: 'worked_not_answer' };
 
+    // Work the answer out independently where the clue allows it.
+    const verdict = verifyAnswer(clue, answer);
+    if (verdict === DISAGREES) return { ok: false, code: 'answer_disagrees' };
+
     return {
         ok: true,
-        draft: { ref, topic: op.topic, key: op.key, clue: clue.trim(), answer: answer.trim(), answerDisplay: answerDisplay.trim(), worked: worked.trim() },
+        draft: {
+            ref, topic: op.topic, key: op.key, clue: clue.trim(), answer: answer.trim(),
+            answerDisplay: answerDisplay.trim(), worked: worked.trim(), checked: verdict === AGREES,
+        },
     };
 }
 
@@ -301,5 +311,6 @@ export function toWorksheetQuestion(draft, request) {
         unit: null,
         diagram: null,
         source: 'ai',
+        checked: draft.checked === true,
     };
 }
