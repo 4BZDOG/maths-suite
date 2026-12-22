@@ -4,7 +4,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     parseSigninReturn, signInErrorText, signInSuccessText, requestEmailLink, providerSignInUrl,
-    handleSignInReturn, signOut, signedInEmail, signInAvailable,
+    handleSignInReturn, signOut, deleteAccount, signedInEmail, signInAvailable,
 } from '../payments/signin.js';
 import { getSession, setSession } from '../payments/session.js';
 import { TIER } from '../payments/config.js';
@@ -185,4 +185,48 @@ test('signOut forgets the account and takes a fresh anonymous browser id on the 
     assert.equal(signedInEmail(), null);
     assert.equal(getSession().userId, 'anon:new');
     assert.equal(getSession().tier, 'free');
+});
+
+test('deleteAccount sends the word DELETE with the session token, then signs this browser out', async () => {
+    setSession({ tier: 'pro', userId: 'acct:1', token: 'session-jwt', email: 'teacher@example.test' });
+    stubWorker({
+        '/api/account/delete': () => ({ json: { deleted: true, cancelledSubscriptions: 1, stripeRecordsKept: true } }),
+        '/api/identity': () => ({ json: { userId: 'anon:new', token: 'anon-new-jwt', tier: 'free', expiresAt: null } }),
+    });
+    const r = await deleteAccount({ workerUrl: WORKER });
+    assert.equal(r.ok, true);
+    assert.equal(calls[0].path, '/api/account/delete');
+    assert.deepEqual(calls[0].body, { confirm: 'DELETE' });
+    assert.equal(calls[0].auth, 'Bearer session-jwt');
+    assert.equal(signedInEmail(), null, 'this browser is signed out');
+    assert.equal(getSession().tier, 'free');
+    assert.match(r.message, /Your account is deleted/);
+    assert.match(r.message, /Your Pro plan was cancelled/);
+    assert.match(r.message, /Stripe keeps its invoice records/);
+});
+
+test('deleteAccount leaves the account signed in here when the worker refuses', async () => {
+    setSession({ tier: 'pro', userId: 'acct:1', token: 'session-jwt', email: 'teacher@example.test' });
+    stubWorker({ '/api/account/delete': () => ({ status: 502, json: { error: 'Could not cancel the subscription with Stripe. Nothing was deleted. Try again.' } }) });
+    const r = await deleteAccount({ workerUrl: WORKER });
+    assert.equal(r.ok, false);
+    assert.match(r.message, /Nothing was deleted/);
+    assert.equal(signedInEmail(), 'teacher@example.test', 'still signed in, so the person can try again');
+});
+
+test('deleteAccount says nothing was deleted when the server cannot be reached', async () => {
+    setSession({ tier: 'pro', userId: 'acct:1', token: 'session-jwt', email: 'teacher@example.test' });
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    const r = await deleteAccount({ workerUrl: WORKER });
+    assert.equal(r.ok, false);
+    assert.match(r.message, /Nothing was deleted/);
+    assert.equal(signedInEmail(), 'teacher@example.test');
+});
+
+test('deleteAccount does nothing unless an account is signed in', async () => {
+    setSession({ tier: 'free', userId: 'anon:1', token: 'anon-jwt' });
+    stubWorker({});
+    const r = await deleteAccount({ workerUrl: WORKER });
+    assert.equal(r.ok, false);
+    assert.equal(calls.length, 0, 'the worker is not called');
 });

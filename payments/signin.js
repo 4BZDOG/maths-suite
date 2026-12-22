@@ -172,3 +172,35 @@ export async function signOut({ workerUrl = STRIPE_CONFIG.workerUrl } = {}) {
     clearSession();
     await ensureIdentity({ workerUrl });
 }
+
+/**
+ * Deletes the signed-in account and the data the worker keeps for it, and cancels
+ * its Pro subscription first. If the worker refuses or cannot be reached, nothing
+ * has been deleted and this browser stays signed in, so the person can try again.
+ * On success this browser is signed out too.
+ * @returns {Promise<{ok:boolean, message:string}>}
+ */
+export async function deleteAccount({ workerUrl = STRIPE_CONFIG.workerUrl } = {}) {
+    if (!signInAvailable(workerUrl)) return { ok: false, message: UNAVAILABLE };
+    const session = getSession();
+    if (!signedInEmail(session) || !session?.token) return { ok: false, message: 'Sign in first.' };
+
+    let result;
+    try {
+        result = await _post(workerUrl, '/api/account/delete', { confirm: 'DELETE' }, session.token);
+    } catch {
+        return { ok: false, message: 'Could not reach the server. Nothing was deleted. Try again.' };
+    }
+    if (!result.ok) {
+        return {
+            ok: false,
+            message: result.data?.error ?? `Could not delete the account (${result.status}). Try again.`,
+        };
+    }
+
+    clearSession();
+    await ensureIdentity({ workerUrl });
+    const pro    = result.data.cancelledSubscriptions > 0 ? 'Your Pro plan was cancelled. ' : '';
+    const stripe = result.data.stripeRecordsKept ? 'Stripe keeps its invoice records for tax.' : '';
+    return { ok: true, message: `Your account is deleted. ${pro}${stripe}`.trim() };
+}

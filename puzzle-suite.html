@@ -951,6 +951,15 @@
                     <div class="account-row">
                         <button type="button" class="btn-sec" onclick="handleSignOut()">Sign out</button>
                     </div>
+                    <details class="account-delete">
+                        <summary>Delete account</summary>
+                        <p class="pd-note">This deletes your sign-in and the account records this app keeps on its server, and cancels any Pro plan straight away, with no refund for unused time. Stripe keeps the customer and invoice records for tax and accounting. Setups saved on this device are not removed.</p>
+                        <label class="account-label" for="delete-confirm">Type DELETE to confirm</label>
+                        <div class="account-row">
+                            <input type="text" id="delete-confirm" class="account-input" autocomplete="off" spellcheck="false">
+                            <button type="button" class="btn-sec account-delete-btn" id="delete-account-btn" onclick="handleDeleteAccount()">Delete my account</button>
+                        </div>
+                    </details>
                 </div>
                 <p class="pd-note account-status" id="signin-status" role="status" aria-live="polite"></p>
                 <p class="pd-note account-status" id="account-note"></p>
