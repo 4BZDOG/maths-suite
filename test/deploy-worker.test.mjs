@@ -85,3 +85,32 @@ test('deploy-ci: Stripe keys are uploaded when given, and never printed', () => 
     assert.ok(!out.includes(sk) && !out.includes(wh));
     assert.match(calls.find(c => c.startsWith('deploy')), /--var APP_URL:https:\/\/mathssuite\.example /, 'trailing slash dropped');
 });
+
+test('deploy-ci: sign-in settings go on every deploy, and their secrets are uploaded when given, never printed', () => {
+    const secrets = {
+        RESEND_API_KEY: 're_DO_NOT_PRINT_789',
+        GOOGLE_CLIENT_SECRET: 'gsec_DO_NOT_PRINT_012',
+        MICROSOFT_CLIENT_SECRET: 'msec_DO_NOT_PRINT_345',
+    };
+    const { out, calls } = run({ haveKv: true, haveJwt: true, env: {
+        GOOGLE_CLIENT_ID: 'g-client-test.apps.example',
+        MICROSOFT_CLIENT_ID: 'ms-client-test',
+        AUTH_FROM_EMAIL: 'Maths Suite <login@mathssuite.example>',
+        ...secrets,
+    } });
+    const deploy = calls.find(c => c.startsWith('deploy'));
+    assert.match(deploy, /--var GOOGLE_CLIENT_ID:g-client-test\.apps\.example /);
+    assert.match(deploy, /--var MICROSOFT_CLIENT_ID:ms-client-test /);
+    assert.match(deploy, /--var AUTH_FROM_EMAIL:Maths Suite <login@mathssuite\.example>/);
+    for (const [name, value] of Object.entries(secrets)) {
+        assert.ok(calls.includes(`secret put ${name} | stdin=${value}`), `${name} is uploaded`);
+    }
+    assert.ok(!out.includes('DO_NOT_PRINT'), 'no secret is printed');
+});
+
+test('deploy-ci: sign-in settings are left out, and no sign-in secret is uploaded, when not given', () => {
+    const { calls } = run({ haveKv: true, haveJwt: true });
+    const deploy = calls.find(c => c.startsWith('deploy'));
+    assert.ok(!/GOOGLE_CLIENT_ID|MICROSOFT_CLIENT_ID|AUTH_FROM_EMAIL/.test(deploy));
+    assert.ok(!calls.some(c => /RESEND_API_KEY|GOOGLE_CLIENT_SECRET|MICROSOFT_CLIENT_SECRET/.test(c)));
+});
