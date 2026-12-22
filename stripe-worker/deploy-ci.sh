@@ -19,6 +19,12 @@
 #                            cannot silently drop them)
 #   GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET, RESEND_API_KEY — sign-in
 #                            secrets, uploaded whenever given
+#   ANTHROPIC_API_KEY      — the AI drafting key, uploaded whenever given
+#   AI_ENABLED             — "1" turns AI drafting on; anything else (or unset) is off.
+#                            Passed on every deploy, so a dashboard value cannot leave it on.
+#   AI_MONTHLY_BUDGET_USD  — the most the worker may spend on AI in a Sydney month (optional;
+#                            unset means no AI calls)
+#   AI_MODEL               — optional; must be priced in AI_CONFIG.models (payments/config.js)
 #   APP_URL                — the app's folder URL, no trailing slash
 #                            (defaults to https://<owner>.github.io/<repo>)
 #   REPO                   — owner/repo, for the APP_URL default
@@ -73,6 +79,14 @@ vars=(--var "APP_URL:$APP_URL")
 [ -n "${MICROSOFT_CLIENT_ID:-}" ] && vars+=(--var "MICROSOFT_CLIENT_ID:$MICROSOFT_CLIENT_ID")
 [ -n "${AUTH_FROM_EMAIL:-}" ] && vars+=(--var "AUTH_FROM_EMAIL:$AUTH_FROM_EMAIL")
 
+# AI drafting: off unless AI_ENABLED is exactly "1". The switch is always passed,
+# so a deploy with no variable set turns AI off rather than leaving an old value.
+ai_switch=0
+[ "${AI_ENABLED:-}" = "1" ] && ai_switch=1
+vars+=(--var "AI_ENABLED:$ai_switch")
+[ -n "${AI_MONTHLY_BUDGET_USD:-}" ] && vars+=(--var "AI_MONTHLY_BUDGET_USD:$AI_MONTHLY_BUDGET_USD")
+[ -n "${AI_MODEL:-}" ] && vars+=(--var "AI_MODEL:$AI_MODEL")
+
 # ---- Deploy -----------------------------------------------------------------
 deploy_out=$(wr deploy "${vars[@]}" 2>&1) || { echo "$deploy_out"; exit 1; }
 echo "$deploy_out"
@@ -92,7 +106,7 @@ if [ -n "${STRIPE_WEBHOOK_SECRET:-}" ]; then
   printf '%s' "$STRIPE_WEBHOOK_SECRET" | wr secret put STRIPE_WEBHOOK_SECRET >/dev/null
   echo "Uploaded STRIPE_WEBHOOK_SECRET"
 fi
-for name in RESEND_API_KEY GOOGLE_CLIENT_SECRET MICROSOFT_CLIENT_SECRET; do
+for name in RESEND_API_KEY GOOGLE_CLIENT_SECRET MICROSOFT_CLIENT_SECRET ANTHROPIC_API_KEY; do
   value=${!name:-}
   if [ -n "$value" ]; then
     printf '%s' "$value" | wr secret put "$name" >/dev/null
@@ -112,6 +126,7 @@ done
   echo "- Email sign-in: $([ -n "${RESEND_API_KEY:-}" ] && [ -n "${AUTH_FROM_EMAIL:-}" ] && echo set || echo 'not set yet')"
   echo "- Google sign-in: $([ -n "${GOOGLE_CLIENT_ID:-}" ] && [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo set || echo 'not set yet')"
   echo "- Microsoft sign-in: $([ -n "${MICROSOFT_CLIENT_ID:-}" ] && [ -n "${MICROSOFT_CLIENT_SECRET:-}" ] && echo set || echo 'not set yet')"
+  echo "- AI drafting: switch $([ "$ai_switch" = 1 ] && echo on || echo off), key $([ -n "${ANTHROPIC_API_KEY:-}" ] && echo set || echo 'not set'), monthly budget ${AI_MONTHLY_BUDGET_USD:-not set}"
 } >> "$SUMMARY"
 echo "WORKER_URL=${url:-}"
 

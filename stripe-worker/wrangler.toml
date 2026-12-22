@@ -59,9 +59,7 @@ STRIPE_API_VERSION = "2025-04-30.basil"
 # payments/config.js; redeploy the worker after changing them.
 # IDENTITY_PER_IP_DAILY = "30"
 
-# AI question drafting (Pro, "Generate with AI"). Off until all three are set:
-#   wrangler secret put ANTHROPIC_API_KEY      # the Anthropic API key, kept on the server only
-#   AI_MONTHLY_BUDGET_USD = ""                 # the most the worker may spend in a Sydney month (USD); blank = no calls
-#   AI_ENABLED = "1"                           # the switch; "0" or absent = the route answers 503
-# AI_MODEL = "claude-sonnet-5-6"               # or "claude-haiku-5-5" (about a fifth of the cost); must be priced in AI_CONFIG.models
-# Per-user caps (requests a day and a month) live in AI_CONFIG in payments/config.js.
+# AI question drafting (Pro, "Generate with AI"). Off by default. Set from GitHub,
+# not here: the deploy passes AI_ENABLED, AI_MONTHLY_BUDGET_USD and AI_MODEL as
+# variables and uploads ANTHROPIC_API_KEY as a secret (stripe-worker/SETUP.md, section 9).
+# Per-user caps live in AI_CONFIG in payments/config.js.

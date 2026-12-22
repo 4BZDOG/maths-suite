@@ -18,6 +18,10 @@
 # Sign-in (optional; each one turns its sign-in on when set):
 #   Variables: GOOGLE_CLIENT_ID, MICROSOFT_CLIENT_ID, AUTH_FROM_EMAIL
 #   Secrets:   GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET, RESEND_API_KEY
+# AI drafting (optional; off until AI_ENABLED is 1):
+#   Secrets:   ANTHROPIC_API_KEY
+#   Variables: AI_ENABLED ("1" to turn on), AI_MONTHLY_BUDGET_USD (USD a month,
+#              e.g. 10), AI_MODEL (optional, claude-sonnet-5-6 by default)
 #   Set them on the same pages. A deploy needs running by hand (Actions →
 #   Deploy payment server → Run workflow) after they change, because this
 #   workflow only runs by itself when the worker or payments/config.js changes.
@@ -83,4 +87,8 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_ENABLED: ${{ vars.AI_ENABLED }}
+          AI_MONTHLY_BUDGET_USD: ${{ vars.AI_MONTHLY_BUDGET_USD }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
         run: bash stripe-worker/deploy-ci.sh

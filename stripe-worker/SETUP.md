@@ -210,6 +210,31 @@ settled.
 
 ---
 
+## 9. AI question drafting (optional, off until you turn it on)
+
+"Generate with AI" lets Pro users draft questions with Claude. It is off until
+you do all of these. Nothing is sent to the model before then, and nothing is
+billed.
+
+1. Make an API key at the Anthropic console (Settings, then API keys). The key
+   is billed per use, so keep it to this app.
+2. On GitHub, go to Settings, then Secrets and variables, then Actions, and add
+   the secret `ANTHROPIC_API_KEY`.
+3. On the same page, open Variables and add `AI_MONTHLY_BUDGET_USD`, the most
+   the worker may spend in a Sydney month in US dollars (for example `10`).
+   Blank means no AI calls at all. Optionally add `AI_MODEL`:
+   `claude-sonnet-5-6` (the default) or `claude-haiku-5-5`, which costs about a
+   twentieth as much. Leave `AI_ENABLED` unset for now.
+4. Run the deploy: Actions, then Deploy payment server, then Run workflow. The
+   summary should say "AI drafting: switch off, key set, monthly budget 10".
+5. When you are ready to test, set the variable `AI_ENABLED` to `1` and run the
+   deploy again. The summary should then say "switch on". The app also needs
+   its own switch, `AI_CONFIG.enabled` in `payments/config.js`, set to `true`
+   by a code change. Until that change is made, the button stays hidden.
+
+The per-user caps (20 requests a day and 150 a month) are in `AI_CONFIG` in
+`payments/config.js`. Changing them needs a new deploy of the worker.
+
 ## Troubleshooting
 
 - **The deploy job is skipped.** The Cloudflare secrets are missing.
