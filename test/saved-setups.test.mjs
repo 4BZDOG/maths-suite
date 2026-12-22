@@ -4,7 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     SETUPS_KEY, MAX_SETUPS, SETUP_NAME_MAX, sanitiseSelection, sanitiseSetup, sanitiseSetups,
-    readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom,
+    readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn,
 } from '../core/savedSetups.js';
 import { presetSelection, CURRICULUM_PRESETS, findPreset } from '../core/presets.js';
 import { renderPresetOptions, renderPresetDetail, renderSetupOptions } from '../ui/presetsPanel.js';
@@ -256,3 +256,29 @@ function snapshotState() {
         questionsPerSet: 1,
     };
 }
+
+describe('hiddenSubOpsIn: ticked types a stage does not offer', () => {
+    const stage4 = (selectedSubOps, selectedTopics = { Equations: true }) =>
+        ({ stage: 'Stage 4', includePath: false, selectedTopics, selectedSubOps, selectedOutcomes: {} });
+
+    test('a Stage 4 setup holding only Variables on both sides names it as Stage 5 only', () => {
+        assert.deepEqual(hiddenSubOpsIn(stage4({ Equations: ['both-sides'] })),
+            ['Equations: Variables on both sides (Stage 5 only)']);
+    });
+
+    test('a type the stage still offers is not listed, and only the hidden one is', () => {
+        assert.deepEqual(hiddenSubOpsIn(stage4({ Equations: ['one-step', 'both-sides'] })),
+            ['Equations: Variables on both sides (Stage 5 only)']);
+    });
+
+    test('a topic that is not ticked is ignored, and Stage 5 offers both-sides', () => {
+        assert.deepEqual(hiddenSubOpsIn(stage4({ Equations: ['both-sides'] }, { Equations: false })), []);
+        assert.deepEqual(hiddenSubOpsIn({ ...stage4({ Equations: ['both-sides'] }), stage: 'Stage 5' }), []);
+    });
+
+    test('a Path type with Path content off is named as Path only', () => {
+        const sel5 = { stage: 'Stage 5', includePath: false, selectedTopics: { Algebra: true },
+            selectedSubOps: { Algebra: ['quadratic-solve'] }, selectedOutcomes: {} };
+        assert.deepEqual(hiddenSubOpsIn(sel5), ['Algebra: Solve quadratics (Path only)']);
+    });
+});
