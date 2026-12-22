@@ -37,7 +37,7 @@ redirects. The server is the only thing that holds Stripe secrets.
 | ------ | ---------------- | ------------------------------------------------ | ----------------------- |
 | POST   | `/api/identity`  | Issue (or re-issue) a signed anonymous-user token| None (rate-limited per IP)|
 | POST   | `/api/checkout`  | Create a Stripe Checkout Session (409 `already_subscribed` if the user already pays; the client opens the billing portal instead) | Bearer token (userId taken from it; mismatch -> 403) |
-| POST   | `/api/verify`    | Validate finished Checkout, issue JWT            | None (sessionId)        |
+| POST   | `/api/verify`    | Validate finished Checkout, issue JWT (the token opens the billing portal, so only the buyer's browser gets it; another gets 403) | Bearer token (the buyer's) |
 | GET    | `/api/me`        | Validate Bearer JWT, return current tier         | Bearer token            |
 | POST   | `/api/portal`    | Create a Stripe Customer Portal session          | Bearer token            |
 | POST   | `/api/account/delete` | Delete the signed-in account: cancel its Pro subscription in Stripe, then remove its records here. Body `{"confirm":"DELETE"}`. Stripe keeps the customer and invoices. | Bearer token |
@@ -45,7 +45,7 @@ redirects. The server is the only thing that holds Stripe secrets.
 | POST   | `/api/copies/release` | Refund the unused copies of a receipt (once)  | Bearer token           |
 | GET    | `/api/copies`    | This week's and month's usage and remaining (no reserve) | Bearer token   |
 | POST   | `/api/auth/email/start` | Email a one-time sign-in link (same answer for any address) | Bearer token (optional; moves an anonymous browser's Pro and allowance) |
-| POST   | `/api/auth/complete` | Use a sign-in token once; returns a session for the account | None (the token)  |
+| POST   | `/api/auth/complete` | Use a sign-in token once; returns a session for the account. A Google or Microsoft sign-in completes only in the browser that started it (400 in any other) | Bearer token of the browser that started it (required for Google and Microsoft) |
 | POST   | `/api/auth/oauth/start` | Body `{provider}` (`google` or `microsoft`); returns the provider's sign-in URL (PKCE, state and nonce) | Bearer token (optional; as for email sign-in) |
 | GET    | `/api/auth/oauth/callback/:provider` | Where the provider sends the browser back; redirects to the app with `?signin=` or `?signin_error=` | None (the provider's code and state) |
 | POST   | `/api/webhooks`  | Receive Stripe webhook events                    | `Stripe-Signature`      |
@@ -245,7 +245,9 @@ Three ways to sign in, all through this worker. Setup is in [SETUP.md](SETUP.md)
 Google joins an existing account with the same verified email. Microsoft does
 not. A Microsoft sign-in keeps its own account, found by its identity on later
 sign-ins. Signing in moves an anonymous browser's Pro and copy counts to the
-account (see `claimAnonymous` in `index.js`).
+account only when the browser that started the sign-in completes it, with its own
+token (see `_claimIfSameBrowser` in `index.js`). A link opened on another device
+signs in but leaves that browser's Pro where it is.
 
 ## Deleting an account
 
@@ -288,9 +290,9 @@ curl -i https://<worker>.workers.dev/api/checkout
 curl -X POST https://<worker>.workers.dev/api/identity
 
 # Use a Stripe test card: 4242 4242 4242 4242 / any future date / any CVC.
-# After checkout, verify a session:
+# After checkout, verify a session from the browser that bought it (its Bearer token):
 curl -X POST https://<worker>.workers.dev/api/verify \
-  -H 'content-type: application/json' \
+  -H 'content-type: application/json' -H 'authorization: Bearer <token from /api/identity>' \
   -d '{"sessionId":"cs_test_..."}'
 ```
 

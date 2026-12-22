@@ -4,7 +4,7 @@
 // Routes:
 //   POST /api/identity  — issue (or re-issue) a signed anonymous-user token
 //   POST /api/checkout  — [Bearer] create a Stripe Checkout Session → return {url}
-//   POST /api/verify    — verify completed checkout, issue JWT → return session
+//   POST /api/verify    — [Bearer: the buyer's browser] verify completed checkout, issue JWT → return session
 //   GET  /api/me        — validate JWT, return current tier
 //   POST /api/portal    — create Customer Portal session → return {url}
 //   POST /api/copies/reserve — [Bearer] reserve copies against the week and month allowance; 429 over it
@@ -191,9 +191,13 @@ async function handleCheckout(request, env) {
     }
 
     // Validate priceId against known prices — prevents clients from submitting
-    // an arbitrary price ID for a different product or lower-cost plan.
+    // an arbitrary price ID for a different product or lower-cost plan. With no price
+    // configured there is nothing to check against, so refuse rather than accept any.
     const knownPrices = new Set([env.PRICE_PRO_MONTHLY, env.PRICE_PRO_YEARLY].filter(Boolean));
-    if (knownPrices.size > 0 && !knownPrices.has(priceId)) {
+    if (knownPrices.size === 0) {
+        return json({ error: 'Pro is not on sale yet' }, 503, env, request);
+    }
+    if (!knownPrices.has(priceId)) {
         return json({ error: 'Invalid price' }, 400, env, request);
     }
 
@@ -263,9 +267,18 @@ async function handleVerify(request, env) {
         return json({ error: 'Invalid sessionId format' }, 400, env, request);
     }
 
+    // The session id sits in the address bar and in history, so holding it is not
+    // enough. The token issued here opens the billing portal, so only the browser that
+    // bought the subscription (its Bearer token) may have it.
+    const caller = await authenticate(request, env);
+    if (!caller) return json({ error: 'Unauthorized' }, 401, env, request);
+
     // Idempotency: if we've already issued a JWT for this session, return it.
     const existing = await kvGet(env.SUBSCRIPTIONS, `verified:${sessionId}`);
     if (existing?.token) {
+        if (await canonicalUserId(env, existing.userId) !== caller.userId) {
+            return json({ error: 'This checkout belongs to another browser' }, 403, env, request);
+        }
         return json({
             tier:      existing.tier,
             userId:    existing.userId,
@@ -291,6 +304,9 @@ async function handleVerify(request, env) {
     // so we always have a stable, non-empty identifier.
     const userId = await canonicalUserId(env,
         (session.metadata?.userId || session.subscription?.metadata?.userId) || `stripe:${customerId}`);
+    if (userId !== caller.userId) {
+        return json({ error: 'This checkout belongs to another browser' }, 403, env, request);
+    }
 
     // A checkout for another app on the same Stripe account buys nothing here.
     if (session.subscription && !isOwnSubscription(env, session.subscription)) {
@@ -770,8 +786,10 @@ async function issueSession(env, userId, claim = 'none') {
 // A sign-in is a one-time token held in KV under its SHA-256, so the stored
 // value cannot be replayed. The link opens the app (not the worker) with the
 // token, so an email scanner that pre-fetches links does not use it up.
-//   signin:{sha256(token)} → { kind:'email', email, claimFrom, expiresAt, used? }
-//                          | { kind:'oauth', userId, claim, expiresAt, used? }
+//   signin:{sha256(token)} → { kind:'email', email, startedBy, expiresAt, used? }
+//                          | { kind:'oauth', userId, startedBy, expiresAt, used? }
+// startedBy is the raw user id of the browser that asked (null if it had no token).
+// An OAuth sign-in completes only there; an anonymous id is claimed only there too.
 // Requires RESEND_API_KEY and AUTH_FROM_EMAIL (secret / var) and APP_URL.
 
 const SIGNIN_TTL_MS                   = 15 * 60 * 1000;
@@ -843,12 +861,8 @@ async function handleEmailStart(request, env) {
     await kvPut(env.SUBSCRIPTIONS, ipKey,   { count: ipUsed + 1 },   { expirationTtl: 2 * 24 * 60 * 60 });
     await kvPut(env.SUBSCRIPTIONS, mailKey, { count: mailUsed + 1 }, { expirationTtl: 2 * 60 * 60 });
 
-    const bearerUser = await _bearerRawUserId(request, env);
-    const token = await _issueSigninToken(env, {
-        kind:      'email',
-        email,
-        claimFrom: bearerUser?.startsWith('anon:') ? bearerUser : null,
-    });
+    const startedBy = await _bearerRawUserId(request, env);
+    const token = await _issueSigninToken(env, { kind: 'email', email, startedBy });
     const link = `${env.APP_URL}/puzzle-suite.html?signin=${token}`;
     if (!await sendSignInEmail(env, email, link)) {
         return json({ error: 'The sign-in email could not be sent. Try again shortly.' }, 502, env, request);
@@ -870,18 +884,30 @@ async function handleComplete(request, env) {
     if (!record || record.used || !(record.expiresAt > Date.now())) {
         return json({ error: 'This sign-in link has expired or was already used. Request a new one.' }, 400, env, request);
     }
+    // A provider sign-in finishes only in the browser that started it: the provider's
+    // redirect can be sent to anyone, so the token alone does not show it is the same
+    // person. An email link may be opened on another device, so it is not held to this.
+    const bearer = await _bearerRawUserId(request, env);
+    if (record.kind !== 'email' && !(record.startedBy && bearer === record.startedBy)) {
+        return json({ error: 'Finish the sign-in in the browser where you started it.' }, 400, env, request);
+    }
     await kvPut(env.SUBSCRIPTIONS, key, { ...record, used: true }, { expirationTtl: 300 });
 
-    let userId;
-    let claim = 'none';
-    if (record.kind === 'email') {
-        userId = await findOrCreateAccount(env, { email: record.email, provider: 'email' });
-        claim  = await claimAnonymous(env, record.claimFrom, userId);
-    } else {
-        userId = record.userId;            // a provider sign-in, already linked by its callback
-        claim  = record.claim ?? 'none';
-    }
+    const userId = record.kind === 'email'
+        ? await findOrCreateAccount(env, { email: record.email, provider: 'email' })
+        : record.userId;                   // a provider sign-in, already linked by its callback
+    const claim = await _claimIfSameBrowser(env, record.startedBy, bearer, userId);
     return json(await issueSession(env, userId, claim), 200, env, request);
+}
+
+/**
+ * Moves an anonymous browser's Pro and copy allowance onto the account, but only when
+ * the browser that started the sign-in is the one finishing it. Its token is the proof.
+ * Otherwise the requester's id would become a way into the account (see the tests).
+ */
+async function _claimIfSameBrowser(env, startedBy, bearer, userId) {
+    if (!startedBy || bearer !== startedBy) return 'none';
+    return claimAnonymous(env, startedBy, userId);
 }
 
 // ---- Sign in with Google and Microsoft ------------------------
@@ -892,8 +918,8 @@ async function handleComplete(request, env) {
 // issuer, audience, expiry, nonce and email claims are checked instead.
 // Microsoft uses the common endpoint, so school, work and personal accounts
 // can all sign in; its issuer is per tenant and is checked against `tid`.
-//   oauth:{sha256(state)}  → { provider, verifier, nonce, claim, expiresAt, used? }
-//   signin:{sha256(token)} → { kind:'oauth', userId, claim, expiresAt, used? }
+//   oauth:{sha256(state)}  → { provider, verifier, nonce, startedBy, expiresAt, used? }
+//   signin:{sha256(token)} → { kind:'oauth', userId, startedBy, expiresAt, used? }
 // Requires GOOGLE_CLIENT_ID / MICROSOFT_CLIENT_ID (vars), GOOGLE_CLIENT_SECRET /
 // MICROSOFT_CLIENT_SECRET (secrets) and APP_URL. The redirect URI is
 // <worker origin>/api/auth/oauth/callback/<provider>, and must be registered with the provider.
@@ -1015,12 +1041,12 @@ async function handleOAuthStart(request, env) {
     const nonce     = _randomToken();
     const verifier  = _randomToken();
     const challenge = b64url(await sha256Bytes(verifier));
-    const bearerUser = await _bearerRawUserId(request, env);
+    const startedBy = await _bearerRawUserId(request, env);
     await kvPut(env.SUBSCRIPTIONS, `oauth:${await sha256Hex(state)}`, {
         provider:  name,
         verifier,
         nonce,
-        claim:     bearerUser?.startsWith('anon:') ? bearerUser : null,
+        startedBy,
         expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
     }, { expirationTtl: Math.ceil(OAUTH_STATE_TTL_MS / 1000) });
 
@@ -1092,8 +1118,8 @@ async function handleOAuthCallback(request, env, name) {
     const userId = await findOrCreateAccount(env, {
         email: check.email, provider: name, subject: check.subject, linkByEmail: p.linksByEmail,
     });
-    const claim  = await claimAnonymous(env, st.claim, userId);
-    const token  = await _issueSigninToken(env, { kind: 'oauth', userId, claim }, 2 * 60 * 1000);
+    // The browser that started the sign-in finishes it at /api/auth/complete (see there).
+    const token  = await _issueSigninToken(env, { kind: 'oauth', userId, startedBy: st.startedBy ?? null }, 2 * 60 * 1000);
     return _appRedirect(env, `signin=${token}`);
 }
 
