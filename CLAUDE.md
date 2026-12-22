@@ -640,7 +640,8 @@ signature check in `pdfFonts.js` guards what gets registered.
 - **Stale state on toggle changes**: `renderActivePage()` calls `syncSettingsFromDOM()` at the start so toggle/checkbox changes take effect immediately without waiting for the 500ms debounce.
 - **Window export**: any new public function in `main.js` must be added to the `window._puzzleApp` object (~line 1404) — `Object.assign(window, window._puzzleApp)` right after it (~line 1471) propagates it to `window.fnName` automatically. No separate block to update.
 - **Answer key cap**: answer key trims to only the questions the sheet prints (the planned visible counts). Do not pass the full question list to the key renderer.
-- **Numbering follows print order**: printed bands count on from one another in Page Order (`bandStartNumbers()`, pdf/pdfExport.js), in both the preview and the PDF. A key or worked copy placed before the question pages it reads is drawn after them, inside the same set. `test/preview-plan.test.mjs` and `tools/regression-sweep.mjs` (which shuffles band order) check the preview against the PDF.
+- **Numbering follows print order**: printed bands count on from one another in Page Order (`bandStartNumbers()`, pdf/pdfExport.js), in both the preview and the PDF. A key or worked copy placed before the question pages it reads is drawn after them (it needs their counts), then moved into Page Order with jsPDF's `movePage` (`_orderSetPages()`). The harness moves its page records with it (`test/_pdfHarness.mjs`). `test/preview-plan.test.mjs` and `tools/regression-sweep.mjs` (which varies band and key order) check the preview against the PDF.
+- **Page tabs follow Page Order**: `pageTabOrder()` (`core/pageTabs.js`) gives the tab order and `_applyPageTabOrder()` (main.js) moves the buttons. The tabs are found by `data-page`, never by DOM position.
 
 ## Adding a New Setting
 1. Add default to `state.settings` in `core/state.js`
@@ -662,8 +663,9 @@ blank working page, the worked-answers copy (Pro), and the optional formula shee
 
 ## Deployment
 GitHub Actions (`.github/workflows/deploy.yml`) auto-deploys on every push to `main`:
-1. lint + `node --test` + CSS check, and the contrast check (both also run on
-   every PR) → `bash build.sh` (writes `dist/`) → verify `dist/` → deploy it to GitHub Pages
+1. lint + `node --test` + CSS check + `npm run check:regression` (the PDF/preview sweep, about
+   a minute), and the contrast check (both also run on every PR) → `bash build.sh` (writes
+   `dist/`) → verify `dist/` → deploy it to GitHub Pages
 2. **Only runtime files are published** (`dist/`: stamped `puzzle-suite.html`,
    `index.html`, `puzzle-suite.css`, `bundle.js`, `.nojekyll`). Internal docs, source
    modules, tests, and `stripe-worker/` are deliberately NOT deployed — when adding a

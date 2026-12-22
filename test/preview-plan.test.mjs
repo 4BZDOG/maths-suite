@@ -72,7 +72,7 @@ test('a band moved to the top numbers from 1 in the PDF, and the preview shows t
     assert.deepEqual(previewFindings(copy1, r.planned), []);
 });
 
-test('an answer key placed before its questions lists the questions that print, and prints after them', () => {
+test('an answer key placed first prints first, and lists the questions that print', () => {
     const opts = { easy: true, medium: true, hard: true, key: true };
     const r = runExport({ ...SCENARIOS['core 2 pages per band'], opts, pageOrder: ['key', 'hard', 'medium', 'easy'] });
     const isKey = p => p.text.some(t => /ANSWER KEY/.test(t));
@@ -81,8 +81,20 @@ test('an answer key placed before its questions lists the questions that print, 
         .map(t => t.trim()).filter(t => /^\d+\.$/.test(t)).map(t => parseInt(t, 10)));
     for (let n = 1; n <= printed.length; n++) assert.ok(keyNums.has(n), `the key lists question ${n}`);
     assert.ok(Math.max(...keyNums) <= printed.length, 'the key lists no question that does not print');
-    const lastBand = Math.max(...r.pages.map((p, i) => (pageRole(p) === 'band' ? i : -1)));
-    assert.ok(r.pages.findIndex(isKey) > lastBand, 'the key prints after the question pages it reads');
+    assert.ok(isKey(r.pages[0]), 'the key is the first page');
+    assert.deepEqual(r.pages.slice(1).filter(p => pageRole(p) === 'band').flatMap(p => p.labels)[0], 1,
+        'the question pages follow, numbered from the first band printed');
+});
+
+test('a worked copy placed first prints first, with the questions that follow it', () => {
+    const opts = { easy: true, medium: true, hard: true, key: true, worked: true };
+    const r = runExport({ ...SCENARIOS['core 2 pages per band'], opts, pageOrder: ['worked', 'hard', 'medium', 'easy', 'key'] });
+    const isWorked = p => p.text.some(t => /WORKED ANSWERS/.test(t));
+    const bandPages = r.pages.filter(p => pageRole(p) === 'band');
+    const workedCount = bandPages.filter(isWorked).length;
+    assert.ok(workedCount > 0 && isWorked(r.pages[0]), 'the worked copy is the first page');
+    assert.deepEqual(bandPages.slice(0, workedCount).flatMap(p => p.labels),
+        bandPages.slice(workedCount).flatMap(p => p.labels), 'the worked copy repeats the questions that follow');
 });
 
 test('a worked copy placed before its questions repeats them in print order, with the same numbers', () => {

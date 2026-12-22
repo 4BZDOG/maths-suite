@@ -83,6 +83,15 @@ export function runExport(sc = {}) {
         const n = doc.internal.getCurrentPageInfo().pageNumber;
         return (pageInfo[n] ||= { q: 0, last: 0, labels: [], text: [], boxes: [], lines: [] });
     };
+    // movePage (a key or worked copy put into Page Order after drawing) moves the records with the pages.
+    const origMovePage = doc.movePage.bind(doc);
+    doc.movePage = (target, before) => {
+        const order = Array.from({ length: doc.getNumberOfPages() }, (_, i) => pageInfo[i + 1]);
+        const [moved] = order.splice(target - 1, 1);
+        order.splice(before - 1, 0, moved);
+        order.forEach((r, i) => { if (r) pageInfo[i + 1] = r; else delete pageInfo[i + 1]; });
+        return origMovePage(target, before);
+    };
 
     // Draw state, so each line can be tagged with the dash and colour it was drawn with.
     let dash = [], rgb = [0, 0, 0], ink = [0, 0, 0];

@@ -52,6 +52,11 @@ jobs:
       - name: CSS syntax check
         run: npm run check:css
 
+      # The PDF and preview sweep: about a minute. It fails when the preview and the PDF differ
+      # on any of its random exports (question counts, order and numbers), and on any PDF defect.
+      - name: Regression sweep
+        run: npm run check:regression
+
   # ── 1b. Contrast ────────────────────────────────────────────────────────────
   # Loads the built app in Chromium, light and dark, and fails on chrome text
   # below WCAG AA or a field edge / switch track below 3:1. Shared with

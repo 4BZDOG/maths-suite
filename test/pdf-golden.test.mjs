@@ -41,9 +41,9 @@ const GOLDEN = {
     "core small font 0.8": { total: 7, q: [11, 11, 10, 10, 8, 8, 0] },
     "core no key": { total: 3, q: [9, 8, 8] },
     "core easy+key only": { total: 2, q: [9, 0] },
-    // The key sits before the question pages in Page Order, but it lists their answers, so it prints
-    // after them (drawExportSet): before, it was drawn first and listed questions that never printed.
-    "core key first order": { total: 4, q: [6, 8, 9, 0] },
+    // The key is first in Page Order, so it prints first: drawn after the question pages (it lists
+    // their answers) and then moved to the front (_orderSetPages). The question pages follow it.
+    "core key first order": { total: 4, q: [0, 6, 8, 9] },
     "core formula sheet": { total: 5, q: [0, 9, 8, 6, 0] },
     "core topic pills + chips": { total: 4, q: [7, 7, 6, 0] },
     "core outcomes header": { total: 7, q: [5, 8, 6, 6, 6, 6, 0] },

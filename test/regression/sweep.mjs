@@ -92,17 +92,21 @@ export function planFor(modeName, seed) {
 }
 
 /**
- * Page Order for a plan: the default (Easy, Medium, Hard, then the key) or the three bands in a
- * shuffled order, the key last. The numbering and the key follow the printed order.
+ * Page Order for a plan: half the time the default (Easy, Medium, Hard), otherwise the bands in a
+ * shuffled order. The key is last half the time, otherwise at a random place among the four.
+ * The numbering, the key and the page tabs all follow the printed order.
  */
 function pageOrderFor(rng) {
     const bands = ['easy', 'medium', 'hard'];
-    if (rng() < 0.5) return [...bands, 'key'];
-    for (let i = bands.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [bands[i], bands[j]] = [bands[j], bands[i]];
+    if (rng() >= 0.5) {
+        for (let i = bands.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [bands[i], bands[j]] = [bands[j], bands[i]];
+        }
     }
-    return [...bands, 'key'];
+    if (rng() < 0.5) return [...bands, 'key'];
+    const at = Math.floor(rng() * (bands.length + 1));
+    return [...bands.slice(0, at), 'key', ...bands.slice(at)];
 }
 
 /** One review topic on its own, ten copies: the repeat guard running out of questions. */
@@ -148,16 +152,17 @@ export function runPlan(plan) {
     const findings = [];
     const add = (f, at) => findings.push({ check: f.check, where: at, detail: f.detail });
 
-    // Each page's copy and difficulty: the pill names the band, and the key ends a copy.
-    let copy = 0, band = null;
+    // Each page's copy and difficulty: the pill names the band. A copy starts where its sets do
+    // (r.copyPages); the key can come first in a copy, so the key does not mark the end of one.
+    let band = null;
     r.pages.forEach((page, i) => {
+        const copy = r.copyPages.slice(1).filter(p => p <= i).length;
         const role = pageRole(page);
         const pill = pillBand(page);
         if (role === 'band' && pill) band = pill;
         const at = `${where} copy ${copy + 1} p${i + 1} ${role === 'key' ? 'key' : band}`;
         for (const f of pageFindings(page, { role, band })) add(f, at);
         for (const f of geometryFindings(page, { W, H, M: MARGIN, band: role === 'key' ? null : band })) add(f, at);
-        if (role === 'key') copy++;
     });
 
     // What the sweep looked at, so a silent pipeline cannot pass as clean.

@@ -31,6 +31,7 @@ import { setupSidebarResize, toggleSidebar, switchTab, setupTablistKeys, closeSi
 import { toggleDarkMode } from './ui/darkMode.js';
 import { adjustZoom, resetZoom, setupZoomAutoFit, applyZoom } from './ui/zoom.js';
 import { setupSortableList } from './ui/pageOrder.js';
+import { pageTabOrder } from './core/pageTabs.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
@@ -287,7 +288,18 @@ function updateStatus() {
 // the enabled pages) carries the hero head — title, subtitle, Name/Class/Date;
 // every other page shows a one-line running head so questions get the room.
 const _PAGE_IDS = { easy: 'page1', medium: 'page2', hard: 'page3', key: 'page4', blank: 'page6' };
+/** The preview's page tabs follow Page Order, as the PDF's pages do (core/pageTabs.js). */
+function _applyPageTabOrder(s) {
+    const strip = document.querySelector('.page-tabs');
+    if (!strip) return;
+    for (const tab of pageTabOrder(s.pageOrder || ['easy', 'medium', 'hard', 'key'])) {
+        const btn = strip.querySelector(`.page-btn[data-page="${tab}"]`);
+        if (btn) strip.appendChild(btn);   // moving each tab to the end, in order, sorts the strip
+    }
+}
+
 function _applyPageHeads(s) {
+    _applyPageTabOrder(s);
     const order = s.pageOrder || ['easy', 'medium', 'hard', 'key'];
     const lead = order.find(p => p !== 'key' && p !== 'worked' && s.opts?.[p] !== false);
     Object.entries(_PAGE_IDS).forEach(([key, id]) => {
@@ -392,18 +404,18 @@ function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
 }
 
 function _updatePageButtonLabels(nEasy, nMedium, nHard) {
-    const btns = [...document.querySelectorAll('.page-btn')].slice(0, 4);   // Blank-sheet tab keeps its own label
-    if (btns.length < 4) return;
-    const ICONS  = ['fa-seedling', 'fa-bolt', 'fa-fire', 'fa-key'];
-    const labels = [
-        nEasy   > 0 ? `Easy (${nEasy})`     : 'Easy',
-        nMedium > 0 ? `Medium (${nMedium})` : 'Medium',
-        nHard   > 0 ? `Hard (${nHard})`     : 'Hard',
-        'Key',
-    ];
-    btns.forEach((btn, i) => {
-        btn.innerHTML = `<i class="fas ${ICONS[i]}"></i> ${labels[i]}`;
-    });
+    // The tabs are found by their data-page number: their order follows Page Order (_applyPageTabOrder).
+    // The Blank-sheet tab (data-page 5) keeps its own label.
+    const labels = {
+        1: ['fa-seedling', nEasy   > 0 ? `Easy (${nEasy})`     : 'Easy'],
+        2: ['fa-bolt',     nMedium > 0 ? `Medium (${nMedium})` : 'Medium'],
+        3: ['fa-fire',     nHard   > 0 ? `Hard (${nHard})`     : 'Hard'],
+        4: ['fa-key',      'Key'],
+    };
+    for (const [page, [icon, text]] of Object.entries(labels)) {
+        const btn = document.querySelector(`.page-tabs .page-btn[data-page="${page}"]`);
+        if (btn) btn.innerHTML = `<i class="fas ${icon}"></i> ${text}`;
+    }
 }
 
 function renderTierUI() {
