@@ -134,7 +134,8 @@ maths-suite/
 ├── stripe-worker/             # Cloudflare Worker — server-side Stripe proxy (deployed via wrangler)
 │   ├── index.js               # Routes: /api/checkout, /api/verify, /api/me, /api/portal, /api/webhooks
 │   ├── wrangler.toml          # Worker name, APP_URL var, KV namespace bindings
-│   ├── README.md              # Worker setup (KV, secrets, webhook registration)
+│   ├── SETUP.md               # Click-by-click setup: Cloudflare, Stripe, sign-in providers, Resend
+│   ├── README.md              # Worker reference (endpoints, KV, webhooks, sign-in)
 │   └── package.json
 │
 ├── test/                      # node --test correctness harness (200+ tests; incl. history-core, stripe-worker, answer-recompute)
@@ -593,7 +594,7 @@ Key client functions in `payments/stripe.js`:
 
 Worker handlers are unit-tested (mocked KV, stubbed `fetch`) in `test/stripe-worker.test.mjs`; the worker exports `signJwt`/`verifyJwt`/`verifyWebhookSignature` for that purpose.
 
-To deploy the worker: `cd stripe-worker && npm install && wrangler deploy`, then set secrets via `wrangler secret put STRIPE_SECRET_KEY` etc.
+To deploy the worker, use the Deployment section below (CI). A manual deploy is `cd stripe-worker && npm install && wrangler deploy`, with secrets set by `wrangler secret put`.
 
 ### AI Question Generation — PLANNED (not yet implemented)
 The legacy BYOK module from the vocabulary-puzzle product has been removed. AI
@@ -649,7 +650,7 @@ GitHub Actions (`.github/workflows/deploy.yml`) auto-deploys on every push to `m
    deployable files" list in `deploy.yml`.
 3. `index.html` redirects `/` → `puzzle-suite.html` for a clean entry URL
 
-The Cloudflare Worker (`stripe-worker/`) is **not** deployed by GitHub Actions — deploy it manually with `wrangler`. See `stripe-worker/README.md` for the full setup (KV namespace, secrets, webhook registration).
+The Cloudflare Worker (`stripe-worker/`) is deployed by its own workflow, `.github/workflows/deploy-worker.yml` (which runs `stripe-worker/deploy-ci.sh`), when the worker or `payments/config.js` changes on `main`, and by hand from the Actions tab. It does nothing until the Cloudflare secrets exist. The one-time setup, including sign-in, is `stripe-worker/SETUP.md`; the reference is `stripe-worker/README.md`.
 
 ## Roadmap / Known Tech Debt
 Recommended follow-ups from the 2026-06 technical audit, not yet done:

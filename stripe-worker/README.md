@@ -5,9 +5,12 @@ front-end (e.g. GitHub Pages) and Stripe. It issues short-lived JWTs after
 a verified Stripe Checkout, validates webhook signatures, and stores
 subscription state in a single KV namespace.
 
+**Setting this up?** Follow [SETUP.md](SETUP.md), the click-by-click guide.
+This file is the reference.
+
 This worker is intentionally portable. Drop the directory into another
-project, change the names in `wrangler.toml`, and the same five endpoints
-will work unchanged.
+project, change the names in `wrangler.toml`, and the endpoints work
+unchanged.
 
 ---
 
@@ -54,8 +57,9 @@ redirects. The server is the only thing that holds Stripe secrets.
 - `customer.subscription.deleted` — downgrade to free
 - `invoice.payment_succeeded` — re-sync after renewal
 
-Register the endpoint with API version `2025-04-30.basil` (the same as
-`STRIPE_API_VERSION`), so event payloads have the shapes the worker reads.
+Register the endpoint as a **Snapshot** event destination (not Thin), with API
+version `2025-04-30.basil` (the same as `STRIPE_API_VERSION`). The worker reads
+the full event object, so event payloads need the snapshot shape.
 
 Other events return 200 (Stripe convention) and are ignored.
 
@@ -118,19 +122,21 @@ prices. If one plan comes to cover both apps, widen that check.
 2. **Configure the Customer Portal** — Stripe Dashboard → Settings → Billing
    → Customer portal. Enable "Cancel subscriptions" and "Switch plans" for
    the products you just created.
-3. **Register the webhook endpoint** — *after* the worker is deployed (see
-   below), create a webhook in Stripe Dashboard → Developers → Webhooks
-   pointing to `https://<your-worker>.workers.dev/api/webhooks`. Subscribe
-   to:
+3. **Register the webhook endpoint** — *after* the worker is deployed. In the
+   Stripe Dashboard open **Workbench → Webhooks** and choose **Create an event
+   destination**: scope **Your account**, payload **Snapshot**, API version
+   `2025-04-30.basil`, and the endpoint destination
+   `https://<your-worker>.workers.dev/api/webhooks`. Subscribe to these five
+   events, and no others:
    - `checkout.session.completed`
    - `customer.subscription.created`
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
    - `invoice.payment_succeeded`
-   - `invoice.payment_failed` (received but currently a no-op; subscribe so
-     Stripe stops complaining)
 
-   Copy the signing secret (`whsec_…`).
+   The worker ignores `invoice.payment_failed`, so it is not needed. Open the
+   endpoint and reveal the signing secret (`whsec_…`). [SETUP.md](SETUP.md)
+   walks through this with the same steps.
 
 ---
 
@@ -142,21 +148,29 @@ passes (and does nothing) until the Cloudflare secrets exist.
 `deploy-ci.sh` creates the KV namespace and `JWT_SECRET` itself, and passes
 `APP_URL` and the Pro price ids (from `payments/config.js`) as vars.
 
+[SETUP.md](SETUP.md) has the full click-by-click version, including the sign-in
+providers. In short:
+
 1. Create a free Cloudflare account and open **Workers & Pages** once, so the
    account gets its `workers.dev` address.
 2. Cloudflare → My Profile → API Tokens → Create Token → template
    **Edit Cloudflare Workers**. Copy the token.
-3. GitHub → this repo → Settings → Secrets and variables → Actions → New
-   repository secret, for each of:
+3. GitHub → this repo → Settings → Secrets and variables → Actions. Add these
+   repository secrets:
    - `CLOUDFLARE_API_TOKEN` — the token from step 2
    - `CLOUDFLARE_ACCOUNT_ID` — Workers & Pages → Account ID
    - `STRIPE_SECRET_KEY` — Stripe → Developers → API keys → Secret key
    - `STRIPE_WEBHOOK_SECRET` — later, once the webhook endpoint exists
-   Optional variable `APP_URL` if the app isn't at
+   - `RESEND_API_KEY`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_SECRET` —
+     sign-in, optional
+   Add these repository variables: `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`,
+   `AUTH_FROM_EMAIL` (sign-in, optional), and `APP_URL` if the app isn't at
    `https://<owner>.github.io/<repo>`.
 4. Actions → **Deploy payment server** → Run workflow. The run's summary shows
    the worker address; put it in `payments/config.js → STRIPE_CONFIG.workerUrl`
-   and register the webhook (below) at `<worker address>/api/webhooks`.
+   and register the webhook (above) at `<worker address>/api/webhooks`. After you
+   change any variable or secret, run the workflow again: it does not run by
+   itself for those changes.
 
 The manual steps below do the same from a terminal.
 
@@ -185,12 +199,16 @@ The manual steps below do the same from a terminal.
 3. **Set the secrets** (one command per secret):
 
    ```sh
-   wrangler secret put STRIPE_SECRET_KEY      # sk_test_... or sk_live_...
-   wrangler secret put STRIPE_WEBHOOK_SECRET  # whsec_... (from step 3 above; can set after first deploy)
-   wrangler secret put JWT_SECRET             # 32+ random chars; openssl rand -hex 32
-   wrangler secret put PRICE_PRO_MONTHLY      # price_1ABC...
-   wrangler secret put PRICE_PRO_YEARLY       # price_1XYZ... (or empty)
+   wrangler secret put STRIPE_SECRET_KEY       # sk_test_... or sk_live_...
+   wrangler secret put STRIPE_WEBHOOK_SECRET   # whsec_... (from One-time Stripe setup, step 3)
+   wrangler secret put JWT_SECRET              # 32+ random chars; openssl rand -hex 32
+   wrangler secret put RESEND_API_KEY          # sign-in email, optional
+   wrangler secret put GOOGLE_CLIENT_SECRET    # sign-in, optional
+   wrangler secret put MICROSOFT_CLIENT_SECRET # sign-in, optional
    ```
+
+   Put the Pro price IDs in `[vars]` as `PRICE_PRO_MONTHLY` and
+   `PRICE_PRO_YEARLY`. The CI deploy passes them from `payments/config.js`.
 
 4. **Deploy**
 
@@ -201,6 +219,30 @@ The manual steps below do the same from a terminal.
    Wrangler prints the public URL. Register that URL with Stripe (step 3 of
    "One-time Stripe setup") and put it into the front-end at
    `payments/config.js → STRIPE_CONFIG.workerUrl`.
+
+---
+
+## Sign-in
+
+Three ways to sign in, all through this worker. Setup is in [SETUP.md](SETUP.md).
+
+- **Email link** (`/api/auth/email/start`, then `/api/auth/complete`). It sends a
+  one-time link through Resend (`RESEND_API_KEY`, sender `AUTH_FROM_EMAIL`). The
+  link works once and expires after 15 minutes. The reply is the same for any
+  address, and requests are limited per address and per IP.
+- **Google and Microsoft** (`/api/auth/oauth/start`, then the provider, then
+  `/api/auth/oauth/callback/<provider>`). The flow uses PKCE, and its state and
+  nonce are single-use. The callback redirects to the app with `?signin=`, or
+  with `?signin_error=` if it fails.
+- The redirect URI registered with each provider must be exactly
+  `<worker>/api/auth/oauth/callback/google` (or `/microsoft`). The worker builds
+  that URI from the address it is called at, so a changed address means the
+  registrations change too.
+
+Google joins an existing account with the same verified email. Microsoft does
+not. A Microsoft sign-in keeps its own account, found by its identity on later
+sign-ins. Signing in moves an anonymous browser's Pro and copy counts to the
+account (see `claimAnonymous` in `index.js`).
 
 ---
 
@@ -239,10 +281,10 @@ Run the worker locally and forward Stripe webhooks to it with the Stripe CLI:
 wrangler dev
 
 # Terminal 2
-stripe listen --forward-to http://127.0.0.1:8787/api/webhooks
+stripe listen --all-snapshot --forward-to http://127.0.0.1:8787/api/webhooks
 ```
 
-The CLI prints a `whsec_…` for the listener — set that as
+`--all-snapshot` needs Stripe CLI 1.51 or later. The CLI prints a `whsec_…` for the listener — set that as
 `STRIPE_WEBHOOK_SECRET` for the local run only (`wrangler secret put` in dev,
 or use `.dev.vars`).
 
@@ -258,10 +300,11 @@ or use `.dev.vars`).
   changed since the token was issued. Have the front-end re-run the verify
   flow or sign out.
 - **Checkout creates session but tier never updates** — Stripe webhook isn't
-  reaching the worker. Check Stripe Dashboard → Webhooks → recent deliveries
-  for 4xx/5xx responses.
+  reaching the worker. Check Workbench → Webhooks → the endpoint's event
+  deliveries for 4xx/5xx responses.
 - **CORS error from the browser** — `APP_URL` doesn't match the page
-  origin. Update `wrangler.toml` and redeploy.
+  origin. Set the `APP_URL` repository variable to the app's address (no
+  trailing slash) and run the deploy workflow again.
 
 ---
 
