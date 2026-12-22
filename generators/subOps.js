@@ -290,7 +290,7 @@ export const SUB_OPS = {
         { key: 'surface-area-path', label: 'Surface area: pyramids, cones & spheres', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ARE-P-01', pathTags: ['Stn', 'Adv'] },
     ],
     'Volume': [
-        { key: 'prism',    label: 'Prisms', outcome: 'MA5-VOL-C-01' },
+        { key: 'prism',    label: 'Prisms', outcome: 'MA4-VOL-C-01', outcomeByStage: { 'Stage 5': 'MA5-VOL-C-01' } },
         { key: 'capacity', label: 'Volume / Capacity', outcome: 'MA4-VOL-C-01', outcomeByStage: { 'Stage 5': 'MA5-VOL-C-01' } },
         { key: 'cylinder', label: 'Cylinders', outcome: 'MA4-VOL-C-01', outcomeByStage: { 'Stage 5': 'MA5-VOL-C-01' } },
         { key: 'composite-removed', label: 'Composite solids (part removed)', stages: ['Stage 5'], outcome: 'MA5-VOL-C-01' },
