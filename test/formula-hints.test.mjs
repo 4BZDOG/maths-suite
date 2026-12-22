@@ -56,7 +56,7 @@ test('withFormulaHint puts the hint before multiple-choice options', () => {
 const CASES = [
     ['Volume', 'prism', 'Stage 4', 'volume'],
     ['Volume', 'cone', 'Stage 5', 'volume', true],   // a Path op: needs the Path switch
-    ['Geometry', 'surface-area', 'Stage 4', 'surface-area'],
+    ['Geometry', 'surface-area', 'Stage 5', 'surface-area'],
     ['Trigonometry', 'find-side', 'Stage 5', 'trigonometry'],
     ['Probability', 'complementary', 'Stage 4', 'probability'],
     ['Statistics', 'iqr', 'Stage 5', 'iqr'],

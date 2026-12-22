@@ -122,9 +122,9 @@ for (const difficulty of ['Easy', 'Medium']) {
         assertSomeClue(clues, /compound|interest/i, `Financial Maths compound-interest ${difficulty}`);
     });
 
-    test(`B: Geometry surface-area at ${difficulty} (Stage 4) includes a cylinder question`, () => {
+    test(`B: Geometry surface-area at ${difficulty} (Stage 5) includes a cylinder question`, () => {
         const clues = cluesFor({
-            topic: 'Geometry', keys: ['surface-area'], difficulty, stage: 'Stage 4',
+            topic: 'Geometry', keys: ['surface-area'], difficulty, stage: 'Stage 5',
         });
         assertSomeClue(clues, /cylinder/i, `Geometry surface-area ${difficulty}`);
     });

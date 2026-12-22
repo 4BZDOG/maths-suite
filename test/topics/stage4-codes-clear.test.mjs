@@ -37,9 +37,6 @@ const PENDING = [
     ['Equations', 'substitution'],
     ['Equations', 'word-problems'],
     ['Volume', 'prism'],
-    // Surface area of prisms is Stage 5 content, but the tests generate it at Stage 4 and Geometry is
-    // not a Stage 4 topic, so it is hidden from Stage 4 sheets. Left for David with the rest.
-    ['Geometry', 'surface-area'],
 ];
 
 const opOf = (topic, key) => SUB_OPS[topic].find((o) => o.key === key);
@@ -52,6 +49,13 @@ for (const [topic, key, s4, s5] of CLEAR) {
         assert.equal(subOpCodeIn(o, 'Stage 5'), s5, 'Stage 5 code');
     });
 }
+
+test('Geometry surface area is Stage 5 content (surface area of prisms), so it is not in the Stage 4 pool', () => {
+    const o = opOf('Geometry', 'surface-area');
+    assert.deepEqual(o.stages, ['Stage 5']);
+    assert.equal(subOpCodeIn(o, 'Stage 5'), 'MA5-ARE-C-01');
+    assert.ok(!isSubOpActive(o, 'Stage 4', false), 'not offered on Stage 4');
+});
 
 test('Stage 4 pool: the only ops still carrying a Stage 5 code are the pending ones', () => {
     const found = [];
