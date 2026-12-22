@@ -119,6 +119,9 @@ export default {
             if (pathname === '/api/portal' && request.method === 'POST') {
                 return handlePortal(request, env);
             }
+            if (pathname === '/api/account/delete' && request.method === 'POST') {
+                return handleAccountDelete(request, env);
+            }
             if (pathname === '/api/webhooks' && request.method === 'POST') {
                 return handleWebhook(request, env);
             }
@@ -335,6 +338,9 @@ async function handleMe(request, env) {
 
     const payload = await verifyJwt(token, env.JWT_SECRET);
     if (!payload) return json({ error: 'Invalid or expired token' }, 401, env, request);
+    if (await _isDeleted(env, await canonicalUserId(env, payload.userId))) {
+        return json({ error: 'Invalid or expired token' }, 401, env, request);
+    }
 
     // KV is the source of truth for current subscription status (updated by webhooks).
     // If KV has no record, trust the JWT rather than punishing the user for KV absence.
@@ -659,7 +665,9 @@ async function authenticate(request, env) {
     try {
         const payload = await verifyJwt(token, env.JWT_SECRET);
         if (!payload?.userId) return null;
-        return { ...payload, userId: await canonicalUserId(env, payload.userId) };
+        const userId = await canonicalUserId(env, payload.userId);
+        if (await _isDeleted(env, userId)) return null;
+        return { ...payload, userId };
     } catch {
         return null;   // malformed token
     }
@@ -696,17 +704,22 @@ function normaliseEmail(value) {
 async function findOrCreateAccount(env, { email = null, provider = null, subject = null, linkByEmail = true }) {
     if (provider && subject) {
         const hit = await kvGet(env.SUBSCRIPTIONS, `ident:${provider}:${subject}`);
-        if (hit?.userId) return hit.userId;
+        if (hit?.userId && !(await _isDeleted(env, hit.userId))) return hit.userId;
     }
+    // An address that still points at a deleted account starts a new one.
     const byEmail = email && linkByEmail ? await kvGet(env.SUBSCRIPTIONS, `email:${email}`) : null;
-    const userId  = byEmail?.userId ?? `acct:${crypto.randomUUID()}`;
+    const reuse   = byEmail?.userId && !(await _isDeleted(env, byEmail.userId)) ? byEmail.userId : null;
+    const userId  = reuse ?? `acct:${crypto.randomUUID()}`;
     const account = (await kvGet(env.SUBSCRIPTIONS, `account:${userId}`))
         ?? { email: null, providers: [], createdAt: Date.now() };
     if (email && !account.email) account.email = email;
     if (provider && !account.providers.includes(provider)) account.providers.push(provider);
     await kvPut(env.SUBSCRIPTIONS, `account:${userId}`, account);
     if (email && linkByEmail) await kvPut(env.SUBSCRIPTIONS, `email:${email}`, { userId });
-    if (provider && subject) await kvPut(env.SUBSCRIPTIONS, `ident:${provider}:${subject}`, { userId });
+    if (provider && subject) {
+        await kvPut(env.SUBSCRIPTIONS, `ident:${provider}:${subject}`, { userId });
+        await _addLink(env, userId, 'idents', `${provider}:${subject}`);
+    }
     return userId;
 }
 
@@ -737,6 +750,7 @@ async function claimAnonymous(env, anonId, userId) {
         if (a > b) await kvPut(env.SUBSCRIPTIONS, to[w], { count: a }, { expirationTtl: COPY_COUNTER_TTL_S });
     }
     await kvPut(env.SUBSCRIPTIONS, `alias:${anonId}`, { to: userId });
+    await _addLink(env, userId, 'aliases', anonId);
     return 'claimed';
 }
 
@@ -1096,6 +1110,7 @@ async function handlePortal(request, env) {
 
     const userId     = await canonicalUserId(env, payload.userId);
     const record     = await kvGet(env.SUBSCRIPTIONS, `user:${userId}`);
+    if (await _isDeleted(env, userId)) return json({ error: 'Invalid or expired token' }, 401, env, request);
     const customerId = record?.customerId ?? payload.customerId;
     if (!customerId) {
         return json({ error: 'No billing account linked to this session' }, 400, env, request);
@@ -1115,6 +1130,123 @@ async function handlePortal(request, env) {
 
     const portalSession = await stripePost(env, '/v1/billing_portal/sessions', params);
     return json({ url: portalSession.url }, 200, env, request);
+}
+
+// ---- POST /api/account/delete -------------------------------
+// Deletes the signed-in account and the data the worker keeps for it. Body:
+// { "confirm": "DELETE" }. The order is deliberate:
+//   1. Stripe: cancel this app's subscriptions. If that fails, nothing has
+//      changed, so the user can try again.
+//   2. Mark the account deleted, so its tokens and late webhooks stop working.
+//   3. Remove its KV records. Repeating the request finishes a deletion that
+//      stopped half way, because the marker is only a marker.
+// Stripe keeps the customer and invoice records (tax and accounting), and the
+// response says so. Other apps' subscriptions on the same Stripe account are not
+// touched. Setups saved in the browser are not on the server, so they are not removed.
+const CANCELLABLE_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'incomplete']);
+
+async function handleAccountDelete(request, env) {
+    const token   = _extractBearer(request);
+    const payload = token ? await verifyJwt(token, env.JWT_SECRET).catch(() => null) : null;
+    if (!payload?.userId) return json({ error: 'Sign in to delete your account' }, 401, env, request);
+
+    const userId = await canonicalUserId(env, payload.userId);
+    if (!userId.startsWith('acct:')) {
+        return json({ error: 'There is no account on this browser to delete' }, 400, env, request);
+    }
+    const body = await _readJson(request);
+    if (body?.confirm !== 'DELETE') {
+        return json({ error: 'Type DELETE to confirm' }, 400, env, request);
+    }
+
+    // A retry after a half-finished deletion finds the marker. Stripe was already
+    // cancelled then, so the retry does not call it again.
+    const tomb       = await kvGet(env.SUBSCRIPTIONS, `deleted:${userId}`);
+    const record     = await kvGet(env.SUBSCRIPTIONS, `user:${userId}`);
+    const customerId = record?.customerId ?? tomb?.customerId ?? null;
+    let cancelled = 0;
+    if (!tomb) {
+        try {
+            cancelled = await _cancelOwnSubscriptions(env, customerId);
+        } catch (e) {
+            console.error('[worker] account delete: Stripe', e);
+            return json({ error: 'Could not cancel the subscription with Stripe. Nothing was deleted. Try again.' },
+                502, env, request);
+        }
+        await kvPut(env.SUBSCRIPTIONS, `deleted:${userId}`, { at: Date.now(), customerId });
+    }
+    try {
+        await _removeAccountData(env, userId, customerId);
+    } catch (e) {
+        // The subscription is cancelled and the account is closed, so say so. Repeating
+        // the request, with the same token, removes what is left.
+        console.error('[worker] account delete: KV', e);
+        return json({ error: 'Your subscription is cancelled and the account is closed, but some stored data could not be removed. Try again to finish.' },
+            500, env, request);
+    }
+    return json({
+        deleted: true,
+        cancelledSubscriptions: cancelled,
+        stripeRecordsKept: !!customerId,
+    }, 200, env, request);
+}
+
+// Cancels this app's live subscriptions on the customer. Lists them all first, so
+// a customer with more than one page is refused before anything is cancelled.
+async function _cancelOwnSubscriptions(env, customerId) {
+    if (!customerId) return 0;
+    const list = await stripeGet(env,
+        `/v1/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=100`);
+    if (list.has_more) throw new Error('More subscriptions than one page; cancelling none');
+    let cancelled = 0;
+    for (const sub of list.data ?? []) {
+        if (!CANCELLABLE_STATUSES.has(sub.status) || !isOwnSubscription(env, sub)) continue;
+        await stripeDelete(env, `/v1/subscriptions/${encodeURIComponent(sub.id)}`);
+        cancelled++;
+    }
+    return cancelled;
+}
+
+// Removes every KV record that belongs to the account, its sign-in identities,
+// and the anonymous browser ids that signed in to it (their counts and tier moved
+// to the account). Copy counts from earlier weeks and months expire on their own
+// (COPY_COUNTER_TTL_S).
+// The index records (links, the account, the user record) go last, so a run that
+// stops part way can be repeated: a retry still finds every record it needs.
+async function _removeAccountData(env, userId, customerId) {
+    const kv      = env.SUBSCRIPTIONS;
+    const account = await kvGet(kv, `account:${userId}`);
+    const links   = (await kvGet(kv, `links:${userId}`)) ?? { idents: [], aliases: [] };
+    const now     = new Date();
+    const wk      = weekKey(now);
+    const mo      = sydneyMonthKey(now);
+    const keys = [
+        ...links.idents.map(i => `ident:${i}`),
+        ...links.aliases.flatMap(a => [`alias:${a}`, `user:${a}`]),
+        ...[userId, ...links.aliases].flatMap(id =>
+            [...Object.values(_copyKeys(id, wk, mo)), ...Object.values(_workedKeys(id, wk, mo))]),
+    ];
+    if (customerId) keys.push(`customer:${customerId}`);
+    if (account?.email && (await kvGet(kv, `email:${account.email}`))?.userId === userId) {
+        keys.push(`email:${account.email}`);
+    }
+    keys.push(`user:${userId}`, `account:${userId}`, `links:${userId}`);
+    for (const key of keys) await kvDelete(kv, key);
+}
+
+// A deleted account keeps a marker, so its tokens, sign-ins and late webhooks do nothing.
+async function _isDeleted(env, userId) {
+    return !!(await kvGet(env.SUBSCRIPTIONS, `deleted:${userId}`));
+}
+
+// Remembers which sign-in identities and anonymous browser ids belong to an
+// account, so deleting the account can remove them.
+//   links:{accountId} → { idents: ['google:<sub>', …], aliases: ['anon:<id>', …] }
+async function _addLink(env, userId, kind, value) {
+    const links = (await kvGet(env.SUBSCRIPTIONS, `links:${userId}`)) ?? { idents: [], aliases: [] };
+    if (links[kind].includes(value)) return;
+    links[kind].push(value);
+    await kvPut(env.SUBSCRIPTIONS, `links:${userId}`, links);
 }
 
 // ---- POST /api/webhooks -------------------------------------
@@ -1218,6 +1350,13 @@ async function stripeGet(env, path) {
     const resp = await fetch(`${STRIPE_API}${path}`, {
         headers: _stripeHeaders(env),
     });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(`Stripe ${resp.status}: ${data.error?.message ?? path}`);
+    return data;
+}
+
+async function stripeDelete(env, path) {
+    const resp = await fetch(`${STRIPE_API}${path}`, { method: 'DELETE', headers: _stripeHeaders(env) });
     const data = await resp.json();
     if (!resp.ok) throw new Error(`Stripe ${resp.status}: ${data.error?.message ?? path}`);
     return data;
@@ -1357,6 +1496,10 @@ async function kvPut(kv, key, value, options = {}) {
     await kv.put(key, JSON.stringify(value), options);
 }
 
+async function kvDelete(kv, key) {
+    if (kv) await kv.delete(key);
+}
+
 // ---- Misc helpers -------------------------------------------
 
 function json(data, status = 200, env, request) {
@@ -1436,6 +1579,8 @@ async function _upsertSubscription(env, sub, fallbackUserId = null) {
     const record     = (await kvGet(env.SUBSCRIPTIONS, `customer:${customerId}`)) ?? {};
     const linkedId   = record.userId || sub.metadata?.userId || fallbackUserId || null;
     const owner      = linkedId ? await canonicalUserId(env, linkedId) : null;
+    // A late webhook for a deleted account must not bring its records back.
+    if (owner && await _isDeleted(env, owner)) return;
     const updated    = { ...record, tier, subscriptionId: sub.id, status: sub.status, customerId,
                          ...(owner ? { userId: owner } : {}) };
     await Promise.all([

@@ -5348,6 +5348,14 @@ input[type="radio"] {
 }
 .pd-account .account-label + .account-row { margin-top: 0; }
 .pd-account .account-row .btn-sec { margin-top: 0; }
+.pd-account .account-delete { margin-top: 14px; }
+.pd-account .account-delete > summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--danger-text);
+}
+.pd-account .account-delete-btn { color: var(--danger-text); }
 .pd-account .account-input {
     flex: 1 1 200px;
     min-width: 0;

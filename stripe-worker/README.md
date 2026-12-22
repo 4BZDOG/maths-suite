@@ -40,6 +40,7 @@ redirects. The server is the only thing that holds Stripe secrets.
 | POST   | `/api/verify`    | Validate finished Checkout, issue JWT            | None (sessionId)        |
 | GET    | `/api/me`        | Validate Bearer JWT, return current tier         | Bearer token            |
 | POST   | `/api/portal`    | Create a Stripe Customer Portal session          | Bearer token            |
+| POST   | `/api/account/delete` | Delete the signed-in account: cancel its Pro subscription in Stripe, then remove its records here. Body `{"confirm":"DELETE"}`. Stripe keeps the customer and invoices. | Bearer token |
 | POST   | `/api/copies/reserve` | Reserve copies against this week's and month's allowance; returns a receipt; 429 over it | Bearer token |
 | POST   | `/api/copies/release` | Refund the unused copies of a receipt (once)  | Bearer token           |
 | GET    | `/api/copies`    | This week's and month's usage and remaining (no reserve) | Bearer token   |
@@ -78,6 +79,8 @@ prices. If one plan comes to cover both apps, widen that check.
 | `verified:{sessionId}`    | `1` (idempotency guard)            | 24 hours |
 | `exports:{userId}:{YYYY-MM}` | `{ count }` (free-tier exports) | ~40 days |
 | `idrl:{sha256(ip)}:{YYYY-MM-DD}` | `{ count }` (identity rate limit) | 2 days |
+| `links:{acct}`            | `{ idents, aliases }` (what deleting the account removes) | none |
+| `deleted:{acct}`          | `{ at, customerId }` (account closed; its tokens and late webhooks are refused) | none |
 
 ### Identity and export limits
 
@@ -243,6 +246,27 @@ Google joins an existing account with the same verified email. Microsoft does
 not. A Microsoft sign-in keeps its own account, found by its identity on later
 sign-ins. Signing in moves an anonymous browser's Pro and copy counts to the
 account (see `claimAnonymous` in `index.js`).
+
+## Deleting an account
+
+`POST /api/account/delete` with `{"confirm":"DELETE"}` and the account's token.
+The order is deliberate, so nobody keeps being billed and a failure leaves nothing
+half-deleted:
+
+1. Cancel this app's live subscriptions in Stripe. A failure stops here, and
+   nothing is changed. Subscriptions for other apps on the same Stripe account
+   are left alone.
+2. Mark the account closed (`deleted:{acct}`). Its tokens stop working, and a
+   late Stripe webhook cannot bring its records back.
+3. Remove its KV records: the account, its sign-in identities, the anonymous
+   browsers that signed in to it, and this week's and month's copy counts.
+   Earlier counts expire on their own.
+
+If step 3 fails, the account is closed and the answer says so. Repeating the
+request with the same token finishes the job and does not call Stripe again.
+
+Stripe keeps the customer and invoice records for tax and accounting. Setups
+saved in the browser are not on the server, so they are not removed.
 
 ---
 

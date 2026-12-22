@@ -37,7 +37,7 @@ import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, 
 import { copyLimitMessage } from './payments/copies.js';
 import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from './payments/usage.js';
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
-import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, signedInEmail, signInAvailable } from './payments/signin.js';
+import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, deleteAccount, signedInEmail, signInAvailable } from './payments/signin.js';
 import { isPlanConfigured } from './payments/plans.js';
 import { applyEntitlements, bindLockedClicks, setLockedHandler } from './ui/entitlementsUI.js';
 import { pruneExpiredSession } from './payments/session.js';
@@ -588,6 +588,33 @@ async function handleSignOut() {
     await signOut();
     renderTierUI();
     showToast('Signed out. This browser is now on the free plan.', 'success');
+}
+
+/**
+ * Deletes the signed-in account once the person has typed DELETE. The worker cancels
+ * any Pro subscription first. If that fails, nothing is deleted and this browser
+ * stays signed in, so the person can try again.
+ */
+async function handleDeleteAccount() {
+    const input = document.getElementById('delete-confirm');
+    const btn   = document.getElementById('delete-account-btn');
+    if ((input?.value ?? '').trim() !== 'DELETE') {
+        setSigninStatus('Type DELETE in capitals to confirm. Nothing has been deleted.', false);
+        input?.focus();
+        return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+        const r = await deleteAccount();
+        setSigninStatus(r.message, r.ok);
+        if (r.ok) {
+            if (input) input.value = '';
+            renderTierUI();
+            showToast('Your account is deleted. This browser is now on the free plan.', 'success');
+        }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 /**
@@ -2259,6 +2286,7 @@ window._puzzleApp = {
     handleSignInEmail,
     handleProviderSignIn,
     handleSignOut,
+    handleDeleteAccount,
     setAllFormulaHints,
     applyFormulaPreset,
     toggleFormulaHintColumn,
