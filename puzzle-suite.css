@@ -5442,3 +5442,27 @@ input[type="radio"] {
 .pd-plan-table tr.is-asked > * { background: var(--primary-light); }
 .pd-plan-table tr.is-asked th { box-shadow: inset 3px 0 0 var(--primary); }
 } /* end @layer components (plan and usage) */
+
+/* Generate with AI (ui/aiDialog.js). The entry is a button in the sidebar's ghost-row style;
+   [hidden] must win over the row's display, so it is spelled out. */
+@layer components {
+.ai-ghost-card { width: 100%; font: inherit; text-align: left; cursor: pointer; background: none; }
+.ai-ghost-card[hidden] { display: none; }
+.ai-dialog .pd-body { display: grid; gap: 16px; }
+.ai-ask-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.ai-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; }
+.ai-legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ai-levels label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-main); }
+.ai-count-label { display: inline-flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-muted); }
+.ai-draft-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.ai-draft-row .ai-status { margin: 0; padding: 0; border: 0; background: none; font-size: 13px; color: var(--text-muted); }
+.ai-level-title { margin: 14px 0 6px; font-size: 14px; font-weight: 700; color: var(--text-main); }
+.ai-draft-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ai-draft { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; background: var(--bg-panel); }
+.ai-keep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); }
+.ai-draft-clue { margin: 6px 0; font-size: 15px; color: var(--text-main); }
+.ai-draft-answer, .ai-draft-working { margin: 4px 0; font-size: 14px; color: var(--text-main); }
+.ai-draft-label { margin-right: 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.ai-draft-skill { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+.ai-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border); }
+} /* end @layer components (generate with AI) */

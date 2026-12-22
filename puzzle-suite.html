@@ -219,11 +219,11 @@
                     <span id="topic-count" class="topic-count-label"></span>
                 </div>
 
-                <!-- Generate with AI: a distinct Pro card, placed with the topics it draws on -->
-                <div class="ghost-pro-row ai-ghost-card" id="ghost-ai-generate" data-feature="ai_generation" data-teaser style="display:none;"
-                    title="AI question generation requires a Pro subscription.">
-                    <i class="fas fa-wand-magic-sparkles"></i><span>Generate with AI</span><span class="pro-badge">PRO</span>
-                </div>
+                <!-- Generate with AI (Pro): hidden until AI_CONFIG.enabled; a locked press opens Plan and usage -->
+                <button type="button" class="ghost-pro-row ai-ghost-card" id="btn-ai-generate" data-feature="ai_generation" hidden
+                    title="Draft questions with AI for the skills ticked here. Pro.">
+                    <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>Generate with AI</span><span class="pro-badge" data-pro-badge>PRO</span>
+                </button>
 
                 <!-- NESA Outcomes injected dynamically into topic accordions via JS -->
 
@@ -845,6 +845,46 @@
     <!-- Plan and usage: copies used this month and week, the plans, upgrade or billing,
          and the account. Filled by ui/planDashboard.js; opened from the plan pill and
          the usage meter. -->
+    <!-- Generate with AI: the draft dialog (ui/aiDialog.js). Drafts are added only when the teacher presses the button. -->
+    <dialog id="ai-dialog" class="plan-dialog ai-dialog" aria-labelledby="ai-title">
+        <header class="pd-head">
+            <div>
+                <h2 id="ai-title" class="pd-title">Generate with AI</h2>
+                <p class="pd-lead" id="ai-lead"></p>
+                <p class="pd-notice" id="ai-notice" role="status" hidden></p>
+            </div>
+            <button type="button" class="pd-close" id="ai-close" aria-label="Close Generate with AI"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <div class="pd-body">
+            <section class="pd-section" aria-labelledby="ai-ask-title">
+                <h3 class="section-label" id="ai-ask-title">Ask for</h3>
+                <div class="ai-ask-row">
+                    <fieldset class="ai-levels" id="ai-levels">
+                        <legend class="ai-legend">Levels</legend>
+                        <label><input type="checkbox" id="ai-level-easy" checked> Easy</label>
+                        <label><input type="checkbox" id="ai-level-medium" checked> Medium</label>
+                        <label><input type="checkbox" id="ai-level-hard" checked> Hard</label>
+                    </fieldset>
+                    <label class="ai-count-label">Questions
+                        <select id="ai-count" class="wm-select" aria-label="Questions per level"></select>
+                    </label>
+                </div>
+                <div class="ai-draft-row">
+                    <button type="button" class="btn-main" id="ai-draft-btn">Draft questions</button>
+                    <p class="ai-status" id="ai-status" role="status"></p>
+                </div>
+            </section>
+            <section class="pd-section" id="ai-results-section" aria-labelledby="ai-results-title" hidden>
+                <h3 class="section-label" id="ai-results-title">Drafts</h3>
+                <div id="ai-results"></div>
+            </section>
+        </div>
+        <footer class="ai-foot">
+            <button type="button" class="btn-sec" id="ai-cancel">Close</button>
+            <button type="button" class="btn-main" id="ai-apply" disabled>Add kept drafts to the worksheet</button>
+        </footer>
+    </dialog>
+
     <dialog id="plan-dialog" class="plan-dialog" aria-labelledby="pd-title">
         <header class="pd-head">
             <div>

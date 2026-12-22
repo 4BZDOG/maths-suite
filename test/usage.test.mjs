@@ -120,7 +120,7 @@ test('plan table labels are in sentence case', async () => {
 test('the Free offer names what Pro adds, from the config', async () => {
     const { proOfferText, proFeatures } = await import('../ui/planDashboard.js');
     const keys = proFeatures().map(f => f.key);
-    assert.ok(!keys.includes('ai_generation'), 'AI generation is not built yet');
+    assert.ok(!keys.includes('ai_generation'), 'AI generation is listed only once AI_CONFIG.enabled is on');
     assert.ok(!keys.includes('bulk_export'), 'bulk export is free while testing, so it is not a Pro extra');
     assert.equal(proOfferText(),
         `Pro gives you ${COPY_ALLOWANCE[TIER.PRO].month} copies a month, no watermark, ready-made curriculum presets, your choice of font and two pages per difficulty.`);

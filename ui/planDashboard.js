@@ -14,7 +14,7 @@
 // starts a checkout itself and payments/stripe.js stays the one place that does.
 // All text is set with textContent; nothing here comes from the network as HTML.
 // =============================================================
-import { TIER, COPY_ALLOWANCE, PRICING } from '../payments/config.js';
+import { TIER, COPY_ALLOWANCE, PRICING, AI_CONFIG } from '../payments/config.js';
 import { proPlanOptions } from '../payments/plans.js';
 import { featureComparison } from '../payments/access.js';
 import { formatResetDate } from '../payments/copies.js';
@@ -60,10 +60,10 @@ const FEATURE_PHRASE = {
     curriculum_presets: 'ready-made curriculum presets',
     bulk_export:      'many copies in one export',
 };
-// Paid features left out of the plan table and the offer: AI generation is not
-// built yet. Every other feature follows FEATURE_MIN_TIER: one on Free is not listed
+// Paid features left out of the plan table and the offer: AI generation while it is
+// switched off (AI_CONFIG.enabled in payments/config.js). Every other feature follows FEATURE_MIN_TIER: one on Free is not listed
 // as a Pro extra, and moving it to Pro lists it here and in the offer.
-const NOT_LISTED = new Set(['ai_generation']);
+const NOT_LISTED = AI_CONFIG.enabled ? new Set() : new Set(['ai_generation']);
 
 /** The paid features worth naming to a Free user, in config order. */
 export function proFeatures() {
