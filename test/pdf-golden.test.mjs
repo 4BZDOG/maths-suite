@@ -14,6 +14,10 @@
 // too tall for the room left on a page let the next shorter question move up
 // (_pullFittingQuestion): the same page totals, with gaps filled.
 //
+// The harness prints each sheet with its settings' title and subtitle, as exportPDF does. The
+// subtitle takes height on the first page: "core outcomes header" fits 5 questions there, not 7
+// (it had been recorded with an empty subtitle, which the app never prints).
+//
 // If you change layout on purpose: run `node --test test/pdf-golden.test.mjs`,
 // inspect the diff, and update GOLDEN below. If you change the fixture, rerun
 // `node tools/make-pdf-fixtures.mjs` first.
@@ -37,10 +41,12 @@ const GOLDEN = {
     "core small font 0.8": { total: 7, q: [11, 11, 10, 10, 8, 8, 0] },
     "core no key": { total: 3, q: [9, 8, 8] },
     "core easy+key only": { total: 2, q: [9, 0] },
-    "core key first order": { total: 4, q: [0, 6, 8, 9] },
+    // The key sits before the question pages in Page Order, but it lists their answers, so it prints
+    // after them (drawExportSet): before, it was drawn first and listed questions that never printed.
+    "core key first order": { total: 4, q: [6, 8, 9, 0] },
     "core formula sheet": { total: 5, q: [0, 9, 8, 6, 0] },
     "core topic pills + chips": { total: 4, q: [7, 7, 6, 0] },
-    "core outcomes header": { total: 7, q: [7, 8, 6, 6, 6, 6, 0] },
+    "core outcomes header": { total: 7, q: [5, 8, 6, 6, 6, 6, 0] },
     "geom diagrams 2col": { total: 4, q: [6, 5, 5, 0] },
     "geom diagrams 1col": { total: 4, q: [4, 3, 2, 0] },
     "geom diagrams hidden": { total: 4, q: [9, 8, 6, 0] },

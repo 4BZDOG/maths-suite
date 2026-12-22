@@ -5,10 +5,8 @@ import { getQuestionOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '..
 import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
-import { maxPerPage } from '../core/density.js';
 import { setCuesShown } from '../core/semanticMarkup.js';
 import { workedSegments, workedRowsForLines, workedAnswerText } from '../core/worked.js';
-import { placementOrder } from './questionLayout.js';
 
 const TOPIC_COLOURS = {
     'Number': '#3b82f6', 'Algebra': '#8b5cf6', 'Geometry': '#10b981',
@@ -19,10 +17,12 @@ const TOPIC_COLOURS = {
     'Ratios & Rates': '#0ea5e9',
 };
 
-// `startNum` is the question number to assign to the first question in this
-// set, so numbering runs continuously across difficulties (Easy 1..n,
-// Medium n+1.., Hard ..). Defaults to 1 for standalone use.
-export function renderProblemSet(container, questions, settings, difficultyLabel, startNum = 1, _settled = false) {
+// `questions` are the questions this band shows, in order: the caller has already
+// decided how many fit each page (planPreviewPages, the export's own layout), so
+// nothing is hidden here. `startNum` is the number of the first one; numbering
+// runs continuously across difficulties (Easy 1..n, Medium n+1.., Hard ..).
+// Defaults to 1 for standalone use.
+export function renderProblemSet(container, questions, settings, difficultyLabel, startNum = 1) {
     if (!container) return;
     setCuesShown(settings.showCues !== false);
 
@@ -32,7 +32,6 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     // every system off there is nothing to show, so the chips and header are skipped.
     const showOutcomeChips   = !!settings.psShowOutcomeChips && anyCodeVisible(settings, 'worksheet');
     const showOutcomesHeader = !!settings.psShowOutcomesHeader && anyCodeVisible(settings, 'worksheet');
-    const capPages           = settings.psCapPages || 0;
     const showDiagrams       = settings.showDiagrams !== false;   // default true
     const stage              = settings.stage || DEFAULT_STAGE;
     const activeTopics       = settings.activeTopics || [];
@@ -155,26 +154,6 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     container.innerHTML = html;
     renderKaTeX(container);
 
-    // Cap-to-N-pages: hide items that overflow the specific page container amount
-    if (capPages > 0) {
-        // A question too tall for the room left is passed over for a shorter one behind it,
-        // as the PDF does. The questions are then drawn again in that order, so the numbers
-        // and the answer key follow them.
-        const paperMm = settings.paperSize === 'letter' ? 279.4 : 297;
-        const fit = _capToPages(container, questions.length, capPages, { reorder: !_settled, paperMm });
-        if (fit.order) {
-            const placed = fit.order.map(i => questions[i]);
-            placed.forEach((item, k) => { questions[k] = item; });
-            return renderProblemSet(container, questions, settings, difficultyLabel, startNum, true);
-        }
-        let visibleCount = fit.shown;
-        // Standard density: no more than the per-page maximum on each page.
-        const limit = maxPerPage(settings.questionDensity) * capPages;
-        if (limit > 0 && visibleCount > limit) visibleCount = _hideBeyond(container, limit);
-        const scoreSep = container.querySelector('.problem-score-sep');
-        if (scoreSep) scoreSep.innerHTML = `/ <strong>${visibleCount}</strong>`;
-        return visibleCount;
-    }
     return questions.length;
 }
 
@@ -206,121 +185,3 @@ function _workedLinesHtml(item, lines) {
     return `<span class="problem-working-closed" style="--worked-lines:${lines};--worked-rows:${rows.length}">${rows
         .map(r => `<span class="problem-working-line problem-working-line--closed">${ink(r)}</span>`).join('')}</span>`;
 }
-
-/**
- * Hide the questions past the first `limit` that are still showing, from the
- * end, so the numbering stays contiguous. Returns how many remain shown.
- */
-function _hideBeyond(container, limit) {
-    let shown = 0;
-    container.querySelectorAll('.problem-item').forEach(item => {
-        if (item.style.display === 'none') return;
-        if (shown < limit) shown++;
-        else item.style.display = 'none';
-    });
-    return shown;
-}
-
-/**
- * After render, measure which grid items overflow the page container and
- * remove them, replacing with an overflow notice.
- */
-function _capToPages(container, total, capPages, { reorder = false, paperMm = 297 } = {}) {
-    const page = container.closest('.page');
-    if (!page) return { order: null, shown: total };
-
-    const wasHidden = !page.classList.contains('visible');
-    const prevStyle = wasHidden ? {
-        display: page.style.display,
-        visibility: page.style.visibility,
-        position: page.style.position,
-        zIndex: page.style.zIndex,
-    } : null;
-
-    // The zoom (ui/zoom.js) scales the page with a CSS transform. getBoundingClientRect()
-    // reports scaled rects while getComputedStyle() reports the unscaled min-height, so
-    // the cut-off line moved with the zoom level: the same seed gave 9 Easy questions at
-    // 100% and 2 at 200%. Measure untransformed. The page also has a transform transition,
-    // so the transition is switched off too: otherwise the rects read mid-animation.
-    const prevTransform = page.style.transform;
-    const prevTransition = page.style.transition;
-    page.style.transition = 'none';
-    page.style.transform = 'none';
-
-    // Temporarily show the page to measure rects accurately if it is hidden
-    if (wasHidden) {
-        page.style.display = 'block';
-        page.style.visibility = 'hidden';
-        page.style.position = 'absolute';
-        page.style.zIndex = '-9999';
-    }
-
-    const pageTop = page.getBoundingClientRect().top;
-    // Use the resolved paper-size min-height, not the rect height: when items
-    // overflow, .page expands and bottom-top would no longer be the paper size,
-    // so nothing would ever be considered "off-page".
-    const cs = getComputedStyle(page);
-    const cssMinH = parseFloat(cs.minHeight);
-    const pageHeight = (cssMinH > 0 && Number.isFinite(cssMinH))
-        ? cssMinH
-        : (page.getBoundingClientRect().bottom - pageTop);
-    // Reserve a little room at the bottom so the score bar stays on the page,
-    // and the difficulty spectrum below the questions keeps its height too.
-    const SCORE_RESERVE = 34;
-    // The PDF's later pages start their body 25 mm down (MARGIN + 15 mm, see drawQuestionPage).
-    const RUNNING_HEAD_MM = 25;
-    const spectrumEl = page.querySelector('.p-spectrum');
-    const spectrumH = spectrumEl ? spectrumEl.getBoundingClientRect().height : 0;
-    const limitBottom = pageTop + (pageHeight * capPages) - SCORE_RESERVE - spectrumH;
-
-    const restore = () => {
-        page.style.transform = prevTransform;
-        page.style.transition = prevTransition;
-        if (wasHidden) {
-            page.style.display = prevStyle.display;
-            page.style.visibility = prevStyle.visibility;
-            page.style.position = prevStyle.position;
-            page.style.zIndex = prevStyle.zIndex;
-        }
-    };
-
-    const grid = container.querySelector('.problem-set-grid');
-    if (!grid) {
-        restore();
-        return { order: null, shown: total };
-    }
-
-    // Fill the columns top-to-bottom (column-major, "newspaper" style) to match
-    // the PDF export. CSS's default `column-fill: balance` would spread the questions
-    // evenly across both columns, so the grid is held to the available height with
-    // `column-fill: auto`: column 1 fills to the page bottom, then column 2.
-    const gridTop = grid.getBoundingClientRect().top;
-    const availH  = Math.max(0, limitBottom - gridTop);
-    grid.style.height     = availH + 'px';
-    grid.style.columnFill = 'auto';
-    grid.style.overflow   = 'hidden';
-    const items = Array.from(grid.querySelectorAll('.problem-item'));
-
-    // Page by page, as the PDF lays a band out: page 1 has room down to the score bar and
-    // spectrum; later pages start below a running head. A question too tall for the room left
-    // moves aside for the first later one that fits (placementOrder, the PDF's rule). The
-    // questions that do not fit are hidden; the placed ones are the first `placed` in order.
-    const cols = Number(grid.dataset.cols) === 2 ? 2 : 1;
-    // The PDF's body ends 26.5 mm above the foot of the sheet: 10 mm margin, 9 mm for the score
-    // line, the 5 mm spectrum and its 2.5 mm gap (pdf/pdfExport.js pageBottom).
-    const bodyBottom = pageTop + pageHeight * (paperMm - 26.5) / paperMm;
-    const laterCapacity = pageHeight - SCORE_RESERVE - spectrumH - RUNNING_HEAD_MM * pageHeight / paperMm;
-    const capacities = Array.from({ length: capPages }, (_, p) => (p === 0 ? bodyBottom - gridTop : laterCapacity));
-    const heights = items.map(item => item.getBoundingClientRect().height + (parseFloat(getComputedStyle(item).marginBottom) || 0));
-    const { order, placed } = placementOrder(heights, { cols, capacities });
-    if (reorder && order.some((idx, p) => idx !== p)) {
-        restore();
-        return { order, shown: placed };
-    }
-    items.forEach((item, i) => { if (i >= placed) item.style.display = 'none'; });
-
-    restore();
-
-    return { order: null, shown: placed };
-}
-

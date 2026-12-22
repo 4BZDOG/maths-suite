@@ -15,7 +15,8 @@
 import { readFileSync } from 'node:fs';
 import { jsPDF } from 'jspdf';
 import { state } from '../core/state.js';
-import { createExportDoc, drawExportSync, createQuestionSets, PDF_MARGIN } from '../pdf/pdfExport.js';
+import { DEFAULT_TITLE } from '../core/autoTitle.js';
+import { createExportDoc, drawExportSync, createQuestionSets, planPreviewPages, PDF_MARGIN } from '../pdf/pdfExport.js';
 
 const FIXTURES = JSON.parse(readFileSync(new URL('./fixtures/pdf-golden-questions.json', import.meta.url), 'utf8'));
 const PRISTINE_SETTINGS = structuredClone(state.settings);
@@ -80,7 +81,7 @@ export function runExport(sc = {}) {
     const pageInfo = {};
     const rec = () => {
         const n = doc.internal.getCurrentPageInfo().pageNumber;
-        return (pageInfo[n] ||= { q: 0, last: 0, text: [], boxes: [], lines: [] });
+        return (pageInfo[n] ||= { q: 0, last: 0, labels: [], text: [], boxes: [], lines: [] });
     };
 
     // Draw state, so each line can be tagged with the dash and colour it was drawn with.
@@ -115,7 +116,7 @@ export function runExport(sc = {}) {
         const r = rec();
         const s = Array.isArray(t) ? t.join(' ') : String(t);
         const m = /^(\d+)\.$/.exec(s);
-        if (m && isLabelX(x)) { r.q++; r.last = Math.max(r.last, +m[1]); }
+        if (m && isLabelX(x)) { r.q++; r.last = Math.max(r.last, +m[1]); r.labels.push(+m[1]); }
         r.text.push(s);
         if (typeof x === 'number' && typeof y === 'number' && !(opts && typeof opts === 'object' && opts.angle)) {
             const size = doc.getFontSize() * PT_MM;
@@ -148,11 +149,16 @@ export function runExport(sc = {}) {
     const groups = fx.groups;
     // The question sets each copy printed, in order (null for a copy with no topics).
     const copies = [];
+    // The question sets copy `seed` is drawn from (the fixture's, or generated for `generate`).
+    const setsFor = (seed, usedKeys) => sc.generate
+        ? createQuestionSets(state.settings, seed, usedKeys)
+        : (sc.sets || groups[Math.round((seed - exportBase) / 1_000_000) % groups.length]);
+    // The first page of each copy: copy k spans the pages from copyPages[k] up to copyPages[k + 1].
+    const copyPages = [];
     const makeSets = (_cfg, seed, usedKeys) => {
-        const sets = sc.generate
-            ? createQuestionSets(state.settings, seed, usedKeys)
-            : (sc.sets || groups[Math.round((seed - exportBase) / 1_000_000) % groups.length]);
+        const sets = setsFor(seed, usedKeys);
         copies.push(sets);
+        copyPages.push(doc.getNumberOfPages());
         return sets;
     };
     // A separate worked-answers PDF: its pages' text and numbered labels.
@@ -178,10 +184,24 @@ export function runExport(sc = {}) {
         r.text.push(Array.isArray(args[0]) ? args[0].join(' ') : String(args[0]));
         return kText(...args);
     };
-    const env = drawExportSync(doc, { count, exportBase, makeSets, workedDoc, keyDoc });
+    // What the preview would show for copy 1: the export's own page fit, run on the same
+    // sets copy 1 is made from (createQuestionSets with no earlier copies), before drawing.
+    let planned = null;
+    if (sc.previewCheck) {
+        // A copy of the sets: the plan reorders what it is given, and copy 1 must start unplanned.
+        state.generatedSets = structuredClone(setsFor(exportBase, new Set())) || state.generatedSets;
+        planned = planPreviewPages(jsPDF, state.settings);
+        state.generatedSets = { easy: [], medium: [], hard: [] };
+    }
+    // The title and subtitle come from the settings, as exportPDF passes them (the subtitle can wrap
+    // and change the page head's height, so the harness must not use drawExportSync's defaults).
+    const env = drawExportSync(doc, {
+        count, exportBase, makeSets, workedDoc, keyDoc,
+        title: state.settings.title || DEFAULT_TITLE, sub: state.settings.sub || '',
+    });
     const total = doc.getNumberOfPages();
     const pages = [];
-    for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, text: [], boxes: [], lines: [] });
+    for (let i = 1; i <= total; i++) pages.push(pageInfo[i] || { q: 0, last: 0, labels: [], text: [], boxes: [], lines: [] });
     let worked = null;
     if (env.workedEnv) {
         const wTotal = workedDoc.getNumberOfPages();
@@ -192,5 +212,5 @@ export function runExport(sc = {}) {
         const kTotal = keyDoc.getNumberOfPages();
         keys = { total: kTotal, pages: Array.from({ length: kTotal }, (_, i) => kInfo[i + 1] || { text: [] }) };
     }
-    return { total, pages, doc, copies, worked, keys };
+    return { total, pages, doc, copies, worked, keys, planned, copyPages };
 }

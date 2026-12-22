@@ -6,7 +6,7 @@ import { showToast } from '../ui/toast.js';
 import { generateSetBands } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys } from '../generators/subOps.js';
 import { repeatKey } from '../generators/repeatKey.js';
-import { loadJSPDF, loadFontForPDF, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
+import { loadJSPDF, loadFontForPDF, registerCachedFontFace, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
@@ -1492,6 +1492,162 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 }
 
 // =============================================================
+// Fonts for the page fit (shared by the export and the preview's planning)
+// =============================================================
+
+/** The jsPDF name of the sheet's chosen face, or null for the standard font. */
+export function exportFontName(cfg) {
+    return FONT_SELECT_MAP[cfg.font || "'Inter', sans-serif"] || null;
+}
+
+/**
+ * Download the chosen face (regular and bold) into the cache and register it with `doc`.
+ * Resolves to the font the sheet is set in: the face, or 'helvetica' when it cannot load.
+ */
+export async function loadExportFont(doc, cfg) {
+    const fontName = exportFontName(cfg);
+    if (!fontName) return 'helvetica';
+    let pdfFont = 'helvetica';
+    try {
+        // One retry each: a single CDN hiccup shouldn't silently downgrade the export.
+        const ok = (await loadFontForPDF(doc, fontName, 400)) || (await loadFontForPDF(doc, fontName, 400));
+        if (ok) {
+            pdfFont = fontName;
+            const okBold = (await loadFontForPDF(doc, fontName, 700)) || (await loadFontForPDF(doc, fontName, 700));
+            // No bold face? Alias the regular face as bold. Without this jsPDF falls
+            // back to a serif font for every bold run (title, verbs, headings).
+            if (!okBold) aliasBoldToRegular(doc, fontName);
+        }
+    } catch (e) { console.warn('Unexpected font load error:', e); }
+    return pdfFont;
+}
+
+/**
+ * The same registration as loadExportFont, from the faces already in the cache. Synchronous,
+ * so the preview can plan its pages without waiting on the network.
+ */
+export function registerCachedExportFont(doc, cfg) {
+    const fontName = exportFontName(cfg);
+    if (!fontName || !registerCachedFontFace(doc, fontName, 400)) return 'helvetica';
+    if (!registerCachedFontFace(doc, fontName, 700)) aliasBoldToRegular(doc, fontName);
+    return fontName;
+}
+
+/**
+ * Map maths symbols the PDF font can't draw to readable ASCII. With the standard (helvetica)
+ * font, e.g. when the font CDN is blocked, that is every non-WinAnsi symbol; an embedded
+ * "latin" subset font still lacks π, θ, ≈, ∠, □, arrows and more, which would otherwise print as gaps.
+ */
+export function applyGlyphFallback(doc, pdfFont) {
+    setLatexAsciiFallback(pdfFont === 'helvetica' ? true : (fontGlyphTest(doc, pdfFont) || true));
+}
+
+// =============================================================
+// Page fit for the preview
+// =============================================================
+
+const BAND_KEYS = ['easy', 'medium', 'hard'];
+
+/**
+ * The first question number of each band. The sheet numbers its questions as they print: the
+ * printed bands count on from one another in print order (Easy 1.. then Medium n+1.. under the
+ * default order, so a band moved to the top starts at 1). `printOrder` lists the printed bands in
+ * that order and `countOf(band)` gives how many of a band's questions print. A band that does not
+ * print starts after the printed ones. The preview and the PDF both number from this one function.
+ */
+export function bandStartNumbers(printOrder, countOf) {
+    const start = {};
+    let next = 1;
+    for (const b of printOrder) {
+        start[b] = next;
+        next += countOf(b);
+    }
+    for (const b of BAND_KEYS) if (!(b in start)) start[b] = next;
+    return start;
+}
+
+/** The first question number of each band on a sheet, from the questions it has drawn so far. */
+function sheetStartNumbers(selectedPages, sets, visibleCounts) {
+    return bandStartNumbers(
+        (selectedPages || []).filter(p => BAND_KEYS.includes(p)),
+        b => visibleCounts[b] ?? (sets[b] || []).length,
+    );
+}
+
+/** The pages that print, in page order: the ticked ones from Print Options. */
+export function printedPagesOf(cfg = state.settings) {
+    const pageOrder = cfg.pageOrder || ['easy', 'medium', 'hard', 'key'];
+    return pageOrder.filter(p => cfg.opts?.[p]);
+}
+
+/**
+ * One export layout pass over `sets`, as copy 1 of an export: a scratch document (nothing is
+ * saved), the same fonts, page size and page list. Returns the visible count of each band.
+ * `sets` is reordered in place, as the export reorders it.
+ */
+function _planRun(jsPDF, cfg, selectedPages, sets) {
+    const doc = createExportDoc(jsPDF, cfg);
+    const pdfFont = registerCachedExportFont(doc, cfg);
+    applyGlyphFallback(doc, pdfFont);
+    const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
+    const env = createExportEnv(doc, { cfg, pdfFont, wmImg: null, activeTopics, selectedPages });
+    return drawExportSet(env, 0, 1, cfg.previewSeed ?? 0, {
+        title: cfg.title || DEFAULT_TITLE, sub: cfg.sub || '', previewSets: sets,
+    });
+}
+
+/**
+ * Plans the preview's question pages with the export's own layout, so the preview shows the
+ * questions the PDF prints, in the same order and with the same numbers.
+ *
+ * The preview has no layout of its own: each pass draws the sheet's pages into a scratch document
+ * through drawExportSet, the code the export runs. The questions are reordered in
+ * state.generatedSets as the export reorders them, so rerolls, locks, the answer key and the export
+ * all work on the order that is shown.
+ *
+ * Returns { visible, startNum, printed } or null when there are no questions:
+ *  - visible: how many questions of each band show;
+ *  - startNum: the number of each band's first question (printed bands count on from one another);
+ *  - printed: the bands that print.
+ * A band that is not ticked for printing is planned as if it were, so the preview can still show it.
+ */
+export function planPreviewPages(jsPDF, cfg = state.settings) {
+    const sets = state.generatedSets;
+    if (!sets || !BAND_KEYS.some(b => (sets[b] || []).length)) return null;
+    const printed = printedPagesOf(cfg);
+    const visible = { easy: 0, medium: 0, hard: 0 };
+
+    const drawn = _planRun(jsPDF, cfg, printed, sets);
+    if (!drawn) return null;
+    for (const b of BAND_KEYS) if (printed.includes(b)) visible[b] = drawn[b];
+
+    for (const b of BAND_KEYS) {
+        if (printed.includes(b)) continue;
+        // A copy of the arrays, so the printed bands keep the order they were just planned in.
+        const copy = { ...sets, easy: [...(sets.easy || [])], medium: [...(sets.medium || [])], hard: [...(sets.hard || [])] };
+        const as = (cfg.pageOrder || ['easy', 'medium', 'hard', 'key']).filter(p => printed.includes(p) || p === b);
+        const alone = _planRun(jsPDF, cfg, as, copy);
+        if (!alone) continue;
+        visible[b] = alone[b];
+        state.generatedSets[b] = copy[b];
+    }
+
+    const order = printed.filter(b => BAND_KEYS.includes(b));
+    const startNum = bandStartNumbers(order, b => visible[b]);
+    return { visible, startNum, order, printed: new Set(order) };
+}
+
+/**
+ * Load what the page fit needs: the PDF engine, and the chosen faces into the font cache.
+ * Resolves to { jsPDF, font } (font is the cfg.font value the faces were loaded for).
+ */
+export async function preparePlanningEngine(cfg = state.settings) {
+    const { jsPDF } = await loadJSPDF();
+    await loadExportFont(createExportDoc(jsPDF, cfg), cfg);
+    return { jsPDF, font: cfg.font || "'Inter', sans-serif" };
+}
+
+// =============================================================
 // DOM-free export core
 //
 // Everything below touches only a jsPDF document, `state` and the generators,
@@ -1552,13 +1708,12 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
  * Draw one export copy (set number i of count) into env.doc: the optional
  * formula sheet, each selected page in order, and any duplex padding page.
  */
-export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE, sub = '', makeSets = createQuestionSets } = {}) {
+export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE, sub = '', makeSets = createQuestionSets, previewSets = state.generatedSets } = {}) {
     const { doc, cfg, dims, getPScale, selectedPages, ctx } = env;
     const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
-    const pv = state.generatedSets;
+    const pv = previewSets;
     const havePreview = pv && (pv.easy?.length || pv.medium?.length || pv.hard?.length);
 
-    cfg.exportCount = (cfg.exportCount || 0) + 1;
     // Set #1 reuses the on-screen preview questions exactly (incl. rerolls
     // and locked slots); alternates are reproducible offsets of its seed.
     let sets, seed;
@@ -1570,7 +1725,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         sets = makeSets(cfg, seed, env.usedKeys);
     }
     const exportId = makeExportId(seed);
-    if (!sets) return;
+    if (!sets) return null;
 
     const setIndicator = count > 1 ? `SET ${i + 1}` : '';
     const pagesBeforeSet = env.isFirstPage ? 0 : doc.getNumberOfPages();
@@ -1602,17 +1757,10 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         hard:   selectedPages.includes('hard')   ? null : 0,
     };
 
-    // Continuous numbering across difficulties (Easy 1.., Medium n+1..,
-    // Hard ..). Computed canonically (easy→medium→hard) from visible
-    // counts; falls back to full length for a difficulty not yet drawn
-    // (only matters under a non-default page order). The answer key
-    // uses the same helper so its numbers match the worksheet.
-    const startNumFor = (diff) => {
-        const cnt = (k) => visibleCounts[k] ?? (sets[k] || []).length;
-        if (diff === 'easy')   return 1;
-        if (diff === 'medium') return 1 + cnt('easy');
-        return 1 + cnt('easy') + cnt('medium');   // hard
-    };
+    // Continuous numbering across the printed bands, in print order (Easy 1.., Medium n+1..,
+    // Hard ..). A band is drawn after every band before it, so their visible counts are known.
+    // The answer key and the worked copy use the same numbering.
+    const startNumFor = (diff) => sheetStartNumbers(selectedPages, sets, visibleCounts)[diff];
 
     // The first band page of the set carries the hero head (title + Name /
     // Class / Date); every other page a one-line running head.
@@ -1630,7 +1778,12 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont, worked: true });
     };
 
-    for (const pType of selectedPages) {
+    // A worked copy or the answer key placed before the question pages it repeats cannot yet know
+    // how many of their questions print, so it is drawn after them, still inside this set.
+    const lastBandAt = selectedPages.reduce((at, p, k) => (BAND_KEYS.includes(p) ? k : at), -1);
+    const afterBands = [];
+
+    for (const [at, pType] of selectedPages.entries()) {
         if (pType === 'blank') {
             addPage();
             const ps = getPScale('blank');          // no per-band scale: the global font scale only
@@ -1651,15 +1804,29 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         } else if (pType === 'worked') {
             // After all the sets or in a separate PDF: drawn later from this set's record.
             if (env.workedDeferred) continue;
+            if (at < lastBandAt) { afterBands.push(pType); continue; }
             _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
 
         } else if (pType === 'key') {
             // In its own PDF: drawn after the sets from this set's record (prepareKeyDeferral).
             if (env.keysDeferred) continue;
+            if (at < lastBandAt) { afterBands.push(pType); continue; }
             addPage();
             const ps = getPScale('key');
             const sy = head('key', ps);
-            drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts));
+            drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts, selectedPages));
+        }
+    }
+
+    // The worked copy or key that came before its question pages, now that their counts are known.
+    for (const pType of afterBands) {
+        if (pType === 'key') {
+            addPage();
+            const ps = getPScale('key');
+            const sy = head('key', ps);
+            drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts, selectedPages));
+        } else {
+            _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
         }
     }
 
@@ -1709,6 +1876,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             }
         }
     }
+    return visibleCounts;
 }
 
 /**
@@ -1764,7 +1932,8 @@ function _workedBandScale(ctx, m0, questions, startY, ps) {
 
 function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage }) {
     const { getPScale, selectedPages, ctx } = env;
-    const studentBands = ['easy', 'medium', 'hard'].filter(b => selectedPages.includes(b));
+    // The copy repeats the student pages in their print order.
+    const studentBands = selectedPages.filter(b => BAND_KEYS.includes(b));
     const solo = studentBands.length === 0;
     const bands = solo ? ['easy', 'medium', 'hard'] : studentBands;
     const wPresent = solo ? bands.filter(k => (sets[k] || []).length > 0) : presentBands;
@@ -1795,10 +1964,10 @@ function keySetsOf(sets, visibleCounts) {
     };
 }
 
-/** The first number of each band, continuing the sheet's numbering (Easy 1.., Medium n+1.., Hard ..). */
-function keyStartNumsOf(sets, visibleCounts) {
-    const cnt = (k) => visibleCounts[k] ?? (sets[k] || []).length;
-    return { Easy: 1, Medium: 1 + cnt('easy'), Hard: 1 + cnt('easy') + cnt('medium') };
+/** The first number of each band, as the sheet numbers it (see sheetStartNumbers). */
+function keyStartNumsOf(sets, visibleCounts, selectedPages) {
+    const at = sheetStartNumbers(selectedPages, sets, visibleCounts);
+    return { Easy: at.easy, Medium: at.medium, Hard: at.hard };
 }
 
 /**
@@ -1841,7 +2010,7 @@ export function drawKeySet(env, rec, i, count, { title = DEFAULT_TITLE, sub = ''
     const ps = env.getPScale('key');
     const setIndicator = [count > 1 ? `SET ${i + 1}` : '', `ID ${exportId}`].filter(Boolean).join(' · ');
     const sy = drawPageHead(ctx, { title, sub, band: 'key', hero: false, setIndicator, pScale: ps });
-    drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts));
+    drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts, env.selectedPages));
     const end = doc.getNumberOfPages();
     for (let p = pagesBefore + 1; !env.isFirstPage && p <= end; p++) {
         doc.setPage(p);
@@ -1891,12 +2060,7 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
         heroDone = true;
         return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont, worked: true });
     };
-    const startNumFor = (diff) => {
-        const cnt = (k) => visibleCounts[k] ?? (sets[k] || []).length;
-        if (diff === 'easy')   return 1;
-        if (diff === 'medium') return 1 + cnt('easy');
-        return 1 + cnt('easy') + cnt('medium');
-    };
+    const startNumFor = (diff) => sheetStartNumbers(env.selectedPages, sets, visibleCounts)[diff];
     _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
 
     const end = doc.getNumberOfPages();
@@ -1929,7 +2093,10 @@ export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT
     const plan = workedPlan(env.cfg, env.selectedPages);
     prepareWorkedDeferral(env, plan);
     prepareKeyDeferral(env, keyPlan(env.cfg, env.selectedPages));
-    for (let i = 0; i < count; i++) drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
+    for (let i = 0; i < count; i++) {
+        env.cfg.exportCount = (env.cfg.exportCount || 0) + 1;
+        drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
+    }
     if (plan.end) env.workedQueue.forEach((rec, k) => drawWorkedSet(env, rec, k, count, { title, sub }));
     if (plan.file && workedDoc) {
         const wenv = createExportEnv(workedDoc, { pdfFont, selectedPages: env.selectedPages });
@@ -2035,32 +2202,16 @@ export async function exportPDF() {
         prepareWorkedDeferral(env, wPlan);
         prepareKeyDeferral(env, keyPlan(cfg, selectedPages));
 
-        const fontSelectVal = cfg.font || "'Inter', sans-serif";
-        const fontName = FONT_SELECT_MAP[fontSelectVal];
+        const fontName = exportFontName(cfg);
         if (fontName) {
             if (T) T.innerText = 'Loading fonts...';
-            try {
-                // One retry each: a single CDN hiccup shouldn't silently downgrade the export.
-                const ok = (await loadFontForPDF(doc, fontName, 400)) || (await loadFontForPDF(doc, fontName, 400));
-                if (ok) {
-                    pdfFont = fontName;
-                    const okBold = (await loadFontForPDF(doc, fontName, 700)) || (await loadFontForPDF(doc, fontName, 700));
-                    // No bold face? Alias the regular face as bold. Without this jsPDF falls
-                    // back to a serif font for every bold run (title, verbs, headings).
-                    if (!okBold) aliasBoldToRegular(doc, fontName);
-                }
-            } catch (e) { console.warn('Unexpected font load error:', e); }
+            pdfFont = await loadExportFont(doc, cfg);
             if (pdfFont === 'helvetica') {
                 showToast(`Couldn't load the "${fontName}" font — exporting with the standard PDF font instead.`, 'warning');
             }
         }
         env.setFont(pdfFont);
-
-        // Map maths symbols the PDF font can't draw to readable ASCII. With the
-        // standard (helvetica) font, e.g. when the font CDN is blocked, that is
-        // every non-WinAnsi symbol; an embedded "latin" subset font still lacks
-        // π, θ, ≈, ∠, □, arrows and more, which would otherwise print as gaps.
-        setLatexAsciiFallback(pdfFont === 'helvetica' ? true : (fontGlyphTest(doc, pdfFont) || true));
+        applyGlyphFallback(doc, pdfFont);
 
         // Capture the base seed once so all alternate sets are consistent
         // offsets of it, even if the loop yields to the event loop between iterations.
@@ -2070,6 +2221,7 @@ export async function exportPDF() {
             if (T) T.innerText = `Generating Set ${i + 1}/${count}`;
             if (B) B.style.width = Math.round((i / count) * 100) + '%';
             await new Promise(r => setTimeout(r, 10));
+            cfg.exportCount = (cfg.exportCount || 0) + 1;
             drawExportSet(env, i, count, exportBase, { title, sub });
         }
 

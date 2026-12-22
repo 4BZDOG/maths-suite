@@ -11,6 +11,7 @@ import { renderPresetOptions, renderPresetDetail, renderSetupOptions } from './u
 import { saveState, loadRawState, hardReset } from './core/storage.js';
 
 import { renderProblemSet } from './renderers/problemSet.js';
+import { previewPageFit, ensurePreviewPageFit } from './ui/previewPlan.js';
 import { renderKeys } from './renderers/keys.js';
 import { renderSpectrumHtml } from './renderers/spectrum.js';
 import { CODE_SYSTEMS, CODE_SCOPES, codeVisible, anyCodeVisible, codeChipsFor } from './core/codeSystems.js';
@@ -322,43 +323,36 @@ function renderActivePage() {
     const sets = state.generatedSets;
     const s    = state.settings;
 
-    // Always cap to the selected number of pages (1 or 2)
-    const pages = state.questionsPerSet || 1;
     const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
     // Worked answers view: the preview's toggle (session only).
     const previewWorked = !!state.previewWorked;
-    const sWithTopics = { ...s, activeTopics, stage: state.stage, psCapPages: pages, previewWorked };
+    const sWithTopics = { ...s, activeTopics, stage: state.stage, previewWorked };
 
-    // Continuous numbering across difficulties: Easy starts at 1, Medium
-    // continues from Easy's last visible question, Hard from Medium's. The
-    // offset must use the VISIBLE count (after cap-to-page), which each
-    // renderProblemSet() call returns — so render them in order.
-    // The spectrum is drawn before the cap-to-page measure so its height is
-    // reserved. Its joins follow which bands have questions in this worksheet.
+    // Which questions each band page shows, and their numbers, come from the PDF's own
+    // layout (ui/previewPlan.js), so the preview matches the printed sheet. Until the PDF
+    // engine has loaded the page keeps what it showed; it is re-rendered when it is ready.
+    const fit = previewPageFit(s, () => renderActivePage());
+    if (fit.status === 'loading') return;
+    const { visible, startNum, printed } = fit.layout;
     const presentBands = SPECTRUM_BANDS.filter(k => (sets[k] || []).length > 0);
     _renderSpectrum('p1-spectrum', 'easy',   presentBands);
     _renderSpectrum('p2-spectrum', 'medium', presentBands);
     _renderSpectrum('p3-spectrum', 'hard',   presentBands);
-    const nEasy   = renderProblemSet(document.getElementById('p1-area'), sets.easy,   sWithTopics, 'Easy',   1);
-    const nMedium = renderProblemSet(document.getElementById('p2-area'), sets.medium, sWithTopics, 'Medium', 1 + nEasy);
-    const nHard   = renderProblemSet(document.getElementById('p3-area'), sets.hard,   sWithTopics, 'Hard',   1 + nEasy + nMedium);
+    const nEasy   = renderProblemSet(document.getElementById('p1-area'), (sets.easy   || []).slice(0, visible.easy),   sWithTopics, 'Easy',   startNum.easy);
+    const nMedium = renderProblemSet(document.getElementById('p2-area'), (sets.medium || []).slice(0, visible.medium), sWithTopics, 'Medium', startNum.medium);
+    const nHard   = renderProblemSet(document.getElementById('p3-area'), (sets.hard   || []).slice(0, visible.hard),   sWithTopics, 'Hard',   startNum.hard);
     // A band with no visible question has no spectrum on its page.
     if (!nEasy)   document.getElementById('p1-spectrum').innerHTML = '';
     if (!nMedium) document.getElementById('p2-spectrum').innerHTML = '';
     if (!nHard)   document.getElementById('p3-spectrum').innerHTML = '';
 
-    // Answer key always shows only the questions visible in the preview, and
-    // mirrors the same continuous numbering.
-    const keySets = {
-        easy:   (sets.easy   || []).slice(0, nEasy),
-        medium: (sets.medium || []).slice(0, nMedium),
-        hard:   (sets.hard   || []).slice(0, nHard),
-    };
-    const keyStartNums = { easy: 1, medium: 1 + nEasy, hard: 1 + nEasy + nMedium };
-    renderKeys(document.getElementById('key-container'), keySets, sWithTopics, keyStartNums);
+    // The answer key lists the printed questions only, with the sheet's numbering.
+    const keyPart = (band) => printed.has(band) ? (sets[band] || []).slice(0, visible[band]) : [];
+    const keySets = { easy: keyPart('easy'), medium: keyPart('medium'), hard: keyPart('hard') };
+    renderKeys(document.getElementById('key-container'), keySets, sWithTopics, { ...startNum });
 
     _lastRenderedCounts = { easy: nEasy, medium: nMedium, hard: nHard };
-    _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages);
+    _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, state.questionsPerSet || 1);
     _updatePageButtonLabels(nEasy, nMedium, nHard);
     updateStatus();
     renderExportPreview();
@@ -2397,6 +2391,8 @@ window.addEventListener('load', async () => {
         setLockedHandler(feature => openPlanDialog({ feature }));
         renderTierUI();
 
+        _step('Loading the PDF engine…', 50);
+        await ensurePreviewPageFit(state.settings);   // the preview's page fit is the PDF's layout
         _step('Generating questions…', 65);
         generateAll();
         updatePageScales();
