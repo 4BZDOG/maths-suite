@@ -10,7 +10,9 @@
 // question to another page (or adds/drops a page) fails here.
 //
 // Re-recorded when the page margin went from 15 mm to 10 mm (PDF_MARGIN),
-// which fits extra questions on some pages.
+// which fits extra questions on some pages. Re-recorded again when a question
+// too tall for the room left on a page let the next shorter question move up
+// (_pullFittingQuestion): the same page totals, with gaps filled.
 //
 // If you change layout on purpose: run `node --test test/pdf-golden.test.mjs`,
 // inspect the diff, and update GOLDEN below. If you change the fixture, rerun
@@ -38,16 +40,16 @@ const GOLDEN = {
     "core key first order": { total: 4, q: [0, 6, 8, 9] },
     "core formula sheet": { total: 5, q: [0, 9, 8, 6, 0] },
     "core topic pills + chips": { total: 4, q: [7, 7, 6, 0] },
-    "core outcomes header": { total: 7, q: [6, 8, 6, 6, 6, 6, 0] },
-    "geom diagrams 2col": { total: 4, q: [5, 5, 5, 0] },
-    "geom diagrams 1col": { total: 4, q: [3, 2, 2, 0] },
-    "geom diagrams hidden": { total: 4, q: [8, 8, 6, 0] },
-    "geom 2 pages letter": { total: 7, q: [5, 6, 5, 4, 4, 4, 0] },
+    "core outcomes header": { total: 7, q: [7, 8, 6, 6, 6, 6, 0] },
+    "geom diagrams 2col": { total: 4, q: [6, 5, 5, 0] },
+    "geom diagrams 1col": { total: 4, q: [4, 3, 2, 0] },
+    "geom diagrams hidden": { total: 4, q: [9, 8, 6, 0] },
+    "geom 2 pages letter": { total: 7, q: [6, 6, 5, 4, 5, 4, 0] },
     "geom formula sheet + key": { total: 8, q: [0, 5, 4, 5, 4, 6, 3, 0] },
-    "stats dense 2col": { total: 4, q: [7, 5, 5, 0] },
-    "stats 2 pages 1col": { total: 7, q: [4, 4, 3, 4, 2, 3, 0] },
+    "stats dense 2col": { total: 4, q: [8, 5, 5, 0] },
+    "stats 2 pages 1col": { total: 7, q: [5, 4, 3, 4, 2, 3, 0] },
     "stage5 2col": { total: 4, q: [6, 6, 6, 1] },
-    "stage5 2 pages font 1.15": { total: 7, q: [4, 4, 5, 4, 4, 4, 0] },
+    "stage5 2 pages font 1.15": { total: 7, q: [5, 4, 6, 4, 4, 4, 0] },
     "blank page lines (full)": { total: 5, q: [9, 8, 8, 0, 0] },
     "blank page grid (two columns)": { total: 5, q: [9, 8, 8, 0, 0] },
     "blank page first, no key": { total: 1, q: [0] },
@@ -57,7 +59,7 @@ const GOLDEN = {
     "duplex always 3 copies": { total: 14, q: [9, 8, 8, 0, 0, 10, 8, 8, 0, 0, 9, 8, 8, 0] },
     "duplex always single copy": { total: 4, q: [9, 8, 8, 0] },
     "duplex odd with formula sheet": { total: 11, q: [0, 9, 8, 6, 0, 0, 0, 9, 8, 6, 0] },
-    "duplex always 2pp letter geom": { total: 15, q: [5, 6, 5, 4, 4, 4, 0, 0, 5, 6, 5, 4, 4, 4, 0] },
+    "duplex always 2pp letter geom": { total: 15, q: [6, 6, 5, 4, 5, 4, 0, 0, 6, 6, 5, 4, 5, 4, 0] },
 };
 
 for (const [name, sc] of Object.entries(SCENARIOS)) {

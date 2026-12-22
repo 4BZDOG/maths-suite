@@ -2,10 +2,5 @@
   {
     "check": "duplicate-template",
     "issue": "A worksheet set can repeat a template: the dispatcher allows up to 3 questions per shape in one band as a fallback. Thread: 'Fix issues from external worksheet review' (dedupe). Target: no two questions in one set share a template."
-  },
-  {
-    "check": "near-empty-page",
-    "match": "Hard page has one question",
-    "issue": "A Hard band overflows onto a page that holds one question. It appeared after main's batch-export changes (#165 and #170) and the temperature change (#168). Found by this sweep; no owning thread named yet."
   }
 ]

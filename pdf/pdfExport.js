@@ -1100,6 +1100,37 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
 }
 
 /**
+ * Whether a question of height itemH can go on this page without starting a new one.
+ * Follows _placeItem's column rules, but moves nothing.
+ */
+function _fitsWithoutBreak(m, flow, itemH) {
+    const { cols, pageBottom } = m;
+    if (m.maxPerPage > 0 && flow.placedOnPage >= m.maxPerPage) return false;
+    if (cols === 2) {
+        if (flow.colY[flow.col] + itemH <= pageBottom) return true;
+        return flow.col === 0 && flow.colY[1] + itemH <= pageBottom;
+    }
+    return flow.cy + itemH <= pageBottom;
+}
+
+/**
+ * When question i is too tall for the room left on this page, the first later question
+ * that does fit moves up to position i, so a tall question does not leave the page
+ * half empty. The printed questions stay a prefix of the array in printed order, so
+ * numbering, the answer key and the worked copy all follow the array.
+ */
+function _pullFittingQuestion(ctx, m, flow, questions, i) {
+    if (_fitsWithoutBreak(m, flow, _measureQuestion(ctx, m, questions[i]).itemH)) return;
+    for (let j = i + 1; j < questions.length; j++) {
+        if (_fitsWithoutBreak(m, flow, _measureQuestion(ctx, m, questions[j]).itemH)) {
+            const [item] = questions.splice(j, 1);
+            questions.splice(i, 0, item);
+            return;
+        }
+    }
+}
+
+/**
  * Draw a question page (Easy / Medium / Hard) in PDF.
  * Returns the number of questions that did NOT fit (overflow count).
  */
@@ -1130,6 +1161,8 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
     doc.setFontSize(9 * pScale);
 
     for (let i = 0; i < questions.length; i++) {
+        // The worked copy keeps the student sheet's order: it is laid out at its own scale.
+        if (!worked) _pullFittingQuestion(ctx, m, flow, questions, i);
         const item = questions[i];
         const q = _measureQuestion(ctx, m, item);
 
