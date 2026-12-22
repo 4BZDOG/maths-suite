@@ -14,6 +14,12 @@
 # Repository variable (optional, same page → Variables):
 #   APP_URL — the app's address with no trailing slash, if not
 #             https://<owner>.github.io/<repo> (for example a custom domain)
+# Sign-in (optional; each one turns its sign-in on when set):
+#   Variables: GOOGLE_CLIENT_ID, MICROSOFT_CLIENT_ID, AUTH_FROM_EMAIL
+#   Secrets:   GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET, RESEND_API_KEY
+#   Set them on the same pages. A deploy needs running by hand (Actions →
+#   Deploy payment server → Run workflow) after they change, because this
+#   workflow only runs by itself when the worker or payments/config.js changes.
 #
 # The KV namespace and JWT_SECRET are created by stripe-worker/deploy-ci.sh.
 
@@ -70,4 +76,10 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           APP_URL: ${{ vars.APP_URL }}
           REPO: ${{ github.repository }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+          AUTH_FROM_EMAIL: ${{ vars.AUTH_FROM_EMAIL }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: bash stripe-worker/deploy-ci.sh

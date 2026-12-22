@@ -14,6 +14,11 @@
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID — read by wrangler
 #   STRIPE_SECRET_KEY      — sk_test_… or sk_live_… (optional until checkout)
 #   STRIPE_WEBHOOK_SECRET  — whsec_… (optional until the webhook exists)
+#   GOOGLE_CLIENT_ID, MICROSOFT_CLIENT_ID, AUTH_FROM_EMAIL — sign-in settings
+#                            (not secret; passed on every deploy, so a deploy
+#                            cannot silently drop them)
+#   GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET, RESEND_API_KEY — sign-in
+#                            secrets, uploaded whenever given
 #   APP_URL                — the app's folder URL, no trailing slash
 #                            (defaults to https://<owner>.github.io/<repo>)
 #   REPO                   — owner/repo, for the APP_URL default
@@ -62,6 +67,11 @@ read -r PRICE_M PRICE_Y < <(node --input-type=module -e '
 vars=(--var "APP_URL:$APP_URL")
 [ "$PRICE_M" != "-" ] && vars+=(--var "PRICE_PRO_MONTHLY:$PRICE_M")
 [ "$PRICE_Y" != "-" ] && vars+=(--var "PRICE_PRO_YEARLY:$PRICE_Y")
+# Sign-in settings go on every deploy: a deploy can overwrite vars that are
+# only set in the Cloudflare dashboard, so they are passed from GitHub instead.
+[ -n "${GOOGLE_CLIENT_ID:-}" ] && vars+=(--var "GOOGLE_CLIENT_ID:$GOOGLE_CLIENT_ID")
+[ -n "${MICROSOFT_CLIENT_ID:-}" ] && vars+=(--var "MICROSOFT_CLIENT_ID:$MICROSOFT_CLIENT_ID")
+[ -n "${AUTH_FROM_EMAIL:-}" ] && vars+=(--var "AUTH_FROM_EMAIL:$AUTH_FROM_EMAIL")
 
 # ---- Deploy -----------------------------------------------------------------
 deploy_out=$(wr deploy "${vars[@]}" 2>&1) || { echo "$deploy_out"; exit 1; }
@@ -82,6 +92,13 @@ if [ -n "${STRIPE_WEBHOOK_SECRET:-}" ]; then
   printf '%s' "$STRIPE_WEBHOOK_SECRET" | wr secret put STRIPE_WEBHOOK_SECRET >/dev/null
   echo "Uploaded STRIPE_WEBHOOK_SECRET"
 fi
+for name in RESEND_API_KEY GOOGLE_CLIENT_SECRET MICROSOFT_CLIENT_SECRET; do
+  value=${!name:-}
+  if [ -n "$value" ]; then
+    printf '%s' "$value" | wr secret put "$name" >/dev/null
+    echo "Uploaded $name"
+  fi
+done
 
 # ---- Report -----------------------------------------------------------------
 {
@@ -92,6 +109,9 @@ fi
   echo "- KV namespace: $KV_TITLE"
   echo "- Stripe secret key: $([ -n "${STRIPE_SECRET_KEY:-}" ] && echo set || echo 'not set yet')"
   echo "- Webhook signing secret: $([ -n "${STRIPE_WEBHOOK_SECRET:-}" ] && echo set || echo 'not set yet')"
+  echo "- Email sign-in: $([ -n "${RESEND_API_KEY:-}" ] && [ -n "${AUTH_FROM_EMAIL:-}" ] && echo set || echo 'not set yet')"
+  echo "- Google sign-in: $([ -n "${GOOGLE_CLIENT_ID:-}" ] && [ -n "${GOOGLE_CLIENT_SECRET:-}" ] && echo set || echo 'not set yet')"
+  echo "- Microsoft sign-in: $([ -n "${MICROSOFT_CLIENT_ID:-}" ] && [ -n "${MICROSOFT_CLIENT_SECRET:-}" ] && echo set || echo 'not set yet')"
 } >> "$SUMMARY"
 echo "WORKER_URL=${url:-}"
 
