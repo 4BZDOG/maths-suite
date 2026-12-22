@@ -78,7 +78,7 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
             html += `<li class="key-item">
                 <div class="key-item-row${longAns ? ' key-item-row--long' : ''}">
                     <span class="key-num">${set.start + i}.</span>
-                    <span class="key-clue katex-target">${formatClue(plainText(q.clue), { mcqGrid: false })}</span>
+                    <span class="key-clue katex-target">${formatClue(plainText(q.clue), { mcqGrid: false, keywords: false })}</span>
                     <span class="key-answer${longAns ? ' key-answer--long' : ''}">${ans}</span>
                 </div>
                 ${workedHtml}

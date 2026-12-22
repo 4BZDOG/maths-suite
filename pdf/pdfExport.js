@@ -791,7 +791,7 @@ function _planClue(ctx, m, item) {
             parts.push({
                 spec: frac ? { frac: true } : { lines },
                 draw: (x, b) => {
-                    if (frac) { drawFractionClue(doc, _cueStrip(text).replace(/\*\*/g, ''), x + indent, b, fontOpts); return b; }
+                    if (frac) { drawFractionClue(doc, _cueStrip(text), x + indent, b, fontOpts); return b; }
                     return _drawClueInline(doc, text, x + indent, b, w, fontPt, pdfFont, color, L, item.difficulty);
                 },
             });
@@ -926,6 +926,10 @@ function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
     return nextY + SECTION_PAD;
 }
 
+/** Worked copy: gap (mm) between "Answer:" and the answer on the track, and from the answer to the dotted leader. */
+const ANSWER_START_MM = 0.5;
+const ANSWER_LEADER_GAP_MM = 1.5;
+
 /** Right-aligned "Answer: ____ unit" marking track; returns the Y below it. */
 function _drawAnswerTrack(ctx, m, item, itemX, y, q = null) {
     const { doc, pdfFont } = ctx;
@@ -944,31 +948,30 @@ function _drawAnswerTrack(ctx, m, item, itemX, y, q = null) {
     const trackLength = ans?.track ?? Math.min(46 * pScale, colW - 26);
     const trackStart  = rightEdge - trackLength;
     doc.text('Answer:', trackStart - 2, lineY, { align: 'right' });
-    // Worked copy: the dotted leader stops short of the inked answer, so the answer never sits
-    // on the dots ("Answer: ........ (B) Categorical").
-    let leaderEnd = rightEdge;
+    // Worked copy: the answer sits on the track, starting just after "Answer:", and the
+    // dotted leader runs on after it to the column edge (the same track as the band copy).
+    let leaderStart = trackStart;
     if (ans) {
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(ans.pt);
         const lastW = measureSup(doc, ans.rows[ans.rows.length - 1], ans.pt);
-        leaderEnd = Math.max(trackStart, rightEdge - 1 - lastW - 1.5);
+        leaderStart = Math.min(rightEdge, trackStart + ANSWER_START_MM + lastW + ANSWER_LEADER_GAP_MM);
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(8 * pScale);
     }
     doc.setDrawColor(...RULE_GREY);
     doc.setLineWidth(0.4);
     doc.setLineDashPattern([0.8, 1.2], 0);
-    if (leaderEnd > trackStart) doc.line(trackStart, lineY, leaderEnd, lineY);
+    if (leaderStart < rightEdge) doc.line(leaderStart, lineY, rightEdge, lineY);
     doc.setLineDashPattern([], 0);
     if (ans) {
-        // Worked copy: the answer in ink, right-aligned on the track (earlier rows above it).
+        // Worked copy: the answer in ink, on the track (earlier rows stacked above it, left-aligned).
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(ans.pt);
         doc.setTextColor(...WORKED_INK);
         const last = ans.rows.length - 1;
         ans.rows.forEach((row, i) => {
-            const w = measureSup(doc, row, ans.pt);
-            drawSup(doc, row, rightEdge - 1 - w, lineY - 1.0 - (last - i) * ans.rowH, ans.pt);
+            drawSup(doc, row, trackStart + ANSWER_START_MM, lineY - 1.0 - (last - i) * ans.rowH, ans.pt);
         });
     }
     return lineY + SECTION_PAD;
@@ -1801,7 +1804,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             addPage();
             const ps = getPScale(pType);
             const sy = head(pType, ps);
-            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, presentBands, state.stage ?? 'Stage 4'));
+            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, presentBands, state.stage ?? 'Stage 4', state.settings.cols || 2));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'worked') {
@@ -1981,7 +1984,7 @@ function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands,
         // A band the student sheet printed on one page stays on one page here.
         const wps = known != null ? _workedBandScale(ctx, _questionPageMetrics(ctx, ps), qs, sy, ps) : ps;
         const overflow = drawQuestionPage(ctx, qs, sy, wps, exportId, start, () => workedHead(band, ps, true),
-            spectrumLayout(band, wPresent, state.stage ?? 'Stage 4'),
+            spectrumLayout(band, wPresent, state.stage ?? 'Stage 4', state.settings.cols || 2),
             { worked: true, noCap: known != null });
         soloNum += qs.length - overflow;
     }

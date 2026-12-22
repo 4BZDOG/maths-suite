@@ -34,8 +34,10 @@ const snip = (s, n = 60) => (String(s).length > n ? String(s).slice(0, n) + '…
 // ---- Page roles --------------------------------------------------------------------
 
 // The difficulty spectrum runs along the foot of each question page: grade letters
-// sit on its track and profile words sit beside it (pdf/pdfSpectrum.js).
-const SPECTRUM_TEXT = /^([A-E]|Elementary|Basic|Sound|Thorough|Extensive)(\b|$)/;
+// sit on its track and profile words sit beside it (pdf/pdfSpectrum.js). The grade
+// descriptor is drawn bold and its profile follows as a separate run (": guided, …"),
+// so that run is matched by its lower-case profile start.
+const SPECTRUM_TEXT = /^(([A-E]|Elementary|Basic|Sound|Thorough|Extensive)(\b|$)|: [a-z])/;
 const isSpectrumText = (box, H) => box.y > H - 45 && SPECTRUM_TEXT.test(box.s);
 
 /** 'key' for the answer key, otherwise 'band' (a worksheet page). */

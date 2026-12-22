@@ -111,7 +111,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             : '';
         const answerInk = showWorked ? workedAnswerText(item) : '';
         const answerLineHtml = answerInk
-            ? `<span class="problem-answer-line problem-answer-line--worked"><span class="problem-worked-answer katex-target">${formatClue(answerInk, { mcqGrid: false })}</span></span>`
+            ? `<span class="problem-answer-line problem-answer-line--worked"><span class="problem-worked-answer katex-target">${formatClue(answerInk, { mcqGrid: false, keywords: false })}</span></span>`
             : '<span class="problem-answer-line"></span>';
 
         const isLocked = item._locked === true;
@@ -177,7 +177,7 @@ export function aiDraftFlagHtml(item) {
 
 function _workedLinesHtml(item, lines) {
     const rows = workedRowsForLines(workedSegments(item.worked), lines);
-    const ink = (t) => `<span class="problem-worked-row katex-target">${formatClue(t, { mcqGrid: false })}</span>`;
+    const ink = (t) => `<span class="problem-worked-row katex-target">${formatClue(t, { mcqGrid: false, keywords: false })}</span>`;
     if (rows.length <= lines) {
         return Array.from({ length: lines }, (_, i) =>
             `<span class="problem-working-line">${rows[i] ? ink(rows[i]) : ''}</span>`).join('');

@@ -4,7 +4,7 @@
 // - no raw <b> or <strong> in generator source, and no ** bold left in clues
 // - every prompt passes validateSemantic (tag count, span length, share of words)
 // - concept cues name a formula-sheet card or a listed non-formula concept
-// - HARD prompts are clean: 500 sets, no <strong>, <b>, <mark>, or concept class
+// - HARD prompts are clean: 500 sets, no <b>, <mark>, or cue class; any <strong> is a keyword
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +14,7 @@ import { SUB_OPS } from '../generators/subOps.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { parseSemantic, validateSemantic } from '../core/semanticMarkup.js';
 import { formatClue } from '../renderers/htmlUtils.js';
+import { boldKeywords } from '../core/keywords.js';
 import { FORMULA_CARDS } from '../core/formulaSheet.js';
 
 const GEN_DIR = new URL('../generators/', import.meta.url).pathname;
@@ -123,13 +124,16 @@ test('concept cues match a formula-sheet card title or a listed non-formula conc
     assert.deepEqual([...strays], [], 'concept terms with no formula card and not on the non-formula list');
 });
 
-test('HARD prompts are clean across 500 sets: no strong, b, mark or concept class', () => {
+test('HARD prompts are clean across 500 sets: no cue class, b or mark, and every strong is a keyword', () => {
     const dirty = [];
     let checked = 0;
     for (const s of clueSamples('Hard', 500, 6)) {
         checked++;
         const html = formatClue(s.clue, { difficulty: 'Hard' });
-        if (/<strong|<b>|<mark|concept-highlight|sem-concept|sem-constraint/.test(html)) {
+        // Keywords (core/keywords.js) are the only emphasis left at Hard; cues have faded.
+        const strongs = [...html.matchAll(/<strong>([^<]*)<\/strong>/g)].map(m => m[1]);
+        const notKeyword = strongs.filter(t => boldKeywords(t) !== `**${t}**`);
+        if (/<b>|<mark|concept-highlight|sem-concept|sem-constraint/.test(html) || notKeyword.length) {
             dirty.push(`${s.topic} seed ${s.seed}: ${html.slice(0, 80)}`);
         }
     }

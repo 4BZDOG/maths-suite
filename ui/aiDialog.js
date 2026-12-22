@@ -197,8 +197,8 @@ function renderResults() {
             html += `<li class="ai-draft">
                 <label class="ai-keep"><input type="checkbox" data-ai-keep="${esc(key)}"${kept.has(key) ? ' checked' : ''}> Keep draft ${i + 1}</label>
                 <div class="ai-draft-clue">${formatClue(d.clue, { difficulty: level })}</div>
-                <p class="ai-draft-answer"><span class="ai-draft-label">Answer</span> ${formatClue(d.answerDisplay || d.answer, { difficulty: level })}</p>
-                <p class="ai-draft-working"><span class="ai-draft-label">Working</span> ${formatClue(d.worked, { difficulty: level })}</p>
+                <p class="ai-draft-answer"><span class="ai-draft-label">Answer</span> ${formatClue(d.answerDisplay || d.answer, { difficulty: level, keywords: false })}</p>
+                <p class="ai-draft-working"><span class="ai-draft-label">Working</span> ${formatClue(d.worked, { difficulty: level, keywords: false })}</p>
                 <p class="ai-draft-skill">${esc(skillLabel(d.topic, d.subOp))}</p>
                 <p class="ai-draft-skill">${d.checked === true ? 'Maths checked: the answer was worked out independently.' : 'Maths not checked: work it through before printing.'}</p>
             </li>`;

@@ -60,29 +60,36 @@ export function drawSpectrum(ctx, layout) {
     }
     if (!layout.joinLeft) doc.line(left, yc - 1.2, left, yc + 1.2);
 
-    // Stops: each grade is a ring with its letter. Each label sits on a white
-    // plate so the track does not run through it.
+    // Stops: each grade is a ring with its letter. The descriptor is bold and its profile
+    // follows in the regular weight. Each label sits on a white plate so the track does not
+    // run through it. A centred stop (Hard, in the last column) centres its ring and label
+    // on `at` as one unit; the others start the ring at `at`.
     for (const s of layout.stops) {
-        const cx = xAt(s.at);
-        const word = s.label;
-        doc.setFont(pdfFont, 'normal');
         doc.setFontSize(WORD_PT);
-        const wordW = doc.getTextWidth(word);
-        const wordX = cx + RING_R + 1.2;
+        doc.setFont(pdfFont, 'bold');
+        const gradeW = doc.getTextWidth(s.word);
+        doc.setFont(pdfFont, 'normal');
+        const restW = doc.getTextWidth(`: ${s.profile}`);
+        const groupW = RING_R * 2 + 1.2 + gradeW + restW;
+        const cx = xAt(s.at);
+        const ringX = s.centred ? cx - groupW / 2 + RING_R : cx;
+        const wordX = ringX + RING_R + 1.2;
+        const baseY = yc + (WORD_PT * MM_PER_PT * 0.72) / 2;
 
         doc.setFillColor(255, 255, 255);
-        doc.rect(cx - RING_R - 0.4, yc - RING_R - 0.4, RING_R * 2 + 0.8 + 1.2 + wordW + 0.8, RING_R * 2 + 0.8, 'F');
+        doc.rect(ringX - RING_R - 0.4, yc - RING_R - 0.4, groupW + 0.8, RING_R * 2 + 0.8, 'F');
 
         doc.setLineWidth(0.4);
         doc.setFillColor(255, 255, 255);
-        doc.circle(cx, yc, RING_R, 'FD');
+        doc.circle(ringX, yc, RING_R, 'FD');
         doc.setFont(pdfFont, 'bold');
         doc.setFontSize(6);
         doc.setTextColor(...PRINT_INK);
-        doc.text(s.grade, cx, yc + (6 * MM_PER_PT * 0.72) / 2, { align: 'center' });
-        doc.setFont(pdfFont, 'normal');
+        doc.text(s.grade, ringX, yc + (6 * MM_PER_PT * 0.72) / 2, { align: 'center' });
         doc.setFontSize(WORD_PT);
         doc.setTextColor(...PRINT_INK);
-        doc.text(word, wordX, yc + (WORD_PT * MM_PER_PT * 0.72) / 2);
+        doc.text(s.word, wordX, baseY);
+        doc.setFont(pdfFont, 'normal');
+        doc.text(`: ${s.profile}`, wordX + gradeW, baseY);
     }
 }

@@ -2747,9 +2747,10 @@ table.mode-cw td.cell.empty {
 }
 .problem-working-line--closed { flex: 1 1 0; min-height: 0; }
 .problem-working-line--closed .problem-worked-row { font-size: calc(0.66rem * var(--global-font-scale) * var(--page-scale)); }
+/* The answer sits on the line, just after "Answer:" (as the PDF's worked copy prints it). */
 .problem-answer-line--worked {
     display: flex;
-    justify-content: flex-end;
+    justify-content: flex-start;
     align-items: flex-end;
     height: auto;
     min-height: 22px;
@@ -2757,7 +2758,7 @@ table.mode-cw td.cell.empty {
 .problem-worked-answer {
     color: #1d4ed8;
     font-weight: 700;
-    text-align: right;
+    text-align: left;
     padding: 0 2px 1px 0;
     overflow-wrap: anywhere;
 }
@@ -3023,6 +3024,8 @@ table.mode-cw td.cell.empty {
     transform: translate(-2.1mm, -50%);       /* ring centred on its stop */
     white-space: nowrap;
 }
+/* A centred stop (Hard, in the last column): the ring and its label are centred on the stop as one unit. */
+.spec-stop--centred { transform: translate(-50%, -50%); }
 .spec-dot {
     display: block;
     box-sizing: border-box;
@@ -3043,6 +3046,7 @@ table.mode-cw td.cell.empty {
     color: #111;
     white-space: nowrap;
 }
+.spec-grade { font-weight: 700; }             /* the grade descriptor is bold (Elementary … Extensive) */
 
 .problem-score-bar {
     display: flex;
