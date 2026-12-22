@@ -16,6 +16,7 @@
 // =============================================================
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { snapshotFrom } from './historyCore.js';
+import { isSubOpAllowed } from '../generators/subOps.js';
 
 export const SETUPS_KEY = 'mathsSuiteSetupsV1';
 export const MAX_SETUPS = 20;
@@ -71,6 +72,29 @@ export function sanitiseSelection(raw) {
         includePath: raw.stage === 'Stage 5' && raw.includePath === true,
         selectedOutcomes,
     };
+}
+
+/**
+ * The question types a selection ticks that its stage does not offer, as
+ * "Topic: label (reason)" strings. Only topics the selection ticks count. A Stage 4
+ * review op ticked in Stage 5 is offered, so it is not listed.
+ */
+export function hiddenSubOpsIn(selection) {
+    const out = [];
+    const stage = selection?.stage;
+    const includePath = selection?.includePath === true;
+    for (const [topic, keys] of Object.entries(selection?.selectedSubOps ?? {})) {
+        if (!selection?.selectedTopics?.[topic] || !Array.isArray(keys)) continue;
+        for (const key of keys) {
+            const op = (SUB_OPS[topic] ?? []).find(o => o.key === key);
+            if (!op || isSubOpAllowed(op, stage, includePath, true)) continue;
+            const reason = op.pathway === 'path' && !includePath ? 'Path only'
+                : op.stages?.length === 1 && op.stages[0] === 'Stage 5' ? 'Stage 5 only'
+                : 'not offered at this stage';
+            out.push(`${topic}: ${op.label} (${reason})`);
+        }
+    }
+    return out;
 }
 
 /** Check one stored setup entry. Returns the cleaned setup, or null. */

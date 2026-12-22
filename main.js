@@ -6,7 +6,7 @@ import { esc, escJsAttr } from './renderers/htmlUtils.js';
 import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
-import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom } from './core/savedSetups.js';
+import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn } from './core/savedSetups.js';
 import { renderPresetOptions, renderPresetDetail, renderSetupOptions } from './ui/presetsPanel.js';
 import { saveState, loadRawState, hardReset } from './core/storage.js';
 
@@ -1852,13 +1852,13 @@ function _setupStorage() {
  * restore, then record it so Undo returns to the selection before. Pages per
  * difficulty are the teacher's own setting, so they are kept.
  */
-function _applySelection(selection, message) {
+function _applySelection(selection, message, type = 'success') {
     restoreSnapshot({ ...selection, questionsPerSet: state.questionsPerSet }, () => {
         _syncFormulaStageRows();
         _afterHistoryRestore();
     });
     pushHistory();
-    if (message) showToast(message, 'success');
+    if (message) showToast(message, type);
 }
 
 function showPresetDetail(presetId) {
@@ -1905,6 +1905,13 @@ function loadSavedSetup() {
     const id = document.getElementById('setup-select')?.value;
     const setup = readSetups(_setupStorage()).find(s => s.id === id);
     if (!setup) { showToast('Choose a saved setup to load.', 'warning'); return; }
+    const hidden = hiddenSubOpsIn(setup.selection);
+    if (hidden.length) {
+        _applySelection(setup.selection,
+            `Loaded "${setup.name}", but these ticked types are not offered at ${setup.selection.stage}, so they make no questions: ${hidden.join('; ')}. Undo returns your last selection.`,
+            'warning');
+        return;
+    }
     _applySelection(setup.selection, `Loaded "${setup.name}". Undo returns your last selection.`);
 }
 
