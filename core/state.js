@@ -13,6 +13,9 @@ import { defaultSubOpKeys } from '../generators/subOps.js';
 /** Where the worked-answers copy can go (settings.workedPlacement). */
 export const WORKED_PLACEMENTS = ['each', 'end', 'file', 'end-file'];
 
+/** Where the answer keys go (settings.keyPlacement): inside each set, or one separate PDF. */
+export const KEY_PLACEMENTS = ['each', 'file'];
+
 // Canonical topic → DOM-id slug. Every element id derived from a topic name
 // ('topic-…', 'subop-…', 'subs-…', 'outcomes-for-…') MUST go through this —
 // a divergent copy of the regex silently breaks state restore and undo/redo
@@ -97,6 +100,10 @@ export const state = {
         // set, at its place in pageOrder), 'end' (after all the sets), 'file' (a separate
         // PDF) or 'end-file' (both). Export → Print Options → Worked Answers.
         workedPlacement: 'each',
+        // Where the answer keys go: 'each' (in each set, at its place in pageOrder) or 'file'
+        // (a separate PDF, one key per sheet, matched to its sheet by worksheet ID). Pro-gated
+        // with bulk export through effectiveKeyPlacement() (pdf/pdfExport.js).
+        keyPlacement: 'each',
         blankPageEmpty:  false,   // true → duplex padding pages carry no "intentionally left blank" line
         showAnswerKey:   true,
         showExportId:    true,
@@ -184,6 +191,8 @@ export function syncSettingsFromDOM() {
     // "Off" in the Worked Answers select only turns the copy off; the last place stays.
     const wp = getVal('workedPlacement', s.workedPlacement);
     if (WORKED_PLACEMENTS.includes(wp)) s.workedPlacement = wp;
+    const kp = getVal('keyPlacement', s.keyPlacement);
+    if (KEY_PLACEMENTS.includes(kp)) s.keyPlacement = kp;
     s.blankPageEmpty = getChk('blankPageEmpty', s.blankPageEmpty);
     s.blankWorkPattern = getVal('blankWorkPattern', s.blankWorkPattern);
     s.blankWorkLayout  = getVal('blankWorkLayout',  s.blankWorkLayout);
@@ -382,6 +391,8 @@ export function applyStateToDOM(s) {
     setVal('paperSize',   cfg.paperSize);
     setVal('blankPageMode', cfg.blankPageMode || 'off');
     if (!WORKED_PLACEMENTS.includes(cfg.workedPlacement)) cfg.workedPlacement = 'each';
+    if (!KEY_PLACEMENTS.includes(cfg.keyPlacement)) cfg.keyPlacement = 'each';
+    setVal('keyPlacement', cfg.keyPlacement);
     setVal('workedPlacement', cfg.opts?.worked ? cfg.workedPlacement : 'off');
     setChk('blankPageEmpty', cfg.blankPageEmpty);
     setChk('showAnswerKey', cfg.showAnswerKey);
