@@ -159,13 +159,17 @@ export function genFunctions(rng, diff, allowedOps) {
                 worked: wantRange ? `The semicircle reaches from $0$ up to $${a}$.` : `Need $${a * a} - x^2 \\ge 0 \\Rightarrow -${a} \\le x \\le ${a}$.`,
             };   // no graph: its r = a label gives the domain and range away
         }
-        // y = 1/(x − h): domain x ≠ h, range y ≠ 0
-        const h = ri(rng, -4, 4);
-        return { clue: rc(rng, [`State the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`, `What is the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$?`,
-                `Find the {{concept:domain}} of $f(x) = \\dfrac{1}{x ${sgn(-h)}}$.`]),
-            answer: `x≠${h}`, answerDisplay: `$x \\ne ${h}$`,
-            worked: `The denominator is zero at $x = ${h}$, so $x \\ne ${h}$.`,
-        };   // no graph: its labelled asymptote x = h is the answer
+        // y = 1/(x² − m²): two excluded values, x ≠ ±m. Easy has one (x ≠ h), so this is a step
+        // up: the denominator must be factorised, (x − m)(x + m), before its zeros can be read.
+        const m = ri(rng, 1, 5), sq = m * m;
+        const fx = `f(x) = \\dfrac{1}{x^2 - ${sq}}`;
+        return { clue: rc(rng, [`State the {{concept:domain}} of $${fx}$.`, `What is the {{concept:domain}} of $${fx}$?`,
+                `Find the {{concept:domain}} of $${fx}$.`, `Write the {{concept:domain}} of $${fx}$.`,
+                `Give the {{concept:domain}} of $${fx}$.`, `Determine the {{concept:domain}} of $${fx}$.`,
+                `State the set of allowed $x$-values for $${fx}$.`, `Identify the {{concept:domain}} of $${fx}$.`]),
+            answer: `x≠-${m}, x≠${m}`, answerDisplay: `$x \\ne -${m}$ and $x \\ne ${m}$`,
+            worked: `The denominator factorises: $x^2 - ${sq} = (x - ${m})(x + ${m})$, which is zero at $x = \\pm ${m}$, so $x \\ne -${m}$ and $x \\ne ${m}$.`,
+        };   // no graph: the two zeros of the denominator are the answer
     }
 
     if (op === 'circle' && diff === 'Easy') {
