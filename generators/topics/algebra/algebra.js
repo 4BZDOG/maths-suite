@@ -544,14 +544,21 @@ function _genAlgebraOpOnce(rng, diff, op) {
             return { clue: `${sv}\n$x^2 ${mStr}x + ${last} = 0$`, answer: `x=${a},${b}`, answerDisplay: `$x = ${a}$ or $x = ${b}$`,
                 worked: `$(x - ${a})(x - ${b}) = 0$, so $x = ${a}$ or $x = ${b}$` };
         }
-        // Hard: (x-a)(x+b) = 0, one negative root; mid = b-a (coeff of x in expansion)
+        // Hard, two steps: divide out a common factor k (2 or 3), then factorise (x-a)(x+b) = 0,
+        // which has one negative root. Medium is monic with two positive roots, so a Hard clue
+        // always has a leading coefficient above 1. Monic mid = b-a, last = -ab, then scaled by k.
         const a = ri(rng, 2, 6), b = ri(rng, 1, 5);
         if (a === b) return RETRY;
+        const k = rc(rng, [2, 3]);
         const mid = b - a, last = -a * b;
-        const mStr = mid >= 0 ? `+ ${mid}` : `- ${Math.abs(mid)}`;
-        const lStr = last >= 0 ? `+ ${last}` : `- ${Math.abs(last)}`;
-        return { clue: `${sv}\n$x^2 ${mStr}x ${lStr} = 0$`, answer: `x=${a},-${b}`, answerDisplay: `$x = ${a}$ or $x = -${b}$`,
-            worked: `$(x - ${a})(x + ${b}) = 0$, so $x = ${a}$ or $x = -${b}$` };
+        const cMid = k * mid, cLast = k * last;
+        const mStr = cMid >= 0 ? `+ ${cMid}` : `- ${Math.abs(cMid)}`;
+        const lStr = cLast >= 0 ? `+ ${cLast}` : `- ${Math.abs(cLast)}`;
+        // monic form for the working; a coefficient of 1 is written without the digit
+        const monicX = mid === 0 ? '' : ` ${mid > 0 ? '+' : '-'} ${Math.abs(mid) === 1 ? '' : Math.abs(mid)}x`;
+        const monic = `x^2${monicX} ${last >= 0 ? '+' : '-'} ${Math.abs(last)}`;
+        return { clue: `${sv}\n$${k}x^2 ${mStr}x ${lStr} = 0$`, answer: `x=${a},-${b}`, answerDisplay: `$x = ${a}$ or $x = -${b}$`,
+            worked: `Divide every term by $${k}$: $${monic} = 0$, so $(x - ${a})(x + ${b}) = 0$, so $x = ${a}$ or $x = -${b}$` };
     }
 
     if (op === 'indices-laws') {
