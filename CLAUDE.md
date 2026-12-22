@@ -310,9 +310,12 @@ The live renderers are `renderProblemSet` (`renderers/problemSet.js`) and
 `renderKeys` (`renderers/keys.js`). `renderActivePage()` (main.js ~line 229)
 calls `syncSettingsFromDOM()`, then renders all three difficulty bands
 (`p1-area`/`p2-area`/`p3-area`) plus the answer key (`key-container`) in one pass
-— it does **not** branch on `state.activePage`. Each `renderProblemSet()` call
-returns the number of questions that fit; the key is then sliced to only those
-visible questions (see "Answer key cap" pitfall).
+— it does **not** branch on `state.activePage`. Which questions each band shows,
+and their numbers, come from `previewPageFit()` (`ui/previewPlan.js`), which runs
+the PDF's own layout (`planPreviewPages()` in `pdf/pdfExport.js`) on a scratch
+document. `renderProblemSet()` renders exactly the questions it is given, and the
+key is sliced to the printed questions (see "Answer key cap" pitfall). The preview
+therefore never measures the page itself: change the fit in the PDF layout.
 
 ### Question layout (`renderers/questionLayout.js`)
 Pure helpers (no DOM, no jsPDF; unit-tested in `test/mcq-layout.test.mjs`) so the
@@ -636,7 +639,8 @@ signature check in `pdfFonts.js` guards what gets registered.
 - **`saveState()` is debounced 500 ms**: for sliders that need to immediately read state (e.g., `updatePageScales()`), always call `syncSettingsFromDOM()` first.
 - **Stale state on toggle changes**: `renderActivePage()` calls `syncSettingsFromDOM()` at the start so toggle/checkbox changes take effect immediately without waiting for the 500ms debounce.
 - **Window export**: any new public function in `main.js` must be added to the `window._puzzleApp` object (~line 1404) — `Object.assign(window, window._puzzleApp)` right after it (~line 1471) propagates it to `window.fnName` automatically. No separate block to update.
-- **Answer key cap**: answer key trims to only the cap-to-1-page visible questions. Do not pass the full question list to the key renderer.
+- **Answer key cap**: answer key trims to only the questions the sheet prints (the planned visible counts). Do not pass the full question list to the key renderer.
+- **Numbering follows print order**: printed bands count on from one another in Page Order (`bandStartNumbers()`, pdf/pdfExport.js), in both the preview and the PDF. A key or worked copy placed before the question pages it reads is drawn after them, inside the same set. `test/preview-plan.test.mjs` and `tools/regression-sweep.mjs` (which shuffles band order) check the preview against the PDF.
 
 ## Adding a New Setting
 1. Add default to `state.settings` in `core/state.js`

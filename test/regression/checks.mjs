@@ -307,6 +307,34 @@ export function setFindings(sets, { stage = null, includePath = false } = {}) {
     return out;
 }
 
+/**
+ * The preview and the PDF must show the same questions: the page fit the preview plans
+ * (planPreviewPages, the export's own layout) against the questions copy 1 prints, band by band,
+ * in order, with their numbers. `pages` are copy 1's pages. `planned` is null when the run did
+ * not plan (no preview check).
+ */
+export function previewFindings(pages, planned) {
+    if (!planned) return [];
+    const { visible, startNum, printed, order = ['easy', 'medium', 'hard'] } = planned;
+    // The bands in the order the sheet prints them, as the PDF's pages come.
+    const shown = [];
+    for (const b of order) {
+        if (!printed.has(b)) continue;
+        for (let k = 0; k < visible[b]; k++) shown.push(startNum[b] + k);
+    }
+    // The band pages of copy 1: the answer key and the worked copy repeat numbers, so they are left out.
+    const printedNums = [];
+    for (const page of pages) {
+        if (pageRole(page) !== 'band' || page.text.some(t => /WORKED ANSWERS|Worked answers: teacher copy/.test(t))) continue;
+        printedNums.push(...page.labels);
+    }
+    if (shown.join(',') === printedNums.join(',')) return [];
+    return [{
+        check: 'preview-mismatch',
+        detail: `preview shows ${shown.length} questions (${shown.join(',') || 'none'}); the PDF prints ${printedNums.length} (${printedNums.join(',') || 'none'})`,
+    }];
+}
+
 /** Text in the PDF that the source does not contain (a worked line cut off with an ellipsis). */
 export function truncationFindings(pages, copies) {
     const printed = pages.some(p => p.text.some(t => t.includes('…')));

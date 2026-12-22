@@ -7,7 +7,8 @@
 //   path    Stage 5 with the Path focus areas switched on
 //   review  Stage 5 with Stage 4 review content ticked explicitly
 // Each mode runs SEEDS_PER_MODE seeds. A seed picks 1–4 topics from the mode's
-// pool, plus a random paper, column count and pages-per-band, and prints COPIES
+// pool, plus a random paper, column count, pages-per-band and (half the time) a
+// shuffled order for the Easy, Medium and Hard pages, and prints COPIES
 // sets through the real export path (createQuestionSets, the repeat keys of
 // earlier sets, and the layout engine). Several copies matter: the cross-set
 // repeat guard runs out of questions from the third set on.
@@ -20,7 +21,7 @@
 import { runExport } from '../_pdfHarness.mjs';
 import { SUB_OPS, isSubOpActive, isReviewOp } from '../../generators/subOps.js';
 import { mulberry32 } from '../../generators/genUtils.js';
-import { geometryFindings, pageFindings, pageRole, pillBand, setFindings, truncationFindings } from './checks.mjs';
+import { geometryFindings, pageFindings, pageRole, pillBand, previewFindings, setFindings, truncationFindings } from './checks.mjs';
 
 export const SEEDS_PER_MODE = 20;
 export const COPIES = 5;
@@ -86,7 +87,22 @@ export function planFor(modeName, seed) {
         paperSize: rng() < 0.5 ? 'a4' : 'letter',
         cols: rng() < 0.5 ? 1 : 2,
         questionsPerSet: rng() < 0.5 ? 1 : 2,
+        pageOrder: pageOrderFor(rng),
     };
+}
+
+/**
+ * Page Order for a plan: the default (Easy, Medium, Hard, then the key) or the three bands in a
+ * shuffled order, the key last. The numbering and the key follow the printed order.
+ */
+function pageOrderFor(rng) {
+    const bands = ['easy', 'medium', 'hard'];
+    if (rng() < 0.5) return [...bands, 'key'];
+    for (let i = bands.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [bands[i], bands[j]] = [bands[j], bands[i]];
+    }
+    return [...bands, 'key'];
 }
 
 /** One review topic on its own, ten copies: the repeat guard running out of questions. */
@@ -126,7 +142,7 @@ export function runPlan(plan) {
         generate: true, count: plan.copies, seed: plan.exportSeed,
         stage: plan.stage, includePath: plan.includePath, topics: plan.topics,
         subOps: plan.subOps, paperSize: plan.paperSize, cols: plan.cols,
-        questionsPerSet: plan.questionsPerSet,
+        questionsPerSet: plan.questionsPerSet, pageOrder: plan.pageOrder, previewCheck: true,
     });
     const W = PAGE_W[plan.paperSize], H = PAGE_H[plan.paperSize];
     const findings = [];
@@ -145,7 +161,7 @@ export function runPlan(plan) {
     });
 
     // What the sweep looked at, so a silent pipeline cannot pass as clean.
-    const stats = { pages: r.total, copies: r.copies.length, questions: 0, triangles: 0, centNotes: 0, diagrams: 0 };
+    const stats = { pages: r.total, copies: r.copies.length, questions: 0, triangles: 0, centNotes: 0, diagrams: 0, previews: r.planned ? 1 : 0 };
     r.copies.forEach((sets, c) => {
         if (!sets) return;
         for (const q of [...sets.easy, ...sets.medium, ...sets.hard]) {
@@ -163,6 +179,8 @@ export function runPlan(plan) {
         if (n === 0) add({ check: 'empty-set', detail: `set ${c + 1} printed no questions` }, `${where} copy ${c + 1}`);
     });
     for (const f of truncationFindings(r.pages, r.copies)) add(f, where);
+    // The preview's page fit against what copy 1 prints (the preview shows the same questions).
+    for (const f of previewFindings(r.pages.slice(0, r.copyPages[1] ?? r.pages.length), r.planned)) add(f, `${where} copy 1`);
     return { where, mode: plan.mode, findings, stats };
 }
 

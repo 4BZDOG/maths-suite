@@ -22,7 +22,7 @@ const totals = runs.reduce((a, r) => { for (const k of Object.keys(r.stats)) a[k
 
 console.log(`Output regression sweep: ${runs.length} exports in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 console.log(`  modes: ${Object.keys(MODES).join(', ')} (20 seeds each), plus fixed single-topic review exports`);
-console.log(`  checked: ${totals.pages} pages, ${totals.copies} sets, ${totals.questions} questions, ${totals.diagrams} diagrams, ${totals.triangles} triangles, ${totals.centNotes} "nearest cent" notes`);
+console.log(`  checked: ${totals.pages} pages, ${totals.copies} sets, ${totals.questions} questions, ${totals.diagrams} diagrams, ${totals.triangles} triangles, ${totals.centNotes} "nearest cent" notes, ${totals.previews} previews compared with the PDF`);
 
 console.log('\nKnown failures (still occurring / entry):');
 for (const a of known) {

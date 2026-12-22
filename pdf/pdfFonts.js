@@ -61,6 +61,21 @@ export function aliasBoldToRegular(doc, jsPDFFontName) {
 }
 
 /**
+ * Register a face that has already been downloaded (see loadFontForPDF) with a jsPDF document.
+ * Synchronous, so the preview's page-fit planning can register it without awaiting.
+ * @returns {boolean} true if the face is cached and the font is registered
+ */
+export function registerCachedFontFace(doc, jsPDFFontName, weight) {
+    const b64 = pdfFontCache[`${jsPDFFontName}:${weight}`];
+    if (!b64) return false;
+    const styleName = weight >= 700 ? 'bold' : 'normal';
+    const filename  = `${jsPDFFontName}-${styleName}.ttf`;
+    doc.addFileToVFS(filename, b64);
+    doc.addFont(filename, jsPDFFontName, styleName);
+    return !!(doc.getFontList()[jsPDFFontName]);
+}
+
+/**
  * Load a TTF font from jsDelivr and register it with jsPDF.
  * Caches base64 data in memory to avoid re-fetching across exports.
  *
@@ -71,11 +86,7 @@ export async function loadFontForPDF(doc, jsPDFFontName, weight) {
     const styleName = weight >= 700 ? 'bold' : 'normal';
     const filename  = `${jsPDFFontName}-${styleName}.ttf`;
 
-    if (pdfFontCache[cacheKey]) {
-        doc.addFileToVFS(filename, pdfFontCache[cacheKey]);
-        doc.addFont(filename, jsPDFFontName, styleName);
-        return !!(doc.getFontList()[jsPDFFontName]);
-    }
+    if (pdfFontCache[cacheKey]) return registerCachedFontFace(doc, jsPDFFontName, weight);
 
     const fontId = PDF_FONT_CDN[jsPDFFontName];
     if (!fontId) return false;
