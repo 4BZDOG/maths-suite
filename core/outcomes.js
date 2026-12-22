@@ -659,6 +659,20 @@ export function findOutcome(code, stage = 'Stage 4') {
 }
 
 /**
+ * The outcome codes one sub-op's questions print in `stage`: the op's own code when that stage
+ * lists it, else the topic's codes for that stage (the rule getQuestionOutcomeCodes follows).
+ * A Stage 5 code on a both-stage op therefore never reaches the Stage 4 sidebar.
+ * @param {string} topic  - SUB_OPS key
+ * @param {{ outcome?: string|null }} op
+ * @param {string} stage  - e.g. 'Stage 4'
+ * @returns {string[]}
+ */
+export function opOutcomeCodesIn(topic, op, stage) {
+    if (op?.outcome && findOutcome(op.outcome, stage)) return [op.outcome];
+    return getTopicOutcomeCodes(topic, stage);
+}
+
+/**
  * Outcome codes to print on one generated question: the outcome of the
  * sub-op that made it (item.notes = topic key, item.subOp = op key) when that
  * code is valid for `stage`, else the topic's codes.

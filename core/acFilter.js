@@ -8,17 +8,34 @@
 // in test/ac-filter.test.mjs.
 // =============================================================
 import { acCodesFor, AC_DESCRIPTORS } from './acara.js';
+import { opOutcomeCodesIn } from './outcomes.js';
 
-/** The sorted, unique AC codes taught by a list of sub-ops (each with an `outcome`). */
-export function acCodesForOps(ops) {
+// The NESA codes an op teaches in the stage the picker is shown for. Without a topic and stage
+// (the older callers) it is the op's own code.
+function nesaCodesOf(op, ctx) {
+    if (!ctx || !ctx.topic || !ctx.stage) return op.outcome ? [op.outcome] : [];
+    return opOutcomeCodesIn(ctx.topic, op, ctx.stage);
+}
+
+/**
+ * The sorted, unique AC codes taught by a list of sub-ops (each with an `outcome`).
+ * Pass { topic, stage } to read the codes in that stage (see opOutcomeCodesIn).
+ */
+export function acCodesForOps(ops, ctx) {
     const codes = new Set();
-    for (const op of ops) for (const c of acCodesFor(op.outcome)) codes.add(c);
+    for (const op of ops) for (const n of nesaCodesOf(op, ctx)) for (const c of acCodesFor(n)) codes.add(c);
     return [...codes].sort();
 }
 
-/** The AC codes one sub-op teaches (its NESA focus area's codes; [] when uncoded). */
-export function acCodesOfOp(op) {
-    return acCodesFor(op.outcome);
+/**
+ * The AC codes one sub-op teaches ([] when uncoded). Pass { topic, stage } to read them in
+ * that stage, so a Stage 4 row never shows a Year 9 or 10 code from a Stage 5 tag.
+ */
+export function acCodesOfOp(op, ctx) {
+    if (!ctx || !ctx.topic || !ctx.stage) return [...new Set(acCodesFor(op.outcome))].sort();
+    const codes = new Set();
+    for (const n of nesaCodesOf(op, ctx)) for (const c of acCodesFor(n)) codes.add(c);
+    return [...codes].sort();
 }
 
 /**

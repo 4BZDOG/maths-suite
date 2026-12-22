@@ -1392,7 +1392,7 @@ function _buildSubOpsPanels() {
                 const pathBadge = op.pathway === 'path'
                     ? ' <span class="path-badge" title="Path content: NESA 2022 Stage 5 Path focus area ' + op.outcome + '">Path</span>'
                     : '';
-                return `<label class="sub-op-row" data-ac="${acCodesOfOp(op).join(' ')}">
+                return `<label class="sub-op-row" data-ac="${acCodesOfOp(op, { topic: t, stage: state.stage }).join(' ')}">
                     <input type="checkbox" id="subop-${topicId}-${op.key}" ${checked ? 'checked' : ''}
                            onchange="toggleSubOp('${escJsAttr(t)}', '${escJsAttr(op.key)}')">
                     <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${op.label}</span>${pathBadge}</span>
@@ -1428,7 +1428,7 @@ function _buildSubOpsPanels() {
 /** The AC codes a topic's question types teach, for the current stage and Path setting. */
 function _topicAcCodes(t) {
     const { core, path, review } = subOpTiers(t, state.stage, state.includePath);
-    return acCodesForOps([...core, ...path, ...review]);
+    return acCodesForOps([...core, ...path, ...review], { topic: t, stage: state.stage });
 }
 
 /** The AC picker under a topic: a disclosure listing the topic's AC codes with their descriptors. */
