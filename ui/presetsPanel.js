@@ -6,7 +6,7 @@
 // writes only its own markup. main.js applies a selection, saves one and
 // deletes one, and calls these functions to redraw.
 // =============================================================
-import { CURRICULUM_PRESETS, presetGroup, presetFocusAreas, presetSummary, findPreset } from '../core/presets.js';
+import { presetsForStage, presetGroup, presetFocusAreas, presetSummary, findPreset } from '../core/presets.js';
 import { friendlyTopicName } from '../core/autoTitle.js';
 import { esc } from '../renderers/htmlUtils.js';
 
@@ -17,15 +17,19 @@ const GROUP_LABEL = {
     'Stage 5 Path': 'Stage 5 Path · Stage 6 pathways',
 };
 
-/** Fill the preset picker, one optgroup per stage and Path. */
-export function renderPresetOptions(select) {
+/**
+ * Fill the preset picker with the presets for one stage, one optgroup per stage
+ * and Path (Stage 5 shows Core and Path; Stage 4 shows its own).
+ */
+export function renderPresetOptions(select, stage) {
     if (!select) return;
+    const presets = presetsForStage(stage);
     select.innerHTML = GROUP_ORDER.map(group => {
-        const items = CURRICULUM_PRESETS
+        const items = presets
             .filter(p => presetGroup(p) === group)
             .map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`)
             .join('');
-        return `<optgroup label="${esc(GROUP_LABEL[group])}">${items}</optgroup>`;
+        return items ? `<optgroup label="${esc(GROUP_LABEL[group])}">${items}</optgroup>` : '';
     }).join('');
 }
 

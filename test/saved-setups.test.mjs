@@ -191,14 +191,19 @@ describe('a saved setup restores like a preset', () => {
 });
 
 describe('picker drawing (ui/presetsPanel.js)', () => {
-    test('renderPresetOptions makes one optgroup per picker group and lists every preset', () => {
-        const el = { innerHTML: '' };
-        renderPresetOptions(el);
-        const groups = [...el.innerHTML.matchAll(/<optgroup label="([^"]+)"/g)].map(m => m[1]);
-        assert.equal(groups.length, 3);
+    test('renderPresetOptions lists the stage on screen: Stage 4 alone, or Core and Path for Stage 5', () => {
+        const groupsOf = html => [...html.matchAll(/<optgroup label="([^"]+)"/g)].map(m => m[1]);
+        const s4 = { innerHTML: '' };
+        renderPresetOptions(s4, 'Stage 4');
+        assert.equal(groupsOf(s4.innerHTML).length, 1);
+        const s5 = { innerHTML: '' };
+        renderPresetOptions(s5, 'Stage 5');
+        assert.equal(groupsOf(s5.innerHTML).length, 2);
         for (const p of CURRICULUM_PRESETS) {
-            assert.ok(el.innerHTML.includes(`value="${p.id}"`), p.id);
+            const html = p.stage === 'Stage 4' ? s4.innerHTML : s5.innerHTML;
+            assert.ok(html.includes(`value="${p.id}"`), p.id);
         }
+        assert.ok(!s5.innerHTML.includes('value="s4-'), 'no Stage 4 preset in the Stage 5 list');
     });
 
     test('renderPresetDetail names the topics and, when codes are on, the focus areas', () => {
