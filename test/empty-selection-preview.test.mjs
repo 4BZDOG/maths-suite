@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '..', 'main.js'), 'utf8');
-const start = src.indexOf('function generateAll() {');
+const start = src.indexOf('function generateAll(');
 const end = src.indexOf('\n}\n', start);
 const body = src.slice(start, end);
 const branchStart = body.indexOf('if (topics.length === 0) {');

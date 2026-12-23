@@ -97,3 +97,18 @@ test('history: new change after undo drops redo branch; duplicates ignored; capp
     for (let i = 0; i < 5; i++) { st.includePath = !st.includePath; h.record(snapshotFrom(st)); }
     assert.equal(h.length, 3);
 });
+
+test('each selection keeps the locks noted when it was left, less any unlocked since', () => {
+    const h = createHistory();
+    const a = { q: { _locked: true } }, b = { q: { _locked: true } };
+    h.noteLocks([a]);   // nothing recorded yet: no effect
+    h.record(snapshotFrom({ stage: 'Stage 4', selectedTopics: {}, selectedSubOps: {} }));
+    h.noteLocks([a, b]);
+    h.noteLocks([]);    // a preset cleared the sheet before it was recorded
+    h.record(snapshotFrom({ stage: 'Stage 5', selectedTopics: {}, selectedSubOps: {} }));
+    assert.deepEqual(h.undo().locks, [a, b]);
+    b.q._locked = false;
+    h.noteLocks([]);
+    h.redo();
+    assert.deepEqual(h.undo().locks, [a]);
+});

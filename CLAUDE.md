@@ -229,6 +229,9 @@ All public functions are added to the `window._puzzleApp` object (~line 1404); a
   `core/history.js` resets the stage radio / Path toggle / pages control and
   `_afterHistoryRestore()` (main.js) rebuilds the topic list, sub-ops and outcome
   chips, then regenerates. The subtitle auto-updated on a stage switch is not undone.
+  Each history step also notes its locked questions (`noteLocks()`), so Undo or Redo brings back a
+  lock that a stage, Path, topic or skill change cleared, unless it was unlocked since
+  (`carryLocks()`, `core/locks.js`).
 - `toggleDarkMode()`, `adjustZoom(d)`, `switchTab(t)` — UI controls
 
 ### Initialization sequence (`main.js`, on `window.load`)
