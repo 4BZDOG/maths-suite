@@ -3,8 +3,9 @@
 // printed in bold so a student can see what the question asks for.
 //
 // Unlike the {{concept}} and {{constraint}} cues (core/semanticMarkup.js), which
-// fade as the difficulty rises, these words are bold at every difficulty. The
-// preview and the PDF both get them from boldKeywords(), so they match.
+// fade as the difficulty rises, these words are bold at Easy and Medium, and plain
+// at Hard. The gate is in core/semanticMarkup.js. The preview and the PDF both get
+// them from boldKeywords(), so they match.
 //
 // Matching is whole-word and case-insensitive, with a plural "s" allowed. It
 // skips $…$ maths and anything already marked **…**. Longer phrases win over

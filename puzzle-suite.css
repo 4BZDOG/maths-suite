@@ -3065,7 +3065,11 @@ table.mode-cw td.cell.empty {
     white-space: nowrap;
 }
 /* A centred stop (Hard, in the last column): the ring and its label are centred on the stop as one unit. */
-.spec-stop--centred { transform: translate(-50%, -50%); }
+/* The trailing padding is the gap before the dashed open end. Shifting by half of it (1.7 mm) keeps the ring and label centred on the stop, as the PDF centres them. */
+.spec-stop--centred {
+    transform: translate(calc(-50% + 1.7mm), -50%);
+    padding-right: 3.4mm;
+}
 .spec-dot {
     display: block;
     box-sizing: border-box;

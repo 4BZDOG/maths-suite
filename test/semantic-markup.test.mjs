@@ -84,11 +84,11 @@ test('HTML: classes on tagged spans, escaped text, no tags left', () => {
     assert.doesNotMatch(html, /\{\{|\}\}/);
 });
 
-test('HTML: Hard output has no cue classes; the keyword "Find" is bold', () => {
+test('HTML: Hard output has no cue classes and no bold keywords', () => {
     const html = semanticHtml('Find the {{concept:ogive}} {{constraint:to 2 d.p.}}', 'Hard', esc);
-    assert.doesNotMatch(html, /sem-concept|sem-constraint/);
-    assert.match(html, /<strong>Find<\/strong>/);
-    assert.doesNotMatch(html, /<strong>to 2/);
+    assert.doesNotMatch(html, /sem-concept|sem-constraint|<strong/);
+    assert.equal(html, 'Find the ogive to 2 d.p.');
+    assert.match(semanticHtml('Find the {{concept:ogive}}', 'Easy', esc), /<strong>Find<\/strong>/);
 });
 
 test('PDF form: concept and constraint become bold keywords, by difficulty', () => {
@@ -98,7 +98,8 @@ test('PDF form: concept and constraint become bold keywords, by difficulty', () 
     assert.equal(pdfMarkup(text, 'Hard'), 'Consider the ogive to 2 d.p..');
 });
 
-test('PDF form: text without cues keeps its words; only the keywords are bold', () => {
-    assert.equal(pdfMarkup('Evaluate $2^3$.', 'Hard'), '**Evaluate** $2^3$.');
-    assert.equal(pdfMarkup('The ball is red.', 'Hard'), 'The ball is red.');
+test('PDF form: text without cues keeps its words; keywords are bold at Easy, plain at Hard', () => {
+    assert.equal(pdfMarkup('Evaluate $2^3$.', 'Easy'), '**Evaluate** $2^3$.');
+    assert.equal(pdfMarkup('Evaluate $2^3$.', 'Hard'), 'Evaluate $2^3$.');
+    assert.equal(pdfMarkup('The ball is red.', 'Easy'), 'The ball is red.');
 });

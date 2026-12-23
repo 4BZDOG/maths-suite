@@ -21,21 +21,20 @@ test('Medium: concept fades to plain text, constraint stays bold', () => {
     assert.match(html, /<strong class="sem-constraint">to 2 d\.p\.<\/strong>/);
 });
 
-test('Hard: neither cue is drawn; the words remain, and the keywords stay bold', () => {
+test('Hard: neither cue is drawn, the words remain, and no keyword is bold', () => {
     const html = formatClue(CLUE, { difficulty: 'Hard' });
-    assert.doesNotMatch(html, /sem-concept|sem-constraint/);
-    // "percentage decrease" is a keyword (bold at every level); "to 2 d.p." is a constraint and fades.
-    assert.match(html, /<strong>percentage decrease<\/strong>/);
+    assert.doesNotMatch(html, /sem-concept|sem-constraint|<strong/);
+    assert.match(html, /percentage decrease/);
     assert.match(html, /to 2 d\.p\./);
-    assert.doesNotMatch(html, /<strong>to 2/);
 });
 
-test('a leading command verb and a keyword are bold, as keywords, at every difficulty', () => {
+test('a leading command verb and a keyword are bold at Easy and Medium, and plain at Hard', () => {
     const clue = 'Calculate: the area of the rectangle.';
-    for (const difficulty of ['Easy', 'Medium', 'Hard']) {
+    for (const difficulty of ['Easy', 'Medium']) {
         const html = formatClue(clue, { difficulty });
         assert.match(html, /<strong>Calculate<\/strong>: the <strong>area<\/strong> of the rectangle\./, difficulty);
     }
+    assert.equal(formatClue(clue, { difficulty: 'Hard' }), 'Calculate: the area of the rectangle.');
     assert.doesNotMatch(formatClue(clue, { difficulty: 'Easy' }), /clue-verb/);
 });
 
@@ -44,6 +43,8 @@ test('existing **bold** emphasis still renders in the preview', () => {
     assert.match(html, /<strong>simplest form<\/strong>/);
 });
 
-test('a clue with no tags is unchanged by the difficulty argument', () => {
-    assert.equal(formatClue('Evaluate $2^3$.', { difficulty: 'Hard' }), formatClue('Evaluate $2^3$.', { difficulty: 'Easy' }));
+test('a clue with no tags or keywords is unchanged by the difficulty argument', () => {
+    assert.equal(formatClue('The value is $2^3$.', { difficulty: 'Hard' }), formatClue('The value is $2^3$.', { difficulty: 'Easy' }));
+    // A keyword is bold at Easy but not at Hard, so there the difficulty does matter.
+    assert.notEqual(formatClue('Evaluate $2^3$.', { difficulty: 'Hard' }), formatClue('Evaluate $2^3$.', { difficulty: 'Easy' }));
 });
