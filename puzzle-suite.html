@@ -670,16 +670,23 @@
             <div class="usage-dock-head">
                 <span class="usage-dock-title" id="usage-dock-title">Free plan</span>
                 <span class="usage-dock-count" id="usage-dock-count"></span>
+                <button type="button" class="usage-dock-toggle" id="usage-dock-toggle" aria-controls="usage-dock-body"
+                    aria-expanded="true" aria-label="Hide usage meter" title="Hide usage meter">
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
             </div>
-            <div class="meter" id="usage-dock-meter"></div>
-            <div class="usage-dock-foot">
-                <p class="usage-dock-note" id="usage-dock-note" aria-live="polite"></p>
-                <button type="button" class="usage-dock-link" onclick="openPlanDialog()">Plan and usage</button>
-            </div>
-            <!-- Free plan only: what Pro adds, from the entitlements config, and the way to get it -->
-            <div class="usage-dock-offer" id="usage-dock-offer" hidden>
-                <p class="usage-dock-offer-text" id="usage-dock-offer-text"></p>
-                <button type="button" class="usage-dock-cta" id="usage-dock-cta" onclick="openPlanDialog({ section: 'plans' })">See Pro</button>
+            <!-- Shown only while the meter is folded: the copies left, so the count stays in view -->
+            <p class="usage-dock-left" id="usage-dock-left" hidden></p>
+            <div class="usage-dock-body" id="usage-dock-body">
+                <div class="meter" id="usage-dock-meter"></div>
+                <div class="usage-dock-foot">
+                    <p class="usage-dock-note" id="usage-dock-note" aria-live="polite"></p>
+                    <button type="button" class="usage-dock-link" onclick="openPlanDialog()">Plan and usage</button>
+                </div>
+                <!-- Free plan only: what Pro adds, from the entitlements config, and the way to get it -->
+                <div class="usage-dock-offer" id="usage-dock-offer" hidden>
+                    <p class="usage-dock-offer-text" id="usage-dock-offer-text"></p>
+                    <button type="button" class="usage-dock-cta" id="usage-dock-cta" onclick="openPlanDialog({ section: 'plans' })">See Pro</button>
+                </div>
             </div>
         </div>
         <div class="footer-actions">
