@@ -51,28 +51,29 @@ test('text with no keywords is returned unchanged', () => {
     assert.equal(boldKeywords('How many are present?'), 'How many are present?');
 });
 
-test('the preview bolds keywords at every difficulty, and cues still fade', () => {
+test('the preview bolds keywords at Easy and Medium, not at Hard, and cues still fade', () => {
     const clue = 'Find the {{concept:ogive}} of the data, {{constraint:to 2 d.p.}}.';
-    for (const difficulty of ['Easy', 'Medium', 'Hard']) {
+    for (const difficulty of ['Easy', 'Medium']) {
         assert.match(formatClue(clue, { difficulty }), /<strong>Find<\/strong>/, `Find bold at ${difficulty}`);
     }
+    assert.doesNotMatch(formatClue(clue, { difficulty: 'Hard' }), /<strong|sem-concept|sem-constraint/, 'Hard: no bold, no cue classes');
     assert.match(formatClue(clue, { difficulty: 'Easy' }), /sem-concept/, 'Easy still shows the concept cue');
-    assert.doesNotMatch(formatClue(clue, { difficulty: 'Hard' }), /sem-concept|sem-constraint/, 'Hard shows no cue classes');
 });
 
-test('the PDF form bolds keywords at every difficulty, and cues still fade', () => {
+test('the PDF form bolds keywords at Easy and Medium, not at Hard, and cues still fade', () => {
     const clue = 'Consider the {{concept:ogive}} of the data, {{constraint:to 2 d.p.}}.';
     assert.equal(pdfMarkup(clue, 'Easy'), 'Consider the **ogive** of the data, **to 2 d.p.**.');
     assert.equal(pdfMarkup(clue, 'Medium'), 'Consider the ogive of the data, **to 2 d.p.**.');
     assert.equal(pdfMarkup(clue, 'Hard'), 'Consider the ogive of the data, to 2 d.p..');
-    assert.equal(pdfMarkup('Find the area of the {{concept:ogive}}.', 'Hard'), '**Find** the **area** of the ogive.');
+    assert.equal(pdfMarkup('Find the area of the {{concept:ogive}}.', 'Easy'), '**Find** the **area** of the **ogive**.');
+    assert.equal(pdfMarkup('Find the area of the {{concept:ogive}}.', 'Hard'), 'Find the area of the ogive.');
 });
 
 test('the Highlight Concepts & Constraints switch also turns keyword bold off', () => {
     setCuesShown(false);
     try {
-        assert.equal(pdfMarkup('Find the area.', 'Hard'), 'Find the area.');
-        assert.equal(formatClue('Find the area.', { difficulty: 'Hard' }), 'Find the area.');
+        assert.equal(pdfMarkup('Find the area.', 'Easy'), 'Find the area.');
+        assert.equal(formatClue('Find the area.', { difficulty: 'Easy' }), 'Find the area.');
     } finally {
         setCuesShown(true);
     }
@@ -88,7 +89,7 @@ test('the answer key summary, answers and working print plain, in the preview an
     assert.ok(finds.every(b => !b.bold), 'no keyword bold in the key');
     // Preview: formatClue with keywords off leaves the same words plain.
     assert.doesNotMatch(formatClue('Find the area.', { difficulty: 'Hard', keywords: false }), /<strong>/);
-    assert.match(formatClue('Find the area.', { difficulty: 'Hard' }), /<strong>Find<\/strong>/);
+    assert.match(formatClue('Find the area.', { difficulty: 'Easy' }), /<strong>Find<\/strong>/);
 });
 
 test('a fraction clue prints its keywords bold, as a plain clue does', () => {
@@ -99,10 +100,12 @@ test('a fraction clue prints its keywords bold, as a plain clue does', () => {
     assert.ok(calculate.every(b => b.bold), 'Calculate is bold in the fraction clue');
 });
 
-test('a prompt drawn in the PDF has its keywords bold at Hard (the words are not faded)', () => {
-    const res = runExport({ fixture: 'core', opts: { easy: false, medium: false, hard: true, key: false } });
-    const boxes = res.pages.flatMap(p => p.boxes);
-    const find = boxes.filter(b => b.s === 'Find');
-    assert.ok(find.length > 0, 'a Hard prompt starts with Find');
-    assert.ok(find.every(b => b.bold), 'Find is bold at Hard');
+test('a prompt drawn in the PDF: keywords bold at Easy, plain at Hard', () => {
+    const easy = runExport({ fixture: 'core', opts: { easy: true, medium: false, hard: false, key: false } });
+    const easyFind = easy.pages.flatMap(p => p.boxes).filter(b => b.s === 'Find');
+    assert.ok(easyFind.length > 0 && easyFind.every(b => b.bold), 'Find is bold at Easy');
+    const hard = runExport({ fixture: 'core', opts: { easy: false, medium: false, hard: true, key: false } });
+    const hardFind = hard.pages.flatMap(p => p.boxes).filter(b => b.s === 'Find');
+    assert.ok(hardFind.length > 0, 'a Hard prompt starts with Find');
+    assert.ok(hardFind.every(b => !b.bold), 'Find is plain at Hard');
 });

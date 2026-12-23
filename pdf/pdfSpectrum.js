@@ -11,6 +11,8 @@ export const SPECTRUM_GAP_MM = 2.5;
 const RING_R = 2.1;          // grade ring radius (mm)
 const JOIN_MM = 4;           // how far a join reaches into the margin (mm)
 const WORD_PT = 6.5;
+/** Clear space (mm) after a centred stop's label before the dashed open end (Hard), so the dashes do not touch the text. */
+const OPEN_END_GAP_MM = 2.2;
 
 /** Top edge (mm) of the spectrum row. It sits above the score line and footer. */
 export function spectrumTop(PAGE_HEIGHT, MARGIN) {
@@ -77,7 +79,8 @@ export function drawSpectrum(ctx, layout) {
         const baseY = yc + (WORD_PT * MM_PER_PT * 0.72) / 2;
 
         doc.setFillColor(255, 255, 255);
-        doc.rect(ringX - RING_R - 0.4, yc - RING_R - 0.4, groupW + 0.8, RING_R * 2 + 0.8, 'F');
+        const gapW = s.centred ? OPEN_END_GAP_MM : 0;
+        doc.rect(ringX - RING_R - 0.4, yc - RING_R - 0.4, groupW + 0.8 + gapW, RING_R * 2 + 0.8, 'F');
 
         doc.setLineWidth(0.4);
         doc.setFillColor(255, 255, 255);

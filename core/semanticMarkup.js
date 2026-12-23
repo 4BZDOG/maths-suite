@@ -12,8 +12,8 @@
 //   Medium  concept plain, constraint shown
 //   Hard    neither shown
 //
-// Maths keywords and directive terms (core/keywords.js) are bold at every
-// difficulty, not faded. promptSegments() adds them to the plain text.
+// Maths keywords and directive terms (core/keywords.js) are bold at Easy and
+// Medium, and plain at Hard. promptSegments() adds them to the plain text.
 //
 // Pure (no DOM, no jsPDF): the preview, the PDF and the tests share it.
 // =============================================================
@@ -122,11 +122,11 @@ export function fadeForDifficulty(text, difficulty) {
 }
 
 /**
- * Keywords are bold at every difficulty, so they do not fade with the cues. To fade
- * them like the cues, return false here for the harder levels. Follows the
+ * Keywords are bold at Easy and Medium, and plain at Hard (David's call, PR #323
+ * follow-up). Change the Hard test here to bring them back there. Follows the
  * Highlight Concepts & Constraints switch, so turning that off turns this off too.
  */
-function keywordsShown() { return cuesShown; }
+function keywordsShown(difficulty) { return cuesShown && difficulty !== 'Hard'; }
 
 /**
  * The prompt's segments at a difficulty. Plain text has its keywords marked **…**
@@ -135,7 +135,7 @@ function keywordsShown() { return cuesShown; }
  */
 export function promptSegments(text, difficulty, { keywords = true } = {}) {
     return fadeForDifficulty(text, difficulty).map(seg =>
-        seg.kind === PLAIN && keywords && keywordsShown() ? { text: boldKeywords(seg.text), kind: PLAIN } : seg);
+        seg.kind === PLAIN && keywords && keywordsShown(difficulty) ? { text: boldKeywords(seg.text), kind: PLAIN } : seg);
 }
 
 /**
@@ -158,7 +158,7 @@ export function semanticHtml(text, difficulty, esc) {
  */
 export function pdfMarkup(text, difficulty) {
     const s = String(text ?? '');
-    if (!s.includes('{{')) return keywordsShown() ? boldKeywords(s) : s;
+    if (!s.includes('{{')) return keywordsShown(difficulty) ? boldKeywords(s) : s;
     let segs;
     try { segs = promptSegments(s, difficulty); } catch { return s; }
     return segs.map(seg => (seg.kind === PLAIN ? seg.text : '**' + seg.text + '**')).join('');
