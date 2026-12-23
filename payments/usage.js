@@ -185,9 +185,14 @@ export function meterSentence(v) {
 /** localStorage key for whether the sidebar's usage meter is folded away. */
 export const DOCK_PREF_KEY = 'mathsSuiteUsageDockV1';
 
-/** Read the stored preference. Missing or unreadable means open, as it was before. */
-export function readDockCollapsed(raw) {
-    try { return JSON.parse(raw)?.collapsed === true; } catch { return false; }
+/**
+ * Read the stored preference. With nothing stored (or it cannot be read) the meter
+ * is open on a wide screen and folded on a narrow one, where it would take a quarter
+ * of the drawer. Once the teacher has chosen, their choice wins.
+ */
+export function readDockCollapsed(raw, narrow = false) {
+    if (raw == null) return narrow;
+    try { return JSON.parse(raw)?.collapsed === true; } catch { return narrow; }
 }
 
 /** The text to store for the preference. */

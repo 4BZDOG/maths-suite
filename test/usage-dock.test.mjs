@@ -10,11 +10,18 @@ import { readDockCollapsed, writeDockCollapsed, copiesLeftText, DOCK_PREF_KEY } 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, '..', 'puzzle-suite.html'), 'utf8');
 
-test('the meter is open unless the teacher folded it away', () => {
+test('the meter is open on a wide screen unless the teacher folded it away', () => {
     assert.equal(readDockCollapsed(null), false);
     assert.equal(readDockCollapsed(''), false);
     assert.equal(readDockCollapsed('{not json'), false);
     assert.equal(readDockCollapsed('{"collapsed":"yes"}'), false);
+});
+
+test('on a narrow screen the meter starts folded, and a stored choice wins', () => {
+    assert.equal(readDockCollapsed(null, true), true);
+    assert.equal(readDockCollapsed('{not json', true), true);
+    assert.equal(readDockCollapsed(writeDockCollapsed(false), true), false);
+    assert.equal(readDockCollapsed(writeDockCollapsed(true), true), true);
 });
 
 test('the folded choice survives a round trip through storage', () => {
