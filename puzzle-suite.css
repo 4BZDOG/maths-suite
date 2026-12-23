@@ -4866,6 +4866,8 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     font-size: 0.8rem;
     padding: 5px 28px 5px 8px;
 }
+/* The armed label "Confirm delete" stays on one line; the row wraps instead. */
+#setup-delete { white-space: nowrap; }
 .preset-name {
     flex: 1 1 140px;
     min-width: 0;

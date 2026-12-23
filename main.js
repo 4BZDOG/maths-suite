@@ -1945,7 +1945,7 @@ function deleteSavedSetup() {
     if (_pendingSetupDelete !== id) {
         _pendingSetupDelete = id;
         if (btn) btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Confirm delete';
-        showToast(`Press Delete again to remove "${setup.name}".`, 'info');
+        showToast(`Press Confirm delete to remove "${setup.name}".`, 'info');
         return;
     }
     _pendingSetupDelete = null;

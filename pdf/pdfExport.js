@@ -2182,7 +2182,9 @@ export async function exportPDF() {
     const diffInPDF = ['easy', 'medium', 'hard'].filter(p => selectedPages.includes(p));
     if (diffInPDF.length > 0 && diffInPDF.length < 3) {
         const skipped = ['Easy', 'Medium', 'Hard'].filter((_, i) => !diffInPDF.includes(['easy', 'medium', 'hard'][i]));
-        showToast(`PDF will only include ${diffInPDF.map(d => d[0].toUpperCase() + d.slice(1)).join(' + ')} difficulty. Uncheck fix: Page Order → tick ${skipped.join(', ')}.`, 'warning');
+        const included = diffInPDF.map(d => d[0].toUpperCase() + d.slice(1));
+        const join = list => list.length <= 2 ? list.join(' and ') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+        showToast(`This PDF has ${join(included)} questions only. To add ${join(skipped)}, tick ${skipped.length === 1 ? 'it' : 'them'} under Page Order.`, 'warning');
     }
 
     const L = document.getElementById('loading-overlay');
