@@ -136,6 +136,44 @@ await check('moving a page moves its preview tab', DESKTOP, async page => {
     want(await page.evaluate(() => document.activeElement.className), 'sortable-move sortable-move--down', 'focus when Up is hidden');
 });
 
+for (const [how, change] of [
+    ['topic', () => window._puzzleApp.setTopicsAll(false)],
+    ['stage', () => window._puzzleApp.setStage('Stage 5')],
+    ['saved setup', () => {
+        // Saved with nothing but the last topic, then applied over the full selection.
+        window._puzzleApp.setTopicsAll(false);
+        [...document.querySelectorAll('input[id^="topic-"]')].at(-1).click();
+        document.getElementById('setup-name').value = 'One topic';
+        window._puzzleApp.saveCurrentSetup();
+        window._puzzleApp.undo(); window._puzzleApp.undo();
+        window._puzzleApp.loadSavedSetup();
+    }],
+]) {
+    await check(`Undo brings back a question locked before a ${how} change`, DESKTOP, async page => {
+        const locked = () => page.$$eval('.problem-item.is-locked .problem-clue', els => els.map(e => e.textContent));
+        await page.evaluate(() => {   // a fixed seed, so the locked question is never from the last topic
+            const seed = document.getElementById('seed-input');
+            seed.value = '7';
+            seed.dataset.auto = 'false';
+            window._puzzleApp.generateAll();
+            window._puzzleApp.toggleLockQuestion('Medium', 2);
+        });
+        const before = await locked();
+        want(before.length, 1, 'locked at the start');
+        await page.evaluate(change);
+        // Leave one other topic ticked, so the sheet regenerates without the locked one.
+        await page.evaluate(() => {
+            const box = [...document.querySelectorAll('input[id^="topic-"]')].at(-1);
+            if (!box.checked) box.click();
+        });
+        await page.waitForTimeout(700);
+        await page.evaluate(() => window._puzzleApp.generateAll());   // topic ticks wait for Regenerate
+        want((await locked()).includes(before[0]), false, 'still locked after the change');
+        await page.evaluate(() => { while (!document.getElementById('btn-undo').disabled) window._puzzleApp.undo(); });
+        want(await locked(), before, 'locked after Undo');
+    });
+}
+
 await browser.close();
 server.close();
 console.log(failed ? `${failed} failed` : 'All passed');

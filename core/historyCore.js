@@ -73,6 +73,16 @@ export function createHistory(max = 50) {
             else idx++;
             return true;
         },
+        /**
+         * Note the locked questions on the sheet with the selection they belong to, before
+         * leaving it. They are the live question objects, so one unlocked later is dropped.
+         * Adds to the locks noted before: a preset clears the sheet's locks before it is recorded.
+         */
+        noteLocks(locks) {
+            if (idx < 0) return;
+            const earlier = (stack[idx].locks ?? []).filter(e => e.q._locked && !locks.some(l => l.q === e.q));
+            stack[idx].locks = [...locks, ...earlier];
+        },
         undo() { return idx > 0 ? stack[--idx] : null; },
         redo() { return idx < stack.length - 1 ? stack[++idx] : null; },
         canUndo: () => idx > 0,

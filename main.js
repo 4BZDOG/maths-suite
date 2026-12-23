@@ -26,7 +26,7 @@ import { exportPDF, keyPlan } from './pdf/pdfExport.js';
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions, generateSetBands } from './generators/mathsQuestionGen.js';
 import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic } from './generators/subOps.js';
-import { lockScopeOf, isLockInScope } from './core/locks.js';
+import { lockScopeOf, carryLocks } from './core/locks.js';
 import { openModal, closeModal } from './ui/modal.js';
 import { setupSidebarResize, setupDrawerDismiss, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
 import { toggleDarkMode } from './ui/darkMode.js';
@@ -107,7 +107,8 @@ function getActiveTopics() {
     return activeTopicsOf(state);
 }
 
-function generateAll() {
+/** `returningLocks`: the locks noted with the selection Undo or Redo has just restored. */
+function generateAll({ returningLocks } = {}) {
     syncSettingsFromDOM();
     const topics = getActiveTopics();
     refreshAutoTitles();
@@ -166,23 +167,14 @@ function generateAll() {
 
     // Preserve locked questions that still match the selection; clear the rest, so a
     // lock made under another stage, Path setting, topic or skill never reappears.
-    const oldSets = state.generatedSets;
-    const lockCtx = {
+    const clearedLocks = carryLocks(sets, state.generatedSets, {
         topics, stage: state.stage, includePath: state.includePath,
         subOpsFor: _effectiveSubOpKeys,
-    };
-    let clearedLocks = 0;
-    ['easy', 'medium', 'hard'].forEach(key => {
-        const oldArr = oldSets[key] || [];
-        const newArr = sets[key] || [];
-        oldArr.forEach((oldQ, i) => {
-            if (!oldQ || !oldQ._locked || !newArr[i]) return;
-            if (isLockInScope(oldQ, lockCtx)) newArr[i] = oldQ;
-            else clearedLocks++;
-        });
-    });
+    }, returningLocks);
     if (clearedLocks > 0) {
-        showToast(`${clearedLocks} locked ${clearedLocks === 1 ? 'question was' : 'questions were'} cleared because the stage, Path, topic or skill changed.`, 'warning');
+        const one = clearedLocks === 1;
+        const undoTip = returningLocks ? '' : ` Undo brings ${one ? 'it' : 'them'} back.`;
+        showToast(`${clearedLocks} locked ${one ? 'question was' : 'questions were'} cleared because the stage, Path, topic or skill changed.${undoTip}`, 'warning');
     }
 
     setGeneratedSets(sets);
@@ -1853,12 +1845,12 @@ function setIncludePath(checked) {
  * already set by core/history.js; this rebuilds the topic list (and, through
  * it, sub-op panels, outcome chips and counts) then regenerates the sets.
  */
-function _afterHistoryRestore() {
+function _afterHistoryRestore(snap) {
     renderTopicTogglesByStrand();
     _updateAllSubOpBadges();
     _refreshPresetList();
     saveState();
-    generateAll();
+    generateAll({ returningLocks: snap?.locks });
 }
 
 // =============================================================

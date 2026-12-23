@@ -6,10 +6,15 @@
 // state as it is now; undo() then steps back to the previously recorded one.
 import { state } from './state.js';
 import { snapshotFrom, restoreInto, createHistory } from './historyCore.js';
+import { locksIn } from './locks.js';
 
 const hist = createHistory(50);
 
+/** Keep the sheet's locked questions with the selection being left, so coming back returns them. */
+function _noteLocks() { hist.noteLocks(locksIn(state.generatedSets)); }
+
 export function pushHistory() {
+    _noteLocks();
     hist.record(snapshotFrom(state));
     _updateButtons();
 }
@@ -32,18 +37,19 @@ function _restore(snap, onComplete) {
     restoreInto(state, snap);
     _applySnapToDOM(snap);
     _updateButtons();
-    if (onComplete) onComplete();
+    if (onComplete) onComplete(snap);
 }
 
-export function undo(onComplete) { _restore(hist.undo(), onComplete); }
-export function redo(onComplete) { _restore(hist.redo(), onComplete); }
+// onComplete gets the snapshot: its `locks` are the questions locked when it was last left.
+export function undo(onComplete) { _noteLocks(); _restore(hist.undo(), onComplete); }
+export function redo(onComplete) { _noteLocks(); _restore(hist.redo(), onComplete); }
 
 /**
  * Apply a selection that did not come from the undo stack (a curriculum preset
  * or a saved setup): the same restore as undo, then the caller records it with
  * pushHistory() so Undo returns to the selection before it.
  */
-export function restoreSnapshot(snap, onComplete) { _restore(snap, onComplete); }
+export function restoreSnapshot(snap, onComplete) { _noteLocks(); _restore(snap, onComplete); }
 
 export function canUndo() { return hist.canUndo(); }
 export function canRedo() { return hist.canRedo(); }
