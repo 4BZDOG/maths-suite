@@ -62,6 +62,7 @@ maths-suite/
 │   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
 │   ├── outcomes.js            # NESA Stage 4 & Stage 5 outcome codes & mappings (~401 lines)
 │   ├── presets.js             # Curriculum presets: focus-area codes → sub-op selections (Pro, see "Curriculum presets")
+│   ├── selection.js           # What the selection puts on a sheet: topics, skills, stage (preview, title and PDF)
 │   └── savedSetups.js         # A teacher's named setups in localStorage (validated; not gated)
 │
 ├── renderers/                 # HTML preview generators (write directly to DOM)
@@ -484,6 +485,13 @@ it). Layout tests: `test/spectrum.test.mjs`.
   (startup, undo). It rewrites a field only while the field is still automatic: blank,
   a legacy default, or equal to `state.settings.titleAutoValue` / `subAutoValue`.
   Typing a value keeps it; clearing the field hands the automatic text back.
+- **Source label**: every page of a set says where it came from ("Stage 4 · Integers, fractions,
+  ratios and rates") in small print in the top margin and in the footer above the export ID, whatever
+  the title says. `sourceLabel()` shortens a long list ("+ 6 more"); `drawSourceLabel()`
+  (pdf/pdfHelpers.js) prints it and `_renderSourceLabels()` (main.js) mirrors it. It sits in the
+  margins, so it never moves a question. What is on the sheet comes from `sheetContents()`
+  (`core/selection.js`), shared with the automatic title; `tickedTopicsOf()` there applies the outcome
+  filter for the preview and every set of an export. `test/source-label.test.mjs`.
 - A new topic or sub-op needs a friendly name. `test/auto-title.test.mjs` fails on
   a missing topic name or a symbol left in a sub-op name.
 
@@ -686,11 +694,6 @@ Recommended follow-ups from the 2026-06 technical audit, not yet done:
   DOM-free under Node jsPDF, then golden-test page counts for fixed seeds.
 - **Decompose `drawQuestionPage()`** into header/measure/placement/meta-row
   helpers once the tests above exist.
-- **Set source labels**: every export numbers its sets SET 1, SET 2, …, so two
-  exports handed out together are easy to mix up. Label each set with where it
-  came from, e.g. "Stage 4 · Integers, Fractions, Ratios & Rates" (the stage and
-  the topics selected), on the page head and footer in the preview and the PDF.
-  Teacher request (2026-12); set numbering itself stays as it is.
 - **Stripe**: the free monthly export cap is a soft KV counter (not atomic) and
   anonymous ids are only IP-rate-limited when minted; for a hard guarantee move
   the counter to a Durable Object.

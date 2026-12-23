@@ -4006,6 +4006,19 @@ table.mode-cw td.cell.empty {
     line-height: 1;
 }
 
+/* Where the set came from (stage and topics), small print in the page margins as the PDF
+   draws it: 6.5 pt, baselines 7 mm from the top and 7.6 mm from the foot. */
+.sheet-source {
+    position: absolute;
+    font-family: var(--user-font);
+    font-size: 8.7px;
+    line-height: 1;
+    white-space: nowrap;
+    color: #555;
+}
+.sheet-source--head { left: 10mm; top: 5.1mm; }
+.sheet-source--foot { right: 10mm; bottom: 7.1mm; }
+
 /* Hero head (first printed page) vs running head (every other page). */
 .page--running .page-header { display: none; }
 .page--running .page-instruction.band-row {

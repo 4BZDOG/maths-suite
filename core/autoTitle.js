@@ -157,6 +157,27 @@ export function autoSubtitle({ stage, subOpLabels = [], reviewOnly = false, hasP
     return `${stageText} · ${joinList(skills)}`;
 }
 
+/** Longest source label at the top of a page and in its footer, in characters (see sourceLabel). */
+export const SOURCE_HEAD_CHARS = 110;
+export const SOURCE_FOOT_CHARS = 60;
+
+/**
+ * Where a set came from: the stage and its topics, e.g. "Stage 4 · Integers, fractions, ratios
+ * and rates". A list longer than `maxChars` keeps its first topics and counts the rest
+ * ("Stage 4 · Integers, fractions + 6 more"). '' when no topic is on the sheet.
+ * @param {{ stage: string, topics?: string[], reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} contents
+ * @param {number} [maxChars]
+ */
+export function sourceLabel(contents, maxChars = SOURCE_HEAD_CHARS) {
+    const names = (contents.topics ?? []).map(friendlyTopicName).map((n, i) => (i === 0 ? n : lowerFirstWord(n)));
+    if (names.length === 0) return '';
+    const label = (n) => `${stageSubtitle(contents)} · ${joinList(names.slice(0, n))}`
+        + (n < names.length ? ` + ${names.length - n} more` : '');
+    let shown = names.length;
+    while (shown > 1 && label(shown).length > maxChars) shown--;
+    return label(shown);
+}
+
 /**
  * True when a title or subtitle field still holds automatic text, so a new
  * selection may replace it.

@@ -1269,6 +1269,20 @@ export function drawSetFooter(ctx, { title = '', page, pages }) {
 }
 
 /**
+ * Where the set came from (stage and topics, core/autoTitle.js sourceLabel), in small print in
+ * the page margins so no question moves: `head` above the page head, `foot` in the footer on the
+ * line above the export ID.
+ */
+export function drawSourceLabel(ctx, { head = '', foot = '' }) {
+    const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
+    doc.setFont(pdfFont, 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...PRINT_MUTED);
+    if (head) doc.text(_headText(head, pdfFont), MARGIN, 7);
+    if (foot) doc.text(_headText(foot, pdfFont), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 7.6, { align: 'right' });
+}
+
+/**
  * Draw the export ID in the page footer.
  */
 export function drawExportIdFooter(ctx, exportId, pScale) {

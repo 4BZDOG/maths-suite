@@ -7,7 +7,7 @@ import { generateSetBands } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys } from '../generators/subOps.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, registerCachedFontFace, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
+import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawSourceLabel, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { requestedExportCopies, FREE_LIMITS, hasFeature } from '../payments/access.js';
@@ -25,7 +25,8 @@ import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questi
 import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { spectrumLayout } from '../core/spectrum.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
-import { DEFAULT_TITLE } from '../core/autoTitle.js';
+import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
+import { tickedTopicsOf, sheetContents } from '../core/selection.js';
 import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
@@ -402,7 +403,7 @@ const DIFF_RGB = { Easy: [16, 185, 129], Medium: [245, 158, 11], Hard: [239, 68,
  * Generate a fresh set of questions for one export copy.
  */
 export function createQuestionSets(cfg, seed, avoidKeys = null) {
-    const topics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
+    const topics = tickedTopicsOf(state);
     if (topics.length === 0) return null;
     const n = 30; // always generate enough to fill the selected page count
     const showFormulas = state.settings.showFormulas;
@@ -578,7 +579,7 @@ function _drawOutcomesStrip(ctx, m, y) {
     const { doc, pdfFont } = ctx;
     const { pScale, MARGIN, availW, stage } = m;
     if (!m.showOutcomesHeader) return 0;
-    const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
+    const activeTopics = tickedTopicsOf(state);
     const outcomes = getOutcomesForTopics(activeTopics, stage);
     if (outcomes.length === 0) return 0;
 
@@ -1311,7 +1312,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
     // ── Outcomes summary header (only on key page) ────────────
     if (showOutcomesHdr) {
-        const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
+        const activeTopics = tickedTopicsOf(state);
         const outcomes = getOutcomesForTopics(activeTopics, stage);
         if (outcomes.length > 0) {
             const headerPad  = 2.5 * pScale;
@@ -1592,7 +1593,7 @@ function _planRun(jsPDF, cfg, selectedPages, sets) {
     const doc = createExportDoc(jsPDF, cfg);
     const pdfFont = registerCachedExportFont(doc, cfg);
     applyGlyphFallback(doc, pdfFont);
-    const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
+    const activeTopics = tickedTopicsOf(state);
     const env = createExportEnv(doc, { cfg, pdfFont, wmImg: null, activeTopics, selectedPages });
     return drawExportSet(env, 0, 1, cfg.previewSeed ?? 0, {
         title: cfg.title || DEFAULT_TITLE, sub: cfg.sub || '', previewSets: sets,
@@ -1687,9 +1688,11 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
     // With the answer keys in their own PDF, every page of the sheets and the keys carries the
     // worksheet ID: that ID is how a key is matched to its sheet.
     const keysInOwnFile = keyPlan(cfg, pagesToDraw).file;
+    const contents = sheetContents(state);
     const env = {
+        source: { head: sourceLabel(contents), foot: sourceLabel(contents, SOURCE_FOOT_CHARS) },
         doc, cfg, dims, scale, getPScale, wmImg,
-        activeTopics: activeTopics || Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]),
+        activeTopics: activeTopics || tickedTopicsOf(state),
         selectedPages: pagesToDraw,
         isFirstPage: true,
         ctx: null,
@@ -1705,6 +1708,12 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
     // Derive cap from pages-per-difficulty selector (state.questionsPerSet is 1 or 2)
     cfg.psCapPages = state.questionsPerSet || 1;
     return env;
+}
+
+/** The small print in a page's margins: the title and page number, and the set's stage and topics. */
+function _drawPageMargins(env, { title, page, pages }) {
+    drawSetFooter(env.ctx, { title, page, pages });
+    drawSourceLabel(env.ctx, env.source);
 }
 
 /**
@@ -1866,7 +1875,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     const setStart = pagesBeforeSet + 1;
     for (let p = setStart; !env.isFirstPage && p <= setEnd; p++) {
         doc.setPage(p);
-        drawSetFooter(ctx, { title, page: p - setStart + 1, pages: setEnd - setStart + 1 });
+        _drawPageMargins(env, { title, page: p - setStart + 1, pages: setEnd - setStart + 1 });
     }
     doc.setPage(setEnd);
 
@@ -2049,7 +2058,7 @@ export function drawKeySet(env, rec, i, count, { title = DEFAULT_TITLE, sub = ''
     const end = doc.getNumberOfPages();
     for (let p = pagesBefore + 1; !env.isFirstPage && p <= end; p++) {
         doc.setPage(p);
-        drawSetFooter(ctx, { title, page: p - pagesBefore, pages: end - pagesBefore });
+        _drawPageMargins(env, { title, page: p - pagesBefore, pages: end - pagesBefore });
     }
     doc.setPage(end);
 }
@@ -2101,7 +2110,7 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
     const end = doc.getNumberOfPages();
     for (let p = pagesBefore + 1; !env.isFirstPage && p <= end; p++) {
         doc.setPage(p);
-        drawSetFooter(ctx, { title, page: p - pagesBefore, pages: end - pagesBefore });
+        _drawPageMargins(env, { title, page: p - pagesBefore, pages: end - pagesBefore });
     }
     doc.setPage(end);
     if (i < count - 1 && !env.isFirstPage) {
@@ -2151,7 +2160,7 @@ export async function exportPDF() {
 
     syncSettingsFromDOM();
 
-    const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
+    const activeTopics = tickedTopicsOf(state);
     if (activeTopics.length === 0) {
         showToast('Select at least one topic to export.', 'error');
         return false;
