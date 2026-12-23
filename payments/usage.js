@@ -180,6 +180,32 @@ export function meterSentence(v) {
     return { text: `${copies(w.left)} left ${span}. The count restarts on ${resets}.`, tone: w.left === 0 ? 'over' : 'ok' };
 }
 
+// ---- Folded meter (the sidebar's usage dock) --------------------
+
+/** localStorage key for whether the sidebar's usage meter is folded away. */
+export const DOCK_PREF_KEY = 'mathsSuiteUsageDockV1';
+
+/** Read the stored preference. Missing or unreadable means open, as it was before. */
+export function readDockCollapsed(raw) {
+    try { return JSON.parse(raw)?.collapsed === true; } catch { return false; }
+}
+
+/** The text to store for the preference. */
+export function writeDockCollapsed(collapsed) {
+    return JSON.stringify({ collapsed: collapsed === true });
+}
+
+/**
+ * What a folded meter still says: the copies left in the window that binds the
+ * next export, e.g. "9 copies left this month". Empty when the plan has no cap.
+ */
+export function copiesLeftText(v) {
+    if (!v.capped) return '';
+    const w = v[v.binding];
+    const span = v.binding === 'week' ? 'this week' : 'this month';
+    return `${w.left} ${w.left === 1 ? 'copy' : 'copies'} left ${span}`;
+}
+
 // ---- Plans for the dashboard ------------------------------------
 
 /**

@@ -5461,6 +5461,34 @@ input[type="radio"] {
 /* The feature the teacher just pressed while it was locked */
 .pd-plan-table tr.is-asked > * { background: var(--primary-light); }
 .pd-plan-table tr.is-asked th { box-shadow: inset 3px 0 0 var(--primary); }
+
+/* The sidebar meter can be folded: the fold button turns, and the copies left stay in view */
+.usage-dock-toggle {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+.usage-dock-toggle:hover { color: var(--text-main); }
+.usage-dock-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.usage-dock-toggle i { transition: transform 0.15s ease; }
+.usage-dock--folded .usage-dock-toggle i { transform: rotate(-90deg); }
+.usage-dock-body { display: grid; gap: 6px; }
+.usage-dock-body[hidden] { display: none; }
+.usage-dock-left {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+.usage-dock-left[hidden] { display: none; }
 } /* end @layer components (plan and usage) */
 
 /* Generate with AI (ui/aiDialog.js). The entry is a button in the sidebar's ghost-row style;

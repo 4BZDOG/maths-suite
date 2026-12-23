@@ -18,7 +18,10 @@ import { TIER, COPY_ALLOWANCE, PRICING, AI_CONFIG } from '../payments/config.js'
 import { proPlanOptions } from '../payments/plans.js';
 import { featureComparison } from '../payments/access.js';
 import { formatResetDate } from '../payments/copies.js';
-import { meterSentence, monthName, yearlySaving } from '../payments/usage.js';
+import {
+    meterSentence, monthName, yearlySaving,
+    readDockCollapsed, writeDockCollapsed, copiesLeftText, DOCK_PREF_KEY,
+} from '../payments/usage.js';
 
 // A bar with this many copies or fewer is drawn one cell per copy, like sheets
 // in a tray; a larger allowance is drawn as one continuous bar.
@@ -132,17 +135,55 @@ function _renderPill(tier) {
 
 // ---- Sidebar meter --------------------------------------------------
 
+let _dockBound = false;
+
+/** Fold or open the sidebar meter. A folded meter keeps the head and the copies left. */
+function _setDockFolded(folded) {
+    const dock = document.getElementById('usage-dock');
+    const body = document.getElementById('usage-dock-body');
+    const btn  = document.getElementById('usage-dock-toggle');
+    const left = document.getElementById('usage-dock-left');
+    dock?.classList.toggle('usage-dock--folded', folded);
+    if (body) body.hidden = folded;
+    if (left) left.hidden = !folded;
+    if (btn) {
+        const label = folded ? 'Show usage meter' : 'Hide usage meter';
+        btn.setAttribute('aria-expanded', String(!folded));
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+    }
+}
+
+/** Wire the fold button once, and restore the teacher's last choice in this browser. */
+function _bindDockToggle() {
+    if (_dockBound) return;
+    const btn = document.getElementById('usage-dock-toggle');
+    if (!btn) return;
+    _dockBound = true;
+    let folded = false;
+    try { folded = readDockCollapsed(localStorage.getItem(DOCK_PREF_KEY)); } catch { /* storage blocked: open */ }
+    _setDockFolded(folded);
+    btn.addEventListener('click', () => {
+        const next = !document.getElementById('usage-dock')?.classList.contains('usage-dock--folded');
+        _setDockFolded(next);
+        try { localStorage.setItem(DOCK_PREF_KEY, writeDockCollapsed(next)); } catch { /* choice not kept */ }
+    });
+}
+
 function _renderDock(view) {
     const dock = document.getElementById('usage-dock');
     if (!dock) return;
+    _bindDockToggle();
     if (!view.capped) { dock.hidden = true; return; }
     dock.hidden = false;
     const m = view.month;
     const title = document.getElementById('usage-dock-title');
     const count = document.getElementById('usage-dock-count');
     const note  = document.getElementById('usage-dock-note');
+    const left  = document.getElementById('usage-dock-left');
     if (title) title.textContent = `${PLAN_NAMES[view.tier] ?? 'Free'} plan`;
     if (count) count.textContent = `${m.used} of ${m.limit} copies in ${monthName()}`;
+    if (left) left.textContent = copiesLeftText(view);
     const meter = document.getElementById('usage-dock-meter');
     // The bar shows the month; it turns red when this export cannot go through,
     // even when it is the week's copies that run out first.
