@@ -180,7 +180,8 @@ redefine these to different values.
   `var(--text-muted)` icon; hover → `var(--text-main)` icon, `var(--hover-bg)`
   fill. Order: *product pill (optional)*, dark mode, save, load,
   `.brand-actions-sep` (`var(--border)`), reset (`.brand-action--danger`). A
-  product without save/load omits them; reset is always last.
+  product without save/load omits them; reset is always last, and its icon is
+  `fa-trash-can`, not a turning arrow, which reads as Undo.
 * Focus-visible is a 2 px `var(--primary)` outline, offset 2 px. The reset
   button's hover / focus is `var(--danger)` icon on `rgba(180, 35, 24, .08)`.
 * An optional status / upgrade pill sits first in the actions: 24 px tall,
