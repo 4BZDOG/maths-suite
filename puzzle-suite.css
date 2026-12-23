@@ -2031,6 +2031,14 @@ table.mode-cw td.cell.empty {
         padding-left: 8px;
     }
 
+    /* The tool cluster wraps its own buttons as well as the row: on a phone it is
+       wider than the row, and without this the zoom group runs off the screen. */
+    .toolbar-tools {
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: 8px;
+    }
+
 }
 
 .loading-icon {
