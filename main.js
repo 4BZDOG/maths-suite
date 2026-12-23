@@ -115,17 +115,27 @@ function getActiveTopics() {
 function generateAll() {
     syncSettingsFromDOM();
     const topics = getActiveTopics();
-    const titlesChanged = refreshAutoTitles();
+    refreshAutoTitles();
 
     if (topics.length === 0) {
         const allSelected = ALL_SUBTOPICS.filter(t => state.selectedTopics[t]);
         const hasOutcomeFilter = Object.values(state.selectedOutcomes).some(Boolean);
+        // The questions on screen came from a selection that is now empty, so clear
+        // them rather than leave a preview that no longer matches the sidebar. A locked
+        // question goes with them, and the toast says so.
+        const lockedGone = ['easy', 'medium', 'hard']
+            .reduce((n, k) => n + (state.generatedSets[k] || []).filter(q => q?._locked).length, 0);
+        setGeneratedSets({ easy: [], medium: [], hard: [] });
+        renderActivePage();
         if (allSelected.length > 0 && hasOutcomeFilter) {
             showToast('Outcome filter excluded all selected topics. Clear filters or select matching topics.', 'warning');
         } else {
             showToast('Select at least one topic to generate questions.', 'warning');
         }
-        if (titlesChanged) saveState();
+        if (lockedGone > 0) {
+            showToast(`${lockedGone} locked ${lockedGone === 1 ? 'question was' : 'questions were'} cleared because no topics are selected.`, 'warning');
+        }
+        saveState();
         return;
     }
 
