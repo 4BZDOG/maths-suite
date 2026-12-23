@@ -2918,7 +2918,7 @@ table.mode-cw td.cell.empty {
 .formula-topic-row {
     display: flex;
     justify-content: space-between;
-    max-width: 180px;
+    max-width: 200px;
 }
 
 /* Score bar at the bottom-right of each difficulty section */
