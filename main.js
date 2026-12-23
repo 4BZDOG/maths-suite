@@ -18,13 +18,14 @@ import { CODE_SYSTEMS, CODE_SCOPES, codeVisible, anyCodeVisible, codeChipsFor } 
 import { acTitleFor } from './core/acara.js';
 import { acCodesForOps, acCodesOfOp, acDescriptor } from './core/acFilter.js';
 import { SPECTRUM_BANDS, spectrumLayout, gradeBandChip } from './core/spectrum.js';
-import { autoTitle, autoSubtitle, isAutomatic, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
+import { autoTitle, autoSubtitle, isAutomatic, sourceLabel, SOURCE_FOOT_CHARS, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
+import { activeTopicsOf, sheetContents } from './core/selection.js';
 
 import { exportPDF, keyPlan } from './pdf/pdfExport.js';
 
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions, generateSetBands } from './generators/mathsQuestionGen.js';
-import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic, isReviewOp, isSubOpActive, isSubOpAllowed } from './generators/subOps.js';
+import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic } from './generators/subOps.js';
 import { lockScopeOf, isLockInScope } from './core/locks.js';
 import { openModal, closeModal } from './ui/modal.js';
 import { setupSidebarResize, setupDrawerDismiss, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
@@ -103,13 +104,7 @@ const debounceFn = (func, wait) => {
 // Generation
 // =============================================================
 function getActiveTopics() {
-    const stageTopics = new Set(getTopicsForStage(state.stage));
-    const allSelected = ALL_SUBTOPICS.filter(t => state.selectedTopics[t] && stageTopics.has(t));
-    // If any outcomes are selected as a filter, restrict to matching topics only
-    const filteredCodes = Object.keys(state.selectedOutcomes).filter(c => state.selectedOutcomes[c]);
-    if (filteredCodes.length === 0) return allSelected;
-    const outcomeTopics = new Set(getTopicsForOutcomeCodes(filteredCodes, state.stage));
-    return allSelected.filter(t => outcomeTopics.has(t));
+    return activeTopicsOf(state);
 }
 
 function generateAll() {
@@ -962,6 +957,22 @@ function _syncFormulaStageRows() {
     document.querySelectorAll('.formula-row-stage5').forEach(el => { el.hidden = !stage5; });
 }
 
+/** The set's stage and topics at the head and foot of each preview page, as the PDF prints them. */
+function _renderSourceLabels(contents) {
+    const head = sourceLabel(contents), foot = sourceLabel(contents, SOURCE_FOOT_CHARS);
+    document.querySelectorAll('.page:not(.page-blank)').forEach(page => {
+        for (const [cls, text] of [['sheet-source--head', head], ['sheet-source--foot', foot]]) {
+            let el = page.querySelector(`.${cls}`);
+            if (!el) {
+                el = document.createElement('div');
+                el.className = `sheet-source ${cls}`;
+                page.appendChild(el);
+            }
+            el.textContent = text;
+        }
+    });
+}
+
 /**
  * Keep the title and subtitle in step with the generator menus while they are
  * still automatic (see core/autoTitle.js). Returns true if anything changed.
@@ -971,16 +982,9 @@ function refreshAutoTitles() {
     const subEl = document.getElementById('subInput');
     if (!titleEl || !subEl) return false;
     const s = state.settings;
+    const contents = sheetContents(state);
     const topics = getActiveTopics();
-    // Only the skills that generate questions name the subtitle: a Path skill
-    // ticked while the Path switch is off, for example, is not on the sheet.
-    const tickedOps = topics.flatMap(t => _effectiveSubOpKeys(t)
-        .map(k => SUB_OPS[t]?.find(op => op.key === k))
-        .filter(op => op && isSubOpAllowed(op, state.stage, state.includePath, true)));
-    const subOpLabels = tickedOps.map(op => op.label);
-    const reviewOnly = tickedOps.length > 0 && tickedOps.every(op => isReviewOp(op, state.stage));
-    const hasPath = tickedOps.some(op => op.pathway === 'path' && isSubOpActive(op, state.stage, state.includePath));
-    const hasCore = tickedOps.some(op => op.pathway !== 'path');
+    _renderSourceLabels(contents);
     let changed = false;
     if (isAutomatic(titleEl.value, s.titleAutoValue, LEGACY_TITLE)) {
         const next = autoTitle(topics);
@@ -989,7 +993,7 @@ function refreshAutoTitles() {
         s.titleAutoValue = next;
     }
     if (isAutomatic(subEl.value, s.subAutoValue, LEGACY_SUBTITLE)) {
-        const next = autoSubtitle({ stage: state.stage, subOpLabels, reviewOnly, hasPath, hasCore });
+        const next = autoSubtitle(contents);
         if (subEl.value !== next || s.subAutoValue !== next) changed = true;
         subEl.value = next;
         s.subAutoValue = next;
