@@ -30,5 +30,7 @@ test('on narrow screens the zoom group drops its divider when it wraps', () => {
 
 test('DESIGN.md records the wrap rule for the sister apps', () => {
     assert.match(design, /\.toolbar-tools/);
-    assert.match(design, /flex-wrap: wrap; row-gap: 8px/);
+    assert.match(design, /flex-wrap: wrap; justify-content: center; row-gap: 8px/);
+    // DESIGN.md must describe the same CSS: the cluster's rule is centred.
+    assert.match(css, /\.toolbar-tools \{\s*flex-wrap: wrap;\s*justify-content: center;\s*row-gap: 8px;/);
 });
