@@ -1390,7 +1390,7 @@ function _updateTopicWarnings(sets) {
         const countEl = document.getElementById('topic-qcount-' + topicId);
         if (countEl) {
             if (isSelected && count > 0) {
-                countEl.textContent = count;
+                countEl.textContent = `${count} ${count === 1 ? 'Q' : 'Qs'}`;
                 countEl.title = `${count} question${count !== 1 ? 's' : ''} generated for this topic`;
                 countEl.hidden = false;
             } else {
