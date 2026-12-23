@@ -34,8 +34,15 @@ export function setupSidebarResize() {
     });
 }
 
+/** The hamburger button says whether the sidebar is open. */
+function _syncToggleButton() {
+    document.querySelector('.toggle-sidebar')
+        ?.setAttribute('aria-expanded', String(!document.body.classList.contains('sidebar-closed')));
+}
+
 export function toggleSidebar() {
     document.body.classList.toggle('sidebar-closed');
+    _syncToggleButton();
     // the preview pane changes width (and the page's fit-to-width zoom with it) once the slide finishes
     setTimeout(applyZoom, 320);
 }
@@ -48,16 +55,37 @@ export function isNarrowScreen() {
     return typeof window !== 'undefined' && window.matchMedia(`(max-width: ${NARROW_MAX_PX}px)`).matches;
 }
 export function closeSidebarOnNarrow() {
-    if (isNarrowScreen()) { document.body.classList.add('sidebar-closed'); setTimeout(applyZoom, 320); }
+    if (!isNarrowScreen()) return;
+    document.body.classList.add('sidebar-closed');
+    _syncToggleButton();
+    setTimeout(applyZoom, 320);
+}
+
+/**
+ * True when a click on a narrow screen should close the open drawer: a real tap on the
+ * dimmed page. `path` is the event's composedPath(), which still names the drawer when
+ * the click handler has since redrawn the button that was tapped. A scripted click (the
+ * hidden link that downloads a config) is not a tap.
+ */
+export function isTapOutsideDrawer(path, isTrusted) {
+    if (!isTrusted) return false;
+    const inside = el => el?.matches?.('aside, .toggle-sidebar, dialog, #modal-overlay, #toast-container');
+    return !path.some(inside);
 }
 
 // On a narrow screen the open drawer dims the preview and takes no taps there, so a tap
-// on the dimmed page closes the drawer. The hamburger toggle and dialogs have their own handling.
+// on the dimmed page, or Escape, closes the drawer.
 export function setupDrawerDismiss() {
+    const drawerOpen = () => isNarrowScreen() && !document.body.classList.contains('sidebar-closed');
     document.addEventListener('click', e => {
-        if (!isNarrowScreen() || document.body.classList.contains('sidebar-closed')) return;
-        if (e.target.closest('aside, .toggle-sidebar, dialog')) return;
+        if (drawerOpen() && isTapOutsideDrawer(e.composedPath(), e.isTrusted)) closeSidebarOnNarrow();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !drawerOpen()) return;
+        const modal = document.getElementById('modal-overlay');
+        if (document.querySelector('dialog[open]') || (modal && getComputedStyle(modal).display !== 'none')) return;   // Escape closes that first
         closeSidebarOnNarrow();
+        document.querySelector('.toggle-sidebar')?.focus();   // the drawer's own controls are hidden now
     });
 }
 

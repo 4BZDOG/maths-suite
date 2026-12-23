@@ -1,9 +1,9 @@
 // =============================================================
-// ui/pageOrder.js — Sortable page-order list (drag + keyboard)
+// ui/pageOrder.js — Sortable page-order list (drag, arrow buttons, keyboard)
 // =============================================================
-import { saveState } from '../core/storage.js';
 
-export function setupSortableList() {
+/** @param {() => void} onChange runs after a page has moved. */
+export function setupSortableList(onChange) {
     const sortList = document.getElementById('page-order-list');
     if (!sortList) return;
 
@@ -19,7 +19,7 @@ export function setupSortableList() {
     sortList.addEventListener('dragend', () => {
         if (draggedItem) draggedItem.classList.remove('dragging');
         draggedItem = null;
-        saveState();
+        onChange();
     });
 
     sortList.addEventListener('dragover', e => {
@@ -31,18 +31,43 @@ export function setupSortableList() {
         else sortList.insertBefore(currentItem, afterElement);
     });
 
-    // Keyboard reorder: Alt+Up / Alt+Down
+    const move = (item, step) => {
+        const items = [...sortList.querySelectorAll('.sortable-item')];
+        const to = items.indexOf(item) + step;
+        if (to < 0 || to >= items.length) return false;
+        sortList.insertBefore(item, step < 0 ? items[to] : items[to].nextSibling);
+        onChange();
+        return true;
+    };
+
+    // Arrow buttons: dragging does not work on a touch screen, and Alt+Up / Alt+Down
+    // on the row is easy to miss. CSS hides the one that has nowhere to go.
     sortList.querySelectorAll('.sortable-item').forEach(item => {
+        const name = item.querySelector('span')?.textContent.trim() ?? 'page';
+        for (const [step, dir] of [[-1, 'up'], [1, 'down']]) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `sortable-move sortable-move--${dir}`;
+            btn.setAttribute('aria-label', `Move ${name} ${dir}`);
+            btn.title = `Move ${dir}`;
+            btn.innerHTML = `<i class="fas fa-chevron-${dir}" aria-hidden="true"></i>`;
+            btn.addEventListener('click', () => {
+                move(item, step);
+                btn.focus();
+                // At the end of the list this arrow is hidden, so the other one takes the focus.
+                if (document.activeElement !== btn || getComputedStyle(btn).visibility === 'hidden') {
+                    item.querySelector(`.sortable-move:not(.sortable-move--${dir})`)?.focus();
+                }
+            });
+            item.appendChild(btn);
+        }
+
         item.setAttribute('tabindex', '0');
         item.addEventListener('keydown', e => {
             if (!e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
             e.preventDefault();
-            const items = [...sortList.querySelectorAll('.sortable-item')];
-            const idx   = items.indexOf(item);
-            if (e.key === 'ArrowUp'   && idx > 0)              sortList.insertBefore(item, items[idx - 1]);
-            else if (e.key === 'ArrowDown' && idx < items.length - 1) sortList.insertBefore(items[idx + 1], item);
+            move(item, e.key === 'ArrowUp' ? -1 : 1);
             item.focus();
-            saveState();
         });
     });
 }

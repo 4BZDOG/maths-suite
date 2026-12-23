@@ -806,6 +806,27 @@ input:focus-visible+.slider-switch {
     color: var(--text-muted);
 }
 
+/* Move a page up or down without dragging (ui/pageOrder.js adds the buttons). */
+.sortable-move {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+.sortable-move + .sortable-move { margin-left: -8px; }
+.sortable-move:hover { background: var(--hover-bg); color: var(--text-main); }
+.sortable-move:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sortable-item:first-child .sortable-move--up,
+.sortable-item:last-child .sortable-move--down { visibility: hidden; }
+
 .file-upload-wrapper {
     position: relative;
     border: 2px dashed var(--border);
@@ -4319,13 +4340,40 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
    overflowed and pushed the expand chevron off the drawer; and the Easy/Medium/
    Hard/Key/Blank tab strip was wider than the screen and clipped at both ends. */
 @media (max-width: 480px) {
-    .topic-toggle-name { min-width: 0; overflow-wrap: anywhere; }
-    .topic-toggle-row { gap: 6px; padding: 6px 6px; }
-    .topic-toggle-row .outcome-chip { display: none; }   /* code is still in the chip's title / Outcomes panel */
     .page-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
     .page-tabs::-webkit-scrollbar { display: none; }
     .page-btn { flex: 0 0 auto; padding: 8px 9px; }
 }
+
+/* A narrow sidebar: the drawer on a phone or tablet, or a desktop sidebar dragged small.
+   The row goes by the sidebar's own width, so the expand arrow is never pushed off it. */
+.scroll-area { container: sidebar / inline-size; }
+@container sidebar (max-width: 400px) {
+    .topic-toggle-name { min-width: 0; overflow-wrap: anywhere; }
+    .topic-toggle-row { gap: 6px; padding: 6px 6px; }
+    .topic-toggle-row .outcome-chip { display: none; }   /* codes are still in the expanded topic */
+}
+@container sidebar (max-width: 260px) {
+    .topic-toggle-row .topic-toggle-name .topic-icon { display: none !important; }   /* Font Awesome sets display outside the layers; room for "Computation" */
+}
+
+/* A phone on its side: the header, meter and buttons would leave the list a strip, so
+   the whole drawer scrolls and only the tabs and buttons stay put. */
+@media (max-width: 900px) and (max-height: 500px) {
+    aside { overflow-y: auto; }
+    aside > * { flex-shrink: 0; }
+    .scroll-area { flex: none; overflow: visible; }
+    .nav-tabs { position: sticky; top: 0; z-index: 2; }
+    .footer-actions { position: sticky; bottom: 0; z-index: 2; }
+}
+
+/* A closed sidebar is off-screen, so its controls must not take the keyboard focus. */
+aside { transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s; }
+body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
+
+/* Native parts (unticked boxes, scroll bars, menus) follow the dark theme too. */
+[data-theme="dark"] aside,
+[data-theme="dark"] dialog { color-scheme: dark; }
 } /* end @layer components (maths) */
 
 /* =============================================================

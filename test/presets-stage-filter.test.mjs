@@ -44,3 +44,13 @@ test('the list is redrawn when the stage changes', () => {
     const body = main.slice(start, main.indexOf('\n}\n', start));
     assert.match(body, /state\.stage = newStage;\s*_refreshPresetList\(\);/);
 });
+
+test('a redraw keeps the chosen preset while the stage still offers it', () => {
+    const [, second] = presetsForStage('Stage 4');
+    const sel = { innerHTML: '', value: 'first' };
+    renderPresetOptions(sel, 'Stage 4', second.id);
+    assert.equal(sel.value, second.id);
+    const other = { innerHTML: '', value: 'first' };
+    renderPresetOptions(other, 'Stage 5', second.id);
+    assert.equal(other.value, 'first', 'a preset from the other stage is not kept');
+});

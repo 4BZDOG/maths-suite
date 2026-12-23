@@ -126,6 +126,9 @@ function generateAll() {
         const locked = key => (state.generatedSets[key] || []).filter(q => q?._locked);
         setGeneratedSets({ easy: locked('easy'), medium: locked('medium'), hard: locked('hard') });
         renderActivePage();
+        _updateTopicWarnings(state.generatedSets);   // the per-topic "N Qs" counts follow the preview
+        _pendingTopicChange = false;
+        _updateGenerateButtonState(0);
         if (allSelected.length > 0 && hasOutcomeFilter) {
             showToast('Outcome filter excluded all selected topics. Clear filters or select matching topics.', 'warning');
         } else {
@@ -725,6 +728,13 @@ function _syncPrintOptionsUI() {
     if (empty) empty.disabled = off;
     const hint = document.getElementById('blank-empty-hint');
     if (hint) hint.hidden = !off;
+}
+
+/** A page was moved, ticked or unticked: the tabs, heads, numbering and key all follow. */
+function onPageOrderChange() {
+    saveState();
+    renderExportPreview();
+    renderActivePage();
 }
 
 function renderExportPreview() {
@@ -1851,11 +1861,11 @@ function _afterHistoryRestore() {
 // Curriculum presets and saved setups (core/presets.js, core/savedSetups.js)
 // =============================================================
 
-/** Redraw the preset picker for the stage on screen, and its detail line. */
+/** Redraw the preset picker for the stage on screen, keeping its choice, and its detail line. */
 function _refreshPresetList() {
     const sel = document.getElementById('preset-select');
     if (!sel) return;
-    renderPresetOptions(sel, state.stage);
+    renderPresetOptions(sel, state.stage, sel.value);
     showPresetDetail(sel.value);
 }
 
@@ -1892,6 +1902,7 @@ function applyCurriculumPreset() {
 }
 
 function _renderSavedSetups(selectId = null) {
+    onSavedSetupChange();   // the list may show another setup now, so disarm Delete
     const setups = readSetups(_setupStorage());
     renderSetupOptions({
         select: document.getElementById('setup-select'),
@@ -1919,6 +1930,7 @@ function saveCurrentSetup() {
 }
 
 function loadSavedSetup() {
+    onSavedSetupChange();
     const id = document.getElementById('setup-select')?.value;
     const setup = readSetups(_setupStorage()).find(s => s.id === id);
     if (!setup) { showToast('Choose a saved setup to load.', 'warning'); return; }
@@ -1934,11 +1946,14 @@ function loadSavedSetup() {
 
 /**
  * Delete the chosen saved setup. The first press asks for a second press on the
- * same button; choosing another setup or pressing elsewhere cancels it.
+ * same button. Choosing, loading or saving a setup cancels it, and so does waiting.
  */
+const DELETE_ARMED_MS = 6000;
 let _pendingSetupDelete = null;
+let _setupDeleteTimer = null;
 function onSavedSetupChange() {
     _pendingSetupDelete = null;
+    clearTimeout(_setupDeleteTimer);
     const btn = document.getElementById('setup-delete');
     if (btn) btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Delete';
 }
@@ -1951,12 +1966,12 @@ function deleteSavedSetup() {
     if (_pendingSetupDelete !== id) {
         _pendingSetupDelete = id;
         if (btn) btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Confirm delete';
+        clearTimeout(_setupDeleteTimer);
+        _setupDeleteTimer = setTimeout(onSavedSetupChange, DELETE_ARMED_MS);
         showToast(`Press Confirm delete to remove "${setup.name}".`, 'info');
         return;
     }
-    _pendingSetupDelete = null;
     writeSetups(storage, deleteSetup(readSetups(storage), id));
-    if (btn) btn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Delete';
     _renderSavedSetups();
     showToast(`Deleted "${setup.name}".`, 'info');
 }
@@ -2323,6 +2338,7 @@ window._puzzleApp = {
     toggleQuickDiagrams,
     toggleQuickWorked,
     onWorkedPlacementChange,
+    onPageOrderChange,
     onKeyPlacementChange,
     syncQuickDiagramsFromState,
     setCodeVisibility,
@@ -2440,7 +2456,7 @@ window.addEventListener('load', async () => {
         setupTablistKeys();
         // Phones/tablets: open on the worksheet, not on top of it (the drawer is one tap away).
         if (isNarrowScreen()) document.body.classList.add('sidebar-closed');
-        setupSortableList('#page-order-list', () => { saveState(); renderExportPreview(); });
+        setupSortableList(onPageOrderChange);
         setupDragAndDrop((f) => {
             if (!f.name.toLowerCase().endsWith('.json')) {
                 showToast('Only .json config files are supported. Drop a file saved via Export Config.', 'error');

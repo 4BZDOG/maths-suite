@@ -19,9 +19,10 @@ const GROUP_LABEL = {
 
 /**
  * Fill the preset picker with the presets for one stage, one optgroup per stage
- * and Path (Stage 5 shows Core and Path; Stage 4 shows its own).
+ * and Path (Stage 5 shows Core and Path; Stage 4 shows its own). `keepId` stays
+ * chosen when the stage still offers it.
  */
-export function renderPresetOptions(select, stage) {
+export function renderPresetOptions(select, stage, keepId = null) {
     if (!select) return;
     const presets = presetsForStage(stage);
     select.innerHTML = GROUP_ORDER.map(group => {
@@ -31,6 +32,7 @@ export function renderPresetOptions(select, stage) {
             .join('');
         return items ? `<optgroup label="${esc(GROUP_LABEL[group])}">${items}</optgroup>` : '';
     }).join('');
+    if (keepId && presets.some(p => p.id === keepId)) select.value = keepId;
 }
 
 /**

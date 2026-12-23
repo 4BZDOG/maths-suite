@@ -13,6 +13,7 @@ npm test                       # node --test — generator correctness harness (
 npm run lint                   # eslint (CI runs with --max-warnings 0)
 npm run check:css              # esbuild parses puzzle-suite.css + shared tokens match DESIGN.md
 npm run check:contrast         # SKIP_SRI build, then light+dark WCAG check in Chromium
+npm run check:ui               # SKIP_SRI build, then sidebar behaviour in Chromium (phone, tablet, desktop); runs in CI
 npm run check:regression       # PDF/HTML output sweep (99 random exports); known failures in test/regression/known-failures.json
 npm run snapshot:update        # re-record test/fixtures/generator-snapshot.json after an intended output change
 node tools/ui-shots.mjs        # after a SKIP_SRI build: PNGs of the sidebar and Plan and usage dialog (desktop, tablet) in ui-shots/; CI uploads them as the "ui-screenshots" artifact
@@ -641,6 +642,8 @@ signature check in `pdfFonts.js` guards what gets registered.
 - **Window export**: any new public function in `main.js` must be added to the `window._puzzleApp` object (~line 1404) — `Object.assign(window, window._puzzleApp)` right after it (~line 1471) propagates it to `window.fnName` automatically. No separate block to update.
 - **Answer key cap**: answer key trims to only the questions the sheet prints (the planned visible counts). Do not pass the full question list to the key renderer.
 - **Numbering follows print order**: printed bands count on from one another in Page Order (`bandStartNumbers()`, pdf/pdfExport.js), in both the preview and the PDF. A key or worked copy placed before the question pages it reads is drawn after them (it needs their counts), then moved into Page Order with jsPDF's `movePage` (`_orderSetPages()`). The harness moves its page records with it (`test/_pdfHarness.mjs`). `test/preview-plan.test.mjs` and `tools/regression-sweep.mjs` (which varies band and key order) check the preview against the PDF.
+- **Moving or ticking a page** goes through `onPageOrderChange()` (main.js), which redraws the preview's tabs, numbering and key. `setupSortableList(onChange)` calls it after a drag, an arrow button or Alt+Up/Down.
+- **Outside-click handlers**: use `e.composedPath()`, not `e.target.closest()`. A button that redraws its own label has left the page by the time `document` hears the click (`isTapOutsideDrawer()`, ui/sidebar.js).
 - **Page tabs follow Page Order**: `pageTabOrder()` (`core/pageTabs.js`) gives the tab order and `_applyPageTabOrder()` (main.js) moves the buttons. The tabs are found by `data-page`, never by DOM position.
 
 ## Adding a New Setting
