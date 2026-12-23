@@ -100,7 +100,7 @@
     </div>
 
     <input type="file" id="file-input" aria-label="Import configuration file (JSON)" accept=".json" onchange="loadConfigFromFile(this)">
-    <button class="toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar" aria-label="Toggle sidebar"><i
+    <button class="toggle-sidebar" onclick="toggleSidebar()" title="Show or hide the sidebar" aria-label="Sidebar" aria-expanded="true"><i
             class="fas fa-bars"></i></button>
 
     <aside>
@@ -560,27 +560,27 @@
                         <label class="input-inline field-label" style="margin:0;"><i class="fas fa-file-signature" style="margin-right:4px; opacity:.7;"></i>Filename</label>
                         <input type="text" id="exportFilename" aria-label="File name" value="MathsQuiz" class="flex-2">
                     </div>
-                    <label class="field-label mb-8"><i class="fas fa-sort" style="margin-right:4px; opacity:.7;"></i>Page Order (Drag to Reorder):</label>
+                    <label class="field-label mb-8"><i class="fas fa-sort" style="margin-right:4px; opacity:.7;"></i>Page Order (drag, or use the arrows):</label>
                     <div id="page-order-list" class="sortable-list">
                         <div class="sortable-item" draggable="true" data-page="easy">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-easy" aria-label="Include Easy page"
-                                checked onchange="saveState(); renderExportPreview()"><span><i class="fas fa-leaf page-order-icon"></i>Easy Questions</span>
+                                checked onchange="onPageOrderChange()"><span><i class="fas fa-leaf page-order-icon"></i>Easy Questions</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="medium">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-medium" aria-label="Include Medium page" checked
-                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-bolt page-order-icon"></i>Medium Questions</span>
+                                onchange="onPageOrderChange()"><span><i class="fas fa-bolt page-order-icon"></i>Medium Questions</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="hard">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-hard" aria-label="Include Hard page" checked
-                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-fire page-order-icon"></i>Hard Questions</span>
+                                onchange="onPageOrderChange()"><span><i class="fas fa-fire page-order-icon"></i>Hard Questions</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="blank">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-blank" aria-label="Include blank working page"
-                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-note-sticky page-order-icon"></i>Blank Working Page</span>
+                                onchange="onPageOrderChange()"><span><i class="fas fa-note-sticky page-order-icon"></i>Blank Working Page</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="key">
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-key" aria-label="Include answer key" checked
-                                onchange="saveState(); renderExportPreview()"><span><i class="fas fa-key page-order-icon"></i>Answer Key</span>
+                                onchange="onPageOrderChange()"><span><i class="fas fa-key page-order-icon"></i>Answer Key</span>
                         </div>
                         <div class="sortable-item" draggable="true" data-page="worked" title="A teacher copy of the question pages with the working and answer written on each question. Its placement is set under Print Options.">
                             <i class="fas fa-grip-vertical drag-handle"></i><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span><span class="sortable-item-state" id="worked-order-state"></span>

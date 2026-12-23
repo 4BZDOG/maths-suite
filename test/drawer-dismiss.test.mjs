@@ -15,8 +15,15 @@ test('the drawer dismiss handler is exported and set up at start-up', async () =
     assert.match(read('main.js'), /setupDrawerDismiss\(\);/);
 });
 
-test('taps inside the drawer, on the hamburger and in dialogs do not close it', () => {
-    assert.match(read('ui/sidebar.js'), /closest\('aside, \.toggle-sidebar, dialog'\)/);
+test('taps inside the drawer, on the hamburger and in dialogs do not close it', async () => {
+    const { isTapOutsideDrawer } = await import('../ui/sidebar.js');
+    const el = own => ({ matches: list => list.split(', ').includes(own) });
+    const page = [el('.sheet'), el('main'), {}];
+    assert.equal(isTapOutsideDrawer(page, true), true);
+    for (const own of ['aside', '.toggle-sidebar', 'dialog', '#modal-overlay', '#toast-container']) {
+        assert.equal(isTapOutsideDrawer([el('i'), el(own), {}], true), false, own);
+    }
+    assert.equal(isTapOutsideDrawer(page, false), false, 'a scripted click is not a tap');
 });
 
 test('a folded meter on a narrow screen is the default, and the phone check is in planDashboard', () => {

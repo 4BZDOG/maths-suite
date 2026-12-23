@@ -83,6 +83,12 @@ jobs:
       - name: Build (no SRI) and check contrast
         run: npm run check:contrast
 
+      # The sidebar used as a teacher would, on phone, tablet and desktop
+      # (tools/ui-check.mjs). Uses the dist/ built by the step above.
+      - name: Sidebar behaviour
+        if: ${{ !cancelled() }}
+        run: node tools/ui-check.mjs
+
       # Screenshots of the sidebar and the Plan and usage dialog at desktop and
       # tablet widths, for review before a UI change merges (tools/ui-shots.mjs).
       # Fails on a script error in the page. --log also prints them in this log.
