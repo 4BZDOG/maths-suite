@@ -2026,9 +2026,12 @@ table.mode-cw td.cell.empty {
         font-size: 0.8rem;
     }
 
+    /* No divider: when the zoom group wraps onto its own row, its left rule would be
+       a stray line at the start of that row. */
     .zoom-controls {
         margin-left: 0;
         padding-left: 8px;
+        border-left: 0;
     }
 
     /* The tool cluster wraps its own buttons as well as the row: on a phone it is
