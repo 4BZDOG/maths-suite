@@ -89,6 +89,15 @@ export function presetGroup(preset) {
 }
 
 /**
+ * The presets for one stage: Stage 4's, or Stage 5's Core and Path presets. The
+ * picker lists only these, so applying a preset never changes the stage behind
+ * the teacher's back.
+ */
+export function presetsForStage(stage) {
+    return CURRICULUM_PRESETS.filter(p => p.stage === stage);
+}
+
+/**
  * The sub-ops a preset turns on, grouped by topic: { [topic]: [opKey, …] }.
  * Only ops active for the preset's stage and Path setting count, so a Stage 4
  * preset never selects a Stage 5-only question type.

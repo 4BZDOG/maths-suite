@@ -1729,6 +1729,7 @@ function setStage(newStage) {
     });
 
     state.stage = newStage;
+    _refreshPresetList();
     _syncFormulaStageRows();
     state.includePath = false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
@@ -1841,6 +1842,7 @@ function setIncludePath(checked) {
 function _afterHistoryRestore() {
     renderTopicTogglesByStrand();
     _updateAllSubOpBadges();
+    _refreshPresetList();
     saveState();
     generateAll();
 }
@@ -1848,6 +1850,14 @@ function _afterHistoryRestore() {
 // =============================================================
 // Curriculum presets and saved setups (core/presets.js, core/savedSetups.js)
 // =============================================================
+
+/** Redraw the preset picker for the stage on screen, and its detail line. */
+function _refreshPresetList() {
+    const sel = document.getElementById('preset-select');
+    if (!sel) return;
+    renderPresetOptions(sel, state.stage);
+    showPresetDetail(sel.value);
+}
 
 /** This browser's localStorage, or null where the browser blocks it. */
 function _setupStorage() {
@@ -2400,8 +2410,7 @@ window.addEventListener('load', async () => {
         if (pathWrapper) pathWrapper.style.display = state.stage === 'Stage 5' ? 'block' : 'none';
         renderTopicTogglesByStrand();
         pushHistory();
-        renderPresetOptions(document.getElementById('preset-select'));
-        showPresetDetail(document.getElementById('preset-select')?.value);
+        _refreshPresetList();
         _renderSavedSetups();
         bindLockedClicks();
         setPlanHandlers({ upgrade: _handleUpgradeClick, manageBilling: _handleManageBilling });
