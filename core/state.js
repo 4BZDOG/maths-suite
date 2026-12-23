@@ -223,7 +223,8 @@ export function syncSettingsFromDOM() {
         hard:   getChk('sel-hard',   s.opts.hard),
         key:    getChk('sel-key',    s.opts.key),
         blank:  getChk('sel-blank',  s.opts.blank),
-        worked: getChk('sel-worked', s.opts.worked),
+        // One setting: Off in Print Options means no worked copy, any other placement means one.
+        worked: getVal('workedPlacement', s.opts.worked ? 'each' : 'off') !== 'off',
     };
 
     // Sync formulas
@@ -442,7 +443,6 @@ export function applyStateToDOM(s) {
         setChk('sel-hard',   cfg.opts.hard);
         setChk('sel-key',    cfg.opts.key);
         setChk('sel-blank',  cfg.opts.blank);
-        setChk('sel-worked', cfg.opts.worked);
     }
     setVal('blankWorkPattern', cfg.blankWorkPattern);
     setVal('blankWorkLayout',  cfg.blankWorkLayout);

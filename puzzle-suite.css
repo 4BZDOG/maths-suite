@@ -798,6 +798,14 @@ input:focus-visible+.slider-switch {
     color: var(--text-main);
 }
 
+/* A row whose setting lives elsewhere (Worked Answers, under Print Options) names it here. */
+.sortable-item .sortable-item-state {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
 .file-upload-wrapper {
     position: relative;
     border: 2px dashed var(--border);
