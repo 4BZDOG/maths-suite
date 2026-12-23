@@ -161,7 +161,8 @@ function _bindDockToggle() {
     if (!btn) return;
     _dockBound = true;
     let folded = false;
-    try { folded = readDockCollapsed(localStorage.getItem(DOCK_PREF_KEY)); } catch { /* storage blocked: open */ }
+    const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
+    try { folded = readDockCollapsed(localStorage.getItem(DOCK_PREF_KEY), narrow); } catch { folded = narrow; }
     _setDockFolded(folded);
     btn.addEventListener('click', () => {
         const next = !document.getElementById('usage-dock')?.classList.contains('usage-dock--folded');

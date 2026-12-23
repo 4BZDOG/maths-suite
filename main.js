@@ -27,7 +27,7 @@ import { generateMathsQuestions, generateSetBands } from './generators/mathsQues
 import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic, isReviewOp, isSubOpActive, isSubOpAllowed } from './generators/subOps.js';
 import { lockScopeOf, isLockInScope } from './core/locks.js';
 import { openModal, closeModal } from './ui/modal.js';
-import { setupSidebarResize, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
+import { setupSidebarResize, setupDrawerDismiss, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
 import { toggleDarkMode } from './ui/darkMode.js';
 import { adjustZoom, resetZoom, setupZoomAutoFit, applyZoom } from './ui/zoom.js';
 import { setupSortableList } from './ui/pageOrder.js';
@@ -2420,6 +2420,7 @@ window.addEventListener('load', async () => {
 
         _step('Setting up…', 90);
         setupSidebarResize();
+        setupDrawerDismiss();
         setupZoomAutoFit();
         setupTablistKeys();
         // Phones/tablets: open on the worksheet, not on top of it (the drawer is one tap away).
