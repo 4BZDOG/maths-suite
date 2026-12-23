@@ -582,9 +582,8 @@
                             <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-key" aria-label="Include answer key" checked
                                 onchange="saveState(); renderExportPreview()"><span><i class="fas fa-key page-order-icon"></i>Answer Key</span>
                         </div>
-                        <div class="sortable-item" draggable="true" data-page="worked" title="A teacher copy of the question pages with the working and answer written on each question">
-                            <i class="fas fa-grip-vertical drag-handle"></i><input type="checkbox" id="sel-worked" aria-label="Include worked answers copy"
-                                onchange="onWorkedPageToggle()"><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span>
+                        <div class="sortable-item" draggable="true" data-page="worked" title="A teacher copy of the question pages with the working and answer written on each question. Its placement is set under Print Options.">
+                            <i class="fas fa-grip-vertical drag-handle"></i><span><i class="fas fa-pen-nib page-order-icon"></i>Worked Answers</span><span class="sortable-item-state" id="worked-order-state"></span>
                         </div>
                     </div>
                     <div id="blank-work-options" class="blank-work-options" hidden>

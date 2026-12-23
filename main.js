@@ -723,6 +723,7 @@ function _syncPrintOptionsUI() {
 
 function renderExportPreview() {
     _syncPrintOptionsUI();
+    syncWorkedOrderState();
     // Page selection/order decides which preview page carries the hero head.
     syncSettingsFromDOM();
     _applyPageHeads(state.settings);
@@ -2130,29 +2131,24 @@ const WORKED_PLACE_TEXT = {
 };
 
 /**
- * Export → Print Options → Worked Answers: Off, or where the copy goes. It and the
- * page order's Worked Answers tick are one setting: Off clears the tick, any other
- * choice sets it (and "With each set" uses the tick's place in the page order).
+ * Export → Print Options → Worked Answers: Off, or where the copy goes. This is the
+ * only control for the setting. "With each set" uses the row's place in the page order.
  */
 function onWorkedPlacementChange() {
-    const sel = document.getElementById('workedPlacement');
-    const chk = document.getElementById('sel-worked');
-    if (chk && sel) chk.checked = sel.value !== 'off';
     saveState();
     renderExportPreview();
+}
+
+/** The page order's Worked Answers row names the placement chosen under Print Options. */
+function syncWorkedOrderState() {
+    const sel = document.getElementById('workedPlacement');
+    const out = document.getElementById('worked-order-state');
+    if (!sel || !out) return;
+    out.textContent = sel.value === 'off' ? 'Off' : sel.options[sel.selectedIndex].text;
 }
 
 /** Export → Print Options → Answer Keys: with each set, or one separate PDF (batch export, Pro). */
 function onKeyPlacementChange() {
-    saveState();
-    renderExportPreview();
-}
-
-/** The page order's Worked Answers tick: ticking it picks the last place used. */
-function onWorkedPageToggle() {
-    const sel = document.getElementById('workedPlacement');
-    const chk = document.getElementById('sel-worked');
-    if (sel && chk) sel.value = chk.checked ? (state.settings.workedPlacement || 'each') : 'off';
     saveState();
     renderExportPreview();
 }
@@ -2312,7 +2308,6 @@ window._puzzleApp = {
     toggleQuickWorked,
     onWorkedPlacementChange,
     onKeyPlacementChange,
-    onWorkedPageToggle,
     syncQuickDiagramsFromState,
     setCodeVisibility,
     rerollQuestion,
