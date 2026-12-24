@@ -410,6 +410,9 @@
  "Area|surface-area|S5": "68db4d4e81c91982",
  "Area|surface-area|S5P": "68db4d4e81c91982",
  "Area|surface-area-path|S5P": "93fe1e1a66439cd7",
+ "Volume|views|S4": "77b05478668c35b5",
+ "Volume|views|S5": "77b05478668c35b5",
+ "Volume|views|S5P": "77b05478668c35b5",
  "Volume|prism|S4": "bb6e15765cf29d4f",
  "Volume|prism|S5": "c52ca259691760b6",
  "Volume|prism|S5P": "c52ca259691760b6",
@@ -475,6 +478,6 @@
  "Functions|domain-range|S5P": "3da5c90e3ee64b2e",
  "Functions|hyperbola|S5P": "4c6d3a86d61bf2e7",
  "Functions|circle|S5P": "6a465c198a563a7e",
- "mixed:S4": "a93fd06a035d30e0",
+ "mixed:S4": "8c839ae660f4cee8",
  "mixed:S5P": "0104baa753f55d75"
 }

@@ -17,6 +17,7 @@ const RGB = {
 const FILL = {
     tint:  { rgb: RGB.l, a: 0.12 },
     gtint: { rgb: RGB.g, a: 0.15 },
+    gshade: { rgb: RGB.g, a: 0.34 },
     mtint: { rgb: RGB.m, a: 0.13 },
     white: { rgb: [255, 255, 255], a: 1 },
     g:     { rgb: RGB.g, a: 1 },

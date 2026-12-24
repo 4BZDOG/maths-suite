@@ -196,7 +196,7 @@ export const SUB_OP_FORMULAS = {
         'surface-area': ['prism-surface-area', 'cylinder'], 'surface-area-path': ['pyramid', 'cone', 'sphere'],
     },
     'Volume': {
-        'prism': ['prism-volume', 'triangle', 'trapezium'], 'capacity': ['prism-volume'], 'cylinder': ['cylinder'],
+        'views': NONE, 'prism': ['prism-volume', 'triangle', 'trapezium'], 'capacity': ['prism-volume'], 'cylinder': ['cylinder'],
         'composite-removed': ['prism-volume', 'cylinder'],
         'pyramid': ['pyramid'], 'cone': ['cone'], 'sphere': ['sphere'],
     },

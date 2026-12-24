@@ -11,7 +11,7 @@
 //   { t:'text',   x, y, s, p?, anchor, size, color, bold, op }
 //        `p` is the plain-text form the PDF draws (drawSup supplies π, θ, ×; ℓ and subscripts have no glyph, so use l and d1).
 // Colour keys: g emerald (outline), m red (missing value), l label/ink, f faint.
-// Fill keys:   none | tint | gtint | mtint | white | g | m | l, or a '#rrggbb' colour
+// Fill keys:   none | tint | gtint | gshade | mtint | white | g | m | l, or a '#rrggbb' colour
 
 import {
     GC, MC, poly, path, line, circle, text, ellipsePts, bboxOf, fitPrims, angArc, lbl, sfx, rAng,
@@ -20,6 +20,7 @@ import {
 } from './diagramKit.js';
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
+import { cubesPrims } from './diagramCubes.js';
 
 export { GC, MC };
 
@@ -2055,7 +2056,7 @@ function circleTheoremFit(d) {
     return p;
 }
 
-const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims };
+const BUILDERS = { rectangle: rectanglePrims, cubes: cubesPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2139,6 +2140,7 @@ function fillAttr(f) {
     switch (f) {
         case 'tint':  return 'fill="currentColor" fill-opacity="0.07"';
         case 'gtint': return `fill="${GC}" fill-opacity="0.13"`;
+        case 'gshade': return `fill="${GC}" fill-opacity="0.32"`;
         case 'mtint': return `fill="${MC}" fill-opacity="0.12"`;
         case 'white': return 'fill="white"';
         case 'g':     return `fill="${GC}"`;
@@ -2156,7 +2158,7 @@ const TYPE_NAMES = {
     similar: 'similar triangles', congruent: 'two triangles', scene: 'sketch', 'cuboid-diag': 'rectangular prism',
     'line-graph': 'graph on a number plane', 'coord-circle': 'circle on a number plane', semicircle: 'semicircle on a number plane',
     'stem-leaf': 'stem-and-leaf plot', 'stem-leaf-b2b': 'back-to-back stem-and-leaf plot', scatter: 'scatter plot', tree: 'tree diagram',
-    venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram', net: 'net of a solid', compound: 'compound shape',
+    venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram', net: 'net of a solid', compound: 'compound shape', cubes: 'stack of cubes',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');
