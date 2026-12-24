@@ -109,6 +109,13 @@ export const SAMPLES = [
     ['net: tetra', { type: 'net', essential: true, kind: 'tetrahedron', dims: { s: 6 }, show: { s: '6 cm' } }],
     ['net: open', { type: 'net', essential: true, kind: 'open-box', dims: { L: 30, W: 20, x: 4 }, show: { L: '30 cm', W: '20 cm', x: '4 cm' } }],
     // Compound shapes
+    ['cubes: one', { type: 'cubes', essential: true, heights: [[1]] }],
+    ['cubes: steps', { type: 'cubes', essential: true, heights: [[2, 1, 1], [3, 2, 1], [3, 3, 2]] }],
+    ['cubes: a gap, no arrows', { type: 'cubes', essential: true, heights: [[1, 0], [2, 1], [3, 1]], arrows: false }],
+    ['cubes: match the front view', { type: 'cubes', essential: true, heights: [[1, 2, 1], [3, 2, 1]], views: [{ s: 'A', rows: [[1, 0, 0], [1, 1, 0], [1, 1, 1]] }, { s: 'B', rows: [[0, 0, 1], [0, 1, 1], [1, 1, 1]] }, { s: 'C', rows: [[0, 1], [1, 1], [1, 1]] }, { s: 'D', rows: [[1, 1, 1], [1, 1, 1]] }] }],
+    ['cubes: numbered plan', { type: 'cubes', essential: true, views: [{ s: 'Top view', rows: [['3', '2', '1'], ['1', '2', 0]] }] }],
+    ['cubes: plan and four views', { type: 'cubes', essential: true, views: [{ s: 'Top view', rows: [['3', '2', '1'], ['1', '2', 0]] }, { s: 'A', rows: [[1, 0, 0], [1, 1, 0], [1, 1, 1]] }, { s: 'B', rows: [[0, 0, 1], [0, 1, 1], [1, 1, 1]] }, { s: 'C', rows: [[0, 1], [1, 1], [1, 1]] }, { s: 'D', rows: [[1, 1, 1], [1, 1, 1]] }] }],
+    ['cubes: three views', { type: 'cubes', essential: true, views: [{ s: 'Front', rows: [[1, 0, 0], [1, 1, 0], [1, 1, 1]] }, { s: 'Right side', rows: [[0, 1], [1, 1], [1, 1]] }, { s: 'Top', rows: [[1, 1, 1], [1, 1, 0]] }] }],
     ['compound: L, every side', { type: 'compound', essential: true, pts: [[0, 0], [12, 0], [12, 4], [5, 4], [5, 10], [0, 10]], sides: [{ i: 0, s: '12 cm' }, { i: 1, s: '4 cm' }, { i: 2, s: '7 cm' }, { i: 3, s: '6 cm' }, { i: 4, s: '5 cm' }, { i: 5, s: '10 cm' }] }],
     ['compound: L, turned over, x', { type: 'compound', essential: true, pts: [[0, 0], [-12, 0], [-12, -4], [-5, -4], [-5, -10], [0, -10]], sides: [{ i: 0, s: '12 cm' }, { i: 1, s: '4 cm' }, { i: 4, s: '5 cm' }, { i: 5, s: 'x' }] }],
     ['compound: T, split', { type: 'compound', essential: true, pts: [[0, 6], [5, 6], [5, 0], [9, 0], [9, 6], [14, 6], [14, 10], [0, 10]], sides: [{ i: 1, s: '6 m' }, { i: 2, s: '4 m' }, { i: 6, s: '14 m' }, { i: 7, s: '4 m' }], splits: [[[5, 6], [9, 6]]] }],

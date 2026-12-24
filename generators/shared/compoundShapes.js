@@ -67,9 +67,14 @@ export function capped({ L, D }, u, { cut = false, both = false, shift = false, 
     const pts = [[0, 0], [L, 0], [L, D], [0, D]], arcs = [{ i: 1, turn: 180, ...(cut && { in: true }) }];
     if (both) arcs.push({ i: 3, turn: 180, ...(shift ? {} : cut && { in: true }) });
     const splits = split ? [[[L, 0], [L, D]], ...(both ? [[[0, 0], [0, D]]] : [])] : [];
+    // With no split line, a round end leaves it unclear where the straight side stops: mark both its ends.
+    const marked = !split && (!cut || shift);
     return compound({
-        pts, arcs, splits, sides: sideLabels(pts, u, both ? [0] : [0, 3], names),
-        ...(both && { dims: [{ a: [L / 2, 0], b: [L / 2, D], s: names.D ?? text(D, u) }] }),
+        pts, arcs, splits, sides: sideLabels(pts, u, [...(marked ? [] : [0]), ...(both ? [] : [3])], names),
+        dims: [
+            ...(both ? [{ a: [L / 2, 0], b: [L / 2, D], s: names.D ?? text(D, u) }] : []),
+            ...(marked ? [{ a: [L, 0], b: [0, 0], s: names[0] ?? text(L, u), off: 9 }] : []),
+        ],
     });
 }
 

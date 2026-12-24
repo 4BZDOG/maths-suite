@@ -343,7 +343,7 @@ function hardShift(rng) {
     return {
         clue: rc(rng, [
             'A semicircle is cut from one end of a rectangle and joined to the other end. Find the area of the new shape.',
-            'The curved ends of this shape are matching semicircles. Explain why you do not need $\\pi$, then find its area.',
+            'The curved ends of this shape are matching semicircles. Find its area without using $\\pi$.',
         ]),
         ...whole(area, 'cm²'), worked: `The piece added on one end is the same size as the piece cut from the other, so the area is still the rectangle's: $${L} \\times ${D} = ${area}$ cm².`,
         diagram: mirrored(capped({ L, D }, 'cm', { both: true, cut: true, shift: true, split: false }), coin(rng), false),

@@ -31,6 +31,8 @@ test('Volume: recomputed answers match the generator', () => {
         for (let seed = 1; seed <= 250; seed++) {
             const qs = gen({ topic: 'Volume', difficulty: diff, count: 8, seed });
             for (const q of qs) {
+                // a stack of cubes: the numbers are on the drawing, and exam-views.test.mjs recounts them there
+                if (q.diagram?.type === 'cubes') continue;
                 const c = q.clue;
                 const ns = ints(c);
                 const ans = Number(q.answer);

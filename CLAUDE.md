@@ -77,6 +77,7 @@ maths-suite/
 │   ├── diagramKit.js          # What the builders share: polygons, right-angle marks, label placement
 │   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
+│   ├── diagramCubes.js        # Stacks of cubes and their front, side and top views (type 'cubes')
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
@@ -127,7 +128,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -390,6 +391,13 @@ side. Make one with a builder in `generators/shared/compoundShapes.js` and turn 
 `generators/exam/compound.js`, Length → "Perimeter of compound shapes" (Stage 4) and Area → "Area of compound shapes"
 (Stages 4 and 5). `test/topics/exam-compound.test.mjs` measures every answer again from the diagram's corners and arcs.
 
+**Stacks of cubes** (`renderers/diagramCubes.js`, questions in `generators/exam/views.js`, Volume → "Views of
+solids", Stage 4): `heights[r][c]` is a height map, rows from front to back and columns from left to right. The
+isometric drawing keeps the nearest face in each triangle of the lattice, so nothing hidden is drawn. `views` adds flat
+front, side and top views, with numbers in the squares for a plan. A stack a student must read from the drawing has to
+pass `readsClearly()`: every column shows its whole top, and no cube could stand unseen on an empty square.
+`test/topics/exam-views.test.mjs` works every answer out again cube by cube.
+
 A diagram is hidden when "Show diagrams" is off, unless it carries
 `essential: true`. Set that when the question can't be answered without the
 diagram, e.g. reading a line's equation from a graph.
@@ -405,7 +413,7 @@ label. `general-triangle` letters its vertices; mark the angle a question asks f
 
 Shape outlines use `#047857` (emerald 700, `GC`); missing values use `#b91c1c`
 (red 700, `MC`), both dark enough to print legibly in greyscale. The PDF passes
-every label colour through `ink()`. Tints (`tint`, `gtint`, `mtint`) are see-through in both the
+every label colour through `ink()`. Tints (`tint`, `gtint`, `gshade`, `mtint`) are see-through in both the
 preview and the PDF, so a hidden edge or an axis drawn first shows through the shading. Labels use `currentColor`, so they adapt to
 light and dark mode.
 

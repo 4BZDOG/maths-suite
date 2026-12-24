@@ -75,6 +75,20 @@ test('Easy perimeters label every side; Medium ones leave something to work out'
     for (const q of pages('Length', 'composite-perimeter', 'Medium')) assert.ok(q.diagram.sides.length < q.diagram.pts.length, q.clue);
 });
 
+test('a round end with no split line marks both ends of the straight side', () => {
+    // otherwise "14 cm" under the shape could be read as its whole width
+    const round = ['Length', 'Area'].flatMap(t => ['Medium', 'Hard'].flatMap(d => pages(t, t === 'Length' ? 'composite-perimeter' : 'composite-area', d)))
+        .filter(({ diagram: d }) => d.pts.length === 4 && !(d.splits || []).length && (d.arcs || []).some(a => a.turn === 180 && !a.in));
+    assert.ok(round.length > 10);
+    for (const { clue, diagram: d } of round) {
+        const mark = d.dims.find(v => v.off && gap(v.a, v.b) === gap(d.pts[0], d.pts[1]));
+        assert.ok(mark, clue);
+        // and its label sits outside the shape, beyond the line, whichever way the shape is turned
+        const { items } = buildPrims(d), label = items.find(p => p.s === mark.s), low = Math.max(...items.filter(p => p.fill === 'gtint').flatMap(p => p.pts).map(p => p[1]));
+        assert.ok(label.y > low, `${clue}: ${mark.s} at ${label.y}, shape down to ${low}`);
+    }
+});
+
 // A shape with a missing side can still be solved: every direction has either the full length or all of its parts.
 test('the unlabelled sides of a right-angled shape follow from the labelled ones', () => {
     for (const [t, op] of [['Length', 'composite-perimeter'], ['Area', 'composite-area']]) for (const q of pages(t, op, 'Medium')) {
