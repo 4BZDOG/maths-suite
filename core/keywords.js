@@ -7,10 +7,14 @@
 // at Hard. The gate is in core/semanticMarkup.js. The preview and the PDF both get
 // them from boldKeywords(), so they match.
 //
-// Matching is whole-word and case-insensitive, with a plural "s" allowed. It
-// skips $…$ maths and anything already marked **…**. Longer phrases win over
-// their parts ("surface area" is one bold run, not "area" alone). The lists are
-// the only place to change which words are bold.
+// Matching is whole-word and case-insensitive, and a maths keyword may take a
+// plural "s". It skips $…$ maths and anything already marked **…**. Longer phrases
+// win over their parts ("surface area" is one bold run, not "area" alone). The lists
+// are the only place to change which words are bold.
+//
+// A directive term is bold only where it tells the student what to do: "Graph the
+// line" and "expand and simplify", not "the line graph shows" or "a round table"
+// (isInstruction()).
 // =============================================================
 
 /** Directive terms: what the student is asked to do. */
@@ -34,14 +38,26 @@ export const MATHS_KEYWORDS = [
 ];
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const TERMS = [...DIRECTIVE_TERMS, ...MATHS_KEYWORDS]
-    .sort((a, b) => b.length - a.length);
-const KEYWORD_RE = new RegExp(`(?<![A-Za-z])(?:${TERMS.map(escapeRe).join('|')})s?(?![A-Za-z])`, 'gi');
+const anyOf = (terms) => [...terms].sort((a, b) => b.length - a.length).map(escapeRe).join('|');
+const KEYWORD_RE = new RegExp(`(?<![A-Za-z])(?:(${anyOf(DIRECTIVE_TERMS)})|(?:${anyOf(MATHS_KEYWORDS)})s?)(?![A-Za-z])`, 'gi');
+/** The words that can come straight before an instruction: "expand and simplify", "then find". */
+const LEADS_IN = /(?<![A-Za-z])(?:and|then|or|so|to|fully|hence|now|next|also|first)$/i;
 // A $…$ maths span: its opening $ is not escaped, and an escaped \$ inside it is a
 // dollar sign, not the closing delimiter ("$\$7500$" is one span).
 export const MATHS_SPAN_RE = /(?<!\\)\$(?:\\.|[^$\\])+\$/;
 // Maths spans and existing bold runs are split out and left as they are.
 const PROTECTED_RE = new RegExp(`(${MATHS_SPAN_RE.source}|\\*\\*[^*]*\\*\\*)`, 'g');
+
+/**
+ * Whether the directive term `word`, which follows `before`, is an instruction. A
+ * capital starts one. In lower case it follows punctuation or a word that leads into
+ * it; after any other word it is a noun or a description ("the graph", "marks show").
+ */
+function isInstruction(word, before) {
+    if (/^[A-Z]/.test(word)) return true;
+    const text = before.trimEnd();
+    return /[.,;:?!(—–]$/.test(text) || LEADS_IN.test(text);
+}
 
 /**
  * The prose with each keyword wrapped in **…** (the emphasis form the preview and
@@ -50,6 +66,9 @@ const PROTECTED_RE = new RegExp(`(${MATHS_SPAN_RE.source}|\\*\\*[^*]*\\*\\*)`, '
 export function boldKeywords(prose) {
     const s = String(prose ?? '');
     return s.split(PROTECTED_RE)
-        .map((part, i) => (i % 2 === 1 ? part : part.replace(KEYWORD_RE, '**$&**')))
+        .map((part, i) => (i % 2 === 1 ? part : part.replace(KEYWORD_RE, (term, directive, at) => {
+            const first = i === 0 && at === 0;
+            return !directive || first || isInstruction(term, part.slice(0, at)) ? `**${term}**` : term;
+        })))
         .join('');
 }
