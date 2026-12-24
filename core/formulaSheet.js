@@ -205,7 +205,7 @@ export const SUB_OP_FORMULAS = {
         'identify': ['pythagoras'], 'hypotenuse': ['pythagoras'], 'short-side': ['pythagoras'], 'triads': ['pythagoras'],
     },
     'Data Classification and Visualisation': {
-        'data-type': NONE, 'tally': NONE, 'frequency-total': NONE, 'dot-plot-read': NONE, 'graph-choice': NONE,
+        'data-type': NONE, 'tally': NONE, 'frequency-total': NONE, 'dot-plot-read': NONE, 'column-line': NONE, 'sector-divided': NONE, 'graph-choice': NONE,
     },
     'Networks': { 'degree-sum': NONE, 'euler-trail': NONE, 'euler': NONE },
     'Polynomials': { 'degree': NONE, 'remainder': NONE, 'factor-theorem': NONE },

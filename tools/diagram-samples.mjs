@@ -108,7 +108,16 @@ export const SAMPLES = [
     ['net: cone', { type: 'net', essential: true, kind: 'cone', dims: { r: 4, sl: 10 }, show: { r: '4 cm', sl: '10 cm' } }],
     ['net: tetra', { type: 'net', essential: true, kind: 'tetrahedron', dims: { s: 6 }, show: { s: '6 cm' } }],
     ['net: open', { type: 'net', essential: true, kind: 'open-box', dims: { L: 30, W: 20, x: 4 }, show: { L: '30 cm', W: '20 cm', x: '4 cm' } }],
-    // Compound shapes
+    // Displays of data by category and over time
+    ['sector graph: percentages', { type: 'sector-graph', essential: true, parts: [{ name: 'Soccer', share: 35, s: '35%' }, { name: 'Netball', share: 25, s: '25%' }, { name: 'Tennis', share: 20, s: '?' }, { name: 'AFL', share: 20, s: '20%' }] }],
+    ['sector graph: five angles', { type: 'sector-graph', essential: true, parts: [{ name: 'Apple', share: 10, s: '36°' }, { name: 'Banana', share: 30, s: '108°' }, { name: 'Mango', share: 15, s: '54°' }, { name: 'Grapes', share: 25, s: '90°' }, { name: 'Pear', share: 20, s: 'x°' }] }],
+    ['sector graph: right angle', { type: 'sector-graph', essential: true, parts: [{ name: 'Dog', share: 25, square: true }, { name: 'Cat', share: 45 }, { name: 'Fish', share: 30 }] }],
+    ['divided bar: scale', { type: 'divided-bar', essential: true, scale: true, parts: [{ name: 'Water', share: 40 }, { name: 'Milk', share: 20 }, { name: 'Juice', share: 30 }, { name: 'Tea', share: 10 }] }],
+    ['divided bar: lengths', { type: 'divided-bar', essential: true, total: '12 cm', parts: [{ name: 'Water', share: 5, s: '5 cm' }, { name: 'Milk', share: 3, s: '3 cm' }, { name: 'Juice', share: 4, s: '?' }] }],
+    ['column graph', { type: 'data-graph', kind: 'column', essential: true, step: 10, top: 50, minor: true, yTitle: 'Books sold', points: [{ x: 'Mon', v: 25 }, { x: 'Tue', v: 40 }, { x: 'Wed', v: 15 }, { x: 'Thu', v: null }, { x: 'Fri', v: 30 }] }],
+    ['column graph: axis from 40', { type: 'data-graph', kind: 'column', essential: true, step: 5, top: 65, from: 40, yTitle: 'Sales', points: [{ x: 'May', v: 50 }, { x: 'June', v: 60 }] }],
+    ['line graph over time', { type: 'data-graph', kind: 'line', essential: true, step: 5, top: 30, yTitle: 'Temperature (°C)', points: [{ x: '6 am', v: 10 }, { x: '8 am', v: 15 }, { x: '10 am', v: 20 }, { x: '12 pm', v: 25 }, { x: '2 pm', v: 30 }, { x: '4 pm', v: 25 }, { x: '6 pm', v: 15 }] }],
+    // Stacks of cubes and their views
     ['cubes: one', { type: 'cubes', essential: true, heights: [[1]] }],
     ['cubes: steps', { type: 'cubes', essential: true, heights: [[2, 1, 1], [3, 2, 1], [3, 3, 2]] }],
     ['cubes: a gap, no arrows', { type: 'cubes', essential: true, heights: [[1, 0], [2, 1], [3, 1]], arrows: false }],
@@ -116,6 +125,7 @@ export const SAMPLES = [
     ['cubes: numbered plan', { type: 'cubes', essential: true, views: [{ s: 'Top view', rows: [['3', '2', '1'], ['1', '2', 0]] }] }],
     ['cubes: plan and four views', { type: 'cubes', essential: true, views: [{ s: 'Top view', rows: [['3', '2', '1'], ['1', '2', 0]] }, { s: 'A', rows: [[1, 0, 0], [1, 1, 0], [1, 1, 1]] }, { s: 'B', rows: [[0, 0, 1], [0, 1, 1], [1, 1, 1]] }, { s: 'C', rows: [[0, 1], [1, 1], [1, 1]] }, { s: 'D', rows: [[1, 1, 1], [1, 1, 1]] }] }],
     ['cubes: three views', { type: 'cubes', essential: true, views: [{ s: 'Front', rows: [[1, 0, 0], [1, 1, 0], [1, 1, 1]] }, { s: 'Right side', rows: [[0, 1], [1, 1], [1, 1]] }, { s: 'Top', rows: [[1, 1, 1], [1, 1, 0]] }] }],
+    // Compound shapes
     ['compound: L, every side', { type: 'compound', essential: true, pts: [[0, 0], [12, 0], [12, 4], [5, 4], [5, 10], [0, 10]], sides: [{ i: 0, s: '12 cm' }, { i: 1, s: '4 cm' }, { i: 2, s: '7 cm' }, { i: 3, s: '6 cm' }, { i: 4, s: '5 cm' }, { i: 5, s: '10 cm' }] }],
     ['compound: L, turned over, x', { type: 'compound', essential: true, pts: [[0, 0], [-12, 0], [-12, -4], [-5, -4], [-5, -10], [0, -10]], sides: [{ i: 0, s: '12 cm' }, { i: 1, s: '4 cm' }, { i: 4, s: '5 cm' }, { i: 5, s: 'x' }] }],
     ['compound: T, split', { type: 'compound', essential: true, pts: [[0, 6], [5, 6], [5, 0], [9, 0], [9, 6], [14, 6], [14, 10], [0, 10]], sides: [{ i: 1, s: '6 m' }, { i: 2, s: '4 m' }, { i: 6, s: '14 m' }, { i: 7, s: '4 m' }], splits: [[[5, 6], [9, 6]]] }],
