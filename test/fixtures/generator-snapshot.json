@@ -399,6 +399,8 @@
  "Area|area-units|S4": "d2153d4dfbba4b38",
  "Area|area-units|S5": "d2153d4dfbba4b38",
  "Area|area-units|S5P": "d2153d4dfbba4b38",
+ "Area|nets|S5": "30f8c207f7f2647f",
+ "Area|nets|S5P": "30f8c207f7f2647f",
  "Area|surface-area|S5": "68db4d4e81c91982",
  "Area|surface-area|S5P": "68db4d4e81c91982",
  "Area|surface-area-path|S5P": "93fe1e1a66439cd7",
@@ -468,5 +470,5 @@
  "Functions|hyperbola|S5P": "4c6d3a86d61bf2e7",
  "Functions|circle|S5P": "6a465c198a563a7e",
  "mixed:S4": "acc498ec94b6d37c",
- "mixed:S5P": "e0f8ce52111e5b1e"
+ "mixed:S5P": "6a7bca4d91c519eb"
 }

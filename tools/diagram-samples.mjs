@@ -94,4 +94,18 @@ export const SAMPLES = [
     ['circle theorem: tangent + right angle', { type: 'circle-theorem', pts: [{ n: 'A', x: 0.6, y: 0.8 }, { n: 'T', x: 1.6, y: 0 }], edges: [[-1, 0], [0, 1], [-1, 1, 'dash']],
         angles: [{ at: 0, from: -1, to: 1, right: true }], lengths: [{ from: -1, to: 0, v: '5 cm' }, { from: 0, to: 1, v: '?' }] }],
     ['distance-time journey',     { type: 'distance-time', xMax: 6, yMax: 120, pts: [[0, 0], [1, 40], [2, 40], [3, 80], [6, 100]] }],
+    // Nets of solids
+    ['net: cube', { type: 'net', essential: true, kind: 'cube', dims: { cells: [[0, 1], [1, 1], [2, 1], [3, 1], [1, 0], [1, 2]], s: 5 }, show: { s: '5 cm' } }],
+    ['net: cube letters', { type: 'net', essential: true, kind: 'cube', dims: { cells: [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]] }, letters: ['A', 'B', 'C', 'D', 'E', 'F'] }],
+    ['net: choice', { type: 'net', essential: true, kind: 'choice', dims: { nets: [[[0, 1], [1, 1], [2, 1], [3, 1], [1, 0], [1, 2]], [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1], [2, 1]]] } }],
+    ['net: prism', { type: 'net', essential: true, kind: 'prism', dims: { l: 8, w: 5, h: 4 }, show: { l: '8 cm', w: '5 cm', h: '4 cm' } }],
+    ['net: prism 2', { type: 'net', essential: true, kind: 'prism', dims: { l: 12, w: 3, h: 9, lids: [2, 0] }, show: { l: '12 cm', w: 'x', h: '9 cm', strip: '30 cm' } }],
+    ['net: tri right', { type: 'net', essential: true, kind: 'tri-prism', dims: { a: 6, c: 8, b: 10, L: 12 }, show: { a: '6 cm', b: '10 cm', c: '8 cm', L: '12 cm' } }],
+    ['net: tri iso', { type: 'net', essential: true, kind: 'tri-prism', dims: { a: 13, c: 10, b: 13, L: 15 }, show: { a: '13 cm', c: '10 cm', L: '15 cm', ht: '12 cm' } }],
+    ['net: cyl', { type: 'net', essential: true, kind: 'cylinder', dims: { r: 4, h: 10 }, show: { r: '4 cm', h: '10 cm', len: '?' } }],
+    ['net: cyl2', { type: 'net', essential: true, kind: 'cylinder', dims: { r: 9, h: 6 }, show: { r: '9 cm', h: '6 cm', len: '18π cm' } }],
+    ['net: pyr', { type: 'net', essential: true, kind: 'pyramid', dims: { s: 6, sl: 8 }, show: { s: '6 cm', sl: '8 cm' } }],
+    ['net: cone', { type: 'net', essential: true, kind: 'cone', dims: { r: 4, sl: 10 }, show: { r: '4 cm', sl: '10 cm' } }],
+    ['net: tetra', { type: 'net', essential: true, kind: 'tetrahedron', dims: { s: 6 }, show: { s: '6 cm' } }],
+    ['net: open', { type: 'net', essential: true, kind: 'open-box', dims: { L: 30, W: 20, x: 4 }, show: { L: '30 cm', W: '20 cm', x: '4 cm' } }],
 ];

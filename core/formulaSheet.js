@@ -192,7 +192,8 @@ export const SUB_OP_FORMULAS = {
     },
     'Area': {
         'area-perimeter': ['rectangle', 'triangle', 'parallelogram', 'trapezium'], 'circles': ['circle'],
-        'area-units': NONE, 'surface-area': ['prism-surface-area', 'cylinder'], 'surface-area-path': ['pyramid', 'cone', 'sphere'],
+        'area-units': NONE, 'nets': ['prism-surface-area', 'cylinder', 'pythagoras'],
+        'surface-area': ['prism-surface-area', 'cylinder'], 'surface-area-path': ['pyramid', 'cone', 'sphere'],
     },
     'Volume': {
         'prism': ['prism-volume', 'triangle', 'trapezium'], 'capacity': ['prism-volume'], 'cylinder': ['cylinder'],
