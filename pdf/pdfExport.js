@@ -27,6 +27,7 @@ import { spectrumLayout } from '../core/spectrum.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
 import { tickedTopicsOf, sheetContents } from '../core/selection.js';
+import { printableWatermark } from '../core/watermark.js';
 import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
@@ -2225,13 +2226,8 @@ export async function exportPDF() {
 
         let wmImg = null;
         if (state.watermarkSrc) {
-            wmImg = await new Promise(res => {
-                const img = new Image();
-                const timeout = setTimeout(() => res(null), 8000);
-                img.onload  = () => { clearTimeout(timeout); res(img); };
-                img.onerror = () => { clearTimeout(timeout); res(null); };
-                img.src = state.watermarkSrc;
-            });
+            wmImg = await printableWatermark(state.watermarkSrc)
+                .catch(() => { showToast("The watermark picture can't be opened, so this PDF has no watermark.", 'warning'); return null; });
         }
 
         const env = createExportEnv(doc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });

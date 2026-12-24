@@ -66,7 +66,8 @@ maths-suite/
 │   ├── focusAreas.js          # Planned focus areas of stages with no generators yet (greyed out in the sidebar)
 │   ├── presets.js             # Curriculum presets: focus-area codes → sub-op selections (Pro, see "Curriculum presets")
 │   ├── selection.js           # What the selection puts on a sheet: topics, skills, stage (preview, title and PDF)
-│   └── savedSetups.js         # A teacher's named setups in localStorage (validated; not gated)
+│   ├── savedSetups.js         # A teacher's named setups in localStorage (validated; not gated)
+│   └── watermark.js           # The watermark picture: redrawn for the PDF, and its size on the page
 │
 ├── renderers/                 # HTML preview generators (write directly to DOM)
 │   ├── problemSet.js          # Maths question grid (difficulty bands, outcome chips)
@@ -311,6 +312,13 @@ CSS custom properties used throughout:
    `renderProblemSet(…, { previewWorked: true })` writes the steps on the working
    lines (`workedRowsForLines()`) and the answer on the answer line.
 7. Passes layout `{ x, y, w, h }` to each `drawXxx()` function
+
+### Watermark picture (`core/watermark.js`)
+`printableWatermark(src)` redraws whatever the teacher uploads as a PNG or JPEG of at most 1400 px, because
+jsPDF can't place an SVG or AVIF and a big photo would fill localStorage. The upload runs it, and so does the
+export (for a picture saved earlier or loaded from a config). `WATERMARK_BOX_MM` (150 × 200, centred on the
+paper) is the size in the PDF and in `.watermark-img`; `_updateWatermarkUI()` fills every preview page.
+`test/watermark.test.mjs` compares the two, and `npm run check:ui` uploads a real SVG and a broken file.
 
 ### Emoji in PDF
 PDF fonts (helvetica + custom loaded fonts) don't support emoji. The canvas fallback in `pdf/pdfHelpers.js`:
