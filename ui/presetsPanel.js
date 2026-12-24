@@ -33,6 +33,11 @@ export function renderPresetOptions(select, stage, keepId = null) {
         return items ? `<optgroup label="${esc(GROUP_LABEL[group])}">${items}</optgroup>` : '';
     }).join('');
     if (keepId && presets.some(p => p.id === keepId)) select.value = keepId;
+    // A stage with no presets yet (Stage 2, Stage 3) says so, and Apply waits.
+    if (!presets.length) select.innerHTML = `<option value="">No presets for ${esc(stage)} yet</option>`;
+    select.disabled = presets.length === 0;
+    const apply = select.ownerDocument?.getElementById('preset-apply');
+    if (apply) apply.disabled = presets.length === 0;
 }
 
 /**

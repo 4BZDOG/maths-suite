@@ -13,8 +13,10 @@
 // =============================================================
 
 import { SUB_OPS, subOpCodeIn } from '../generators/subOps.js';
+import { PRIMARY_STAGE_OUTCOMES } from './outcomesPrimary.js';
+import { reviewStageOf } from './stages.js';
 
-export const DEFAULT_STAGE = 'Stage 4';
+export { DEFAULT_STAGE } from './stages.js';
 
 // ---- Strand organisation (NESA K–10 Mathematics) ------------
 export const STRANDS = [
@@ -66,7 +68,11 @@ export const TOPIC_STRAND_MAP = {
 // In Stage 5, topics whose ops are all Stage 4 content (Integers, Decimals,
 // Fractions, Percentages, Ratios & Rates, Length, Time, Pythagoras, Data
 // Classification) are listed under "Stage 4 review" by the sidebar.
+// Stages 2 and 3 have no generators yet: their focus areas are listed, greyed
+// out, from core/focusAreas.js. A topic is added here once it generates.
 export const STAGE_TOPICS = {
+    'Stage 2': [],
+    'Stage 3': [],
     'Stage 4': [
         // Number and Algebra
         'Integers', 'Decimals', 'Rounding', 'Fractions', 'Percentages',
@@ -96,6 +102,7 @@ export const STAGE_TOPICS = {
 
 // ---- Full outcome definitions per stage ---------------------
 export const STAGE_OUTCOMES = {
+    ...PRIMARY_STAGE_OUTCOMES,
     'Stage 4': {
         label: 'Stage 4',
         years: 'Year 7–8',
@@ -652,9 +659,10 @@ export function getTopicOutcomeCodes(topicKey, stage = 'Stage 4') {
 export function findOutcome(code, stage = 'Stage 4') {
     const own = STAGE_OUTCOMES[stage]?.outcomes.find(o => o.code === code);
     if (own) return own;
-    if (stage === 'Stage 5') {
-        const s4 = STAGE_OUTCOMES['Stage 4'].outcomes.find(o => o.code === code);
-        if (s4) return { ...s4, review: true };
+    const reviewStage = reviewStageOf(stage);
+    if (reviewStage) {
+        const earlier = STAGE_OUTCOMES[reviewStage]?.outcomes.find(o => o.code === code);
+        if (earlier) return { ...earlier, review: true };
     }
     return null;
 }
@@ -735,10 +743,11 @@ export function getOutcomesForTopics(activeTopicKeys, stage = 'Stage 4', include
         (o.appliesAll || coveredCodes.has(o.code)) &&
         (o.pathway !== 'path' || includePath)
     );
-    if (stage !== 'Stage 5') return own;
+    const reviewStage = reviewStageOf(stage);
+    if (!reviewStage) return own;
 
     const ownCodes = new Set(own.map(o => o.code));
-    const review = STAGE_OUTCOMES['Stage 4'].outcomes
+    const review = STAGE_OUTCOMES[reviewStage].outcomes
         .filter(o => !o.appliesAll && coveredCodes.has(o.code) && !ownCodes.has(o.code))
         .map(o => ({ ...o, review: true }));
     return [...own, ...review];

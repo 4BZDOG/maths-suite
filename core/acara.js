@@ -219,6 +219,17 @@ export const NESA_TO_AC = {
     'MA5-DAT-P-01': ['AC9M9ST05', 'AC9M10ST05'],
     'MA5-PRO-C-01': ['AC9M8P02', 'AC9M8P03', 'AC9M9P01', 'AC9M9P02', 'AC9M9P03'],
     'MA5-PRO-P-01': ['AC9M8P02', 'AC9M9P02', 'AC9M10P01', 'AC9M10P02'],
+    // Stages 2 and 3 (Years 3–6): uncoded until the Year 3–6 AC v9.0 descriptors are
+    // added to AC_DESCRIPTORS, with the first generator for those stages.
+    'MA2-RN-01': [], 'MA2-RN-02': [], 'MA2-AR-01': [], 'MA2-AR-02': [], 'MA2-MR-01': [],
+    'MA2-MR-02': [], 'MA2-PF-01': [], 'MA2-GM-01': [], 'MA2-GM-02': [], 'MA2-GM-03': [],
+    'MA2-2DS-01': [], 'MA2-2DS-02': [], 'MA2-2DS-03': [], 'MA2-3DS-01': [], 'MA2-3DS-02': [],
+    'MA2-NSM-01': [], 'MA2-NSM-02': [], 'MA2-DATA-01': [], 'MA2-DATA-02': [], 'MA2-CHAN-01': [],
+    'MA3-RN-01': [], 'MA3-RN-02': [], 'MA3-RN-03': [], 'MA3-AR-01': [], 'MA3-MR-01': [],
+    'MA3-MR-02': [], 'MA3-RQF-01': [], 'MA3-RQF-02': [], 'MA3-GM-01': [], 'MA3-GM-02': [],
+    'MA3-GM-03': [], 'MA3-2DS-01': [], 'MA3-2DS-02': [], 'MA3-2DS-03': [], 'MA3-3DS-01': [],
+    'MA3-3DS-02': [], 'MA3-NSM-01': [], 'MA3-NSM-02': [], 'MA3-DATA-01': [], 'MA3-DATA-02': [],
+    'MA3-CHAN-01': [],
 };
 
 /** ACARA codes mapped to a NESA focus area, in mapping order ([] when uncoded). */

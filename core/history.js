@@ -7,6 +7,7 @@
 import { state } from './state.js';
 import { snapshotFrom, restoreInto, createHistory } from './historyCore.js';
 import { locksIn } from './locks.js';
+import { stageHasPath } from './stages.js';
 
 const hist = createHistory(50);
 
@@ -27,7 +28,7 @@ function _applySnapToDOM(snap) {
     const pathChk = document.getElementById('include-path-toggle');
     if (pathChk) pathChk.checked = !!snap.includePath;
     const pathWrapper = document.getElementById('path-toggle-wrapper');
-    if (pathWrapper) pathWrapper.style.display = snap.stage === 'Stage 5' ? 'block' : 'none';
+    if (pathWrapper) pathWrapper.style.display = stageHasPath(snap.stage) ? 'block' : 'none';
     const qps = document.getElementById('questionsPerSet');
     if (qps) qps.value = snap.questionsPerSet;
 }
