@@ -89,10 +89,10 @@ export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [
     const normal = (a, b) => { const u = unit(a, b); return [u[1], -u[0]]; };   // left of a→b on the screen
     const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     for (const d of dims) {
-        const [a, b] = [M(d.a), M(d.b)], n = normal(a, b), off = d.off ?? 0;
+        const [a, b] = [M(d.a), M(d.b)], n = normal(a, b), off = d.off ?? 0, away = off < 0 ? -1 : 1;
         const [p, q] = [a, b].map(v => [v[0] + n[0] * off, v[1] + n[1] * off]);
         items.push(...dimTicks(p, q, 3, { stroke: 'l', sw: 1, op: 0.7 }));
-        put(d.s, mid(p, q), [n, [-n[0], -n[1]]]);
+        put(d.s, mid(p, q), [[n[0] * away, n[1] * away], [-n[0] * away, -n[1] * away]]);
     }
     for (const { i, s } of sides) {
         const a = P[i], b = P[(i + 1) % N], arc = arcs.find(v => v.i === i), n = normal(a, b);
