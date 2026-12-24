@@ -1,7 +1,7 @@
 // renderers/problemSet.js — Renders a set of maths questions (Easy/Medium/Hard)
 import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
-import { getQuestionOutcomeCodes, getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
+import { getQuestionOutcomeCodes, getOutcomesForTopics, getTopicsForStage, DEFAULT_STAGE } from '../core/outcomes.js';
 import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
@@ -40,9 +40,13 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     const showWorked         = !!settings.previewWorked;
 
     if (!questions || questions.length === 0) {
+        // A stage whose topics are only mapped so far (Stage 2, Stage 3) has nothing to tick yet.
+        const hint = getTopicsForStage(stage).length === 0
+            ? `${esc(stage)} questions are coming soon. Its focus areas are listed in the sidebar.`
+            : 'Select topics and click Generate.';
         container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:40px;">
             No ${difficultyLabel || ''} questions generated yet.<br>
-            <small>Select topics and click Generate.</small></div>`;
+            <small>${hint}</small></div>`;
         return 0;
     }
 

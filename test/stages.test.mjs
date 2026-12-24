@@ -181,3 +181,12 @@ test('an imported config keeps a known stage and drops an unknown one', async ()
     assert.equal(sanitizeImportedState({ stage: 'Stage 9', settings: {} }).stage, undefined);
     assert.equal(sanitizeImportedState({ stage: '<img src=x>', settings: {} }).stage, undefined);
 });
+
+test('the empty preview says a mapped stage is coming soon, and asks for topics elsewhere', async () => {
+    const { renderProblemSet } = await import('../renderers/problemSet.js');
+    const box = { innerHTML: '' };
+    renderProblemSet(box, [], { stage: 'Stage 2' }, 'Easy');
+    assert.match(box.innerHTML, /Stage 2 questions are coming soon/);
+    renderProblemSet(box, [], { stage: 'Stage 4' }, 'Easy');
+    assert.match(box.innerHTML, /Select topics and click Generate/);
+});
