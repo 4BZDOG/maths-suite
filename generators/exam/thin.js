@@ -24,6 +24,8 @@ const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 // Lead-in phrases: the line and grid clues carry no numbers, so these keep the wording varied
 // (identical clue strings are dropped from a worksheet).
 const PREFIXES = ['', 'Use the grid. ', 'Study the diagram. ', 'Refer to the graph. '];
+// The same for a sketch of a building or a kite, which is neither a grid nor a graph.
+const SKETCH_PREFIXES = ['', 'Use the diagram. ', 'Study the diagram. ', 'Refer to the diagram. '];
 
 // ── Linear Relationships / graph-gradient-intercept ─────────────────────────────
 const LINE_WIN = { xMin: -6, xMax: 6, yMin: -8, yMax: 8 };
@@ -176,7 +178,7 @@ function trigMedKite(rng) {
     const th = Math.asin(H / L) / RAD;
     if (onTie(th) || th < 8) return null;
     const ans = Math.round(th);
-    const clue = rc(rng, PREFIXES) + rc(rng, [
+    const clue = rc(rng, SKETCH_PREFIXES) + rc(rng, [
         `A kite is flying $${H}$ m above the ground on a string $${L}$ m long, held taut at ground level. Find the angle of elevation of the kite from the holding point, to the nearest degree.`,
         `A string $${L}$ m long holds a kite $${H}$ m above the ground. The string is held at ground level. What is the angle of elevation of the kite from the holding point? Give your answer to the nearest degree.`,
         `The string of a kite is $${L}$ m long and the kite is $${H}$ m above the ground. Calculate the angle the string makes with the ground, to the nearest degree.`,
@@ -196,7 +198,7 @@ function trigMedDepression(rng) {
     const th = Math.atan(h / d) / RAD;
     if (onTie(th) || th < 8 || th > 82) return null;
     const ans = Math.round(th);
-    const clue = rc(rng, PREFIXES) + rc(rng, [
+    const clue = rc(rng, SKETCH_PREFIXES) + rc(rng, [
         `From the top of a $${h}$ m lookout, the angle of depression to a boat is measured. The boat is $${d}$ m from the base of the lookout, on level ground. Find the angle of depression, to the nearest degree.`,
         `A boat is $${d}$ m from the foot of a $${h}$ m cliff. Find the angle of depression from the top of the cliff to the boat, correct to the nearest degree.`,
     ]);

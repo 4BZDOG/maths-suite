@@ -368,9 +368,19 @@ A diagram is hidden when "Show diagrams" is off, unless it carries
 `essential: true`. Set that when the question can't be answered without the
 diagram, e.g. reading a line's equation from a graph.
 
+A figure is drawn to the numbers it carries: triangles, quadrilaterals, right-angled triangles,
+sketches and similar triangles take their shape from their labels (`solveAngles()`, `trianglePts()`,
+`quadPts()`, `drawnAngle()`), and say "Not to scale" when an angle had to be widened to hold its
+label. `general-triangle` letters its vertices; mark the angle a question asks for with `'?'` in
+`angles`, and pass `obtuse: 'B'` when it wants the obtuse solution. Place an angle's label with
+`angleSpot()` (inside the angle, clear of every stroke and label), never at a fixed offset.
+`test/diagram-shapes.test.mjs` measures the drawn angles; the sweep's `label-on-line` and
+`label-on-label` checks cover every diagram it exports.
+
 Shape outlines use `#047857` (emerald 700, `GC`); missing values use `#b91c1c`
 (red 700, `MC`), both dark enough to print legibly in greyscale. The PDF passes
-every label colour through `ink()`. Labels use `currentColor`, so they adapt to
+every label colour through `ink()`. Tints (`tint`, `gtint`, `mtint`) are see-through in both the
+preview and the PDF, so a hidden edge or an axis drawn first shows through the shading. Labels use `currentColor`, so they adapt to
 light and dark mode.
 
 A dev-only gallery (`node tools/diagram-gallery.mjs` → gitignored

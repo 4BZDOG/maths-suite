@@ -11,7 +11,7 @@
 //   { t:'text',   x, y, s, p?, anchor, size, color, bold, op }
 //        `p` is the plain-text form the PDF draws (drawSup supplies π, θ, ×; ℓ and subscripts have no glyph, so use l and d1).
 // Colour keys: g emerald (outline), m red (missing value), l label/ink, f faint.
-// Fill keys:   none | tint | gtint | mtint | white | g | m
+// Fill keys:   none | tint | gtint | mtint | white | g | m | l, or a '#rrggbb' colour
 
 // Print-safe shades (core/ink.js): the outline and the missing-value "?" must
 // read on paper and on a greyscale printer. #10b981 / #ef4444 were 2.5:1 and
@@ -291,10 +291,10 @@ function stemLeafPrims({ rows, key }) {
     const items = [];
     const rowH = 17, stemW = 30, leafGap = 13;
     const maxLeaves = Math.max(...rows.map(r => r.leaves.length));
-    const x0 = 0, xDiv = x0 + stemW, xEnd = xDiv + 12 + maxLeaves * leafGap + 6;
+    const x0 = 0, xDiv = x0 + stemW, xEnd = xDiv + Math.max(36, 12 + maxLeaves * leafGap + 6);
     items.push(text(x0 + stemW - 8, 12, 'Stem', { anchor: 'end', size: 10, bold: true }));
     items.push(text(xDiv + 10, 12, 'Leaf', { anchor: 'start', size: 10, bold: true }));
-    items.push(line([x0, 18], [xEnd, 18], { stroke: 'l', sw: 1.2, op: 0.8 }));
+    items.push(line([x0 - 4, 18], [xEnd, 18], { stroke: 'l', sw: 1.2, op: 0.8 }));
     const yEnd = 18 + rows.length * rowH + 4;
     items.push(line([xDiv, 18], [xDiv, yEnd], { stroke: 'l', sw: 1.4, op: 0.85 }));
     rows.forEach((r, i) => {
@@ -331,7 +331,7 @@ function boxPlotPrims({ min, q1, med, q3, max, outliers = [], lo, hi, title }) {
 //   leaves are drawn right-to-left from the stem, the right leaves left-to-right.
 function stemLeafB2BPrims({ rows, leftTitle = 'Left', rightTitle = 'Right', key }) {
     const items = [];
-    const rowH = 15, leafGap = 13, stemHalf = 13, gutter = 8;
+    const rowH = 16, leafGap = 13, stemHalf = 13, gutter = 11;
     const maxL = Math.max(1, ...rows.map(r => r.left.length));
     const maxR = Math.max(1, ...rows.map(r => r.right.length));
     const xStem = maxL * leafGap + stemHalf + gutter + 6;           // centre of the stem column
@@ -340,7 +340,7 @@ function stemLeafB2BPrims({ rows, leftTitle = 'Left', rightTitle = 'Right', key 
     const leftSpan = [xLeft(maxL - 1) - 6, xLeft(0) + 6];
     const rightSpan = [xRight(0) - 6, xRight(maxR - 1) + 6];
     const yTop = 18, yHead = 12;
-    const yEnd = yTop + rows.length * rowH + 4;
+    const yEnd = yTop + rows.length * rowH + 5;
     items.push(text((leftSpan[0] + leftSpan[1]) / 2, yHead, leftTitle, { size: 10, bold: true }));
     items.push(text(xStem, yHead, 'Stem', { size: 10, bold: true }));
     items.push(text((rightSpan[0] + rightSpan[1]) / 2, yHead, rightTitle, { size: 10, bold: true }));
@@ -348,7 +348,7 @@ function stemLeafB2BPrims({ rows, leftTitle = 'Left', rightTitle = 'Right', key 
     items.push(line([xStem - stemHalf - 2, yTop], [xStem - stemHalf - 2, yEnd], { stroke: 'l', sw: 1.4, op: 0.85 }));
     items.push(line([xStem + stemHalf + 2, yTop], [xStem + stemHalf + 2, yEnd], { stroke: 'l', sw: 1.4, op: 0.85 }));
     rows.forEach((r, i) => {
-        const y = yTop + (i + 1) * rowH - 4;
+        const y = yTop + (i + 1) * rowH - 2;
         items.push(text(xStem, y, String(r.stem), { size: 12, bold: true }));
         r.left.forEach((d, j) => items.push(text(xLeft(j), y, String(d), { size: 12 })));
         r.right.forEach((d, j) => items.push(text(xRight(j), y, String(d), { size: 12 })));
@@ -585,8 +585,10 @@ const rightMark = (vx, vy, ax, ay, bx, by, s = 7) =>
 //            height, dist, angle?, missing:'angle'|'height'|'dist', unit? }
 function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
     const items = [];
-    const W = 150, gy = 118, x0 = 44;
-    const Hp = Math.max(40, Math.min(96, W * (height / dist)));
+    const gy = 118, x0 = 44;
+    // Drawn at its own angle, within the range that leaves room for the angle's label.
+    const { theta, exact } = drawnAngle(Math.atan2(height, dist) * DEG, 15, 64);
+    const { adj: W, opp: Hp } = fitRightTriangle(theta, 150, 100);
     const hLab = missing === 'height' ? { s: 'h = ?', color: 'm', bold: true } : { s: `h = ${height} ${unit}` };
     const dLab = missing === 'dist' ? { s: 'd = ?', color: 'm', bold: true } : { s: `d = ${dist} ${unit}` };
     const aLab = missing === 'angle' ? { s: '?', color: 'm', bold: true, size: 14 } : { s: `${angle}°` };
@@ -594,16 +596,16 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
     // Free-spot placement: each label takes the first candidate that clears every
     // stroke and every label already drawn (see freeSpot).
     const placeLabel = (s, o, cands) => {
-        const at = freeSpot(cands, s, o.size, o.anchor || 'middle', obstaclesOf(items));
+        const at = freeSpot(cands, s, o.size, o.anchor || 'middle', obstaclesOf(items), 3);
         items.push(text(at.x, at.y, s, { anchor: 'middle', ...o, size: o.size }));
     };
-    const angle_at = (vx, vy, dirA, dirB, r = 26) => {
+    const angle_at = (vx, vy, dirA, dirB, r = Math.min(26, W * 0.4)) => {
         const arc = angArc(vx, vy, r, dirA, dirB);
         items.push(path(arc.pts, { sw: 1.5 }));
         const asz = aLab.size || 11;
         const cands = [];
-        // inside the angle, on its bisector, outward from the arc
-        for (const d of [10, 14, 18, 24]) cands.push({ x: vx + (r + d) * Math.cos(arc.mid), y: vy + (r + d) * Math.sin(arc.mid) + centreBase(asz) });
+        // inside the angle, on its bisector, outward from the arc (further out for a narrow angle)
+        for (const d of [10, 14, 18, 24, 32, 42, 54, 68, 82, 96]) cands.push({ x: vx + (r + d) * Math.cos(arc.mid), y: vy + (r + d) * Math.sin(arc.mid) + centreBase(asz) });
         // narrow angle: beside the reference line, on either side of it
         const ux = dirA[0] / Math.hypot(...dirA);
         for (const dy of [14, -6]) for (const dd of [16, 26]) cands.push({ x: vx + ux * (r + dd), y: vy + dy });
@@ -620,7 +622,7 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
 
     if (kind === 'elevation' || kind === 'ladder' || kind === 'ramp') {
         const O = [x0, gy], B = [x0 + W, gy], T = [x0 + W, gy - Hp];
-        if (kind === 'ramp') items.push(poly([O, B, T], { fill: 'gtint', sw: 0 , stroke: 'none' }));
+        if (kind === 'ramp') items.push(poly([O, B, T], { fill: 'gtint' }));
         if (kind === 'elevation') items.push(poly([[B[0], gy], [B[0] + 18, gy], [B[0] + 18, T[1]], [B[0], T[1]]], { fill: 'tint' }));
         if (kind === 'ladder') items.push(poly([[B[0], gy], [B[0] + 12, gy], [B[0] + 12, T[1] - 8], [B[0], T[1] - 8]], { fill: 'tint' }));
         ground(x0 - 14, B[0] + (kind === 'ramp' ? 14 : 34));
@@ -636,7 +638,7 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
         items.push(rightMark(B[0], gy, -1, 0, 0, -1));
         angle_at(O[0], O[1], [1, 0], [T[0] - O[0], T[1] - O[1]]);
         distLabel(O[0], B[0]);
-        hSide(B[0] + (kind === 'ladder' ? 18 : 24), 'start');
+        hSide(B[0] + (kind === 'ladder' ? 18 : kind === 'ramp' ? 8 : 24), 'start');
     } else if (kind === 'wire') {
         const T = [x0, gy - Hp], A = [x0 + W, gy];
         items.push(poly([[x0 - 4, gy], [x0 + 4, gy], [x0 + 4, T[1]], [x0 - 4, T[1]]], { fill: 'tint' }));
@@ -663,10 +665,11 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
             items.push(circle(P[0], gy, 2.8, { fill: 'm', stroke: 'm', sw: 0 }));
         }
         items.push(rightMark(x0, gy, 1, 0, 0, -1));
-        angle_at(T[0], T[1], [1, 0], [P[0] - T[0], P[1] - T[1]], 30);
+        angle_at(T[0], T[1], [1, 0], [P[0] - T[0], P[1] - T[1]]);
         distLabel(x0, P[0]);
         hSide(x0 - (kind === 'depression' ? 26 : 8), 'end');
     }
+    if (!exact) items.push(notToScale(x0 - 14, gy + 32));
     return fitPrims(items, 6);
 }
 
@@ -949,6 +952,12 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery, lines
         const at = (x, anchor) => ({ s: String(v), x, y, anchor, box: ink(String(v), 8.5, x, y, anchor) });
         yTicks.push(pickSpot([at(ax - 4, 'end'), at(ax + 4, 'start')]));   // left of the y-axis, else right of it
     }
+    // A number on the window's edge has been moved inside the frame: where the scale is tight it
+    // meets the next number ("-6" ran into "-5"), so the edge number is left out.
+    const meets = (a, b) => a.x0 < b.x1 + 1.5 && b.x0 < a.x1 + 1.5 && a.y0 < b.y1 + 1 && b.y0 < a.y1 + 1;
+    const edgeCheck = (ticks, lo, hi) => ticks.filter(t =>
+        !(Math.abs(+t.s - lo) < 1e-9 || Math.abs(+t.s - hi) < 1e-9) || !ticks.some(o => o !== t && meets(o.box, t.box)));
+    const xNums = edgeCheck(xTicks, xMin, xMax), yNums = edgeCheck(yTicks, yMin, yMax).filter(t => !xNums.some(o => meets(o.box, t.box)));
     // The parts of [a0, a1] that no cut covers.
     const keepOutside = (a0, a1, cuts) => {
         const out = []; let from = a0;
@@ -961,7 +970,7 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery, lines
     };
 
     // Every number's box, for both kinds of grid line.
-    const numbers = [...xTicks, ...yTicks].map(t => t.box);
+    const numbers = [...xNums, ...yNums].map(t => t.box);
     const items = [poly([[px0, py0], [px1, py0], [px1, py1], [px0, py1]], { fill: 'none', stroke: 'f', sw: 1 })];
     for (let v = Math.ceil(xMin); v <= xMax; v++) if (v !== 0) {
         const cuts = numbers.filter(b => b.x0 < X(v) && X(v) < b.x1).map(b => [b.y0 - 1, b.y1 + 1]);
@@ -979,10 +988,10 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery, lines
     if (hasYAxis) {
         items.push(line([ax, py0], [ax, py1], { stroke: 'l', sw: 1.4, op: 0.85 }));
         items.push(poly([[ax, py0 - 1], [ax - 3, py0 + 5], [ax + 3, py0 + 5]], { fill: 'l', stroke: 'l', sw: 0.5 }));
-        items.push(text(ax, py0 - 6, 'y', { size: 10, anchor: 'middle' }));      // above the top arrow
+        items.push(text(ax, py0 - 9, 'y', { size: 10, anchor: 'middle' }));      // above the top arrow and its number
     }
-    for (const t of xTicks) items.push(text(t.x, t.y, t.s, { size: 8.5, op: 0.85, anchor: t.anchor }));
-    for (const t of yTicks) items.push(text(t.x, t.y, t.s, { size: 8.5, op: 0.85, anchor: t.anchor }));
+    for (const t of xNums) items.push(text(t.x, t.y, t.s, { size: 8.5, op: 0.85, anchor: t.anchor }));
+    for (const t of yNums) items.push(text(t.x, t.y, t.s, { size: 8.5, op: 0.85, anchor: t.anchor }));
     return { items, X, Y, px0, px1, py0, py1, sc };
 }
 
@@ -1000,6 +1009,17 @@ function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], 
     // Labels cut the grid where they sit (knockOutGrid, as on the number plane), so grid lines are
     // not obstacles: a label is kept clear of the drawn lines, axes and points only.
     const labelBoxes = [];
+    const lineDist = (seg, x, y) => {
+        const dx = seg[1][0] - seg[0][0], dy = seg[1][1] - seg[0][1];
+        const t = Math.max(0, Math.min(1, ((x - seg[0][0]) * dx + (y - seg[0][1]) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(x - seg[0][0] - t * dx, y - seg[0][1] - t * dy);
+    };
+    // A label belongs to the line it is nearest to: true when that is its own line, clearly.
+    const byOwnLine = (seg, s, c) => {
+        const b = labelBox(s, 10, c.x, c.y, c.anchor), mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
+        const own = lineDist(seg, mx, my);
+        return drawn.every(o => !o.seg || o.seg === seg || lineDist(o.seg, mx, my) > own * 1.4);
+    };
     const strokeObstacles = () => obstaclesOf(items.filter(it => !isGridLine(it)));
     drawn.forEach(({ ln, seg }) => {
         if (!seg || !ln.label) return;
@@ -1012,7 +1032,7 @@ function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], 
             const r = px > (f.px0 + f.px1) / 2, an = r ? 'end' : 'start', ddx = r ? -4 : 4;
             cands.push({ x: px + ddx, y: py - 6, anchor: an }, { x: px + ddx, y: py + (ln.m > 0 ? 14 : 16), anchor: an });
         }
-        const inFrame = cands.filter(c => c.y >= f.py0 - 12 && c.y <= f.py1 + 2);
+        const inFrame = cands.filter(c => c.y >= f.py0 - 12 && c.y <= f.py1 + 2 && byOwnLine(seg, ln.label, c));
         const ob = strokeObstacles();
         let at = freeSpot(inFrame.length ? inFrame : [cands[0]], ln.label, 10, cands[0].anchor, ob);
         if (!clearSpot(at, ln.label, 10, ob, labelBoxes)) {
@@ -1028,7 +1048,8 @@ function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], 
                 }
             }
             grid.sort((a, b) => a.d - b.d);
-            let found = grid.find(c => clearSpot(c, ln.label, 10, ob, labelBoxes, 1));
+            const clear = grid.filter(c => clearSpot(c, ln.label, 10, ob, labelBoxes, 1));
+            let found = clear.find(c => byOwnLine(seg, ln.label, c)) || clear[0];
             if (!found) {
                 // Still none: the label may reach just outside the frame, and the canvas grows to take it.
                 const outside = [];
@@ -1041,27 +1062,32 @@ function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], 
             if (found) at = found;
         }
         labelBoxes.push(labelBox(ln.label, 10, at.x, at.y, at.anchor));
-        items.push(text(at.x, at.y, ln.label, { anchor: at.anchor, size: 10, bold: true, color: ln.color === 'm' ? 'm' : 'l' }));
+        items.push(text(at.x, at.y, ln.label, { anchor: at.anchor, size: 10, bold: true, color: ln.color === 'm' ? 'm' : 'g' }));
     });
     for (const [x, y, lb] of points) {
         items.push(circle(f.X(x), f.Y(y), 3.6, { fill: 'm', stroke: 'm', sw: 0 }));
-        if (lb === undefined) continue;
+        if (lb == null) continue;
         const s = lb === 'coords' ? `(${x}, ${y})` : lb;
         const isQ = lb === '?';
         const rising = lines.length ? lines[0].m > 0 : true;
         const sz = isQ ? 13 : 10, px = f.X(x), py = f.Y(y);
-        // default spot first (right of the point), then the other three quadrants
+        const around = [];                               // nearest first
+        for (let dx = -40; dx <= 40; dx += 4) for (let dy = -36; dy <= 44; dy += 4) around.push({ x: px + dx, y: py + dy, anchor: 'middle', d: Math.hypot(dx / 2, dy - 3) });
+        around.sort((a, b) => a.d - b.d);
+        // default spot first (right of the point), then the other three quadrants, then anywhere clear beside it
         const cands = [
             { x: px + 8, y: py + (isQ || !rising ? -7 : 15), anchor: 'start' },
             { x: px - 8, y: py + (isQ || !rising ? -7 : 15), anchor: 'end' },
             { x: px + 8, y: py + 15, anchor: 'start' },
             { x: px - 8, y: py - 7, anchor: 'end' },
+            ...around,
         ];
-        const ob = obstaclesOf(items);
+        const ob = strokeObstacles();
         const pick = cands.find(c => {
             const box = labelBox(s, sz, c.x, c.y, c.anchor);
             return !ob.segs.some(([a, b]) => segNearBox(box, a, b, 2)) && !ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2);
         }) || cands[0];
+        labelBoxes.push(labelBox(s, sz, pick.x, pick.y, pick.anchor));
         items.push(text(pick.x, pick.y, s, { anchor: pick.anchor, size: sz, bold: true, color: 'm' }));
     }
     return fitPrims(knockOutGrid(items, labelBoxes), 4);
@@ -1087,27 +1113,29 @@ function angleMarks(P, vi, n, r = 12) {   // n concentric arcs at vertex vi of t
     for (let i = 0; i < n; i++) out.push(path(angArc(v[0], v[1], r + i * 4, [p[0] - v[0], p[1] - v[1]], [q[0] - v[0], q[1] - v[1]]).pts, { sw: 1.4 }));
     return out;
 }
-const sideLabel = (P, i, lb, cen) => {   // label outside side i (P[i]→P[i+1])
-    if (!lb) return [];
-    const a = P[i], b = P[(i + 1) % 3], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const L = Math.hypot(nx, ny); nx /= L; ny /= L;
-    if ((mx - cen[0]) * nx + (my - cen[1]) * ny < 0) { nx = -nx; ny = -ny; }
-    const isQ = lb === '?' || /^\?/.test(lb);
-    return [text(mx + nx * 13, my + ny * 13 + 3.5, lb, { size: 10, bold: isQ, color: isQ ? 'm' : 'l' })];
-};
-
-// diagram: { type:'similar', shape?:[ab,bc,ca], small:['6 cm','8 cm',''], big:['12 cm','?',''] , essential? }
+// diagram: { type:'similar', small:['6 cm','8 cm',''], big:['12 cm','?',''] , essential? }
 //   Corresponding vertices carry matching 1/2/3 angle arcs; side labels are for AB, BC, CA.
-function similarPrims({ shape = [7, 6, 5], small = [], big = [] }) {
+//   The triangles take their shape and relative size from the lengths given.
+function similarPrims({ small = [], big = [] }) {
     const items = [];
-    const yB = 130;
-    const T1 = triPts(shape[0], shape[1], shape[2], 70, 10, yB);
-    const T2 = triPts(shape[0], shape[1], shape[2], 130, 120, yB);
-    for (const [T, labels, nm] of [[T1, small, 'A'], [T2, big, 'B']]) {
-        items.push(poly(T, { fill: nm === 'A' ? 'gtint' : 'tint' }));
-        const cen = [(T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][1] + T[1][1] + T[2][1]) / 3];
+    const len = (s) => { const v = parseFloat(s); return v > 0 ? v : null; };
+    const pair = [0, 1, 2].find(i => len(small[i]) && len(big[i]));
+    const k = pair === undefined ? 1.9 : len(big[pair]) / len(small[pair]);
+    const given = [0, 1, 2].map(i => len(small[i]) ?? (len(big[i]) && len(big[i]) / k));
+    const [c, a, b] = given.map(v => v || null);          // AB, BC, CA
+    const angs = solveAngles({ a, b, c }, {});
+    const shape = angs && Math.min(...angs) >= 28 && given.filter(Boolean).length > 1 ? angs : [57, 44, 79];
+    const yB = 130, r = Math.max(0.5, Math.min(0.78, 1 / k));       // the smaller one's drawn size
+    const T1 = trianglePts(shape, 130 * r, 100 * r, 10, yB);
+    const T2 = trianglePts(shape, 130, 100, Math.max(...T1.map(p => p[0])) + 44, yB);
+    for (const [T, labels] of [[T1, small], [T2, big]]) {
+        items.push(poly(T, { fill: T === T1 ? 'gtint' : 'tint' }));
+        const cen = centroid(T);
         for (let v = 0; v < 3; v++) items.push(...angleMarks(T, v, v + 1, T === T1 ? 9 : 12));
-        for (let i = 0; i < 3; i++) items.push(...sideLabel(T, i, labels[i], cen));
+        for (let i = 0; i < 3; i++) if (labels[i]) {
+            const isQ = /^\?/.test(labels[i]), at = sideLabelAt(T[i], T[(i + 1) % 3], cen, labels[i], 10);
+            items.push(text(at.x, at.y, labels[i], { size: 10, bold: isQ, color: isQ ? 'm' : 'l' }));
+        }
     }
     return fitPrims(items, 6);
 }
@@ -1152,17 +1180,32 @@ function congruentPrims({ test, names }) {
 // "Not to scale" under a static figure: its drawn angles and sides are not measured from the question.
 const notToScale = (x, y) => text(x, y, 'Not to scale', { anchor: 'start', size: 8.5, color: 'l', op: 0.8 });
 function quadAnglesPrims({ angles }) {
-    const V = [[14, 118], [150, 128], [188, 36], [52, 14]];
-    const items = [poly(V, { fill: 'gtint' })];
-    V.forEach((v, i) => {
-        const p = V[(i + 1) % 4], q = V[(i + 3) % 4];
-        const arc = angArc(v[0], v[1], 15, [p[0] - v[0], p[1] - v[1]], [q[0] - v[0], q[1] - v[1]]);
-        items.push(path(arc.pts, { sw: 1.4 }));
-        const known = angles[i] !== '?';
-        items.push(text(v[0] + 31 * Math.cos(arc.mid), v[1] + 31 * Math.sin(arc.mid) + 4, known ? `${angles[i]}°` : '?', { size: known ? 10.5 : 14, bold: !known, color: known ? 'l' : 'm' }));
-    });
-    items.push(notToScale(14, 150));
+    const known = angles.filter(a => a !== '?').reduce((t, a) => t + Number(a), 0);
+    const V = quadPts(angles.map(a => (a === '?' ? 360 - known : Number(a)))) || [[14, 118], [150, 128], [188, 36], [52, 14]];
+    const items = [poly(V, { fill: 'gtint' }), ...angleItems(V, angles, 10.5, { arcR: 15, bigQ: 14, sw: 1.4 })];
+    items.push(notToScale(Math.min(...V.map(v => v[0])), Math.max(...V.map(v => v[1])) + 20));
     return fitPrims(items, 6);
+}
+// A quadrilateral with the four interior angles given, in order from the bottom left. The base is
+// 1 long; the left side's length is chosen so that the shortest side is as long as it can be.
+function quadPts([a, b, c, d], maxW = 176, maxH = 108) {
+    if ([a, b, c, d].some(v => !(v >= 30 && v <= 165))) return null;
+    const A = [0, 0], B = [1, 0], ra = a / DEG, rb = b / DEG;
+    const uB = [-Math.cos(rb), Math.sin(rb)];             // from B towards C
+    let best = null;
+    for (let s = 0.4; s <= 1.6; s += 0.05) {
+        const D = [s * Math.cos(ra), s * Math.sin(ra)];
+        const dir = ra - Math.PI + d / DEG;               // from D towards C: the ray D → A turned by the angle at D
+        const uD = [Math.cos(dir), Math.sin(dir)];
+        const det = uD[0] * -uB[1] + uB[0] * uD[1];
+        if (Math.abs(det) < 1e-6) continue;
+        const bx = B[0] - D[0], by = B[1] - D[1];
+        const t = (bx * -uB[1] + uB[0] * by) / det, r = (uD[0] * by - uD[1] * bx) / det;
+        if (t <= 0 || r <= 0) continue;
+        const sides = [1, r, t, s], q = Math.min(...sides) / Math.max(...sides);
+        if (!best || q > best.q) best = { q, pts: [A, B, [B[0] + r * uB[0], B[1] + r * uB[1]], D] };
+    }
+    return best && best.q > 0.22 ? fitPts(best.pts, maxW, maxH, 14, 128) : null;
 }
 
 // diagram: { type:'clock', faces:[{h,m,label?}], essential:true }   analogue clock(s), numerals 1–12.
@@ -1303,10 +1346,10 @@ function clearSpot(c, s, size, ob, labelBoxesList, clear = LABEL_GAP) {
 }
 // First candidate centre (cx, cy) whose text box clears every stroke and every
 // existing label. Falls back to the first candidate when none is clear.
-function freeSpot(cands, s, size, anchor, ob) {
+function freeSpot(cands, s, size, anchor, ob, gap = LABEL_GAP) {
     for (const c of cands) {
         const box = labelBox(s, size, c.x, c.y, c.anchor ?? anchor);
-        if (ob.segs.some(([a, b]) => segNearBox(box, a, b, LABEL_GAP))) continue;
+        if (ob.segs.some(([a, b]) => segNearBox(box, a, b, gap))) continue;
         if (ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2)) continue;
         return c;
     }
@@ -1327,7 +1370,7 @@ function sideLabelAt(P, Q, away, s, size) {
 // Position for an angle label at vertex V, on the bisector of the angle between
 // the rays to P and Q. It starts clear of the arc (radius arcR) and moves outward
 // only as far as needed to clear every side in `sides` (a list of [a, b] pairs).
-function bisectorLabelAt(V, P, Q, s, size, arcR, sides) {
+function bisectorLabelAt(V, P, Q, s, size, arcR, sides, gap = LABEL_GAP) {
     const u = (p) => { const d = Math.hypot(p[0] - V[0], p[1] - V[1]) || 1; return [(p[0] - V[0]) / d, (p[1] - V[1]) / d]; };
     const [u1, u2] = [u(P), u(Q)];
     let bx = u1[0] + u2[0], by = u1[1] + u2[1];
@@ -1335,15 +1378,38 @@ function bisectorLabelAt(V, P, Q, s, size, arcR, sides) {
     const { hw, hh } = labelHalf(s, size);
     const ext = hw * Math.abs(bx) + hh * Math.abs(by);
     const at = (t) => ({ x: V[0] + bx * t, y: V[1] + by * t + centreBase(size) });
-    const t0 = arcR + ext + LABEL_GAP;
+    const t0 = arcR + ext + gap;
     for (let t = t0; t < t0 + 400; t += 0.5) {
         const p = at(t), box = labelBox(s, size, p.x, p.y);
-        if (!sides.some(([a, b]) => segNearBox(box, a, b, LABEL_GAP))) return p;
+        if (!sides.some(([a, b]) => segNearBox(box, a, b, gap))) return p;
     }
     return at(t0);
 }
 
 // diagram: { type:'rectangle', l, w, missing:'area'|'perimeter' }
+// The spot for an angle's label inside the angle at V between the rays to P and Q: nearest the arc
+// (radius arcR) and the bisector, clear of the strokes and labels in `ob`. Tries each size in turn
+// and returns { x, y, size }, or null when there is no room. `inView` rejects a spot with a line
+// between it and V; a spot nearer to one of the vertices in `others` than to V is a last choice.
+function angleSpot(V, P, Q, s, { sizes = [11], arcR = 11, ob, gap = 2.5, reach = 62, inView = () => true, others = [] }) {
+    const u = (p) => { const d = Math.hypot(p[0] - V[0], p[1] - V[1]) || 1; return [(p[0] - V[0]) / d, (p[1] - V[1]) / d]; };
+    const [u1, u2] = [u(P), u(Q)], sum = [u1[0] + u2[0], u1[1] + u2[1]], L = Math.hypot(...sum);
+    const b = L < 1e-6 ? [-u1[1], u1[0]] : [sum[0] / L, sum[1] / L];
+    const half = Math.acos(Math.max(-1, Math.min(1, u1[0] * b[0] + u1[1] * b[1])));
+    for (const size of sizes) {
+        const { hw, hh } = labelHalf(s, size), cands = [];
+        for (let r = arcR + 2; r <= arcR + reach; r += 1.5) for (const t of [0, 0.3, -0.3, 0.55, -0.55, 0.75, -0.75]) {
+            const c = Math.cos(t * half), n = Math.sin(t * half);
+            const d = [b[0] * c - b[1] * n, b[1] * c + b[0] * n];
+            const far = r + hw * Math.abs(d[0]) + hh * Math.abs(d[1]), at = [V[0] + d[0] * far, V[1] + d[1] * far];
+            const nearer = others.some(o => Math.hypot(o[0] - at[0], o[1] - at[1]) < far + 8);
+            cands.push({ x: at[0], y: at[1] + centreBase(size), at, cost: far + 12 * Math.abs(t) + (nearer ? 25 : 0) });
+        }
+        const best = cands.sort((p, q) => p.cost - q.cost).find(c => clearSpot(c, s, size, ob, [], gap) && inView(V, c.at));
+        if (best) return { x: best.x, y: best.y, size };
+    }
+    return null;
+}
 function rectanglePrims({ l, w: wv, missing, unit }) {
     const VW = 210, VH = 112, boxW = 122, boxH = 64;
     const aspect = l / wv;
@@ -1410,71 +1476,145 @@ function joinedRightTrianglesPrims({ AD, DC, AB, AC, unit = 'cm' }) {
     ], 5);
 }
 
+const DEG = 180 / Math.PI;
+const centroid = (T) => [(T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][1] + T[1][1] + T[2][1]) / 3];
+// Points given y-up, scaled to fit maxW × maxH with the left edge at x0 and the lowest point at yB.
+function fitPts(pts, maxW, maxH, x0, yB) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const lx = Math.min(...xs), ly = Math.min(...ys);
+    const k = Math.min(maxW / (Math.max(...xs) - lx), maxH / (Math.max(...ys) - ly));
+    return pts.map(([x, y]) => [x0 + (x - lx) * k, yB - (y - ly) * k]);
+}
+// The angles [A, B, C] in degrees of the triangle that a question's numbers describe, or null when
+// they fix no triangle. `obtuse` names the angle to take as obtuse when two triangles fit. Two sides
+// alone are drawn with 60° between them.
+function solveAngles(sides, angles, obtuse) {
+    const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+    const K = ['A', 'B', 'C'], S = K.map(k => num(sides[k.toLowerCase()])), G = K.map(k => num(angles[k]));
+    const ok = (t) => (t.every(v => v > 0 && v < 180) ? t : null);
+    const known = [0, 1, 2].filter(i => G[i] != null), has = [0, 1, 2].filter(i => S[i] != null);
+    if (known.length >= 2) {
+        const free = [0, 1, 2].find(i => !known.slice(0, 2).includes(i));
+        const out = [...G]; out[free] = 180 - G[known[0]] - G[known[1]];
+        return ok(out);
+    }
+    const fromSides = (t) => ok([0, 1, 2].map(i => {
+        const [p, q] = [t[(i + 1) % 3], t[(i + 2) % 3]];
+        return Math.acos((p * p + q * q - t[i] * t[i]) / (2 * p * q)) * DEG;
+    }));
+    if (has.length === 3) return fromSides(S);
+    if (has.length < 2) return null;
+    const free = [0, 1, 2].find(i => !has.includes(i)), at = known[0];
+    if (at === undefined || at === free) {                 // the angle between the two sides
+        const [p, q] = has.map(i => S[i]), C = (at === undefined ? 60 : G[at]) / DEG;
+        const t = [...S]; t[free] = Math.sqrt(p * p + q * q - 2 * p * q * Math.cos(C));
+        return fromSides(t);
+    }
+    const other = has.find(i => i !== at), sin = S[other] * Math.sin(G[at] / DEG) / S[at];
+    if (sin > 1) return null;
+    const out = [...G];
+    out[other] = obtuse === K[other] ? 180 - Math.asin(sin) * DEG : Math.asin(sin) * DEG;
+    out[free] = 180 - out[at] - out[other];
+    return ok(out);
+}
+// Vertices [A, B, C] of a triangle with those angles: A bottom left, B bottom right, C above.
+// An angle too thin to hold its label is drawn at 28°, the difference taken from the largest.
+function trianglePts(angs, maxW, maxH, x0, yB, least = 28) {
+    const t = angs.map(v => Math.max(least, v));
+    t[t.indexOf(Math.max(...t))] -= t[0] + t[1] + t[2] - 180;
+    const [A, B, C] = t.map(v => v / DEG), b = Math.sin(B) / Math.sin(C);
+    return fitPts([[0, 0], [1, 0], [b * Math.cos(A), b * Math.sin(A)]], maxW, maxH, x0, yB);
+}
+// The triangle turned so that its widest angle is at the top when its base would be too short for
+// the labels at both ends. at[k] is the index (into angs) of the angle drawn at T[k].
+function placedTriangle(angs, maxW, maxH) {
+    let at = [0, 1, 2];
+    if (angs[2] < 50) { const top = angs.indexOf(Math.max(...angs)); at = [(top + 1) % 3, (top + 2) % 3, top]; }
+    return { T: trianglePts(at.map(i => angs[i]), maxW, maxH, 20, 104), at };
+}
+// A right-angled triangle's drawn angle, kept between lo and hi; `exact` when it did not have to move.
+function drawnAngle(theta, lo, hi) {
+    const t = Math.max(lo, Math.min(hi, theta));
+    return { theta: t, exact: Math.abs(t - theta) < 0.5 };
+}
+const fitRightTriangle = (theta, maxAdj, maxOpp) => {
+    const h = Math.min(maxAdj / Math.cos(theta / DEG), maxOpp / Math.sin(theta / DEG));
+    return { adj: h * Math.cos(theta / DEG), opp: h * Math.sin(theta / DEG) };
+};
+// The angle arcs and labels of a polygon: `labels` has one entry per vertex, in degrees, '?' or null.
+function angleItems(V, labels, size, { arcR = 14, bigQ = size + 1, sw = 1.3 } = {}) {
+    const n = V.length, side = (i) => [V[i], V[(i + 1) % n]], arcs = [], out = [];
+    labels.forEach((v, i) => { if (v != null) arcs.push(...arcAt(V[i], V[(i + 1) % n], V[(i + n - 1) % n], arcR, { sw })); });
+    const strokes = [...V.map((_, i) => path(side(i))), ...arcs];
+    labels.forEach((v, i) => {
+        if (v == null) return;
+        const p = V[(i + 1) % n], q = V[(i + n - 1) % n], isQ = v === '?', s = isQ ? '?' : `${v}°`, big = isQ ? bigQ : size;
+        const at = angleSpot(V[i], p, q, s, { sizes: [big, big - 1, big - 2], arcR, ob: obstaclesOf([...strokes, ...out]), reach: 90 })
+            || { ...bisectorLabelAt(V[i], p, q, s, big, arcR, V.map((_, k) => side(k)), 2.5), size: big };
+        out.push(lbl(at.x, at.y, s, { missing: isQ, size: at.size }));
+    });
+    return [...arcs, ...out];
+}
+
 // diagram: { type:'triangle-angles', a1, a2, a3, missing:'a3' }
 function triangleAnglesPrims({ a1, a2, a3, missing }) {
-    const A = [20, 104], B = [164, 104], C = [86, 18];
+    const { T, at } = placedTriangle(solveAngles({}, { A: a1, B: a2 }) || [55, 52, 73], 150, 92);
+    const labels = [a1, a2, missing === 'a3' ? '?' : a3];
     return fitPrims([
-        poly([A, B, C]),
-        ...arcAt(A, B, C, 18), ...arcAt(B, A, C, 18), ...arcAt(C, A, B, 16),
-        lbl(A[0] + 28, A[1] - 8, `${a1}°`, { anchor: 'start' }),
-        lbl(B[0] - 28, B[1] - 8, `${a2}°`, { anchor: 'end' }),
-        lbl(C[0], C[1] + 26, missing === 'a3' ? '?' : `${a3}°`, { missing: missing === 'a3' }),
-        notToScale(A[0], B[1] + 16),
+        poly(T),
+        ...angleItems(T, at.map(i => labels[i]), 11),
+        notToScale(T[0][0], T[0][1] + 16),
     ], 5);
 }
 
-// diagram: { type:'general-triangle', sides:{a,b,c}, angles:{A,B,C}, missing:'b'|'c' } (not to scale)
-function generalTrianglePrims({ sides = {}, angles = {}, missing, unit }) {
-    const A = [26, 110], B = [174, 110], C = [72, 20];
-    const cen = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
-    const items = [poly([A, B, C])];
-    if (angles.A != null) items.push(...arcAt(A, B, C, 15));
-    if (angles.B != null) items.push(...arcAt(B, A, C, 15));
-    if (angles.C != null) items.push(...arcAt(C, A, B, 14));
-    const angL = (k, V) => {
-        if (angles[k] == null) return;
-        let ox = cen[0] - V[0], oy = cen[1] - V[1]; const L = Math.hypot(ox, oy) || 1; ox /= L; oy /= L;
-        items.push(lbl(V[0] + ox * 24, V[1] + oy * 24 + 4, `${angles[k]}°`, { size: 10 }));
-    };
-    const sideL = (k, P, Q) => {
+// diagram: { type:'general-triangle', sides:{a,b,c}, angles:{A,B,C}, missing:'b'|'c', obtuse?:'B' }
+//   An angle of '?' marks the one asked for. The triangle takes its shape from the numbers given
+//   (`obtuse` picks the obtuse solution of the ambiguous case), but a thin angle is widened to hold
+//   its label, so it is always captioned "Not to scale".
+function generalTrianglePrims({ sides = {}, angles = {}, missing, unit, obtuse }) {
+    const { T, at } = placedTriangle(solveAngles(sides, angles, obtuse) || [63, 41, 76], 160, 96);
+    const cen = centroid(T), names = at.map(i => 'ABC'[i]);
+    const items = [poly(T), ...angleItems(T, names.map(k => angles[k]), 10)];
+    let low = T[0][1] + 16;
+    names.forEach((n, v) => {
+        // the vertex letter, outwards from the vertex
+        const dx = T[v][0] - cen[0], dy = T[v][1] - cen[1], d = Math.hypot(dx, dy);
+        items.push(text(T[v][0] + dx / d * 11, T[v][1] + dy / d * 10 + centreBase(11), n, { size: 11 }));
+        // and the side opposite it
+        const k = n.toLowerCase(), P = T[(v + 1) % 3], Q = T[(v + 2) % 3];
         const val = k === missing ? '?' : (sides[k] != null ? `${sides[k]}${sfx(unit)}` : null);
         if (val == null) return;
-        const at = sideLabelAt(P, Q, cen, `${k} = ${val}`, 11);
-        items.push(lbl(at.x, at.y, `${k} = ${val}`, { missing: k === missing }));
-    };
-    angL('A', A); angL('B', B); angL('C', C);
-    sideL('a', B, C); sideL('b', A, C); sideL('c', A, B);
-    items.push(notToScale(A[0], B[1] + 16));
+        const p = sideLabelAt(P, Q, cen, `${k} = ${val}`, 11);
+        items.push(lbl(p.x, p.y, `${k} = ${val}`, { missing: k === missing }));
+        if (v === 2) low = p.y + 15;
+    });
+    items.push(notToScale(T[0][0], Math.max(low, T[0][1] + 24)));
     return fitPrims(items, 5);
 }
 
 // Oblique (cabinet) box with l/w/h labels; hidden edges dashed.
-function obliqueBox(x, y, wPx, hPx, d, e, dims, name, unit) {
+function obliqueBox(x, y, wPx, hPx, d, e, dims, unit) {
     const FTL = [x, y], FTR = [x + wPx, y], FBR = [x + wPx, y + hPx], FBL = [x, y + hPx];
     const BTL = [x + d, y - e], BTR = [x + wPx + d, y - e], BBR = [x + wPx + d, y + hPx - e], BBL = [x + d, y + hPx - e];
-    const it = [line(BBL, BTL, { dash: true, op: 0.55 }), line(BBL, BBR, { dash: true, op: 0.55 }), line(BBL, FBL, { dash: true, op: 0.55 }),
+    return [line(BBL, BTL, { dash: true, op: 0.55 }), line(BBL, BBR, { dash: true, op: 0.55 }), line(BBL, FBL, { dash: true, op: 0.55 }),
         poly([FTL, FTR, FBR, FBL]), poly([FTL, FTR, BTR, BTL]), poly([FTR, FBR, BBR, BTR]),
-        text((FBL[0] + FBR[0]) / 2, FBL[1] + 12, `${dims.l}${sfx(unit)}`, { size: 9 }),
-        text(FTL[0] - 6, (FTL[1] + FBL[1]) / 2 + 3, `${dims.h}${sfx(unit)}`, { anchor: 'end', size: 9 }),
-        text((FTR[0] + BTR[0]) / 2 + 6, (FTR[1] + BTR[1]) / 2 - 1, `${dims.w}${sfx(unit)}`, { anchor: 'start', size: 9 })];
-    if (name) it.push(text((FTL[0] + FBR[0]) / 2, (FTL[1] + FBR[1]) / 2 + 3, name, { size: 11 }));
-    return it;
+        text((FBL[0] + FBR[0]) / 2, FBL[1] + 13, `${dims.l}${sfx(unit)}`, { size: 10 }),
+        text(FTL[0] - 6, (FTL[1] + FBL[1]) / 2 + 3, `${dims.h}${sfx(unit)}`, { anchor: 'end', size: 10 }),
+        text((FBR[0] + BBR[0]) / 2 + 6, (FBR[1] + BBR[1]) / 2 + 9, `${dims.w}${sfx(unit)}`, { anchor: 'start', size: 10 })];
 }
 // diagram: { type:'composite-prism', a:{l,w,h}, b:{l,w,h} } (not to scale)
 function compositePrismPrims({ a, b, unit }) {
-    // Room below each box for its length label, then the "Prism X" caption.
-    const VH = 152, cellW = 96, cellH = 112;
-    const cells = [{ d: a, x: 16, name: 'A' }, { d: b, x: 138, name: 'B' }];
-    let sc = Infinity;
-    for (const c of cells) sc = Math.min(sc, (cellW - 26) / (c.d.l + 0.45 * c.d.w), (cellH - 34) / (c.d.h + 0.45 * c.d.w));
-    sc = Math.max(3, Math.min(sc, 11));
+    // Both boxes share one scale and one floor; each has its own caption under its length label.
+    const yb = 104, sc = Math.max(3, Math.min(16, ...[a, b].map(d => Math.min(88 / (d.l + 0.35 * d.w), 84 / (d.h + 0.25 * d.w)))));
     const items = [];
-    for (const c of cells) {
-        const d = c.d, wPx = d.l * sc, hPx = d.h * sc, depth = 0.45 * d.w * sc;
-        items.push(...obliqueBox(c.x + 12, VH - 36 - hPx, wPx, hPx, depth, depth * 0.72, d, c.name, unit));
-        items.push(text(c.x + 12 + wPx / 2, VH - 4, `Prism ${c.name}`, { size: 9, op: 0.8 }));
+    let x = 40;
+    for (const [d, name] of [[a, 'A'], [b, 'B']]) {
+        const wPx = d.l * sc, hPx = d.h * sc, dx = 0.35 * d.w * sc, dy = 0.25 * d.w * sc;
+        items.push(...obliqueBox(x, yb - hPx, wPx, hPx, dx, dy, d, unit));
+        items.push(text(x + wPx / 2, yb + 28, `Prism ${name}`, { size: 10, bold: true }));
+        x += wPx + dx + 62;
     }
-    items.push(notToScale(16, VH + 4));
+    items.push(notToScale(40, yb + 44));
     return fitPrims(items, 5);
 }
 
@@ -1517,13 +1657,17 @@ function circlePrims({ r, missing, unit }) {
 
 // diagram: { type:'right-triangle-trig', opp, adj, hyp, angle, missing:'opp'|'adj'|'hyp'|'angle' }
 function rightTriangleTrigPrims({ opp, adj, hyp, angle, missing, unit }) {
-    const VH = 142, adjPx = 106, oppPx = 78;
-    const A = [52, VH - 20], B = [A[0] + adjPx, A[1]], C = [A[0], A[1] - oppPx];
+    // Drawn at the angle its numbers give (36° when the sides are only letters).
+    const n = (v) => (typeof v === 'number' ? v : NaN);
+    const given = [n(angle), Math.atan2(n(opp), n(adj)) * DEG, Math.asin(n(opp) / n(hyp)) * DEG, Math.acos(n(adj) / n(hyp)) * DEG];
+    const { theta, exact } = drawnAngle(given.find(Number.isFinite) ?? 36, 24, 62);
+    const { adj: adjPx, opp: oppPx } = fitRightTriangle(theta, 118, 86);
+    const A = [52, 122], B = [A[0] + adjPx, A[1]], C = [A[0], A[1] - oppPx];
     const v = (k, val) => (missing === k ? '?' : (val == null ? null : `${val}${sfx(unit)}`));
-    const arcR = 20;
+    const arcR = 16;
     // The angle label sits on the bisector at B, clear of the arc and both legs.
     const angTxt = missing === 'angle' ? '?' : `${angle}°`;
-    const ap = bisectorLabelAt(B, A, C, angTxt, 11, arcR, [[A, B], [B, C], [C, A]]);
+    const ap = bisectorLabelAt(B, A, C, angTxt, 11, arcR, [[A, B], [B, C], [C, A]], 3);
     const items = [poly([A, B, C]), rAng(A[0], A[1], 1, 0, 0, -1, 10, 1.5), ...arcAt(B, A, C, arcR),
         lbl(ap.x, ap.y, angTxt, { missing: missing === 'angle' })];
     const al = v('adj', adj), ol = v('opp', opp), hl2 = v('hyp', hyp);
@@ -1534,6 +1678,7 @@ function rightTriangleTrigPrims({ opp, adj, hyp, angle, missing, unit }) {
         const hp = sideLabelAt(B, C, A, `hyp = ${hl2}`, 10);
         items.push(lbl(hp.x, hp.y, `hyp = ${hl2}`, { size: 10, missing: missing === 'hyp' }));
     }
+    if (!exact) items.push(notToScale(A[0], A[1] + (al != null ? 32 : 17)));
     return fitPrims(items, 5);
 }
 
@@ -1592,7 +1737,7 @@ function parabolaPrims({ h, k, a, hideVertexLabel }) {
     const items = framedWindow({
         xMin, xMax, yMin, yMax, mapX, mapY, L: pl, T: pt, R: pr, Bm: pb,
         xStep: niceStep(xMax - xMin, 6), yStep: niceStep(yMax - yMin, 6),
-        xs: { gridOp: 0.12, off: 10, size: 7.5 }, ys: { gridOp: 0.12, off: 2.6, size: 7.5 },
+        xs: { gridOp: 0.12, off: 10, size: 8 }, ys: { gridOp: 0.12, off: 2.6, size: 8 },
         minGx: pl + 4, maxGx: pr - 2, minGy: pt + 2, maxGy: pb - 2,
     });
     items.push(...axisTitles({ L: pl, T: pt, R: pr, Bm: pb, mapX, mapY, xMin, xMax, yMin, yMax }));
@@ -1648,13 +1793,13 @@ function trapeziumPrims({ a, b, height, missing, unit }) {
 // obtuse a is drawn as an obtuse sector, an acute a as an acute one. Each label sits on the bisector
 // of its own sector. (A fixed-slope transversal put 145° inside an acute sector.)
 function parallelTransversalPrims({ a, angleType, labels }) {
-    const y1 = 40, y2 = 100, xL = 15, xR = 205, r = 17, rad = Math.PI / 180;
+    const y1 = 40, y2 = 112, xL = 15, xR = 205, r = 17, rad = Math.PI / 180;
     // Angle between the rightward ray and the downward transversal, measured at the top line.
     const theta = angleType === 'co-interior' ? a : 180 - a;
-    const dx = 60 / Math.tan(theta * rad);            // horizontal run over the 60-unit drop
-    const P1 = [110, y1], P2 = [110 + dx, y2];
+    const dx = (y2 - y1) / Math.tan(theta * rad);     // horizontal run between the lines
+    const P1 = [110 - dx / 2, y1], P2 = [110 + dx / 2, y2];
     const along = (t) => [P1[0] + (P2[0] - P1[0]) * t, P1[1] + (P2[1] - P1[1]) * t];
-    const up = along(-0.25), down = along(1.25);     // the transversal runs past both lines
+    const up = along(-0.36), down = along(1.36);     // the transversal runs past both lines, and past an arc
     const tk = (x, y) => [line([x - 5, y - 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 }), line([x - 5, y + 6], [x + 1, y], { stroke: 'g', sw: 1.3, op: 0.85 })];
     const rightP1 = [xR, y1], leftP1 = [xL, y1], rightP2 = [xR, y2];
     const items = [line([xL, y1], [xR, y1], { sw: 1.8 }), line([xL, y2], [xR, y2], { sw: 1.8 }),
@@ -1671,44 +1816,27 @@ function parallelTransversalPrims({ a, angleType, labels }) {
         S1 = { arc: [P1, leftP1, down] };
         S2 = { arc: [P2, rightP2, P1] };
     }
-    // Label site for the sector between the ray to p and the ray to q at vertex V. A wide sector takes
-    // its label on the bisector; a thin one (under 60°) takes it beside the horizontal ray, outside
-    // the transversal, so the text never sits on the lines.
-    // A wide sector's label is centred on the bisector, as far out as its own box needs to clear
-    // the arc and every line (a baseline set on the bisector let a label below the vertex rise
-    // into its arc).
+    items.push(...arcAt(...S1.arc, r), ...arcAt(...S2.arc, r));
+    // Each label sits inside its own sector, the second clear of the first.
     const strokes = [[[xL, y1], [xR, y1]], [[xL, y2], [xR, y2]], [down, up]];
-    const sector = (V, p, q, s, size) => {
-        const u = (w) => { const L = Math.hypot(w[0], w[1]) || 1; return [w[0] / L, w[1] / L]; };
-        const d1 = u([p[0] - V[0], p[1] - V[1]]), d2 = u([q[0] - V[0], q[1] - V[1]]);
-        const b = u([d1[0] + d2[0], d1[1] + d2[1]]);
-        const spread = Math.acos(Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1]))) / rad;
-        if (spread >= 60) return { ...bisectorLabelAt(V, p, q, s, size, r, strokes), anchor: 'middle' };
-        const h = Math.abs(d1[1]) < 1e-9 ? d1 : d2;         // the horizontal ray of this sector
-        const side = h[0] < 0 ? -1 : 1;
-        const below = b[1] > 0;
-        return { x: V[0] + side * (r + 8), y: V[1] + (below ? 9 : -2), anchor: side < 0 ? 'end' : 'start' };
-    };
-    const [a1, a2] = [arcAt(...S1.arc, r), arcAt(...S2.arc, r)];
-    items.push(...a1, ...a2);
-    const top = labels ? labels[0] : `${a}°`;
-    const pos1 = sector(...S1.arc, top, 11), pos2 = sector(...S2.arc, labels ? labels[1] : '?', labels ? 11 : 13);
+    const place = (arc, s, size, other) => angleSpot(...arc, s, { sizes: [size, size - 1], arcR: r, gap: 4, reach: 70, ob: obstaclesOf(items), others: [other] })
+        || { ...bisectorLabelAt(...arc, s, size, r, strokes), size };
+    const top = labels ? labels[0] : `${a}°`, low = labels ? labels[1] : '?';
+    const pos1 = place(S1.arc, top, 11, P2);
+    items.push(lbl(pos1.x, pos1.y, top, { size: pos1.size }));
+    const pos2 = place(S2.arc, low, labels ? 11 : 13, P1);
+    items.push(lbl(pos2.x, pos2.y, low, { missing: !labels, size: pos2.size }));
     // The parallel-line ticks sit on either pair of x-positions that keeps clear of both labels:
     // a label beside a ray can run into ticks at 48 and 54 (the left) when it sits to the left.
-    const tickSets = [[48, 54], [170, 176], [84, 90]];
-    const topText = top, lowText = labels ? labels[1] : '?';
-    const lowSize = labels ? 11 : 13;
+    const tickSets = [[48, 54], [170, 176], [84, 90], [28, 34], [190, 196], [132, 138], [110, 116]];
+    const ob = obstaclesOf(items.slice(2));          // everything but the two parallel lines
     const tickClear = (set) => set.every(x => [y1, y2].every(y => {
-        const boxes = [labelBox(topText, 11, pos1.x, pos1.y + 4, pos1.anchor), labelBox(lowText, lowSize, pos2.x, pos2.y + 4, pos2.anchor)];
-        const segs = [[[x - 5, y - 6], [x + 1, y]], [[x - 5, y + 6], [x + 1, y]]];
-        return !boxes.some(bx => segs.some(([u, v]) => segNearBox(bx, u, v, LABEL_GAP)));
+        const box = { x0: x - 5, x1: x + 1, y0: y - 6, y1: y + 6 };
+        return !ob.segs.some(([u, v]) => segNearBox(box, u, v, 3))
+            && !ob.boxes.some(b => b.x0 < box.x1 + LABEL_GAP && box.x0 < b.x1 + LABEL_GAP && b.y0 < box.y1 + 2 && box.y0 < b.y1 + 2);
     }));
     const tickX = tickSets.find(tickClear) || tickSets[0];
     items.push(...tk(tickX[0], y1), ...tk(tickX[1], y1), ...tk(tickX[0], y2), ...tk(tickX[1], y2));
-    items.push(lbl(pos1.x, pos1.y, top, { anchor: pos1.anchor }));
-    items.push(labels
-        ? lbl(pos2.x, pos2.y, labels[1], { anchor: pos2.anchor })
-        : lbl(pos2.x, pos2.y, '?', { missing: true, size: 13, anchor: pos2.anchor }));
     return fitPrims(items, 5);
 }
 
@@ -1757,7 +1885,7 @@ function eqFrame(xMin, xMax, yMin, yMax, VW, VH, m = 16) {
     const items = framedWindow({
         xMin, xMax, yMin, yMax, mapX, mapY, L, T, R, Bm,
         xStep: Math.max(1, Math.round(niceStep(xMax - xMin, 6))), yStep: Math.max(1, Math.round(niceStep(yMax - yMin, 6))),
-        xs: { gridOp: 0.1, off: 10, size: 7 }, ys: { gridOp: 0.1, off: 2.4, size: 7 },
+        xs: { gridOp: 0.1, off: 10, size: 8 }, ys: { gridOp: 0.1, off: 2.8, size: 8 },
         minGx: L + 3, maxGx: R - 1, minGy: T + 1, maxGy: Bm - 3, hideZero: true,
     });
     items.push(...axisTitles({ L, T, R, Bm, mapX, mapY, xMin, xMax, yMin, yMax }));
@@ -2033,8 +2161,7 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] },
         items.push(path([P(i), P(j)], { sw: 1.5, ...(style === 'dash' ? { dash: true } : {}) }));
     }
     items.push(circle(cx, cy, 2.4, { fill: 'g', stroke: 'g', sw: 0 }));
-    // Neighbour directions of a point, and the label direction: away from every
-    // segment that meets the point (opposite the sum of the unit vectors).
+    // Neighbour directions of a point, and the direction away from every segment that meets it.
     const dirTo = (i, j) => unit([P(j)[0] - P(i)[0], P(j)[1] - P(i)[1]]);
     const nbrs = (i) => edges.flatMap(([a, b]) => (a === i ? [dirTo(i, b)] : b === i ? [dirTo(i, a)] : []));
     const awayDir = (i) => {
@@ -2042,90 +2169,68 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] },
         if (Math.hypot(s[0], s[1]) < 1e-6) return i < 0 ? [0, -1] : unit([P(i)[0] - cx, P(i)[1] - cy]);
         return unit([-s[0], -s[1]]);
     };
-    // Distance from a point to a segment, and the clearest candidate position
-    // for a label: the one whose centre is farthest from every segment.
-    const segDist = (q, a, b) => {
-        const vx = b[0] - a[0], vy = b[1] - a[1];
-        const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / ((vx * vx + vy * vy) || 1)));
-        return Math.hypot(q[0] - a[0] - t * vx, q[1] - a[1] - t * vy);
-    };
-    const clearance = (q) => Math.min(...edges.map(([i, j]) => segDist(q, P(i), P(j))));
-    const clearDir = (i, r) => {
-        const [px, py] = P(i), base = awayDir(i);
-        let best = [0, -1], bestS = -Infinity;
-        for (let k = 0; k < 24; k++) {
-            const th = k * Math.PI / 12, d = [Math.cos(th), Math.sin(th)];
-            const sc = clearance([px + d[0] * r, py + d[1] * r]) + 3 * (d[0] * base[0] + d[1] * base[1]);
-            if (sc > bestS) { bestS = sc; best = d; }
-        }
-        return best;
-    };
-    const dO = clearDir(-1, 12);
-    items.push(text(cx + dO[0] * 12, cy + dO[1] * 12 + 4, 'O', { size: 10 }));
-    const taken = [[cx + dO[0] * 12, cy + dO[1] * 12, 'O']];   // label centres and text, for the angle labels
-    pts.forEach((p, i) => {
-        const [px, py] = P(i);
-        items.push(circle(px, py, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
-        if (!p.n) return;
-        const d = clearDir(i, 14);
-        taken.push([px + d[0] * 14, py + d[1] * 14, p.n]);
-        items.push(lbl(px + d[0] * 14, py + d[1] * 14 + 4, p.n, { size: 11 }));
+    const segs = edges.map(([i, j]) => [P(i), P(j)]);
+    // True when no segment lies between a point's own label and the point.
+    const inView = (V, c) => !segs.some(([p, q]) => {
+        const o = (a, b, d) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+        const V1 = [V[0] + (c[0] - V[0]) * 0.05, V[1] + (c[1] - V[1]) * 0.05];
+        return o(V1, c, p) * o(V1, c, q) < 0 && o(p, q, V1) * o(p, q, c) < 0;
     });
-    for (const a of angles) {
-        const V = P(a.at), A = P(a.from), B = P(a.to);
-        const u1 = unit([A[0] - V[0], A[1] - V[1]]), u2 = unit([B[0] - V[0], B[1] - V[1]]);
-        if (a.right) items.push(rAng(V[0], V[1], u1[0], u1[1], u2[0], u2[1], 7));
-        else items.push(...arcAt(V, A, B, 11));
-        if (a.v === undefined) continue;   // a right-angle mark needs no label
-        let b = unit([u1[0] + u2[0], u1[1] + u2[1]]);
-        if (Math.hypot(u1[0] + u2[0], u1[1] + u2[1]) < 1e-6) b = [-u1[1], u1[0]];
-        // Candidates along the bisector (and beside it, when a segment lies on the
-        // bisector); keep the one clearest of every segment and outside the arc.
-        const miss = String(a.v).includes('?');
-        const perp = [-b[1], b[0]];
-        let best = null, bestS = -Infinity;
-        for (const s of [24, 28, 32, 20, 16, 36, -24, -32, -16]) for (const t of [0, 7, -7, 12, -12]) {
-            const q = [V[0] + b[0] * s + perp[0] * t, V[1] + b[1] * s + perp[1] * t];
-            // Crowded: the text box would meet a vertex name or the centre label (sizes from their length).
-            const wq = (String(a.v).length * 11 * 0.55) / 2;
-            const crowded = taken.some(([x, y, t]) => Math.abs(x - q[0]) < wq + (String(t || '').length * 11 * 0.55) / 2 + 2 && Math.abs(y - q[1]) < 12);
-            const sc = clearance(q) - (s < 0 ? 3 : 0) - Math.abs(t) * 0.1 - (crowded ? 50 : 0);
-            if (sc > bestS) { bestS = sc; best = q; }
+    // The clear position nearest to V for text whose centre lies towards `dir` (or as near to that
+    // direction as there is room). `from` is the gap between V and the text.
+    const spotAround = (V, s, size, dir, from) => {
+        const { hw, hh } = labelHalf(s, size), ob = obstaclesOf(items), cands = [];
+        for (let k = 0; k < 36; k++) for (let r = from; r <= from + 24; r += 2) {
+            const th = k * Math.PI / 18, d = [Math.cos(th), Math.sin(th)];
+            const far = r + Math.min(hw / Math.max(1e-6, Math.abs(d[0])), hh / Math.max(1e-6, Math.abs(d[1])));
+            const c = [V[0] + d[0] * far, V[1] + d[1] * far];
+            cands.push({ x: c[0], y: c[1] + centreBase(size), c, cost: r - 7 * (d[0] * dir[0] + d[1] * dir[1]) });
         }
-        items.push(lbl(best[0], best[1] + 4, a.v, { missing: miss, size: 11 }));
-    }
+        cands.sort((p, q) => p.cost - q.cost);
+        return cands.find(c => clearSpot(c, s, size, ob, [], 2.5) && inView(V, c.c)) || cands.find(c => clearSpot(c, s, size, ob, [], 1)) || cands[0];
+    };
+    pts.forEach((p, i) => { const [x, y] = P(i); items.push(circle(x, y, 2.6, { fill: 'g', stroke: 'g', sw: 0 })); });
+    const rays = angles.map(a => [a.from, a.to].map(j => dirTo(a.at, j)));
+    angles.forEach((a, k) => {
+        const V = P(a.at), [u1, u2] = rays[k];
+        if (a.right) items.push(rAng(V[0], V[1], u1[0], u1[1], u2[0], u2[1], 7));
+        else items.push(...arcAt(V, P(a.from), P(a.to), 11));
+    });
+    pts.forEach((p, i) => {
+        if (!p.n) return;
+        const at = spotAround(P(i), p.n, 11, awayDir(i), 5);
+        items.push(lbl(at.x, at.y, p.n, { size: 11 }));
+    });
+    angles.forEach((a, k) => {
+        if (a.v === undefined) return;   // a right-angle mark needs no label
+        const V = P(a.at), [u1, u2] = rays[k];
+        // Inside the angle; one with no room for its label is labelled just outside its vertex.
+        const spot = angleSpot(V, P(a.from), P(a.to), a.v, {
+            sizes: [11, 10, 9], ob: obstaclesOf(items), inView, others: angles.filter(o => o.at !== a.at).map(o => P(o.at)),
+        }) || { ...spotAround(V, a.v, 11, unit([-u1[0] - u2[0], -u1[1] - u2[1]]), 5), size: 11 };
+        items.push(lbl(spot.x, spot.y, a.v, { missing: String(a.v).includes('?'), size: spot.size }));
+    });
     for (const L of lengths) {
-        const A = P(L.from), B = P(L.to);
-        const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
-        // Offset to the side away from the reference point (default: the centre O)
-        const Rf = P(L.away ?? -1);
+        // Beside the segment, as close as the text allows, on the side away from the reference point
+        // (default: the centre O) where there is room.
+        const A = P(L.from), B = P(L.to), M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], Rf = P(L.away ?? -1);
         let n = unit([-(B[1] - A[1]), B[0] - A[0]]);
         if (n[0] * (M[0] - Rf[0]) + n[1] * (M[1] - Rf[1]) < 0) n = [-n[0], -n[1]];
-        const miss = String(L.v).includes('?');
-        // Candidates: beside the chord's midpoint on the far side (away from the
-        // reference point), then beside the perpendicular from O to the chord, which
-        // is where a chord-length label belongs. Each must clear strokes and labels.
-        // The perpendicular from O to a chord (a right-angle mark at its foot) is
-        // short and has a radius on each side: a centred label sat across a
-        // radius. Set it tight against the dashed line, on the side away from
-        // the right-angle mark, reading outwards.
-        const foot = L.from === -1 ? L.to : L.to === -1 ? L.from : null;
-        const mark = foot === null ? null : angles.find(a => a.right && a.at === foot);
-        if (mark) {
-            const arm = [mark.from, mark.to].find(i => i !== -1);
-            const F = P(foot), Aw = P(arm);
-            const sx = F[0] - Aw[0] >= 0 ? 1 : -1;
-            items.push(lbl(M[0] + sx * 4, M[1] + centreBase(9), L.v, { missing: miss, size: 9, anchor: sx > 0 ? 'start' : 'end' }));
-            continue;
+        const ob = obstaclesOf(items);
+        let best = null, first = null;
+        for (const size of [10, 9]) {
+            const { hw, hh } = labelHalf(L.v, size), off = hw * Math.abs(n[0]) + hh * Math.abs(n[1]) + 3.5, cands = [];
+            for (const d of [off, off + 4]) for (const f of [0.5, 0.4, 0.6, 0.3, 0.7, 0.8]) for (const sd of [1, -1]) {
+                cands.push({ x: A[0] + (B[0] - A[0]) * f + n[0] * d * sd, y: A[1] + (B[1] - A[1]) * f + n[1] * d * sd + centreBase(size), size });
+            }
+            first ||= cands[0];
+            best ||= cands.find(c => clearSpot(c, L.v, size, ob, [], 2.5));
         }
-        const tg = [-n[1], n[0]];
-        const cands = [];
-        for (const d of [14, 18, 24]) cands.push({ x: M[0] + n[0] * d, y: M[1] + n[1] * d + centreBase(10) });
-        const Mid = [(Rf[0] + M[0]) / 2, (Rf[1] + M[1]) / 2];
-        for (const d of [12, 16, 20]) for (const sd of [1, -1]) cands.push({ x: Mid[0] + tg[0] * d * sd, y: Mid[1] + tg[1] * d * sd + centreBase(10) });
-        const at = freeSpot(cands, L.v, 10, 'middle', obstaclesOf(items));
-        items.push(lbl(at.x, at.y, L.v, { missing: miss, size: 10 }));
+        best ||= first;
+        items.push(lbl(best.x, best.y, L.v, { missing: String(L.v).includes('?'), size: best.size }));
     }
+    const o = spotAround([cx, cy], 'O', 10, awayDir(-1), 4.5);
+    items.push(text(o.x, o.y, 'O', { size: 10 }));
     return fitPrims(items, 6);
 }
 
@@ -2229,24 +2334,40 @@ function fillAttr(f) {
         case 'white': return 'fill="white"';
         case 'g':     return `fill="${GC}"`;
         case 'm':     return `fill="${MC}"`;
+        case 'l':     return 'fill="currentColor"';
         default:      return 'fill="none"';
     }
 }
 const pts2s = (pts) => pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 
-export function primsToSVG(prims) {
+// What the drawing is, for a screen reader: its type and every label on it.
+const TYPE_NAMES = {
+    'right-triangle': 'right-angled triangle', 'right-triangle-trig': 'right-angled triangle', 'general-triangle': 'triangle',
+    'triangle-angles': 'triangle', 'triangle-area': 'triangle', 'quad-angles': 'quadrilateral', 'composite-prism': 'two rectangular prisms',
+    similar: 'similar triangles', congruent: 'two triangles', scene: 'sketch', 'cuboid-diag': 'rectangular prism',
+    'line-graph': 'graph on a number plane', 'coord-circle': 'circle on a number plane', semicircle: 'semicircle on a number plane',
+    'stem-leaf': 'stem-and-leaf plot', 'stem-leaf-b2b': 'back-to-back stem-and-leaf plot', scatter: 'scatter plot', tree: 'tree diagram',
+    venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram',
+};
+export function describeDiagram(diagram, prims) {
+    const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');
+    const labels = prims.items.filter(it => it.t === 'text').map(it => String(it.s).trim()).filter(Boolean);
+    return `Diagram: ${name}${labels.length ? `. Labels: ${labels.slice(0, 60).join(', ')}` : ''}`;
+}
+
+export function primsToSVG(prims, label = '') {
     let inner = '';
     for (const it of prims.items) {
         if (it.t === 'poly')        inner += `<polygon points="${pts2s(it.pts)}" ${fillAttr(it.fill)} ${strokeAttr(it)}/>`;
         else if (it.t === 'path')   inner += `<polyline points="${pts2s(it.pts)}" fill="none" ${strokeAttr(it)}/>`;
         else if (it.t === 'circle') inner += `<circle cx="${it.cx.toFixed(1)}" cy="${it.cy.toFixed(1)}" r="${it.r}" ${fillAttr(it.fill)} ${strokeAttr(it)}/>`;
         else if (it.t === 'text') {
-            const fill = it.color === 'm' ? MC : 'currentColor';
+            const fill = STROKE[it.color] || 'currentColor';
             inner += `<text x="${it.x.toFixed(1)}" y="${it.y.toFixed(1)}" text-anchor="${it.anchor}" fill="${fill}" ` +
                 `font-size="${it.size}" font-weight="${it.bold || it.color === 'm' ? 'bold' : 'normal'}" font-family="Inter,sans-serif"` +
                 (it.op != null && it.op < 1 ? ` opacity="${it.op}"` : '') + `>${esc(it.s)}</text>`;
         }
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${prims.w} ${prims.h}" ` +
-        `width="${prims.w}" height="${prims.h}" aria-hidden="true" class="geo-diagram-svg">${inner}</svg>`;
+        `width="${prims.w}" height="${prims.h}" ${label ? `role="img" aria-label="${esc(label).replace(/"/g, '&quot;')}"` : 'aria-hidden="true"'} class="geo-diagram-svg">${inner}</svg>`;
 }
