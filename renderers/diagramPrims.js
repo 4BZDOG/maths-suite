@@ -13,28 +13,14 @@
 // Colour keys: g emerald (outline), m red (missing value), l label/ink, f faint.
 // Fill keys:   none | tint | gtint | mtint | white | g | m | l, or a '#rrggbb' colour
 
-// Print-safe shades (core/ink.js): the outline and the missing-value "?" must
-// read on paper and on a greyscale printer. #10b981 / #ef4444 were 2.5:1 and
-// 3.8:1 on white and printed as pale grey.
-export const GC = '#047857';   // emerald-700, 5.5:1
-export const MC = '#b91c1c';   // red-700, 6.5:1
+import {
+    GC, MC, poly, path, line, circle, text, ellipsePts, bboxOf, fitPrims, angArc, lbl, sfx, rAng,
+    arcAt, dimTicks, cornerMarks, dashG, LABEL_GAP, labelBox, labelHalf, centreBase, segNearBox,
+    obstaclesOf, clearSpot, freeSpot, sideLabelAt, bisectorLabelAt, angleSpot, notToScale,
+} from './diagramKit.js';
+import { netPrims } from './diagramNets.js';
 
-// ─── tiny helpers ────────────────────────────────────────────────────────────
-const poly   = (pts, o = {}) => ({ t: 'poly', pts, fill: 'tint', stroke: 'g', sw: 1.8, ...o });
-const path   = (pts, o = {}) => ({ t: 'path', pts, stroke: 'g', sw: 1.5, ...o });
-const line   = (a, b, o = {}) => path([a, b], o);
-const circle = (cx, cy, r, o = {}) => ({ t: 'circle', cx, cy, r, fill: 'none', stroke: 'g', sw: 1.8, ...o });
-const text   = (x, y, s, o = {}) => ({ t: 'text', x, y, s, anchor: 'middle', size: 10, color: 'l', ...o });
-
-// Points along an ellipse arc, angles in radians (y down: a=0 right, π/2 bottom).
-function ellipsePts(cx, cy, rx, ry, a0 = 0, a1 = Math.PI * 2, n = 48) {
-    const pts = [];
-    for (let i = 0; i <= n; i++) {
-        const a = a0 + ((a1 - a0) * i) / n;
-        pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
-    }
-    return pts;
-}
+export { GC, MC };
 
 // Dimension line (vertical) with end ticks and a label to its left.
 function dimV(x, y1, y2, label, o = {}) {
@@ -52,37 +38,6 @@ const dimLabel = (key, val, unit, missing) => {
     const n = SHOWN[key] || key;
     return key === missing ? { s: `${n} = ?`, color: 'm', bold: true } : { s: `${n} = ${val} ${unit}`.trim() };
 };
-
-// Bounding box of a list of primitives (text width estimated from font size).
-function bboxOf(items) {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    const add = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
-    for (const it of items) {
-        if (it.pts) it.pts.forEach(([x, y]) => add(x, y));
-        else if (it.t === 'circle') { add(it.cx - it.r, it.cy - it.r); add(it.cx + it.r, it.cy + it.r); }
-        else if (it.t === 'text') {
-            // The PDF draws `p` (a plain-text form, often longer) where it is given, so
-            // the canvas must hold that width, not the preview's shorter `s`.
-            const w = String(it.p != null ? it.p : it.s).length * it.size * 0.55;
-            const l = it.anchor === 'end' ? it.x - w : it.anchor === 'start' ? it.x : it.x - w / 2;
-            add(l, it.y - it.size * 0.8); add(l + w, it.y + it.size * 0.25);
-        }
-    }
-    return { x0, y0, x1, y1 };
-}
-
-// Crop the canvas to the drawn content (+ padding) so a diagram uses all the
-// room it is given on screen and in the PDF, and nothing can ever be clipped.
-function fitPrims(items, pad = 6) {
-    const b = bboxOf(items);
-    const dx = pad - b.x0, dy = pad - b.y0;
-    for (const it of items) {
-        if (it.pts) it.pts = it.pts.map(([x, y]) => [x + dx, y + dy]);
-        if (it.x != null) { it.x += dx; it.y += dy; }
-        if (it.cx != null) { it.cx += dx; it.cy += dy; }
-    }
-    return { w: Math.ceil(b.x1 - b.x0 + 2 * pad), h: Math.ceil(b.y1 - b.y0 + 2 * pad), items };
-}
 
 // ─── Solids ──────────────────────────────────────────────────────────────────
 // diagram: { type:'solid', kind, dims, unit?, find?, given?, hint? }
@@ -236,7 +191,6 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
     return fitPrims(items);
 
 }
-
 
 // ─── Statistics displays ─────────────────────────────────────────────────────
 // Nice axis step (1/2/5 × 10ⁿ) giving roughly `target` intervals over `span`.
@@ -569,15 +523,6 @@ function treePrims({ first, second }) {
     return fitPrims(items, 6);
 }
 
-// ─── Trigonometry: applications scenes, bearings, cuboid diagonals ───────────
-// Angle arc at (vx,vy) from direction dirA to dirB (screen vectors), shorter way.
-function angArc(vx, vy, r, dirA, dirB) {
-    const a0 = Math.atan2(dirA[1], dirA[0]);
-    let d = Math.atan2(dirB[1], dirB[0]) - a0;
-    while (d > Math.PI) d -= 2 * Math.PI;
-    while (d <= -Math.PI) d += 2 * Math.PI;
-    return { pts: ellipsePts(vx, vy, r, r, a0, a0 + d, 18), mid: a0 + d / 2 };
-}
 const rightMark = (vx, vy, ax, ay, bx, by, s = 7) =>
     path([[vx + ax * s, vy + ay * s], [vx + (ax + bx) * s, vy + (ay + by) * s], [vx + bx * s, vy + by * s]], { sw: 1.2 });
 
@@ -1178,7 +1123,6 @@ function congruentPrims({ test, names }) {
 
 // diagram: { type:'quad-angles', angles:[a,b,c,d|'?'] } — a generic quadrilateral with its interior angles labelled.
 // "Not to scale" under a static figure: its drawn angles and sides are not measured from the question.
-const notToScale = (x, y) => text(x, y, 'Not to scale', { anchor: 'start', size: 8.5, color: 'l', op: 0.8 });
 function quadAnglesPrims({ angles }) {
     const known = angles.filter(a => a !== '?').reduce((t, a) => t + Number(a), 0);
     const V = quadPts(angles.map(a => (a === '?' ? 360 - known : Number(a)))) || [[14, 118], [150, 128], [188, 36], [52, 14]];
@@ -1266,150 +1210,6 @@ function fractionPrims({ kind, parts, shaded }) {
 // These were once hand-written twice (an SVG string and a jsPDF drawer each);
 // they are now builders like every other diagram so the two back-ends cannot drift.
 
-// Label helper: a missing value renders red + bold.
-const lbl = (x, y, s, { missing = false, size = 11, ...o } = {}) =>
-    text(x, y, s, { size, ...(missing ? { color: 'm', bold: true } : {}), ...o });
-// Unit suffix for a measurement label (" cm"), or '' when the generator gave none.
-const sfx = (unit) => (unit ? ` ${unit}` : '');
-// Right-angle corner mark: legs go from (vx,vy) along unit directions a and b.
-const rAng = (vx, vy, ax, ay, bx, by, s = 7, sw = 1.3) =>
-    path([[vx + ax * s, vy + ay * s], [vx + (ax + bx) * s, vy + (ay + by) * s], [vx + bx * s, vy + by * s]], { sw });
-// Angle arc at v between the rays towards p1 and p2 (shorter way round).
-const arcAt = (v, p1, p2, r, o = {}) => {
-    const d1 = [p1[0] - v[0], p1[1] - v[1]], d2 = [p2[0] - v[0], p2[1] - v[1]];
-    if (!Math.hypot(...d1) || !Math.hypot(...d2)) return [];
-    return [path(angArc(v[0], v[1], r, d1, d2).pts, { sw: 1.3, ...o })];
-};
-const dimTicks = (a, b, tk, o = { stroke: 'g', sw: 1, op: 0.5 }) => {
-    // dimension line a→b with end ticks perpendicular to it (tk half-length)
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * tk, ny = (b[0] - a[0]) / L * tk;
-    return [line(a, b, o), line([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny], o), line([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], o)];
-};
-const cornerMarks = (x0, y0, dw, dh, s = 7) => [
-    rAng(x0, y0, 1, 0, 0, 1, s, 1.2), rAng(x0 + dw, y0, -1, 0, 0, 1, s, 1.2),
-    rAng(x0, y0 + dh, 1, 0, 0, -1, s, 1.2), rAng(x0 + dw, y0 + dh, -1, 0, 0, -1, s, 1.2),
-];
-const dashG = { stroke: 'g', sw: 1.3, dash: true, op: 0.85 };
-
-// Clear space kept between a label's text and any stroke it names, in diagram
-// units. The PDF fits these diagrams at about 0.25 mm a unit, so 6 units is
-// roughly the 1.5 mm asked for; the preview scales the same way.
-const LABEL_GAP = 6;
-// Approximate text box of a label at (x, y) with the given anchor, as bboxOf()
-// measures it (the box is 0.55 em a character wide, 0.8 em above the baseline).
-function labelBox(s, size, x, y, anchor = 'middle') {
-    const w = String(s).length * size * 0.55;
-    const x0 = anchor === 'end' ? x - w : anchor === 'start' ? x : x - w / 2;
-    return { x0, x1: x0 + w, y0: y - size * 0.8, y1: y + size * 0.25 };
-}
-// Half-width and half-height of that box, for offsetting a label from a stroke.
-const labelHalf = (s, size) => ({ hw: String(s).length * size * 0.55 / 2, hh: size * 0.525 });
-// Baseline offset that centres the text's box on a point (the box centre sits
-// 0.275 em above the baseline).
-const centreBase = (size) => size * 0.275;
-// True when the segment a→b passes within `gap` of the box (sampled every half unit).
-function segNearBox(box, a, b, gap) {
-    const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
-    for (let i = 0; i <= n; i++) {
-        const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
-        if (x > box.x0 - gap && x < box.x1 + gap && y > box.y0 - gap && y < box.y1 + gap) return true;
-    }
-    return false;
-}
-// Strokes (as segments) and text boxes already drawn in `items`: the obstacles a
-// new label must keep clear of. Circles contribute their outline.
-function obstaclesOf(items) {
-    const segs = [], boxes = [];
-    for (const it of items) {
-        if (it.t === 'poly' || it.t === 'path') {
-            const p = it.pts;
-            for (let i = 0; i < p.length - 1; i++) segs.push([p[i], p[i + 1]]);
-            if (it.t === 'poly' && p.length > 2) segs.push([p[p.length - 1], p[0]]);
-        } else if (it.t === 'circle') {
-            let prev = null;
-            for (let i = 0; i <= 48; i++) {
-                const a = (i / 48) * Math.PI * 2, q = [it.cx + it.r * Math.cos(a), it.cy + it.r * Math.sin(a)];
-                if (prev) segs.push([prev, q]);
-                prev = q;
-            }
-        } else if (it.t === 'text') boxes.push(labelBox(it.s, it.size, it.x, it.y, it.anchor));
-    }
-    return { segs, boxes };
-}
-// True when a label of `s` at candidate c keeps `clear` units from every stroke and every
-// other label (the boxes of text and of earlier labels must not touch either).
-function clearSpot(c, s, size, ob, labelBoxesList, clear = LABEL_GAP) {
-    const box = labelBox(s, size, c.x, c.y, c.anchor);
-    if (ob.segs.some(([a, b]) => segNearBox(box, a, b, clear))) return false;
-    return !ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2)
-        && !labelBoxesList.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2);
-}
-// First candidate centre (cx, cy) whose text box clears every stroke and every
-// existing label. Falls back to the first candidate when none is clear.
-function freeSpot(cands, s, size, anchor, ob, gap = LABEL_GAP) {
-    for (const c of cands) {
-        const box = labelBox(s, size, c.x, c.y, c.anchor ?? anchor);
-        if (ob.segs.some(([a, b]) => segNearBox(box, a, b, gap))) continue;
-        if (ob.boxes.some(o => o.x0 < box.x1 + 2 && o.x1 > box.x0 - 2 && o.y0 < box.y1 + 2 && o.y1 > box.y0 - 2)) continue;
-        return c;
-    }
-    return cands[0];
-}
-
-// Position for a label centred on side P→Q, pushed off the side along its normal
-// (the normal that points away from `away`) so its text keeps LABEL_GAP clear.
-function sideLabelAt(P, Q, away, s, size) {
-    const mx = (P[0] + Q[0]) / 2, my = (P[1] + Q[1]) / 2;
-    const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1;
-    let nx = -(Q[1] - P[1]) / L, ny = (Q[0] - P[0]) / L;
-    if (nx * (away[0] - mx) + ny * (away[1] - my) > 0) { nx = -nx; ny = -ny; }
-    const { hw, hh } = labelHalf(s, size);
-    const d = hw * Math.abs(nx) + hh * Math.abs(ny) + LABEL_GAP;
-    return { x: mx + nx * d, y: my + ny * d + centreBase(size) };
-}
-// Position for an angle label at vertex V, on the bisector of the angle between
-// the rays to P and Q. It starts clear of the arc (radius arcR) and moves outward
-// only as far as needed to clear every side in `sides` (a list of [a, b] pairs).
-function bisectorLabelAt(V, P, Q, s, size, arcR, sides, gap = LABEL_GAP) {
-    const u = (p) => { const d = Math.hypot(p[0] - V[0], p[1] - V[1]) || 1; return [(p[0] - V[0]) / d, (p[1] - V[1]) / d]; };
-    const [u1, u2] = [u(P), u(Q)];
-    let bx = u1[0] + u2[0], by = u1[1] + u2[1];
-    const bl = Math.hypot(bx, by) || 1; bx /= bl; by /= bl;
-    const { hw, hh } = labelHalf(s, size);
-    const ext = hw * Math.abs(bx) + hh * Math.abs(by);
-    const at = (t) => ({ x: V[0] + bx * t, y: V[1] + by * t + centreBase(size) });
-    const t0 = arcR + ext + gap;
-    for (let t = t0; t < t0 + 400; t += 0.5) {
-        const p = at(t), box = labelBox(s, size, p.x, p.y);
-        if (!sides.some(([a, b]) => segNearBox(box, a, b, gap))) return p;
-    }
-    return at(t0);
-}
-
-// diagram: { type:'rectangle', l, w, missing:'area'|'perimeter' }
-// The spot for an angle's label inside the angle at V between the rays to P and Q: nearest the arc
-// (radius arcR) and the bisector, clear of the strokes and labels in `ob`. Tries each size in turn
-// and returns { x, y, size }, or null when there is no room. `inView` rejects a spot with a line
-// between it and V; a spot nearer to one of the vertices in `others` than to V is a last choice.
-function angleSpot(V, P, Q, s, { sizes = [11], arcR = 11, ob, gap = 2.5, reach = 62, inView = () => true, others = [] }) {
-    const u = (p) => { const d = Math.hypot(p[0] - V[0], p[1] - V[1]) || 1; return [(p[0] - V[0]) / d, (p[1] - V[1]) / d]; };
-    const [u1, u2] = [u(P), u(Q)], sum = [u1[0] + u2[0], u1[1] + u2[1]], L = Math.hypot(...sum);
-    const b = L < 1e-6 ? [-u1[1], u1[0]] : [sum[0] / L, sum[1] / L];
-    const half = Math.acos(Math.max(-1, Math.min(1, u1[0] * b[0] + u1[1] * b[1])));
-    for (const size of sizes) {
-        const { hw, hh } = labelHalf(s, size), cands = [];
-        for (let r = arcR + 2; r <= arcR + reach; r += 1.5) for (const t of [0, 0.3, -0.3, 0.55, -0.55, 0.75, -0.75]) {
-            const c = Math.cos(t * half), n = Math.sin(t * half);
-            const d = [b[0] * c - b[1] * n, b[1] * c + b[0] * n];
-            const far = r + hw * Math.abs(d[0]) + hh * Math.abs(d[1]), at = [V[0] + d[0] * far, V[1] + d[1] * far];
-            const nearer = others.some(o => Math.hypot(o[0] - at[0], o[1] - at[1]) < far + 8);
-            cands.push({ x: at[0], y: at[1] + centreBase(size), at, cost: far + 12 * Math.abs(t) + (nearer ? 25 : 0) });
-        }
-        const best = cands.sort((p, q) => p.cost - q.cost).find(c => clearSpot(c, s, size, ob, [], gap) && inView(V, c.at));
-        if (best) return { x: best.x, y: best.y, size };
-    }
-    return null;
-}
 function rectanglePrims({ l, w: wv, missing, unit }) {
     const VW = 210, VH = 112, boxW = 122, boxH = 64;
     const aspect = l / wv;
@@ -2254,7 +2054,7 @@ function circleTheoremFit(d) {
     return p;
 }
 
-const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims };
+const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2355,7 +2155,7 @@ const TYPE_NAMES = {
     similar: 'similar triangles', congruent: 'two triangles', scene: 'sketch', 'cuboid-diag': 'rectangular prism',
     'line-graph': 'graph on a number plane', 'coord-circle': 'circle on a number plane', semicircle: 'semicircle on a number plane',
     'stem-leaf': 'stem-and-leaf plot', 'stem-leaf-b2b': 'back-to-back stem-and-leaf plot', scatter: 'scatter plot', tree: 'tree diagram',
-    venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram',
+    venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram', net: 'net of a solid',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

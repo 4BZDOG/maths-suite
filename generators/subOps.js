@@ -293,6 +293,7 @@ export const SUB_OPS = {
         { key: 'area-perimeter', label: 'Area of plane shapes', outcome: 'MA4-ARE-C-01', outcomeByStage: { 'Stage 5': 'MA5-ARE-C-01' } },
         { key: 'circles',        label: 'Area of circles', outcome: 'MA4-ARE-C-01', outcomeByStage: { 'Stage 5': 'MA5-ARE-C-01' } },
         { key: 'area-units',     label: 'Area unit conversion', stages: ['Stage 4'], outcome: 'MA4-ARE-C-01' },
+        { key: 'nets',           label: 'Nets of solids', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },
         { key: 'surface-area',   label: 'Surface area', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },
         { key: 'surface-area-path', label: 'Surface area: pyramids, cones & spheres', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-ARE-P-01', pathTags: ['Stn', 'Adv'] },
     ],

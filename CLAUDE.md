@@ -74,6 +74,8 @@ maths-suite/
 │   ├── htmlUtils.js           # esc() HTML escaping utility
 │   ├── questionLayout.js      # Pure: MCQ 2×2 grid detection, answer comma-list split, long-answer test
 │   ├── diagramPrims.js        # Every diagram type as shared drawing primitives (BUILDERS table)
+│   ├── diagramKit.js          # What the builders share: polygons, right-angle marks, label placement
+│   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
@@ -123,7 +125,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -371,6 +373,13 @@ segment and of the other labels.
 0.34 for a small drawing, so an 11 px label never prints larger than the question's text. The PDF draws
 at that scale and the SVG carries the same width (`--print-w`), so the preview shows the printed size;
 both grow with the text-size settings.
+
+**Nets** (`renderers/diagramNets.js`, questions in `generators/exam/nets.js`, Area → "Nets of solids", Stage 5
+Core): a net is drawn to scale from the solid's measurements, with a solid outline and dashed folds. `show`
+says which measurements are labelled; `'x'` or `'?'` marks the unknown. `foldCube()` rolls a cube over an
+arrangement of squares: it checks the eleven cube nets and finds opposite faces. Pyramids and cones appear
+only to be recognised, because their surface area is Path. `test/topics/exam-nets.test.mjs` adds up the drawn faces and
+compares them with the solid's surface area. Helpers a new builder needs come from `renderers/diagramKit.js`.
 
 A diagram is hidden when "Show diagrams" is off, unless it carries
 `essential: true`. Set that when the question can't be answered without the
