@@ -2,7 +2,7 @@
 // Generates inline SVG strings for geometry question diagrams.
 // Colors adapt to light/dark mode via currentColor where possible.
 
-import { buildPrims, primsToSVG } from './diagramPrims.js';
+import { buildPrims, primsToSVG, describeDiagram } from './diagramPrims.js';
 
 /**
  * Inline SVG for a diagram. Every diagram type is built from the
@@ -12,5 +12,5 @@ import { buildPrims, primsToSVG } from './diagramPrims.js';
 export function renderDiagramSVG(diagram) {
     if (!diagram) return '';
     const pr = buildPrims(diagram);
-    return pr ? primsToSVG(pr) : '';
+    return pr ? primsToSVG(pr, describeDiagram(diagram, pr)) : '';
 }

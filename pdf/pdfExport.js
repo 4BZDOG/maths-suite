@@ -45,16 +45,8 @@ let isExporting = false;
 
 function _drawDiagramInPDF(doc, diagram, x0, y0, w, h, ps, font) {
     if (!diagram) return;
-    // Reset dash + line state before drawing. Rounded joins/caps mirror the
-    // on-screen SVG diagrams so the two render as one consistent set.
-    doc.setLineDashPattern([], 0);
-    if (doc.setLineJoin) doc.setLineJoin('round');
-    if (doc.setLineCap)  doc.setLineCap('round');
     drawPrimDiagramPDF(doc, diagram, x0, y0, w, h, ps, font);
     // Restore defaults
-    doc.setLineDashPattern([], 0);
-    if (doc.setLineJoin) doc.setLineJoin('miter');
-    if (doc.setLineCap)  doc.setLineCap('butt');
     doc.setTextColor(15, 23, 42);
     doc.setDrawColor(100, 116, 139);
     doc.setFillColor(255, 255, 255);

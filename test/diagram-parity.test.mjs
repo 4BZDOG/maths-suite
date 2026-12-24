@@ -22,6 +22,7 @@ function recordingDoc() {
     const doc = new Proxy({}, { get: (_t, name) => {
         if (name === 'getFont') return () => ({ fontName: 'helvetica', fontStyle: 'normal' });
         if (name === 'getTextWidth') return (t) => String(t).length * 2;
+        if (name === 'GState') return class { constructor(o) { Object.assign(this, o); } };
         return (...args) => { calls.push([name, args]); };
     } });
     return { doc, calls };

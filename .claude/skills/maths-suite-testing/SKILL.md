@@ -130,9 +130,9 @@ The PDF checks read the jsPDF drawing calls from the export (`test/_pdfHarness.m
   - In PDF text: assert no Answer Key explanation is cut short with an ellipsis. → **sweep** `truncated-text` (the last run recorded 5 known findings). Explanations that end mid-clause (`/([=:]|\b(the|is|are|by|of|to|at|so))\s*$/i`) → **open**
 
 ### SVG & Diagram Geometry Checks
-- [ ] **Zero SVG Label Collisions:** Assert bounding boxes of angle numbers (`16°`, `30°`, `92°`), vertex/line labels (`B`, `Start`, `Port`, `N`, `? km`), and axis labels (`x`, `y`) do not intersect line segments, arcs, or each other. → labels on strokes **sweep** `label-on-line` (confirmed by screenshot; the largest known backlog); label-to-label collisions **open**
+- [ ] **Zero SVG Label Collisions:** Assert bounding boxes of angle numbers (`16°`, `30°`, `92°`), vertex/line labels (`B`, `Start`, `Port`, `N`, `? km`), and axis labels (`x`, `y`) do not intersect line segments, arcs, or each other. → labels on strokes **sweep** `label-on-line` (confirmed by screenshot; the largest known backlog); labels on each other **sweep** `label-on-label`
 - [ ] **Angle & Scale Fidelity:**
-  - Parallel lines / sectors / triangles: angles `> 90°` are placed in obtuse sectors and angles `< 90°` in acute sectors (or triangle graphics dynamically reflect obtuse angles). → **open**
+  - Parallel lines / sectors / triangles: angles `> 90°` are placed in obtuse sectors and angles `< 90°` in acute sectors (or triangle graphics dynamically reflect obtuse angles). → **test** `diagram-angles.test.mjs` and `diagram-shapes.test.mjs`
   - Non-proportional / static polygon diagrams include `"Not to scale"`. → **test** `diagram-angles.test.mjs`
 - [ ] **Off-Origin Coordinate Grids:** When `x = 0` or `y = 0` is off-grid, outer bounding lines must **not** be labelled `x` or `y`. → **test** `diagram-axes.test.mjs`
 - [ ] **Histograms vs Column Graphs:** Ungrouped discrete counts (`Number of pets`) render with gaps (column graph / dot plot); histograms are used only for grouped/continuous intervals. → diagram data **sweep** `histogram`; the drawn DOM/SVG check is **open**

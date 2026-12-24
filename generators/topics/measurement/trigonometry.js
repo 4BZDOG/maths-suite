@@ -285,7 +285,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
             return { clue: ph,
                 answer: String(B1), answerDisplay: `${B1}°`,
                 worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}} \\Rightarrow B = ${B1}°$`,
-                diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } } };
+                diagram: { type: 'general-triangle', sides: { a, b }, angles: { A, B: '?' } } };
         }
         if (diff === 'Hard') {
             if (rng() < 0.6) {
@@ -305,7 +305,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
                     return { clue: ph,
                         answer: `${r1},${r2}`, answerDisplay: `$\\angle B = ${r1}°$ or $\\angle B = ${r2}°$`,
                         worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}}$ gives $B = ${r1}°$ or $B = 180° - ${r1}° = ${r2}°$ (both fit, since $${A}° + ${r2}° < 180°$).`,
-                        diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } } };
+                        diagram: { type: 'general-triangle', sides: { a, b }, angles: { A, B: '?' } } };
                 }
             }
             // two angles given: find the third, then use the sine rule
@@ -403,7 +403,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
                 return { clue: cl3,
                     answer: String(X1), answerDisplay: `${X1}°`,
                     worked: `$\\cos ${want} = \\frac{${p}^2 + ${q}^2 - ${r}^2}{2(${p})(${q})} \\Rightarrow ${want} = ${X1}°$`,
-                    diagram: { type: 'general-triangle', sides: { a, b, c }, angles: {} } };
+                    diagram: { type: 'general-triangle', sides: { a, b, c }, angles: { [want]: '?' } } };
             }
         }
         // two steps: cosine rule for the third side, then the sine rule for the smaller angle
@@ -422,7 +422,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
             return { clue: cl2,
                 answer: String(X1), answerDisplay: `${X1}°`,
                 worked: `$c^2 = ${a}^2 + ${b}^2 - 2(${a})(${b})\\cos ${C}° \\Rightarrow c = ${round(c, 2)}$ cm, then $\\sin ${small} = \\frac{${sSide}\\sin ${C}°}{c} \\Rightarrow ${small} = ${X1}°$`,
-                diagram: { type: 'general-triangle', sides: { a, b }, angles: { C } } };
+                diagram: { type: 'general-triangle', sides: { a, b }, angles: { C, [small]: '?' } } };
         }
         return sasSide([100, 110, 120]);
     }
@@ -448,7 +448,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
                 return { clue: ph,
                     answer: String(X1), answerDisplay: `${X1}°`,
                     worked: `$${area} = \\tfrac{1}{2}(${a})(${b})\\sin C \\Rightarrow \\sin C = \\frac{${2 * area}}{${a * b}} \\Rightarrow C = ${X1}°$`,
-                    diagram: { type: 'general-triangle', sides: { a, b }, angles: {} } };
+                    diagram: { type: 'general-triangle', sides: { a, b }, angles: { C: '?' } } };
             }
             for (let t = 0; t < 40; t++) {
                 const a = ri(rng, 6, 16), b = ri(rng, 6, 16), c = ri(rng, 6, 16);
@@ -1041,7 +1041,7 @@ function genTrigonometryOnce(rng, diff, allowedOps) {
                 return {
                     clue: ph, answer: String(Bo), answerDisplay: `${Bo}°`,
                     worked: `$\\sin B = \\frac{${b}\\sin ${A}°}{${a}} = ${round(s, 4)} \\Rightarrow B = 180° - ${acute}° = ${Bo}°$`,
-                    diagram: { type: 'general-triangle', sides: { a, b }, angles: { A } },
+                    diagram: { type: 'general-triangle', sides: { a, b }, angles: { A, B: '?' }, obtuse: 'B' },
                 };
             }
             if (hk < 0.7) {

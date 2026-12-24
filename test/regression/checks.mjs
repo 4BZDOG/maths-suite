@@ -191,13 +191,13 @@ function strokeSegments(prims) {
     return segs;
 }
 
-/** Labels of a diagram that sit on one of its own strokes, in diagram units. */
+/** Labels of a diagram that sit on one of its own strokes or on another label, in diagram units. */
 export function diagramLabelFindings(diagram, { tol = 0.5 } = {}) {
     if (!isPrimDiagram(diagram)) return [];
     const prims = buildPrims(diagram);
     if (!prims) return [];
     const segs = strokeSegments(prims);
-    const out = [];
+    const out = [], boxes = [];
     for (const it of prims.items) {
         if (it.t !== 'text' || !it.s || !it.size) continue;
         // Ink box: average glyph width, cap height above the baseline
@@ -206,6 +206,9 @@ export function diagramLabelFindings(diagram, { tol = 0.5 } = {}) {
         const box = { x: x0, y: it.y - it.size * 0.72, w, h: it.size * 0.72 };
         const hit = segs.find(s => segmentHitsBox(s, box, tol));
         if (hit) out.push({ check: 'label-on-line', detail: `${diagram.type} label "${snip(it.s, 30)}" sits on a stroke` });
+        const other = boxes.find(o => o.x < box.x + box.w && box.x < o.x + o.w && o.y < box.y + box.h && box.y < o.y + o.h);
+        if (other) out.push({ check: 'label-on-label', detail: `${diagram.type} labels "${snip(other.s, 30)}" and "${snip(it.s, 30)}" overlap` });
+        boxes.push({ ...box, s: it.s });
     }
     return out;
 }

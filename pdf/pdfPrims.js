@@ -12,20 +12,22 @@ const RGB = {
     l: [80, 96, 116],
     f: [205, 210, 220],
 };
+// Fill keys → colour and opacity. A tint is see-through, as in the preview: a solid's hidden
+// edges, the axes behind a circle and the overlap of a Venn diagram are all drawn under one.
 const FILL = {
-    tint:  [236, 240, 244],
-    gtint: [209, 250, 229],
-    mtint: [254, 226, 226],
-    white: [255, 255, 255],
-    g:     RGB.g,
-    m:     RGB.m,
+    tint:  { rgb: RGB.l, a: 0.12 },
+    gtint: { rgb: RGB.g, a: 0.15 },
+    mtint: { rgb: RGB.m, a: 0.13 },
+    white: { rgb: [255, 255, 255], a: 1 },
+    g:     { rgb: RGB.g, a: 1 },
+    m:     { rgb: RGB.m, a: 1 },
+    l:     { rgb: RGB.l, a: 1 },
 };
 const PT_PER_MM = 2.835;
-// '#rrggbb' fills (spinner colours) → RGB, lightened to match the 0.85 SVG opacity.
-function hexFill(f) {
-    if (typeof f !== 'string' || f[0] !== '#') return FILL[f];
-    const n = parseInt(f.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(255 - (255 - c) * 0.85));
+// A fill key, or a '#rrggbb' colour (spinners) at the preview's 0.85 opacity.
+function fillOf(f) {
+    if (typeof f === 'string' && f[0] === '#') return { rgb: hexRGB(f), a: 0.85 };
+    return FILL[f];
 }
 
 /**
@@ -39,6 +41,17 @@ export function drawPrimDiagramPDF(doc, diagram, x0, y0, w, h, ps, font) {
     const ox = x0 + (w - prims.w * k) / 2, oy = y0 + (h - prims.h * k) / 2;
     const X = (x) => ox + x * k, Y = (y) => oy + y * k;
     const lw = (sw) => Math.min(0.7, Math.max(0.2, sw * k * 1.5));
+    // jsPDF's opacity is a named graphics state, so it is set only when it changes.
+    let alpha = 1;
+    const setFill = (f) => {
+        doc.setFillColor(...f.rgb);
+        setAlpha(f.a);
+    };
+    const setAlpha = (a) => {
+        if (a !== alpha) doc.setGState(new doc.GState({ opacity: a }));
+        alpha = a;
+    };
+    doc.setLineJoin('round');   // a mitred corner grows a spike at a pyramid's apex
     const setStroke = (it) => {
         const col = RGB[it.stroke];
         if (!col) return false;
@@ -47,27 +60,29 @@ export function drawPrimDiagramPDF(doc, diagram, x0, y0, w, h, ps, font) {
         doc.setDrawColor(...col.map(c => Math.round(255 - (255 - c) * a)));
         doc.setLineWidth(lw(it.sw ?? 1.5));
         doc.setLineDashPattern(it.dash ? [1.1, 0.9] : [], 0);
+        doc.setLineCap(it.dash ? 'butt' : 'round');   // round caps would close the gaps between dashes
         return true;
     };
     const rel = (pts) => pts.slice(1).map((p, i) => [(p[0] - pts[i][0]) * k, (p[1] - pts[i][1]) * k]);
 
     for (const it of prims.items) {
         if (it.t === 'poly') {
-            const fill = hexFill(it.fill);
+            const fill = fillOf(it.fill);
             const stroked = setStroke(it);
-            if (fill) doc.setFillColor(...fill);
+            if (fill) setFill(fill);
             const style = fill && stroked ? 'FD' : fill ? 'F' : stroked ? 'S' : null;
             if (style) doc.lines(rel(it.pts), X(it.pts[0][0]), Y(it.pts[0][1]), [1, 1], style, true);
         } else if (it.t === 'path') {
             if (!setStroke(it)) continue;
             doc.lines(rel(it.pts), X(it.pts[0][0]), Y(it.pts[0][1]), [1, 1], 'S', false);
         } else if (it.t === 'circle') {
-            const fill = hexFill(it.fill);
+            const fill = fillOf(it.fill);
             const stroked = setStroke(it);
-            if (fill) doc.setFillColor(...fill);
+            if (fill) setFill(fill);
             const style = fill && stroked ? 'FD' : fill ? 'F' : stroked ? 'S' : null;
             if (style) doc.circle(X(it.cx), Y(it.cy), it.r * k, style);
         } else if (it.t === 'text') {
+            setAlpha(1);
             doc.setLineDashPattern([], 0);
             doc.setFont(font, it.bold || it.color === 'm' ? 'bold' : 'normal');
             doc.setFontSize(Math.max(5.5, it.size * k * PT_PER_MM));
@@ -81,6 +96,9 @@ export function drawPrimDiagramPDF(doc, diagram, x0, y0, w, h, ps, font) {
                 it.anchor === 'end' ? 'right' : it.anchor === 'start' ? 'left' : 'center');
         }
     }
+    setAlpha(1);
     doc.setLineDashPattern([], 0);
+    doc.setLineJoin('miter');
+    doc.setLineCap('butt');
     return true;
 }
