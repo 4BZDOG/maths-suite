@@ -119,13 +119,13 @@ export function cubesPrims({ heights, views = [], arrows = true }) {
         let x = 0;
         const h = Math.max(...flat.map(f => f.h));
         for (const f of flat) { place(f, x, h - f.h); x += f.w + 20; }
-        return fitPrims(items, 5);
+        return fitPrims(items);
     }
     const stack = fitPrims(stackPrims(heights, arrows), 0);
-    if (!flat.length) return fitPrims(stack.items, 5);
+    if (!flat.length) return fitPrims(stack.items);
     const cols = flat.length > 1 ? 2 : 1, colW = Math.max(...flat.map(f => f.w)), rowH = Math.max(...flat.map(f => f.h)), nRows = Math.ceil(flat.length / cols);
     const total = nRows * rowH + (nRows - 1) * 12, h = Math.max(stack.h, total);
     place(stack, 0, (h - stack.h) / 2);
     flat.forEach((f, i) => place(f, stack.w + 22 + (i % cols) * (colW + 18) + (colW - f.w) / 2, (h - total) / 2 + Math.floor(i / cols) * (rowH + 12) + rowH - f.h));
-    return fitPrims(items, 5);
+    return fitPrims(items);
 }

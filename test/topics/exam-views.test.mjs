@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { cubeRange } from '../../generators/exam/views.js';
 import { visibleFaces, readsClearly } from '../../renderers/diagramCubes.js';
+import { buildPrims } from '../../renderers/diagramPrims.js';
 
 const cubesOf = (H) => H.flatMap((row, r) => row.flatMap((h, c) => Array.from({ length: h }, (_, z) => [c, r, z])));
 // The squares a view shows, as 'across up': front (c, z), right side (r, z), top (c, r).
@@ -49,6 +50,8 @@ test('a stack that hides a column, or could hide one, is not readable', () => {
 
 test('every stack that is drawn can be read from the drawing', () => {
     for (const q of Object.values(QS).flat()) {
+        const { w, h } = buildPrims(q.diagram);
+        assert.ok(w >= 60 && w <= 340 && h >= 40 && h <= 200, `drawing ${w} by ${h}: ${JSON.stringify(q.diagram)}`);
         assert.equal(q.diagram.type, 'cubes');
         assert.ok(q.diagram.essential, 'the question needs its drawing');
         if (q.diagram.heights) assert.ok(readsClearly(q.diagram.heights), JSON.stringify(q.diagram.heights));
