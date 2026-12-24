@@ -2256,15 +2256,23 @@ function circleTheoremFit(d) {
 
 const BUILDERS = { rectangle: rectanglePrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
-/** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
-export function preferredHeightMM(diagram, wMM, ps, base) {
-    const p = buildPrims(diagram);
-    if (!p) return base;
+// The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
+const MAX_SCALE = 0.34;
+/**
+ * Millimetres per pixel a diagram prints at, in a column `wMM` wide. The preview draws it at the
+ * same size (renderDiagramSVG). A small drawing is enlarged, but its labels never outgrow the text.
+ */
+export function printScale(diagram, prims, wMM = Infinity, ps = 1) {
     // Graph-style diagrams plot at equal x/y scale and carry small tick labels,
     // so (like essential data displays) they get a larger print scale.
     const big = diagram.essential || GRAPH_TYPES.has(diagram.type);
-    const k = Math.min(big ? 0.30 : 0.24, wMM / p.w);
-    return Math.min(56 * ps, Math.max(base, p.h * k + 2));
+    const k = Math.max(big ? 0.30 : 0.24, Math.min(MAX_SCALE, 28 / prims.h));
+    return Math.min(k * ps, wMM / prims.w, 54 * ps / prims.h);
+}
+/** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
+export function preferredHeightMM(diagram, wMM, ps, base) {
+    const p = buildPrims(diagram);
+    return p ? p.h * printScale(diagram, p, wMM, ps) + 2 * ps : base;
 }
 export const isPrimDiagram = (d) => !!d && d.type in BUILDERS;
 export function buildPrims(diagram) {
@@ -2355,7 +2363,7 @@ export function describeDiagram(diagram, prims) {
     return `Diagram: ${name}${labels.length ? `. Labels: ${labels.slice(0, 60).join(', ')}` : ''}`;
 }
 
-export function primsToSVG(prims, label = '') {
+export function primsToSVG(prims, label = '', widthMM = null) {
     let inner = '';
     for (const it of prims.items) {
         if (it.t === 'poly')        inner += `<polygon points="${pts2s(it.pts)}" ${fillAttr(it.fill)} ${strokeAttr(it)}/>`;
@@ -2369,5 +2377,6 @@ export function primsToSVG(prims, label = '') {
         }
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${prims.w} ${prims.h}" ` +
-        `width="${prims.w}" height="${prims.h}" ${label ? `role="img" aria-label="${esc(label).replace(/"/g, '&quot;')}"` : 'aria-hidden="true"'} class="geo-diagram-svg">${inner}</svg>`;
+        `width="${prims.w}" height="${prims.h}" ${label ? `role="img" aria-label="${esc(label).replace(/"/g, '&quot;')}"` : 'aria-hidden="true"'} class="geo-diagram-svg"` +
+        `${widthMM ? ` style="--print-w:${widthMM.toFixed(1)}mm"` : ''}>${inner}</svg>`;
 }

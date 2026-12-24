@@ -367,6 +367,11 @@ statistics and probability (`scatter`, `box-plot`, `dot-plot`, `stem-leaf`,
 auto-frame their data. `circle-theorem` places each label clear of every
 segment and of the other labels.
 
+`printScale()` sets the millimetres per pixel: 0.24 (0.30 for graphs and essential diagrams), up to
+0.34 for a small drawing, so an 11 px label never prints larger than the question's text. The PDF draws
+at that scale and the SVG carries the same width (`--print-w`), so the preview shows the printed size;
+both grow with the text-size settings.
+
 A diagram is hidden when "Show diagrams" is off, unless it carries
 `essential: true`. Set that when the question can't be answered without the
 diagram, e.g. reading a line's equation from a graph.

@@ -36,7 +36,7 @@ const html = `<!doctype html>
   .cell { margin: 0; background: var(--bg-panel, #fff); border: 1px solid #e2e8f0;
           border-radius: 10px; padding: 12px; text-align: center; }
   .diagram { display: flex; justify-content: center; align-items: center; min-height: 120px; }
-  .geo-diagram-svg { max-width: min(100%, 190px); height: auto; display: block; }
+  .geo-diagram-svg { width: var(--print-w, 60mm); max-width: 100%; height: auto; display: block; }
   .geo-diagram-svg polygon, .geo-diagram-svg rect, .geo-diagram-svg path,
   .geo-diagram-svg polyline, .geo-diagram-svg line { stroke-linejoin: round; stroke-linecap: round; }
   .geo-diagram-svg text { paint-order: stroke; stroke: var(--bg-panel, #fff);

@@ -79,6 +79,22 @@ test('SVG and PDF draw the same shapes', () => {
     }
 });
 
+test('the preview draws every diagram at the size it prints, with labels no larger than the text', () => {
+    for (const [name, d] of SAMPLES) {
+        const p = buildPrims(d), shape = p.items.find(i => (i.t === 'poly' || i.t === 'path') && i.stroke !== 'none');
+        const wMM = 177, hMM = preferredHeightMM(d, wMM, 1, 30);
+        const { doc, calls } = recordingDoc();
+        drawPrimDiagramPDF(doc, d, 0, 0, wMM, hMM, 1, 'helvetica');
+        const len = (dx, dy) => Math.hypot(dx, dy);
+        const drawn = calls.filter(c => c[0] === 'lines').map(c => c[1][0][0])[p.items.filter(i => i.t !== 'text' && i.t !== 'circle').indexOf(shape)];
+        const k = len(...drawn) / len(shape.pts[1][0] - shape.pts[0][0], shape.pts[1][1] - shape.pts[0][1]);
+        const svgW = Number(/--print-w:([\d.]+)mm/.exec(renderDiagramSVG(d))?.[1]);
+        assert.ok(Math.abs(svgW - p.w * k) < 0.1, `${name}: preview ${svgW} mm wide, PDF ${(p.w * k).toFixed(1)} mm`);
+        assert.ok(11 * k * 72 / 25.4 <= 10.7, `${name}: an 11 px label prints at ${(11 * k * 72 / 25.4).toFixed(1)} pt`);
+        assert.ok(p.h * k <= 56 && p.h * k <= hMM, `${name}: ${(p.h * k).toFixed(0)} mm tall in a ${hMM.toFixed(0)} mm space`);
+    }
+});
+
 test('number-plane PDF keeps the preview proportions and a legible scale', () => {
     for (const [name, d] of SAMPLES.filter(([, x]) => x.type === 'number-plane')) {
         const p = buildPrims(d);
