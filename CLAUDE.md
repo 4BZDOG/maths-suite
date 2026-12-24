@@ -76,6 +76,7 @@ maths-suite/
 │   ├── diagramPrims.js        # Every diagram type as shared drawing primitives (BUILDERS table)
 │   ├── diagramKit.js          # What the builders share: polygons, right-angle marks, label placement
 │   ├── diagramNets.js         # Nets of solids (type 'net')
+│   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
@@ -113,7 +114,8 @@ maths-suite/
 │   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor
 │   │   ├── surds.js           # _surd, _surdStr
 │   │   ├── algebra.js         # ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, _linEqStr, _algTerm, _algExpr
-│   │   └── measurement.js     # _geoUnit, EASY_TRIPLES
+│   │   ├── measurement.js     # _geoUnit, EASY_TRIPLES
+│   │   └── compoundShapes.js  # Builders for 'compound' diagrams: L, T, U, gable, semicircle ends, rings, cut-outs
 │   ├── topics/                # one file per topic; exports only its genXxx()
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
@@ -125,7 +127,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -380,6 +382,13 @@ says which measurements are labelled; `'x'` or `'?'` marks the unknown. `foldCub
 arrangement of squares: it checks the eleven cube nets and finds opposite faces. Pyramids and cones appear
 only to be recognised, because their surface area is Path. `test/topics/exam-nets.test.mjs` adds up the drawn faces and
 compares them with the solid's surface area. Helpers a new builder needs come from `renderers/diagramKit.js`.
+
+**Compound shapes** (`renderers/diagramCompound.js`): any outline of straight sides, semicircles and quarter circles
+(`pts` in the shape's own units plus `arcs`), with `holes`, dashed `splits`, side labels, dimension lines (`dims`) and
+labelled segments (`lines`). Right angles are marked for you, and each label goes to the first clear spot outside its
+side. Make one with a builder in `generators/shared/compoundShapes.js` and turn it over with `mirrored()`. Questions:
+`generators/exam/compound.js`, Length → "Perimeter of compound shapes" (Stage 4) and Area → "Area of compound shapes"
+(Stages 4 and 5). `test/topics/exam-compound.test.mjs` measures every answer again from the diagram's corners and arcs.
 
 A diagram is hidden when "Show diagrams" is off, unless it carries
 `essential: true`. Set that when the question can't be answered without the

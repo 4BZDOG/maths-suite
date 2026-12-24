@@ -288,10 +288,12 @@ export const SUB_OPS = {
         { key: 'unit-convert',  label: 'Unit conversion', stages: ['Stage 4'], outcome: 'MA4-LEN-C-01' },
         { key: 'perimeter',     label: 'Perimeter', stages: ['Stage 4'], outcome: 'MA4-LEN-C-01' },
         { key: 'circumference', label: 'Circumference', stages: ['Stage 4'], outcome: 'MA4-LEN-C-01' },
+        { key: 'composite-perimeter', label: 'Perimeter of compound shapes', stages: ['Stage 4'], outcome: 'MA4-LEN-C-01' },
     ],
     'Area': [
         { key: 'area-perimeter', label: 'Area of plane shapes', outcome: 'MA4-ARE-C-01', outcomeByStage: { 'Stage 5': 'MA5-ARE-C-01' } },
         { key: 'circles',        label: 'Area of circles', outcome: 'MA4-ARE-C-01', outcomeByStage: { 'Stage 5': 'MA5-ARE-C-01' } },
+        { key: 'composite-area', label: 'Area of compound shapes', outcome: 'MA4-ARE-C-01', outcomeByStage: { 'Stage 5': 'MA5-ARE-C-01' } },
         { key: 'area-units',     label: 'Area unit conversion', stages: ['Stage 4'], outcome: 'MA4-ARE-C-01' },
         { key: 'nets',           label: 'Nets of solids', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },
         { key: 'surface-area',   label: 'Surface area', stages: ['Stage 5'], outcome: 'MA5-ARE-C-01' },

@@ -33,7 +33,7 @@ export const VALID_DIAGRAMS = new Set([
     'coord-circle', 'semicircle', 'hyperbola', 'network', 'solid',
     'stem-leaf', 'stem-leaf-b2b', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'box-plots', 'dot-plot', 'histogram', 'scatter',
     'scene', 'bearing', 'cuboid-diag', 'line-graph', 'similar', 'congruent', 'quad-angles', 'joined-right-triangles', 'clock', 'fraction',
-    'circle-theorem', 'distance-time', 'net',
+    'circle-theorem', 'distance-time', 'net', 'compound',
 ]);
 
 // Generate with the right stage / includePath for the given topic.
