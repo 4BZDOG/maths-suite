@@ -7,7 +7,9 @@
 //   label    - text shown in the sidebar (safe to reword).
 //   group    - optional sub-heading shown in the sidebar panel. Members of a
 //              group must be contiguous within their topic's list.
-//   stages   - which stages include this op. Omitted = both stages.
+//   stages   - which stages include this op. Omitted = Stage 4 and Stage 5
+//              (DEFAULT_OP_STAGES), never a stage added later: an op for
+//              Stage 2 or 3 names its stages.
 //              ['Stage 5'] = Stage 5 content only.
 //              ['Stage 4'] = Stage 4 content only. In Stage 5 these are shown
 //              in a "Stage 4 review" group, unticked by default, and generate
@@ -38,6 +40,11 @@
 // tagged by its majority content and listed in the review notes, pending a
 // split (generator bodies are not changed here).
 // ============================================================
+import { reviewStageOf } from '../core/stages.js';
+
+/** The stages an op with no `stages` list is offered in. */
+export const DEFAULT_OP_STAGES = Object.freeze(['Stage 4', 'Stage 5']);
+
 export const SUB_OPS = {
     'Integers': [
         { key: 'order-compare', label: 'Order / compare integers', stages: ['Stage 4'], outcome: 'MA4-INT-C-01' },
@@ -361,12 +368,13 @@ export function subOpCodeIn(op, stage) {
  * content shown in Stage 5 under "Stage 4 review" (unticked by default).
  */
 export function isReviewOp(op, stage) {
-    return stage === 'Stage 5' && isStage4Only(op);
+    const earlier = reviewStageOf(stage);
+    return !!earlier && !!op.stages && op.stages.includes(earlier) && !op.stages.includes(stage);
 }
 
 /** True when `op` is offered for the given stage / Path setting (review ops excluded). */
 export function isSubOpActive(op, stage, includePath) {
-    return (!op.stages || op.stages.includes(stage)) &&
+    return (op.stages ?? DEFAULT_OP_STAGES).includes(stage) &&
            (op.pathway !== 'path' || !!includePath);
 }
 

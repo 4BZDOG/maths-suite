@@ -17,15 +17,16 @@
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { snapshotFrom } from './historyCore.js';
 import { isSubOpAllowed } from '../generators/subOps.js';
+import { STAGE_IDS, stageHasPath } from './stages.js';
 
 export const SETUPS_KEY = 'mathsSuiteSetupsV1';
 export const MAX_SETUPS = 20;
 export const SETUP_NAME_MAX = 60;
 
 const ID_RE = /^[a-z0-9-]{1,40}$/i;
-const STAGES = ['Stage 4', 'Stage 5'];
-// Focus-area codes: MA4-INT-C-01, MA5-IND-P-02, … and the shared MAO-WM-01.
-const CODE_RE = /^(MA[45]-[A-Z]{2,4}-[CP]-\d{2}|MAO-WM-01)$/;
+const STAGES = STAGE_IDS;
+// Focus-area codes: MA4-INT-C-01, MA5-IND-P-02, Stage 2 and 3's MA2-RN-01, MA3-2DS-03, … and the shared MAO-WM-01.
+const CODE_RE = /^(MA[45]-[A-Z]{2,4}-[CP]-\d{2}|MA[23]-[A-Z0-9]{2,4}-\d{2}|MAO-WM-01)$/;
 
 const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -69,7 +70,7 @@ export function sanitiseSelection(raw) {
         selectedTopics,
         selectedSubOps,
         stage: raw.stage,
-        includePath: raw.stage === 'Stage 5' && raw.includePath === true,
+        includePath: stageHasPath(raw.stage) && raw.includePath === true,
         selectedOutcomes,
     };
 }

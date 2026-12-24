@@ -1,0 +1,168 @@
+// =============================================================
+// core/focusAreas.js — the NESA focus areas the sidebar lists for a stage
+// before their questions exist.
+//
+// The sidebar shows two kinds of row under each strand:
+//   - live topics: STAGE_TOPICS (core/outcomes.js), with SUB_OPS and a
+//     generator; ticking one puts questions on the sheet;
+//   - planned focus areas: the rows below. They show greyed out and cannot be
+//     ticked, with their outcome codes and the sub-topics they will cover, so
+//     a teacher can see what is coming.
+//
+// Each planned focus area:
+//   id         stable id ('s2-rn'): used for DOM ids and in docs/stages/
+//   name       the syllabus focus-area name (parts A and B share it)
+//   strand     one of STRANDS (core/outcomes.js)
+//   codes      the outcome codes it teaches (each in STAGE_OUTCOMES[stage])
+//   subtopics  [{ label, code }]: the content groups a generator will cover,
+//              in teaching order; the planned question types for each are in
+//              docs/stages/stage-N.md under the same heading
+//   topic      the live topic key that now generates this focus area, or null.
+//              Set it when a generator lands; the row then leaves the planned
+//              list (plannedFocusAreas) and the topic shows instead.
+//
+// The sub-topics were drafted from the syllabus content groups of each focus
+// area. Parts A and B are not split here: which part each sub-topic belongs to
+// is to be checked on the focus-area page when its generator is built.
+// =============================================================
+
+const NA = 'Number and Algebra';
+const MS = 'Measurement and Space';
+const SP = 'Statistics and Probability';
+
+export const FOCUS_AREAS = {
+    'Stage 2': [
+        { id: 's2-rn', name: 'Representing numbers using place value', strand: NA, codes: ['MA2-RN-01', 'MA2-RN-02'], topic: null, subtopics: [
+            { label: 'Read, write and order numbers to tens of thousands', code: 'MA2-RN-01' },
+            { label: 'Partition and regroup numbers using place value', code: 'MA2-RN-01' },
+            { label: 'Round numbers to the nearest 10, 100 or 1000', code: 'MA2-RN-01' },
+            { label: 'Tenths and hundredths as decimals', code: 'MA2-RN-02' },
+            { label: 'Compare and order decimals to 2 places', code: 'MA2-RN-02' },
+        ] },
+        { id: 's2-ar', name: 'Additive relations', strand: NA, codes: ['MA2-AR-01', 'MA2-AR-02'], topic: null, subtopics: [
+            { label: 'Mental strategies for adding and subtracting', code: 'MA2-AR-01' },
+            { label: 'Written strategies with 2- and 3-digit numbers', code: 'MA2-AR-01' },
+            { label: 'Estimate and check answers', code: 'MA2-AR-01' },
+            { label: 'Addition and subtraction with money', code: 'MA2-AR-01' },
+            { label: 'Missing numbers in number sentences', code: 'MA2-AR-02' },
+        ] },
+        { id: 's2-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA2-MR-01', 'MA2-MR-02'], topic: null, subtopics: [
+            { label: 'Multiplication facts to 10 × 10', code: 'MA2-MR-01' },
+            { label: 'Arrays, equal groups and multiples', code: 'MA2-MR-01' },
+            { label: 'Division as sharing and grouping, with remainders', code: 'MA2-MR-01' },
+            { label: 'Multiply 2-digit numbers by 1-digit numbers', code: 'MA2-MR-01' },
+            { label: 'Missing numbers in multiplication and division', code: 'MA2-MR-02' },
+        ] },
+        { id: 's2-pf', name: 'Partitioned fractions', strand: NA, codes: ['MA2-PF-01'], topic: null, subtopics: [
+            { label: 'Halves, quarters and eighths', code: 'MA2-PF-01' },
+            { label: 'Thirds, sixths, fifths and tenths', code: 'MA2-PF-01' },
+            { label: 'Fractions on a number line', code: 'MA2-PF-01' },
+            { label: 'Equivalent fractions', code: 'MA2-PF-01' },
+            { label: 'Fractions greater than one', code: 'MA2-PF-01' },
+        ] },
+        { id: 's2-gm', name: 'Geometric measure', strand: MS, codes: ['MA2-GM-01', 'MA2-GM-02', 'MA2-GM-03'], topic: null, subtopics: [
+            { label: 'Grid maps, directions and routes', code: 'MA2-GM-01' },
+            { label: 'Length in metres, centimetres and millimetres', code: 'MA2-GM-02' },
+            { label: 'Perimeter', code: 'MA2-GM-02' },
+            { label: 'Angles compared with a right angle', code: 'MA2-GM-03' },
+        ] },
+        { id: 's2-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA2-2DS-01', 'MA2-2DS-02', 'MA2-2DS-03'], topic: null, subtopics: [
+            { label: 'Features of two-dimensional shapes', code: 'MA2-2DS-01' },
+            { label: 'Symmetry', code: 'MA2-2DS-01' },
+            { label: 'Combine, split and move shapes', code: 'MA2-2DS-02' },
+            { label: 'Area in square centimetres and square metres', code: 'MA2-2DS-03' },
+        ] },
+        { id: 's2-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA2-3DS-01', 'MA2-3DS-02'], topic: null, subtopics: [
+            { label: 'Prisms, pyramids and their nets', code: 'MA2-3DS-01' },
+            { label: 'Capacity in litres and millilitres', code: 'MA2-3DS-02' },
+            { label: 'Volume in cubic centimetres', code: 'MA2-3DS-02' },
+        ] },
+        { id: 's2-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA2-NSM-01', 'MA2-NSM-02'], topic: null, subtopics: [
+            { label: 'Mass in kilograms and grams', code: 'MA2-NSM-01' },
+            { label: 'Analog and digital time', code: 'MA2-NSM-02' },
+            { label: 'Units of time and calendars', code: 'MA2-NSM-02' },
+        ] },
+        { id: 's2-data', name: 'Data', strand: SP, codes: ['MA2-DATA-01', 'MA2-DATA-02'], topic: null, subtopics: [
+            { label: 'Collect and record data', code: 'MA2-DATA-01' },
+            { label: 'Column graphs and dot plots with a given scale', code: 'MA2-DATA-01' },
+            { label: 'Read and interpret tables and graphs', code: 'MA2-DATA-02' },
+        ] },
+        { id: 's2-chan', name: 'Chance', strand: SP, codes: ['MA2-CHAN-01'], topic: null, subtopics: [
+            { label: 'Language of chance', code: 'MA2-CHAN-01' },
+            { label: 'List the outcomes of an experiment', code: 'MA2-CHAN-01' },
+            { label: 'Record and compare results of chance experiments', code: 'MA2-CHAN-01' },
+        ] },
+    ],
+    'Stage 3': [
+        { id: 's3-rn', name: 'Represents numbers', strand: NA, codes: ['MA3-RN-01', 'MA3-RN-02', 'MA3-RN-03'], topic: null, subtopics: [
+            { label: 'Numbers in the millions and billions', code: 'MA3-RN-01' },
+            { label: 'Round numbers to a given place', code: 'MA3-RN-01' },
+            { label: 'Primes, composites, squares and factors', code: 'MA3-RN-01' },
+            { label: 'Negative numbers on a number line', code: 'MA3-RN-01' },
+            { label: 'Decimals to thousandths: place value, compare and order', code: 'MA3-RN-02' },
+            { label: 'Benchmark percentages, fractions and decimals', code: 'MA3-RN-03' },
+            { label: 'Percentage of a quantity', code: 'MA3-RN-03' },
+        ] },
+        { id: 's3-ar', name: 'Additive relations', strand: NA, codes: ['MA3-AR-01'], topic: null, subtopics: [
+            { label: 'Add and subtract whole numbers', code: 'MA3-AR-01' },
+            { label: 'Add and subtract decimals', code: 'MA3-AR-01' },
+            { label: 'Estimate and check, including money problems', code: 'MA3-AR-01' },
+        ] },
+        { id: 's3-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA3-MR-01', 'MA3-MR-02'], topic: null, subtopics: [
+            { label: 'Multiply by 1- and 2-digit numbers', code: 'MA3-MR-01' },
+            { label: 'Divide by 1-digit numbers, with remainders', code: 'MA3-MR-01' },
+            { label: 'Multiply and divide decimals by 10, 100 and 1000', code: 'MA3-MR-01' },
+            { label: 'Multiply decimals by whole numbers', code: 'MA3-MR-01' },
+            { label: 'Order of operations', code: 'MA3-MR-02' },
+            { label: 'Complete number sentences', code: 'MA3-MR-02' },
+        ] },
+        { id: 's3-rqf', name: 'Representing quantity fractions', strand: NA, codes: ['MA3-RQF-01', 'MA3-RQF-02'], topic: null, subtopics: [
+            { label: 'Compare and order fractions', code: 'MA3-RQF-01' },
+            { label: 'Mixed numerals and improper fractions', code: 'MA3-RQF-01' },
+            { label: 'Add and subtract fractions with related denominators', code: 'MA3-RQF-01' },
+            { label: 'Fractions of measures and quantities', code: 'MA3-RQF-02' },
+        ] },
+        { id: 's3-gm', name: 'Geometric measure', strand: MS, codes: ['MA3-GM-01', 'MA3-GM-02', 'MA3-GM-03'], topic: null, subtopics: [
+            { label: 'Points on the coordinate plane', code: 'MA3-GM-01' },
+            { label: 'Length, distance and converting units', code: 'MA3-GM-02' },
+            { label: 'Perimeter', code: 'MA3-GM-02' },
+            { label: 'Measure and construct angles', code: 'MA3-GM-03' },
+            { label: 'Angles on a straight line and at a point', code: 'MA3-GM-03' },
+        ] },
+        { id: 's3-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA3-2DS-01', 'MA3-2DS-02', 'MA3-2DS-03'], topic: null, subtopics: [
+            { label: 'Classify triangles and quadrilaterals', code: 'MA3-2DS-01' },
+            { label: 'Area of rectangles', code: 'MA3-2DS-02' },
+            { label: 'Area of parallelograms and triangles', code: 'MA3-2DS-03' },
+        ] },
+        { id: 's3-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA3-3DS-01', 'MA3-3DS-02'], topic: null, subtopics: [
+            { label: 'Prisms, pyramids, nets and views', code: 'MA3-3DS-01' },
+            { label: 'Volume of rectangular prisms', code: 'MA3-3DS-02' },
+            { label: 'Volume and capacity: cubic centimetres and millilitres', code: 'MA3-3DS-02' },
+        ] },
+        { id: 's3-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA3-NSM-01', 'MA3-NSM-02'], topic: null, subtopics: [
+            { label: 'Mass in grams, kilograms and tonnes', code: 'MA3-NSM-01' },
+            { label: '12- and 24-hour time', code: 'MA3-NSM-02' },
+            { label: 'Duration and timetables', code: 'MA3-NSM-02' },
+        ] },
+        { id: 's3-data', name: 'Data', strand: SP, codes: ['MA3-DATA-01', 'MA3-DATA-02'], topic: null, subtopics: [
+            { label: 'Graphs with many-to-one scales', code: 'MA3-DATA-01' },
+            { label: 'Line graphs and timelines', code: 'MA3-DATA-02' },
+            { label: 'Interpret and compare data displays', code: 'MA3-DATA-02' },
+        ] },
+        { id: 's3-chan', name: 'Chance', strand: SP, codes: ['MA3-CHAN-01'], topic: null, subtopics: [
+            { label: 'Outcomes and the probability scale from 0 to 1', code: 'MA3-CHAN-01' },
+            { label: 'Probability as a fraction, decimal or percentage', code: 'MA3-CHAN-01' },
+            { label: 'Expected and observed results', code: 'MA3-CHAN-01' },
+        ] },
+    ],
+};
+
+/** Every focus area listed for a stage (planned or built). */
+export function focusAreasForStage(stage) {
+    return FOCUS_AREAS[stage] ?? [];
+}
+
+/** The focus areas of a stage that have no generator yet: shown greyed out in the sidebar. */
+export function plannedFocusAreas(stage) {
+    return focusAreasForStage(stage).filter(fa => !fa.topic);
+}

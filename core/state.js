@@ -9,6 +9,7 @@ export { ALL_SUBTOPICS, SUB_OPS };
 import { STAGE_OUTCOMES } from './outcomes.js';
 export { STAGE_OUTCOMES };
 import { defaultSubOpKeys } from '../generators/subOps.js';
+import { isKnownStage } from './stages.js';
 
 /** Where the worked-answers copy can go (settings.workedPlacement). */
 export const WORKED_PLACEMENTS = ['each', 'end', 'file', 'end-file'];
@@ -59,7 +60,7 @@ export const state = {
     // Granular sub-operation selection per topic (null entry or missing = all enabled)
     selectedSubOps: {},
 
-    // Active NESA stage ('Stage 4' | 'Stage 5')
+    // Active NESA stage: one of STAGE_IDS (core/stages.js)
     stage: 'Stage 4',
 
     // Whether to include Stage 5 Path content (extends Core; 2022 syllabus naming)
@@ -281,7 +282,7 @@ export function applyStateToDOM(s) {
     const setChk = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.checked = val; };
 
     // Restore stage + includePath
-    if (s.stage) {
+    if (isKnownStage(s.stage)) {
         state.stage = s.stage;
         const radio = document.querySelector(`input[name="stage-selector"][value="${s.stage}"]`);
         if (radio) radio.checked = true;
@@ -519,6 +520,7 @@ export function sanitizeImportedState(parsed) {
         ? pickSettings(out.settings)
         : pickSettings(parsed); // legacy flat config
 
+    if (out.stage !== undefined && !isKnownStage(out.stage)) delete out.stage;
     if (out.watermarkSrc !== undefined && !_isSafeWatermark(out.watermarkSrc)) delete out.watermarkSrc;
     if (out.settings.watermarkSrc !== undefined && !_isSafeWatermark(out.settings.watermarkSrc)) {
         delete out.settings.watermarkSrc;

@@ -9,6 +9,11 @@
       "name": "main"
     },
     {
+      "name": "Stage 2 planned focus areas",
+      "setup": "window.setStage('Stage 2'); window.togglePlannedExpand('s2-rn');",
+      "scope": "#panel-content"
+    },
+    {
       "name": "access panel",
       "setup": "window.openAccessPanel(() => {})",
       "scope": "#access-panel-overlay"

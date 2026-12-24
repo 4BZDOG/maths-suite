@@ -4,6 +4,8 @@
 import { state, ALL_SUBTOPICS, SUB_OPS, setGeneratedSets, setActivePage, applyStateToDOM, syncSettingsFromDOM, topicSlug, sanitizeImportedState } from './core/state.js';
 import { esc, escJsAttr } from './renderers/htmlUtils.js';
 import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
+import { stageInfo, stageHasPath, reviewStageOf, stageRank } from './core/stages.js';
+import { plannedFocusAreas } from './core/focusAreas.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
 import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn } from './core/savedSetups.js';
@@ -118,14 +120,17 @@ function generateAll({ returningLocks } = {}) {
         const hasOutcomeFilter = Object.values(state.selectedOutcomes).some(Boolean);
         // The unlocked questions on screen came from a selection that is now empty, so
         // drop them rather than leave a preview that no longer matches the sidebar. Locked
-        // questions stay, so ticking their topic again brings them back.
-        const locked = key => (state.generatedSets[key] || []).filter(q => q?._locked);
+        // questions stay, so ticking their topic again brings them back. A stage with no
+        // topics yet shows none: its locks were made under another stage (Undo brings them back).
+        const locked = key => _stageHasNoTopics() ? [] : (state.generatedSets[key] || []).filter(q => q?._locked);
         setGeneratedSets({ easy: locked('easy'), medium: locked('medium'), hard: locked('hard') });
         renderActivePage();
         _updateTopicWarnings(state.generatedSets);   // the per-topic "N Qs" counts follow the preview
         _pendingTopicChange = false;
         _updateGenerateButtonState(0);
-        if (allSelected.length > 0 && hasOutcomeFilter) {
+        if (_stageHasNoTopics()) {
+            // The sidebar note says why; a toast on every stage switch would only repeat it.
+        } else if (allSelected.length > 0 && hasOutcomeFilter) {
             showToast('Outcome filter excluded all selected topics. Clear filters or select matching topics.', 'warning');
         } else {
             showToast('Select at least one topic to generate questions.', 'warning');
@@ -945,7 +950,7 @@ function resetAutoTitle(which) {
 
 /** Formula stage rows: compound interest is a Stage 5 skill only. */
 function _syncFormulaStageRows() {
-    const stage5 = state.stage !== 'Stage 4';
+    const stage5 = stageRank(state.stage) >= stageRank('Stage 5');
     document.querySelectorAll('.formula-row-stage5').forEach(el => { el.hidden = !stage5; });
 }
 
@@ -1148,7 +1153,9 @@ function updateTopicCount() {
     const el = document.getElementById('topic-count');
     if (el) {
         const filtered = rawSelected - active;
-        if (filtered > 0 && active === 0) {
+        if (stageTopics.length === 0) {
+            el.textContent = 'coming soon';
+        } else if (filtered > 0 && active === 0) {
             el.innerHTML = `<span style="color:var(--warning-text);" title="${rawSelected} topic${rawSelected !== 1 ? 's' : ''} selected, all excluded by outcome filter">none active (all filtered)</span>`;
         } else if (filtered > 0) {
             el.innerHTML = `${active} active <span style="color:var(--warning-text); font-size:10px;" title="${rawSelected} selected · ${filtered} excluded by outcome filter">(${filtered} filtered)</span>`;
@@ -1460,7 +1467,7 @@ function _buildSubOpsPanels() {
                 html += renderList(path);
             }
             if (review.length > 0) {
-                html += `<div class="subop-review-divider"><i class="fas fa-rotate-left"></i>Stage 4 review</div>`;
+                html += `<div class="subop-review-divider"><i class="fas fa-rotate-left"></i>${esc(_reviewGroupName())}</div>`;
                 html += renderList(review);
             }
         }
@@ -1535,11 +1542,7 @@ function _strandSlug(strand) {
 // list is not re-rendered on every toggle (preserves accordion state), so this
 // keeps the counts live. Called from updateTopicCount().
 function _updateStrandCounts() {
-    const stageTopics = getTopicsForStage(state.stage);
-    const reviewTopics = _stage4ReviewTopics(stageTopics);
-    const groups = STRANDS.map(strand => [strand, stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand && !reviewTopics.includes(t))]);
-    if (reviewTopics.length) groups.push([STAGE4_REVIEW_GROUP, reviewTopics]);
-    groups.forEach(([strand, inStrand]) => {
+    _strandGroups().forEach(({ strand, topics: inStrand }) => {
         if (inStrand.length === 0) return;
         const el = document.getElementById('strand-count-' + _strandSlug(strand));
         if (!el) return;
@@ -1550,10 +1553,37 @@ function _updateStrandCounts() {
 }
 
 // Stage 5 lists the topics made only of Stage 4 content in a "Stage 4 review"
-// group at the end of the topic list (unticked by default).
-const STAGE4_REVIEW_GROUP = 'Stage 4 review';
+// group at the end of the topic list (unticked by default). The review stage
+// comes from core/stages.js.
+function _reviewGroupName() {
+    return `${reviewStageOf(state.stage)} review`;
+}
 function _stage4ReviewTopics(stageTopics) {
-    return state.stage === 'Stage 5' ? stageTopics.filter(t => isReviewOnlyTopic(t)) : [];
+    return reviewStageOf(state.stage) ? stageTopics.filter(t => isReviewOnlyTopic(t)) : [];
+}
+
+/**
+ * The sidebar's topic groups for the stage on screen, in order: one per strand
+ * with its live topics and its planned focus areas (core/focusAreas.js, greyed
+ * out), then the review group. Strands with neither are left out.
+ * @returns {{ strand: string, topics: string[], planned: object[] }[]}
+ */
+function _strandGroups() {
+    const stageTopics = getTopicsForStage(state.stage);
+    const reviewTopics = _stage4ReviewTopics(stageTopics);
+    const planned = plannedFocusAreas(state.stage);
+    const groups = STRANDS.map(strand => ({
+        strand,
+        topics: stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand && !reviewTopics.includes(t)),
+        planned: planned.filter(fa => fa.strand === strand),
+    }));
+    if (reviewTopics.length) groups.push({ strand: _reviewGroupName(), topics: reviewTopics, planned: [] });
+    return groups.filter(g => g.topics.length + g.planned.length > 0);
+}
+
+/** True when the stage on screen has no topic that makes questions yet. */
+function _stageHasNoTopics() {
+    return getTopicsForStage(state.stage).length === 0;
 }
 
 // Strands the user has collapsed in the topic list. Module-level so the state
@@ -1578,27 +1608,25 @@ function toggleStrandCollapse(strand) {
 }
 
 function renderTopicTogglesByStrand() {
-    const stageTopics = getTopicsForStage(state.stage);
     const container   = document.getElementById('topic-toggles');
     if (!container) return;
 
     let html = '<div class="topic-toggles">';
 
-    const reviewTopics = _stage4ReviewTopics(stageTopics);
-    const groups = STRANDS.map(strand => [strand, stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand && !reviewTopics.includes(t))]);
-    if (reviewTopics.length) groups.push([STAGE4_REVIEW_GROUP, reviewTopics]);
-    groups.forEach(([strand, topicsInStrand]) => {
-        if (topicsInStrand.length === 0) return;
-
+    _strandGroups().forEach(({ strand, topics: topicsInStrand, planned }) => {
         const sel = topicsInStrand.filter(t => state.selectedTopics[t]).length;
         const collapsed = _collapsedStrands.has(strand);
+        // A strand with no live topic yet shows "Soon" in place of its count.
+        const count = topicsInStrand.length
+            ? `<span class="strand-count" id="strand-count-${_strandSlug(strand)}" `
+              + `title="${sel} of ${topicsInStrand.length} topics selected in this strand">`
+              + `${sel}/${topicsInStrand.length}</span>`
+            : `<span class="strand-count strand-count--soon" title="No topic in this strand makes questions yet">Soon</span>`;
         html += `<div class="strand-group${collapsed ? ' collapsed' : ''}" data-strand="${_strandSlug(strand)}" data-strand-name="${esc(strand)}">`
               + `<button type="button" class="strand-heading" aria-expanded="${collapsed ? 'false' : 'true'}" `
               + `onclick="toggleStrandCollapse('${escJsAttr(strand)}')">`
               + `<i class="strand-chevron fas fa-chevron-down" aria-hidden="true"></i>${strand}`
-              + `<span class="strand-count" id="strand-count-${_strandSlug(strand)}" `
-              + `title="${sel} of ${topicsInStrand.length} topics selected in this strand">`
-              + `${sel}/${topicsInStrand.length}</span></button>`
+              + count + `</button>`
               + `<div class="strand-topics">`;
 
         topicsInStrand.forEach(t => {
@@ -1635,6 +1663,8 @@ function renderTopicTogglesByStrand() {
             </div>`;
         });
 
+        planned.forEach(fa => { html += _plannedFocusAreaHtml(fa); });
+
         html += `</div></div>`; // .strand-topics, .strand-group
     });
 
@@ -1646,6 +1676,57 @@ function renderTopicTogglesByStrand() {
     renderOutcomes();
     updateTopicCount();
     _applyTopicFilter();
+}
+
+/**
+ * A planned focus area (core/focusAreas.js): a greyed-out row that cannot be ticked,
+ * with "Soon" in place of the question count. Its sub-topics open under it like a
+ * topic's question types, each greyed out too, so a teacher sees what is coming.
+ */
+function _plannedFocusAreaHtml(fa) {
+    const rowId = 'planned-' + fa.id;
+    const codes = codeVisible(state.settings, 'nesa', 'sidebar')
+        ? fa.codes.map(code => {
+            const o = STAGE_OUTCOMES[state.stage]?.outcomes.find(x => x.code === code);
+            return `<span class="outcome-chip"${o ? ` title="${esc(o.contentLabel)}: ${esc(o.statement)}"` : ''}>${esc(code)}</span>`;
+        }).join('')
+        : '';
+    const subs = fa.subtopics.map(st =>
+        `<div class="sub-op-row sub-op-row--planned" aria-disabled="true">
+            <input type="checkbox" disabled tabindex="-1" aria-hidden="true">
+            <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${esc(st.label)}</span></span>
+        </div>`).join('');
+    const search = [fa.name, ...fa.codes, ...fa.subtopics.map(st => st.label)].join(' ').toLowerCase();
+    return `<div class="topic-group topic-group--planned" data-search="${esc(search)}" data-focus-area="${esc(fa.id)}">
+        <div class="topic-toggle-row topic-toggle-row--planned" title="Questions for this focus area are not ready yet">
+            <input type="checkbox" disabled aria-label="${esc(fa.name)} (coming soon)">
+            <span class="topic-toggle-name">${esc(fa.name)}</span>
+            ${codes}
+            <span class="planned-pill">Soon</span>
+            <button class="topic-expand-btn" type="button" aria-label="Show what ${esc(fa.name)} will cover" aria-expanded="false"
+                aria-controls="${rowId}" onclick="togglePlannedExpand('${escJsAttr(fa.id)}')">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+        <div class="topic-subtypes topic-subtypes--planned" id="${rowId}" style="display:none;">
+            <div class="planned-note">Coming soon. These are the parts of the syllabus it will cover.</div>
+            ${subs}
+        </div>
+    </div>`;
+}
+
+/** Open or close a planned focus area's sub-topic list (one open at a time, as for topics). */
+function togglePlannedExpand(id) {
+    const panel = document.getElementById('planned-' + id);
+    if (!panel) return;
+    const isOpen = panel.style.display !== 'none';
+    document.querySelectorAll('.topic-subtypes').forEach(p => { p.style.display = 'none'; });
+    document.querySelectorAll('.topic-expand-btn').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
+    if (!isOpen) {
+        panel.style.display = 'block';
+        const btn = panel.previousElementSibling?.querySelector('.topic-expand-btn');
+        if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+    }
 }
 
 /** Search text for a topic row: its name, its label and its question types, lower-cased. */
@@ -1712,17 +1793,22 @@ function setStrandsCollapsed(collapse) {
 }
 
 function setStage(newStage) {
-    if (newStage === state.stage) return;
+    if (newStage === state.stage || !stageInfo(newStage)) return;
     const newTopics = new Set(getTopicsForStage(newStage));
 
-    // Drop topics not available in new stage and toast for each selected one
-    getTopicsForStage(state.stage).forEach(t => {
-        if (!newTopics.has(t) && state.selectedTopics[t]) {
-            delete state.selectedTopics[t];
-            delete state.selectedSubOps[t];
-            showToast(`${t} hidden — not in ${newStage}`, 'warning');
+    // Drop topics the new stage does not offer. A stage with no topics yet
+    // (Stage 2, Stage 3) generates nothing, so the ticks are kept for the trip back.
+    if (newTopics.size > 0) {
+        const dropped = Object.keys(state.selectedTopics)
+            .filter(t => state.selectedTopics[t] && !newTopics.has(t));
+        const shown = new Set(getTopicsForStage(state.stage));
+        dropped.forEach(t => { delete state.selectedTopics[t]; delete state.selectedSubOps[t]; });
+        const named = dropped.filter(t => shown.has(t)).map(t => TOPIC_META[t]?.label ?? t);
+        if (named.length) {
+            const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
+            showToast(`${list} ${named.length === 1 ? 'is' : 'are'} not in ${newStage}, so ${named.length === 1 ? 'it was' : 'they were'} unticked.`, 'warning');
         }
-    });
+    }
 
     // Topics made only of Stage 4 content sit in Stage 5's "Stage 4 review"
     // group, unticked: a teacher ticks them deliberately. Back in Stage 4 they
@@ -1730,27 +1816,46 @@ function setStage(newStage) {
     getTopicsForStage(newStage).filter(t => isReviewOnlyTopic(t)).forEach(t => {
         // An explicit empty list, not "default": a review-only topic's
         // default is all its review ops, which would tick it straight back.
-        if (newStage === 'Stage 5') { state.selectedSubOps[t] = []; delete state.selectedTopics[t]; }
+        if (reviewStageOf(newStage)) { state.selectedSubOps[t] = []; delete state.selectedTopics[t]; }
         else { delete state.selectedSubOps[t]; state.selectedTopics[t] = true; }
     });
 
     state.stage = newStage;
     _refreshPresetList();
-    _syncFormulaStageRows();
     state.includePath = false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
 
-    // Show/hide path toggle
-    const pathWrapper = document.getElementById('path-toggle-wrapper');
-    if (pathWrapper) pathWrapper.style.display = newStage === 'Stage 5' ? 'block' : 'none';
     const pathChk = document.getElementById('include-path-toggle');
     if (pathChk) pathChk.checked = false;
+    _syncStageUI();
 
     renderTopicTogglesByStrand();
     saveState();
     if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     pushHistory();
+}
+
+/**
+ * The controls that follow the stage: the Path switch (stages with Path focus areas),
+ * the Stage 5 formula rows, and the note shown while a stage has no topics yet.
+ */
+function _syncStageUI() {
+    const radio = document.querySelector(`input[name="stage-selector"][value="${state.stage}"]`);
+    if (radio && !radio.checked) radio.checked = true;
+    const pathWrapper = document.getElementById('path-toggle-wrapper');
+    if (pathWrapper) pathWrapper.style.display = stageHasPath(state.stage) ? 'block' : 'none';
+    _syncFormulaStageRows();
+    const note = document.getElementById('stage-status-note');
+    if (note) {
+        const empty = _stageHasNoTopics();
+        note.hidden = !empty;
+        if (empty) {
+            const info = stageInfo(state.stage);
+            note.textContent = `${info?.label ?? state.stage} (${info?.yearsLong ?? ''}) is mapped to the NESA syllabus below, `
+                + 'but its questions are not ready yet. Its focus areas are greyed out until they are.';
+        }
+    }
 }
 
 /**
@@ -1846,6 +1951,7 @@ function setIncludePath(checked) {
  * it, sub-op panels, outcome chips and counts) then regenerates the sets.
  */
 function _afterHistoryRestore(snap) {
+    _syncStageUI();
     renderTopicTogglesByStrand();
     _updateAllSubOpBadges();
     _refreshPresetList();
@@ -2237,6 +2343,7 @@ window._puzzleApp = {
     toggleTopic,
     toggleSubOp,
     toggleTopicExpand,
+    togglePlannedExpand,
     toggleStrandCollapse,
     filterTopics,
     setStrandsCollapsed,
@@ -2417,9 +2524,8 @@ window.addEventListener('load', async () => {
         _updateWatermarkUI();
 
         _step('Building topic panels…', 45);
-        // Restore path toggle visibility before rendering topics
-        const pathWrapper = document.getElementById('path-toggle-wrapper');
-        if (pathWrapper) pathWrapper.style.display = state.stage === 'Stage 5' ? 'block' : 'none';
+        // Restore the stage's controls (Path switch, note) before rendering topics
+        _syncStageUI();
         renderTopicTogglesByStrand();
         pushHistory();
         _refreshPresetList();
