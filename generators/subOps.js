@@ -326,6 +326,8 @@ export const SUB_OPS = {
         { key: 'tally',           label: 'Tally charts', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
         { key: 'frequency-total', label: 'Frequency tables', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
         { key: 'dot-plot-read',   label: 'Read a dot plot', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
+        { key: 'column-line',     label: 'Column and line graphs', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
+        { key: 'sector-divided',  label: 'Sector and divided bar graphs', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
         { key: 'graph-choice',    label: 'Choosing a display', stages: ['Stage 4'], outcome: 'MA4-DAT-C-01' },
     ],
     // ─── Stage 5 Path focus areas with no Core counterpart (all Stage 5, Path) ──

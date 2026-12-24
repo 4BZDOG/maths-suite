@@ -460,6 +460,12 @@
  "Data Classification and Visualisation|dot-plot-read|S4": "f24ab75435a835c6",
  "Data Classification and Visualisation|dot-plot-read|S5": "f24ab75435a835c6",
  "Data Classification and Visualisation|dot-plot-read|S5P": "f24ab75435a835c6",
+ "Data Classification and Visualisation|column-line|S4": "5037e7bcc20b2eac",
+ "Data Classification and Visualisation|column-line|S5": "5037e7bcc20b2eac",
+ "Data Classification and Visualisation|column-line|S5P": "5037e7bcc20b2eac",
+ "Data Classification and Visualisation|sector-divided|S4": "e5b3a9793bb11004",
+ "Data Classification and Visualisation|sector-divided|S5": "e5b3a9793bb11004",
+ "Data Classification and Visualisation|sector-divided|S5P": "e5b3a9793bb11004",
  "Data Classification and Visualisation|graph-choice|S4": "6278570d9008a4f3",
  "Data Classification and Visualisation|graph-choice|S5": "6278570d9008a4f3",
  "Data Classification and Visualisation|graph-choice|S5P": "6278570d9008a4f3",
@@ -478,6 +484,6 @@
  "Functions|domain-range|S5P": "3da5c90e3ee64b2e",
  "Functions|hyperbola|S5P": "4c6d3a86d61bf2e7",
  "Functions|circle|S5P": "6a465c198a563a7e",
- "mixed:S4": "8c839ae660f4cee8",
+ "mixed:S4": "70f2b5f3d6e176e9",
  "mixed:S5P": "0104baa753f55d75"
 }

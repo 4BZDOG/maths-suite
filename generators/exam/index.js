@@ -36,6 +36,7 @@ import { EXAM_OPS as EXTENSION } from './extension.js';
 import { EXAM_OPS as NETS } from './nets.js';
 import { EXAM_OPS as COMPOUND } from './compound.js';
 import { EXAM_OPS as VIEWS } from './views.js';
+import { EXAM_OPS as DISPLAYS } from './displays.js';
 
 export const EXAM_SHARE = 0.4;
 
@@ -61,7 +62,7 @@ function compose(a, b) {
 export const EXAM_OPS = {};
 for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY,
     INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR, GEOMETRY, SURFACE, THIN, INQUIRY, STAGE5EXTRA,
-    EXTENSION, NETS, COMPOUND, VIEWS]) {
+    EXTENSION, NETS, COMPOUND, VIEWS, DISPLAYS]) {
     for (const [topic, ops] of Object.entries(mod)) {
         const merged = EXAM_OPS[topic] || (EXAM_OPS[topic] = {});
         for (const [key, entry] of Object.entries(ops)) {

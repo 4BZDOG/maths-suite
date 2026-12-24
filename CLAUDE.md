@@ -78,6 +78,7 @@ maths-suite/
 │   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
 │   ├── diagramCubes.js        # Stacks of cubes and their front, side and top views (type 'cubes')
+│   ├── diagramCharts.js       # Sector graphs, divided bars, column and line graphs
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
@@ -128,7 +129,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -397,6 +398,12 @@ isometric drawing keeps the nearest face in each triangle of the lattice, so not
 front, side and top views, with numbers in the squares for a plan. A stack a student must read from the drawing has to
 pass `readsClearly()`: every column shows its whole top, and no cube could stand unseen on an empty square.
 `test/topics/exam-views.test.mjs` works every answer out again cube by cube.
+
+**Data displays** (`renderers/diagramCharts.js`, questions in `generators/exam/displays.js`, Data Classification and
+Visualisation → "Column and line graphs" and "Sector and divided bar graphs", Stage 4): types `sector-graph`,
+`divided-bar` and `data-graph` (columns or a line over time). Parts carry a `share` of any size and the drawing works out
+the angles and lengths, so a label (`s`) is only text: `test/topics/exam-displays.test.mjs` checks each one against its
+share. Values sit on a gridline or halfway between two (`minor`). Use `fitsBar()` before naming a small piece of a bar.
 
 A diagram is hidden when "Show diagrams" is off, unless it carries
 `essential: true`. Set that when the question can't be answered without the
