@@ -3221,11 +3221,13 @@ table.mode-cw td.cell.empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 7px 4px;
-    font-size: 12.5px;
+    min-width: 0;
+    padding: 7px 2px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     position: relative;
+    white-space: nowrap;
     background: var(--input-bg);
     color: var(--text-muted);
     transition: background 0.15s, color 0.15s;

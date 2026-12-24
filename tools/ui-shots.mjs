@@ -56,6 +56,7 @@ const SHOTS = [
     { name: 'desktop-export-refused', vw: [1440, 900], usage: used(5), steps: ["openPlanDialog({ notice: 'You have used all the copies for this week. Your weekly allowance resets on Monday 21 December. Pro allows 60 a week.' })"] },
     { name: 'desktop-stage2-editor', vw: [1440, 900], usage: used(0), steps: ["setStage('Stage 2')", "generateAll()", "togglePlannedExpand('s2-ar')"] },
     { name: 'desktop-dark-stage3-editor', vw: [1440, 900], dark: true, usage: used(0), steps: ["setStage('Stage 3')", "generateAll()", "togglePlannedExpand('s3-rqf')"] },
+    { name: 'tablet-portrait-stage1-editor', vw: [820, 1180], usage: used(0), steps: ["if (document.body.classList.contains('sidebar-closed')) toggleSidebar()", "setStage('Stage 1')", "generateAll()", "togglePlannedExpand('s1-csq')"] },
     { name: 'tablet-landscape', vw: [1024, 768], usage: used(3), steps: ["switchTab('export')"] },
     { name: 'tablet-portrait-sidebar', vw: [820, 1180], usage: used(3), steps: ["if (document.body.classList.contains('sidebar-closed')) toggleSidebar()", "switchTab('export')"] },
     { name: 'tablet-portrait-dialog', vw: [820, 1180], usage: used(3), steps: ['openPlanDialog()'] },

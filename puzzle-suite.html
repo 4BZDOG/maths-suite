@@ -138,6 +138,10 @@
                 <!-- One radio per row of STAGES (core/stages.js), in its order; test/stages.test.mjs checks they agree. -->
                 <div class="stage-selector-group" role="radiogroup" aria-label="NESA Stage">
                     <label class="stage-btn">
+                        <input type="radio" name="stage-selector" value="Stage 1" onchange="setStage('Stage 1')">
+                        <span>Stage 1 <span class="stage-years">Yr 1–2</span></span>
+                    </label>
+                    <label class="stage-btn">
                         <input type="radio" name="stage-selector" value="Stage 2" onchange="setStage('Stage 2')">
                         <span>Stage 2 <span class="stage-years">Yr 3–4</span></span>
                     </label>

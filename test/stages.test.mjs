@@ -22,7 +22,7 @@ const root = join(here, '..');
 const html = readFileSync(join(root, 'puzzle-suite.html'), 'utf8');
 
 test('the stage table has unique ids in teaching order, and the default is one of them', () => {
-    assert.deepEqual(STAGE_IDS, ['Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']);
+    assert.deepEqual(STAGE_IDS, ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']);
     assert.equal(new Set(STAGE_IDS).size, STAGE_IDS.length);
     assert.ok(isKnownStage(DEFAULT_STAGE));
     assert.equal(OUTCOMES_DEFAULT, DEFAULT_STAGE, 'core/outcomes.js re-exports the same default');
@@ -67,13 +67,14 @@ test('every stage has outcomes, a topic list and NESA_TO_AC entries for its code
     }
 });
 
-test('Stage 2 has the 20 NESA outcomes and Stage 3 the 21, each in a focus area', () => {
+test('Stage 1 has the 16 NESA outcomes, Stage 2 the 20 and Stage 3 the 21, each in a focus area', () => {
     const codes = s => STAGE_OUTCOMES[s].outcomes.filter(o => !o.appliesAll).map(o => o.code);
+    assert.equal(codes('Stage 1').length, 16);
     assert.equal(codes('Stage 2').length, 20);
     assert.equal(codes('Stage 3').length, 21);
-    for (const s of ['Stage 2', 'Stage 3']) {
+    for (const s of ['Stage 1', 'Stage 2', 'Stage 3']) {
         for (const o of STAGE_OUTCOMES[s].outcomes.filter(x => !x.appliesAll)) {
-            assert.match(o.code, /^MA[23]-(RN|AR|MR|PF|RQF|GM|2DS|3DS|NSM|DATA|CHAN)-0\d$/, o.code);
+            assert.match(o.code, /^MA[1-3]-(RWN|CSQ|FG|RN|AR|MR|PF|RQF|GM|2DS|3DS|NSM|DATA|CHAN)-0\d$/, o.code);
             assert.ok(o.focusArea, `${o.code} names its focus area`);
         }
     }
@@ -112,6 +113,7 @@ test('a stage with no live topics lists planned focus areas, so the sidebar is n
     for (const s of STAGE_IDS) {
         if (STAGE_TOPICS[s].length === 0) assert.ok(plannedFocusAreas(s).length > 0, `${s} shows planned focus areas`);
     }
+    assert.equal(plannedFocusAreas('Stage 1').length, 9);
     assert.equal(plannedFocusAreas('Stage 2').length, 10);
     assert.equal(plannedFocusAreas('Stage 3').length, 10);
     assert.deepEqual(plannedFocusAreas('Stage 4'), []);
@@ -132,7 +134,7 @@ test('the notes in docs/stages/ have a section for every focus area and every su
 
 test('no question type is offered in a stage that has no topics yet, and none is review there', () => {
     assert.deepEqual([...DEFAULT_OP_STAGES], ['Stage 4', 'Stage 5']);
-    for (const stage of ['Stage 2', 'Stage 3']) {
+    for (const stage of ['Stage 1', 'Stage 2', 'Stage 3']) {
         for (const [topic, ops] of Object.entries(SUB_OPS)) {
             for (const op of ops) {
                 assert.equal(isSubOpActive(op, stage, true), false, `${topic}/${op.key} is not offered in ${stage}`);
@@ -160,16 +162,17 @@ test('a stage with no topics puts nothing on the sheet, even with Stage 4 topics
     assert.deepEqual(activeTopicsOf({ ...st, stage: 'Stage 4' }), ['Integers', 'Fractions']);
 });
 
-test('saved setups accept Stage 2 and 3, with their codes, and still refuse an unknown stage', () => {
-    const base = { selectedTopics: {}, selectedSubOps: {}, selectedOutcomes: { 'MA2-RN-01': true, 'MA3-2DS-03': false }, includePath: true };
+test('saved setups accept Stages 1 to 3, with their codes, and still refuse an unknown stage', () => {
+    const base = { selectedTopics: {}, selectedSubOps: {}, selectedOutcomes: { 'MA1-RWN-01': true, 'MA2-RN-01': true, 'MA3-2DS-03': false }, includePath: true };
     const s2 = sanitiseSelection({ ...base, stage: 'Stage 2' });
     assert.ok(s2, 'Stage 2 setup is kept');
     assert.equal(s2.includePath, false, 'Path is a Stage 5 switch');
-    assert.deepEqual(s2.selectedOutcomes, { 'MA2-RN-01': true, 'MA3-2DS-03': false });
+    assert.deepEqual(s2.selectedOutcomes, { 'MA1-RWN-01': true, 'MA2-RN-01': true, 'MA3-2DS-03': false });
     assert.equal(sanitiseSelection({ ...base, stage: 'Stage 9' }), null);
 });
 
-test('Stages 2 and 3 have no curriculum presets yet', () => {
+test('Stages 1 to 3 have no curriculum presets yet', () => {
+    assert.deepEqual(presetsForStage('Stage 1'), []);
     assert.deepEqual(presetsForStage('Stage 2'), []);
     assert.deepEqual(presetsForStage('Stage 3'), []);
     assert.ok(presetsForStage('Stage 4').length > 0);

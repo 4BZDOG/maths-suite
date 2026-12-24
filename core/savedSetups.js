@@ -25,8 +25,8 @@ export const SETUP_NAME_MAX = 60;
 
 const ID_RE = /^[a-z0-9-]{1,40}$/i;
 const STAGES = STAGE_IDS;
-// Focus-area codes: MA4-INT-C-01, MA5-IND-P-02, Stage 2 and 3's MA2-RN-01, MA3-2DS-03, … and the shared MAO-WM-01.
-const CODE_RE = /^(MA[45]-[A-Z]{2,4}-[CP]-\d{2}|MA[23]-[A-Z0-9]{2,4}-\d{2}|MAO-WM-01)$/;
+// Focus-area codes: MA4-INT-C-01, MA5-IND-P-02, Stage 1 to 3's MA1-RWN-01, MA2-RN-01, MA3-2DS-03, … and the shared MAO-WM-01.
+const CODE_RE = /^(MA[45]-[A-Z]{2,4}-[CP]-\d{2}|MA[1-3]-[A-Z0-9]{2,4}-\d{2}|MAO-WM-01)$/;
 
 const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 

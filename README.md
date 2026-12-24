@@ -61,8 +61,8 @@ more room to work.
 ## Curriculum
 
 - **Stage 4** (Years 7–8) and **Stage 5** (Years 9–10).
-- **Stage 2** (Years 3–4) and **Stage 3** (Years 5–6) are mapped but not yet
-  generating: their NESA focus areas, outcomes (`MA2-*`, `MA3-*`) and
+- **Stage 1** (Years 1–2), **Stage 2** (Years 3–4) and **Stage 3** (Years 5–6)
+  are mapped but not yet generating: their NESA focus areas, outcomes (`MA1-*`, `MA2-*`, `MA3-*`) and
   sub-topics show greyed out in the sidebar. Notes for their generators are in
   [`docs/stages/`](docs/stages/README.md).
 - **Path** content (the NESA 2022 Stage 5 Path focus areas, for the Stage 6
@@ -107,7 +107,7 @@ profile for each, taken from the NESA A–E general descriptors for the stage.
 
 ## Features
 
-- **Stage selector** — Stage 2 to Stage 5 (Stages 2 and 3 coming soon), with the *Include Path content* switch for Stage 5.
+- **Stage selector** — Stage 1 to Stage 5 (Stages 1 to 3 coming soon), with the *Include Path content* switch for Stage 5.
 - **Outcome filter** — restrict generation to selected NESA codes. Each
   question can show its outcome chips on the sheet.
 - **Diagrams** — shapes, angles, graphs, and statistics and probability displays.

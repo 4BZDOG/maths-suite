@@ -68,9 +68,10 @@ export const TOPIC_STRAND_MAP = {
 // In Stage 5, topics whose ops are all Stage 4 content (Integers, Decimals,
 // Fractions, Percentages, Ratios & Rates, Length, Time, Pythagoras, Data
 // Classification) are listed under "Stage 4 review" by the sidebar.
-// Stages 2 and 3 have no generators yet: their focus areas are listed, greyed
+// Stages 1, 2 and 3 have no generators yet: their focus areas are listed, greyed
 // out, from core/focusAreas.js. A topic is added here once it generates.
 export const STAGE_TOPICS = {
+    'Stage 1': [],
     'Stage 2': [],
     'Stage 3': [],
     'Stage 4': [
