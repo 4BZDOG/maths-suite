@@ -2811,7 +2811,9 @@ table.mode-cw td.cell.empty {
     color: var(--text-main);   /* SVG uses currentColor for fills/labels */
 }
 .geo-diagram-svg {
-    max-width: min(100%, 190px);
+    /* the size it prints at (renderDiagramSVG), growing with the page's text */
+    width: calc(var(--print-w, 60mm) * var(--global-font-scale, 1) * var(--page-scale, 1));
+    max-width: 100%;
     height: auto;
     display: block;
 }

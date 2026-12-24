@@ -1,7 +1,7 @@
 // pdf/pdfPrims.js
 // jsPDF adapter for the renderer-neutral diagram primitives in
 // renderers/diagramPrims.js — draws exactly what the on-screen SVG shows.
-import { buildPrims, GC, MC } from '../renderers/diagramPrims.js';
+import { buildPrims, printScale, GC, MC } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
 import { drawSupAligned } from './pdfHelpers.js';
 
@@ -31,13 +31,13 @@ function fillOf(f) {
 }
 
 /**
- * Draw a primitive-based diagram into the box (x0,y0,w,h) in mm, scaled to fit
- * and centred. Returns false when the diagram type has no primitive builder.
+ * Draw a primitive-based diagram into the box (x0,y0,w,h) in mm, at its print
+ * scale (smaller if the box is) and centred. Returns false when the diagram type has no primitive builder.
  */
 export function drawPrimDiagramPDF(doc, diagram, x0, y0, w, h, ps, font) {
     const prims = buildPrims(diagram);
     if (!prims) return false;
-    const k = Math.min(w / prims.w, h / prims.h);
+    const k = Math.min(printScale(diagram, prims, w, ps), h / prims.h);
     const ox = x0 + (w - prims.w * k) / 2, oy = y0 + (h - prims.h * k) / 2;
     const X = (x) => ox + x * k, Y = (y) => oy + y * k;
     const lw = (sw) => Math.min(0.7, Math.max(0.2, sw * k * 1.5));

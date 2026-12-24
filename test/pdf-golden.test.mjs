@@ -18,6 +18,9 @@
 // subtitle takes height on the first page: "core outcomes header" fits 5 questions there, not 7
 // (it had been recorded with an empty subtitle, which the app never prints).
 //
+// Diagrams grow and shrink with the text size (printScale in renderers/diagramPrims.js), so the
+// large font fits one question fewer on a page with a tall diagram and the small font one more.
+//
 // If you change layout on purpose: run `node --test test/pdf-golden.test.mjs`,
 // inspect the diff, and update GOLDEN below. If you change the fixture, rerun
 // `node tools/make-pdf-fixtures.mjs` first.
@@ -37,8 +40,8 @@ const GOLDEN = {
     "core 2 pages per band": { total: 7, q: [9, 10, 8, 8, 8, 8, 0] },
     "core 2 pages per band 1col": { total: 7, q: [4, 5, 4, 4, 4, 4, 0] },
     "core second seed group": { total: 8, q: [9, 8, 8, 0, 10, 8, 8, 0] },
-    "core large font 1.3": { total: 4, q: [6, 6, 6, 0] },
-    "core small font 0.8": { total: 7, q: [11, 11, 10, 10, 8, 8, 0] },
+    "core large font 1.3": { total: 4, q: [5, 6, 6, 0] },
+    "core small font 0.8": { total: 7, q: [11, 12, 10, 10, 8, 8, 0] },
     "core no key": { total: 3, q: [9, 8, 8] },
     "core easy+key only": { total: 2, q: [9, 0] },
     // The key is first in Page Order, so it prints first: drawn after the question pages (it lists
