@@ -9,13 +9,15 @@
 // Whether a stage can make worksheets is not stored here: a stage is ready once
 // STAGE_TOPICS (core/outcomes.js) lists at least one topic for it. Until then the
 // sidebar shows its planned focus areas (core/focusAreas.js) greyed out.
+// Stages 1, 2 and 3 are in that state.
 //
-// To add a stage (Stage 1, Stage 6 …): add a row here, a radio in
+// To add a stage (Early Stage 1, Stage 6 …): add a row here, a radio in
 // puzzle-suite.html, its outcomes in STAGE_OUTCOMES (core/outcomes.js), its
 // focus areas in core/focusAreas.js, and notes in docs/stages/.
 // =============================================================
 
 export const STAGES = [
+    { id: 'Stage 1', label: 'Stage 1', years: 'Yr 1–2', yearsLong: 'Years 1–2', codePrefix: 'MA1' },
     { id: 'Stage 2', label: 'Stage 2', years: 'Yr 3–4', yearsLong: 'Years 3–4', codePrefix: 'MA2' },
     { id: 'Stage 3', label: 'Stage 3', years: 'Yr 5–6', yearsLong: 'Years 5–6', codePrefix: 'MA3' },
     { id: 'Stage 4', label: 'Stage 4', years: 'Yr 7–8', yearsLong: 'Years 7–8', codePrefix: 'MA4' },

@@ -31,6 +31,60 @@ const MS = 'Measurement and Space';
 const SP = 'Statistics and Probability';
 
 export const FOCUS_AREAS = {
+    'Stage 1': [
+        { id: 's1-rwn', name: 'Representing whole numbers', strand: NA, codes: ['MA1-RWN-01', 'MA1-RWN-02'], topic: null, subtopics: [
+            { label: 'Count forwards and backwards from any number', code: 'MA1-RWN-01' },
+            { label: 'Numbers before and after; odd and even', code: 'MA1-RWN-01' },
+            { label: 'Tens and ones, and hundreds', code: 'MA1-RWN-01' },
+            { label: 'Order numbers on a number line', code: 'MA1-RWN-01' },
+            { label: 'Partition numbers to 1000', code: 'MA1-RWN-02' },
+            { label: 'Estimate to the nearest ten', code: 'MA1-RWN-02' },
+        ] },
+        { id: 's1-csq', name: 'Combining and separating quantities', strand: NA, codes: ['MA1-CSQ-01'], topic: null, subtopics: [
+            { label: 'Number bonds to 10 and 20', code: 'MA1-CSQ-01' },
+            { label: 'Count on and back to add and subtract', code: 'MA1-CSQ-01' },
+            { label: 'Related addition and subtraction facts', code: 'MA1-CSQ-01' },
+            { label: 'Partition numbers to solve problems', code: 'MA1-CSQ-01' },
+            { label: 'Missing numbers in addition and subtraction', code: 'MA1-CSQ-01' },
+        ] },
+        { id: 's1-fg', name: 'Forming groups', strand: NA, codes: ['MA1-FG-01'], topic: null, subtopics: [
+            { label: 'Skip count by 2s, 5s and 10s', code: 'MA1-FG-01' },
+            { label: 'Equal groups and arrays', code: 'MA1-FG-01' },
+            { label: 'Repeated addition', code: 'MA1-FG-01' },
+            { label: 'Sharing and grouping', code: 'MA1-FG-01' },
+        ] },
+        { id: 's1-gm', name: 'Geometric measure', strand: MS, codes: ['MA1-GM-01', 'MA1-GM-02', 'MA1-GM-03'], topic: null, subtopics: [
+            { label: 'Describe positions and give directions', code: 'MA1-GM-01' },
+            { label: 'Length with informal units', code: 'MA1-GM-02' },
+            { label: 'Length in metres and centimetres', code: 'MA1-GM-02' },
+            { label: 'Halves, quarters and eighths of a length', code: 'MA1-GM-03' },
+        ] },
+        { id: 's1-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA1-2DS-01', 'MA1-2DS-02'], topic: null, subtopics: [
+            { label: 'Name and describe two-dimensional shapes', code: 'MA1-2DS-01' },
+            { label: 'Sides, vertices and quadrilaterals', code: 'MA1-2DS-01' },
+            { label: 'Area with informal units in rows and columns', code: 'MA1-2DS-02' },
+        ] },
+        { id: 's1-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA1-3DS-01', 'MA1-3DS-02'], topic: null, subtopics: [
+            { label: 'Name and describe three-dimensional objects', code: 'MA1-3DS-01' },
+            { label: 'Capacity with informal units', code: 'MA1-3DS-02' },
+            { label: 'Volume by counting blocks', code: 'MA1-3DS-02' },
+        ] },
+        { id: 's1-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA1-NSM-01', 'MA1-NSM-02'], topic: null, subtopics: [
+            { label: 'Compare and measure mass with informal units', code: 'MA1-NSM-01' },
+            { label: 'Half-hour and quarter-hour time', code: 'MA1-NSM-02' },
+            { label: 'Order durations; days, weeks and months', code: 'MA1-NSM-02' },
+        ] },
+        { id: 's1-data', name: 'Data', strand: SP, codes: ['MA1-DATA-01', 'MA1-DATA-02'], topic: null, subtopics: [
+            { label: 'Gather and sort data', code: 'MA1-DATA-01' },
+            { label: 'Lists, tables and picture graphs', code: 'MA1-DATA-01' },
+            { label: 'Describe and interpret data displays', code: 'MA1-DATA-02' },
+        ] },
+        { id: 's1-chan', name: 'Chance', strand: SP, codes: ['MA1-CHAN-01'], topic: null, subtopics: [
+            { label: 'Chance in everyday events', code: 'MA1-CHAN-01' },
+            { label: 'Will happen, might happen, will not happen', code: 'MA1-CHAN-01' },
+            { label: 'Possible and impossible outcomes', code: 'MA1-CHAN-01' },
+        ] },
+    ],
     'Stage 2': [
         { id: 's2-rn', name: 'Representing numbers using place value', strand: NA, codes: ['MA2-RN-01', 'MA2-RN-02'], topic: null, subtopics: [
             { label: 'Read, write and order numbers to tens of thousands', code: 'MA2-RN-01' },

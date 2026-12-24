@@ -4,6 +4,7 @@ How the suite knows about NESA stages, and how a stage goes from "mapped" to
 "makes worksheets". Notes on what each planned focus area's questions should
 cover are in one file per stage:
 
+- [Stage 1 (Years 1–2)](stage-1.md)
 - [Stage 2 (Years 3–4)](stage-2.md)
 - [Stage 3 (Years 5–6)](stage-3.md)
 
@@ -13,9 +14,9 @@ cover are in one file per stage:
 |---|---|---|
 | Stage table | `core/stages.js` | One row per stage, in order: label, years, code prefix, `hasPath`, `reviewStage`. Every stage check in the app reads it. |
 | Stage selector | `puzzle-suite.html` | One radio per row of the stage table, in the same order (`test/stages.test.mjs` fails if they differ). |
-| Outcomes | `core/outcomes.js`, `core/outcomesPrimary.js` | `STAGE_OUTCOMES[stage]`: each code, its focus area and statement. Stages 2 and 3 are in `outcomesPrimary.js`. |
-| AC codes | `core/acara.js` | `NESA_TO_AC`: every NESA code needs an entry (`[]` when uncoded). Stages 2 and 3 are `[]` until the Year 3–6 descriptors are added. |
-| Live topics | `core/outcomes.js` | `STAGE_TOPICS[stage]`: topics that generate questions. Empty for Stages 2 and 3. |
+| Outcomes | `core/outcomes.js`, `core/outcomesPrimary.js` | `STAGE_OUTCOMES[stage]`: each code, its focus area and statement. Stages 1 to 3 are in `outcomesPrimary.js`. |
+| AC codes | `core/acara.js` | `NESA_TO_AC`: every NESA code needs an entry (`[]` when uncoded). Stages 1 to 3 are `[]` until the Year 1–6 descriptors are added. |
+| Live topics | `core/outcomes.js` | `STAGE_TOPICS[stage]`: topics that generate questions. Empty for Stages 1 to 3. |
 | Planned focus areas | `core/focusAreas.js` | `FOCUS_AREAS[stage]`: each focus area's name, strand, codes and sub-topics. Rows with `topic: null` show greyed out in the sidebar. |
 | Question types | `generators/subOps.js` | `SUB_OPS`: an op with no `stages` list is offered in Stage 4 and Stage 5 only (`DEFAULT_OP_STAGES`), so a new stage never picks up Stage 4 ops by accident. |
 
@@ -24,7 +25,7 @@ pill on each strand, its focus areas greyed out (they open to list their
 sub-topics), no presets, and an empty preview. Ticked Stage 4 or 5 topics are
 kept while a teacher looks at it, so coming back finds them still ticked.
 
-## Adding a stage (Stage 1, Stage 6 …)
+## Adding a stage (Early Stage 1, Stage 6 …)
 
 1. Add a row to `STAGES` in `core/stages.js` and a radio to the selector in `puzzle-suite.html`.
 2. Add its outcomes to `STAGE_OUTCOMES` and an empty `STAGE_TOPICS` entry.
@@ -42,7 +43,7 @@ kept while a teacher looks at it, so coming back finds them still ticked.
    curriculum.nsw.edu.au. The sub-topics here were drafted from the syllabus
    content groups and have not been split into A and B.
 2. Add a topic to `SUB_OPS` with one op per sub-topic (or per question kind),
-   each with `stages: ['Stage 2']` (or `['Stage 3']`) and its outcome code.
+   each with `stages: ['Stage 2']` (or `['Stage 1']`, `['Stage 3']`) and its outcome code.
    Name the stages on every op: the default covers Stages 4 and 5 only.
 3. Add its generator under `generators/topics/` and register it in
    `generators/topics/index.js` (append at the end: the order is part of a
@@ -57,6 +58,6 @@ kept while a teacher looks at it, so coming back finds them still ticked.
    the new sub-ops.
 
 Grade profiles on the difficulty spectrum (`GRADE_PROFILES` in
-`core/spectrum.js`) fall back to Stage 4's wording; give Stage 2 and Stage 3
+`core/spectrum.js`) fall back to Stage 4's wording; give Stages 1 to 3
 their own profiles from the NESA common grade scale before their first sheets
 print.

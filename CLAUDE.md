@@ -60,9 +60,9 @@ maths-suite/
 │   ├── historyCore.js         # DOM-free snapshot/restore/stack logic (unit-tested)
 │   ├── ink.js                 # ink(): print-safe text shade of an accent (>= 4.5:1 on white)
 │   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
-│   ├── stages.js              # The stage table: Stage 2–5 ids, years, Path and review stage (every stage check reads it)
-│   ├── outcomes.js            # NESA outcome codes & mappings per stage (Stage 4 & 5 here; Stage 2 & 3 in outcomesPrimary.js)
-│   ├── outcomesPrimary.js     # NESA Stage 2 & Stage 3 outcomes (spread into STAGE_OUTCOMES)
+│   ├── stages.js              # The stage table: Stage 1–5 ids, years, Path and review stage (every stage check reads it)
+│   ├── outcomes.js            # NESA outcome codes & mappings per stage (Stage 4 & 5 here; Stages 1–3 in outcomesPrimary.js)
+│   ├── outcomesPrimary.js     # NESA Stage 1, 2 & 3 outcomes (spread into STAGE_OUTCOMES)
 │   ├── focusAreas.js          # Planned focus areas of stages with no generators yet (greyed out in the sidebar)
 │   ├── presets.js             # Curriculum presets: focus-area codes → sub-op selections (Pro, see "Curriculum presets")
 │   ├── selection.js           # What the selection puts on a sheet: topics, skills, stage (preview, title and PDF)
@@ -178,7 +178,7 @@ maths-suite/
 - `FORMULA_GROUPS` — the Formulas & Hints group ids (used by both sync functions). Eleven groups: area-perimeter, pythagoras, circles, simple-interest, compound-interest and mean-median (hints the generator returns per shape) plus volume, surface-area, trigonometry, probability and iqr (hints from the table in `generators/formulaHints.js`). Both kinds are applied by `withFormulaHint()`.
 
 **Top-level state keys** (outside `settings`): `selectedTopics`, `selectedSubOps`,
-`stage` (one of `STAGE_IDS`, `core/stages.js`: `'Stage 2'` to `'Stage 5'`), `includePath` (Path content, 2022 syllabus), `selectedOutcomes`
+`stage` (one of `STAGE_IDS`, `core/stages.js`: `'Stage 1'` to `'Stage 5'`), `includePath` (Path content, 2022 syllabus), `selectedOutcomes`
 (outcome filter), `questionsPerSet` (pages per band, 1 or 2), `generatedSets`,
 `activePage`, `currentZoom`, `watermarkSrc`.
 
@@ -550,26 +550,26 @@ it). Layout tests: `test/spectrum.test.mjs`.
   a missing topic name or a symbol left in a sub-op name.
 
 ### Stages (`core/stages.js`, `core/focusAreas.js`, `docs/stages/`)
-- `STAGES` lists Stage 2, 3, 4 and 5 in order: id, label, years, code prefix, `hasPath` (Stage 5: the
+- `STAGES` lists Stage 1, 2, 3, 4 and 5 in order: id, label, years, code prefix, `hasPath` (Stage 5: the
   Include Path switch) and `reviewStage` (Stage 5 offers Stage 4 content as "Stage 4 review"). Code asks
   `stageHasPath()`, `reviewStageOf()`, `stageRank()` or `isKnownStage()`, never `stage === 'Stage 5'`.
   The selector in `puzzle-suite.html` has one radio per row, in order; `test/stages.test.mjs` checks them.
   Saved state, imported configs and saved setups take only a known stage.
-- A stage makes worksheets once `STAGE_TOPICS[stage]` lists a topic. Stages 2 and 3 list none yet: the
+- A stage makes worksheets once `STAGE_TOPICS[stage]` lists a topic. Stages 1, 2 and 3 list none yet: the
   sidebar shows their focus areas from `FOCUS_AREAS` (`core/focusAreas.js`) greyed out under each strand,
   with their codes, a "Soon" pill and their sub-topics (`_plannedFocusAreaHtml()`, `togglePlannedExpand()`
   in main.js). A note under the selector says why (`_syncStageUI()`), presets say none, the preview is
   empty, and ticked Stage 4/5 topics are kept for the trip back (`setStage()` drops nothing then).
 - `docs/stages/README.md` is how to add a stage and how to build a planned focus area into a topic;
-  `docs/stages/stage-2.md` and `stage-3.md` hold the notes on what each focus area's questions should
+  `docs/stages/stage-1.md`, `stage-2.md` and `stage-3.md` hold the notes on what each focus area's questions should
   cover (Easy/Medium/Hard kinds, diagrams, which existing op to start from). Set a focus area's `topic`
   when its generator lands and the greyed row gives way to the live topic.
 
 ### NESA Outcomes (`core/outcomes.js`)
-- Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`, from `core/stages.js`); holds Stage 2 (20 MA2-*
-  codes) and Stage 3 (21 MA3-*) from `core/outcomesPrimary.js`, Stage 4 (the 16 MA4-* focus-area codes)
-  and Stage 5 (MA5-*). Stage 2 and 3 codes have no Core/Path letter and map to `[]` in `NESA_TO_AC`
-  until the Year 3–6 AC descriptors are added. There is no Stage 4 time or trigonometry outcome:
+- Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`, from `core/stages.js`); holds Stage 1 (16 MA1-*
+  codes), Stage 2 (20 MA2-*) and Stage 3 (21 MA3-*) from `core/outcomesPrimary.js`, Stage 4 (the 16 MA4-* focus-area codes)
+  and Stage 5 (MA5-*). Stage 1 to 3 codes have no Core/Path letter and map to `[]` in `NESA_TO_AC`
+  until the Year 1–6 AC descriptors are added. There is no Stage 4 time or trigonometry outcome:
   Time ops carry `outcome: null` (Stage 3 content, no chip) and Trigonometry is a
   Stage 5 topic. A Stage 4 skill that Stage 5 also offers is tagged `stages: ['Stage 4']`
   with its MA4 code, so it shows in Stage 5 as Stage 4 review rather than under an MA5 code

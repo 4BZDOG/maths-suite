@@ -1,17 +1,17 @@
 // =============================================================
-// core/outcomesPrimary.js — NESA Stage 2 and Stage 3 outcomes
+// core/outcomesPrimary.js — NESA Stage 1, Stage 2 and Stage 3 outcomes
 // (Mathematics K–10 Syllabus, 2022). Spread into STAGE_OUTCOMES by
 // core/outcomes.js, in the same shape as the Stage 4 and Stage 5 entries.
 //
 // Sources, checked December 2026:
-//   Stage 2: the statements on the syllabus outcomes page
+//   Stages 1 and 2: the statements on the syllabus outcomes page
 //            (curriculum.nsw.edu.au, Mathematics K–10 (2022), Outcomes tab).
 //   Stage 3: that page did not load its Stage 3 rows, so the statements come
 //            from two published alignment documents that quote them (3P
 //            Learning's NSW Stage 3 alignment and Mathletics' Year 6 scope and
 //            sequence), which agree word for word. Check them against the
 //            syllabus page when the first Stage 3 generator is built.
-// Codes have no Core/Path letter in Stages 2 and 3 (MA2-RN-01, not MA2-RN-C-01).
+// Codes have no Core/Path letter in Stages 1 to 3 (MA2-RN-01, not MA2-RN-C-01).
 // `focusArea` is the focus area's name: each focus area is taught in two parts,
 // A and B, which share these codes.
 // =============================================================
@@ -24,6 +24,45 @@ const WORKING_MATHEMATICALLY = {
 };
 
 export const PRIMARY_STAGE_OUTCOMES = {
+    'Stage 1': {
+        label: 'Stage 1',
+        years: 'Year 1–2',
+        outcomes: [
+            WORKING_MATHEMATICALLY,
+            { code: 'MA1-RWN-01', focusArea: 'Representing whole numbers', contentLabel: 'Place value: two- and three-digit numbers',
+                statement: 'applies an understanding of place value and the role of zero to read, write and order two- and three-digit numbers' },
+            { code: 'MA1-RWN-02', focusArea: 'Representing whole numbers', contentLabel: 'Representing numbers to 1000',
+                statement: 'reasons about representations of whole numbers to 1000, partitioning numbers to use and record quantity values' },
+            { code: 'MA1-CSQ-01', focusArea: 'Combining and separating quantities', contentLabel: 'Addition and subtraction',
+                statement: 'uses number bonds and the relationship between addition and subtraction to solve problems involving partitioning' },
+            { code: 'MA1-FG-01', focusArea: 'Forming groups', contentLabel: 'Equal groups: multiplication and division',
+                statement: 'uses the structure of equal groups to solve multiplication problems, and shares or groups to solve division problems' },
+            { code: 'MA1-GM-01', focusArea: 'Geometric measure', contentLabel: 'Position',
+                statement: 'represents and describes the positions of objects in familiar locations' },
+            { code: 'MA1-GM-02', focusArea: 'Geometric measure', contentLabel: 'Length',
+                statement: 'measures, records, compares and estimates lengths and distances using uniform informal units, as well as metres and centimetres' },
+            { code: 'MA1-GM-03', focusArea: 'Geometric measure', contentLabel: 'Halves, quarters and eighths of a length',
+                statement: 'creates and recognises halves, quarters and eighths as part measures of a whole length' },
+            { code: 'MA1-2DS-01', focusArea: 'Two-dimensional spatial structure', contentLabel: 'Two-dimensional shapes',
+                statement: 'recognises, describes and represents shapes including quadrilaterals and other common polygons' },
+            { code: 'MA1-2DS-02', focusArea: 'Two-dimensional spatial structure', contentLabel: 'Area',
+                statement: 'measures and compares areas using uniform informal units in rows and columns' },
+            { code: 'MA1-3DS-01', focusArea: 'Three-dimensional spatial structure', contentLabel: 'Three-dimensional objects',
+                statement: 'recognises, describes and represents familiar three-dimensional objects' },
+            { code: 'MA1-3DS-02', focusArea: 'Three-dimensional spatial structure', contentLabel: 'Capacity and volume',
+                statement: 'measures, records, compares and estimates internal volumes (capacities) and volumes using uniform informal units' },
+            { code: 'MA1-NSM-01', focusArea: 'Non-spatial measure', contentLabel: 'Mass',
+                statement: 'measures, records, compares and estimates the masses of objects using uniform informal units' },
+            { code: 'MA1-NSM-02', focusArea: 'Non-spatial measure', contentLabel: 'Time',
+                statement: 'describes, compares and orders durations of events, and reads half- and quarter-hour time' },
+            { code: 'MA1-DATA-01', focusArea: 'Data', contentLabel: 'Gathering and displaying data',
+                statement: 'gathers and organises data, displays data in lists, tables and picture graphs' },
+            { code: 'MA1-DATA-02', focusArea: 'Data', contentLabel: 'Interpreting data',
+                statement: 'reasons about representations of data to describe and interpret the results' },
+            { code: 'MA1-CHAN-01', focusArea: 'Chance', contentLabel: 'Chance',
+                statement: 'recognises and describes the element of chance in everyday events' },
+        ],
+    },
     'Stage 2': {
         label: 'Stage 2',
         years: 'Year 3–4',
