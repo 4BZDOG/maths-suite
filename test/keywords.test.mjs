@@ -24,11 +24,28 @@ test('directive terms and maths keywords are wrapped in ** at the start, middle 
     assert.equal(boldKeywords('Work out the profit.'), '**Work out** the **profit**.');
 });
 
-test('matching is whole-word and case-insensitive, with a plural s', () => {
+test('matching is whole-word and case-insensitive, with a plural s on a maths keyword', () => {
     assert.equal(boldKeywords('calculate the areas and sides'), '**calculate** the **areas** and **sides**');
     assert.equal(boldKeywords('The Mode is ordinary.'), 'The **Mode** is ordinary.');
     // Words that only contain a keyword stay plain.
     assert.equal(boldKeywords('inside the findings, calculated later'), 'inside the findings, calculated later');
+});
+
+test('a directive term is bold only where it is an instruction', () => {
+    // As a noun or a description it stays plain.
+    for (const s of ['The line graph shows the rainfall.', 'A round table has $4$ seats.', 'Marks show the equal parts.',
+        'The box plot shows the scores.', 'Each wall measures $3$ m.', 'Which graph is it?', 'The lines $a$ and $b$ measure the same.']) {
+        assert.equal(boldKeywords(s), s);
+    }
+    // The same words as instructions are bold: at the start, after punctuation, and after a word that leads in.
+    assert.equal(boldKeywords('Graph the line, then plot $P$.'), '**Graph** the line, then **plot** $P$.');
+    assert.equal(boldKeywords('Expand and simplify: $2(x + 1)$'), '**Expand** and **simplify**: $2(x + 1)$');
+    assert.equal(boldKeywords('If $x = 2$, find $y$. Round your answer.'), 'If $x = 2$, **find** $y$. **Round** your answer.');
+    assert.equal(boldKeywords('Solve $x^2 = 9$ (complete the square).'), '**Solve** $x^2 = 9$ (**complete** the square).');
+    // Text that follows a cue is not the start of the prompt, in the preview or the PDF.
+    const clue = 'The {{concept:scatter}} plot shows two scores. Find the {{concept:trend}} and describe it.';
+    assert.equal(pdfMarkup(clue, 'Easy'), 'The **scatter** plot shows two scores. **Find** the **trend** and **describe** it.');
+    assert.equal((formatClue(clue, { difficulty: 'Easy' }).match(/<strong>[^<]*<\/strong>/g) || []).join(), '<strong>Find</strong>,<strong>describe</strong>');
 });
 
 test('a phrase is one bold run, so "surface area" is not split', () => {
