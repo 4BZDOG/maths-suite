@@ -1463,11 +1463,14 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 
 .watermark-img {
     position: absolute;
-    top: 50%;
+    /* The middle of the paper, as in the PDF: the page's padding is outside this box. */
+    top: calc(var(--page-height) / 2 - 10mm);
     left: 50%;
     transform: translate(-50%, -50%);
-    max-width: 80%;
-    max-height: 80%;
+    /* As large as fits in WATERMARK_BOX_MM (core/watermark.js). */
+    width: 150mm;
+    height: 200mm;
+    object-fit: contain;
     opacity: var(--wm-opacity);
     pointer-events: none;
     z-index: 0;
@@ -2651,7 +2654,7 @@ table.mode-cw td.cell.empty {
     column-fill: balance;
 }
 .problem-item {
-    background: var(--bg-panel);
+    background: transparent;   /* the sheet is white; a watermark shows through, as in the PDF */
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 10px 14px 12px;
@@ -3150,7 +3153,7 @@ table.mode-cw td.cell.empty {
 [data-theme="dark"] .filter-bar { background: var(--bg-app); }
 [data-theme="dark"] .filter-select,
 [data-theme="dark"] .wm-select { background-color: var(--input-bg); color: var(--text-main); border-color: var(--border-control); }
-[data-theme="dark"] .problem-item { background: var(--bg-panel); border-color: var(--border); }
+[data-theme="dark"] .problem-item { border-color: var(--border); }
 
 /* ─── Per-question action buttons (reroll / lock) ─────────────────────── */
 .problem-item { position: relative; }
@@ -4368,7 +4371,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     color-scheme: light;
     color: #0f172a;
 }
-[data-theme="dark"] .page .problem-item { background: #ffffff; border-color: var(--border); }
+[data-theme="dark"] .page .problem-item { border-color: var(--border); }
 [data-theme="dark"] .page .problem-working-line { border-bottom-color: #cbd5e1; }
 [data-theme="dark"] .page .problem-diagram { color: #0f172a; }
 [data-theme="dark"] .page .geo-diagram-svg text { stroke: #ffffff; }

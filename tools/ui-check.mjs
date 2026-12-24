@@ -136,6 +136,30 @@ await check('moving a page moves its preview tab', DESKTOP, async page => {
     want(await page.evaluate(() => document.activeElement.className), 'sortable-move sortable-move--down', 'focus when Up is hidden');
 });
 
+// A picture file for the watermark, as a teacher would choose it. The SVG has no pixels of its own.
+const crest = { name: 'crest.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><ellipse cx="150" cy="100" rx="140" ry="90" fill="#143c8c"/></svg>') };
+const watermarks = page => page.$$eval('.watermark-img', els => els.map(e => e.style.display === 'block' && e.getAttribute('src').slice(0, 15)));
+
+await check('a watermark previews where the PDF prints it, on every page', DESKTOP, async page => {
+    await page.setInputFiles('#bgUpload', crest);
+    await page.waitForFunction(() => document.querySelector('.file-upload-wrapper.has-watermark'));
+    // An SVG is redrawn as a PNG, which the PDF can hold.
+    want(await watermarks(page), Array(5).fill('data:image/png;'), 'pictures');
+    const mm = await page.evaluate(() => {
+        const sheet = document.getElementById('page1').getBoundingClientRect(), r = document.querySelector('#page1 .watermark-img').getBoundingClientRect(), k = 210 / sheet.width;
+        return [r.width * k, r.height * k, (r.left + r.width / 2 - sheet.left) * k, (r.top + r.height / 2 - sheet.top) * k].map(v => Math.round(v * 2) / 2);
+    });
+    want(mm, [150, 200, 105, 148.5], 'box and centre in mm');
+    await page.evaluate(() => document.getElementById('btnRemoveWatermark').click());   // its tab is closed
+    want(await watermarks(page), Array(5).fill(false), 'pictures after Remove');
+});
+
+await check('a file that is not a picture is refused', DESKTOP, async page => {
+    await page.setInputFiles('#bgUpload', { name: 'crest.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+    await page.waitForFunction(() => /can't be opened/.test(document.body.innerText));
+    want(await watermarks(page), Array(5).fill(false), 'pictures');
+});
+
 for (const [how, change] of [
     ['topic', () => window._puzzleApp.setTopicsAll(false)],
     ['stage', () => window._puzzleApp.setStage('Stage 5')],

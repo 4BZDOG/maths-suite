@@ -2,12 +2,13 @@
 // pdf/pdfHelpers.js — Shared helpers used by all PDF draw modules
 // =============================================================
 import { ink } from '../core/ink.js';
+import { watermarkSizeMM } from '../core/watermark.js';
 import { drawDiffIcon, DIFF_ICON_PATHS } from './pdfIcons.js';
 
 const TEAL_INK  = ink([13, 148, 136]);   // italic emphasis in fonts with no italic
 
 /**
- * Build a context object passed to all draw functions.
+ * Build a context object passed to all draw functions. `wmImg` comes from printableWatermark().
  */
 export function buildCtx(doc, pdfFont, wmImg, scale, { PAGE_WIDTH, PAGE_HEIGHT, MARGIN }, settings = {}) {
     const mmToPt = mm => mm * 2.83465;
@@ -18,10 +19,9 @@ export function buildCtx(doc, pdfFont, wmImg, scale, { PAGE_WIDTH, PAGE_HEIGHT, 
             ? settings.wmOpacity
             : (parseFloat(document.documentElement.style.getPropertyValue('--wm-opacity')) || 0.15);
         doc.setGState(new doc.GState({ opacity: opac }));
-        const imgRatio = wmImg.width / wmImg.height;
-        let w = 150, h = w / imgRatio;
-        if (h > 200) { h = 200; w = h * imgRatio; }
-        doc.addImage(wmImg, 'PNG', (PAGE_WIDTH - w) / 2, (PAGE_HEIGHT - h) / 2, w, h);
+        const { w, h } = watermarkSizeMM(wmImg.width, wmImg.height);
+        // The alias stores the picture once, however many pages it is on.
+        doc.addImage(wmImg.src, wmImg.format, (PAGE_WIDTH - w) / 2, (PAGE_HEIGHT - h) / 2, w, h, 'watermark', 'FAST');
         doc.setGState(new doc.GState({ opacity: 1 }));
     };
 

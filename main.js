@@ -35,6 +35,7 @@ import { toggleDarkMode } from './ui/darkMode.js';
 import { adjustZoom, resetZoom, setupZoomAutoFit, applyZoom } from './ui/zoom.js';
 import { setupSortableList } from './ui/pageOrder.js';
 import { pageTabOrder } from './core/pageTabs.js';
+import { printableWatermark, WATERMARK_MAX_BYTES } from './core/watermark.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
@@ -57,7 +58,6 @@ import {
 // =============================================================
 // Constants
 // =============================================================
-const WATERMARK_MAX_BYTES = 2e6;
 // The footer Regenerate button's resting label (same icon as the footer everywhere).
 const REGENERATE_HTML = '<i class="fas fa-sync-alt"></i> Regenerate';
 
@@ -2090,7 +2090,12 @@ function setPagesPerDifficulty(n) {
 // =============================================================
 // Watermark
 // =============================================================
+// The sidebar card and every preview page. updateUI() calls it, so a loaded config shows its picture too.
 function _updateWatermarkUI() {
+    document.querySelectorAll('.watermark-img').forEach(img => {
+        if (img.getAttribute('src') !== state.watermarkSrc) img.src = state.watermarkSrc;
+        img.style.display = state.watermarkSrc ? 'block' : 'none';
+    });
     // Opacity and Remove only mean something once an image is uploaded.
     const hasWm = !!state.watermarkSrc;
     const opacityRow = document.getElementById('wmOpacityRow');
@@ -2108,30 +2113,32 @@ function _updateWatermarkUI() {
     } else {
         wrapper.classList.remove('has-watermark');
         if (icon)    icon.innerHTML = '<i class="fas fa-cloud-upload-alt"></i>';
-        if (subtext) subtext.textContent = 'Click to upload (Max 2MB)';
+        if (subtext) subtext.textContent = 'Click to upload (up to 10 MB)';
     }
 }
 
-function handleImage(inp) {
-    if (!inp.files[0]) return;
-    if (inp.files[0].size > WATERMARK_MAX_BYTES) {
-        showToast('Image must be smaller than 2MB.', 'error');
+async function handleImage(inp) {
+    const file = inp.files[0];
+    if (!file) return;
+    if (file.size > WATERMARK_MAX_BYTES) {
+        showToast('Choose a picture smaller than 10 MB.', 'error');
         inp.value = ''; return;
     }
-    const r = new FileReader();
-    r.onload = e => {
-        state.watermarkSrc = '';
-        document.querySelectorAll('.watermark-img').forEach(img => { img.src = ''; img.style.display = 'none'; });
-        state.watermarkSrc = e.target.result;
-        document.querySelectorAll('.watermark-img').forEach(img => {
-            if (!img.closest('#page4')) { img.src = state.watermarkSrc; img.style.display = 'block'; }
+    try {
+        const src = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+            r.readAsDataURL(file);
         });
-        saveState();
-        _updateWatermarkUI();
-        showToast('Watermark added');
-    };
-    r.onerror = () => { showToast('Failed to read image file.', 'error'); inp.value = ''; };
-    r.readAsDataURL(inp.files[0]);
+        state.watermarkSrc = (await printableWatermark(src)).src;
+    } catch {
+        showToast("That picture can't be opened. Try a PNG or JPEG file.", 'error');
+        inp.value = ''; return;
+    }
+    _updateWatermarkUI();
+    saveState();
+    showToast('Watermark added');
 }
 
 function updateOpacity(v) {
@@ -2143,11 +2150,10 @@ function updateOpacity(v) {
 
 function clearWatermark() {
     state.watermarkSrc = '';
-    document.querySelectorAll('.watermark-img').forEach(i => i.style.display = 'none');
     const bgU = document.getElementById('bgUpload');
     if (bgU) bgU.value = '';
-    saveState();
     _updateWatermarkUI();
+    saveState();
     showToast('Watermark removed');
 }
 
@@ -2516,11 +2522,6 @@ window.addEventListener('load', async () => {
         }
 
         _step('Loading watermark…', 30);
-        if (state.watermarkSrc) {
-            document.querySelectorAll('.watermark-img').forEach(img => {
-                if (!img.closest('#page4')) { img.src = state.watermarkSrc; img.style.display = 'block'; }
-            });
-        }
         _updateWatermarkUI();
 
         _step('Building topic panels…', 45);
