@@ -188,11 +188,11 @@ export const SUB_OP_FORMULAS = {
         'rate-graphs': NONE,
     },
     'Length': {
-        'unit-convert': NONE, 'perimeter': ['rectangle'], 'circumference': ['circle'],
+        'unit-convert': NONE, 'perimeter': ['rectangle'], 'composite-perimeter': ['rectangle', 'circle', 'pythagoras'], 'circumference': ['circle'],
     },
     'Area': {
         'area-perimeter': ['rectangle', 'triangle', 'parallelogram', 'trapezium'], 'circles': ['circle'],
-        'area-units': NONE, 'nets': ['prism-surface-area', 'cylinder', 'pythagoras'],
+        'composite-area': ['rectangle', 'triangle', 'trapezium', 'circle'], 'area-units': NONE, 'nets': ['prism-surface-area', 'cylinder', 'pythagoras'],
         'surface-area': ['prism-surface-area', 'cylinder'], 'surface-area-path': ['pyramid', 'cone', 'sphere'],
     },
     'Volume': {

@@ -3,6 +3,7 @@
 
 import { ri, rc, pickName, gcd, simplify, round, money, mcq, fixedHU } from '../genUtils.js';
 import { groupThin as grp } from '../shared/number.js';
+import { describedL } from '../shared/compoundShapes.js';
 
 
 // ── Ratios & Rates ───────────────────────────────────────────────────────────
@@ -870,6 +871,7 @@ function compositeArea(rng, diff) {
             clue,
             answer: String(per), answerDisplay: `${per} ${u}`,
             worked: `$${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ ${u}`,
+            diagram: describedL({ W, H, p, q }, u),
         };
     }
     if (diff === 'Medium') {
@@ -885,6 +887,7 @@ function compositeArea(rng, diff) {
                 ]),
                 answer: String(area), answerDisplay: `${area} cm²`,
                 worked: `$${W} \\times ${H} - ${s} \\times ${s} = ${W * H} - ${s * s} = ${area}$ cm²`,
+                diagram: describedL({ W, H, p: s, q: s }, 'cm', { show: [0, 2, 3, 5] }),
             };
         }
         // L-shape: a p by q corner removed from a W by H rectangle.
@@ -898,6 +901,7 @@ function compositeArea(rng, diff) {
             ]),
             answer: String(area), answerDisplay: `${area} m²`,
             worked: `$${W} \\times ${H} - ${p} \\times ${q} = ${W * H} - ${p * q} = ${area}$ m²`,
+            diagram: describedL({ W, H, p, q }, 'm', { show: [0, 2, 3, 5] }),
         };
     }
     // Hard
@@ -913,6 +917,7 @@ function compositeArea(rng, diff) {
             ]),
             answer: String(per), answerDisplay: `$x = ${q}\\text{ m}$; perimeter $= ${per}\\text{ m}$`,
             worked: `$x = ${H} - ${H - q} = ${q}$ m; $${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ m`,
+            diagram: describedL({ W, H, p, q }, 'm', { names: { 3: 'x' }, upright: true }),
         };
     }
     // Backyard: lawn = total − patio − path (paved areas do not overlap).

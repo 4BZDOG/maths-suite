@@ -6,6 +6,7 @@
 
 import { rc, ri } from '../../genUtils.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { describedL } from '../../shared/compoundShapes.js';
 
 // ---- Length: perimeter, circumference, unit conversion ----
 export function genLength(rng, diff, allowedOps) {
@@ -86,7 +87,8 @@ export function genLength(rng, diff, allowedOps) {
             ]);
             return { clue: lClue,
                 answer: String(P), answerDisplay: `$${P}\\text{ m}$`,
-                worked: `$P = ${sides.join(' + ')} = ${P}\\text{ m}$` };
+                worked: `$P = ${sides.join(' + ')} = ${P}\\text{ m}$`,
+                diagram: describedL({ W, H, p: w, q: H - h }, 'm') };
         }
         if (r < 0.7) {
             // perimeter given area and one side
