@@ -28,6 +28,7 @@ test('Algebra (Stage 5) expand: factored clue equals expanded answer', () => {
             const qs = genStage5({ topic: 'Algebra', difficulty: diff, count: 6, seed,
                 subOpsFilter: { Algebra: ['expand'] } });
             for (const q of qs) {
+                if (q.diagram) continue;   // read from its drawing: product-pictures.test.mjs
                 // exam variant (reverse): the stated a and b make (x + a)(x - c) equal the right-hand side
                 const rev = q.clue.match(/\$\(x \+ a\)\(x - (\d+)\) = ([^$]+)\$/);
                 if (rev) {

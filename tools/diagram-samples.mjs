@@ -186,6 +186,10 @@ export const SAMPLES = [
     // Algebra (renderers/diagramAlgebra.js)
     ['area-model: one row', { type: 'area-model', essential: true, cols: [{ s: 'x', w: 5 }, { s: '4', w: 4 }], rows: [{ s: '3', h: 3 }], cells: [[null, null]] }],
     ['area-model: four parts, one missing', { type: 'area-model', essential: true, cols: [{ s: 'x', w: 6 }, { s: '3', w: 3 }], rows: [{ s: 'x', h: 6 }, { s: '5', h: 5 }], cells: [['x²', '3x'], ['5x', '?']] }],
+    ['area-model: tiles', { type: 'area-model', essential: true, cols: [{ w: 3 }, { w: 1 }, { w: 1 }], rows: [{ h: 3 }, { h: 1 }], cells: [['x²', 'x', 'x'], ['x', '1', '1']] }],
+    ['area-model: a square in four parts', { type: 'area-model', essential: true, cols: [{ s: 'a', w: 7 }, { s: 'b', w: 4 }], rows: [{ s: 'a', h: 7 }, { s: 'b', h: 4 }] }],
+    ['compound: a height with room beside it', { type: 'compound', essential: true, given: true, pts: [[0, 0], [12, 0], [4.8, 8]], sides: [{ i: 0, s: '?' }], lines: [{ a: [4.8, 8], b: [4.8, 0], s: '2x + 4', dash: true, square: [12, 0] }] }],
+    ['compound: a height measured outside', { type: 'compound', essential: true, given: true, pts: [[0, 0], [6, 0], [2.4, 9]], sides: [{ i: 0, s: '?' }], lines: [{ a: [2.4, 9], b: [2.4, 0], s: '2x + 10', dash: true, square: [6, 0] }] }],
     ['area-model: width to find', { type: 'area-model', essential: true, cols: [{ w: 5 }, { w: 3 }], rows: [{ s: '?', h: 4 }], cells: [['12x', '18']] }],
     ['area-model: long labels', { type: 'area-model', essential: true, cols: [{ s: '2x', w: 7 }, { s: '−5y', w: 5 }], rows: [{ s: '3x', h: 7 }, { s: '−4y', h: 5 }], cells: [['6x²', '−15xy'], ['−8xy', '20y²']] }],
     ['balance: two boxes', { type: 'balance', essential: true, left: ['x', 'x', 5], right: [11] }],

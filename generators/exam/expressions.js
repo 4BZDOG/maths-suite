@@ -250,6 +250,12 @@ function _genAlgFractionsPath(rng, diff) {
     return null;
 }
 
+/** (mx + c)/d in lowest terms: 13 - x rather than -x + 13, and one minus sign in front rather than two on top. */
+function oneFraction(m, c, d) {
+    const g = gcd(gcd(ab(m), ab(c)), d), flip = m < 0 && c <= 0 ? -1 : 1, ends = [[flip * m / g, 1], [flip * c / g, 0]];
+    const top = xPoly(flip * m < 0 ? ends.reverse() : ends);
+    return `${flip < 0 ? '-' : ''}\\frac{${top}}{${d / g}}`;
+}
 // Core, multiple choice (Medium): (x + a)/p - (x + b)/q over the common denominator L, numerical denominators only.
 function _genAlgFracCoreMC(rng, diff) {
     if (diff !== 'Medium') return null;
@@ -262,13 +268,14 @@ function _genAlgFracCoreMC(rng, diff) {
         if (be === 0 || gcd(gcd(ab(al), ab(be)), L) !== 1) continue;   // the correct option must be in lowest terms
         const X = (k) => `x ${sg(k)} ${ab(k)}`;
         const TB = (k, s) => timesBr(k, s);
-        const correct = `\\frac{${xPoly([[al, 1], [be, 0]])}}{${L}}`;
+        const correct = oneFraction(al, be, L);
+        // the usual slips, each worked through to a single fraction so that the form does not give the answer away
         const candidates = [
-            [`\\frac{${TB(Lp, X(a))} - (${X(b)})}{${L}}`, (x) => (Lp * (x + a) - (x + b)) / L],     // second numerator not multiplied
-            [`\\frac{${TB(Lp, X(a))} + ${TB(Lq, X(b))}}{${L}}`, (x) => (Lp * (x + a) + Lq * (x + b)) / L],   // sign error
-            [`\\frac{(${X(a)}) - (${X(b)})}{${L}}`, (x) => ((x + a) - (x + b)) / L],                 // numerators subtracted directly
-            [`\\frac{${TB(Lp, X(a))} - ${TB(Lq, X(b))}}{${p * q}}`, (x) => (Lp * (x + a) - Lq * (x + b)) / (p * q)],   // denominators multiplied
-        ];
+            [Lp - Lq, Lp * a + Lq * b, L],      // the minus sign not carried through the second bracket
+            [Lp - 1, Lp * a - b, L],            // second numerator not multiplied
+            [Lp + Lq, Lp * a + Lq * b, L],      // added instead of subtracted
+            [al, be, p * q],                    // denominators multiplied, numerators over the lowest one
+        ].filter(([m, c, d]) => m && gcd(gcd(ab(m), ab(c)), d) < d).map(([m, c, d]) => [oneFraction(m, c, d), (x) => (m * x + c) / d]);
         const sig = (f) => [1, 2, 3].map(x => fixedHU(f(x), 9)).join(',');
         const seen = new Set([sig((x) => (al * x + be) / L)]);
         const distinct = candidates.filter(([, f]) => {

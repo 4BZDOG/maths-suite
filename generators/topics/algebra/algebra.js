@@ -441,7 +441,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
             answer: `${pre}${f1}${f2}`.replace(/\s/g, ''), answerDisplay: `$${pre}${f1}${f2}$`,
             worked: k > 1
                 ? `Take out the common factor $${k}$: $${k}(${polyStr([[p * r, 'x^2'], [b / k, 'x'], [q * s, '']])}) = ${pre}${f1}${f2}$`
-                : `$${trinomial} = ${f1}${f2}$` };
+                : `Split the middle term: $${polyStr([[a, 'x^2'], [p * s, 'x'], [q * r, 'x'], [c, '']])} = ${p}x${f2} ${q < 0 ? '-' : '+'} ${Math.abs(q) === 1 ? '' : Math.abs(q)}${f2} = ${f1}${f2}$` };
     }
 
     // ---- factorise by grouping in pairs ----
@@ -491,14 +491,16 @@ function _genAlgebraOpOnce(rng, diff, op) {
             // c1·x/p + c2·x/q over a common denominator → (Nx)/D simplified
             const p = rc(rng, [2, 3, 4, 5]), q = rc(rng, [2, 3, 4, 5].filter(d => d !== p));
             const c1 = ri(rng, 1, 5), c2 = ri(rng, 1, 5);
+            if (gcd(c1, p) > 1 || gcd(c2, q) > 1) return RETRY;   // never 5x/5, or 2x/4 for x/2
+            const over = (c, d) => `\\frac{${c === 1 ? '' : c}x}{${d}}`;
             const L = lcm(p, q);
             const num = c1 * (L / p) + c2 * (L / q);
             const g = gcd(num, L);
             const n2 = num / g, d2 = L / g;
             const coef = n2 === 1 ? '' : String(n2);
             const ansDisp = d2 === 1 ? `${coef}x` : `\\frac{${coef}x}{${d2}}`;
-            return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$\\frac{${c1}x}{${p}} + \\frac{${c2}x}{${q}}$`,
-                answer: `${coef}x/${d2}`, answerDisplay: `$${ansDisp}$`,
+            return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$${over(c1, p)} + ${over(c2, q)}$`,
+                answer: d2 === 1 ? `${coef}x` : `${coef}x/${d2}`, answerDisplay: `$${ansDisp}$`,
                 worked: `Common denominator $${L}$: $${eqChain(`\\frac{${c1 * (L / p)}x + ${c2 * (L / q)}x}{${L}}`, `\\frac{${num}x}{${L}}`, ansDisp)}$` };
         }
         if (diff === 'Medium') {
@@ -516,7 +518,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
                 : _linearText(cx, c0);
             const den = `(x + ${m})(x + ${n})`;
             return { clue: `${rc(rng, ALG_FRACTION_VERBS)}:\n$\\frac{${a}}{x + ${m}} - \\frac{${b}}{x + ${n}}$`,
-                answer: 'expression',
+                answer: `(${numExp})/(${den})`,
                 answerDisplay: `$\\dfrac{${numExp}}{${den}}$`,
                 worked: `Common denominator $${den}$: $\\dfrac{${a}(x + ${n}) - ${b}(x + ${m})}{${den}} = \\dfrac{${numExp}}{${den}}$` };
         }

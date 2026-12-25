@@ -8,78 +8,15 @@
 //   factorise-hcf   — the height of an area model, the side of a shape from its area or perimeter
 // Every shape is drawn to scale for some value of its letters.
 
-import { ri, rc, rcFresh, gcd } from '../genUtils.js';
+import { ri, rc, gcd } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
 import { degrees, number } from '../shared/answers.js';
-import { polyTex } from '../shared/algebra.js';
-import { closesUp, holed, leaning, polygonShape, straight } from '../shared/compoundShapes.js';
+import { leaning, polygonShape, straight } from '../shared/compoundShapes.js';
+import { by, expr, inBr, less, letter, long, many, op, pair, plus, product, say, signed, terms, tex, times, turn, worth, written } from '../shared/expressions.js';
+import { bar, box, frame, given, inScale, machine, oneRow, parted, polygon, pyramid, rectangle, triangle } from '../shared/algebraShapes.js';
 
 const attempt = firstOf(400);
 const range = (n) => Array.from({ length: n }, (_, i) => i);
-
-// ── Expressions ──────────────────────────────────────────────────────────────
-// An expression is its coefficients by power: { 'x^2': 3, x: 2, '': 5 } is 3x² + 2x + 5.
-const degree = (v) => [...v.matchAll(/[a-z](?:\^(\d))?/g)].reduce((t, m) => t + Number(m[1] || 1), 0);
-const terms = (e) => Object.entries(e).filter(([, c]) => c).map(([v, c]) => ({ v, c }))
-    .sort((p, q) => degree(q.v) - degree(p.v) || (p.v < q.v ? -1 : 1));
-const tex = (e) => polyTex(terms(e)) || '0';
-/** The expression as a drawing writes it: 3x² − 2x. */
-const say = (e) => tex(e).replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/-/g, '−');
-const plus = (...list) => list.reduce((out, e) => { for (const [v, c] of Object.entries(e)) out[v] = (out[v] || 0) + c; return out; }, {});
-const by = (e, k) => Object.fromEntries(Object.entries(e).map(([v, c]) => [v, c * k]));
-const less = (a, b) => plus(a, by(b, -1));
-/** What the expression is worth when its letters have the values in `at`. */
-const worth = (e, at) => Object.entries(e).reduce((t, [v, c]) => t + c * [...v.matchAll(/([a-z])(?:\^(\d))?/g)].reduce((p, m) => p * at[m[1]] ** Number(m[2] || 1), 1), 0);
-const expr = (e) => ({ answer: tex(e).replace(/\^2/g, '²').replace(/\^3/g, '³'), answerDisplay: `$${tex(e)}$` });
-/** An answer written in LaTeX that is not a plain sum of terms, such as 3(x + 2). */
-const written = (s) => ({ answer: s.replace(/\\frac\{(.+?)\}\{(.+?)\}/, (_, a, b) => `${/ /.test(a) ? `(${a})` : a}/${b}`).replace(/\^2/g, '²'), answerDisplay: `$${s}$` });
-const many = (e) => terms(e).length > 1;
-const inBr = (e) => (many(e) ? `(${tex(e)})` : tex(e));
-/** A length for a drawing with its unit: x cm, (x + 3) cm. */
-const long = (e, u) => `${many(e) ? `(${say(e)})` : say(e)} ${u}`;
-/** An angle for a drawing; the degree sign is put on by the drawing. */
-const turn = (e) => (many(e) ? `(${say(e)})` : say(e));
-const signed = (n) => (n < 0 ? `- ${-n}` : `+ ${n}`);
-const op = (n) => (n < 0 ? `− ${-n}` : `+ ${n}`);
-
-// Letters: none that is also the unit (m) or looks like a 1 or a 0.
-const LETTERS = ['x', 'a', 'n', 'y', 'k', 'p', 'w', 't'];
-const letter = (rng) => rcFresh(rng, LETTERS, 'algebra letter');
-const PAIRS = [['x', 'y'], ['a', 'b'], ['p', 'q'], ['k', 'n'], ['b', 'h'], ['c', 'd']];
-const pair = (rng) => rcFresh(rng, PAIRS, 'algebra letters');
-
-// ── Drawings ─────────────────────────────────────────────────────────────────
-const given = (d) => ({ ...d, given: true });
-const inScale = (sides, most = 3.2) => Math.min(...sides) > 0 && Math.max(...sides) / Math.min(...sides) <= most;
-/** A rectangle with a rectangular hole, the hole's measurements beside it in the shaded part. */
-const frame = (d, [W, H, w, h]) => {
-    const shape = holed(d, '', { w, h });
-    return given({ ...shape, sides: [{ i: 0, s: W }, { i: 1, s: H }], lines: w ? shape.lines.map(l => ({ ...l, a: l.b, b: l.a })) : [] });
-};
-/** A rectangle whose sides are expressions, drawn for the values in `at`; never so close to a square that it looks like one. */
-const rectangle = (W, H, at, name = say) => {
-    const [w, h] = [worth(W, at), worth(H, at)];
-    return inScale([w, h], 2.8) && Math.max(w, h) >= 1.15 * Math.min(w, h) ? given(straight('R', { W: w, H: h }, '', [0, 1], { 0: name(W), 1: name(H) })) : null;
-};
-/** A polygon whose sides are expressions; null if they do not make a clear shape. */
-const polygon = (sides, at, { name = say, hide, equal } = {}) => {
-    const len = sides.map(s => worth(s, at));
-    if (!inScale(len, len.length === 3 ? 2 : 2.6)) return null;
-    if (len.length === 3) {
-        const [a, b, c] = [...len].sort((p, q) => p - q);
-        if (a + b < 1.25 * c) return null;
-    } else if (!closesUp(len)) return null;
-    const d = polygonShape(len, '', { names: Object.fromEntries(sides.map((s, i) => [i, i === hide ? '?' : name(s)])) });
-    return given({ ...d, ...(equal ? { equal } : { equal: [] }) });
-};
-const bar = (parts, total) => ({ type: 'divided-bar', essential: true, given: true, parts, total });
-const machine = (input, steps, output = '?') => ({ type: 'machine', essential: true, input, steps, output });
-const pyramid = (rows) => ({ type: 'number-pyramid', essential: true, rows });
-const oneRow = (height, cols, cells) => ({ type: 'area-model', essential: true, cols, rows: [height], cells: [cells] });
-const box = (l, w, h, at) => {
-    const dims = { l: worth(l, at), w: worth(w, at), h: worth(h, at) };
-    return inScale(Object.values(dims), 3.2) ? { type: 'solid', kind: 'prism', essential: true, hint: false, dims, names: { l: say(l), w: say(w), h: say(h) } } : null;
-};
 
 // ── Expression from words (here, from a drawing) ─────────────────────────────
 const WRITE = 'Write an algebraic expression for';
@@ -495,20 +432,6 @@ const collect = {
 };
 
 // ── Multiply and divide terms ────────────────────────────────────────────────
-const times = (a, b) => {
-    const out = {};
-    for (const [u, c] of Object.entries(a)) for (const [v, d] of Object.entries(b)) {
-        const pow = {};
-        for (const m of `${u}${v}`.matchAll(/([a-z])(?:\^(\d))?/g)) pow[m[1]] = (pow[m[1]] || 0) + Number(m[2] || 1);
-        const key = Object.keys(pow).sort().map(k => (pow[k] > 1 ? `${k}^${pow[k]}` : k)).join('');
-        out[key] = (out[key] || 0) + c * d;
-    }
-    return out;
-};
-/** A triangle with base b and height h, its height drawn dashed. */
-const triangle = (b, h, [sb, sh], lean = 0.4) => given({
-    type: 'compound', essential: true, pts: [[0, 0], [b, 0], [b * lean, h]], sides: [{ i: 0, s: sb }], lines: [{ a: [b * lean, h], b: [b * lean, 0], s: sh, dash: true, square: [b, 0] }],
-});
 const products = {
     Easy: [
         function areaOf(rng) {
@@ -613,11 +536,10 @@ const products = {
 
 // ── Expand and simplify ──────────────────────────────────────────────────────
 const NO_BRACKETS = '{{constraint:without brackets}}';
-const parted = (E, v, t) => terms(E).map(({ c, v: p }) => ({ s: say({ [p]: c }), w: worth({ [p]: c }, { [v]: t }) }));
 const expand = {
     Easy: [
         function twoParts(rng) {
-            const v = letter(rng), k = ri(rng, 2, 9), E = { [v]: ri(rng, 1, 3), '': ri(rng, 1, 9) }, t = ri(rng, 3, 7), cols = parted(E, v, t), A = by(E, k);
+            const v = letter(rng), k = ri(rng, 2, 9), E = { [v]: ri(rng, 1, 3), '': ri(rng, 1, 9) }, t = ri(rng, 3, 7), cols = parted(E, { [v]: t }), A = by(E, k);
             if (!inScale(cols.map(c => c.w), 3.5)) return null;
             return {
                 clue: rc(rng, [`Write the total area of this rectangle ${NO_BRACKETS}.`, 'Find the area of each part of this rectangle, then add them.', `This rectangle shows $${k}(${tex(E)})$. Write its area ${NO_BRACKETS}.`]),
@@ -648,7 +570,7 @@ const expand = {
     ],
     Medium: [
         function areaSquared(rng) {
-            const v = letter(rng), W = { [v]: ri(rng, 1, 3), '': ri(rng, 1, 9) }, H = { [v]: ri(rng, 1, 3) }, t = ri(rng, 3, 7), A = times(H, W), cols = parted(W, v, t);
+            const v = letter(rng), W = { [v]: ri(rng, 1, 3), '': ri(rng, 1, 9) }, H = { [v]: ri(rng, 1, 3) }, t = ri(rng, 3, 7), A = times(H, W), cols = parted(W, { [v]: t });
             if (!inScale(cols.map(c => c.w), 3.5)) return null;
             return {
                 clue: rc(rng, [`Write the total area of this rectangle ${NO_BRACKETS}.`, `This rectangle shows $${tex(H)}(${tex(W)})$. Write its area ${NO_BRACKETS}.`]),
@@ -672,7 +594,7 @@ const expand = {
         },
         function withExtra(rng) {
             const v = letter(rng), k = ri(rng, 2, 7), E = { [v]: 1, '': ri(rng, 1, 7) }, x = ri(rng, 4, 20), t = ri(rng, 3, 8), A = plus(by(E, k), { '': x }), w = x / k;
-            const cols = [...parted(E, v, t), { w: Math.max(w, 2.5) }];
+            const cols = [...parted(E, { [v]: t }), { w: Math.max(w, 2.5) }];
             if (!inScale(cols.map(c => c.w), 3.2)) return null;
             return {
                 clue: rc(rng, [`The end part of this rectangle has an area of $${x}$. Write the total area ${NO_BRACKETS}.`, `Write the total area of the three parts in ${SIMPLEST}.`]),
@@ -720,7 +642,6 @@ const expand = {
 };
 
 // ── Factorise (highest common factor) ────────────────────────────────────────
-const product = (k, E) => `${typeof k === 'object' ? tex(k) : k}(${tex(E)})`;
 const FACTORS = '{{constraint:Factorise fully}}';
 const factor = {
     Easy: [

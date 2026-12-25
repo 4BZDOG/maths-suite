@@ -98,11 +98,14 @@ function verifyCoreMC(q, label) {
     for (const o of opts) {
         if (o !== correct) assert.ok(!sameAtPts(toJs(stem), toJs(o.tex)), `${label}: distractor ${o.letter} differs "${q.clue}"`);
     }
-    const cm = correct.tex.match(/^\\frac\{(-?)(\d*)x ([+-]) (\d+)\}\{(\d+)\}$/);
-    assert.ok(cm, `${label}: keyed option form "${correct.tex}"`);
-    const coef = (cm[1] ? -1 : 1) * (cm[2] === '' ? 1 : Number(cm[2]));
-    const cons = (cm[3] === '-' ? -1 : 1) * Number(cm[4]), L = Number(cm[5]);
-    assert.equal(gcdInt(gcdInt(Math.abs(coef), Math.abs(cons)), L), 1, `${label}: keyed option in lowest terms "${correct.tex}"`);
+    // every option is one fraction in lowest terms, so its form does not give the answer away
+    for (const { tex } of opts) {
+        const m = tex.match(/^-?\\frac\{([^{}()]+)\}\{(\d+)\}$/);
+        assert.ok(m, `${label}: option form "${tex}"`);
+        const parts = m[1].replace(/ /g, '').split(/(?=[+-])/).filter(Boolean).map(t => (/\d/.test(t) ? Number(t.match(/\d+/)[0]) : 1));
+        assert.equal([...parts, Number(m[2])].reduce(gcdInt), 1, `${label}: option in lowest terms "${tex}"`);
+        assert.ok(!/^-/.test(m[1]), `${label}: a numerator does not start with a minus sign "${tex}"`);
+    }
 }
 function gcdInt(a, b) { return b === 0 ? a : gcdInt(b, a % b); }
 function sameAtPts(jsA, jsB) {
@@ -168,7 +171,11 @@ test('alg-fractions-core: routed through generateMathsQuestions and fills a page
         for (let seed = 1; seed <= 40; seed++) {
             const qs = generateMathsQuestions({ subTopic: 'Algebra', difficulty: diff, count: 6, seed,
                 stage: 'Stage 5', includePath: false, subOpsFilter: { Algebra: ['alg-fractions-core'] } });
-            for (const q of qs) { verifyCore(q, diff, `${diff}/seed${seed}`); checked++; }
+            for (const q of qs) {
+                if (q.diagram) continue;   // read from its drawing: product-pictures.test.mjs
+                verifyCore(q, diff, `${diff}/seed${seed}`);
+                checked++;
+            }
         }
     }
     assert.ok(checked > 150, `only ${checked} routed questions verified`);

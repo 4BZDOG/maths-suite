@@ -700,13 +700,16 @@ function _genAlgFractionsCore(rng, diff) {
             const nA = A / g, nB = B / g, dd = L / g;
             const t1 = polyTex([{ c: al, v }, { c: be, v: '' }]);
             const t2 = polyTex([{ c: ga, v }, { c: de, v: '' }]);
-            const top = polyTex([{ c: nA, v }, { c: nB, v: '' }]);
-            const disp = dd === 1 ? top : `\\frac{${top}}{${dd}}`;
-            const expanded = `\\frac{${timesBr(L / p, t1)} ${op} ${timesBr(L / q, t2)}}{${L}} = \\frac{${polyTex([{ c: A, v }, { c: B, v: '' }])}}{${L}}`;
+            // 28 - r reads better than -r + 28, and a minus sign in front than two in the numerator
+            const flip = nA < 0 && nB < 0 && dd > 1, k = flip ? -1 : 1;
+            const parts = [{ c: k * nA, v }, { c: k * nB, v: '' }], top = polyTex(parts[0].c < 0 ? parts.reverse() : parts);
+            const disp = dd === 1 ? top : `${flip ? '-' : ''}\\frac{${top}}{${dd}}`;
+            const collected = `\\frac{${polyTex([{ c: A, v }, { c: B, v: '' }])}}{${L}}`;
+            const expanded = `\\frac{${timesBr(L / p, t1)} ${op} ${timesBr(L / q, t2)}}{${L}} = ${collected}`;
             return { clue: `${verb}\n$\\frac{${t1}}{${p}} ${op} \\frac{${t2}}{${q}}$`,
-                answer: dd === 1 ? top.replace(/ /g, '') : `(${top.replace(/ /g, '')})/${dd}`,
+                answer: dd === 1 ? top.replace(/ /g, '') : `${flip ? '-' : ''}(${top.replace(/ /g, '')})/${dd}`,
                 answerDisplay: `$${disp}$`,
-                worked: `Put both over $${L}$ and expand: $${expanded}$${g !== 1 ? ` = $${disp}$` : ''}` };
+                worked: `Put both over $${L}$ and expand: $${expanded}${disp === collected ? '' : ` = ${disp}`}$` };
         }
         return null;
     }
