@@ -371,6 +371,7 @@ export const SUB_OPS = {
     'Length and Perimeter': [
         { key: 'length',    label: 'Measure, compare and convert lengths', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-GM-02', outcomeByStage: { 'Stage 2': 'MA2-GM-02', 'Stage 3': 'MA3-GM-02' } },
         { key: 'perimeter', label: 'Perimeter',                            stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-GM-02', outcomeByStage: { 'Stage 3': 'MA3-GM-02' } },
+        { key: 'fraction-length', label: 'Halves, quarters and eighths of a length', stages: ['Stage 1'], outcome: 'MA1-GM-03' },
     ],
     'Addition and Subtraction': [
         { key: 'mental',   label: 'Number bonds and mental strategies', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CSQ-01', outcomeByStage: { 'Stage 2': 'MA2-AR-01', 'Stage 3': 'MA3-AR-01' } },
@@ -386,6 +387,15 @@ export const SUB_OPS = {
         { key: 'multiply',   label: 'Written multiplication',                 stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-MR-01', outcomeByStage: { 'Stage 3': 'MA3-MR-01' } },
         { key: 'decimals-x', label: 'Multiply and divide decimals',           stages: ['Stage 3'], outcome: 'MA3-MR-01' },
         { key: 'order-ops',  label: 'Order of operations',                    stages: ['Stage 3'], outcome: 'MA3-MR-02' },
+    ],
+    'Primary Fractions': [
+        { key: 'parts',       label: 'Parts of a whole and of a collection', stages: ['Stage 2'], outcome: 'MA2-PF-01' },
+        { key: 'frac-line',   label: 'Fractions on a number line',          stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-PF-01', outcomeByStage: { 'Stage 3': 'MA3-RQF-01' } },
+        { key: 'equivalent',  label: 'Equivalent fractions',                stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-PF-01', outcomeByStage: { 'Stage 3': 'MA3-RQF-01' } },
+        { key: 'mixed',       label: 'Fractions greater than one',          stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-PF-01', outcomeByStage: { 'Stage 3': 'MA3-RQF-01' } },
+        { key: 'compare',     label: 'Compare and order fractions',         stages: ['Stage 3'], outcome: 'MA3-RQF-01' },
+        { key: 'add-sub',     label: 'Add and subtract fractions',          stages: ['Stage 3'], outcome: 'MA3-RQF-01' },
+        { key: 'fraction-of', label: 'Fractions of collections and quantities', stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-PF-01', outcomeByStage: { 'Stage 3': 'MA3-RQF-02' } },
     ],
 };
 

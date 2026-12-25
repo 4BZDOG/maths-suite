@@ -139,6 +139,8 @@ Outcomes: MA3-MR-01 (strategies), MA3-MR-02 (number sentences and order of opera
 
 ## s3-rqf: Representing quantity fractions
 
+**Built:** Primary Fractions (`generators/topics/primary/fractionsPrimary.js`): compare and order, number lines and equivalence, mixed numerals, adding and subtracting with related denominators, and fractions of measures and quantities. Answers are in simplest form.
+
 Outcomes: MA3-RQF-01 (comparing and ordering), MA3-RQF-02 (fractions of quantities).
 
 ### Compare and order fractions

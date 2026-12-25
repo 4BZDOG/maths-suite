@@ -695,7 +695,12 @@ it). Layout tests: `test/spectrum.test.mjs`.
   generator with `primaryGenerator(KINDS)`. Addition and Subtraction (`addSubtract.js`: bonds and mental
   strategies, written methods from Stage 2, missing numbers, word problems with money and estimating, Stage 3
   decimals), from s1-csq, s2-ar and s3-ar; the `bar-model` diagram draws part-part-whole bars. Multiplication and Division (`multiplyDivide.js`: groups and arrays, facts,
-  sharing and remainders, written multiplication, Stage 3 decimals and order of operations), from s1-fg, s2-mr and s3-mr. Shapes made of grid squares (no holes) and their perimeters come
+  sharing and remainders, written multiplication, Stage 3 decimals and order of operations), from s1-fg, s2-mr and s3-mr. Primary Fractions
+  (`fractionsPrimary.js`, shown as Fractions; a separate key from the Stage 4 `Fractions` topic): parts, number lines, equivalence,
+  fractions greater than one and fractions of a collection in Stage 2 (s2-pf, answers as drawn); compare, mixed numerals,
+  related-denominator adding and fractions of measures in Stage 3 (s3-rqf, simplest form). Stage 1 halves, quarters and eighths
+  of a length are the Length and Perimeter op `fraction-length`, written in the same file. `number-line` takes `denom`
+  (ticks every 1/denom, `fracLabels` to label them) and `array` takes `shade` (filled counters, the rest rings). Shapes made of grid squares (no holes) and their perimeters come
   from `generators/shared/primaryGrid.js`. The `ruler` diagram draws a centimetre ruler (millimetres too) with
   an object on it, or the object over a row of paper clips.
 - Named shapes live in `renderers/shapeGeometry.js` (`SHAPE_KINDS`): the `shapes` diagram draws their points
