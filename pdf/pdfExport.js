@@ -1664,7 +1664,23 @@ export const PDF_MARGIN = 10;
 /** Create the jsPDF document for the configured paper size. */
 export function createExportDoc(jsPDF, cfg) {
     const paperSize = cfg.paperSize || 'a4';
-    return new jsPDF({ unit: 'mm', format: paperSize, orientation: 'portrait' });
+    return measureAsDrawn(new jsPDF({ unit: 'mm', format: paperSize, orientation: 'portrait' }));
+}
+
+/**
+ * Make the document measure text as it is drawn. For its built-in fonts jsPDF takes the kerning
+ * between two letters off a width ("P," comes out 0.18 of the type size narrower), yet it writes the
+ * text without kerning, so whatever came next was drawn too close: "P,the number". The font tables
+ * are copied, because every document shares the originals.
+ */
+function measureAsDrawn(doc) {
+    for (const [name, styles] of Object.entries(doc.getFontList())) {
+        for (const style of styles) {
+            const { metadata } = doc.internal.getFont(name, style);
+            if (metadata?.Unicode?.kerning) metadata.Unicode = { ...metadata.Unicode, kerning: {} };
+        }
+    }
+    return doc;
 }
 
 /**
