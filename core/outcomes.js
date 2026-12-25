@@ -692,8 +692,6 @@ export function opOutcomeCodesIn(topic, op, stage) {
  * @returns {string[]}
  */
 export function getQuestionOutcomeCodes(item, stage = 'Stage 4') {
-    // A question that teaches another focus area than its op's carries its own code (generators/engine/focus.js).
-    if (item?.outcome && findOutcome(item.outcome, stage)) return [item.outcome];
     const op = item?.subOp ? (SUB_OPS[item.notes] || []).find(o => o.key === item.subOp) : null;
     const code = subOpCodeIn(op, stage);
     if (code && findOutcome(code, stage)) return [code];

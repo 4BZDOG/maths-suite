@@ -1,7 +1,6 @@
 // Area → "Area of circles" must only ask for areas at every difficulty, while
 // Geometry → "Circles" keeps its circumference and arc-length questions.
-// (The Area topic reuses the Geometry engine with circleOnly = 'area'; the Hard
-// circumference and sector arc-length branches used to ignore that flag.)
+// (The Area topic runs the Geometry engine with areaOnly.) A circumference may be given.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
@@ -19,7 +18,8 @@ for (const difficulty of ['Easy', 'Medium', 'Hard']) {
         const qs = collect('Area', difficulty);
         assert.ok(qs.length >= 100, `only ${qs.length} questions`);
         for (const q of qs) {
-            assert.ok(!/circumference|arc length/i.test(q.clue), `not an area question: ${q.clue}`);
+            assert.ok(!/arc length|revolution/i.test(q.clue), `not an area question: ${q.clue}`);
+            assert.ok(/²/.test(q.clue + q.answerDisplay) || /^\$\d/.test(q.answerDisplay), `not an area question: ${q.clue}`);
             if (q.diagram) assert.notEqual(q.diagram.missing, 'circumference', q.clue);
             if (q.diagram) assert.notEqual(q.diagram.missing, 'arc', q.clue);
         }

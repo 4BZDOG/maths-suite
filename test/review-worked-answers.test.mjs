@@ -60,11 +60,11 @@ test('"single fraction" is asked only when the answer is a fraction', () => {
 });
 
 test('a perimeter answer takes the unit its clue gives', () => {
-    const qs = many({ subTopic: 'Area', difficulty: 'Easy', stage: 'Stage 4' }, 80).filter(q => /L-shaped/.test(q.clue));
-    assert.ok(qs.some(q => /table top/.test(q.clue)), 'the table-top wording turns up');
+    const qs = many({ subTopic: 'Length', difficulty: 'Easy', stage: 'Stage 4' }, 80).filter(q => /^A rectangular|with sides of/.test(q.clue));
+    assert.ok(qs.some(q => /table/.test(q.clue)) && qs.some(q => /garden/.test(q.clue)), 'both units turn up');
     for (const q of qs) {
-        const unit = /table top/.test(q.clue) ? 'cm' : 'm';
-        assert.match(String(q.answerDisplay), new RegExp(` ${unit}$`), q.clue);
+        const unit = /(?:text\{ |\$ )(cm|mm|m)\b/.exec(q.clue)[1];
+        assert.match(String(q.answerDisplay), new RegExp(` ${unit}\\}?\\$?$`), q.clue);
     }
 });
 

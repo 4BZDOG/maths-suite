@@ -1,56 +1,37 @@
 // =============================================================
-// test/question-focus.test.mjs — the topic pill and outcome chip follow what a measurement
-// question asks (generators/engine/focus.js), and no diagram labels the answer it asks for.
+// test/question-focus.test.mjs — a measurement question belongs to the topic it is listed under, so
+// its pill and outcome chip are right, and no diagram labels the answer it asks for.
 // =============================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../generators/mathsQuestionGen.js';
-import { getQuestionOutcomeCodes } from '../core/outcomes.js';
-import { measurementFocus } from '../generators/engine/focus.js';
 import { buildPrims } from '../renderers/diagramPrims.js';
 import { latexToText } from '../pdf/pdfHelpers.js';
 
 const STAGES = ['Stage 4', 'Stage 5'];
-const PERIMETER = /perimeter|circumference|fenc|total length of all the walls|turns|revolutions/i;
 
-function questions(topic, stage, seeds = 30) {
+function questions(topic, stage, ops, seeds = 40) {
     const out = [];
-    for (let s = 1; s <= seeds; s++) out.push(...generateMathsQuestions({ subTopic: topic, difficulty: 'All', count: 15, seed: s * 389, stage, includePath: true }));
+    for (const difficulty of ['Easy', 'Medium', 'Hard']) for (let s = 1; s <= seeds; s++) {
+        out.push(...generateMathsQuestions({ subTopic: topic, subOpsFilter: { [topic]: ops }, difficulty, count: 12, seed: s * 389, stage }));
+    }
+    assert.ok(out.length > 500, `${topic}: only ${out.length} questions`);
     return out;
 }
+const plain = (q) => latexToText(String(q.answerDisplay ?? q.answer));
 
-test('measurementFocus: perimeter in Area is Length, a square-unit conversion in Length is Area', () => {
-    assert.deepEqual(measurementFocus('Area', 'MA4-ARE-C-01', 'Find the perimeter of a rectangle 4 mm by 4 mm.', '16 mm'), { badge: 'Length', outcome: 'MA4-LEN-C-01' });
-    assert.equal(measurementFocus('Area', 'MA4-ARE-C-01', 'A rectangle has perimeter $46$ cm and width $9$ cm. Find its area.', '126 cm²'), null);
-    assert.equal(measurementFocus('Area', 'MA4-ARE-C-01', 'Find the length of a rectangle with area $45$ mm² and width $5$ mm.', '9 mm'), null);
-    assert.deepEqual(measurementFocus('Length', 'MA4-LEN-C-01', 'Change $6$ m² to cm².', '$60\\,000\\text{ cm}^2$'), { badge: 'Area', outcome: 'MA4-ARE-C-01' });
-    assert.equal(measurementFocus('Length', 'MA4-LEN-C-01', 'A rectangle with area $150\\text{ cm}^2$ has a width of $10\\text{ cm}$. Find the perimeter.', '$50\\text{ cm}$'), null);
-    assert.equal(measurementFocus('Volume', 'MA4-VOL-C-01', 'Find the perimeter.', '5 cm'), null);
-});
-
-test('perimeter and wheel-distance questions from Area carry the Length pill and code', () => {
-    for (const stage of STAGES) {
-        let seen = 0;
-        for (const q of questions('Area', stage)) {
-            const d = String(q.answerDisplay);
-            if (!PERIMETER.test(q.clue) || /²|\^2|\^\{2\}/.test(d)) continue;
-            seen++;
-            assert.equal(q.badge, 'Length', `${stage}: ${q.clue}`);
-            assert.deepEqual(getQuestionOutcomeCodes(q, stage), ['MA4-LEN-C-01'], q.clue);
-        }
-        assert.ok(seen > 0, `${stage}: no perimeter questions seen`);
+test('Area asks for an area or a cost per square metre, or gives an area and asks for a side', () => {
+    for (const stage of STAGES) for (const q of questions('Area', stage, ['area-perimeter', 'circles'])) {
+        const asked = plain(q);
+        assert.ok(/²/.test(asked) || /^\$\d/.test(asked) || /²/.test(q.clue), `${stage}: ${q.clue} → ${asked}`);
+        assert.ok(!/revolution|how much further|find its perimeter/i.test(q.clue), `${stage}: ${q.clue}`);
     }
 });
 
-test('square-unit conversions from Length carry the Area pill and code', () => {
-    let seen = 0;
-    for (const q of questions('Length', 'Stage 4')) {
-        if (!/²|\^2|\^\{2\}|\bha\b/.test(String(q.answerDisplay)) || PERIMETER.test(q.clue)) continue;
-        seen++;
-        assert.equal(q.badge, 'Area', q.clue);
-        assert.deepEqual(getQuestionOutcomeCodes(q, 'Stage 4'), ['MA4-ARE-C-01'], q.clue);
+test('Length never asks for an area or converts square units', () => {
+    for (const q of questions('Length', 'Stage 4', SUB_OPS.Length.map(o => o.key))) {
+        assert.ok(!/²|\bha\b|hectare/.test(plain(q)), `${q.clue} → ${plain(q)}`);
     }
-    assert.ok(seen > 0, 'no square-unit conversions seen');
 });
 
 // A graph must not print the point or equation a question asks the student to find.

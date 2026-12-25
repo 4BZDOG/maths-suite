@@ -40,6 +40,7 @@ export const CURRICULUM_PRESETS = Object.freeze([
     { id: 's4-equations',       stage: 'Stage 4', label: 'Equations',                          codes: ['MA4-EQU-C-01'] },
     { id: 's4-patterns',        stage: 'Stage 4', label: 'Patterns and linear rules',          codes: ['MA4-LIN-C-01'] },
     { id: 's4-measurement',     stage: 'Stage 4', label: 'Length, perimeter and area',         codes: ['MA4-LEN-C-01', 'MA4-ARE-C-01'] },
+    { id: 's4-volume',          stage: 'Stage 4', label: 'Volume and capacity',                codes: ['MA4-VOL-C-01'] },
     { id: 's4-geometry',        stage: 'Stage 4', label: 'Angles and geometric properties',    codes: ['MA4-ANG-C-01', 'MA4-GEO-C-01'] },
     { id: 's4-pythagoras',      stage: 'Stage 4', label: "Pythagoras' theorem",                codes: ['MA4-PYT-C-01'] },
     { id: 's4-data',            stage: 'Stage 4', label: 'Data displays and statistics',       codes: ['MA4-DAT-C-01', 'MA4-DAT-C-02'] },

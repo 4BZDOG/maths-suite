@@ -2,7 +2,7 @@
 // test/topics/length.test.mjs — Length verifiers.
 //
 // Recomputes perimeter (rectangle / polygon / parallelogram / triangle /
-// composite L-shape / area-given), circumference (leave-in-π & numeric) and
+// corner cut off / area-given), circumference (exact & 1 d.p.), parts of circles and
 // unit conversions (single & mixed) from the numbers in the clue.
 // =============================================================
 import test from 'node:test';
@@ -26,7 +26,7 @@ test('Length: every question is structurally valid', () => {
 
 test('Length: recomputed answers match the generator', () => {
     let checked = 0;
-    const POLY = { triangle: 3, pentagon: 5, hexagon: 6, octagon: 8 };
+    const POLY = { pentagon: 5, hexagon: 6, octagon: 8 };
     for (const diff of DIFFS) {
         for (let seed = 1; seed <= 250; seed++) {
             const qs = gen({ topic: 'Length', difficulty: diff, count: 8, seed });
@@ -39,23 +39,32 @@ test('Length: recomputed answers match the generator', () => {
                 if (/perimeter of a rectangle|^A rectangle has a length of|^A rectangular \w+ is \$|distance around a rectangular/.test(c)) {
                     assert.ok(approxEqual(a, 2 * (ns[0] + ns[1])), L); checked++; continue;
                 }
-                if (/^A polygon has side lengths|^Find the perimeter of a polygon|^The sides of a polygon/.test(c)) {
-                    assert.ok(approxEqual(a, ns.reduce((x, y) => x + y, 0)), L); checked++; continue;
+                if (/(quadrilateral|pentagon|hexagon)/.test(c) && /has side lengths|with sides of .* and |^The sides of a \w+ measure/.test(c)) {
+                    // the sides must be able to close up: none is as long as the others together
+                    const sum = ns.reduce((x, y) => x + y, 0);
+                    assert.ok(Math.max(...ns) < sum / 2, `the sides can't close up: ${L}`);
+                    assert.ok(approxEqual(a, sum), L); checked++; continue;
                 }
-                let m = c.match(/A regular (\w+) has sides of \$(\d+)/);
+                let m = c.match(/regular (\w+) (?:has|with) sides of \$(\d+)/) || c.match(/^Each side of a regular (\w+) is \$(\d+)/);
                 if (m) { assert.ok(approxEqual(a, POLY[m[1]] * Number(m[2])), L); checked++; continue; }
-                m = c.match(/equilateral triangle (?:has sides of|is|with sides of) \$(\d+)/) || c.match(/side of an equilateral triangle is \$(\d+)/);
+                m = c.match(/equilateral triangle/) && c.match(/\$(\d+)/);
                 if (m) { assert.ok(approxEqual(a, 3 * Number(m[1])), L); checked++; continue; }
-                if (/parallelogram has side lengths/.test(c)) {
+                if (/parallelogram/.test(c)) {
                     assert.ok(approxEqual(a, 2 * (ns[0] + ns[1])), L); checked++; continue;
                 }
-                if (/triangle has sides/.test(c)) {
+                if (/triangle has sides|triangle with sides|triangle whose sides/.test(c)) {
+                    assert.ok(Math.max(...ns) < (ns[0] + ns[1] + ns[2]) / 2, `no such triangle: ${L}`);
                     assert.ok(approxEqual(a, ns[0] + ns[1] + ns[2]), L); checked++; continue;
                 }
-                if (/L-shaped (garden|plot)/.test(c)) {
-                    assert.ok(approxEqual(a, ns.reduce((x, y) => x + y, 0)), L); checked++; continue;
+                // a corner cut from a rectangle leaves the perimeter as it was: the two longest pairs
+                if (/cut from one corner|corner is removed|fenced off in one corner|by paving an? /.test(c)) {
+                    const cornerFirst = /corner is removed|by paving/.test(c);
+                    const [W, H] = cornerFirst ? ns.slice(2) : ns;
+                    const [p, q2] = cornerFirst ? ns : ns.slice(2);
+                    assert.ok(p < W && q2 < H, `the corner doesn't fit: ${L}`);
+                    assert.ok(approxEqual(a, 2 * (W + H)), L); checked++; continue;
                 }
-                if (/rectangle has area \$\d+.*and width.*Find its perimeter|area of a rectangle is \$\d+.*width is|rectangle with area \$\d+.*width of/.test(c)) {
+                if (/rectangle has area \$\d+.*and width.*Find its perimeter|area of a rectangle is \$\d+.*width is|rectangle with area \$\d+.*width of|rectangle covers/.test(c)) {
                     const [A, w] = ns;
                     assert.ok(approxEqual(a, 2 * (A / w + w)), L); checked++; continue;
                 }
@@ -63,9 +72,20 @@ test('Length: recomputed answers match the generator', () => {
                     const [P, w] = ns;
                     assert.ok(approxEqual(a, P / 2 - w), L); checked++; continue;
                 }
-                if (/circumference of a circle/.test(c) && /3\.14/.test(c)) {
-                    const d = ints(c.replace('3.14', ''))[0];
+                // one turn, once around, or the circumference itself, to 1 decimal place
+                if (/3\.14/.test(c) && /1 decimal place/.test(c)) {
+                    const v = ints(c.replace('3.14', ''))[0], d = /radius/.test(c) ? 2 * v : v;
+                    assert.match(String(q.answer), /^\d+\.\d$/, L);
                     assert.ok(approxEqual(a, Math.round(3.14 * d * 10) / 10), L); checked++; continue;
+                }
+                // whole turns made over a distance
+                if (/3\.14/.test(c) && /rolls/.test(c)) {
+                    const d = Number(c.match(/\$(\d+)\\text\{ cm\}/)[1]), dist = Number(c.match(/rolls \$([\d.]+)/)[1]);
+                    assert.ok(Number.isInteger(a) && approxEqual(a * 3.14 * d / 100, dist, 1e-6), L); checked++; continue;
+                }
+                if (/semicircle|quadrant/.test(c) && /[\dπ] \+ \d+$/.test(String(q.answer))) {
+                    const part = /quadrant/.test(c) ? 2 : 1, coeff = ns[0] / part;
+                    assert.equal(String(q.answer), `${coeff === 1 ? '' : coeff}π + ${2 * ns[0]}`, L); checked++; continue;
                 }
                 if (/circumference of a circle/.test(c) && /π$/.test(String(q.answer))) {
                     // leave-in-π: coeff = diameter (= 2r if radius given)
@@ -73,9 +93,9 @@ test('Length: recomputed answers match the generator', () => {
                     const d = /diameter/.test(c) ? ns[0] : 2 * ns[0];
                     assert.ok(approxEqual(coeff, d), L); checked++; continue;
                 }
-                if (/arc length .*semicircle/.test(c)) {
-                    const coeff = Number(String(q.answer).replace('π', ''));
-                    assert.ok(approxEqual(coeff, ns[0]), L); checked++; continue;   // πr → coeff = r
+                if (/arc length .*(semicircle|quadrant)/.test(c)) {
+                    const coeff = Number(String(q.answer).replace('π', '') || 1);
+                    assert.ok(approxEqual(coeff, /quadrant/.test(c) ? ns[0] / 2 : ns[0]), L); checked++; continue;   // πr or πr/2
                 }
                 if (/circle has circumference \$\d+\\pi.*(Find|Calculate|Determine|What is) (its|the) radius/.test(c)) {
                     assert.ok(approxEqual(a, ns[0] / 2), L); checked++; continue;
@@ -99,5 +119,5 @@ test('Length: recomputed answers match the generator', () => {
             }
         }
     }
-    assert.ok(checked > 300, `only ${checked} Length questions verified`);
+    assert.ok(checked > 3000, `only ${checked} Length questions verified`);
 });

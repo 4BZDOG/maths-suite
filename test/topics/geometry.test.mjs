@@ -50,7 +50,8 @@ test('Geometry: structural answers (area/perimeter/Pythagoras/angles) match reco
                 }
                 // --- Triangle area: A = ½ b h
                 if (/triangle/i.test(c) && /\barea\b/i.test(c) && /base .*height|height .*base/i.test(c)
-                    && q.diagram?.type === 'triangle-area') {
+                    && q.diagram?.type === 'triangle-area' && q.diagram.missing !== 'height'
+                    && !(/ m\b/.test(c) && / cm\b/.test(c))) {   // mixed units: exam-measurement-core
                     if (ns.length >= 2) {
                         const exp = (ns[0] * ns[1]) / 2;
                         assert.ok(approxEqual(ans, exp),
@@ -149,6 +150,12 @@ test('Geometry rhombus/kite: area = ½ d₁ d₂', () => {
             for (const q of qs) {
                 if (!/rhombus|kite/.test(q.clue) || !/diagonals/.test(q.clue)) continue;
                 const [d1, d2] = nums(q.clue);
+                // Hard gives the area and one diagonal, and asks for the other
+                if (q.diagram?.missing === 'd2') {
+                    assert.equal(Number(q.answer), (2 * Math.max(d1, d2)) / Math.min(d1, d2), `${diff}/seed${seed}: "${q.clue}" → ${q.answer}`);
+                    checked++;
+                    continue;
+                }
                 assert.equal(Number(q.answer), (d1 * d2) / 2,
                     `${diff}/seed${seed}: "${q.clue}" → ${q.answer}`);
                 assert.ok(q.diagram && (q.diagram.type === 'rhombus' || q.diagram.type === 'kite'),
@@ -189,14 +196,15 @@ test('Geometry circles: available at Easy/Medium with valid area/circumference',
             const qs = gen({ topic: 'Geometry', difficulty: diff, count: 8, seed,
                 subOpsFilter: { Geometry: ['circles'] } });
             for (const q of qs) {
-                if (!/circle/.test(q.clue) || /sector/.test(q.clue)) continue;
-                const [r] = nums(q.clue);
+                const [v] = nums(q.clue), r = /diameter/.test(q.clue) ? v / 2 : v;
+                const part = /semicircle/.test(q.clue) ? 2 : /quadrant/.test(q.clue) ? 4 : 1;
+                assert.equal(/diameter/.test(q.clue) || part > 1, diff === 'Medium', `${diff}: ${q.clue}`);
                 const expected = /circumference/.test(q.clue)
                     ? Math.round(2 * 3.14 * r * 100) / 100
-                    : Math.round(3.14 * r * r * 100) / 100;
+                    : Math.round(3.14 * r * r * 100 / part) / 100;
                 assert.ok(approxEqual(Number(q.answer), expected),
                     `${diff}/seed${seed}: "${q.clue}" → ${q.answer} (expected ${expected})`);
-                assert.equal(q.diagram?.type, 'circle', `${diff}/seed${seed}: missing circle diagram`);
+                assert.equal(q.diagram?.type, part > 1 ? 'sector' : 'circle', `${diff}/seed${seed}: missing circle diagram`);
                 checked++;
             }
         }

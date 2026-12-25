@@ -3,7 +3,8 @@
 
 import { ri, rc, pickName, gcd, simplify, round, money, mcq, fixedHU } from '../genUtils.js';
 import { groupThin as grp } from '../shared/number.js';
-import { describedL } from '../shared/compoundShapes.js';
+import { RETRY, retry } from '../shared/retry.js';
+import { closesUp, described, describedL, holed, polygonShape } from '../shared/compoundShapes.js';
 
 
 // ── Ratios & Rates ───────────────────────────────────────────────────────────
@@ -443,7 +444,18 @@ function areaUnits(rng, diff) {
             worked: `$${v} \\times 100 = ${out}$` };
     }
     if (diff === 'Medium') {
-        // Four conversions, six wordings each: enough distinct templates to fill a band without a repeat.
+        // Six conversions, each with several wordings: enough distinct templates to fill a band without a repeat.
+        if (rng() < 0.35) {
+            // small to large, with a decimal answer: cm² → m² (÷ 10 000) or mm² → cm² (÷ 100)
+            const [small, big, f, things] = rc(rng, [['cm²', 'm²', 10000, ['A tabletop', 'A poster', 'A door']], ['mm²', 'cm²', 100, ['A postage stamp', 'A computer chip', 'A button']]]);
+            const out = ri(rng, 11, 98) / 10, v = Math.round(out * f), unit = big.replace('²', '');
+            return { clue: rc(rng, [
+                `Convert $${grp(v)}$ ${small} to ${big}.`,
+                `Change $${grp(v)}$ ${small} into ${big}.`,
+                `${rc(rng, things)} has an area of $${grp(v)}$ ${small}. What is this in ${big}?`,
+            ]), answer: String(out), answerDisplay: `$${out}\\text{ ${unit}}^2$`,
+            worked: `$1\\text{ ${unit}}^2 = ${grp(f)}\\text{ ${small.replace('²', '')}}^2$, so $${grp(v)} \\div ${grp(f)} = ${out}$` };
+        }
         const r = rng();
         if (r < 0.25) {
             const v = ri(rng, 2, 9), out = v * 10000;
@@ -543,7 +555,8 @@ function areaUnits(rng, diff) {
     }
     if (r < 0.8) {
         // tiles: a count of tiles in cm, the total area in m²
-        const n = rc(rng, [6, 8, 10, 12, 15]), a = rc(rng, [20, 25, 30, 40, 50]), b = rc(rng, [20, 30, 40, 50]);
+        // every total is a whole number of hundredths of a square metre, so nothing is rounded
+        const n = rc(rng, [24, 30, 36, 45, 48, 60, 80, 120]), a = rc(rng, [20, 25, 30, 40, 50]), b = rc(rng, a === 25 ? [20, 40] : [30, 40, 50]);
         const tile = a * b, total = n * tile, out = round(total / 10000, 2);
         const clue = rc(rng, [
             `A floor is covered with $${n}$ tiles, each $${a}$ cm by $${b}$ cm. What is the total area of the tiles in m²?`,
@@ -574,12 +587,16 @@ function areaUnits(rng, diff) {
 // 'area-perimeter' (extra): Hard triangle with mixed units; Medium composite of two rectangles.
 function areaPerimeter(rng, diff) {
     if (diff === 'Medium') {
-        const a = ri(rng, 3, 9), b = ri(rng, 2, 7), c = ri(rng, 2, 6), d = ri(rng, 2, 5);
+        const a = ri(rng, 5, 12), b = ri(rng, 2, 7), c = ri(rng, 2, a - 2), d = ri(rng, 2, 6);
         const out = a * b + c * d;
         return {
-            clue: `A composite shape is made of two rectangles. One measures $${a}$ m by $${b}$ m and the other measures $${c}$ m by $${d}$ m. Find the total area.`,
+            clue: rc(rng, [
+                `A composite shape is made of two rectangles. One measures $${a}$ m by $${b}$ m and the other measures $${c}$ m by $${d}$ m. Find the total area.`,
+                `A deck is built in two rectangular parts, $${a}$ m by $${b}$ m and $${c}$ m by $${d}$ m. What is the area of the whole deck?`,
+            ]),
             answer: String(out), answerDisplay: `$${out}\\text{ m}^2$`,
             worked: `$${a} \\times ${b} + ${c} \\times ${d} = ${out}$ m²`,
+            diagram: { ...describedL({ W: a, H: b + d, p: a - c, q: d }, 'm', { show: [0, 1, 3, 4] }), splits: [[[0, b], [c, b]]] },
         };
     }
     if (diff !== 'Hard') return null;
@@ -590,35 +607,92 @@ function areaPerimeter(rng, diff) {
         clue: `A triangle has a base of $${b}$ m and a perpendicular height of $${grp(h)}$ cm. Find its area in m².`,
         answer: String(out), answerDisplay: `$${out}\\text{ m}^2$`,
         worked: `$${grp(h)}$ cm $= ${h / 100}$ m, so $\\frac{1}{2} \\times ${b} \\times ${h / 100} = ${out}$ m²`,
+        diagram: { type: 'triangle-area', base: `${b} m`, height: `${h} cm`, ratio: h / 100 / b },
     };
 }
 
 // ── Length ───────────────────────────────────────────────────────────────────
 
-// 'perimeter' (extra): perimeter from listed sides (Easy); unknown side from a given perimeter (Hard).
+// 'perimeter' (extra): perimeter from listed sides (Easy); an unknown side (Hard).
 function perimeterExtra(rng, diff) {
-    if (diff === 'Easy') {
-        const n = ri(rng, 4, 6);
-        const sides = Array.from({ length: n }, () => ri(rng, 2, 12));
-        const sum = sides.reduce((x, y) => x + y, 0);
-        const txt = sides.slice(0, -1).map(s => `$${s}$ cm`).join(', ') + ` and $${sides[n - 1]}$ cm`;
-        const lead = rc(rng, [
-            `A polygon has side lengths ${txt}. Find its perimeter.`,
-            `Find the perimeter of a polygon with sides of ${txt}.`,
-            `The sides of a polygon measure ${txt}. Calculate its perimeter.`,
-        ]);
+    if (diff === 'Easy') return retry(() => listedSides(rng), 40);
+    if (diff !== 'Hard') return null;
+    return rng() < 0.4 ? missingSideFirst(rng) : sideFromPerimeter(rng);
+}
+
+// Easy: add the sides of a polygon. The sides must be able to close up into one (2, 2, 2 and 12 can't).
+function listedSides(rng) {
+    const n = ri(rng, 4, 6), sides = Array.from({ length: n }, () => ri(rng, 3, 12));
+    if (!closesUp(sides)) return RETRY;
+    const sum = sides.reduce((x, y) => x + y, 0);
+    const txt = sides.slice(0, -1).map(s => `$${s}$ cm`).join(', ') + ` and $${sides[n - 1]}$ cm`;
+    const name = { 4: 'quadrilateral', 5: 'pentagon', 6: 'hexagon' }[n];
+    return {
+        clue: rc(rng, [
+            `A ${name} has side lengths ${txt}. Find its perimeter.`,
+            `Find the perimeter of a ${name} with sides of ${txt}.`,
+            `The sides of a ${name} measure ${txt}. Calculate its perimeter.`,
+        ]),
+        answer: String(sum), answerDisplay: `$${sum}\\text{ cm}$`,
+        worked: `$${sides.join(' + ')} = ${sum}$ cm`,
+        diagram: described(polygonShape(sides, 'cm')),
+    };
+}
+
+// Hard: a missing side first (x = H − (H − q) = q), then the perimeter from the six edges.
+function missingSideFirst(rng) {
+    const W = ri(rng, 6, 14), H = ri(rng, 8, 16), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3);
+    const per = 2 * (W + H);
+    return {
+        clue: rc(rng, [
+            `An L-shaped garden has these outside edges, moving clockwise from the bottom-left corner: $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Find the value of $x$, then the perimeter of the garden.`,
+            `An L-shaped paddock is bounded by fences that, going clockwise from the bottom-left corner, measure $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Find $x$, then the total length of fencing.`,
+            `Going clockwise from its bottom-left corner, the outline of an L-shaped slab has edges $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Work out $x$, then the perimeter of the slab.`,
+        ]),
+        answer: String(per), answerDisplay: `$x = ${q}\\text{ m}$; perimeter $= ${per}\\text{ m}$`,
+        worked: `$x = ${H} - ${H - q} = ${q}$ m; $${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ m`,
+        diagram: describedL({ W, H, p, q }, 'm', { names: { 3: 'x' }, upright: true }),
+    };
+}
+
+// Hard: the perimeter gives a two-step equation for an unknown side.
+function sideFromPerimeter(rng) {
+    const x = ri(rng, 3, 12), form = ri(rng, 0, 2);
+    if (form === 0) {
+        const P = 4 * x + 10, sides = [2 * x, 8, x, x + 2];
         return {
-            clue: lead,
-            answer: String(sum), answerDisplay: `$${sum}\\text{ cm}$`,
-            worked: `$${sides.join(' + ')} = ${sum}$ cm`,
+            clue: rc(rng, [
+                `A quadrilateral has sides $x$ cm, $(x + 2)$ cm, $2x$ cm and $8$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+                `The sides of a quadrilateral are $x$ cm, $(x + 2)$ cm, $2x$ cm and $8$ cm. The perimeter is $${P}$ cm. What is the value of $x$?`,
+            ]),
+            answer: String(x), answerDisplay: `$${x}$`,
+            worked: `$x + (x + 2) + 2x + 8 = ${P}$, so $4x = ${P - 10}$ and $x = ${x}$`,
+            ...(closesUp(sides) && { diagram: described(polygonShape(sides, 'cm', { names: ['2x cm', '8 cm', 'x cm', '(x + 2) cm'] })) }),
         };
     }
-    if (diff !== 'Hard') return null;
-    const x = ri(rng, 2, 9), P = 4 * x + 10;
+    if (form === 1) {
+        // an isosceles triangle: two equal sides of x and a base
+        const b = ri(rng, 3, 2 * x - 2), P = 2 * x + b;
+        return {
+            clue: rc(rng, [
+                `An isosceles triangle has a base of $${b}$ cm and two equal sides of $x$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
+                `The perimeter of an isosceles triangle is $${P}$ cm. Its base is $${b}$ cm and each equal side is $x$ cm. Find the value of $x$.`,
+            ]),
+            answer: String(x), answerDisplay: `$${x}$`,
+            worked: `$2x + ${b} = ${P}$, so $2x = ${P - b}$ and $x = ${x}$`,
+            diagram: { ...described(polygonShape([b, x, x], 'cm', { names: [`${b} cm`, 'x cm', 'x cm'] })), equal: [1, 2] },
+        };
+    }
+    // a rectangle whose length is a number more than its width
+    const k = ri(rng, 2, 9), P = 4 * x + 2 * k;
     return {
-        clue: `A quadrilateral has sides $x$ cm, $(x + 2)$ cm, $2x$ cm and $8$ cm. Its perimeter is $${P}$ cm. Find $x$.`,
-        answer: String(x), answerDisplay: `$${x}$ cm`,
-        worked: `$x + (x + 2) + 2x + 8 = ${P}$, so $4x = ${P - 10}$ and $x = ${x}$`,
+        clue: rc(rng, [
+            `The length of a rectangle is $${k}$ cm more than its width. Its perimeter is $${P}$ cm. Find its length and width.`,
+            `A rectangle is $${k}$ cm longer than it is wide, and its perimeter is $${P}$ cm. What are its length and width?`,
+        ]),
+        answer: `${x + k} cm and ${x} cm`, answerDisplay: `length $${x + k}$ cm, width $${x}$ cm`,
+        worked: `Let the width be $w$ cm. $2w + 2(w + ${k}) = ${P}$, so $4w = ${P - 2 * k}$ and $w = ${x}$. The length is $${x} + ${k} = ${x + k}$ cm`,
+        diagram: described(polygonShape([x + k, x, x + k, x], 'cm', { show: [0, 1], names: { 0: `(w + ${k}) cm`, 1: 'w cm' } })),
     };
 }
 
@@ -850,30 +924,36 @@ function hypotenuseExtra(rng, diff) {
 
 // ── Composite area and perimeter (Area / Geometry) ───────────────────────────
 
-// Composite shapes: an outer rectangle with a rectangular notch removed from one corner.
-// Easy: perimeter of an L-shape from its six listed edges. Medium: area of a square-notched
-// rectangle, or of an L-shape. Hard: a missing side is found first, then the perimeter; or a
-// backyard's lawn is what is left after paving.
-function compositeArea(rng, diff) {
-    if (diff === 'Easy') {
-        const W = ri(rng, 6, 14), H = ri(rng, 5, 12), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3);
-        const per = 2 * (W + H);
-        const clue = rc(rng, [
-            `An L-shaped garden has six straight outside edges measuring $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Find its perimeter.`,
-            `The outline of an L-shaped paddock has sides $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. What is its perimeter?`,
-            `Find the perimeter of an L-shaped floor whose six edges are $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m long.`,
-            `An L-shaped shed has walls of $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. Calculate the total length of all the walls.`,
-            `The boundary of an L-shaped lot is made of six straight fences: $${W}$ m, $${H - q}$ m, $${p}$ m, $${q}$ m, $${W - p}$ m and $${H}$ m. How much fencing is needed to enclose it?`,
-            `Six straight edges make up an L-shaped table top: $${W}$ cm, $${H - q}$ cm, $${p}$ cm, $${q}$ cm, $${W - p}$ cm and $${H}$ cm. Find its perimeter.`,
-        ]);
-        const u = /table top/.test(clue) ? 'cm' : 'm';   // each wording names its unit
+// A worded rectangle or triangle, in the unit its size calls for (Easy).
+function wordedArea(rng) {
+    if (rng() < 0.35) {
+        const b = 2 * ri(rng, 2, 12), h = ri(rng, 3, 15), out = b * h / 2;
         return {
-            clue,
-            answer: String(per), answerDisplay: `${per} ${u}`,
-            worked: `$${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ ${u}`,
-            diagram: describedL({ W, H, p, q }, u),
+            clue: rc(rng, [
+                `A triangular flag has a base of $${b}$ cm and a perpendicular height of $${h}$ cm. How much fabric is in the flag, in cm²?`,
+                `A triangular tile has a base of $${b}$ cm and a perpendicular height of $${h}$ cm. Find its area.`,
+            ]),
+            answer: String(out), answerDisplay: `${out} cm²`,
+            worked: `$A = \\frac{1}{2} \\times ${b} \\times ${h} = ${out}$ cm²`,
+            diagram: { type: 'triangle-area', unit: 'cm', base: b, height: h },
         };
     }
+    const w = ri(rng, 3, 9), l = w + ri(rng, 1, 6), out = l * w;
+    return {
+        clue: rc(rng, [
+            `A rectangular lawn is $${l}$ m long and $${w}$ m wide. How many square metres of turf cover it?`,
+            `Carpet is laid over the whole floor of a room $${l}$ m long and $${w}$ m wide. What area of carpet is used?`,
+            `A rectangular courtyard is $${l}$ m long and $${w}$ m wide. What area has to be paved?`,
+            `A rectangular vegetable garden measures $${l}$ m by $${w}$ m. Find its area.`,
+        ]),
+        answer: String(out), answerDisplay: `${out} m²`,
+        worked: `$A = ${l} \\times ${w} = ${out}$ m²`,
+        diagram: { type: 'rectangle', unit: 'm', l, w, missing: 'area' },
+    };
+}
+
+// 'area-perimeter' (extra), Medium and Hard: composite areas described in words.
+function compositeArea(rng, diff) {
     if (diff === 'Medium') {
         if (rng() < 0.5) {
             // Rectangle with a square cut from one corner: area = WH − s².
@@ -904,20 +984,18 @@ function compositeArea(rng, diff) {
             diagram: describedL({ W, H, p, q }, 'm', { show: [0, 2, 3, 5] }),
         };
     }
-    // Hard
-    if (rng() < 0.5) {
-        // Missing side first (x = H − (H − q) = q), then the perimeter from the six edges.
-        const W = ri(rng, 6, 14), H = ri(rng, 8, 16), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3);
-        const per = 2 * (W + H);
+    // Hard: a border around a rectangle, or a backyard with two paved parts.
+    if (rng() < 0.45) {
+        const w = ri(rng, 4, 10), l = w + ri(rng, 1, 8), b = rc(rng, [1, 1, 2, 3]), L = l + 2 * b, W = w + 2 * b, out = L * W - l * w;
         return {
             clue: rc(rng, [
-                `An L-shaped garden has these outside edges, moving clockwise from the bottom-left corner: $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Find the value of $x$, then the perimeter of the garden.`,
-                `An L-shaped paddock is bounded by fences that, going clockwise from the bottom-left corner, measure $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Find $x$, then the total length of fencing.`,
-                `Going clockwise from its bottom-left corner, the outline of an L-shaped slab has edges $${W}$ m, $${H - q}$ m, $${p}$ m, $x$ m, $${W - p}$ m and $${H}$ m. Work out $x$, then the perimeter of the slab.`,
+                `A rectangular pool is $${l}$ m long and $${w}$ m wide. A path $${b}$ m wide goes all the way around it. Find the area of the path.`,
+                `A garden bed measures $${l}$ m by $${w}$ m. It has a gravel border $${b}$ m wide on every side. What area does the gravel cover?`,
+                `A $${l}$ m by $${w}$ m lawn has a concrete edge $${b}$ m wide on every side. How many square metres of concrete are there?`,
             ]),
-            answer: String(per), answerDisplay: `$x = ${q}\\text{ m}$; perimeter $= ${per}\\text{ m}$`,
-            worked: `$x = ${H} - ${H - q} = ${q}$ m; $${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${per}$ m`,
-            diagram: describedL({ W, H, p, q }, 'm', { names: { 3: 'x' }, upright: true }),
+            answer: String(out), answerDisplay: `${out} m²`,
+            worked: `The outside rectangle is $${l} + 2 \\times ${b} = ${L}$ m by $${w} + 2 \\times ${b} = ${W}$ m. $${L} \\times ${W} - ${l} \\times ${w} = ${L * W} - ${l * w} = ${out}$ m²`,
+            diagram: described({ ...holed({ W: L, H: W, w: l, h: w }, 'm'), sides: [], dims: [{ a: [L / 2, 0], b: [L / 2, b], s: `${b} m` }] }),
         };
     }
     // Backyard: lawn = total − patio − path (paved areas do not overlap).
@@ -931,12 +1009,27 @@ function compositeArea(rng, diff) {
         ]),
         answer: String(lawn), answerDisplay: `${lawn} m²`,
         worked: `$${LL} \\times ${WW} = ${total}$ m², $${a} \\times ${b} + ${c} \\times ${d} = ${paved}$ m², $${total} - ${paved} = ${lawn}$ m²`,
+        diagram: backyard({ LL, WW, a, b, c, d }),
+    };
+}
+
+// The backyard from above: the patio near the left-hand side and the path near the right, both starting
+// from the back of the house along the bottom.
+function backyard({ LL, WW, a, b, c, d }) {
+    const box = (x, y, w, h) => ({ pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] }), m = (v) => `${v} m`, x = LL - c - 1;
+    return {
+        type: 'compound', pts: box(0, 0, LL, WW).pts, sides: [{ i: 2, s: m(LL) }, { i: 1, s: m(WW) }],
+        holes: [box(1, 0, a, b), box(x, 0, c, d)],
+        lines: [{ a: [1, b], b: [1 + a, b], s: m(a), bare: true }, { a: [1 + a, b], b: [1 + a, 0], s: m(b), bare: true },
+            { a: [x, 0], b: [x, d], s: m(d), bare: true }],
+        dims: [{ a: [x + c, 0], b: [x, 0], s: m(c), off: -8 }],
     };
 }
 
 // 'area-perimeter' (extra, Area and Geometry): the existing two-rectangle / triangle variants
 // (areaPerimeter) are kept; composite shapes are added alongside them.
 function areaPerimeterSuite(rng, diff) {
+    if (diff === 'Easy') return wordedArea(rng);
     if (rng() < 0.5) {
         const old = areaPerimeter(rng, diff);
         if (old) return old;

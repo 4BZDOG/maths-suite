@@ -30,7 +30,7 @@ function detect(c) {
     if (/\$\([\d\\,]+ - \d+\\pi\)\$ cm³/.test(c)) return 'hole';
     if (/roof/.test(c) && /\$\d+\$ mm/.test(c)) return 'rain';
     if (/half/.test(c) && /volume/i.test(c)) return 'half-cylinder';
-    if (/revolution|turns|wheel|tyre/i.test(c)) return 'tyre';
+    if (/further|difference in distance|how many more metres/i.test(c)) return 'tyre';   // two wheels compared
     return null;
 }
 
@@ -51,15 +51,15 @@ function check(q, fam, label) {
         }
         case 'semicircle': {
             const [a, b] = spans(c);
-            const hyp = Math.sqrt(a * a + b * b);
-            const opts = [...c.matchAll(/\(([A-D])\) \$([\d.]+)\$ cm/g)].map((x) => ({ L: x[1], v: Number(x[2]) }));
+            const r = Math.sqrt(a * a + b * b) / 2;
+            const opts = [...c.matchAll(/\(([A-D])\) \$([\d.]+)\\pi\$ cm²/g)].map((x) => ({ L: x[1], v: Number(x[2]) }));
             assert.equal(opts.length, 4, `${label}: options in ${c}`);
             const correct = opts.find((o) => o.L === ans);
             assert.ok(correct, `${label}: answer letter ${ans} not among options`);
-            assert.ok(near(correct.v, hyp / 2), `${label}: radius ${correct.v} ≠ ${hyp / 2} for ${c}`);
-            // Distractors: the diameter, half the sum of the legs, the sum of the legs.
+            assert.ok(near(correct.v, r * r / 2), `${label}: area ${correct.v}π ≠ ${r * r / 2}π for ${c}`);
+            // Distractors: the arc length, the whole circle, the diameter used as the radius.
             const wrong = opts.filter((o) => o.L !== ans).map((o) => o.v).sort((x, y) => x - y);
-            assert.deepEqual(wrong, [hyp, (a + b) / 2, a + b].sort((x, y) => x - y), `${label}: distractors ${c}`);
+            assert.deepEqual(wrong, [r, r * r, 2 * r * r], `${label}: distractors ${c}`);
             assert.match(q.answerDisplay, /^\([A-D]\) /, label);
             return;
         }
@@ -121,6 +121,10 @@ function check(q, fam, label) {
             assert.ok(d1 > d2, `${label}: first diameter must be the larger in ${c}`);
             const expect = Math.round((Math.PI * (d1 - d2) * n) / 100);
             assert.equal(Number(ans), expect, `${label}: metres ${ans} ≠ ${expect} for ${c}`);
+            // the sizes suit the wheel: a car tyre is 58 to 68 cm across, a bicycle wheel up to 72, a tractor tyre at least 140
+            if (/car's/.test(c)) assert.ok(d2 >= 58 && d1 <= 68, `${label}: ${c}`);
+            if (/bicycle/.test(c)) assert.ok(d1 <= 72, `${label}: ${c}`);
+            if (/tractor/.test(c)) assert.ok(d2 >= 140, `${label}: ${c}`);
             return;
         }
         default:
@@ -140,9 +144,8 @@ const verify = (q, label) => {
 const CASES = [
     { topic: 'Area', key: 'area-units', on: { Easy: { stages: ['Stage 4', 'Stage 5'], families: ['mm2'] } } },
     { topic: 'Area', key: 'area-perimeter', on: {
-        Easy: { stages: ['Stage 5'], families: ['mm2'] },
-        Medium: { stages: ['Stage 4', 'Stage 5'], families: ['triangle', 'semicircle'] } } },
-    { topic: 'Area', key: 'circles', on: { Hard: { stages: ['Stage 4', 'Stage 5'], families: ['tyre'] } } },
+        Medium: { stages: ['Stage 4', 'Stage 5'], families: ['triangle'] },
+        Hard: { stages: ['Stage 4', 'Stage 5'], families: ['semicircle'] } } },
     { topic: 'Area', key: 'surface-area', on: {
         Medium: { stages: ['Stage 4', 'Stage 5'], families: ['pool-mc'] },
         Hard: { stages: ['Stage 4', 'Stage 5'], families: ['litres'] } } },
@@ -151,7 +154,9 @@ const CASES = [
         Medium: { stages: ['Stage 4', 'Stage 5'], families: ['half-cylinder'] },
         Hard: { stages: ['Stage 4', 'Stage 5'], families: ['rain'] } } },
     { topic: 'Volume', key: 'composite-removed', on: { Hard: { stages: ['Stage 4', 'Stage 5'], families: ['hole'] } } },
-    { topic: 'Geometry', key: 'area-perimeter', on: { Medium: { stages: ['Stage 4', 'Stage 5'], families: ['triangle', 'semicircle'] } } },
+    { topic: 'Geometry', key: 'area-perimeter', on: {
+        Medium: { stages: ['Stage 4', 'Stage 5'], families: ['triangle'] },
+        Hard: { stages: ['Stage 4', 'Stage 5'], families: ['semicircle'] } } },
     { topic: 'Geometry', key: 'circles', on: { Hard: { stages: ['Stage 4', 'Stage 5'], families: ['tyre'] } } },
     { topic: 'Geometry', key: 'surface-area', on: {
         Medium: { stages: ['Stage 4', 'Stage 5'], families: ['pool-mc'] },
@@ -190,19 +195,19 @@ test('exam mensuration: answers recompute from each clue, and entries only fire 
     }
 });
 
-test('exam mensuration: Stage 4 Area area-perimeter at Easy gets no unit-conversion variant', () => {
-    for (let seed = 1; seed <= 50; seed++) {
-        assert.equal(EXAM_OPS.Area['area-perimeter'].fn(mulberry32(seed), 'Easy', { stage: 'Stage 4' }), null);
+test('exam mensuration: area of plane shapes gets no unit conversion, and circle areas get no wheel question', () => {
+    for (const stage of ['Stage 4', 'Stage 5']) for (let seed = 1; seed <= 50; seed++) {
+        assert.equal(EXAM_OPS.Area['area-perimeter'].fn(mulberry32(seed), 'Easy', { stage }), null);
     }
+    assert.equal(EXAM_OPS.Area.circles, undefined);
 });
 
 test('exam mensuration: each family has ≥ 12 distinct questions and ≥ 6 wordings per difficulty', () => {
     const groups = [
-        ['mm2', 'Easy', 'Stage 5', EXAM_OPS.Area['area-perimeter']],
         ['mm2', 'Easy', 'Stage 4', EXAM_OPS.Area['area-units']],
         ['mm3', 'Easy', 'Stage 4', EXAM_OPS.Volume.capacity],
         ['triangle', 'Medium', 'Stage 4', EXAM_OPS.Geometry['area-perimeter']],
-        ['semicircle', 'Medium', 'Stage 4', EXAM_OPS.Geometry['area-perimeter']],
+        ['semicircle', 'Hard', 'Stage 4', EXAM_OPS.Area['area-perimeter']],
         ['half-cylinder', 'Medium', 'Stage 4', EXAM_OPS.Volume.cylinder],
         ['rain', 'Hard', 'Stage 4', EXAM_OPS.Volume.cylinder],
         ['hole', 'Hard', 'Stage 5', EXAM_OPS.Volume['composite-removed']],

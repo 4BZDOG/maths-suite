@@ -5,12 +5,13 @@
 
 import { ri, rc, mcq, fixedHU } from '../genUtils.js';
 import { groupThin as grp } from '../shared/number.js';
+import { described } from '../shared/compoundShapes.js';
 
 const pi = Math.PI;
 const dp1 = (x) => (Number.isInteger(x) ? String(x) : fixedHU(x, 1));
 const dp2 = (x) => fixedHU(x, 2);
 
-// ── Easy: unit conversion (Area 'area-units' / 'area-perimeter' Stage 5, Volume 'capacity') ──
+// ── Easy: unit conversion (Area 'area-units', Volume 'capacity') ──
 
 // mm² → cm²: divide by 100.
 function mm2ToCm2(rng, diff) {
@@ -48,7 +49,7 @@ function mm3ToCm3(rng, diff) {
     };
 }
 
-// ── Medium: reverse composite area (7A S2) and Pythagorean semicircle MC (7A S3) ──
+// ── Medium: reverse composite area (7A S2) and a semicircle on a hypotenuse (7A S3) ──
 
 // Rectangle L × W with a triangle of base L cut out; the remaining area is given and the
 // height is asked for. Numbers in every wording run L, W, base (= L), remaining area.
@@ -56,7 +57,7 @@ function triangleHeightReverse(rng, diff) {
     if (diff !== 'Medium') return null;
     const L = rc(rng, [6, 8, 10, 12, 14, 16, 20]);
     const W = ri(rng, 4, 12);
-    const h = ri(rng, 2, W);
+    const h = ri(rng, 2, W - 1);
     const tri = L * h / 2;
     const R = L * W - tri;
     const clue = rc(rng, [
@@ -70,52 +71,62 @@ function triangleHeightReverse(rng, diff) {
     return {
         clue, answer: String(h), answerDisplay: `$${h}$ cm`,
         worked: `Triangle area $= ${L * W} - ${R} = ${tri}$ cm²; $\\frac{1}{2} \\times ${L} \\times h = ${tri}$, so $h = ${h}$ cm`,
+        diagram: described(straightCut({ L, W, h })),
     };
 }
 
-// Right-angled triangle with a semicircle on the hypotenuse: the radius is half the hypotenuse.
-// Distractors are the diameter, half the sum of the legs and the sum of the legs.
-const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]];
-function semicircleRadiusMC(rng, diff) {
-    if (diff !== 'Medium') return null;
-    const [a0, b0, c0] = rc(rng, TRIPLES);
-    const k = rc(rng, [2, 4]);                 // even scale: every length and the radius are whole
-    const a = a0 * k, b = b0 * k, c = c0 * k;
+// The rectangle with the triangle taken out of its top edge.
+const straightCut = ({ L, W, h }) => ({
+    type: 'compound', pts: [[0, 0], [L, 0], [L, W], [L / 2, W - h], [0, W]], splits: [[[0, W], [L, W]]],
+    sides: [{ i: 0, s: `${L} cm` }, { i: 1, s: `${W} cm` }], lines: [{ a: [L / 2, W], b: [L / 2, W - h], s: 'h', dash: true }],
+});
+
+// A semicircle on the hypotenuse of a right-angled triangle: Pythagoras, then half of πr², left in terms of π.
+// Distractors: the whole circle, the diameter used as the radius, and the length of the arc.
+// Right-angled triangles whose hypotenuse is a multiple of 4, so a semicircle on it has a whole area in π.
+const TRIPLES = [[12, 16, 20], [16, 12, 20], [24, 32, 40], [32, 24, 40], [36, 48, 60], [48, 36, 60], [48, 20, 52], [20, 48, 52], [32, 60, 68], [60, 32, 68]];
+function semicircleAreaMC(rng, diff) {
+    if (diff !== 'Hard') return null;
+    const [a, b, c] = rc(rng, TRIPLES);
     const r = c / 2;
     const stem = rc(rng, [
-        `A right-angled triangle has legs $${a}$ cm and $${b}$ cm. A semicircle is drawn with the hypotenuse as its diameter. What is the radius of the semicircle?`,
-        `The two shorter sides of a right-angled triangle are $${a}$ cm and $${b}$ cm. A semicircle has the hypotenuse of the triangle as its diameter. What is its radius?`,
-        `A semicircle sits on the hypotenuse of a right-angled triangle whose legs are $${a}$ cm and $${b}$ cm. Find the radius of the semicircle.`,
-        `Right triangle with legs $${a}$ cm and $${b}$ cm. A semicircle is cut out with the hypotenuse as its diameter. What is the radius of the semicircle?`,
-        `A right-angled triangle has short sides $${a}$ cm and $${b}$ cm. Its hypotenuse is the diameter of a semicircle. Which is the radius of that semicircle?`,
-        `The legs of a right-angled triangle are $${a}$ cm and $${b}$ cm. Find the radius of the semicircle drawn on the hypotenuse as diameter.`,
+        `A right-angled triangle has legs of $${a}$ cm and $${b}$ cm. A semicircle is drawn with the hypotenuse as its diameter. What is the exact area of the semicircle?`,
+        `The two shorter sides of a right-angled triangle are $${a}$ cm and $${b}$ cm. The hypotenuse is the diameter of a semicircle. Find the area of the semicircle in terms of $\\pi$.`,
+        `A semicircle sits on the hypotenuse of a right-angled triangle whose legs are $${a}$ cm and $${b}$ cm. Which is the exact area of the semicircle?`,
+        `A window is a semicircle whose straight edge is the longest side of a right-angled triangle. The triangle's other sides are $${a}$ cm and $${b}$ cm. What is the exact area of the window?`,
+        `The hypotenuse of a right-angled triangle is also the straight edge of a semicircle. The other two sides of the triangle are $${a}$ cm and $${b}$ cm. Calculate the exact area of the semicircle.`,
+        `A badge is a right-angled triangle with a semicircle on its longest side. The other two sides are $${a}$ cm and $${b}$ cm. What is the exact area of the semicircular part?`,
     ]);
-    const res = mcq(rng, stem, [`$${dp1(r)}$ cm`, `$${c}$ cm`, `$${dp1((a + b) / 2)}$ cm`, `$${a + b}$ cm`]);
+    const res = mcq(rng, stem, [r * r / 2, r * r, 2 * r * r, r].map(v => `$${dp1(v)}\\pi$ cm²`));
     return {
         ...res,
-        worked: `Hypotenuse $= \\sqrt{${a}^2 + ${b}^2} = ${c}$ cm, so the radius is $${c} \\div 2 = ${dp1(r)}$ cm`,
+        worked: `Hypotenuse $= \\sqrt{${a}^2 + ${b}^2} = ${c}$ cm, so $r = ${r}$ cm and $A = \\frac{1}{2} \\times \\pi \\times ${r}^2 = ${dp1(r * r / 2)}\\pi$ cm²`,
+        diagram: { type: 'compound', pts: [[0, 0], [b, 0], [0, a]], arcs: [{ i: 1, turn: 180 }], splits: [[[b, 0], [0, a]]],
+            sides: [{ i: 0, s: `${b} cm` }, { i: 2, s: `${a} cm` }] },
     };
 }
 
-// ── Length / Area / Geometry 'circles': tyre revolutions (7A S4) ─────────────
+// ── Length 'circumference': tyre revolutions (7A S4) ─────────────
 
 // Difference in distance covered by two wheels in the same number of revolutions.
 function tyreRevolutions(rng, diff) {
     if (diff !== 'Hard') return null;
-    const d2 = ri(rng, 50, 120), dd = ri(rng, 2, 10), d1 = d2 + dd;
+    // each wording has its own range of diameters, in centimetres
+    const [lo, hi, dds, word] = rc(rng, [
+        [58, 66, [1, 2], (a, b, n) => `A car's new tyres have a diameter of $${a}$ cm and its old tyres have a diameter of $${b}$ cm. Each tyre makes $${n}$ revolutions. How much further does the car travel on the new tyres? Give your answer to the nearest metre.`],
+        [30, 70, [2, 10], (a, b, n) => `Two wheels have diameters $${a}$ cm and $${b}$ cm. Each wheel turns $${n}$ times. Find, to the nearest metre, how much further the larger wheel rolls.`],
+        [50, 66, [2, 6], (a, b, n) => `A bicycle with new wheels of diameter $${a}$ cm, instead of old wheels of diameter $${b}$ cm, is ridden until each wheel has turned $${n}$ times. How much further has it travelled, to the nearest metre?`],
+        [140, 180, [2, 10], (a, b, n) => `A tractor's new rear tyre has a diameter of $${a}$ cm. The worn tyre it replaces has a diameter of $${b}$ cm. Over $${n}$ revolutions of each tyre, what is the difference in distance travelled, to the nearest metre?`],
+        [55, 95, [2, 10], (a, b, n) => `Tyre A has diameter $${a}$ cm and tyre B has diameter $${b}$ cm. In $${n}$ revolutions, how many more metres does tyre A cover than tyre B? Round to the nearest metre.`],
+        [20, 80, [2, 10], (a, b, n) => `One wheel has diameter $${a}$ cm and the other has diameter $${b}$ cm. Which wheel travels further in $${n}$ turns, and by how many metres? Give the difference to the nearest metre.`],
+    ]);
+    const d2 = ri(rng, lo, hi), dd = ri(rng, ...dds), d1 = d2 + dd;
     const n = rc(rng, [100, 200, 250, 500, 1000]);
     const cm = pi * dd * n;
     const ans = Math.round(cm / 100);
-    const clue = rc(rng, [
-        `A car's new tyres have a diameter of $${d1}$ cm and its old tyres have a diameter of $${d2}$ cm. Each tyre makes $${grp(n)}$ revolutions. How much further does the car travel on the new tyres? Give your answer to the nearest metre.`,
-        `Two wheels have diameters $${d1}$ cm and $${d2}$ cm. Each wheel turns $${grp(n)}$ times. Find, to the nearest metre, how much further the larger wheel rolls.`,
-        `A bicycle with new wheels of diameter $${d1}$ cm, instead of old wheels of diameter $${d2}$ cm, is ridden until each wheel has turned $${grp(n)}$ times. How much further has it travelled, to the nearest metre?`,
-        `A tractor tyre has a diameter of $${d1}$ cm. An older tyre has a diameter of $${d2}$ cm. Over $${grp(n)}$ revolutions of each tyre, what is the difference in distance travelled, to the nearest metre?`,
-        `Tyre A has diameter $${d1}$ cm and tyre B has diameter $${d2}$ cm. In $${grp(n)}$ revolutions, how many more metres does tyre A cover than tyre B? Round to the nearest metre.`,
-        `One wheel has diameter $${d1}$ cm and the other has diameter $${d2}$ cm. Which wheel travels further in $${grp(n)}$ turns, and by how many metres? Give the difference to the nearest metre.`,
-    ]);
+    const clue = word(d1, d2, grp(n));
     return {
-        clue, answer: String(ans), answerDisplay: `$${ans}\\text{ m}$`,
+        clue, answer: String(ans), answerDisplay: /Which wheel/.test(clue) ? `the $${d1}$ cm wheel, by $${ans}\\text{ m}$` : `$${ans}\\text{ m}$`,
         worked: `$\\pi \\times ${dd} \\times ${grp(n)} \\approx ${grp(Math.round(cm))}$ cm $\\approx ${ans}$ m`,
     };
 }
@@ -241,13 +252,9 @@ function poolPaintLitres(rng, diff) {
 
 // ── Registry ─────────────────────────────────────────────────────────────────
 
-// Families that share a sub-op key are dispatched by difficulty (and stage) here, so each
-// key carries one entry per module and the composition in index.js stays simple.
-function areaPerimeterFamilies(rng, diff, { stage } = {}) {
-    if (diff === 'Easy') return stage === 'Stage 5' ? mm2ToCm2(rng, diff) : null;
-    if (diff === 'Medium') return rng() < 0.5 ? triangleHeightReverse(rng, diff) : semicircleRadiusMC(rng, diff);
-    return null;
-}
+// Families that share a sub-op key are dispatched by difficulty here, so each key carries one entry
+// per module and the composition in index.js stays simple.
+const areaPerimeterFamilies = (rng, diff) => triangleHeightReverse(rng, diff) || semicircleAreaMC(rng, diff);
 function cylinderFamilies(rng, diff) {
     if (diff === 'Medium') return halfCylinder(rng, diff);
     if (diff === 'Hard') return rainTank(rng, diff);
@@ -259,13 +266,7 @@ function surfaceAreaFamilies(rng, diff) {
     return null;
 }
 
-// Area 'area-perimeter' also carries the Stage 5 unit conversion; Geometry's copy does not.
 const AREA_PERIMETER = { fn: areaPerimeterFamilies, exclusive: false };
-const GEOMETRY_AREA_PERIMETER = {
-    fn: (rng, diff) => (diff === 'Medium' ? (rng() < 0.5 ? triangleHeightReverse(rng, diff)
-        : semicircleRadiusMC(rng, diff)) : null),
-    exclusive: false,
-};
 const CIRCLES = { fn: tyreRevolutions, exclusive: false };
 const SURFACE_AREA = { fn: surfaceAreaFamilies, exclusive: false };
 
@@ -273,7 +274,6 @@ export const EXAM_OPS = {
     'Area': {
         'area-units': { fn: mm2ToCm2, exclusive: false },
         'area-perimeter': AREA_PERIMETER,
-        'circles': CIRCLES,
         'surface-area': SURFACE_AREA,
     },
     'Volume': {
@@ -282,7 +282,7 @@ export const EXAM_OPS = {
         'composite-removed': { fn: holeRadiusReverse, exclusive: false },
     },
     'Geometry': {
-        'area-perimeter': GEOMETRY_AREA_PERIMETER,
+        'area-perimeter': AREA_PERIMETER,
         'circles': CIRCLES,
         'surface-area': SURFACE_AREA,
     },
