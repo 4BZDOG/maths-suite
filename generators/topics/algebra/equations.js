@@ -6,11 +6,13 @@
 // =============================================================
 
 import { eqChain, fixedHU, gcd, polyStr, rc, ri } from '../../genUtils.js';
-import { ALGEBRA_VARS, SUBST_PAIRS, _linEqStr, _solveVerbsFor, bothSidesWorked } from '../../shared/algebra.js';
+import { ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, bothSidesWorked } from '../../shared/algebra.js';
 import { _nearTie } from '../../shared/number.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { inequality } from './inequalities.js';
+import { equationPairs } from './pairs.js';
 
 // ============================================================
 // EQUATIONS — granular linear-equation types (NESA Equations
@@ -583,108 +585,6 @@ function _genSimultaneousNonlinearOnce(rng, diff) {
     };
 }
 
-// Equations / simultaneous: set in contexts (the Algebra option keeps the bare pairs of
-// equations, so the two sets differ). Each kind keeps the clue shape the progression
-// tests parse: Easy = two linear equations, Medium = one equation multiplied first,
-// Hard = a worded set-up or a rearrangement / two-way multiplication.
-function _genEquationsSimultaneous(rng, diff) {
-    return retry(() => _genEquationsSimultaneousOnce(rng, diff), 100);
-}
-
-function _genEquationsSimultaneousOnce(rng, diff) {
-    const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
-    const sgn = (k) => (k < 0 ? `- ${-k}` : `+ ${k}`);
-
-    if (diff === 'Easy') {
-        if (rng() < 0.3) {
-            // graphical: read the intersection of two plotted lines
-            const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
-            const SL = [-3, -2, -1, 1, 2, 3];
-            const m1 = rc(rng, SL);
-            let m2 = rc(rng, SL); if (m1 === m2) m2 = -m1;
-            const c1 = y - m1 * x, c2 = y - m2 * x;
-            if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return RETRY;
-            const e1 = _linEqStr(m1, c1).full, e2 = _linEqStr(m2, c2).full;
-            return { clue: `The lines $y = ${e1}$ and $y = ${e2}$ are plotted on the grid. Read the point where they meet to solve the pair of equations.`,
-                answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-                worked: `The lines cross at $(${x}, ${y})$, so $x = ${x}$ and $y = ${y}$.`,
-                diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
-                    lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
-        }
-        if (rng() < 0.5) {
-            // Each equation has a meaning in the story: the pair costs $a altogether (x + y)
-            // and a muffin costs $b more than a scone (x - y).
-            const x = ri(rng, 2, 9), y = ri(rng, 1, x - 1), a = x + y, b = x - y;
-            const lead = rc(rng, [
-                `A café sells muffins for $x$ dollars and scones for $y$ dollars. A muffin and a scone together cost $\\$${a}$, and a muffin costs $\\$${b}$ more than a scone. Find both prices:`,
-                `A muffin costs $x$ dollars and a scone costs $y$ dollars. Together they cost $\\$${a}$, and the muffin costs $\\$${b}$ more than the scone. Solve for both prices:`,
-            ]);
-            return { clue: `${lead}\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
-                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
-        }
-        const x = ri(rng, 1, 8), c = ri(rng, 1, 6), y = x + c, a = x + y;
-        // Both equations mean something here: there are c more of the second kind than the first,
-        // and a in total.
-        const lead = rc(rng, [
-            `A garden has $x$ rose bushes and $y$ tulip bushes. There are $${c}$ more tulip bushes than rose bushes, and $${a}$ bushes altogether. Solve for $x$ and $y$:`,
-            `A class has $x$ boys and $y$ girls. There are $${c}$ more girls than boys, and $${a}$ students altogether. Find the number of each:`,
-        ]);
-        return { clue: `${lead}\n$y = x ${sgn(c)}$\n$x + y = ${a}$`, ...sol(x, y),
-            worked: `Substitute $y = x ${sgn(c)}$ into $x + y = ${a}$: $2x ${sgn(c)} = ${a}$, so $x = ${x}$ and $y = ${x} ${sgn(c)} = ${y}$` };
-    }
-
-    if (diff === 'Medium') {
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 4, 5].filter(v => v !== k));
-        const P = a * x + k * y, Q = x + y;
-        // No story here: the equations are abstract, so the clue just asks for the solution.
-        const lead = rc(rng, [
-            'Solve these simultaneous equations:',
-            'Solve simultaneously:',
-            'Find $x$ and $y$ by solving these equations together:',
-        ]);
-        const first = `$${a === 1 ? '' : a}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
-        const eqs = rng() < 0.5 ? `${second}\n${first}` : `${first}\n${second}`;
-        return { clue: `${lead}\n${eqs}`, ...sol(x, y),
-            worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; subtract from the first: $${a - k}x = ${P - k * Q}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-
-    // Hard: one of six set-ups
-    const kind = ri(rng, 0, 5);
-    if (kind === 0) {
-        const x = ri(rng, 2, 12), y = ri(rng, 2, 12);
-        const pA = rc(rng, [6, 8, 10, 12]), pS = rc(rng, [3, 4, 5]), N = x + y, T = pA * x + pS * y;
-        return { clue: `Adult tickets cost \\$${pA} and child tickets cost \\$${pS}. A total of ${N} tickets were sold for \\$${T}. Find the number of adult tickets, $x$, and child tickets, $y$.`,
-            ...sol(x, y), worked: `$x + y = ${N}$ and $${pA}x + ${pS}y = ${T}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 1) {
-        const x = ri(rng, 2, 9), y = ri(rng, 2, 9), N = x + y, V = 5 * x + 10 * y;
-        return { clue: `A purse holds ${N} coins, all of them 5 cent or 10 cent coins, worth ${V} cents in total. Find $x$, the number of 5 cent coins, and $y$, the number of 10 cent coins.`,
-            ...sol(x, y), worked: `$x + y = ${N}$ and $5x + 10y = ${V}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 2) {
-        const y = ri(rng, 4, 15), N = ri(rng, 1, 6), x = 2 * y + N, S = x + y;
-        return { clue: `The sum of their ages is ${S}. In ${N} ${N === 1 ? 'year' : 'years'}, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`,
-            ...sol(x, y), worked: `$x + y = ${S}$ and $x - 2y = ${N}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 3) {
-        const [a, b, L] = rc(rng, [[2, 3, 6], [3, 4, 12], [2, 5, 10]]);
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8), p = (L / a) * x + (L / b) * y, S = x + y;
-        return { clue: `Solve simultaneously:\n$\\dfrac{x}{${a}} + \\dfrac{y}{${b}} = \\dfrac{${p}}{${L}}$\n$x + y = ${S}$`,
-            ...sol(x, y), worked: `Multiply by ${L}: $${L / a}x + ${L / b}y = ${p}$ with $x + y = ${S}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 4) {
-        const x = ri(rng, 2, 6), m = rc(rng, [2, 3]), a = ri(rng, 1, m * x - 1), y = m * x - a, S = x + y;
-        return { clue: `Solve simultaneously:\n$y + ${a} = ${m}x$\n$x + y = ${S}$`,
-            ...sol(x, y), worked: `Rearrange the first equation to $y = ${m}x ${sgn(-a)}$, then substitute into $x + y = ${S}$: $${m + 1}x ${sgn(-a)} = ${S}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    const x = ri(rng, 1, 6), y = ri(rng, 1, 6);
-    const a = rc(rng, [2, 3, 4]), c = rc(rng, [2, 3]), b = rc(rng, [1, 2, 3]), d = rc(rng, [1, 2, 3]);
-    const P = a * x + b * y, Q = c * x - d * y;
-    return { clue: `Solve:\n$${a}x + ${b}y = ${P}$\n$${c}x - ${d}y = ${Q}$`, ...sol(x, y),
-        worked: `Multiply the first equation by ${c} and the second by ${a}: $${a * c}x + ${b * c}y = ${P * c}$ and $${a * c}x - ${a * d}y = ${Q * a}$, then subtract: $${b * c + a * d}y = ${P * c - Q * a}$, so $y = ${y}$, then substitute into the first: $${a}x + ${b}(${y}) = ${P}$, so $${a}x = ${a * x}$ and $x = ${x}$` };
-}
-
 // ---- Stage 5 Path: change of subject (MA5-EQU-P-02) ----------------------
 // Each formula carries its own rearrangement, so the answer is correct by
 // construction; test/topics/stage5-path-algebra.test.mjs substitutes numbers
@@ -827,6 +727,77 @@ function _genCubic(rng, diff) {
         worked: `$x = \\sqrt[3]{${k}} \\approx ${s}$` };
 }
 
+// Hard substitution: the formula gives a negative value, has the letter in a bracket or taken away, or its
+// result is needed for a second question. Each takes at most two steps to solve (Stage 4).
+const HARD_FORMULAS = [
+    function braking(rng) {
+        const a = -ri(rng, 2, 6), t = ri(rng, 2, 6), v = ri(rng, 0, 12), u = v - a * t;
+        return {
+            clue: rc(rng, [
+                `A car brakes from $u = ${u}$ m/s to $v = ${v}$ m/s in $t = ${t}$ seconds. Use $v = u + at$ to find $a$.`,
+                `Using $v = u + at$, find $a$ when $u = ${u}$, $v = ${v}$ and $t = ${t}$.`,
+            ]),
+            answer: String(a), answerDisplay: `$a = ${a}$`,
+            worked: `$${v} = ${u} + ${t}a$, so $${t}a = ${v - u}$ and $a = ${a}$, which is negative because the speed goes down`,
+        };
+    },
+    function angleSum(rng) {
+        const n = ri(rng, 5, 20), S = 180 * (n - 2);
+        return {
+            clue: rc(rng, [
+                `The angles of a polygon with $n$ sides add to $S = 180(n - 2)$ degrees. Find $n$ when $S = ${S}$.`,
+                `How many sides does a polygon have when its angles add to $${S}$°? Use $S = 180(n - 2)$.`,
+            ]),
+            answer: String(n), answerDisplay: `$n = ${n}$`,
+            worked: `$${S} = 180(n - 2)$, so $n - 2 = ${n - 2}$ and $n = ${n}$`,
+        };
+    },
+    function burningDown(rng) {
+        const r = ri(rng, 2, 4), t = ri(rng, 2, 8), h = ri(rng, 0, 9), H = h + r * t;
+        return {
+            clue: h ? `The height of a burning candle is $h = ${H} - ${r}t$ cm after $t$ hours. After how many hours is it $${h}$ cm tall?`
+                : `A candle is $h = ${H} - ${r}t$ cm tall after $t$ hours. How many hours does it take to burn out?`,
+            answer: String(t), answerDisplay: `$${t}$ hours`,
+            worked: `$${h} = ${H} - ${r}t$, so $-${r}t = ${h - H}$ and $t = ${t}$ hours`,
+        };
+    },
+    function moreGuests(rng) {
+        const rate = ri(rng, 8, 25), fee = 5 * ri(rng, 8, 40), n = ri(rng, 10, 30), k = ri(rng, 3, 15), [lo, hi] = [rate * n + fee, rate * (n + k) + fee];
+        return {
+            clue: rc(rng, [
+                `A party for $n$ guests costs $C = ${rate}n + ${fee}$ dollars. How many more guests can come for $\\$${hi}$ than for $\\$${lo}$?`,
+                `The cost of printing $n$ shirts is $C = ${rate}n + ${fee}$ dollars. Find $n$ for a cost of $\\$${lo}$ and for a cost of $\\$${hi}$. What is the difference?`,
+            ]),
+            answer: String(k), answerDisplay: `$${k}$`,
+            worked: `$${rate}n + ${fee} = ${hi}$ gives $n = ${n + k}$, and $${rate}n + ${fee} = ${lo}$ gives $n = ${n}$. The difference is $${n + k} - ${n} = ${k}$`,
+        };
+    },
+    function thenArea(rng) {
+        const w = ri(rng, 3, 12), l = w + ri(rng, 1, 10), P = 2 * (l + w);
+        return {
+            clue: rc(rng, [
+                `A rectangle is $l = ${l}$ cm long and its perimeter is $${P}$ cm. Use $P = 2(l + w)$ to find $w$, then find its area.`,
+                `Use $P = 2(l + w)$ to find the width of a rectangle with $P = ${P}$ cm and $l = ${l}$ cm. What is the area of the rectangle?`,
+            ]),
+            answer: `w = ${w}, area = ${l * w}`, answerDisplay: `$w = ${w}$, area $${l * w}$ cm²`,
+            worked: `$${P} = 2(${l} + w)$, so $${l} + w = ${P / 2}$ and $w = ${w}$. The area is $${l} \\times ${w} = ${l * w}$ cm²`,
+        };
+    },
+];
+// Three steps, so Stage 5 only: a parallel side of a trapezium from its area.
+function trapeziumSide(rng) {
+    const h = 2 * ri(rng, 2, 7), a = ri(rng, 3, 15), b = ri(rng, 3, 15), A = h / 2 * (a + b);
+    if (a === b) return null;
+    return {
+        clue: rc(rng, [
+            `A trapezium has an area of $${A}$ cm² and a height of $${h}$ cm. One parallel side is $b = ${b}$ cm. Use $A = \\frac{1}{2}(a + b)h$ to find the other, $a$.`,
+            `Using $A = \\frac{1}{2}(a + b)h$, find $a$ when $A = ${A}$, $b = ${b}$ and $h = ${h}$.`,
+        ]),
+        answer: String(a), answerDisplay: `$a = ${a}$`,
+        worked: `$${A} = \\frac{1}{2}(a + ${b}) \\times ${h}$, so $${h / 2}(a + ${b}) = ${A}$, $a + ${b} = ${a + b}$ and $a = ${a}$`,
+    };
+}
+
 export function genEquations(rng, diff, allowedOps, ctx) {
     const ALL = ['one-step', 'two-step', 'both-sides', 'brackets', 'substitution',
                  'fractions', 'quadratic-square', 'inequalities', 'simultaneous',
@@ -836,7 +807,7 @@ export function genEquations(rng, diff, allowedOps, ctx) {
     if (pool.length === 0) return null;
     const op = pickOp(rng, pool);
     // simultaneous equations in context (Algebra keeps the bare pairs)
-    if (op === 'simultaneous') return _genEquationsSimultaneous(rng, diff);
+    if (op === 'simultaneous') return equationPairs(rng, diff);
     if (op === 'complete-square') return _genCompleteSquare(rng, diff);
     if (op === 'quad-formula') return _genQuadFormula(rng, diff);
     if (op === 'simultaneous-nonlinear') return _genSimultaneousNonlinear(rng, diff);
@@ -849,19 +820,28 @@ export function genEquations(rng, diff, allowedOps, ctx) {
 
     // -------- quadratic of the form x² = a  (MA4-EQU-C-01: ax² = c) --------
     if (op === 'quadratic-square') {
-        const root = ri(rng, 2, diff === 'Easy' ? 9 : 12); // perfect square → exact ±root
         if (diff === 'Hard') {
-            // a x² = c  →  x² = c/a  (choose a so c/a is a perfect square)
-            const a = ri(rng, 2, 5);
-            const c = a * root * root;
+            // a x² = c with both perfect squares, so each root is a fraction in lowest terms
+            const p = ri(rng, 1, 10), q = ri(rng, 2, 9);
+            if (gcd(p, q) !== 1) return null;
+            const a = q * q, c = p * p;
             return {
                 clue: `${sv}\n$${a}${v}^2 = ${c}$`,
-                answer: `±${root}`,
-                answerDisplay: `$${v} = \\pm ${root}$`,
-                worked: `$${v}^2 = \\dfrac{${c}}{${a}} = ${root * root}$, so $${v} = \\pm\\sqrt{${root * root}} = \\pm ${root}$`,
+                answer: `±${p}/${q}`,
+                answerDisplay: `$${v} = \\pm \\frac{${p}}{${q}}$`,
+                worked: `$${v}^2 = \\frac{${c}}{${a}}$, so $${v} = \\pm\\sqrt{\\frac{${c}}{${a}}} = \\pm \\frac{${p}}{${q}}$`,
             };
         }
-        const sq = root * root;
+        const root = ri(rng, 2, 12), sq = root * root; // perfect square → exact ±root
+        if (diff === 'Medium') {
+            const a = ri(rng, 2, 6);
+            return {
+                clue: `${sv}\n$${a}${v}^2 = ${a * sq}$`,
+                answer: `±${root}`,
+                answerDisplay: `$${v} = \\pm ${root}$`,
+                worked: `$${v}^2 = ${a * sq} \\div ${a} = ${sq}$, so $${v} = \\pm\\sqrt{${sq}} = \\pm ${root}$`,
+            };
+        }
         return {
             clue: `${sv}\n$${v}^2 = ${sq}$`,
             answer: `±${root}`,
@@ -1019,6 +999,22 @@ export function genEquations(rng, diff, allowedOps, ctx) {
     //          formula / relationship, then solve for the unknown --------
     if (op === 'substitution') {
         if (diff === 'Easy') {
+            if (rng() < 0.3) {
+                // d = s t, solve for s
+                const s = ri(rng, 2, 9), t = ri(rng, 2, 12), d = s * t;
+                return {
+                    clue: rc(rng, [
+                        `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Using $d = st$, find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Given $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Use $d = st$ to find the speed $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Find the speed $s$ in $d = st$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Given $d = st$, find $s$ if the distance $d = ${d}$ and the time $t = ${t}$.`,
+                    ]),
+                    answer: String(s), answerDisplay: `$s = ${s}$`,
+                    worked: `$${d} = s \\times ${t}$, so $s = ${d} \\div ${t} = ${s}$`,
+                };
+            }
             const [fv, iv] = rc(rng, SUBST_PAIRS);
             const a = ri(rng, 2, 6), x = ri(rng, 1, 9), b = ri(rng, 1, 12);
             const y = a * x + b;
@@ -1031,7 +1027,25 @@ export function genEquations(rng, diff, allowedOps, ctx) {
                 worked: `$${y} = ${a}${iv} + ${b}$, $${a}${iv} = ${y - b}$, so $${iv} = ${x}$` };
         }
         if (diff === 'Medium') {
-            if (rng() < 0.5) {
+            const kind = rng();
+            if (kind < 0.33) {
+                // A = 1/2 b h, solve for h (b chosen even → integer answer)
+                const b = ri(rng, 1, 7) * 2, h = ri(rng, 2, 12);
+                const A = b * h / 2;
+                return {
+                    clue: rc(rng, [
+                        `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `Using $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `Given $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `The area of a triangle is given by $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `A triangle has area $A = ${A}$ and base $b = ${b}$. Using $A = \\dfrac{1}{2}bh$, find its height $h$.`,
+                        `Using $A = \\dfrac{1}{2}bh$ with $A = ${A}$ and $b = ${b}$, find the height $h$ of the triangle.`,
+                    ]),
+                    answer: String(h), answerDisplay: `$h = ${h}$`,
+                    worked: `$${A} = \\frac{1}{2}(${b})h = ${b / 2}h$, so $h = ${A} \\div ${b / 2} = ${h}$`,
+                };
+            }
+            if (kind < 0.66) {
                 // v = u + at, solve for a
                 const u = ri(rng, 1, 12), a = ri(rng, 2, 8), t = ri(rng, 2, 9);
                 const vv = u + a * t;
@@ -1060,38 +1074,7 @@ export function genEquations(rng, diff, allowedOps, ctx) {
                 worked: `$${P} = 2(l + ${w})$, $l + ${w} = ${P / 2}$, so $l = ${l}$`,
             };
         }
-        // Hard
-        if (rng() < 0.5) {
-            // A = 1/2 b h, solve for h (b chosen even → integer answer)
-            const b = ri(rng, 1, 7) * 2, h = ri(rng, 2, 12);
-            const A = b * h / 2;
-            return {
-                clue: rc(rng, [
-                    `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `Using $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `Given $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `The area of a triangle is given by $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `A triangle has area $A = ${A}$ and base $b = ${b}$. Using $A = \\dfrac{1}{2}bh$, find its height $h$.`,
-                    `Using $A = \\dfrac{1}{2}bh$ with $A = ${A}$ and $b = ${b}$, find the height $h$ of the triangle.`,
-                ]),
-                answer: String(h), answerDisplay: `$h = ${h}$`,
-                worked: `$${A} = \\frac{1}{2}(${b})h = ${b / 2}h$, so $h = ${A} \\div ${b / 2} = ${h}$`,
-            };
-        }
-        // d = s t, solve for s
-        const s = ri(rng, 2, 9), t = ri(rng, 2, 12), d = s * t;
-        return {
-            clue: rc(rng, [
-                `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Using $d = st$, find $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Given $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Use $d = st$ to find the speed $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Find the speed $s$ in $d = st$ when $d = ${d}$ and $t = ${t}$.`,
-                `Given $d = st$, find $s$ if the distance $d = ${d}$ and the time $t = ${t}$.`,
-            ]),
-            answer: String(s), answerDisplay: `$s = ${s}$`,
-            worked: `$${d} = s \\times ${t}$, so $s = ${d} \\div ${t} = ${s}$`,
-        };
+        return rc(rng, ctx?.stage === 'Stage 4' ? HARD_FORMULAS : [...HARD_FORMULAS, trapeziumSide])(rng);
     }
 
     // -------- equations with fractions (Stage 5) --------
@@ -1131,41 +1114,7 @@ export function genEquations(rng, diff, allowedOps, ctx) {
             worked: `$${aa}${v} + ${b} = ${cc} \\times ${d} = ${cc * d}$, $${aa}${v} = ${cc * d - b}$, so $${v} = ${x}$` };
     }
 
-    // -------- linear inequalities (Stage 5) --------
-    if (op === 'inequalities') {
-        if (diff === 'Easy') {
-            const a = ri(rng, 2, 6), x = ri(rng, 1, 9), b = ri(rng, 1, 12);
-            const c = a * x + b;
-            const lt = rng() < 0.5, sign = lt ? '<' : '>';
-            return { clue: `${rc(rng, ['Solve the inequality:', 'Solve:'])}\n$${a}${v} + ${b} ${sign} ${c}$`,
-                answer: `${v}${sign}${x}`, answerDisplay: `$${v} ${sign} ${x}$`,
-                worked: `$${a}${v} ${sign} ${c} - ${b} = ${c - b}$, so $${v} ${sign} ${x}$` };
-        }
-        if (diff === 'Medium') {
-            const a = ri(rng, 2, 6), x = ri(rng, 1, 9), b = ri(rng, 1, 12);
-            if (rng() < 0.5) {
-                // subtraction: a·v − b </> c
-                const c = a * x - b;
-                const lt = rng() < 0.5, sign = lt ? '<' : '>';
-                return { clue: `Solve:\n$${a}${v} - ${b} ${sign} ${c}$`,
-                    answer: `${v}${sign}${x}`, answerDisplay: `$${v} ${sign} ${x}$`,
-                    worked: `$${a}${v} ${sign} ${c} + ${b} = ${c + b}$, so $${v} ${sign} ${x}$` };
-            }
-            // dividing by a negative reverses the inequality: −a·v + b </> c
-            const c = -a * x + b;
-            const lt = rng() < 0.5, sign = lt ? '<' : '>', flip = lt ? '>' : '<';
-            return { clue: `Solve:\n$-${a}${v} + ${b} ${sign} ${c}$`,
-                answer: `${v}${flip}${x}`, answerDisplay: `$${v} ${flip} ${x}$`,
-                worked: `$-${a}${v} ${sign} ${c - b}$; dividing by $-${a}$ reverses the sign, so $${v} ${flip} ${x}$` };
-        }
-        // Hard: compound inequality  lo < a·v + b < hi
-        const a = ri(rng, 2, 5), b = ri(rng, 1, 8);
-        const xl = ri(rng, 1, 5), xh = xl + ri(rng, 2, 5);
-        const lo = a * xl + b, hi = a * xh + b;
-        return { clue: `Solve the inequality:\n$${lo} < ${a}${v} + ${b} < ${hi}$`,
-            answer: `${xl}<${v}<${xh}`, answerDisplay: `$${xl} < ${v} < ${xh}$`,
-            worked: `Subtract ${b}: $${lo - b} < ${a}${v} < ${hi - b}$; divide by ${a}: $${xl} < ${v} < ${xh}$` };
-    }
+    if (op === 'inequalities') return inequality(rng, diff);
 
     return null;
 }

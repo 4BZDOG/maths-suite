@@ -1,11 +1,12 @@
 // generators/exam/equations.js — exam-style variants (see ./index.js for the contract).
 // Year 9 Path question styles, spec sections 5A (linear and fractional equations) and 5B
-// (formulas, inequalities and simultaneous equations), plus the 5A alternate / co-interior
+// (formulas and simultaneous equations), plus the 5A alternate / co-interior
 // angle questions with algebraic expressions (Geometry and Properties of Geometrical Figures).
 // Every template chooses its answer first and builds the question from it, so answers are exact.
 import { ri, rc, lcm, mcq, money, pickName } from '../genUtils.js';
 import { randomSign as sgn, capitalise as cap } from '../shared/number.js';
 import { polyTex, numTex } from '../shared/algebra.js';
+import { eliminate, equation, made, multiplied } from '../shared/simultaneous.js';
 
 const SIGN = (c) => (c < 0 ? '-' : '+');
 // "add 5 to both sides" / "subtract 6 from both sides", undoing a constant b on the left.
@@ -17,8 +18,8 @@ const costTex = (cents) => `$\\$${money(cents / 100)}$`;
 // ---- 5A S1: both sides, Easy (Direct fluency) ---------------------------------------------
 const BOTH_VERBS = ['Solve:', 'Solve for $x$:', 'Find $x$:', 'Determine $x$:', 'Solve the equation:', 'Find the value of $x$:'];
 // ax + b = cx + d with the solution x0 chosen first (negative solutions included).
-function _genBothSidesEasy(rng, diff) {
-    if (diff !== 'Easy') return null;
+function _genBothSidesSigned(rng, diff) {
+    if (diff !== 'Medium') return null; // Easy keeps every number positive
     for (let t = 0; t < 200; t++) {
         const x0 = sgn(rng) * ri(rng, 1, 9);
         const a = ri(rng, 2, 9), c = ri(rng, 1, 9);
@@ -158,32 +159,6 @@ function _genFractionsTwoSided(rng, diff, ctx) {
     return null;
 }
 
-// ---- 5B S1: linear inequalities, Medium (Path) --------------------------------------------
-const RELS = [
-    { tex: '\\geq', ch: '≥', flip: { tex: '\\leq', ch: '≤' } },
-    { tex: '\\leq', ch: '≤', flip: { tex: '\\geq', ch: '≥' } },
-    { tex: '>', ch: '>', flip: { tex: '<', ch: '<' } },
-    { tex: '<', ch: '<', flip: { tex: '>', ch: '>' } },
-];
-const INEQ_VERBS = ['Solve the inequality:', 'Solve:', 'Solve for $x$:', 'Find the values of $x$ that satisfy:',
-    'Determine the solution of:', 'Solve and state the range of $x$:'];
-function _genInequalityPath(rng, diff) {
-    if (diff !== 'Medium') return null;
-    const x0 = ri(rng, -6, 9), rel = rc(rng, RELS), verb = rc(rng, INEQ_VERBS);
-    if (rng() < 0.5) {
-        // c − a·x REL d, with d = c − a·x0. Dividing by −a reverses the inequality.
-        const a = ri(rng, 2, 5), c = ri(rng, 1, 9), d = c - a * x0;
-        return { clue: `${verb}\n$${c} - ${a}x ${rel.tex} ${d}$`,
-            answer: `x${rel.flip.ch}${x0}`, answerDisplay: `$x ${rel.flip.tex} ${x0}$`,
-            worked: `Subtract $${c}$: $-${a}x ${rel.tex} ${d - c}$, then divide by $-${a}$ and reverse the sign: $x ${rel.flip.tex} ${x0}$` };
-    }
-    // a·x + b REL d, with d = a·x0 + b. Dividing by a positive number keeps the sign.
-    const a = ri(rng, 2, 6), b = sgn(rng) * ri(rng, 1, 12), d = a * x0 + b;
-    return { clue: `${verb}\n$${a}x ${SIGN(b)} ${Math.abs(b)} ${rel.tex} ${d}$`,
-        answer: `x${rel.ch}${x0}`, answerDisplay: `$x ${rel.tex} ${x0}$`,
-        worked: `${cap(undoTxt(b))}: $${a}x ${rel.tex} ${d - b}$, then divide by $${a}$: $x ${rel.tex} ${x0}$` };
-}
-
 // ---- 5B S3: change of subject, multiple choice, Medium (Path) -----------------------------
 // Each family gives the stem formula, the correct rearrangement and three distractors taken
 // from the usual mistakes (forgetting a factor, rooting the wrong part, dividing one term only).
@@ -233,25 +208,14 @@ const SIM_ENDINGS = ['Let $x$ be the price of one punnet of strawberries and $y$
 function _genSimultaneousMoney(rng, diff) {
     if (diff !== 'Hard') return null;
     for (let t = 0; t < 400; t++) {
-        const sc = ri(rng, 50, 999), bc = ri(rng, 50, 999);          // cents, neither ends in 0
-        if (sc % 10 === 0 || bc % 10 === 0) continue;
-        const p1 = ri(rng, 1, 9), q1 = ri(rng, 1, 9), p2 = ri(rng, 1, 9), q2 = ri(rng, 1, 9);
-        const det = p1 * q2 - p2 * q1;
-        if (det === 0) continue;
-        const T1 = p1 * sc + q1 * bc, T2 = p2 * sc + q2 * bc;       // cents, exact
-        if (T1 > 50000 || T2 > 50000) continue;
+        const x = ri(rng, 251, 899), y = ri(rng, 251, 899);          // cents, neither ends in 0
+        if (x % 10 === 0 || y % 10 === 0) continue;
+        const [p1, q1, p2, q2] = [ri(rng, 1, 6), ri(rng, 1, 6), ri(rng, 1, 6), ri(rng, 1, 6)], [p, q] = [made(p1, q1, x, y), made(p2, q2, x, y)];
+        if (p1 * q2 === p2 * q1 || !multiplied(p, q)) continue;
+        const [T1, T2] = [p[2], q[2]], dollars = (cents) => money(cents / 100);
         const frame = rc(rng, SIM_FRAMES);
         const clue = `${frame(pickName(rng), p1, q1, costTex(T1), p2, q2, costTex(T2))} ${rc(rng, SIM_ENDINGS)}`;
-        // Eliminate y: multiply by q2 and q1 and subtract, giving det·x = T1·q2 − T2·q1 (in dollars).
-        const rhs = (T1 * q2 - T2 * q1) / 100;
-        const xD = money(sc / 100), yD = money(bc / 100);
-        return { clue, answer: `x=${xD},y=${yD}`,
-            answerDisplay: `$x = ${xD},\\ y = ${yD}$`,
-            // Equal y coefficients: subtract the equations as given, no multiplying.
-            worked: (q1 === q2
-                ? `The $y$ terms match, so subtract the equations: $${numTex(p1 - p2, 'x')} = ${money((T1 - T2) / 100)}$, `
-                : `Multiply by $${q2}$ and $${q1}$ to eliminate $y$, then subtract: $${numTex(det, 'x')} = ${money(rhs)}$, `)
-                + (q1 === q2 && p1 - p2 === 1 ? `then substitute to get $y = ${yD}$` : `so $x = ${xD}$ and $y = ${yD}$`) };
+        return { clue, answer: `x=${dollars(x)},y=${dollars(y)}`, answerDisplay: `$x = ${dollars(x)},\\ y = ${dollars(y)}$`, worked: `In dollars, $${equation(p, dollars)}$ and $${equation(q, dollars)}$. ${eliminate(p, q, dollars)}` };
     }
     return null;
 }
@@ -336,11 +300,10 @@ function _genAngleAlgebra(rng, diff) {
 
 export const EXAM_OPS = {
     'Equations': {
-        'both-sides': { fn: _genBothSidesEasy, exclusive: false },
+        'both-sides': { fn: _genBothSidesSigned, exclusive: false },
         'two-step': { fn: _genTwoStepEasy, exclusive: false },
         'substitution': { fn: _genSubstitutionSolve, exclusive: false },
         'fractions': { fn: _genFractionsTwoSided, exclusive: false },
-        'inequalities': { fn: _genInequalityPath, exclusive: false },
         'change-subject': { fn: _genChangeSubjectMC, exclusive: false },
         'simultaneous': { fn: _genSimultaneousMoney, exclusive: false },
     },

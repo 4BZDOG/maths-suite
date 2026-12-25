@@ -1,5 +1,5 @@
 // generators/exam/algebra.js — exam-style variants (see ./index.js for the contract).
-import { ri, rc, pickName, gcd, lcm, fracStr, money, mcq, _P, SOLVE_VERBS } from '../genUtils.js';
+import { ri, rc, pickName, gcd, lcm, fracStr, mcq, _P, SOLVE_VERBS } from '../genUtils.js';
 import { randomSign as sgn } from '../shared/number.js';
 import { polyTex, numTex, EXAM_EXPAND_VERBS as EXPAND_VERBS, timesBr } from '../shared/algebra.js';
 
@@ -174,7 +174,7 @@ function _breakEvenHard(rng) {
     return {
         clue: rc(rng, [`${P}. ${Q}. ${c.ask}`, `${P}, whereas ${Q}. ${c.ask}`]),
         answer: String(h), answerDisplay: _P(h, c.unit, c.plural),
-        worked: `$${feeLow} + ${rLow}h = ${feeHigh} + ${rHigh}h$, so $${gap}h = ${feeLow - feeHigh}$ and $h = ${h}$`,
+        worked: `$${feeLow} + ${rLow}h = ${feeHigh ? `${feeHigh} + ` : ''}${rHigh}h$, so $${gap}h = ${feeLow - feeHigh}$ and $h = ${h}$`,
     };
 }
 
@@ -263,111 +263,6 @@ function _wpHardExtra(rng) {
     return { clue: rc(rng, [`The sum of three consecutive even numbers is $${S}$. Find the largest of the three numbers.`,
             `Three consecutive even numbers add to $${S}$. What is the largest of the three numbers?`]),
         answer: String(2 * k + 4), answerDisplay: `$${2 * k + 4}$`, worked: `$${S} + 6 = ${S + 6}$, so $${S + 6} \\div 3 = ${2 * k + 4}$` };
-}
-
-// ---- Linear Relationships / linear-models --------------------------
-// Each context is worded in its own sentence frame, so each one is its own clue shape.
-function _genLinearModels(rng, diff) {
-    const name = pickName(rng);
-    if (diff === 'Easy') {
-        const F = ri(rng, 5, 30), r = ri(rng, 2, 15);
-        const k = rng();
-        // Fixed fee plus rate × units: C = (rate)(units) + (fee).
-        const eqWorked = (u) => `Fixed fee $${F}$ plus $${r}$ for each unit, so $C = ${r}${u} + ${F}$`;
-        if (k < 0.2) return { clue: `${name} hires a bike. There is a flat fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the cost $C$ in terms of the number of hours $t$.`,
-            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$`, worked: eqWorked('t') };
-        if (k < 0.4) return { clue: `A taxi charges a flagfall of $\\$${F}$ plus $\\$${r}$ per km. Write an equation for the fare $C$ in terms of the distance $d$ km.`,
-            answer: `C=${r}d+${F}`, answerDisplay: `$C = ${r}d + ${F}$`, worked: eqWorked('d') };
-        if (k < 0.6) return { clue: `A plumber charges a call-out fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the total cost $C$ in terms of the number of hours $t$.`,
-            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$`, worked: eqWorked('t') };
-        if (k < 0.8) return { clue: `A gym membership has a joining fee of $\\$${F}$ plus $\\$${r}$ per month. Write an equation for the total cost $C$ in terms of the number of months $m$.`,
-            answer: `C=${r}m+${F}`, answerDisplay: `$C = ${r}m + ${F}$`, worked: eqWorked('m') };
-        return { clue: `A phone plan costs $\\$${F}$ per month plus $\\$${r}$ per GB of data. Write an equation for the monthly cost $C$ in terms of the data used $g$ GB.`,
-            answer: `C=${r}g+${F}`, answerDisplay: `$C = ${r}g + ${F}$`, worked: eqWorked('g') };
-    }
-    if (diff === 'Medium') {
-        const k = rng();
-        if (k < 0.2) {
-            const F = ri(rng, 5, 30), r = ri(rng, 2, 15), t = ri(rng, 2, 12);
-            return { clue: rc(rng, [`The cost, in dollars, of hiring a bike for $t$ hours is $C = ${F} + ${r}t$. Find the cost of hiring the bike for $${t}$ hours.`,
-                    `A bike hire company charges $C = ${F} + ${r}t$ dollars for $t$ hours. Calculate $C$ when $t = ${t}$.`]),
-                answer: String(F + r * t), answerDisplay: `$\\$${F + r * t}$`, worked: `$C = ${F} + ${r} \\times ${t} = ${F + r * t}$` };
-        }
-        if (k < 0.4) {
-            const F10 = rc(rng, [5, 10, 15, 20, 25]), R10 = ri(rng, 1, 9), t = ri(rng, 2, 20);
-            const C = (F10 + R10 * t) / 10;
-            return { clue: rc(rng, [`A phone call costs $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. How long is a call that costs $\\$${money(C)}$?`,
-                    `A phone call is charged $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. Find the length of a call that costs $\\$${money(C)}$.`]),
-                answer: String(t), answerDisplay: _P(t, 'minute'),
-                worked: `$${money(C)} - ${F10 / 10} = ${money((R10 * t) / 10)}$, so $t = ${money((R10 * t) / 10)} \\div ${R10 / 10} = ${t}$` };
-        }
-        if (k < 0.6) {
-            const F = ri(rng, 3, 20), r = ri(rng, 2, 9), d = ri(rng, 3, 30);
-            return { clue: rc(rng, [`A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. A fare costs $\\$${F + r * d}$. How far did the trip go, in km?`,
-                    `A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. Find $d$ when the fare is $\\$${F + r * d}$.`]),
-                answer: String(d), answerDisplay: `$${d}$ km`,
-                worked: `$${F + r * d} - ${F} = ${r * d}$, so $d = ${r * d} \\div ${r} = ${d}$` };
-        }
-        if (k < 0.8) {
-            const F = ri(rng, 20, 80), r = ri(rng, 3, 15) * 5, h = ri(rng, 2, 8);
-            return { clue: rc(rng, [`A plumber charges a call-out fee of $\\$${F}$ plus an hourly rate. A job lasting $${h}$ hours costs $\\$${F + r * h}$ in total. Find the hourly rate.`,
-                    `The total cost of a plumber's job lasting $${h}$ hours is $\\$${F + r * h}$. The call-out fee is $\\$${F}$ and the rest is charged hourly. Find the hourly rate.`]),
-                answer: String(r), answerDisplay: `$\\$${r}$ per hour`,
-                worked: `$${F + r * h} - ${F} = ${r * h}$, so the rate is $${r * h} \\div ${h} = ${r}$ per hour` };
-        }
-        const F = ri(rng, 10, 40), r = ri(rng, 3, 12), n = ri(rng, 6, 18);
-        return { clue: rc(rng, [`A gym membership costs a joining fee of $\\$${F}$ plus $\\$${r}$ per month. What is the total cost after $${n}$ months?`,
-                `A gym charges a joining fee of $\\$${F}$ and then $\\$${r}$ for each month. Find the total cost after $${n}$ months.`]),
-            answer: String(F + r * n), answerDisplay: `$\\$${F + r * n}$`,
-            worked: `$${F} + ${r} \\times ${n} = ${F + r * n}$` };
-    }
-    const F = ri(rng, 5, 40), r = ri(rng, 3, 20), t1 = ri(rng, 2, 4), t2 = t1 + ri(rng, 1, 5);
-    const C1 = F + r * t1, C2 = F + r * t2;
-    const k = rng();
-    // Two readings of the same pair of charges: the gap gives the rate, then back-substitute for the fixed part.
-    const rateWork = `$${C2} - ${C1} = ${C2 - C1}$, so the rate is $${C2 - C1} \\div ${t2 - t1} = ${r}$`;
-    const feeWork = `$${C1} - ${r} \\times ${t1} = ${F}$`;
-    if (k < 0.25) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee?`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the flat fee charged by the bike hire.`,
-            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee, the amount charged regardless of the number of hours?`,
-            `A bike can be hired for $\\$${C1}$ over $${t1}$ hours or $\\$${C2}$ over $${t2}$ hours. Find the flat fee that is always charged.`,
-            `A hire company charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What flat fee does it add to every hire?`,
-            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Work out the flat fee part of the charge.`]),
-        answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
-    if (k < 0.5) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate?`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged.`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate, the cost of one extra hour?`,
-            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Work out the hourly rate: how much does each additional hour add?`,
-            `A bike hire firm charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Calculate the hourly rate.`,
-            `Hiring a bike costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged for each hour.`]),
-        answer: String(r), answerDisplay: `$\\$${r}$ per hour`, worked: rateWork };
-    if (k < 0.65) return { clue: rc(rng, [`A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee.`,
-            `A plumber charges $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. Find the call-out fee.`,
-            `A plumber's call costs $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. What is the call-out fee, the charge before any hourly work?`,
-            `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee that does not depend on the hours worked.`,
-            `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the call-out charge?`,
-            `A plumber's bill is $\\$${C1}$ for $${t1}$ hours of work and $\\$${C2}$ for $${t2}$ hours of work. Find the call-out fee.`]),
-        answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
-    if (k < 0.8) {
-        // Realistic fares: flagfall $3–$9, $2–$4 per km.
-        const Ft = ri(rng, 3, 9), rt = ri(rng, 2, 4);
-        const d1 = t1 * 5, d2 = t2 * 5, d3 = ri(rng, 6, 30);
-        return { clue: rc(rng, [`A taxi fare is $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the fare for a $${d3}$ km trip.`,
-                `A taxi charges $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What would a $${d3}$ km trip cost?`,
-                `A taxi costs $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the cost of a $${d3}$ km trip.`,
-                `For taxi trips, a $${d1}$ km trip costs $\\$${Ft + rt * d1}$ and a $${d2}$ km trip costs $\\$${Ft + rt * d2}$. How much would a $${d3}$ km trip cost?`,
-                `Taxi fares are $\\$${Ft + rt * d1}$ for $${d1}$ km and $\\$${Ft + rt * d2}$ for $${d2}$ km. Find the fare for a $${d3}$ km journey.`,
-                `A taxi company quotes $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What should a $${d3}$ km trip cost?`]),
-            answer: String(Ft + rt * d3), answerDisplay: `$\\$${Ft + rt * d3}$`,
-            worked: `$${Ft + rt * d2} - ${Ft + rt * d1} = ${rt * (d2 - d1)}$, so the rate is $${rt * (d2 - d1)} \\div ${d2 - d1} = ${rt}$ per km. Then $${Ft} + ${rt} \\times ${d3} = ${Ft + rt * d3}$` };
-    }
-    return { clue: rc(rng, [`A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the monthly fee?`,
-        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Find the monthly fee.`,
-        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the cost of one month?`,
-        `Gym membership costs $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Calculate the monthly fee.`,
-        `A gym's total charge is $\\$${C1}$ after $${t1}$ months and $\\$${C2}$ after $${t2}$ months. How much does each month cost?`,
-        `Over $${t1}$ months a gym membership costs $\\$${C1}$, and over $${t2}$ months it costs $\\$${C2}$. Find the monthly fee.`]),
-        answer: String(r), answerDisplay: `$\\$${r}$ per month`, worked: rateWork };
 }
 
 // ---- Algebra / substitution (extra) --------------------------------
@@ -492,32 +387,6 @@ function _genFormulaSubst(rng, diff, ctx) {
     return { clue: `Use $F = \\frac{9C}{5} + 32$ to find $F$ when $C = ${C}$.`,
         answer: String(F(k)), answerDisplay: `$F = ${F(k)}$`,
         worked: `$F = 9 \\times ${C} \\div 5 + 32 = ${F(k)}$` };
-}
-
-// ---- Linear Relationships / pattern-rule (extra: table of values) --
-function _ruleTex(m, c) {
-    const mag = Math.abs(m), xs = mag === 1 ? 'x' : `${mag}x`;
-    if (m > 0) return c === 0 ? xs : c > 0 ? `${xs} + ${c}` : `${xs} - ${-c}`;
-    if (c === 0) return `-${xs}`;
-    return c > 0 ? `${c} - ${xs}` : `-${xs} - ${-c}`;
-}
-function _genPatternTable(rng, diff) {
-    let m, c, xs;
-    if (diff === 'Easy') {
-        m = ri(rng, 1, 3); c = 0; xs = [-2, -1, 0, 1, 2];
-    } else if (diff === 'Medium') {
-        m = sgn(rng) * ri(rng, 1, 3); c = ri(rng, -4, 4); xs = [0, 1, 2, 3, 4];
-        if (rng() < 0.5) m = -Math.abs(m); // keep decreasing tables common
-    } else {
-        m = -ri(rng, 1, 4); c = ri(rng, 4, 12); xs = [1, 2, 3, 4, 5];
-    }
-    const ys = xs.map(x => m * x + c);
-    const rule = _ruleTex(m, c);
-    return {
-        clue: `Write a rule for $y$ in terms of $x$ for the table of values:\n$x$: $${xs.join(', ')}$\n$y$: $${ys.join(', ')}$`,
-        answer: `y=${rule.replace(/ /g, '')}`, answerDisplay: `$y = ${rule}$`,
-        worked: `Each step of $1$ in $x$ changes $y$ by $${m}$, so $y = ${rule}$ (check: $x = ${xs[0]}$ gives $y = ${ys[0]}$)`,
-    };
 }
 
 // ---- Linear Relationships / plot-line (extra: point on line, Easy/Medium)
@@ -700,13 +569,16 @@ function _genAlgFractionsCore(rng, diff) {
             const nA = A / g, nB = B / g, dd = L / g;
             const t1 = polyTex([{ c: al, v }, { c: be, v: '' }]);
             const t2 = polyTex([{ c: ga, v }, { c: de, v: '' }]);
-            const top = polyTex([{ c: nA, v }, { c: nB, v: '' }]);
-            const disp = dd === 1 ? top : `\\frac{${top}}{${dd}}`;
-            const expanded = `\\frac{${timesBr(L / p, t1)} ${op} ${timesBr(L / q, t2)}}{${L}} = \\frac{${polyTex([{ c: A, v }, { c: B, v: '' }])}}{${L}}`;
+            // 28 - r reads better than -r + 28, and a minus sign in front than two in the numerator
+            const flip = nA < 0 && nB < 0 && dd > 1, k = flip ? -1 : 1;
+            const parts = [{ c: k * nA, v }, { c: k * nB, v: '' }], top = polyTex(parts[0].c < 0 ? parts.reverse() : parts);
+            const disp = dd === 1 ? top : `${flip ? '-' : ''}\\frac{${top}}{${dd}}`;
+            const collected = `\\frac{${polyTex([{ c: A, v }, { c: B, v: '' }])}}{${L}}`;
+            const expanded = `\\frac{${timesBr(L / p, t1)} ${op} ${timesBr(L / q, t2)}}{${L}} = ${collected}`;
             return { clue: `${verb}\n$\\frac{${t1}}{${p}} ${op} \\frac{${t2}}{${q}}$`,
-                answer: dd === 1 ? top.replace(/ /g, '') : `(${top.replace(/ /g, '')})/${dd}`,
+                answer: dd === 1 ? top.replace(/ /g, '') : `${flip ? '-' : ''}(${top.replace(/ /g, '')})/${dd}`,
                 answerDisplay: `$${disp}$`,
-                worked: `Put both over $${L}$ and expand: $${expanded}$${g !== 1 ? ` = $${disp}$` : ''}` };
+                worked: `Put both over $${L}$ and expand: $${expanded}${disp === collected ? '' : ` = ${disp}`}$` };
         }
         return null;
     }
@@ -773,7 +645,7 @@ function _genExpandVariant(rng, diff) {
     return null;
 }
 
-// ---- Equations (extra, Hard): fractions, brackets; Medium/Hard: x² with a constant ----
+// ---- Equations (extra, Hard): fractions, brackets; Medium/Hard: ax² = c ----
 const EQ_VARS = ['x', 'a', 'm', 'n', 'r', 't', 'y'];
 const EQ_VERBS = ['Solve:', 'Solve the equation:', 'Find the value of the pronumeral:'];
 // x/p + x/q = k with the solution x = n/d chosen first (an integer, or a denominator of 2-4).
@@ -787,11 +659,11 @@ function _fracSumEq(rng, v, verb) {
         // x(p + q)/(pq) = k  with x = n/d  gives k = n(p + q)/(d·p·q), which must be whole.
         const num = n * (p + q), den = d * p * q;
         if (num % den !== 0) continue;
-        const k = num / den, pq = p * q, kpq = k * pq;
+        const k = num / den, L = lcm(p, q), S = L / p + L / q;
         const [sn, sd] = reduce(n, d);
         return { clue: `${verb}\n$\\frac{${v}}{${p}} + \\frac{${v}}{${q}} = ${k}$`,
             answer: fracPlain(sn, sd, ''), answerDisplay: `$${v} = ${fracTex(sn, sd, '')}$`,
-            worked: `Multiply by $${pq}$: $${q}${v} + ${p}${v} = ${kpq}$, so $${p + q}${v} = ${kpq}$ and $${v} = ${fracTex(sn, sd, '')}$` };
+            worked: `Multiply by $${L}$: $${numTex(L / p, v)} + ${numTex(L / q, v)} = ${k * L}$, so $${S}${v} = ${k * L}$ and $${v} = ${fracTex(sn, sd, '')}$` };
     }
     return null;
 }
@@ -851,27 +723,43 @@ function _genBracketsVariant(rng, diff, ctx) {
     }
     return null;
 }
-// a x² + b = c with a root r: a r² = c - b, so x = ±r.
+// Quadratic equations of the form ax² = c (MA4-EQU-C-01 goes no further). Medium: the x² term divided or on the
+// right, and how many solutions there are. Hard: rounded roots, a fraction of x², a story, or an unknown constant.
 function _genQuadSquareVariant(rng, diff) {
     if (diff === 'Easy') return null;
-    if (diff === 'Hard') {
-        // x² on both sides: collect the x² terms first ("ax² ± b = kx² ± d"). Medium has x² once.
-        const k = ri(rng, 1, 4), m = ri(rng, 2, 5), a = k + m, r = ri(rng, 2, 10);
-        const b = sgn(rng) * ri(rng, 1, 30);
-        const d = m * r * r + b;
-        if (d === 0) return null;
-        const term = (n) => `${n < 0 ? '-' : '+'} ${Math.abs(n)}`;
-        const kx = k === 1 ? 'x^2' : `${k}x^2`;
-        return { clue: `${rc(rng, SOLVE_VERBS)}\n$${a}x^2 ${term(b)} = ${kx} ${term(d)}$`,
-            answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$`,
-            worked: `$${a}x^2 - ${kx} = ${d} ${b < 0 ? '+' : '-'} ${Math.abs(b)}$, so $${m}x^2 = ${m * r * r}$, $x^2 = ${r * r}$ and $x = \\pm ${r}$` };
+    const verb = rc(rng, SOLVE_VERBS), kind = ri(rng, 0, diff === 'Hard' ? 3 : 2), a = ri(rng, 2, 6), r = ri(rng, 2, 12), sq = r * r;
+    const roots = { answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$` };
+    if (diff === 'Medium') {
+        if (kind === 0) return { clue: `${verb}\n$\\frac{x^2}{${a}} = ${a * sq}$`, answer: `±${a * r}`, answerDisplay: `$x = \\pm ${a * r}$`,
+            worked: `$x^2 = ${a * sq} \\times ${a} = ${a * a * sq}$, so $x = \\pm\\sqrt{${a * a * sq}} = \\pm ${a * r}$` };
+        if (kind === 1) return { clue: `${verb}\n$${a * sq} = ${a}x^2$`, ...roots, worked: `$x^2 = ${a * sq} \\div ${a} = ${sq}$, so $x = \\pm\\sqrt{${sq}} = \\pm ${r}$` };
+        const sign = rc(rng, [1, -1, -1]), c = sign * a * sq;
+        return { clue: rc(rng, [`How many solutions does the equation $${a}x^2 = ${c}$ have?`, `Does $${a}x^2 = ${c}$ have two solutions, one solution or none?`]),
+            answer: sign > 0 ? '2 solutions' : '0 solutions', answerDisplay: sign > 0 ? '$2$ solutions' : '$0$ solutions (none)',
+            worked: sign > 0 ? `$x^2 = ${sq}$, so $x = ${r}$ or $x = -${r}$: $2$ solutions` : `$x^2 = -${sq}$, but a square is never negative, so there are $0$ solutions` };
     }
-    const a = ri(rng, 2, 5), r = ri(rng, 2, 9);
-    const b = sgn(rng) * ri(rng, 1, 12);
-    const c = a * r * r + b;
-    return { clue: `${rc(rng, SOLVE_VERBS)}\n$${a}x^2 ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${c}$`,
-        answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$`,
-        worked: `$${a}x^2 = ${c} ${b < 0 ? '+' : '-'} ${Math.abs(b)} = ${a * r * r}$, so $x^2 = ${r * r}$ and $x = \\pm ${r}$` };
+    if (kind === 0) {
+        // A root that is not whole, to 1 decimal place
+        const n = ri(rng, 5, 90), root = Math.sqrt(n);
+        if (Number.isInteger(root) || Math.abs((root * 10) % 1 - 0.5) < 0.05) return null;
+        return { clue: `${rc(rng, ['Solve', 'Find both solutions of'])} $${a}x^2 = ${a * n}$, correct to {{constraint:1 decimal place}}.`, answer: `±${root.toFixed(1)}`, answerDisplay: `$x \\approx \\pm ${root.toFixed(1)}$`,
+            worked: `$x^2 = ${a * n} \\div ${a} = ${n}$, so $x = \\pm\\sqrt{${n}} \\approx \\pm ${root.toFixed(1)}$` };
+    }
+    if (kind === 1) {
+        const [p, q] = rc(rng, [[2, 3], [3, 4], [3, 2], [2, 5], [4, 3], [3, 5]]), x = q * ri(rng, 1, 4), c = p * x * x / q;
+        return { clue: `${verb}\n$\\frac{${p}x^2}{${q}} = ${c}$`, answer: `±${x}`, answerDisplay: `$x = \\pm ${x}$`,
+            worked: `$${p}x^2 = ${c} \\times ${q} = ${c * q}$, so $x^2 = ${x * x}$ and $x = \\pm\\sqrt{${x * x}} = \\pm ${x}$` };
+    }
+    if (kind === 2) {
+        const word = { 2: 'Twice', 3: 'Three times', 4: 'Four times', 5: 'Five times', 6: 'Six times' }[a];
+        return { clue: `${word} the square of a number is $${a * sq}$. ${rc(rng, ['What are the two possible numbers?', 'Write an equation, then find both numbers.'])}`,
+            answer: `${r} and -${r}`, answerDisplay: `$${r}$ and $-${r}$`, worked: `$${a}x^2 = ${a * sq}$, so $x^2 = ${sq}$ and $x = \\pm\\sqrt{${sq}}$. The numbers are $${r}$ and $-${r}$` };
+    }
+    // One root is known, so the other is its opposite
+    const known = sgn(rng) * r, c = a * sq;
+    return { clue: rc(rng, [`One solution of $${a}x^2 = c$ is $x = ${known}$. Find $c$ and the other solution.`, `The equation $${a}x^2 = c$ has the solution $x = ${known}$. What is $c$, and what is the other solution?`]),
+        answer: `c = ${c}, x = ${-known}`, answerDisplay: `$c = ${c}$, $x = ${-known}$`,
+        worked: `$c = ${a} \\times ${known < 0 ? `(${known})` : known}^2 = ${c}$. The solutions are opposites, so the other is $x = ${-known}$` };
 }
 
 export const EXAM_OPS = {
@@ -893,8 +781,6 @@ export const EXAM_OPS = {
         'quadratic-square': { fn: _genQuadSquareVariant, exclusive: false },
     },
     'Linear Relationships': {
-        'linear-models': { fn: _genLinearModels, exclusive: true },
-        'pattern-rule': { fn: _genPatternTable, exclusive: false },
         'plot-line': { fn: _genPointOnLine, exclusive: false },
     },
     'Algebraic Indices': {

@@ -9,7 +9,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
-import { answerWord } from '../_helpers.mjs';
+import { answerWord, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as PROBABILITY } from '../../generators/exam/probability.js';
+
+// Tree diagrams of a bag are read again in chance-pictures.test.mjs.
+keepVariantsOf('Probability', PROBABILITY);
 
 const COUNT = 80;
 const SEEDS = [11, 4242, 90210];
@@ -162,6 +166,14 @@ function checkEasy(q) {
         const wantX = /independent variable|horizontal axis/.test(q.clue);
         assert.equal(answerWord(q), (wantX ? x : y).toLowerCase(), `wrong variable: ${q.clue}`);
         assert.ok(!/siblings|shoe size/.test(q.clue), `no cause and effect in: ${q.clue}`);
+        return;
+    }
+    if (q.diagram) {
+        const r = pearsonR(q.diagram.pts), label = classify(r), dir = r > 0 ? 'positive' : 'negative';
+        assert.equal(opts[q.answer], `${label[0].toUpperCase()}${label.slice(1)} ${dir}`, `association wrong: ${JSON.stringify(q.diagram.pts)}`);
+        assert.ok(q.diagram.essential, 'the plot carries the question');
+        const same = Object.values(opts).filter(o => o.endsWith(dir));
+        assert.equal(same.length, 1, `two options in the same direction: ${q.clue}`);
         return;
     }
     const phrase = q.clue.match(/the points (.*?)\. Which best/)[1];

@@ -157,8 +157,8 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     // The key shows every cue (the teacher's copy), so it uses the Easy form.
     // Plain text: the key summary carries no cue underline or bold (they clip in its compact rows).
     let rawClue = plainText(clue || '');
-    // Strip newlines — the key cell is one block; show the stem only.
-    rawClue = rawClue.replace(/\n+/g, ' ');
+    // The key cell is one block, so its lines run on. A comma keeps two equations apart: "x + y = 7, x - y = 1".
+    rawClue = rawClue.replace(/\$\n+(?=\$)/g, '$, ').replace(/\n+/g, ' ');
 
     // Convert LaTeX→unicode while preserving emphasis markers.
     const withLatex = latexToText(
@@ -1096,32 +1096,36 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
     return true;
 }
 
+/** Whether a question of height itemH fits in the room left in the column being filled. */
+function _fitsColumn(m, flow, itemH) {
+    if (m.maxPerPage > 0 && flow.placedOnPage >= m.maxPerPage) return false;
+    return (m.cols === 2 ? flow.colY[flow.col] : flow.cy) + itemH <= m.pageBottom;
+}
+
 /**
  * Whether a question of height itemH can go on this page without starting a new one.
  * Follows _placeItem's column rules, but moves nothing.
  */
 function _fitsWithoutBreak(m, flow, itemH) {
-    const { cols, pageBottom } = m;
+    if (_fitsColumn(m, flow, itemH)) return true;
     if (m.maxPerPage > 0 && flow.placedOnPage >= m.maxPerPage) return false;
-    if (cols === 2) {
-        if (flow.colY[flow.col] + itemH <= pageBottom) return true;
-        return flow.col === 0 && flow.colY[1] + itemH <= pageBottom;
-    }
-    return flow.cy + itemH <= pageBottom;
+    return m.cols === 2 && flow.col === 0 && flow.colY[1] + itemH <= m.pageBottom;
 }
 
 /**
- * When question i is too tall for the room left on this page, the first later question
- * that does fit moves up to position i, so a tall question does not leave the page
- * half empty. The printed questions stay a prefix of the array in printed order, so
- * numbering, the answer key and the worked copy all follow the array.
+ * When question i is too tall for the room left in this column, the first later question
+ * that does fit there moves up to position i. If none does and question i has to start a
+ * new page, the first later question that fits anywhere on this one moves up. So a tall
+ * question leaves neither the foot of the left column nor the page half empty. The printed
+ * questions stay a prefix of the array in printed order, so numbering, the answer key and
+ * the worked copy all follow the array.
  */
 function _pullFittingQuestion(ctx, m, flow, questions, i) {
-    if (_fitsWithoutBreak(m, flow, _measureQuestion(ctx, m, questions[i]).itemH)) return;
-    for (let j = i + 1; j < questions.length; j++) {
-        if (_fitsWithoutBreak(m, flow, _measureQuestion(ctx, m, questions[j]).itemH)) {
-            const [item] = questions.splice(j, 1);
-            questions.splice(i, 0, item);
+    const height = (j) => _measureQuestion(ctx, m, questions[j]).itemH;
+    for (const fits of [_fitsColumn, _fitsWithoutBreak]) {
+        for (let j = i; j < questions.length; j++) {
+            if (!fits(m, flow, height(j))) continue;
+            if (j > i) questions.splice(i, 0, ...questions.splice(j, 1));
             return;
         }
     }
@@ -1660,7 +1664,23 @@ export const PDF_MARGIN = 10;
 /** Create the jsPDF document for the configured paper size. */
 export function createExportDoc(jsPDF, cfg) {
     const paperSize = cfg.paperSize || 'a4';
-    return new jsPDF({ unit: 'mm', format: paperSize, orientation: 'portrait' });
+    return measureAsDrawn(new jsPDF({ unit: 'mm', format: paperSize, orientation: 'portrait' }));
+}
+
+/**
+ * Make the document measure text as it is drawn. For its built-in fonts jsPDF takes the kerning
+ * between two letters off a width ("P," comes out 0.18 of the type size narrower), yet it writes the
+ * text without kerning, so whatever came next was drawn too close: "P,the number". The font tables
+ * are copied, because every document shares the originals.
+ */
+function measureAsDrawn(doc) {
+    for (const [name, styles] of Object.entries(doc.getFontList())) {
+        for (const style of styles) {
+            const { metadata } = doc.internal.getFont(name, style);
+            if (metadata?.Unicode?.kerning) metadata.Unicode = { ...metadata.Unicode, kerning: {} };
+        }
+    }
+    return doc;
 }
 
 /**

@@ -17,6 +17,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
+import { keepVariantsOf } from '../_helpers.mjs';
+
+// Questions read from a drawing are worked out again in fraction-pictures.test.mjs.
+keepVariantsOf('Fractions', NUMBER);
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -417,7 +422,8 @@ function vFractionsAddSub(clue, ans) {
     if (/eats/i.test(clue) && /that was/i.test(clue) && v.length === 2) {
         return ratCheck(sub(v[1], v[0]), ans);
     }
-    if (/How much more/.test(clue) && v.length === 2) return ratCheck(sub(v[0], v[1]), ans);
+    if (/second jug|second bar/.test(clue) && v.length === 2) return ratCheck(sub(v[1], v[0]), ans);
+    if (/How much (?:more|further)|difference between|is drained/.test(clue) && v.length === 2) return ratCheck(sub(v[0], v[1]), ans);
     if (/total|altogether|added|another|then|further|more/i.test(clue)) return ratCheck(total(v), ans);
     if (/remains|left|drained|used|eats|spent/i.test(clue) && v.length === 2) {
         return ratCheck(sub(v[0], v[1]), ans);
@@ -557,42 +563,6 @@ function vIndices(clue, ans) {
         return { ok: pw[1] === base && Number(pw[2]) === exp, expected: `${base}^${exp}` };
     }
     return ratCheck(val, ans);
-}
-
-// Solve ax^2 + bx + c = 0 from the clue's equation and compare the roots.
-function vQuadratic(clue, ans) {
-    const eqSpan = maths(clue).find((s) => /x\^\{?2\}?/.test(s) && s.includes('='));
-    if (!eqSpan) return null;
-    const [lhsRaw, rhsRaw] = eqSpan.split('=');
-    const rhs = evalArith(rhsRaw ?? '0');
-    if (!rhs) return null;
-    const lhs = lhsRaw.replace(/\s+/g, '').replace(/\^\{2\}/g, '^2').replace(/^\+/, '');
-    const coef = (t) => (t === '' || t === '+' ? 1 : t === '-' ? -1 : Number(t));
-    let a = 0;
-    let b = 0;
-    let c = 0;
-    for (const t of lhs.match(/[+-]?[^+-]+/g) || []) {
-        if (/x\^2$/.test(t)) a += coef(t.slice(0, -3));
-        else if (/x$/.test(t)) b += coef(t.slice(0, -1));
-        else if (/^[+-]?\d+$/.test(t)) c += Number(t);
-        else return null;
-    }
-    c -= Number(rhs.n) / Number(rhs.d);
-    if (a === 0) return null;
-    const disc = b * b - 4 * a * c;
-    if (disc < 0) return null;
-    const roots = [(-b + Math.sqrt(disc)) / (2 * a), (-b - Math.sqrt(disc)) / (2 * a)].sort((x, y) => x - y);
-    const txt = String(ans).replace(/\$/g, '').replace(/x\s*=\s*/g, '').replace(/\s+/g, '');
-    let got;
-    if (txt.startsWith('±')) {
-        const v = Number(txt.slice(1));
-        got = [-v, v];
-    } else {
-        got = txt.split(/,|or/).map(Number);
-    }
-    got = got.slice().sort((x, y) => x - y);
-    const ok = got.length === roots.length && roots.every((r, i) => Math.abs(r - got[i]) < 1e-6);
-    return { ok, expected: roots.map((r) => r.toFixed(4)).join(',') };
 }
 
 // ---------- Linear Relationships, Length, Time, Logs, Functions ---------
@@ -840,7 +810,6 @@ const OPTIONS = [
     ['Rounding', 'nearest', 'Stage 4', vRounding],
     ['Fractions', 'add-subtract', 'Stage 4', vFractionsAddSub],
     ['Algebra', 'indices-laws', 'Stage 5', vIndices],
-    ['Algebra', 'quadratic-solve', 'Stage 5', vQuadratic],
     ['Indices', 'indices-divide', 'Stage 4', vIndices],
     ['Indices', 'indices-power', 'Stage 4', vIndices],
     ['Linear Relationships', 'equation-from-gp', 'Stage 5', vLinearGP],

@@ -42,3 +42,5 @@ export const eqOrApprox = (exact, shown) => (Math.abs(exact - Number(shown)) < 1
 export const nearHalf = (x) => Math.abs(x - Math.floor(x) - 0.5) < 0.02;
 // Capitalise the first letter of a word or sentence.
 export const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The scenes of [lo, hi, scene] rows that suit an amount: a class has 18 to 30 students, not 90. */
+export const scenesFor = (n, rows) => rows.filter(([lo, hi]) => n >= lo && n <= hi).map(([, , scene]) => scene);

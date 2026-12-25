@@ -13,7 +13,11 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, genStage5 } from '../_helpers.mjs';
+import { gen, genStage5, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as PROBABILITY } from '../../generators/exam/probability.js';
+
+// Questions read from a drawing are worked out again in chance-pictures.test.mjs.
+keepVariantsOf('Probability', PROBABILITY);
 
 const SEEDS = Array.from({ length: 120 }, (_, i) => (i + 1) * 7919);
 
@@ -25,7 +29,7 @@ function collect(fn, opts) {
 
 test('experimental (Hard reverse): the working divides with \\div, never a nested \\frac', () => {
     const qs = collect(gen, { topic: 'Probability', difficulty: 'Hard', subOpsFilter: { Probability: ['experimental'] } });
-    const reverse = qs.filter(q => /number of trials were carried out|find the total number of trials|Find the number of trials/.test(q.clue));
+    const reverse = qs.filter(q => /How many \w+ were there altogether|find the total number of|Find the number of/.test(q.clue));
     assert.ok(reverse.length > 10, `only ${reverse.length} reverse relative-frequency questions`);
     for (const q of reverse) {
         assert.doesNotMatch(q.worked, /\\frac\{[^{}]*\}\{\\frac/, `nested fraction in: ${q.worked}`);
@@ -79,7 +83,8 @@ test('prices: a dollar answer prints with $, and the mean hint follows a full st
     const plots = collect(gen, { topic: 'Statistics', difficulty: 'Easy', subOpsFilter: { Statistics: ['stem-leaf'] } })
         .filter(q => /prices \(in dollars\)/.test(q.clue));
     assert.ok(plots.length > 0, 'no price stem-and-leaf questions in the sample');
-    for (const q of plots) assert.match(q.answerDisplay, /^\$\\\$\d+\$$/, `answer should be $\\$N$: ${q.answerDisplay}`);
+    // a price has a dollar sign; the number of prices in a row does not
+    for (const q of plots) assert.match(q.answerDisplay, /How many/.test(q.clue) ? /^\$\d+\$$/ : /^\$\\\$\d+\$$/, `${q.clue} ${q.answerDisplay}`);
 });
 
 test('data contexts: no unrealistic values for heights, heart rates, reaction times, hours slept or step counts', () => {
@@ -104,11 +109,11 @@ test('Stage 4 complementary Hard is two steps: the bag total changes before the 
     for (const q of comp) assert.match(q.worked, /^Total \$= /, `Hard complement should show the new total: ${q.worked}`);
 });
 
-test('Statistics Hard mode-range: any mode question also asks for the range (two steps)', () => {
+test('Statistics Hard mode-range: a mode question always has a second step', () => {
     const qs = collect(gen, { topic: 'Statistics', difficulty: 'Hard', subOpsFilter: { Statistics: ['mode-range'] } });
     const modes = qs.filter(q => /\bmode\b/i.test(q.clue));
     assert.ok(modes.length > 20, `only ${modes.length} Hard mode questions`);
-    for (const q of modes) assert.match(q.clue, /\brange\b/i, `Hard mode asked alone: ${q.clue}`);
+    for (const q of modes) assert.match(q.clue, /\brange\b|value of \$x\$|angle of the sector/i, `Hard mode asked alone: ${q.clue}`);
 });
 
 test('Data Hard tally: the hidden frequency is total minus the known tallies', () => {

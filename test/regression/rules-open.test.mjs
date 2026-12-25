@@ -43,6 +43,9 @@ test('factorisationProblem: no bracket keeps a common factor; coordinates are no
     assert.equal(factorisationProblem('$3(x - 2)(y + 6)$'), null);
     assert.equal(factorisationProblem('$(x - 3)^2$'), null);
     assert.equal(factorisationProblem('Vertex $(5, -5)$'), null);
+    assert.equal(factorisationProblem('$(18 - 2x)$ cm'), null, 'a length in brackets, with its unit');
+    assert.equal(factorisationProblem('$(180 - 4a)$°'), null, 'an angle in brackets');
+    assert.match(factorisationProblem('$3(18 - 2x)$ cm'), /common factor 2/);
 });
 
 test('workingProblem: repeated values, double minus, broken circle formula and raw placeholders are caught', () => {

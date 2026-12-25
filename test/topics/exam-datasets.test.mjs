@@ -287,8 +287,8 @@ test('stem-leaf even-count variant: median (average of the two middle scores) an
             } else {
                 const { mode } = modeOf(sorted);
                 assert.ok(mode !== null, 'mode unique');
-                assert.ok(/Add the \*mode\* and the \*median\*\./.test(cueView(q.clue)), `seed${seed}: Hard wording`);
-                assert.ok(close(Number(q.answer), mode + expectedMed), `seed${seed}: ${q.answer} vs ${mode + expectedMed}`);
+                assert.ok(/(?:difference between|far apart are) the \*mode\* and the \*median\*/.test(cueView(q.clue)), `seed${seed}: Hard wording`);
+                assert.ok(close(Number(q.answer), Math.abs(mode - expectedMed)), `seed${seed}: ${q.answer} vs ${mode} and ${expectedMed}`);
                 hard++;
             }
         }

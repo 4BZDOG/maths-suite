@@ -106,25 +106,6 @@ const VERIFY = {
         return d && d.pts.some(([x, y]) => x === 0 && y === c) && d.pts.some(([x, y]) => x === p && y === 0)
             ? null : 'diagram points differ';
     },
-    // Easy: substitute a decimal price into s = A - Bd.
-    'linear-models/Easy': (q) => {
-        const [, A, B] = q.clue.match(/\$s = (\d+) - (\d+)d\$/).map(Number);
-        const d = Number(q.clue.match(/\$d = ([\d.]+)\$/)[1]);
-        return Number(q.answer) === A - B * d ? null : `expected ${A - B * d}`;
-    },
-    // Medium MC: the correct option gives the negative stall count and says it cannot be negative.
-    'linear-models/Medium': (q) => {
-        const [, A, B] = q.clue.match(/\$s = (\d+) - (\d+)d\$/).map(Number);
-        const d0 = Number(q.clue.match(/\$d = (\d+)\$/)[1]);
-        const s0 = A - B * d0;
-        assert.ok(s0 < 0, `the stall count is negative: ${s0}`);
-        const opts = [...q.clue.matchAll(/^\(([A-D])\) \$s = (-?\d+)\$, (.*)$/gm)]
-            .map(m => ({ letter: m[1], v: Number(m[2]), why: m[3] }));
-        assert.equal(opts.length, 4, 'four options');
-        const right = opts.filter(o => o.v === s0 && /cannot be negative/.test(o.why));
-        if (right.length !== 1) return `expected one option s = ${s0} with the negative reason`;
-        return right[0].letter === q.answer ? null : `expected ${right[0].letter}`;
-    },
     // Hard: both intercepts of two lines, in clue order; fractions are exact.
     'intercepts/Hard': (q) => {
         const lines = mathSpans(q.clue).filter(s => /^y\s*=/.test(s)).map(parseLine);
@@ -158,7 +139,6 @@ const SUPPORTED = {
     distance: ['Easy'],
     'parallel-perp': ['Easy'],
     'line-equation': ['Medium', 'Hard'],
-    'linear-models': ['Easy', 'Medium'],
     intercepts: ['Hard'],
 };
 const T = EXAM_OPS['Linear Relationships'];

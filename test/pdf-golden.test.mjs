@@ -21,6 +21,12 @@
 // Diagrams grow and shrink with the text size (printScale in renderers/diagramPrims.js), so the
 // large font fits one question fewer on a page with a tall diagram and the small font one more.
 //
+// The formula-sheet scenarios generate their questions, so new questions can move their counts:
+// the fraction and percentage pictures took them from 9, 8 and 6 a page to 8, 7 and 6.
+//
+// Seven scenarios gained a question on some pages, and none lost one, when a later question that
+// fits began to fill the foot of the left column (test/pdf-column-fill.test.mjs).
+//
 // If you change layout on purpose: run `node --test test/pdf-golden.test.mjs`,
 // inspect the diff, and update GOLDEN below. If you change the fixture, rerun
 // `node tools/make-pdf-fixtures.mjs` first.
@@ -40,17 +46,17 @@ const GOLDEN = {
     "core 2 pages per band": { total: 7, q: [9, 10, 8, 8, 8, 8, 0] },
     "core 2 pages per band 1col": { total: 7, q: [4, 5, 4, 4, 4, 4, 0] },
     "core second seed group": { total: 8, q: [9, 8, 8, 0, 10, 8, 8, 0] },
-    "core large font 1.3": { total: 4, q: [5, 6, 6, 0] },
+    "core large font 1.3": { total: 4, q: [6, 6, 6, 0] },
     "core small font 0.8": { total: 7, q: [11, 12, 10, 10, 8, 8, 0] },
     "core no key": { total: 3, q: [9, 8, 8] },
     "core easy+key only": { total: 2, q: [9, 0] },
     // The key is first in Page Order, so it prints first: drawn after the question pages (it lists
     // their answers) and then moved to the front (_orderSetPages). The question pages follow it.
     "core key first order": { total: 4, q: [0, 6, 8, 9] },
-    "core formula sheet": { total: 5, q: [0, 9, 8, 6, 0] },
-    "core topic pills + chips": { total: 4, q: [7, 7, 6, 0] },
-    "core outcomes header": { total: 7, q: [5, 8, 6, 6, 6, 6, 0] },
-    "geom diagrams 2col": { total: 4, q: [6, 5, 5, 0] },
+    "core formula sheet": { total: 5, q: [0, 7, 7, 6, 0] },
+    "core topic pills + chips": { total: 4, q: [7, 8, 6, 0] },
+    "core outcomes header": { total: 7, q: [7, 8, 6, 7, 6, 6, 0] },
+    "geom diagrams 2col": { total: 4, q: [7, 6, 5, 0] },
     "geom diagrams 1col": { total: 4, q: [4, 3, 2, 0] },
     "geom diagrams hidden": { total: 4, q: [9, 8, 6, 0] },
     "geom 2 pages letter": { total: 7, q: [6, 6, 5, 4, 5, 4, 0] },
@@ -58,7 +64,7 @@ const GOLDEN = {
     "stats dense 2col": { total: 4, q: [8, 5, 5, 0] },
     "stats 2 pages 1col": { total: 7, q: [5, 4, 3, 4, 2, 3, 0] },
     "stage5 2col": { total: 4, q: [6, 6, 6, 1] },
-    "stage5 2 pages font 1.15": { total: 7, q: [5, 4, 6, 4, 4, 4, 0] },
+    "stage5 2 pages font 1.15": { total: 7, q: [5, 4, 6, 5, 5, 5, 0] },
     "blank page lines (full)": { total: 5, q: [9, 8, 8, 0, 0] },
     "blank page grid (two columns)": { total: 5, q: [9, 8, 8, 0, 0] },
     "blank page first, no key": { total: 1, q: [0] },
@@ -67,7 +73,7 @@ const GOLDEN = {
     "duplex odd, odd set (3 pages)": { total: 11, q: [9, 8, 0, 0, 10, 8, 0, 0, 9, 8, 0] },
     "duplex always 3 copies": { total: 14, q: [9, 8, 8, 0, 0, 10, 8, 8, 0, 0, 9, 8, 8, 0] },
     "duplex always single copy": { total: 4, q: [9, 8, 8, 0] },
-    "duplex odd with formula sheet": { total: 11, q: [0, 9, 8, 6, 0, 0, 0, 9, 8, 6, 0] },
+    "duplex odd with formula sheet": { total: 11, q: [0, 7, 7, 6, 0, 0, 0, 7, 7, 6, 0] },
     "duplex always 2pp letter geom": { total: 15, q: [6, 6, 5, 4, 5, 4, 0, 0, 6, 6, 5, 4, 5, 4, 0] },
 };
 

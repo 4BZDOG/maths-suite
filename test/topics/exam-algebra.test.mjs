@@ -176,80 +176,6 @@ const VERIFY = {
         return `unrecognised word problem: ${clue}`;
     },
 
-    'Linear Relationships/linear-models': (clue, ans) => {
-        const n = Number(ans);
-        let m;
-        if ((m = clue.match(/flat fee of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per hour/))) {
-            const F = m[1], r = m[2];
-            return ans === `C=${r}t+${F}` ? null : `equation ${ans}`;
-        }
-        if ((m = clue.match(/taxi charges a flagfall of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per km/))) {
-            return ans === `C=${m[2]}d+${m[1]}` ? null : `equation ${ans}`;
-        }
-        if ((m = clue.match(/plumber charges a call-out fee of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per hour/))) {
-            return ans === `C=${m[2]}t+${m[1]}` ? null : `equation ${ans}`;
-        }
-        if ((m = clue.match(/joining fee of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per month\. Write/))) {
-            return ans === `C=${m[2]}m+${m[1]}` ? null : `equation ${ans}`;
-        }
-        if ((m = clue.match(/phone plan costs \$\\\$(\d+)\$ per month plus \$\\\$(\d+)\$ per GB/))) {
-            return ans === `C=${m[2]}g+${m[1]}` ? null : `equation ${ans}`;
-        }
-        if ((m = clue.match(/is \$C = (\d+) \+ (\d+)t\$\. Find the cost .*? for \$(\d+)\$ hours/)
-            || clue.match(/charges \$C = (\d+) \+ (\d+)t\$ dollars for \$t\$ hours\. Calculate \$C\$ when \$t = (\d+)\$/))) {
-            return Number(m[1]) + Number(m[2]) * Number(m[3]) === n ? null : 'cost';
-        }
-        if ((m = clue.match(/(?:costs|is charged) \$C = ([\d.]+) \+ ([\d.]+)t\$ dollars .*? costs \$\\\$([\d.]+)\$[?.]/))) {
-            const fee = Math.round(Number(m[1]) * 10), rate = Math.round(Number(m[2]) * 10);
-            const C10 = Math.round(Number(m[3]) * 10);
-            return fee + rate * n === C10 ? null : 'phone call';
-        }
-        if ((m = clue.match(/taxi fare is \$C = (\d+) \+ (\d+)d\$ dollars.*? (?:A fare costs|Find \$d\$ when the fare is) \$\\\$(\d+)\$[.?]/))) {
-            return near(n, (Number(m[3]) - Number(m[1])) / Number(m[2])) ? null : 'taxi distance';
-        }
-        if ((m = clue.match(/call-out fee of \$\\\$(\d+)\$ plus an hourly rate\. A job lasting \$(\d+)\$ hours costs \$\\\$(\d+)\$ in total/))) {
-            return near(n, (Number(m[3]) - Number(m[1])) / Number(m[2])) ? null : 'plumber rate';
-        }
-        if ((m = clue.match(/The total cost of a plumber's job lasting \$(\d+)\$ hours is \$\\\$(\d+)\$\. The call-out fee is \$\\\$(\d+)\$/))) {
-            return near(n, (Number(m[2]) - Number(m[3])) / Number(m[1])) ? null : 'plumber rate (reordered)';
-        }
-        if ((m = clue.match(/joining fee of \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per month\. What is the total cost after \$(\d+)\$ months/)
-            || clue.match(/gym charges a joining fee of \$\\\$(\d+)\$ and then \$\\\$(\d+)\$ for each month\. Find the total cost after \$(\d+)\$ months/))) {
-            return near(n, Number(m[1]) + Number(m[2]) * Number(m[3])) ? null : 'gym total';
-        }
-        // Hard two-charge wordings (bike hire, plumber, gym, taxi): read the two charges (\$N) and the sizes
-        // they are for ($N$), then take the asked quantity from the words the clue uses for it.
-        const amts = [...clue.matchAll(/\\\$(\d+)\$/g)].map(x => Number(x[1]));
-        const szs = [...clue.matchAll(/(?<!\\)\$(\d+)\$/g)].map(x => Number(x[1]));
-        if (amts.length === 2 && szs.length === 3) {
-            const [C1, C2] = amts, [d1, d2, d3] = szs;
-            const r = (C2 - C1) / (d2 - d1), F = C1 - r * d1;
-            return near(n, F + r * d3) ? null : `taxi fare ${ans}`;
-        }
-        if (amts.length === 2 && szs.length === 2) {
-            const [C1, C2] = amts, [t1, t2] = szs;
-            const r = (C2 - C1) / (t2 - t1), F = C1 - r * t1;
-            const feeAsked = /flat|call-out|regardless|always charged|does not depend/.test(clue);
-            return near(n, feeAsked ? F : r) ? null : `two-charge ${feeAsked ? 'fee' : 'rate'} ${ans}`;
-        }
-        // Linear models in context, Easy: substitute a decimal price into s = A - Bd.
-        // Medium MC: why d = d0 is not practical, the one option with the negative stall count.
-        const sm = clue.match(/\$s = (\d+) - (\d+)d\$/), dm = clue.match(/\$d = ([\d.]+)\$/);
-        if (sm && dm) {
-            const A = Number(sm[1]), B = Number(sm[2]), d = Number(dm[1]);
-            if (/^\(A\) /m.test(clue)) {
-                const s0 = A - B * d;
-                const opts = [...clue.matchAll(/^\(([A-D])\) \$s = (-?\d+)\$, (.*)$/gm)]
-                    .map(m => ({ letter: m[1], v: Number(m[2]), why: m[3] }));
-                const right = opts.filter(o => o.v === s0 && s0 < 0 && /cannot be negative/.test(o.why));
-                if (opts.length !== 4 || right.length !== 1) return `MC options malformed: ${clue}`;
-                return ans === right[0].letter ? null : `expected ${right[0].letter} (s = ${s0})`;
-            }
-            return n === A - B * d ? null : `expected s = ${A - B * d}`;
-        }
-        return `unrecognised linear: ${clue}`;
-    },
-
     // ---- extras ----
     'Algebra/substitution': (clue, ans) => {
         const n = Number(ans);
@@ -325,13 +251,6 @@ const VERIFY = {
         }
         return `unrecognised: ${clue}`;
     },
-    'Linear Relationships/pattern-rule': (clue, ans) => {
-        const xs = clue.match(/\$x\$: \$([^$]+)\$/)[1].split(', ').map(Number);
-        const ys = clue.match(/\$y\$: \$([^$]+)\$/)[1].split(', ').map(Number);
-        const rm = ans.match(/^y=(.+)$/);
-        if (!rm) return `answer format ${ans}`;
-        return xs.every((x, i) => near(evalRule(rm[1], x), ys[i])) ? null : `rule ${ans} fails table`;
-    },
     'Linear Relationships/plot-line': (clue, ans) => {
         const m = clue.match(/Does the point \$\((-?\d+), (-?\d+)\)\$ lie on the line \$y = ([^$]+)\$\?/);
         if (!m) return `unrecognised: ${clue}`;
@@ -399,7 +318,6 @@ const EXCLUSIVE = [
     ['Algebra', 'terminology'],
     ['Algebra', 'multiply-terms'],
     ['Equations', 'word-problems'],
-    ['Linear Relationships', 'linear-models'],
 ];
 const EXTRA = [
     ['Algebra', 'substitution'],
@@ -407,7 +325,6 @@ const EXTRA = [
     ['Equations', 'one-step'],
     ['Equations', 'two-step'],
     ['Equations', 'substitution'],
-    ['Linear Relationships', 'pattern-rule'],
     ['Linear Relationships', 'plot-line'],
     ['Algebraic Indices', 'alg-multiply'],
 ];
@@ -422,6 +339,7 @@ for (const [topic, key] of EXCLUSIVE) {
                 });
                 assert.ok(qs.length > 0, `${topic}/${key}/${diff}/seed${seed}: no questions`);
                 for (const q of qs) {
+                    if (q.diagram) continue;   // read from its drawing: algebra-pictures.test.mjs
                     const err = VERIFY[`${topic}/${key}`](q.clue, q.answer, q.answerDisplay, diff);
                     assert.equal(err, null, `${topic}/${key}/${diff}/seed${seed}: ${err}\n  clue: ${q.clue}\n  answer: ${q.answer}`);
                     checked++;

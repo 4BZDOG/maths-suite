@@ -90,7 +90,7 @@ test('Simultaneous equations: no story whose equations do not match it', () => {
     for (const difficulty of ['Easy', 'Medium', 'Hard']) {
         for (const q of gen('Equations', 'simultaneous', difficulty, { count: 12 })) {
             assert.ok(!SUSPECT.test(q.clue), `disconnected context: ${q.clue}`);
-            if (/muffin/.test(q.clue)) {
+            if (/muffin/.test(q.clue) && !q.diagram) {
                 assert.match(q.clue, /together (they )?cost|altogether/i, q.clue);
                 assert.match(q.clue, /more than (a|the) scone/, q.clue);
             }

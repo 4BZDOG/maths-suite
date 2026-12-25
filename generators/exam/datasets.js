@@ -9,6 +9,7 @@
 
 import { ri, rc, mcq, round, fixedHU } from '../genUtils.js';
 import { signOf as sgn, eqOrApprox } from '../shared/number.js';
+import { fiveOf, middle } from '../shared/summary.js';
 
 // Group names read after "the" with no "group" following them: "the Class 9A", "the Year 10",
 // "the boys". Keep them to about 8 characters: box-plot labels sit on the left of the plot and
@@ -28,10 +29,9 @@ const sortedSample = (rng, n, lo, hi) => {
     for (let i = 0; i < n; i++) v.push(ri(rng, lo, hi));
     return v.sort((a, b) => a - b);
 };
-const med = (s) => { const n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 export function fiveNum(s) {
-    const n = s.length, h = Math.floor(n / 2);
-    return { min: s[0], q1: med(s.slice(0, h)), med: med(s), q3: med(s.slice(n - h)), max: s[n - 1] };
+    const [min, q1, med, q3, max] = fiveOf(s);
+    return { min, q1, med, q3, max };
 }
 const iqrOf = (s) => { const f = fiveNum(s); return f.q3 - f.q1; };
 const rangeOf = (s) => s[s.length - 1] - s[0];
@@ -125,7 +125,7 @@ function compareMedium(rng) {
     const R = sortedSample(rng, ri(rng, 10, 14), 10, 59);
     const intro = rc(rng, INTROS);
     if (kind === 'higher') {
-        const mA = med(L), mB = med(R);
+        const mA = middle(L), mB = middle(R);
         if (mA === mB) return null;
         const hi = mA > mB ? A : B;
         return {
@@ -155,7 +155,7 @@ function compareMedium(rng) {
             diagram: b2bDiagram(A, B, L, R),
         };
     }
-    const m = med(vals), n = vals.length;
+    const m = middle(vals), n = vals.length;
     const workedMed = n % 2
         ? `$${n}$ scores, so the median is the score in position $${(n + 1) / 2}$: $${m}$`
         : `$${n}$ scores, so the median is the average of the scores in positions $${n / 2}$ and $${n / 2 + 1}$: $(${vals[n / 2 - 1]} + ${vals[n / 2]}) \\div 2 = ${m}$`;
@@ -310,9 +310,10 @@ function stemLeafEven(rng, diff) {
     const h = n / 2, a = data[h - 1], b = data[h];
     const m = (a + b) / 2;
     let mode = null;
-    if (diff === 'Hard') { mode = uniqueMode(data); if (mode == null) return null; }
+    if (diff === 'Hard') { mode = uniqueMode(data); if (mode == null || mode === m) return null; }
     const stems = {};
-    for (const v of data) (stems[Math.floor(v / 10)] ||= []).push(v % 10);
+    for (let s = Math.floor(data[0] / 10); s <= Math.floor(data[n - 1] / 10); s++) stems[s] = [];
+    for (const v of data) stems[Math.floor(v / 10)].push(v % 10);
     const keys = Object.keys(stems).map(Number).sort((x, y) => x - y);
     const k0 = keys[0];
     const plot = {
@@ -329,9 +330,9 @@ function stemLeafEven(rng, diff) {
         };
     }
     return {
-        clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Add the {{concept:mode}} and the {{concept:median}}.`, `The ordered stem-and-leaf plot shows ${n} scores. Add the {{concept:mode}} and the {{concept:median}}.`]),
-        answer: String(mode + m), answerDisplay: `$${mode + m}$`,
-        worked: `Mode $= ${mode}$; median $= (${a} + ${b}) \\div 2 = ${m}$; mode $+$ median $= ${mode} + ${m} = ${mode + m}$.`,
+        clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Find the difference between the {{concept:mode}} and the {{concept:median}}.`, `The ordered stem-and-leaf plot shows ${n} scores. How far apart are the {{concept:mode}} and the {{concept:median}}?`]),
+        answer: String(Math.abs(mode - m)), answerDisplay: `$${Math.abs(mode - m)}$`,
+        worked: `Mode $= ${mode}$; median $= (${a} + ${b}) \\div 2 = ${m}$; difference $= ${Math.max(mode, m)} - ${Math.min(mode, m)} = ${Math.abs(mode - m)}$.`,
         diagram: plot,
     };
 }

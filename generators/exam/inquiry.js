@@ -16,6 +16,7 @@
 import { ri, rc, mcq, fixedHU } from '../genUtils.js';
 import { capitalise as cap } from '../shared/number.js';
 import { firstOf } from '../shared/retry.js';
+import { sector, survey } from '../shared/graphs.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fromTry = firstOf(300);
@@ -165,18 +166,31 @@ const CORR_BAD = [
 ];
 
 // Medium: stratified sample for two year groups, with whole-number shares.
+// Year groups in one school are of a similar size: at least 40 students, and none twice as large as another.
+const likelyYears = (sizes) => Math.min(...sizes) >= 40 && Math.max(...sizes) <= 300 && Math.max(...sizes) <= 2 * Math.min(...sizes);
 function stratifiedMedium(rng) {
     const g = rc(rng, [10, 20, 25, 50, 100]);
     const p = ri(rng, 2, 9), q = ri(rng, 2, 9);
     if (p === q) return null;
     const t = ri(rng, 2, 8);                     // t < g, so the sample is smaller than the school
     const a = p * g, b = q * g, N = (p + q) * g, n = (p + q) * t;
+    if (!likelyYears([a, b])) return null;
     const yr = rng() < 0.5 ? 7 : 8;
     const share = yr === 7 ? p * t : q * t;
     const size = yr === 7 ? a : b;
     return num(`A school has $${a}$ Year 7 and $${b}$ Year 8 students. A stratified sample of $${n}$ students is taken in proportion to each year group. How many Year ${yr} students are in the sample?`,
         share, `$${share}$ students`,
         `There are $${N}$ students in total, so the Year ${yr} sample is $\\frac{${size}}{${N}} \\times ${n} = ${share}$ students.`);
+}
+
+// Medium: the same from a sector graph of the year groups, with the shares as percentages.
+function stratifiedSectors(rng) {
+    const S = survey(rng, { k: rc(rng, [3, 4]) }), n = rc(rng, [20, 40, 60, 80, 120, 200]);
+    if (!S || Math.min(...S.pc) < 15) return null;
+    const names = S.pc.map((_, i) => `Year ${7 + i}`), i = ri(rng, 0, S.k - 1), share = S.pc[i] * n / 100;
+    if (!Number.isInteger(share)) return null;
+    return { ...num(`The sector graph shows the year groups in a school. A stratified sample of $${n}$ students is taken in proportion to each year group. How many ${names[i]} students are in it?`,
+        share, `$${share}$ students`, `${names[i]} is $${S.pc[i]}\\%$ of the school, so it is $${S.pc[i]}\\%$ of the sample: $\\frac{${S.pc[i]}}{100} \\times ${n} = ${share}$ students.`), diagram: sector({ ...S, names }, (j) => `${S.pc[j]}%`) };
 }
 
 // Easy: population of an inquiry.
@@ -317,22 +331,24 @@ const STRATA_STEM = [
     (a, b, c, n, yr) => `A school has $${a}$ Year 7, $${b}$ Year 8 and $${c}$ Year 9 students. Each year group is sampled in proportion from a total of $${n}$, rounded to the nearest whole number. How many Year ${yr} students are in the sample?`,
 ];
 function strataHard(rng) {
-    const a = ri(rng, 4, 40) * 10, b = ri(rng, 4, 40) * 10, c = ri(rng, 4, 40) * 10;
+    const sizes = [0, 0, 0].map(() => ri(rng, 40, 240)), [a, b, c] = sizes;
+    if (!likelyYears(sizes)) return null;
     const N = a + b + c, n = ri(rng, 2, 8) * 10;
-    const sizes = [a, b, c];
     const shares = sizes.map(x => (x * n) / N);
     // Reject exact halves (rounding would be ambiguous) and shares that do not add to n.
     if (shares.some(s => Math.abs(s - Math.floor(s) - 0.5) < 1e-9)) return null;
     const rounded = shares.map(s => Math.round(s));
     if (sumOf(rounded) !== n) return null;
-    const idx = ri(rng, 0, 2), yr = 7 + idx;
-    return num(rc(rng, STRATA_STEM)(a, b, c, n, yr), rounded[idx], `$${rounded[idx]}$ students`,
-        `The total is $${N}$. Year ${yr}: $\\frac{${sizes[idx]}}{${N}} \\times ${n} \\approx ${fixedHU(shares[idx], 2)}$, which rounds to $${rounded[idx]}$.`);
+    const idx = ri(rng, 0, 2), yr = 7 + idx, table = rng() < 0.5;
+    const clue = table ? `The table shows the students in a school. A stratified sample of $${n}$ is taken in proportion to each year group. How many Year ${yr} students are in it, to the nearest whole number?` : rc(rng, STRATA_STEM)(a, b, c, n, yr);
+    return { ...num(clue, rounded[idx], `$${rounded[idx]}$ students`,
+        `The total is $${N}$. Year ${yr}: $\\frac{${sizes[idx]}}{${N}} \\times ${n} \\approx ${fixedHU(shares[idx], 2)}$, which rounds to $${rounded[idx]}$.`),
+        ...(table ? { diagram: { type: 'table', essential: true, head: ['Year', 7, 8, 9], rows: [['Students', a, b, c]] } } : {}) };
 }
 
 const INQUIRY_BUILDERS = {
     Easy: [populationEasy, censusEasy, surveyEasy, variableEasy],
-    Medium: [methodMedium, biasMedium, stratifiedMedium],
+    Medium: [methodMedium, biasMedium, stratifiedMedium, stratifiedSectors],
     Hard: [biasFixHard, conclusionHard, correlationHard, systematicHard, strataHard],
 };
 
@@ -429,11 +445,12 @@ function xRange(lo, hi) {
     return xs;
 }
 
+// Contexts where a gradient of 2 to 5 and an intercept of 10 to 20 give everyday values.
 const PREDICT_CTX = [
-    { xName: 'hours of study per week', yName: 'test mark' },
-    { xName: 'weeks of training', yName: 'distance run in km' },
-    { xName: 'number of staff', yName: 'daily sales in dollars' },
-    { xName: 'number of children', yName: 'weekly grocery bill in dollars' },
+    { xName: 'hours of training per week', yName: 'push-ups in one minute', axes: ['Hours of training per week', 'Push-ups in one minute'] },
+    { xName: 'weeks of training', yName: 'distance run in km', axes: ['Weeks of training', 'Distance run (km)'] },
+    { xName: 'age of a tree in years', yName: 'trunk width in cm', axes: ['Age (years)', 'Trunk width (cm)'] },
+    { xName: 'mass of a parcel in kg', yName: 'postage cost in dollars', axes: ['Mass (kg)', 'Postage ($)'] },
 ];
 const PREDICT_STEM = [
     (m, c, lo, hi, x, ctx) => `A line of best fit is $y = ${m}x + ${c}$, where $x$ is ${ctx.xName} and $y$ is ${ctx.yName}. Data came from $x$ between $${lo}$ and $${hi}$. Predict $y$ when $x = ${x}$.`,
@@ -449,7 +466,7 @@ function predictMedium(rng) {
     return { clue: rc(rng, PREDICT_STEM)(m, c, lo, hi, x, ctx),
         answer: String(y), answerDisplay: `$${y}$`,
         worked: `$y = ${m}(${x}) + ${c} = ${y}$`,
-        diagram: lineDiagram(linePts(rng, m, c, xRange(lo, hi), 2), m, c, hi + 2, ctx.xName, ctx.yName) };
+        diagram: lineDiagram(linePts(rng, m, c, xRange(lo, hi), 2), m, c, hi + 2, ...ctx.axes) };
 }
 
 // Medium: is a prediction an interpolation or an extrapolation?
@@ -513,9 +530,9 @@ function extrapolationHard(rng) {
 const GRAD_CTX = [
     { xp: 'hours of study', xs: 'hour of study', yp: 'marks', yu: 'marks', ms: [2.5, 3.5, 4.5],
         wrong: (m, c) => [`each student starts with ${m} marks`, `every student who studies scores exactly ${c} marks`, `each extra mark adds ${m} extra hours of study`] },
-    { xp: 'kilometres driven', xs: 'kilometre driven', yp: 'litres of fuel used', yu: 'litres', ms: [0.5, 0.8, 0.9],
-        wrong: (m, c) => [`each car starts with ${m} litres in the tank`, `every car uses exactly ${c} litres`, `each extra litre adds ${m} extra kilometres`] },
-    { xp: 'years of age', xs: 'year of age', yp: 'centimetres of height', yu: 'cm', ms: [3.5, 4.5, 5.5],
+    { xp: 'weeks of growth', xs: 'week of growth', yp: 'centimetres of height', yu: 'cm', ms: [1.5, 2.5, 3.5],
+        wrong: (m, c) => [`each plant starts at ${m} cm`, `every plant grows exactly ${c} cm`, `each extra cm adds ${m} extra weeks`] },
+    { xp: 'years of age', xs: 'year of age', yp: 'centimetres of height', yu: 'cm', ms: [5.5, 6, 6.5], cs: [70, 80],
         wrong: (m, c) => [`each child starts with ${m} cm`, `every child grows exactly ${c} cm`, `each extra cm adds ${m} extra years`] },
 ];
 const GRAD_STEM = [
@@ -523,7 +540,7 @@ const GRAD_STEM = [
     (ctx, m, c) => `For the line of best fit $y = ${m}x + ${c}$, where $x$ is ${ctx.xp} and $y$ is ${ctx.yp}, what does the gradient mean?`,
 ];
 function gradientHard(rng) {
-    const ctx = rc(rng, GRAD_CTX), m = rc(rng, ctx.ms), c = ri(rng, 10, 40);
+    const ctx = rc(rng, GRAD_CTX), m = rc(rng, ctx.ms), c = ri(rng, ...(ctx.cs ?? [10, 40]));
     const correct = `each extra ${ctx.xs} adds about ${m} ${ctx.yu}`;
     return mc(rng, rc(rng, GRAD_STEM)(ctx, m, c), correct, ctx.wrong(m, c),
         `The gradient $${m}$ is the change in $y$ for each extra unit of $x$: each extra ${ctx.xs} adds about ${m} ${ctx.yu}.`);

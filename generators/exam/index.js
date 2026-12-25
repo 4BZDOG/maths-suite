@@ -39,6 +39,21 @@ import { EXAM_OPS as VIEWS } from './views.js';
 import { EXAM_OPS as DISPLAYS } from './displays.js';
 import { EXAM_OPS as JOURNEYS } from './journeys.js';
 import { EXAM_OPS as RATIOPICTURES } from './ratioPictures.js';
+import { EXAM_OPS as FRACTIONPICTURES } from './fractionPictures.js';
+import { EXAM_OPS as PERCENTPICTURES } from './percentPictures.js';
+import { EXAM_OPS as CHANCEPICTURES } from './chancePictures.js';
+import { EXAM_OPS as AVERAGEPICTURES } from './averagePictures.js';
+import { EXAM_OPS as SPREADPICTURES } from './spreadPictures.js';
+import { EXAM_OPS as TRENDPICTURES } from './trendPictures.js';
+import { EXAM_OPS as ALGEBRAPICTURES } from './algebraPictures.js';
+import { EXAM_OPS as PRODUCTPICTURES } from './productPictures.js';
+import { EXAM_OPS as EQUATIONPICTURES } from './equationPictures.js';
+import { EXAM_OPS as QUADRATICPICTURES } from './quadraticPictures.js';
+import { EXAM_OPS as PAIRPICTURES } from './pairPictures.js';
+import { EXAM_OPS as INEQUALITYPICTURES } from './inequalityPictures.js';
+import { EXAM_OPS as PATTERNPICTURES } from './patternPictures.js';
+import { EXAM_OPS as LINEPICTURES } from './linePictures.js';
+import { EXAM_OPS as FACTORPICTURES } from './factorPictures.js';
 
 export const EXAM_SHARE = 0.4;
 
@@ -64,7 +79,9 @@ function compose(a, b) {
 export const EXAM_OPS = {};
 for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY,
     INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR, GEOMETRY, SURFACE, THIN, INQUIRY, STAGE5EXTRA,
-    EXTENSION, NETS, COMPOUND, VIEWS, DISPLAYS, JOURNEYS, RATIOPICTURES]) {
+    EXTENSION, NETS, COMPOUND, VIEWS, DISPLAYS, JOURNEYS, RATIOPICTURES, FRACTIONPICTURES, PERCENTPICTURES, CHANCEPICTURES,
+    AVERAGEPICTURES, SPREADPICTURES, TRENDPICTURES, ALGEBRAPICTURES, PRODUCTPICTURES, EQUATIONPICTURES, QUADRATICPICTURES, PAIRPICTURES, INEQUALITYPICTURES,
+    PATTERNPICTURES, LINEPICTURES, FACTORPICTURES]) {
     for (const [topic, ops] of Object.entries(mod)) {
         const merged = EXAM_OPS[topic] || (EXAM_OPS[topic] = {});
         for (const [key, entry] of Object.entries(ops)) {

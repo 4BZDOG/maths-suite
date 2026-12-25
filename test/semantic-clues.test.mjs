@@ -28,7 +28,7 @@ const NON_CARD_CONCEPTS = new Set([
     'inversely', 'directly', 'five-number summary', 'vertically opposite',
     'absolute error', 'curved surface area', 'total surface area', 'surface area', 'area', 'perimeter',
     'circumference', 'population standard deviation', 'upper quartile', 'lower quartile',
-    'interquartile range', 'interquartile range (iqr)', 'annual depreciation', 'flat interest rate',
+    'standard deviation', 'line of best fit', 'interquartile range', 'interquartile range (iqr)', 'annual depreciation', 'flat interest rate',
     'per compounding period', 'interest earned', 'principal', 'time-and-a-half', 'double time',
     'holiday loading', 'sale price', 'pre-gst', 'percentage error', 'percentage profit',
     'angle of elevation', 'angle of depression', 'exact value', 'sine rule', 'cosine rule',
@@ -37,7 +37,7 @@ const NON_CARD_CONCEPTS = new Set([
     'eulerian trail', 'faces', 'edges', 'degree', 'centre', 'radius', 'horizontal asymptote', 'leading coefficient', 'constant term', 'domain',
     'vertical asymptote', 'axis of symmetry', 'x-intercept', 'y-intercept', 'corresponding', 'hypotenuse',
     'obtuse', 'acute', 'independent', 'outlier', 'lower outlier fence', 'upper outlier fence', 'residual',
-    'constant of proportionality',
+    'constant of proportionality', 'difference of two squares',
     // The range of a function f(x) (stage5extra), not the data range card.
     'range',
 ]);

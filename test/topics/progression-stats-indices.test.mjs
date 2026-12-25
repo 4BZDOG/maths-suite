@@ -1,7 +1,7 @@
 // =============================================================
 // test/topics/progression-stats-indices.test.mjs — Easy / Medium / Hard
-// progression for Statistics (box-plot, stem-leaf), Indices (primes,
-// hcf-lcm, indices-multiply) and Data Classification and Visualisation
+// progression for Statistics (box-plot, stem-leaf), Indices
+// (indices-multiply) and Data Classification and Visualisation
 // (dot-plot-read).
 //
 // For every sub-op below:
@@ -14,7 +14,11 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { genStage5, checkStructure, approxEqual } from '../_helpers.mjs';
+import { genStage5, checkStructure, approxEqual, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as STATISTICS } from '../../generators/exam/statistics.js';
+
+// Questions read from a drawing are worked out again in spread-pictures.test.mjs.
+keepVariantsOf('Statistics', STATISTICS);
 
 const SEEDS = 200;
 const COUNT = 6;
@@ -31,12 +35,6 @@ function collect(topic, op, diff) {
 }
 
 // number helpers (independent of the generator)
-const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
-const lcm = (a, b) => (a / gcd(a, b)) * b;
-const numsIn = (s) => [...s.matchAll(/\$(\d+)\$/g)].map(m => Number(m[1]));
-const divisors = (n) => { const out = []; for (let d = 1; d <= n; d++) if (n % d === 0) out.push(d); return out; };
-const isPrimeN = (n) => n >= 2 && divisors(n).length === 2;
-const primesOf = (n) => divisors(n).filter(isPrimeN);
 const modeOf = (vals) => {
     const c = new Map();
     for (const v of vals) c.set(v, (c.get(v) || 0) + 1);
@@ -105,34 +103,33 @@ function checkStem(q, diff) {
     const c = q.clue, a = Number(q.answer), L = `stem-leaf ${diff}: ${c}`;
     assert.equal(q.diagram.type, 'stem-leaf', L);
     const vals = stemVals(q.diagram), n = vals.length;
-    if (/How many data values are shown in the plot/.test(c)) { assert.equal(a, n, L); return 'count'; }
+    const half = (v) => (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2);
+    let m = c.match(/How many of the values are in the \$(\d+)\$s\?/);
+    if (m) { assert.equal(a, vals.filter(v => Math.floor(v / 10) * 10 === Number(m[1])).length, L); return 'count'; }
     if (/\*smallest\* value/.test(c)) { assert.equal(a, vals[0], L); return 'min'; }
     if (/\*largest\* value/.test(c)) { assert.equal(a, vals[n - 1], L); return 'max'; }
-    let m = c.match(/How many data values are at least \$(\d+)\$\?/);
-    if (m) { assert.equal(a, vals.filter(v => v >= Number(m[1])).length, L); return 'atLeast'; }
-    m = c.match(/Work out the \*data range\* of the data values that are at least \$(\d+)\$/);
+    m = c.match(/What percentage of the values are at least \$(\d+)\$\?/);
+    if (m) { assert.equal(a, 100 * vals.filter(v => v >= Number(m[1])).length / n, L); return 'percent'; }
+    m = c.match(/Work out the \*data range\* of the values that are at least \$(\d+)\$/);
     if (m) {
         const sub = vals.filter(v => v >= Number(m[1]));
         assert.ok(sub.length >= 2, L);
         assert.equal(a, sub[sub.length - 1] - sub[0], L);
         return 'rangeAtLeast';
     }
-    m = c.match(/Add the number of data values that are at least \$(\d+)\$ and the \*median\* of those values/);
+    m = c.match(/How many of the values are at least \$(\d+)\$, and what is the \*median\* of these\?/);
     if (m) {
-        // Two steps: count the values from T upwards, then add the median of those values.
         const sub = vals.filter(v => v >= Number(m[1]));
         assert.ok(sub.length >= 3, L);
-        const k = sub.length;
-        const med = k % 2 ? sub[(k - 1) / 2] : (sub[k / 2 - 1] + sub[k / 2]) / 2;
-        assert.equal(a, k + med, L);
+        assert.deepEqual(String(q.answer).split(', ').map(Number), [sub.length, half(sub)], L);
         return 'atLeastMedian';
     }
-    if (/Add the \*mode\* and the \*median\*/.test(c)) {
+    if (/(?:difference between|far apart are) the \*mode\* and the \*median\*/.test(c)) {
         const mo = modeOf(vals);
         assert.notEqual(mo, null, `${L}: mode not unique`);
         // an even count of scores has a median that is the average of the two middle values
         const med = n % 2 ? vals[(n - 1) / 2] : (vals[n / 2 - 1] + vals[n / 2]) / 2;
-        assert.equal(a, mo + med, L);
+        assert.equal(a, Math.abs(mo - med), L);
         return 'modeMedian';
     }
     if (/Find the \*median\*\./.test(c)) {
@@ -146,87 +143,6 @@ function checkStem(q, diff) {
         assert.notEqual(mo, null, `${L}: mode not unique`);
         assert.equal(a, mo, L);
         return 'mode';
-    }
-    assert.fail(`${L}: unrecognised question`);
-}
-
-// ------------------------------------------------------------------
-// Indices / primes
-// ------------------------------------------------------------------
-function checkPrimes(q, diff) {
-    const c = q.clue, a = q.answer, L = `primes ${diff}: ${c}`;
-    if (/^Is \$\d+\$ a/.test(c)) {
-        const n = numsIn(c)[0];
-        assert.equal(a, isPrimeN(n) ? 'prime' : 'composite', L);
-        return 'classify';
-    }
-    if (/smallest prime/.test(c)) {
-        const n = numsIn(c)[0];
-        assert.equal(Number(a), primesOf(n)[0], L);
-        return 'smallest';
-    }
-    if (/(?:Express|Write) \$|^What are the prime factors of \$/.test(c)) {
-        const n = numsIn(c)[0];
-        let product = 1;
-        for (const tok of String(a).split('×')) {
-            const [p, e = '1'] = tok.split('^');
-            assert.ok(isPrimeN(Number(p)), `${L}: ${p} is not prime`);
-            product *= Number(p) ** Number(e);
-        }
-        assert.equal(product, n, L);
-        return 'index';
-    }
-    if (/\*factors\*|total number of factors|different positive whole numbers/.test(c)) {
-        const n = numsIn(c)[0];
-        assert.equal(Number(a), divisors(n).length, L);
-        return 'factors';
-    }
-    if (/distinct|different prime numbers/.test(c)) {
-        const n = numsIn(c)[0];
-        assert.equal(Number(a), primesOf(n).reduce((s, p) => s + p, 0), L);
-        return 'distinctSum';
-    }
-    assert.fail(`${L}: unrecognised question`);
-}
-
-// ------------------------------------------------------------------
-// Indices / hcf-lcm
-// ------------------------------------------------------------------
-function checkHcf(q) {
-    const c = q.clue, a = Number(q.answer), n = numsIn(c), L = `hcf-lcm: ${c}`;
-    // Widened for the reworded questions ("largest number that divides…", "smallest number that is a multiple of…").
-    const isHcf = /highest common factor|^What is the HCF of|largest (?:whole )?number (?:that )?(?:divides|is a factor)/;
-    const isLcm = /lowest common multiple|^Work out the LCM of|smallest (?:positive )?number (?:that is a multiple of|that both)/;
-    if (isHcf.test(c) && n.length === 2) {
-        assert.equal(a, gcd(n[0], n[1]), L);
-        return 'hcf2';
-    }
-    if (isLcm.test(c) && n.length === 2) {
-        assert.equal(a, lcm(n[0], n[1]), L);
-        return 'lcm2';
-    }
-    if (isHcf.test(c) && n.length === 3) {
-        assert.equal(a, gcd(gcd(n[0], n[1]), n[2]), L);
-        return 'hcf3';
-    }
-    if (isLcm.test(c) && n.length === 3) {
-        assert.equal(a, lcm(lcm(n[0], n[1]), n[2]), L);
-        return 'lcm3';
-    }
-    if (/every \$/.test(c)) {
-        assert.equal(a, lcm(n[0], n[1]), L);
-        return 'bus';
-    }
-    if (/identical (?:packs|kits)/.test(c)) {
-        assert.equal(a, gcd(n[0], n[1]), L);
-        return 'packs';
-    }
-    if (/unknown number/.test(c)) {
-        // reverse: HCF(a, x) = H and LCM(a, x) = L must hold for the answered x
-        const [known, H, Lc] = n;
-        assert.equal(gcd(known, a), H, L);
-        assert.equal(lcm(known, a), Lc, L);
-        return 'reverse';
     }
     assert.fail(`${L}: unrecognised question`);
 }
@@ -357,7 +273,7 @@ test('Statistics / box-plot: Easy reads the plot, Medium adds a step, Hard adds 
         check: checkBox,
         expected: {
             Easy: ['median', 'range', 'Q3', 'Q1'],
-            Medium: ['range', 'IQR', 'fence-upper', 'fence-lower'],
+            Medium: ['IQR', 'fence-upper', 'fence-lower'],
             Hard: ['fence-upper-plot', 'fence-lower-plot', 'outlier', 'reverse'],
         },
     });
@@ -370,31 +286,7 @@ test('Statistics / stem-leaf: Easy one read-off, Medium standard summary, Hard f
         expected: {
             Easy: ['count', 'min', 'max'],
             Medium: ['median', 'range', 'mode'],
-            Hard: ['atLeastMedian', 'rangeAtLeast', 'modeMedian'],
-        },
-    });
-});
-
-test('Indices / primes: Easy classify or smallest factor, Medium index form, Hard factor count or distinct-prime sum', () => {
-    progression({
-        topic: INDICES, op: 'primes',
-        check: checkPrimes,
-        expected: {
-            Easy: ['classify', 'smallest'],
-            Medium: ['index'],
-            Hard: ['factors', 'distinctSum'],
-        },
-    });
-});
-
-test('Indices / hcf-lcm: Hard uses three numbers, worked contexts and a reverse problem', () => {
-    progression({
-        topic: INDICES, op: 'hcf-lcm',
-        check: (q) => checkHcf(q),
-        expected: {
-            Easy: ['hcf2', 'lcm2'],
-            Medium: ['hcf2', 'lcm2'],
-            Hard: ['hcf3', 'lcm3', 'bus', 'packs', 'reverse'],
+            Hard: ['atLeastMedian', 'rangeAtLeast', 'modeMedian', 'percent'],
         },
     });
 });

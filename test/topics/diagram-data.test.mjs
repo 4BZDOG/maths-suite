@@ -5,7 +5,16 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, genStage5 } from '../_helpers.mjs';
+import { gen, genStage5, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
+import { EXAM_OPS as PROBABILITY } from '../../generators/exam/probability.js';
+import { EXAM_OPS as STATISTICS } from '../../generators/exam/statistics.js';
+
+// Questions read from a drawing are worked out again in the fraction-, percent-, chance-, spread- and trend-pictures tests.
+keepVariantsOf('Fractions', NUMBER);
+keepVariantsOf('Percentages', NUMBER);
+keepVariantsOf('Probability', PROBABILITY);
+keepVariantsOf('Statistics', STATISTICS);
 
 const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
 const fracAns = (n, d) => { const g = gcd(n, d); return `${n / g}/${d / g}`; };
@@ -240,7 +249,7 @@ test('Graphical simultaneous equations: the lines really cross at the answer', (
         const d = q.diagram;
         if (!d || d.type !== 'line-graph') continue;
         const [l1, l2] = d.lines;
-        const m = q.answer.match(/^x=(-?\d+),y=(-?\d+)$/);
+        const m = q.answer.match(/^x=(-?\d+),y=(-?\d+)$/) || q.answer.match(/^\((-?\d+), (-?\d+)\)$/);
         assert.ok(m, `bad answer ${q.answer}`);
         const x = +m[1], y = +m[2];
         assert.equal(l1.m * x + l1.c, y); assert.equal(l2.m * x + l2.c, y);

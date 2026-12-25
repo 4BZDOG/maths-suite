@@ -28,6 +28,7 @@ test('Statistics (Easy) IQR: 7 ordered values, Q1/Q3 whole, answer = Q3 − Q1',
         const qs = gen({ topic: 'Statistics', difficulty: 'Easy', count: 8, seed,
             subOpsFilter: { Statistics: ['iqr'] } });
         for (const q of qs) {
+            if (q.diagram) continue;   // read from a drawing: see spread-pictures.test.mjs
             const data = parseDataList(q.clue);
             const L = `Easy/seed${seed}: "${q.clue}"`;
             assert.ok(data, `${L} — no data list`);
@@ -59,10 +60,12 @@ test('Statistics (Hard) mode/range: range questions appear, recompute, use unsor
             subOpsFilter: { Statistics: ['mode-range'] } });
         for (const q of qs) {
             const L = `Hard/seed${seed}: "${q.clue}"`;
+            // graphs and tables: average-pictures.test.mjs; an x in the list: statistics.test.mjs
+            if (q.diagram || /\bx\b/.test(q.clue)) continue;
             if (/\brange\b/i.test(q.clue) && !/\bmode\b/i.test(q.clue)) {
                 const data = parseDataList(q.clue);
                 assert.ok(data, `${L} — no data list`);
-                assert.ok(data.length >= 9 && data.length <= 11, `${L} — expected 9–11 values`);
+                assert.ok(data.length >= 7 && data.length <= 9, `${L} — expected 7–9 values`);
                 const expected = Math.max(...data) - Math.min(...data);
                 assert.ok(approxEqual(Number(q.answer), expected), `${L} → ${q.answer}, expected ${expected}`);
                 if ([...data].sort((a, b) => a - b).some((v, i) => v !== data[i])) unsorted++;

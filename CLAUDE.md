@@ -81,6 +81,10 @@ maths-suite/
 │   ├── diagramSections.js     # Solids drawn from a cross-section: prisms, pipes, steps, bored boxes, tanks (type 'solid')
 │   ├── diagramCubes.js        # Stacks of cubes and their front, side and top views (type 'cubes')
 │   ├── diagramCharts.js       # Sector graphs, divided bars, column and line graphs
+│   ├── diagramAlgebra.js      # Area models, balances, function machines and addition pyramids
+│   ├── diagramPattern.js      # Growing patterns: matchsticks, tiles, tables and seats (type 'pattern')
+│   ├── diagramFactors.js      # Factor trees, Venn diagrams of numbers and rows of equal blocks
+│   ├── diagramAngles.js       # Angles side by side that make a right angle, a line or a full turn (type 'angle-parts')
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
@@ -115,8 +119,9 @@ maths-suite/
 │   ├── shared/                # helpers used by more than one topic (imported by topics/)
 │   │   ├── opPicker.js        # _filterTypes/_pickType: the older sub-op → internal type pick
 │   │   ├── retry.js           # RETRY + retry(attempt, limit): the one way a generator redraws
-│   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor
-│   │   ├── answers.js         # number, word, percent, degrees, fraction, ratio: { answer, answerDisplay }
+│   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor, scenesFor (everyday scenes that suit a size)
+│   │   ├── answers.js         # number, word, percent, degrees, fraction, mixed, ratio: { answer, answerDisplay }
+│   │   ├── graphs.js          # A survey or column data, and its sector, divided bar or column graph
 │   │   ├── surds.js           # _surd, _surdStr
 │   │   ├── algebra.js         # ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, _linEqStr, _algTerm, _algExpr
 │   │   ├── measurement.js     # _geoUnit, EASY_TRIPLES
@@ -124,15 +129,15 @@ maths-suite/
 │   ├── topics/                # one file per topic; exports only its genXxx()
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
-│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear
-│   │   ├── statistics/        # statistics (+ scatter.js, used only by it), dataViz, probability
+│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations; patterns.js and models.js, used by linear; factors.js, used by indices)
+│   │   ├── statistics/        # statistics (+ averages.js, spread.js, bivariate.js and scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
 │   │   └── measurement/       # geometryEngine (genGeometry: Geometry, Area, Properties), length, area, volume, capacity (used only by volume), time, pythagoras, trigonometry, properties
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, productPictures.js, equationPictures.js, quadraticPictures.js, pairPictures.js, inequalityPictures.js, patternPictures.js, linePictures.js, factorPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -431,6 +436,81 @@ Stage 4): a journey as straight sections, or any amount against time or mass wit
 **Ratios from a picture** (`generators/exam/ratioPictures.js`) join ratios to angles, areas, volumes, plans and tank graphs. A
 sharing question carries a bar model (type `divided-bar` with `cells: true`) at Easy and Medium, never at Hard. Speeds, rooms and
 distances have everyday sizes. `test/topics/journeys.test.mjs`, `test/topics/ratio-pictures.test.mjs`.
+
+**Fractions and percentages from a picture** (`generators/exam/fractionPictures.js`, `generators/exam/percentPictures.js`, Stage 4):
+one table per skill with a function for each kind of question. The kind is drawn first and then gets up to 400 tries, so a kind whose
+numbers rarely work out keeps its share. They join both topics to angles, areas, perimeters, tanks, speeds, graphs, prices and test
+marks. Type `fraction` also has kinds `strips` (bars of one length, one above the other) and `area` (a square shaded both ways, for a
+product). Mixed numbers are typeset with `mixed()`, and a list to put in order is never printed in its answer's order.
+A test file that reads the older wordings of one module calls `keepVariantsOf(topic, module)` (`test/_helpers.mjs`).
+`test/topics/fraction-pictures.test.mjs`, `test/topics/percent-pictures.test.mjs`.
+
+**Probability from a picture** (`generators/exam/chancePictures.js`; theoretical, complementary and experimental in Stage 4, two
+events and replacement in Stage 5): the same table layout. A `spinner` sector takes a `share` of any size and a second line `s`
+(its angle, or '?'), and `ends: true` stops a `number-line` at both ends, for a probability scale. Questions join chance to angles,
+areas, dot plots, column and sector graphs, percentages and the mean. Results of an experiment are in a table, with a round number
+of trials. `test/topics/chance-pictures.test.mjs`.
+
+**Averages from a picture** (`generators/exam/averagePictures.js`; `mode-range` and `mean-median`, Stage 4): the same table layout. The
+data is on a dot plot, frequency table, column, line or sector graph, a row of cube stacks (a mean is what the stacks level out to), a
+number line, or the sides and angles of a shape, with algebra at Hard. Lists of numbers come from
+`generators/topics/statistics/averages.js`. A list is about something only when its numbers suit it (`contextFor()` in
+`generators/shared/contexts.js`: `lo`, `hi`, `spread`), and then its answer has the unit. A stem-and-leaf plot prints every stem from the first
+to the last, even one with no leaves. `test/topics/average-pictures.test.mjs`.
+
+**Quartiles and spread from a picture** (`generators/exam/spreadPictures.js`; `iqr`, `five-number-summary`, `box-plot`, `std-dev`, Stage 5):
+the same table layout, read from box plots, dot plots, stem-and-leaf plots, tables and graphs, with percentages, chance, algebra and the
+mean mixed in. The matching list questions are in `generators/topics/statistics/spread.js`; both use `generators/shared/summary.js`
+(quartiles leave the middle value out of both halves; the standard deviation is the population one). `test/topics/spread-pictures.test.mjs`.
+**Trends from a picture** (`generators/exam/trendPictures.js`; `bivariate` and `line-of-best-fit`, Stage 5): `gridTrend()`
+(`generators/shared/trends.js`) makes a scatter plot whose line of best fit crosses corners of the grid, so every value a question needs
+can be read exactly (`scatter` takes `xStep` and `yStep`), and whose numbers suit the context. `test/topics/trend-pictures.test.mjs`.
+
+**Algebra from a picture** (`generators/exam/algebraPictures.js`; the Stage 4 skills from `word-expression` to `factorise-hcf`): the same
+table layout. `renderers/diagramAlgebra.js` draws the types `area-model`, `balance`, `machine` and `number-pyramid`; the rest are shapes,
+bars, angles, tables and boxes whose sides are expressions. An expression is an object of coefficients (`{ x: 2, '': 5 }`), `tex()` writes
+it for a clue and `say()` for a drawing. Every shape is drawn to scale for some value of its letters (`worth()`), and carries `given: true`
+so that a letter is not drawn as the unknown. `triangle-angles`, `straight-line-angles` and a prism take their labels from `labels` or
+`names`. `test/topics/algebra-pictures.test.mjs` finds that value from the drawing and measures the answer.
+**Expanding and factorising from a picture** (`generators/exam/productPictures.js`; `expand`, `special-products`, the four factorising skills and
+`alg-fractions-core`, Stage 5): the same table layout. `generators/shared/expressions.js` holds the expressions and
+`generators/shared/algebraShapes.js` the drawings, for both modules. The label of a height never crosses the outline: with no room
+beside it, `compoundPrims()` measures it outside the shape. `test/topics/product-pictures.test.mjs`; the measuring helpers are in `test/_drawings.mjs`.
+
+**Equations from a picture** (`generators/exam/equationPictures.js`; Equations `one-step` to `word-problems` and `quadratic-square`, and
+Algebra `solve`): the same table layout, with `Hard4` and `Hard5` where the stages differ (Stage 4 takes at most two steps, with the letter
+on one side). The equation comes from a balance, a bar, a machine run backwards, angles, or a perimeter, area or volume. Type `angle-parts`
+(`renderers/diagramAngles.js`) draws angles side by side that make a right angle, a line or a full turn; `vertically-opposite`,
+`quad-angles` and `parallel-transversal` take expressions in `labels`. `asked()` adds the wordings that ask for the equation too, so the
+answer gives both. `quadratic-square` stays with ax² = c, the form in MA4-EQU-C-01. `test/topics/equation-pictures.test.mjs` finds each
+letter's value from the drawing alone.
+
+**Quadratics, pairs of equations and inequalities** (Stage 5 Path; Algebra `quadratic-solve` and `simultaneous`, Equations `simultaneous` and
+`inequalities`): the written questions are in `generators/topics/algebra/quadratics.js`, `pairs.js` and `inequalities.js`, one table per
+skill, and the picture questions in `generators/exam/quadraticPictures.js`, `pairPictures.js` and `inequalityPictures.js`. The method sets the
+level. A pair of equations multiplies nothing at Easy, one equation at Medium, and both (or a story, or a rearrangement) at Hard. A quadratic
+gives its factors or needs a square root at Easy, factorises at Medium, and is tidied first at Hard. An inequality's sign turns around from
+Medium. `generators/shared/simultaneous.js` writes elimination and substitution, and `generators/shared/inequalities.js` the inequality signs
+and steps. A `balance` tips with `heavier: 'left'` or `'right'`, and a `number-line` draws sets of values from `ranges`
+(`open: [from, to]` marks an end that is not included). `test/topics/path-equations.test.mjs` and
+`test/topics/path-equation-pictures.test.mjs` work every answer out again.
+
+**Growing patterns** (type `pattern`, `renderers/diagramPattern.js`; Linear Relationships `pattern-rule`, Stage 4): figures made of
+matchsticks, tiles, or tables with seats, side by side at one scale. The families are in `generators/shared/growingPatterns.js`: `of(n)`
+gives Shape n, which has a × n + b parts. Written questions are in `generators/topics/algebra/patterns.js` and picture questions in
+`generators/exam/patternPictures.js`. Easy continues a pattern or uses a rule, Medium writes the rule, and Hard works backwards from it.
+**Lines from a graph or a table** (`intercepts`, `linear-models`): `generators/topics/algebra/models.js` (written) and
+`generators/exam/linePictures.js`. Everyday amounts, with usual prices and sizes, are in `generators/shared/linearModels.js`; a context
+with a `grid` can be graphed, and every whole unit across is on a gridline. Kinds in a `Medium5` or `Hard5` list are Stage 5 only
+(`forStage()`). `test/topics/linear-written.test.mjs` and `test/topics/linear-pictures.test.mjs` work every answer out again.
+
+**Factors and multiples** (Indices `divisibility`, `primes`, `hcf-lcm`, Stage 4): `generators/topics/algebra/factors.js` (written) and
+`generators/exam/factorPictures.js`. Both take their factorisations, divisibility reasons (`why()`) and working from
+`generators/shared/factors.js`. `renderers/diagramFactors.js` draws the types `factor-tree` (`[72, [8, 2, [4, 2, 2]], [9, 3, 3]]`, where '?' or a
+capital letter is a number to find), `number-venn` (repeated primes are written once each; `letters: true` names the four parts) and
+`block-rows`. A yes or no question uses `maybeMultiple()`, so that a guess is right half of the time. Two missing numbers in a tree are never
+side by side, because they could be swapped. `test/topics/factors-written.test.mjs` has one rule for each kind of clue and fails on a
+clue that no rule reads: add the rule with the wording. `test/topics/factor-pictures.test.mjs` does the same from the drawing.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,
@@ -779,6 +859,7 @@ signature check in `pdfFonts.js` guards what gets registered.
 - **Window export**: any new public function in `main.js` must be added to the `window._puzzleApp` object (~line 1404) — `Object.assign(window, window._puzzleApp)` right after it (~line 1471) propagates it to `window.fnName` automatically. No separate block to update.
 - **Answer key cap**: answer key trims to only the questions the sheet prints (the planned visible counts). Do not pass the full question list to the key renderer.
 - **Numbering follows print order**: printed bands count on from one another in Page Order (`bandStartNumbers()`, pdf/pdfExport.js), in both the preview and the PDF. A key or worked copy placed before the question pages it reads is drawn after them (it needs their counts), then moved into Page Order with jsPDF's `movePage` (`_orderSetPages()`). The harness moves its page records with it (`test/_pdfHarness.mjs`). `test/preview-plan.test.mjs` and `tools/regression-sweep.mjs` (which varies band and key order) check the preview against the PDF.
+- **Tall questions**: when the next question is too tall for the room left in a column, the first later one that fits moves up in front of it (`_pullFittingQuestion()`, pdf/pdfExport.js), so the printed order is the array's order after layout. `test/pdf-column-fill.test.mjs`.
 - **Moving or ticking a page** goes through `onPageOrderChange()` (main.js), which redraws the preview's tabs, numbering and key. `setupSortableList(onChange)` calls it after a drag, an arrow button or Alt+Up/Down.
 - **Outside-click handlers**: use `e.composedPath()`, not `e.target.closest()`. A button that redraws its own label has left the page by the time `document` hears the click (`isTapOutsideDrawer()`, ui/sidebar.js).
 - **Page tabs follow Page Order**: `pageTabOrder()` (`core/pageTabs.js`) gives the tab order and `_applyPageTabOrder()` (main.js) moves the buttons. The tabs are found by `data-page`, never by DOM position.

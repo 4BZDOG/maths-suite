@@ -244,17 +244,20 @@ function verifyAlgFractions(q, label) {
     assert.notEqual(rootNum, rootDen, `${label}: the answer is fully cancelled "${q.answerDisplay}"`);
 }
 
+const gcdOf = (a, b) => (b === 0 ? a : gcdOf(b, a % b));
 function verifyAlgFracCoreMC(q, label) {
-    const correct = verifyMC(q, label);
+    verifyMC(q, label);
     const stem = spans(optionsOf(q).stem)[0];
     const sm = stem.match(/^\\frac\{x ([+-]) (\d+)\}\{(\d+)\} - \\frac\{x ([+-]) (\d+)\}\{(\d+)\}$/);
     assert.ok(sm, `${label}: stem form "${stem}"`);
-    // the keyed option is in lowest terms: gcd of the x-coefficient, the constant and the denominator is 1
-    const cm = correct.tex.match(/^\\frac\{(-?)(\d*)x ([+-]) (\d+)\}\{(\d+)\}$/);
-    assert.ok(cm, `${label}: keyed option form "${correct.tex}"`);
-    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
-    const coef = signed(cm[1] || '+', cm[2]), cons = signed(cm[3], cm[4]), L = Number(cm[5]);
-    assert.equal(gcd(gcd(Math.abs(coef), Math.abs(cons)), L), 1, `${label}: keyed option in lowest terms "${correct.tex}"`);
+    // every option is one fraction in lowest terms, so its form does not give the answer away
+    for (const { tex } of optionsOf(q).opts) {
+        const m = tex.match(/^-?\\frac\{([^{}()]+)\}\{(\d+)\}$/);
+        assert.ok(m, `${label}: option form "${tex}"`);
+        const parts = m[1].replace(/ /g, '').split(/(?=[+-])/).filter(Boolean).map(t => (/\d/.test(t) ? Number(t.match(/\d+/)[0]) : 1));
+        assert.equal([...parts, Number(m[2])].reduce(gcdOf), 1, `${label}: option in lowest terms "${tex}"`);
+        assert.ok(!/^-/.test(m[1]), `${label}: a numerator does not start with a minus sign "${tex}"`);
+    }
 }
 
 // ---- tests ----------------------------------------------------------------------

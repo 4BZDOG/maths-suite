@@ -243,8 +243,16 @@ test('Statistics std-dev: matches recomputed population σ', () => {
                 const mean = data.reduce((a, b) => a + b, 0) / data.length;
                 return Math.sqrt(data.reduce((s, x) => s + (x - mean) ** 2, 0) / data.length);
             };
-            const sets = (clue) => [...clue.matchAll(/\$([\d, ]+)\$/g)].map(m => m[1].split(',').map(Number));
+            const sets = (clue) => [...clue.matchAll(/\$(\d+(?:, \d+)+)\$/g)].map(m => m[1].split(',').map(Number));
             for (const q of qs) {
+                // read from a drawing, or with a value to find first: spread-pictures and hard-stepups tests
+                if (q.diagram || /have a mean of|multiplied by|games|pets|quiz, \$/.test(q.clue)) continue;
+                if (/Without calculating|Do not calculate/.test(q.clue)) {
+                    const [A, B] = sets(q.clue), names = q.clue.match(/(?:Team|Class|Group) [PQ]/g);
+                    assert.equal(q.answer, names[popSd(A) > popSd(B) ? 0 : 1], `${diff}/seed${seed}: ${q.clue}`);
+                    checked++;
+                    continue;
+                }
                 // Hard two-set wording: the answer is the difference of the two σ values
                 if (/Set A/.test(q.clue)) {
                     const [A, B] = sets(q.clue);
@@ -254,7 +262,7 @@ test('Statistics std-dev: matches recomputed population σ', () => {
                     checked++;
                     continue;
                 }
-                const m = q.clue.match(/\$([\d, ]+)\$/);
+                const m = q.clue.match(/\$(\d+(?:, \d+)+)\$/);
                 if (!m) continue;
                 const data = m[1].split(',').map(Number);
                 const sd = popSd(data);

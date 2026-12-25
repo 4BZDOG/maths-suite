@@ -24,6 +24,10 @@ import { cubesPrims } from './diagramCubes.js';
 import { sectionPrims } from './diagramSections.js';
 import { sectorGraphPrims, dividedBarPrims, dataGraphPrims } from './diagramCharts.js';
 import { numberLinePrims, baseTenPrims, arrayPrims, tenFramePrims, rulerPrims, barModelPrims } from './diagramPrimary.js';
+import { areaModelPrims, balancePrims, machinePrims, numberPyramidPrims } from './diagramAlgebra.js';
+import { anglePartsPrims } from './diagramAngles.js';
+import { patternPrims } from './diagramPattern.js';
+import { blockRowsPrims, factorTreePrims, numberVennPrims } from './diagramFactors.js';
 import { shapesPrims, gridShapePrims } from './diagramShapes.js';
 
 export { GC, MC };
@@ -59,6 +63,7 @@ const dimLabel = (key, val, unit, missing) => {
 //   find : 'V' | 'SA' (shown as "V = ?") — or a dimension key to show as "?"
 //   given: text for a known quantity, e.g. "V = 120 cm³"
 //   open : a cylinder with no top
+//   names: { l:'2x', w:'x', h:'5' } writes the measurements of a prism another way (drawn to `dims`)
 
 const FORMULA = {
     prism:      { V: ['V = l × w × h', 'V = l × w × h'],  SA: ['SA = 2(lw + lh + wh)', 'SA = 2(lw + lh + wh)'] },
@@ -70,11 +75,11 @@ const FORMULA = {
     pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 × base × h'] },
 };
 
-function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true, open = false }) {
+function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true, open = false, names }) {
     const items = [];
     const u = unit;
     let slantNote = null;   // a pyramid's slant height, listed under the question block
-    const lab = (key) => dimLabel(key, dims[key], u, find);
+    const lab = (key) => (names ? { s: names[key], ...(names[key] === '?' && { color: 'm', bold: true }) } : dimLabel(key, dims[key], u, find));
     const T = (x, y, key, o = {}) => { const l = lab(key); items.push(text(x, y, l.s, { size: 10, ...l, ...o })); };
 
     if (kind === 'prism') {
@@ -222,14 +227,14 @@ function niceStep(span, target = 6) {
 const fmtNum = (v) => String(Math.round(v * 1000) / 1000);
 
 // Horizontal number line from lo→hi mapped across [x0, x1] at height y.
-// Majors labelled every `step`; minors every `minor` (default: each unit when
-// the span is small enough to read to the nearest whole number).
+// Majors labelled every `step`; minors every `minor` (default: each whole number, or every 2 or 5 where that
+// would crowd the marks), with a longer mark halfway between labels that are 10 apart.
 function numberLine(lo, hi, x0, x1, y, { step, minor } = {}) {
     const X = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
     const st = step || niceStep(hi - lo, 8);
-    const mn = minor || (hi - lo <= 40 && st > 1 ? 1 : null);
+    const px = (x1 - x0) / (hi - lo), mn = minor === null || st <= 1 ? null : minor ?? [1, 2, 5].find(v => v < st && st % v === 0 && v * px >= 3) ?? null;
     const items = [line([x0, y], [x1, y], { stroke: 'l', sw: 1.4, op: 0.85 })];
-    if (mn) for (let v = Math.ceil(lo / mn) * mn; v <= hi + 1e-9; v += mn) items.push(line([X(v), y], [X(v), y + 3], { stroke: 'l', sw: 0.8, op: 0.6 }));
+    if (mn) for (let v = Math.ceil(lo / mn) * mn; v <= hi + 1e-9; v += mn) items.push(line([X(v), y], [X(v), y + (st === 10 && v % 5 === 0 ? 5 : 3)], { stroke: 'l', sw: 0.8, op: 0.6 }));
     for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) {
         items.push(line([X(v), y - 1], [X(v), y + 6], { stroke: 'l', sw: 1.1, op: 0.85 }));
         items.push(text(X(v), y + 17, fmtNum(v), { size: 9 }));
@@ -401,10 +406,11 @@ function histogramPrims({ bins, xTitle, yTitle, title, gapped = false }) {
     return fitPrims(items);
 }
 
-// diagram: { type:'scatter', pts:[[x,y],…], line?:{m,c}, xMax, yMax, xTitle, yTitle }
-function scatterPrims({ pts, line: ln, xMax, yMax, xTitle, yTitle }) {
+// diagram: { type:'scatter', pts:[[x,y],…], line?:{m,c}, xMax, yMax, xStep?, yStep?, xTitle, yTitle }
+//   xStep and yStep set the gridlines, for a graph that values are read from.
+function scatterPrims({ pts, line: ln, xMax, yMax, xStep, yStep, xTitle, yTitle }) {
     const xm = xMax || niceStep(Math.max(...pts.map(p => p[0])) * 1.1, 1) * 1, ym = yMax || Math.ceil(Math.max(...pts.map(p => p[1])) * 1.1);
-    const fr = axesFrame({ xMin: 0, xMax: xm, yMin: 0, yMax: ym, xTitle, yTitle });
+    const fr = axesFrame({ xMin: 0, xMax: xm, yMin: 0, yMax: ym, xStep, yStep, xTitle, yTitle });
     const items = [...fr.items];
     if (ln) {
         const ya = ln.c, yb = ln.m * xm + ln.c;
@@ -493,20 +499,34 @@ function vennPrims({ labels, regions = {}, total, sets }) {
     return fitPrims(items, 4);
 }
 
-// diagram: { type:'spinner', sectors:[{label, color}], essential:true }
+// diagram: { type:'spinner', sectors:[{label, color, share?, s?}], essential:true }
+//   `share` is any weight (default 1, so the sectors are equal) and `s` a second line under the label,
+//   such as the sector's angle ('?' in the missing-value colour).
+// Words sit where they are furthest from the edges of their sector, half of which is `half` (radians) wide.
+const roomiest = (R, am, half, hw, hh) => {
+    const gap = (d) => Math.min(...[[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([u, v]) => {
+        const x = d * Math.cos(am) + u, y = d * Math.sin(am) + v, r = Math.hypot(x, y), off = Math.abs(Math.atan2(Math.sin(Math.atan2(y, x) - am), Math.cos(Math.atan2(y, x) - am)));
+        return Math.min(R - r, half >= Math.PI / 2 && off < half - Math.PI / 2 ? r : r * Math.sin(half - off));
+    }));
+    let best = 0.5;
+    for (let f = 0.4; f <= 0.8; f += 0.02) if (gap(f * R) > gap(best * R) + 0.01) best = f;
+    return best * R;
+};
 function spinnerPrims({ sectors }) {
-    const n = sectors.length, R = 52, cx = R + 8, cy = R + 16;
-    const items = [];
+    const n = sectors.length, wide = sectors.some(sec => sec.s || String(sec.label ?? '').length > 2), R = wide ? 64 : 52, cx = R + 8, cy = R + 16;
+    const total = sectors.reduce((t, sec) => t + (sec.share ?? 1), 0), items = [], names = [];
+    let a0 = -Math.PI / 2;
     sectors.forEach((sec, i) => {
-        const a0 = -Math.PI / 2 + (2 * Math.PI * i) / n, a1 = -Math.PI / 2 + (2 * Math.PI * (i + 1)) / n;
-        items.push(poly([[cx, cy], ...ellipsePts(cx, cy, R, R, a0, a1, 16)], { fill: PALETTE[sec.color] || (i % 2 ? 'tint' : 'gtint'), sw: 1.6 }));
-        const am = (a0 + a1) / 2;
-        if (sec.label != null && sec.label !== '') items.push(text(cx + R * 0.62 * Math.cos(am), cy + R * 0.62 * Math.sin(am) + 4, String(sec.label), { size: n > 6 ? 11 : 14, bold: true }));
+        const a1 = a0 + (sec.share ?? 1) / total * 2 * Math.PI, am = (a0 + a1) / 2;
+        items.push(poly([[cx, cy], ...ellipsePts(cx, cy, R, R, a0, a1, Math.max(16, Math.round((a1 - a0) * 14)))], { fill: PALETTE[sec.color] || (i % 2 ? 'tint' : 'gtint'), sw: 1.6 }));
+        const size = wide ? 11 : n > 6 ? 11 : 14, has = sec.label != null && sec.label !== '';
+        const d = wide ? roomiest(R, am, (a1 - a0) / 2, String(sec.label ?? '').length * size * 0.29 + 2, sec.s ? 12 : 6) : R * 0.62, [x, y] = [cx + d * Math.cos(am), cy + d * Math.sin(am) + 4];
+        if (has) names.push(text(x, sec.s ? y - 6 : y, String(sec.label), { size, bold: true }));
+        if (sec.s) names.push(lbl(x, has ? y + 7 : y, sec.s, { missing: sec.s === '?', size: 10.5 }));
+        a0 = a1;
     });
-    items.push(circle(cx, cy, 3, { fill: 'white', stroke: 'l', sw: 1 }));
-    // pointer
-    items.push(poly([[cx - 6, 2], [cx + 6, 2], [cx, 14]], { fill: 'l', stroke: 'l', sw: 1 }));
-    return fitPrims(items, 5);
+    // pointer, over a small hub
+    return fitPrims([...items, ...names, circle(cx, cy, 3, { fill: 'white', stroke: 'l', sw: 1 }), poly([[cx - 6, 2], [cx + 6, 2], [cx, 14]], { fill: 'l', stroke: 'l', sw: 1 })], 5);
 }
 
 // diagram: { type:'tree', first:[{l,p}], second:[[{l,p}…] per first branch], essential? }
@@ -1140,18 +1160,20 @@ function congruentPrims({ test, names }) {
     return fitPrims(items, 6);
 }
 
-// diagram: { type:'quad-angles', angles:[a,b,c,d|'?'] } — a generic quadrilateral with its interior angles labelled.
+// diagram: { type:'quad-angles', angles:[a,b,c,d|'?'], labels? } — a generic quadrilateral with its interior angles labelled.
+// `labels` writes the angles another way, such as '(2x + 10)'; null leaves one out.
 // "Not to scale" under a static figure: its drawn angles and sides are not measured from the question.
-function quadAnglesPrims({ angles }) {
+function quadAnglesPrims({ angles, labels = angles }) {
     const known = angles.filter(a => a !== '?').reduce((t, a) => t + Number(a), 0);
-    const V = quadPts(angles.map(a => (a === '?' ? 360 - known : Number(a)))) || [[14, 118], [150, 128], [188, 36], [52, 14]];
-    const items = [poly(V, { fill: 'gtint' }), ...angleItems(V, angles, 10.5, { arcR: 15, bigQ: 14, sw: 1.4 })];
+    const long = labels.some(s => String(s).length > 4);
+    const V = quadPts(angles.map(a => (a === '?' ? 360 - known : Number(a))), long ? [215, 128] : undefined) || [[14, 118], [150, 128], [188, 36], [52, 14]];
+    const items = [poly(V, { fill: 'gtint' }), ...angleItems(V, labels, 10.5, { arcR: 15, bigQ: 14, sw: 1.4, apart: labels !== angles })];
     items.push(notToScale(Math.min(...V.map(v => v[0])), Math.max(...V.map(v => v[1])) + 20));
     return fitPrims(items, 6);
 }
 // A quadrilateral with the four interior angles given, in order from the bottom left. The base is
 // 1 long; the left side's length is chosen so that the shortest side is as long as it can be.
-function quadPts([a, b, c, d], maxW = 176, maxH = 108) {
+function quadPts([a, b, c, d], [maxW, maxH] = [176, 108]) {
     if ([a, b, c, d].some(v => !(v >= 30 && v <= 165))) return null;
     const A = [0, 0], B = [1, 0], ra = a / DEG, rb = b / DEG;
     const uB = [-Math.cos(rb), Math.sin(rb)];             // from B towards C
@@ -1201,10 +1223,31 @@ function clockPrims({ faces }) {
     return fitPrims(items, 6);
 }
 
-// diagram: { type:'fraction', kind:'bar'|'pie'|'grid', parts, shaded, essential:true }
-//   bar/pie: `parts` equal sections with the first `shaded` filled; grid: a 10 × 10 hundred-square with `shaded` cells filled.
-function fractionPrims({ kind, parts, shaded }) {
+// diagram: { type:'fraction', kind, … , essential:true }
+// kind 'bar' or 'pie' : `parts` equal parts with `shaded` of them shaded; 'grid' : a hundred square
+// kind 'strips'       : bars of one length, one above the other: rows:[{ parts, shaded, s? }]
+// kind 'area'         : a square cut into cols by rows, with `across` columns and `down` rows shaded, so
+//                       that the part shaded twice is their product
+function fractionPrims({ kind, parts, shaded, rows, cols, across, down }) {
     const items = [], fillOn = '#34d399';
+    if (kind === 'strips') {
+        const W = 216, h = 24;
+        rows.forEach((r, k) => {
+            const y = k * (h + 10), w = W / r.parts;
+            for (let i = 0; i < r.parts; i++) items.push(poly([[i * w, y], [(i + 1) * w, y], [(i + 1) * w, y + h], [i * w, y + h]], { fill: i < r.shaded ? fillOn : 'tint', sw: 1.4 }));
+            if (r.s) items.push(lbl(W + 8, y + h / 2 + 4, r.s, { anchor: 'start', missing: r.s.includes('?') }));
+        });
+        return fitPrims(items, 5);
+    }
+    if (kind === 'area') {
+        const S = 112, w = S / cols, h = S / rows;
+        for (let i = 0; i < rows; i++) for (let k = 0; k < cols; k++) {
+            const n = (k < across) + (i < down);
+            items.push(poly([[k * w, i * h], [(k + 1) * w, i * h], [(k + 1) * w, (i + 1) * h], [k * w, (i + 1) * h]], { fill: n === 2 ? fillOn : n ? 'gtint' : 'none', sw: 1 }));
+        }
+        items.push(poly([[0, 0], [S, 0], [S, S], [0, S]], { fill: 'none', sw: 1.8 }));
+        return fitPrims(items, 5);
+    }
     if (kind === 'bar') {
         const w = Math.min(34, 240 / parts), x0 = 0, y0 = 0, h = 34;
         for (let i = 0; i < parts; i++) items.push(poly([[x0 + i * w, y0], [x0 + (i + 1) * w, y0], [x0 + (i + 1) * w, y0 + h], [x0 + i * w, y0 + h]], { fill: i < shaded ? fillOn : 'tint', sw: 1.6 }));
@@ -1358,9 +1401,9 @@ function trianglePts(angs, maxW, maxH, x0, yB, least = 28) {
 }
 // The triangle turned so that its widest angle is at the top when its base would be too short for
 // the labels at both ends. at[k] is the index (into angs) of the angle drawn at T[k].
-function placedTriangle(angs, maxW, maxH) {
+function placedTriangle(angs, maxW, maxH, least = 50) {
     let at = [0, 1, 2];
-    if (angs[2] < 50) { const top = angs.indexOf(Math.max(...angs)); at = [(top + 1) % 3, (top + 2) % 3, top]; }
+    if (angs[2] < least) { const top = angs.indexOf(Math.max(...angs)); at = [(top + 1) % 3, (top + 2) % 3, top]; }
     return { T: trianglePts(at.map(i => angs[i]), maxW, maxH, 20, 104), at };
 }
 // A right-angled triangle's drawn angle, kept between lo and hi; `exact` when it did not have to move.
@@ -1373,27 +1416,29 @@ const fitRightTriangle = (theta, maxAdj, maxOpp) => {
     return { adj: h * Math.cos(theta / DEG), opp: h * Math.sin(theta / DEG) };
 };
 // The angle arcs and labels of a polygon: `labels` has one entry per vertex, in degrees, '?' or null.
-function angleItems(V, labels, size, { arcR = 14, bigQ = size + 1, sw = 1.3 } = {}) {
+function angleItems(V, labels, size, { arcR = 14, bigQ = size + 1, sw = 1.3, apart = false } = {}) {
     const n = V.length, side = (i) => [V[i], V[(i + 1) % n]], arcs = [], out = [];
     labels.forEach((v, i) => { if (v != null) arcs.push(...arcAt(V[i], V[(i + 1) % n], V[(i + n - 1) % n], arcR, { sw })); });
     const strokes = [...V.map((_, i) => path(side(i))), ...arcs];
     labels.forEach((v, i) => {
         if (v == null) return;
         const p = V[(i + 1) % n], q = V[(i + n - 1) % n], isQ = v === '?', s = isQ ? '?' : `${v}°`, big = isQ ? bigQ : size;
-        const at = angleSpot(V[i], p, q, s, { sizes: [big, big - 1, big - 2], arcR, ob: obstaclesOf([...strokes, ...out]), reach: 90 })
+        const at = angleSpot(V[i], p, q, s, { sizes: [big, big - 1, big - 2], arcR, ob: obstaclesOf([...strokes, ...out]), reach: 90, ...(apart && { others: V.filter((_, k) => k !== i) }) })
             || { ...bisectorLabelAt(V[i], p, q, s, big, arcR, V.map((_, k) => side(k)), 2.5), size: big };
         out.push(lbl(at.x, at.y, s, { missing: isQ, size: at.size }));
     });
     return [...arcs, ...out];
 }
 
-// diagram: { type:'triangle-angles', a1, a2, a3, missing:'a3' }
-function triangleAnglesPrims({ a1, a2, a3, missing }) {
-    const { T, at } = placedTriangle(solveAngles({}, { A: a1, B: a2 }) || [55, 52, 73], 150, 92);
-    const labels = [a1, a2, missing === 'a3' ? '?' : a3];
+// diagram: { type:'triangle-angles', a1, a2, a3, missing:'a3', labels? }
+//   `labels` writes the three angles another way, such as ['x', '(2x + 10)', '?']. Those are longer than a
+//   number, so the triangle is drawn larger and each label stays nearest to its own corner.
+function triangleAnglesPrims({ a1, a2, a3, missing, labels = [a1, a2, missing === 'a3' ? '?' : a3] }) {
+    const long = labels.some(s => String(s).length > 4), size = long ? [225, 132, 65] : [150, 92];
+    const { T, at } = placedTriangle(solveAngles({}, { A: a1, B: a2 }) || [55, 52, 73], ...size);
     return fitPrims([
         poly(T),
-        ...angleItems(T, at.map(i => labels[i]), 11),
+        ...angleItems(T, at.map(i => labels[i]), 11, { apart: long }),
         notToScale(T[0][0], T[0][1] + 16),
     ], 5);
 }
@@ -1685,8 +1730,9 @@ function parallelTransversalPrims({ a, angleType, labels }) {
     return fitPrims(items, 5);
 }
 
-// diagram: { type:'straight-line-angles', a } — known a°, other is (180−a)°
-function straightLineAnglesPrims({ a }) {
+// diagram: { type:'straight-line-angles', a, labels? } — known a°, other is (180−a)°. `labels` writes the two
+//   angles another way, such as ['3x', '?']; they are still drawn at a° and (180−a)°.
+function straightLineAnglesPrims({ a, labels = [a, '?'] }) {
     const lx = 16, rx = 168, py = 68, px = 84, r = 22, len = 52;
     const rad = (180 - a) * Math.PI / 180;
     const ray = [px + len * Math.cos(rad), py - len * Math.sin(rad)];
@@ -1698,13 +1744,15 @@ function straightLineAnglesPrims({ a }) {
         ...arcAt([px, py], [lx, py], ray, r), ...arcAt([px, py], ray, [rx, py], r),
         // Each label is centred on its sector's bisector, clear of the arc and both lines
         // (a fixed offset let a wide label touch the arc).
-        lblAt(bisectorLabelAt([px, py], [lx, py], ray, `${a}°`, 11, r, sides), `${a}°`),
-        lblAt(bisectorLabelAt([px, py], ray, [rx, py], '?', 13, r, sides), '?', { missing: true, size: 13 }),
+        ...[[[lx, py], ray], [ray, [rx, py]]].map(([p, q], i) => {
+            const isQ = labels[i] === '?', s = isQ ? '?' : `${labels[i]}°`, size = isQ ? 13 : 11;
+            return lblAt(bisectorLabelAt([px, py], p, q, s, size, r, sides), s, { missing: isQ, size });
+        }),
     ], 5);
 }
 
-// diagram: { type:'vertically-opposite', a }
-function verticallyOppositePrims({ a }) {
+// diagram: { type:'vertically-opposite', a, labels? } — a° and '?', or the two angles written another way
+function verticallyOppositePrims({ a, labels = [a, '?'] }) {
     const cx = 92, cy = 60, r = 20, len = 70, ang = a * Math.PI / 180;
     const p1 = [cx + len, cy], p2 = [cx - len, cy];
     const p3 = [cx + len * Math.cos(ang), cy - len * Math.sin(ang)], p4 = [cx - len * Math.cos(ang), cy + len * Math.sin(ang)];
@@ -1712,9 +1760,17 @@ function verticallyOppositePrims({ a }) {
     // A narrow angle leaves little room between its arms: move the label out along
     // the bisector until it is ~14 px clear of both lines (so "33°" doesn't sit on one).
     const lr = Math.min(len + 8, Math.max(r + 12, 14 / Math.sin(mid)));
+    const strokes = [line(p2, p1, { sw: 1.8 }), line(p4, p3, { sw: 1.8 }), ...arcAt([cx, cy], p1, p3, r), ...arcAt([cx, cy], p2, p4, r)];
+    if (labels[1] !== '?') {
+        // expressions are wide: each goes on its own bisector, clear of both lines
+        const sides = [[p2, p1], [p4, p3]];
+        return fitPrims([...strokes, ...[[p1, p3], [p2, p4]].map(([p, q], i) => {
+            const at = bisectorLabelAt([cx, cy], p, q, `${labels[i]}°`, 11, r, sides);
+            return lbl(at.x, at.y, `${labels[i]}°`);
+        })], 5);
+    }
     return fitPrims([
-        line(p2, p1, { sw: 1.8 }), line(p4, p3, { sw: 1.8 }),
-        ...arcAt([cx, cy], p1, p3, r), ...arcAt([cx, cy], p2, p4, r),
+        ...strokes,
         lbl(cx + lr * Math.cos(mid), cy - lr * Math.sin(mid), `${a}°`),
         lbl(cx - lr * Math.cos(mid), cy + lr * Math.sin(mid), '?', { missing: true, size: 13 }),
     ], 5);
@@ -2098,7 +2154,7 @@ function distanceTimePrims({ pts = [], xMax = 6, yMax = 120, xStep, yStep, start
     const beside = (s, [p, q], [k, ...more], size, side) => {
         const [a, b] = [at(p), at(q)], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / len, (a[0] - b[0]) / len];
         const back = [-n[0], -n[1]], along = [k, ...more].map(f => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
-        const kept = [...drawn, ...names], from = kept.length;
+        const kept = [...fr.items.filter(it => !isGridLine(it)), ...drawn, ...names], from = kept.length;
         placeLabel(kept, s, along, side ? [side > 0 ? n : back] : [n, back], { size, clear: 3 });
         names.push(...kept.slice(from));
     };
@@ -2125,7 +2181,7 @@ function circleTheoremFit(d) {
     return p;
 }
 
-const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'base-ten': baseTenPrims, array: arrayPrims, 'ten-frame': tenFramePrims, shapes: shapesPrims, 'grid-shape': gridShapePrims, ruler: rulerPrims, 'bar-model': barModelPrims, cubes: cubesPrims, 'sector-graph': sectorGraphPrims, 'divided-bar': dividedBarPrims, 'data-graph': dataGraphPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims };
+const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'base-ten': baseTenPrims, array: arrayPrims, 'ten-frame': tenFramePrims, shapes: shapesPrims, 'grid-shape': gridShapePrims, ruler: rulerPrims, 'bar-model': barModelPrims, cubes: cubesPrims, 'sector-graph': sectorGraphPrims, 'divided-bar': dividedBarPrims, 'data-graph': dataGraphPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims, 'area-model': areaModelPrims, balance: balancePrims, machine: machinePrims, 'number-pyramid': numberPyramidPrims, 'angle-parts': anglePartsPrims, pattern: patternPrims, 'factor-tree': factorTreePrims, 'number-venn': numberVennPrims, 'block-rows': blockRowsPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2229,6 +2285,7 @@ const TYPE_NAMES = {
     'stem-leaf': 'stem-and-leaf plot', 'stem-leaf-b2b': 'back-to-back stem-and-leaf plot', scatter: 'scatter plot', tree: 'tree diagram',
     venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram', net: 'net of a solid', compound: 'compound shape', cubes: 'stack of cubes',
     'sector-graph': 'sector graph', 'divided-bar': 'divided bar graph', 'data-graph': 'graph of data',
+    'area-model': 'rectangle cut into parts', 'angle-parts': 'angles side by side', pattern: 'growing pattern', 'factor-tree': 'factor tree', 'number-venn': 'Venn diagram of numbers', 'block-rows': 'rows of equal blocks', balance: 'balance scale', machine: 'function machine',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

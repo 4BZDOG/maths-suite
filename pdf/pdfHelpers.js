@@ -535,6 +535,8 @@ function _parseLatex(s) {
         // Fill-in-the-box placeholder for missing-number questions (□).
         // Must come before the catch-all \command strip below, or the box
         // vanishes and the question reads "  - 48 = 92".
+        // In 8\square 0 the box stands for a digit, so the space that ends the command goes.
+        .replace(/(^|[\d$])\\square\s+(?=\d)/g, '$1□')
         .replace(/\\square/g, '□')
         // Greek letters and angle marks — needed by Trigonometry answer keys
         // ("\theta = 22.6°") and obtuse-angle clues ("\angle A = 60°").
@@ -580,7 +582,8 @@ function _parseLatex(s) {
         .replace(_FRAC_RE, _flatFracCb).replace(_FRAC_RE, _flatFracCb)
         // Superscripts: convert to Unicode superscript characters
         .replace(/\^\{([^}]+)\}/g,  (_, inner) => _toSuperscript(inner))
-        .replace(/\^(\w+)/g,        (_, exp)   => _toSuperscript(exp))
+        // Without braces the index is one character, as in KaTeX: k^2n is k²n.
+        .replace(/\^(\w)/g,         (_, exp)   => _toSuperscript(exp))
         // Subscripts: the embedded font subset has no subscript glyphs (U+2080 block), so
         // a short subscript is written inline (Q_1 / Q_{1} → Q1, x_{n} → xn) and a longer
         // one in brackets (a_{max} → a(max)).
