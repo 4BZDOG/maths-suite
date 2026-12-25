@@ -1096,32 +1096,36 @@ function _placeItem(ctx, m, flow, itemH, exportId) {
     return true;
 }
 
+/** Whether a question of height itemH fits in the room left in the column being filled. */
+function _fitsColumn(m, flow, itemH) {
+    if (m.maxPerPage > 0 && flow.placedOnPage >= m.maxPerPage) return false;
+    return (m.cols === 2 ? flow.colY[flow.col] : flow.cy) + itemH <= m.pageBottom;
+}
+
 /**
  * Whether a question of height itemH can go on this page without starting a new one.
  * Follows _placeItem's column rules, but moves nothing.
  */
 function _fitsWithoutBreak(m, flow, itemH) {
-    const { cols, pageBottom } = m;
+    if (_fitsColumn(m, flow, itemH)) return true;
     if (m.maxPerPage > 0 && flow.placedOnPage >= m.maxPerPage) return false;
-    if (cols === 2) {
-        if (flow.colY[flow.col] + itemH <= pageBottom) return true;
-        return flow.col === 0 && flow.colY[1] + itemH <= pageBottom;
-    }
-    return flow.cy + itemH <= pageBottom;
+    return m.cols === 2 && flow.col === 0 && flow.colY[1] + itemH <= m.pageBottom;
 }
 
 /**
- * When question i is too tall for the room left on this page, the first later question
- * that does fit moves up to position i, so a tall question does not leave the page
- * half empty. The printed questions stay a prefix of the array in printed order, so
- * numbering, the answer key and the worked copy all follow the array.
+ * When question i is too tall for the room left in this column, the first later question
+ * that does fit there moves up to position i. If none does and question i has to start a
+ * new page, the first later question that fits anywhere on this one moves up. So a tall
+ * question leaves neither the foot of the left column nor the page half empty. The printed
+ * questions stay a prefix of the array in printed order, so numbering, the answer key and
+ * the worked copy all follow the array.
  */
 function _pullFittingQuestion(ctx, m, flow, questions, i) {
-    if (_fitsWithoutBreak(m, flow, _measureQuestion(ctx, m, questions[i]).itemH)) return;
-    for (let j = i + 1; j < questions.length; j++) {
-        if (_fitsWithoutBreak(m, flow, _measureQuestion(ctx, m, questions[j]).itemH)) {
-            const [item] = questions.splice(j, 1);
-            questions.splice(i, 0, item);
+    const height = (j) => _measureQuestion(ctx, m, questions[j]).itemH;
+    for (const fits of [_fitsColumn, _fitsWithoutBreak]) {
+        for (let j = i; j < questions.length; j++) {
+            if (!fits(m, flow, height(j))) continue;
+            if (j > i) questions.splice(i, 0, ...questions.splice(j, 1));
             return;
         }
     }
