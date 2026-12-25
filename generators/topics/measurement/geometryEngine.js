@@ -8,6 +8,7 @@
 
 import { fixedHU, money, pickName, rc, ri, round } from '../../genUtils.js';
 import { _algExpr, _algTerm } from '../../shared/algebra.js';
+import { described, describedL, gable } from '../../shared/compoundShapes.js';
 import { EASY_TRIPLES, _geoUnit } from '../../shared/measurement.js';
 import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 import { RETRY, retry } from '../../shared/retry.js';
@@ -26,41 +27,60 @@ export function genGeometry(rng, diff, allowedOps, opts = {}) {
     return _genGeometryCore(rng, diff, allowedOps, opts);
 }
 
-// Compact circle area/circumference question for the Easy & Medium bands
-// (the Hard band has its own richer circle types). π ≈ 3.14, answers to 2 dp.
+// Round things, each with the unit and the range of radii it really has.
+const ROUND_THINGS = [
+    ['circular rug', 'm', 1, 4], ['round table top', 'cm', 35, 80], ['circular pond', 'm', 2, 14],
+    ['dinner plate', 'cm', 10, 15], ['circular garden bed', 'm', 1, 6], ['pizza', 'cm', 11, 20],
+];
+
+// Circle questions for the Easy and Medium bands (Hard has its own types). π ≈ 3.14, answers to 2 dp.
+// Easy gives the radius. Medium gives the diameter, so the radius comes first, or asks for part of a circle.
 function _circleQuestion(rng, diff, opts) {
-    const r = ri(rng, 2, diff === 'Easy' ? 13 : 14);   // Easy: 12 radii, so 12 distinct questions
-    const u = _geoUnit(r);
-    const pickArea = rng() < 0.5;
-    if (pickArea || opts.circleOnly === 'area') {   // the Area topic's "Area of circles" never asks for a circumference
-        const ans = round(3.14 * r * r, 2);
-        const ph = rc(rng, [
-            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `What is the {{concept:area}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.`,
-            `A circular rug has a radius of $${r}$ ${u}. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
-            `A round table top has a radius of $${r}$ ${u}. Calculate its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
-            `Find the {{concept:area}} of a circle whose radius is $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `A circular rug has a radius of $${r}$ ${u}. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
-            `The radius of a circular pond is $${r}$ ${u}. What is the {{concept:area}} of its surface? Use $\\pi \\approx 3.14$.`,
-        ]);
-        return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
-            worked: `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
-            diagram: { type: 'circle', r, missing: 'area' } };
-    }
-    const ans = round(2 * 3.14 * r, 2);
-    const ph = rc(rng, [
-        `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-        `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-        `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-        `What is the {{concept:circumference}} of a circle with radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.`,
-        `Find the {{concept:circumference}} of a circle whose radius is $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-        `A circular pond has a radius of $${r}$ ${u}. Calculate its {{concept:circumference}}. Use $\\pi \\approx 3.14$.`,
+    const area = opts.areaOnly || rng() < 0.5;   // the Area topic never asks for a circumference
+    const easy = diff === 'Easy';
+    if (!easy && area && rng() < 0.3) return _partCircleArea(rng);
+    const context = rng() < 0.4;
+    const [thing, unit, lo, hi] = context ? rc(rng, ROUND_THINGS) : ['circle', null, 2, easy ? 13 : 20];
+    const r = ri(rng, lo, hi), u = unit || _geoUnit(r);
+    const v = easy ? r : 2 * r, name = easy ? 'radius' : 'diameter';
+    const ask = area ? 'area' : 'circumference';
+    const ans = round(area ? 3.14 * r * r : 6.28 * r, 2);
+    const clue = rc(rng, context ? [
+        `A ${thing} has a ${name} of $${v}$ ${u}. Find its {{concept:${ask}}}.`,
+        `The ${name} of a ${thing} is $${v}$ ${u}. What is its {{concept:${ask}}}?`,
+        `Calculate the {{concept:${ask}}} of a ${thing} with a ${name} of $${v}$ ${u}.`,
+    ] : [
+        `Find the {{concept:${ask}}} of a circle with ${name} $${v}$ ${u}.`,
+        `Calculate the {{concept:${ask}}} of a circle with ${name} $${v}$ ${u}.`,
+        `Determine the {{concept:${ask}}} of a circle whose ${name} is $${v}$ ${u}.`,
+        `What is the {{concept:${ask}}} of a circle with ${name} $${v}$ ${u}?`,
+        `A circle has a ${name} of $${v}$ ${u}. Work out its {{concept:${ask}}}.`,
     ]);
-    return { clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`,
-        worked: `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`,
-        diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
+    const half = `$r = ${v} \\div 2 = ${r}$ ${u}, so `;
+    return {
+        clue: `${clue} Use $\\pi \\approx 3.14$.`, answer: String(ans), answerDisplay: area ? `${ans} ${u}²` : `${ans} ${u}`,
+        ...(area && { unit: `${u}²` }),
+        worked: area ? `${easy ? '' : half}$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`
+            : easy ? `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}` : `$C = \\pi d \\approx 3.14 \\times ${v} = ${ans}$ ${u}`,
+        diagram: { type: 'circle', unit: u, ...(easy ? { r } : { d: v }), missing: ask },
+    };
+}
+
+// Medium: the area of a semicircle or a quadrant.
+function _partCircleArea(rng) {
+    const [shape, theta, parts] = rc(rng, [['semicircle', 180, 2], ['quadrant', 90, 4]]);
+    // an even radius for a quadrant keeps the answer exact to 2 d.p.
+    const r = parts === 4 ? 2 * ri(rng, 1, 8) : ri(rng, 2, 16), u = r < 6 ? 'm' : 'cm', ans = round(3.14 * r * r / parts, 2);
+    return {
+        clue: rc(rng, [
+            `A ${shape} has a radius of $${r}$ ${u}. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
+            `Calculate the {{concept:area}} of a ${shape} with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `What is the {{concept:area}} of a ${shape} of radius $${r}$ ${u}? Use $\\pi \\approx 3.14$.`,
+        ]),
+        answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
+        worked: `A ${shape} is $\\frac{1}{${parts}}$ of a circle: $A = \\frac{1}{${parts}} \\times \\pi r^2 \\approx \\frac{1}{${parts}} \\times 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
+        diagram: { type: 'sector', unit: u, r, theta, missing: 'area' },
+    };
 }
 
 function _genGeometryCore(rng, diff, allowedOps, opts = {}) {
@@ -69,12 +89,12 @@ function _genGeometryCore(rng, diff, allowedOps, opts = {}) {
 
 function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
     const maps = {
-        Easy:   { 'area-perimeter': [0, 1, 3], 'angles': [2], 'circles': [4], 'pythagoras': [5] },
+        // areaOnly (the Area topic) leaves out the questions that ask for a length: Easy type 1, Hard type 2.
+        Easy:   { 'area-perimeter': opts.areaOnly ? [0, 3] : [0, 1, 3], 'angles': [2], 'circles': [4], 'pythagoras': [5] },
         Medium: { 'area-perimeter': [0, 5, 6, 7], 'pythagoras': [1], 'angles': [2, 3, 4], 'circles': [8] },
-        // The Area topic ("Area of circles", circleOnly) drops type 2 (circumference).
         // Types 10 and 11 are the non-parallel Hard angle questions (angles at a point,
         // isosceles triangle); they are only reachable through the 'angles' filter.
-        Hard:   { 'circles': opts.circleOnly === 'area' ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4, 10, 11] },
+        Hard:   { 'circles': opts.areaOnly ? [0, 5, 9] : [0, 2, 5, 9], 'pythagoras': [1], 'area-perimeter': [6, 7, 8], 'angles': [3, 4, 10, 11] },
     };
     const filtered = _filterTypes(maps[diff], allowedOps);
     const type = _pickType(rng, filtered);
@@ -202,7 +222,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
                 worked: `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${c * c}} = ${c}$ ${u}`,
                 diagram: { type: 'right-triangle', unit: u, a, b, c, missing: 'c' } };
         }
-        // type 3: find length given area and width (no diagram)
+        // type 3: find length given area and width
         const w2 = ri(rng, 2, 10), l2 = ri(rng, w2 + 1, 15);
         const area2 = l2 * w2;
         const u2 = _geoUnit(Math.max(l2, w2));
@@ -212,7 +232,8 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             `Find the length of a rectangle with area $${area2}$ ${u2}² and width $${w2}$ ${u2}.`,
             `A rectangle with area $${area2}$ ${u2}² has a width of $${w2}$ ${u2}. Determine its length.`,
         ]);
-        return { clue: ph2, answer: String(l2), answerDisplay: `${l2} ${u2}`, worked: `$l = ${area2} \\div ${w2} = ${l2}$ ${u2}` };
+        return { clue: ph2, answer: String(l2), answerDisplay: `${l2} ${u2}`, worked: `$l = ${area2} \\div ${w2} = ${l2}$ ${u2}`,
+            diagram: { type: 'rectangle', unit: u2, l: l2, w: w2, area: area2, missing: 'l' } };
     }
     if (diff === 'Medium') {
         if (type === 0) {
@@ -317,7 +338,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             return { clue: ph, answer: String(a), answerDisplay: `${a}° (alternate angles, parallel lines)`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
         }
         if (type === 5) {
-            // find area of rectangle given perimeter and width (no diagram)
+            // find area of rectangle given perimeter and width
             const w3 = ri(rng, 3, 10), l3 = ri(rng, w3 + 2, 18);
             const P3 = 2 * (l3 + w3);
             const u3 = _geoUnit(Math.max(l3, w3));
@@ -327,7 +348,8 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
                 `Find the area of a rectangle with perimeter $${P3}$ ${u3} and width $${w3}$ ${u3}.`,
                 `A rectangle with perimeter $${P3}$ ${u3} has a width of $${w3}$ ${u3}. What is its area?`,
             ]);
-            return { clue: ph3, answer: String(l3 * w3), answerDisplay: `${l3 * w3} ${u3}²`, worked: `$l = ${P3} \\div 2 - ${w3} = ${l3}$. $A = ${l3} \\times ${w3} = ${l3 * w3}$ ${u3}²` };
+            return { clue: ph3, answer: String(l3 * w3), answerDisplay: `${l3 * w3} ${u3}²`, worked: `$l = ${P3} \\div 2 - ${w3} = ${l3}$. $A = ${l3} \\times ${w3} = ${l3 * w3}$ ${u3}²`,
+                diagram: { type: 'rectangle', unit: u3, l: l3, w: w3, perimeter: P3, hide: 'l', missing: 'area' } };
         }
         if (type === 7) {
             // rhombus / kite area from diagonals: A = ½ d₁ d₂
@@ -354,37 +376,37 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             `The area of a parallelogram is $${area6}$ ${u6}² and its height is $${h6}$ ${u6}. Calculate the base.`,
             `Find the base of a parallelogram with area $${area6}$ ${u6}² and height $${h6}$ ${u6}.`,
         ]);
-        return { clue: ph6, answer: String(b6), answerDisplay: `${b6} ${u6}`, worked: `$b = ${area6} \\div ${h6} = ${b6}$ ${u6}` };
+        return { clue: ph6, answer: String(b6), answerDisplay: `${b6} ${u6}`, worked: `$b = ${area6} \\div ${h6} = ${b6}$ ${u6}`,
+            diagram: { type: 'parallelogram', unit: u6, base: b6, height: h6, area: area6, missing: 'base' } };
     }
     // Hard
     if (type === 0) {
-        // circle area — including from diameter
-        const fromDiam = ri(rng, 0, 1);
-        if (fromDiam) {
-            const d = ri(rng, 4, 20) * 2;
-            const r = d / 2;
-            const u = _geoUnit(d);
-            const ans = round(3.14 * r * r, 2);
-            const pf = { group: 'circles', text: ' Use $A = \\pi r^2$.' };
-            const ph = rc(rng, [
-                `Find the {{concept:area}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
-                `Calculate the {{concept:area}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
-                `A circle has diameter $${d}$ ${u}. Find its area. Use $\\pi \\approx 3.14$.`,
-            ]);
-            const workedCircA = `$r = ${d} \\div 2 = ${r},\\; A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`;
-            return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
-        }
-        const r = ri(rng, 2, 12);
-        const u = _geoUnit(r);
-        const ans = round(3.14 * r * r, 2);
         const pf = { group: 'circles', text: ' Use $A = \\pi r^2$.' };
+        if (rng() < 0.5) {
+            // the circumference gives the radius, and the radius gives the area
+            const r = ri(rng, 2, 20), u = r < 6 ? 'm' : 'cm', C = round(6.28 * r, 2), ans = round(3.14 * r * r, 2);
+            const ph = rc(rng, [
+                `The circumference of a circle is $${C}$ ${u}. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
+                `A circle has a circumference of $${C}$ ${u}. Calculate its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
+                `String $${C}$ ${u} long goes exactly once around a circle. What is the {{concept:area}} of the circle? Use $\\pi \\approx 3.14$.`,
+                `Find the {{concept:area}} of a circle that measures $${C}$ ${u} around its edge. Use $\\pi \\approx 3.14$.`,
+            ]);
+            return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`,
+                worked: `$r = ${C} \\div (2 \\times 3.14) = ${r}$ ${u}, so $A \\approx 3.14 \\times ${r}^2 = ${ans}$ ${u}²`,
+                diagram: { type: 'circle', unit: u, C, missing: 'area' } };
+        }
+        // the price of covering a circle, from its diameter and a cost per square metre
+        const r = ri(rng, 2, 9), d = 2 * r, rate = rc(rng, [5, 10, 15, 20, 25, 30, 40]);
+        const A = round(3.14 * r * r, 2), total = round(A * rate, 2), shown = money(total);
         const ph = rc(rng, [
-            `Find the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `Calculate the {{concept:area}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `Determine the {{concept:area}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `Turf for a circular lawn costs $\\$${rate}$ per square metre. The lawn has a diameter of $${d}$ m. Find the cost of the turf. Use $\\pi \\approx 3.14$.`,
+            `A circular courtyard $${d}$ m across is paved at $\\$${rate}$ per square metre. How much does the paving cost? Use $\\pi \\approx 3.14$.`,
+            `Rubber matting costs $\\$${rate}$ per square metre. Find the cost of covering a circular play area with a diameter of $${d}$ m. Use $\\pi \\approx 3.14$.`,
+            `Shade cloth is $\\$${rate}$ for each square metre. What does it cost to make a circular shade that is $${d}$ m in diameter? Use $\\pi \\approx 3.14$.`,
         ]);
-        const workedCircA = `$A = \\pi r^2 \\approx 3.14 \\times ${r}^2 = 3.14 \\times ${r*r} = ${ans}$ ${u}²`;
-        return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, worked: workedCircA, diagram: { type: 'circle', unit: u, r, missing: 'area' } };
+        return { formulaHint: pf, clue: ph, answer: String(total), answerDisplay: `$${shown}`,
+            worked: `$r = ${d} \\div 2 = ${r}$ m, so $A \\approx 3.14 \\times ${r}^2 = ${A}$ m². Cost: $${A} \\times ${rate} = \\$${shown}$`,
+            diagram: { type: 'circle', unit: 'm', d } };
     }
     if (type === 1) {
         const triples = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [9, 40, 41]];
@@ -498,33 +520,18 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             worked: `Angles in a triangle sum to $180$°, so $2(${eB}) + (${eA}) = 180$. Collecting terms: $${A2}x${_algTerm(C)} = 180$, so $${A2}x = ${180 - C}$ and $x = ${x}$` };
     }
     if (type === 2) {
-        // circumference — including from diameter
-        const fromDiam = ri(rng, 0, 1);
-        if (fromDiam) {
-            const d = ri(rng, 4, 30) * 2;
-            const r = d / 2;
-            const u = _geoUnit(d);
-            const ans = round(3.14 * d, 2);
-            const pf = { group: 'circles', text: ' Use $C = \\pi d$.' };
-            const ph = rc(rng, [
-                `Find the {{concept:circumference}} of a circle with diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
-                `Calculate the {{concept:circumference}} of a circle of diameter $${d}$ ${u}. Use $\\pi \\approx 3.14$.`,
-                `A circle has diameter $${d}$ ${u}. Find its circumference. Use $\\pi \\approx 3.14$.`,
-            ]);
-            const workedCircC = `$C = \\pi d \\approx 3.14 \\times ${d} = ${ans}$ ${u}`;
-            return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
-        }
-        const r = ri(rng, 2, 18);
-        const u = _geoUnit(r);
-        const ans = round(2 * 3.14 * r, 2);
-        const pf = { group: 'circles', text: ' Use $C = 2\\pi r$.' };
+        // work back from the circumference to the radius or the diameter
+        const r = ri(rng, 2, 25), u = r < 10 ? 'm' : 'cm', C = round(6.28 * r, 2), wantD = rng() < 0.5;
+        const want = wantD ? 'diameter' : 'radius', ans = wantD ? 2 * r : r;
         const ph = rc(rng, [
-            `Find the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `Calculate the {{concept:circumference}} of a circle of radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
-            `Determine the {{concept:circumference}} of a circle with radius $${r}$ ${u}. Use $\\pi \\approx 3.14$.`,
+            `The {{concept:circumference}} of a circle is $${C}$ ${u}. Find its ${want}. Use $\\pi \\approx 3.14$.`,
+            `A circle has a {{concept:circumference}} of $${C}$ ${u}. Calculate its ${want}. Use $\\pi \\approx 3.14$.`,
+            `The distance around a circle is $${C}$ ${u}. What is the ${want} of the circle? Use $\\pi \\approx 3.14$.`,
         ]);
-        const workedCircC = `$C = 2\\pi r \\approx 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`;
-        return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: workedCircC, diagram: { type: 'circle', unit: u, r, missing: 'circumference' } };
+        return { formulaHint: { group: 'circles', text: wantD ? ' Use $C = \\pi d$.' : ' Use $C = 2\\pi r$.' }, clue: ph,
+            answer: String(ans), answerDisplay: `${ans} ${u}`,
+            worked: wantD ? `$d = ${C} \\div 3.14 = ${ans}$ ${u}` : `$r = ${C} \\div (2 \\times 3.14) = ${C} \\div 6.28 = ${ans}$ ${u}`,
+            diagram: { type: 'circle', unit: u, C, missing: wantD ? 'd' : 'r' } };
     }
     if (type === 5) {
         // find radius given area
@@ -537,7 +544,8 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             `Determine the radius of a circle with area $${area3}$ ${u3}². Use $\\pi \\approx 3.14$.`,
             `Find the radius of a circle whose area is $${area3}$ ${u3}². Use $\\pi \\approx 3.14$.`,
         ]);
-        return { clue: ph3, answer: String(r3), answerDisplay: `${r3} ${u3}`, worked: `$r^2 = ${area3} \\div 3.14 = ${r3 * r3}$, so $r = ${r3}$ ${u3}` };
+        return { clue: ph3, answer: String(r3), answerDisplay: `${r3} ${u3}`, worked: `$r^2 = ${area3} \\div 3.14 = ${r3 * r3}$, so $r = ${r3}$ ${u3}`,
+            diagram: { type: 'circle', unit: u3, A: area3, missing: 'r' } };
     }
     if (type === 6) {
         // find triangle height given area and base
@@ -552,22 +560,24 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             `Find the height of a triangle with area $${area4}$ ${u4}² and base $${b4}$ ${u4}.`,
             `A triangle with base $${b4}$ ${u4} has area $${area4}$ ${u4}². Determine the {{concept:perpendicular height}}.`,
         ]);
-        return { formulaHint: pf4, clue: ph4, answer: String(h4), answerDisplay: `${h4} ${u4}`, worked: `$h = 2 \\times ${area4} \\div ${b4} = ${2 * area4} \\div ${b4} = ${h4}$ ${u4}` };
+        return { formulaHint: pf4, clue: ph4, answer: String(h4), answerDisplay: `${h4} ${u4}`, worked: `$h = 2 \\times ${area4} \\div ${b4} = ${2 * area4} \\div ${b4} = ${h4}$ ${u4}`,
+            diagram: { type: 'triangle-area', unit: u4, base: b4, height: h4, area: area4, missing: 'height' } };
     }
     if (type === 8) {
-        // rhombus / kite area from diagonals (larger): A = ½ d₁ d₂
+        // rhombus or kite: the area and one diagonal give the other (Medium asks for the area)
         const shape = rc(rng, ['rhombus', 'kite']);
-        let d1 = ri(rng, 8, 30), d2 = ri(rng, 8, 30);
-        if ((d1 * d2) % 2 !== 0) d2 += 1;
-        const ans = (d1 * d2) / 2;
+        const d1 = ri(rng, 6, 24), d2 = ri(rng, 6, 20), area = (d1 * d2) / 2;
+        if (!Number.isInteger(area)) return RETRY;
         const u = _geoUnit(Math.max(d1, d2));
         const pf = { group: 'area-perimeter', text: ' Use $A = \\frac{1}{2} d_1 d_2$.' };
         const ph = rc(rng, [
-            `Find the {{concept:area}} of a ${shape} with diagonals $${d1}$ ${u} and $${d2}$ ${u}.`,
-            `A ${shape} has diagonals $${d1}$ ${u} and $${d2}$ ${u}. Calculate its area.`,
-            `Calculate the {{concept:area}} of a ${shape}: diagonals $${d1}$ ${u} and $${d2}$ ${u}.`,
+            `A ${shape} has an area of $${area}$ ${u}². One diagonal is $${d1}$ ${u} long. Find the length of the other diagonal.`,
+            `The area of a ${shape} is $${area}$ ${u}² and one of its diagonals is $${d1}$ ${u}. How long is the other diagonal?`,
+            `One diagonal of a ${shape} measures $${d1}$ ${u}, and the ${shape} has an area of $${area}$ ${u}². Calculate the other diagonal.`,
         ]);
-        return { formulaHint: pf, clue: ph, answer: String(ans), answerDisplay: `${ans} ${u}²`, unit: `${u}²`, worked: `$A = \\frac{1}{2} \\times ${d1} \\times ${d2} = ${ans}$ ${u}²`, diagram: { type: shape, unit: u, d1, d2, missing: 'area' } };
+        return { formulaHint: pf, clue: ph, answer: String(d2), answerDisplay: `${d2} ${u}`,
+            worked: `$${area} = \\frac{1}{2} \\times ${d1} \\times d$, so $d = 2 \\times ${area} \\div ${d1} = ${d2}$ ${u}`,
+            diagram: { type: shape, unit: u, d1, d2, area, missing: 'd2' } };
     }
     if (type === 9) {
         // sector of a circle: area = (θ/360)·πr², arc length = (θ/360)·2πr
@@ -575,15 +585,15 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
         const r = ri(rng, 3, 14);
         const u = _geoUnit(r);
         const wantArc = rng() < 0.5;   // always draw, so seeds stay stable for Geometry
-        if (wantArc && opts.circleOnly !== 'area') {
-            const ans = round((theta / 360) * 2 * 3.14 * r, 2);
+        if (wantArc && !opts.areaOnly) {
+            const ans = fixedHU((theta / 360) * 2 * 3.14 * r, 2);
             const ph = rc(rng, [
                 `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its {{concept:arc length}}. Use $\\pi \\approx 3.14$.`,
                 `Find the {{concept:arc length}} of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
             ]);
             return { clue: `${ph} Give your answer to 2 decimal places.`, answer: String(ans), answerDisplay: `${ans} ${u}`, worked: `$\\ell = \\frac{${theta}}{360} \\times 2\\pi r \\approx \\frac{${theta}}{360} \\times 2 \\times 3.14 \\times ${r} = ${ans}$ ${u}`, diagram: { type: 'sector', unit: u, r, theta, missing: 'arc' } };
         }
-        const ans = round((theta / 360) * 3.14 * r * r, 2);
+        const ans = fixedHU((theta / 360) * 3.14 * r * r, 2);
         const ph = rc(rng, [
             `A sector has radius $${r}$ ${u} and a centre angle of $${theta}$°. Find its {{concept:area}}. Use $\\pi \\approx 3.14$.`,
             `Find the {{concept:area}} of a sector with radius $${r}$ ${u} and angle $${theta}$°. Use $\\pi \\approx 3.14$.`,
@@ -603,7 +613,8 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             `Find the {{concept:area}} of an L-shape made from rectangles measuring $${w1}$ ${u} × $${h1}$ ${u} and $${w2}$ ${u} × $${h2}$ ${u}.`,
             `Calculate the total {{concept:area}} of a composite shape: rectangle $${w1}$ × $${h1}$ ${u} joined with rectangle $${w2}$ × $${h2}$ ${u}.`,
         ]);
-        return { clue: ph, answer: String(area), answerDisplay: `${area} ${u}²`, worked: `$A = ${w1} \\times ${h1} + ${w2} \\times ${h2} = ${w1 * h1} + ${w2 * h2} = ${area}$ ${u}²` };
+        return { clue: ph, answer: String(area), answerDisplay: `${area} ${u}²`, worked: `$A = ${w1} \\times ${h1} + ${w2} \\times ${h2} = ${w1 * h1} + ${w2 * h2} = ${area}$ ${u}²`,
+            diagram: { ...describedL({ W: w1, H: h1 + h2, p: w1 - w2, q: h2 }, u, { show: [0, 1, 3, 4] }), splits: [[[0, h1], [w2, h1]]] } };
     }
     // rectangle + right triangle on top
     const rW = ri(rng, 4, 10), rH = ri(rng, 3, 8);
@@ -616,7 +627,8 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
         `Find the {{concept:area}} of a composite figure: a $${rW}$ ${u} × $${rH}$ ${u} rectangle plus a triangle with base $${rW}$ ${u} and height $${tH}$ ${u}.`,
         `Calculate the total {{concept:area}} of a $${rW}$ ${u} × $${rH}$ ${u} rectangle joined to a triangle with base $${rW}$ ${u} and height $${tH}$ ${u}.`,
     ]);
-    return { clue: ph, answer: String(area), answerDisplay: `${area} ${u}²`, worked: `$A = ${rW} \\times ${rH} + \\frac{1}{2} \\times ${rW} \\times ${tH} = ${rW * rH} + ${(rW * tH) / 2} = ${area}$ ${u}²` };
+    return { clue: ph, answer: String(area), answerDisplay: `${area} ${u}²`, worked: `$A = ${rW} \\times ${rH} + \\frac{1}{2} \\times ${rW} \\times ${tH} = ${rW * rH} + ${(rW * tH) / 2} = ${area}$ ${u}²`,
+        diagram: described(gable({ W: rW, H: rH, t: tH }, u, { show: [0, 1], height: `${tH} ${u}` })) };
 }
 
 // ---- Geometry Stage 5 operations ----------------------------
@@ -700,7 +712,7 @@ function _genGeometryS5Op(rng, diff, op) {
         if (diff === 'Medium') {
             // Medium cylinder: total surface area, answer to 1 d.p. (calculator π).
             const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
-            const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 1);
+            const sa = fixedHU(2 * Math.PI * r * r + 2 * Math.PI * r * h, 1);
             const ph = rc(rng, [
                 `Find the {{concept:total surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
                 `Calculate the {{concept:total surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 1 decimal place.`,
@@ -713,16 +725,6 @@ function _genGeometryS5Op(rng, diff, op) {
                 diagram: { type: 'solid', kind: 'cylinder', dims: { r, h }, find: 'SA' },
             };
         }
-        // Hard cylinder: SA = 2πr² + 2πrh
-        const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
-        const sa = round(2 * Math.PI * r * r + 2 * Math.PI * r * h, 2);
-        return {
-            clue: `Find the {{concept:surface area}} of a cylinder with radius $${r}$ cm and height $${h}$ cm. Give your answer to 2 decimal places.`,
-            answer: String(sa),
-            answerDisplay: `${sa} cm²`,
-            worked: `$SA = 2\\pi r^2 + 2\\pi rh = 2\\pi(${r})^2 + 2\\pi(${r})(${h}) = ${sa}$ cm²`,
-            diagram: { type: 'solid', kind: 'cylinder', dims: { r, h }, find: 'SA' },
-        };
     }
 
     if (op === 'composite-volume') {

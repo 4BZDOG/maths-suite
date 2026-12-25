@@ -54,7 +54,7 @@ const GOLDEN = {
     "geom diagrams 1col": { total: 4, q: [4, 3, 2, 0] },
     "geom diagrams hidden": { total: 4, q: [9, 8, 6, 0] },
     "geom 2 pages letter": { total: 7, q: [6, 6, 5, 4, 5, 4, 0] },
-    "geom formula sheet + key": { total: 8, q: [0, 5, 4, 6, 3, 6, 3, 0] },
+    "geom formula sheet + key": { total: 8, q: [0, 5, 4, 5, 4, 4, 5, 0] },
     "stats dense 2col": { total: 4, q: [8, 5, 5, 0] },
     "stats 2 pages 1col": { total: 7, q: [5, 4, 3, 4, 2, 3, 0] },
     "stage5 2col": { total: 4, q: [6, 6, 6, 1] },

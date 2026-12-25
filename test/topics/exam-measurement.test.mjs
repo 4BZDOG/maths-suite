@@ -163,8 +163,14 @@ const EXPECT = {
     'perimeter': (c) => {
         let m = c.match(/side lengths (.*)\. Find its perimeter/);
         if (m) return { v: [...m[1].matchAll(/\$(\d+)\$ cm/g)].map(x => Number(x[1])).reduce((a, b) => a + b, 0), kind: 'num' };
-        m = c.match(/Its perimeter is \$(\d+)\$ cm\. Find \$x\$/);
+        m = c.match(/quadrilateral.*perimeter is \$(\d+)\$ cm/);
         if (m) return { v: (Number(m[1]) - 10) / 4, kind: 'num' };
+        if (/isosceles/.test(c)) {
+            const [P, b] = [c.match(/perimeter[^$]*\$(\d+)\$ cm/)[1], c.match(/base[^$]*\$(\d+)\$ cm/)[1]].map(Number);
+            return { v: (P - b) / 2, kind: 'num' };
+        }
+        m = c.match(/\$(\d+)\$ cm (?:more than|longer than).*perimeter is \$(\d+)\$ cm/);
+        if (m) { const w = (Number(m[2]) - 2 * Number(m[1])) / 4; return { v: `${w + Number(m[1])} cm and ${w} cm`, kind: 'str' }; }
         return null;
     },
     'hypotenuse': (c) => {

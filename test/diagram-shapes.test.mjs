@@ -101,6 +101,33 @@ test('a right-angled triangle and a sketch are drawn at their own angle, or say 
     }
 });
 
+test('a rhombus and a kite are drawn to their diagonals', () => {
+    for (const type of ['rhombus', 'kite']) for (const [d1, d2] of [[6, 14], [10, 10], [14, 6]]) {
+        const pts = outline(buildPrims({ type, d1, d2, missing: 'area' }));
+        const span = (k) => Math.max(...pts.map(p => p[k])) - Math.min(...pts.map(p => p[k]));
+        near(100 * span(0) / span(1), 100 * d1 / d2, 5, `${type} with diagonals ${d1} and ${d2}: width over height (%)`);
+    }
+});
+
+test('a drawing for a reverse question shows what is given, never the measurement asked for', () => {
+    const cases = [
+        [{ type: 'rectangle', l: 13, w: 4, area: 52, missing: 'l' }, 52, 13],
+        [{ type: 'rectangle', l: 13, w: 4, perimeter: 34, missing: 'w' }, 34, 4],
+        [{ type: 'parallelogram', base: 13, height: 4, area: 52, missing: 'base' }, 52, 13],
+        [{ type: 'triangle-area', base: 14, height: 6, area: 42, missing: 'height' }, 42, 6],
+        [{ type: 'rhombus', d1: 14, d2: 6, area: 42, missing: 'd2' }, 42, 6],
+        [{ type: 'circle', C: '18π', size: 9, missing: 'r' }, 18, 9],
+        [{ type: 'circle', A: 78.5, missing: 'r' }, 78.5, 5],
+        [{ type: 'circle', d: 14, missing: 'area' }, 14, 7],
+    ];
+    for (const [d, given, hidden] of cases) {
+        const text = labels(buildPrims(d)).map(t => t.s).join(' | '), numbers = (text.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+        assert.ok(numbers.includes(given), `${d.type}: ${given} is not on the drawing: ${text}`);
+        assert.ok(!numbers.includes(hidden), `${d.type}: the drawing gives away ${hidden}: ${text}`);
+        if (d.missing !== 'area') assert.match(text, /\?/, `${d.type}: nothing marks the unknown: ${text}`);
+    }
+});
+
 test('similar triangles take their shape and size from the lengths given', () => {
     const p = buildPrims({ type: 'similar', small: ['4 cm', '3 cm', '5 cm'], big: ['8 cm', '? cm', ''] });
     const [T1, T2] = p.items.filter(it => it.t === 'poly').map(it => it.pts);

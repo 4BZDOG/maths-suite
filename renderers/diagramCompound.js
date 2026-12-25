@@ -11,6 +11,7 @@
 //   dims   : [{ a, b, s, off? }] a dimension line from a to b, moved `off` px to the left of the
 //            direction a→b (default 0: along the segment, label beside it)
 //   splits : [[a, b]] dashed lines that divide the shape into its parts
+//   equal  : [i, ...] sides marked with a small stroke because they are equal
 //   lines  : [{ a, b, s, dash?, dot?, at?, bare?, square? }] a labelled segment drawn on the shape, such as
 //            a height or a radius: `at` moves its label along it (0 to 1), `bare` writes the label without the
 //            line, and `square` marks the right angle at a between b and that point
@@ -48,7 +49,7 @@ export function compoundOutline({ pts, arcs = [] }) {
     return out;
 }
 
-export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [], splits = [], lines = [] }) {
+export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [], splits = [], lines = [], equal = [] }) {
     const outline = compoundOutline({ pts, arcs });
     const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -68,6 +69,11 @@ export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [
         if (Math.abs(u[0] * v[0] + u[1] * v[1]) < 1e-3) items.push(rAng(V[0], V[1], ...u, ...v, 5, 1));
     };
     P.forEach((V, i) => { if (!isArc(i) && !isArc((i + N - 1) % N)) square(V, P[(i + N - 1) % N], P[(i + 1) % N]); });
+
+    for (const i of equal) {
+        const [a, b] = [P[i], P[(i + 1) % N]], u = unit(a, b), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        items.push(line([c[0] - u[1] * 4, c[1] + u[0] * 4], [c[0] + u[1] * 4, c[1] - u[0] * 4], { sw: 1.3 }));
+    }
 
     for (const l of lines) {
         const [a, b] = [M(l.a), M(l.b)];
