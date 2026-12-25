@@ -160,6 +160,8 @@ Reuse: Stage 4 `Fractions` `simplify-convert` gives the equivalence checks; the 
 
 ## s2-gm: Geometric measure
 
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA2-GM-01 (position), MA2-GM-02 (length), MA2-GM-03 (angles).
 
 ### Grid maps, directions and routes

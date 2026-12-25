@@ -497,10 +497,15 @@
  "Shapes and Area|shape-features|S2": "8c22e716840d3d99",
  "Shapes and Area|shape-features|S3": "56bc5293b6ca83a0",
  "Shapes and Area|symmetry|S2": "e683ee29f37f056f",
- "Shapes and Area|area|S1": "dfe30abb2964b669",
- "Shapes and Area|area|S2": "bc4647bbb6bff698",
+ "Shapes and Area|area|S1": "b14bc5bdbedfaeb2",
+ "Shapes and Area|area|S2": "3a820074ec3cfe8a",
  "Shapes and Area|area|S3": "cbc3ddd04634f85c",
  "Shapes and Area|area-triangles|S3": "3662cb09ba2e896f",
+ "Length and Perimeter|length|S1": "223e160c1e34cd3e",
+ "Length and Perimeter|length|S2": "ac928dedfa576ae9",
+ "Length and Perimeter|length|S3": "958471f4dd50bc37",
+ "Length and Perimeter|perimeter|S2": "6ae35c69fb8b4337",
+ "Length and Perimeter|perimeter|S3": "696ae1d212127496",
  "mixed:S4": "cdbef19510ecbe95",
  "mixed:S5P": "e670d1e6c5960cfb"
 }

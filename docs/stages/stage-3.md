@@ -164,6 +164,8 @@ Outcomes: MA3-RQF-01 (comparing and ordering), MA3-RQF-02 (fractions of quantiti
 
 ## s3-gm: Geometric measure
 
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA3-GM-01 (coordinate plane), MA3-GM-02 (length and perimeter), MA3-GM-03 (angles).
 
 ### Points on the coordinate plane
