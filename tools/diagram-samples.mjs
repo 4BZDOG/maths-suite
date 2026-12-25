@@ -188,6 +188,8 @@ export const SAMPLES = [
     ['grid-shape: compare A and B', { type: 'grid-shape', essential: true, cols: 10, rows: 5, groups: [{ s: 'A', cells: [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2]] }, { s: 'B', cells: [[6, 1], [6, 2], [7, 2], [8, 2], [6, 3], [7, 3], [8, 3]] }] }],
     ['ruler: pencil from 0', { type: 'ruler', essential: true, to: 12, object: { from: 0, to: 9, kind: 'pencil' } }],
     ['ruler: millimetres, not from 0', { type: 'ruler', essential: true, to: 10, mm: true, object: { from: 2, to: 7.4, kind: 'nail' } }],
+    ['bar-model: a missing part', { type: 'bar-model', essential: true, whole: '85', parts: [{ v: 35, s: '35' }, { v: 50, s: '?' }] }],
+    ['bar-model: three parts', { type: 'bar-model', essential: true, whole: '?', parts: [{ v: 120, s: '120' }, { v: 45, s: '45' }, { v: 80, s: '80' }] }],
     ['ruler: paper clips', { type: 'ruler', essential: true, blocks: 6, object: { kind: 'ribbon' } }],
     ['grid-shape: mirror line', { type: 'grid-shape', essential: true, cols: 8, rows: 5, cells: [[1, 1], [2, 1], [3, 1], [3, 2], [2, 3], [3, 3]], axis: { x: 4 } }],
 ];

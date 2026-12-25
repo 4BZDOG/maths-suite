@@ -163,3 +163,21 @@ export function rulerPrims({ to = 10, mm = false, object = null, blocks = 0 }) {
     }
     return fitPrims(items, 6);
 }
+
+// bar-model   : { parts:[{ v, s }], whole?, essential }
+//   a part-part-whole bar: the whole on top as one bar labelled `whole`, the parts under it, each as
+//   wide as its value v and labelled s ('?' in the missing-value colour).
+export function barModelPrims({ parts = [], whole = '?' }) {
+    const total = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1, W = 230, H = 22, items = [];
+    items.push(poly([[0, 0], [W, 0], [W, H], [0, H]], { fill: 'gtint', sw: 1.6 }));
+    items.push(lbl(W / 2, H / 2 + 4, String(whole), { size: 11, missing: isAsked(whole), bold: true }));
+    let x = 0;
+    for (const p of parts) {
+        const w = Math.max(28, (p.v / total) * W);
+        const x1 = Math.min(W, x + w);
+        items.push(poly([[x, H + 6], [x1, H + 6], [x1, 2 * H + 6], [x, 2 * H + 6]], { fill: 'tint', sw: 1.4 }));
+        items.push(lbl((x + x1) / 2, H + 6 + H / 2 + 4, String(p.s), { size: 11, missing: isAsked(p.s) }));
+        x = x1;
+    }
+    return fitPrims(items, 6);
+}

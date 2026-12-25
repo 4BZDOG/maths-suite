@@ -371,6 +371,13 @@ export const SUB_OPS = {
         { key: 'length',    label: 'Measure, compare and convert lengths', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-GM-02', outcomeByStage: { 'Stage 2': 'MA2-GM-02', 'Stage 3': 'MA3-GM-02' } },
         { key: 'perimeter', label: 'Perimeter',                            stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-GM-02', outcomeByStage: { 'Stage 3': 'MA3-GM-02' } },
     ],
+    'Addition and Subtraction': [
+        { key: 'mental',   label: 'Number bonds and mental strategies', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CSQ-01', outcomeByStage: { 'Stage 2': 'MA2-AR-01', 'Stage 3': 'MA3-AR-01' } },
+        { key: 'written',  label: 'Written methods',                    stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-AR-01', outcomeByStage: { 'Stage 3': 'MA3-AR-01' } },
+        { key: 'missing',  label: 'Missing numbers and fact families',  stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CSQ-01', outcomeByStage: { 'Stage 2': 'MA2-AR-02', 'Stage 3': 'MA3-AR-01' } },
+        { key: 'problems', label: 'Word problems, money and estimating', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CSQ-01', outcomeByStage: { 'Stage 2': 'MA2-AR-01', 'Stage 3': 'MA3-AR-01' } },
+        { key: 'decimals', label: 'Add and subtract decimals',          stages: ['Stage 3'], outcome: 'MA3-AR-01' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

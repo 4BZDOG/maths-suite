@@ -75,6 +75,8 @@ Outcomes: MA3-RN-01 (whole numbers and their properties), MA3-RN-02 (decimals), 
 
 ## s3-ar: Additive relations
 
+**Built:** Addition and Subtraction (`generators/topics/primary/addSubtract.js`).
+
 Outcome: MA3-AR-01.
 
 ### Add and subtract whole numbers
