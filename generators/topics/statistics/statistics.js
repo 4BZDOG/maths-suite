@@ -1,64 +1,46 @@
 // =============================================================
 // generators/topics/statistics/statistics.js
-// Statistics: summary statistics, stem-and-leaf plots, frequency tables
-// and histograms (Stage 4 core), and the Stage 5 operations (quartiles,
-// box plots, standard deviation, bivariate data, inquiry, skew).
-// Scatter plots are in scatter.js, which only this topic uses.
-// Moved unchanged from generators/mathsQuestionGen.js (refactor step 3b).
+// Statistics: stem-and-leaf plots (Stage 4) and the Stage 5 operations (five-number
+// summary, box plots, standard deviation, bivariate data). Averages of a list are in
+// averages.js, what the numbers are about in contexts.js, and scatter plots in scatter.js.
 // =============================================================
 
 import { fixedHU, par, rc, ri, round } from '../../genUtils.js';
-import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
+import { pickOp } from '../../shared/opPicker.js';
+import { genIqr, genMeanMedian, genModeRange } from './averages.js';
+import { contextFor, inUnits, told } from './contexts.js';
 import { _genScatter } from './scatter.js';
+import { number, percent } from '../../shared/answers.js';
 import { RETRY, retry } from '../../shared/retry.js';
 
-// Data contexts grouped by how they are collected, so the story always fits the data
-// ("a nurse measures heart rates", never "a coach records prices"). Contexts whose values
-// would be unrealistic at this generator's 1–30 range (heights, heart rates, reaction times,
-// hours slept, step counts) are left out rather than clamped: the answers are computed from the raw values.
-const DATA_MEASURED = ['temperatures (°C)', 'distances (m)', 'times (s)', 'weights (kg)', 'lengths (cm)', 'speeds (km/h)', 'rainfall readings (mm)', 'water usage readings (L)'];
-
-const DATA_SCORED = ['scores', 'marks', 'test results', 'quiz results', 'results', 'goals scored', 'points earned'];
-
-const DATA_COUNTED = ['ages', 'shoe sizes', 'sales figures', 'prices (in dollars)', 'values'];
-
-const DATA_CONTEXTS = [...DATA_MEASURED, ...DATA_SCORED, ...DATA_COUNTED];
-
-const DATA_INTRO = {
-    measured: ['A scientist measures', 'A student measures', 'A technician records'],
-    scored:   ['A teacher records', 'A coach records', 'A class records'],
-    counted:  ['A survey collects', 'Students record', 'A shopkeeper records'],
-};
-
-const dataKind = (ctx) => DATA_MEASURED.includes(ctx) ? 'measured' : DATA_SCORED.includes(ctx) ? 'scored' : 'counted';
-
-const dataIntro = (rng, ctx) => rc(rng, DATA_INTRO[dataKind(ctx)]);
-
 // Build a stem-and-leaf plot question (MA4-DAT-C-01). The full dataset is
-// recoverable from the rendered plot, and an odd count keeps the median exact.
-// Easy reads one value off the plot, Medium uses the standard median/range/mode,
-// and Hard adds a second step (a filtered count or range, or two summaries combined).
+// recoverable from the rendered plot. Easy reads one value off the plot, Medium uses
+// the standard median/range/mode, and Hard adds a second step (part of the data, two
+// summaries compared, or a percentage).
 function _genStemLeaf(rng, diff) {
     return retry(() => _genStemLeafOnce(rng, diff), 31);
 }
 
 function _genStemLeafOnce(rng, diff) {
-    const n = diff === 'Easy' ? 9 : diff === 'Medium' ? 11 : 13;
+    const n = diff === 'Easy' ? ri(rng, 9, 12) : diff === 'Medium' ? 11 : rc(rng, [13, 15, 20, 25]);
     const hi = diff === 'Easy' ? 49 : 69;
     const data = Array.from({ length: n }, () => ri(rng, 10, hi)).sort((a, b) => a - b);
     const stems = {};
-    for (const v of data) { const s = Math.floor(v / 10); (stems[s] ||= []).push(v % 10); }
+    // Every stem from the first to the last is on the plot, with or without leaves.
+    for (let s = Math.floor(data[0] / 10); s <= Math.floor(data[n - 1] / 10); s++) stems[s] = [];
+    for (const v of data) stems[Math.floor(v / 10)].push(v % 10);
     const stemKeys = Object.keys(stems).map(Number).sort((a, b) => a - b);
     // Plain-text rows (no LaTeX) so the plot renders identically in the HTML
     // preview and the PDF text converter.
     const k0 = stemKeys[0], leaf0 = stems[k0][0];
+    if (Math.max(...stemKeys.map(k => stems[k].length)) > 9) return RETRY;
     const plot = {
         type: 'stem-leaf', essential: true,
         rows: stemKeys.map(s => ({ stem: s, leaves: stems[s] })),
         key: `${k0} | ${leaf0} = ${k0 * 10 + leaf0}`,
     };
 
-    const median = data[(n - 1) / 2];
+    const median = n % 2 ? data[(n - 1) / 2] : (data[n / 2 - 1] + data[n / 2]) / 2;
     const range = data[n - 1] - data[0];
     // unique mode (rebuild on a tie so the answer is well defined)
     const counts = {};
@@ -66,45 +48,48 @@ function _genStemLeafOnce(rng, diff) {
     const maxC = Math.max(...Object.values(counts));
     const modes = Object.keys(counts).filter(k => counts[k] === maxC).map(Number);
 
-    const ctx = rc(rng, DATA_CONTEXTS);
-    const intro = `The stem-and-leaf plot shows ${ctx}.`;
-    // A price plot prints its answers with a dollar sign, as the mean/median items do.
-    const out = (clue, ans, worked) => ({ clue, answer: String(ans), answerDisplay: intro.includes('prices') ? `$\\$${ans}$` : `$${ans}$`, worked, notes: 'Statistics', diagram: plot });
+    const C = contextFor(rng, data);
+    if (!C) return RETRY;
+    const intro = `The stem-and-leaf plot shows ${C.what(n)}.`;
+    const out = (clue, ans, worked) => ({ clue, ...(typeof ans === 'object' ? ans : inUnits(C, ans)), exact: true, worked, notes: 'Statistics', diagram: plot });
 
     if (diff === 'Easy') {
         // one direct step: read a count or an end value straight off the plot
         const k = rc(rng, ['count', 'min', 'max']);
-        if (k === 'count') return out(`${intro} How many data values are shown in the plot?`, n, `Count every leaf on the plot: $${n}$ values.`);
+        if (k === 'count') {
+            const s0 = rc(rng, stemKeys), m = stems[s0].length;
+            return out(`${intro} How many of the values are in the $${s0 * 10}$s?`, number(m), `Count the leaves on the row with stem $${s0}$: $${m}$.`);
+        }
         if (k === 'min') return out(`${intro} What is the {{constraint:smallest}} value shown?`, data[0], `The first leaf on the top row gives the smallest value, $${data[0]}$.`);
         return out(`${intro} What is the {{constraint:largest}} value shown?`, data[n - 1], `The last leaf on the bottom row gives the largest value, $${data[n - 1]}$.`);
     }
 
     if (diff === 'Hard') {
-        // an extra step: a filtered count, the range of a filtered subset, or two summaries combined
-        const k = rc(rng, ['atLeast', 'rangeAtLeast', 'modeMedian']);
-        const T = 10 * ri(rng, 2, 5);
+        // an extra step: part of the data, two summaries compared, or a percentage
+        const k = rc(rng, ['atLeast', 'rangeAtLeast', 'modeMedian', 'percent']);
+        const T = 10 * ri(rng, 2, 5), sub = data.filter(v => v >= T);
+        if (k === 'percent') {
+            const p = 100 * sub.length / n;
+            if (!Number.isInteger(p) || p < 10 || p > 90) return RETRY;
+            return out(`${intro} What percentage of the values are at least $${T}$?`, percent(p), `$${sub.length}$ of the $${n}$ values are $${T}$ or more: $\\frac{${sub.length}}{${n}} \\times 100\\% = ${p}\\%$`);
+        }
         if (k === 'atLeast') {
-            // Two steps: count the values from T upwards, then find the median of those values.
-            // (Counting the leaves alone was a one-step item, too easy for Hard.)
-            const sub = data.filter(v => v >= T);
-            if (sub.length < 3) return RETRY;
-            const mid = sub.length / 2;
-            const subMed = sub.length % 2 ? sub[(sub.length - 1) / 2] : (sub[mid - 1] + sub[mid]) / 2;
-            if (!Number.isInteger(subMed)) return RETRY;
-            return out(`${intro} Add the number of data values that are at least $${T}$ and the {{concept:median}} of those values.`,
-                sub.length + subMed,
-                `Count the values from $${T}$ upwards: $${sub.length}$. Their median is $${subMed}$, so $${sub.length} + ${subMed} = ${sub.length + subMed}$.`);
+            if (sub.length < 3 || sub.length === n) return RETRY;
+            const mid = sub.length / 2, md = sub.length % 2 ? sub[(sub.length - 1) / 2] : (sub[mid - 1] + sub[mid]) / 2, m = inUnits(C, md);
+            return out(`${intro} How many of the values are at least $${T}$, and what is the {{concept:median}} of these?`,
+                { answer: `${sub.length}, ${m.answer}`, answerDisplay: `$${sub.length}$ values, median ${m.answerDisplay}` },
+                `Count the leaves from the stem $${T / 10}$ down: $${sub.length}$ values. The middle of these is $${md}$.`);
         }
         if (k === 'rangeAtLeast') {
-            const sub = data.filter(v => v >= T);
-            if (sub.length < 2) return RETRY;
+            if (sub.length < 2 || sub.length === n) return RETRY;
             const r = sub[sub.length - 1] - sub[0];
-            return out(`${intro} Work out the {{concept:data range}} of the data values that are at least $${T}$.`, r,
-                `Values $\\geq ${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
+            return out(`${intro} Work out the {{concept:data range}} of the values that are at least $${T}$.`, r,
+                `Values of at least $${T}$ run from $${sub[0]}$ to $${sub[sub.length - 1]}$, so the range is $${sub[sub.length - 1]} - ${sub[0]} = ${r}$.`);
         }
-        if (modes.length !== 1) return RETRY;
-        return out(`${intro} Add the {{concept:mode}} and the {{concept:median}}.`, modes[0] + median,
-            `Mode $= ${modes[0]}$ and median $= ${median}$, so $${modes[0]} + ${median} = ${modes[0] + median}$.`);
+        if (modes.length !== 1 || modes[0] === median) return RETRY;
+        const [hi, lo] = [Math.max(modes[0], median), Math.min(modes[0], median)];
+        return out(`${intro} Find the difference between the {{concept:mode}} and the {{concept:median}}.`, hi - lo,
+            `Mode $= ${modes[0]}$ and median $= ${median}$, so the difference is $${hi} - ${lo} = ${hi - lo}$.`);
     }
 
     // Medium: the standard skill — median, range or mode
@@ -118,411 +103,6 @@ function _genStemLeafOnce(rng, diff) {
             ? `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${range}$`
             : `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`;
     return out(stem, ans, worked);
-}
-
-// ============================================================
-// STATISTICS (Stage 4 core)
-// ============================================================
-// Wrapper: a money data set ("prices (in dollars)") prints its answer with a dollar sign,
-// so the key reads $10, not 10. The raw builder records the context in opts.dataUnit.
-function _genStatisticsCore(rng, diff, allowedOps, opts = {}) {
-    const q = retry(() => _genStatisticsCoreOnce(rng, diff, allowedOps, opts), 31);
-    if (!q || !opts.dataUnit || q.answerDisplay) return q;
-    return { ...q, answerDisplay: `$\\$${q.answer}$` };
-}
-
-function _genStatisticsCoreOnce(rng, diff, allowedOps, opts = {}) {
-    const maps = {
-        Easy:   { 'mean-median': [0, 1], 'mode-range': [2, 3], 'iqr': [4], 'stem-leaf': [6] },
-        Medium: { 'mode-range': [0, 1], 'mean-median': [2, 3, 4], 'iqr': [5], 'stem-leaf': [6] },
-        Hard:   { 'iqr': [0], 'mean-median': [1, 2, 3, 5], 'mode-range': [4], 'stem-leaf': [6] },
-    };
-    const filtered = _filterTypes(maps[diff], allowedOps);
-    const type = _pickType(rng, filtered);
-    if (type === -1) return null;
-    // stem-and-leaf plot (MA4-DAT-C-01) — handled before the per-difficulty
-    // branches since it shares one builder across Easy/Medium/Hard.
-    if (type === 6) return _genStemLeaf(rng, diff);
-
-    const ctx = rc(rng, DATA_CONTEXTS);
-    opts.dataUnit = ctx.startsWith('prices') ? '$' : null;
-    // Real-world narrative wrappers (30% chance per question)
-    const STAT_STORIES = {
-        mean: [
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the {{concept:mean}}.`,
-            (data, ctx) => `The ${ctx} for a week are $${data.join(', ')}$. Calculate the {{concept:mean}}.`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. What is the {{concept:mean}}?`,
-            (data, ctx) => `In a class survey, the ${ctx} collected were $${data.join(', ')}$. Find the {{concept:mean}}.`,
-        ],
-        median: [
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the {{concept:median}}.`,
-            (data, ctx) => `During a week, the ${ctx} were $${data.join(', ')}$. What is the {{concept:median}}?`,
-            (data, ctx) => `The ${ctx} measured in a study are $${data.join(', ')}$. Find the {{concept:median}}.`,
-        ],
-        mode: [
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Find the {{concept:mode}}.`,
-            (data, ctx) => `The ${ctx} collected were $${data.join(', ')}$. What is the {{concept:mode}}?`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Identify the {{concept:mode}}.`,
-        ],
-        range: [
-            (data, ctx) => `The ${ctx} recorded over several days are $${data.join(', ')}$. Find the {{concept:data range}}.`,
-            (data, ctx) => `${dataIntro(rng, ctx)} ${ctx} of $${data.join(', ')}$. Calculate the {{concept:data range}}.`,
-            (data, ctx) => `During an experiment the ${ctx} were $${data.join(', ')}$. What is the {{concept:data range}}?`,
-        ],
-    };
-    if (diff === 'Easy') {
-        if (type === 0) {
-            const n = ri(rng, 3, 5);
-            const meanV = ri(rng, 2, 12);
-            const spread = Math.max(1, meanV - 1);
-            const others = Array.from({ length: n - 1 }, () => meanV + ri(rng, -spread, spread));
-            const last = meanV * n - others.reduce((a, b) => a + b, 0);
-            if (last < 1 || last > 25) return RETRY;
-            const data = [...others, last].sort((a, b) => a - b);
-            const pf = { group: 'mean-median', text: ' Use $\\overline{x} = \\text{sum} \\div n$.' };
-            const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.mean).call(null, data, ctx)
-                : rc(rng, [
-                    `Find the {{concept:mean}} of: $${data.join(', ')}$.`,
-                    `Calculate the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.`,
-                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.`,
-                    `What is the {{concept:mean}} of $${data.join(', ')}$?`,
-                    `The ${ctx} recorded are $${data.join(', ')}$. Find the {{concept:mean}}.`,
-                ]);
-            const sum = data.reduce((a, b) => a + b, 0);
-            return { formulaHint: pf, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${data.join(' + ')}) \\div ${n} = ${sum} \\div ${n} = ${meanV}$` };
-        }
-        if (type === 1) {
-            const n = (ri(rng, 2, 4) * 2) - 1;
-            const data = Array.from({ length: n }, () => ri(rng, 1, 30)).sort((a, b) => a - b);
-            const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.median).call(null, data, ctx)
-                : rc(rng, [
-                    `Find the {{concept:median}} of: $${data.join(', ')}$`,
-                    `State the {{concept:median}} of these ${ctx}: $${data.join(', ')}$`,
-                    `Determine the {{concept:median}} of: $${data.join(', ')}$`,
-                    `What is the {{concept:median}} of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:median}}.`,
-                ]);
-            return { clue: ph, answer: String(data[Math.floor(n / 2)]), worked: `$\\text{median: middle of } ${n} \\text{ values} = ${data[Math.floor(n / 2)]}$` };
-        }
-        if (type === 2) {
-            const mode = ri(rng, 1, 10);
-            const others = [];
-            while (others.length < 3) {
-                const v = ri(rng, 1, 15);
-                if (v !== mode && !others.includes(v)) others.push(v);
-            }
-            const data = [...others, mode, mode].sort((a, b) => a - b);
-            const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.mode).call(null, data, ctx)
-                : rc(rng, [
-                    `Find the {{concept:mode}} of: $${data.join(', ')}$`,
-                    `State the {{concept:mode}} of these ${ctx}: $${data.join(', ')}$`,
-                    `Identify the {{concept:mode}} of: $${data.join(', ')}$`,
-                    `What is the {{concept:mode}} of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:mode}}.`,
-                ]);
-            return { clue: ph, answer: String(mode), worked: `$\\text{mode} = ${mode} \\text{ (appears most often)}$` };
-        }
-        if (type === 4) {
-            // interquartile range on a small ordered set of 7 values. Odd count, so
-            // Q1 and Q3 are whole data values: the median is excluded from both
-            // halves (same convention as test/topics/statistics.test.mjs quartiles()).
-            const pool4 = new Set();
-            while (pool4.size < 7) pool4.add(ri(rng, 1, 20));
-            const data4 = [...pool4].sort((a, b) => a - b);
-            const lower4 = data4.slice(0, 3), upper4 = data4.slice(4);
-            const q1e = lower4[1], q3e = upper4[1];
-            const iqrE = q3e - q1e;
-            const phE = rc(rng, [
-                `Find the {{concept:interquartile range}} of: $${data4.join(', ')}$`,
-                `Calculate the {{concept:IQR}} of these ${ctx}: $${data4.join(', ')}$`,
-                `Determine the {{concept:interquartile range}} of: $${data4.join(', ')}$`,
-                `The ${ctx} are $${data4.join(', ')}$. Find the {{concept:IQR}}.`,
-            ]);
-            return { clue: phE, answer: String(iqrE), worked: `$Q_1 = ${q1e},\\; Q_3 = ${q3e},\\; \\text{IQR} = ${q3e} - ${q1e} = ${iqrE}$` };
-        }
-        // type 3: range — small integer dataset
-        const n3 = ri(rng, 4, 6);
-        const data3 = Array.from({ length: n3 }, () => ri(rng, 1, 20));
-        const range3 = Math.max(...data3) - Math.min(...data3);
-        const ph3 = rng() < 0.3
-            ? rc(rng, STAT_STORIES.range).call(null, data3, ctx)
-            : rc(rng, [
-                `Find the {{concept:data range}} of: $${data3.join(', ')}$`,
-                `Calculate the {{concept:data range}} of these ${ctx}: $${data3.join(', ')}$`,
-                `What is the {{concept:data range}} of $${data3.join(', ')}$?`,
-                `The ${ctx} are $${data3.join(', ')}$. Find the {{concept:data range}}.`,
-            ]);
-        return { clue: ph3, answer: String(range3), worked: `$\\text{range} = ${Math.max(...data3)} - ${Math.min(...data3)} = ${range3}$` };
-    }
-    if (diff === 'Medium') {
-        if (type === 0) {
-            const n = ri(rng, 5, 8);
-            const data = Array.from({ length: n }, () => ri(rng, 1, 50));
-            const range = Math.max(...data) - Math.min(...data);
-            const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.range).call(null, data, ctx)
-                : rc(rng, [
-                    `Find the {{concept:data range}} of: $${data.join(', ')}$`,
-                    `Calculate the {{concept:data range}} of these ${ctx}: $${data.join(', ')}$`,
-                    `Determine the {{concept:data range}} of: $${data.join(', ')}$`,
-                    `What is the {{concept:data range}} of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:data range}}.`,
-                ]);
-            return { clue: ph, answer: String(range), worked: `$\\text{range} = ${Math.max(...data)} - ${Math.min(...data)} = ${range}$` };
-        }
-        if (type === 1) {
-            const mode = ri(rng, 1, 20);
-            const usedVals = new Set([mode]);
-            const nOthers = ri(rng, 4, 6);
-            const others = Array.from({ length: nOthers }, () => {
-                let v; do { v = ri(rng, 1, 30); } while (usedVals.has(v)); usedVals.add(v); return v;
-            });
-            const reps = ri(rng, 2, 3);
-            const data = [...others, ...Array(reps).fill(mode)].sort((a, b) => a - b);
-            const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.mode).call(null, data, ctx)
-                : rc(rng, [
-                    `Identify the {{concept:mode}} of: $${data.join(', ')}$`,
-                    `State the {{concept:mode}} of these ${ctx}: $${data.join(', ')}$`,
-                    `Find the {{concept:mode}} of: $${data.join(', ')}$`,
-                    `What is the {{concept:mode}} of $${data.join(', ')}$?`,
-                    `The ${ctx} are $${data.join(', ')}$. Find the {{concept:mode}}.`,
-                ]);
-            return { clue: ph, answer: String(mode), worked: `$\\text{mode} = ${mode} \\text{ (appears most often)}$` };
-        }
-        if (type === 2) {
-            const n = ri(rng, 5, 8);
-            const meanV = ri(rng, 5, 30);
-            const offset = Math.max(1, Math.floor(meanV / n));
-            const others = Array.from({ length: n - 1 }, () => meanV + ri(rng, -offset, offset));
-            const last = meanV * n - others.reduce((a, b) => a + b, 0);
-            if (last < 1 || last > 50) return RETRY;
-            const data = [...others, last].sort((a, b) => a - b);
-            const pf2 = { group: 'mean-median', text: ' Use $\\overline{x} = \\text{sum} \\div n$.' };
-            const ph = rng() < 0.3
-                ? rc(rng, STAT_STORIES.mean).call(null, data, ctx)
-                : rc(rng, [
-                    `Calculate the {{concept:mean}} of: $${data.join(', ')}$.`,
-                    `Find the {{concept:mean}} of these ${ctx}: $${data.join(', ')}$.`,
-                    `Determine the {{concept:mean}} of: $${data.join(', ')}$.`,
-                    `The ${ctx} are $${data.join(', ')}$. Calculate the {{concept:mean}}.`,
-                ]);
-            const sum = data.reduce((a, b) => a + b, 0);
-            return { formulaHint: pf2, clue: ph, answer: String(meanV), worked: `$\\text{mean} = (${data.join(' + ')}) \\div ${n} = ${sum} \\div ${n} = ${meanV}$` };
-        }
-        if (type === 3) {
-            // find missing value given mean
-            const n3 = ri(rng, 4, 6);
-            const mean3 = ri(rng, 5, 25);
-            const spread3 = Math.max(2, Math.floor(mean3 * 0.5));
-            const target3 = mean3 * n3;
-            const known3 = Array.from({ length: n3 - 1 }, () => mean3 + ri(rng, -spread3, spread3));
-            const missing3 = target3 - known3.reduce((a, b) => a + b, 0);
-            if (missing3 < 1 || missing3 > 50) return RETRY;
-            const display3 = [...known3, '?'].join(', ');
-            const pf3 = { group: 'mean-median', text: ' Use $\\overline{x} = \\text{sum} \\div n$.' };
-            const ph3 = rng() < 0.3
-                ? rc(rng, [
-                    `${dataIntro(rng, ctx)} ${ctx} of $${known3.join(', ')}$ and one more value is missing. The {{concept:mean}} is $${mean3}$. Find the missing value.`,
-                    ...(dataKind(ctx) === 'scored' ? [`In ${n3} tests, ${n3 - 1} results are $${known3.join(', ')}$. The {{concept:mean}} is $${mean3}$. What is the missing result?`] : []),
-                ])
-                : rc(rng, [
-                    `The {{concept:mean}} of $${display3}$ is $${mean3}$. Find the missing value.`,
-                    `${n3} ${ctx} have a {{concept:mean}} of $${mean3}$. ${n3 - 1} are $${known3.join(', ')}$. Find the missing value.`,
-                    `Find the missing number if the {{concept:mean}} of $${display3}$ is $${mean3}$.`,
-                    `The {{concept:mean}} of these values is $${mean3}$: $${display3}$. What is the missing value?`,
-                ]);
-            return { formulaHint: pf3, clue: ph3, answer: String(missing3), worked: `$\\text{missing} = ${mean3} \\times ${n3} - (${known3.join(' + ')}) = ${missing3}$` };
-        }
-        if (type === 5) {
-            // interquartile range on an 8-value set (clean odd-length halves)
-            const data = Array.from({ length: 8 }, () => ri(rng, 1, 25)).sort((a, b) => a - b);
-            const lower = data.slice(0, 4), upper = data.slice(4);
-            const q1 = (lower[1] + lower[2]) / 2, q3 = (upper[1] + upper[2]) / 2;
-            const iqr = q3 - q1;
-            if (iqr <= 0) return RETRY;
-            const ph = rc(rng, [
-                `Find the {{concept:interquartile range}} of: $${data.join(', ')}$`,
-                `Calculate the {{concept:IQR}} of these ${ctx}: $${data.join(', ')}$`,
-                `The ${ctx} are $${data.join(', ')}$. Find the {{concept:interquartile range}}.`,
-            ]);
-            return { clue: ph, answer: String(iqr), worked: `$Q_1 = ${q1},\\; Q_3 = ${q3},\\; \\text{IQR} = ${q3} - ${q1} = ${iqr}$` };
-        }
-        // type 4: median of even-count dataset (requires averaging middle two)
-        const n4 = rc(rng, [6, 8]);
-        const data4 = Array.from({ length: n4 }, () => ri(rng, 1, 20) * 2).sort((a, b) => a - b);
-        const med4 = (data4[n4 / 2 - 1] + data4[n4 / 2]) / 2;
-        const ph4 = rng() < 0.3
-            ? rc(rng, STAT_STORIES.median).call(null, data4, ctx)
-            : rc(rng, [
-                `Find the {{concept:median}} of: $${data4.join(', ')}$`,
-                `Calculate the {{concept:median}} of these ${ctx}: $${data4.join(', ')}$`,
-                `Determine the {{concept:median}} of: $${data4.join(', ')}$`,
-            `The ${ctx} are $${data4.join(', ')}$. Find the {{concept:median}}.`,
-        ]);
-        return { clue: ph4, answer: String(med4), worked: `$\\text{median} = (${data4[n4/2-1]} + ${data4[n4/2]}) \\div 2 = ${med4}$` };
-    }
-    // Hard
-    if (type === 0) {
-        const n0 = rc(rng, [10, 12]);
-        const data = Array.from({ length: n0 }, () => ri(rng, 1, 25) * 2).sort((a, b) => a - b);
-        const half = Math.floor(n0 / 2);
-        const lower = data.slice(0, half);
-        const upper = data.slice(half);
-        const q1 = lower.length % 2 ? lower[Math.floor(lower.length / 2)] : (lower[lower.length / 2 - 1] + lower[lower.length / 2]) / 2;
-        const q3 = upper.length % 2 ? upper[Math.floor(upper.length / 2)] : (upper[upper.length / 2 - 1] + upper[upper.length / 2]) / 2;
-        const iqr = q3 - q1;
-        if (iqr <= 0) return RETRY;
-        const ph = rng() < 0.3
-            ? rc(rng, [
-                `A class of ${n0} students recorded ${ctx} of $${data.join(', ')}$. Find the {{concept:interquartile range}}.`,
-                `In a study, the ${ctx} were $${data.join(', ')}$. Calculate the {{concept:IQR}}.`,
-            ])
-            : rc(rng, [
-                `Find the {{concept:interquartile range}} of: $${data.join(', ')}$`,
-                `Calculate the {{concept:IQR}} of these ${ctx}: $${data.join(', ')}$`,
-                `Determine the {{concept:interquartile range}} of: $${data.join(', ')}$`,
-                `The ${ctx} are $${data.join(', ')}$. Find the {{concept:IQR}}.`,
-            ]);
-        return { clue: ph, answer: String(iqr), worked: `$Q_1 = ${q1}, Q_3 = ${q3}, \\text{IQR} = ${q3} - ${q1} = ${iqr}$` };
-    }
-    if (type === 1) {
-        const n = rc(rng, [8, 10]);
-        const data = Array.from({ length: n }, () => ri(rng, 1, 25) * 2).sort((a, b) => a - b);
-        const med = (data[n / 2 - 1] + data[n / 2]) / 2;
-        const ph = rng() < 0.3
-            ? rc(rng, STAT_STORIES.median).call(null, data, ctx)
-            : rc(rng, [
-                `Find the {{concept:median}} of: $${data.join(', ')}$`,
-                `Calculate the {{concept:median}} of these ${ctx}: $${data.join(', ')}$`,
-                `Determine the {{concept:median}} of: $${data.join(', ')}$`,
-                `The ${ctx} are $${data.join(', ')}$. Find the {{concept:median}}.`,
-            ]);
-        return { clue: ph, answer: String(med), worked: `$\\text{median} = (${data[n/2-1]} + ${data[n/2]}) \\div 2 = ${med}$` };
-    }
-    if (type === 2) {
-        // find missing value given mean (harder dataset)
-        const n2 = ri(rng, 6, 8);
-        const mean2 = ri(rng, 15, 40);
-        const spread2 = Math.floor(mean2 * 0.5);
-        const target2 = mean2 * n2;
-        const known2 = Array.from({ length: n2 - 1 }, () => mean2 + ri(rng, -spread2, spread2));
-        const missing2 = target2 - known2.reduce((a, b) => a + b, 0);
-        if (missing2 < 1 || missing2 > 80) return RETRY;
-        const display2 = [...known2, '?'].join(', ');
-        const ph2 = rng() < 0.3
-            ? rc(rng, [
-                `A team records ${ctx} of $${known2.join(', ')}$ and one missing result. The {{concept:mean}} is $${mean2}$. Find the missing value.`,
-                `In ${n2} experiments, ${n2 - 1} ${ctx} are $${known2.join(', ')}$. The {{concept:mean}} is $${mean2}$. Find the missing value.`,
-            ])
-            : rc(rng, [
-                `The {{concept:mean}} of $${display2}$ is $${mean2}$. Find the missing value.`,
-                `Find the missing value if the {{concept:mean}} of $${display2}$ is $${mean2}$.`,
-                `The {{concept:mean}} of these ${ctx} is $${mean2}$: $${display2}$. What is the missing value?`,
-                `Determine the missing value given that the {{concept:mean}} of $${display2}$ is $${mean2}$.`,
-            ]);
-        return { clue: ph2, answer: String(missing2), worked: `$\\text{missing} = ${mean2} \\times ${n2} - (${known2.join(' + ')}) = ${missing2}$` };
-    }
-    if (type === 3) {
-        // effect on mean: "a value is added, find the new mean"
-        const n3 = ri(rng, 5, 7);
-        const meanV = ri(rng, 8, 25);
-        const spread = Math.max(2, Math.floor(meanV * 0.4));
-        const others = Array.from({ length: n3 - 1 }, () => meanV + ri(rng, -spread, spread));
-        const last = meanV * n3 - others.reduce((a, b) => a + b, 0);
-        if (last < 1 || last > 50) return RETRY;
-        const data = [...others, last].sort((a, b) => a - b);
-        const extra = ri(rng, meanV + 3, meanV + 15);
-        const newSum = data.reduce((a, b) => a + b, 0) + extra;
-        const newMean = newSum / (n3 + 1);
-        if (!Number.isInteger(newMean)) return RETRY;
-        const ph3 = rc(rng, [
-            `The ${ctx} are $${data.join(', ')}$. A new value of $${extra}$ is added. Find the new {{concept:mean}}.`,
-            `Given the data $${data.join(', ')}$, a value of $${extra}$ is added. Calculate the new {{concept:mean}}.`,
-            `The {{concept:mean}} of $${data.join(', ')}$ changes when $${extra}$ is included. Find the new {{concept:mean}}.`,
-        ]);
-        return { clue: ph3, answer: String(newMean), worked: `$\\text{new sum} = ${newSum}, \\text{new mean} = ${newSum} \\div ${n3+1} = ${newMean}$` };
-    }
-    if (type === 4) {
-        // Hard mode/range key: half the time ask for the range of an unsorted,
-        // larger set with negatives and tenths (values held as integer tenths so
-        // max − min is exact). On Hard the other half is a two-step mode and range (below).
-        if (rng() < 0.5) {
-            const nR = ri(rng, 9, 11);
-            const pool = new Set();
-            while (pool.size < nR) pool.add(ri(rng, -150, 300));   // −15.0 to 30.0
-            const tenths = [...pool];
-            for (let i = tenths.length - 1; i > 0; i--) {          // shuffle: unsorted
-                const j = Math.floor(rng() * (i + 1));
-                [tenths[i], tenths[j]] = [tenths[j], tenths[i]];
-            }
-            const fmtT = t => fixedHU((t / 10), 1);
-            const shownR = tenths.map(fmtT).join(', ');
-            const maxT = Math.max(...tenths), minT = Math.min(...tenths);
-            const rangeT = maxT - minT;
-            const rctx = rc(rng, ['daily temperature readings', 'weekly changes in a share price', 'daily changes in a river level']);
-            const phR = rc(rng, [
-                `Find the {{concept:data range}} of: $${shownR}$`,
-                `Calculate the {{concept:data range}} of these ${rctx}: $${shownR}$`,
-                `Determine the {{concept:data range}} of: $${shownR}$`,
-                `The ${rctx} recorded are $${shownR}$. What is the {{concept:data range}}?`,
-                `During a trial, the ${rctx} were $${shownR}$. Calculate the {{concept:data range}}.`,
-            ]);
-            return { clue: phR, answer: fixedHU((rangeT / 10), 1), worked: `$\\text{range} = ${fmtT(maxT)} - (${fmtT(minT)}) = ${fixedHU((rangeT / 10), 1)}$` };
-        }
-        // mode with larger dataset
-        const mode4 = ri(rng, 5, 30);
-        const usedVals4 = new Set([mode4]);
-        const nOthers4 = ri(rng, 6, 8);
-        const others4 = Array.from({ length: nOthers4 }, () => {
-            let v; do { v = ri(rng, 1, 40); } while (usedVals4.has(v)); usedVals4.add(v); return v;
-        });
-        const reps4 = 3;
-        const data4 = [...others4, ...Array(reps4).fill(mode4)].sort((a, b) => a - b);
-        if (diff === 'Hard') {
-            // Hard: two steps on an unsorted list. Count the repeats to find the mode, then
-            // subtract the lowest value from the highest for the range.
-            const shuffled4 = [...data4];
-            for (let i = shuffled4.length - 1; i > 0; i--) {
-                const j = Math.floor(rng() * (i + 1));
-                [shuffled4[i], shuffled4[j]] = [shuffled4[j], shuffled4[i]];
-            }
-            const range4 = data4[data4.length - 1] - data4[0];
-            const phM = rc(rng, [
-                `Find the {{concept:mode}} and the {{concept:data range}} of: $${shuffled4.join(', ')}$`,
-                `The ${ctx} are $${shuffled4.join(', ')}$. Find the {{concept:mode}} and the {{concept:data range}}.`,
-                `What are the {{concept:mode}} and the {{concept:data range}} of $${shuffled4.join(', ')}$?`,
-                `Identify the {{concept:mode}} of these ${ctx}: $${shuffled4.join(', ')}$, then calculate the {{concept:data range}}.`,
-            ]);
-            return { clue: phM, answer: `${mode4}, ${range4}`, answerDisplay: `mode $${mode4}$, range $${range4}$`,
-                worked: `$\\text{mode} = ${mode4}$ (appears three times, the most often); $\\text{range} = ${data4[data4.length - 1]} - ${data4[0]} = ${range4}$` };
-        }
-        const ph4 = rc(rng, [
-            `Find the {{concept:mode}} of: $${data4.join(', ')}$`,
-            `Identify the {{concept:mode}} of these ${ctx}: $${data4.join(', ')}$`,
-            `What is the {{concept:mode}} of $${data4.join(', ')}$?`,
-            `The ${ctx} are $${data4.join(', ')}$. Find the {{concept:mode}}.`,
-        ]);
-        return { clue: ph4, answer: String(mode4), worked: `$\\text{mode} = ${mode4} \\text{ (appears most often)}$` };
-    }
-    // type 5: mean from a frequency table  (mean = Σfx ÷ Σf), integer mean only
-    const k = ri(rng, 3, 4);
-    const vals5 = [];
-    while (vals5.length < k) { const v = ri(rng, 1, 8); if (!vals5.includes(v)) vals5.push(v); }
-    vals5.sort((a, b) => a - b);
-    const freqs5 = Array.from({ length: k }, () => ri(rng, 1, 6));
-    const sumF = freqs5.reduce((a, b) => a + b, 0);
-    const sumFX = vals5.reduce((s, v, i) => s + v * freqs5[i], 0);
-    if (sumFX % sumF !== 0) return RETRY;
-    const mean5 = sumFX / sumF;
-    return {
-        clue: `A frequency table shows the values $${vals5.join(', ')}$ occurring with frequencies $${freqs5.join(', ')}$ respectively. Find the {{concept:mean}}.`,
-        answer: String(mean5), answerDisplay: String(mean5),
-        worked: `$\\overline{x} = \\dfrac{${vals5.map((v, i) => `${v}\\times${freqs5[i]}`).join(' + ')}}{${freqs5.join(' + ')}} = \\dfrac{${sumFX}}{${sumF}} = ${mean5}$`,
-    };
 }
 
 function _genStatisticsS5Op(rng, diff, op) {
@@ -540,7 +120,7 @@ function _genStatisticsS5Op(rng, diff, op) {
                 const B = Array.from({ length: 6 }, () => ri(rng, 2, 30));
                 const gapSd = Math.abs(sdOf(A) - sdOf(B));
                 if (gapSd < 0.05) return null;
-                const dctx = rc(rng, DATA_CONTEXTS);
+                const dctx = contextFor(rng, [...A, ...B])?.of ?? 'scores';
                 return { clue: `Set A and Set B show ${dctx}. Set A is $${A.join(', ')}$ and Set B is $${B.join(', ')}$. Find the difference between their population standard deviations, to 2 d.p.`,
                     answer: fixedHU(gapSd, 2), answerDisplay: `$${fixedHU(gapSd, 2)}$`,
                     worked: `$\\sigma_A = ${fixedHU(sdOf(A), 3)}$, $\\sigma_B = ${fixedHU(sdOf(B), 3)}$; difference $= ${fixedHU(gapSd, 2)}$` };
@@ -548,7 +128,7 @@ function _genStatisticsS5Op(rng, diff, op) {
             const C = Array.from({ length: 6 }, () => ri(rng, 2, 20));
             const addc = ri(rng, 2, 12);
             const sdC = sdOf(C);
-            const dctx2 = rc(rng, DATA_CONTEXTS);
+            const dctx2 = contextFor(rng, [...C, ...C.map(v => v + addc)])?.of ?? 'scores';
             return { clue: `The ${dctx2} $${C.join(', ')}$ are each increased by $${addc}$. Find the {{concept:population standard deviation}} of the new values, to 2 d.p.`,
                 answer: fixedHU(sdC, 2), answerDisplay: `$${fixedHU(sdC, 2)}$`,
                 worked: `Adding $${addc}$ to every value shifts the mean by $${addc}$ but leaves the spread unchanged, so $\\sigma = ${fixedHU(sdC, 2)}$.` };
@@ -559,7 +139,7 @@ function _genStatisticsS5Op(rng, diff, op) {
         const variance = data.reduce((s, x) => s + (x - mean) ** 2, 0) / n;
         const sd = round(Math.sqrt(variance), 2);
         const sdTxt = fixedHU(sd, 2);
-        const dctx = rc(rng, DATA_CONTEXTS);
+        const dctx = contextFor(rng, data)?.of ?? 'scores';
         return { clue: `Calculate the {{concept:population standard deviation}} of the ${dctx} $${data.join(', ')}$ (to 2 d.p.).`,
             answer: sdTxt, answerDisplay: `$${sdTxt}$`,
             worked: `Mean $= ${round(mean, 2)}$, variance $= ${round(variance, 2)}$, so $\\sigma = ${sdTxt}$ (population).` };
@@ -664,12 +244,8 @@ function _genStatisticsS5Op(rng, diff, op) {
         else if (choice === 'min') { ans = data[0]; clueQ = 'Find the minimum value'; wk = `Smallest value in the ordered data: $${data[0]}$.`; }
         else if (choice === 'max') { ans = data[n - 1]; clueQ = 'Find the maximum value'; wk = `Largest value in the ordered data: $${data[n - 1]}$.`; }
         else { ans = data[n - 1] - data[0]; clueQ = 'Find the {{concept:data range}}'; wk = `$\\text{range} = ${data[n - 1]} - ${data[0]} = ${ans}$`; }
-        const dctx = rc(rng, DATA_CONTEXTS);
-        const clue = rc(rng, [
-            `${clueQ} of: $${data.join(', ')}$`,
-            `A survey recorded ${dctx} of $${data.join(', ')}$. ${clueQ}.`,
-            `For the ${dctx} $${data.join(', ')}$, ${clueQ.replace(/^Find /, 'find ')}.`,
-        ]);
+        const C = contextFor(rng, data), bare = `${clueQ} of: $${data.join(', ')}$`;
+        const clue = C ? rc(rng, [bare, `${told(C, data)} ${clueQ}.`, `For the ${C.of} $${data.join(', ')}$, ${clueQ.replace(/^Find /, 'find ')}.`]) : bare;
         return { clue, answer: String(ans), worked: wk };
     }
 
@@ -797,12 +373,11 @@ function _genStatisticsS5Op(rng, diff, op) {
     return null;
 }
 
-export function genStatistics(rng, diff, allowedOps, opts = {}) {
-    const S5_KEYS = ['five-number-summary', 'std-dev', 'box-plot', 'bivariate', 'scatter'];
-    const s5Active = S5_KEYS.filter(k => allowedOps.includes(k));
-    const s4Active = ['mean-median', 'mode-range', 'iqr'].filter(k => allowedOps.includes(k));
-    if (s5Active.length > 0 && (!s4Active.length || rng() < 0.5)) {
-        return _genStatisticsS5Op(rng, diff, pickOp(rng, s5Active));
-    }
-    return _genStatisticsCore(rng, diff, allowedOps, opts);
+const STAGE4_OPS = { 'mean-median': genMeanMedian, 'mode-range': genModeRange, 'iqr': genIqr, 'stem-leaf': _genStemLeaf };
+const S5_KEYS = ['five-number-summary', 'std-dev', 'box-plot', 'bivariate', 'scatter'];
+
+export function genStatistics(rng, diff, allowedOps) {
+    const op = pickOp(rng, [...Object.keys(STAGE4_OPS), ...S5_KEYS].filter(k => allowedOps.includes(k)));
+    if (!op) return null;
+    return STAGE4_OPS[op] ? STAGE4_OPS[op](rng, diff) : _genStatisticsS5Op(rng, diff, op);
 }

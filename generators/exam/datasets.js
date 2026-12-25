@@ -310,9 +310,10 @@ function stemLeafEven(rng, diff) {
     const h = n / 2, a = data[h - 1], b = data[h];
     const m = (a + b) / 2;
     let mode = null;
-    if (diff === 'Hard') { mode = uniqueMode(data); if (mode == null) return null; }
+    if (diff === 'Hard') { mode = uniqueMode(data); if (mode == null || mode === m) return null; }
     const stems = {};
-    for (const v of data) (stems[Math.floor(v / 10)] ||= []).push(v % 10);
+    for (let s = Math.floor(data[0] / 10); s <= Math.floor(data[n - 1] / 10); s++) stems[s] = [];
+    for (const v of data) stems[Math.floor(v / 10)].push(v % 10);
     const keys = Object.keys(stems).map(Number).sort((x, y) => x - y);
     const k0 = keys[0];
     const plot = {
@@ -329,9 +330,9 @@ function stemLeafEven(rng, diff) {
         };
     }
     return {
-        clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Add the {{concept:mode}} and the {{concept:median}}.`, `The ordered stem-and-leaf plot shows ${n} scores. Add the {{concept:mode}} and the {{concept:median}}.`]),
-        answer: String(mode + m), answerDisplay: `$${mode + m}$`,
-        worked: `Mode $= ${mode}$; median $= (${a} + ${b}) \\div 2 = ${m}$; mode $+$ median $= ${mode} + ${m} = ${mode + m}$.`,
+        clue: rc(rng, [`The stem-and-leaf plot shows ${n} test scores of a class. Find the difference between the {{concept:mode}} and the {{concept:median}}.`, `The ordered stem-and-leaf plot shows ${n} scores. How far apart are the {{concept:mode}} and the {{concept:median}}?`]),
+        answer: String(Math.abs(mode - m)), answerDisplay: `$${Math.abs(mode - m)}$`,
+        worked: `Mode $= ${mode}$; median $= (${a} + ${b}) \\div 2 = ${m}$; difference $= ${Math.max(mode, m)} - ${Math.min(mode, m)} = ${Math.abs(mode - m)}$.`,
         diagram: plot,
     };
 }

@@ -10,7 +10,7 @@ import { ri, rc, gcd, shuffled } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
 import { groupThin as grp } from '../shared/number.js';
 import { degrees, fraction, number, percent, word } from '../shared/answers.js';
-import { FULL, SURVEYS, WHO, bar, columnData, columnGraph, sector, survey } from '../shared/graphs.js';
+import { FULL, SURVEYS, WHO, bar, columnData, columnGraph, lineData, lineGraph, sector, survey } from '../shared/graphs.js';
 
 const attempt = firstOf(120);
 const sum = (list) => list.reduce((t, v) => t + v, 0);
@@ -242,27 +242,6 @@ const partWhole = {
 };
 
 // ── Column graphs and line graphs ────────────────────────────────────────────
-// The temperature climbs to one peak and falls again; the others may go up and down.
-const LINES = [
-    { shows: 'the temperature during one day', y: 'Temperature (°C)', names: ['6 am', '8 am', '10 am', '12 pm', '2 pm', '4 pm'], unit: '°C', thing: 'temperature', gap: 2, peak: true, tops: [[5, 30], [4, 24], [5, 35]] },
-    { shows: 'the depth of water in a tank', y: 'Depth (cm)', names: ['9 am', '10 am', '11 am', '12 pm', '1 pm', '2 pm'], unit: ' cm', thing: 'depth', gap: 1, tops: [[10, 60], [20, 120]] },
-    { shows: 'the number of people in a pool', y: 'People', names: ['8 am', '10 am', '12 pm', '2 pm', '4 pm', '6 pm'], unit: '', thing: 'number of people', gap: 2, tops: [[10, 60], [20, 100]] },
-];
-
-function lineData(rng) {
-    const C = rc(rng, LINES), [step, top] = rc(rng, C.tops), half = step % 2 === 0, u = half ? step / 2 : step;
-    let v = C.names.map(() => u * ri(rng, 1, top / u));
-    if (C.peak) {
-        const order = [...v].sort((a, b) => a - b), left = order.splice(0, ri(rng, 3, 4));
-        v = [...left, ...order.reverse()];
-    }
-    // neighbouring readings differ, and no jump crosses more than two thirds of the axis
-    if (v.some((x, i) => i && (x === v[i - 1] || Math.abs(x - v[i - 1]) > top * 0.67))) return null;
-    return { ...C, v, step, top, half, i: ri(rng, 0, v.length - 1) };
-}
-const lineGraph = (D) => ({
-    type: 'data-graph', kind: 'line', essential: true, step: D.step, top: D.top, ...(D.half ? { minor: true } : {}), yTitle: D.y, points: D.names.map((x, i) => ({ x, v: D.v[i] })),
-});
 const only1 = (list, v) => list.filter(x => x === v).length === 1;
 
 // Pairs for an axis that starts at `from`: the second column looks `k` times as tall as the first.

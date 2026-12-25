@@ -83,7 +83,8 @@ test('prices: a dollar answer prints with $, and the mean hint follows a full st
     const plots = collect(gen, { topic: 'Statistics', difficulty: 'Easy', subOpsFilter: { Statistics: ['stem-leaf'] } })
         .filter(q => /prices \(in dollars\)/.test(q.clue));
     assert.ok(plots.length > 0, 'no price stem-and-leaf questions in the sample');
-    for (const q of plots) assert.match(q.answerDisplay, /^\$\\\$\d+\$$/, `answer should be $\\$N$: ${q.answerDisplay}`);
+    // a price has a dollar sign; the number of prices in a row does not
+    for (const q of plots) assert.match(q.answerDisplay, /How many/.test(q.clue) ? /^\$\d+\$$/ : /^\$\\\$\d+\$$/, `${q.clue} ${q.answerDisplay}`);
 });
 
 test('data contexts: no unrealistic values for heights, heart rates, reaction times, hours slept or step counts', () => {
@@ -108,11 +109,11 @@ test('Stage 4 complementary Hard is two steps: the bag total changes before the 
     for (const q of comp) assert.match(q.worked, /^Total \$= /, `Hard complement should show the new total: ${q.worked}`);
 });
 
-test('Statistics Hard mode-range: any mode question also asks for the range (two steps)', () => {
+test('Statistics Hard mode-range: a mode question always has a second step', () => {
     const qs = collect(gen, { topic: 'Statistics', difficulty: 'Hard', subOpsFilter: { Statistics: ['mode-range'] } });
     const modes = qs.filter(q => /\bmode\b/i.test(q.clue));
     assert.ok(modes.length > 20, `only ${modes.length} Hard mode questions`);
-    for (const q of modes) assert.match(q.clue, /\brange\b/i, `Hard mode asked alone: ${q.clue}`);
+    for (const q of modes) assert.match(q.clue, /\brange\b|value of \$x\$|angle of the sector/i, `Hard mode asked alone: ${q.clue}`);
 });
 
 test('Data Hard tally: the hidden frequency is total minus the known tallies', () => {

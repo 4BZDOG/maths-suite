@@ -126,14 +126,14 @@ maths-suite/
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
 │   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear
-│   │   ├── statistics/        # statistics (+ scatter.js, used only by it), dataViz, probability
+│   │   ├── statistics/        # statistics (+ averages.js, contexts.js and scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
 │   │   └── measurement/       # geometryEngine (genGeometry: Geometry, Area, Properties), length, area, volume, capacity (used only by volume), time, pythagoras, trigonometry, properties
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -446,6 +446,13 @@ events and replacement in Stage 5): the same table layout. A `spinner` sector ta
 (its angle, or '?'), and `ends: true` stops a `number-line` at both ends, for a probability scale. Questions join chance to angles,
 areas, dot plots, column and sector graphs, percentages and the mean. Results of an experiment are in a table, with a round number
 of trials. `test/topics/chance-pictures.test.mjs`.
+
+**Averages from a picture** (`generators/exam/averagePictures.js`; `mode-range` and `mean-median`, Stage 4): the same table layout. The
+data is on a dot plot, frequency table, column, line or sector graph, a row of cube stacks (a mean is what the stacks level out to), a
+number line, or the sides and angles of a shape, with algebra at Hard. Lists of numbers come from
+`generators/topics/statistics/averages.js`. A list is about something only when its numbers suit it (`contextFor()` in
+`statistics/contexts.js`: `lo`, `hi`, `spread`), and then its answer has the unit. A stem-and-leaf plot prints every stem from the first
+to the last, even one with no leaves. `test/topics/average-pictures.test.mjs`.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,

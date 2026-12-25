@@ -42,8 +42,9 @@ function needsRounding(q, topic, op) {
     const ans = String(q.answer);
     const worked = String(q.worked || '');
     if (/\\sqrt|surd/.test(String(q.answerDisplay || ''))) return false;   // exact surd, shown as a surd
-    // a unit conversion is exact (volume-capacity.test.mjs works each answer out again)
-    if (/\d\.\d/.test(ans) && op !== 'capacity') return true;
+    // a unit conversion is exact (volume-capacity.test.mjs works each answer out again), and so is a mean or
+    // median with one decimal place, unless its working says ≈
+    if (/\d\.\d/.test(ans) && !['capacity', 'mean-median'].includes(op)) return true;
     if (/approx|≈/.test(worked)) return true;
     if (topic === 'Trigonometry' && op === 'applications' && /\\tan\(/.test(worked) && /\\tan\(\d+(\.\d+)?°\)/.test(worked)) return true;
     return false;

@@ -105,34 +105,33 @@ function checkStem(q, diff) {
     const c = q.clue, a = Number(q.answer), L = `stem-leaf ${diff}: ${c}`;
     assert.equal(q.diagram.type, 'stem-leaf', L);
     const vals = stemVals(q.diagram), n = vals.length;
-    if (/How many data values are shown in the plot/.test(c)) { assert.equal(a, n, L); return 'count'; }
+    const half = (v) => (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2);
+    let m = c.match(/How many of the values are in the \$(\d+)\$s\?/);
+    if (m) { assert.equal(a, vals.filter(v => Math.floor(v / 10) * 10 === Number(m[1])).length, L); return 'count'; }
     if (/\*smallest\* value/.test(c)) { assert.equal(a, vals[0], L); return 'min'; }
     if (/\*largest\* value/.test(c)) { assert.equal(a, vals[n - 1], L); return 'max'; }
-    let m = c.match(/How many data values are at least \$(\d+)\$\?/);
-    if (m) { assert.equal(a, vals.filter(v => v >= Number(m[1])).length, L); return 'atLeast'; }
-    m = c.match(/Work out the \*data range\* of the data values that are at least \$(\d+)\$/);
+    m = c.match(/What percentage of the values are at least \$(\d+)\$\?/);
+    if (m) { assert.equal(a, 100 * vals.filter(v => v >= Number(m[1])).length / n, L); return 'percent'; }
+    m = c.match(/Work out the \*data range\* of the values that are at least \$(\d+)\$/);
     if (m) {
         const sub = vals.filter(v => v >= Number(m[1]));
         assert.ok(sub.length >= 2, L);
         assert.equal(a, sub[sub.length - 1] - sub[0], L);
         return 'rangeAtLeast';
     }
-    m = c.match(/Add the number of data values that are at least \$(\d+)\$ and the \*median\* of those values/);
+    m = c.match(/How many of the values are at least \$(\d+)\$, and what is the \*median\* of these\?/);
     if (m) {
-        // Two steps: count the values from T upwards, then add the median of those values.
         const sub = vals.filter(v => v >= Number(m[1]));
         assert.ok(sub.length >= 3, L);
-        const k = sub.length;
-        const med = k % 2 ? sub[(k - 1) / 2] : (sub[k / 2 - 1] + sub[k / 2]) / 2;
-        assert.equal(a, k + med, L);
+        assert.deepEqual(String(q.answer).split(', ').map(Number), [sub.length, half(sub)], L);
         return 'atLeastMedian';
     }
-    if (/Add the \*mode\* and the \*median\*/.test(c)) {
+    if (/(?:difference between|far apart are) the \*mode\* and the \*median\*/.test(c)) {
         const mo = modeOf(vals);
         assert.notEqual(mo, null, `${L}: mode not unique`);
         // an even count of scores has a median that is the average of the two middle values
         const med = n % 2 ? vals[(n - 1) / 2] : (vals[n / 2 - 1] + vals[n / 2]) / 2;
-        assert.equal(a, mo + med, L);
+        assert.equal(a, Math.abs(mo - med), L);
         return 'modeMedian';
     }
     if (/Find the \*median\*\./.test(c)) {
@@ -370,7 +369,7 @@ test('Statistics / stem-leaf: Easy one read-off, Medium standard summary, Hard f
         expected: {
             Easy: ['count', 'min', 'max'],
             Medium: ['median', 'range', 'mode'],
-            Hard: ['atLeastMedian', 'rangeAtLeast', 'modeMedian'],
+            Hard: ['atLeastMedian', 'rangeAtLeast', 'modeMedian', 'percent'],
         },
     });
 });
