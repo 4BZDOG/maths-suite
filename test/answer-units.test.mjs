@@ -52,7 +52,7 @@ test('Pythagoras\' theorem is written with spaces around + and =', () => {
 
 test('an area answer is in square units', () => {
     // Questions that give an area and ask for a length are fine in linear units.
-    const asksLength = /(length|width|side|radius|height|base|diameter|perimeter|dimensions?)\b/i;
+    const asksLength = /(length|width|side|radius|height|base|diameter|diagonal|perimeter|dimensions?)\b/i;
     const bad = stage4Sample().filter(({ q }) => {
         const ad = plain(q.answerDisplay ?? q.answer);
         if (!/\barea\b/i.test(q.clue) || !/\d\s*(cm|mm|m|km)$/.test(ad)) return false;
@@ -85,7 +85,8 @@ test('decimal word problems carry their unit', () => {
 test('a diagram labels its lengths with the clue\'s unit', () => {
     const LENGTH_DIAGRAMS = ['rectangle', 'right-triangle', 'triangle-area', 'circle', 'parallelogram', 'trapezium'];
     const bad = stage4Sample().filter(({ q }) => q.diagram && LENGTH_DIAGRAMS.includes(q.diagram.type)
-        && !q.diagram.unit && /\$\d[\d.]*\$ (cm|mm|m|km)\b/.test(q.clue));
+        && !q.diagram.unit && !/\d (cm|mm|m|km)$/.test(String(q.diagram.base))   // mixed units: each label has its own
+        && /\$\d[\d.]*\$ (cm|mm|m|km)\b/.test(q.clue));
     assert.deepEqual(bad.map(where), []);
     // One length unit (cm² counts as cm) sets it; two, or a unit already given, leave it.
     assert.equal(settleDiagramUnit({ type: 'rectangle' }, 'A rectangle is 7 cm by 3 cm. Find its area in cm².').unit, 'cm');

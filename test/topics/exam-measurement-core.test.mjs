@@ -14,22 +14,22 @@ const SEEDS = 60;
 
 // Plain numbers written as $n$ inside the clue, in order of appearance.
 const mathNums = (c) => [...c.matchAll(/\$(\d+(?:\.\d+)?)\$/g)].map(m => Number(m[1]));
-// Numbers in a fixed sentence pattern (used when the order differs between wordings).
-const pick = (re, c) => {
-    const m = c.match(re);
-    assert.ok(m, `unparsed clue: ${c}`);
-    return m.slice(1).map(Number);
-};
 const close = (a, b, tol = 0.011) => Math.abs(a - b) <= tol;
 
 // Each recomputer returns the expected numeric answer (or null when the clue is a
 // wording this checker does not parse; the test then insists the structure is valid).
 const RECOMPUTE = {
-    // Easy: six edges of an L-shape, perimeter = their sum.
-    perimeterSum: (c) => {
-        if (/clockwise|corner|area|rectangle|\$x\$/.test(c)) return null;
-        if (!/L-shaped|six straight|Six straight/.test(c)) return null;
-        return { v: mathNums(c).reduce((s, n) => s + n, 0) };
+    // Easy: a worded rectangle or triangle.
+    worded: (c) => {
+        if (/triangular (flag|tile)/.test(c)) { const [b, h] = mathNums(c); return { v: b * h / 2 }; }
+        if (/lawn is|Carpet|courtyard is \$|vegetable garden/.test(c)) { const [l, w] = mathNums(c); return { v: l * w }; }
+        return null;
+    },
+    // Hard: a border of width b around an l by w rectangle.
+    border: (c) => {
+        if (!/path \$|gravel border|concrete edge/.test(c)) return null;
+        const [l, w, b] = mathNums(c);
+        return { v: (l + 2 * b) * (w + 2 * b) - l * w };
     },
     // Medium: square notch (cm) or L-shape (m): area = outer − notch.
     notchCm: (c) => {
@@ -47,16 +47,6 @@ const RECOMPUTE = {
         })();
         return { v: W * H - p * q };
     },
-    // Hard: missing side x found first, then the perimeter of all six edges.
-    missingSide: (c) => {
-        if (!/clockwise/.test(c)) return null;
-        const [W, rightLow, p, top, H] = mathNums(c);
-        const x = H - rightLow;
-        // The wording must be consistent: the top edge is W − p, and the step leaves the notch.
-        assert.equal(top, W - p, `top edge must equal W − p: ${c}`);
-        assert.ok(x > 0, `missing side positive: ${c}`);
-        return { v: W + rightLow + p + x + top + H };
-    },
     // Hard: lawn = backyard − patio − path.
     backyard: (c) => {
         if (!/backyard/.test(c)) return null;
@@ -65,8 +55,8 @@ const RECOMPUTE = {
     },
     // Existing two-rectangle and triangle variants (kept in the same op).
     twoRect: (c) => {
-        if (!/composite shape is made of two rectangles/.test(c)) return null;
-        const [a, b, cc, d] = pick(/One measures \$(\d+)\$ m by \$(\d+)\$ m and the other measures \$(\d+)\$ m by \$(\d+)\$ m/, c);
+        if (!/composite shape is made of two rectangles|deck is built in two/.test(c)) return null;
+        const [a, b, cc, d] = mathNums(c);
         return { v: a * b + cc * d };
     },
     triangle: (c) => {
@@ -78,7 +68,7 @@ const RECOMPUTE = {
 };
 
 function areaPerimeterExpect(c) {
-    for (const fn of [RECOMPUTE.perimeterSum, RECOMPUTE.notchCm, RECOMPUTE.notchM, RECOMPUTE.missingSide,
+    for (const fn of [RECOMPUTE.worded, RECOMPUTE.border, RECOMPUTE.notchCm, RECOMPUTE.notchM,
         RECOMPUTE.backyard, RECOMPUTE.twoRect, RECOMPUTE.triangle]) {
         const r = fn(c);
         if (r) return r.v;
@@ -106,7 +96,7 @@ function checkQuestion(q, label) {
     assert.ok(!/NaN|undefined|Infinity/.test(q.answer + q.worked), `${label}: NaN in output`);
 }
 
-// ---- Area: perimeter / composite area ------------------------------------------
+// ---- Area: composite area ------------------------------------------
 
 test('exam area-perimeter (Area and Geometry): composite answers recompute from the clue', () => {
     for (const topic of ['Area', 'Geometry']) {
@@ -140,10 +130,10 @@ test('exam area-perimeter: each difficulty has at least six distinct wordings', 
     }
 });
 
-test('exam area-perimeter Hard missing-side: the found side is consistent with the outline', () => {
+test('exam Length perimeter Hard missing-side: the found side is consistent with the outline', () => {
     let found = 0;
     for (let seed = 1; seed <= 200; seed++) {
-        const q = EXAM_OPS.Geometry['area-perimeter'].fn(mulberry32(seed), 'Hard', {});
+        const q = EXAM_OPS.Length.perimeter.fn(mulberry32(seed), 'Hard', {});
         if (!/clockwise/.test(q.clue)) continue;
         found++;
         const [W, rightLow, p, top, H] = mathNums(q.clue);

@@ -54,15 +54,12 @@ function asFracItem(q) {
 // 1. Length: unit conversion
 // ------------------------------------------------------------------
 const LIN_TO_M = { mm: 0.001, cm: 0.01, m: 1, km: 1000 };
-const AREA_TO_M2 = { mm2: 1e-6, cm2: 1e-4, m2: 1, ha: 1e4, km2: 1e6 };
 const LEN_NAMES = { millimetres: 'mm', centimetres: 'cm', metres: 'm', kilometres: 'km' };
 
-// Parse any Length conversion clue → { kind, value, from, to } (units normalised, e.g. m2).
+// Parse an Easy or Medium conversion clue → { kind, value, from, to }.
 function parseConversion(clue) {
     const c = clue.replace(/\\,/g, '').replace(/\\ /g, '');
-    let m = c.match(/^(?:Convert|Change) \$([\d.]+)\\text\{(\w+)\}(\^2)?\$ to \$\\text\{(\w+)\}(\^2)?\$\.$/);
-    if (m) return { kind: 'area', value: Number(m[1]), from: m[3] || m[2] === 'ha' ? (m[2] === 'ha' ? 'ha' : m[2] + '2') : m[2], to: m[4] === 'ha' ? 'ha' : m[4] + '2' };
-    m = c.match(/^Convert \$(\d+)\\text\{ (\w+)\}(\d+)\\text\{ (\w+)\}\$ to (\w+)\.$/);
+    let m = c.match(/^Convert \$(\d+)\\text\{ (\w+)\}(\d+)\\text\{ (\w+)\}\$ to (\w+)\.$/);
     if (m) return { kind: 'mixed', big: Number(m[1]), bigU: m[2], small: Number(m[3]), smallU: m[4], to: m[5] };
     m = c.match(/^(?:Convert|Change) \$([\d.]+)\\text\{ (\w+)\}\$ to (\w+)\.$/);
     if (m) return { kind: 'plain', value: Number(m[1]), from: m[2], to: m[3] };
@@ -71,14 +68,28 @@ function parseConversion(clue) {
     return null;
 }
 function expectedConversion(p) {
-    if (p.kind === 'area') return p.value * AREA_TO_M2[p.from] / AREA_TO_M2[p.to];
     if (p.kind === 'mixed') return (p.big * LIN_TO_M[p.bigU] + p.small * LIN_TO_M[p.smallU]) / LIN_TO_M[p.to];
     return p.value * LIN_TO_M[p.from] / LIN_TO_M[p.to];
 }
 
+// Every length in a Hard clue, in metres, and the answer worked out from them.
+const lengths = (t) => [...t.replace(/\\,/g, '').matchAll(/\$([\d.]+)\\text\{ (km|cm|mm|m)\}\$/g)].map(m => Number(m[1]) * LIN_TO_M[m[2]]);
+function expectedProblem(clue) {
+    const L = lengths(clue), n = Number((clue.match(/\$(\d+)\$/) || [])[1]);
+    if (/can be cut from/.test(clue)) return { kind: 'pieces', v: L[1] / L[0] };
+    if (/is cut into equal/.test(clue)) return { kind: 'pieces', v: L[0] / L[1] };
+    if (/left/.test(clue)) return { kind: 'left over', v: L[1] - n * L[0] };
+    if (/total length in kilometres|How many kilometres/.test(clue)) return { kind: 'total', v: (L[0] + L[1] + L[2]) / 1000 };
+    if (/How many (laps|lengths)/.test(clue)) return { kind: 'laps', v: L[1] / L[0] };
+    if (/stack|pile/.test(clue)) return { kind: 'thickness', v: L[0] * 1000 / n };
+    if (/Which is longer/.test(clue)) return { kind: 'longer', L };
+    if (/in order|shortest to longest/.test(clue)) return { kind: 'order', L };
+    return null;
+}
+
 test('Length unit-convert: every difficulty recomputes and differs in kind', () => {
     const kinds = {};
-    for (const diff of DIFFS) {
+    for (const diff of ['Easy', 'Medium']) {
         kinds[diff] = new Set();
         for (const { q, seed } of collect(gen, 'Length', 'unit-convert', diff, 200, 8)) {
             const p = parseConversion(q.clue);
@@ -86,16 +97,10 @@ test('Length unit-convert: every difficulty recomputes and differs in kind', () 
             assert.ok(approxEqual(Number(q.answer), expectedConversion(p), 1e-6),
                 `${diff}/seed${seed}: ${q.clue} → ${q.answer} (expected ${expectedConversion(p)})`);
             kinds[diff].add(p.kind);
-            const hasDecimal = /\d\.\d/.test(q.clue);
             if (diff === 'Easy') {
                 assert.equal(p.kind, 'plain', `Easy must be a plain single-step conversion: ${q.clue}`);
-                assert.ok(!hasDecimal && Number.isInteger(Number(q.answer)), `Easy must use whole numbers: ${q.clue} → ${q.answer}`);
+                assert.ok(!/\d\.\d/.test(q.clue) && Number.isInteger(Number(q.answer)), `Easy must use whole numbers: ${q.clue} → ${q.answer}`);
                 assert.ok(['cm', 'mm', 'm', 'km'].includes(p.from) && p.from !== p.to);
-            } else if (diff === 'Medium') {
-                assert.notEqual(p.kind, 'area', `Medium must not use area units: ${q.clue}`);
-            } else {
-                assert.equal(p.kind, 'area', `Hard must be an area conversion: ${q.clue}`);
-                assert.match(q.clue, /\^2|ha/, 'Hard length ops contain area units');
             }
         }
     }
@@ -103,31 +108,27 @@ test('Length unit-convert: every difficulty recomputes and differs in kind', () 
     assert.ok(kinds.Medium.has('worded') && kinds.Medium.has('mixed') && kinds.Medium.has('plain'), `Medium kinds: ${[...kinds.Medium]}`);
 });
 
-test('Length unit-convert: Medium uses decimals; Hard covers every area factor', () => {
+test('Length unit-convert: Hard needs a conversion and another step, and never an area', () => {
     const med = collect(gen, 'Length', 'unit-convert', 'Medium', 200, 8).map(x => x.q);
     assert.ok(med.some(q => /\d\.\d/.test(q.clue)), 'Medium has decimal values in the clue');
     assert.ok(med.some(q => !Number.isInteger(Number(q.answer))), 'Medium has decimal answers');
-    const factors = new Set();
-    for (const { q } of collect(gen, 'Length', 'unit-convert', 'Hard', 300, 8)) {
-        const p = parseConversion(q.clue);
-        factors.add(`${p.from}->${p.to}`);
+    const kinds = new Set();
+    for (const { q, seed } of collect(gen, 'Length', 'unit-convert', 'Hard', 200, 8)) {
+        const label = `seed${seed}: ${q.clue} → ${q.answer}`;
+        assert.ok(!/\^2|²|\bha\b/.test(q.clue), `area units belong to Area: ${label}`);
+        const p = expectedProblem(q.clue);
+        assert.ok(p, `unparsed: ${label}`);
+        kinds.add(p.kind);
+        if (p.kind === 'order') {
+            const got = lengths(q.answer);
+            assert.deepEqual(got.map(v => v.toFixed(4)), [...p.L].sort((a, b) => a - b).map(v => v.toFixed(4)), label);
+        } else if (p.kind === 'longer') {
+            const [longer, gap] = lengths(String(q.answerDisplay));
+            assert.ok(approxEqual(longer, Math.max(...p.L), 1e-6), label);
+            assert.ok(approxEqual(gap, Math.abs(p.L[0] - p.L[1]), 1e-6), label);
+        } else assert.ok(approxEqual(Number(q.answer), p.v, 1e-6), `${label} (expected ${p.v})`);
     }
-    for (const pair of ['m2->cm2', 'cm2->m2', 'mm2->cm2', 'cm2->mm2', 'm2->km2', 'km2->m2', 'ha->m2', 'm2->ha']) {
-        assert.ok(factors.has(pair), `Hard never produced ${pair}; got ${[...factors]}`);
-    }
-});
-
-test('Length unit-convert: the canonical area factors are exact', () => {
-    // 1 m² = 10 000 cm²; 1 cm² = 100 mm²; 1 km² = 1 000 000 m²; 1 ha = 10 000 m²
-    const seen = new Set();
-    for (const { q } of collect(gen, 'Length', 'unit-convert', 'Hard', 300, 8)) {
-        const c = q.clue.replace(/\\,/g, '').replace(/\\ /g, '');
-        const m = c.match(/^Convert \$([\d.]+)\\text\{m\}\^2\$ to \$\\text\{cm\}\^2\$\.$/);
-        if (m) { assert.equal(Number(q.answer), Math.round(Number(m[1]) * 10000 * 1e6) / 1e6); seen.add('m2cm2'); }
-        const n = c.match(/^Convert \$([\d.]+)\\text\{ha\}\$ to \$\\text\{m\}\^2\$\.$/);
-        if (n) { assert.equal(Number(q.answer), Math.round(Number(n[1]) * 10000 * 1e6) / 1e6); seen.add('ham2'); }
-    }
-    assert.equal(seen.size, 2);
+    assert.deepEqual([...kinds].sort(), ['laps', 'left over', 'longer', 'order', 'pieces', 'thickness', 'total']);
 });
 
 // ------------------------------------------------------------------

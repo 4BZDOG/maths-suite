@@ -396,7 +396,8 @@ compares them with the solid's surface area. Helpers a new builder needs come fr
 **Compound shapes** (`renderers/diagramCompound.js`): any outline of straight sides, semicircles and quarter circles
 (`pts` in the shape's own units plus `arcs`), with `holes`, dashed `splits`, side labels, dimension lines (`dims`) and
 labelled segments (`lines`). Right angles are marked for you, and each label goes to the first clear spot outside its
-side. Make one with a builder in `generators/shared/compoundShapes.js` and turn it over with `mirrored()`. Questions:
+side. `equal` puts matching marks on sides. Make one with a builder in `generators/shared/compoundShapes.js` and turn it over with `mirrored()`;
+`polygonShape()` closes a polygon from its side lengths (check `closesUp()` first) and `described()` drops `essential` when the clue already says everything. Questions:
 `generators/exam/compound.js`, Length → "Perimeter of compound shapes" (Stage 4) and Area → "Area of compound shapes"
 (Stages 4 and 5). `test/topics/exam-compound.test.mjs` measures every answer again from the diagram's corners and arcs.
 
@@ -431,6 +432,11 @@ Shape outlines use `#047857` (emerald 700, `GC`); missing values use `#b91c1c`
 every label colour through `ink()`. Tints (`tint`, `gtint`, `gshade`, `mtint`) are see-through in both the
 preview and the PDF, so a hidden edge or an axis drawn first shows through the shading. Labels use `currentColor`, so they adapt to
 light and dark mode.
+
+**Length and Area** keep to their own focus area: Length never asks for an area, and Area asks for an area, or gives
+one and asks for a side. `genGeometry()` serves Area through `areaOnly`. A reverse question's drawing carries the given
+total (`area`, `perimeter`, `C`, `A`) and marks the unknown with "?" (`missing: 'l'`, `'height'`, `'d2'`, `'r'` …). Everyday
+objects have everyday sizes. `test/question-focus.test.mjs` and `test/topics/measurement-contexts.test.mjs` check these.
 
 A dev-only gallery (`node tools/diagram-gallery.mjs` → gitignored
 `tools/diagram-gallery.html`) renders every diagram type across light/dark

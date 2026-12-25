@@ -844,7 +844,8 @@ const OPTIONS = [
     ['Indices', 'indices-divide', 'Stage 4', vIndices],
     ['Indices', 'indices-power', 'Stage 4', vIndices],
     ['Linear Relationships', 'equation-from-gp', 'Stage 5', vLinearGP],
-    ['Length', 'unit-convert', 'Stage 4', vLength],
+    // Hard is a worded problem in mixed units, recomputed in difficulty-progression.test.mjs
+    ['Length', 'unit-convert', 'Stage 4', vLength, ['Easy', 'Medium']],
     ['Time', 'zones', 'Stage 4', vTimeZones],
     ['Logarithms', 'exp-equations-logs', 'Stage 5', vLogs],
     ['Functions', 'inverse-composite', 'Stage 5', vFunctions],
@@ -854,8 +855,8 @@ const shapeOf = (clue) => clue.replace(/\$[^$]*\$/g, '$M$').replace(/\d+(?:\.\d+
 const isKnownBug = (topic, key, difficulty, seed, clue, answer) => KNOWN_BUGS.some((b) => b.topic === topic
     && b.key === key && b.difficulty === difficulty && b.seed === seed && b.clue === clue && b.answer === answer);
 
-for (const [topic, key, stage, verify] of OPTIONS) {
-    for (const difficulty of DIFFS) {
+for (const [topic, key, stage, verify, levels = DIFFS] of OPTIONS) {
+    for (const difficulty of levels) {
         test(`${topic} / ${key} @ ${difficulty}: answers recomputed from the clue`, (t) => {
             let count = 0;
             let verified = 0;

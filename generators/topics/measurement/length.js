@@ -1,12 +1,27 @@
 // =============================================================
 // generators/topics/measurement/length.js
 // Length: perimeter, circumference and unit conversion.
-// Moved unchanged from generators/mathsQuestionGen.js (refactor step 3d).
+// Every question asks for a length: area units belong to Area.
 // =============================================================
 
-import { rc, ri } from '../../genUtils.js';
+import { fixedHU, rc, ri } from '../../genUtils.js';
 import { pickOp } from '../../shared/opPicker.js';
-import { describedL } from '../../shared/compoundShapes.js';
+import { describedL, described, polygonShape, leaning, sectorShape } from '../../shared/compoundShapes.js';
+
+const cm = (v) => `$${v}\\text{ cm}$`;
+
+function rectanglePerimeter(l, w, u, clue) {
+    const P = 2 * (l + w);
+    return { clue, answer: String(P), answerDisplay: `$${P}\\text{ ${u}}$`,
+        worked: `$P = 2(${l} + ${w}) = ${P}\\text{ ${u}}$`,
+        diagram: { type: 'rectangle', unit: u, l, w, missing: 'perimeter' } };
+}
+
+// A product worked out with π ≈ 3.14 (at most 2 d.p.), then its value to 1 d.p.
+function to1dp(product, value, u) {
+    const exact = Number(value.toFixed(4)), shown = fixedHU(exact, 1);
+    return { shown, steps: `${product} = ${exact}${Number(shown) === exact ? '' : ` \\approx ${shown}`}\\text{ ${u}}` };
+}
 
 // ---- Length: perimeter, circumference, unit conversion ----
 export function genLength(rng, diff, allowedOps) {
@@ -17,21 +32,25 @@ export function genLength(rng, diff, allowedOps) {
 
     if (op === 'perimeter') {
         if (diff === 'Easy') {
-            let w = ri(rng, 2, 15), h = ri(rng, 2, 15);
-            if (h > w) [w, h] = [h, w];   // length (w here) is never shorter than width (h)
-            const rectClue = rc(rng, [
-                `Find the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
-                `Calculate the perimeter of a rectangle $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
-                `What is the perimeter of a rectangle with length $${w}\\text{ cm}$ and width $${h}\\text{ cm}$?`,
-                `A rectangle has a length of $${w}\\text{ cm}$ and a width of $${h}\\text{ cm}$. Determine its perimeter.`,
-                `A rectangular table is $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide. Find the perimeter of its top.`,
-                `A rectangular sign is $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide. Find its perimeter.`,
-                `Find the distance around a rectangular picture frame that is $${w}\\text{ cm}$ long and $${h}\\text{ cm}$ wide.`,
+            // length (w here) is always longer than width (h); a real object has a real size
+            const h = ri(rng, 2, 12), w = h + ri(rng, 1, 8);
+            if (rng() < 0.6) {
+                return rectanglePerimeter(w, h, 'cm', rc(rng, [
+                    `Find the perimeter of a rectangle ${cm(w)} long and ${cm(h)} wide.`,
+                    `Calculate the perimeter of a rectangle ${cm(w)} long and ${cm(h)} wide.`,
+                    `What is the perimeter of a rectangle with length ${cm(w)} and width ${cm(h)}?`,
+                    `A rectangle has a length of ${cm(w)} and a width of ${cm(h)}. Determine its perimeter.`,
+                ]));
+            }
+            const [clue, u, step, lo, hi] = rc(rng, [
+                [(a, b) => `A rectangular table is ${a} long and ${b} wide. Find the perimeter of its top.`, 'cm', 10, 6, 9],
+                [(a, b) => `A rectangular sign is ${a} long and ${b} wide. Find its perimeter.`, 'cm', 5, 5, 12],
+                [(a, b) => `Find the distance around a rectangular picture frame that is ${a} long and ${b} wide.`, 'cm', 5, 3, 9],
+                [(a, b) => `A rectangular garden is ${a} long and ${b} wide. How long is the fence around it?`, 'm', 1, 4, 12],
+                [(a, b) => `A rectangular vegetable patch is ${a} long and ${b} wide. How many metres of edging go around it?`, 'm', 1, 2, 6],
             ]);
-            return { clue: rectClue,
-                answer: String(2 * (w + h)), answerDisplay: `$${2 * (w + h)}\\text{ cm}$`,
-                worked: `$P = 2(${w} + ${h}) = ${2 * (w + h)}\\text{ cm}$`,
-                diagram: { type: 'rectangle', l: w, w: h, missing: 'perimeter' } };
+            const b = step * ri(rng, lo, hi), a = b + step * ri(rng, 1, 7);
+            return rectanglePerimeter(a, b, u, clue(`$${a}\\text{ ${u}}$`, `$${b}\\text{ ${u}}$`));
         }
         if (diff === 'Medium') {
             const r = rng();
@@ -47,10 +66,11 @@ export function genLength(rng, diff, allowedOps) {
                 ]);
                 return { clue: polyClue,
                     answer: String(n * s), answerDisplay: `$${n * s}\\text{ cm}$`,
-                    worked: `$P = ${n} \\times ${s} = ${n * s}\\text{ cm}$` };
+                    worked: `$P = ${n} \\times ${s} = ${n * s}\\text{ cm}$`,
+                    diagram: described(polygonShape(Array(n).fill(s), 'cm', { show: [0] })) };
             }
             if (r < 0.7) {
-                const a = ri(rng, 4, 14), b = ri(rng, 3, 12);
+                const b = ri(rng, 3, 12), a = b + ri(rng, 1, 6);   // two different sides, or it is a rhombus
                 const paraClue = rc(rng, [
                     `A parallelogram has side lengths $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Find its perimeter.`,
                     `Two adjacent sides of a parallelogram are $${a}\\text{ cm}$ and $${b}\\text{ cm}$. Calculate its perimeter.`,
@@ -59,9 +79,11 @@ export function genLength(rng, diff, allowedOps) {
                 ]);
                 return { clue: paraClue,
                     answer: String(2 * (a + b)), answerDisplay: `$${2 * (a + b)}\\text{ cm}$`,
-                    worked: `$P = 2(${a} + ${b}) = ${2 * (a + b)}\\text{ cm}$` };
+                    worked: `$P = 2(${a} + ${b}) = ${2 * (a + b)}\\text{ cm}$`,
+                    diagram: described(leaning(a, b, 'cm')) };
             }
-            const a = ri(rng, 4, 12), b = ri(rng, 4, 12), c = ri(rng, 4, 12);
+            // the third side is longer than the difference of the others and shorter than their sum
+            const a = ri(rng, 4, 12), b = ri(rng, 4, 12), c = ri(rng, Math.abs(a - b) + 2, Math.min(12, a + b - 2));
             const triClue = rc(rng, [
                 `A triangle has sides $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$. Find its perimeter.`,
                 `Find the perimeter of a triangle whose sides are $${a}\\text{ cm}$, $${b}\\text{ cm}$ and $${c}\\text{ cm}$.`,
@@ -69,30 +91,28 @@ export function genLength(rng, diff, allowedOps) {
             ]);
             return { clue: triClue,
                 answer: String(a + b + c), answerDisplay: `$${a + b + c}\\text{ cm}$`,
-                worked: `$P = ${a} + ${b} + ${c} = ${a + b + c}\\text{ cm}$` };
+                worked: `$P = ${a} + ${b} + ${c} = ${a + b + c}\\text{ cm}$`,
+                diagram: described(polygonShape([a, b, c], 'cm')) };
         }
         // Hard
         const r = rng();
         if (r < 0.4) {
-            // composite L-shape: six side lengths sum to the perimeter (= 2(W+H))
-            const W = ri(rng, 8, 16), H = ri(rng, 6, 14), w = ri(rng, 2, W - 3), h = ri(rng, 2, H - 3);
-            const sides = [W, h, w, H - h, W - w, H];
-            const P = sides.reduce((x, y) => x + y, 0);
-            const lClue = rc(rng, [
-                `An L-shaped garden has sides of length $${sides.join(', ')}\\text{ m}$. Find its perimeter.`,
-                `The L-shaped plot has sides of length $${sides.join(', ')}\\text{ m}$. Calculate its perimeter.`,
-                `Find the perimeter of an L-shaped garden with sides of length $${sides.join(', ')}\\text{ m}$.`,
-                `An L-shaped path has six sides of lengths $${sides.join(', ')}\\text{ m}$. Work out its perimeter.`,
-                `Add the six side lengths $${sides.join(', ')}\\text{ m}$ of an L-shaped lawn to find its perimeter.`,
+            // a corner cut from a rectangle leaves the perimeter as it was: 2(W + H)
+            const W = ri(rng, 8, 20), H = ri(rng, 6, W - 1), p = ri(rng, 2, W - 3), q = ri(rng, 2, H - 3), P = 2 * (W + H);
+            const cutClue = rc(rng, [
+                `A rectangular garden is $${W}\\text{ m}$ long and $${H}\\text{ m}$ wide. A rectangle $${p}\\text{ m}$ by $${q}\\text{ m}$ is cut from one corner to make room for a shed. Find the perimeter of the garden that is left.`,
+                `A paddock is a rectangle $${W}\\text{ m}$ by $${H}\\text{ m}$ with a $${p}\\text{ m}$ by $${q}\\text{ m}$ rectangle fenced off in one corner. Find the perimeter of the L-shaped part.`,
+                `A $${p}\\text{ m}$ by $${q}\\text{ m}$ corner is removed from a rectangular floor $${W}\\text{ m}$ long and $${H}\\text{ m}$ wide. What is the perimeter of the L-shaped floor that remains?`,
+                `An L-shaped lawn is made by paving a $${p}\\text{ m}$ by $${q}\\text{ m}$ corner of a $${W}\\text{ m}$ by $${H}\\text{ m}$ rectangle. How many metres of edging go around the lawn?`,
             ]);
-            return { clue: lClue,
+            return { clue: cutClue,
                 answer: String(P), answerDisplay: `$${P}\\text{ m}$`,
-                worked: `$P = ${sides.join(' + ')} = ${P}\\text{ m}$`,
-                diagram: describedL({ W, H, p: w, q: H - h }, 'm') };
+                worked: `The missing sides are $${W} - ${p} = ${W - p}\\text{ m}$ and $${H} - ${q} = ${H - q}\\text{ m}$. $P = ${W} + ${H - q} + ${p} + ${q} + ${W - p} + ${H} = ${P}\\text{ m}$`,
+                diagram: describedL({ W, H, p, q }, 'm', { show: [0, 2, 3, 5] }) };
         }
         if (r < 0.7) {
             // perimeter given area and one side
-            const l = ri(rng, 4, 15), w = ri(rng, 3, 12), A = l * w;
+            const w = ri(rng, 3, 10), l = w + ri(rng, 1, 8), A = l * w;
             const areaClue = rc(rng, [
                 `A rectangle has area $${A}\\text{ cm}^2$ and width $${w}\\text{ cm}$. Find its perimeter.`,
                 `The area of a rectangle is $${A}\\text{ cm}^2$ and its width is $${w}\\text{ cm}$. Calculate its perimeter.`,
@@ -100,77 +120,145 @@ export function genLength(rng, diff, allowedOps) {
                 `A rectangle covers $${A}\\text{ cm}^2$ and is $${w}\\text{ cm}$ wide. Work out its perimeter.`,
             ]);
             return { clue: areaClue,
-                answer: String(2 * (l + w)), answerDisplay: `$${2 * (l + w)}\\text{ cm}$`,
-                worked: `$l = ${A} \\div ${w} = ${l}$, so $P = 2(${l} + ${w}) = ${2 * (l + w)}\\text{ cm}$` };
+                answer: String(2 * (l + w)), answerDisplay: cm(2 * (l + w)),
+                worked: `$l = ${A} \\div ${w} = ${l}\\text{ cm}$, so $P = 2(${l} + ${w}) = ${2 * (l + w)}\\text{ cm}$`,
+                diagram: { type: 'rectangle', unit: 'cm', l, w, area: A, hide: 'l', missing: 'perimeter' } };
         }
         // missing side from a known perimeter
-        const w = ri(rng, 5, 20), h = ri(rng, 4, 15), P = 2 * (w + h);
+        const h = ri(rng, 4, 15), w = h + ri(rng, 1, 10), P = 2 * (w + h);
         const lenClue = rc(rng, [
             `A rectangle has perimeter $${P}\\text{ cm}$ and width $${h}\\text{ cm}$. Find its length.`,
             `Find the length of a rectangle with perimeter $${P}\\text{ cm}$ and width $${h}\\text{ cm}$.`,
             `A rectangle has a perimeter of $${P}\\text{ cm}$. Its width is $${h}\\text{ cm}$. What is its length?`,
         ]);
         return { clue: lenClue,
-            answer: String(w), answerDisplay: `$${w}\\text{ cm}$`,
-            worked: `$l = \\frac{${P}}{2} - ${h} = ${P / 2} - ${h} = ${w}\\text{ cm}$` };
+            answer: String(w), answerDisplay: cm(w),
+            worked: `$l = \\frac{${P}}{2} - ${h} = ${P / 2} - ${h} = ${w}\\text{ cm}$`,
+            diagram: { type: 'rectangle', unit: 'cm', l: w, w: h, perimeter: P, missing: 'l' } };
     }
 
-    if (op === 'circumference') {
-        const r = ri(rng, 2, diff === 'Easy' ? 9 : 20), d = 2 * r;
-        if (diff === 'Hard') {
-            if (rng() < 0.5) {
-                const radiusClue = rc(rng, [
-                    `A circle has circumference $${d}\\pi\\text{ cm}$. Find its radius.`,
-                    `A circle has circumference $${d}\\pi\\text{ cm}$. Calculate its radius.`,
-                    `A circle has circumference $${d}\\pi\\text{ cm}$. Determine the radius.`,
-                    `A circle has circumference $${d}\\pi\\text{ cm}$. What is its radius?`,
-                ]);
-                return { clue: radiusClue,
-                    answer: String(r), answerDisplay: `$${r}\\text{ cm}$`,
-                    worked: `$r = \\frac{C}{2\\pi} = \\frac{${d}\\pi}{2\\pi} = ${r}\\text{ cm}$` };
-            }
-            // arc length of a semicircle = πr (leave in terms of π)
-            const arcClue = rc(rng, [
-                `Find the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `Calculate the arc length of a semicircle with radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `Determine the arc length of a semicircle of radius $${r}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-                `What is the arc length (curved edge) of a semicircle with radius $${r}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
-            ]);
-            return { clue: arcClue,
-                answer: `${r}π`, answerDisplay: `$${r}\\pi\\text{ cm}$`,
-                worked: `Arc $= \\tfrac{1}{2}\\times 2\\pi r = \\pi r = ${r}\\pi\\text{ cm}$` };
-        }
-        if (diff === 'Medium' && rng() < 0.45) {
-            // numeric answer using π ≈ 3.14, rounded to 1 dp
-            const Cnum = Math.round(3.14 * d * 10) / 10;
-            const numClue = rc(rng, [
-                `Find the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
-                `Calculate the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding your answer to 1 decimal place.`,
-                `Determine the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
-                `What is the circumference of a circle with diameter $${d}\\text{ cm}$? Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
-            ]);
-            return { clue: numClue,
-                answer: String(Cnum), answerDisplay: `$${Cnum}\\text{ cm}$`,
-                worked: `$C = \\pi d \\approx 3.14 \\times ${d} = ${Cnum}\\text{ cm}$` };
-        }
-        const useD = rng() < 0.5;
-        const what = useD ? `diameter $${d}` : `radius $${r}`;
-        const exactClue = rc(rng, [
-            `Find the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-            `Calculate the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-            `Determine the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-            `What is the circumference of a circle with ${what}\\text{ cm}$? Leave your answer in terms of $\\pi$.`,
-            `Work out the circumference of a circle with ${what}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
-            `Give the circumference of a circle with ${what}\\text{ cm}$ exactly, in terms of $\\pi$.`,
-        ]);
-        return { clue: exactClue,
-            answer: `${d}π`, answerDisplay: `$${d}\\pi\\text{ cm}$`,
-            worked: `$C = \\pi d = ${d}\\pi\\text{ cm}$` };
-    }
+    if (op === 'circumference') return circumference(rng, diff);
 
     // unit-convert — Easy: whole-number single-step; Medium: decimals, worded
-    // contexts and mixed units; Hard: area-unit conversions.
+    // contexts and mixed units; Hard: problems that need a conversion and another step.
     return _genLengthConvert(rng, diff);
+}
+
+const IN_PI = 'Leave your answer in terms of $\\pi$.';
+
+// Easy: exact, from the radius or the diameter. Medium: a rounded value, or the arc of a semicircle or
+// a quadrant. Hard: back to the radius, the whole edge of a semicircle or quadrant, or the turns of a wheel.
+function circumference(rng, diff) {
+    if (diff === 'Hard') return hardCircumference(rng);
+    const r = ri(rng, 2, diff === 'Easy' ? 12 : 20), d = 2 * r;
+    if (diff === 'Medium') {
+        const k = rng();
+        if (k < 0.35) {
+            // numeric answer using π ≈ 3.14, rounded to 1 dp
+            const { shown: Cnum, steps } = to1dp(`3.14 \\times ${d}`, 3.14 * d, 'cm'), rule = 'Use $\\pi \\approx 3.14$ and round to 1 decimal place.';
+            const numClue = rc(rng, [
+                `Find the circumference of a circle with diameter $${d}\\text{ cm}$. ${rule}`,
+                `Calculate the circumference of a circle with diameter $${d}\\text{ cm}$. Use $\\pi \\approx 3.14$, rounding your answer to 1 decimal place.`,
+                `Determine the circumference of a circle with diameter $${d}\\text{ cm}$. ${rule}`,
+                `What is the circumference of a circle with diameter $${d}\\text{ cm}$? ${rule}`,
+            ]);
+            return { clue: numClue,
+                answer: Cnum, answerDisplay: cm(Cnum),
+                worked: `$C = \\pi d \\approx ${steps}$`,
+                diagram: { type: 'circle', unit: 'cm', d, missing: 'circumference' } };
+        }
+        if (k < 0.6) {
+            // a round object, with the size and unit it really has
+            const [thing, ask, unit, lo, hi] = rc(rng, [
+                ['A circular pond has', 'How long is the path around its edge', 'm', 3, 15],
+                ['A circular garden bed has', 'How many metres of edging go around it', 'm', 2, 6],
+                ['A bicycle wheel has', 'How far does the bicycle roll in one full turn of the wheel', 'cm', 25, 36],
+                ['A round table has', 'What length of trim fits around its edge', 'cm', 40, 80],
+                ['A cake tin has', 'What length of baking paper goes once around its side', 'cm', 9, 15],
+                ['A Ferris wheel has', 'How far does a seat on the rim travel in one turn', 'm', 10, 40],
+            ]);
+            const R = ri(rng, lo, hi), useD = rng() < 0.5;
+            const { shown: C, steps } = to1dp(useD ? `3.14 \\times ${2 * R}` : `2 \\times 3.14 \\times ${R}`, 6.28 * R, unit);
+            return { clue: `${thing} a ${useD ? 'diameter' : 'radius'} of $${useD ? 2 * R : R}\\text{ ${unit}}$. ${ask}? Use $\\pi \\approx 3.14$ and round to 1 decimal place.`,
+                answer: C, answerDisplay: `$${C}\\text{ ${unit}}$`,
+                worked: `$C = ${useD ? '\\pi d' : '2\\pi r'} \\approx ${steps}$`,
+                diagram: { type: 'circle', unit, ...(useD ? { d: 2 * R } : { r: R }), missing: 'circumference' } };
+        }
+        // the curved edge of a semicircle or a quadrant, exactly
+        const half = rng() < 0.5, R = half ? r : 2 * ri(rng, 1, 10), k0 = half ? R : R / 2, name = half ? 'semicircle' : 'quadrant';
+        const arcClue = rc(rng, [
+            `Find the arc length (curved edge) of a ${name} with radius $${R}\\text{ cm}$. ${IN_PI}`,
+            `Calculate the arc length of a ${name} with radius $${R}\\text{ cm}$. ${IN_PI}`,
+            `Determine the arc length of a ${name} of radius $${R}\\text{ cm}$. ${IN_PI}`,
+            `What is the arc length (curved edge) of a ${name} with radius $${R}\\text{ cm}$? ${IN_PI}`,
+        ]);
+        return { clue: arcClue,
+            answer: `${coef(k0)}π`, answerDisplay: `$${coef(k0)}\\pi\\text{ cm}$`,
+            worked: `A ${name} is $\\frac{1}{${half ? 2 : 4}}$ of a circle, so arc $= \\frac{1}{${half ? 2 : 4}} \\times 2 \\times \\pi \\times ${R} = ${coef(k0)}\\pi\\text{ cm}$`,
+            diagram: { type: 'sector', unit: 'cm', r: R, theta: half ? 180 : 90, missing: 'arc' } };
+    }
+    const useD = rng() < 0.5;
+    const what = useD ? `diameter $${d}` : `radius $${r}`;
+    const exactClue = rc(rng, [
+        `Find the circumference of a circle with ${what}\\text{ cm}$. ${IN_PI}`,
+        `Calculate the circumference of a circle with ${what}\\text{ cm}$. ${IN_PI}`,
+        `Determine the circumference of a circle with ${what}\\text{ cm}$. ${IN_PI}`,
+        `What is the circumference of a circle with ${what}\\text{ cm}$? ${IN_PI}`,
+        `Work out the circumference of a circle with ${what}\\text{ cm}$. ${IN_PI}`,
+        `Give the circumference of a circle with ${what}\\text{ cm}$ exactly, in terms of $\\pi$.`,
+    ]);
+    return { clue: exactClue,
+        answer: `${d}π`, answerDisplay: `$${d}\\pi\\text{ cm}$`,
+        worked: useD ? `$C = \\pi d = ${d}\\pi\\text{ cm}$` : `$C = 2\\pi r = 2 \\times \\pi \\times ${r} = ${d}\\pi\\text{ cm}$`,
+        diagram: { type: 'circle', unit: 'cm', ...(useD ? { d } : { r }), missing: 'circumference' } };
+}
+
+// A coefficient of π: 1 is not written.
+const coef = (k) => (k === 1 ? '' : String(k));
+
+function hardCircumference(rng) {
+    const k = rng();
+    if (k < 0.35) {
+        const r = ri(rng, 2, 20), d = 2 * r;
+        const radiusClue = rc(rng, [
+            `A circle has circumference $${d}\\pi\\text{ cm}$. Find its radius.`,
+            `A circle has circumference $${d}\\pi\\text{ cm}$. Calculate its radius.`,
+            `A circle has circumference $${d}\\pi\\text{ cm}$. Determine the radius.`,
+            `A circle has circumference $${d}\\pi\\text{ cm}$. What is its radius?`,
+        ]);
+        return { clue: radiusClue,
+            answer: String(r), answerDisplay: cm(r),
+            worked: `$r = \\frac{C}{2\\pi} = \\frac{${d}\\pi}{2\\pi} = ${r}\\text{ cm}$`,
+            diagram: { type: 'circle', unit: 'cm', C: `${d}π`, missing: 'r', size: r } };
+    }
+    if (k < 0.7) {
+        // the whole edge: the arc and the straight sides
+        const half = rng() < 0.5, r = half ? ri(rng, 3, 15) : 2 * ri(rng, 2, 9), a = half ? r : r / 2, name = half ? 'semicircle' : 'quadrant';
+        const edgeClue = rc(rng, [
+            `Find the exact perimeter of a ${name} with radius $${r}\\text{ cm}$. Include the straight edge${half ? '' : 's'}.`,
+            `A ${name} has a radius of $${r}\\text{ cm}$. Find its whole perimeter in terms of $\\pi$.`,
+            `A piece of wire is bent into the outline of a ${name} with radius $${r}\\text{ cm}$. Give the exact length of the wire.`,
+            `What is the exact distance all the way around a ${name} of radius $${r}\\text{ cm}$?`,
+        ]);
+        return { clue: edgeClue,
+            answer: `${a}π + ${2 * r}`, answerDisplay: `$(${a}\\pi + ${2 * r})\\text{ cm}$`,
+            worked: `Arc $= \\frac{1}{${half ? 2 : 4}} \\times 2 \\times \\pi \\times ${r} = ${a}\\pi\\text{ cm}$. The straight ${half ? 'edge is the diameter' : 'edges add to'} $2 \\times ${r} = ${2 * r}\\text{ cm}$. $P = (${a}\\pi + ${2 * r})\\text{ cm}$`,
+            // a semicircle shows its radius, not the diameter, which is a step of the question
+            diagram: half ? { ...described(sectorShape('half', r, 'cm')), sides: [], lines: [{ a: [0, 0], b: [r * 0.64, r * 0.768], s: `${r} cm`, dot: true, dash: true }] }
+                : described(sectorShape('quadrant', r, 'cm')) };
+    }
+    // how many turns a wheel makes: the distance is a whole number of circumferences
+    const [thing, lo, hi] = rc(rng, [['bicycle wheel', 5, 7], ['trundle wheel', 2, 4], ['trolley wheel', 1, 2], ['car wheel', 6, 7]]);
+    const d = 10 * ri(rng, lo, hi), n = 10 * ri(rng, 2, 25), dist = Number((3.14 * d * n / 100).toFixed(2));
+    const turnClue = rc(rng, [
+        `A ${thing} has a diameter of $${d}\\text{ cm}$. How many full turns does it make when it rolls $${dist}\\text{ m}$? Use $\\pi \\approx 3.14$.`,
+        `How many times does a ${thing} of diameter $${d}\\text{ cm}$ turn as it rolls $${dist}\\text{ m}$? Use $\\pi \\approx 3.14$.`,
+        `A ${thing}, $${d}\\text{ cm}$ across, rolls $${dist}\\text{ m}$ along a path. Find the number of turns it makes. Use $\\pi \\approx 3.14$.`,
+    ]);
+    return { clue: turnClue,
+        answer: String(n), answerDisplay: `$${n}$ turns`,
+        worked: `One turn: $3.14 \\times ${d} = ${Number((3.14 * d).toFixed(1))}\\text{ cm} = ${Number((3.14 * d / 100).toFixed(3))}\\text{ m}$. Turns: $${dist} \\div ${Number((3.14 * d / 100).toFixed(3))} = ${n}$`,
+        diagram: { type: 'circle', unit: 'cm', d } };
 }
 
 // Thousands grouping for long numerals in a clue (thin space in maths mode).
@@ -187,30 +275,7 @@ const _LEN_UNITS = [['cm', 'mm', 10], ['m', 'cm', 100], ['km', 'm', 1000], ['m',
 const _clean = (x) => Number(Math.round(x * 1e6) / 1e6);
 
 function _genLengthConvert(rng, diff) {
-    if (diff === 'Hard') {
-        // Area units: 1 m² = 10 000 cm², 1 cm² = 100 mm², 1 km² = 1 000 000 m²,
-        // 1 ha = 10 000 m², 1 km² = 100 ha
-        const AREA = [
-            [10000, '\\text{m}^2', '\\text{cm}^2', '1\\text{ m}^2 = 10\\,000\\text{ cm}^2'],
-            [100, '\\text{cm}^2', '\\text{mm}^2', '1\\text{ cm}^2 = 100\\text{ mm}^2'],
-            [1000000, '\\text{km}^2', '\\text{m}^2', '1\\text{ km}^2 = 1\\,000\\,000\\text{ m}^2'],
-            [10000, '\\text{ha}', '\\text{m}^2', '1\\text{ ha} = 10\\,000\\text{ m}^2'],
-            [100, '\\text{km}^2', '\\text{ha}', '1\\text{ km}^2 = 100\\text{ ha}'],
-        ];
-        const [factor, bigU, smallU, rule] = rc(rng, AREA);
-        if (rng() < 0.5) {
-            const val = rng() < 0.5 ? ri(rng, 2, 9) : ri(rng, 11, 99) / 10;
-            const out = _clean(val * factor);
-            return { clue: rc(rng, [`Convert $${val}\\ ${bigU}$ to $${smallU}$.`, `Change $${val}\\ ${bigU}$ to $${smallU}$.`]),
-                answer: String(out), answerDisplay: `$${_grp(out)}\\ ${smallU}$`,
-                worked: `$${rule}$, so $${val} \\times ${_grp(factor)} = ${_grp(out)}\\ ${smallU}$` };
-        }
-        const m = rng() < 0.5 ? ri(rng, 2, 9) : ri(rng, 11, 99) / 10;
-        const val = _clean(m * factor);
-        return { clue: rc(rng, [`Convert $${_grp(val)}\\ ${smallU}$ to $${bigU}$.`, `Change $${_grp(val)}\\ ${smallU}$ to $${bigU}$.`]),
-            answer: String(m), answerDisplay: `$${m}\\ ${bigU}$`,
-            worked: `$${rule}$, so $${_grp(val)} \\div ${_grp(factor)} = ${m}\\ ${bigU}$` };
-    }
+    if (diff === 'Hard') return hardConvert(rng);
     if (diff === 'Medium') {
         const r = rng();
         if (r < 0.25) {
@@ -256,4 +321,77 @@ function _genLengthConvert(rng, diff) {
     return { clue: back,
         answer: String(m), answerDisplay: `$${m}\\text{ ${big}}$`,
         worked: `$${val} \\div ${factor} = ${m}\\text{ ${big}}$` };
+}
+
+// Hard: a length problem in mixed units, so a conversion is one step of two or more.
+function hardConvert(rng) {
+    const t = (v, u) => `$${_grp(v)}\\text{ ${u}}$`;
+    const form = ri(rng, 0, 6);
+    if (form === 0) {
+        // pieces cut from a longer length
+        const piece = 5 * ri(rng, 3, 16), n = ri(rng, 6, 24), total = _clean(piece * n / 100);
+        const [stuff, one] = rc(rng, [['timber', 'pieces'], ['ribbon', 'pieces'], ['wire', 'pieces'], ['rope', 'lengths']]);
+        return { clue: rc(rng, [
+            `How many ${one} of ${stuff}, each ${t(piece, 'cm')} long, can be cut from ${t(total, 'm')}?`,
+            `${t(total, 'm')} of ${stuff} is cut into equal ${one} ${t(piece, 'cm')} long. How many ${one} are there?`,
+        ]), answer: String(n), answerDisplay: `$${n}$ ${one}`,
+        worked: `$${total}\\text{ m} = ${piece * n}\\text{ cm}$, and $${piece * n} \\div ${piece} = ${n}$` };
+    }
+    if (form === 1) {
+        // what is left after several pieces are cut
+        const n = ri(rng, 3, 9), piece = 5 * ri(rng, 3, 15), roll = Math.ceil((n * piece + 20) / 100), left = _clean(roll - n * piece / 100);
+        return { clue: rc(rng, [
+            `$${n}$ pieces, each ${t(piece, 'cm')} long, are cut from a ${t(roll, 'm')} roll of tape. How many metres of tape are left?`,
+            `A plumber cuts $${n}$ lengths of ${t(piece, 'cm')} from a ${t(roll, 'm')} pipe. How long is the piece left over, in metres?`,
+        ]), answer: String(left), answerDisplay: t(left, 'm'),
+        worked: `$${n} \\times ${piece} = ${n * piece}\\text{ cm} = ${_clean(n * piece / 100)}\\text{ m}$, and $${roll} - ${_clean(n * piece / 100)} = ${left}\\text{ m}$` };
+    }
+    if (form === 2) {
+        // a total from three lengths in two units
+        const a = ri(rng, 11, 39) / 10, b = 50 * ri(rng, 3, 19), c = ri(rng, 11, 39) / 10, sum = _clean(a + b / 1000 + c);
+        return { clue: rc(rng, [
+            `A bushwalk has three sections: ${t(a, 'km')}, ${t(b, 'm')} and ${t(c, 'km')}. Find its total length in kilometres.`,
+            `Ava runs ${t(a, 'km')}, walks ${t(b, 'm')} and then runs another ${t(c, 'km')}. How many kilometres does she cover?`,
+        ]), answer: String(sum), answerDisplay: t(sum, 'km'),
+        worked: `$${b}\\text{ m} = ${_clean(b / 1000)}\\text{ km}$, and $${a} + ${_clean(b / 1000)} + ${c} = ${sum}\\text{ km}$` };
+    }
+    if (form === 3) {
+        // laps of a track or a pool
+        const [place, lap, per] = rc(rng, [['running track', 400, 'laps'], ['pool', 50, 'lengths'], ['pool', 25, 'lengths'], ['cycling track', 250, 'laps']]);
+        const n = lap >= 250 ? ri(rng, 4, 30) : 4 * ri(rng, 5, 25), km = _clean(lap * n / 1000);
+        return { clue: rc(rng, [
+            `One ${per.slice(0, -1)} of a ${place} is ${t(lap, 'm')}. How many ${per} make ${t(km, 'km')}?`,
+            `A ${place} is ${t(lap, 'm')} ${place === 'pool' ? 'long' : 'around'}. How many ${per} must be completed to cover ${t(km, 'km')}?`,
+        ]), answer: String(n), answerDisplay: `$${n}$ ${per}`,
+        worked: `$${km}\\text{ km} = ${_grp(_clean(km * 1000))}\\text{ m}$, and $${_grp(_clean(km * 1000))} \\div ${lap} = ${n}$` };
+    }
+    if (form === 4) {
+        // the thickness of one sheet, tile or book
+        const [thing, one, lo, hi] = rc(rng, [['sheets of cardboard', 'sheet', 2, 12], ['ceiling tiles', 'tile', 60, 180], ['exercise books', 'book', 30, 60], ['coins', 'coin', 15, 32]]);
+        const each = ri(rng, lo, hi) / 10, n = 10 * ri(rng, 2, 8), stack = _clean(each * n / 10);
+        return { clue: rc(rng, [
+            `A stack of $${n}$ ${thing} is ${t(stack, 'cm')} high. How thick is one ${one}, in millimetres?`,
+            `$${n}$ identical ${thing} make a pile ${t(stack, 'cm')} high. Find the thickness of each ${one} in millimetres.`,
+        ]), answer: String(each), answerDisplay: t(each, 'mm'),
+        worked: `$${stack}\\text{ cm} = ${_clean(stack * 10)}\\text{ mm}$, and $${_clean(stack * 10)} \\div ${n} = ${each}\\text{ mm}$` };
+    }
+    if (form === 5) {
+        // the longer of two lengths, and by how much
+        const base = ri(rng, 12, 48) / 10, gap = 5 * ri(rng, 1, 9), mm = _clean(base * 1000) + (rng() < 0.5 ? 1 : -1) * gap * 10;
+        const winner = mm > base * 1000 ? t(mm, 'mm') : t(base, 'm');
+        return { clue: rc(rng, [
+            `Which is longer, ${t(base, 'm')} or ${t(mm, 'mm')}, and by how many centimetres?`,
+            `One plank is ${t(base, 'm')} long and another is ${t(mm, 'mm')} long. Which is longer, and by how many centimetres?`,
+        ]), answer: `${winner} by ${gap} cm`, answerDisplay: `${winner} by ${t(gap, 'cm')}`,
+        worked: `$${base}\\text{ m} = ${_clean(base * 100)}\\text{ cm}$ and $${_grp(mm)}\\text{ mm} = ${_clean(mm / 10)}\\text{ cm}$. The difference is $${gap}\\text{ cm}$` };
+    }
+    // three lengths in three units, in order
+    const m = ri(rng, 21, 89) / 10, [x, y] = rc(rng, [[-6, 4], [5, -8], [3, 9], [-7, -2], [8, 5], [-4, 7]]);
+    const three = [[m * 100, t(m, 'm')], [m * 100 + x, t(Math.round(m * 100 + x), 'cm')], [m * 100 + y, t(Math.round(m * 1000 + y * 10), 'mm')]];
+    const order = [...three].sort((p, q) => p[0] - q[0]).map(v => v[1]).join(', ');
+    return { clue: rc(rng, [
+        `Write these lengths in order, shortest first: ${three.map(v => v[1]).join(', ')}.`,
+        `Order these lengths from shortest to longest: ${three.map(v => v[1]).join(', ')}.`,
+    ]), answer: order, answerDisplay: order,
+    worked: `In centimetres they are ${three.map(v => `$${Math.round(v[0])}$`).join(', ')}` };
 }

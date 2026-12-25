@@ -1214,22 +1214,34 @@ function fractionPrims({ kind, parts, shaded }) {
 // These were once hand-written twice (an SVG string and a jsPDF drawer each);
 // they are now builders like every other diagram so the two back-ends cannot drift.
 
-function rectanglePrims({ l, w: wv, missing, unit }) {
+// diagram: { type:'rectangle', l, w, missing:'area'|'perimeter'|'l'|'w', area?, perimeter?, hide?:'l'|'w' }
+// A reverse question gives `area` or `perimeter`, which is written inside; `hide` leaves out the label of a
+// side the student has to find on the way to something else.
+function rectanglePrims({ l, w: wv, missing, unit, area, perimeter, hide }) {
     const VW = 210, VH = 112, boxW = 122, boxH = 64;
     const aspect = l / wv;
     let dw = aspect >= boxW / boxH ? boxW : boxH * aspect;
     let dh = aspect >= boxW / boxH ? boxW / aspect : boxH;
     dw = Math.max(50, Math.min(boxW, dw)); dh = Math.max(28, Math.min(boxH, dh));
     const x0 = (VW - dw) / 2, y0 = (VH - dh) / 2 - 4;
-    return fitPrims([
-        poly([[x0, y0], [x0 + dw, y0], [x0 + dw, y0 + dh], [x0, y0 + dh]]),
-        ...cornerMarks(x0, y0, dw, dh),
-        ...dimTicks([x0 + 4, y0 + dh + 10], [x0 + dw - 4, y0 + dh + 10], 3),
-        text(x0 + dw / 2, y0 + dh + 22, `l = ${l}${sfx(unit)}`, { size: 11 }),
-        ...dimTicks([x0 - 10, y0 + 4], [x0 - 10, y0 + dh - 4], 3),
-        text(x0 - 16, y0 + dh / 2 + 4, `w = ${wv}${sfx(unit)}`, { anchor: 'end', size: 11 }),
-        lbl(x0 + dw / 2, y0 + dh / 2 + 5, missing === 'area' ? 'A = ?' : 'P = ?', { missing: true, size: 14 }),
-    ], 5);
+    const items = [poly([[x0, y0], [x0 + dw, y0], [x0 + dw, y0 + dh], [x0, y0 + dh]]), ...cornerMarks(x0, y0, dw, dh)];
+    const side = (k, v) => (missing === k ? `${k} = ?` : `${k} = ${v}${sfx(unit)}`);
+    if (hide !== 'l') {
+        items.push(...dimTicks([x0 + 4, y0 + dh + 10], [x0 + dw - 4, y0 + dh + 10], 3),
+            lbl(x0 + dw / 2, y0 + dh + 22, side('l', l), { missing: missing === 'l' }));
+    }
+    if (hide !== 'w') {
+        items.push(...dimTicks([x0 - 10, y0 + 4], [x0 - 10, y0 + dh - 4], 3),
+            lbl(x0 - 16, y0 + dh / 2 + 4, side('w', wv), { anchor: 'end', missing: missing === 'w' }));
+    }
+    const given = area != null ? `A = ${area}${sfx(unit)}²` : perimeter != null ? `P = ${perimeter}${sfx(unit)}` : null;
+    const asked = missing === 'area' ? 'A = ?' : missing === 'perimeter' ? 'P = ?' : null;
+    // A long measurement doesn't fit in a narrow rectangle: it goes beside it instead.
+    const wide = given ? labelHalf(given, 11).hw * 2 + 14 < dw : true;
+    const gx = wide ? x0 + dw / 2 : x0 + dw + 12, o = { anchor: wide ? 'middle' : 'start' };
+    if (given) items.push(text(gx, y0 + dh / 2 + (asked ? -3 : 4), given, { size: 11, ...o }));
+    if (asked) items.push(lbl(gx, y0 + dh / 2 + (given ? 14 : 5), asked, { missing: true, size: given ? 12 : 14, ...o }));
+    return fitPrims(items, 5);
 }
 
 // diagram: { type:'right-triangle', a, b, c, missing:'a'|'b'|'c' } — right angle bottom-left
@@ -1423,9 +1435,9 @@ function compositePrismPrims({ a, b, unit }) {
 }
 
 // diagram: { type:'triangle-area', base, height }
-function triangleAreaPrims({ base, height, unit }) {
+function triangleAreaPrims({ base, height, unit, missing, area, ratio = height / base }) {
     const VW = 220, VH = 124, bPx = 128;
-    const hPx = Math.max(38, Math.min(76, bPx * (height / base) * 0.68));
+    const hPx = Math.max(38, Math.min(76, bPx * ratio * 0.68));
     const cx = VW / 2 - 16, y0 = VH - 18;
     const bl = [cx - bPx / 2, y0], br = [cx + bPx / 2, y0], ap = [cx, y0 - hPx];
     const lx = br[0] + 18;
@@ -1435,28 +1447,40 @@ function triangleAreaPrims({ base, height, unit }) {
         rAng(ap[0], y0, 1, 0, 0, -1, 7),
         ...dimTicks([lx, ap[1]], [lx, y0], 4),
         text(cx, y0 + 17, `b = ${base}${sfx(unit)}`, { size: 11 }),
-        text(lx + 6, (ap[1] + y0) / 2 + 4, `h = ${height}${sfx(unit)}`, { anchor: 'start', size: 11 }),
+        lbl(lx + 6, (ap[1] + y0) / 2 + 4, missing === 'height' ? 'h = ?' : `h = ${height}${sfx(unit)}`, { anchor: 'start', missing: missing === 'height' }),
         // Beside the apex, clear of the dashed height and both sloping sides (it sat in the
         // narrow corner by the height on flat triangles)
-        lbl(cx + 14, ap[1] - 2, 'A = ?', { anchor: 'start', missing: true, size: 13 }),
+        area != null ? text(cx + 14, ap[1] - 2, `A = ${area}${sfx(unit)}²`, { anchor: 'start', size: 11 })
+            : lbl(cx + 14, ap[1] - 2, 'A = ?', { anchor: 'start', missing: true, size: 13 }),
     ], 5);
 }
 
-// diagram: { type:'circle', r, missing:'area'|'circumference' }
-function circlePrims({ r, missing, unit }) {
-    const cx = 74, cy = 66, rPx = Math.min(56, Math.max(38, r * 4.5));
-    const area = missing === 'area';
-    return fitPrims([
-        circle(cx, cy, rPx, { fill: 'tint', sw: 2 }),
-        line([cx, cy], [cx + rPx, cy], { dash: true }),
-        circle(cx, cy, 2.8, { fill: 'g', stroke: 'g', sw: 0 }),
-        text(cx - 7, cy + 13, 'O', { size: 10 }),
-        // Centred over the radius, but pulled left when the text is wider than the radius so it
+// diagram: { type:'circle', r | d | C | A, missing:'area'|'circumference'|'r'|'d', size? }
+// The circle shows the measurement it is given: the radius r, the diameter d, the circumference C or the
+// area A. `size` is the radius to draw when the given measurement is not a plain number (18π).
+// Only the radius form prints its formula, because the others ask the student to choose the step.
+function circlePrims({ r, d, C, A, missing, unit, size }) {
+    const radius = size ?? r ?? (A != null ? Math.sqrt(A / Math.PI) : (d ?? C / Math.PI) / 2);
+    const cx = 74, cy = 66, rPx = Math.min(56, Math.max(38, radius * 4.5));
+    const across = d != null || missing === 'd', side = cx + rPx + 18;
+    const items = [circle(cx, cy, rPx, { fill: 'tint', sw: 2 })];
+    if (d != null || r != null || missing === 'd' || missing === 'r') {
+        const name = across ? 'd' : 'r', unknown = missing === name;
+        const s = unknown ? `${name} = ?` : `${name} = ${across ? d : r}${sfx(unit)}`;
+        // Centred over its line, but pulled left when the text is wider than the radius so it
         // never crosses the circle ("r = 3 mm" ran into the outline on a small circle)
-        text(Math.min(cx + rPx / 2, cx + rPx - 10 - labelHalf(`r = ${r}${sfx(unit)}`, 11).hw), cy - 8, `r = ${r}${sfx(unit)}`, { size: 11 }),
-        lbl(cx + rPx + 18, cy - 7, area ? 'A = ?' : 'C = ?', { anchor: 'start', missing: true, size: 14 }),
-        text(cx + rPx + 18, cy + 11, area ? 'A = πr²' : 'C = 2πr', { anchor: 'start', size: 9, op: 0.7, p: area ? 'A = π × r²' : 'C = 2 × π × r' }),
-    ], 5);
+        const x = across ? cx : Math.min(cx + rPx / 2, cx + rPx - 10 - labelHalf(s, 11).hw);
+        items.push(line([across ? cx - rPx : cx, cy], [cx + rPx, cy], { dash: true }), lbl(x, cy - 8, s, { size: 11, missing: unknown }));
+    }
+    items.push(circle(cx, cy, 2.8, { fill: 'g', stroke: 'g', sw: 0 }), text(cx - 7, cy + 13, 'O', { size: 10 }));
+    if (C != null) items.push(text(side, cy - 18, `C = ${C}${sfx(unit)}`, { anchor: 'start', size: 11 }));
+    if (A != null) items.push(text(side, cy - 18, `A = ${A}${sfx(unit)}²`, { anchor: 'start', size: 11 }));
+    if (missing === 'area' || missing === 'circumference') {
+        const area = missing === 'area';
+        items.push(lbl(side, C != null ? cy + 6 : cy - 7, area ? 'A = ?' : 'C = ?', { anchor: 'start', missing: true, size: 14 }));
+        if (r != null) items.push(text(side, cy + 11, area ? 'A = πr²' : 'C = 2πr', { anchor: 'start', size: 9, op: 0.7, p: area ? 'A = π × r²' : 'C = 2 × π × r' }));
+    }
+    return fitPrims(items, 5);
 }
 
 // diagram: { type:'right-triangle-trig', opp, adj, hyp, angle, missing:'opp'|'adj'|'hyp'|'angle' }
@@ -1553,20 +1577,22 @@ function parabolaPrims({ h, k, a, hideVertexLabel }) {
 }
 
 // diagram: { type:'parallelogram', base, height, missing:'area'|'perimeter' }
-function parallelogramPrims({ base, height, missing, unit }) {
+function parallelogramPrims({ base, height, missing, unit, area }) {
     const VW = 220, VH = 120, skew = 20;
-    const bPx = Math.max(70, Math.min(130, base * 7)), hPx = Math.max(30, Math.min(65, height * 6));
+    // a reverse question writes its area inside, which needs the room
+    const bPx = Math.max(area != null ? 118 : 70, Math.min(130, base * 7)), hPx = Math.max(30, Math.min(65, height * 6));
     const x0 = (VW - bPx - skew - 28) / 2, y0 = (VH - hPx) / 2 - 4;
     const intX = x0 + skew, hx = x0 + bPx + skew + 12;
     return fitPrims([
         poly([[x0, y0 + hPx], [x0 + bPx, y0 + hPx], [x0 + bPx + skew, y0], [x0 + skew, y0]]),
         line([intX, y0], [intX, y0 + hPx], dashG), rAng(intX, y0 + hPx, 1, 0, 0, -1, 7),
         line([x0 + 4, y0 + hPx + 10], [x0 + bPx - 4, y0 + hPx + 10], { stroke: 'g', sw: 1, op: 0.5 }),
-        text(x0 + bPx / 2, y0 + hPx + 22, `b = ${base}${sfx(unit)}`, { size: 11 }),
+        lbl(x0 + bPx / 2, y0 + hPx + 22, missing === 'base' ? 'b = ?' : `b = ${base}${sfx(unit)}`, { missing: missing === 'base' }),
         line([hx, y0], [hx, y0 + hPx], dashG),
         line([hx - 4, y0], [hx + 4, y0], { stroke: 'g', sw: 1.2, op: 0.85 }), line([hx - 4, y0 + hPx], [hx + 4, y0 + hPx], { stroke: 'g', sw: 1.2, op: 0.85 }),
         text(hx + 6, y0 + hPx / 2 + 4, `h = ${height}${sfx(unit)}`, { anchor: 'start', size: 10 }),
-        lbl(x0 + bPx / 2 + skew / 2, y0 + hPx / 2 + 5, missing === 'area' ? 'A = ?' : 'P = ?', { missing: true, size: 13 }),
+        area != null ? text(x0 + bPx / 2 + skew, y0 + hPx / 2 + 5, `A = ${area}${sfx(unit)}²`, { size: 10 })
+            : lbl(x0 + bPx / 2 + skew / 2, y0 + hPx / 2 + 5, missing === 'area' ? 'A = ?' : 'P = ?', { missing: true, size: 13 }),
     ], 5);
 }
 
@@ -1832,22 +1858,22 @@ function plotNumberPlane({ pts, line: showLine, mid, tri }, grow) {
     return { prims: fitPrims(knockOutGrid(items, labelBoxes), 4), clear };
 }
 
-// diagram: { type:'rhombus'|'kite', d1, d2, missing:'area' }
-function quadDiagonalsPrims({ type, d1, d2, unit }) {
-    const cx = 104, cy = 62;
-    const hw = Math.max(32, Math.min(60, d1 * 4)), hh = Math.max(26, Math.min(44, d2 * 4));
-    const kite = type === 'kite';
-    const top = [cx, cy - hh], bot = [cx, kite ? cy + hh * 1.5 : cy + hh];
-    const crossY = kite ? cy - hh * 0.1 : cy;
-    const left = [cx - hw, crossY], right = [cx + hw, crossY];
+// diagram: { type:'rhombus'|'kite', d1, d2, missing:'area'|'d1'|'d2', area? }, drawn to the lengths of its diagonals
+function quadDiagonalsPrims({ type, d1, d2, unit, missing, area }) {
+    const kite = type === 'kite', k = Math.min(124 / d1, 92 / d2), cx = 104;
+    const hw = d1 * k / 2, topY = 18, h = d2 * k, crossY = topY + h * (kite ? 0.36 : 0.5);
+    const top = [cx, topY], bot = [cx, topY + h], left = [cx - hw, crossY], right = [cx + hw, crossY];
+    const ask = (n, v) => (missing === n ? '?' : `${v}${sfx(unit)}`);
     return fitPrims([
         poly([top, right, bot, left]),
         line(left, right, dashG), line(top, bot, dashG),
         rAng(cx, crossY, 1, 0, 0, -1, 5),
-        text(left[0] - 6, crossY + 3.5, `d₁ = ${d1}${sfx(unit)}`, { anchor: 'end', size: 10, p: `d1 = ${d1}${sfx(unit)}` }),
-        text(top[0], top[1] - 6, `d₂ = ${d2}${sfx(unit)}`, { size: 10, p: `d2 = ${d2}${sfx(unit)}` }),
-        lbl(right[0] + 16, crossY - 6, 'A = ?', { anchor: 'start', missing: true, size: 14 }),
-        text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = ½ × d1 × d2' }),
+        lbl(left[0] - 6, crossY + 3.5, `d₁ = ${ask('d1', d1)}`, { anchor: 'end', size: 10, p: `d1 = ${ask('d1', d1)}`, missing: missing === 'd1' }),
+        lbl(top[0], top[1] - 6, `d₂ = ${ask('d2', d2)}`, { size: 10, p: `d2 = ${ask('d2', d2)}`, missing: missing === 'd2' }),
+        ...(area != null ? [text(right[0] + 16, crossY + 4, `A = ${area}${sfx(unit)}²`, { anchor: 'start', size: 11 })] : [
+            lbl(right[0] + 16, crossY - 6, 'A = ?', { anchor: 'start', missing: true, size: 14 }),
+            text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = ½ × d1 × d2' }),
+        ]),
     ], 5);
 }
 

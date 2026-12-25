@@ -48,9 +48,47 @@ export const straight = (kind, d, u, show, names, extra = {}) => {
  * `upright` turns it so that its sides, in the same order, run clockwise from the bottom-left corner.
  */
 export function describedL(d, u, { show, names, upright = false } = {}) {
-    const s = { ...straight('L', d, u, show, names) };
-    delete s.essential;
+    const s = described(straight('L', d, u, show, names));
     return upright ? { ...s, pts: s.pts.map(([x, y]) => [y, x]) } : s;
+}
+
+// The same shape as an optional drawing, for a question whose words already give every measurement.
+export const described = (d) => { const s = { ...d }; delete s.essential; return s; };
+
+/** True when straight sides of these lengths close up into a polygon whose centre is well inside it. */
+export const closesUp = (sides) => {
+    const max = Math.max(...sides);
+    return sides.reduce((t, s) => t + Math.asin(s / max), 0) > Math.PI * 1.05;
+};
+
+/**
+ * A polygon with sides of the given lengths, in order, the first along the bottom: a triangle, or a polygon
+ * with its corners on a circle (check closesUp() first). Equal sides are marked when they are all equal.
+ */
+export function polygonShape(sides, u, { show, names } = {}) {
+    let pts;
+    if (sides.length === 3) {
+        const [a, b, c] = sides, x = (a * a + c * c - b * b) / (2 * a);
+        pts = [[0, 0], [a, 0], [x, Math.sqrt(c * c - x * x)]];
+    } else {
+        let lo = Math.max(...sides) / 2, hi = sides.reduce((x, y) => x + y, 0);
+        const turn = (R) => sides.map(s => 2 * Math.asin(Math.min(1, s / 2 / R)));
+        for (let i = 0; i < 60; i++) {
+            const R = (lo + hi) / 2;
+            if (turn(R).reduce((x, y) => x + y, 0) > 2 * Math.PI) lo = R; else hi = R;
+        }
+        const steps = turn(hi);
+        let a = -Math.PI / 2 - steps[0] / 2;
+        pts = steps.map((step) => { const p = [hi * Math.cos(a), hi * Math.sin(a)]; a += step; return p; });
+    }
+    const same = sides.every(s => s === sides[0]);
+    return compound({ pts, sides: sideLabels(pts, u, show, names), ...(same && { equal: sides.map((_, i) => i) }) });
+}
+
+/** A parallelogram with sides a (along the bottom) and b, leaning to the right. */
+export function leaning(a, b, u, { show = [0, 1], names } = {}) {
+    const [x, y] = [b * Math.cos(1.15), b * Math.sin(1.15)], pts = [[0, 0], [a, 0], [a + x, y], [x, y]];
+    return compound({ pts, sides: sideLabels(pts, u, show, names) });
 }
 
 /** A rectangle W by H with a triangle of height t on top: sides 0 W, 1 H, 2 and 3 the slopes, 4 H. */

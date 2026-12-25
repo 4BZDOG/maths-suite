@@ -46,11 +46,11 @@ test('Time (Medium): the shift key shows both 24-hour times', () => {
     assert.ok(checked > 20, `only ${checked} shift questions`);
 });
 
-test('Area (Hard): the L-shape key gives x with its unit, then the perimeter', () => {
+test('Length (Hard): the L-shape key gives x with its unit, then the perimeter', () => {
     let checked = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
-        for (const q of gen({ topic: 'Area', difficulty: 'Hard', count: 40, seed,
-            subOpsFilter: { Area: ['area-perimeter'] } })) {
+        for (const q of gen({ topic: 'Length', difficulty: 'Hard', count: 40, seed,
+            subOpsFilter: { Length: ['perimeter'] } })) {
             if (!/clockwise/.test(q.clue) || !/Find \$x\$|Find the value of \$x\$|Work out \$x\$/.test(q.clue)) continue;
             checked++;
             assert.match(q.answerDisplay, /^\$x = \d+\\text\{ m\}\$; perimeter \$= \d+\\text\{ m\}\$$/,
