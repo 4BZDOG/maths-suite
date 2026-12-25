@@ -95,6 +95,7 @@ export const SAMPLES = [
     ['dot plot',                  { type: 'dot-plot', counts: { 1: 2, 2: 5, 3: 3, 4: 1, 5: 4 }, lo: 0, hi: 6, title: 'Pets per student' }],
     ['histogram',                 { type: 'histogram', bins: [{ label: 1, freq: 2 }, { label: 2, freq: 5 }, { label: 3, freq: 9 }, { label: 4, freq: 6 }, { label: 5, freq: 3 }, { label: 6, freq: 0 }, { label: 7, freq: 1 }], xTitle: 'Score', yTitle: 'Frequency', title: 'Scores on a quiz' }],
     ['scatter + best fit',        { type: 'scatter', pts: [[1, 3], [2, 5], [3, 6], [4, 9], [5, 11], [6, 12]], line: { m: 2, c: 1 }, xTitle: 'Hours studied', yTitle: 'Score' }],
+    ['scatter, line on grid',     { type: 'scatter', pts: [[1, 20], [2, 18], [3, 30], [5, 29], [6, 45], [8, 50], [9, 50], [10, 68]], line: { m: 5, c: 10 }, xMax: 10, yMax: 70, xStep: 1, yStep: 10, xTitle: 'Weeks of training', yTitle: 'Push-ups in a minute' }],
     ['scene: elevation',          { type: 'scene', kind: 'elevation', height: 36, dist: 48, angle: 36.9, missing: 'angle' }],
     ['scene: depression',         { type: 'scene', kind: 'depression', height: 40, dist: 60, angle: 33.7, missing: 'angle' }],
     ['scene: drone',              { type: 'scene', kind: 'drone', height: 30, dist: 40, missing: 'angle' }],

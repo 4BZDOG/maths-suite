@@ -200,15 +200,15 @@ test('Statistics (Stage 5) bivariate: predictions match the line of best fit', (
 });
 
 test('Statistics (Stage 5) five-number-summary: every statistic matches', () => {
-    // Generator uses even n (8/10/12) → halves split cleanly at n/2.
+    // An odd number of values leaves the middle one out of both halves.
     function five(data) {
-        const s = [...data].sort((a, b) => a - b), n = s.length, mid = n / 2;
-        const lower = s.slice(0, mid), upper = s.slice(mid);
+        const s = [...data].sort((a, b) => a - b), n = s.length, mid = Math.floor(n / 2);
+        const lower = s.slice(0, mid), upper = s.slice(-mid);
         const half = (arr) => arr.length % 2
             ? arr[(arr.length - 1) / 2]
             : (arr[arr.length / 2 - 1] + arr[arr.length / 2]) / 2;
         const q1 = half(lower), q3 = half(upper);
-        return { min: s[0], max: s[n - 1], med: (s[mid - 1] + s[mid]) / 2,
+        return { min: s[0], max: s[n - 1], med: half(s),
             q1, q3, range: s[n - 1] - s[0], iqr: q3 - q1 };
     }
     let checked = 0;
@@ -218,8 +218,9 @@ test('Statistics (Stage 5) five-number-summary: every statistic matches', () => 
                 subOpsFilter: { Statistics: ['five-number-summary'] } });
             for (const q of qs) {
                 const data = parseDataList(q.clue);
-                if (!data) continue;
-                const f = five(data), a = Number(q.answer), c = q.clue;
+                if (!data || q.diagram) continue;   // drawings: spread-pictures.test.mjs
+                const more = q.clue.match(/One more value, \$(\d+)\$/);
+                const f = five(more ? [...data, Number(more[1])] : data), a = Number(q.answer), c = q.clue;
                 // The full five-number summary asks for all five values, in order.
                 if (/five-number summary/.test(c)) {
                     assert.equal(q.answer, [f.min, f.q1, f.med, f.q3, f.max].join(', '), `${diff}/seed${seed}: "${c.slice(0, 70)}…"`);

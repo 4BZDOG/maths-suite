@@ -50,6 +50,7 @@ test('a directive term is bold only where it is an instruction', () => {
 
 test('a phrase is one bold run, so "surface area" is not split', () => {
     assert.equal(boldKeywords('Find the surface area of a cube.'), '**Find** the **surface area** of a cube.');
+    assert.equal(boldKeywords('What is the interquartile range?'), 'What is the **interquartile range**?');
     assert.equal(boldKeywords('Percentage increase of $20\\%$.'), '**Percentage increase** of $20\\%$.');
 });
 

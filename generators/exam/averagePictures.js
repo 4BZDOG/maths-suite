@@ -7,35 +7,15 @@ import { ri, rc, pickName, round } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
 import { degrees, number, percent, word } from '../shared/answers.js';
 import { closesUp, polygonShape } from '../shared/compoundShapes.js';
-import { CATEGORIES, COUNTS, FULL, categoryGraph, columnData, columnGraph, lineData, lineGraph, sector, survey } from '../shared/graphs.js';
+import { CATEGORIES, COUNTS, FULL, categoryGraph, columnData, columnGraph, countData, lineData, lineGraph, sector, survey, top } from '../shared/graphs.js';
+import { middle, ordered, rangeOf, sum, times } from '../shared/summary.js';
 
 const attempt = firstOf(400);
-const sum = (list) => list.reduce((t, v) => t + v, 0);
-const ordered = (list) => [...list].sort((a, b) => a - b);
-const times = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
-const rangeOf = (list) => Math.max(...list) - Math.min(...list);
-const middle = (list) => { const s = ordered(list), h = s.length / 2; return Number.isInteger(h) ? (s[h - 1] + s[h]) / 2 : s[Math.floor(h)]; };
 const plus = (list) => list.join(' + ');
 const list = (v) => ordered(v).join(', ');
-// The position of the one largest value, or -1 when two are equal.
-const top = (f) => { const m = Math.max(...f), i = f.indexOf(m); return f.lastIndexOf(m) === i ? i : -1; };
 const tenths = (v) => Number.isInteger(round(v * 10, 6));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
-// ── Things counted for each member of a group ────────────────────────────────
-/** 5 or 6 whole-number values with their frequencies `f`; `size` is the smallest and largest group. */
-function counts(rng, size, { k = 5, most = 6, least = 1 } = {}) {
-    const D = rc(rng, COUNTS), lo = (D.from ?? 0) + ri(rng, 0, 2), at = times(k, (j) => lo + j), f = at.map(() => ri(rng, least, most)), N = sum(f);
-    if (D.most && lo + k - 1 > D.most) return null;
-    if (N < size[0] || N > size[1] || !f[0] || !f[k - 1]) return null;
-    const all = at.flatMap((x, j) => times(f[j], () => x));
-    return {
-        ...D, at, f, N, all, lo, hi: lo + k - 1, k, mode: top(f), shown: D.shows(N),
-        total: plus(at.map((x, j) => `${x} \\times ${f[j]}`)),
-        plot: { type: 'dot-plot', essential: true, counts: Object.fromEntries(at.map((x, j) => [x, f[j]])), lo, hi: lo + k - 1, title: D.title },
-        table: (cells = {}) => ({ type: 'table', essential: true, head: [D.title, ...at], rows: [['Frequency', ...f.map((x, j) => cells[j] ?? x)]] }),
-    };
-}
 const ASKED = { q: true };
 
 /** Four categories with different numbers in them. */
@@ -67,7 +47,7 @@ const per = (D) => (D.on ? 'day' : D.group[0]);
 const modeRange = {
     Easy: [
         function modeOfDots(rng) {
-            const D = counts(rng, [8, 20]);
+            const D = countData(rng, [8, 20]);
             if (!D || D.mode < 0) return null;
             return {
                 clue: rc(rng, [`The dot plot shows ${D.shown}. State the {{concept:mode}}.`, `This dot plot shows ${D.shown}. What is the {{concept:mode}}?`]),
@@ -75,7 +55,7 @@ const modeRange = {
             };
         },
         function rangeOfDots(rng) {
-            const D = counts(rng, [6, 18], { k: ri(rng, 4, 8), least: 0, most: 5 });
+            const D = countData(rng, [6, 18], { k: ri(rng, 4, 8), least: 0, most: 5 });
             return D && {
                 clue: rc(rng, [`The dot plot shows ${D.shown}. Find the {{concept:data range}}.`, `Use the dot plot to find the {{concept:data range}}. It shows ${D.shown}.`]),
                 ...number(D.hi - D.lo), worked: `The largest value is $${D.hi}$ and the smallest is $${D.lo}$: $\\text{range} = ${D.hi} - ${D.lo} = ${D.hi - D.lo}$`, diagram: D.plot,
@@ -122,7 +102,7 @@ const modeRange = {
     ],
     Medium: [
         function bothFromTable(rng) {
-            const D = counts(rng, [12, 40], { k: ri(rng, 4, 5), most: 12 });
+            const D = countData(rng, [12, 40], { k: ri(rng, 4, 5), most: 12 });
             if (!D || D.mode < 0) return null;
             const m = D.at[D.mode], r = D.hi - D.lo;
             return {
@@ -131,7 +111,7 @@ const modeRange = {
             };
         },
         function modeAsPercent(rng) {
-            const D = counts(rng, [10, 25], { most: 8 });
+            const D = countData(rng, [10, 25], { most: 8 });
             if (!D || D.mode < 0 || ![10, 20, 25].includes(D.N)) return null;
             const m = D.at[D.mode], f = D.f[D.mode], p = 100 * f / D.N;
             return {
@@ -149,7 +129,7 @@ const modeRange = {
             };
         },
         function modeAfterTotal(rng) {
-            const D = counts(rng, [12, 40], { most: 12 });
+            const D = countData(rng, [12, 40], { most: 12 });
             if (!D || D.mode < 0) return null;
             // The missing frequency is the largest one, or the largest of the others is close to it.
             const i = rng() < 0.6 ? D.mode : ri(rng, 0, D.k - 1), known = D.f.filter((_, j) => j !== i), m = D.at[D.mode];
@@ -189,7 +169,7 @@ const modeRange = {
     ],
     Hard: [
         function rangeOfFrequencies(rng) {
-            const D = counts(rng, [15, 45], { k: ri(rng, 4, 5), most: 12 }), who = pickName(rng);
+            const D = countData(rng, [15, 45], { k: ri(rng, 4, 5), most: 12 }), who = pickName(rng);
             if (!D) return null;
             const r = D.hi - D.lo, wrong = rangeOf(D.f);
             if (wrong === r) return null;
@@ -200,7 +180,7 @@ const modeRange = {
             };
         },
         function modeIsNotTheFrequency(rng) {
-            const D = counts(rng, [15, 45], { k: ri(rng, 4, 5), most: 12 }), who = pickName(rng);
+            const D = countData(rng, [15, 45], { k: ri(rng, 4, 5), most: 12 }), who = pickName(rng);
             if (!D || D.mode < 0 || D.at.includes(D.f[D.mode])) return null;
             const m = D.at[D.mode], f = D.f[D.mode], r = D.hi - D.lo;
             return {
@@ -210,7 +190,7 @@ const modeRange = {
             };
         },
         function oneMoreValue(rng) {
-            const D = counts(rng, [8, 20], { k: ri(rng, 4, 6), most: 5 }), up = ri(rng, 1, 3);
+            const D = countData(rng, [8, 20], { k: ri(rng, 4, 6), most: 5 }), up = ri(rng, 1, 3);
             if (!D || D.lo - up < (D.from ?? 0) || D.hi + up > (D.most ?? 20)) return null;
             const a = D.lo - up, b = D.hi + up, r = D.hi - D.lo;
             return {
@@ -233,7 +213,7 @@ const modeRange = {
         },
         function frequenciesInX(rng) {
             const x = ri(rng, 2, 7), form = rc(rng, [{ s: '2x', v: 2 * x }, { s: '3x', v: 3 * x }, { s: 'x + 4', v: x + 4 }, { s: 'x + 2', v: x + 2 }]);
-            const D = counts(rng, [15, 40], { most: 12 });
+            const D = countData(rng, [15, 40], { most: 12 });
             if (!D) return null;
             const i = ri(rng, 0, D.k - 1), j = ri(rng, 0, D.k - 1);
             if (i === j) return null;
@@ -282,7 +262,7 @@ const meanMedian = {
             };
         },
         function medianOfDots(rng) {
-            const D = counts(rng, [5, 11], { most: 4 });
+            const D = countData(rng, [5, 11], { most: 4 });
             if (!D || D.N % 2 === 0) return null;
             const m = middle(D.all), p = (D.N + 1) / 2;
             return {
@@ -324,7 +304,7 @@ const meanMedian = {
     ],
     Medium: [
         function meanOfDots(rng) {
-            const D = counts(rng, [6, 12], { most: 4 });
+            const D = countData(rng, [6, 12], { most: 4 });
             if (!D) return null;
             const t = sum(D.all), m = t / D.N;
             if (!tenths(m)) return null;
@@ -334,7 +314,7 @@ const meanMedian = {
             };
         },
         function middleOfTwo(rng) {
-            const D = counts(rng, [6, 14], { most: 4 });
+            const D = countData(rng, [6, 14], { most: 4 });
             if (!D || D.N % 2) return null;
             const h = D.N / 2, [a, b] = [D.all[h - 1], D.all[h]], m = (a + b) / 2;
             if (a === b && rng() < 0.7) return null;
@@ -382,7 +362,7 @@ const meanMedian = {
     ],
     Hard: [
         function meanOfTable(rng) {
-            const D = counts(rng, [10, 40], { k: ri(rng, 4, 5), most: 12 });
+            const D = countData(rng, [10, 40], { k: ri(rng, 4, 5), most: 12 });
             if (!D) return null;
             const t = sum(D.all), m = t / D.N;
             if (!tenths(m)) return null;
@@ -392,7 +372,7 @@ const meanMedian = {
             };
         },
         function frequencyFromMean(rng) {
-            const D = counts(rng, [8, 40], { k: 4, most: 10 });
+            const D = countData(rng, [8, 40], { k: 4, most: 10 });
             if (!D) return null;
             const i = ri(rng, 0, D.k - 1), m = sum(D.all) / D.N, x = D.at[i], f = D.f[i], known = D.f.reduce((t, v, j) => (j === i ? t : t + v), 0), part = sum(D.all) - x * f, gap = round(m - x, 1);
             if (!tenths(m) || !gap || Math.abs(gap) < 0.5 || !tenths(m * known)) return null;
@@ -413,7 +393,7 @@ const meanMedian = {
             };
         },
         function onePlayerMore(rng) {
-            const D = counts(rng, [5, 11], { most: 4 }), x = ri(rng, 10, 20);
+            const D = countData(rng, [5, 11], { most: 4 }), x = ri(rng, 10, 20);
             if (!D || D.N % 2 === 0) return null;
             const all = [...D.all, x], m = sum(all) / all.length, md = middle(all), was = sum(D.all) / D.N;
             if (!Number.isInteger(m) || !tenths(was) || x <= D.hi + 2 || D.most) return null;

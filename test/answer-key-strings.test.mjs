@@ -95,7 +95,8 @@ test('standard deviation to 2 d.p. is written to 2 d.p. in the answer and the wo
     for (const c of CASES.filter(c => c.topic === 'Statistics')) for (const seed of c.seeds) for (const q of gen(c.topic, c.difficulty, c.stage, seed)) {
         if (!/to 2 d\.p\./.test(q.clue) || !/standard deviation/.test(q.clue)) continue;
         const ans = String(q.answer);
-        if (!/^\d+\.\d{2}$/.test(ans)) bad.push(`answer ${ans} for ${q.clue.slice(0, 70)}`);
+        // "Find each … and say who is more consistent" has a name and two values
+        if (!/^(?:[A-Z][a-z]+, \d+\.\d{2}, )?\d+\.\d{2}$/.test(ans)) bad.push(`answer ${ans} for ${q.clue.slice(0, 70)}`);
     }
     assert.deepEqual(bad, []);
 });

@@ -31,3 +31,17 @@ test('only the axis that crosses zero is named when the other one is off the win
     assert.ok(labels.includes('x'), 'x-axis crosses zero and must be named');
     assert.ok(!labels.includes('y'), 'y-axis is off the window and must not be named');
 });
+
+test('every value of a box plot can be read off a mark on its axis', () => {
+    for (const [min, max] of [[10, 44], [3, 52], [8, 71], [20, 84]]) {
+        const v = [min, min + 7, min + 13, max - 9, max], [q1, med, q3] = v.slice(1, 4);
+        for (const g of [{ type: 'box-plot', min, q1, med, q3, max }, { type: 'box-plots', plots: ['P', 'Q'].map(label => ({ label, min, q1, med, q3, max })) }]) {
+            const { items } = buildPrims(g), axis = Math.max(...items.filter(i => i.t === 'path').map(i => i.pts[0][1]));
+            const marks = items.filter(i => i.t === 'path' && i.pts[0][0] === i.pts[1][0] && Math.abs(i.pts[0][1] - axis) <= 1.01).map(i => i.pts[0][0]).sort((a, b) => a - b);
+            const box = items.find(i => i.fill === 'gtint').pts.map(p => p[0]);
+            for (const x of [Math.min(...box), Math.max(...box)]) assert.ok(marks.some(m => Math.abs(m - x) < 0.01), `${g.type} ${v}: no mark at ${x}`);
+            const gaps = marks.slice(1).map((m, i) => m - marks[i]).filter(d => d > 0.01);
+            assert.ok(Math.min(...gaps) >= 2.9, `${g.type} ${v}: marks ${Math.min(...gaps).toFixed(1)} px apart`);
+        }
+    }
+});

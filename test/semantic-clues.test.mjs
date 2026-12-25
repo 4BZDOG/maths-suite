@@ -28,7 +28,7 @@ const NON_CARD_CONCEPTS = new Set([
     'inversely', 'directly', 'five-number summary', 'vertically opposite',
     'absolute error', 'curved surface area', 'total surface area', 'surface area', 'area', 'perimeter',
     'circumference', 'population standard deviation', 'upper quartile', 'lower quartile',
-    'interquartile range', 'interquartile range (iqr)', 'annual depreciation', 'flat interest rate',
+    'standard deviation', 'line of best fit', 'interquartile range', 'interquartile range (iqr)', 'annual depreciation', 'flat interest rate',
     'per compounding period', 'interest earned', 'principal', 'time-and-a-half', 'double time',
     'holiday loading', 'sale price', 'pre-gst', 'percentage error', 'percentage profit',
     'angle of elevation', 'angle of depression', 'exact value', 'sine rule', 'cosine rule',

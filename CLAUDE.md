@@ -126,14 +126,14 @@ maths-suite/
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
 │   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear
-│   │   ├── statistics/        # statistics (+ averages.js, contexts.js and scatter.js, used only by it), dataViz, probability
+│   │   ├── statistics/        # statistics (+ averages.js, spread.js, bivariate.js and scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
 │   │   └── measurement/       # geometryEngine (genGeometry: Geometry, Area, Properties), length, area, volume, capacity (used only by volume), time, pythagoras, trigonometry, properties
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -451,8 +451,16 @@ of trials. `test/topics/chance-pictures.test.mjs`.
 data is on a dot plot, frequency table, column, line or sector graph, a row of cube stacks (a mean is what the stacks level out to), a
 number line, or the sides and angles of a shape, with algebra at Hard. Lists of numbers come from
 `generators/topics/statistics/averages.js`. A list is about something only when its numbers suit it (`contextFor()` in
-`statistics/contexts.js`: `lo`, `hi`, `spread`), and then its answer has the unit. A stem-and-leaf plot prints every stem from the first
+`generators/shared/contexts.js`: `lo`, `hi`, `spread`), and then its answer has the unit. A stem-and-leaf plot prints every stem from the first
 to the last, even one with no leaves. `test/topics/average-pictures.test.mjs`.
+
+**Quartiles and spread from a picture** (`generators/exam/spreadPictures.js`; `iqr`, `five-number-summary`, `box-plot`, `std-dev`, Stage 5):
+the same table layout, read from box plots, dot plots, stem-and-leaf plots, tables and graphs, with percentages, chance, algebra and the
+mean mixed in. The matching list questions are in `generators/topics/statistics/spread.js`; both use `generators/shared/summary.js`
+(quartiles leave the middle value out of both halves; the standard deviation is the population one). `test/topics/spread-pictures.test.mjs`.
+**Trends from a picture** (`generators/exam/trendPictures.js`; `bivariate` and `line-of-best-fit`, Stage 5): `gridTrend()`
+(`generators/shared/trends.js`) makes a scatter plot whose line of best fit crosses corners of the grid, so every value a question needs
+can be read exactly (`scatter` takes `xStep` and `yStep`), and whose numbers suit the context. `test/topics/trend-pictures.test.mjs`.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,
