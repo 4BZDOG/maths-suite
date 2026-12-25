@@ -240,7 +240,8 @@ function verifyCoInterior(q, label) {
 
 // ---- the direct fns, every seed, every difficulty ----------------------------------------
 const CASES = [
-    { topic: 'Equations', key: 'both-sides', diffs: ['Easy'], verify: verifyLinear, integer: true },
+    // Medium: negative constants and solutions. Easy keeps every number positive (topics/algebra/equations.js).
+    { topic: 'Equations', key: 'both-sides', diffs: ['Medium'], verify: verifyLinear, integer: true },
     // Easy: integer coefficient, positive solution. Hard: the fraction form, negative solution.
     { topic: 'Equations', key: 'two-step', diffs: ['Easy', 'Hard'], verify: verifyLinear, integer: true },
     { topic: 'Equations', key: 'fractions', diffs: ['Hard'], verify: verifyLinear, integer: false },
@@ -322,6 +323,7 @@ test('Equations Path variants (inequalities, change-subject, simultaneous) are w
 test('Equations and angle variants fill pages through generateMathsQuestions', () => {
     const cases = [
         ['Equations', 'both-sides', 'Easy', 'Stage 5', false],
+        ['Equations', 'both-sides', 'Medium', 'Stage 5', false],
         ['Equations', 'two-step', 'Easy', 'Stage 4', false],
         ['Equations', 'substitution', 'Medium', 'Stage 4', false],
         ['Equations', 'fractions', 'Hard', 'Stage 4', false],

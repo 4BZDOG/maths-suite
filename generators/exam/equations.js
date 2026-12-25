@@ -17,8 +17,8 @@ const costTex = (cents) => `$\\$${money(cents / 100)}$`;
 // ---- 5A S1: both sides, Easy (Direct fluency) ---------------------------------------------
 const BOTH_VERBS = ['Solve:', 'Solve for $x$:', 'Find $x$:', 'Determine $x$:', 'Solve the equation:', 'Find the value of $x$:'];
 // ax + b = cx + d with the solution x0 chosen first (negative solutions included).
-function _genBothSidesEasy(rng, diff) {
-    if (diff !== 'Easy') return null;
+function _genBothSidesSigned(rng, diff) {
+    if (diff !== 'Medium') return null; // Easy keeps every number positive
     for (let t = 0; t < 200; t++) {
         const x0 = sgn(rng) * ri(rng, 1, 9);
         const a = ri(rng, 2, 9), c = ri(rng, 1, 9);
@@ -336,7 +336,7 @@ function _genAngleAlgebra(rng, diff) {
 
 export const EXAM_OPS = {
     'Equations': {
-        'both-sides': { fn: _genBothSidesEasy, exclusive: false },
+        'both-sides': { fn: _genBothSidesSigned, exclusive: false },
         'two-step': { fn: _genTwoStepEasy, exclusive: false },
         'substitution': { fn: _genSubstitutionSolve, exclusive: false },
         'fractions': { fn: _genFractionsTwoSided, exclusive: false },

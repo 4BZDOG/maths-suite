@@ -21,7 +21,7 @@ export function areaModelPrims({ cols, rows, cells = [] }) {
     const sumW = total(cols, 'w'), sumH = total(rows, 'h');
     // to scale, but never so thin that a label does not fit, or that a student can't write in an empty part
     const full = cells.length > 0 && cells.flat().every(s => s != null), [thin, low] = full ? [20, 20] : [34, 26];
-    const W = Math.max(110, Math.min(190, 78 * sumW / sumH)), H = Math.max(rows.length * 30, Math.min(110, W * sumH / sumW));
+    const W = Math.max(110, Math.min(190, Math.max(78, rows.length * 30) * sumW / sumH)), H = Math.max(rows.length * 30, Math.min(110, W * sumH / sumW));
     const sizes = (list, k, all, least) => {
         const raw = list.map(x => Math.max(least, x[k] / total(list, k) * all)), s = raw.reduce((t, v) => t + v, 0);
         return raw.map(v => v * all / s);

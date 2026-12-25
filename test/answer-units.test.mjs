@@ -52,7 +52,7 @@ test('Pythagoras\' theorem is written with spaces around + and =', () => {
 
 test('an area answer is in square units', () => {
     // Questions that give an area and ask for a length are fine in linear units.
-    const asksLength = /(length|width|side|radius|height|base|diameter|diagonal|perimeter|dimensions?)\b/i;
+    const asksLength = /(length|width|side|radius|height|base|diameter|diagonal|perimeter|dimensions?|how far|how long)\b/i;
     const bad = stage4Sample().filter(({ q }) => {
         const ad = plain(q.answerDisplay ?? q.answer);
         if (!/\barea\b/i.test(q.clue) || !/\d\s*(cm|mm|m|km)$/.test(ad)) return false;

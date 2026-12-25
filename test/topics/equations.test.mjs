@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { genStage5, DIFFS, checkStructure, approxEqual } from '../_helpers.mjs';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { lettersOf, maths, value } from '../_drawings.mjs';
 
 const TOPIC = 'Equations';
 // Ops whose clue is a literal equation we can back-substitute into.
@@ -72,8 +73,8 @@ test('Equations: solve-type solutions satisfy the equation', () => {
     assert.ok(checked > 200, `only ${checked} solve equations back-checked`);
 });
 
-// ---- quadratic x² = a : ±root satisfies a·root² = c -------------
-test('Equations quadratic-square: ± root satisfies the equation', () => {
+// ---- quadratic ax² = c : both roots satisfy the equation in the clue -------------
+test('Equations quadratic-square: every root satisfies the equation, which has the form ax² = c', () => {
     let checked = 0;
     for (const diff of DIFFS) {
         for (let seed = 1; seed <= 150; seed++) {
@@ -82,60 +83,70 @@ test('Equations quadratic-square: ± root satisfies the equation', () => {
                 subOpsFilter: { [TOPIC]: ['quadratic-square'] },
             });
             for (const q of qs) {
-                const am = String(q.answer).match(/^±(\d+)$/);
-                if (!am) continue;
-                const root = +am[1];
-                // a x² = c, a x² ± b = c (the exam variant with a constant term), or
-                // a x² ± b = k x² ± d (Hard: x² on both sides)
-                const em = q.clue.match(/\$(\d*)([a-z])\^2(?: ([+-]) (\d+))? = (?:(\d*)\2\^2 ([+-]) (\d+)|(-?\d+))\$/);
-                assert.ok(em, `${diff}/seed${seed}: no x²=a span in "${q.clue}"`);
-                const a = em[1] === '' ? 1 : +em[1];
-                const b = em[3] ? (em[3] === '-' ? -1 : 1) * +em[4] : 0;
-                const k = em[8] !== undefined ? 0 : (em[5] === '' ? 1 : +em[5]);
-                const c = em[8] !== undefined ? +em[8] : (em[6] === '-' ? -1 : 1) * +em[7];
-                assert.equal(a * root * root + b, k * root * root + c,
-                    `${diff}/seed${seed}: ${q.clue} answer ±${root}`);
+                const eq = maths(q.clue).find(m => /\^2/.test(m) && /=/.test(m)), label = `${diff}/seed${seed}: ${q.clue} → ${q.answer}`;
+                if (q.diagram || !eq) continue;
+                // MA4-EQU-C-01 stops at ax² = c: x² is on one side, and nothing is added to it
+                assert.ok(!/[+]|(?<=[\w}] )- /.test(eq) && eq.split('^2').length === 2, `${label}: not ax² = c`);
+                const [l, r] = eq.split(' = '), v = lettersOf(eq).find(k => k !== 'c');
+                const roots = String(q.answer).match(/^±(\d+(?:\.\d+)?)(?:\/(\d+))?$/);
+                if (!roots) continue;
+                const x = Number(roots[1]) / Number(roots[2] || 1), slack = /decimal place/.test(q.clue) ? 0.05 : 1e-9;
+                for (const at of [x, -x]) {
+                    const [L, Rt] = [l, r].map(s => value(s, { [v]: at })), slope = Math.abs(value(l, { [v]: 1 }) - value(r, { [v]: 1 }) - value(l, { [v]: 0 }) + value(r, { [v]: 0 }));
+                    assert.ok(Math.abs(L - Rt) <= slack * slope * (2 * x + slack) + 1e-9, `${label}: ${L} is not ${Rt}`);
+                }
                 checked++;
             }
         }
     }
-    assert.ok(checked > 30, `only ${checked} quadratic-square questions verified`);
+    assert.ok(checked > 1000, `only ${checked} quadratic-square questions verified`);
 });
 
-// ---- worked solution terminates at the stated answer -----------
-test('Equations: worked solution ends at the stated answer', () => {
-    for (const diff of DIFFS) {
+// ---- substitution: the values in the clue and the answer make the formula true -------
+test('Equations: substitution answers make the formula in the clue true', () => {
+    const counts = { Easy: 0, Medium: 0, Hard: 0 };
+    let negative = 0;
+    for (const diff of DIFFS) for (const stage of ['Stage 4', 'Stage 5']) {
         for (let seed = 1; seed <= 50; seed++) {
-            const qs = genStage5({ topic: TOPIC, difficulty: diff, count: 8, seed });
+            const qs = generateMathsQuestions({ subTopic: TOPIC, difficulty: diff, count: 6, seed, stage, subOpsFilter: { [TOPIC]: ['substitution'] } });
             for (const q of qs) {
-                // Only the solve-type ops have a single numeric answer; skip
-                // inequalities / simultaneous (non-numeric answers, no worked).
-                if (!/^-?\d+$/.test(String(q.answer))) continue;
-                assert.ok(q.worked, `${diff}/seed${seed}: missing worked solution`);
-                const nums = q.worked.match(/-?\d+/g) || [];
-                const last = Number(nums[nums.length - 1]);
-                assert.equal(last, Number(q.answer),
-                    `${diff}/seed${seed}: worked ends ${last}, answer ${q.answer} — ${q.worked}`);
+                const label = `${stage}/${diff}/seed${seed}: ${q.clue} → ${q.answer}`, spans = maths(q.clue);
+                const formula = spans.find(m => /^[A-Za-z] = .*[a-z]/.test(m) && lettersOf(m.split(' = ')[1]).length);
+                if (q.diagram || !formula) continue;
+                const [f, rule] = formula.split(' = '), given = Object.fromEntries(spans.map(m => m.match(/^([A-Za-z]) = (-?\d+)$/)).filter(Boolean).map(m => [m[1], Number(m[2])]));
+                const small = (s) => s.replace(/[A-Z]/g, c => ({ F: 'f', C: 'c' }[c] || c)), dollars = spans.filter(m => /^\\\$\d+$/.test(m)).map(m => Number(m.slice(2)));
+                counts[diff]++;
+                if (dollars.length === 2) {
+                    // two totals: how far apart are the two values of n?
+                    const per = value(rule, { n: 1 }) - value(rule, { n: 0 });
+                    assert.equal(Number(q.answer), Math.abs(dollars[0] - dollars[1]) / per, label);
+                    continue;
+                }
+                const parts = String(q.answer).match(/^([a-z]) = (\d+), area = (\d+)$/), asked = q.answerDisplay.match(/\$([A-Za-z]) = /)?.[1] || lettersOf(rule)[0], x = parts ? Number(parts[2]) : Number(q.answer);
+                const said = Object.fromEntries([['h', /height of \$(\d+)\$/], ['A', /area of \$(\d+)\$/]].map(([k, re]) => [k, q.clue.match(re)]).filter(([, m]) => m).map(([k, m]) => [k, Number(m[1])]));
+                const all = { ...said, ...given, [asked]: x };
+                if (/parallel sides/.test(q.clue)) {
+                    // a trapezium whose measurements are given in words
+                    const [p, r, A] = spans.filter(m => /^\d+$/.test(m)).map(Number).sort((m, n) => m - n);
+                    assert.equal((p + r) / 2 * x, A, label);
+                    continue;
+                }
+                if (!(f in all)) all[f] = /burn out/.test(q.clue) ? 0 : Number(spans.find(m => /^\d+$/.test(m) && (f !== 'P' || new RegExp(`perimeter is \\$${m}\\$`).test(q.clue))));
+                const at = Object.fromEntries(Object.entries(all).map(([k, n]) => [small(k), n]));
+                assert.ok(Math.abs(value(small(rule), at) - all[f]) < 1e-9, `${label}: ${formula} is not true`);
+                if (parts) assert.equal(Number(parts[3]), all.l * all.w, label);
+                if (x < 0) negative++;
             }
         }
     }
+    for (const [diff, n] of Object.entries(counts)) assert.ok(n > 100, `only ${n} ${diff} questions checked`);
+    assert.ok(negative > 5, 'Hard has negative answers');
 });
-
-// ---- substitution questions resolve to integer solutions -------
-test('Equations: substitution questions yield integer solutions', () => {
-    let n = 0;
-    for (const diff of DIFFS) {
-        for (let seed = 1; seed <= 50; seed++) {
-            const qs = genStage5({ topic: TOPIC, difficulty: diff, count: 6, seed,
-                subOpsFilter: { [TOPIC]: ['substitution'] } });
-            for (const q of qs) {
-                assert.match(String(q.answer), /^\d+$/,
-                    `${diff}/seed${seed}: ${q.clue} → ${q.answer}`);
-                n++;
-            }
-        }
+test('Equations substitution: Hard no longer asks for one division', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+        const qs = generateMathsQuestions({ subTopic: TOPIC, difficulty: 'Hard', count: 12, seed, stage: 'Stage 4', subOpsFilter: { [TOPIC]: ['substitution'] } });
+        for (const q of qs) assert.ok(!/d = st|\$A = \\d?frac\{1\}\{2\}bh\$[^?]*find \$h\$ when/.test(q.clue), q.clue);
     }
-    assert.ok(n > 100, `only ${n} substitution questions generated`);
 });
 
 // ---- Inequalities: recompute the solution boundary independently ----

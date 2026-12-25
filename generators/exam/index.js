@@ -47,6 +47,7 @@ import { EXAM_OPS as SPREADPICTURES } from './spreadPictures.js';
 import { EXAM_OPS as TRENDPICTURES } from './trendPictures.js';
 import { EXAM_OPS as ALGEBRAPICTURES } from './algebraPictures.js';
 import { EXAM_OPS as PRODUCTPICTURES } from './productPictures.js';
+import { EXAM_OPS as EQUATIONPICTURES } from './equationPictures.js';
 
 export const EXAM_SHARE = 0.4;
 
@@ -73,7 +74,7 @@ export const EXAM_OPS = {};
 for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY,
     INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR, GEOMETRY, SURFACE, THIN, INQUIRY, STAGE5EXTRA,
     EXTENSION, NETS, COMPOUND, VIEWS, DISPLAYS, JOURNEYS, RATIOPICTURES, FRACTIONPICTURES, PERCENTPICTURES, CHANCEPICTURES,
-    AVERAGEPICTURES, SPREADPICTURES, TRENDPICTURES, ALGEBRAPICTURES, PRODUCTPICTURES]) {
+    AVERAGEPICTURES, SPREADPICTURES, TRENDPICTURES, ALGEBRAPICTURES, PRODUCTPICTURES, EQUATIONPICTURES]) {
     for (const [topic, ops] of Object.entries(mod)) {
         const merged = EXAM_OPS[topic] || (EXAM_OPS[topic] = {});
         for (const [key, entry] of Object.entries(ops)) {
