@@ -3,6 +3,7 @@
 // =============================================================
 import { generateMathsQuestions, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { parseSemantic } from '../core/semanticMarkup.js';
+import { EXAM_OPS } from '../generators/exam/index.js';
 
 export const DIFFS = ['Easy', 'Medium', 'Hard'];
 
@@ -81,6 +82,15 @@ export function genStage5({ topic, difficulty, count = 8, seed, subOpsFilter = n
         subTopic: topic, difficulty, count, seed, subOpsFilter,
         stage: 'Stage 5', includePath: true,
     }));
+}
+
+// For a file whose parsers read one exam module's wordings: a topic keeps that module's variants and loses the
+// others, which have test files of their own. node --test runs each file in its own process, so nothing leaks.
+export function keepVariantsOf(topic, module) {
+    for (const key of Object.keys(EXAM_OPS[topic])) {
+        if (module[topic][key]) EXAM_OPS[topic][key] = module[topic][key];
+        else delete EXAM_OPS[topic][key];
+    }
 }
 
 export function approxEqual(a, b, tol = 1e-6) {

@@ -39,6 +39,8 @@ import { EXAM_OPS as VIEWS } from './views.js';
 import { EXAM_OPS as DISPLAYS } from './displays.js';
 import { EXAM_OPS as JOURNEYS } from './journeys.js';
 import { EXAM_OPS as RATIOPICTURES } from './ratioPictures.js';
+import { EXAM_OPS as FRACTIONPICTURES } from './fractionPictures.js';
+import { EXAM_OPS as PERCENTPICTURES } from './percentPictures.js';
 
 export const EXAM_SHARE = 0.4;
 
@@ -64,7 +66,7 @@ function compose(a, b) {
 export const EXAM_OPS = {};
 for (const mod of [NUMBER, ALGEBRA, MEASUREMENT, FINANCE, STATISTICS, PROBABILITY, DATASETS, TRIGONOMETRY,
     INDICES, EXPRESSIONS, EQUATIONS, LINEAR, MENSURATION, NONLINEAR, GEOMETRY, SURFACE, THIN, INQUIRY, STAGE5EXTRA,
-    EXTENSION, NETS, COMPOUND, VIEWS, DISPLAYS, JOURNEYS, RATIOPICTURES]) {
+    EXTENSION, NETS, COMPOUND, VIEWS, DISPLAYS, JOURNEYS, RATIOPICTURES, FRACTIONPICTURES, PERCENTPICTURES]) {
     for (const [topic, ops] of Object.entries(mod)) {
         const merged = EXAM_OPS[topic] || (EXAM_OPS[topic] = {});
         for (const [key, entry] of Object.entries(ops)) {

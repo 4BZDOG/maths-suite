@@ -10,38 +10,12 @@ import { ri, rc, gcd, shuffled } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
 import { groupThin as grp } from '../shared/number.js';
 import { degrees, fraction, number, percent, word } from '../shared/answers.js';
-import { fitsBar } from '../../renderers/diagramCharts.js';
+import { FULL, SURVEYS, WHO, bar, columnData, columnGraph, sector, survey } from '../shared/graphs.js';
 
 const attempt = firstOf(120);
 const sum = (list) => list.reduce((t, v) => t + v, 0);
 
 // ── Sector graphs and divided bars ───────────────────────────────────────────
-const SURVEYS = [
-    { of: 'sports', names: ['Soccer', 'Netball', 'Tennis', 'Cricket', 'AFL'] },
-    { of: 'fruits', names: ['Apple', 'Banana', 'Mango', 'Grapes', 'Pear'] },
-    { of: 'subjects', names: ['Maths', 'Art', 'Music', 'Science', 'PE'] },
-    { of: 'drinks', names: ['Water', 'Milk', 'Juice', 'Tea', 'Cocoa'] },
-    { of: 'pets', names: ['Dog', 'Cat', 'Fish', 'Bird', 'Rabbit'] },
-    { of: 'colours', names: ['Red', 'Blue', 'Green', 'Purple', 'Pink'] },
-];
-const WHO = ['students', 'club members', 'shoppers', 'campers', 'visitors'];
-
-// A survey of different percentages, each a multiple of `unit`, that add to 100.
-function survey(rng, { unit = 5, least = 10, k = ri(rng, 3, 5) } = {}) {
-    const s = rc(rng, SURVEYS), names = shuffled(rng, s.names).slice(0, k), pc = [];
-    for (let i = 0; i < k - 1; i++) pc.push(unit * ri(rng, least / unit, Math.floor(50 / unit)));
-    pc.push(100 - sum(pc));
-    if (pc[k - 1] < least || pc[k - 1] > 60 || new Set(pc).size < k) return null;
-    return { of: s.of, who: rc(rng, WHO), names, pc, i: ri(rng, 0, k - 1), k };
-}
-const sector = (S, label = () => '', square) => ({
-    type: 'sector-graph', essential: true,
-    parts: S.names.map((name, j) => ({ name, share: S.pc[j], ...(label(j) ? { s: label(j) } : {}), ...(square === j ? { square: true } : {}) })),
-});
-const bar = (S, label = () => '', extra = {}) => (S.names.every((n, j) => fitsBar(n, S.pc[j], 100)) ? {
-    type: 'divided-bar', essential: true, ...extra,
-    parts: S.names.map((name, j) => ({ name, share: S.pc[j], ...(label(j) ? { s: label(j) } : {}) })),
-} : null);
 const angle = (pc) => pc * 3.6;
 const deg = (pc) => `${angle(pc)}°`;
 const only = (...show) => (j) => show.find(([k]) => k === j)?.[1] || '';
@@ -268,15 +242,6 @@ const partWhole = {
 };
 
 // ── Column graphs and line graphs ────────────────────────────────────────────
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' };
-// Every question about a column says what was counted: "`items` `did` on Monday" or "by 7A".
-const COLUMNS = [
-    { shows: 'the number of books sold at a book fair each day', y: 'Books sold', names: DAYS, items: 'books', did: 'were sold', on: true },
-    { shows: 'the number of people who visited a museum each day', y: 'Visitors', names: DAYS, items: 'people', did: 'visited', on: true },
-    { shows: 'the number of pies sold at a canteen each day', y: 'Pies sold', names: DAYS, items: 'pies', did: 'were sold', on: true },
-    { shows: 'the number of points scored by each house', y: 'Points', names: ['Red', 'Blue', 'Green', 'Gold'], items: 'points', did: 'were scored', group: ['house', 'houses'], verb: 'scored' },
-    { shows: 'the number of cans collected by each class', y: 'Cans', names: ['7A', '7B', '7C', '7D', '7E'], items: 'cans', did: 'were collected', group: ['class', 'classes'], verb: 'collected' },
-];
 // The temperature climbs to one peak and falls again; the others may go up and down.
 const LINES = [
     { shows: 'the temperature during one day', y: 'Temperature (°C)', names: ['6 am', '8 am', '10 am', '12 pm', '2 pm', '4 pm'], unit: '°C', thing: 'temperature', gap: 2, peak: true, tops: [[5, 30], [4, 24], [5, 35]] },
@@ -284,17 +249,6 @@ const LINES = [
     { shows: 'the number of people in a pool', y: 'People', names: ['8 am', '10 am', '12 pm', '2 pm', '4 pm', '6 pm'], unit: '', thing: 'number of people', gap: 2, tops: [[10, 60], [20, 100]] },
 ];
 
-function columnData(rng) {
-    const C = rc(rng, COLUMNS), step = rc(rng, [2, 4, 5, 10, 20]), rows = ri(rng, 5, 6), half = step % 2 === 0;
-    const v = C.names.map(() => (half ? step / 2 * ri(rng, 1, 2 * rows) : step * ri(rng, 1, rows)));
-    if (new Set(v).size < v.length) return null;
-    const at = (i) => (C.on ? `on ${FULL[C.names[i]]}` : `by ${C.names[i]}`);
-    return { ...C, one: `${C.items} ${C.did}`, v, at, step, top: step * rows, half, i: ri(rng, 0, v.length - 1), name: (i) => FULL[C.names[i]] || C.names[i] };
-}
-const columnGraph = (D, hide = -1) => ({
-    type: 'data-graph', kind: 'column', essential: true, step: D.step, top: D.top, ...(D.half ? { minor: true } : {}), yTitle: D.y,
-    points: D.names.map((x, i) => ({ x, v: i === hide ? null : D.v[i] })),
-});
 function lineData(rng) {
     const C = rc(rng, LINES), [step, top] = rc(rng, C.tops), half = step % 2 === 0, u = half ? step / 2 : step;
     let v = C.names.map(() => u * ri(rng, 1, top / u));

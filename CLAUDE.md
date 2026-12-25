@@ -115,8 +115,9 @@ maths-suite/
 │   ├── shared/                # helpers used by more than one topic (imported by topics/)
 │   │   ├── opPicker.js        # _filterTypes/_pickType: the older sub-op → internal type pick
 │   │   ├── retry.js           # RETRY + retry(attempt, limit): the one way a generator redraws
-│   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor
-│   │   ├── answers.js         # number, word, percent, degrees, fraction, ratio: { answer, answerDisplay }
+│   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor, scenesFor (everyday scenes that suit a size)
+│   │   ├── answers.js         # number, word, percent, degrees, fraction, mixed, ratio: { answer, answerDisplay }
+│   │   ├── graphs.js          # A survey or column data, and its sector, divided bar or column graph
 │   │   ├── surds.js           # _surd, _surdStr
 │   │   ├── algebra.js         # ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, _linEqStr, _algTerm, _algExpr
 │   │   ├── measurement.js     # _geoUnit, EASY_TRIPLES
@@ -132,7 +133,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -431,6 +432,14 @@ Stage 4): a journey as straight sections, or any amount against time or mass wit
 **Ratios from a picture** (`generators/exam/ratioPictures.js`) join ratios to angles, areas, volumes, plans and tank graphs. A
 sharing question carries a bar model (type `divided-bar` with `cells: true`) at Easy and Medium, never at Hard. Speeds, rooms and
 distances have everyday sizes. `test/topics/journeys.test.mjs`, `test/topics/ratio-pictures.test.mjs`.
+
+**Fractions and percentages from a picture** (`generators/exam/fractionPictures.js`, `generators/exam/percentPictures.js`, Stage 4):
+one table per skill with a function for each kind of question. The kind is drawn first and then gets up to 400 tries, so a kind whose
+numbers rarely work out keeps its share. They join both topics to angles, areas, perimeters, tanks, speeds, graphs, prices and test
+marks. Type `fraction` also has kinds `strips` (bars of one length, one above the other) and `area` (a square shaded both ways, for a
+product). Mixed numbers are typeset with `mixed()`, and a list to put in order is never printed in its answer's order.
+A test file that reads the older wordings of one module calls `keepVariantsOf(topic, module)` (`test/_helpers.mjs`).
+`test/topics/fraction-pictures.test.mjs`, `test/topics/percent-pictures.test.mjs`.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,

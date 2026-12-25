@@ -6,22 +6,26 @@
 // =============================================================
 
 import { money, moneyAnswer, pickName, rc, rcFresh, ri, round } from '../../genUtils.js';
-import { _unitFor } from '../../shared/number.js';
+import { percent } from '../../shared/answers.js';
+import { _unitFor, scenesFor } from '../../shared/number.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
 import { RETRY, retry } from '../../shared/retry.js';
 
+// Percentage-of-an-amount scenes, each with the sizes it suits. W runs from 8 to 500, and at least
+// three scenes fit any size.
 function percentOfScene(rng, p, W) {
     const n = pickName(rng);
-    return rcFresh(rng, [
-        { c: `$${p}\\%$ of a class of $${W}$ students passed the test. How many students passed?`, u: 'students' },
-        { c: `A bag has $${W}$ marbles and $${p}\\%$ of them are blue. How many blue marbles are there?`, u: 'blue marbles' },
-        { c: `${n} answered $${p}\\%$ of the $${W}$ questions on a quiz correctly. How many questions is that?`, u: 'questions' },
-        { c: `A tank holds $${W}$ litres and is $${p}\\%$ full. How many litres of water are in the tank?`, u: 'litres' },
-        { c: `A town has $${W}$ residents and $${p}\\%$ of them are under 18. How many residents is that?`, u: 'residents' },
-        { c: `A school has $${W}$ students and $${p}\\%$ walk to school. How many students walk?`, u: 'students' },
-        { c: `${n} has read $${p}\\%$ of a $${W}$-page book. How many pages has ${n} read?`, u: 'pages' },
-        { c: `A basketball player takes $${W}$ shots and $${p}\\%$ go in. How many shots go in?`, u: 'shots' },
-    ], 'pct-of-scenes');
+    return rcFresh(rng, scenesFor(W, [
+        [16, 30, { c: `$${p}\\%$ of a class of $${W}$ students passed the test. How many students passed?`, u: 'students' }],
+        [8, 100, { c: `A bag has $${W}$ marbles and $${p}\\%$ of them are blue. How many blue marbles are there?`, u: 'blue marbles' }],
+        [8, 60, { c: `${n} answered $${p}\\%$ of the $${W}$ questions on a quiz correctly. How many questions is that?`, u: 'questions' }],
+        [20, 500, { c: `A tank holds $${W}$ litres and is $${p}\\%$ full. How many litres of water are in the tank?`, u: 'litres' }],
+        [200, 500, { c: `A village has $${W}$ residents and $${p}\\%$ of them are under 18. How many residents is that?`, u: 'residents' }],
+        [100, 500, { c: `A school has $${W}$ students and $${p}\\%$ walk to school. How many students walk?`, u: 'students' }],
+        [60, 500, { c: `${n} has read $${p}\\%$ of a $${W}$-page book. How many pages has ${n} read?`, u: 'pages' }],
+        [8, 80, { c: `A basketball player takes $${W}$ shots and $${p}\\%$ go in. How many shots go in?`, u: 'shots' }],
+        [40, 500, { c: `A theatre has $${W}$ seats and $${p}\\%$ of them are filled. How many seats are filled?`, u: 'seats' }],
+    ]), 'pct-of-scenes');
 }
 
 // ============================================================
@@ -29,6 +33,54 @@ function percentOfScene(rng, p, W) {
 // ============================================================
 export function genPercentages(rng, diff, allowedOps) {
     return retry(() => genPercentagesOnce(rng, diff, allowedOps), 26);
+}
+
+// Hard percentage change: the two amounts have to be found first (a profit on several items, mixed units,
+// two changes in a row), then compared.
+function changeInSteps(rng) {
+    const k = rng();
+    if (k < 0.4) {
+        // Bought in a box, sold one at a time
+        const n = rc(rng, [10, 12, 20, 24, 25, 30, 40, 50]), each = ri(rng, 2, 12), cost = 5 * ri(rng, 4, 60), sales = n * each;
+        const p = Math.abs(sales - cost) * 100 / cost, up = sales > cost;
+        if (!Number.isInteger(p) || p === 0 || p > 150 || (!up && p > 40)) return RETRY;
+        const [items, one] = rc(rng, [['caps', 'cap'], ['notebooks', 'notebook'], ['plants', 'plant'], ['water bottles', 'water bottle']]);
+        const word = up ? 'profit' : 'loss';
+        return {
+            clue: rc(rng, [
+                `A school buys $${n}$ ${items} for $\\$${cost}$ and sells every ${one} for $\\$${each}$. Find the percentage ${word} on the cost.`,
+                `$${n}$ ${items} cost a stall $\\$${cost}$ altogether. They are all sold for $\\$${each}$ each. What percentage of the cost is the ${word}?`,
+            ]),
+            ...percent(p),
+            worked: `Sales: $${n} \\times ${each} = ${sales}$. The ${word} is $${Math.max(sales, cost)} - ${Math.min(sales, cost)} = ${Math.abs(sales - cost)}$, and $\\frac{${Math.abs(sales - cost)}}{${cost}} \\times 100\\% = ${p}\\%$`,
+        };
+    }
+    if (k < 0.7) {
+        // Two units of measurement
+        const [thing, big, small, f, lo, hi] = rc(rng, [['ribbon', 'm', 'cm', 100, 2, 8], ['parcel', 'kg', 'g', 1000, 2, 9], ['jug of water', 'L', 'mL', 1000, 2, 6], ['walking track', 'km', 'm', 1000, 2, 9], ['film', 'h', 'min', 60, 1, 3]]);
+        const from = ri(rng, lo, hi), a = from * f, p = 5 * ri(rng, 1, 14), b = a * (100 - p) / 100;
+        if (!Number.isInteger(b)) return RETRY;
+        return {
+            clue: rc(rng, [
+                `A ${thing} is changed from $${from}$ ${big} to $${b}$ ${small}. Find the percentage decrease.`,
+                `By what percentage does a ${thing} decrease when it goes from $${from}$ ${big} to $${b}$ ${small}?`,
+            ]),
+            ...percent(p),
+            worked: `$${from}$ ${big} $= ${a}$ ${small}. The change is $${a} - ${b} = ${a - b}$ ${small}, and $\\frac{${a - b}}{${a}} \\times 100\\% = ${p}\\%$`,
+        };
+    }
+    // Two changes in dollars, compared with the first price
+    const start = 20 * ri(rng, 3, 25), up = 5 * ri(rng, 2, 40), down = 5 * ri(rng, 2, 40), end = start + up - down, p = Math.abs(end - start) * 100 / start;
+    if (!Number.isInteger(p) || p === 0 || p > 80 || up > start || down > start) return RETRY;
+    const word = end > start ? 'increase' : 'decrease';
+    return {
+        clue: rc(rng, [
+            `A price of $\\$${start}$ goes up by $\\$${up}$ and later comes down by $\\$${down}$. Find the overall percentage ${word}.`,
+            `The price of a coat was $\\$${start}$. It rose by $\\$${up}$, then fell by $\\$${down}$. What was the overall percentage ${word}?`,
+        ]),
+        ...percent(p),
+        worked: `Final price: $${start} + ${up} - ${down} = ${end}$. The change is $${Math.abs(end - start)}$, and $\\frac{${Math.abs(end - start)}}{${start}} \\times 100\\% = ${p}\\%$`,
+    };
 }
 
 function genPercentagesOnce(rng, diff, allowedOps) {
@@ -57,8 +109,10 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             const ph = rc(rng, [
                 `What percentage is $${a}$ out of $${b}$?`,
                 `Express $${a}$ out of $${b}$ as a percentage`,
-                `A student scored $${a}$ out of $${b}$. What percentage is this?`,
-                `In a test, $${a}$ of $${b}$ questions were correct. What percentage is that?`,
+                `$${a}$ of the $${b}$ beads in a jar are red. What percentage is that?`,
+                // A test mark reads like one only from about 40% up.
+                ...(pct >= 40 && b >= 10 ? [`A student scored $${a}$ out of $${b}$. What percentage is this?`,
+                    `In a test, $${a}$ of $${b}$ questions were correct. What percentage is that?`] : []),
             ]);
             const worked = `$\\frac{${a}}{${b}} \\times 100 = ${pct}\\%$`;
             return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked };
@@ -81,7 +135,6 @@ function genPercentagesOnce(rng, diff, allowedOps) {
                 `Work out what $${pct}\\%$ of $${whole}$ is.`,
                 `Evaluate $${pct}\\%$ of $${whole}$.`,
                 `A discount of $${pct}\\%$ is applied to $\\$${whole}$. Find the discount amount.`,
-                `$${pct}\\%$ of a class of $${whole}$ students passed. How many students passed?`,
             ]);
             const worked = `$\\frac{${pct}}{100} \\times ${whole} = ${ans}$`;
             return { clue: ph, answer: String(ans), answerDisplay: String(ans), ...moneyAnswer(ph, ans), worked };
@@ -121,8 +174,8 @@ function genPercentagesOnce(rng, diff, allowedOps) {
                 ? rc(rng, [
                     `A price rose from $\\$${oldC}$ to $\\$${newC}$. Find the percentage increase.`,
                     `The cost of a ticket went up from $\\$${oldC}$ to $\\$${newC}$. What is the percentage increase?`,
-                    `A bike's price increased from $\\$${oldC}$ to $\\$${newC}$. Calculate the percentage increase.`,
-                    `The number of students grew from $${oldC}$ to $${newC}$. What is the percentage increase?`,
+                    `The price of a book increased from $\\$${oldC}$ to $\\$${newC}$. Calculate the percentage increase.`,
+                    `The number of members in a club grew from $${oldC}$ to $${newC}$. What is the percentage increase?`,
                     `A plant grew from $${oldC}$ cm to $${newC}$ cm. Find the percentage increase.`,
                 ])
                 : rc(rng, [
@@ -200,10 +253,10 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             const orig = ri(rng, 1, 20) * 20;
             const pct = rc(rng, [5, 10, 15, 20, 25, 40, 50]);
             const ans = Math.round(orig * (100 + pct)) / 100;
-            const ctx = rc(rng, ['price', 'value', 'amount', 'score', 'population', 'membership']);
+            const ctx = rc(rng, ['A value', 'An amount', 'A score', 'A membership', 'An attendance']), noun = ctx.split(' ')[1];
             const ph = rc(rng, [
                 `Increase $${orig}$ by $${pct}\\%$`,
-                `A ${ctx} of $${orig}$ is increased by $${pct}\\%$. Find the new ${ctx}.`,
+                `${ctx} of $${orig}$ is increased by $${pct}\\%$. Find the new ${noun}.`,
                 `Calculate the result of increasing $${orig}$ by $${pct}\\%$`,
                 `A price of $\\$${orig}$ increases by $${pct}\\%$. Find the new price.`,
                 `A score of $${orig}$ is raised by $${pct}\\%$. What is the new score?`,
@@ -213,14 +266,14 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans), worked };
         }
         if (type === 2) {
-            const b = rc(rng, [8, 10, 16, 20, 25, 40, 50, 100]);
+            const b = rc(rng, [8, 16, 20, 25, 40, 50, 200, 250]);
             const a = ri(rng, 1, b - 1);
-            const ans = (a / b) * 100;
-            if (!Number.isInteger(ans)) return RETRY;
+            const ans = (a * 100) / b;
+            if (!Number.isInteger(ans) || a * 2 === b) return RETRY;
             const ph = rc(rng, [
                 `Express $${a}$ out of $${b}$ as a percentage`,
                 `Write $${a}$ out of $${b}$ as a percentage`,
-                `$${a}$ out of $${b}$ — calculate the percentage`,
+                `Calculate $${a}$ out of $${b}$ as a percentage`,
                 `What percentage is $${a}$ of $${b}$?`,
             ]);
             return { clue: ph, answer: String(ans), answerDisplay: `${ans}%`, worked: `$\\frac{${a}}{${b}} \\times 100 = ${ans}\\%$` };
@@ -229,7 +282,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
         const origDec = ri(rng, 1, 20) * 20;
         const pctDec = rc(rng, [5, 10, 15, 20, 25, 40, 50]);
         const ansDec = Math.round(origDec * (100 - pctDec)) / 100;
-        const ctxDec = rc(rng, ['price', 'salary', 'value', 'cost', 'attendance']);
+        const ctxDec = rc(rng, ['price', 'value', 'cost', 'attendance']);
         // Money contexts carry a dollar sign; attendance is a head count.
         const ctxAmt = ctxDec === 'attendance' ? `$${origDec}$` : `$\\$${origDec}$`;
         const phDec = rc(rng, [
@@ -258,23 +311,7 @@ function genPercentagesOnce(rng, diff, allowedOps) {
         return { clue: ph, answer: String(orig), worked: `$${final} \\div ${multRev} = ${orig}$` };
     }
     if (type === 1) {
-        // percentage change given before and after (increase or decrease)
-        const orig = ri(rng, 4, 20) * 25;
-        const pct = rc(rng, [10, 20, 25, 40, 50]);
-        const goUp = rng() < 0.5;
-        const newVal = round(orig * (goUp ? 1 + pct / 100 : 1 - pct / 100), 2);
-        if (!Number.isInteger(newVal) || newVal <= 0) return RETRY;
-        const ph = goUp
-            ? rc(rng, [
-                `A price rises from $\\$${orig}$ to $\\$${newVal}$. What is the {{concept:percentage increase}}?`,
-                `Calculate the {{concept:percentage increase}} from $\\$${orig}$ to $\\$${newVal}$.`,
-              ])
-            : rc(rng, [
-                `A price falls from $\\$${orig}$ to $\\$${newVal}$. What is the {{concept:percentage decrease}}?`,
-                `Calculate the {{concept:percentage decrease}} from $\\$${orig}$ to $\\$${newVal}$.`,
-              ]);
-        const change = Math.abs(newVal - orig);
-        return { clue: ph, answer: String(pct), answerDisplay: `${pct}%`, worked: `$\\frac{${change}}{${orig}} \\times 100 = ${pct}\\%$` };
+        return changeInSteps(rng);
     }
     if (type === 2) {
         // Hard percentages of amounts: a percentage of a percentage, which of two amounts is greater,
@@ -297,7 +334,8 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             const p1 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w1 = rc(rng, [200, 400, 600, 800, 1000]);
             const p2 = rc(rng, [5, 15, 25, 35, 40, 45, 60, 65, 75, 85]), w2 = rc(rng, [200, 400, 600, 800, 1000]);
             const v1 = (p1 * w1) / 100, v2 = (p2 * w2) / 100;
-            if (v1 === v2) return RETRY;
+            // Neither the percentage nor the amount alone settles it.
+            if (v1 === v2 || (p1 - p2) * (w1 - w2) >= 0) return RETRY;
             // Work out both amounts, smaller first, so the worked answer ends on the larger one.
             const [[pS, wS, vS], [pG, wG, vG]] = v1 > v2
                 ? [[p2, w2, v2], [p1, w1, v1]] : [[p1, w1, v1], [p2, w2, v2]];
@@ -313,9 +351,9 @@ function genPercentagesOnce(rng, diff, allowedOps) {
             const p = rc(rng, [20, 30, 40, 60, 70, 80]), w = rc(rng, [200, 300, 350, 400, 500, 600]);
             const ans = (p * w) / 100;
             const clue = rc(rng, [
-                `Sam says $${p}\\%$ of $${w}$ is $${w / 10}$. Explain his error, then find the correct value.`,
+                `Sam says $${p}\\%$ of $${w}$ is $${w / 10}$. Explain the error, then find the correct value.`,
                 `Sam works out $${p}\\%$ of $${w}$ as $${w / 10}$. Explain the mistake and give the correct value.`,
-                `Sam finds $${p}\\%$ of $${w}$ to be $${w / 10}$. Explain his error, then find the correct value.`,
+                `Sam finds $${p}\\%$ of $${w}$ to be $${w / 10}$. Explain the error, then find the correct value.`,
             ]);
             return { clue, answer: String(ans), answerDisplay: `$${ans}$ (Sam found 10%, not ${p}%)`, worked: `Sam found $10\\%$ of $${w}$ instead: $\\frac{${p}}{100} \\times ${w} = ${ans}$` };
         }
@@ -333,26 +371,31 @@ function genPercentagesOnce(rng, diff, allowedOps) {
         const p2 = rc(rng, [10, 20, 25, 50]);
         const dir1 = rng() < 0.5 ? 'increased' : 'decreased';
         const dir2 = rng() < 0.5 ? 'increased' : 'decreased';
-        const afterFirst = dir1 === 'increased' ? orig * (1 + p1 / 100) : orig * (1 - p1 / 100);
-        const final = dir2 === 'increased' ? afterFirst * (1 + p2 / 100) : afterFirst * (1 - p2 / 100);
-        if (!Number.isInteger(final) || final <= 0) return RETRY;
+        const m1 = 100 + (dir1 === 'increased' ? p1 : -p1), m2 = 100 + (dir2 === 'increased' ? p2 : -p2);
+        const afterFirst = (orig * m1) / 100, final = (afterFirst * m2) / 100;
+        if (!Number.isInteger(final)) return RETRY;
         const ph = rc(rng, [
             `A value of $${orig}$ is ${dir1} by $${p1}\\%$, then ${dir2} by $${p2}\\%$. Find the final value.`,
             `Starting at $${orig}$, a quantity is ${dir1} by $${p1}\\%$ and then ${dir2} by $${p2}\\%$. What is the final amount?`,
         ]);
-        return { clue: ph, answer: String(final), worked: `$${orig} \\to ${afterFirst} \\to ${final}$` };
+        return { clue: ph, answer: String(final), worked: `$${orig} \\times ${m1 / 100} = ${afterFirst}$, then $${afterFirst} \\times ${m2 / 100} = ${final}$` };
     }
-    // type 4: percentage of a percentage (cascading)
-    const pct1 = rc(rng, [10, 20, 25, 50]);
-    const whole = ri(rng, 4, 20) * 100;
-    const partial = (pct1 / 100) * whole;
-    const pct2 = rc(rng, [10, 20, 25, 50]);
-    const ans2 = (pct2 / 100) * partial;
-    if (!Number.isInteger(ans2)) return RETRY;
-    const ph = rc(rng, [
-        `Find $${pct2}\\%$ of $${pct1}\\%$ of $${whole}$`,
-        `Calculate $${pct2}\\%$ of $${pct1}\\%$ of $${whole}$`,
-        `Determine $${pct2}\\%$ of $${pct1}\\%$ of $${whole}$`,
+    // type 4: two changes in a row, as one percentage change ("a percentage of a percentage" is find-pct's question)
+    const [u, d] = [rc(rng, [10, 20, 25, 30, 40, 50, 60]), rc(rng, [10, 20, 25, 30, 40, 50])], first = rng() < 0.5;
+    const net = ((100 + u) * (100 - d)) / 100, change = Math.abs(net - 100);
+    if (!Number.isInteger(net) || change === 0) return RETRY;
+    const [m, n] = first ? [100 + u, 100 - d] : [100 - d, 100 + u], word = net > 100 ? 'increase' : 'decrease';
+    const [x, y] = first ? [`up by $${u}\\%$`, `down by $${d}\\%$`] : [`down by $${d}\\%$`, `up by $${u}\\%$`];
+    const clue = rc(rng, [
+        `A price goes ${x} and then ${y}. Find the overall percentage ${word}.`,
+        `The number of visitors to a zoo goes ${x} one year and ${y} the next. What is the overall percentage ${word}?`,
+        `A price goes ${x}, then ${y}. Ella says these changes ${u === d ? 'cancel out' : `make a change of $${Math.abs(u - d)}\\%$`}. Explain the error, then find the overall percentage ${word}.`,
     ]);
-    return { clue: ph, answer: String(ans2), worked: `$${pct1}\\% \\text{ of } ${whole} = ${partial}$, then $${pct2}\\% \\text{ of } ${partial} = ${ans2}$` };
+    return {
+        clue,
+        ...percent(change),
+        // The key gives the reason too when the question asks for it.
+        ...(/Explain/.test(clue) ? { answerDisplay: `$${change}\\%$ (the second change is a percentage of the new price)` } : {}),
+        worked: `Start from $100$: $100 \\times ${m / 100} = ${m}$, then $${m} \\times ${n / 100} = ${net}$. The overall ${word} is $${change}\\%$`,
+    };
 }

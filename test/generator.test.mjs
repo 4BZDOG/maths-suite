@@ -71,6 +71,8 @@ function parseWorked(worked) {
     const eq = inner.lastIndexOf('=');
     if (eq === -1) return null;
     const rhsRaw = inner.slice(eq + 1).trim();
+    // A fraction, or working that goes on in words after the last "=", is not a single number.
+    if (/\\frac|\$.*\$/.test(rhsRaw)) return null;
     const rhs = Number(rhsRaw.replace(/[^0-9.\-]/g, ''));
     if (!Number.isFinite(rhs)) return null;
     let left = inner.slice(0, eq);
