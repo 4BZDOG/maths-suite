@@ -49,6 +49,7 @@ function checkEquivalent(op, { stage = 'Stage 5' } = {}) {
                 subOpsFilter: { Algebra: [op] },
             });
             for (const q of qs) {
+                if (q.diagram) continue;   // its expression is in the drawing: algebra-pictures.test.mjs
                 const lhs = clueExpr(q.clue);
                 const rhs = (q.answerDisplay || '').match(/\$([^$]+)\$/)?.[1];
                 if (!lhs || !rhs) continue;

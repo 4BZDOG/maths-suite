@@ -224,7 +224,10 @@ export function factorisationProblem(answer) {
         const inner = m[1];
         if (!/[a-z]/i.test(inner) || inner.includes(',')) continue;   // a coordinate is not a bracket
         // A bracketed amount before its unit, "(810 − 9π) cm³", is a quantity, not a factorisation.
-        if (/^\s*\\text\{/.test(a.slice(m.index + m[0].length))) continue;
+        const after = a.slice(m.index + m[0].length);
+        if (/^\s*\\text\{/.test(after)) continue;
+        // So is a length or an angle in brackets of its own, "(18 − 2x) cm" and "(180 − 4a)°".
+        if (m.index === 0 && /^\s*(?:°|(?:mm|cm|km|m)[²³]?$)/.test(after)) continue;
         const terms = inner.replace(/\s+/g, '').split(/(?=[+\-−])/).filter(Boolean);
         const coefs = terms.map(t => { const d = /^[+\-−]?(\d*)/.exec(t)[1]; return d === '' ? 1 : Number(d); });
         if (coefs.length >= 2 && gcdAll(coefs) > 1) return `bracket (${inner}) still has a common factor ${gcdAll(coefs)}`;

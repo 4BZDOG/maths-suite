@@ -49,7 +49,7 @@ export function compoundOutline({ pts, arcs = [] }) {
     return out;
 }
 
-export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [], splits = [], lines = [], equal = [] }) {
+export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [], splits = [], lines = [], equal = [], given = false }) {
     const outline = compoundOutline({ pts, arcs });
     const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -83,7 +83,7 @@ export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [
     }
 
     // Labels go on last, each at the first spot that is clear of the strokes and the other labels.
-    const put = (s, m, ways) => placeLabel(items, s, m, ways, { asked: isAsked(s), size: SIZE });
+    const put = (s, m, ways) => placeLabel(items, s, m, ways, { asked: given ? s === '?' : isAsked(s), size: SIZE });
     const normal = (a, b) => { const u = unit(a, b); return [u[1], -u[0]]; };   // left of a→b on the screen
     const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     for (const d of dims) {

@@ -31,7 +31,8 @@ function recordingDoc() {
 // Symbol-font codes back to the characters they draw, and superscript glyphs back to digits.
 const SYMBOL_BACK = { p: 'π', '\xBB': '≈', '\xA3': '≤', '\xB3': '≥', '\xB9': '≠', '\xA5': '∞', '\xAE': '→', '\xDE': '⇒', '\xC8': '∪', '\xC7': '∩', '\xB5': '∝', '\xD0': '∠', q: 'θ', a: 'α', b: 'β', g: 'γ', s: 'σ', S: 'Σ', D: 'Δ' };
 const SUPER_DIGIT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
-const plainLabel = s => [...s].map(c => SUPER_DIGIT[c] ?? c).join('');
+// (and a true minus sign, which the PDF's own fonts do not have, back to a hyphen)
+const plainLabel = s => [...s].map(c => SUPER_DIGIT[c] ?? (c === '−' ? '-' : c)).join('');
 // The text a recording doc drew, in order, reading the font that each call used.
 function drawnText(calls) {
     let font = 'helvetica', out = '';

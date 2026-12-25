@@ -81,6 +81,7 @@ maths-suite/
 │   ├── diagramSections.js     # Solids drawn from a cross-section: prisms, pipes, steps, bored boxes, tanks (type 'solid')
 │   ├── diagramCubes.js        # Stacks of cubes and their front, side and top views (type 'cubes')
 │   ├── diagramCharts.js       # Sector graphs, divided bars, column and line graphs
+│   ├── diagramAlgebra.js      # Area models, balances, function machines and addition pyramids
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
@@ -133,7 +134,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -461,6 +462,13 @@ mean mixed in. The matching list questions are in `generators/topics/statistics/
 **Trends from a picture** (`generators/exam/trendPictures.js`; `bivariate` and `line-of-best-fit`, Stage 5): `gridTrend()`
 (`generators/shared/trends.js`) makes a scatter plot whose line of best fit crosses corners of the grid, so every value a question needs
 can be read exactly (`scatter` takes `xStep` and `yStep`), and whose numbers suit the context. `test/topics/trend-pictures.test.mjs`.
+
+**Algebra from a picture** (`generators/exam/algebraPictures.js`; the Stage 4 skills from `word-expression` to `factorise-hcf`): the same
+table layout. `renderers/diagramAlgebra.js` draws the types `area-model`, `balance`, `machine` and `number-pyramid`; the rest are shapes,
+bars, angles, tables and boxes whose sides are expressions. An expression is an object of coefficients (`{ x: 2, '': 5 }`), `tex()` writes
+it for a clue and `say()` for a drawing. Every shape is drawn to scale for some value of its letters (`worth()`), and carries `given: true`
+so that a letter is not drawn as the unknown. `triangle-angles`, `straight-line-angles` and a prism take their labels from `labels` or
+`names`. `test/topics/algebra-pictures.test.mjs` finds that value from the drawing and measures the answer.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,
