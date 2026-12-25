@@ -154,7 +154,7 @@ export const SUB_OP_FORMULAS = {
         'speed': ['rate'], 'distance-time-graph': ['rate'],
     },
     'Indices': {
-        'divisibility': NONE, 'primes': NONE, 'hcf-lcm': NONE, 'indices-evaluate': ['index-laws'],
+        'divisibility': NONE, 'primes': NONE, 'hcf-lcm': NONE, 'indices-evaluate': NONE, 'roots': NONE,
         'indices-multiply': ['index-laws'], 'indices-divide': ['index-laws'], 'indices-power': ['index-laws'],
         'indices-zero': ['index-laws'], 'indices-negative': ['index-laws'], 'indices-fraction': ['index-laws'],
     },
