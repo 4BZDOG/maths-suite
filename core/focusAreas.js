@@ -62,10 +62,10 @@ export const FOCUS_AREAS = {
             { label: 'Length in metres and centimetres', code: 'MA1-GM-02' },
             { label: 'Halves, quarters and eighths of a length', code: 'MA1-GM-03' },
         ] },
-        { id: 's1-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA1-2DS-01', 'MA1-2DS-02'], topic: null, subtopics: [
-            { label: 'Name and describe two-dimensional shapes', code: 'MA1-2DS-01' },
-            { label: 'Sides, vertices and quadrilaterals', code: 'MA1-2DS-01' },
-            { label: 'Area with informal units in rows and columns', code: 'MA1-2DS-02' },
+        { id: 's1-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA1-2DS-01', 'MA1-2DS-02'], topic: 'Shapes and Area', subtopics: [
+            { label: 'Name and describe two-dimensional shapes', code: 'MA1-2DS-01', ops: ['shape-features'] },
+            { label: 'Sides, vertices and quadrilaterals', code: 'MA1-2DS-01', ops: ['shape-features'] },
+            { label: 'Area with informal units in rows and columns', code: 'MA1-2DS-02', ops: ['area'] },
         ] },
         { id: 's1-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA1-3DS-01', 'MA1-3DS-02'], topic: null, subtopics: [
             { label: 'Name and describe three-dimensional objects', code: 'MA1-3DS-01' },
@@ -123,11 +123,11 @@ export const FOCUS_AREAS = {
             { label: 'Perimeter', code: 'MA2-GM-02' },
             { label: 'Angles compared with a right angle', code: 'MA2-GM-03' },
         ] },
-        { id: 's2-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA2-2DS-01', 'MA2-2DS-02', 'MA2-2DS-03'], topic: null, subtopics: [
-            { label: 'Features of two-dimensional shapes', code: 'MA2-2DS-01' },
-            { label: 'Symmetry', code: 'MA2-2DS-01' },
+        { id: 's2-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA2-2DS-01', 'MA2-2DS-02', 'MA2-2DS-03'], topic: 'Shapes and Area', subtopics: [
+            { label: 'Features of two-dimensional shapes', code: 'MA2-2DS-01', ops: ['shape-features'] },
+            { label: 'Symmetry', code: 'MA2-2DS-01', ops: ['symmetry'] },
             { label: 'Combine, split and move shapes', code: 'MA2-2DS-02' },
-            { label: 'Area in square centimetres and square metres', code: 'MA2-2DS-03' },
+            { label: 'Area in square centimetres and square metres', code: 'MA2-2DS-03', ops: ['area'] },
         ] },
         { id: 's2-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA2-3DS-01', 'MA2-3DS-02'], topic: null, subtopics: [
             { label: 'Prisms, pyramids and their nets', code: 'MA2-3DS-01' },
@@ -186,10 +186,10 @@ export const FOCUS_AREAS = {
             { label: 'Measure and construct angles', code: 'MA3-GM-03' },
             { label: 'Angles on a straight line and at a point', code: 'MA3-GM-03' },
         ] },
-        { id: 's3-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA3-2DS-01', 'MA3-2DS-02', 'MA3-2DS-03'], topic: null, subtopics: [
-            { label: 'Classify triangles and quadrilaterals', code: 'MA3-2DS-01' },
-            { label: 'Area of rectangles', code: 'MA3-2DS-02' },
-            { label: 'Area of parallelograms and triangles', code: 'MA3-2DS-03' },
+        { id: 's3-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA3-2DS-01', 'MA3-2DS-02', 'MA3-2DS-03'], topic: 'Shapes and Area', subtopics: [
+            { label: 'Classify triangles and quadrilaterals', code: 'MA3-2DS-01', ops: ['shape-features'] },
+            { label: 'Area of rectangles', code: 'MA3-2DS-02', ops: ['area'] },
+            { label: 'Area of parallelograms and triangles', code: 'MA3-2DS-03', ops: ['area-triangles'] },
         ] },
         { id: 's3-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA3-3DS-01', 'MA3-3DS-02'], topic: null, subtopics: [
             { label: 'Prisms, pyramids, nets and views', code: 'MA3-3DS-01' },

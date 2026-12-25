@@ -601,7 +601,13 @@ it). Layout tests: `test/spectrum.test.mjs`.
   "Coming soon" rows in the topic's question-type panel (`unbuiltSubtopics()`). The sidebar names the
   topic by the stage's focus area. Primary diagrams (`number-line`, `base-ten`, `array`, `ten-frame`)
   are in `renderers/diagramPrimary.js`. The quality tests check each primary stage separately.
-- Built so far: Whole Numbers (place value, ordering, partitioning), from s1-rwn, s2-rn and s3-rn.
+- Built so far: Whole Numbers (place value, ordering, partitioning), from s1-rwn, s2-rn and s3-rn; Shapes and
+  Area (`shapesArea.js`: shapes and their features, symmetry in Stage 2, area, and Stage 3 parallelograms and
+  triangles), from s1-2ds, s2-2ds and s3-2ds. A topic file builds its generator with `primaryGenerator(KINDS)`.
+- Named shapes live in `renderers/shapeGeometry.js` (`SHAPE_KINDS`): the `shapes` diagram draws their points
+  and the questions read sides, right angles and lines of symmetry from the same points, so a question never
+  disagrees with its drawing. `grid-shape` draws squares (whole or half) on a grid, with an outline, labelled
+  groups, a mirror line or a frame. Labelled rectangles, L-shapes, parallelograms and triangles use `compound`.
 
 ### NESA Outcomes (`core/outcomes.js`)
 - Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`, from `core/stages.js`); holds Stage 1 (16 MA1-*

@@ -51,6 +51,7 @@ export const TOPIC_NAMES = {
     'Logarithms': 'Logarithms',
     'Functions': 'Functions',
     'Whole Numbers': 'Whole numbers',
+    'Shapes and Area': 'Shapes and area',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

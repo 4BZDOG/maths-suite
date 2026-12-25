@@ -199,6 +199,8 @@ Outcomes: MA3-GM-01 (coordinate plane), MA3-GM-02 (length and perimeter), MA3-GM
 
 ## s3-2ds: Two-dimensional spatial structure
 
+**Built:** Shapes and Area (`generators/topics/primary/shapesArea.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA3-2DS-01 (classifying shapes), MA3-2DS-02 (area of rectangles), MA3-2DS-03 (area of parallelograms and triangles).
 
 ### Classify triangles and quadrilaterals

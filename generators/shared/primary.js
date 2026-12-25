@@ -8,6 +8,7 @@
 // =============================================================
 
 import { ri, rc } from '../genUtils.js';
+import { pickOp } from './opPicker.js';
 
 /**
  * The number range and vocabulary of each primary stage.
@@ -18,12 +19,13 @@ import { ri, rc } from '../genUtils.js';
  *   facts      multiplication tables the stage uses (×2, ×5 …)
  *   factMax    largest factor in a multiplication fact
  *   divisorMax largest divisor in short division
- *   names      a short word for the stage's learners in contexts ("Year 2")
+ *   rank       1, 2 or 3: a kind that suits only some stages checks it
+ *   year       a short word for the stage's learners in contexts ("Year 2")
  */
 export const PRIMARY_LEVELS = {
-    'Stage 1': { digits: 3, minDigits: 2, addMax: 100, bonds: [10, 20], facts: [2, 5, 10], factMax: 10, divisorMax: 5, year: 'Year 2' },
-    'Stage 2': { digits: 5, minDigits: 3, addMax: 999, bonds: [10, 20, 100], facts: [2, 3, 4, 5, 6, 7, 8, 9, 10], factMax: 10, divisorMax: 10, year: 'Year 4' },
-    'Stage 3': { digits: 7, minDigits: 4, addMax: 99999, bonds: [100, 1000], facts: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], factMax: 12, divisorMax: 9, year: 'Year 6' },
+    'Stage 1': { rank: 1, digits: 3, minDigits: 2, addMax: 100, bonds: [10, 20], facts: [2, 5, 10], factMax: 10, divisorMax: 5, year: 'Year 2' },
+    'Stage 2': { rank: 2, digits: 5, minDigits: 3, addMax: 999, bonds: [10, 20, 100], facts: [2, 3, 4, 5, 6, 7, 8, 9, 10], factMax: 10, divisorMax: 10, year: 'Year 4' },
+    'Stage 3': { rank: 3, digits: 7, minDigits: 4, addMax: 99999, bonds: [100, 1000], facts: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], factMax: 12, divisorMax: 9, year: 'Year 6' },
 };
 
 /** The level for a stage; Stage 1's when the stage has none (a safe, small range). */
@@ -115,3 +117,22 @@ export const andList = (items) => (items.length < 2 ? String(items[0] ?? '') : `
 
 /** One of a list, as rc() does; re-exported so primary topics import from one place. */
 export const pick = rc;
+
+/**
+ * A topic generator from its question kinds: KINDS[op][difficulty] is a list of
+ * (rng, lvl) => question | null. A kind returns null when it does not suit the stage, and
+ * another kind is tried. `finish` tidies every question (wording fixes shared by the kinds).
+ */
+export function primaryGenerator(kinds, finish = (q) => q) {
+    const ops = Object.keys(kinds);
+    return (rng, diff, allowedOps, ctx = {}) => {
+        const pool = ops.filter(k => allowedOps.includes(k));
+        if (pool.length === 0) return null;
+        const list = kinds[pickOp(rng, pool)][diff], lvl = levelFor(ctx.stage);
+        for (let tries = 0; tries < 16; tries++) {
+            const q = rc(rng, list)(rng, lvl);
+            if (q) return finish(q);
+        }
+        return null;
+    };
+}
