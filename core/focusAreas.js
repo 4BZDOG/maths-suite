@@ -50,11 +50,11 @@ export const FOCUS_AREAS = {
             { label: 'Partition numbers to solve problems', code: 'MA1-CSQ-01', ops: ['problems'] },
             { label: 'Missing numbers in addition and subtraction', code: 'MA1-CSQ-01', ops: ['missing'] },
         ] },
-        { id: 's1-fg', name: 'Forming groups', strand: NA, codes: ['MA1-FG-01'], topic: null, subtopics: [
-            { label: 'Skip count by 2s, 5s and 10s', code: 'MA1-FG-01' },
-            { label: 'Equal groups and arrays', code: 'MA1-FG-01' },
-            { label: 'Repeated addition', code: 'MA1-FG-01' },
-            { label: 'Sharing and grouping', code: 'MA1-FG-01' },
+        { id: 's1-fg', name: 'Forming groups', strand: NA, codes: ['MA1-FG-01'], topic: 'Multiplication and Division', subtopics: [
+            { label: 'Skip count by 2s, 5s and 10s', code: 'MA1-FG-01', ops: ['groups'] },
+            { label: 'Equal groups and arrays', code: 'MA1-FG-01', ops: ['groups'] },
+            { label: 'Repeated addition', code: 'MA1-FG-01', ops: ['groups'] },
+            { label: 'Sharing and grouping', code: 'MA1-FG-01', ops: ['divide'] },
         ] },
         { id: 's1-gm', name: 'Geometric measure', strand: MS, codes: ['MA1-GM-01', 'MA1-GM-02', 'MA1-GM-03'], topic: 'Length and Perimeter', subtopics: [
             { label: 'Describe positions and give directions', code: 'MA1-GM-01' },
@@ -103,12 +103,12 @@ export const FOCUS_AREAS = {
             { label: 'Addition and subtraction with money', code: 'MA2-AR-01', ops: ['problems'] },
             { label: 'Missing numbers in number sentences', code: 'MA2-AR-02', ops: ['missing'] },
         ] },
-        { id: 's2-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA2-MR-01', 'MA2-MR-02'], topic: null, subtopics: [
-            { label: 'Multiplication facts to 10 × 10', code: 'MA2-MR-01' },
-            { label: 'Arrays, equal groups and multiples', code: 'MA2-MR-01' },
-            { label: 'Division as sharing and grouping, with remainders', code: 'MA2-MR-01' },
-            { label: 'Multiply 2-digit numbers by 1-digit numbers', code: 'MA2-MR-01' },
-            { label: 'Missing numbers in multiplication and division', code: 'MA2-MR-02' },
+        { id: 's2-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA2-MR-01', 'MA2-MR-02'], topic: 'Multiplication and Division', subtopics: [
+            { label: 'Multiplication facts to 10 × 10', code: 'MA2-MR-01', ops: ['facts'] },
+            { label: 'Arrays, equal groups and multiples', code: 'MA2-MR-01', ops: ['groups'] },
+            { label: 'Division as sharing and grouping, with remainders', code: 'MA2-MR-01', ops: ['divide'] },
+            { label: 'Multiply 2-digit numbers by 1-digit numbers', code: 'MA2-MR-01', ops: ['multiply'] },
+            { label: 'Missing numbers in multiplication and division', code: 'MA2-MR-02', ops: ['facts'] },
         ] },
         { id: 's2-pf', name: 'Partitioned fractions', strand: NA, codes: ['MA2-PF-01'], topic: null, subtopics: [
             { label: 'Halves, quarters and eighths', code: 'MA2-PF-01' },
@@ -165,13 +165,13 @@ export const FOCUS_AREAS = {
             { label: 'Add and subtract decimals', code: 'MA3-AR-01', ops: ['decimals'] },
             { label: 'Estimate and check, including money problems', code: 'MA3-AR-01', ops: ['problems'] },
         ] },
-        { id: 's3-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA3-MR-01', 'MA3-MR-02'], topic: null, subtopics: [
-            { label: 'Multiply by 1- and 2-digit numbers', code: 'MA3-MR-01' },
-            { label: 'Divide by 1-digit numbers, with remainders', code: 'MA3-MR-01' },
-            { label: 'Multiply and divide decimals by 10, 100 and 1000', code: 'MA3-MR-01' },
-            { label: 'Multiply decimals by whole numbers', code: 'MA3-MR-01' },
-            { label: 'Order of operations', code: 'MA3-MR-02' },
-            { label: 'Complete number sentences', code: 'MA3-MR-02' },
+        { id: 's3-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA3-MR-01', 'MA3-MR-02'], topic: 'Multiplication and Division', subtopics: [
+            { label: 'Multiply by 1- and 2-digit numbers', code: 'MA3-MR-01', ops: ['multiply'] },
+            { label: 'Divide by 1-digit numbers, with remainders', code: 'MA3-MR-01', ops: ['divide'] },
+            { label: 'Multiply and divide decimals by 10, 100 and 1000', code: 'MA3-MR-01', ops: ['decimals-x'] },
+            { label: 'Multiply decimals by whole numbers', code: 'MA3-MR-01', ops: ['decimals-x'] },
+            { label: 'Order of operations', code: 'MA3-MR-02', ops: ['order-ops'] },
+            { label: 'Complete number sentences', code: 'MA3-MR-02', ops: ['facts'] },
         ] },
         { id: 's3-rqf', name: 'Representing quantity fractions', strand: NA, codes: ['MA3-RQF-01', 'MA3-RQF-02'], topic: null, subtopics: [
             { label: 'Compare and order fractions', code: 'MA3-RQF-01' },

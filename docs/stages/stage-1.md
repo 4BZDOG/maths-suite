@@ -105,6 +105,8 @@ Outcome: MA1-CSQ-01.
 
 ## s1-fg: Forming groups
 
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
+
 Outcome: MA1-FG-01.
 
 ### Skip count by 2s, 5s and 10s

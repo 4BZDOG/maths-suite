@@ -46,6 +46,7 @@ import { genWholeNumbers } from './primary/wholeNumbers.js';
 import { genShapesArea } from './primary/shapesArea.js';
 import { genLengthPerimeter } from './primary/lengthPerimeter.js';
 import { genAddSubtract } from './primary/addSubtract.js';
+import { genMultiplyDivide } from './primary/multiplyDivide.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -83,6 +84,7 @@ export const TOPICS = {
     'Shapes and Area': { category: 'Geometry', generate: genShapesArea },
     'Length and Perimeter': { category: 'Geometry', generate: genLengthPerimeter },
     'Addition and Subtraction': { category: 'Number', generate: genAddSubtract },
+    'Multiplication and Division': { category: 'Number', generate: genMultiplyDivide },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

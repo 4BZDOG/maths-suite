@@ -378,6 +378,14 @@ export const SUB_OPS = {
         { key: 'problems', label: 'Word problems, money and estimating', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CSQ-01', outcomeByStage: { 'Stage 2': 'MA2-AR-01', 'Stage 3': 'MA3-AR-01' } },
         { key: 'decimals', label: 'Add and subtract decimals',          stages: ['Stage 3'], outcome: 'MA3-AR-01' },
     ],
+    'Multiplication and Division': [
+        { key: 'groups',     label: 'Equal groups, arrays and skip counting', stages: ['Stage 1', 'Stage 2'], outcome: 'MA1-FG-01', outcomeByStage: { 'Stage 2': 'MA2-MR-01' } },
+        { key: 'facts',      label: 'Facts and missing numbers',              stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-MR-01', outcomeByStage: { 'Stage 3': 'MA3-MR-02' } },
+        { key: 'divide',     label: 'Sharing, grouping and remainders',       stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-FG-01', outcomeByStage: { 'Stage 2': 'MA2-MR-01', 'Stage 3': 'MA3-MR-01' } },
+        { key: 'multiply',   label: 'Written multiplication',                 stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-MR-01', outcomeByStage: { 'Stage 3': 'MA3-MR-01' } },
+        { key: 'decimals-x', label: 'Multiply and divide decimals',           stages: ['Stage 3'], outcome: 'MA3-MR-01' },
+        { key: 'order-ops',  label: 'Order of operations',                    stages: ['Stage 3'], outcome: 'MA3-MR-02' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

@@ -601,7 +601,8 @@ it). Layout tests: `test/spectrum.test.mjs`.
   and converting lengths, and perimeter from Stage 2), from s1-gm, s2-gm and s3-gm. A topic file builds its
   generator with `primaryGenerator(KINDS)`. Addition and Subtraction (`addSubtract.js`: bonds and mental
   strategies, written methods from Stage 2, missing numbers, word problems with money and estimating, Stage 3
-  decimals), from s1-csq, s2-ar and s3-ar; the `bar-model` diagram draws part-part-whole bars. Shapes made of grid squares (no holes) and their perimeters come
+  decimals), from s1-csq, s2-ar and s3-ar; the `bar-model` diagram draws part-part-whole bars. Multiplication and Division (`multiplyDivide.js`: groups and arrays, facts,
+  sharing and remainders, written multiplication, Stage 3 decimals and order of operations), from s1-fg, s2-mr and s3-mr. Shapes made of grid squares (no holes) and their perimeters come
   from `generators/shared/primaryGrid.js`. The `ruler` diagram draws a centimetre ruler (millimetres too) with
   an object on it, or the object over a row of paper clips.
 - Named shapes live in `renderers/shapeGeometry.js` (`SHAPE_KINDS`): the `shapes` diagram draws their points

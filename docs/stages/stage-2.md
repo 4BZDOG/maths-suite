@@ -97,6 +97,8 @@ Outcomes: MA2-AR-01 (strategies), MA2-AR-02 (number sentences).
 
 ## s2-mr: Multiplicative relations
 
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
+
 Outcomes: MA2-MR-01 (structure to 10 × 10), MA2-MR-02 (number sentences).
 
 ### Multiplication facts to 10 × 10

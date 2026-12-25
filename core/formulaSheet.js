@@ -215,6 +215,7 @@ export const SUB_OP_FORMULAS = {
     'Shapes and Area': { 'shape-features': NONE, symmetry: NONE, area: NONE, 'area-triangles': NONE },
     'Length and Perimeter': { length: NONE, perimeter: NONE },
     'Addition and Subtraction': { mental: NONE, written: NONE, missing: NONE, problems: NONE, decimals: NONE },
+    'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 
 /**

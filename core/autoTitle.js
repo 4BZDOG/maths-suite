@@ -54,6 +54,7 @@ export const TOPIC_NAMES = {
     'Shapes and Area': 'Shapes and area',
     'Length and Perimeter': 'Length and perimeter',
     'Addition and Subtraction': 'Addition and subtraction',
+    'Multiplication and Division': 'Multiplication and division',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

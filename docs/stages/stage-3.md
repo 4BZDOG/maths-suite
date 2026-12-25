@@ -99,6 +99,8 @@ Outcome: MA3-AR-01.
 
 ## s3-mr: Multiplicative relations
 
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
+
 Outcomes: MA3-MR-01 (strategies), MA3-MR-02 (number sentences and order of operations).
 
 ### Multiply by 1- and 2-digit numbers
