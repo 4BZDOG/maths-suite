@@ -10,6 +10,26 @@ import { coprimeNum, eqChain, fracStr, mcq, rc, ri, round, simplify } from '../.
 import { RETRY, retry } from '../../shared/retry.js';
 import { pickOp } from '../../shared/opPicker.js';
 
+// Experiments for relative frequency: what was done, the outcomes, and the heading of the results table.
+const trials = (many, trialsName, of, head, labels) => ({ many, did: (n) => many.replace('several times', `$${n}$ times`), trials: trialsName, of, head, labels });
+const TWO_WAY_TRIALS = [
+    trials('A coin was tossed several times', 'tosses', 'of a coin', 'Result', ['Heads', 'Tails']),
+    trials('A drawing pin was dropped several times', 'drops', 'of a drawing pin', 'It landed', ['Point up', 'Point down']),
+    trials('A netball player shot several times', 'shots', 'at goal', 'Result', ['Goal', 'Miss']),
+    trials('A spinner was spun several times', 'spins', 'of a spinner', 'Colour', ['Red', 'Blue']),
+];
+const TRIALS = [
+    trials('A spinner was spun several times', 'spins', 'of a spinner', 'Colour', ['Red', 'Blue', 'Green']),
+    trials('A four-sided die was rolled several times', 'rolls', 'of a four-sided die', 'Number', ['1', '2', '3', '4']),
+    trials('A card was drawn from a set and put back several times', 'draws', 'from a set of cards', 'Card', ['A', 'B', 'C', 'D']),
+    trials('A paper cup was tossed several times', 'tosses', 'of a paper cup', 'It landed', ['Up', 'Down', 'Side']),
+];
+// An event and its opposite, as whole sentences.
+const OPPOSITES = [
+    ['it rains tomorrow', 'it does {{constraint:not}} rain tomorrow'], ['a bus is on time', 'the bus is {{constraint:not}} on time'], ['a student passes a test', 'the student does {{constraint:not}} pass'],
+    ['a light globe lasts a year', 'the globe does {{constraint:not}} last a year'], ['a team wins its next game', 'the team does {{constraint:not}} win'], ['a seed grows', 'the seed does {{constraint:not}} grow'],
+];
+
 export function genProbability(rng, diff, allowedOps) {
     return retry(() => genProbabilityOnce(rng, diff, allowedOps), 100);
 }
@@ -108,8 +128,7 @@ function genProbabilityOnce(rng, diff, allowedOps) {
         } while (nA + nB - both >= total);
         const union = nA + nB - both;
         const onlyA = nA - both, onlyB = nB - both, out = total - union;
-        const labelA = rc(rng, ['football', 'tennis', 'coffee', 'maths']);
-        const labelB = rc(rng, ['basketball', 'cricket', 'tea', 'science']);
+        const [labelA, labelB] = rc(rng, [['football', 'basketball'], ['tennis', 'cricket'], ['coffee', 'tea'], ['maths', 'science'], ['cats', 'dogs'], ['swimming', 'cycling'], ['drawing', 'painting']]);
         const full = { type: 'venn', essential: true, labels: [cap(labelA), cap(labelB)], total, regions: { a: onlyA, ab: both, b: onlyB, out } };
         const partial = { type: 'venn', labels: [cap(labelA), cap(labelB)], total, sets: { a: nA, b: nB }, regions: { a: '?', ab: both, b: '?', out: '?' } };
         const survey = `The Venn diagram shows the results of a survey of $${total}$ people.`;
@@ -175,10 +194,10 @@ function genProbabilityOnce(rng, diff, allowedOps) {
         // The total sits in the clue so each question's text is unique (the
         // table alone carries the numbers); several leads vary the context.
         const lead = rc(rng, [
-            `The two-way table shows how many of the $${total}$ students in a class play tennis.`,
-            `$${total}$ students in a class were asked whether they play tennis. The two-way table shows the results.`,
-            `A class of $${total}$ students was surveyed about tennis, and the results are in the two-way table.`,
-            `The two-way table records $${total}$ students from one class and whether each one plays tennis.`,
+            `The two-way table shows how many of the $${total}$ students at a sports camp play tennis.`,
+            `$${total}$ students at a camp were asked whether they play tennis. The two-way table shows the results.`,
+            `A group of $${total}$ students was surveyed about tennis, and the results are in the two-way table.`,
+            `The two-way table records $${total}$ students from two classes and whether each one plays tennis.`,
         ]);
         if (diff === 'Easy') {
             const cells = [
@@ -221,17 +240,15 @@ function genProbabilityOnce(rng, diff, allowedOps) {
 
     // ---- experimental / relative frequency (MA4-PRO-C-01) ----
     if (op === 'experimental') {
-        const outcomes = diff === 'Easy'
-            ? [['Heads', 'Tails'], ['Win', 'Lose'], ['Red', 'Blue']]
-            : [['Red', 'Blue', 'Green'], ['1', '2', '3', '4'], ['A', 'B', 'C', 'D']];
-        const labels = rc(rng, outcomes);
-        const lo = diff === 'Easy' ? 3 : diff === 'Medium' ? 8 : 12;
-        const hi = diff === 'Easy' ? 20 : diff === 'Medium' ? 50 : 90;
-        const freqs = labels.map(() => ri(rng, lo, hi));
-        const total = freqs.reduce((a, b) => a + b, 0);
+        const EX = rc(rng, diff === 'Easy' ? TWO_WAY_TRIALS : TRIALS), labels = EX.labels;
+        // A round number of trials, split so that every outcome happens a fair share of the time.
+        const total = rc(rng, diff === 'Easy' ? [20, 24, 25, 30, 36, 40, 45, 50] : [50, 60, 75, 80, 90, 100, 120, 125, 150, 180, 200]);
+        const least = Math.ceil(total / (labels.length * 2)), freqs = labels.slice(1).map(() => ri(rng, least, Math.floor(1.4 * total / labels.length)));
+        freqs.push(total - freqs.reduce((a, b) => a + b, 0));
+        if (freqs[freqs.length - 1] < least) return RETRY;
         const i = ri(rng, 0, labels.length - 1);
         const fav = freqs[i];
-        const tableRows = labels.map((l, k) => `${l}: $${freqs[k]}$`).join(', ');
+        const table = { type: 'table', essential: true, head: [EX.head, ...labels], rows: [['Frequency', ...freqs]] };
         if (diff === 'Hard') {
             // Hard: reverse (find the number of trials from a given relative frequency) or
             // multi-step (update the relative frequency after more trials). Neither is the
@@ -242,9 +259,9 @@ function genProbabilityOnce(rng, diff, allowedOps) {
                 const k = ri(rng, 3, 15);
                 const trials = q * k, count = p * k;
                 const phR = rc(rng, [
-                    `In an experiment, the outcome "${labels[i]}" occurred $${count}$ times. Its relative frequency was $\\frac{${p}}{${q}}$. How many trials were carried out altogether?`,
-                    `"${labels[i]}" came up $${count}$ times in an experiment. If its relative frequency was $\\frac{${p}}{${q}}$, find the total number of trials.`,
-                    `A relative frequency of $\\frac{${p}}{${q}}$ was recorded for "${labels[i]}", which occurred $${count}$ times. Find the number of trials in the experiment.`,
+                    `${EX.many}. The outcome "${labels[i]}" occurred $${count}$ times, and its relative frequency was $\\frac{${p}}{${q}}$. How many ${EX.trials} were there altogether?`,
+                    `${EX.many}. "${labels[i]}" came up $${count}$ times. If its relative frequency was $\\frac{${p}}{${q}}$, find the total number of ${EX.trials}.`,
+                    `${EX.many}. A relative frequency of $\\frac{${p}}{${q}}$ was recorded for "${labels[i]}", which occurred $${count}$ times. Find the number of ${EX.trials}.`,
                 ]);
                 return {
                     clue: phR,
@@ -252,16 +269,17 @@ function genProbabilityOnce(rng, diff, allowedOps) {
                     answerDisplay: `$${trials}$`,
                     // Divide by the fraction with \div, not a nested \frac: the PDF text
                     // converter flattens a nested fraction to "28/(45)".
-                    worked: `Total $= ${count} \\div \\frac{${p}}{${q}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ trials`,
+                    worked: `Total $= ${count} \\div \\frac{${p}}{${q}} = ${count} \\times \\frac{${q}}{${p}} = ${trials}$ ${EX.trials}`,
                 };
             }
-            const N = ri(rng, 2, 6) * 10, M = ri(rng, 1, N - 1);
+            const N = ri(rng, 2, 6) * 10, M = Math.round(N * fav / total) + ri(rng, -4, 4);
+            if (M < 2 || M > N - 2) return RETRY;
             const T2 = total + N, F2 = fav + M;
             const sH = simplify(F2, T2);
             const phU = rc(rng, [
-                `"${labels[i]}" occurred $${fav}$ times in $${total}$ trials. In $${N}$ more trials it occurred $${M}$ more times. Find the overall relative frequency of "${labels[i]}" as a fraction in simplest form.`,
-                `After $${total}$ trials, "${labels[i]}" had appeared $${fav}$ times. A further $${N}$ trials produced $${M}$ more "${labels[i]}". Give the new relative frequency as a fraction in simplest form.`,
-                `An experiment has run $${total}$ trials, with "${labels[i]}" appearing $${fav}$ times. Then $${N}$ more trials are done and "${labels[i]}" appears $${M}$ times. Write the overall relative frequency as a simplified fraction.`,
+                `${EX.did(total)}, and "${labels[i]}" occurred $${fav}$ times. In $${N}$ more ${EX.trials} it occurred $${M}$ more times. Find the overall relative frequency of "${labels[i]}" as a fraction in simplest form.`,
+                `After $${total}$ ${EX.trials} ${EX.of}, "${labels[i]}" had appeared $${fav}$ times. A further $${N}$ ${EX.trials} gave "${labels[i]}" another $${M}$ times. Give the new relative frequency as a fraction in simplest form.`,
+                `"${labels[i]}" was the result of $${fav}$ out of $${total}$ ${EX.trials} ${EX.of}. Then $${N}$ more ${EX.trials} are done and "${labels[i]}" appears $${M}$ times. Write the overall relative frequency as a simplified fraction.`,
             ]);
             return {
                 clue: phU,
@@ -275,18 +293,26 @@ function genProbabilityOnce(rng, diff, allowedOps) {
             const N = ri(rng, 2, 6) * 100;
             const expected = Math.round((fav / total) * N);
             return {
-                clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Based on this, how many times would you expect "${labels[i]}" in the next $${N}$ trials? Give your answer to the nearest whole number.`,
+                clue: rc(rng, [
+                    `${EX.did(total)}. The table shows the results. Based on this, how many times would you expect "${labels[i]}" in the next $${N}$ ${EX.trials}? Give your answer to the nearest whole number.`,
+                    `The table shows the results of $${total}$ ${EX.trials} ${EX.of}. Predict the number of times "${labels[i]}" will occur in the next $${N}$ ${EX.trials}, to the nearest whole number.`,
+                ]),
                 answer: String(expected),
                 answerDisplay: `$${expected}$`,
                 worked: `Relative frequency $= \\frac{${fav}}{${total}}$, so expected $= \\frac{${fav}}{${total}} \\times ${N} \\approx ${expected}$`,
+                diagram: table,
             };
         }
         const s = simplify(fav, total);
         return {
-            clue: `An experiment was repeated $${total}$ times with these results — ${tableRows}. Find the {{concept:relative frequency}} (experimental probability) of "${labels[i]}".`,
+            clue: rc(rng, [
+                `${EX.did(total)}. The table shows the results. Find the {{concept:relative frequency}} (experimental probability) of "${labels[i]}".`,
+                `The table shows the results of $${total}$ ${EX.trials} ${EX.of}. What is the {{concept:relative frequency}} of "${labels[i]}"?`,
+            ]),
             answer: fracStr(s.n, s.d),
             answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
             worked: `Relative frequency $${eqChain('= \\frac{\\text{frequency}}{\\text{total}}', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$`,
+            diagram: table,
         };
     }
 
@@ -411,25 +437,27 @@ function genProbabilityOnce(rng, diff, allowedOps) {
             const col = rc(rng, colours), col2 = rc(rng, colours.filter(c => c !== col));
             const col3 = rc(rng, colours.filter(c => c !== col && c !== col2));
             const col4 = rc(rng, colours.filter(c => c !== col && c !== col2 && c !== col3));
-            const target = rc(rng, [`not ${col}`, `${col2} or ${col3}`]);
-            let fav;
-            if (target === `not ${col}`) fav = total - c1;
-            else fav = c2 + c3;
-            const s = simplify(fav, total);
-            const ph = `A bag has $${c1}$ ${col}, $${c2}$ ${col2}, $${c3}$ ${col3} and $${c4}$ ${col4} marbles. Find P(${target}).`;
-            return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-                worked: `$${eqChain('P', `\\frac{${fav}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+            // Some marbles leave the bag first, so both the total and the favourable count can change.
+            const target = rc(rng, [`not ${col}`, `${col2} or ${col3}`]), out = ri(rng, 1, c2 - 1), left = total - out;
+            const fav = target === `not ${col}` ? left - c1 : c2 - out + c3;
+            const s = simplify(fav, left);
+            const took = rc(rng, [
+                `${out === 1 ? `One ${col2} marble is` : `$${out}$ ${col2} marbles are`} taken out and not replaced. Find P(${target}) for the next marble.`,
+                `After ${out === 1 ? `one ${col2} marble is` : `$${out}$ ${col2} marbles are`} lost, one marble is chosen at random. Find P(${target}).`,
+            ]);
+            return { clue: `A bag has $${c1}$ ${col}, $${c2}$ ${col2}, $${c3}$ ${col3} and $${c4}$ ${col4} marbles. ${took}`, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
+                worked: `Marbles left: $${total} - ${out} = ${left}$. $${eqChain('P', `\\frac{${target === `not ${col}` ? `${left} - ${c1}` : `${c2 - out} + ${c3}`}}{${left}}`, `\\frac{${fav}}{${left}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
         if (form === 2) {
             const sides = rc(rng, [8, 10, 12, 20]);
             const cond = rc(rng, ['even and greater than 6', 'odd and less than 8', 'a prime greater than 5',
-                'a multiple of 4', 'odd or greater than 10', 'even and a multiple of 3']);
+                'a multiple of 4 or a multiple of 3', 'odd or greater than 10', 'even and a multiple of 3']);
             let fav;
             const nums = Array.from({ length: sides }, (_, i) => i + 1);
             if (cond === 'even and greater than 6') fav = nums.filter(n => n % 2 === 0 && n > 6).length;
             else if (cond === 'odd and less than 8') fav = nums.filter(n => n % 2 === 1 && n < 8).length;
             else if (cond === 'a prime greater than 5') fav = nums.filter(n => [7, 11, 13, 17, 19].includes(n)).length;
-            else if (cond === 'a multiple of 4') fav = nums.filter(n => n % 4 === 0).length;
+            else if (cond === 'a multiple of 4 or a multiple of 3') fav = nums.filter(n => n % 4 === 0 || n % 3 === 0).length;
             else if (cond === 'odd or greater than 10') fav = nums.filter(n => n % 2 === 1 || n > 10).length;
             else fav = nums.filter(n => n % 2 === 0 && n % 3 === 0).length;
             if (fav <= 0 || fav >= sides) return RETRY;
@@ -441,17 +469,15 @@ function genProbabilityOnce(rng, diff, allowedOps) {
             return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
                 worked: `$${eqChain('P', `\\frac{${fav}}{${sides}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
         }
-        // form 3: frequency table
-        const outcomes = ri(rng, 3, 5);
-        const freqs = Array.from({ length: outcomes }, () => ri(rng, 3, 15));
-        const total = freqs.reduce((a, b) => a + b, 0);
-        const idx = ri(rng, 0, outcomes - 1);
-        const labels = ['A', 'B', 'C', 'D', 'E'].slice(0, outcomes);
-        const freqStr = labels.map((l, i) => `${l}: $${freqs[i]}$`).join(', ');
-        const s = simplify(freqs[idx], total);
-        const ph = `In an experiment, the outcomes and frequencies are: ${freqStr}. Find P(${labels[idx]}).`;
-        return { clue: ph, answer: fracStr(s.n, s.d), answerDisplay: `$\\frac{${s.n}}{${s.d}}$`,
-            worked: `$${eqChain('P', `\\frac{${freqs[idx]}}{${total}}`, `\\frac{${s.n}}{${s.d}}`)}$` };
+        // form 3: the probability is given, and a count is missing
+        const q = ri(rng, 3, 9), p = coprimeNum(rng, q), k = ri(rng, 2, 6), red = p * k, rest = (q - p) * k;
+        const [cA, cB] = rc(rng, [['red', 'blue'], ['green', 'yellow'], ['white', 'black'], ['purple', 'orange']]), all = rng() < 0.5;
+        const given = rc(rng, [
+            `A bag holds only ${cA} and ${cB} marbles. $${red}$ of them are ${cA}, and P(${cA}) $= \\frac{${p}}{${q}}$.`,
+            `P(${cA}) $= \\frac{${p}}{${q}}$ for a bag of ${cA} and ${cB} marbles, and there are $${red}$ ${cA} marbles in it.`,
+        ]);
+        return { clue: `${given} ${all ? 'How many marbles are in the bag?' : `How many ${cB} marbles are there?`}`, answer: String(all ? red + rest : rest), answerDisplay: `$${all ? red + rest : rest}$`,
+            worked: `$${red} \\div \\frac{${p}}{${q}} = ${red} \\times \\frac{${q}}{${p}} = ${red + rest}$ marbles in the bag${all ? '' : `, so $${red + rest} - ${red} = ${rest}$ are ${cB}`}` };
     }
 
     if (op === 'complementary') {
@@ -476,10 +502,10 @@ function genProbabilityOnce(rng, diff, allowedOps) {
                 // Percentage form
                 const pct = ri(rng, 5, 19) * 5;
                 const compPct = 100 - pct;
-                const event = rc(rng, ['rain tomorrow', 'passing the test', 'a bus arriving on time', 'winning the game', 'a defective item']);
+                const [event, not] = rc(rng, OPPOSITES);
                 const ph = rc(rng, [
-                    `The probability of ${event} is $${pct}$%. What is the probability it does {{constraint:not}} happen?`,
-                    `P(${event}) $= ${pct}$%. Find P(not ${event}).`,
+                    `The probability that ${event} is $${pct}$%. Find the probability that ${not}.`,
+                    `There is a $${pct}$% chance that ${event}. What is the chance that ${not}?`,
                 ]);
                 return { clue: ph, answer: `${compPct}%`, answerDisplay: `$${compPct}$%`,
                     worked: `$P(\\text{not}) = 100\\% - ${pct}\\% = ${compPct}\\%$` };
@@ -488,10 +514,10 @@ function genProbabilityOnce(rng, diff, allowedOps) {
                 // Decimal form
                 const dec = ri(rng, 1, 9) / 10;
                 const compDec = round(1 - dec, 1);
-                const event = rc(rng, ['rain', 'winning', 'selecting a blue marble', 'a defective item']);
+                const [event, not] = rc(rng, OPPOSITES);
                 const ph = rc(rng, [
-                    `P(${event}) $= ${dec}$. Find P(not ${event}).`,
-                    `The probability of ${event} is $${dec}$. What is the probability it does {{constraint:not}} occur?`,
+                    `The probability that ${event} is $${dec}$. What is the probability that ${not}?`,
+                    `$${dec}$ is the probability that ${event}. Write the probability that ${not}, as a {{constraint:decimal}}.`,
                 ]);
                 return { clue: ph, answer: String(compDec), answerDisplay: `$${compDec}$`,
                     worked: `$P(\\text{not}) = 1 - ${dec} = ${compDec}$` };
@@ -502,8 +528,8 @@ function genProbabilityOnce(rng, diff, allowedOps) {
             const s = simplify(n, d);
             const compS = simplify(d - n, d);
             const ph = rc(rng, [
-                `A bag has $${d}$ marbles and $${n}$ are red. A marble is drawn at random. Find the probability it is {{constraint:not}} red.`,
-                `$${n}$ out of $${d}$ students passed. Find the probability a randomly selected student did {{constraint:not}} pass.`,
+                `A bag has $${d}$ marbles, and $${n}$ of them ${n === 1 ? 'is' : 'are'} red. A marble is drawn at random. Find the probability it is {{constraint:not}} red.`,
+                `$${n}$ out of $${d}$ students passed a driving test. Find the probability that one of them chosen at random did {{constraint:not}} pass.`,
             ]);
             return { clue: ph, answer: fracStr(compS.n, compS.d), answerDisplay: `$\\frac{${compS.n}}{${compS.d}}$`,
                 worked: `$P(\\text{not}) = 1 - \\frac{${s.n}}{${s.d}} = \\frac{${compS.n}}{${compS.d}}$` };
@@ -679,10 +705,10 @@ function genProbabilityOnce(rng, diff, allowedOps) {
         const b = simplify(n2, d2);
         const ph = rc(rng, [
             `P(${col1}) $= \\frac{${n1}}{${d1}}$ and P(${col1} and ${col2}) $= \\frac{${s.n}}{${s.d}}$. The events are {{concept:independent}}. Find P(${col2}).`,
-            `A spinner shows ${col1} with probability $\\frac{${n1}}{${d1}}$. Spun with a die, P(${col1} and ${col2}) $= \\frac{${s.n}}{${s.d}}$, and the two are {{concept:independent}}. Find the probability the die shows ${col2}.`,
+            `Two spinners are spun. The first lands on ${col1} with probability $\\frac{${n1}}{${d1}}$. The probability of ${col1} on the first and ${col2} on the second is $\\frac{${s.n}}{${s.d}}$. Find the probability that the second spinner lands on ${col2}.`,
         ]);
         return { clue: ph, answer: fracStr(b.n, b.d), answerDisplay: `$\\frac{${b.n}}{${b.d}}$`,
-            worked: `$P(${col2}) = \\frac{${s.n}}{${s.d}} \\div \\frac{${n1}}{${d1}} = \\frac{${s.n * d1}}{${s.d * n1}} = \\frac{${b.n}}{${b.d}}$` };
+            worked: `$P(\\text{${col2}}) = \\frac{${s.n}}{${s.d}} \\div \\frac{${n1}}{${d1}} = \\frac{${s.n * d1}}{${s.d * n1}} = \\frac{${b.n}}{${b.d}}$` };
     }
     if (form === 3) {
         // Stage 5 (MA5-PRO-C-01): independent trials, so P(at least one) = 1 - P(none)^n.
@@ -691,15 +717,14 @@ function genProbabilityOnce(rng, diff, allowedOps) {
         const d = rc(rng, [4, 5, 6]);
         const pFail = d - coprimeNum(rng, d);
         const sFail = simplify(pFail, d);
-        const pNone = Math.pow(pFail / d, n);
-        const pAtLeast = round(1 - pNone, 4);
+        const D = sFail.d ** n, none = sFail.n ** n, some = simplify(D - none, D);
         const failFrac = `\\frac{${sFail.n}}{${sFail.d}}`;
         const ph3 = rc(rng, [
-            `A coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P({{constraint:at least one}} head). Round to 4 d.p.`,
-            `The probability of success is $\\frac{${d - pFail}}{${d}}$ per trial. In $${n}$ independent trials, find P(at least one success). Round to 4 d.p.`,
+            `A biased coin has P(heads) $= \\frac{${d - pFail}}{${d}}$. It is tossed $${n}$ times. Find P({{constraint:at least one}} head) as a fraction.`,
+            `The probability of success is $\\frac{${d - pFail}}{${d}}$ per trial. In $${n}$ independent trials, find P(at least one success) as a fraction.`,
         ]);
-        return { clue: ph3, answer: String(pAtLeast), answerDisplay: `$${pAtLeast}$`,
-            worked: `$P(\\text{at least 1}) = 1 - (${failFrac})^{${n}} = 1 - ${round(pNone, 4)} = ${pAtLeast}$` };
+        return { clue: ph3, answer: fracStr(some.n, some.d), answerDisplay: `$\\frac{${some.n}}{${some.d}}$`,
+            worked: `$P(\\text{at least 1}) = 1 - (${failFrac})^{${n}} = 1 - \\frac{${none}}{${D}} = \\frac{${some.n}}{${some.d}}$` };
     }
     if (form === 1) {
         // Without replacement

@@ -493,20 +493,34 @@ function vennPrims({ labels, regions = {}, total, sets }) {
     return fitPrims(items, 4);
 }
 
-// diagram: { type:'spinner', sectors:[{label, color}], essential:true }
+// diagram: { type:'spinner', sectors:[{label, color, share?, s?}], essential:true }
+//   `share` is any weight (default 1, so the sectors are equal) and `s` a second line under the label,
+//   such as the sector's angle ('?' in the missing-value colour).
+// Words sit where they are furthest from the edges of their sector, half of which is `half` (radians) wide.
+const roomiest = (R, am, half, hw, hh) => {
+    const gap = (d) => Math.min(...[[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([u, v]) => {
+        const x = d * Math.cos(am) + u, y = d * Math.sin(am) + v, r = Math.hypot(x, y), off = Math.abs(Math.atan2(Math.sin(Math.atan2(y, x) - am), Math.cos(Math.atan2(y, x) - am)));
+        return Math.min(R - r, half >= Math.PI / 2 && off < half - Math.PI / 2 ? r : r * Math.sin(half - off));
+    }));
+    let best = 0.5;
+    for (let f = 0.4; f <= 0.8; f += 0.02) if (gap(f * R) > gap(best * R) + 0.01) best = f;
+    return best * R;
+};
 function spinnerPrims({ sectors }) {
-    const n = sectors.length, R = 52, cx = R + 8, cy = R + 16;
-    const items = [];
+    const n = sectors.length, wide = sectors.some(sec => sec.s || String(sec.label ?? '').length > 2), R = wide ? 64 : 52, cx = R + 8, cy = R + 16;
+    const total = sectors.reduce((t, sec) => t + (sec.share ?? 1), 0), items = [], names = [];
+    let a0 = -Math.PI / 2;
     sectors.forEach((sec, i) => {
-        const a0 = -Math.PI / 2 + (2 * Math.PI * i) / n, a1 = -Math.PI / 2 + (2 * Math.PI * (i + 1)) / n;
-        items.push(poly([[cx, cy], ...ellipsePts(cx, cy, R, R, a0, a1, 16)], { fill: PALETTE[sec.color] || (i % 2 ? 'tint' : 'gtint'), sw: 1.6 }));
-        const am = (a0 + a1) / 2;
-        if (sec.label != null && sec.label !== '') items.push(text(cx + R * 0.62 * Math.cos(am), cy + R * 0.62 * Math.sin(am) + 4, String(sec.label), { size: n > 6 ? 11 : 14, bold: true }));
+        const a1 = a0 + (sec.share ?? 1) / total * 2 * Math.PI, am = (a0 + a1) / 2;
+        items.push(poly([[cx, cy], ...ellipsePts(cx, cy, R, R, a0, a1, Math.max(16, Math.round((a1 - a0) * 14)))], { fill: PALETTE[sec.color] || (i % 2 ? 'tint' : 'gtint'), sw: 1.6 }));
+        const size = wide ? 11 : n > 6 ? 11 : 14, has = sec.label != null && sec.label !== '';
+        const d = wide ? roomiest(R, am, (a1 - a0) / 2, String(sec.label ?? '').length * size * 0.29 + 2, sec.s ? 12 : 6) : R * 0.62, [x, y] = [cx + d * Math.cos(am), cy + d * Math.sin(am) + 4];
+        if (has) names.push(text(x, sec.s ? y - 6 : y, String(sec.label), { size, bold: true }));
+        if (sec.s) names.push(lbl(x, has ? y + 7 : y, sec.s, { missing: sec.s === '?', size: 10.5 }));
+        a0 = a1;
     });
-    items.push(circle(cx, cy, 3, { fill: 'white', stroke: 'l', sw: 1 }));
-    // pointer
-    items.push(poly([[cx - 6, 2], [cx + 6, 2], [cx, 14]], { fill: 'l', stroke: 'l', sw: 1 }));
-    return fitPrims(items, 5);
+    // pointer, over a small hub
+    return fitPrims([...items, ...names, circle(cx, cy, 3, { fill: 'white', stroke: 'l', sw: 1 }), poly([[cx - 6, 2], [cx + 6, 2], [cx, 14]], { fill: 'l', stroke: 'l', sw: 1 })], 5);
 }
 
 // diagram: { type:'tree', first:[{l,p}], second:[[{l,p}…] per first branch], essential? }

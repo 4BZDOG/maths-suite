@@ -13,7 +13,11 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, genStage5 } from '../_helpers.mjs';
+import { gen, genStage5, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as PROBABILITY } from '../../generators/exam/probability.js';
+
+// Questions read from a drawing are worked out again in chance-pictures.test.mjs.
+keepVariantsOf('Probability', PROBABILITY);
 
 const SEEDS = Array.from({ length: 120 }, (_, i) => (i + 1) * 7919);
 
@@ -25,7 +29,7 @@ function collect(fn, opts) {
 
 test('experimental (Hard reverse): the working divides with \\div, never a nested \\frac', () => {
     const qs = collect(gen, { topic: 'Probability', difficulty: 'Hard', subOpsFilter: { Probability: ['experimental'] } });
-    const reverse = qs.filter(q => /number of trials were carried out|find the total number of trials|Find the number of trials/.test(q.clue));
+    const reverse = qs.filter(q => /How many \w+ were there altogether|find the total number of|Find the number of/.test(q.clue));
     assert.ok(reverse.length > 10, `only ${reverse.length} reverse relative-frequency questions`);
     for (const q of reverse) {
         assert.doesNotMatch(q.worked, /\\frac\{[^{}]*\}\{\\frac/, `nested fraction in: ${q.worked}`);

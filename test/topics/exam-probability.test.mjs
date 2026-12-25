@@ -9,6 +9,10 @@ import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { EXAM_OPS } from '../../generators/exam/probability.js';
 import { mulberry32 } from '../../generators/genUtils.js';
+import { keepVariantsOf } from '../_helpers.mjs';
+
+// Questions read from a drawing are worked out again in chance-pictures.test.mjs.
+keepVariantsOf('Probability', EXAM_OPS);
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = Array.from({ length: 150 }, (_, i) => (i + 1) * 7919 + 13);
@@ -577,7 +581,7 @@ test('9A/9B variants through the dispatcher: each variant is reached and recompu
         { op: 'complementary', diff: 'Easy', stage: 'Stage 4', includePath: false,
             is: (q) => /\\text\{/.test(q.clue), verify: checkLetters },
         { op: 'experimental', diff: 'Easy', stage: 'Stage 4', includePath: false,
-            is: (q) => /(?:rolled|tossed) \$/.test(q.clue), verify: checkRelFreq },
+            is: (q) => /with these results/.test(q.clue), verify: checkRelFreq },
         { op: 'multi-event', diff: 'Easy', stage: 'Stage 5', includePath: false,
             is: (q) => /one or a six/.test(q.clue), verify: checkRelFreq },
         { op: 'conditional', diff: 'Medium', stage: 'Stage 5', includePath: true,

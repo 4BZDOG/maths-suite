@@ -3,10 +3,11 @@
 // equal groups, and ten frames. Built from the shared kit, so the preview and the PDF draw the
 // same primitives (see diagramPrims.js for the primitive and colour keys).
 //
-// number-line : { from, to, step, labelEvery?, marks?:[{ v, s }], jumps?:[{ from, to, s? }], essential }
+// number-line : { from, to, step, labelEvery?, marks?:[{ v, s }], jumps?:[{ from, to, s? }], ends?, essential }
 //   ticks every `step` from `from` to `to`, a number under every `labelEvery` ticks (default every
 //   tick). A mark puts a dot at v with its label `s` above it ('?' in the missing-value colour); a
-//   jump draws an arc from one value to another with its label above.
+//   jump draws an arc from one value to another with its label above. With `ends` the line stops at
+//   `from` and `to`, as a probability scale does.
 // base-ten    : { hundreds, tens, ones, essential }
 //   hundreds as 10 × 10 flats, tens as rods of ten and ones as single cubes, left to right.
 // array       : { rows, cols, groups?, essential }
@@ -18,14 +19,16 @@ import { poly, line, path, circle, text, lbl, fitPrims, ellipsePts } from './dia
 
 const isAsked = (s) => s === '?' || /^[a-z]$/.test(String(s));
 
-export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [] }) {
+export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ends = false }) {
     const n = Math.round((to - from) / step);
     const gap = Math.max(14, Math.min(34, 300 / Math.max(1, n)));
     const X = (v) => ((v - from) / step) * gap, W = n * gap, Y = 0, items = [];
-    items.push(line([-10, Y], [W + 10, Y], { stroke: 'l', sw: 1.6 }));
-    // Arrow heads: the line carries on both ways.
-    items.push(path([[-6, Y - 4], [-11, Y], [-6, Y + 4]], { stroke: 'l', sw: 1.4 }));
-    items.push(path([[W + 6, Y - 4], [W + 11, Y], [W + 6, Y + 4]], { stroke: 'l', sw: 1.4 }));
+    items.push(line([ends ? 0 : -10, Y], [ends ? W : W + 10, Y], { stroke: 'l', sw: 1.6 }));
+    if (!ends) {
+        // Arrow heads: the line carries on both ways.
+        items.push(path([[-6, Y - 4], [-11, Y], [-6, Y + 4]], { stroke: 'l', sw: 1.4 }));
+        items.push(path([[W + 6, Y - 4], [W + 11, Y], [W + 6, Y + 4]], { stroke: 'l', sw: 1.4 }));
+    }
     for (let i = 0; i <= n; i++) {
         const v = from + i * step, labelled = i % labelEvery === 0;
         items.push(line([X(v), Y - (labelled ? 6 : 4)], [X(v), Y + (labelled ? 6 : 4)], { stroke: 'l', sw: labelled ? 1.4 : 1 }));

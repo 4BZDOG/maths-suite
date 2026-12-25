@@ -9,7 +9,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
-import { answerWord } from '../_helpers.mjs';
+import { answerWord, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as PROBABILITY } from '../../generators/exam/probability.js';
+
+// Tree diagrams of a bag are read again in chance-pictures.test.mjs.
+keepVariantsOf('Probability', PROBABILITY);
 
 const COUNT = 80;
 const SEEDS = [11, 4242, 90210];
