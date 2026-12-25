@@ -12,12 +12,16 @@ function collect(topic, op, difficulty, seeds = 60) {
     return out;
 }
 
-test('at least nine in ten Length and Area questions about a shape have a picture', () => {
-    for (const [topic, op] of [['Length', 'perimeter'], ['Area', 'area-perimeter'], ['Area', 'circles']]) for (const diff of DIFFS) {
+test('at least nine in ten questions about a shape or a solid have a picture', () => {
+    const SHAPES = [['Length', 'perimeter'], ['Area', 'area-perimeter'], ['Area', 'circles'], ['Area', 'surface-area'],
+        ['Volume', 'prism'], ['Volume', 'composite-removed'], ['Volume', 'cone'], ['Volume', 'sphere'], ['Volume', 'pyramid']];
+    for (const [topic, op] of SHAPES) for (const diff of DIFFS) {
         const qs = collect(topic, op, diff, 30), n = qs.filter(q => q.diagram).length;
         assert.ok(n >= 0.9 * qs.length, `${topic}/${op}/${diff}: ${n} of ${qs.length} have a picture`);
     }
-    for (const diff of ['Easy', 'Medium']) assert.ok(collect('Length', 'circumference', diff, 30).every(q => q.diagram), `circumference/${diff}`);
+    for (const [topic, op] of [['Length', 'circumference'], ['Volume', 'cylinder']]) for (const diff of ['Easy', 'Medium']) {
+        assert.ok(collect(topic, op, diff, 30).every(q => q.diagram), `${op}/${diff}`);
+    }
 });
 
 test('an everyday object has an everyday size', () => {

@@ -6,6 +6,7 @@
 
 import { fixedHU, rc, ri } from '../../genUtils.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { groupLong } from '../../shared/number.js';
 import { describedL, described, polygonShape, leaning, sectorShape } from '../../shared/compoundShapes.js';
 
 const cm = (v) => `$${v}\\text{ cm}$`;
@@ -261,13 +262,6 @@ function hardCircumference(rng) {
         diagram: { type: 'circle', unit: 'cm', d } };
 }
 
-// Thousands grouping for long numerals in a clue (thin space in maths mode).
-function _grp(n) {
-    const str = String(n);
-    if (str.includes('.') || Math.abs(n) < 10000) return str;
-    return str.replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
-}
-
 const _LEN_NAMES = { mm: 'millimetres', cm: 'centimetres', m: 'metres', km: 'kilometres' };
 
 const _LEN_UNITS = [['cm', 'mm', 10], ['m', 'cm', 100], ['km', 'm', 1000], ['m', 'mm', 1000]];
@@ -325,7 +319,7 @@ function _genLengthConvert(rng, diff) {
 
 // Hard: a length problem in mixed units, so a conversion is one step of two or more.
 function hardConvert(rng) {
-    const t = (v, u) => `$${_grp(v)}\\text{ ${u}}$`;
+    const t = (v, u) => `$${groupLong(v)}\\text{ ${u}}$`;
     const form = ri(rng, 0, 6);
     if (form === 0) {
         // pieces cut from a longer length
@@ -363,7 +357,7 @@ function hardConvert(rng) {
             `One ${per.slice(0, -1)} of a ${place} is ${t(lap, 'm')}. How many ${per} make ${t(km, 'km')}?`,
             `A ${place} is ${t(lap, 'm')} ${place === 'pool' ? 'long' : 'around'}. How many ${per} must be completed to cover ${t(km, 'km')}?`,
         ]), answer: String(n), answerDisplay: `$${n}$ ${per}`,
-        worked: `$${km}\\text{ km} = ${_grp(_clean(km * 1000))}\\text{ m}$, and $${_grp(_clean(km * 1000))} \\div ${lap} = ${n}$` };
+        worked: `$${km}\\text{ km} = ${groupLong(_clean(km * 1000))}\\text{ m}$, and $${groupLong(_clean(km * 1000))} \\div ${lap} = ${n}$` };
     }
     if (form === 4) {
         // the thickness of one sheet, tile or book
@@ -383,7 +377,7 @@ function hardConvert(rng) {
             `Which is longer, ${t(base, 'm')} or ${t(mm, 'mm')}, and by how many centimetres?`,
             `One plank is ${t(base, 'm')} long and another is ${t(mm, 'mm')} long. Which is longer, and by how many centimetres?`,
         ]), answer: `${winner} by ${gap} cm`, answerDisplay: `${winner} by ${t(gap, 'cm')}`,
-        worked: `$${base}\\text{ m} = ${_clean(base * 100)}\\text{ cm}$ and $${_grp(mm)}\\text{ mm} = ${_clean(mm / 10)}\\text{ cm}$. The difference is $${gap}\\text{ cm}$` };
+        worked: `$${base}\\text{ m} = ${_clean(base * 100)}\\text{ cm}$ and $${groupLong(mm)}\\text{ mm} = ${_clean(mm / 10)}\\text{ cm}$. The difference is $${gap}\\text{ cm}$` };
     }
     // three lengths in three units, in order
     const m = ri(rng, 21, 89) / 10, [x, y] = rc(rng, [[-6, 4], [5, -8], [3, 9], [-7, -2], [8, 5], [-4, 7]]);

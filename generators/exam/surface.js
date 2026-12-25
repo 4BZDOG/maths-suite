@@ -65,14 +65,14 @@ function easyConeCurved(rng) {
 
 // Medium: total surface area of a cone; the slant height comes from Pythagoras.
 function mediumConeTotal(rng) {
-    const r = ri(rng, 3, 10), h = ri(rng, 4, 14);
+    // a paper cone holds hot chips: narrower than it is tall
+    const chips = rng() < 1 / 3, r = chips ? ri(rng, 3, 6) : ri(rng, 3, 10), h = chips ? ri(rng, 12, 20) : ri(rng, 4, 14);
     const l = Math.sqrt(r * r + h * h);
     const v = dp(PI * r * r + PI * r * l, 1);
     return {
-        clue: rc(rng, [
+        clue: chips ? `A paper cone for hot chips has a lid. The cone has a radius of $${r}$ cm and a perpendicular height of $${h}$ cm. Find the area of paper needed for the cone and its flat, circular lid, correct to 1 decimal place.` : rc(rng, [
             `A cone has a base radius of $${r}$ cm and a perpendicular height of $${h}$ cm. Find its total surface area, including the base. Give your answer correct to 1 decimal place.`,
             `A cone has radius $${r}$ cm and vertical height $${h}$ cm. Calculate its total surface area, including the circular base, correct to 1 decimal place.`,
-            `An ice-cream cone has a radius of $${r}$ cm and a height of $${h}$ cm. Find the total surface area of the cone, counting the open top as covered, correct to 1 decimal place.`,
         ]),
         answer: v, answerDisplay: `$${v}$ cm²`,
         worked: `Slant height $l = \\sqrt{${r}^2 + ${h}^2} = ${dp(l, 2)}$ cm, so SA $= \\pi ${r}^2 + \\pi \\times ${r} \\times ${dp(l, 2)} = ${v}$ cm², to 1 d.p.`,

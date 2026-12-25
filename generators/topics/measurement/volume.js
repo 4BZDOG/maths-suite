@@ -6,7 +6,11 @@
 // =============================================================
 
 import { fixedHU, rc, ri } from '../../genUtils.js';
+import { RETRY, retry } from '../../shared/retry.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { genCapacity } from './capacity.js';
+
+const _solid = (kind, dims, find, extra) => ({ type: 'solid', kind, dims, find, ...extra });
 
 // ---- Volume: prisms, cylinders & capacity (S4); pyramids & spheres (S5) ----
 // ---- Composite solids with a part removed (MA5-VOL-C-01): right prisms and cylinders only ----
@@ -20,23 +24,25 @@ const _removedDims = (L, W, H) =>
 
 // Medium: a hollow cylinder, V = π(R² − r²)h, exact or to 1 d.p.
 function _pipeMedium(rng) {
-    const R = ri(rng, 3, 8), r = ri(rng, 1, R - 1), h = ri(rng, 5, 20);
-    const k = (R * R - r * r) * h;
-    const dims = `outer radius $${R}\\text{ cm}$, inner radius $${r}\\text{ cm}$ and length $${h}\\text{ cm}$`;
-    const stem = rc(rng, [
-        `A metal pipe is a hollow cylinder with ${dims}. Find the volume of metal`,
-        `A concrete drainage pipe has ${dims}. Calculate the volume of concrete in the pipe`,
-        `A wooden napkin ring is a cylinder with a cylindrical hole through its centre. It has ${dims}. Find the volume of wood`,
-        `A hollow cylinder has ${dims}. Find the volume of the material it is made from`,
+    // each object with its outer radius, wall and length, in centimetres
+    const [[Rlo, Rhi], [wLo, wHi], [hLo, hHi], word] = rc(rng, [
+        [[3, 8], [1, 2], [20, 50], (dims) => `A metal pipe is a hollow cylinder with ${dims}. Find the volume of metal`],
+        [[3, 6], [1, 1], [25, 60], (dims) => `A cardboard tube has ${dims}. Calculate the volume of cardboard in the tube`],
+        [[3, 4], [1, 1], [2, 6], (dims) => `A wooden napkin ring is a cylinder with a cylindrical hole through its centre. It has ${dims}. Find the volume of wood`],
+        [[3, 8], [1, 5], [5, 20], (dims) => `A hollow cylinder has ${dims}. Find the volume of the material it is made from`],
     ]);
+    const R = ri(rng, Rlo, Rhi), r = R - ri(rng, wLo, Math.min(wHi, R - 1)), h = ri(rng, hLo, hHi);
+    const k = (R * R - r * r) * h, diagram = _solid('pipe', { R, r, L: h }, 'V');
+    const dims = `outer radius $${R}\\text{ cm}$, inner radius $${r}\\text{ cm}$ and length $${h}\\text{ cm}$`;
+    const stem = word(dims);
     const worked = `$V = \\pi(${R}^2 - ${r}^2)(${h}) = \\pi(${R * R} - ${r * r})(${h}) = ${k}\\pi`;
     if (rng() < 0.5) {
         return { clue: `${stem}, in terms of $\\pi$.`, answer: `${k}π`, answerDisplay: `$${k}\\pi\\text{ cm}^3$`,
-            worked: `${worked}\\text{ cm}^3$` };
+            worked: `${worked}\\text{ cm}^3$`, diagram };
     }
     const v = fixedHU(k * Math.PI, 1);
     return { clue: `${stem}, correct to 1 decimal place.`, answer: v, answerDisplay: `$${v}\\text{ cm}^3$`,
-        worked: `${worked} = ${v}\\text{ cm}^3$ (1 d.p.)` };
+        worked: `${worked} = ${v}\\text{ cm}^3$ (1 d.p.)`, diagram };
 }
 
 // Medium: a cuboid with a groove of triangular cross-section cut along its length,
@@ -52,7 +58,8 @@ function _grooveMedium(rng) {
         `A V-shaped channel runs the full length of a concrete block with ${DIMS}. The channel's triangular cross-section has base $${b}\\text{ cm}$ and height $${t}\\text{ cm}$. Find the volume of concrete.`,
     ]),
         answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
-        worked: `$V = ${L} \\times ${W} \\times ${H} - \\tfrac{1}{2} \\times ${b} \\times ${t} \\times ${L} = ${block} - ${groove} = ${V}\\text{ cm}^3$` };
+        worked: `$V = ${L} \\times ${W} \\times ${H} - \\tfrac{1}{2} \\times ${b} \\times ${t} \\times ${L} = ${block} - ${groove} = ${V}\\text{ cm}^3$`,
+        diagram: _solid('groove', { l: L, w: W, h: H, b, t }, 'V') };
 }
 
 function _genCompositeRemoved(rng, diff) {
@@ -76,7 +83,8 @@ function _genCompositeRemoved(rng, diff) {
             `A solid with ${DIMS} has a rectangular tunnel of length $${l}\\text{ cm}$ and width $${w}\\text{ cm}$ going right through its height. Find the volume that remains.`,
         ]),
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
-            worked: `$V = ${L} \\times ${W} \\times ${H} - ${l} \\times ${w} \\times ${H} = ${outer} - ${hole} = ${V}\\text{ cm}^3$` };
+            worked: `$V = ${L} \\times ${W} \\times ${H} - ${l} \\times ${w} \\times ${H} = ${outer} - ${hole} = ${V}\\text{ cm}^3$`,
+            diagram: _solid('bored', { l: L, w: W, h: H, hole: { l, w } }, 'V') };
     }
     if (diff === 'Medium') {
         // Three solids: a cuboid with a cylindrical hole, a hollow cylinder (pipe),
@@ -87,7 +95,7 @@ function _genCompositeRemoved(rng, diff) {
         const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 3, 9);
         // the circular hole must fit the base (diameter 2r within the shorter side, with walls left)
         const r = ri(rng, 1, Math.min(4, Math.floor((Math.min(L, W) - 2) / 2)));
-        const Vc = L * W * H, k = r * r * H;
+        const Vc = L * W * H, k = r * r * H, diagram = _solid('bored', { l: L, w: W, h: H, hole: { r } }, 'V');
         const clueStem = `A solid cuboid has ${_removedDims(L, W, H)}. A cylindrical hole of radius $${r}\\text{ cm}$ is drilled right through it, along the height`;
         if (rng() < 0.5) {
             return { clue: rc(rng, [
@@ -99,7 +107,7 @@ function _genCompositeRemoved(rng, diff) {
                 `${clueStem}. Write the remaining volume in terms of $\\pi$, without rounding.`,
             ]),
                 answer: `${Vc} - ${k}π`, answerDisplay: `$${Vc} - ${k}\\pi\\text{ cm}^3$`,
-                worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi\\text{ cm}^3$` };
+                worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi\\text{ cm}^3$`, diagram };
         }
         const v = Vc - k * Math.PI;
         return { clue: rc(rng, [
@@ -111,7 +119,7 @@ function _genCompositeRemoved(rng, diff) {
             `${clueStem}. Work out the remaining volume, rounded to 1 decimal place.`,
         ]),
             answer: fixedHU(v, 1), answerDisplay: `$${fixedHU(v, 1)}\\text{ cm}^3$`,
-            worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi = ${fixedHU(v, 1)}\\text{ cm}^3$ (1 d.p.)` };
+            worked: `$V = ${Vc} - \\pi(${r})^2(${H}) = ${Vc} - ${k}\\pi = ${fixedHU(v, 1)}\\text{ cm}^3$ (1 d.p.)`, diagram };
     }
     // Hard: the missing dimension, from the remaining volume
     const L = ri(rng, 8, 14), W = ri(rng, 6, 12), H = ri(rng, 2, 8);
@@ -125,7 +133,8 @@ function _genCompositeRemoved(rng, diff) {
             `Find $w$ when a rectangular hole of length $${l}\\text{ cm}$ and width $w\\text{ cm}$ is cut through a solid with ${DIMS}, running along its height, and the volume left is $${R}\\text{ cm}^3$.`,
         ]),
             answer: String(w), answerDisplay: `$w = ${w}\\text{ cm}$`,
-            worked: `$${R} = ${H}(${L * W} - ${l}w)$, so ${l === 1 ? '' : `$${l}w = ${L * W - R / H}$, so `}$w = ${w}\\text{ cm}$` };
+            worked: `$${R} = ${H}(${L * W} - ${l}w)$, so ${l === 1 ? '' : `$${l}w = ${L * W - R / H}$, so `}$w = ${w}\\text{ cm}$`,
+            diagram: _solid('bored', { l: L, w: W, h: H, hole: { l, w: 'w' } }, 'hole', { given: `V = ${R} cm³` }) };
     }
     // the hole's diameter must fit the shorter base side, with walls left (as in Medium)
     const r = ri(rng, 1, Math.min(4, Math.floor((Math.min(L, W) - 2) / 2))), k = r * r * H, Vc = L * W * H;
@@ -137,14 +146,14 @@ function _genCompositeRemoved(rng, diff) {
         `Find the radius of a cylindrical hole drilled through a cuboid with ${DIMS}, along its height, if the volume remaining is $${Vc} - ${k}\\pi\\text{ cm}^3$.`,
     ]),
         answer: String(r), answerDisplay: `$r = ${r}\\text{ cm}$`,
-        worked: `$${k} = r^2 \\times ${H}$, so $r^2 = ${r * r}$ and $r = ${r}\\text{ cm}$` };
+        worked: `$${k} = r^2 \\times ${H}$, so $r^2 = ${r * r}$ and $r = ${r}\\text{ cm}$`,
+        diagram: _solid('bored', { l: L, w: W, h: H, hole: { r: '?' } }, 'hole') };
 }
 
 // Easy, further kinds. 'cube': the volume from one edge. 'base': a prism from its
 // cross-sectional area and height. 'unit-cubes': how many 1 cm cubes fill a box.
-// 'cyl-base': a cylinder from its base area and height. 'ml-to-l': millilitres to litres.
-// 'box-ml': the capacity of a box in millilitres.
-function _volumeEasyMore(rng, kind, solid) {
+// 'cyl-base': a cylinder from its base area and height.
+function _volumeEasyMore(rng, kind) {
     if (kind === 'cube') {
         const a = ri(rng, 2, 10), V = a * a * a;
         return { clue: rc(rng, [
@@ -152,17 +161,18 @@ function _volumeEasyMore(rng, kind, solid) {
             `Each edge of a cube is $${a}\\text{ cm}$ long. What is the volume of the cube?`,
         ]), answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = ${a} \\times ${a} \\times ${a} = ${V}\\text{ cm}^3$`,
-            diagram: solid('prism', { l: a, w: a, h: a }, 'V') };
+            diagram: _solid('prism', { l: a, w: a, h: a }, 'V') };
     }
     if (kind === 'base' || kind === 'cyl-base') {
         const A = ri(rng, 6, 40), h = ri(rng, 2, 12), V = A * h;
-        const what = kind === 'base' ? rc(rng, ['prism', 'hexagonal prism', 'trapezoidal prism']) : 'cylinder';
-        const area = kind === 'base' ? 'cross-sectional area' : 'base area';
+        const [what, n] = kind === 'base' ? rc(rng, [['prism', 5], ['hexagonal prism', 6], ['trapezoidal prism', 4]]) : ['cylinder'];
+        const [area, long] = kind === 'base' ? ['cross-sectional area', 'length'] : ['base area', 'height'];
         return { clue: rc(rng, [
-            `A ${what} has a ${area} of $${A}\\text{ cm}^2$ and a height of $${h}\\text{ cm}$. Find its volume.`,
-            `Find the volume of a ${what} with a ${area} of $${A}\\text{ cm}^2$ and a height of $${h}\\text{ cm}$.`,
+            `A ${what} has a ${area} of $${A}\\text{ cm}^2$ and a ${long} of $${h}\\text{ cm}$. Find its volume.`,
+            `Find the volume of a ${what} with a ${area} of $${A}\\text{ cm}^2$ and a ${long} of $${h}\\text{ cm}$.`,
         ]), answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
-            worked: `$V = Ah = ${A} \\times ${h} = ${V}\\text{ cm}^3$` };
+            worked: `$V = Ah = ${A} \\times ${h} = ${V}\\text{ cm}^3$`,
+            diagram: n ? _solid('end-area', { A, L: h, n }, 'V') : _solid('cylinder', { A, h }, 'V') };
     }
     if (kind === 'unit-cubes') {
         const l = ri(rng, 2, 6), w = ri(rng, 2, 5), h = ri(rng, 2, 4), n = l * w * h;
@@ -170,33 +180,19 @@ function _volumeEasyMore(rng, kind, solid) {
             `How many $1\\text{ cm}$ cubes are needed to fill a box that is $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$?`,
             `A box measuring $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$ is packed with $1\\text{ cm}$ cubes. How many cubes fit?`,
         ]), answer: String(n), answerDisplay: `${n} cubes`,
-            worked: `$${l} \\times ${w} = ${l * w}$ cubes in each layer, and $${h}$ layers give $${l * w} \\times ${h} = ${n}$ cubes` };
+            worked: `$${l} \\times ${w} = ${l * w}$ cubes in each layer, and $${h}$ layers give $${l * w} \\times ${h} = ${n}$ cubes`,
+            diagram: { type: 'cubes', heights: Array.from({ length: w }, () => Array(l).fill(h)), arrows: false } };
     }
-    if (kind === 'ml-to-l') {
-        const mL = ri(rng, 3, 95) * 100;
-        const L = mL / 1000;
-        return { clue: rc(rng, [
-            `Convert $${mL}\\text{ mL}$ to litres (L).`,
-            `A bottle holds $${mL}\\text{ mL}$. How many litres is this?`,
-        ]), answer: String(L), answerDisplay: `$${L}\\text{ L}$`,
-            worked: `$${mL} \\div 1000 = ${L}\\text{ L}$` };
-    }
-    // box-ml: 1 cm³ holds 1 mL
-    const l = ri(rng, 2, 12), w = ri(rng, 2, 10), h = ri(rng, 2, 10), V = l * w * h;
-    return { clue: rc(rng, [
-        `A box is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. How many millilitres of water does it hold when full?`,
-        `A container is shaped like a rectangular prism, $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. What is its capacity in millilitres (mL)?`,
-    ]), answer: String(V), answerDisplay: `$${V}\\text{ mL}$`,
-        worked: `$V = ${l} \\times ${w} \\times ${h} = ${V}\\text{ cm}^3$, and $1\\text{ cm}^3 = 1\\text{ mL}$, so it holds $${V}\\text{ mL}$` };
 }
 
-export function genVolume(rng, diff, allowedOps, ctx) {
+export const genVolume = (rng, diff, allowedOps, ctx) => retry(() => genVolumeOnce(rng, diff, allowedOps, ctx), 40);
+
+function genVolumeOnce(rng, diff, allowedOps, ctx) {
     const OPS = ['prism', 'cylinder', 'capacity', 'pyramid', 'cone', 'sphere', 'composite-removed'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = pickOp(rng, pool);
     if (op === 'composite-removed') return _genCompositeRemoved(rng, diff);
-    const solid = (kind, dims, find, extra) => ({ type: 'solid', kind, dims, find, ...extra });
 
     // cone: V = ⅓πr²h (r²h divisible by 3 → integer coefficient of π). Easy: radius + height in terms of π;
     // Medium: diameter given, or a numeric answer with π ≈ 3.14; Hard: find the height from the volume,
@@ -214,7 +210,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
                 return { clue: coneHClue,
                     answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                     worked: `$${coeff}\\pi = \\tfrac{1}{3}\\pi (${r})^2 h \\Rightarrow h = \\dfrac{3 \\times ${coeff}}{${r * r}} = ${h}\\text{ cm}$`,
-                    diagram: solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³` }) };
+                    diagram: _solid('cone', { r, h }, 'h', { given: `V = ${coeff}π cm³` }) };
             }
             const [r, h, l] = rc(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]);
             const coneSClue = rc(rng, [
@@ -224,7 +220,8 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             ]);
             return { clue: coneSClue,
                 answer: String(l), answerDisplay: `$${l}\\text{ cm}$`,
-                worked: `$l = \\sqrt{r^2 + h^2} = \\sqrt{${r}^2 + ${h}^2} = \\sqrt{${r * r + h * h}} = ${l}\\text{ cm}$` };
+                worked: `$l = \\sqrt{r^2 + h^2} = \\sqrt{${r}^2 + ${h}^2} = \\sqrt{${r * r + h * h}} = ${l}\\text{ cm}$`,
+                diagram: _solid('cone', { r, h, sl: l }, 'sl') };
         }
         if (diff === 'Medium') {
             const [r, h] = nicePair(2, 7, 3, 12), coeff = r * r * h / 3;
@@ -236,7 +233,8 @@ export function genVolume(rng, diff, allowedOps, ctx) {
                 ]);
                 return { clue: coneDClue,
                     answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
-                    worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{1}{3}\\pi (${r})^2(${h}) = ${coeff}\\pi\\text{ cm}^3$` };
+                    worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{1}{3}\\pi (${r})^2(${h}) = ${coeff}\\pi\\text{ cm}^3$`,
+                    diagram: _solid('cone', { d: 2 * r, h }, 'V') };
             }
             const num = Math.round(3.14 * coeff * 10) / 10;
             const coneNClue = rc(rng, [
@@ -247,7 +245,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             return { clue: coneNClue,
                 answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{3}\\pi r^2 h \\approx \\tfrac{1}{3} \\times 3.14 \\times ${r * r} \\times ${h} = ${num}\\text{ cm}^3$`,
-                diagram: solid('cone', { r, h }, 'V') };
+                diagram: _solid('cone', { r, h }, 'V') };
         }
         const [r, h] = nicePair(2, 9, 2, 12), coeff = r * r * h / 3;
         const coneClue = rc(rng, [
@@ -262,13 +260,13 @@ export function genVolume(rng, diff, allowedOps, ctx) {
         return { clue: coneClue,
             answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{3}\\pi r^2 h = \\tfrac{1}{3}\\pi (${r})^2(${h}) = ${coeff}\\pi\\text{ cm}^3$`,
-            diagram: solid('cone', { r, h }, 'V') };
+            diagram: _solid('cone', { r, h }, 'V') };
     }
 
     if (op === 'prism') {
         if (diff === 'Easy') {
             const k = rc(rng, ['box', 'box', 'cube', 'base', 'unit-cubes']);
-            if (k !== 'box') return _volumeEasyMore(rng, k, solid);
+            if (k !== 'box') return _volumeEasyMore(rng, k);
         }
         if (diff === 'Easy') {
             const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 10);
@@ -289,7 +287,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             return { clue: prismClue,
                 answer: String(l * w * h), answerDisplay: `$${l * w * h}\\text{ cm}^3$`,
                 worked: `$V = ${l} \\times ${w} \\times ${h} = ${l * w * h}\\text{ cm}^3$`,
-                diagram: solid('prism', { l, w, h }, 'V') };
+                diagram: _solid('prism', { l, w, h }, 'V') };
         }
         if (diff === 'Hard') {
             const r = rng();
@@ -310,7 +308,8 @@ export function genVolume(rng, diff, allowedOps, ctx) {
                 ]);
                 return { clue: compClue,
                     answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
-                    worked: `$V = ${V1} + ${V2} = ${V}\\text{ cm}^3$` };
+                    worked: `$V = ${V1} + ${V2} = ${V}\\text{ cm}^3$`,
+                    diagram: _solid('steps', { l1, h1, l2, h2, w: w1 }, 'V') };
             }
             // inverse: missing dimension given the volume of a rectangular prism
             const l = ri(rng, 2, 10), w = ri(rng, 2, 10), h = ri(rng, 2, 10), V = l * w * h;
@@ -324,7 +323,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             return { clue: invClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = ${V} \\div (${l} \\times ${w}) = ${V} \\div ${l * w} = ${h}\\text{ cm}$`,
-                diagram: solid('prism', { l, w, h }, 'h', { given: `V = ${V} cm³` }) };
+                diagram: _solid('prism', { l, w, h }, 'h', { given: `V = ${V} cm³` }) };
         }
         // Medium: triangular prism
         const b = ri(rng, 1, 6) * 2, ht = ri(rng, 2, 9), L = ri(rng, 3, 12);
@@ -343,11 +342,11 @@ export function genVolume(rng, diff, allowedOps, ctx) {
         return { clue: triClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{2} \\times ${b} \\times ${ht} \\times ${L} = ${V}\\text{ cm}^3$`,
-            diagram: solid('tri-prism', { b, ht, L }, 'V') };
+            diagram: _solid('tri-prism', { b, ht, L }, 'V') };
     }
 
     if (op === 'cylinder') {
-        if (diff === 'Easy' && rng() < 0.3) return _volumeEasyMore(rng, 'cyl-base', solid);
+        if (diff === 'Easy' && rng() < 0.3) return _volumeEasyMore(rng, 'cyl-base');
         const r = ri(rng, 2, 9), h = ri(rng, 2, 12), V = r * r * h;
         if (diff === 'Hard' && rng() < 0.5) {
             // inverse: find the height given the volume in terms of π
@@ -360,22 +359,23 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             return { clue: cylInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$h = \\dfrac{${V}\\pi}{\\pi \\times ${r}^2} = \\dfrac{${V}}{${r * r}} = ${h}\\text{ cm}$`,
-                diagram: solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³` }) };
+                diagram: _solid('cylinder', { r, h }, 'h', { given: `V = ${V}π cm³` }) };
         }
         if (diff === 'Hard') {
             // Multi-step: the diameter is halved, the height is in metres, and the answer is in litres.
             // No diagram: a printed formula would give the method away (Medium gives the diameter too).
-            const d = 2 * r, hM = rc(rng, [0.5, 0.8, 1.2, 1.5, 2.5]), hCm = Math.round(hM * 100);
-            const Vcm = Math.round(3.14 * r * r * hCm * 100) / 100;
-            const litres = Math.round(Vcm / 10) / 100;
+            const d = rc(rng, [40, 50, 60, 70, 80, 90, 100, 120]), r = d / 2, hM = d > 70 ? rc(rng, [1.2, 1.5, 1.8, 2.1]) : rc(rng, [0.8, 0.9, 1.2, 1.5]), hCm = Math.round(hM * 100);
+            const Vcm = Math.round(3.14 * r * r * hCm), litres = Math.round(Vcm / 1000);
+            if (Math.abs(Vcm % 1000 - 500) < 40) return RETRY;
             const cylLitresClue = rc(rng, [
-                `A cylindrical tank has a diameter of $${d}$ cm and a height of $${hM}$ m. Find its capacity in litres, using $\\pi \\approx 3.14$. Give your answer correct to 2 decimal places.`,
-                `A cylindrical drum is $${d}$ cm across and $${hM}$ m tall. Calculate its capacity in litres, using $\\pi \\approx 3.14$, correct to 2 decimal places.`,
-                `A cylinder has diameter $${d}$ cm and height $${hM}$ m. Use $\\pi \\approx 3.14$ to find its volume in litres, correct to 2 decimal places.`,
+                `A cylindrical tank has a diameter of $${d}$ cm and a height of $${hM}$ m. Find its capacity in litres, using $\\pi \\approx 3.14$. Give your answer to the nearest litre.`,
+                `A cylindrical drum is $${d}$ cm across and $${hM}$ m tall. Calculate its capacity in litres, using $\\pi \\approx 3.14$, to the nearest litre.`,
+                `A cylinder has diameter $${d}$ cm and height $${hM}$ m. Use $\\pi \\approx 3.14$ to find its volume in litres, to the nearest litre.`,
             ]);
             return { clue: cylLitresClue,
                 answer: String(litres), answerDisplay: `$${litres}\\text{ L}$`,
-                worked: `$r = ${d} \\div 2 = ${r}$ cm and $h = ${hM} \\times 100 = ${hCm}$ cm, so $V \\approx 3.14 \\times ${r * r} \\times ${hCm} = ${Vcm}\\text{ cm}^3 = ${litres}\\text{ L}$` };
+                worked: `$r = ${d} \\div 2 = ${r}$ cm and $h = ${hM} \\times 100 = ${hCm}$ cm, so $V \\approx 3.14 \\times ${r * r} \\times ${hCm} = ${Vcm}\\text{ cm}^3 \\approx ${litres}\\text{ L}$`,
+                diagram: _solid('cylinder', { d, h: `${hM} m` }, 'litres') };
         }
         if (diff === 'Medium' && rng() < 0.4) {
             // numeric answer using π ≈ 3.14, rounded to 1 dp
@@ -388,7 +388,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             return { clue: cylNumClue,
                 answer: String(Vnum), answerDisplay: `$${Vnum}\\text{ cm}^3$`,
                 worked: `$V = \\pi r^2 h \\approx 3.14 \\times ${r * r} \\times ${h} = ${Vnum}\\text{ cm}^3$`,
-                diagram: solid('cylinder', { r, h }, 'V') };
+                diagram: _solid('cylinder', { r, h }, 'V') };
         }
         const cylClue = rc(rng, [
             `Find the volume of a cylinder with radius $${r}\\text{ cm}$ and height $${h}\\text{ cm}$. Leave your answer in terms of $\\pi$.`,
@@ -407,85 +407,10 @@ export function genVolume(rng, diff, allowedOps, ctx) {
         return { clue: cylClue,
             answer: `${V}π`, answerDisplay: `$${V}\\pi\\text{ cm}^3$`,
             worked: `$V = \\pi r^2 h = \\pi \\times ${r * r} \\times ${h} = ${V}\\pi\\text{ cm}^3$`,
-            diagram: solid('cylinder', { r, h }, 'V') };
+            diagram: _solid('cylinder', { r, h }, 'V') };
     }
 
-    if (op === 'capacity') {
-        // 1 cm³ = 1 mL, 1000 mL = 1 L, 1000 cm³ = 1 L
-        if (diff === 'Easy') {
-            // direct cm³ → mL (1:1) or mL ↔ L, or mL → L, or a box's capacity in mL
-            const kc = rng();
-            if (kc < 0.2) return _volumeEasyMore(rng, 'ml-to-l', solid);
-            if (kc < 0.4) return _volumeEasyMore(rng, 'box-ml', solid);
-            if (rng() < 0.5) {
-                const v = ri(rng, 50, 900);
-                const mlClue = rc(rng, [
-                    `A container holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
-                    `A jug holds $${v}\\text{ cm}^3$ of water. What is this in millilitres (mL)?`,
-                    `A bottle contains $${v}\\text{ cm}^3$ of juice. What is this in millilitres (mL)?`,
-                    `A beaker has $${v}\\text{ cm}^3$ of water in it. What is this in millilitres (mL)?`,
-                ]);
-                return { clue: mlClue,
-                    answer: String(v), answerDisplay: `$${v}\\text{ mL}$`,
-                    worked: `$1\\text{ cm}^3 = 1\\text{ mL}$, so $${v}\\text{ cm}^3 = ${v}\\text{ mL}$` };
-            }
-            const L = ri(rng, 1, 9);
-            const lClue = rc(rng, [
-                `Convert $${L}\\text{ L}$ to millilitres (mL).`,
-                `Convert $${L}\\text{ L}$ into millilitres (mL).`,
-                `Write $${L}\\text{ L}$ in millilitres (mL).`,
-                `Change $${L}\\text{ L}$ to millilitres (mL).`,
-            ]);
-            return { clue: lClue,
-                answer: String(L * 1000), answerDisplay: `$${L * 1000}\\text{ mL}$`,
-                worked: `$${L} \\times 1000 = ${L * 1000}\\text{ mL}$` };
-        }
-        if (diff === 'Medium') {
-            // cm³ → L (÷1000), exact multiples
-            const k = ri(rng, 1, 12), v = k * 1000;
-            const tankClue = rc(rng, [
-                `A tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
-                `A water tank has a volume of $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
-                `A storage tank has a volume of $${v}\\text{ cm}^3$. Express its capacity in litres (L).`,
-                `A rainwater tank has a volume of $${v}\\text{ cm}^3$. Calculate its capacity in litres (L).`,
-                `A drum has a volume of $${v}\\text{ cm}^3$. Convert this volume into litres (L).`,
-                `A tank holds $${v}\\text{ cm}^3$ of water. What is this capacity in litres (L)?`,
-                `A tank has a capacity measured as $${v}\\text{ cm}^3$. How many litres does it hold?`,
-                `A water tank contains $${v}\\text{ cm}^3$. How many litres is this?`,
-                `Convert the volume of a tank, $${v}\\text{ cm}^3$, into litres (L).`,
-                `A tank's volume is $${v}\\text{ cm}^3$. Express this volume in litres.`,
-                `A tank holds $${v}\\text{ cm}^3$ of liquid. How many litres does it hold?`,
-                `The volume of a storage drum is $${v}\\text{ cm}^3$. What is its capacity in litres (L)?`,
-            ]);
-            return { clue: tankClue,
-                answer: String(k), answerDisplay: `$${k}\\text{ L}$`,
-                worked: `$${v} \\div 1000 = ${k}\\text{ L}$` };
-        }
-        // Hard: rectangular prism volume → capacity in litres
-        const l = ri(rng, 10, 30), w = ri(rng, 10, 30), h = ri(rng, 10, 30);
-        // scale so the volume is a whole number of litres
-        const Vraw = l * w * h;
-        const V = Math.round(Vraw / 1000) * 1000 || 1000;
-        const Ldisp = V / 1000;
-        const fishClue = rc(rng, [
-            `A fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water does it hold? Round your answer to the nearest litre.`,
-            `A fish tank has internal dimensions $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water can it hold? Round your answer to the nearest litre.`,
-            `A glass fish tank measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately what is its capacity in litres? Round your answer to the nearest litre.`,
-            `A fish tank is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. Approximately how many litres of water does it hold? Round your answer to the nearest litre.`,
-            `An aquarium measures $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Approximately how many litres of water does it hold? Round your answer to the nearest litre.`,
-            `A rectangular aquarium is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ high. To the nearest litre, how much water can it hold?`,
-            `A fish tank has the dimensions $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Roughly how many litres of water fill it? Round your answer to the nearest litre.`,
-            `Estimate the capacity in litres of a fish tank measuring $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. Round your answer to the nearest litre.`,
-            `A tank for fish is $${l}\\text{ cm}$ long, $${w}\\text{ cm}$ wide and $${h}\\text{ cm}$ deep. Approximately how many litres of water does it hold? Round your answer to the nearest litre.`,
-            `What is the approximate capacity, in litres, of a fish tank with dimensions $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$? Round your answer to the nearest litre.`,
-            `A glass tank for fish is $${l}\\text{ cm} \\times ${w}\\text{ cm} \\times ${h}\\text{ cm}$. About how many litres of water can it hold? Round your answer to the nearest litre.`,
-            `Roughly how many litres of water does a fish tank measuring $${l}\\text{ cm}$ by $${w}\\text{ cm}$ by $${h}\\text{ cm}$ hold? Round your answer to the nearest litre.`,
-        ]);
-        return { clue: fishClue,
-            answer: String(Ldisp), answerDisplay: `$${Ldisp}\\text{ L}$`,
-            worked: `$V = ${l} \\times ${w} \\times ${h} = ${Vraw}\\text{ cm}^3 \\approx ${V}\\text{ cm}^3 = ${Ldisp}\\text{ L}$`,
-            diagram: solid('prism', { l, w, h }, 'V') };
-    }
+    if (op === 'capacity') return genCapacity(rng, diff);
 
     // pyramid: Easy square base; Medium rectangular base; Hard find the height from the volume.
     if (op === 'pyramid') {
@@ -503,7 +428,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             return { clue: pyrInvClue,
                 answer: String(h), answerDisplay: `$${h}\\text{ cm}$`,
                 worked: `$${V} = \\tfrac{1}{3} \\times ${s0 * s0} \\times h \\Rightarrow h = \\dfrac{3 \\times ${V}}{${s0 * s0}} = ${h}\\text{ cm}$`,
-                diagram: solid('pyramid', { s: s0, h }, 'h', { given: `V = ${V} cm³` }) };
+                diagram: _solid('pyramid', { s: s0, h }, 'h', { given: `V = ${V} cm³` }) };
         }
         if (diff === 'Medium') {
             let l = ri(rng, 3, 10), w = ri(rng, 2, 9); if (w === l) w += 1;
@@ -519,7 +444,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
                 ]),
                 answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
                 worked: `$V = \\tfrac{1}{3} \\times ${l} \\times ${w} \\times ${h} = ${V}\\text{ cm}^3$`,
-                diagram: solid('pyramid', { l, w, h }, 'V') };
+                diagram: _solid('pyramid', { l, w, h }, 'V') };
         }
         const base = ri(rng, 2, 9), h0 = ri(rng, 3, 12), baseArea = base * base;
         const h = (baseArea * h0) % 3 === 0 ? h0 : h0 + (3 - (baseArea * h0) % 3);
@@ -536,7 +461,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
         return { clue: pyrClue,
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{3} \\times ${baseArea} \\times ${h} = ${V}\\text{ cm}^3$`,
-            diagram: solid('pyramid', { s: base, h }, 'V') };
+            diagram: _solid('pyramid', { s: base, h }, 'V') };
     }
 
     // sphere: V = 4/3 π r³ (r a multiple of 3 → integer coefficient of π).
@@ -560,7 +485,8 @@ export function genVolume(rng, diff, allowedOps, ctx) {
             ]);
             return { clue: hemiClue,
                 answer: `${hc}π`, answerDisplay: `$${hc}\\pi\\text{ ${hu}}^3$`,
-                worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ ${hu}}^3$` };
+                worked: `$V = \\tfrac{1}{2} \\times \\tfrac{4}{3}\\pi r^3 = \\tfrac{2}{3}\\pi \\times ${r * r * r} = ${hc}\\pi\\text{ ${hu}}^3$`,
+                diagram: _solid('hemisphere', { r }, 'V', { unit: hu }) };
         }
         const sphRClue = rc(rng, [
             `A sphere has volume $${coeff}\\pi\\text{ ${hu}}^3$. Find its radius.`,
@@ -572,7 +498,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
         return { clue: sphRClue,
             answer: String(r), answerDisplay: `$${r}\\text{ ${hu}}$`,
             worked: `$${coeff}\\pi = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r^3 = \\dfrac{3 \\times ${coeff}}{4} = ${r * r * r} \\Rightarrow r = ${r}\\text{ ${hu}}$`,
-            ...(hu === 'cm' ? { diagram: solid('sphere', { r }, 'r', { given: `V = ${coeff}π cm³` }) } : {}) };
+            diagram: _solid('sphere', { r }, 'r', { unit: hu, given: `V = ${coeff}π ${hu}³` }) };
     }
     if (diff === 'Medium') {
         // Diameter (ten radii x three units x five wordings = 150) or the π ≈ 3.14 numeric form,
@@ -584,11 +510,12 @@ export function genVolume(rng, diff, allowedOps, ctx) {
                 `Find the volume of a sphere with a diameter of $${2 * r}\\text{ ${du}}$. Leave your answer in terms of $\\pi$.`,
                 `A sphere has diameter $${2 * r}\\text{ ${du}}$. Calculate its volume in terms of $\\pi$.`,
                 `Determine the volume, in terms of $\\pi$, of a sphere with diameter $${2 * r}\\text{ ${du}}$.`,
-                `A ball is a sphere with diameter $${2 * r}\\text{ ${du}}$. Find its volume in terms of $\\pi$.`,
+                `A solid sphere has diameter $${2 * r}\\text{ ${du}}$. Find its volume in terms of $\\pi$.`,
             ]);
             return { clue: sphDClue,
                 answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ ${du}}^3$`,
-                worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ ${du}}^3$` };
+                worked: `$r = ${2 * r} \\div 2 = ${r}$; $V = \\tfrac{4}{3}\\pi (${r})^3 = ${coeff}\\pi\\text{ ${du}}^3$`,
+                diagram: _solid('sphere', { d: 2 * r }, 'V', { unit: du }) };
         }
         const rn = ri(rng, 2, 24);
         const num = Math.round(3.14 * (4 * rn * rn * rn / 3) * 10) / 10;
@@ -602,7 +529,7 @@ export function genVolume(rng, diff, allowedOps, ctx) {
         return { clue: sphNClue,
             answer: String(num), answerDisplay: `$${num}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{4}{3}\\pi r^3 \\approx \\tfrac{4}{3} \\times 3.14 \\times ${rn * rn * rn} = ${num}\\text{ cm}^3$`,
-            diagram: solid('sphere', { r: rn }, 'V') };
+            diagram: _solid('sphere', { r: rn }, 'V') };
     }
     const u = rc(rng, ['mm', 'cm', 'm']);
     const sphClue = rc(rng, [
@@ -611,12 +538,12 @@ export function genVolume(rng, diff, allowedOps, ctx) {
         `Determine the volume of a sphere of radius $${r}\\text{ ${u}}$. Leave your answer in terms of $\\pi$.`,
         `What is the volume of a sphere with radius $${r}\\text{ ${u}}$? Leave your answer in terms of $\\pi$.`,
         `A sphere has a radius of $${r}\\text{ ${u}}$. Find its volume, leaving your answer in terms of $\\pi$.`,
-        `A spherical ball has radius $${r}\\text{ ${u}}$. Calculate its volume in terms of $\\pi$.`,
+        `A solid sphere has radius $${r}\\text{ ${u}}$. Calculate its volume in terms of $\\pi$.`,
         `What is the volume of a sphere of radius $${r}\\text{ ${u}}$? Leave your answer in terms of $\\pi$.`,
         `A sphere has a radius of $${r}\\text{ ${u}}$. Calculate its volume, leaving your answer in terms of $\\pi$.`,
     ]);
     return { clue: sphClue,
         answer: `${coeff}π`, answerDisplay: `$${coeff}\\pi\\text{ ${u}}^3$`,
         worked: `$V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\times ${r * r * r} = ${coeff}\\pi\\text{ ${u}}^3$`,
-        diagram: solid('sphere', { r }, 'V', { unit: u }) };
+        diagram: _solid('sphere', { r }, 'V', { unit: u }) };
 }

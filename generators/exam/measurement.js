@@ -2,7 +2,7 @@
 // Measurement & Space and Ratios & Rates wording modelled on the school's Stage 4 papers.
 
 import { ri, rc, pickName, gcd, simplify, round, money, mcq, fixedHU } from '../genUtils.js';
-import { groupThin as grp } from '../shared/number.js';
+import { groupLong, groupThin as grp } from '../shared/number.js';
 import { RETRY, retry } from '../shared/retry.js';
 import { closesUp, described, describedL, holed, polygonShape } from '../shared/compoundShapes.js';
 
@@ -1075,7 +1075,6 @@ function cubeOrCuboidSA(rng) {
 }
 
 // Medium: triangular prism with a right-angled cross-section, SA = pq + (p + q + c)L.
-// No diagram: the isosceles tri-prism cannot show the right angle.
 function rightPrismSA(rng) {
     const [p0, q0, c0] = rc(rng, RIGHT_TRIPLES), k = rc(rng, [1, 1, 2]);
     const p = p0 * k, q = q0 * k, c = c0 * k, L = ri(rng, 3, 12);
@@ -1089,22 +1088,23 @@ function rightPrismSA(rng) {
         ]),
         answer: String(sa), answerDisplay: `${sa} cm²`,
         worked: `$SA = ${p} \\times ${q} + (${p} + ${q} + ${c}) \\times ${L} = ${p * q} + ${(p + q + c) * L} = ${sa}$ cm²`,
+        diagram: { type: 'solid', kind: 'right-prism', dims: { a: Math.min(p, q), b: Math.max(p, q), c, L }, find: 'SA' },
     };
 }
 
-// Medium: open cylinder (no lid), SA = πr² + 2πrh, to 2 d.p. No diagram: the cylinder
-// diagram draws a closed top.
+// Medium: open cylinder (no lid), SA = πr² + 2πrh, to 2 d.p.
 function openCylinderSA(rng) {
-    const r = ri(rng, 2, 8), h = ri(rng, 3, 12);
+    const r = ri(rng, 6, 15), h = ri(rng, 12, 30);
     const s = fixedHU((Math.PI * r * r + 2 * Math.PI * r * h), 2);
     return {
         clue: rc(rng, [
             `An open cylindrical bucket has no lid. It has a radius of $${r}$ cm and a height of $${h}$ cm. Find its total surface area, giving your answer to 2 decimal places.`,
-            `A cylindrical tank with no top has radius $${r}$ cm and height $${h}$ cm. Calculate its surface area, correct to 2 decimal places.`,
+            `A cylindrical pencil pot with no top has radius $${r}$ cm and height $${h}$ cm. Calculate its surface area, correct to 2 decimal places.`,
             `A cylinder is open at the top. Its radius is $${r}$ cm and its height is $${h}$ cm. Find its total surface area to 2 decimal places.`,
         ]),
         answer: s, answerDisplay: `${s} cm²`,
         worked: `$SA = \\pi r^2 + 2\\pi rh = \\pi(${r})^2 + 2\\pi(${r})(${h}) \\approx ${s}$ cm²`,
+        diagram: { type: 'solid', kind: 'cylinder', dims: { r, h }, find: 'SA', open: true, hint: false },
     };
 }
 
@@ -1120,6 +1120,7 @@ function halfCylinderSA(rng) {
         ]),
         answer: s, answerDisplay: `${s} m²`,
         worked: `$SA = \\pi r L + \\pi r^2 + 2rL = \\pi(${r})(${L}) + \\pi(${r})^2 + 2(${r})(${L}) \\approx ${s}$ m²`,
+        diagram: { type: 'solid', kind: 'half-cylinder', dims: { r, L }, unit: 'm', find: 'SA' },
     };
 }
 
@@ -1150,51 +1151,58 @@ function surfaceArea(rng, diff) {
 // ── Volume (Volume: prism, cylinder) ─────────────────────────────────────────
 
 // 'prism' (extra): trapezium cross-section, V = ½(a + b) × h × length.
-// Medium: a trough in cm. Hard: a temple ramp in decimal metres, answer in litres.
+// Medium: a trough or a planter in cm. Hard: what a trough, a bin or a channel holds, in decimal
+// metres with the answer in litres.
 function trapeziumPrism(rng, diff) {
     if (diff === 'Medium') {
-        const a = ri(rng, 3, 12), b = a + 2 * ri(rng, 1, 6), h = ri(rng, 3, 10), L = ri(rng, 4, 15);
+        const a = ri(rng, 6, 15), b = a + 2 * ri(rng, 1, 6), h = ri(rng, 5, 15), L = ri(rng, 20, 60);
         const V = ((a + b) / 2) * h * L;
         return {
             clue: rc(rng, [
-                `A trough has a cross-section shaped like a trapezium. Its parallel sides are $${a}$ cm and $${b}$ cm, the perpendicular height is $${h}$ cm, and the trough is $${L}$ cm long. Find its volume.`,
+                `A garden planter has a cross-section shaped like a trapezium. Its parallel sides are $${a}$ cm and $${b}$ cm, the perpendicular height is $${h}$ cm, and the planter is $${L}$ cm long. Find its volume.`,
                 `The end of a concrete trough is a trapezium with parallel sides $${a}$ cm and $${b}$ cm and a perpendicular height of $${h}$ cm. The trough is $${L}$ cm long. Calculate its volume in cm³.`,
                 `A trapezoidal prism has parallel sides $${a}$ cm and $${b}$ cm, a perpendicular height of $${h}$ cm and a length of $${L}$ cm. Find its volume.`,
             ]),
             answer: String(V), answerDisplay: `$${V}\\text{ cm}^3$`,
             worked: `$V = \\tfrac{1}{2}(${a} + ${b}) \\times ${h} \\times ${L} = ${(a + b) / 2} \\times ${h} \\times ${L} = ${V}\\text{ cm}^3$`,
+            diagram: { type: 'solid', kind: 'trapezium-prism', dims: { a, b, ht: h, L }, find: 'V' },
         };
     }
     if (diff !== 'Hard') return null;
     // Decimal metres in tenths, so the litre answer is always a whole number.
-    const a10 = ri(rng, 2, 9), b10 = ri(rng, 10, 24), h10 = ri(rng, 3, 9), L = ri(rng, 2, 8);
+    const [aR, bR, hR, LR, word] = rc(rng, [
+        [[3, 6], [7, 12], [4, 7], [2, 6], (sides, h, L) => `A cattle trough has a cross-section shaped like a trapezium. Its parallel sides are ${sides}, its perpendicular height is ${h}, and it is ${L} long. How many litres of water does the trough hold?`],
+        [[3, 6], [7, 12], [4, 7], [2, 6], (sides, h, L) => `A water trough is a trapezoidal prism. Its parallel sides are ${sides}, its perpendicular height is ${h} and its length is ${L}. Calculate its capacity in litres (1 m³ = 1000 L).`],
+        [[18, 24], [28, 40], [9, 14], [2, 2], (sides, h, L) => `The side of a skip bin is a trapezium with parallel sides ${sides} and a perpendicular height of ${h}. The bin is ${L} wide. Find how many litres it holds when filled level with the top.`],
+        [[5, 9], [11, 20], [4, 8], [10, 30], (sides, h, L) => `An irrigation channel has a cross-section shaped like a trapezium. Its parallel sides are ${sides} and its depth is ${h}. How many litres of water are in a ${L} length of the channel when it is full?`],
+    ]);
+    const a10 = ri(rng, ...aR), b10 = ri(rng, ...bR), h10 = ri(rng, ...hR), L = ri(rng, ...LR);
     const am = a10 / 10, bm = b10 / 10, hm = h10 / 10;
     const m3 = round((a10 + b10) * h10 * L / 200, 3);
     const litres = (a10 + b10) * h10 * L * 5;
     return {
-        clue: rc(rng, [
-            `A stone ramp at a temple has a cross-section shaped like a trapezium. Its parallel sides are $${am}$ m and $${bm}$ m, its perpendicular height is $${hm}$ m, and it is $${L}$ m long. Find the volume of the ramp in litres.`,
-            `The ramp leading into a temple is a trapezoidal prism. Its parallel sides are $${am}$ m and $${bm}$ m, its perpendicular height is $${hm}$ m and its length is $${L}$ m. Calculate its volume in litres (1 m³ = 1000 L).`,
-        ]),
-        answer: String(litres), answerDisplay: `$${litres}\\text{ L}$`,
-        worked: `$V = \\tfrac{1}{2}(${am} + ${bm}) \\times ${hm} \\times ${L} = ${m3}$ m³ $= ${litres}$ L`,
+        clue: word(`$${am}$ m and $${bm}$ m`, `$${hm}$ m`, `$${L}$ m`),
+        answer: String(litres), answerDisplay: `$${groupLong(litres)}\\text{ L}$`,
+        worked: `$V = \\tfrac{1}{2}(${am} + ${bm}) \\times ${hm} \\times ${L} = ${m3}$ m³ $= ${groupLong(litres)}$ L`,
+        diagram: { type: 'solid', kind: 'trapezium-prism', dims: { a: am, b: bm, ht: hm, L }, unit: 'm', find: 'litres' },
     };
 }
 
-// 'cylinder' (extra): volume from a diameter, to 1 d.p. (Medium only). No diagram: the
-// cylinder diagram labels the radius, which would give away the halving step.
+// 'cylinder' (extra): volume from a diameter, to 1 d.p. (Medium only). The drawing labels the
+// diameter, so the halving step is left to do.
 function cylinderDiameter(rng, diff) {
     if (diff !== 'Medium') return null;
-    const d = ri(rng, 2, 20), h = ri(rng, 3, 15), r = d / 2;
+    const d = ri(rng, 5, 20), h = ri(rng, 6, 25), r = d / 2;
     const s = fixedHU((Math.PI * r * r * h), 1);
     return {
         clue: rc(rng, [
-            `A cylindrical tank has a diameter of $${d}$ cm and a height of $${h}$ cm. Find its volume, correct to 1 decimal place.`,
+            `A cylindrical tin has a diameter of $${d}$ cm and a height of $${h}$ cm. Find its volume, correct to 1 decimal place.`,
             `Calculate the volume of a cylinder with diameter $${d}$ cm and height $${h}$ cm. Give your answer correct to 1 decimal place.`,
             `A cylinder has a diameter of $${d}$ cm and a height of $${h}$ cm. Find its volume in cm³, rounded to 1 decimal place.`,
         ]),
         answer: s, answerDisplay: `$${s}\\text{ cm}^3$`,
         worked: `$r = ${d} \\div 2 = ${r}$ cm; $V = \\pi r^2 h = \\pi \\times ${r}^2 \\times ${h} \\approx ${s}\\text{ cm}^3$`,
+        diagram: { type: 'solid', kind: 'cylinder', dims: { d, h }, find: 'V', hint: false },
     };
 }
 

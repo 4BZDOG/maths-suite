@@ -78,6 +78,7 @@ maths-suite/
 │   ├── diagramKit.js          # What the builders share: polygons, right-angle marks, label placement
 │   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
+│   ├── diagramSections.js     # Solids drawn from a cross-section: prisms, pipes, steps, bored boxes, tanks (type 'solid')
 │   ├── diagramCubes.js        # Stacks of cubes and their front, side and top views (type 'cubes')
 │   ├── diagramCharts.js       # Sector graphs, divided bars, column and line graphs
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
@@ -126,7 +127,7 @@ maths-suite/
 │   │   ├── statistics/        # statistics (+ scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
-│   │   └── measurement/       # geometryEngine (genGeometry: Geometry, Area, Properties), length, area, volume, time, pythagoras, trigonometry, properties
+│   │   └── measurement/       # geometryEngine (genGeometry: Geometry, Area, Properties), length, area, volume, capacity (used only by volume), time, pythagoras, trigonometry, properties
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
@@ -400,6 +401,15 @@ side. `equal` puts matching marks on sides. Make one with a builder in `generato
 `polygonShape()` closes a polygon from its side lengths (check `closesUp()` first) and `described()` drops `essential` when the clue already says everything. Questions:
 `generators/exam/compound.js`, Length → "Perimeter of compound shapes" (Stage 4) and Area → "Area of compound shapes"
 (Stages 4 and 5). `test/topics/exam-compound.test.mjs` measures every answer again from the diagram's corners and arcs.
+
+**Solids from a cross-section** (`renderers/diagramSections.js`, reached through type `solid`): trapezium and right-angled
+prisms, half cylinders, pipes, two joined boxes (`steps`), grooves, prisms known by the area of their end, boxes with a hole
+right through and tanks of water. The end is drawn to scale, `extrude()` finds which edges are out of sight and dashes them, and
+the unknown (`find`) is marked "?". Pass `hint: false` where the drawing must not print the formula (Hard). A cylinder also takes
+`d`, `A` (the area of its base) or `open: true`; a cone and a sphere take `d`. `test/diagram-sections.test.mjs`.
+**Capacity** (`generators/topics/measurement/capacity.js`) mixes volume with rates, fractions, percentages and money at Hard. Its
+unit conversions are exact, so they carry `exact: true` and `finishQuestion()` adds no rounding note.
+`test/topics/volume-capacity.test.mjs` works each one out again from the clue.
 
 **Stacks of cubes** (`renderers/diagramCubes.js`, questions in `generators/exam/views.js`, Volume → "Views of
 solids", Stage 4): `heights[r][c]` is a height map, rows from front to back and columns from left to right. The

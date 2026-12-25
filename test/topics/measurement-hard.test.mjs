@@ -11,6 +11,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { buildPrims } from '../../renderers/diagramPrims.js';
 import { gen } from '../_helpers.mjs';
 
 const SEEDS = 40;
@@ -47,7 +48,8 @@ test('Volume (Hard): cylinder gives a diameter and a height in metres, with no p
             checked++;
             assert.match(q.clue, /diameter|across/, `radius given at Hard: ${q.clue}`);
             assert.match(q.clue, /\$[\d.]+\$ m\b/, `height not in metres: ${q.clue}`);
-            assert.equal(q.diagram, null, `Hard cylinder should not print a formula: ${q.clue}`);
+            const shown = buildPrims(q.diagram).items.filter(it => it.t === 'text').map(it => it.s);
+            assert.ok(shown.every(s => /^[dh] = [\d.]+ c?m$/.test(s)), `Hard cylinder prints only the two measurements: ${shown}`);
         }
     }
     assert.ok(checked > 20, `only ${checked} Hard litre questions`);

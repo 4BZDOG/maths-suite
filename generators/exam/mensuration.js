@@ -135,7 +135,7 @@ function tyreRevolutions(rng, diff) {
 
 function halfCylinder(rng, diff) {
     if (diff !== 'Medium') return null;
-    const r = ri(rng, 3, 12), d = 2 * r, h = ri(rng, 4, 40);
+    const r = ri(rng, 4, 15), d = 2 * r, h = ri(rng, 30, 80);
     const s = fixedHU((pi * r * r * h / 2), 1);
     const clue = rc(rng, [
         `A half-cylinder (a cylinder cut in half lengthwise) has a diameter of $${d}$ cm and a length of $${h}$ cm. Find its volume, correct to 1 decimal place.`,
@@ -148,6 +148,7 @@ function halfCylinder(rng, diff) {
     return {
         clue, answer: s, answerDisplay: `$${s}\\text{ cm}^3$`,
         worked: `$\\frac{1}{2} \\times \\pi \\times ${r * r} \\times ${h} \\approx ${s}$ cm³`,
+        diagram: { type: 'solid', kind: 'half-cylinder', dims: { d, L: h }, find: 'V' },
     };
 }
 
@@ -197,10 +198,13 @@ function holeRadiusReverse(rng, diff) {
     return {
         clue, answer: String(r), answerDisplay: `$r = ${r}\\text{ cm}$`,
         worked: `Hole volume $= \\pi r^2 \\times ${h} = ${M}\\pi$, so $r^2 = ${M} \\div ${h} = ${r * r}$ and $r = ${r}$`,
+        diagram: { type: 'solid', kind: 'bored', dims: { l: a, w: b, h, hole: { r: '?' } }, find: 'hole' },
     };
 }
 
 // ── Geometry / Area 'surface-area' (7B S3 Medium MC and the Hard paint-litres question) ──
+
+const openPool = (d, h) => ({ type: 'solid', kind: 'cylinder', dims: { d, h }, unit: 'm', open: true });
 
 // Open cylindrical pool, walls and floor painted: area = πr² + 2πrh. Distractors are the
 // common errors: adding the top (2πr² + 2πrh), the volume (πr²h), and the walls alone (2πrh).
@@ -224,6 +228,7 @@ function poolFormulaMC(rng, diff) {
         return {
             ...res,
             worked: `Area $= \\pi \\times ${r * r} + 2\\pi \\times ${r} \\times ${h} = ${dp1(good)}\\pi$ m²`,
+            diagram: openPool(d, h),
         };
     }
     return null;
@@ -247,6 +252,7 @@ function poolPaintLitres(rng, diff) {
     return {
         clue, answer: String(litres), answerDisplay: `$${litres}$ L`,
         worked: `Area $= \\pi \\times ${r * r} + 2\\pi \\times ${r} \\times ${h} \\approx ${dp2(area)}$ m²; $${dp2(area)} \\div 9 \\approx ${dp2(area / 9)}$, so round up to ${litres} L`,
+        diagram: openPool(d, h),
     };
 }
 
