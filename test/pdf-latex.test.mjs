@@ -93,6 +93,10 @@ test('latexToText: known commands map to the expected unicode', () => {
         ['$\\sqrt[4]{81}$',            '⁴√81'],
         ['$\\sqrt{x + 1}$',            '√(x + 1)'],
         ['$\\pi r^2$',                 'π r²'],
+        // An index without braces is one character, as in KaTeX: 16k²n printed as k with "2n" raised.
+        ['$16k^2n$',                   '16k²n'],
+        ['$-80b^2r^2$',                '-80b²r²'],
+        ['$r^4y \\times 2^{10}$',       'r⁴y × 2¹⁰'],
         ['$x \\approx 3$',             'x ≈ 3'],
     ];
     for (const [input, expected] of cases) {
