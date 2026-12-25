@@ -83,6 +83,8 @@ export const SAMPLES = [
     ['venn (2 sets)',             { type: 'venn', labels: ['Coffee', 'Cricket'], total: 100, sets: { a: 45, b: 34 }, regions: { a: '?', ab: 20, b: '?', out: '?' } }],
     ['venn (full)',               { type: 'venn', labels: ['French', 'Art'], total: 60, regions: { a: 14, ab: 9, b: 21, out: 16 } }],
     ['spinner (colours)',         { type: 'spinner', sectors: [{ label: '', color: 'red' }, { label: '', color: 'blue' }, { label: '', color: 'green' }, { label: '', color: 'yellow' }, { label: '', color: 'red' }, { label: '', color: 'blue' }] }],
+    ['spinner (angles)',          { type: 'spinner', sectors: [{ label: 'Red', color: 'red', share: 150, s: '150°' }, { label: 'Blue', color: 'blue', share: 120, s: '120°' }, { label: 'Green', color: 'green', share: 90, s: '?' }] }],
+    ['spinner (one large sector)', { type: 'spinner', sectors: [{ label: 'Win', color: 'yellow', share: 60, s: '60°' }, { label: 'Lose', color: 'white', share: 300 }] }],
     ['spinner (numbers)',         { type: 'spinner', sectors: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ label: n })) }],
     ['tree (without replacement)', { type: 'tree', first: [{ l: 'R', p: '3/5' }, { l: 'B', p: '2/5' }], second: [[{ l: 'R', p: '2/4' }, { l: 'B', p: '2/4' }], [{ l: 'R', p: '3/4' }, { l: 'B', p: '1/4' }]] }],
     ['stem-and-leaf',             { type: 'stem-leaf', rows: [{ stem: 2, leaves: [1, 7, 8] }, { stem: 3, leaves: [1, 4, 8, 9] }, { stem: 4, leaves: [8, 9, 9] }], key: '2 | 1 = 21' }],
@@ -181,6 +183,7 @@ export const SAMPLES = [
     // Primary stages (renderers/diagramPrimary.js)
     ['number-line: mark and ?', { type: 'number-line', essential: true, from: 0, to: 100, step: 10, marks: [{ v: 40, s: 'A' }, { v: 70, s: '?' }] }],
     ['number-line: jumps', { type: 'number-line', essential: true, from: 30, to: 60, step: 1, labelEvery: 5, jumps: [{ from: 34, to: 44, s: '+10' }, { from: 44, to: 49, s: '+5' }] }],
+    ['number-line: probability scale', { type: 'number-line', essential: true, from: 0, to: 1, step: 0.1, labelEvery: 10, ends: true, marks: [{ v: 0.7, s: 'A' }] }],
     ['number-line: decimals', { type: 'number-line', essential: true, from: 2, to: 3, step: 0.1, labelEvery: 5, marks: [{ v: 2.7, s: '?' }] }],
     ['base-ten: 2 hundreds, 4 tens, 7 ones', { type: 'base-ten', essential: true, hundreds: 2, tens: 4, ones: 7 }],
     ['base-ten: tens and ones', { type: 'base-ten', essential: true, tens: 6, ones: 3 }],

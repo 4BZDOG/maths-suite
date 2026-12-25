@@ -6,7 +6,11 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, DIFFS } from '../_helpers.mjs';
+import { gen, DIFFS, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as PROBABILITY } from '../../generators/exam/probability.js';
+
+// Questions read from a drawing are worked out again in chance-pictures.test.mjs.
+keepVariantsOf('Probability', PROBABILITY);
 
 function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
 function simplified(n, d) {
@@ -100,18 +104,17 @@ test('Probability experimental: relative frequency / expected count match the ta
                 subOpsFilter: { Probability: ['experimental'] },
             });
             for (const q of qs) {
-                // "repeated" (base generator) or "rolled" / "tossed" (exam variant, 9B S1).
-                const tm = q.clue.match(/(?:repeated|rolled|tossed) \$(\d+)\$ times/);
-                if (!tm) continue;
-                const total = +tm[1];
-                const pairs = [...q.clue.matchAll(/([A-Za-z0-9]+): \$(\d+)\$/g)].map(m => [m[1], +m[2]]);
+                // The results are in a table (base generator) or in the clue (exam variant, 9B S1).
+                const pairs = q.diagram?.type === 'table' ? q.diagram.head.slice(1).map((l, i) => [l, q.diagram.rows[0][i + 1]])
+                    : [...q.clue.matchAll(/([A-Za-z0-9]+): \$(\d+)\$/g)].map(m => [m[1], +m[2]]);
+                const total = pairs.reduce((t, p) => t + p[1], 0);
                 const tgt = q.clue.match(/"([^"]+)"/);
                 if (!tgt) continue;
                 const found = pairs.find(p => p[0] === tgt[1]);
                 if (!found) continue;
                 const fav = found[1];
-                if (/expect/.test(q.clue)) {
-                    const nm = q.clue.match(/next \$(\d+)\$ (?:trials|rolls|tosses)/);
+                if (/expect|Predict/.test(q.clue)) {
+                    const nm = q.clue.match(/next \$(\d+)\$/);
                     if (!nm) continue;
                     assert.equal(Number(q.answer), Math.round((fav / total) * (+nm[1])),
                         `${diff}/seed${seed}: expected-count mismatch | "${q.clue.slice(0, 80)}…"`);

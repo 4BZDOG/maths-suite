@@ -133,7 +133,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -440,6 +440,12 @@ marks. Type `fraction` also has kinds `strips` (bars of one length, one above th
 product). Mixed numbers are typeset with `mixed()`, and a list to put in order is never printed in its answer's order.
 A test file that reads the older wordings of one module calls `keepVariantsOf(topic, module)` (`test/_helpers.mjs`).
 `test/topics/fraction-pictures.test.mjs`, `test/topics/percent-pictures.test.mjs`.
+
+**Probability from a picture** (`generators/exam/chancePictures.js`; theoretical, complementary and experimental in Stage 4, two
+events and replacement in Stage 5): the same table layout. A `spinner` sector takes a `share` of any size and a second line `s`
+(its angle, or '?'), and `ends: true` stops a `number-line` at both ends, for a probability scale. Questions join chance to angles,
+areas, dot plots, column and sector graphs, percentages and the mean. Results of an experiment are in a table, with a round number
+of trials. `test/topics/chance-pictures.test.mjs`.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,
