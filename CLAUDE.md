@@ -469,6 +469,10 @@ bars, angles, tables and boxes whose sides are expressions. An expression is an 
 it for a clue and `say()` for a drawing. Every shape is drawn to scale for some value of its letters (`worth()`), and carries `given: true`
 so that a letter is not drawn as the unknown. `triangle-angles`, `straight-line-angles` and a prism take their labels from `labels` or
 `names`. `test/topics/algebra-pictures.test.mjs` finds that value from the drawing and measures the answer.
+**Expanding and factorising from a picture** (`generators/exam/productPictures.js`; `expand`, `special-products`, the four factorising skills and
+`alg-fractions-core`, Stage 5): the same table layout. `generators/shared/expressions.js` holds the expressions and
+`generators/shared/algebraShapes.js` the drawings, for both modules. The label of a height never crosses the outline: with no room
+beside it, `compoundPrims()` measures it outside the shape. `test/topics/product-pictures.test.mjs`; the measuring helpers are in `test/_drawings.mjs`.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,

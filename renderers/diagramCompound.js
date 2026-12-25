@@ -14,7 +14,7 @@
 //   equal  : [i, ...] sides marked with a small stroke because they are equal
 //   lines  : [{ a, b, s, dash?, dot?, at?, bare?, square? }] a labelled segment drawn on the shape, such as
 //            a height or a radius: `at` moves its label along it (0 to 1), `bare` writes the label without the
-//            line, and `square` marks the right angle at a between b and that point
+//            line, and `square` marks the right angle between the line and that point, at whichever end it is
 // A lone letter or '?' is drawn in the missing-value colour. Right angles between straight sides
 // are marked.
 import {
@@ -79,13 +79,15 @@ export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [
         const [a, b] = [M(l.a), M(l.b)];
         if (!l.bare) items.push(line(a, b, l.dash ? dashG : { sw: 1.3 }));
         if (l.dot) items.push(circle(...a, 1.8, { fill: 'g', stroke: 'g', sw: 0 }));
-        if (l.square) square(a, b, M(l.square));
+        if (l.square) { square(a, b, M(l.square)); square(b, a, M(l.square)); }
     }
 
     // Labels go on last, each at the first spot that is clear of the strokes and the other labels.
-    const put = (s, m, ways) => placeLabel(items, s, m, ways, { asked: given ? s === '?' : isAsked(s), size: SIZE });
+    const put = (s, m, ways, within) => placeLabel(items, s, m, ways, { asked: given ? s === '?' : isAsked(s), size: SIZE, within });
     const normal = (a, b) => { const u = unit(a, b); return [u[1], -u[0]]; };   // left of a→b on the screen
     const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const edges = outline.map(M).map((v, i, all) => [v, all[(i + 1) % all.length]]), side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const crosses = (a, b) => edges.some(([p, q]) => side(a, b, p) * side(a, b, q) < 0 && side(p, q, a) * side(p, q, b) < 0);
     for (const d of dims) {
         const [a, b] = [M(d.a), M(d.b)], n = normal(a, b), off = d.off ?? 0, away = off < 0 ? -1 : 1;
         const [p, q] = [a, b].map(v => [v[0] + n[0] * off, v[1] + n[1] * off]);
@@ -101,8 +103,17 @@ export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [
         } else put(s, mid(a, b), [out, [-out[0], -out[1]]]);
     }
     for (const { a, b, s, at = 0.5 } of lines) {
-        const [p, q] = [M(a), M(b)], n = normal(p, q);
-        if (s) put(s, [p[0] + (q[0] - p[0]) * at, p[1] + (q[1] - p[1]) * at], [n, [-n[0], -n[1]]]);
+        if (!s) continue;
+        const [p, q] = [M(a), M(b)], n = normal(p, q), both = [n, [-n[0], -n[1]]], spot = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        // A label on the far side of the outline would read as the length of that side, so it stays on this one.
+        const beside = (t) => { const m = spot(t); return (c) => { const u = unit(m, [c.x, c.y - SIZE * 0.35]); return !crosses([m[0] + u[0], m[1] + u[1]], [c.x, c.y - SIZE * 0.35]); }; };
+        if ([at, 0.62, 0.74, 0.82].some(t => put(s, spot(t), both, beside(t)))) continue;
+        // There is no room beside an upright height: measure it outside the shape instead.
+        if (Math.abs(p[0] - q[0]) < 0.5) {
+            const x = (x1 - x0) * k + 12;
+            items.push(...dimTicks([x, p[1]], [x, q[1]], 3, { stroke: 'l', sw: 1, op: 0.7 }));
+            put(s, [x, (p[1] + q[1]) / 2], [[1, 0]]);
+        } else put(s, spot(at), both);
     }
     return fitPrims(items, 5);
 }

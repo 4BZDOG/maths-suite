@@ -215,13 +215,17 @@ export function angleSpot(V, P, Q, s, { sizes = [11], arcR = 11, ob, gap = 2.5, 
  * label already there. `ways` are the directions to try, best first. m can be a list of points, for
  * a length that shows on more than one edge of a solid.
  */
-export function placeLabel(items, s, m, ways, { asked = false, size = 10.5, clear = 2.5 } = {}) {
+// With `within`, only spots where it is true will do, and nothing is drawn (false) when none of them is clear.
+export function placeLabel(items, s, m, ways, { asked = false, size = 10.5, clear = 2.5, within } = {}) {
     const { hw, hh } = labelHalf(s, size), cands = [], points = Array.isArray(m[0]) ? m : [m];
     for (const [x, y] of points) for (const [nx, ny] of ways) for (const extra of points.length > 1 ? [0, 4, 9] : [0, 4, 9, 15, 22, 28]) for (const along of [0, 8, -8, 16, -16]) {
         const d = hw * Math.abs(nx) + hh * Math.abs(ny) + LABEL_GAP + 1 + extra;
         cands.push({ x: x + nx * d - ny * along, y: y + ny * d + nx * along + centreBase(size) });
     }
-    const at = freeSpot(cands, s, size, 'middle', obstaclesOf(items), clear);
+    const ob = obstaclesOf(items), spots = within ? cands.filter(c => within(c) && clearSpot({ ...c, anchor: 'middle' }, s, size, ob, [], clear)) : cands;
+    if (!spots.length) return false;
+    const at = freeSpot(spots, s, size, 'middle', ob, clear);
     items.push(lbl(at.x, at.y, s, { missing: asked, size }));
+    return true;
 }
 export const notToScale = (x, y) => text(x, y, 'Not to scale', { anchor: 'start', size: 8.5, color: 'l', op: 0.8 });

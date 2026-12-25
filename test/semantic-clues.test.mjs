@@ -37,7 +37,7 @@ const NON_CARD_CONCEPTS = new Set([
     'eulerian trail', 'faces', 'edges', 'degree', 'centre', 'radius', 'horizontal asymptote', 'leading coefficient', 'constant term', 'domain',
     'vertical asymptote', 'axis of symmetry', 'x-intercept', 'y-intercept', 'corresponding', 'hypotenuse',
     'obtuse', 'acute', 'independent', 'outlier', 'lower outlier fence', 'upper outlier fence', 'residual',
-    'constant of proportionality',
+    'constant of proportionality', 'difference of two squares',
     // The range of a function f(x) (stage5extra), not the data range card.
     'range',
 ]);

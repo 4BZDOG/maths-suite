@@ -99,9 +99,9 @@ function randomEnv(rng, texes) {
     for (const t of texes) for (const c of letters(t)) env[c] = 1.5 + rng() * 8;
     return env;
 }
-function generate(topic, key, diff) {
+function generate(topic, key, diff, seeds = SEEDS) {
     const out = [];
-    for (const seed of SEEDS) {
+    for (const seed of seeds) {
         out.push(...genStage5({ topic, difficulty: diff, count: 12, seed, subOpsFilter: { [topic]: [key] } }));
     }
     return out;
@@ -211,7 +211,8 @@ test('special-products: clue and answer agree for random values of the pronumera
     const rng = mulberry32(7);
     for (const diff of DIFFS) {
         let checked = 0;
-        for (const q of generate('Algebra', 'special-products', diff)) {
+        for (const q of generate('Algebra', 'special-products', diff, [...SEEDS, ...SEEDS.map(s => s + 1), ...SEEDS.map(s => s + 2)])) {
+            if (q.diagram) continue;   // read from its drawing: product-pictures.test.mjs
             if (/Given that/.test(q.clue)) {
                 // exam variant: x + 1/x = k fixes x, so check the value at a real x satisfying it
                 const k = Number(q.clue.match(/= (\d+)\$/)[1]), pw = Number(q.clue.match(/\$x\^(\d) \+/)[1]);

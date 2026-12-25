@@ -19,14 +19,15 @@ const total = (list, k) => list.reduce((t, x) => t + x[k], 0);
 
 export function areaModelPrims({ cols, rows, cells = [] }) {
     const sumW = total(cols, 'w'), sumH = total(rows, 'h');
-    // to scale, but never so thin that a label does not fit
-    const W = Math.max(110, Math.min(190, 78 * sumW / sumH)), H = Math.max(rows.length * 30, Math.min(96, W * sumH / sumW));
+    // to scale, but never so thin that a label does not fit, or that a student can't write in an empty part
+    const full = cells.length > 0 && cells.flat().every(s => s != null), [thin, low] = full ? [20, 20] : [34, 26];
+    const W = Math.max(110, Math.min(190, 78 * sumW / sumH)), H = Math.max(rows.length * 30, Math.min(110, W * sumH / sumW));
     const sizes = (list, k, all, least) => {
         const raw = list.map(x => Math.max(least, x[k] / total(list, k) * all)), s = raw.reduce((t, v) => t + v, 0);
         return raw.map(v => v * all / s);
     };
     const widest = (c) => Math.max(0, ...cells.map(r => (r[c] == null ? 0 : labelHalf(r[c], 11).hw * 2 + 10)), cols[c].s ? labelHalf(cols[c].s, 11).hw * 2 + 6 : 0);
-    const w = sizes(cols, 'w', W, 34).map((v, c) => Math.max(v, widest(c))), h = sizes(rows, 'h', H, 26);
+    const w = sizes(cols, 'w', W, thin).map((v, c) => Math.max(v, widest(c))), h = sizes(rows, 'h', H, low);
     const at = (list) => list.reduce((out, v) => [...out, out[out.length - 1] + v], [0]), X = at(w), Y = at(h), items = [], names = [];
     rows.forEach((r, j) => cols.forEach((c, i) => {
         items.push(poly([[X[i], Y[j]], [X[i + 1], Y[j]], [X[i + 1], Y[j + 1]], [X[i], Y[j + 1]]], { fill: (i + j) % 2 ? 'gtint' : 'tint', sw: 1.6 }));

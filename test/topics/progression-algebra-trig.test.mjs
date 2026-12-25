@@ -107,6 +107,7 @@ test('Algebra factorise-grouping: factors expand to the expression; difficulty p
     const seen = { Easy: 0, Medium: 0, Hard: 0, hardRearr: 0, hardCubic: 0 };
     for (const item of collect('Algebra', 'factorise-grouping', DIFFS, 120)) {
         const { diff, q } = item;
+        if (q.diagram) continue;   // read from its drawing: product-pictures.test.mjs
         if (isMC(q)) { verifyGroupingMC(item); seen[diff]++; continue; }
         const expr = spans(q.clue)[0];
         for (const [x, y] of [[2, 3], [-1, 5], [4, -2], [0.5, 7]]) {
@@ -148,6 +149,7 @@ test('Algebra factorise-nonmonic: expands back; a = 2 (Easy), â‰¤ 4 (Medium), â‰
     const seen = { Easy: 0, Medium: 0, Hard: 0, hardK: 0, neg: 0 };
     for (const item of collect('Algebra', 'factorise-nonmonic', DIFFS, 150)) {
         const { diff, q } = item;
+        if (q.diagram) continue;   // read from its drawing: product-pictures.test.mjs
         if (isNewNonmonic(q)) { verifyNonmonicNew(item); seen[diff]++; continue; }
         const expr = spans(q.clue)[0];
         for (const x of [-3, -1, 0, 2, 5, 0.5]) {
