@@ -11,26 +11,10 @@
 // =============================================================
 
 import { ri, rc } from '../../genUtils.js';
-import { pickOp } from '../../shared/opPicker.js';
 import {
-    levelFor, PLACE_NAMES, placeUnit, numberWithDigits, stageDigits, digitsUp, fmt, numAnswer, expandedParts,
+    primaryGenerator, PLACE_NAMES, placeUnit, numberWithDigits, stageDigits, digitsUp, fmt, numAnswer, expandedParts,
     distinctDigitNumber, numberWords, shuffled, distinctInts, digitArrangements, andList,
 } from '../../shared/primary.js';
-
-const OPS = ['place-value', 'order-compare', 'partition'];
-
-export function genWholeNumbers(rng, diff, allowedOps, ctx = {}) {
-    const pool = OPS.filter(k => allowedOps.includes(k));
-    if (pool.length === 0) return null;
-    const op = pickOp(rng, pool);
-    const lvl = levelFor(ctx.stage);
-    const kinds = KINDS[op][diff];
-    for (let tries = 0; tries < 12; tries++) {
-        const q = rc(rng, kinds)(rng, lvl);
-        if (q) return singularOnes(q);
-    }
-    return null;
-}
 
 // "$1$ tens" reads "$1$ ten": the kinds build counts from variables, so the one case is fixed here.
 const ONE_UNIT = /(\$1\$|\b1) (one|ten|hundred|thousand|million)s\b/g;
@@ -550,3 +534,5 @@ const partition = {
 };
 
 const KINDS = { 'place-value': placeValue, 'order-compare': orderCompare, partition };
+
+export const genWholeNumbers = primaryGenerator(KINDS, singularOnes);

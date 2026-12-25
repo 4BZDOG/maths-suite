@@ -156,6 +156,8 @@ Outcomes: MA1-GM-01 (position), MA1-GM-02 (length), MA1-GM-03 (halves, quarters 
 
 ## s1-2ds: Two-dimensional spatial structure
 
+**Built:** Shapes and Area (`generators/topics/primary/shapesArea.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA1-2DS-01 (shapes), MA1-2DS-02 (area).
 
 ### Name and describe two-dimensional shapes

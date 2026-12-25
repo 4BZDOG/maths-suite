@@ -187,6 +187,8 @@ Outcomes: MA2-GM-01 (position), MA2-GM-02 (length), MA2-GM-03 (angles).
 
 ## s2-2ds: Two-dimensional spatial structure
 
+**Built:** Shapes and Area (`generators/topics/primary/shapesArea.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA2-2DS-01 (shapes), MA2-2DS-02 (combining and splitting), MA2-2DS-03 (area).
 
 ### Features of two-dimensional shapes

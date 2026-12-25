@@ -212,6 +212,7 @@ export const SUB_OP_FORMULAS = {
     'Logarithms': { 'evaluate': NONE, 'laws': NONE, 'solve': NONE, 'exp-equations-logs': NONE },
     'Functions': { 'evaluate': NONE, 'inverse-composite': NONE, 'domain-range': NONE, 'hyperbola': NONE, 'circle': NONE },
     'Whole Numbers': { 'place-value': NONE, 'order-compare': NONE, 'partition': NONE },
+    'Shapes and Area': { 'shape-features': NONE, symmetry: NONE, area: NONE, 'area-triangles': NONE },
 };
 
 /**
