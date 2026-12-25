@@ -42,6 +42,7 @@ import { genLogarithms } from './path/logarithms.js';
 import { genNetworks } from './path/networks.js';
 import { genPolynomials } from './path/polynomials.js';
 import { genVariation } from './path/variation.js';
+import { genWholeNumbers } from './primary/wholeNumbers.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -74,6 +75,8 @@ export const TOPICS = {
     'Polynomials': { category: 'Algebra', generate: genPolynomials },
     'Logarithms': { category: 'Algebra', generate: genLogarithms },
     'Functions': { category: 'Algebra', generate: genFunctions },
+    // Primary stages (Stages 1 to 3)
+    'Whole Numbers': { category: 'Number', generate: genWholeNumbers },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

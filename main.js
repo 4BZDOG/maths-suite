@@ -5,7 +5,7 @@ import { state, ALL_SUBTOPICS, SUB_OPS, setGeneratedSets, setActivePage, applySt
 import { esc, escJsAttr } from './renderers/htmlUtils.js';
 import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
 import { stageInfo, stageHasPath, reviewStageOf, stageRank } from './core/stages.js';
-import { plannedFocusAreas } from './core/focusAreas.js';
+import { plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from './core/focusAreas.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
 import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn } from './core/savedSetups.js';
@@ -95,6 +95,8 @@ const TOPIC_META = {
     'Data Classification and Visualisation': { label: 'Data Classification and Visualisation', icon: 'fas fa-table-list' },
     'Statistics':               { label: 'Data Analysis',                icon: 'fas fa-chart-bar' },
     'Probability':              { label: 'Probability',                  icon: 'fas fa-dice' },
+    // ── Primary stages: the sidebar shows the stage's focus-area name (_topicLabel) ──
+    'Whole Numbers':            { label: 'Whole Numbers',                icon: 'fas fa-list-ol' },
 };
 
 const debounceFn = (func, wait) => {
@@ -1472,6 +1474,16 @@ function _buildSubOpsPanels() {
             }
         }
 
+        // The focus area's sub-topics with no question type yet, greyed out (core/focusAreas.js).
+        const soon = unbuiltSubtopics(focusAreaForTopic(state.stage, t));
+        if (soon.length) {
+            html += `<div class="subop-review-divider subop-soon-divider"><i class="fas fa-hourglass-half"></i>Coming soon</div>`
+                + soon.map(st => `<div class="sub-op-row sub-op-row--planned" aria-disabled="true">
+                    <input type="checkbox" disabled tabindex="-1" aria-hidden="true">
+                    <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${esc(st.label)}</span></span>
+                </div>`).join('');
+        }
+
         html += `<div id="outcomes-for-${topicId}" class="topic-outcomes-wrapper"></div>`;
         container.innerHTML = html;
         _applyAcFilter(t);
@@ -1630,7 +1642,9 @@ function renderTopicTogglesByStrand() {
               + `<div class="strand-topics">`;
 
         topicsInStrand.forEach(t => {
-            const meta    = TOPIC_META[t] || { label: t, icon: 'fas fa-circle' };
+            const base    = TOPIC_META[t] || { label: t, icon: 'fas fa-circle' };
+            // A primary topic reads as the stage's focus area ("Represents numbers" in Stage 3).
+            const meta    = { ...base, label: focusAreaForTopic(state.stage, t)?.name ?? base.label };
             const topicId = topicSlug(t);
             const checked = state.selectedTopics[t] ? 'checked' : '';
 
@@ -1804,7 +1818,10 @@ function setStage(newStage) {
         const shown = new Set(getTopicsForStage(state.stage));
         dropped.forEach(t => { delete state.selectedTopics[t]; delete state.selectedSubOps[t]; });
         const named = dropped.filter(t => shown.has(t)).map(t => TOPIC_META[t]?.label ?? t);
-        if (named.length) {
+        if (named.length > 3) {
+            // Moving between primary and secondary drops most topics: say how many, not every name.
+            showToast(`${named.length} ticked topics from ${state.stage} are not in ${newStage}, so they were unticked.`, 'warning');
+        } else if (named.length) {
             const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
             showToast(`${list} ${named.length === 1 ? 'is' : 'are'} not in ${newStage}, so ${named.length === 1 ? 'it was' : 'they were'} unticked.`, 'warning');
         }

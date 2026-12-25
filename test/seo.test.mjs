@@ -140,7 +140,7 @@ test('the guide page has one h1 and links to the app', () => {
     assert.match(guide, /href="puzzle-suite.html"/);
 });
 
-test('the guide page lists every Stage 4 and Stage 5 topic the app offers', async () => {
+test('the guide page lists every topic the app offers, in any stage', async () => {
     const { STAGE_TOPICS } = await import('../core/outcomes.js');
     const text = decode(guide);
     for (const topic of new Set(Object.values(STAGE_TOPICS).flat())) {

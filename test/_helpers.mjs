@@ -16,6 +16,11 @@ export const STAGE4_TOPICS = [
     'Length', 'Area', 'Volume', 'Time', "Pythagoras' Theorem",
     'Data Classification and Visualisation',
 ];
+// The primary stages (below Stage 4) an op names: each is checked on its own, since the
+// same op makes different numbers and wording in each (generators/shared/primary.js).
+export const PRIMARY_STAGES = ['Stage 1', 'Stage 2', 'Stage 3'];
+export const primaryStagesOf = (op) => (op.stages || []).filter(s => PRIMARY_STAGES.includes(s));
+
 export const STAGE5_TOPICS = [
     'Trigonometry', 'Non-linear Relationships',
     // Algebraic Indices: letter bases are Stage 5 content (MA5-IND-C-01), so it is Stage 5 only
@@ -34,6 +39,7 @@ export const VALID_DIAGRAMS = new Set([
     'stem-leaf', 'stem-leaf-b2b', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'box-plots', 'dot-plot', 'histogram', 'scatter',
     'scene', 'bearing', 'cuboid-diag', 'line-graph', 'similar', 'congruent', 'quad-angles', 'joined-right-triangles', 'clock', 'fraction',
     'circle-theorem', 'distance-time', 'net', 'compound', 'cubes', 'sector-graph', 'divided-bar', 'data-graph',
+    'number-line', 'base-ten', 'array', 'ten-frame',
 ]);
 
 // Generate with the right stage / includePath for the given topic.
