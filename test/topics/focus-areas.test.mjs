@@ -16,6 +16,8 @@ test('Indices: index-law answers match recomputed values', () => {
             const qs = gen({ topic: 'Indices', difficulty: diff, count: 8, seed });
             for (const q of qs) {
                 const c = q.clue;
+                // Factors, primes, HCF and LCM are checked by factors-written.test.mjs and factor-pictures.test.mjs
+                if (['divisibility', 'primes', 'hcf-lcm'].includes(q.subOp)) continue;
                 // Index-form answers (5^8 for 5^4 × 5^4) are checked by progression-stats-indices.test.mjs
                 if (/leaving your answer \*?in index form/.test(c)) { checked++; continue; }
                 const ans = Number(q.answer);
@@ -392,7 +394,7 @@ test('Indices divisibility: Yes/No matches N mod D', () => {
             const qs = gen({ topic: 'Indices', difficulty: diff, count: 8, seed,
                 subOpsFilter: { Indices: ['divisibility'] } });
             for (const q of qs) {
-                const m = q.clue.match(/[Ii]s \$(\d+)\$ divisible by \$(\d+)\$/);
+                const m = q.clue.match(/^(?:Without dividing, i|I)s \$(\d+)\$ divisible by \$(\d+)\$/);
                 if (!m) continue;
                 assert.equal(q.answer, (+m[1]) % (+m[2]) === 0 ? 'Yes' : 'No',
                     `${diff}/seed${seed}: ${q.clue} → ${q.answer}`);

@@ -535,6 +535,8 @@ function _parseLatex(s) {
         // Fill-in-the-box placeholder for missing-number questions (□).
         // Must come before the catch-all \command strip below, or the box
         // vanishes and the question reads "  - 48 = 92".
+        // In 8\square 0 the box stands for a digit, so the space that ends the command goes.
+        .replace(/(^|[\d$])\\square\s+(?=\d)/g, '$1□')
         .replace(/\\square/g, '□')
         // Greek letters and angle marks — needed by Trigonometry answer keys
         // ("\theta = 22.6°") and obtuse-angle clues ("\angle A = 60°").

@@ -7,7 +7,7 @@
 // that Easy and Hard share no clue shapes (digits wildcarded to #).
 //
 // Covered: Geometry composite-volume & similar-triangles, Trigonometry trig-3d,
-// Ratios & Rates unit-ratio, Indices divisibility, Pythagoras' Theorem identify & triads.
+// Ratios & Rates unit-ratio, Pythagoras' Theorem identify & triads.
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -201,35 +201,6 @@ test('Ratios unit-ratio: Easy uses the simple factors; Hard recovers the second 
     assert.ok(seenKinds.size >= 3, `Hard conversions seen: ${[...seenKinds]}`);
 
     assertDisjointEasyHard(rows, 'unit-ratio');
-});
-
-// ------------------------------------------------------------------
-// Indices: divisibility
-// ------------------------------------------------------------------
-test('Indices divisibility: Easy tests the last digit; Hard finds the smallest missing digit', () => {
-    const rows = {};
-    for (const diff of DIFFS) rows[diff] = collect(gen, 'Indices', 'divisibility', diff, 150, 6);
-
-    for (const { q, seed } of rows.Easy) {
-        const L = `Easy/seed${seed}: ${q.clue} → ${q.answer}`;
-        const m = q.clue.match(/\$(\d+)\$/g).map((s) => Number(s.slice(1, -1)));   // [number, divisor]
-        assert.ok([2, 5, 10].includes(m[1]), `${L}: Easy divisors are 2, 5 or 10`);
-        assert.equal(q.answer, m[0] % m[1] === 0 ? 'Yes' : 'No', L);
-    }
-
-    for (const { q, seed } of rows.Hard) {
-        const L = `Hard/seed${seed}: ${q.clue} → ${q.answer}`;
-        const pat = [...q.clue.matchAll(/\$([^$]+)\$/g)].map((x) => x[1]).find((s) => s.includes('?'));
-        assert.ok(pat, `${L}: no pattern with a missing digit`);
-        assert.equal(pat.split('?').length - 1, 1, `${L}: exactly one missing digit`);
-        assert.notEqual(pat[0], '?', `${L}: blank is not the leading digit`);
-        const d = Number(must(/divisible by \$(\d+)\$/, q.clue, L)[1]);
-        let smallest = null;
-        for (let x = 0; x <= 9 && smallest === null; x++) if (Number(pat.replace('?', String(x))) % d === 0) smallest = x;
-        assert.equal(Number(q.answer), smallest, `${L}: smallest digit`);
-    }
-
-    assertDisjointEasyHard(rows, 'divisibility');
 });
 
 // ------------------------------------------------------------------

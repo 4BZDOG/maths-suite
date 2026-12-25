@@ -193,7 +193,7 @@ test('Indices primes: index form is asked only when some prime repeats', () => {
     let repeatedIndex = 0;
     for (const diff of DIFFS) {
         for (const { q } of sample('Indices', 'primes', diff, 150)) {
-            const asksIndex = /index/i.test(q.clue);
+            const asksIndex = /(?:in|using|use) (?:\{\{constraint:)?index form/i.test(q.clue) && !/is written \*?in index form/.test(q.clue);
             const repeats = /\^/.test(q.answer);
             if (asksIndex) assert.ok(repeats, `index form with no repeated prime: "${q.clue}" → ${q.answer}`);
             if (!repeats) assert.ok(!asksIndex, `index wording with distinct primes: "${q.clue}"`);

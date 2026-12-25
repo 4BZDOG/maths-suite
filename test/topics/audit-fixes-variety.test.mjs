@@ -123,13 +123,14 @@ test('trig-3d Hard: each answer recomputes from base sides and body diagonal', (
 // ---------------------------------------------------------------
 for (const difficulty of ['Easy', 'Medium']) {
     test(`divisibility ${difficulty}: Yes and No each between 40% and 60%`, () => {
-        const qs = questionsFor('Indices', 'divisibility', difficulty);
+        const qs = questionsFor('Indices', 'divisibility', difficulty).filter(q => /^(Yes|No)$/.test(q.answer));
+        assert.ok(qs.length > 80, `only ${qs.length} yes or no questions`);
         const yes = qs.filter(q => q.answer === 'Yes').length / qs.length;
         assert.ok(yes >= 0.4 && yes <= 0.6, `divisibility ${difficulty}: Yes share ${(yes * 100).toFixed(1)}%`);
     });
 
     test(`divisibility ${difficulty}: each Yes/No recomputes from the clue`, () => {
-        for (const q of questionsFor('Indices', 'divisibility', difficulty)) {
+        for (const q of questionsFor('Indices', 'divisibility', difficulty).filter(x => /^(?:Is|Without dividing, is) \$\d+\$ divisible by/.test(x.clue))) {
             const [n, d] = quoted(q.clue);
             assert.equal(q.answer, n % d === 0 ? 'Yes' : 'No', `divisibility: "${q.clue}" answered ${q.answer}`);
         }

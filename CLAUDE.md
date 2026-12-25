@@ -83,6 +83,7 @@ maths-suite/
 │   ├── diagramCharts.js       # Sector graphs, divided bars, column and line graphs
 │   ├── diagramAlgebra.js      # Area models, balances, function machines and addition pyramids
 │   ├── diagramPattern.js      # Growing patterns: matchsticks, tiles, tables and seats (type 'pattern')
+│   ├── diagramFactors.js      # Factor trees, Venn diagrams of numbers and rows of equal blocks
 │   ├── diagramAngles.js       # Angles side by side that make a right angle, a line or a full turn (type 'angle-parts')
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
@@ -128,7 +129,7 @@ maths-suite/
 │   ├── topics/                # one file per topic; exports only its genXxx()
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
-│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations; patterns.js and models.js, used by linear)
+│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations; patterns.js and models.js, used by linear; factors.js, used by indices)
 │   │   ├── statistics/        # statistics (+ averages.js, spread.js, bivariate.js and scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
@@ -136,7 +137,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, productPictures.js, equationPictures.js, quadraticPictures.js, pairPictures.js, inequalityPictures.js, patternPictures.js, linePictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, productPictures.js, equationPictures.js, quadraticPictures.js, pairPictures.js, inequalityPictures.js, patternPictures.js, linePictures.js, factorPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -502,6 +503,14 @@ gives Shape n, which has a × n + b parts. Written questions are in `generators/
 `generators/exam/linePictures.js`. Everyday amounts, with usual prices and sizes, are in `generators/shared/linearModels.js`; a context
 with a `grid` can be graphed, and every whole unit across is on a gridline. Kinds in a `Medium5` or `Hard5` list are Stage 5 only
 (`forStage()`). `test/topics/linear-written.test.mjs` and `test/topics/linear-pictures.test.mjs` work every answer out again.
+
+**Factors and multiples** (Indices `divisibility`, `primes`, `hcf-lcm`, Stage 4): `generators/topics/algebra/factors.js` (written) and
+`generators/exam/factorPictures.js`. Both take their factorisations, divisibility reasons (`why()`) and working from
+`generators/shared/factors.js`. `renderers/diagramFactors.js` draws the types `factor-tree` (`[72, [8, 2, [4, 2, 2]], [9, 3, 3]]`, where '?' or a
+capital letter is a number to find), `number-venn` (repeated primes are written once each; `letters: true` names the four parts) and
+`block-rows`. A yes or no question uses `maybeMultiple()`, so that a guess is right half of the time. Two missing numbers in a tree are never
+side by side, because they could be swapped. `test/topics/factors-written.test.mjs` has one rule for each kind of clue and fails on a
+clue that no rule reads: add the rule with the wording. `test/topics/factor-pictures.test.mjs` does the same from the drawing.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,
