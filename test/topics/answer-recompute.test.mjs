@@ -12,7 +12,12 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen } from '../_helpers.mjs';
+import { gen, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
+
+// Questions read from a drawing are worked out again in fraction-pictures and percent-pictures.test.mjs.
+keepVariantsOf('Fractions', NUMBER);
+keepVariantsOf('Percentages', NUMBER);
 
 const SEEDS = 300;
 
@@ -30,7 +35,7 @@ function parseFractionAnswer(ans) {
     return null;
 }
 
-const DIV_WORDS = /\\div|÷|\bDivide\b|\bquotient\b|\bdivided\b|How many pieces|How many .* fit|cut into/i;
+const DIV_WORDS = /\\div|÷|\bDivide\b|\bquotient\b|\bdivided\b|How many pieces|How many .* fit|cut into|go into|\\square|of a number is|product of two/i;
 const MUL_WORDS = /\bMultiply\b|\\times|\bproduct\b|\bof them\b|\bWhat fraction\b|\barea\b|\bof the\b/i;
 
 test('Fractions multiply-divide: recomputed result matches (Medium + Hard)', () => {
@@ -40,7 +45,7 @@ test('Fractions multiply-divide: recomputed result matches (Medium + Hard)', () 
             const qs = gen({ topic: 'Fractions', difficulty: diff, count: 8, seed,
                 subOpsFilter: { Fractions: ['multiply-divide'] } });
             for (const q of qs) {
-                const fr = [...q.clue.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].map(m => [Number(m[1]), Number(m[2])]);
+                const fr = [...q.clue.matchAll(/(\d*)\\frac\{(\d+)\}\{(\d+)\}/g)].map(m => [Number(m[1] || 0) * Number(m[3]) + Number(m[2]), Number(m[3])]);
                 if (fr.length !== 2) continue;
                 const [[a, b], [c, d]] = fr;
                 // Whole pieces: a rope cut into full pieces gives the whole part of the quotient.
@@ -55,8 +60,8 @@ test('Fractions multiply-divide: recomputed result matches (Medium + Hard)', () 
 
                 const mulN = a * c, mulD = b * d;      // (a/b)(c/d)
                 const divN = a * d, divD = b * c;      // (a/b) / (c/d)
-                // "How many c/d L servings can be poured from a/b L?" puts the divisor first.
-                const reversed = /servings can be poured from/.test(q.clue);
+                // "How many c/d L servings can be poured from a/b L?" and a missing factor put the divisor first.
+                const reversed = /servings can be poured from|go into|\\square|of a number is/.test(q.clue);
                 const isMul = an * mulD === mulN * ad;
                 const isDiv = reversed ? an * divN === divD * ad : an * divD === divN * ad;
                 assert.ok(isMul || isDiv, `answer is neither the product nor the quotient — ${label}`);
@@ -70,9 +75,10 @@ test('Fractions multiply-divide: recomputed result matches (Medium + Hard)', () 
                 // Simplest form.
                 assert.equal(gcd(an, ad), 1, `answer not in simplest form — ${label}`);
                 // The worked solution must end at the same value.
-                const lastFrac = [...q.worked.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)].pop();
+                const lastFrac = [...q.worked.matchAll(/(\d*)\\frac\{(\d+)\}\{(\d+)\}/g)].pop();
                 assert.ok(lastFrac, `worked has no fraction — ${label}`);
-                assert.equal(Number(lastFrac[1]) * ad, an * Number(lastFrac[2]), `worked ends elsewhere — ${label}`);
+                const [w, n, d2] = lastFrac.slice(1).map(Number);
+                assert.equal((w * d2 + n) * ad, an * d2, `worked ends elsewhere — ${label}`);
                 checked++;
             }
         }
@@ -121,18 +127,19 @@ function changesIn(clue) {
 
 test('Percentages increase-decrease: recomputed result matches (all difficulties)', () => {
     let checked = 0;
-    const kinds = { single: 0, sequential: 0, nested: 0 };
+    const kinds = { single: 0, sequential: 0, overall: 0 };
     for (const diff of ['Easy', 'Medium', 'Hard']) {
         for (let seed = 1; seed <= SEEDS; seed++) {
             const qs = gen({ topic: 'Percentages', difficulty: diff, count: 8, seed,
                 subOpsFilter: { Percentages: ['increase-decrease'] } });
             for (const q of qs) {
                 const label = `${diff}/seed${seed}: "${q.clue}" → ${q.answer} (${q.worked})`;
-                const nested = q.clue.match(/(\d+(?:\.\d+)?)\\%\$ of \$(\d+(?:\.\d+)?)\\%\$ of \$(\d+(?:\.\d+)?)\$/);
                 let expected;
-                if (nested) {
-                    expected = Number(nested[3]) * Number(nested[1]) / 100 * Number(nested[2]) / 100;
-                    kinds.nested++;
+                if (/overall percentage/.test(q.clue)) {
+                    const up = [...q.clue.matchAll(/\b(up|down) by \$(\d+)\\%\$/g)];
+                    assert.equal(up.length, 2, label);
+                    expected = Math.abs(up.reduce((v, c) => v * (100 + (c[1] === 'up' ? 1 : -1) * c[2]) / 100, 100) - 100);
+                    kinds.overall++;
                 } else {
                     const start = firstAmount(q.clue);
                     const ch = changesIn(q.clue);
@@ -143,14 +150,14 @@ test('Percentages increase-decrease: recomputed result matches (all difficulties
                 assert.ok(Math.abs(Number(q.answer) - expected) < 1e-6,
                     `wrong answer (expected ${r6(expected)}) — ${label}`);
                 // Display value (what is printed on the key) must agree too.
-                const disp = Number(String(q.answerDisplay).replace(/[$,\\]/g, ''));
+                const disp = Number(String(q.answerDisplay).split(' (')[0].replace(/[$,\\%]/g, ''));
                 assert.ok(Math.abs(disp - expected) < 1e-6, `wrong display (expected ${r6(expected)}) — ${label}`);
                 checked++;
             }
         }
     }
     assert.ok(checked > 800, `only ${checked} percentage change questions verified`);
-    assert.ok(kinds.single > 0 && kinds.sequential > 0 && kinds.nested > 0, JSON.stringify(kinds));
+    assert.ok(kinds.single > 0 && kinds.sequential > 0 && kinds.overall > 0, JSON.stringify(kinds));
 });
 
 // Regression: an unrounded float product (100 * 1.1) used to be printed to students.

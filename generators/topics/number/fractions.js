@@ -2,30 +2,32 @@
 // generators/topics/number/fractions.js
 // Fractions: simplifying and converting, fractions of amounts, and the
 // four operations.
-// Moved unchanged from generators/mathsQuestionGen.js (refactor step 3a).
 // =============================================================
 
-import { CALC_VERBS, coprimeNum, eqChain, fixedHU, fracStr, gcd, lcm, pickName, rc, rcFresh, ri, round, simplify } from '../../genUtils.js';
-import { _unitFor } from '../../shared/number.js';
+import { CALC_VERBS, coprimeNum, eqChain, fixedHU, fracStr, gcd, lcm, pickName, rc, rcFresh, ri, round, shuffled, simplify } from '../../genUtils.js';
+import { mixedTex } from '../../shared/answers.js';
+import { _unitFor, scenesFor } from '../../shared/number.js';
 import { _filterTypes, _pickType } from '../../shared/opPicker.js';
 import { RETRY, retry } from '../../shared/retry.js';
 
-// ── "Fraction of an amount" and "percentage of an amount" scenes ─────────────
-// Each returns { c: clue, u: noun for the answer line }. W is always large enough for plurals.
+// ── "Fraction of an amount" scenes ───────────────────────────────────────────
+// Each scene gives { c: clue, u: noun for the answer line } and the sizes it suits: a pizza has 6 to
+// 12 slices, a class 18 to 30 students. W runs from 6 to 150, and at least three scenes fit any size.
 function fractionOfScene(rng, W, num, den) {
     const f = `$\\frac{${num}}{${den}}$`, n = pickName(rng);
-    return rcFresh(rng, [
-        { c: `A class has $${W}$ students. ${f} of them play sport. How many students play sport?`, u: 'students' },
-        { c: `There are $${W}$ marbles in a bag. ${f} of them are red. How many red marbles are there?`, u: 'red marbles' },
-        { c: `A pizza has $${W}$ slices. ${f} of the pizza is eaten. How many slices is that?`, u: 'slices' },
-        { c: `${n} has $${W}$ stickers and gives ${f} of them to a friend. How many stickers does ${n} give away?`, u: 'stickers' },
-        { c: `A farm has $${W}$ animals. ${f} of them are cows. How many cows are there?`, u: 'cows' },
-        { c: `A bag holds $${W}$ lollies. ${n} eats ${f} of them. How many lollies does ${n} eat?`, u: 'lollies' },
-        { c: `A school library has $${W}$ books. ${f} of them are fiction. How many fiction books is that?`, u: 'books' },
-        { c: `A tank holds $${W}$ litres of water and ${f} of it is used. How many litres are used?`, u: 'litres' },
-        { c: `A team plays $${W}$ games and wins ${f} of them. How many games does the team win?`, u: 'games' },
-        { c: `${n} has $${W}$ pages to read and reads ${f} of them before dinner. How many pages is that?`, u: 'pages' },
-    ], 'frac-of-scenes');
+    return rcFresh(rng, scenesFor(W, [
+        [18, 30, { c: `A class has $${W}$ students. ${f} of them play sport. How many students play sport?`, u: 'students' }],
+        [6, 100, { c: `There are $${W}$ marbles in a bag. ${f} of them are red. How many red marbles are there?`, u: 'red marbles' }],
+        [6, 12, { c: `A pizza has $${W}$ slices. ${f} of the pizza is eaten. How many slices is that?`, u: 'slices' }],
+        [6, 150, { c: `${n} has $${W}$ stickers and gives ${f} of them to a friend. How many stickers does ${n} give away?`, u: 'stickers' }],
+        [20, 150, { c: `A farm has $${W}$ animals. ${f} of them are cows. How many cows are there?`, u: 'cows' }],
+        [6, 50, { c: `A bag holds $${W}$ lollies. ${n} eats ${f} of them. How many lollies does ${n} eat?`, u: 'lollies' }],
+        [30, 150, { c: `A classroom has $${W}$ books. ${f} of them are fiction. How many fiction books is that?`, u: 'books' }],
+        [20, 150, { c: `A tank holds $${W}$ litres of water and ${f} of it is used. How many litres are used?`, u: 'litres' }],
+        [6, 24, { c: `A team plays $${W}$ games and wins ${f} of them. How many games does the team win?`, u: 'games' }],
+        [10, 80, { c: `${n} has $${W}$ pages to read and reads ${f} of them before dinner. How many pages is that?`, u: 'pages' }],
+        [40, 150, { c: `$${W}$ people are on a train. ${f} of them get off at the first stop. How many people get off?`, u: 'people' }],
+    ]), 'frac-of-scenes');
 }
 
 // ============================================================
@@ -45,6 +47,50 @@ function _easyFracSumClue(rng, calcVerb, span) {
 
 export function genFractions(rng, diff, allowedOps) {
     return retry(() => genFractionsOnce(rng, diff, allowedOps), 21);
+}
+
+// Hard division with a second idea: a mixed number, a missing factor, or two operations in one calculation.
+function hardDivide(rng) {
+    const proper = (lo, hi) => { const d = ri(rng, lo, hi); return [coprimeNum(rng, d), d]; };
+    const F = ([n, d]) => `\\frac{${n}}{${d}}`, simple = (n, d) => { const f = simplify(n, d); return [f.n, f.d]; };
+    const [b, c] = [proper(2, 8), proper(2, 8)], k = rng();
+    // The last step of the working: a chain of equal fractions, ending on the answer as a mixed number.
+    const end = (n, d) => { const f = simple(n, d); return [F([n, d]), ...(f[1] > 1 && f[1] !== d ? [F(f)] : []), ...(f[0] > f[1] ? [mixedTex(n, d)] : [])].join(' = '); };
+    const done = (clue, n, d, worked) => {
+        const f = simple(n, d);
+        return f[1] > 40 || f[0] > 60 ? RETRY : { clue, answer: fracStr(n, d), answerDisplay: `$${mixedTex(n, d)}$`, worked };
+    };
+    if (k < 0.4) {
+        const w = ri(rng, 1, 4), a = [w * b[1] + b[0], b[1]];
+        return done(rc(rng, [
+            `Calculate $${mixedTex(...a)} \\div ${F(c)}$. Give your answer in simplest form.`,
+            `Divide $${mixedTex(...a)}$ by $${F(c)}$.`,
+            `How many times does $${F(c)}$ go into $${mixedTex(...a)}$? Give your answer in simplest form.`,
+        ]), a[0] * c[1], a[1] * c[0], `$${mixedTex(...a)} = ${F(a)}$, so $${F(a)} \\times ${F([c[1], c[0]])} = ${end(a[0] * c[1], a[1] * c[0])}$`);
+    }
+    if (k < 0.65) {
+        if (b[0] * c[1] === c[0] * b[1]) return RETRY;
+        return done(rc(rng, [
+            `Find the missing fraction: $${F(c)} \\times \\square = ${F(b)}$`,
+            `$${F(c)}$ of a number is $${F(b)}$. What is the number?`,
+            `The product of two numbers is $${F(b)}$. One of them is $${F(c)}$. Find the other.`,
+        ]), b[0] * c[1], b[1] * c[0], `Divide: $${F(b)} \\div ${F(c)} = ${F(b)} \\times ${F([c[1], c[0]])} = ${end(b[0] * c[1], b[1] * c[0])}$`);
+    }
+    const a = proper(2, 6);
+    if ([a, b].some(f => f[0] === c[0] && f[1] === c[1])) return RETRY;
+    if (k < 0.85) {
+        return done(rc(rng, [
+            `Evaluate $${F(a)} \\times ${F(b)} \\div ${F(c)}$.`,
+            `Work out $${F(a)} \\times ${F(b)} \\div ${F(c)}$ in simplest form.`,
+        ]), a[0] * b[0] * c[1], a[1] * b[1] * c[0], `$${F(a)} \\times ${F(b)} \\times ${F([c[1], c[0]])} = ${end(a[0] * b[0] * c[1], a[1] * b[1] * c[0])}$`);
+    }
+    const q = simple(b[0] * c[1], b[1] * c[0]), l = lcm(a[1], q[1]);
+    if (q[1] === 1 || l > 40) return RETRY;
+    return done(rc(rng, [
+        `Use the order of operations to find $${F(a)} + ${F(b)} \\div ${F(c)}$.`,
+        `Evaluate $${F(a)} + ${F(b)} \\div ${F(c)}$.`,
+    ]), a[0] * q[1] + q[0] * a[1], a[1] * q[1],
+    `Divide first: $${F(b)} \\times ${F([c[1], c[0]])} = ${F(q)}$. Then $${F(a)} + ${F(q)} = ${F([a[0] * l / a[1], l])} + ${F([q[0] * l / q[1], l])} = ${end(a[0] * l / a[1] + q[0] * l / q[1], l)}$`);
 }
 
 function genFractionsOnce(rng, diff, allowedOps) {
@@ -154,12 +200,13 @@ function genFractionsOnce(rng, diff, allowedOps) {
                 const inlineAns2 = sd2 === 1 ? String(sn2) : `\\frac{${sn2}}{${sd2}}`;
                 const worked = `LCD $= ${l}$: $${eqChain(`\\frac{${bigE}}{${l}} - \\frac{${smE}}{${l}}`, `\\frac{${bigE-smE}}{${l}}`, inlineAns2)}$`;
                 if (rng() < 0.25) {
-                    const wp = rc(rng, [
-                        `A tank is $\\frac{${bigN}}{${bigD}}$ full. $\\frac{${smN}}{${smD}}$ is drained. What fraction remains?`,
-                        `A ribbon is $\\frac{${bigN}}{${bigD}}$ m long. $\\frac{${smN}}{${smD}}$ m is cut off. What length is left?`,
-                        `Jake eats $\\frac{${smN}}{${smD}}$ of a cake that was $\\frac{${bigN}}{${bigD}}$ left. How much cake remains?`,
+                    const [big, small] = [`$\\frac{${bigN}}{${bigD}}$`, `$\\frac{${smN}}{${smD}}$`];
+                    const [clue, unit] = rc(rng, [
+                        [`A tank is ${big} full. Then ${small} of a full tank is drained. What fraction of the tank is still full?`, ''],
+                        [`A ribbon is ${big} m long. ${small} m is cut off. What length is left?`, ' m'],
+                        [`There is ${big} of a cake left. Jake eats a piece that is ${small} of the whole cake. How much of the cake remains?`, ''],
                     ]);
-                    return { clue: wp, answer: ans, worked };
+                    return { clue, answer: ans, answerDisplay: `$${inlineAns2}$${unit}`, worked };
                 }
                 return { clue: `${calcVerb} $\\frac{${bigN}}{${bigD}} - \\frac{${smN}}{${smD}}$`, answer: ans, worked };
             }
@@ -171,12 +218,13 @@ function genFractionsOnce(rng, diff, allowedOps) {
                 // A container holds at most one whole, so its wording is used only when the two parts
                 // sum to 1 or less (3/4 + 1/3 = 13/12 is physically impossible).
                 const fitsContainer = e1 + e2 <= l;
-                const wp = rc(rng, [
-                    `A recipe uses $\\frac{${n1}}{${d1}}$ cup of sugar and $\\frac{${n2}}{${d2}}$ cup of flour. How much is used in total?`,
-                    `Sam walks $\\frac{${n1}}{${d1}}$ km then another $\\frac{${n2}}{${d2}}$ km. What is the total distance?`,
-                    ...(fitsContainer ? [`A container is $\\frac{${n1}}{${d1}}$ full. Another $\\frac{${n2}}{${d2}}$ is added. What fraction is now full?`] : []),
+                const [clue, unit] = rc(rng, [
+                    [`A recipe uses $\\frac{${n1}}{${d1}}$ cup of sugar and $\\frac{${n2}}{${d2}}$ cup of flour. How much is used in total?`, e1 + e2 > l ? ' cups' : ' cup'],
+                    [`Sam walks $\\frac{${n1}}{${d1}}$ km then another $\\frac{${n2}}{${d2}}$ km. What is the total distance?`, ' km'],
+                    ...(fitsContainer ? [[`A container is $\\frac{${n1}}{${d1}}$ full. Another $\\frac{${n2}}{${d2}}$ is added. What fraction is now full?`, '']] : []),
                 ]);
-                return { clue: wp, answer: ans, worked };
+                const past1 = e1 + e2 > l && sd2 > 1 && `$${inlineAns2} = ${mixedTex(sn2, sd2)}$`;
+                return { clue, answer: ans, answerDisplay: `$${mixedTex(sn2, sd2)}$${unit}`, worked: past1 ? `${worked}, and ${past1}` : worked };
             }
             return { clue: `${calcVerb} $\\frac{${n1}}{${d1}} + \\frac{${n2}}{${d2}}$`, answer: ans, worked };
         }
@@ -187,12 +235,12 @@ function genFractionsOnce(rng, diff, allowedOps) {
             const { n: _mn, d: _md } = simplify(n1 * n2, d1 * d2);
             const _inlineMul = _md === 1 ? String(_mn) : `\\frac{${_mn}}{${_md}}`;
             if (rng() < 0.25) {
-                const wp = rc(rng, [
-                    `A garden bed is $\\frac{${n1}}{${d1}}$ m wide and $\\frac{${n2}}{${d2}}$ m long. What is its area?`,
-                    `A recipe needs $\\frac{${n1}}{${d1}}$ of a cup. You are making $\\frac{${n2}}{${d2}}$ of the recipe. How much do you need?`,
-                    `$\\frac{${n1}}{${d1}}$ of the students are girls. $\\frac{${n2}}{${d2}}$ of them play sport. What fraction play sport?`,
+                const [clue, unit] = rc(rng, [
+                    [`A sheet of paper is $\\frac{${n1}}{${d1}}$ m wide and $\\frac{${n2}}{${d2}}$ m long. What is its area?`, ' m²'],
+                    [`A recipe needs $\\frac{${n1}}{${d1}}$ of a cup of milk. You are making $\\frac{${n2}}{${d2}}$ of the recipe. How much milk do you need?`, ' cup'],
+                    [`$\\frac{${n1}}{${d1}}$ of the students at a school are girls, and $\\frac{${n2}}{${d2}}$ of the girls play sport. What fraction of all the students are girls who play sport?`, ''],
                 ]);
-                return { clue: wp, answer: ans, worked: `$${eqChain(`\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}}`, `\\frac{${n1*n2}}{${d1*d2}}`, _inlineMul)}$` };
+                return { clue, answer: ans, answerDisplay: `$${_inlineMul}$${unit}`, worked: `$${eqChain(`\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}}`, `\\frac{${n1*n2}}{${d1*d2}}`, _inlineMul)}$` };
             }
             const ph = rc(rng, [
                 `${calcVerb} $\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}$`,
@@ -207,7 +255,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
             if (rng() < 0.35) {
                 const denC = rc(rng, [2, 3, 4, 5, 6, 8]);
                 const wholeC = ri(rng, 1, 6);
-                const numC = ri(rng, 1, denC - 1);
+                const numC = coprimeNum(rng, denC);
                 const improperAns = wholeC * denC + numC;
                 const ph = rc(rng, [
                     `Convert $${wholeC}\\frac{${numC}}{${denC}}$ to an {{constraint:improper fraction}}`,
@@ -241,19 +289,18 @@ function genFractionsOnce(rng, diff, allowedOps) {
         // type 3: improper fraction → mixed number
         const denM = rc(rng, [2, 3, 4, 5, 6, 7, 8, 10]);
         const wholeM = ri(rng, 2, 8);
-        const numRem = ri(rng, 1, denM - 1);
+        const numRem = coprimeNum(rng, denM);
         const improper = wholeM * denM + numRem;
-        const { n: sn, d: sd } = simplify(numRem, denM);
-        const mixedAns = sd === 1 ? `${wholeM + sn}` : `${wholeM} ${sn}/${sd}`;
         const ph3 = rc(rng, [
             `Write $\\frac{${improper}}{${denM}}$ as a {{constraint:mixed number}}`,
             `Convert $\\frac{${improper}}{${denM}}$ to a {{constraint:mixed number}}`,
             `Express $\\frac{${improper}}{${denM}}$ as a {{constraint:mixed number}}`,
         ]);
-        return { clue: ph3, answer: mixedAns, worked: `$${improper} \\div ${denM} = ${wholeM}$ remainder $${numRem}$` };
+        return { clue: ph3, answer: `${wholeM} ${numRem}/${denM}`, answerDisplay: `$${mixedTex(improper, denM)}$`, worked: `$${improper} \\div ${denM} = ${wholeM}$ remainder $${numRem}$` };
     }
 
     // Hard
+    if (type === 0 && rng() < 0.55) return hardDivide(rng);
     if (type === 0) {
         // Build coprime fractions directly: pick d, then pick n from coprime candidates
         const d1 = ri(rng, 3, 12);
@@ -283,7 +330,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
             `Divide $\\frac{${n1}}{${d1}}$ by $\\frac{${n2}}{${d2}}$`,
             `Find the quotient of $\\frac{${n1}}{${d1}}$ and $\\frac{${n2}}{${d2}}$`,
             `What is $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$?`,
-            `Work out the division of $\\frac{${n1}}{${d1}}$ by $\\frac{${n2}}{${d2}}$.`,
+            `Work out $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$ as a fraction in simplest form.`,
             `Find $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$ and give the answer in simplest form.`,
         ]);
         return { clue: ph, answer: ans, worked: `$${eqChain(`\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}}`, `\\frac{${n1*d2}}{${d1*n2}}`, _inlineDiv)}$` };
@@ -318,20 +365,27 @@ function genFractionsOnce(rng, diff, allowedOps) {
             // Sam subtracts the tops and the bottoms; his fraction is not the true difference.
             const wrongTop = nBig - nSm, wrongBottom = dBig - dSm;
             const clue = rc(rng, [
-                `Sam says $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain his error, then give the correct answer.`,
+                `Sam says $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain the error, then give the correct answer.`,
                 `Sam works out $${bigS} - ${smS}$ as $\\frac{${wrongTop}}{${wrongBottom}}$. Explain the mistake and find the correct answer.`,
-                `Sam gets $\\frac{${wrongTop}}{${wrongBottom}}$ for $${bigS} - ${smS}$. Explain his error and find the correct difference.`,
-                `Sam's working gives $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain what he did wrong, then give the right answer.`,
+                `Sam gets $\\frac{${wrongTop}}{${wrongBottom}}$ for $${bigS} - ${smS}$. Explain the error and find the correct difference.`,
+                `Sam's working gives $${bigS} - ${smS} = \\frac{${wrongTop}}{${wrongBottom}}$. Explain what went wrong, then give the right answer.`,
             ]);
-            return { clue, answer: ansH, answerDisplay: `$${inlH}$ (he subtracted tops and bottoms)`, worked: `Subtract over the common denominator $${lcdH}$: ${subH}` };
+            return { clue, answer: ansH, answerDisplay: `$${inlH}$ (Sam subtracted the numerators and the denominators)`, worked: `Subtract over the common denominator $${lcdH}$: ${subH}` };
         }
-        const clue = rc(rng, [
-            `Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`,
-            `Ali eats $${bigS}$ of a cake and Ben eats $${smS}$ of it. How much more of the cake did Ali eat?`,
-            `Ali eats $${bigS}$ of a pie and Ben eats $${smS}$ of it. What is the difference between their amounts?`,
-            `How much more pizza did Ali eat than Ben, if Ali ate $${bigS}$ and Ben ate $${smS}$?`,
-        ]);
-        return { clue, answer: ansH, worked: `Common denominator $${lcdH}$: ${subH}` };
+        // Two shares of one pizza can't pass a whole; distances can.
+        const [clue, unit] = tBig + tSm <= lcdH
+            ? rc(rng, [
+                [`Ali eats $${bigS}$ of a pizza and Ben eats $${smS}$ of it. How much more did Ali eat than Ben?`, ' of the pizza'],
+                [`Ali eats $${bigS}$ of a cake and Ben eats $${smS}$ of it. How much more of the cake did Ali eat?`, ' of the cake'],
+                [`Ali eats $${bigS}$ of a pie and Ben eats $${smS}$ of it. What is the difference between their amounts?`, ' of the pie'],
+                [`How much more pizza did Ali eat than Ben, if Ali ate $${bigS}$ and Ben ate $${smS}$ of the same pizza?`, ' of the pizza'],
+            ])
+            : rc(rng, [
+                [`Ali walks $${bigS}$ km and Ben walks $${smS}$ km. How much further does Ali walk?`, ' km'],
+                [`One plank is $${bigS}$ m long and another is $${smS}$ m long. What is the difference between their lengths?`, ' m'],
+                [`Two jugs hold $${smS}$ L and $${bigS}$ L of water. How much more water is in the second jug?`, ' L'],
+            ]);
+        return { clue, answer: ansH, answerDisplay: `$${inlH}$${unit}`, worked: `Common denominator $${lcdH}$: ${subH}` };
     }
     // type 2 (Hard): compare two fractions as percentages, order three fractions by their
     // percentages, or write a mixed number as a decimal correct to 2 d.p.
@@ -339,7 +393,7 @@ function genFractionsOnce(rng, diff, allowedOps) {
     const kind2 = rng();
     if (kind2 < 0.4) {
         const d1 = rc(rng, H2_DENS), d2 = rc(rng, H2_DENS);
-        const n1 = ri(rng, 1, d1 - 1), n2 = ri(rng, 1, d2 - 1);
+        const n1 = coprimeNum(rng, d1), n2 = coprimeNum(rng, d2);
         const p1 = n1 * 100 / d1, p2 = n2 * 100 / d2;
         if (p1 === p2) return RETRY;
         const [nL, dL, pL] = p1 > p2 ? [n1, d1, p1] : [n2, d2, p2];
@@ -354,20 +408,22 @@ function genFractionsOnce(rng, diff, allowedOps) {
     if (kind2 < 0.7) {
         const fr = [];
         while (fr.length < 3) {
-            const d = rc(rng, H2_DENS), n = ri(rng, 1, d - 1);
+            const d = rc(rng, H2_DENS), n = coprimeNum(rng, d);
             if (fr.some(f => f.p === n * 100 / d)) continue;
             fr.push({ n, d, p: n * 100 / d });
         }
+        const show = (fs) => fs.map(f => `\\frac{${f.n}}{${f.d}}`).join(', ');
         fr.sort((x, y) => x.p - y.p);
-        const list = fr.map(f => `\\frac{${f.n}}{${f.d}}`).join(', ');
+        const list = show(fr), mixedUp = show(shuffled(rng, fr));
+        if (mixedUp === list) return RETRY;
         const clue = rc(rng, [
-            `Order these fractions from smallest to largest: $${list}$`,
-            `Arrange $${list}$ in order, smallest first.`,
+            `Order these fractions from smallest to largest: $${mixedUp}$`,
+            `Arrange $${mixedUp}$ in order, smallest first.`,
         ]);
         return { clue, answer: `$${list}$`, answerDisplay: `$${list}$`,
             worked: `As percentages: ${fr.map(f => `${f.p}%`).join(', ')}` };
     }
-    const w = ri(rng, 1, 9), den = rc(rng, [3, 4, 6, 7, 9, 11, 12]), num = ri(rng, 1, den - 1);
+    const w = ri(rng, 1, 9), den = rc(rng, [3, 4, 6, 7, 9, 11, 12]), num = coprimeNum(rng, den);
     const val = w + num / den;
     const ans2 = fixedHU(val, 2);
     const clue = rc(rng, [

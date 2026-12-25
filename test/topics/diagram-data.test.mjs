@@ -5,7 +5,12 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, genStage5 } from '../_helpers.mjs';
+import { gen, genStage5, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
+
+// Questions read from a drawing are worked out again in fraction-pictures and percent-pictures.test.mjs.
+keepVariantsOf('Fractions', NUMBER);
+keepVariantsOf('Percentages', NUMBER);
 
 const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
 const fracAns = (n, d) => { const g = gcd(n, d); return `${n / g}/${d / g}`; };

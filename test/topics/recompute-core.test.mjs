@@ -17,6 +17,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
+import { keepVariantsOf } from '../_helpers.mjs';
+
+// Questions read from a drawing are worked out again in fraction-pictures.test.mjs.
+keepVariantsOf('Fractions', NUMBER);
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -417,7 +422,8 @@ function vFractionsAddSub(clue, ans) {
     if (/eats/i.test(clue) && /that was/i.test(clue) && v.length === 2) {
         return ratCheck(sub(v[1], v[0]), ans);
     }
-    if (/How much more/.test(clue) && v.length === 2) return ratCheck(sub(v[0], v[1]), ans);
+    if (/second jug|second bar/.test(clue) && v.length === 2) return ratCheck(sub(v[1], v[0]), ans);
+    if (/How much (?:more|further)|difference between|is drained/.test(clue) && v.length === 2) return ratCheck(sub(v[0], v[1]), ans);
     if (/total|altogether|added|another|then|further|more/i.test(clue)) return ratCheck(total(v), ans);
     if (/remains|left|drained|used|eats|spent/i.test(clue) && v.length === 2) {
         return ratCheck(sub(v[0], v[1]), ans);

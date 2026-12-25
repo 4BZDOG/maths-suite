@@ -9,9 +9,14 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, DIFFS } from '../_helpers.mjs';
+import { gen, DIFFS, keepVariantsOf } from '../_helpers.mjs';
 import { EXAM_OPS } from '../../generators/exam/index.js';
+import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
 import { mulberry32, gcd } from '../../generators/genUtils.js';
+
+// Questions read from a drawing are worked out again in fraction-pictures and percent-pictures.test.mjs.
+keepVariantsOf('Fractions', NUMBER);
+keepVariantsOf('Percentages', NUMBER);
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => (i + 1) * 4801);
 const COUNT = 12;
@@ -96,7 +101,8 @@ test('Percentages fdp-convert-order Easy: every clue fraction is in simplest for
     assert.ok(fractions > 50, `expected many fraction clues at Easy, saw ${fractions}`);
 });
 
-// Every exam fraction op, at every difficulty, prints only simplest-form fractions in its clues.
+// Every exam fraction op, at every difficulty, prints only simplest-form fractions in its clues. The one
+// exception is a Hard equivalent fraction with a box: its first fraction has to be simplified by the student.
 const FRACTION_OPS = [
     ['Percentages', 'fdp-convert-order'],
     ['Fractions', 'simplify-convert'],
@@ -107,6 +113,7 @@ for (const [topic, key] of FRACTION_OPS) {
     for (const diff of DIFFS) {
         test(`${topic} ${key} ${diff}: every \\frac{n}{d} in a clue has gcd(n, d) = 1`, () => {
             for (const q of runExam(topic, key, diff)) {
+                if (diff === 'Hard' && /\\square/.test(q.clue)) continue;
                 for (const m of q.clue.matchAll(FRAC)) {
                     assert.equal(gcd(+m[1], +m[2]), 1, `unsimplified fraction ${m[0]} — "${q.clue}"`);
                 }

@@ -2,6 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
+import { keepVariantsOf } from '../_helpers.mjs';
+
+// Questions read from a drawing are worked out again in fraction-pictures.test.mjs.
+keepVariantsOf('Fractions', NUMBER);
 
 function sample(topic, difficulty, op, stage = 'Stage 4', seeds = 30) {
     const out = [];

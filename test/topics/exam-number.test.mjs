@@ -8,6 +8,11 @@ import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { EXAM_OPS } from '../../generators/exam/number.js';
 import { mulberry32 } from '../../generators/genUtils.js';
+import { keepVariantsOf } from '../_helpers.mjs';
+
+// Questions read from a drawing are worked out again in fraction-pictures and percent-pictures.test.mjs.
+keepVariantsOf('Fractions', EXAM_OPS);
+keepVariantsOf('Percentages', EXAM_OPS);
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS_EXCL = 20;
@@ -87,7 +92,9 @@ function checkFormOrder(q) {
     const list = spans(q.clue);
     const vals = list.map(formVal);
     assert.equal(new Set(vals.map(v => v.toFixed(9))).size, vals.length, `form ordering has no ties: "${q.clue}"`);
-    const idx = list.map((_, i) => i).sort((a, b) => vals[a] - vals[b]);
+    const down = /descending|largest first|largest to smallest/.test(q.clue);
+    const idx = list.map((_, i) => i).sort((a, b) => (down ? vals[b] - vals[a] : vals[a] - vals[b]));
+    assert.notDeepEqual(idx, list.map((_, i) => i), `the clue is already in order: "${q.clue}"`);
     assert.equal(q.answer, `$${idx.map(i => list[i].replace(/^\$|\$$/g, '')).join(', ')}$`, `form ordering answer: "${q.clue}"`);
 }
 
@@ -244,7 +251,8 @@ const VERIFY = {
             assert.ok(near(Number(q.answer), exp, 1e-9), `fraction change: "${q.clue}"`);
             return;
         }
-        let X = Number(sp[0]), Y = Number(sp[1]);
+        // "Write $7$ as a fraction of $49$" names the part first.
+        let [X, Y] = /as a fraction of/.test(q.clue) ? [Number(sp[1]), Number(sp[0])] : [Number(sp[0]), Number(sp[1])];
         // Hard converts units first: the worked line opens "$2$ hours $= 120$ minutes".
         const conv = String(q.worked || '').match(/^\$(\d+)\$ [a-z]+ \$= (\d+)\$ [a-z]+/);
         if (conv) {
@@ -270,7 +278,7 @@ const VERIFY = {
         assert.ok(near(formVal(q.answer), (n * w) / d, 1e-9), `whole x fraction: "${q.clue}"`);
     },
     'Percentages/fdp-convert-order': (q) => {
-        if (q.clue.startsWith('Write in ascending order')) return checkFormOrder(q);
+        if (/in (?:asc|desc)ending order|in order|these numbers from/.test(q.clue)) return checkFormOrder(q);
         if (/(?:as|to) a percentage|^What percentage is/.test(q.clue)) {
             const v = formVal(`$${spans(q.clue)[0]}$`) * 100;
             assert.ok(near(Number(q.answer), Math.round(v * 1e6) / 1e6, 1e-6), `to percentage: "${q.clue}"`);

@@ -1201,10 +1201,31 @@ function clockPrims({ faces }) {
     return fitPrims(items, 6);
 }
 
-// diagram: { type:'fraction', kind:'bar'|'pie'|'grid', parts, shaded, essential:true }
-//   bar/pie: `parts` equal sections with the first `shaded` filled; grid: a 10 × 10 hundred-square with `shaded` cells filled.
-function fractionPrims({ kind, parts, shaded }) {
+// diagram: { type:'fraction', kind, … , essential:true }
+// kind 'bar' or 'pie' : `parts` equal parts with `shaded` of them shaded; 'grid' : a hundred square
+// kind 'strips'       : bars of one length, one above the other: rows:[{ parts, shaded, s? }]
+// kind 'area'         : a square cut into cols by rows, with `across` columns and `down` rows shaded, so
+//                       that the part shaded twice is their product
+function fractionPrims({ kind, parts, shaded, rows, cols, across, down }) {
     const items = [], fillOn = '#34d399';
+    if (kind === 'strips') {
+        const W = 216, h = 24;
+        rows.forEach((r, k) => {
+            const y = k * (h + 10), w = W / r.parts;
+            for (let i = 0; i < r.parts; i++) items.push(poly([[i * w, y], [(i + 1) * w, y], [(i + 1) * w, y + h], [i * w, y + h]], { fill: i < r.shaded ? fillOn : 'tint', sw: 1.4 }));
+            if (r.s) items.push(lbl(W + 8, y + h / 2 + 4, r.s, { anchor: 'start', missing: r.s.includes('?') }));
+        });
+        return fitPrims(items, 5);
+    }
+    if (kind === 'area') {
+        const S = 112, w = S / cols, h = S / rows;
+        for (let i = 0; i < rows; i++) for (let k = 0; k < cols; k++) {
+            const n = (k < across) + (i < down);
+            items.push(poly([[k * w, i * h], [(k + 1) * w, i * h], [(k + 1) * w, (i + 1) * h], [k * w, (i + 1) * h]], { fill: n === 2 ? fillOn : n ? 'gtint' : 'none', sw: 1 }));
+        }
+        items.push(poly([[0, 0], [S, 0], [S, S], [0, S]], { fill: 'none', sw: 1.8 }));
+        return fitPrims(items, 5);
+    }
     if (kind === 'bar') {
         const w = Math.min(34, 240 / parts), x0 = 0, y0 = 0, h = 34;
         for (let i = 0; i < parts; i++) items.push(poly([[x0 + i * w, y0], [x0 + (i + 1) * w, y0], [x0 + (i + 1) * w, y0 + h], [x0 + i * w, y0 + h]], { fill: i < shaded ? fillOn : 'tint', sw: 1.6 }));

@@ -425,11 +425,17 @@ function fdpOrder(rng, diff) {
         if (values.some(x => Math.abs(x - v) < 1e-9)) continue;
         values.push(v); ITEMS.push({ txt, v });
     }
-    const sorted = [...ITEMS].sort((a, b) => a.v - b.v);
+    const down = rng() < 0.4;
+    const sorted = [...ITEMS].sort((a, b) => (down ? b.v - a.v : a.v - b.v));
+    if (sorted.every((x, i) => x === ITEMS[i])) sorted.reverse();   // never print the list in its answer's order
+    const falling = sorted[0].v > sorted[1].v;
     const ans = sorted.map(x => x.txt.replace(/^\$|\$$/g, '')).join(', ');
     const shown = ITEMS.map(x => x.txt).join(', ');
-    return { clue: `Write in ascending order: ${shown}`, answer: `$${ans}$`, answerDisplay: `$${ans}$`,
-        worked: `As decimals, smallest first: ${sorted.map(x => `$${fdpDecTxt(x.v)}$`).join(', ')}` };
+    return { clue: rc(rng, falling
+        ? [`Write in descending order: ${shown}`, `Arrange these numbers from largest to smallest: ${shown}`, `Put these in order, largest first: ${shown}`]
+        : [`Write in ascending order: ${shown}`, `Arrange these numbers from smallest to largest: ${shown}`, `Put these in order, smallest first: ${shown}`]),
+        answer: `$${ans}$`, answerDisplay: `$${ans}$`,
+        worked: `As decimals, ${falling ? 'largest' : 'smallest'} first: ${sorted.map(x => `$${fdpDecTxt(x.v)}$`).join(', ')}` };
 }
 
 // ── Financial Maths / currency (exclusive) ────────────────────────────────────
@@ -700,7 +706,26 @@ function decimalMulDiv(rng, diff) {
 }
 
 // ── Fractions / simplify-convert (extra: equivalent box, MC improper) ─────────
+// Hard: neither denominator is a multiple of the other, so the first fraction is simplified, then scaled up.
+function fracViaSimplest(rng) {
+    const n = ri(rng, 1, 7), d = ri(rng, n + 1, 11), k = ri(rng, 2, 8), m = ri(rng, 2, 8);
+    if (gcd(n, d) !== 1 || k % m === 0 || m % k === 0 || d * Math.max(k, m) > 80) return null;
+    const top = rng() < 0.5, ans = top ? n * m : d * m;
+    const eq = `$\\frac{${n * k}}{${d * k}} = ${top ? `\\frac{\\square}{${d * m}}` : `\\frac{${n * m}}{\\square}`}$`;
+    return {
+        clue: rc(rng, [
+            `Find the value of the box that makes these fractions equal: ${eq}`,
+            `Work out the number in the box so that the fractions are equivalent: ${eq}`,
+            `Which value in the box gives equal fractions? ${eq}`,
+            `Simplify the first fraction, then find the missing number: ${eq}`,
+            `Calculate the missing value that makes these two fractions equivalent: ${eq}`,
+        ]),
+        answer: String(ans),
+        worked: `$\\frac{${n * k}}{${d * k}} = \\frac{${n}}{${d}}$, then multiply top and bottom by ${m}: $${top ? n : d} \\times ${m} = ${ans}$`,
+    };
+}
 function fracEquivalent(rng, diff) {
+    if (diff === 'Hard') return fracViaSimplest(rng);
     const lim = diff === 'Easy' ? 8 : 12;
     const n = ri(rng, 1, 5), d = ri(rng, n + 1, lim), k = ri(rng, 2, diff === 'Easy' ? 4 : 9);
     if (gcd(n, d) !== 1) return null;
@@ -710,23 +735,15 @@ function fracEquivalent(rng, diff) {
         : `$\\frac{${n}}{${d}} = \\frac{${n * k}}{\\square}$`;
     const ans = boxTop ? n * k : d * k;
     const worked = `Multiply top and bottom by ${k}: $${boxTop ? n : d} \\times ${k} = ${ans}$`;
-    // Medium keeps its original wording; Easy and Hard each get six frames, none shared with Medium.
     const frames = diff === 'Medium' ? [
         `Find the missing number: ${eq}`,
-    ] : diff === 'Easy' ? [
+    ] : [
         `Find the missing number: ${eq}`,
         `What number goes in the box? ${eq}`,
         `Complete the equivalent fraction: ${eq}`,
         `Fill in the box to make this equivalent: ${eq}`,
         `Find the value of the box so that the two fractions are equal: ${eq}`,
         `Which number belongs in the box? ${eq}`,
-    ] : [
-        `Find the value of the box that makes these fractions equal: ${eq}`,
-        `Work out the number in the box so that the fractions are equivalent: ${eq}`,
-        `Complete the equivalent fraction by finding the box: ${eq}`,
-        `Which value in the box gives equal fractions? ${eq}`,
-        `Find the unknown in the box that keeps the two fractions equal: ${eq}`,
-        `Calculate the missing value that makes these two fractions equivalent: ${eq}`,
     ];
     return { clue: rc(rng, frames), answer: String(ans), worked };
 }
@@ -754,13 +771,22 @@ function fractionOf(rng, diff) {
     if (diff === 'Medium') {
         const den = ri(rng, 2, 8), num = coprimeNum(rng, den), k = ri(rng, 2, 12);
         const X = den * k * 10;
-        const part = (num * X) / den;
-        if (rng() < 0.5) {
+        const part = (num * X) / den, how = rng();
+        if (how < 0.3) {
+            const f = `\\frac{${num}}{${den}}`, all = X / 10, some = part / 10;
+            return {
+                clue: rc(rng, [
+                    `What fraction of $${all}$ is $${some}$? Give your answer in simplest form.`,
+                    `Write $${some}$ as a fraction of $${all}$, in simplest form.`,
+                    `Out of $${all}$ questions, $${some}$ were correct. What fraction is that, in simplest form?`,
+                ].slice(0, num * 2 > den && all <= 60 ? 3 : 2)),
+                answer: `$${f}$`, worked: `$\\frac{${some}}{${all}} = ${f}$ (divide top and bottom by ${k})`,
+            };
+        }
+        if (how < 0.65) {
             const phDec = rc(rng, [
                 `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
                 `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
-                `Decrease the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
-                `Decrease $\\$${X}$ by a fraction of $\\frac{${num}}{${den}}$.`,
                 `Decrease the price $\\$${X}$ by $\\frac{${num}}{${den}}$ of the price.`,
                 `Decrease $\\$${X}$ by $\\frac{${num}}{${den}}$, giving your answer in dollars.`,
             ]);
@@ -770,8 +796,6 @@ function fractionOf(rng, diff) {
         const phInc = rc(rng, [
             `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
             `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$ of its value.`,
-            `Increase the amount $\\$${X}$ by $\\frac{${num}}{${den}}$.`,
-            `Increase $\\$${X}$ by a fraction of $\\frac{${num}}{${den}}$.`,
             `Increase the price $\\$${X}$ by $\\frac{${num}}{${den}}$ of the price.`,
             `Increase $\\$${X}$ by $\\frac{${num}}{${den}}$, giving your answer in dollars.`,
         ]);
@@ -819,11 +843,13 @@ function fractionWholeMul(rng) {
 }
 
 // ── Percentages / reverse-change (extra: Medium and Hard) ─────────────────────
+// [item, lowest price, highest price], the prices in tens of dollars
+const PRICED = [['washing machine', 50, 150], ['bicycle', 20, 120], ['laptop', 60, 240], ['couch', 60, 250], ['microwave', 10, 40], ['pair of headphones', 5, 40], ['tent', 10, 60]];
 function pctReverse(rng, diff) {
     if (diff === 'Easy') return null;
     if (diff === 'Medium') {
         const a = ri(rng, 2, 20) * 5, b = ri(rng, 2, 40) * 5;
-        if (a === b) return null;
+        if (a === b || b > 2.5 * a) return null;
         // The clue names the direction, so the answer is always a positive percentage.
         const up = b > a;
         const word = up ? 'increase' : 'decrease';
@@ -844,23 +870,25 @@ function pctReverse(rng, diff) {
             worked: `$\\frac{${diffTxt}}{${a}} \\times 100 ${rounded === null ? '=' : '\\approx'} ${shown}\\%$`,
         };
     }
-    if (diff === 'Medium' || rng() < 0.5) {
-        const marked = ri(rng, 2, 40) * 50, sold = marked - ri(rng, 1, 30) * 10;
-        if (sold <= 0 || sold >= marked) return null;
+    if (rng() < 0.5) {
+        const [item, lo, hi] = rcFresh(rng, PRICED, 'disc-items'), marked = 10 * ri(rng, lo, hi), off = 5 * ri(rng, 1, 80), sold = marked - off;
+        if (off < marked * 0.05 || off > marked * 0.6) return null;
         const v = Number(fixedHU((((marked - sold) / marked) * 100), 1));
-        const item = rcFresh(rng, ['washing machine', 'bicycle', 'laptop', 'couch', 'microwave'], 'disc-items');
         return {
             clue: `A ${item} marked at $\\$${marked}$ is sold for $\\$${sold}$. Find the percentage discount, correct to $1$ decimal place.`,
             answer: String(v), answerDisplay: `$${fixedHU(v, 1)}\\%$`,
-            worked: `$\\frac{${marked} - ${sold}}{${marked}} \\times 100 \\approx ${fixedHU(v, 1)}\\%$`,
+            worked: `$\\frac{${marked} - ${sold}}{${marked}} \\times 100 ${off * 1000 % marked ? '\\approx' : '='} ${fixedHU(v, 1)}\\%$`,
         };
     }
-    const p = rc(rng, [10, 20, 25, 30, 40, 50, 60, 75, 80]);
-    const orig = ri(rng, 5, 60) * 20;
+    const p = rc(rng, [10, 15, 20, 25, 30, 35, 40, 45, 50, 60]);
+    const [item, lo, hi] = rcFresh(rng, PRICED, 'disc-items'), orig = 10 * ri(rng, lo, hi);
     const sale = orig * (100 - p) / 100;
     if (!Number.isInteger(sale)) return null;
     return {
-        clue: `An item was discounted by $${p}\\%$ and is now priced at $\\$${sale}$. What was the original price?`,
+        clue: rc(rng, [
+            `A ${item} was discounted by $${p}\\%$ and is now priced at $\\$${sale}$. What was the original price?`,
+            `After $${p}\\%$ is taken off, a ${item} costs $\\$${sale}$. Find its price before the discount.`,
+        ]),
         answer: String(orig), answerDisplay: `$\\$${orig}$`,
         worked: `Sale price is $${100 - p}\\%$ of the original: $${sale} \\div ${(100 - p) / 100} = ${orig}$`,
     };
