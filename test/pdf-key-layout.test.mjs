@@ -39,3 +39,10 @@ test('answer key: worked solutions are printed in full (no ellipsis, no two-line
     assert.ok(keyText.length > 0, 'the key page was drawn');
     assert.ok(!keyText.includes('…'), 'no ellipsis cuts a clue or worked solution short');
 });
+
+test('answer key: a comma keeps two equations apart on one line', () => {
+    const q = { id: 'pair', topic: 'Algebra', difficulty: 'Easy', clue: 'Solve simultaneously:\n$x + y = 7$\n$x - y = 1$', answer: 'x=4,y=3', answerDisplay: '$x = 4,\\ y = 3$', worked: 'Add the two equations: $2x = 8$, so $x = 4$ and $y = 3$', notes: '' };
+    const out = runExport({ fixture: 'core', topics: ['Algebra'], stage: 'Stage 5', sets: { easy: [q], medium: [], hard: [] } });
+    const keyText = out.pages.map(p => p.text.join(' ')).find(t => /ANSWER KEY/.test(t)).replace(/\s+/g, ' ');
+    assert.match(keyText, /x \+ y = 7, x - y = 1/);
+});

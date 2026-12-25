@@ -127,7 +127,7 @@ maths-suite/
 │   ├── topics/                # one file per topic; exports only its genXxx()
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
-│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear
+│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations)
 │   │   ├── statistics/        # statistics (+ averages.js, spread.js, bivariate.js and scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
@@ -135,7 +135,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, productPictures.js, equationPictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, productPictures.js, equationPictures.js, quadraticPictures.js, pairPictures.js, inequalityPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -482,6 +482,16 @@ on one side). The equation comes from a balance, a bar, a machine run backwards,
 `quad-angles` and `parallel-transversal` take expressions in `labels`. `asked()` adds the wordings that ask for the equation too, so the
 answer gives both. `quadratic-square` stays with ax² = c, the form in MA4-EQU-C-01. `test/topics/equation-pictures.test.mjs` finds each
 letter's value from the drawing alone.
+
+**Quadratics, pairs of equations and inequalities** (Stage 5 Path; Algebra `quadratic-solve` and `simultaneous`, Equations `simultaneous` and
+`inequalities`): the written questions are in `generators/topics/algebra/quadratics.js`, `pairs.js` and `inequalities.js`, one table per
+skill, and the picture questions in `generators/exam/quadraticPictures.js`, `pairPictures.js` and `inequalityPictures.js`. The method sets the
+level. A pair of equations multiplies nothing at Easy, one equation at Medium, and both (or a story, or a rearrangement) at Hard. A quadratic
+gives its factors or needs a square root at Easy, factorises at Medium, and is tidied first at Hard. An inequality's sign turns around from
+Medium. `generators/shared/simultaneous.js` writes elimination and substitution, and `generators/shared/inequalities.js` the inequality signs
+and steps. A `balance` tips with `heavier: 'left'` or `'right'`, and a `number-line` draws sets of values from `ranges`
+(`open: [from, to]` marks an end that is not included). `test/topics/path-equations.test.mjs` and
+`test/topics/path-equation-pictures.test.mjs` work every answer out again.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,

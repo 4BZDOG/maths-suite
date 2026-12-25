@@ -17,6 +17,7 @@ export function anglePartsPrims({ span, parts }) {
     if (span === 360) items.push(circle(0, 0, 2.4, { fill: 'g', stroke: 'g', sw: 0 }));
     parts.forEach((_, i) => items.push(...arcAt(V, ends[i], ends[i + 1], r)));
     parts.forEach(({ s }, i) => {
+        if (s == null) return;
         const isQ = s === '?', text = isQ ? '?' : `${s}°`, size = isQ ? 13 : 11, [p, q] = [ends[i], ends[i + 1]];
         const at = angleSpot(V, p, q, text, { sizes: [size, size - 1], arcR: r, gap: 3, reach: 80, ob: obstaclesOf([...items, ...names]) })
             || { ...bisectorLabelAt(V, p, q, text, size, r, ends.map(e => [V, e])), size };

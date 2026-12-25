@@ -31,6 +31,7 @@ function mockDoc() {
         calls,
         lines,
         setFont() {},
+        getFont() { return { fontName: 'helvetica', fontStyle: 'normal' }; },
         setFontSize(s) { size = s; },
         setTextColor() {},
         setDrawColor() {},

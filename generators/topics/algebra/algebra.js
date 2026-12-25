@@ -6,11 +6,13 @@
 // Moved unchanged from generators/mathsQuestionGen.js (refactor step 3e).
 // =============================================================
 
-import { CALC_VERBS, SOLVE_VERBS, eqChain, gcd, lcm, polyStr, rc, ri } from '../../genUtils.js';
+import { CALC_VERBS, eqChain, gcd, lcm, polyStr, rc, ri } from '../../genUtils.js';
 import { ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, bothSidesWorked } from '../../shared/algebra.js';
 import { _filterTypes, _pickType, pickOp } from '../../shared/opPicker.js';
 import { _surd } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
+import { algebraPairs } from './pairs.js';
+import { quadraticSolve } from './quadratics.js';
 
 // ============================================================
 // ALGEBRA (Stage 4 core)
@@ -173,121 +175,6 @@ function _binomStr(coef, v, k) {
 }
 
 // ---- Algebra Stage 5 operations ----------------------------
-// Simultaneous equations (the Algebra and Equations topics share this generator).
-// Easy: one direct step (add/subtract, substitution, or a single add).
-// Medium: one equation must be multiplied before eliminating.
-// Hard: both equations multiplied, fractional or rearranged forms, or a worded set-up
-// (tickets, coins, ages) that must be written as two equations first.
-function _genSimultaneous(rng, diff) {
-    return retry(() => _genSimultaneousOnce(rng, diff), 100);
-}
-
-function _genSimultaneousOnce(rng, diff) {
-    const cf = (n) => (n === 1 ? '' : n === -1 ? '-' : String(n));
-    const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
-
-    if (diff === 'Easy') {
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        const t = ri(rng, 0, 3);
-        if (t === 0) {
-            const a = x + y, b = x - y;
-            return { clue: `Solve:\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
-                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
-        }
-        if (t === 1) {
-            // substitution: y is given as y = x + c, so one substitution gives x
-            const yy = y > x ? y : x + 1, c = yy - x, a = x + yy;
-            return { clue: `Solve:\n$y = x + ${c}$\n$x + y = ${a}$`, ...sol(x, yy),
-                worked: `Substitute $y = x + ${c}$ into $x + y = ${a}$: $2x + ${c} = ${a}$, so $x = ${x}$ and $y = ${x} + ${c} = ${yy}$` };
-        }
-        if (t === 2) {
-            // substitution: y is given as a number
-            const m = rc(rng, [2, 3]), a = m * x + y;
-            return { clue: `Solve:\n$${m}x + y = ${a}$\n$y = ${y}$`, ...sol(x, y),
-                worked: `Substitute $y = ${y}$ into $${m}x + y = ${a}$: $${m}x = ${a - y}$, so $x = ${x}$` };
-        }
-        // a single add eliminates y directly
-        const m = rc(rng, [2, 3]), b = m * x - y, a = x + y;
-        return { clue: `Solve:\n$${m}x - y = ${b}$\n$x + y = ${a}$`, ...sol(x, y),
-            worked: `Add the equations: $${m + 1}x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
-    }
-
-    if (diff === 'Medium') {
-        // one equation is multiplied by k so that the y-terms can be eliminated
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 3, 4, 5].filter(v => v !== k));
-        const t = ri(rng, 0, 3);
-        if (t <= 1) {
-            // a x + k y = P with x + y = Q (the second equation is multiplied by k)
-            const P = a * x + k * y, Q = x + y;
-            const first = `$${cf(a)}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
-            const clue = t === 0 ? `Solve:\n${first}\n${second}` : `Solve:\n${second}\n${first}`;
-            return { clue, ...sol(x, y),
-                worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; subtract from $${cf(a)}x + ${k}y = ${P}$: $${cf(a - k)}x = ${P - k * Q}$, so $x = ${x}$ and $y = ${Q} - ${x} = ${y}$` };
-        }
-        if (t === 2) {
-            // a x - k y = P with x + y = Q (the second equation is multiplied by k, then added)
-            const P = a * x - k * y, Q = x + y;
-            return { clue: `Solve:\n$${cf(a)}x - ${k}y = ${P}$\n$x + y = ${Q}$`, ...sol(x, y),
-                worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; add to $${cf(a)}x - ${k}y = ${P}$: $${cf(a + k)}x = ${P + k * Q}$, so $x = ${x}$ and $y = ${Q} - ${x} = ${y}$` };
-        }
-        // a x + y = P with x + k y = Q (the first equation is multiplied by k)
-        const P = a * x + y, Q = x + k * y;
-        return { clue: `Solve:\n$${cf(a)}x + y = ${P}$\n$x + ${k}y = ${Q}$`, ...sol(x, y),
-            worked: `Multiply $${cf(a)}x + y = ${P}$ by ${k}: $${k * a}x + ${k}y = ${k * P}$; subtract $x + ${k}y = ${Q}$: $${k * a - 1}x = ${k * P - Q}$, so $x = ${x}$ and $y = ${P} - ${a}\\times${x} = ${y}$` };
-    }
-
-    // Hard
-    const t = ri(rng, 0, 5);
-    if (t === 0) {
-        // both equations multiplied: a x + b y = P and c x + d y = Q with b ≠ d
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        const a = ri(rng, 1, 5), c = ri(rng, 1, 5), b = rc(rng, [2, 3]), d = rc(rng, [3, 4, 5]);
-        if (a * d === c * b) return RETRY;
-        const P = a * x + b * y, Q = c * x + d * y;
-        return { clue: `Solve:\n$${cf(a)}x + ${b}y = ${P}$\n$${cf(c)}x + ${d}y = ${Q}$`, ...sol(x, y),
-            worked: `Multiply the first equation by ${d} and the second by ${b}: $${a * d}x + ${b * d}y = ${d * P}$ and $${c * b}x + ${b * d}y = ${b * Q}$; subtract: $${cf(a * d - c * b)}x = ${d * P - b * Q}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (t === 1) {
-        // fractional coefficients: x/p + y/q = S and x + y = T with x = p u, y = q v
-        const p = rc(rng, [2, 3, 4]), q = rc(rng, [2, 3, 4, 5].filter(v => v !== p));
-        const u = ri(rng, 1, 6), v = ri(rng, 1, 6);
-        const X = p * u, Y = q * v, S = u + v, T = X + Y;
-        return { clue: `Solve:\n$\\dfrac{x}{${p}} + \\dfrac{y}{${q}} = ${S}$\n$x + y = ${T}$`, ...sol(X, Y),
-            worked: `Multiply the first equation by ${p * q} to clear fractions: $${q}x + ${p}y = ${p * q * S}$; multiply the second by ${p} and subtract: $${cf(q - p)}x = ${p * q * S - p * T}$, so $x = ${X}$ and $y = ${T} - ${X} = ${Y}$` };
-    }
-    if (t === 2) {
-        // rearranged: a x = y + P and c y = x + Q
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        const a = rc(rng, [2, 3]), c = rc(rng, [2, 3]);
-        const P = a * x - y, Q = c * y - x;
-        if (P <= 0 || Q <= 0) return RETRY;
-        return { clue: `Solve:\n$${a}x = y + ${P}$\n$${c}y = x + ${Q}$`, ...sol(x, y),
-            worked: `Rearrange to $${a}x - y = ${P}$ and $-x + ${c}y = ${Q}$; multiply the first by ${c} and add: $${a * c - 1}x = ${c * P + Q}$, so $x = ${x}$ and $y = ${a}x - ${P} = ${y}$` };
-    }
-    if (t === 3) {
-        // worded: tickets
-        const [pA, pS] = rc(rng, [[12, 8], [15, 10], [10, 5], [18, 6]]);
-        const xa = ri(rng, 2, 6), ys = ri(rng, 2, 6);
-        const N = xa + ys, T = pA * xa + pS * ys;
-        return { clue: `Adult tickets to a concert cost \\$${pA} and student tickets cost \\$${pS}. A total of ${N} tickets were sold for \\$${T}. Let $x$ be the number of adult tickets and $y$ the number of student tickets. Find $x$ and $y$.`, ...sol(xa, ys),
-            worked: `Multiply $x + y = ${N}$ by ${pS}: $${pS}x + ${pS}y = ${pS * N}$; subtract from $${pA}x + ${pS}y = ${T}$: $${pA - pS}x = ${T - pS * N}$, so $x = ${xa}$ and $y = ${N} - ${xa} = ${ys}$` };
-    }
-    if (t === 4) {
-        // worded: coins (x coins of c1 cents, y coins of c2 cents)
-        const [c1, c2] = rc(rng, [[10, 20], [20, 50], [10, 50], [5, 20]]);
-        const xa = ri(rng, 2, 7), ys = ri(rng, 2, 7);
-        const N = xa + ys, V = c1 * xa + c2 * ys;
-        return { clue: `A purse holds ${N} coins, all ${c1}-cent or ${c2}-cent coins, worth ${V} cents. Let $x$ be the number of ${c1}-cent coins and $y$ the number of ${c2}-cent coins. Find $x$ and $y$.`, ...sol(xa, ys),
-            worked: `Multiply $x + y = ${N}$ by ${c1}: $${c1}x + ${c1}y = ${c1 * N}$; subtract from $${c1}x + ${c2}y = ${V}$: $${c2 - c1}y = ${V - c1 * N}$, so $y = ${ys}$ and $x = ${N} - ${ys} = ${xa}$` };
-    }
-    // worded: ages (x older, y younger); in N years x + N = 2(y + N), so x - 2y = N
-    const yy = ri(rng, 3, 12), xx = 2 * yy + ri(rng, 1, 8);
-    const S = xx + yy, N = xx - 2 * yy;
-    return { clue: `The sum of two people's ages is ${S}. In ${N} ${N === 1 ? 'year' : 'years'}, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`, ...sol(xx, yy),
-        worked: `The equations are $x + y = ${S}$ and $x - 2y = ${N}$; subtract: $3y = ${S - N}$, so $y = ${yy}$ and $x = ${S} - ${yy} = ${xx}$` };
-}
-
 // Lead-in wordings for the algebra clue types (the colon is added by each template).
 const EXPAND_VERBS = ['Expand', 'Expand and simplify', 'Multiply out the brackets', 'Expand the brackets',
     'Remove the brackets and simplify', 'Use the distributive law to expand', 'Write without brackets', 'Expand the product'];
@@ -530,50 +417,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
             worked: `$\\dfrac{(x-${a})(x+${a})}{(x+${a})(x+${b})} = \\dfrac{x-${a}}{x+${b}}$` };
     }
 
-    if (op === 'quadratic-solve') {
-        const sv = rc(rng, SOLVE_VERBS);
-        if (diff === 'Easy') {
-            // x² = n² → x = ±n (n = 2..12), or x² + k = n² + k with k = 1..9 (one step to undo the
-            // constant, then the root): 11 + 72 = 83 equations, each with six verbs.
-            if (rng() < 0.4) {
-                const n = ri(rng, 2, 12);
-                return { clue: `${sv}\n$x^2 = ${n * n}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
-                    worked: `Take the square root of both sides: $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
-            }
-            const n = ri(rng, 2, 9), k = ri(rng, 1, 9), m = n * n + k;
-            return { clue: `${sv}\n$x^2 + ${k} = ${m}$`, answer: `±${n}`, answerDisplay: `$x = \\pm ${n}$`,
-                worked: `Subtract $${k}$ from both sides: $x^2 = ${n * n}$, so $x = \\pm\\sqrt{${n * n}} = \\pm ${n}$` };
-        }
-        if (diff === 'Medium') {
-            // (x-a)(x-b) = 0 where a,b > 0, a ≠ b
-            const a = ri(rng, 1, 7), b = ri(rng, 1, 7);
-            if (a === b) {
-                const b2 = a + 1;
-                const mid = -(a + b2), last = a * b2;
-                return { clue: `${sv}\n$x^2 ${mid}x + ${last} = 0$`, answer: `x=${a},${b2}`, answerDisplay: `$x = ${a}$ or $x = ${b2}$`,
-                    worked: `$(x - ${a})(x - ${b2}) = 0$, so $x = ${a}$ or $x = ${b2}$` };
-            }
-            const mid = -(a + b), last = a * b;
-            const mStr = mid >= 0 ? `+ ${mid}` : `- ${Math.abs(mid)}`;
-            return { clue: `${sv}\n$x^2 ${mStr}x + ${last} = 0$`, answer: `x=${a},${b}`, answerDisplay: `$x = ${a}$ or $x = ${b}$`,
-                worked: `$(x - ${a})(x - ${b}) = 0$, so $x = ${a}$ or $x = ${b}$` };
-        }
-        // Hard, two steps: divide out a common factor k (2 or 3), then factorise (x-a)(x+b) = 0,
-        // which has one negative root. Medium is monic with two positive roots, so a Hard clue
-        // always has a leading coefficient above 1. Monic mid = b-a, last = -ab, then scaled by k.
-        const a = ri(rng, 2, 6), b = ri(rng, 1, 5);
-        if (a === b) return RETRY;
-        const k = rc(rng, [2, 3]);
-        const mid = b - a, last = -a * b;
-        const cMid = k * mid, cLast = k * last;
-        const mStr = cMid >= 0 ? `+ ${cMid}` : `- ${Math.abs(cMid)}`;
-        const lStr = cLast >= 0 ? `+ ${cLast}` : `- ${Math.abs(cLast)}`;
-        // monic form for the working; a coefficient of 1 is written without the digit
-        const monicX = mid === 0 ? '' : ` ${mid > 0 ? '+' : '-'} ${Math.abs(mid) === 1 ? '' : Math.abs(mid)}x`;
-        const monic = `x^2${monicX} ${last >= 0 ? '+' : '-'} ${Math.abs(last)}`;
-        return { clue: `${sv}\n$${k}x^2 ${mStr}x ${lStr} = 0$`, answer: `x=${a},-${b}`, answerDisplay: `$x = ${a}$ or $x = -${b}$`,
-            worked: `Divide every term by $${k}$: $${monic} = 0$, so $(x - ${a})(x + ${b}) = 0$, so $x = ${a}$ or $x = -${b}$` };
-    }
+    if (op === 'quadratic-solve') return quadraticSolve(rng, diff);
 
     if (op === 'indices-laws') {
         const sv = rc(rng, CALC_VERBS);
@@ -657,7 +501,7 @@ function _genAlgebraOpOnce(rng, diff, op) {
     }
 
     // Graph reading lives in Equations / simultaneous; this option is algebraic methods only.
-    if (op === 'simultaneous') return _genSimultaneous(rng, diff);
+    if (op === 'simultaneous') return algebraPairs(rng, diff);
 
     if (op === 'surds-simplify') {
         const sv = rc(rng, ['Simplify:', 'Simplify the surd:', 'Write in simplest form:', 'Express in simplest surd form:',
