@@ -6,19 +6,14 @@
 //   Hard   — find the whole from one part first, change displays, percentage change, a missing column
 //            from a total or a mean, average rates, and an axis that does not start at zero
 
-import { ri, rc, gcd } from '../genUtils.js';
+import { ri, rc, gcd, shuffled } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
 import { groupThin as grp } from '../shared/number.js';
+import { degrees, fraction, number, percent, word } from '../shared/answers.js';
 import { fitsBar } from '../../renderers/diagramCharts.js';
 
 const attempt = firstOf(120);
 const sum = (list) => list.reduce((t, v) => t + v, 0);
-const shuffled = (rng, list) => { const a = [...list], out = []; while (a.length) out.push(a.splice(ri(rng, 0, a.length - 1), 1)[0]); return out; };
-const number = (v, unit = '') => ({ answer: String(v), answerDisplay: `$${grp(v)}$${unit}` });
-const word = (s) => ({ answer: s, answerDisplay: s });
-const percent = (v) => ({ answer: String(v), answerDisplay: `$${v}\\%$` });
-const degrees = (v) => ({ answer: String(v), answerDisplay: `$${v}$°` });
-const fraction = (a, b) => { const g = gcd(a, b); return { answer: `${a / g}/${b / g}`, answerDisplay: `$\\frac{${a / g}}{${b / g}}$` }; };
 
 // ── Sector graphs and divided bars ───────────────────────────────────────────
 const SURVEYS = [

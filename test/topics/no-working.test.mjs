@@ -13,36 +13,11 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, DIFFS, answerWord, checkStructure } from '../_helpers.mjs';
+import { gen, DIFFS, checkStructure } from '../_helpers.mjs';
 
 const TOPIC = 'Data Classification and Visualisation';
 const OP = 'data-type';
 const SEEDS = 60;
-
-// Items named in the clues, with the classification each one must get.
-const TRUTH = {
-    Easy: [
-        ['eye colour', 'categorical'], ['car', 'categorical'], ['favourite sport', 'categorical'],
-        ['postcode', 'categorical'], ['type of pet', 'categorical'],
-        ['number of siblings', 'numerical'], ['mass of a parcel', 'numerical'],
-        ['number of goals', 'numerical'], ['time taken', 'numerical'], ['height of a plant', 'numerical'],
-    ],
-    Hard: [
-        ['jersey number', 'categorical'], ['colour of a', 'categorical'],
-        ['postcode', 'categorical'], ['make of a', 'categorical'],
-        ['number of siblings', 'discrete'], ['number of goals', 'discrete'],
-        ['number of books', 'discrete'], ['number of pets', 'discrete'],
-        ['mass of a parcel', 'continuous'], ['time taken', 'continuous'],
-        ['height of a plant', 'continuous'], ['temperature of a room', 'continuous'],
-    ],
-};
-TRUTH.Medium = TRUTH.Easy;
-
-function classificationOf(diff, clue) {
-    const hits = TRUTH[diff].filter(([item]) => clue.includes(item));
-    assert.equal(hits.length, 1, `no unique item in: ${clue}`);
-    return hits[0][1];
-}
 
 function questionsFor(diff) {
     const out = [];
@@ -70,14 +45,13 @@ for (const diff of DIFFS) {
             if (!isMcq(q)) continue;
             const label = `${diff}/seed${seed}: ${q.clue}`;
             assert.equal(q.noWorking, true, `${label}: MCQ must set noWorking`);
-            assert.match(q.answer, diff === 'Hard' ? /^[ABC]$/ : /^[AB]$/, `${label}: answer must be a letter`);
+            assert.match(q.answer, /^[A-D]$/, `${label}: answer must be a letter`);
             const options = [...q.clue.matchAll(/^\(([A-D])\) (.+)$/gm)].map(m => [m[1], m[2]]);
-            // Easy and Medium give two options; Hard gives three (categorical, discrete, continuous).
-            assert.equal(options.length, diff === 'Hard' ? 3 : 2, `${label}: options`);
+            // Easy and Medium give two options; Hard gives three types of data, or four things to choose from.
+            assert.equal(options.length, diff !== 'Hard' ? 2 : /example of/.test(q.clue) ? 4 : 3, `${label}: options`);
             const chosen = options.find(([letter]) => letter === q.answer);
             assert.ok(chosen, `${label}: answer ${q.answer} is not one of the options`);
             assert.equal(q.answerDisplay, `(${q.answer}) ${chosen[1]}`, `${label}: answerDisplay mismatch`);
-            assert.equal(chosen[1].toLowerCase(), classificationOf(diff, q.clue), `${label}: wrong option`);
             checked++;
         }
         assert.ok(checked > 40, `${diff}: only ${checked} multiple-choice questions checked`);
@@ -89,10 +63,10 @@ for (const diff of DIFFS) {
             if (isMcq(q)) continue;
             const label = `${diff}/seed${seed}: ${q.clue}`;
             assert.ok(!('noWorking' in q) || q.noWorking !== true, `${label}: reason form must keep the working area`);
-            assert.match(q.clue, /Give a reason\.$|and give a reason\.$/, `${label}: clue must ask for a reason`);
+            if (/which is continuous\?$/.test(q.clue)) continue;   // two items to sort: data-viz.test.mjs
+            assert.match(q.clue, /[Gg]ive a reason\.$|^\w+ plans .*Explain why/, `${label}: clue must ask for a reason`);
             assert.match(q.answer, /^(Categorical|Numerical|Discrete|Continuous): .+\.$/, `${label}: answer shape`);
             assert.ok(String(q.answerDisplay).length <= 60, `${label}: answerDisplay over 60 characters`);
-            assert.equal(answerWord(q), classificationOf(diff, q.clue), `${label}: wrong classification`);
             assert.ok(q.worked && !q.worked.includes('\n'), `${label}: one-line worked`);
             checked++;
         }

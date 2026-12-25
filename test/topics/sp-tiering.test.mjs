@@ -116,7 +116,7 @@ test('Data Hard tally: the hidden frequency is total minus the known tallies', (
     const missing = qs.filter(q => q.diagram?.rows?.some(r => r.some(c => c && c.q)));
     assert.ok(missing.length > 20, `only ${missing.length} missing-tally questions`);
     for (const q of missing) {
-        const total = Number(q.clue.match(/\$(\d+)\$ (responses|in all)/)?.[1]);
+        const total = Number(q.clue.match(/\$(\d+)\$ (responses|students each)/)?.[1]);
         assert.ok(Number.isFinite(total), `no total in: ${q.clue}`);
         const known = q.diagram.rows.reduce((s, r) => s + (r[1] && r[1].tally != null ? r[1].tally : 0), 0);
         assert.equal(Number(q.answer), total - known, `answer ${q.answer} vs ${total} - ${known}`);

@@ -164,7 +164,8 @@ const CONSTRAINT_PHRASES = [
     /\byes or no\b/,
     /\bpre-GST\b/,
     /\bthe nearest (?:cent|yen)\b/,
-    /\bthe nearest (?:whole number|tenth|hundredth|degree|metre|centimetre|millimetre|kilometre|minute|hour|dollar|unit)\b/,
+    // how finely the data was measured is not an instruction to round
+    /(?<!\b(?:measured|recorded) to )\bthe nearest (?:whole number|tenth|hundredth|degree|metre|centimetre|millimetre|kilometre|minute|hour|dollar|unit)\b/,
     /\bto \d+ decimal places?\b/,
     /\bto \d+ d\.p\.?/,   // the abbreviation's full stop goes inside the tag (the tests read \"d.p.\")
     /\bto \d+ significant figures?\b/,
