@@ -63,7 +63,7 @@ maths-suite/
 │   ├── stages.js              # The stage table: Stage 1–5 ids, years, Path and review stage (every stage check reads it)
 │   ├── outcomes.js            # NESA outcome codes & mappings per stage (Stage 4 & 5 here; Stages 1–3 in outcomesPrimary.js)
 │   ├── outcomesPrimary.js     # NESA Stage 1, 2 & 3 outcomes (spread into STAGE_OUTCOMES)
-│   ├── focusAreas.js          # Planned focus areas of stages with no generators yet (greyed out in the sidebar)
+│   ├── focusAreas.js          # Stage 1–3 focus areas: built ones name their topic, the rest show greyed out
 │   ├── presets.js             # Curriculum presets: focus-area codes → sub-op selections (Pro, see "Curriculum presets")
 │   ├── selection.js           # What the selection puts on a sheet: topics, skills, stage (preview, title and PDF)
 │   ├── savedSetups.js         # A teacher's named setups in localStorage (validated; not gated)
@@ -578,6 +578,14 @@ it). Layout tests: `test/spectrum.test.mjs`.
   `docs/stages/stage-1.md`, `stage-2.md` and `stage-3.md` hold the notes on what each focus area's questions should
   cover (Easy/Medium/Hard kinds, diagrams, which existing op to start from). Set a focus area's `topic`
   when its generator lands and the greyed row gives way to the live topic.
+- Primary topics (`generators/topics/primary/`) are written once for Stages 1 to 3: each op lists all the
+  stages it serves, and sizes its numbers from `PRIMARY_LEVELS[stage]` (`generators/shared/primary.js`:
+  digits, fact ranges, the school year for wording). Give a stage-specific outcome with `outcomeByStage`.
+  A built focus area tags each sub-topic with the `ops` that make it; untagged sub-topics show as greyed
+  "Coming soon" rows in the topic's question-type panel (`unbuiltSubtopics()`). The sidebar names the
+  topic by the stage's focus area. Primary diagrams (`number-line`, `base-ten`, `array`, `ten-frame`)
+  are in `renderers/diagramPrimary.js`. The quality tests check each primary stage separately.
+- Built so far: Whole Numbers (place value, ordering, partitioning), from s1-rwn, s2-rn and s3-rn.
 
 ### NESA Outcomes (`core/outcomes.js`)
 - Stage-keyed structure (`DEFAULT_STAGE = 'Stage 4'`, from `core/stages.js`); holds Stage 1 (16 MA1-*

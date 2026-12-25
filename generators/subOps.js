@@ -354,6 +354,13 @@ export const SUB_OPS = {
         { key: 'hyperbola',    label: 'Hyperbola asymptotes', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
         { key: 'circle',       label: 'Circle (complete square)', stages: ['Stage 5'], pathway: 'path', outcome: 'MA5-FNC-P-01', pathTags: ['Adv'] },
     ],
+    // ─── Primary stages (Stages 1 to 3): one op serves every stage it names, with numbers
+    // sized by the stage (generators/shared/primary.js); outcomeByStage gives each stage's code.
+    'Whole Numbers': [
+        { key: 'place-value',   label: 'Place value',               stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-01', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
+        { key: 'order-compare', label: 'Order and compare numbers', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-01', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
+        { key: 'partition',     label: 'Partition and regroup',     stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-02', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

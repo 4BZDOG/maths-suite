@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { SUB_OPS, activeSubOps, groupSubOps } from '../generators/subOps.js';
 import { SUB_OPS as SUB_OPS_VIA_GEN, generateMathsQuestions, ALL_SUBTOPICS } from '../generators/mathsQuestionGen.js';
 import { SUB_OPS as SUB_OPS_VIA_STATE } from '../core/state.js';
+import { STAGE_IDS } from '../core/stages.js';
 
 // Expected NESA teaching order per topic (Stage 4 first, then Stage 5; Path ops sit in
 // teaching order too, and the sidebar groups them into their own tier).
@@ -38,6 +39,7 @@ const EXPECTED_ORDER = {
     'Polynomials': ['degree', 'remainder', 'factor-theorem'],
     'Logarithms': ['evaluate', 'laws', 'solve', 'exp-equations-logs'],
     'Functions': ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'],
+    'Whole Numbers': ['place-value', 'order-compare', 'partition'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops
@@ -102,7 +104,7 @@ test('no duplicate keys or labels within a topic; entries are well-formed', () =
             assert.ok(o.key && typeof o.key === 'string', `${topic}: key`);
             assert.ok(o.label && typeof o.label === 'string', `${topic}/${o.key}: label`);
             assert.ok(o.pathway === undefined || o.pathway === 'path', `${topic}/${o.key}: pathway`);
-            assert.ok(o.stages === undefined || (Array.isArray(o.stages) && o.stages.every(s => s === 'Stage 4' || s === 'Stage 5')), `${topic}/${o.key}: stages`);
+            assert.ok(o.stages === undefined || (Array.isArray(o.stages) && o.stages.every(s => STAGE_IDS.includes(s))), `${topic}/${o.key}: stages`);
             assert.ok(o.group === undefined || (typeof o.group === 'string' && o.group.trim() === o.group && o.group), `${topic}/${o.key}: group`);
         }
     }

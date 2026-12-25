@@ -27,6 +27,8 @@ sub-topic belongs to on the focus-area page before building it.
 
 ## s2-rn: Representing numbers using place value
 
+**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition. The sub-topics not tagged with `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA2-RN-01 (whole numbers), MA2-RN-02 (decimals).
 
 ### Read, write and order numbers to tens of thousands

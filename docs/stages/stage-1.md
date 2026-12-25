@@ -35,6 +35,8 @@ sub-topic belongs to on the focus-area page before building it.
 
 Outcomes: MA1-RWN-01 (place value to three digits), MA1-RWN-02 (representations to 1000).
 
+**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition. The sub-topics not tagged with `ops` in `core/focusAreas.js` are still to come.
+
 ### Count forwards and backwards from any number
 - Easy: the next three numbers in a counting sequence by ones.
 - Medium: count back across a decade (63, 62, 61, …); count by tens on and off the decade.

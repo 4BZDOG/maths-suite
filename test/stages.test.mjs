@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { STAGES, STAGE_IDS, DEFAULT_STAGE, stageInfo, isKnownStage, validStage, stageHasPath, reviewStageOf, stageRank } from '../core/stages.js';
-import { FOCUS_AREAS, focusAreasForStage, plannedFocusAreas } from '../core/focusAreas.js';
-import { STAGE_OUTCOMES, STAGE_TOPICS, STRANDS, DEFAULT_STAGE as OUTCOMES_DEFAULT, findOutcome, getOutcomesForTopics } from '../core/outcomes.js';
+import { FOCUS_AREAS, focusAreasForStage, plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from '../core/focusAreas.js';
+import { STAGE_OUTCOMES, STAGE_TOPICS, STRANDS, DEFAULT_STAGE as OUTCOMES_DEFAULT, findOutcome, getOutcomesForTopics, getTopicOutcomeCodes } from '../core/outcomes.js';
 import { NESA_TO_AC } from '../core/acara.js';
 import { SUB_OPS, DEFAULT_OP_STAGES, isSubOpActive, isReviewOp, defaultSubOpKeys, subOpTiers } from '../generators/subOps.js';
 import { sanitiseSelection } from '../core/savedSetups.js';
@@ -113,9 +113,10 @@ test('a stage with no live topics lists planned focus areas, so the sidebar is n
     for (const s of STAGE_IDS) {
         if (STAGE_TOPICS[s].length === 0) assert.ok(plannedFocusAreas(s).length > 0, `${s} shows planned focus areas`);
     }
-    assert.equal(plannedFocusAreas('Stage 1').length, 9);
-    assert.equal(plannedFocusAreas('Stage 2').length, 10);
-    assert.equal(plannedFocusAreas('Stage 3').length, 10);
+    // Whole Numbers now answers each primary stage's number focus area.
+    assert.equal(plannedFocusAreas('Stage 1').length, 8);
+    assert.equal(plannedFocusAreas('Stage 2').length, 9);
+    assert.equal(plannedFocusAreas('Stage 3').length, 9);
     assert.deepEqual(plannedFocusAreas('Stage 4'), []);
 });
 
@@ -132,10 +133,11 @@ test('the notes in docs/stages/ have a section for every focus area and every su
     }
 });
 
-test('no question type is offered in a stage that has no topics yet, and none is review there', () => {
+test('a primary stage offers only its own topics\' question types, and none is review there', () => {
     assert.deepEqual([...DEFAULT_OP_STAGES], ['Stage 4', 'Stage 5']);
     for (const stage of ['Stage 1', 'Stage 2', 'Stage 3']) {
         for (const [topic, ops] of Object.entries(SUB_OPS)) {
+            if (STAGE_TOPICS[stage].includes(topic)) continue;
             for (const op of ops) {
                 assert.equal(isSubOpActive(op, stage, true), false, `${topic}/${op.key} is not offered in ${stage}`);
                 assert.equal(isReviewOp(op, stage), false, `${topic}/${op.key} is not review in ${stage}`);
@@ -188,8 +190,33 @@ test('an imported config keeps a known stage and drops an unknown one', async ()
 test('the empty preview says a mapped stage is coming soon, and asks for topics elsewhere', async () => {
     const { renderProblemSet } = await import('../renderers/problemSet.js');
     const box = { innerHTML: '' };
-    renderProblemSet(box, [], { stage: 'Stage 2' }, 'Easy');
-    assert.match(box.innerHTML, /Stage 2 questions are coming soon/);
+    renderProblemSet(box, [], { stage: 'Stage 9' }, 'Easy');
+    assert.match(box.innerHTML, /Stage 9 questions are coming soon/);
     renderProblemSet(box, [], { stage: 'Stage 4' }, 'Easy');
     assert.match(box.innerHTML, /Select topics and click Generate/);
+});
+
+test('a built focus area names a live topic whose question types make its sub-topics, in that stage', () => {
+    for (const stage of Object.keys(FOCUS_AREAS)) {
+        for (const fa of focusAreasForStage(stage).filter(f => f.topic)) {
+            assert.ok(STAGE_TOPICS[stage].includes(fa.topic), `${fa.id}: ${fa.topic} is a ${stage} topic`);
+            assert.equal(focusAreaForTopic(stage, fa.topic), fa, `${fa.id}: one focus area per topic in ${stage}`);
+            const ops = SUB_OPS[fa.topic] || [];
+            const built = fa.subtopics.filter(st => st.ops?.length);
+            assert.ok(built.length > 0, `${fa.id}: at least one sub-topic is built`);
+            for (const st of built) {
+                for (const key of st.ops) {
+                    const op = ops.find(o => o.key === key);
+                    assert.ok(op, `${fa.id}: "${st.label}" names ${key}, an op of ${fa.topic}`);
+                    assert.ok(isSubOpActive(op, stage, false), `${fa.id}: ${key} is offered in ${stage}`);
+                }
+            }
+            // Every op the topic offers in this stage makes at least one listed sub-topic.
+            for (const op of ops.filter(o => isSubOpActive(o, stage, false))) {
+                assert.ok(built.some(st => st.ops.includes(op.key)), `${fa.id}: ${op.key} is listed under a sub-topic`);
+            }
+            for (const code of getTopicOutcomeCodes(fa.topic, stage)) assert.ok(fa.codes.includes(code), `${fa.id}: ${code} is one of its codes`);
+            assert.ok(unbuiltSubtopics(fa).every(st => !st.ops), `${fa.id}: unbuilt sub-topics have no ops`);
+        }
+    }
 });

@@ -15,10 +15,11 @@ import { SUB_OPS, generateMathsQuestions } from '../../generators/mathsQuestionG
 import { isSubOpAllowed } from '../../generators/subOps.js';
 import { repeatKey, mathsKey, answerIdentity } from '../../generators/repeatKey.js';
 import { DIFFS } from '../_helpers.mjs';
+import { STAGE_IDS } from '../../core/stages.js';
 
 const SEEDS = [1, 2, 3, 4, 5].map(i => i * 7919);
 const COUNT = 12;
-const STAGES = ['Stage 4', 'Stage 5'];
+const STAGES = STAGE_IDS;
 
 // Exceptions, keyed "stage / topic / sub-op / difficulty". Keep this list short.
 const ALLOW = new Map([

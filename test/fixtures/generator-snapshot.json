@@ -484,6 +484,15 @@
  "Functions|domain-range|S5P": "3da5c90e3ee64b2e",
  "Functions|hyperbola|S5P": "4c6d3a86d61bf2e7",
  "Functions|circle|S5P": "6a465c198a563a7e",
+ "Whole Numbers|place-value|S1": "0899dd52e18940d3",
+ "Whole Numbers|place-value|S2": "4ec1b6d02e00520d",
+ "Whole Numbers|place-value|S3": "2a223c67c91afd99",
+ "Whole Numbers|order-compare|S1": "a27219bcc4f88636",
+ "Whole Numbers|order-compare|S2": "bb4eedd28d87fb91",
+ "Whole Numbers|order-compare|S3": "a8258940f2e045ae",
+ "Whole Numbers|partition|S1": "bd5d773392788961",
+ "Whole Numbers|partition|S2": "d3cb01bb6e638ed4",
+ "Whole Numbers|partition|S3": "fa47123ceca9d2d5",
  "mixed:S4": "d19e755187809c55",
  "mixed:S5P": "7baf7062a7e16f6a"
 }

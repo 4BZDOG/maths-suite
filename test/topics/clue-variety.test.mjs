@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
-import { DIFFS, STAGE5_TOPICS } from '../_helpers.mjs';
+import { DIFFS, STAGE5_TOPICS, primaryStagesOf } from '../_helpers.mjs';
 
 const MIN_SHAPES = 6;
 const SEEDS = Array.from({ length: 20 }, (_, i) => (i + 1) * 104729 + 7);
@@ -34,9 +34,13 @@ for (const [topic, ops] of Object.entries(SUB_OPS)) {
         const low = [];
         try {
             for (const op of ops) {
-                for (const difficulty of DIFFS) {
+                // A primary op is held to the count in each of its stages; other ops across all of theirs.
+                const groups = primaryStagesOf(op).length
+                    ? primaryStagesOf(op).map(stage => [{ stage, includePath: false }])
+                    : [settingsFor(topic, op)];
+                for (const settings of groups) for (const difficulty of DIFFS) {
                     const shapes = new Set();
-                    for (const { stage, includePath } of settingsFor(topic, op)) {
+                    for (const { stage, includePath } of settings) {
                         for (const seed of SEEDS) {
                             const qs = generateMathsQuestions({
                                 subTopic: topic, subOpsFilter: { [topic]: [op.key] },
@@ -46,7 +50,7 @@ for (const [topic, ops] of Object.entries(SUB_OPS)) {
                         }
                     }
                     if (shapes.size < MIN_SHAPES) {
-                        low.push(`${op.key} / ${difficulty}: ${shapes.size} shape(s): ${[...shapes].slice(0, 3).join(' | ')}`);
+                        low.push(`${op.key} / ${difficulty}${groups.length > 1 ? ` / ${settings[0].stage}` : ''}: ${shapes.size} shape(s): ${[...shapes].slice(0, 3).join(' | ')}`);
                     }
                 }
             }

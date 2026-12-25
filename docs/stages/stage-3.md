@@ -26,6 +26,8 @@ sub-topic belongs to on the focus-area page before building it.
 
 ## s3-rn: Represents numbers
 
+**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition. The sub-topics not tagged with `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA3-RN-01 (whole numbers and their properties), MA3-RN-02 (decimals), MA3-RN-03 (percentages).
 
 ### Numbers in the millions and billions

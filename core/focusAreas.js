@@ -14,12 +14,15 @@
 //   name       the syllabus focus-area name (parts A and B share it)
 //   strand     one of STRANDS (core/outcomes.js)
 //   codes      the outcome codes it teaches (each in STAGE_OUTCOMES[stage])
-//   subtopics  [{ label, code }]: the content groups a generator will cover,
+//   subtopics  [{ label, code, ops? }]: the content groups a generator will cover,
 //              in teaching order; the planned question types for each are in
-//              docs/stages/stage-N.md under the same heading
+//              docs/stages/stage-N.md under the same heading. `ops` names the
+//              topic's sub-ops that already make it; a sub-topic without them
+//              shows greyed out under the live topic until it is built
 //   topic      the live topic key that now generates this focus area, or null.
 //              Set it when a generator lands; the row then leaves the planned
-//              list (plannedFocusAreas) and the topic shows instead.
+//              list (plannedFocusAreas), the topic shows instead under the focus
+//              area's name, and its unbuilt sub-topics stay listed greyed out.
 //
 // The sub-topics were drafted from the syllabus content groups of each focus
 // area. Parts A and B are not split here: which part each sub-topic belongs to
@@ -32,12 +35,12 @@ const SP = 'Statistics and Probability';
 
 export const FOCUS_AREAS = {
     'Stage 1': [
-        { id: 's1-rwn', name: 'Representing whole numbers', strand: NA, codes: ['MA1-RWN-01', 'MA1-RWN-02'], topic: null, subtopics: [
-            { label: 'Count forwards and backwards from any number', code: 'MA1-RWN-01' },
-            { label: 'Numbers before and after; odd and even', code: 'MA1-RWN-01' },
-            { label: 'Tens and ones, and hundreds', code: 'MA1-RWN-01' },
-            { label: 'Order numbers on a number line', code: 'MA1-RWN-01' },
-            { label: 'Partition numbers to 1000', code: 'MA1-RWN-02' },
+        { id: 's1-rwn', name: 'Representing whole numbers', strand: NA, codes: ['MA1-RWN-01', 'MA1-RWN-02'], topic: 'Whole Numbers', subtopics: [
+            { label: 'Count forwards and backwards from any number', code: 'MA1-RWN-01', ops: ['order-compare'] },
+            { label: 'Numbers before and after; odd and even', code: 'MA1-RWN-01', ops: ['order-compare'] },
+            { label: 'Tens and ones, and hundreds', code: 'MA1-RWN-01', ops: ['place-value'] },
+            { label: 'Order numbers on a number line', code: 'MA1-RWN-01', ops: ['order-compare'] },
+            { label: 'Partition numbers to 1000', code: 'MA1-RWN-02', ops: ['partition'] },
             { label: 'Estimate to the nearest ten', code: 'MA1-RWN-02' },
         ] },
         { id: 's1-csq', name: 'Combining and separating quantities', strand: NA, codes: ['MA1-CSQ-01'], topic: null, subtopics: [
@@ -86,9 +89,9 @@ export const FOCUS_AREAS = {
         ] },
     ],
     'Stage 2': [
-        { id: 's2-rn', name: 'Representing numbers using place value', strand: NA, codes: ['MA2-RN-01', 'MA2-RN-02'], topic: null, subtopics: [
-            { label: 'Read, write and order numbers to tens of thousands', code: 'MA2-RN-01' },
-            { label: 'Partition and regroup numbers using place value', code: 'MA2-RN-01' },
+        { id: 's2-rn', name: 'Representing numbers using place value', strand: NA, codes: ['MA2-RN-01', 'MA2-RN-02'], topic: 'Whole Numbers', subtopics: [
+            { label: 'Read, write and order numbers to tens of thousands', code: 'MA2-RN-01', ops: ['place-value', 'order-compare'] },
+            { label: 'Partition and regroup numbers using place value', code: 'MA2-RN-01', ops: ['partition'] },
             { label: 'Round numbers to the nearest 10, 100 or 1000', code: 'MA2-RN-01' },
             { label: 'Tenths and hundredths as decimals', code: 'MA2-RN-02' },
             { label: 'Compare and order decimals to 2 places', code: 'MA2-RN-02' },
@@ -148,8 +151,8 @@ export const FOCUS_AREAS = {
         ] },
     ],
     'Stage 3': [
-        { id: 's3-rn', name: 'Represents numbers', strand: NA, codes: ['MA3-RN-01', 'MA3-RN-02', 'MA3-RN-03'], topic: null, subtopics: [
-            { label: 'Numbers in the millions and billions', code: 'MA3-RN-01' },
+        { id: 's3-rn', name: 'Represents numbers', strand: NA, codes: ['MA3-RN-01', 'MA3-RN-02', 'MA3-RN-03'], topic: 'Whole Numbers', subtopics: [
+            { label: 'Numbers in the millions and billions', code: 'MA3-RN-01', ops: ['place-value', 'order-compare', 'partition'] },
             { label: 'Round numbers to a given place', code: 'MA3-RN-01' },
             { label: 'Primes, composites, squares and factors', code: 'MA3-RN-01' },
             { label: 'Negative numbers on a number line', code: 'MA3-RN-01' },
@@ -214,6 +217,16 @@ export const FOCUS_AREAS = {
 /** Every focus area listed for a stage (planned or built). */
 export function focusAreasForStage(stage) {
     return FOCUS_AREAS[stage] ?? [];
+}
+
+/** The stage's focus area that a live topic answers, or null. */
+export function focusAreaForTopic(stage, topic) {
+    return focusAreasForStage(stage).find(fa => fa.topic === topic) ?? null;
+}
+
+/** The sub-topics of a built focus area that no sub-op makes yet. */
+export function unbuiltSubtopics(fa) {
+    return fa ? fa.subtopics.filter(st => !st.ops?.length) : [];
 }
 
 /** The focus areas of a stage that have no generator yet: shown greyed out in the sidebar. */

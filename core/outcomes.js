@@ -58,6 +58,8 @@ export const TOPIC_STRAND_MAP = {
     'Data Classification and Visualisation': 'Statistics and Probability',
     'Statistics':               'Statistics and Probability',
     'Probability':              'Statistics and Probability',
+    // Primary stages
+    'Whole Numbers':            'Number and Algebra',
 };
 
 // ---- Topics available per stage ----
@@ -71,9 +73,9 @@ export const TOPIC_STRAND_MAP = {
 // Stages 1, 2 and 3 have no generators yet: their focus areas are listed, greyed
 // out, from core/focusAreas.js. A topic is added here once it generates.
 export const STAGE_TOPICS = {
-    'Stage 1': [],
-    'Stage 2': [],
-    'Stage 3': [],
+    'Stage 1': ['Whole Numbers'],
+    'Stage 2': ['Whole Numbers'],
+    'Stage 3': ['Whole Numbers'],
     'Stage 4': [
         // Number and Algebra
         'Integers', 'Decimals', 'Rounding', 'Fractions', 'Percentages',
@@ -628,6 +630,20 @@ for (const topic of Object.keys(SUB_OPS)) {
     const s5 = codes.filter(c => c.startsWith('MA5-'));
     const review = codes.filter(c => c.startsWith('MA4-') && !s5.includes(c));
     entry.outcomes['Stage 5'] = [...s5, ...review];
+}
+
+// Stages 1 to 3: each topic's codes come from its ops' tags too (subOpCodeIn per stage).
+for (const stage of ['Stage 1', 'Stage 2', 'Stage 3']) {
+    for (const topic of STAGE_TOPICS[stage]) {
+        const entry = TOPIC_OUTCOME_MAP[topic] ?? (TOPIC_OUTCOME_MAP[topic] = { displayName: topic, outcomes: {} });
+        const codes = [];
+        for (const op of SUB_OPS[topic] || []) {
+            if (!op.stages?.includes(stage)) continue;
+            const code = subOpCodeIn(op, stage);
+            if (code && !codes.includes(code)) codes.push(code);
+        }
+        entry.outcomes[stage] = codes;
+    }
 }
 
 // ---- Helper functions ----------------------------------------
