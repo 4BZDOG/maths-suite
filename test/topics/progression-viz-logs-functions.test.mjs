@@ -3,17 +3,17 @@
 //
 // Difficulty progression for the sub-ops rebuilt so Easy / Medium / Hard
 // differ in kind (see difficulty-progression.test.mjs for the rule):
-//   Data Classification: data-type, tally, graph-choice
+//   Data Classification: data-type, tally, graph-choice (answers: data-viz.test.mjs)
 //   Logarithms: laws
 //   Functions: evaluate, domain-range, hyperbola, circle
 //
 // For each new branch this file recomputes the answer independently from
-// the numbers in the clue (or from the drawn table, for tally), and checks
+// the numbers in the clue, and checks
 // that Easy and Hard share no clue shape (digits wildcarded, as the audit does).
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen, genStage5, approxEqual, checkStructure, answerWord } from '../_helpers.mjs';
+import { gen, genStage5, approxEqual, checkStructure } from '../_helpers.mjs';
 
 const SEEDS = 120;
 const shapeOf = (c) => c.replace(/\d+(\.\d+)?/g, '#');
@@ -68,100 +68,6 @@ function intLog(m, b) {
     return k;
 }
 const sgnVal = (s) => (s === '-' ? -1 : 1);
-
-// ---- Data Classification ----------------------------------------------
-const CATEGORICAL = ['eye colour', 'brand of a car', 'favourite sport', 'postcode', 'type of pet',
-    'jersey number', 'colour of a student', 'make of a family'];
-const NUMERICAL_ANY = ['siblings', 'mass of a parcel', 'goals scored', 'time taken', 'height of a plant'];
-const DISCRETE = ['number of siblings', 'number of goals', 'number of books', 'number of pets'];
-const CONTINUOUS = ['mass of a parcel', 'time taken', 'height of a plant', 'temperature of a room'];
-const keyOf = (clue, keys) => keys.find(k => clue.includes(k));
-
-test('data-type: Easy and Medium classify categorical vs numerical; Hard discrete vs continuous', () => {
-    let checked = 0;
-    for (const diff of ['Easy', 'Medium']) {
-        for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'data-type', diff)) {
-            const k = keyOf(q.clue, [...CATEGORICAL, ...NUMERICAL_ANY]);
-            assert.ok(k, `${diff}/seed${seed}: unknown item in ${q.clue}`);
-            const want = CATEGORICAL.includes(k) ? 'categorical' : 'numerical';
-            assert.equal(answerWord(q), want, `${diff}/seed${seed}: ${q.clue}`);
-            checked++;
-        }
-    }
-    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'data-type', 'Hard')) {
-        // Hard is two steps: categorical, or numerical and then discrete or continuous.
-        const k = keyOf(q.clue, [...CATEGORICAL, ...DISCRETE, ...CONTINUOUS]);
-        assert.ok(k, `Hard/seed${seed}: unknown item in ${q.clue}`);
-        const want = CATEGORICAL.includes(k) ? 'categorical' : DISCRETE.includes(k) ? 'discrete' : 'continuous';
-        assert.equal(answerWord(q), want, `Hard/seed${seed}: ${q.clue}`);
-        checked++;
-    }
-    assert.ok(checked > 200, `only ${checked} data-type questions verified`);
-});
-
-test('tally: Easy reads one row; Medium combines two rows; Hard finds a hidden tally from the total', () => {
-    let checked = 0;
-    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Easy')) {
-        const rows = q.diagram.rows;
-        const row = rows.find(r => new RegExp(`\\b${r[0]}\\b`).test(q.clue));
-        assert.ok(row, `Easy/seed${seed}: no row named in ${q.clue}`);
-        assert.equal(Number(q.answer), row[1].tally, `Easy/seed${seed}: ${q.clue}`);
-        checked++;
-    }
-    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Medium')) {
-        // Category names are plain text in the clue now; take them in the order the clue names them.
-        const names = q.diagram.rows.map(r => r[0]).filter(nm => new RegExp(`\\b${nm}\\b`).test(q.clue))
-            .sort((x, y) => q.clue.indexOf(x) - q.clue.indexOf(y));
-        assert.equal(names.length, 2, `Medium/seed${seed}: ${q.clue}`);
-        const val = (nm) => q.diagram.rows.find(r => r[0] === nm)[1].tally;
-        const [a, b] = [val(names[0]), val(names[1])];
-        const want = /total|combined/.test(q.clue) ? a + b : a - b;
-        assert.ok(want >= 1 || /total|combined/.test(q.clue), `Medium/seed${seed}: non-positive difference`);
-        assert.equal(Number(q.answer), want, `Medium/seed${seed}: ${q.clue} → ${q.answer}`);
-        checked++;
-    }
-    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'tally', 'Hard')) {
-        const total = Number(q.clue.match(/(?:shows|had) \$(\d+)\$ responses/)?.[1]);
-        assert.ok(Number.isFinite(total), `Hard/seed${seed}: no total in ${q.clue}`);
-        const hidden = q.diagram.rows.filter(r => r.some(c => c && c.q));
-        assert.equal(hidden.length, 1, `Hard/seed${seed}: one hidden tally expected`);
-        const known = q.diagram.rows.reduce((s, r) => s + (r[1] && r[1].tally != null ? r[1].tally : 0), 0);
-        assert.equal(Number(q.answer), total - known, `Hard/seed${seed}: ${q.clue} → ${q.answer}`);
-        checked++;
-    }
-    assert.ok(checked > 150, `only ${checked} tally questions verified`);
-});
-
-test('graph-choice: Easy names the graph for a familiar purpose; Hard matches the multiple-choice option to the purpose', () => {
-    const EASY = [
-        ['each favourite colour', 'column graph'], ['each kind of pet', 'column graph'],
-        ['temperature changes over a day', 'line graph'], ['plant’s height measured each week', 'line graph'],
-        ['whole school is in each house team', 'sector (pie) graph'], ['whole budget', 'sector (pie) graph'],
-    ];
-    // Hard is two steps: first decide what kind of data it is, then choose the display.
-    const HARD = [
-        ['masses of $40$ parcels', 'histogram'], ['siblings each of $30$ students', 'column graph'],
-        ['share of $200$ votes', 'sector (pie) graph'], ['temperature, recorded every hour', 'line graph'],
-        ['times, in seconds, of $12$ runners', 'dot plot'], ['books sold in each of five genres', 'column graph'],
-    ];
-    let checked = 0;
-    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'graph-choice', 'Easy')) {
-        const hit = EASY.find(([p]) => q.clue.includes(p));
-        assert.ok(hit, `Easy/seed${seed}: no purpose in ${q.clue}`);
-        assert.equal(answerWord(q), hit[1], `Easy/seed${seed}: ${q.clue}`);
-        checked++;
-    }
-    for (const { q, seed } of collect(gen, 'Data Classification and Visualisation', 'graph-choice', 'Hard')) {
-        const hit = HARD.find(([p]) => q.clue.includes(p));
-        assert.ok(hit, `Hard/seed${seed}: no purpose in ${q.clue}`);
-        const opts = Object.fromEntries([...q.clue.matchAll(/^\(([A-D])\) (.+)$/gm)].map(m => [m[1], m[2]]));
-        assert.equal(Object.keys(opts).length, 4, `Hard/seed${seed}: four options expected`);
-        assert.equal(opts[q.answer], hit[1], `Hard/seed${seed}: ${q.clue} → ${q.answer}`);
-        assert.ok(new Set(Object.values(opts)).size === 4, `Hard/seed${seed}: duplicate options`);
-        checked++;
-    }
-    assert.ok(checked > 150, `only ${checked} graph-choice questions verified`);
-});
 
 // ---- Logarithms: laws ----------------------------------------------------
 test('Logarithms laws: Easy sum of two logs; Hard power law and unknown argument', () => {

@@ -167,7 +167,7 @@ const GRAPH_MEDIUM = {
     stems: [
         'The heights of 40 students were measured to the nearest centimetre. Which graph shows how the heights are spread across class intervals of measured values?',
         'The times of 30 runners were recorded to the nearest tenth of a second. Which graph shows the frequency of these continuous times grouped into intervals?',
-        'The masses of 25 school bags were weighed to the nearest tenth of a kilogram. Which graph shows how often each range of masses occurs?',
+        'The masses of 25 school bags were measured to the nearest tenth of a kilogram. Which graph shows how often each range of masses occurs?',
         'The lengths of 50 leaves were measured in millimetres. Which graph displays the grouped measurements as bars with no gaps between them?',
         'The distances students jumped were measured to the nearest centimetre and grouped into classes. Which graph shows the frequency in each class?',
         'The ages of 60 people at a concert were recorded and grouped into age bands. Which graph shows the frequency of each band?',
@@ -178,7 +178,7 @@ function graphChoiceMedium(rng) {
     const m = mcq(rng, rc(rng, GRAPH_MEDIUM.stems), [GRAPH_MEDIUM.correct, ...GRAPH_MEDIUM.wrong]);
     return {
         clue: m.clue, answer: m.answer, answerDisplay: `(${m.answer}) ${GRAPH_MEDIUM.correct}`,
-        noWorking: true, worked: `${GRAPH_MEDIUM.correct} shows grouped continuous measurements as bars with no gaps.`,
+        noWorking: true, worked: `A histogram shows grouped continuous measurements as bars with no gaps.`,
     };
 }
 

@@ -19,6 +19,12 @@ export function mulberry32(seed) {
 
 export function ri(rng, min, max) { return Math.floor(rng() * (max - min + 1)) + min; }
 export function rc(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+/** A shuffled copy of a list. */
+export function shuffled(rng, list) {
+    const left = [...list], out = [];
+    while (left.length) out.push(left.splice(ri(rng, 0, left.length - 1), 1)[0]);
+    return out;
+}
 
 // ── Text-quality helpers ─────────────────────────────────────────────────────
 // Given names for word problems. Varied backgrounds, short, no gendered pronoun is
