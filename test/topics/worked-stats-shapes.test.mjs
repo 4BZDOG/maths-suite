@@ -24,6 +24,7 @@ test('five-number-summary: every question has a worked solution matching its ans
             for (const q of qs) {
                 const label = `five-number-summary ${diff} seed ${seed}`;
                 checkWorked(q, label);
+                if (/mistake|find \$a\$ and \$b\$/i.test(q.clue)) continue;   // the answer names a part or two letters
                 const eqs = [...q.worked.matchAll(/=\s*(-?\d+(?:\.\d+)?)\s*\$/g)];
                 if (eqs.length) {
                     assert.equal(eqs[eqs.length - 1][1], String(q.answer), `${label}: worked "${q.worked}" vs answer ${q.answer}`);

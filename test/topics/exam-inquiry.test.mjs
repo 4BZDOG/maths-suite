@@ -186,6 +186,13 @@ const INQUIRY_MC = {
 // Numeric statistical-inquiry templates: recompute from the clue.
 const INQUIRY_NUM = {
     Medium: [
+        { id: 'stratified-sector-graph', match: /^The sector graph shows the year groups/,
+            check: (q) => {
+                const n = Number(q.clue.match(/sample of \$(\d+)\$/)[1]), yr = q.clue.match(/How many (Year \d+) students/)[1];
+                assert.equal(q.diagram.parts.reduce((t, p) => t + p.share, 0), 100, 'the percentages add to 100');
+                q.diagram.parts.forEach(p => assert.equal(p.s, `${p.share}%`, 'every part is labelled with its share'));
+                assert.equal(Number(q.answer), q.diagram.parts.find(p => p.name === yr).share * n / 100);
+            } },
         { id: 'stratified-two-strata', match: /in proportion to each year group\. How many Year \d students are in the sample\?$/,
             check: (q) => {
                 const m = q.clue.match(/has \$(\d+)\$ Year 7 and \$(\d+)\$ Year 8 students\. A stratified sample of \$(\d+)\$ students/);
@@ -208,6 +215,13 @@ const INQUIRY_NUM = {
                 if (/last student chosen/.test(q.clue)) assert.equal(q.answer, String(last));
                 else { assert.match(q.clue, /How many students are in the sample\?$/); assert.equal(q.answer, String(count)); }
                 assert.ok(last <= N, 'last chosen student is on the list');
+            } },
+        { id: 'stratified-table', match: /^The table shows the students in a school/,
+            check: (q) => {
+                const sizes = q.diagram.rows[0].slice(1), n = Number(q.clue.match(/sample of \$(\d+)\$/)[1]), yr = Number(q.clue.match(/How many Year (\d)/)[1]);
+                const exact = sizes[yr - 7] * n / sizes.reduce((a, b) => a + b, 0);
+                assert.equal(q.answer, String(Math.round(exact)));
+                assert.deepEqual(q.diagram.head, ['Year', 7, 8, 9]);
             } },
         { id: 'stratified-three-strata', match: /rounded to the nearest whole number/,
             check: (q) => {
@@ -237,7 +251,7 @@ for (const diff of DIFFS) {
 // Gradient context: the singular x-unit and the short y-unit used in the correct option.
 const XP_TO_GRAD = {
     'hours of study': { xs: 'hour of study', yu: 'marks' },
-    'kilometres driven': { xs: 'kilometre driven', yu: 'litres' },
+    'weeks of growth': { xs: 'week of growth', yu: 'cm' },
     'years of age': { xs: 'year of age', yu: 'cm' },
 };
 const LBF_MC = {
@@ -358,3 +372,17 @@ for (const [key, label] of [['statistical-inquiry', 'Path'], ['line-of-best-fit'
         });
     }
 }
+
+test('statistical-inquiry: year groups in one school are of a similar size', () => {
+    let checked = 0;
+    for (const diff of ['Medium', 'Hard']) for (let seed = 1; seed <= 600; seed++) {
+        const q = INQUIRY(mulberry32(seed), diff, { stage: 'Stage 5' });
+        if (!/in proportion|for each year group/.test(q?.clue) || /Which/.test(q.clue)) continue;
+        const sizes = q.diagram?.parts?.map(p => p.share) ?? q.diagram?.rows?.[0].slice(1) ?? [...q.clue.matchAll(/\$(\d+)\$ (?:in )?(?:are in )?Year \d/g)].map(m => Number(m[1]));
+        assert.ok(sizes.length >= 2, `cannot read the year groups: ${q.clue}`);
+        assert.ok(Math.max(...sizes) <= 5 * Math.min(...sizes), `${sizes}: ${q.clue}`);
+        if (!q.diagram?.parts) assert.ok(Math.min(...sizes) >= 40 && Math.max(...sizes) <= 2 * Math.min(...sizes), `${sizes}: ${q.clue}`);
+        checked++;
+    }
+    assert.ok(checked > 150, `only ${checked} checked`);
+});

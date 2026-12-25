@@ -222,14 +222,14 @@ function niceStep(span, target = 6) {
 const fmtNum = (v) => String(Math.round(v * 1000) / 1000);
 
 // Horizontal number line from lo→hi mapped across [x0, x1] at height y.
-// Majors labelled every `step`; minors every `minor` (default: each unit when
-// the span is small enough to read to the nearest whole number).
+// Majors labelled every `step`; minors every `minor` (default: each whole number, or every 2 or 5 where that
+// would crowd the marks), with a longer mark halfway between labels that are 10 apart.
 function numberLine(lo, hi, x0, x1, y, { step, minor } = {}) {
     const X = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
     const st = step || niceStep(hi - lo, 8);
-    const mn = minor || (hi - lo <= 40 && st > 1 ? 1 : null);
+    const px = (x1 - x0) / (hi - lo), mn = minor === null || st <= 1 ? null : minor ?? [1, 2, 5].find(v => v < st && st % v === 0 && v * px >= 3) ?? null;
     const items = [line([x0, y], [x1, y], { stroke: 'l', sw: 1.4, op: 0.85 })];
-    if (mn) for (let v = Math.ceil(lo / mn) * mn; v <= hi + 1e-9; v += mn) items.push(line([X(v), y], [X(v), y + 3], { stroke: 'l', sw: 0.8, op: 0.6 }));
+    if (mn) for (let v = Math.ceil(lo / mn) * mn; v <= hi + 1e-9; v += mn) items.push(line([X(v), y], [X(v), y + (st === 10 && v % 5 === 0 ? 5 : 3)], { stroke: 'l', sw: 0.8, op: 0.6 }));
     for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) {
         items.push(line([X(v), y - 1], [X(v), y + 6], { stroke: 'l', sw: 1.1, op: 0.85 }));
         items.push(text(X(v), y + 17, fmtNum(v), { size: 9 }));
@@ -401,10 +401,11 @@ function histogramPrims({ bins, xTitle, yTitle, title, gapped = false }) {
     return fitPrims(items);
 }
 
-// diagram: { type:'scatter', pts:[[x,y],…], line?:{m,c}, xMax, yMax, xTitle, yTitle }
-function scatterPrims({ pts, line: ln, xMax, yMax, xTitle, yTitle }) {
+// diagram: { type:'scatter', pts:[[x,y],…], line?:{m,c}, xMax, yMax, xStep?, yStep?, xTitle, yTitle }
+//   xStep and yStep set the gridlines, for a graph that values are read from.
+function scatterPrims({ pts, line: ln, xMax, yMax, xStep, yStep, xTitle, yTitle }) {
     const xm = xMax || niceStep(Math.max(...pts.map(p => p[0])) * 1.1, 1) * 1, ym = yMax || Math.ceil(Math.max(...pts.map(p => p[1])) * 1.1);
-    const fr = axesFrame({ xMin: 0, xMax: xm, yMin: 0, yMax: ym, xTitle, yTitle });
+    const fr = axesFrame({ xMin: 0, xMax: xm, yMin: 0, yMax: ym, xStep, yStep, xTitle, yTitle });
     const items = [...fr.items];
     if (ln) {
         const ya = ln.c, yb = ln.m * xm + ln.c;

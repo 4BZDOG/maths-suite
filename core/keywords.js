@@ -28,7 +28,7 @@ export const DIRECTIVE_TERMS = [
 
 /** Maths keywords: what the question is about. Bare "multiple" is left out (it reads as an adjective in prompts). */
 export const MATHS_KEYWORDS = [
-    'Angle', 'Area', 'Average', 'Capacity', 'Circumference', 'Decimal', 'Diameter',
+    'Angle', 'Area', 'Average', 'Five-number summary', 'Interquartile range', 'Lower quartile', 'Standard deviation', 'Upper quartile', 'Capacity', 'Circumference', 'Decimal', 'Diameter',
     'Difference', 'Discount', 'Distance', 'Duration', 'Equation', 'Expression', 'Factor',
     'Fraction', 'Gradient', 'Height', 'Highest common factor', 'Hypotenuse', 'Intercept',
     'Interest', 'Length', 'Loss', 'Lowest common multiple', 'Mass', 'Mean', 'Median', 'Mode',

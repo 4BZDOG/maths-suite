@@ -5,8 +5,8 @@
 // =============================================================
 import { rc, ri, shuffled } from '../genUtils.js';
 import { fitsBar } from '../../renderers/diagramCharts.js';
+import { sum, times } from './summary.js';
 
-const sum = (list) => list.reduce((t, v) => t + v, 0);
 
 // ── Surveys: sector graphs and divided bars ──────────────────────────────────
 export const SURVEYS = [
@@ -105,5 +105,20 @@ export const COUNTS = [
     { shows: (n) => `the number of pets owned by $${n}$ students`, one: 'student', has: 'has', things: 'pets', single: 'pet', title: 'Number of pets' },
     { shows: (n) => `the number of goals scored in $${n}$ matches`, one: 'match', has: 'had', things: 'goals', single: 'goal', title: 'Goals in a match' },
     { shows: (n) => `the number of books read by $${n}$ students in a month`, one: 'student', has: 'read', things: 'books', single: 'book', title: 'Books read' },
-    { shows: (n) => `the number of people in each of $${n}$ cars`, one: 'car', has: 'had', things: 'people', single: 'person', title: 'People in the car', from: 1, most: 8 },
+    { shows: (n) => `the number of people in each of $${n}$ cars`, one: 'car', has: 'had', things: 'people', single: 'person', title: 'People in a car', from: 1, most: 8 },
 ];
+/** The position of the one largest value, or -1 when two are equal. */
+export const top = (f) => { const m = Math.max(...f), i = f.indexOf(m); return f.lastIndexOf(m) === i ? i : -1; };
+/** `k` whole-number values with their frequencies `f`; `size` is the smallest and largest group. */
+export function countData(rng, size, { k = 5, most = 6, least = 1 } = {}) {
+    const D = rc(rng, COUNTS), lo = (D.from ?? 0) + ri(rng, 0, 2), at = times(k, (j) => lo + j), f = at.map(() => ri(rng, least, most)), N = sum(f);
+    if (D.most && lo + k - 1 > D.most) return null;
+    if (N < size[0] || N > size[1] || !f[0] || !f[k - 1]) return null;
+    const all = at.flatMap((x, j) => times(f[j], () => x));
+    return {
+        ...D, at, f, N, all, lo, hi: lo + k - 1, k, mode: top(f), shown: D.shows(N),
+        total: at.map((x, j) => `${x} \\times ${f[j]}`).join(' + '),
+        plot: { type: 'dot-plot', essential: true, counts: Object.fromEntries(at.map((x, j) => [x, f[j]])), lo, hi: lo + k - 1, title: D.title },
+        table: (cells = {}) => ({ type: 'table', essential: true, head: [D.title, ...at], rows: [['Frequency', ...f.map((x, j) => cells[j] ?? x)]] }),
+    };
+}

@@ -28,6 +28,7 @@ test('Statistics (Easy) IQR: 7 ordered values, Q1/Q3 whole, answer = Q3 − Q1',
         const qs = gen({ topic: 'Statistics', difficulty: 'Easy', count: 8, seed,
             subOpsFilter: { Statistics: ['iqr'] } });
         for (const q of qs) {
+            if (q.diagram) continue;   // read from a drawing: see spread-pictures.test.mjs
             const data = parseDataList(q.clue);
             const L = `Easy/seed${seed}: "${q.clue}"`;
             assert.ok(data, `${L} — no data list`);

@@ -168,6 +168,14 @@ function checkEasy(q) {
         assert.ok(!/siblings|shoe size/.test(q.clue), `no cause and effect in: ${q.clue}`);
         return;
     }
+    if (q.diagram) {
+        const r = pearsonR(q.diagram.pts), label = classify(r), dir = r > 0 ? 'positive' : 'negative';
+        assert.equal(opts[q.answer], `${label[0].toUpperCase()}${label.slice(1)} ${dir}`, `association wrong: ${JSON.stringify(q.diagram.pts)}`);
+        assert.ok(q.diagram.essential, 'the plot carries the question');
+        const same = Object.values(opts).filter(o => o.endsWith(dir));
+        assert.equal(same.length, 1, `two options in the same direction: ${q.clue}`);
+        return;
+    }
     const phrase = q.clue.match(/the points (.*?)\. Which best/)[1];
     let expected;
     if (/show no pattern/.test(phrase)) expected = 'No association';

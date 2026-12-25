@@ -1,10 +1,10 @@
 // =============================================================
-// generators/topics/statistics/contexts.js
+// generators/shared/contexts.js
 // What a list of numbers is about. A context is used only when the numbers suit it (no car on a street at 4 km/h,
 // no shoe size of 27), and a question that names one gives its answer with the unit.
 // =============================================================
-import { rc } from '../../genUtils.js';
-import { dollars, number } from '../../shared/answers.js';
+import { fixedHU, rc } from '../genUtils.js';
+import { dollars, number } from './answers.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -44,6 +44,12 @@ export const told = (C, data) => `${cap(C.what(data.length))} were $${data.join(
 
 /** The answer pair for v, with the context's unit; a bare list (no context) has none. */
 export const inUnits = (C, v) => (C?.unit === '$' ? dollars(v) : number(v, C?.unit ?? ''));
+
+/** The answer pair for v to two decimal places, with the context's unit. */
+export function twoPlaces(C, v) {
+    const s = fixedHU(v, 2);
+    return { answer: s, answerDisplay: C?.unit === '$' ? `$\\$${s}$` : `$${s}$${C?.unit ?? ''}` };
+}
 
 /**
  * Asks for `want` (a summary such as "{{concept:mean}}") as a bare list, a labelled list or a story.

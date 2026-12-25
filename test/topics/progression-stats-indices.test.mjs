@@ -14,7 +14,11 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { genStage5, checkStructure, approxEqual } from '../_helpers.mjs';
+import { genStage5, checkStructure, approxEqual, keepVariantsOf } from '../_helpers.mjs';
+import { EXAM_OPS as STATISTICS } from '../../generators/exam/statistics.js';
+
+// Questions read from a drawing are worked out again in spread-pictures.test.mjs.
+keepVariantsOf('Statistics', STATISTICS);
 
 const SEEDS = 200;
 const COUNT = 6;
@@ -356,7 +360,7 @@ test('Statistics / box-plot: Easy reads the plot, Medium adds a step, Hard adds 
         check: checkBox,
         expected: {
             Easy: ['median', 'range', 'Q3', 'Q1'],
-            Medium: ['range', 'IQR', 'fence-upper', 'fence-lower'],
+            Medium: ['IQR', 'fence-upper', 'fence-lower'],
             Hard: ['fence-upper-plot', 'fence-lower-plot', 'outlier', 'reverse'],
         },
     });

@@ -2,12 +2,10 @@
 // generators/topics/statistics/scatter.js
 // Scatter plots and association (MA5-DAT-C-02), used by the Statistics
 // topic's Stage 5 operations.
-// Moved unchanged from generators/mathsQuestionGen.js (refactor step 3b).
 // =============================================================
 
 import { mcq, rc, ri } from '../../genUtils.js';
 
-// ---- Statistics Stage 5 operations -------------------------
 // ---- Scatter plots & association (MA5-DAT-C-02) ----------------------
 // Data are built from a line (or a curve) plus controlled noise. r is computed
 // here only to pick the strength category; it is never written into a clue.
@@ -15,16 +13,18 @@ import { mcq, rc, ri } from '../../genUtils.js';
 // Generated data sit well inside each band so the category is unambiguous.
 const _SCATTER_BAND = { strong: [0.85, 0.99], moderate: [0.55, 0.75], weak: [0.25, 0.45], none: [0, 0.12] };
 
+// Each entry: x, y, and what one point stands for. The data has x from 1 to 12 and y from 1 to 60, so every context
+// is one where numbers of that size make sense.
 const _SCATTER_CTX = {
-    pos: [['hours of study', 'test score'], ['hours of training each week', 'fitness score'],
-          ['number of bedrooms', 'house price (thousands of dollars)'], ['age of a child (years)', 'height (cm)'],
-          ['size of a family', 'weekly grocery bill (dollars)']],
-    neg: [['age of a car (years)', 'resale value (thousands of dollars)'],
-          ['hours of television each day', 'reading time (minutes)'],
-          ['distance from the city centre (km)', 'weekly rent (dollars)'],
-          ['minutes of exercise each day', 'resting heart rate']],
-    none: [['shoe size', 'score on a memory test'], ['hours of sleep', 'number of siblings']],
-    curve: [['speed of a car (km/h)', 'braking distance (metres)'], ['side length of a square (cm)', 'area (cm²)']],
+    pos: [['hours of study', 'test score (out of 60)', 'students'], ['weeks of training', 'push-ups in one minute', 'people'],
+          ['age of a tree (years)', 'trunk width (cm)', 'trees'], ['mass of a parcel (kg)', 'postage cost (dollars)', 'parcels'],
+          ['number of people at a table', 'time to serve them (minutes)', 'tables']],
+    neg: [['age of a car (years)', 'resale value (thousands of dollars)', 'cars'],
+          ['hours of gaming each week', 'reading time each day (minutes)', 'students'],
+          ['distance from the city (km)', 'daily price of parking (dollars)', 'car parks'],
+          ['weeks of practice', 'errors in a typing test', 'students']],
+    none: [['shoe size', 'score on a memory test', 'students'], ['hours of sleep', 'number of siblings', 'students']],
+    curve: [['time (seconds)', 'distance of a ball from a sensor (cm)', 'readings'], ['age of a pumpkin (weeks)', 'mass (kg)', 'pumpkins']],
 };
 
 function _pearsonR(pts) {
@@ -108,11 +108,11 @@ export function _genScatter(rng, diff) {
     const cap = (w) => w[0].toUpperCase() + w.slice(1);
     const ctx = (group) => rc(rng, _SCATTER_CTX[group]);
     const xyList = (pts) => pts.map(([x, y]) => `(${x}, ${y})`).join(', ');
-    const diagram = (pts) => ({
+    const diagram = (pts, xName, yName) => ({
         type: 'scatter', pts,
         xMax: Math.ceil((Math.max(...pts.map(p => p[0])) + 1) / 2) * 2,
         yMax: Math.ceil((Math.max(...pts.map(p => p[1])) * 1.1) / 5) * 5,
-        xTitle: 'x', yTitle: 'y',
+        xTitle: cap(xName), yTitle: cap(yName),
     });
     const STRENGTH_PHRASE = {
         strong: 'lie very close to a straight line',
@@ -129,6 +129,20 @@ export function _genScatter(rng, diff) {
     };
 
     if (diff === 'Easy') {
+        if (rng() < 0.35) {
+            // The same choice from a drawn plot.
+            const strength = rc(rng, ['strong', 'moderate', 'weak']), dir = rc(rng, [1, -1]);
+            const pts = _scatterLinearPts(rng, ri(rng, 8, 10), 12, strength, dir);
+            if (!pts) return null;
+            const [xName, yName, who] = ctx(dir > 0 ? 'pos' : 'neg'), label = `${cap(strength)} ${dir > 0 ? 'positive' : 'negative'}`;
+            const m = mcq(rng, rc(rng, [
+                `The scatter plot shows ${yName} against ${xName} for some ${who}. Which best describes the association?`,
+                `Each point on the scatter plot is one of $${pts.length}$ ${who}. Which best describes the association between ${xName} and ${yName}?`,
+            ]), // neighbouring strengths in the same direction are too close to tell apart by eye
+                [label, ...threeWrong(label, ALL_LABELS.filter(l => !l.endsWith(dir > 0 ? 'positive' : 'negative')))]);
+            return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, diagram: { ...diagram(pts, xName, yName), essential: true },
+                worked: `The points ${dir > 0 ? 'rise' : 'fall'} from left to right and ${STRENGTH_PHRASE[strength]}, so the association is ${label.toLowerCase()}.` };
+        }
         if (rng() < 0.5) {
             // Describe a scatter plot in words; choose the association from four options.
             const strength = rc(rng, ['strong', 'moderate', 'weak', 'none']);
@@ -172,12 +186,12 @@ export function _genScatter(rng, diff) {
             const dir = rc(rng, [1, -1]);
             const pts = _scatterLinearPts(rng, ri(rng, 6, 8), 12, strength, dir);
             if (!pts) return null;
-            const [xName, yName] = ctx(dir > 0 ? 'pos' : 'neg');
+            const [xName, yName, who] = ctx(dir > 0 ? 'pos' : 'neg');
             const label = `${cap(strength)} ${dir > 0 ? 'positive' : 'negative'}`;
-            return { clue: `${cap(xName)} ($x$) and ${yName} ($y$) for some people: $${xyList(pts)}$. Describe the direction and strength of the association.`,
+            return { clue: `${cap(xName)} ($x$) and ${yName} ($y$) for some ${who}: $${xyList(pts)}$. Describe the direction and strength of the association.`,
                 answer: label, answerDisplay: label,
                 worked: `As $x$ increases, $y$ ${dir > 0 ? 'increases' : 'decreases'}; the points ${STRENGTH_PHRASE[strength]}, so the association is ${label.toLowerCase()}.`,
-                diagram: diagram(pts) };
+                diagram: diagram(pts, xName, yName) };
         }
         // Predict from a given line of best fit; say interpolation or extrapolation.
         const m = ri(rng, 2, 5), c = ri(rng, 1, 9), a = ri(rng, 2, 5), b = a + ri(rng, 5, 9);
@@ -212,32 +226,35 @@ export function _genScatter(rng, diff) {
         // Outlier: removing it leaves the best-fitting line.
         const d = _scatterOutlierPts(rng);
         if (!d) return null;
-        const [px, py] = d.outlier;
-        return { clue: `Data for $${d.pts.length}$ people: $${xyList(d.pts)}$. One point is an outlier. Identify the outlier.`,
+        const [px, py] = d.outlier, [xName, yName, who] = ctx('pos');
+        return { clue: rc(rng, [
+            `${cap(xName)} ($x$) and ${yName} ($y$) for $${d.pts.length}$ ${who}: $${xyList(d.pts)}$. One point is an outlier. Identify the outlier.`,
+            `Identify the outlier in this data for $${d.pts.length}$ ${who}, where $x$ is ${xName} and $y$ is ${yName}: $${xyList(d.pts)}$.`,
+        ]),
             answer: `(${px}, ${py})`, answerDisplay: `$(${px}, ${py})$`,
             worked: `The other points lie close to one straight line; the point $(${px}, ${py})$ lies far from it, so it is the outlier.`,
-            diagram: diagram(d.pts) };
+            diagram: diagram(d.pts, xName, yName) };
     }
     // Choose the description that fits a scatter plot.
     const linear = rng() < 0.75;
-    let pts, label, worked, xName, yName;
+    let pts, label, worked, xName, yName, who;
     if (linear) {
         const strength = rc(rng, ['strong', 'moderate', 'weak']);
         const dir = rc(rng, [1, -1]);
         pts = _scatterLinearPts(rng, ri(rng, 6, 8), 12, strength, dir);
         if (!pts) return null;
-        [xName, yName] = ctx(dir > 0 ? 'pos' : 'neg');
+        [xName, yName, who] = ctx(dir > 0 ? 'pos' : 'neg');
         label = `${cap(strength)}, ${dir > 0 ? 'positive' : 'negative'}, linear`;
         worked = `The points ${dir > 0 ? 'rise' : 'fall'} from left to right ${strength === 'strong' ? 'in a tight band' : strength === 'moderate' ? 'in a fairly tight band' : 'in a loose band'}, so the association is ${label.toLowerCase()}.`;
     } else {
         pts = _scatterCurvePts(rng);
-        [xName, yName] = ctx('curve');
+        [xName, yName, who] = ctx('curve');
         label = 'Non-linear, positive';
         worked = 'The points curve upwards and get steeper as $x$ increases, so the association is non-linear and positive.';
     }
     const LINEAR_POOL = ['Strong, positive, linear', 'Strong, negative, linear', 'Moderate, positive, linear',
                          'Moderate, negative, linear', 'Weak, positive, linear', 'Weak, negative, linear', 'Non-linear, positive'];
-    const m = mcq(rng, `${cap(xName)} ($x$) and ${yName} ($y$) for $${pts.length}$ people: $${xyList(pts)}$. Which description best fits the association?`,
+    const m = mcq(rng, `${cap(xName)} ($x$) and ${yName} ($y$) for $${pts.length}$ ${who}: $${xyList(pts)}$. Which description best fits the association?`,
         [label, ...threeWrong(label, LINEAR_POOL)]);
-    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, worked, diagram: diagram(pts) };
+    return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, worked, diagram: diagram(pts, xName, yName) };
 }

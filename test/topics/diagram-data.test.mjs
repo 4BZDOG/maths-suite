@@ -8,11 +8,13 @@ import assert from 'node:assert/strict';
 import { gen, genStage5, keepVariantsOf } from '../_helpers.mjs';
 import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
 import { EXAM_OPS as PROBABILITY } from '../../generators/exam/probability.js';
+import { EXAM_OPS as STATISTICS } from '../../generators/exam/statistics.js';
 
-// Questions read from a drawing are worked out again in the fraction-, percent- and chance-pictures tests.
+// Questions read from a drawing are worked out again in the fraction-, percent-, chance-, spread- and trend-pictures tests.
 keepVariantsOf('Fractions', NUMBER);
 keepVariantsOf('Percentages', NUMBER);
 keepVariantsOf('Probability', PROBABILITY);
+keepVariantsOf('Statistics', STATISTICS);
 
 const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
 const fracAns = (n, d) => { const g = gcd(n, d); return `${n / g}/${d / g}`; };

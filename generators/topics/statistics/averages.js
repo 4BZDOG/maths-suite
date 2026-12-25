@@ -1,19 +1,16 @@
 // =============================================================
 // generators/topics/statistics/averages.js
-// Mean, median, mode, range and interquartile range of a list of numbers.
+// Mean, median, mode and range of a list of numbers. Quartiles are in spread.js.
 //   Easy   — one summary of a short list
 //   Medium — a longer list that has to be put in order, two modes, or a value missing from a mean
 //   Hard   — two summaries compared, algebra in the list, negatives and decimals, a mean that changes
 // Averages read from a graph or a table are in generators/exam/averagePictures.js.
 // =============================================================
-import { fixedHU, rc, ri, round, shuffled } from '../../genUtils.js';
+import { fixedHU, rc, ri, shuffled } from '../../genUtils.js';
 import { retry, RETRY } from '../../shared/retry.js';
-import { CHANGES, ask, contextFor, inUnits, told } from './contexts.js';
+import { CHANGES, ask, contextFor, inUnits, told } from '../../shared/contexts.js';
+import { middle, ordered, sum, times } from '../../shared/summary.js';
 
-const sum = (list) => list.reduce((t, v) => t + v, 0);
-const ordered = (list) => [...list].sort((a, b) => a - b);
-const times = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
-const middle = (list) => { const s = ordered(list), h = s.length / 2; return Number.isInteger(h) ? (s[h - 1] + s[h]) / 2 : s[Math.floor(h)]; };
 const plus = (list) => list.join(' + ');
 const MEAN = { group: 'mean-median', text: ' Use $\\overline{x} = \\text{sum} \\div n$.' };
 
@@ -27,7 +24,6 @@ const different = (rng, n, lo, hi) => {
     while (v.size < n) v.add(ri(rng, lo, hi));
     return [...v];
 };
-const quartersOf = (list) => { const s = ordered(list), h = Math.floor(s.length / 2); return [middle(s.slice(0, h)), middle(s.slice(-h))]; };
 const medianWorked = (data) => {
     const s = ordered(data), h = s.length / 2;
     return Number.isInteger(h) ? `In order: $${s.join(', ')}$; $\\text{median} = (${s[h - 1]} + ${s[h]}) \\div 2 = ${middle(s)}$` : `In order: $${s.join(', ')}$; the middle value is $${middle(s)}$`;
@@ -171,12 +167,3 @@ export function genModeRange(rng, diff) {
 
 // ── Interquartile range ──────────────────────────────────────────────────────
 // The median is left out of both halves when the number of values is odd (test/topics/statistics.test.mjs).
-export function genIqr(rng, diff) {
-    const q = retry(() => {
-        const data = diff === 'Easy' ? ordered(different(rng, 7, 1, 40)) : times(diff === 'Medium' ? 8 : rc(rng, [10, 11, 12]), () => ri(rng, 3, diff === 'Medium' ? 45 : 70)), [q1, q3] = quartersOf(data), gap = round(q3 - q1, 1);
-        if (gap <= 0) return RETRY;
-        const { clue, C } = ask(rng, data, rc(rng, ['{{concept:interquartile range}}', '{{concept:IQR}}']), { verb: rc(rng, ['Find', 'Calculate']) });
-        return { clue, ...inUnits(C, gap), worked: `${diff === 'Easy' ? '' : `In order: $${ordered(data).join(', ')}$; `}$Q_1 = ${q1},\\; Q_3 = ${q3},\\; \\text{IQR} = ${q3} - ${q1} = ${gap}$` };
-    }, 60);
-    return q && { ...q, exact: true };
-}

@@ -152,6 +152,11 @@ function stdDev(clue) {
     const sets = [...clue.matchAll(/\$([\d, ]+)\$/g)].map(m => m[1].split(',').map(Number));
     if (/Set A/.test(clue)) return Math.abs(sdOf(sets[0]) - sdOf(sets[1]));
     if (/increased by/.test(clue)) return sdOf(sets[0]);
+    if (/multiplied by/.test(clue)) return Number(clue.match(/multiplied by \$(\d+)\$/)[1]) * sdOf(sets[0]);
+    if (/have a mean of/.test(clue)) {
+        const v = clue.match(/five values \$([^$]+)\$/)[1].split(', '), known = v.filter(x => x !== 'x').map(Number), m = Number(clue.match(/mean of \$(\d+)\$/)[1]);
+        return sdOf([...known, 5 * m - known.reduce((t, x) => t + x, 0)]);
+    }
     return undefined;
 }
 
@@ -273,9 +278,9 @@ test('Financial gst Hard: recomputes GST from a two-item total and the pre-GST p
 
 // ---- Statistics / std-dev ------------------------------------------------
 test('Statistics std-dev Hard: recomputes the spread difference and the unchanged spread after adding a constant', () => {
-    const hard = make('Statistics', 'std-dev', 'Hard');
+    const hard = make('Statistics', 'std-dev', 'Hard').filter(q => !q.diagram);   // drawings: spread-pictures.test.mjs
     verifyAll('std-dev Hard', hard, stdDev, 0.011);
-    const medium = make('Statistics', 'std-dev', 'Medium');
+    const medium = make('Statistics', 'std-dev', 'Medium').filter(q => !q.diagram);
     assert.ok(has(hard, /Set A/), 'Hard compares two data sets');
     assert.ok(has(hard, /increased by/), 'Hard adds a constant to every value');
     assert.ok(none(medium, /Set A|increased by/), 'Medium is one data set');
