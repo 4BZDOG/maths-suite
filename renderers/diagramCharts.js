@@ -42,6 +42,8 @@ export const fitsBar = (name, share, total) => share / total * BAR_WIDTH >= labe
 
 export function dividedBarPrims({ parts, total, scale, cells }) {
     const H = 28, sum = parts.reduce((t, p) => t + p.share, 0), items = [], X = (v) => v / sum * BAR_WIDTH;
+    // Lengths such as x, 2x and x + 4 are all given, so none of them is marked as the one to find.
+    const given = parts.some(p => /[a-z] [+-]/.test(p.s || ''));
     let at = 0;
     parts.forEach((p, i) => {
         const [x0, x1] = [X(at), X(at + p.share)], m = (x0 + x1) / 2;
@@ -49,7 +51,7 @@ export function dividedBarPrims({ parts, total, scale, cells }) {
         // A bar model shows every equal part, so its names go under the bar instead of across the lines.
         if (cells) for (let k = 1; k < p.share; k++) items.push(line([X(at + k), 0], [X(at + k), H], { sw: 0.8, op: 0.7 }));
         if (p.name) items.push(text(m, cells ? H + 13 : H / 2 + 3.5, p.name, { size: 10 }));
-        if (p.s) items.push(...dimTicks([x0 + 1.5, -8], [x1 - 1.5, -8], 3, { stroke: 'l', sw: 1, op: 0.7 }), lbl(m, -14, String(p.s), { missing: isAsked(p.s), size: 10.5 }));
+        if (p.s) items.push(...dimTicks([x0 + 1.5, -8], [x1 - 1.5, -8], 3, { stroke: 'l', sw: 1, op: 0.7 }), lbl(m, -14, String(p.s), { missing: !given && isAsked(p.s), size: 10.5 }));
         at += p.share;
     });
     if (scale) {

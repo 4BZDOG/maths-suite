@@ -33,16 +33,40 @@ function quartiles(arr) {
 
 test('Statistics: mean/median/mode/range answers match recomputed values', () => {
     let checked = 0;
+    const seen = { modes: 0, gap: 0, more: 0 };
     for (const diff of DIFFS) {
         for (let seed = 1; seed <= 200; seed++) {
             const qs = gen({ topic: 'Statistics', difficulty: diff, count: 8, seed });
             for (const q of qs) {
-                // Frequency-table mean is a weighted mean over two lists — it has
-                // its own test below; skip it here so parseDataList doesn't treat
-                // the (unweighted) value list as a plain dataset.
-                if (/frequenc/i.test(q.clue)) continue;
+                // Data in a graph or a table has its own test: test/topics/average-pictures.test.mjs.
+                if (q.diagram) continue;
                 const data = parseDataList(q.clue);
                 if (!data) continue;
+                const label = `${diff}/seed${seed}: ${q.clue}`, total = data.reduce((a, b) => a + b, 0);
+                // two modes: every value that appears most often, smallest first
+                if (/two modes/.test(q.clue)) {
+                    const count = (v) => data.filter(x => x === v).length, most = Math.max(...data.map(count));
+                    assert.equal(q.answer, [...new Set(data)].filter(v => count(v) === most).sort((a, b) => a - b).join(', '), label);
+                    seen.modes++;
+                    continue;
+                }
+                // Hard: the mean against the median
+                if (/\bmean\b/.test(q.clue) && /\bmedian\b/.test(q.clue)) {
+                    const gap = mean(data) - median(data), which = /Which is greater/.test(q.clue);
+                    const [, word, n] = which ? /^(mean|median), ([\d.]+)$/.exec(q.answer) : [, null, q.answer];
+                    assert.ok(approxEqual(Number(n), Math.abs(gap)), `${label} → ${q.answer}`);
+                    if (which) assert.equal(word, gap > 0 ? 'mean' : 'median', label);
+                    seen.gap++;
+                    continue;
+                }
+                // Hard: one more value changes the mean
+                if (/One more value/.test(q.clue)) {
+                    const after = q.clue.match(/becomes \$(\d+)\$/), extra = q.clue.match(/One more value, \$(\d+)\$/);
+                    const expected = after ? Number(after[1]) * (data.length + 1) - total : (total + Number(extra[1])) / (data.length + 1) - mean(data);
+                    assert.ok(approxEqual(Number(q.answer), expected), `${label} → ${q.answer}, expected ${expected}`);
+                    seen.more++;
+                    continue;
+                }
                 // Hard two-step item: "mode and range" has two answers, "m, r".
                 if (/\bmode\b/i.test(q.clue) && /\brange\b/i.test(q.clue)) {
                     const [am, ar] = String(q.answer).split(',').map(Number);
@@ -57,15 +81,7 @@ test('Statistics: mean/median/mode/range answers match recomputed values', () =>
                     expected = q3 - q1;
                 }
                 else if (/\bmean\b|\\overline\{x\}/i.test(q.clue) && !/missing/i.test(q.clue)) {
-                    if (/added|included/i.test(q.clue)) {
-                        const em = q.clue.match(/value of \$(\d+)\$/i) || q.clue.match(/when \$(\d+)\$/i);
-                        if (em) {
-                            const extra = Number(em[1]);
-                            expected = (data.reduce((a, b) => a + b, 0) + extra) / (data.length + 1);
-                        }
-                    } else {
-                        expected = mean(data);
-                    }
+                    expected = mean(data);
                 }
                 else if (/\bmedian\b/i.test(q.clue)) expected = median(data);
                 else if (/\bmode\b/i.test(q.clue)) expected = mode(data);
@@ -78,6 +94,7 @@ test('Statistics: mean/median/mode/range answers match recomputed values', () =>
         }
     }
     assert.ok(checked > 80, `only ${checked} stat questions verified`);
+    for (const [k, n] of Object.entries(seen)) assert.ok(n > 10, `only ${n} of the kind "${k}"`);
 });
 
 test('Statistics "missing value given mean": missing = mean·n − sum(known)', () => {
@@ -110,24 +127,42 @@ test('Statistics "missing value given mean": missing = mean·n − sum(known)', 
     assert.ok(checked > 10, `only ${checked} missing-value questions exercised`);
 });
 
-test('Statistics frequency-table mean: mean = Σfx ÷ Σf', () => {
-    let checked = 0;
-    for (let seed = 1; seed <= 350; seed++) {
-        const qs = gen({ topic: 'Statistics', difficulty: 'Hard', count: 8, seed,
-            subOpsFilter: { Statistics: ['mean-median'] } });
-        for (const q of qs) {
-            const m = q.clue.match(/values \$([^$]+)\$ occurring with frequencies \$([^$]+)\$/);
-            if (!m) continue;
-            const vals = m[1].split(',').map(Number);
-            const freqs = m[2].split(',').map(Number);
-            const sumF = freqs.reduce((a, b) => a + b, 0);
-            const sumFX = vals.reduce((s, v, i) => s + v * freqs[i], 0);
-            assert.ok(approxEqual(Number(q.answer), sumFX / sumF),
-                `seed${seed}: freq-mean answer ${q.answer} ≠ ${sumFX / sumF} | "${q.clue.slice(0, 80)}…"`);
-            checked++;
+test('Statistics: x in a list is found from the mean, the range or both ends of the range', () => {
+    const seen = { mean: 0, end: 0, both: 0 };
+    for (let seed = 1; seed <= 250; seed++) {
+        for (const q of gen({ topic: 'Statistics', difficulty: 'Hard', count: 8, seed, subOpsFilter: { Statistics: ['mean-median', 'mode-range'] } })) {
+            const list = [...q.clue.matchAll(/\$([^$]*,[^$]*)\$/g)].map(m => m[1]).find(s => /x/.test(s));
+            if (!list || q.diagram) continue;
+            const at = (x) => list.split(',').map(t => { const m = t.trim().match(/^x(?: \+ (\d+))?$/); return m ? x + Number(m[1] ?? 0) : Number(t); });
+            const given = Number(q.clue.match(/(?:mean|data range)[^$]*(?:\$[^$]*,[^$]*\$ is )?(?:of )?\$([\d.]+)\$/)[1]), xs = q.answer.split(',').map(Number);
+            for (const x of xs) assert.ok(approxEqual(/mean/.test(q.clue) ? mean(at(x)) : range(at(x)), given), `${q.clue} → ${q.answer}`);
+            if (/mean/.test(q.clue)) seen.mean++;
+            else if (/two possible|both possible/.test(q.clue)) { assert.equal(new Set(xs).size, 2, q.clue); seen.both++; }
+            else { assert.equal(xs[0], (/largest/.test(q.clue) ? Math.max : Math.min)(...at(xs[0])), q.clue); seen.end++; }
         }
     }
-    assert.ok(checked > 30, `only ${checked} frequency-table-mean questions verified`);
+    for (const [k, n] of Object.entries(seen)) assert.ok(n > 15, `only ${n} of the kind "${k}"`);
+});
+
+test('Statistics: an answer has a unit only when the question names what was measured', () => {
+    // The old generator picked a context for every list, so "Find the mean of: 3, 5, 7" could be keyed as $5.
+    const UNIT = [[/\(°C\)/, /°C$/], [/\(mm\)/, / mm$/], [/\(s\)/, / s$/], [/\(kg\)/, / kg$/], [/\(cm\)/, / cm$/], [/\(km\/h\)/, / km\/h$/], [/\(m\)/, / m$/], [/\(in dollars\)/, /^\$\\\$/]];
+    const LIMITS = [[/ages/, 5, 90], [/shoe sizes/, 3, 13], [/speeds/, 20, 75], [/temperatures \(°C\) at noon/, 6, 42]];
+    const seen = new Map();
+    let bare = 0;
+    for (const diff of DIFFS) for (let seed = 1; seed <= 150; seed++) {
+        for (const q of gen({ topic: 'Statistics', difficulty: diff, count: 8, seed, subOpsFilter: { Statistics: ['mean-median', 'mode-range'] } })) {
+            const data = q.diagram ? null : parseDataList(q.clue);
+            if (!data || /mode.*range|new value|Which is greater|two modes/.test(q.clue)) continue;
+            if (diff !== 'Hard') assert.ok(data.every(v => v > 0), q.clue);
+            const found = UNIT.find(([name]) => name.test(q.clue));
+            if (found) { assert.match(q.answerDisplay, found[1], q.clue); seen.set(found[0], (seen.get(found[0]) || 0) + 1); }
+            else if (!/minutes|cents/.test(q.clue)) { assert.match(q.answerDisplay, /^\$-?[\d.]+\$$/, q.clue); bare++; }
+            for (const [name, lo, hi] of LIMITS) if (name.test(q.clue)) assert.ok(data.every(v => v >= lo && v <= hi), q.clue);
+        }
+    }
+    assert.ok(bare > 100, `only ${bare} bare lists`);
+    assert.equal(seen.size, UNIT.length, 'every unit appears');
 });
 
 test('Statistics (Stage 5) bivariate: predictions match the line of best fit', () => {

@@ -151,6 +151,7 @@ export const SAMPLES = [
     ['sector graph: right angle', { type: 'sector-graph', essential: true, parts: [{ name: 'Dog', share: 25, square: true }, { name: 'Cat', share: 45 }, { name: 'Fish', share: 30 }] }],
     ['divided bar: scale', { type: 'divided-bar', essential: true, scale: true, parts: [{ name: 'Water', share: 40 }, { name: 'Milk', share: 20 }, { name: 'Juice', share: 30 }, { name: 'Tea', share: 10 }] }],
     ['divided bar: lengths', { type: 'divided-bar', essential: true, total: '12 cm', parts: [{ name: 'Water', share: 5, s: '5 cm' }, { name: 'Milk', share: 3, s: '3 cm' }, { name: 'Juice', share: 4, s: '?' }] }],
+    ['divided bar: lengths in x', { type: 'divided-bar', essential: true, parts: [{ name: 'A', share: 5, s: 'x' }, { name: 'B', share: 9, s: 'x + 4' }, { name: 'C', share: 10, s: '2x' }] }],
     ['bar model: sharing', { type: 'divided-bar', cells: true, total: '40 stickers', parts: [{ name: 'Mia', share: 3, s: '?' }, { name: 'Leo', share: 5, s: '?' }] }],
     ['bar model: one part known', { type: 'divided-bar', cells: true, parts: [{ name: 'Red', share: 2, s: '12' }, { name: 'Blue', share: 3, s: '?' }] }],
     ['column graph', { type: 'data-graph', kind: 'column', essential: true, step: 10, top: 50, minor: true, yTitle: 'Books sold', points: [{ x: 'Mon', v: 25 }, { x: 'Tue', v: 40 }, { x: 'Wed', v: 15 }, { x: 'Thu', v: null }, { x: 'Fri', v: 30 }] }],

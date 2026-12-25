@@ -10,7 +10,7 @@ import { ri, rc, gcd, shuffled } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
 import { degrees, fraction, number, percent } from '../shared/answers.js';
 import { holed, ring } from '../shared/compoundShapes.js';
-import { sector, survey } from '../shared/graphs.js';
+import { CATEGORIES, COUNTS, categoryGraph, sector, survey } from '../shared/graphs.js';
 
 const attempt = firstOf(400);
 const F = (n, d) => `\\frac{${n}}{${d}}`;
@@ -49,18 +49,9 @@ function blocks(rng, sizes) {
 }
 
 // ── Column graphs of a group, one of which is chosen at random ───────────────
-const GROUPS = [
-    { shows: 'how a group of students travel to school', y: 'Students', who: 'student', is: { Walk: ['walks', 'does not walk'], Bus: ['catches the bus', 'does not catch the bus'], Car: ['comes by car', 'does not come by car'], Bike: ['rides a bike', 'does not ride a bike'] } },
-    { shows: 'the favourite season of each student in a class', y: 'Students', who: 'student', is: { Summer: ['chose summer', 'did not choose summer'], Autumn: ['chose autumn', 'did not choose autumn'], Winter: ['chose winter', 'did not choose winter'], Spring: ['chose spring', 'did not choose spring'] } },
-    { shows: 'the colours of the cars in a car park', y: 'Cars', who: 'car', is: { White: ['is white', 'is not white'], Grey: ['is grey', 'is not grey'], Blue: ['is blue', 'is not blue'], Red: ['is red', 'is not red'] } },
-    { shows: 'the pets seen by a vet one morning', y: 'Pets', who: 'pet', is: { Dog: ['is a dog', 'is not a dog'], Cat: ['is a cat', 'is not a cat'], Bird: ['is a bird', 'is not a bird'], Rabbit: ['is a rabbit', 'is not a rabbit'] } },
-    { shows: 'the books on a shelf', y: 'Books', who: 'book', is: { Crime: ['is a crime novel', 'is not a crime novel'], Sport: ['is about sport', 'is not about sport'], Travel: ['is about travel', 'is not about travel'], Poetry: ['is a book of poems', 'is not a book of poems'] } },
-];
-// Gridlines every second one, with a lighter line for the odd numbers.
-const small = (y, names, v) => ({ type: 'data-graph', kind: 'column', essential: true, step: 2, top: 2 * Math.ceil((Math.max(...v.map(x => x ?? 0)) + 1) / 2), minor: true, yTitle: y, points: names.map((x, i) => ({ x, v: v[i] })) });
 function group(rng) {
-    const G = rc(rng, GROUPS), names = shuffled(rng, Object.keys(G.is)), v = names.map(() => ri(rng, 1, 11)), N = sum(v), i = ri(rng, 0, 3);
-    return new Set(v).size < 4 || N < 15 || N > 32 ? null : { ...G, names, v, N, i, does: (j) => G.is[names[j]][0], not: (j) => G.is[names[j]][1], graph: (hide) => small(G.y, names, v.map((x, j) => (j === hide ? null : x))) };
+    const G = rc(rng, CATEGORIES), names = shuffled(rng, Object.keys(G.is)), v = names.map(() => ri(rng, 1, 11)), N = sum(v), i = ri(rng, 0, 3);
+    return new Set(v).size < 4 || N < 15 || N > 32 ? null : { ...G, names, v, N, i, does: (j) => G.is[names[j]][0], not: (j) => G.is[names[j]][1], graph: (hide) => categoryGraph(G.y, names, v.map((x, j) => (j === hide ? null : x))) };
 }
 
 // ── Results of an experiment ─────────────────────────────────────────────────
@@ -87,14 +78,8 @@ function rolls(rng, N) {
 }
 
 // ── Dot plots of a group ─────────────────────────────────────────────────────
-const PLOTS = [
-    { shows: (n) => `the number of pets owned by $${n}$ students`, one: 'student', has: 'has', things: 'pets', title: 'Number of pets' },
-    { shows: (n) => `the number of goals scored in $${n}$ matches`, one: 'match', has: 'had', things: 'goals', title: 'Goals in a match' },
-    { shows: (n) => `the number of books read by $${n}$ students in a month`, one: 'student', has: 'read', things: 'books', title: 'Books read' },
-    { shows: (n) => `the number of people in each of $${n}$ cars`, one: 'car', has: 'had', things: 'people', title: 'People in the car', from: 1 },
-];
 function dots(rng) {
-    const D = rc(rng, PLOTS), lo = D.from ?? 0, hi = lo + ri(rng, 4, 5), at = Array.from({ length: hi - lo + 1 }, (_, j) => lo + j), v = at.map(() => ri(rng, 1, 6)), N = sum(v);
+    const D = rc(rng, COUNTS), lo = D.from ?? 0, hi = lo + ri(rng, 4, 5), at = Array.from({ length: hi - lo + 1 }, (_, j) => lo + j), v = at.map(() => ri(rng, 1, 6)), N = sum(v);
     if (N < 12 || N > 25 || new Set(v).size < 3) return null;
     const more = (x) => sum(at.map((a, j) => (a > x ? v[j] : 0)));
     return { ...D, at, v, N, more, lo, hi, plot: { type: 'dot-plot', essential: true, counts: Object.fromEntries(at.map((a, j) => [a, v[j]])), lo, hi, title: D.title } };

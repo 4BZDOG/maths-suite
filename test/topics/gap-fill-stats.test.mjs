@@ -59,10 +59,12 @@ test('Statistics (Hard) mode/range: range questions appear, recompute, use unsor
             subOpsFilter: { Statistics: ['mode-range'] } });
         for (const q of qs) {
             const L = `Hard/seed${seed}: "${q.clue}"`;
+            // graphs and tables: average-pictures.test.mjs; an x in the list: statistics.test.mjs
+            if (q.diagram || /\bx\b/.test(q.clue)) continue;
             if (/\brange\b/i.test(q.clue) && !/\bmode\b/i.test(q.clue)) {
                 const data = parseDataList(q.clue);
                 assert.ok(data, `${L} — no data list`);
-                assert.ok(data.length >= 9 && data.length <= 11, `${L} — expected 9–11 values`);
+                assert.ok(data.length >= 7 && data.length <= 9, `${L} — expected 7–9 values`);
                 const expected = Math.max(...data) - Math.min(...data);
                 assert.ok(approxEqual(Number(q.answer), expected), `${L} → ${q.answer}, expected ${expected}`);
                 if ([...data].sort((a, b) => a - b).some((v, i) => v !== data[i])) unsorted++;
