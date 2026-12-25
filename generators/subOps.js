@@ -367,6 +367,10 @@ export const SUB_OPS = {
         { key: 'area',           label: 'Area',                                 stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-2DS-02', outcomeByStage: { 'Stage 2': 'MA2-2DS-03', 'Stage 3': 'MA3-2DS-02' } },
         { key: 'area-triangles', label: 'Area of parallelograms and triangles', stages: ['Stage 3'], outcome: 'MA3-2DS-03' },
     ],
+    'Length and Perimeter': [
+        { key: 'length',    label: 'Measure, compare and convert lengths', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-GM-02', outcomeByStage: { 'Stage 2': 'MA2-GM-02', 'Stage 3': 'MA3-GM-02' } },
+        { key: 'perimeter', label: 'Perimeter',                            stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-GM-02', outcomeByStage: { 'Stage 3': 'MA3-GM-02' } },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

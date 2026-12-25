@@ -129,6 +129,8 @@ Outcome: MA1-FG-01.
 
 ## s1-gm: Geometric measure
 
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+
 Outcomes: MA1-GM-01 (position), MA1-GM-02 (length), MA1-GM-03 (halves, quarters and eighths of a length).
 
 ### Describe positions and give directions
