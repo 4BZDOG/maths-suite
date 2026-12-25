@@ -422,6 +422,7 @@ for (const [topic, key] of EXCLUSIVE) {
                 });
                 assert.ok(qs.length > 0, `${topic}/${key}/${diff}/seed${seed}: no questions`);
                 for (const q of qs) {
+                    if (q.diagram) continue;   // read from its drawing: algebra-pictures.test.mjs
                     const err = VERIFY[`${topic}/${key}`](q.clue, q.answer, q.answerDisplay, diff);
                     assert.equal(err, null, `${topic}/${key}/${diff}/seed${seed}: ${err}\n  clue: ${q.clue}\n  answer: ${q.answer}`);
                     checked++;
