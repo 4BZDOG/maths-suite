@@ -173,17 +173,18 @@ test('exam surface-area (Area and Geometry): answers recompute from the clue and
                 } else if (/right-angled/.test(c) && /triangular prism/.test(c)) {
                     const [p, qq, cc, L] = rightPrismNumbers(nums) || assert.fail(`${label}: no right-triangle reading of ${nums} in "${c}"`);
                     exp = p * qq + (p + qq + cc) * L;
-                    assert.equal(q.diagram, undefined, `${label}: right-angled prism has no isosceles diagram`);
+                    const { a, b, c: hyp, L: len } = q.diagram.dims;
+                    assert.deepEqual([q.diagram.kind, a * b, hyp, len], ['right-prism', p * qq, cc, L], `${label}: the drawing matches`);
                 } else if (/no lid|no top|open at the top/.test(c)) {
                     const [r, h] = nums;
                     exp = Math.PI * r * r + 2 * Math.PI * r * h;
                     assert.ok(close(ans, exp, 0.011), `${label}: open cylinder ${ans} ≠ ${exp} | ${c}`);
-                    assert.equal(q.diagram, undefined, `${label}: open cylinder has no closed-top diagram`);
+                    assert.deepEqual([q.diagram.open, q.diagram.dims], [true, { r, h }], `${label}: drawn with an open top`);
                     continue;
                 } else if (/half-cylinder/.test(c)) {
                     const [r, L] = nums;
                     exp = Math.PI * r * L + Math.PI * r * r + 2 * r * L;
-                    assert.equal(q.diagram, undefined, `${label}: half-cylinder has no diagram`);
+                    assert.deepEqual([q.diagram.kind, q.diagram.dims], ['half-cylinder', { r, L }], `${label}: the drawing matches`);
                 } else if (/isosceles/.test(c)) {
                     const [b, ht, L] = nums;
                     const half = b / 2;
@@ -240,6 +241,7 @@ test('exam Volume prism: trapezium cross-section volume recomputes (Medium cm, H
         const [a, b, h, L] = mathNums(m.clue);
         assert.equal(Number(m.answer), 0.5 * (a + b) * h * L, `Medium/seed${seed}: ${m.answer} | ${m.clue}`);
         assert.ok(Number.isInteger(Number(m.answer)), 'Medium trapezium volume is whole');
+        assert.deepEqual(m.diagram.dims, { a, b, ht: h, L }, `Medium/seed${seed}: the drawing matches`);
         med++;
 
         const hd = entry.fn(mulberry32(seed), 'Hard', {});
@@ -249,6 +251,8 @@ test('exam Volume prism: trapezium cross-section volume recomputes (Medium cm, H
         assert.ok(close(Number(hd.answer), litres, 1e-6), `Hard/seed${seed}: ${hd.answer} ≠ ${litres} | ${hd.clue}`);
         assert.ok(Number.isInteger(Number(hd.answer)), `Hard litres whole: ${hd.answer}`);
         assert.ok(/litres/.test(hd.clue), 'Hard asks for litres');
+        assert.ok(/trough|bin|channel/.test(hd.clue), 'Hard asks for litres of something that holds them');
+        assert.deepEqual(hd.diagram.dims, { a: am, b: bm, ht: hm, L: Lh }, `Hard/seed${seed}: the drawing matches`);
         hard++;
     }
     assert.ok(med > 50 && hard > 50, `coverage: ${med} medium, ${hard} hard`);
@@ -266,6 +270,7 @@ test('exam Volume cylinder: volume from a diameter, to 1 d.p. (Medium only)', ()
         const exp = Math.PI * (d / 2) ** 2 * h;
         assert.ok(close(Number(q.answer), exp, 0.051), `seed${seed}: ${q.answer} ≠ ${exp.toFixed(3)} | ${q.clue}`);
         assert.match(q.answer, /\.\d$/, 'one decimal place shown');
+        assert.deepEqual(q.diagram.dims, { d, h }, 'the drawing shows the diameter, not the radius');
     }
 });
 

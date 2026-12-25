@@ -210,4 +210,18 @@ export function angleSpot(V, P, Q, s, { sizes = [11], arcR = 11, ob, gap = 2.5, 
     }
     return null;
 }
+/**
+ * Adds a label beside the point m to `items`, at the first spot that is clear of every stroke and
+ * label already there. `ways` are the directions to try, best first. m can be a list of points, for
+ * a length that shows on more than one edge of a solid.
+ */
+export function placeLabel(items, s, m, ways, { asked = false, size = 10.5, clear = 2.5 } = {}) {
+    const { hw, hh } = labelHalf(s, size), cands = [], points = Array.isArray(m[0]) ? m : [m];
+    for (const [x, y] of points) for (const [nx, ny] of ways) for (const extra of points.length > 1 ? [0, 4, 9] : [0, 4, 9, 15, 22, 28]) for (const along of [0, 8, -8, 16, -16]) {
+        const d = hw * Math.abs(nx) + hh * Math.abs(ny) + LABEL_GAP + 1 + extra;
+        cands.push({ x: x + nx * d - ny * along, y: y + ny * d + nx * along + centreBase(size) });
+    }
+    const at = freeSpot(cands, s, size, 'middle', obstaclesOf(items), clear);
+    items.push(lbl(at.x, at.y, s, { missing: asked, size }));
+}
 export const notToScale = (x, y) => text(x, y, 'Not to scale', { anchor: 'start', size: 8.5, color: 'l', op: 0.8 });

@@ -652,7 +652,8 @@ function _genGeometryS5Op(rng, diff, op) {
                 `The total surface area of a cuboid is $${S}$ cm². If the base is $${l}$ cm by $${w}$ cm, what is the height of the cuboid?`,
                 ]);
                 return { clue: ph, answer: String(h), answerDisplay: `${h} cm`,
-                    worked: `$2(${l} \\times ${w}) + 2h(${l} + ${w}) = ${S}$, so $2h(${l + w}) = ${S - 2 * l * w}$ and $h = ${h}$ cm` };
+                    worked: `$2(${l} \\times ${w}) + 2h(${l} + ${w}) = ${S}$, so $2h(${l + w}) = ${S - 2 * l * w}$ and $h = ${h}$ cm`,
+                    diagram: { type: 'solid', kind: 'prism', dims: { l, w, h }, find: 'h', given: `SA = ${S} cm²` } };
             }
             const r = ri(rng, 2, 8), hc = ri(rng, 3, 12);
             const S1 = round(2 * Math.PI * r * r + 2 * Math.PI * r * hc, 1);
@@ -664,7 +665,8 @@ function _genGeometryS5Op(rng, diff, op) {
                 `Find the height of a cylinder with radius $${r}$ cm whose total surface area is $${fixedHU(S1, 1)}$ cm². Round your answer to 1 decimal place.`,
             ]);
             return { clue: ph, answer: hAns, answerDisplay: `${hAns} cm`,
-                worked: `$h = \\dfrac{SA}{2\\pi r} - r = \\dfrac{${fixedHU(S1, 1)}}{2\\pi(${r})} - ${r} \\approx ${hAns}$ cm` };
+                worked: `$h = \\dfrac{SA}{2\\pi r} - r = \\dfrac{${fixedHU(S1, 1)}}{2\\pi(${r})} - ${r} \\approx ${hAns}$ cm`,
+                diagram: { type: 'solid', kind: 'cylinder', dims: { r, h: hc }, find: 'h', given: `SA = ${fixedHU(S1, 1)} cm²` } };
         }
         const type = ri(rng, 0, 1);   // 0 = rectangular prism, 1 = cylinder (all bands)
         if (type === 0) {
