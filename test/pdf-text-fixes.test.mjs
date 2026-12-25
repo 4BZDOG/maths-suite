@@ -10,11 +10,14 @@
 // 6. A log base is a lowered subscript (log₅125 in the PDF, not log5(125)).
 // 7. Diagram hints use × for multiplication and real π / θ, and every diagram
 //    text item is drawable (body text stays within Latin-1).
+// 8. A width is the width of the text as drawn, without kerning, so the word
+//    after "P," or "T." keeps its space.
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { latexToText, drawSup, drawSupAligned, measureSup } from '../pdf/pdfHelpers.js';
-import { _drawClueInline } from '../pdf/pdfExport.js';
+import { jsPDF } from 'jspdf';
+import { _drawClueInline, createExportDoc } from '../pdf/pdfExport.js';
 import { detectVerb } from '../renderers/htmlUtils.js';
 import { buildPrims } from '../renderers/diagramPrims.js';
 import { SAMPLES } from '../tools/diagram-samples.mjs';
@@ -176,4 +179,19 @@ test('a flattened fraction that multiplies a letter, bracket or π keeps its bra
     assert.equal(latexToText('$\\frac{3}{4} \\times 8$'), '3/4 × 8');
     assert.equal(latexToText('$\\frac{x}{2} + 1$'), 'x/2 + 1');
     assert.equal(latexToText('$\\frac{2}{3}$ of the class'), '2/3 of the class');
+});
+
+test('text is measured as it is drawn, without kerning, so "P, the" keeps its space', () => {
+    for (const style of ['normal', 'bold']) {
+        const doc = createExportDoc(jsPDF, { paperSize: 'a4' });
+        doc.setFont('helvetica', style);
+        doc.setFontSize(10);
+        const drawn = (s) => [...s].reduce((w, c) => w + doc.getTextWidth(c), 0);
+        for (const s of ['P, the', 'Time T. Write', 'AV', 'y, w', '11 cm']) {
+            assert.ok(Math.abs(doc.getTextWidth(s) - drawn(s)) < 1e-9, `${style} "${s}": ${doc.getTextWidth(s)} mm measured, ${drawn(s)} mm drawn`);
+        }
+    }
+    // Other documents keep jsPDF's own tables.
+    const plain = new jsPDF({ unit: 'mm' });
+    assert.ok(plain.getTextWidth('P,') < plain.getTextWidth('P') + plain.getTextWidth(','));
 });
