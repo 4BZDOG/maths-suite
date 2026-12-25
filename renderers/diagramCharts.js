@@ -8,7 +8,8 @@
 // divided-bar  : { parts:[{ name, share, s? }], total?, scale?, essential }
 //   `s` labels the length of a part above the bar, `total` the whole bar below it, and `scale` draws
 //   a percentage scale under the bar instead.
-// data-graph   : { kind:'column'|'line', points:[{ x, v }], step, top, from?, minor?, yTitle, essential }
+// data-graph   : { kind:'column'|'line', points:[{ x, v, v2? }], step, top, from?, minor?, yTitle, legend?, essential }
+//   With `legend` ([first, second]) each column has a second, unshaded column beside it for v2.
 //   gridlines every `step` from `from` (default 0) to `top`; `minor` adds one halfway between. A point
 //   with v null is drawn as a '?'.
 import { poly, line, path, circle, text, lbl, rAng, ellipsePts, fitPrims, dimTicks, labelHalf } from './diagramKit.js';
@@ -68,9 +69,9 @@ export function dividedBarPrims({ parts, total, scale, cells, given: told = fals
     return fitPrims(items);
 }
 
-export function dataGraphPrims({ kind, points, step, top, from = 0, minor = false, yTitle }) {
+export function dataGraphPrims({ kind, points, step, top, from = 0, minor = false, yTitle, legend = null }) {
     const n = points.length, line_ = kind === 'line', wide = Math.max(...points.map(p => p.x.length)) * 5 + 6;
-    const colW = Math.max(30, wide, Math.min(44, 230 / n)), x1 = n * colW, H = 104;
+    const colW = Math.max(legend ? 40 : 30, wide, Math.min(44, 230 / n)), x1 = n * colW, H = 104;
     const Y = (v) => H - (v - from) / (top - from) * H, X = (i) => (i + 0.5) * colW, items = [];
     const rule = (v, op) => items.push(line([0, Y(v)], [x1, Y(v)], { stroke: 'f', sw: 0.8, ...(op ? { op } : {}) }));
     if (minor) for (let v = from + step / 2; v < top; v += step) rule(v, 0.12);
@@ -80,7 +81,11 @@ export function dataGraphPrims({ kind, points, step, top, from = 0, minor = fals
     }
     points.forEach((p, i) => {
         if (p.v == null) items.push(lbl(X(i), H - 5, '?', { missing: true, size: 13 }));
-        else if (!line_) {
+        else if (!line_ && legend) {
+            const w = colW * 0.32;
+            items.push(poly([[X(i) - w, Y(p.v)], [X(i), Y(p.v)], [X(i), H], [X(i) - w, H]], { fill: 'gshade', sw: 1.4 }));
+            if (p.v2 != null) items.push(poly([[X(i), Y(p.v2)], [X(i) + w, Y(p.v2)], [X(i) + w, H], [X(i), H]], { fill: 'none', sw: 1.4 }));
+        } else if (!line_) {
             const [l, r] = [X(i) - colW * 0.3, X(i) + colW * 0.3];
             items.push(poly([[l, Y(p.v)], [r, Y(p.v)], [r, H], [l, H]], { fill: 'gshade', sw: 1.4 }));
         }
@@ -92,5 +97,11 @@ export function dataGraphPrims({ kind, points, step, top, from = 0, minor = fals
     }
     items.push(path([[0, 0], [0, H], [x1, H]], { stroke: 'l', sw: 1.4, op: 0.85 }));
     if (yTitle) items.push(text(-4, -9, yTitle, { size: 9.5, anchor: 'start' }));
+    if (legend) {
+        const y = H + 28;
+        items.push(poly([[0, y - 8], [9, y - 8], [9, y + 1], [0, y + 1]], { fill: 'gshade', sw: 1.2 }), text(13, y, legend[0], { size: 9, anchor: 'start' }));
+        const x2 = 26 + legend[0].length * 5.5;
+        items.push(poly([[x2, y - 8], [x2 + 9, y - 8], [x2 + 9, y + 1], [x2, y + 1]], { fill: 'none', sw: 1.2 }), text(x2 + 13, y, legend[1], { size: 9, anchor: 'start' }));
+    }
     return fitPrims(items);
 }

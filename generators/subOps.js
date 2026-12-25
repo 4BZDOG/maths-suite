@@ -388,6 +388,14 @@ export const SUB_OPS = {
         { key: 'decimals-x', label: 'Multiply and divide decimals',           stages: ['Stage 3'], outcome: 'MA3-MR-01' },
         { key: 'order-ops',  label: 'Order of operations',                    stages: ['Stage 3'], outcome: 'MA3-MR-02' },
     ],
+    'Primary Data': [
+        { key: 'sort-tally',    label: 'Sort, tally and record',          stages: ['Stage 1', 'Stage 2'], outcome: 'MA1-DATA-01', outcomeByStage: { 'Stage 2': 'MA2-DATA-01' } },
+        { key: 'picture-graph', label: 'Picture graphs',                  stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-DATA-02', outcomeByStage: { 'Stage 2': 'MA2-DATA-02', 'Stage 3': 'MA3-DATA-01' } },
+        { key: 'column-graph',  label: 'Column graphs',                   stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-DATA-01', outcomeByStage: { 'Stage 3': 'MA3-DATA-01' } },
+        { key: 'dot-plot',      label: 'Dot plots',                       stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-DATA-01', outcomeByStage: { 'Stage 3': 'MA3-DATA-02' } },
+        { key: 'line-graph',    label: 'Line graphs and timelines',       stages: ['Stage 3'], outcome: 'MA3-DATA-02' },
+        { key: 'interpret',     label: 'Read and question data displays', stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-DATA-02', outcomeByStage: { 'Stage 3': 'MA3-DATA-02' } },
+    ],
     'Primary Fractions': [
         { key: 'parts',       label: 'Parts of a whole and of a collection', stages: ['Stage 2'], outcome: 'MA2-PF-01' },
         { key: 'frac-line',   label: 'Fractions on a number line',          stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-PF-01', outcomeByStage: { 'Stage 3': 'MA3-RQF-01' } },

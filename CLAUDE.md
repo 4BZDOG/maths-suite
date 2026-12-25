@@ -700,7 +700,10 @@ it). Layout tests: `test/spectrum.test.mjs`.
   fractions greater than one and fractions of a collection in Stage 2 (s2-pf, answers as drawn); compare, mixed numerals,
   related-denominator adding and fractions of measures in Stage 3 (s3-rqf, simplest form). Stage 1 halves, quarters and eighths
   of a length are the Length and Perimeter op `fraction-length`, written in the same file. `number-line` takes `denom`
-  (ticks every 1/denom, `fracLabels` to label them) and `array` takes `shade` (filled counters, the rest rings). Shapes made of grid squares (no holes) and their perimeters come
+  (ticks every 1/denom, `fracLabels` to label them) and `array` takes `shade` (filled counters, the rest rings). Primary Data (`dataPrimary.js`, shown as Data), from s1-data, s2-data and s3-data:
+  sort-tally, picture-graph (the `picture-graph` builder: rows of symbols, a key, half symbols), column-graph (`data-graph` takes
+  `legend` and `v2` for side-by-side columns), dot-plot, line-graph (timelines are a `number-line`) and interpret; every kind
+  builds its data set first and reads its answers from it. Shapes made of grid squares (no holes) and their perimeters come
   from `generators/shared/primaryGrid.js`. The `ruler` diagram draws a centimetre ruler (millimetres too) with
   an object on it, or the object over a row of paper clips.
 - Named shapes live in `renderers/shapeGeometry.js` (`SHAPE_KINDS`): the `shapes` diagram draws their points

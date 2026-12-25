@@ -65,6 +65,7 @@ export const TOPIC_STRAND_MAP = {
     'Addition and Subtraction': 'Number and Algebra',
     'Multiplication and Division': 'Number and Algebra',
     'Primary Fractions':        'Number and Algebra',
+    'Primary Data':             'Statistics and Probability',
 };
 
 // ---- Topics available per stage ----
@@ -78,9 +79,9 @@ export const TOPIC_STRAND_MAP = {
 // Stages 1, 2 and 3 have no generators yet: their focus areas are listed, greyed
 // out, from core/focusAreas.js. A topic is added here once it generates.
 export const STAGE_TOPICS = {
-    'Stage 1': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Length and Perimeter', 'Shapes and Area'],
-    'Stage 2': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Length and Perimeter', 'Shapes and Area'],
-    'Stage 3': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Length and Perimeter', 'Shapes and Area'],
+    'Stage 1': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Length and Perimeter', 'Shapes and Area', 'Primary Data'],
+    'Stage 2': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Length and Perimeter', 'Shapes and Area', 'Primary Data'],
+    'Stage 3': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Length and Perimeter', 'Shapes and Area', 'Primary Data'],
     'Stage 4': [
         // Number and Algebra
         'Integers', 'Decimals', 'Rounding', 'Fractions', 'Percentages',
