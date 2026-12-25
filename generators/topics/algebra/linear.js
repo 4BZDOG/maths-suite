@@ -5,11 +5,13 @@
 // Moved unchanged from generators/mathsQuestionGen.js (refactor step 3e).
 // =============================================================
 
-import { eqChain, gcd, lcm, par, rc, ri, simplify } from '../../genUtils.js';
+import { gcd, lcm, par, rc, ri, simplify } from '../../genUtils.js';
 import { _linEqStr } from '../../shared/algebra.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { numberPattern } from './patterns.js';
+import { lineIntercept, linearModel } from './models.js';
 
 // ---- Linear relationships: line-equation formatting helpers ----
 // Signed rational n/d as LaTeX, e.g. (-3, 4) → "-\frac{3}{4}".
@@ -279,12 +281,12 @@ function _genParallelPerpOnce(rng, diff) {
     };
 }
 
-export function genLinear(rng, diff, allowedOps) {
-    return retry(() => genLinearOnce(rng, diff, allowedOps), 100);
+export function genLinear(rng, diff, allowedOps, { stage } = {}) {
+    return retry(() => genLinearOnce(rng, diff, allowedOps, stage), 100);
 }
 
-function genLinearOnce(rng, diff, allowedOps) {
-    const OPS = ['plot-line', 'pattern-rule', 'gradient-two-points', 'midpoint', 'intercepts',
+function genLinearOnce(rng, diff, allowedOps, stage) {
+    const OPS = ['plot-line', 'pattern-rule', 'gradient-two-points', 'midpoint', 'intercepts', 'linear-models',
                  'distance', 'line-equation', 'equation-from-gp', 'parallel-perp', 'general-form'];
     const pool = OPS.filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
@@ -368,124 +370,9 @@ function genLinearOnce(rng, diff, allowedOps) {
             worked: `Make $y$ the subject: $${q}y = ${p}x ${c < 0 ? '-' : '+'} ${q * Math.abs(c)}$, so $${_lineTex(p, q, c)}$.` };
     }
 
-    // ---- number-pattern rule  T = an + b  (MA4-LIN-C-01) ----
-    if (op === 'pattern-rule') {
-        const a = ri(rng, 2, diff === 'Easy' ? 4 : 6);            // common difference
-        const b = diff === 'Easy' ? ri(rng, 0, 4) : ri(rng, -3, 6); // first-term offset
-        const term = (n) => a * n + b;
-        const fmtRule = (a === 1 ? 'n' : `${a}n`) + (b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`);
-        const seq = [1, 2, 3, 4].map(term);
-        // Easy: matchstick/toothpick context. Joined shapes share one side each time, so each new
-        // shape adds (sides − 1) matchsticks and the first shape uses all its sides: T = (sides − 1)n + 1.
-        // (Squares: 4, 7, 10, so T = 3n + 1.) The rule is fixed by the shape, not drawn at random.
-        if (diff === 'Easy' && rng() < 0.5) {
-            const [shape, sides] = rc(rng, [['squares', 4], ['triangles', 3], ['pentagons', 5], ['hexagons', 6], ['octagons', 8]]);
-            const ma = sides - 1, mb = 1;
-            const mTerm = (n) => ma * n + mb;
-            const mRule = `${ma === 1 ? '' : ma}n + 1`;
-            return {
-                clue: rc(rng, [
-                    `Joined ${shape} are made from matchsticks, each new shape sharing one side with the last. 1 shape uses $${mTerm(1)}$, 2 use $${mTerm(2)}$, 3 use $${mTerm(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
-                    `A row of ${shape} is built from matchsticks, each new one sharing a side with the previous one. Building $1$ uses $${mTerm(1)}$ matchsticks, $2$ use $${mTerm(2)}$ and $3$ use $${mTerm(3)}$. Find a rule for $T$, the number of matchsticks, in terms of $n$, the number of ${shape}.`,
-                    `Matchsticks are used to make ${shape} in a line, where neighbouring shapes share one side. With $1$ shape there are $${mTerm(1)}$ matchsticks, with $2$ there are $${mTerm(2)}$, and with $3$ there are $${mTerm(3)}$. Give a rule for $T$ in terms of $n$.`,
-                    `Linked ${shape} are built from matchsticks, sharing one side between neighbours. One shape uses $${mTerm(1)}$ matchsticks, two use $${mTerm(2)}$ and three use $${mTerm(3)}$. Write a rule for the number of matchsticks $T$ for $n$ shapes.`,
-                    `How many matchsticks are needed for $n$ ${shape} joined in a row, if each new shape shares one side with the last? One shape needs $${mTerm(1)}$, two need $${mTerm(2)}$ and three need $${mTerm(3)}$. Find a rule for $T$.`,
-                ]),
-                answer: `T=${mRule}`,
-                answerDisplay: `$T = ${mRule}$`,
-                worked: `Each extra shape adds $${ma}$ matchsticks, so $T = ${mRule}$ (check: $n=1 \\Rightarrow ${mTerm(1)}$).`,
-            };
-        }
-        if (diff === 'Hard') {
-            // Hard works with the rule rather than just extending the pattern: which term
-            // has a given value, is a value in the pattern (justify), the gap between two
-            // terms, or a later term of the pattern.
-            const seqTxt = `${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots`;
-            const hv = ri(rng, 0, 3);
-            if (hv === 0) {
-                const k = ri(rng, 6, 20), V = term(k);
-                return {
-                    clue: rc(rng, [
-                        `The $n$th term of a pattern is $T_n = ${fmtRule}$. Which term of the pattern has the value $${V}$?`,
-                        `For the rule $T_n = ${fmtRule}$, find the position $n$ of the term whose value is $${V}$.`,
-                        `A pattern has $n$th term $T_n = ${fmtRule}$. In which position does the value $${V}$ appear?`,
-                        `Using $T_n = ${fmtRule}$, work out the value of $n$ that gives $T_n = ${V}$.`,
-                    ]),
-                    answer: String(k),
-                    answerDisplay: `$n = ${k}$`,
-                    worked: `$${V} = ${fmtRule}$, so $n = \\frac{${V - b}}{${a}} = ${k}$`,
-                };
-            }
-            if (hv === 1) {
-                const yes = rng() < 0.5;
-                const V = yes ? term(ri(rng, 5, 15)) : (a >= 2 ? term(ri(rng, 5, 15)) + 1 : term(1) - 1);
-                const isYes = yes || (V - b) / a >= 1 && Number.isInteger((V - b) / a);
-                return {
-                    clue: rc(rng, [
-                        `Is $${V}$ a term of the pattern with $n$th term $T_n = ${fmtRule}$, for $n = 1, 2, 3, \\dots$? Answer {{constraint:yes or no}}.`,
-                        `Using $T_n = ${fmtRule}$ with $n = 1, 2, 3, \\dots$, could $${V}$ be a term of the pattern? Answer {{constraint:yes or no}}.`,
-                        `Does the rule $T_n = ${fmtRule}$ produce the value $${V}$ for some whole number $n \\geq 1$? Answer {{constraint:yes or no}}.`,
-                        `Can $${V}$ be written as $T_n = ${fmtRule}$ for a whole number $n \\geq 1$? Answer {{constraint:yes or no}}.`,
-                    ]),
-                    answer: isYes ? 'Yes' : 'No',
-                    answerDisplay: isYes ? 'Yes' : 'No',
-                    worked: `$${V} = ${fmtRule}$ gives $n = \\frac{${V - b}}{${a}}$, which ${isYes ? 'is a whole number of at least $1$, so Yes' : 'is not a whole number of at least $1$, so No'}`,
-                };
-            }
-            if (hv === 2) {
-                const p = ri(rng, 8, 20), q = ri(rng, 2, 7);
-                return {
-                    clue: rc(rng, [
-                        `For the pattern $${seqTxt}$, find the difference between the term in position $${p}$ and the term in position $${q}$.`,
-                        `In the pattern $${seqTxt}$, how much larger is the term in position $${p}$ than the term in position $${q}$?`,
-                        `In the pattern $${seqTxt}$, by how much does the term in position $${p}$ exceed the term in position $${q}$?`,
-                        `Find $T_{${p}} - T_{${q}}$ for the pattern $${seqTxt}$.`,
-                    ]),
-                    answer: String(a * (p - q)),
-                    answerDisplay: `$${a * (p - q)}$`,
-                    worked: `Common difference $= ${a}$, so $(T_{${p}} - T_{${q}}) = ${a} \\times (${p} - ${q}) = ${a * (p - q)}$`,
-                };
-            }
-            const n = ri(rng, 8, 20);
-            return {
-                clue: rc(rng, [
-                    `The pattern $${seqTxt}$ continues in the same way. What is term number $${n}$?`,
-                    `The pattern $${seqTxt}$ carries on in the same way. Find the term in position $${n}$.`,
-                    `Continuing the pattern $${seqTxt}$, what is the value of term $${n}$?`,
-                ]),
-                answer: String(term(n)),
-                answerDisplay: `$${term(n)}$`,
-                worked: `Rule: $T_n = ${fmtRule}$. $T_{${n}} = ${a} \\times ${n}${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`} = ${term(n)}$`,
-            };
-        }
-        // Medium: the same sequence form, under lead-in sentences that Easy does not use. Easy's bare
-        // wordings take most of the shapes Medium could draw, so these keep a Medium set full while
-        // the no-repeat rule applies. The sequence tail stays in the form the tests parse.
-        if (diff === 'Medium' && rng() < 0.5) {
-            const seqTail = `$${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`;
-            return {
-                clue: rc(rng, [
-                    `The first four terms of a pattern are ${seqTail}. Write a rule for the $n$th term.`,
-                    `Here are the first four terms of a number pattern: ${seqTail}. Give a formula for the $n$th term.`,
-                    `A number pattern begins ${seqTail}. Find a rule for the term in position $n$.`,
-                    `The pattern ${seqTail} has its first term in position $1$. Write an expression for the term in position $n$.`,
-                    `The terms in positions $1$ to $4$ of a pattern are ${seqTail}. Find a rule for the $n$th term.`,
-                    `Continue the pattern ${seqTail} by finding a rule for its $n$th term.`,
-                    `Write down a rule for the term in position $n$ of the pattern ${seqTail}.`,
-                ]),
-                answer: `T=${fmtRule}`,
-                answerDisplay: `$T_n = ${fmtRule}$`,
-                worked: `Common difference $= ${a}$, so $${eqChain('T_n', `${a}n${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`}`, fmtRule)}$`,
-            };
-        }
-        return {
-            clue: `${rc(rng, ['Write a rule for the $n$th term of the pattern', 'Find a rule for the $n$th term of the pattern',
-                'Give a formula for the $n$th term of the pattern', 'Find the rule for the $n$th term of the number pattern', 'Find an expression for the $n$th term of the sequence', 'Write an expression for the $n$th term of this pattern', 'Give a formula for the $n$th term of this number pattern', 'Find the rule for the $n$th term of this sequence', 'Find a formula for the $n$th term of this pattern'])} $${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, \\dots$`,
-            answer: `T=${fmtRule}`,
-            answerDisplay: `$T_n = ${fmtRule}$`,
-            worked: `Common difference $= ${a}$, so $${eqChain('T_n', `${a}n${b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${-b}`}`, fmtRule)}$`,
-        };
-    }
+    if (op === 'pattern-rule') return numberPattern(rng, diff);
+    if (op === 'intercepts') return lineIntercept(rng, diff, stage);
+    if (op === 'linear-models') return linearModel(rng, diff, stage);
 
     // Hard uses only the worded and reverse forms below, not the shared diagram sentences.
     if (op === 'plot-line' && diff !== 'Hard' && rng() < 0.45) {
@@ -782,61 +669,6 @@ function genLinearOnce(rng, diff, allowedOps) {
             answer: `(${bx},${by})`,
             answerDisplay: `$(${bx}, ${by})$`,
             worked: `$B_x = 2(${mx})${ax === 0 ? '' : ` - ${par(ax)}`} = ${bx}$, $B_y = 2(${my})${ay === 0 ? '' : ` - ${par(ay)}`} = ${by}$`,
-        };
-    }
-
-    if (op === 'intercepts') {
-        if (diff === 'Easy') {
-            const m = ri(rng, 1, 4) * (rng() < 0.3 ? -1 : 1);
-            const c = ri(rng, -6, 8);
-            const { full } = _linEqStr(m, c);
-            return {
-                clue: rc(rng, [
-                    `What is the {{concept:y-intercept}} of the line $y = ${full}$?`,
-                    `Find the $y$-intercept of the line $y = ${full}$.`,
-                    `The line $y = ${full}$ crosses the $y$-axis at what value of $y$?`,
-                    `Write down the $y$-intercept of $y = ${full}$.`,
-                ]),
-                answer: String(c),
-                answerDisplay: `$${c}$`,
-                worked: `The y-intercept is the constant term: $c = ${c}$`,
-            };
-        }
-        if (diff === 'Medium') {
-            // x-intercept: 0 = mx + c → x = −c/m. Ensure integer answer.
-            const m = rc(rng, [1, -1, 2, -2, 3, -3, 4, -4, 5]);
-            const ans = ri(rng, -5, 5) || 1;
-            const c = -m * ans;
-            const { full } = _linEqStr(m, c);
-            return {
-                clue: rc(rng, [
-                    `Find the {{concept:x-intercept}} of the line $y = ${full}$.`,
-                    `The line $y = ${full}$ crosses the $x$-axis at what value of $x$?`,
-                    `Find the value of $x$ where the line $y = ${full}$ meets the $x$-axis.`,
-                    `Where does $y = ${full}$ cut the $x$-axis? Give the $x$-coordinate.`,
-                ]),
-                answer: String(ans),
-                answerDisplay: `$x = ${ans}$`,
-                worked: `Set $y = 0$: $0 = ${m}x + ${c > 0 ? c : `(${c})`}$, so $x = ${ans}$`,
-            };
-        }
-        // Hard: both intercepts, area of triangle with axes
-        const m = rc(rng, [1, -1, 2, -2, 3, -3, 4, -4]);
-        const xInt = ri(rng, 1, 6) * (rng() < 0.5 ? -1 : 1);
-        const c = -m * xInt;
-        const yInt = c;
-        const area = Math.abs(xInt * yInt) / 2;
-        const { full } = _linEqStr(m, c);
-        return {
-            clue: rc(rng, [
-                `The line $y = ${full}$ forms a triangle with the coordinate axes. Find the {{concept:area}} of this triangle.`,
-                `A line with equation $y = ${full}$ meets both axes. Find the {{concept:area}} of the triangle it makes with the coordinate axes.`,
-                `The line $y = ${full}$ cuts the axes at two points. Calculate the {{concept:area}} of the triangle formed with the origin.`,
-            ]),
-            answer: String(area),
-            answerDisplay: `$${area}$ square units`,
-            worked: `x-intercept $= ${xInt}$, y-intercept $= ${yInt}$. Area $= \\frac{1}{2} \\times |${xInt}| \\times |${yInt}| = ${area}$`,
-            diagram: { type: 'number-plane', pts: [[xInt, 0], [0, yInt]], line: true, tri: true },
         };
     }
 

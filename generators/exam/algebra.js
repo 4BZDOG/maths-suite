@@ -1,5 +1,5 @@
 // generators/exam/algebra.js — exam-style variants (see ./index.js for the contract).
-import { ri, rc, pickName, gcd, lcm, fracStr, money, mcq, _P, SOLVE_VERBS } from '../genUtils.js';
+import { ri, rc, pickName, gcd, lcm, fracStr, mcq, _P, SOLVE_VERBS } from '../genUtils.js';
 import { randomSign as sgn } from '../shared/number.js';
 import { polyTex, numTex, EXAM_EXPAND_VERBS as EXPAND_VERBS, timesBr } from '../shared/algebra.js';
 
@@ -265,111 +265,6 @@ function _wpHardExtra(rng) {
         answer: String(2 * k + 4), answerDisplay: `$${2 * k + 4}$`, worked: `$${S} + 6 = ${S + 6}$, so $${S + 6} \\div 3 = ${2 * k + 4}$` };
 }
 
-// ---- Linear Relationships / linear-models --------------------------
-// Each context is worded in its own sentence frame, so each one is its own clue shape.
-function _genLinearModels(rng, diff) {
-    const name = pickName(rng);
-    if (diff === 'Easy') {
-        const F = ri(rng, 5, 30), r = ri(rng, 2, 15);
-        const k = rng();
-        // Fixed fee plus rate × units: C = (rate)(units) + (fee).
-        const eqWorked = (u) => `Fixed fee $${F}$ plus $${r}$ for each unit, so $C = ${r}${u} + ${F}$`;
-        if (k < 0.2) return { clue: `${name} hires a bike. There is a flat fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the cost $C$ in terms of the number of hours $t$.`,
-            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$`, worked: eqWorked('t') };
-        if (k < 0.4) return { clue: `A taxi charges a flagfall of $\\$${F}$ plus $\\$${r}$ per km. Write an equation for the fare $C$ in terms of the distance $d$ km.`,
-            answer: `C=${r}d+${F}`, answerDisplay: `$C = ${r}d + ${F}$`, worked: eqWorked('d') };
-        if (k < 0.6) return { clue: `A plumber charges a call-out fee of $\\$${F}$ plus $\\$${r}$ per hour. Write an equation for the total cost $C$ in terms of the number of hours $t$.`,
-            answer: `C=${r}t+${F}`, answerDisplay: `$C = ${r}t + ${F}$`, worked: eqWorked('t') };
-        if (k < 0.8) return { clue: `A gym membership has a joining fee of $\\$${F}$ plus $\\$${r}$ per month. Write an equation for the total cost $C$ in terms of the number of months $m$.`,
-            answer: `C=${r}m+${F}`, answerDisplay: `$C = ${r}m + ${F}$`, worked: eqWorked('m') };
-        return { clue: `A phone plan costs $\\$${F}$ per month plus $\\$${r}$ per GB of data. Write an equation for the monthly cost $C$ in terms of the data used $g$ GB.`,
-            answer: `C=${r}g+${F}`, answerDisplay: `$C = ${r}g + ${F}$`, worked: eqWorked('g') };
-    }
-    if (diff === 'Medium') {
-        const k = rng();
-        if (k < 0.2) {
-            const F = ri(rng, 5, 30), r = ri(rng, 2, 15), t = ri(rng, 2, 12);
-            return { clue: rc(rng, [`The cost, in dollars, of hiring a bike for $t$ hours is $C = ${F} + ${r}t$. Find the cost of hiring the bike for $${t}$ hours.`,
-                    `A bike hire company charges $C = ${F} + ${r}t$ dollars for $t$ hours. Calculate $C$ when $t = ${t}$.`]),
-                answer: String(F + r * t), answerDisplay: `$\\$${F + r * t}$`, worked: `$C = ${F} + ${r} \\times ${t} = ${F + r * t}$` };
-        }
-        if (k < 0.4) {
-            const F10 = rc(rng, [5, 10, 15, 20, 25]), R10 = ri(rng, 1, 9), t = ri(rng, 2, 20);
-            const C = (F10 + R10 * t) / 10;
-            return { clue: rc(rng, [`A phone call costs $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. How long is a call that costs $\\$${money(C)}$?`,
-                    `A phone call is charged $C = ${F10 / 10} + ${R10 / 10}t$ dollars for a $t$-minute call. Find the length of a call that costs $\\$${money(C)}$.`]),
-                answer: String(t), answerDisplay: _P(t, 'minute'),
-                worked: `$${money(C)} - ${F10 / 10} = ${money((R10 * t) / 10)}$, so $t = ${money((R10 * t) / 10)} \\div ${R10 / 10} = ${t}$` };
-        }
-        if (k < 0.6) {
-            const F = ri(rng, 3, 20), r = ri(rng, 2, 9), d = ri(rng, 3, 30);
-            return { clue: rc(rng, [`A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. A fare costs $\\$${F + r * d}$. How far did the trip go, in km?`,
-                    `A taxi fare is $C = ${F} + ${r}d$ dollars, where $d$ is the distance in km. Find $d$ when the fare is $\\$${F + r * d}$.`]),
-                answer: String(d), answerDisplay: `$${d}$ km`,
-                worked: `$${F + r * d} - ${F} = ${r * d}$, so $d = ${r * d} \\div ${r} = ${d}$` };
-        }
-        if (k < 0.8) {
-            const F = ri(rng, 20, 80), r = ri(rng, 3, 15) * 5, h = ri(rng, 2, 8);
-            return { clue: rc(rng, [`A plumber charges a call-out fee of $\\$${F}$ plus an hourly rate. A job lasting $${h}$ hours costs $\\$${F + r * h}$ in total. Find the hourly rate.`,
-                    `The total cost of a plumber's job lasting $${h}$ hours is $\\$${F + r * h}$. The call-out fee is $\\$${F}$ and the rest is charged hourly. Find the hourly rate.`]),
-                answer: String(r), answerDisplay: `$\\$${r}$ per hour`,
-                worked: `$${F + r * h} - ${F} = ${r * h}$, so the rate is $${r * h} \\div ${h} = ${r}$ per hour` };
-        }
-        const F = ri(rng, 10, 40), r = ri(rng, 3, 12), n = ri(rng, 6, 18);
-        return { clue: rc(rng, [`A gym membership costs a joining fee of $\\$${F}$ plus $\\$${r}$ per month. What is the total cost after $${n}$ months?`,
-                `A gym charges a joining fee of $\\$${F}$ and then $\\$${r}$ for each month. Find the total cost after $${n}$ months.`]),
-            answer: String(F + r * n), answerDisplay: `$\\$${F + r * n}$`,
-            worked: `$${F} + ${r} \\times ${n} = ${F + r * n}$` };
-    }
-    const F = ri(rng, 5, 40), r = ri(rng, 3, 20), t1 = ri(rng, 2, 4), t2 = t1 + ri(rng, 1, 5);
-    const C1 = F + r * t1, C2 = F + r * t2;
-    const k = rng();
-    // Two readings of the same pair of charges: the gap gives the rate, then back-substitute for the fixed part.
-    const rateWork = `$${C2} - ${C1} = ${C2 - C1}$, so the rate is $${C2 - C1} \\div ${t2 - t1} = ${r}$`;
-    const feeWork = `$${C1} - ${r} \\times ${t1} = ${F}$`;
-    if (k < 0.25) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee?`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the flat fee charged by the bike hire.`,
-            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the flat fee, the amount charged regardless of the number of hours?`,
-            `A bike can be hired for $\\$${C1}$ over $${t1}$ hours or $\\$${C2}$ over $${t2}$ hours. Find the flat fee that is always charged.`,
-            `A hire company charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What flat fee does it add to every hire?`,
-            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Work out the flat fee part of the charge.`]),
-        answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
-    if (k < 0.5) return { clue: rc(rng, [`A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate?`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged.`,
-            `A bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the hourly rate, the cost of one extra hour?`,
-            `Bike hire costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Work out the hourly rate: how much does each additional hour add?`,
-            `A bike hire firm charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Calculate the hourly rate.`,
-            `Hiring a bike costs $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the hourly rate charged for each hour.`]),
-        answer: String(r), answerDisplay: `$\\$${r}$ per hour`, worked: rateWork };
-    if (k < 0.65) return { clue: rc(rng, [`A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee.`,
-            `A plumber charges $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. Find the call-out fee.`,
-            `A plumber's call costs $\\$${C1}$ for a $${t1}$-hour job and $\\$${C2}$ for a $${t2}$-hour job. What is the call-out fee, the charge before any hourly work?`,
-            `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. Find the call-out fee that does not depend on the hours worked.`,
-            `A plumber charges $\\$${C1}$ for $${t1}$ hours and $\\$${C2}$ for $${t2}$ hours. What is the call-out charge?`,
-            `A plumber's bill is $\\$${C1}$ for $${t1}$ hours of work and $\\$${C2}$ for $${t2}$ hours of work. Find the call-out fee.`]),
-        answer: String(F), answerDisplay: `$\\$${F}$`, worked: `${rateWork}. Then ${feeWork}` };
-    if (k < 0.8) {
-        // Realistic fares: flagfall $3–$9, $2–$4 per km.
-        const Ft = ri(rng, 3, 9), rt = ri(rng, 2, 4);
-        const d1 = t1 * 5, d2 = t2 * 5, d3 = ri(rng, 6, 30);
-        return { clue: rc(rng, [`A taxi fare is $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the fare for a $${d3}$ km trip.`,
-                `A taxi charges $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What would a $${d3}$ km trip cost?`,
-                `A taxi costs $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. Find the cost of a $${d3}$ km trip.`,
-                `For taxi trips, a $${d1}$ km trip costs $\\$${Ft + rt * d1}$ and a $${d2}$ km trip costs $\\$${Ft + rt * d2}$. How much would a $${d3}$ km trip cost?`,
-                `Taxi fares are $\\$${Ft + rt * d1}$ for $${d1}$ km and $\\$${Ft + rt * d2}$ for $${d2}$ km. Find the fare for a $${d3}$ km journey.`,
-                `A taxi company quotes $\\$${Ft + rt * d1}$ for a $${d1}$ km trip and $\\$${Ft + rt * d2}$ for a $${d2}$ km trip. What should a $${d3}$ km trip cost?`]),
-            answer: String(Ft + rt * d3), answerDisplay: `$\\$${Ft + rt * d3}$`,
-            worked: `$${Ft + rt * d2} - ${Ft + rt * d1} = ${rt * (d2 - d1)}$, so the rate is $${rt * (d2 - d1)} \\div ${d2 - d1} = ${rt}$ per km. Then $${Ft} + ${rt} \\times ${d3} = ${Ft + rt * d3}$` };
-    }
-    return { clue: rc(rng, [`A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the monthly fee?`,
-        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Find the monthly fee.`,
-        `A gym charges $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. What is the cost of one month?`,
-        `Gym membership costs $\\$${C1}$ for $${t1}$ months and $\\$${C2}$ for $${t2}$ months. Calculate the monthly fee.`,
-        `A gym's total charge is $\\$${C1}$ after $${t1}$ months and $\\$${C2}$ after $${t2}$ months. How much does each month cost?`,
-        `Over $${t1}$ months a gym membership costs $\\$${C1}$, and over $${t2}$ months it costs $\\$${C2}$. Find the monthly fee.`]),
-        answer: String(r), answerDisplay: `$\\$${r}$ per month`, worked: rateWork };
-}
-
 // ---- Algebra / substitution (extra) --------------------------------
 function _genSubstitution(rng, diff) {
     if (diff === 'Easy') {
@@ -492,32 +387,6 @@ function _genFormulaSubst(rng, diff, ctx) {
     return { clue: `Use $F = \\frac{9C}{5} + 32$ to find $F$ when $C = ${C}$.`,
         answer: String(F(k)), answerDisplay: `$F = ${F(k)}$`,
         worked: `$F = 9 \\times ${C} \\div 5 + 32 = ${F(k)}$` };
-}
-
-// ---- Linear Relationships / pattern-rule (extra: table of values) --
-function _ruleTex(m, c) {
-    const mag = Math.abs(m), xs = mag === 1 ? 'x' : `${mag}x`;
-    if (m > 0) return c === 0 ? xs : c > 0 ? `${xs} + ${c}` : `${xs} - ${-c}`;
-    if (c === 0) return `-${xs}`;
-    return c > 0 ? `${c} - ${xs}` : `-${xs} - ${-c}`;
-}
-function _genPatternTable(rng, diff) {
-    let m, c, xs;
-    if (diff === 'Easy') {
-        m = ri(rng, 1, 3); c = 0; xs = [-2, -1, 0, 1, 2];
-    } else if (diff === 'Medium') {
-        m = sgn(rng) * ri(rng, 1, 3); c = ri(rng, -4, 4); xs = [0, 1, 2, 3, 4];
-        if (rng() < 0.5) m = -Math.abs(m); // keep decreasing tables common
-    } else {
-        m = -ri(rng, 1, 4); c = ri(rng, 4, 12); xs = [1, 2, 3, 4, 5];
-    }
-    const ys = xs.map(x => m * x + c);
-    const rule = _ruleTex(m, c);
-    return {
-        clue: `Write a rule for $y$ in terms of $x$ for the table of values:\n$x$: $${xs.join(', ')}$\n$y$: $${ys.join(', ')}$`,
-        answer: `y=${rule.replace(/ /g, '')}`, answerDisplay: `$y = ${rule}$`,
-        worked: `Each step of $1$ in $x$ changes $y$ by $${m}$, so $y = ${rule}$ (check: $x = ${xs[0]}$ gives $y = ${ys[0]}$)`,
-    };
 }
 
 // ---- Linear Relationships / plot-line (extra: point on line, Easy/Medium)
@@ -912,8 +781,6 @@ export const EXAM_OPS = {
         'quadratic-square': { fn: _genQuadSquareVariant, exclusive: false },
     },
     'Linear Relationships': {
-        'linear-models': { fn: _genLinearModels, exclusive: true },
-        'pattern-rule': { fn: _genPatternTable, exclusive: false },
         'plot-line': { fn: _genPointOnLine, exclusive: false },
     },
     'Algebraic Indices': {

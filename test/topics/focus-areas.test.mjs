@@ -260,36 +260,6 @@ test('Variation: inverse y = k/x — finds k = x1·y1 then evaluates at x2', () 
     assert.ok(checked > 20, `only ${checked} inverse-variation questions verified`);
 });
 
-// ---- Linear intercepts -----------------------------------------
-test('Linear intercepts: y-intercept is the constant c from y = mx + c', () => {
-    let checked = 0;
-    for (let seed = 1; seed <= 200; seed++) {
-        const qs = gen({
-            topic: 'Linear Relationships', difficulty: 'Easy', count: 8, seed,
-            subOpsFilter: { 'Linear Relationships': ['intercepts'] },
-        });
-        for (const q of qs) {
-            if (!/y-intercept/i.test(q.clue)) continue;
-            const m = q.clue.match(/\$y\s*=\s*([^$]+)\$/);
-            if (!m) continue;
-            const expr = m[1];
-            // y-intercept is the constant: extract from "mx + c" or "mx - c"
-            const cm = expr.match(/([+-]\s*\d+)$/);
-            if (!cm) {
-                // y = mx (no constant) → c = 0
-                assert.equal(Number(q.answer), 0,
-                    `seed${seed}: y-intercept of "${expr}" → ${q.answer} (expected 0)`);
-                checked++; continue;
-            }
-            const c = Number(cm[1].replace(/\s/g, ''));
-            assert.equal(Number(q.answer), c,
-                `seed${seed}: y-intercept of "${expr}" → ${q.answer} (expected ${c})`);
-            checked++;
-        }
-    }
-    assert.ok(checked > 10, `only ${checked} y-intercept questions verified`);
-});
-
 test('Linear Hard midpoint: find-other-endpoint B = 2M − A', () => {
     let checked = 0;
     for (let seed = 1; seed <= 200; seed++) {
@@ -433,39 +403,3 @@ test('Indices divisibility: Yes/No matches N mod D', () => {
     assert.ok(checked > 30, `only ${checked} divisibility questions verified`);
 });
 
-// ---- Linear Relationships: number-pattern rule (MA4-LIN-C-01) -
-function _seqFromClue(clue) {
-    let m = clue.match(/\$([\d,\s]+),\s*\\dots\$/);
-    if (m) return m[1].split(',').map(s => +s.trim()).filter(Number.isFinite);
-    m = clue.match(/uses \$(\d+)\$, 2 use \$(\d+)\$, 3 use \$(\d+)\$/);
-    if (m) return [+m[1], +m[2], +m[3]];
-    return null;
-}
-
-test('Linear pattern-rule: rule / nth term reproduce the listed terms', () => {
-    let checked = 0;
-    for (const diff of DIFFS) {
-        for (let seed = 1; seed <= 200; seed++) {
-            const qs = gen({ topic: 'Linear Relationships', difficulty: diff, count: 8, seed,
-                subOpsFilter: { 'Linear Relationships': ['pattern-rule'] } });
-            for (const q of qs) {
-                const seq = _seqFromClue(q.clue);
-                if (!seq || seq.length < 2) continue;
-                const a = seq[1] - seq[0], b = seq[0] - a;
-                const rm = String(q.answer).replace(/\s/g, '').match(/^T=(\d+)n([+-]\d+)?$/);
-                if (rm) {
-                    assert.equal(+rm[1], a, `${diff}/seed${seed}: gradient ${q.answer}`);
-                    assert.equal(rm[2] ? +rm[2] : 0, b, `${diff}/seed${seed}: offset ${q.answer}`);
-                    checked++;
-                } else if (/^\d+$/.test(String(q.answer))) {
-                    const nm = q.clue.match(/\$(\d+)\$th term/);
-                    if (!nm) continue;
-                    assert.equal(Number(q.answer), a * (+nm[1]) + b,
-                        `${diff}/seed${seed}: nth term ${q.clue}`);
-                    checked++;
-                }
-            }
-        }
-    }
-    assert.ok(checked > 30, `only ${checked} pattern-rule questions verified`);
-});

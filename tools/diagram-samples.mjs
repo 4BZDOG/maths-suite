@@ -1,5 +1,7 @@
 // Representative diagram objects for every diagram type/variant.
 // Shared by tools/diagram-gallery.mjs (visual QA) and test/diagram-parity.test.mjs.
+import { GROWING, drawn } from '../generators/shared/growingPatterns.js';
+
 export const SAMPLES = [
     ['rectangle (area)',          { type: 'rectangle', l: 12, w: 5, missing: 'area' }],
     ['rectangle (perimeter)',     { type: 'rectangle', l: 8, w: 3, missing: 'perimeter' }],
@@ -33,6 +35,7 @@ export const SAMPLES = [
     ['straight-line-angles',      { type: 'straight-line-angles', a: 130 }],
     ['vertically-opposite',       { type: 'vertically-opposite', a: 50 }],
     ['vertically-opposite: expressions', { type: 'vertically-opposite', essential: true, a: 62, labels: ['(2x + 10)', '(3x − 16)'] }],
+    ...GROWING.map(P => [`pattern: ${P.made}`, drawn(P)]),
     ['angle parts: right angle', { type: 'angle-parts', essential: true, span: 90, parts: [{ a: 55, s: '(x + 20)' }, { a: 35, s: 'x' }] }],
     ['angle parts: straight line', { type: 'angle-parts', essential: true, span: 180, parts: [{ a: 40, s: 'x' }, { a: 80, s: '2x' }, { a: 60, s: '(x + 20)' }] }],
     ['angle parts: full turn', { type: 'angle-parts', essential: true, span: 360, parts: [{ a: 150, s: '150' }, { a: 90, s: '90' }, { a: 120, s: 'a/2' }] }],
