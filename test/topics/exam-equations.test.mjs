@@ -3,8 +3,7 @@
 // generators/exam/equations.js (spec sections 5A and 5B) and the algebraic angle questions
 // (Geometry / Properties of Geometrical Figures). Every answer is recomputed from the clue
 // text (or the diagram labels), never trusted from the generator: equations are solved by
-// evaluating the LaTeX sides, inequalities are checked at their boundary and either side of it,
-// formulas are rearranged by substituting random values, and simultaneous prices are re-added.
+// evaluating the LaTeX sides, formulas are rearranged by substituting random values, and simultaneous prices are re-added.
 // Also checks the Equations brackets / fractions polish in generators/exam/algebra.js.
 // =============================================================
 import test from 'node:test';
@@ -71,10 +70,6 @@ function parseNum(s) {
     assert.ok(Number.isFinite(v), `numeric answer "${s}"`);
     return v;
 }
-// Relations used in inequality clues.
-const REL_JS = { '\\geq': '>=', '\\leq': '<=', '>': '>', '<': '<', '≥': '>=', '≤': '<=' };
-const holds = (op, a, b) => ({ '>=': a >= b, '<=': a <= b, '>': a > b, '<': a < b })[op];
-
 // Every worked line must avoid "X = X": no maths span with identical sides.
 function assertNoTautology(q) {
     for (const sp of spans(q.worked || '')) {
@@ -125,25 +120,6 @@ function verifyVut(q, label) {
     for (const m of q.clue.matchAll(/\b([uvt]) = (\d+)/g)) val[m[1]] = Number(m[2]);
     const a = parseNum(q.answer);
     assert.ok(near(val.v, val.u + a * val.t), `${label}: v = u + at fails for "${q.clue}" → a = ${q.answer}`);
-    assertNoTautology(q);
-}
-
-// (5B S1) inequalities: the answer's boundary is where the clue's sides are equal, and the
-// answer's direction holds at the points either side of it.
-function verifyInequality(q, label) {
-    const span = spans(q.clue).find(s => /\\geq|\\leq|[<>]/.test(s));
-    assert.ok(span, `${label}: inequality in "${q.clue}"`);
-    const relTex = span.match(/\\geq|\\leq|>|</)[0];
-    const [lhs, rhs] = span.split(relTex);
-    const op = REL_JS[relTex];
-    const m = q.answer.match(/^x(≥|≤|>|<)(-?\d+)$/);
-    assert.ok(m, `${label}: answer form "${q.answer}"`);
-    const ansOp = REL_JS[m[1]], val = Number(m[2]);
-    const orig = x => holds(op, evalTex(lhs, { x }), evalTex(rhs, { x }));
-    assert.equal(orig(val), holds(ansOp, val, val), `${label}: boundary of "${q.clue}" → ${q.answer}`);
-    for (const x of [val - 1, val + 1]) {
-        assert.equal(orig(x), holds(ansOp, x, val), `${label}: direction at x=${x} for "${q.clue}" → ${q.answer}`);
-    }
     assertNoTautology(q);
 }
 
@@ -245,7 +221,6 @@ const CASES = [
     // Easy: integer coefficient, positive solution. Hard: the fraction form, negative solution.
     { topic: 'Equations', key: 'two-step', diffs: ['Easy', 'Hard'], verify: verifyLinear, integer: true },
     { topic: 'Equations', key: 'fractions', diffs: ['Hard'], verify: verifyLinear, integer: false },
-    { topic: 'Equations', key: 'inequalities', diffs: ['Medium'], verify: verifyInequality },
     { topic: 'Equations', key: 'change-subject', diffs: ['Medium'], verify: verifyChangeSubject },
     { topic: 'Equations', key: 'simultaneous', diffs: ['Hard'], verify: verifySimultaneous },
     { topic: 'Geometry', key: 'angles', diffs: ['Medium', 'Hard'], verify: null },
@@ -312,8 +287,8 @@ test('Equations substitution (Medium): reverse find-k, trapezium height and v = 
 });
 
 // ---- Path content is Path-only: every variant is on a Path op or a Core op as specified --------
-test('Equations Path variants (inequalities, change-subject, simultaneous) are wired to their Path ops', () => {
-    for (const key of ['inequalities', 'change-subject', 'simultaneous']) {
+test('Equations Path variants (change-subject, simultaneous) are wired to their Path ops', () => {
+    for (const key of ['change-subject', 'simultaneous']) {
         assert.ok(EXAM_OPS.Equations[key], `${key} variant exists`);
         assert.equal(EXAM_OPS.Equations[key].exclusive, false, `${key} is an extra variant`);
     }

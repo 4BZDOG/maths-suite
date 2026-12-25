@@ -249,7 +249,7 @@ test('Graphical simultaneous equations: the lines really cross at the answer', (
         const d = q.diagram;
         if (!d || d.type !== 'line-graph') continue;
         const [l1, l2] = d.lines;
-        const m = q.answer.match(/^x=(-?\d+),y=(-?\d+)$/);
+        const m = q.answer.match(/^x=(-?\d+),y=(-?\d+)$/) || q.answer.match(/^\((-?\d+), (-?\d+)\)$/);
         assert.ok(m, `bad answer ${q.answer}`);
         const x = +m[1], y = +m[2];
         assert.equal(l1.m * x + l1.c, y); assert.equal(l2.m * x + l2.c, y);

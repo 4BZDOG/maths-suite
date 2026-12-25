@@ -5,8 +5,8 @@
 // area-model : { cols:[{ s, w }], rows:[{ s, h }], cells?:[[s, …], …], essential:true }
 //   A rectangle cut into columns and rows. `s` labels the length of a part along the top or the left (leave it
 //   out for no label), `w` and `h` are the lengths it is drawn to, and `cells` holds the area of each part.
-// balance    : { left:[…], right:[…], essential:true }
-//   A level balance. A string is a box with that label, a number is a weight.
+// balance    : { left:[…], right:[…], heavier?:'left'|'right', essential:true }
+//   A level balance, or one that tips to its heavier side. A string is a box with that label, a number is a weight.
 // machine    : { input, steps:['× 3', '+ 5'], output, mids?:[…], essential:true }
 //   A function machine: the input, one box for each operation, and the output.
 // number-pyramid : { rows:[[top], [a, b], [c, d, e]], essential:true }
@@ -48,17 +48,18 @@ export function areaModelPrims({ cols, rows, cells = [] }) {
 }
 
 const BOX = 24, GAP = 3, IN_ROW = 4;
-export function balancePrims({ left, right }) {
+export function balancePrims({ left, right, heavier }) {
     const items = [], names = [];
     const widthOf = (it) => (typeof it === 'number' ? 22 : Math.max(BOX, labelHalf(it, 11).hw * 2 + 8));
     const rowsOf = (list) => Array.from({ length: Math.ceil(list.length / IN_ROW) }, (_, i) => list.slice(i * IN_ROW, (i + 1) * IN_ROW));
     const rowW = (row) => row.reduce((t, it) => t + widthOf(it) + GAP, -GAP);
     const pan = Math.max(84, ...[left, right].flatMap(rowsOf).map(r => rowW(r) + 16)), arm = pan / 2 + 24;
-    for (const [list, cx] of [[left, -arm], [right, arm]]) {
-        items.push(line([cx - pan / 2, 0], [cx + pan / 2, 0], { sw: 2.4 }), line([cx, 0], [cx, 14], { sw: 1.8 }));
+    const drop = { left: -11, right: 11 }[heavier] || 0;
+    for (const [list, cx, dy] of [[left, -arm, -drop], [right, arm, drop]]) {
+        items.push(line([cx - pan / 2, dy], [cx + pan / 2, dy], { sw: 2.4 }), line([cx, dy], [cx, dy + 14], { sw: 1.8 }));
         rowsOf(list).forEach((row, j) => {
             let x = cx - rowW(row) / 2;
-            const y = -1.5 - j * (BOX + 2);
+            const y = dy - 1.5 - j * (BOX + 2);
             for (const it of row) {
                 const w = widthOf(it), m = x + w / 2;
                 if (typeof it === 'number') {
@@ -73,7 +74,7 @@ export function balancePrims({ left, right }) {
             }
         });
     }
-    items.push(line([-arm, 14], [arm, 14], { sw: 2.4 }), poly([[0, 14], [13, 42], [-13, 42]], { fill: 'gtint', sw: 1.8 }));
+    items.push(line([-arm, 14 - drop], [arm, 14 + drop], { sw: 2.4 }), poly([[0, 14], [13, 42], [-13, 42]], { fill: 'gtint', sw: 1.8 }));
     return fitPrims([...items, ...names]);
 }
 

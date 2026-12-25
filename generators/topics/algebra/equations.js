@@ -6,11 +6,13 @@
 // =============================================================
 
 import { eqChain, fixedHU, gcd, polyStr, rc, ri } from '../../genUtils.js';
-import { ALGEBRA_VARS, SUBST_PAIRS, _linEqStr, _solveVerbsFor, bothSidesWorked } from '../../shared/algebra.js';
+import { ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, bothSidesWorked } from '../../shared/algebra.js';
 import { _nearTie } from '../../shared/number.js';
 import { _surd, _surdStr } from '../../shared/surds.js';
 import { RETRY, retry } from '../../shared/retry.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { inequality } from './inequalities.js';
+import { equationPairs } from './pairs.js';
 
 // ============================================================
 // EQUATIONS — granular linear-equation types (NESA Equations
@@ -583,108 +585,6 @@ function _genSimultaneousNonlinearOnce(rng, diff) {
     };
 }
 
-// Equations / simultaneous: set in contexts (the Algebra option keeps the bare pairs of
-// equations, so the two sets differ). Each kind keeps the clue shape the progression
-// tests parse: Easy = two linear equations, Medium = one equation multiplied first,
-// Hard = a worded set-up or a rearrangement / two-way multiplication.
-function _genEquationsSimultaneous(rng, diff) {
-    return retry(() => _genEquationsSimultaneousOnce(rng, diff), 100);
-}
-
-function _genEquationsSimultaneousOnce(rng, diff) {
-    const sol = (x, y) => ({ answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$` });
-    const sgn = (k) => (k < 0 ? `- ${-k}` : `+ ${k}`);
-
-    if (diff === 'Easy') {
-        if (rng() < 0.3) {
-            // graphical: read the intersection of two plotted lines
-            const x = ri(rng, -4, 4), y = ri(rng, -4, 4);
-            const SL = [-3, -2, -1, 1, 2, 3];
-            const m1 = rc(rng, SL);
-            let m2 = rc(rng, SL); if (m1 === m2) m2 = -m1;
-            const c1 = y - m1 * x, c2 = y - m2 * x;
-            if (Math.abs(c1) > 9 || Math.abs(c2) > 9) return RETRY;
-            const e1 = _linEqStr(m1, c1).full, e2 = _linEqStr(m2, c2).full;
-            return { clue: `The lines $y = ${e1}$ and $y = ${e2}$ are plotted on the grid. Read the point where they meet to solve the pair of equations.`,
-                answer: `x=${x},y=${y}`, answerDisplay: `$x = ${x},\\ y = ${y}$`,
-                worked: `The lines cross at $(${x}, ${y})$, so $x = ${x}$ and $y = ${y}$.`,
-                diagram: { type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -8, yMax: 8,
-                    lines: [{ m: m1, c: c1, label: `y = ${e1}` }, { m: m2, c: c2, label: `y = ${e2}`, color: 'm' }], points: [[x, y, undefined]] } };
-        }
-        if (rng() < 0.5) {
-            // Each equation has a meaning in the story: the pair costs $a altogether (x + y)
-            // and a muffin costs $b more than a scone (x - y).
-            const x = ri(rng, 2, 9), y = ri(rng, 1, x - 1), a = x + y, b = x - y;
-            const lead = rc(rng, [
-                `A café sells muffins for $x$ dollars and scones for $y$ dollars. A muffin and a scone together cost $\\$${a}$, and a muffin costs $\\$${b}$ more than a scone. Find both prices:`,
-                `A muffin costs $x$ dollars and a scone costs $y$ dollars. Together they cost $\\$${a}$, and the muffin costs $\\$${b}$ more than the scone. Solve for both prices:`,
-            ]);
-            return { clue: `${lead}\n$x + y = ${a}$\n$x - y = ${b}$`, ...sol(x, y),
-                worked: `Add the equations: $2x = ${a + b}$, so $x = ${x}$; then $y = ${a} - ${x} = ${y}$` };
-        }
-        const x = ri(rng, 1, 8), c = ri(rng, 1, 6), y = x + c, a = x + y;
-        // Both equations mean something here: there are c more of the second kind than the first,
-        // and a in total.
-        const lead = rc(rng, [
-            `A garden has $x$ rose bushes and $y$ tulip bushes. There are $${c}$ more tulip bushes than rose bushes, and $${a}$ bushes altogether. Solve for $x$ and $y$:`,
-            `A class has $x$ boys and $y$ girls. There are $${c}$ more girls than boys, and $${a}$ students altogether. Find the number of each:`,
-        ]);
-        return { clue: `${lead}\n$y = x ${sgn(c)}$\n$x + y = ${a}$`, ...sol(x, y),
-            worked: `Substitute $y = x ${sgn(c)}$ into $x + y = ${a}$: $2x ${sgn(c)} = ${a}$, so $x = ${x}$ and $y = ${x} ${sgn(c)} = ${y}$` };
-    }
-
-    if (diff === 'Medium') {
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8);
-        const k = rc(rng, [2, 3]), a = rc(rng, [1, 2, 4, 5].filter(v => v !== k));
-        const P = a * x + k * y, Q = x + y;
-        // No story here: the equations are abstract, so the clue just asks for the solution.
-        const lead = rc(rng, [
-            'Solve these simultaneous equations:',
-            'Solve simultaneously:',
-            'Find $x$ and $y$ by solving these equations together:',
-        ]);
-        const first = `$${a === 1 ? '' : a}x + ${k}y = ${P}$`, second = `$x + y = ${Q}$`;
-        const eqs = rng() < 0.5 ? `${second}\n${first}` : `${first}\n${second}`;
-        return { clue: `${lead}\n${eqs}`, ...sol(x, y),
-            worked: `Multiply $x + y = ${Q}$ by ${k}: $${k}x + ${k}y = ${k * Q}$; subtract from the first: $${a - k}x = ${P - k * Q}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-
-    // Hard: one of six set-ups
-    const kind = ri(rng, 0, 5);
-    if (kind === 0) {
-        const x = ri(rng, 2, 12), y = ri(rng, 2, 12);
-        const pA = rc(rng, [6, 8, 10, 12]), pS = rc(rng, [3, 4, 5]), N = x + y, T = pA * x + pS * y;
-        return { clue: `Adult tickets cost \\$${pA} and child tickets cost \\$${pS}. A total of ${N} tickets were sold for \\$${T}. Find the number of adult tickets, $x$, and child tickets, $y$.`,
-            ...sol(x, y), worked: `$x + y = ${N}$ and $${pA}x + ${pS}y = ${T}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 1) {
-        const x = ri(rng, 2, 9), y = ri(rng, 2, 9), N = x + y, V = 5 * x + 10 * y;
-        return { clue: `A purse holds ${N} coins, all of them 5 cent or 10 cent coins, worth ${V} cents in total. Find $x$, the number of 5 cent coins, and $y$, the number of 10 cent coins.`,
-            ...sol(x, y), worked: `$x + y = ${N}$ and $5x + 10y = ${V}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 2) {
-        const y = ri(rng, 4, 15), N = ri(rng, 1, 6), x = 2 * y + N, S = x + y;
-        return { clue: `The sum of their ages is ${S}. In ${N} ${N === 1 ? 'year' : 'years'}, the older person will be twice as old as the younger. Let $x$ be the older person's age and $y$ the younger person's age. Find $x$ and $y$.`,
-            ...sol(x, y), worked: `$x + y = ${S}$ and $x - 2y = ${N}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 3) {
-        const [a, b, L] = rc(rng, [[2, 3, 6], [3, 4, 12], [2, 5, 10]]);
-        const x = ri(rng, 1, 8), y = ri(rng, 1, 8), p = (L / a) * x + (L / b) * y, S = x + y;
-        return { clue: `Solve simultaneously:\n$\\dfrac{x}{${a}} + \\dfrac{y}{${b}} = \\dfrac{${p}}{${L}}$\n$x + y = ${S}$`,
-            ...sol(x, y), worked: `Multiply by ${L}: $${L / a}x + ${L / b}y = ${p}$ with $x + y = ${S}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    if (kind === 4) {
-        const x = ri(rng, 2, 6), m = rc(rng, [2, 3]), a = ri(rng, 1, m * x - 1), y = m * x - a, S = x + y;
-        return { clue: `Solve simultaneously:\n$y + ${a} = ${m}x$\n$x + y = ${S}$`,
-            ...sol(x, y), worked: `Rearrange the first equation to $y = ${m}x ${sgn(-a)}$, then substitute into $x + y = ${S}$: $${m + 1}x ${sgn(-a)} = ${S}$, so $x = ${x}$ and $y = ${y}$` };
-    }
-    const x = ri(rng, 1, 6), y = ri(rng, 1, 6);
-    const a = rc(rng, [2, 3, 4]), c = rc(rng, [2, 3]), b = rc(rng, [1, 2, 3]), d = rc(rng, [1, 2, 3]);
-    const P = a * x + b * y, Q = c * x - d * y;
-    return { clue: `Solve:\n$${a}x + ${b}y = ${P}$\n$${c}x - ${d}y = ${Q}$`, ...sol(x, y),
-        worked: `Multiply the first equation by ${c} and the second by ${a}: $${a * c}x + ${b * c}y = ${P * c}$ and $${a * c}x - ${a * d}y = ${Q * a}$, then subtract: $${b * c + a * d}y = ${P * c - Q * a}$, so $y = ${y}$, then substitute into the first: $${a}x + ${b}(${y}) = ${P}$, so $${a}x = ${a * x}$ and $x = ${x}$` };
-}
-
 // ---- Stage 5 Path: change of subject (MA5-EQU-P-02) ----------------------
 // Each formula carries its own rearrangement, so the answer is correct by
 // construction; test/topics/stage5-path-algebra.test.mjs substitutes numbers
@@ -907,7 +807,7 @@ export function genEquations(rng, diff, allowedOps, ctx) {
     if (pool.length === 0) return null;
     const op = pickOp(rng, pool);
     // simultaneous equations in context (Algebra keeps the bare pairs)
-    if (op === 'simultaneous') return _genEquationsSimultaneous(rng, diff);
+    if (op === 'simultaneous') return equationPairs(rng, diff);
     if (op === 'complete-square') return _genCompleteSquare(rng, diff);
     if (op === 'quad-formula') return _genQuadFormula(rng, diff);
     if (op === 'simultaneous-nonlinear') return _genSimultaneousNonlinear(rng, diff);
@@ -1214,41 +1114,7 @@ export function genEquations(rng, diff, allowedOps, ctx) {
             worked: `$${aa}${v} + ${b} = ${cc} \\times ${d} = ${cc * d}$, $${aa}${v} = ${cc * d - b}$, so $${v} = ${x}$` };
     }
 
-    // -------- linear inequalities (Stage 5) --------
-    if (op === 'inequalities') {
-        if (diff === 'Easy') {
-            const a = ri(rng, 2, 6), x = ri(rng, 1, 9), b = ri(rng, 1, 12);
-            const c = a * x + b;
-            const lt = rng() < 0.5, sign = lt ? '<' : '>';
-            return { clue: `${rc(rng, ['Solve the inequality:', 'Solve:'])}\n$${a}${v} + ${b} ${sign} ${c}$`,
-                answer: `${v}${sign}${x}`, answerDisplay: `$${v} ${sign} ${x}$`,
-                worked: `$${a}${v} ${sign} ${c} - ${b} = ${c - b}$, so $${v} ${sign} ${x}$` };
-        }
-        if (diff === 'Medium') {
-            const a = ri(rng, 2, 6), x = ri(rng, 1, 9), b = ri(rng, 1, 12);
-            if (rng() < 0.5) {
-                // subtraction: a·v − b </> c
-                const c = a * x - b;
-                const lt = rng() < 0.5, sign = lt ? '<' : '>';
-                return { clue: `Solve:\n$${a}${v} - ${b} ${sign} ${c}$`,
-                    answer: `${v}${sign}${x}`, answerDisplay: `$${v} ${sign} ${x}$`,
-                    worked: `$${a}${v} ${sign} ${c} + ${b} = ${c + b}$, so $${v} ${sign} ${x}$` };
-            }
-            // dividing by a negative reverses the inequality: −a·v + b </> c
-            const c = -a * x + b;
-            const lt = rng() < 0.5, sign = lt ? '<' : '>', flip = lt ? '>' : '<';
-            return { clue: `Solve:\n$-${a}${v} + ${b} ${sign} ${c}$`,
-                answer: `${v}${flip}${x}`, answerDisplay: `$${v} ${flip} ${x}$`,
-                worked: `$-${a}${v} ${sign} ${c - b}$; dividing by $-${a}$ reverses the sign, so $${v} ${flip} ${x}$` };
-        }
-        // Hard: compound inequality  lo < a·v + b < hi
-        const a = ri(rng, 2, 5), b = ri(rng, 1, 8);
-        const xl = ri(rng, 1, 5), xh = xl + ri(rng, 2, 5);
-        const lo = a * xl + b, hi = a * xh + b;
-        return { clue: `Solve the inequality:\n$${lo} < ${a}${v} + ${b} < ${hi}$`,
-            answer: `${xl}<${v}<${xh}`, answerDisplay: `$${xl} < ${v} < ${xh}$`,
-            worked: `Subtract ${b}: $${lo - b} < ${a}${v} < ${hi - b}$; divide by ${a}: $${xl} < ${v} < ${xh}$` };
-    }
+    if (op === 'inequalities') return inequality(rng, diff);
 
     return null;
 }

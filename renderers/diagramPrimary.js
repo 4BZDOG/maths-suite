@@ -3,11 +3,12 @@
 // equal groups, and ten frames. Built from the shared kit, so the preview and the PDF draw the
 // same primitives (see diagramPrims.js for the primitive and colour keys).
 //
-// number-line : { from, to, step, labelEvery?, marks?:[{ v, s }], jumps?:[{ from, to, s? }], ends?, essential }
+// number-line : { from, to, step, labelEvery?, marks?:[{ v, s }], jumps?:[{ from, to, s? }], ranges?:[{ from, to, open:[…] }], ends?, essential }
 //   ticks every `step` from `from` to `to`, a number under every `labelEvery` ticks (default every
 //   tick). A mark puts a dot at v with its label `s` above it ('?' in the missing-value colour); a
 //   jump draws an arc from one value to another with its label above. With `ends` the line stops at
-//   `from` and `to`, as a probability scale does.
+//   `from` and `to`, as a probability scale does. A range is the solution of an inequality: `from` or `to` is null
+//   where it has no end, and `open` says which of its two ends are left out.
 // base-ten    : { hundreds, tens, ones, essential }
 //   hundreds as 10 × 10 flats, tens as rods of ten and ones as single cubes, left to right.
 // array       : { rows, cols, groups?, essential }
@@ -19,7 +20,7 @@ import { poly, line, path, circle, text, lbl, fitPrims, ellipsePts } from './dia
 
 const isAsked = (s) => s === '?' || /^[a-z]$/.test(String(s));
 
-export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ends = false }) {
+export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ranges = [], ends = false }) {
     const n = Math.round((to - from) / step);
     const gap = Math.max(14, Math.min(34, 300 / Math.max(1, n)));
     const X = (v) => ((v - from) / step) * gap, W = n * gap, Y = 0, items = [];
@@ -51,6 +52,15 @@ export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = []
         const x = X(m.v), asked = isAsked(m.s);
         items.push(circle(x, Y, 3.4, { fill: asked ? 'm' : 'g', stroke: asked ? 'm' : 'g', sw: 0 }));
         if (m.s != null) items.push(lbl(x, Y - 12, String(m.s), { size: 11, missing: asked, bold: true }));
+    });
+    // A set of values, drawn just above the line: a ring at an end that is not included, a filled dot at one that is,
+    // and an arrow where the set carries on.
+    ranges.forEach(({ from: a, to: b, open = [] }) => {
+        const y = Y - 14, x0 = a == null ? -9 : X(a), x1 = b == null ? W + 9 : X(b), R = 3.8;
+        items.push(line([x0 + (a == null ? 5 : R), y], [x1 - (b == null ? 5 : R), y], { sw: 2.6 }));
+        [[a, x0, -1, open[0]], [b, x1, 1, open[1]]].forEach(([v, x, way, ring]) => items.push(v == null
+            ? poly([[x, y], [x - way * 8, y - 4.4], [x - way * 8, y + 4.4]], { fill: 'g', sw: 0.6 })
+            : circle(x, y, R, { fill: ring ? 'none' : 'g', sw: 1.8 })));
     });
     return fitPrims(items, 6);
 }

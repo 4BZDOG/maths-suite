@@ -524,7 +524,7 @@ const fractions = {
             const v = letter(rng), d = rc(rng, [3, 5, 6, 7, 8, 9, 10, 12]), a = part(rng, v, [d], 7), b = part(rng, v, [d], 7), S = fsum([a, b]), out = over(S.n, S.L);
             if (a.n[v] === b.n[v] || !ratios([a, b], { [v]: 1 }, 3)) return null;
             return {
-                clue: rc(rng, [`Write the total length of this bar in ${SIMPLEST}.`, `Two rods are joined end to end. Write their total length as a single fraction, in ${SIMPLEST}.`]),
+                clue: rc(rng, [`Write the total length of this bar in ${SIMPLEST}.`, `Two rods are joined end to end. Write their total length in ${SIMPLEST}.`]),
                 ...fanswer(out), worked: steps([a, b], '+', out), diagram: bar([a, b].map(f => ({ share: fworth(f, { [v]: 12 }), s: fsay(f) })), '?'),
             };
         },

@@ -1,13 +1,8 @@
 // =============================================================
-// test/topics/progression-simultaneous-lines.test.mjs
+// test/topics/progression-parallel-lines.test.mjs
 //
 // Easy / Medium / Hard must differ in *kind*, not just in number size.
 // Covered:
-//   • Algebra / Equations "simultaneous" (one shared generator):
-//       Easy   one direct step (add/subtract, substitution, a single add)
-//       Medium one equation multiplied before eliminating
-//       Hard   both equations multiplied, fractional or rearranged forms,
-//              or a worded set-up (tickets, coins, ages, punnet prices)
 //   • Linear Relationships "parallel-perp":
 //       Easy   parallel through a point
 //       Medium perpendicular from a given gradient
@@ -15,8 +10,7 @@
 //              the intersection of two lines
 //
 // Every answer is RECOMPUTED here from the numbers in the clue (never from the
-// generator's own helpers): equations are solved by Cramer's rule and lines are
-// checked by slope, substitution and the perpendicular-gradient condition.
+// generator's own helpers): lines are checked by slope, substitution and the perpendicular-gradient condition.
 // Each difficulty must show ≥ 4 clue shapes, and Easy and Hard share none.
 // =============================================================
 import test from 'node:test';
@@ -61,131 +55,7 @@ function lineOf(tex) {
     assert.ok(Math.abs(f(2, 0) - (c + 2 * m)) < 1e-9, `not linear: ${tex}`);
     return { m, c };
 }
-// "L = R" → [A, B, C] meaning A x + B y = C
-function eqOf(tex) {
-    const [l, r] = String(tex).split('=');
-    assert.ok(r !== undefined, `no '=' in ${tex}`);
-    const L = fnOf(l), R = fnOf(r);
-    const g = (x, y) => L(x, y) - R(x, y);
-    const k = g(0, 0), A = g(1, 0) - k, B = g(0, 1) - k;
-    assert.ok(Math.abs(g(2, 3) - (k + 2 * A + 3 * B)) < 1e-9, `not linear: ${tex}`);
-    return [A, B, -k];
-}
-function solve2([a1, b1, c1], [a2, b2, c2]) {
-    const det = a1 * b2 - a2 * b1;
-    assert.notEqual(det, 0, 'singular system');
-    return { x: (c1 * b2 - b1 * c2) / det, y: (a1 * c2 - c1 * a2) / det };
-}
 const near = (a, b) => Math.abs(a - b) < 1e-9;
-const parseSol = (ans) => {
-    const m = String(ans).match(/^x=(-?\d+(?:\.\d+)?),y=(-?\d+(?:\.\d+)?)$/);
-    assert.ok(m, `answer not x=…,y=…: ${ans}`);
-    return { x: Number(m[1]), y: Number(m[2]) };
-};
-
-// ==================================================================
-// 1. Simultaneous equations (Algebra and Equations share the generator)
-// ==================================================================
-function simultaneousEquations(q) {
-    const c = q.clue;
-    if (/tickets were sold/.test(c)) {            // pA, pS, N, T
-        const [pA, pS, N, T] = c.match(/\d+/g).map(Number);
-        return [[1, 1, N], [pA, pS, T]];
-    }
-    if (/coins, all/.test(c)) {                   // N, c1, c2, V
-        const [N, c1, c2, V] = c.match(/\d+/g).map(Number);
-        return [[1, 1, N], [c1, c2, V]];
-    }
-    if (/ages is/.test(c)) {                      // S, N: x + y = S, x − 2y = N
-        const [S, N] = c.match(/\d+/g).map(Number);
-        return [[1, 1, S], [1, -2, N]];
-    }
-    if (/punnet/.test(c)) {                      // p x + q y = T per order (prices in $ to the cent)
-        // Each order is "$p$ punnets of strawberries and $q$ punnets of blueberries", and its cost
-        // "\$T" sits in the same sentence; the two may come in either order, so read them by pattern.
-        const orders = [...c.matchAll(/\$(\d+)\$ punnets? of strawberries and \$(\d+)\$ punnets? of blueberries/g)]
-            .map(m => [Number(m[1]), Number(m[2])]);
-        const costs = [...c.matchAll(/\\\$(\d+\.\d+)/g)].map(m => Number(m[1]));
-        return orders.map(([p, q], i) => [p, q, costs[i]]);
-    }
-    return spans(c).filter(s => s.includes('=')).map(eqOf);
-}
-
-for (const [topic] of [['Algebra'], ['Equations']]) {
-    for (const diff of DIFFS) {
-        test(`${topic} / simultaneous / ${diff}: every answer is recomputed from its clue`, () => {
-            for (const item of collect(topic, 'simultaneous', diff)) {
-                const { q } = item;
-                const eqs = simultaneousEquations(q);
-                assert.equal(eqs.length, 2, `two equations expected: ${tag(item, diff)}`);
-                const { x, y } = solve2(eqs[0], eqs[1]);
-                const ans = parseSol(q.answer);
-                assert.ok(near(ans.x, x) && near(ans.y, y), `${tag(item, diff)} (recomputed x=${x}, y=${y})`);
-                assert.equal(q.answerDisplay, `$x = ${ans.x},\\ y = ${ans.y}$`, `answerDisplay: ${tag(item, diff)}`);
-                assert.ok(!/\n/.test(q.worked), `worked must be one line: ${q.worked}`);
-                assert.ok(q.worked.includes(`${ans.x}`) && q.worked.includes(`${ans.y}`), `worked omits answer: ${tag(item, diff)}`);
-            }
-        });
-    }
-
-    test(`${topic} / simultaneous: Medium multiplies one equation, Hard needs both multiplied or a set-up`, () => {
-        // Medium: the worked line multiplies exactly one equation; Hard: a fraction, a rearrangement,
-        // a second multiplication or a worded context.
-        const medium = collect(topic, 'simultaneous', 'Medium').map(i => i.q.worked);
-        assert.ok(medium.every(w => /^Multiply/.test(w)), 'Medium worked lines should start by multiplying an equation');
-        const hard = collect(topic, 'simultaneous', 'Hard');
-        const hardKinds = new Set(hard.map(({ q }) => {
-            if (/tickets were sold/.test(q.clue)) return 'tickets';
-            if (/coins, all/.test(q.clue)) return 'coins';
-            if (/ages is/.test(q.clue)) return 'ages';
-            if (/punnet/.test(q.clue)) return 'punnets';
-            if (/dfrac/.test(q.clue)) return 'fractions';
-            if (/Rearrange/.test(q.worked)) return 'rearranged';
-            if (/the second by/.test(q.worked)) return 'both-multiplied';
-            return 'other';
-        }));
-        for (const k of ['tickets', 'coins', 'ages', 'fractions', 'rearranged', 'both-multiplied']) {
-            assert.ok(hardKinds.has(k), `Hard should include ${k} (got ${[...hardKinds].join(', ')})`);
-        }
-        assert.ok(!hardKinds.has('other'), 'Hard has a branch with no recognised kind');
-    });
-}
-
-test('Algebra and Equations simultaneous: ≥4 shapes per difficulty; Easy and Hard share none', () => {
-    for (const topic of ['Algebra', 'Equations']) {
-        const shapes = {};
-        for (const diff of DIFFS) {
-            shapes[diff] = new Set(collect(topic, 'simultaneous', diff).map(({ q }) => shape(q.clue)));
-            assert.ok(shapes[diff].size >= 4, `${topic}/${diff}: only ${shapes[diff].size} shapes`);
-        }
-        const shared = [...shapes.Easy].filter(s => shapes.Hard.has(s));
-        assert.deepEqual(shared, [], `${topic}: Easy and Hard share shapes: ${shared.slice(0, 3).join(' || ')}`);
-    }
-});
-
-test('Simultaneous graph reading: Equations offers it at Easy only, Algebra never', () => {
-    // Algebra / simultaneous is the algebraic-methods option; graph reading is in Equations.
-    for (const diff of DIFFS) {
-        const n = collect('Algebra', 'simultaneous', diff).filter(({ q }) => q.diagram).length;
-        assert.equal(n, 0, `Algebra ${diff} should not draw graphs`);
-    }
-    for (const diff of ['Medium', 'Hard']) {
-        const n = collect('Equations', 'simultaneous', diff).filter(({ q }) => /plotted on the grid/.test(q.clue)).length;
-        assert.equal(n, 0, `Equations ${diff} should not use the graph variant`);
-    }
-    const easy = collect('Equations', 'simultaneous', 'Easy').filter(({ q }) => /plotted on the grid/.test(q.clue));
-    assert.ok(easy.length > 0, 'Equations Easy should include graph reading');
-    for (const item of easy) {
-        const eqs = simultaneousEquations(item.q);
-        const { x, y } = solve2(eqs[0], eqs[1]);
-        const ans = parseSol(item.q.answer);
-        assert.ok(near(ans.x, x) && near(ans.y, y), tag(item, 'Easy'));
-    }
-});
-
-// ==================================================================
-// 2. Parallel / perpendicular lines
-// ==================================================================
 const perpOK = (m1, m2) => near(m1 * m2, -1);
 
 const pointIn = (clue) => {

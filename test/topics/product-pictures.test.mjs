@@ -154,6 +154,7 @@ test('the working reaches the answer, and nothing is left unsimplified', () => {
         assert.ok(!/undefined|NaN|null/.test(text), note);
         assert.ok(!/[+-] -|[+-] 0\b|(?<![\d.])1[a-z]|\+ \+/.test(text.replace(/\\\w+/g, '')), `${note} | ${q.worked}`);
         assert.ok(q.worked.includes(shown), `${note} | ${q.worked}`);
+        if (/(?:single|one) fraction/.test(q.clue)) assert.match(q.answerDisplay, /frac/, note);
     });
 });
 

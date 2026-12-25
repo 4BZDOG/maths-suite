@@ -157,8 +157,8 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     // The key shows every cue (the teacher's copy), so it uses the Easy form.
     // Plain text: the key summary carries no cue underline or bold (they clip in its compact rows).
     let rawClue = plainText(clue || '');
-    // Strip newlines — the key cell is one block; show the stem only.
-    rawClue = rawClue.replace(/\n+/g, ' ');
+    // The key cell is one block, so its lines run on. A comma keeps two equations apart: "x + y = 7, x - y = 1".
+    rawClue = rawClue.replace(/\$\n+(?=\$)/g, '$, ').replace(/\n+/g, ' ');
 
     // Convert LaTeX→unicode while preserving emphasis markers.
     const withLatex = latexToText(
