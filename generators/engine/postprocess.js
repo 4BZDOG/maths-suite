@@ -261,7 +261,9 @@ export function bracketCompoundUnit(display) {
 export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // The hint comes first, so a rounding note added after it stays the clue's last sentence.
     q = withFormulaHint(q, topic, opKey, diff, showFormulas);
-    if (ROUNDING_TOPICS.includes(topic)) q = stateRounding(q);
+    // A generator marks an exact decimal (a unit conversion, say) with `exact`: there is nothing to round.
+    if (ROUNDING_TOPICS.includes(topic) && !q.exact) q = stateRounding(q);
+    delete q.exact;
 
     // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
     q.clue = tagConstraints(anArticles(endPunct(tidyMath(q.clue))));

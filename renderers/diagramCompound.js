@@ -18,7 +18,7 @@
 // A lone letter or '?' is drawn in the missing-value colour. Right angles between straight sides
 // are marked.
 import {
-    poly, line, circle, lbl, rAng, ellipsePts, fitPrims, dimTicks, centreBase, labelHalf, dashG, freeSpot, obstaclesOf, LABEL_GAP,
+    poly, line, circle, rAng, ellipsePts, fitPrims, dimTicks, dashG, placeLabel,
 } from './diagramKit.js';
 
 const SIZE = 10.5;
@@ -83,15 +83,7 @@ export function compoundPrims({ pts, arcs = [], holes = [], sides = [], dims = [
     }
 
     // Labels go on last, each at the first spot that is clear of the strokes and the other labels.
-    const put = (s, m, ways, asked = isAsked(s)) => {
-        const { hw, hh } = labelHalf(s, SIZE), cands = [];
-        for (const [nx, ny] of ways) for (const extra of [0, 4, 9, 15, 22, 28]) for (const along of [0, 8, -8, 16, -16]) {
-            const d = hw * Math.abs(nx) + hh * Math.abs(ny) + LABEL_GAP + 1 + extra;
-            cands.push({ x: m[0] + nx * d - ny * along, y: m[1] + ny * d + nx * along + centreBase(SIZE) });
-        }
-        const at = freeSpot(cands, s, SIZE, 'middle', obstaclesOf(items), 2.5);
-        items.push(lbl(at.x, at.y, s, { missing: asked, size: SIZE }));
-    };
+    const put = (s, m, ways) => placeLabel(items, s, m, ways, { asked: isAsked(s), size: SIZE });
     const normal = (a, b) => { const u = unit(a, b); return [u[1], -u[0]]; };   // left of a→b on the screen
     const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     for (const d of dims) {

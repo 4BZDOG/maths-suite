@@ -21,6 +21,7 @@ import {
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
 import { cubesPrims } from './diagramCubes.js';
+import { sectionPrims } from './diagramSections.js';
 import { sectorGraphPrims, dividedBarPrims, dataGraphPrims } from './diagramCharts.js';
 
 export { GC, MC };
@@ -39,19 +40,23 @@ function dimV(x, y1, y2, label, o = {}) {
 const SHOWN = { ht: 'h', sl: 'l' };   // internal key → label shown on the diagram
 const dimLabel = (key, val, unit, missing) => {
     const n = SHOWN[key] || key;
-    return key === missing ? { s: `${n} = ?`, color: 'm', bold: true } : { s: `${n} = ${val} ${unit}`.trim() };
+    // a string already carries its own unit (a height in metres on a drawing in centimetres)
+    const v = typeof val === 'string' ? val : `${val} ${unit}`.trim();
+    return key === missing ? { s: `${n} = ?`, color: 'm', bold: true } : { s: `${n} = ${v}` };
 };
 
 // ─── Solids ──────────────────────────────────────────────────────────────────
 // diagram: { type:'solid', kind, dims, unit?, find?, given?, hint? }
 //   kind : 'prism' | 'tri-prism' | 'cylinder' | 'cone' | 'sphere' | 'hemisphere' | 'pyramid'
-//   dims : prism {l,w,h}; tri-prism {b,ht,L}; cylinder {r,h}; cone {r,h?}; sphere {r};
+//          or one drawn from its cross-section: see diagramSections.js
+//   dims : prism {l,w,h}; tri-prism {b,ht,L}; cylinder {r|d|A,h} (A: the area of its base); cone {r|d,h?}; sphere {r|d};
 //          hemisphere {r}; pyramid {s,h?}. A cone or pyramid may also take sl, its slant
 //          height: drawn on a sloping face (pyramid) or edge (cone) and labelled l. The
 //          vertical height is drawn only when h is given, so a slant height is never
 //          shown where the perpendicular height belongs.
 //   find : 'V' | 'SA' (shown as "V = ?") — or a dimension key to show as "?"
 //   given: text for a known quantity, e.g. "V = 120 cm³"
+//   open : a cylinder with no top
 
 const FORMULA = {
     prism:      { V: ['V = l × w × h', 'V = l × w × h'],  SA: ['SA = 2(lw + lh + wh)', 'SA = 2(lw + lh + wh)'] },
@@ -63,7 +68,7 @@ const FORMULA = {
     pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 × base × h'] },
 };
 
-function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true }) {
+function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true, open = false }) {
     const items = [];
     const u = unit;
     let slantNote = null;   // a pyramid's slant height, listed under the question block
@@ -99,19 +104,25 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
         const L = lab('L');
         items.push(text((B[0] + B2[0]) / 2 + 6, (B[1] + B2[1]) / 2 + 12, L.s, { anchor: 'start', size: 10, ...L }));
     } else if (kind === 'cylinder') {
-        const { r, h } = dims;
+        const r = dims.r ?? (dims.d != null ? dims.d / 2 : Math.sqrt(dims.A / Math.PI)), h = parseFloat(dims.h) * (String(dims.h).endsWith(' m') && unit === 'cm' ? 100 : 1) || 2 * r;
         const rx = 36, ry = 11, cx = 98, top = 34;
         const Hp = Math.max(46, Math.min(84, rx * 2 * (h / (2 * r)) * 0.9)), bot = top + Hp;
         items.push(poly([[cx - rx, top], [cx - rx, bot], ...ellipsePts(cx, bot, rx, ry, Math.PI, 0, 24), [cx + rx, top]], { stroke: 'none', sw: 0 }));
         items.push(path(ellipsePts(cx, bot, rx, ry, Math.PI, 2 * Math.PI, 24), { dash: true, op: 0.55 }));
         items.push(path(ellipsePts(cx, bot, rx, ry, 0, Math.PI, 24)));
         items.push(line([cx - rx, top], [cx - rx, bot]), line([cx + rx, top], [cx + rx, bot]));
-        items.push(poly(ellipsePts(cx, top, rx, ry, 0, 2 * Math.PI, 40), { fill: 'gtint' }));
-        items.push(line([cx, top], [cx + rx, top], { dash: true, sw: 1.2, op: 0.9 }), circle(cx, top, 1.8, { fill: 'g', stroke: 'g', sw: 0 }));
-        T(cx + rx + 6, top + 3.5, 'r', { anchor: 'start' });
+        items.push(poly(ellipsePts(cx, top, rx, ry, 0, 2 * Math.PI, 40), { fill: open ? 'gshade' : 'gtint' }));
+        if (dims.A != null) {
+            items.push(text(cx + rx + 6, top + 3.5, `A = ${dims.A} ${u}²`, { anchor: 'start', size: 10 }));
+        } else {
+            const across = dims.r == null;
+            items.push(line([across ? cx - rx : cx, top], [cx + rx, top], { dash: true, sw: 1.2, op: 0.9 }), circle(cx, top, 1.8, { fill: 'g', stroke: 'g', sw: 0 }));
+            T(cx + rx + 6, top + 3.5, across ? 'd' : 'r', { anchor: 'start' });
+        }
+        if (open) items.push(text(cx, top - ry - 6, 'open top', { size: 9 }));
         items.push(...dimV(cx - rx - 14, top, bot, lab('h').s, lab('h')));
     } else if (kind === 'cone') {
-        const { r, h } = dims;
+        const { h } = dims, r = dims.r ?? dims.d / 2;
         const rx = 40, ry = 12, cx = 100, top = 22;
         const hDraw = h ?? (dims.sl != null ? Math.sqrt(Math.max(1, dims.sl ** 2 - r ** 2)) : 1.2 * r);
         const Hp = Math.max(56, Math.min(96, rx * 2 * (hDraw / (2 * r)) * 0.9)), bot = top + Hp;
@@ -123,8 +134,8 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
             items.push(line([cx, top], [cx, bot], { dash: true, sw: 1.2, op: 0.8 }));
             items.push(path([[cx + 6, bot], [cx + 6, bot - 6], [cx, bot - 6]], { sw: 1.2 }));
         }
-        items.push(line([cx, bot], [cx + rx, bot], { dash: true, sw: 1.2, op: 0.9 }));
-        T(cx + rx / 2 + 2, bot + ry + 14, 'r');
+        items.push(line([dims.r == null ? cx - rx : cx, bot], [cx + rx, bot], { dash: true, sw: 1.2, op: 0.9 }));
+        T(dims.r == null ? cx : cx + rx / 2 + 2, bot + ry + 14, dims.r == null ? 'd' : 'r');
         if (h != null) items.push(...dimV(cx - rx - 14, top, bot, lab('h').s, lab('h')));
         // The slant height is the right-hand edge itself: labelled just outside it.
         if (dims.sl != null) T(cx + rx / 2 + 8, (top + bot) / 2, 'sl', { anchor: 'start' });
@@ -133,8 +144,9 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
         items.push(circle(cx, cy, R, { fill: 'tint' }));
         items.push(path(ellipsePts(cx, cy, R, 15, Math.PI, 2 * Math.PI, 30), { dash: true, op: 0.55, sw: 1.2 }));
         items.push(path(ellipsePts(cx, cy, R, 15, 0, Math.PI, 30), { op: 0.75, sw: 1.2 }));
-        items.push(line([cx, cy], [cx + R, cy], { dash: true, sw: 1.3 }), circle(cx, cy, 2.2, { fill: 'g', stroke: 'g', sw: 0 }));
-        T(cx + 14, cy + 30, 'r');
+        const across = dims.d != null;
+        items.push(line([across ? cx - R : cx, cy], [cx + R, cy], { dash: true, sw: 1.3 }), circle(cx, cy, 2.2, { fill: 'g', stroke: 'g', sw: 0 }));
+        T(across ? cx : cx + 14, cy + 30, across ? 'd' : 'r');
     } else if (kind === 'pyramid') {
         // square base (dims.s) or rectangular base (dims.l × dims.w)
         const bl = dims.l ?? dims.s, bd = dims.w ?? dims.s, rect = dims.l != null;
@@ -165,21 +177,23 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
     } else if (kind === 'hemisphere') {
         // Solid dome on a flat base: the front rim solid, the back rim dashed.
         const R = 52, cx = 96, cy = 96;
-        items.push(poly(ellipsePts(cx, cy, R, R, Math.PI, 2 * Math.PI, 40), { fill: 'tint', stroke: 'none', sw: 0 }));
+        items.push(poly([...ellipsePts(cx, cy, R, R, Math.PI, 2 * Math.PI, 40), ...ellipsePts(cx, cy, R, 15, 0, Math.PI, 30)], { fill: 'tint', stroke: 'none', sw: 0 }));
         items.push(path(ellipsePts(cx, cy, R, R, Math.PI, 2 * Math.PI, 40), { sw: 1.8 }));
         items.push(path(ellipsePts(cx, cy, R, 15, Math.PI, 2 * Math.PI, 30), { dash: true, op: 0.55, sw: 1.2 }));
         items.push(path(ellipsePts(cx, cy, R, 15, 0, Math.PI, 30), { op: 0.75, sw: 1.2 }));
         items.push(line([cx, cy], [cx + R, cy], { dash: true, sw: 1.3 }), circle(cx, cy, 2.2, { fill: 'g', stroke: 'g', sw: 0 }));
         T(cx + 14, cy + 30, 'r');
     } else {
-        return null;
+        const drawn = sectionPrims(kind, dims, u, find);
+        if (!drawn) return null;
+        items.push(...drawn);
     }
 
     // Right-hand block: the quantity being asked for (or the given one) + formula,
     // placed just clear of the drawn shape and centred on it vertically.
     const sb = bboxOf(items);
     const bx = sb.x1 + 15, my = (sb.y0 + sb.y1) / 2;
-    const f = (FORMULA[kind] || {})[find];
+    const f = kind === 'cylinder' && dims.A != null ? ['V = A × h', 'V = A × h'] : open ? ['SA = πr² + 2πrh', 'SA = π × r² + 2 × π × r × h'] : (FORMULA[kind] || {})[find];
     if (find === 'V' || find === 'SA') {
         items.push(text(bx, my, `${find} = ?`, { anchor: 'start', size: 17, color: 'm', bold: true }));
         // A long plain-text formula (the PDF's p) is set smaller, so the block stays within the canvas budget.

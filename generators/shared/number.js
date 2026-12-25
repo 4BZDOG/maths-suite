@@ -34,6 +34,8 @@ export const signOf = (x) => (x > 0 ? 1 : x < 0 ? -1 : 0);
 export const nonZero = (rng, lo, hi) => { let v; do { v = ri(rng, lo, hi); } while (v === 0); return v; };
 // Digits grouped in threes with a LaTeX thin space: 12345 → "12\,345".
 export const groupThin = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\\,');
+// The same, but only for numbers of five digits or more (7000, 12\,500), as NESA papers print them.
+export const groupLong = (n) => (String(n).includes('.') || Math.abs(n) < 10000 ? String(n) : groupThin(n));
 // "=" when the shown value is exact, "\approx" when it was rounded.
 export const eqOrApprox = (exact, shown) => (Math.abs(exact - Number(shown)) < 1e-9 ? '=' : '\\approx');
 // True when x is within 0.02 of a half (x.5), where rounding is a near tie.
