@@ -11,6 +11,7 @@
 
 import { ri, rc } from '../../genUtils.js';
 import { primaryGenerator, shuffled, andList } from '../../shared/primary.js';
+import { blob, rectCells } from '../../shared/primaryGrid.js';
 import { SHAPE_KINDS, shapeCorners, rightAngleCount, symmetryLineCount, isSymmetryLine, refPoint } from '../../../renderers/shapeGeometry.js';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -365,20 +366,6 @@ symmetry.Hard = [
 ];
 
 // ─── Area ────────────────────────────────────────────────────────────────────
-// A connected shape of k squares, grown one neighbour at a time, placed with a border of one square.
-function blob(rng, k, maxW = 6, maxH = 4) {
-    const cells = [[0, 0]], has = (x, y) => cells.some(([a, b]) => a === x && b === y);
-    while (cells.length < k) {
-        const [x, y] = rc(rng, cells), [dx, dy] = rc(rng, [[1, 0], [-1, 0], [0, 1], [0, -1]]), nx = x + dx, ny = y + dy;
-        const xs = cells.map(c => c[0]).concat(nx), ys = cells.map(c => c[1]).concat(ny);
-        if (has(nx, ny) || Math.max(...xs) - Math.min(...xs) >= maxW || Math.max(...ys) - Math.min(...ys) >= maxH) continue;
-        cells.push([nx, ny]);
-    }
-    const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1]));
-    const out = cells.map(([x, y]) => [x - x0 + 1, y - y0 + 1]);
-    return { cells: out, cols: Math.max(...out.map(c => c[0])) + 2, rows: Math.max(...out.map(c => c[1])) + 2 };
-}
-const rectCells = (c, r, x0 = 1, y0 = 1) => { const out = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) out.push([x + x0, y + y0]); return out; };
 const grid = (shape, extra = {}) => ({ type: 'grid-shape', essential: true, cols: shape.cols, rows: shape.rows, cells: shape.cells, outline: true, ...extra });
 // Two labelled shapes side by side on one grid.
 function pairGrid(rng, ka, kb) {

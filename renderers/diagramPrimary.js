@@ -116,3 +116,50 @@ export function tenFramePrims({ counts = [] }) {
     });
     return fitPrims(items, 6);
 }
+
+// ruler       : { to, mm?, object?:{ from, to, kind? }, blocks?, essential }
+//   a centimetre ruler from 0 to `to`, numbered every centimetre (millimetre marks with `mm`), with an
+//   object drawn above it from `from` to `to` (in cm; kind 'pencil', 'ribbon' or 'nail'). With
+//   `blocks` (a count) there is no ruler: the object lies above that many paper clips end to end.
+export function rulerPrims({ to = 10, mm = false, object = null, blocks = 0 }) {
+    const items = [], k = Math.max(14, Math.min(26, 260 / Math.max(to, blocks || 1)));
+    const drawObject = (x0, x1, y, kind = 'ribbon') => {
+        const h = kind === 'nail' ? 5 : 10, top = y - h;
+        if (kind === 'pencil') {
+            const tip = Math.min(14, (x1 - x0) * 0.25);
+            items.push(poly([[x0, top], [x1 - tip, top], [x1, y - h / 2], [x1 - tip, y], [x0, y]], { fill: 'gtint', sw: 1.4 }));
+            items.push(line([x1 - tip, top], [x1 - tip, y], { sw: 0.9 }));
+        } else if (kind === 'nail') {
+            items.push(poly([[x0, top - 3], [x0 + 3, top - 3], [x0 + 3, top], [x1 - 6, top], [x1, y - h / 2], [x1 - 6, y], [x0 + 3, y], [x0 + 3, y + 3], [x0, y + 3]], { fill: 'gtint', sw: 1.3 }));
+        } else {
+            items.push(poly([[x0, top], [x1, top], [x1, y], [x0, y]], { fill: 'gtint', sw: 1.4 }));
+        }
+    };
+    if (blocks > 0) {
+        // Informal units: paper clips laid end to end under the object, starting at the same line.
+        for (let i = 0; i < blocks; i++) {
+            const x = i * k;
+            items.push(poly([[x + 1, 6], [x + k - 1, 6], [x + k - 1, 12], [x + 1, 12]], { fill: 'none', sw: 1.2 }));
+            items.push(line([x + 4, 9], [x + k - 5, 9], { sw: 0.8 }));
+        }
+        items.push(line([0, -14], [0, 14], { stroke: 'l', sw: 0.9, dash: true }));
+        drawObject(0, blocks * k, 0, object?.kind);
+        return fitPrims(items, 6);
+    }
+    const Y = 0, H = 22;
+    items.push(poly([[-6, Y], [to * k + 6, Y], [to * k + 6, Y + H], [-6, Y + H]], { fill: 'tint', stroke: 'l', sw: 1.1 }));
+    for (let i = 0; i <= to * 10; i++) {
+        const cm = i % 10 === 0, half = i % 5 === 0;
+        if (!mm && !half) continue;
+        const len = cm ? 9 : half ? 6 : 3.5;
+        items.push(line([(i / 10) * k, Y], [(i / 10) * k, Y + len], { stroke: 'l', sw: cm ? 1.1 : 0.7, op: 0.9 }));
+        if (cm) items.push(text((i / 10) * k, Y + 19, String(i / 10), { size: 8.5 }));
+    }
+    items.push(text(to * k + 2, Y + 19, 'cm', { size: 7.5, anchor: 'start' }));
+    if (object) {
+        drawObject(object.from * k, object.to * k, Y - 3, object.kind);
+        // Faint guides drop from the object's ends to the scale.
+        for (const v of [object.from, object.to]) items.push(line([v * k, Y - 3], [v * k, Y + 3], { stroke: 'l', sw: 0.8, op: 0.6 }));
+    }
+    return fitPrims(items, 6);
+}

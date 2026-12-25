@@ -56,10 +56,10 @@ export const FOCUS_AREAS = {
             { label: 'Repeated addition', code: 'MA1-FG-01' },
             { label: 'Sharing and grouping', code: 'MA1-FG-01' },
         ] },
-        { id: 's1-gm', name: 'Geometric measure', strand: MS, codes: ['MA1-GM-01', 'MA1-GM-02', 'MA1-GM-03'], topic: null, subtopics: [
+        { id: 's1-gm', name: 'Geometric measure', strand: MS, codes: ['MA1-GM-01', 'MA1-GM-02', 'MA1-GM-03'], topic: 'Length and Perimeter', subtopics: [
             { label: 'Describe positions and give directions', code: 'MA1-GM-01' },
-            { label: 'Length with informal units', code: 'MA1-GM-02' },
-            { label: 'Length in metres and centimetres', code: 'MA1-GM-02' },
+            { label: 'Length with informal units', code: 'MA1-GM-02', ops: ['length'] },
+            { label: 'Length in metres and centimetres', code: 'MA1-GM-02', ops: ['length'] },
             { label: 'Halves, quarters and eighths of a length', code: 'MA1-GM-03' },
         ] },
         { id: 's1-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA1-2DS-01', 'MA1-2DS-02'], topic: 'Shapes and Area', subtopics: [
@@ -117,10 +117,10 @@ export const FOCUS_AREAS = {
             { label: 'Equivalent fractions', code: 'MA2-PF-01' },
             { label: 'Fractions greater than one', code: 'MA2-PF-01' },
         ] },
-        { id: 's2-gm', name: 'Geometric measure', strand: MS, codes: ['MA2-GM-01', 'MA2-GM-02', 'MA2-GM-03'], topic: null, subtopics: [
+        { id: 's2-gm', name: 'Geometric measure', strand: MS, codes: ['MA2-GM-01', 'MA2-GM-02', 'MA2-GM-03'], topic: 'Length and Perimeter', subtopics: [
             { label: 'Grid maps, directions and routes', code: 'MA2-GM-01' },
-            { label: 'Length in metres, centimetres and millimetres', code: 'MA2-GM-02' },
-            { label: 'Perimeter', code: 'MA2-GM-02' },
+            { label: 'Length in metres, centimetres and millimetres', code: 'MA2-GM-02', ops: ['length'] },
+            { label: 'Perimeter', code: 'MA2-GM-02', ops: ['perimeter'] },
             { label: 'Angles compared with a right angle', code: 'MA2-GM-03' },
         ] },
         { id: 's2-2ds', name: 'Two-dimensional spatial structure', strand: MS, codes: ['MA2-2DS-01', 'MA2-2DS-02', 'MA2-2DS-03'], topic: 'Shapes and Area', subtopics: [
@@ -179,10 +179,10 @@ export const FOCUS_AREAS = {
             { label: 'Add and subtract fractions with related denominators', code: 'MA3-RQF-01' },
             { label: 'Fractions of measures and quantities', code: 'MA3-RQF-02' },
         ] },
-        { id: 's3-gm', name: 'Geometric measure', strand: MS, codes: ['MA3-GM-01', 'MA3-GM-02', 'MA3-GM-03'], topic: null, subtopics: [
+        { id: 's3-gm', name: 'Geometric measure', strand: MS, codes: ['MA3-GM-01', 'MA3-GM-02', 'MA3-GM-03'], topic: 'Length and Perimeter', subtopics: [
             { label: 'Points on the coordinate plane', code: 'MA3-GM-01' },
-            { label: 'Length, distance and converting units', code: 'MA3-GM-02' },
-            { label: 'Perimeter', code: 'MA3-GM-02' },
+            { label: 'Length, distance and converting units', code: 'MA3-GM-02', ops: ['length'] },
+            { label: 'Perimeter', code: 'MA3-GM-02', ops: ['perimeter'] },
             { label: 'Measure and construct angles', code: 'MA3-GM-03' },
             { label: 'Angles on a straight line and at a point', code: 'MA3-GM-03' },
         ] },

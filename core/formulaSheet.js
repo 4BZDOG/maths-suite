@@ -213,6 +213,7 @@ export const SUB_OP_FORMULAS = {
     'Functions': { 'evaluate': NONE, 'inverse-composite': NONE, 'domain-range': NONE, 'hyperbola': NONE, 'circle': NONE },
     'Whole Numbers': { 'place-value': NONE, 'order-compare': NONE, 'partition': NONE },
     'Shapes and Area': { 'shape-features': NONE, symmetry: NONE, area: NONE, 'area-triangles': NONE },
+    'Length and Perimeter': { length: NONE, perimeter: NONE },
 };
 
 /**

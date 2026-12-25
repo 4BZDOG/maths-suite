@@ -39,7 +39,7 @@ export const VALID_DIAGRAMS = new Set([
     'stem-leaf', 'stem-leaf-b2b', 'table', 'venn', 'spinner', 'tree', 'box-plot', 'box-plots', 'dot-plot', 'histogram', 'scatter',
     'scene', 'bearing', 'cuboid-diag', 'line-graph', 'similar', 'congruent', 'quad-angles', 'joined-right-triangles', 'clock', 'fraction',
     'circle-theorem', 'distance-time', 'net', 'compound', 'cubes', 'sector-graph', 'divided-bar', 'data-graph',
-    'number-line', 'base-ten', 'array', 'ten-frame', 'shapes', 'grid-shape',
+    'number-line', 'base-ten', 'array', 'ten-frame', 'shapes', 'grid-shape', 'ruler',
 ]);
 
 // Generate with the right stage / includePath for the given topic.

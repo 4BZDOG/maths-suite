@@ -186,5 +186,8 @@ export const SAMPLES = [
     ['grid-shape: count squares', { type: 'grid-shape', essential: true, cols: 7, rows: 5, cells: [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [1, 3], [2, 3], [3, 3], [4, 3]], outline: true }],
     ['grid-shape: halves', { type: 'grid-shape', essential: true, cols: 6, rows: 4, cells: [[1, 1], [2, 1], [1, 2], [2, 2]], halves: [[3, 1, 'bl'], [3, 2, 'tl'], [0, 2, 'br']] }],
     ['grid-shape: compare A and B', { type: 'grid-shape', essential: true, cols: 10, rows: 5, groups: [{ s: 'A', cells: [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2]] }, { s: 'B', cells: [[6, 1], [6, 2], [7, 2], [8, 2], [6, 3], [7, 3], [8, 3]] }] }],
+    ['ruler: pencil from 0', { type: 'ruler', essential: true, to: 12, object: { from: 0, to: 9, kind: 'pencil' } }],
+    ['ruler: millimetres, not from 0', { type: 'ruler', essential: true, to: 10, mm: true, object: { from: 2, to: 7.4, kind: 'nail' } }],
+    ['ruler: paper clips', { type: 'ruler', essential: true, blocks: 6, object: { kind: 'ribbon' } }],
     ['grid-shape: mirror line', { type: 'grid-shape', essential: true, cols: 8, rows: 5, cells: [[1, 1], [2, 1], [3, 1], [3, 2], [2, 3], [3, 3]], axis: { x: 4 } }],
 ];
