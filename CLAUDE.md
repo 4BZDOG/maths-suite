@@ -132,7 +132,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -424,6 +424,13 @@ Visualisation → "Column and line graphs" and "Sector and divided bar graphs", 
 `divided-bar` and `data-graph` (columns or a line over time). Parts carry a `share` of any size and the drawing works out
 the angles and lengths, so a label (`s`) is only text: `test/topics/exam-displays.test.mjs` checks each one against its
 share. Values sit on a gridline or halfway between two (`minor`). Use `fitsBar()` before naming a small piece of a bar.
+
+**Distance–time graphs** (type `distance-time`, questions in `generators/exam/journeys.js`, Ratios & Rates → "Distance–time graphs",
+Stage 4): a journey as straight sections, or any amount against time or mass with `xTitle` and `yTitle`. `start` writes clock times,
+`parts` letters the sections, and `other` adds a second, dashed line. Every corner sits on a gridline of both axes.
+**Ratios from a picture** (`generators/exam/ratioPictures.js`) join ratios to angles, areas, volumes, plans and tank graphs. A
+sharing question carries a bar model (type `divided-bar` with `cells: true`) at Easy and Medium, never at Hard. Speeds, rooms and
+distances have everyday sizes. `test/topics/journeys.test.mjs`, `test/topics/ratio-pictures.test.mjs`.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,

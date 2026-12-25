@@ -123,6 +123,9 @@ export const SAMPLES = [
     ['circle theorem: tangent + right angle', { type: 'circle-theorem', pts: [{ n: 'A', x: 0.6, y: 0.8 }, { n: 'T', x: 1.6, y: 0 }], edges: [[-1, 0], [0, 1], [-1, 1, 'dash']],
         angles: [{ at: 0, from: -1, to: 1, right: true }], lengths: [{ from: -1, to: 0, v: '5 cm' }, { from: 0, to: 1, v: '?' }] }],
     ['distance-time journey',     { type: 'distance-time', xMax: 6, yMax: 120, pts: [[0, 0], [1, 40], [2, 40], [3, 80], [6, 100]] }],
+    ['distance-time clock times', { type: 'distance-time', start: 9, xMax: 6, yMax: 40, xStep: 1, yStep: 5, yTitle: 'Distance from home (km)', parts: ['A', 'B', 'C', 'D'], pts: [[0, 0], [2, 30], [3, 30], [4, 20], [6, 0]] }],
+    ['distance-time two people',  { type: 'distance-time', start: 8, xMax: 5, yMax: 60, xStep: 1, yStep: 10, name: 'Ava', pts: [[0, 0], [5, 50]], other: { name: 'Ben', pts: [[2, 0], [5, 60]] } }],
+    ['volume over time',          { type: 'distance-time', xMax: 10, yMax: 200, xStep: 2, yStep: 50, xTitle: 'Time (min)', yTitle: 'Water (L)', pts: [[0, 0], [8, 200]] }],
     // Nets of solids
     ['net: cube', { type: 'net', essential: true, kind: 'cube', dims: { cells: [[0, 1], [1, 1], [2, 1], [3, 1], [1, 0], [1, 2]], s: 5 }, show: { s: '5 cm' } }],
     ['net: cube letters', { type: 'net', essential: true, kind: 'cube', dims: { cells: [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]] }, letters: ['A', 'B', 'C', 'D', 'E', 'F'] }],
@@ -143,6 +146,8 @@ export const SAMPLES = [
     ['sector graph: right angle', { type: 'sector-graph', essential: true, parts: [{ name: 'Dog', share: 25, square: true }, { name: 'Cat', share: 45 }, { name: 'Fish', share: 30 }] }],
     ['divided bar: scale', { type: 'divided-bar', essential: true, scale: true, parts: [{ name: 'Water', share: 40 }, { name: 'Milk', share: 20 }, { name: 'Juice', share: 30 }, { name: 'Tea', share: 10 }] }],
     ['divided bar: lengths', { type: 'divided-bar', essential: true, total: '12 cm', parts: [{ name: 'Water', share: 5, s: '5 cm' }, { name: 'Milk', share: 3, s: '3 cm' }, { name: 'Juice', share: 4, s: '?' }] }],
+    ['bar model: sharing', { type: 'divided-bar', cells: true, total: '40 stickers', parts: [{ name: 'Mia', share: 3, s: '?' }, { name: 'Leo', share: 5, s: '?' }] }],
+    ['bar model: one part known', { type: 'divided-bar', cells: true, parts: [{ name: 'Red', share: 2, s: '12' }, { name: 'Blue', share: 3, s: '?' }] }],
     ['column graph', { type: 'data-graph', kind: 'column', essential: true, step: 10, top: 50, minor: true, yTitle: 'Books sold', points: [{ x: 'Mon', v: 25 }, { x: 'Tue', v: 40 }, { x: 'Wed', v: 15 }, { x: 'Thu', v: null }, { x: 'Fri', v: 30 }] }],
     ['column graph: axis from 40', { type: 'data-graph', kind: 'column', essential: true, step: 5, top: 65, from: 40, yTitle: 'Sales', points: [{ x: 'May', v: 50 }, { x: 'June', v: 60 }] }],
     ['line graph over time', { type: 'data-graph', kind: 'line', essential: true, step: 5, top: 30, yTitle: 'Temperature (°C)', points: [{ x: '6 am', v: 10 }, { x: '8 am', v: 15 }, { x: '10 am', v: 20 }, { x: '12 pm', v: 25 }, { x: '2 pm', v: 30 }, { x: '4 pm', v: 25 }, { x: '6 pm', v: 15 }] }],

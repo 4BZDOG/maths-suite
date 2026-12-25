@@ -29,6 +29,8 @@ export function mirrored(d, flipX, flipY) {
 // Corners of the straight-sided shapes, anticlockwise from the bottom-left corner. W and H are the
 // outside width and height; p by q is the piece cut out.
 export const CORNERS = {
+    // a plain rectangle; sides: 0 W, 1 H
+    R: ({ W, H }) => [[0, 0], [W, 0], [W, H], [0, H]],
     // sides: 0 W, 1 H − q, 2 p, 3 q, 4 W − p, 5 H
     L: ({ W, H, p, q }) => [[0, 0], [W, 0], [W, H - q], [W - p, H - q], [W - p, H], [0, H]],
     // a stem p wide and q tall under a bar W wide; a is how far in the stem starts
