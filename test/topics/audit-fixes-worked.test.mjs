@@ -187,7 +187,8 @@ for (const diff of ['Medium', 'Hard']) {
                 // One-share (Hard) questions ask for a single share and end with that share.
                 if (/Find the \*?(first|second|third)\*? share/.test(cueView(q.clue))) continue;
                 const ratio = q.clue.match(/ratio \$(\d+) : (\d+) : (\d+)\$/);
-                if (!ratio) continue;
+                // Angles of a triangle or edges of a box in a ratio ask for one measurement, not three shares.
+                if (!ratio || /angles?\b|edges/.test(q.clue)) continue;
                 three++;
                 assert.match(q.worked, /each part\} = \d+, \\; \\text\{shares\} = \d+, \d+ \\text\{ and \} \d+\$$/, q.worked);
                 // The answer is the three amounts, not a colon ratio: "20, 60 and 100".

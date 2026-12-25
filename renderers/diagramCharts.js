@@ -40,13 +40,16 @@ export const BAR_WIDTH = 260;
 /** True when a part's name fits inside its piece of the bar. */
 export const fitsBar = (name, share, total) => share / total * BAR_WIDTH >= labelHalf(name, 10).hw * 2 + 6;
 
-export function dividedBarPrims({ parts, total, scale }) {
+export function dividedBarPrims({ parts, total, scale, cells }) {
     const H = 28, sum = parts.reduce((t, p) => t + p.share, 0), items = [], X = (v) => v / sum * BAR_WIDTH;
     let at = 0;
     parts.forEach((p, i) => {
         const [x0, x1] = [X(at), X(at + p.share)], m = (x0 + x1) / 2;
-        items.push(poly([[x0, 0], [x1, 0], [x1, H], [x0, H]], { fill: FILLS[i], sw: 1.6 }), text(m, H / 2 + 3.5, p.name, { size: 10 }));
-        if (p.s) items.push(...dimTicks([x0 + 1.5, -8], [x1 - 1.5, -8], 3, { stroke: 'l', sw: 1, op: 0.7 }), lbl(m, -14, p.s, { missing: isAsked(p.s), size: 10.5 }));
+        items.push(poly([[x0, 0], [x1, 0], [x1, H], [x0, H]], { fill: FILLS[i], sw: 1.6 }));
+        // A bar model shows every equal part, so its names go under the bar instead of across the lines.
+        if (cells) for (let k = 1; k < p.share; k++) items.push(line([X(at + k), 0], [X(at + k), H], { sw: 0.8, op: 0.7 }));
+        if (p.name) items.push(text(m, cells ? H + 13 : H / 2 + 3.5, p.name, { size: 10 }));
+        if (p.s) items.push(...dimTicks([x0 + 1.5, -8], [x1 - 1.5, -8], 3, { stroke: 'l', sw: 1, op: 0.7 }), lbl(m, -14, String(p.s), { missing: isAsked(p.s), size: 10.5 }));
         at += p.share;
     });
     if (scale) {
@@ -57,7 +60,8 @@ export function dividedBarPrims({ parts, total, scale }) {
             if (v % 20 === 0) items.push(text(x, H + 23, `${v}%`, { size: 9 }));
         }
     } else if (total) {
-        items.push(...dimTicks([0, H + 9], [BAR_WIDTH, H + 9], 3, { stroke: 'l', sw: 1, op: 0.7 }), text(BAR_WIDTH / 2, H + 22, total, { size: 10.5 }));
+        const y = H + (cells && parts.some(p => p.name) ? 22 : 9);
+        items.push(...dimTicks([0, y], [BAR_WIDTH, y], 3, { stroke: 'l', sw: 1, op: 0.7 }), text(BAR_WIDTH / 2, y + 13, total, { size: 10.5 }));
     }
     return fitPrims(items);
 }

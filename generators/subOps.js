@@ -199,6 +199,7 @@ export const SUB_OPS = {
         { key: 'map-scale',    label: 'Map scales',                  group: 'Ratios', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
         { key: 'unit-rate',    label: 'Unit rate',                   group: 'Rates', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
         { key: 'speed',        label: 'Speed / Distance / Time',     group: 'Rates', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
+        { key: 'distance-time-graph', label: 'Distance–time graphs', group: 'Rates', stages: ['Stage 4'], outcome: 'MA4-RAT-C-01' },
     ],
     // ─── 2022-syllabus focus areas added as standalone topics ───────────
     // These mirror the NESA Mathematics K-10 (2022) focus areas that aren't

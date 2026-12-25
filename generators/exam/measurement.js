@@ -22,7 +22,7 @@ function mapScale(rng, diff) {
             `A street directory uses a scale of $1$ cm to $${k}$ km. Two shops are $${cm}$ cm apart on the map. How far apart are they in real life?`,
             `A map uses $1$ cm for every $${k}$ km. Two schools are $${cm}$ cm apart on the map. What is the real distance between them?`,
             `Using a scale of $1$ cm to $${k}$ km, find the real distance for a path that measures $${cm}$ cm on the map.`,
-            `On a map, a bridge is $${cm}$ cm long. If $1$ cm represents $${k}$ km, what is the real length of the bridge in km?`,
+            `On a map, a road is $${cm}$ cm long. If $1$ cm represents $${k}$ km, what is the real length of the road in km?`,
         ]);
         return {
             clue: lead,
@@ -317,16 +317,16 @@ function speedMinutes(rng, kind) {
 
 // Hard: metres per second to km/h (× 3.6). Speeds carry one decimal, so the answer is exact to 2 dp.
 function speedMs(rng) {
-    const v = rc(rng, [3, 4, 4.5, 5, 6.5, 7.5, 8.3, 10, 12.5, 15, 18, 20.5]);
-    const ans = round(v * 3.6, 2);
-    const n = pickName(rng);
+    // Each way of moving has its own fastest sensible speed, so nobody runs at 18 m/s.
+    const n = pickName(rng), [most, say] = rc(rng, [
+        [12.5, (x) => `${n} rides a bike at $${x}$ m/s. Find the speed in km/h.`],
+        [20.5, (x) => `A tram travels at a steady $${x}$ m/s. How fast is this in km/h?`],
+        [20.5, (x) => `Convert a speed of $${x}$ m/s to km/h.`],
+        [7.5, (x) => `${n} runs at $${x}$ m/s. What is this speed in km/h?`],
+    ]);
+    const v = rc(rng, [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7.5, 8.5, 10, 12.5, 15, 18, 20.5].filter(x => x <= most)), ans = round(v * 3.6, 2);
     return {
-        clue: rc(rng, [
-            `${n} rides a bike at $${v}$ m/s. Find the speed in km/h.`,
-            `A tram travels at a steady $${v}$ m/s. How fast is this in km/h?`,
-            `Convert a speed of $${v}$ m/s to km/h.`,
-            `${n} runs at $${v}$ m/s. What is this speed in km/h?`,
-        ]),
+        clue: say(v),
         answer: String(ans), answerDisplay: `$${ans}$ km/h`,
         worked: `$${v} \\times 3.6 = ${ans}$ km/h`,
     };
@@ -382,7 +382,7 @@ function equivalentWorded(rng, diff) {
 function simplifyRatio(rng, diff) {
     if (diff === 'Easy') {
         const T = rc(rng, [12, 15, 20, 24, 30, 40]);
-        const s = ri(rng, Math.ceil(T / 2), T - 1);
+        const s = ri(rng, Math.floor(T / 2) + 1, T - 1);
         const hard = T - s;
         const g = gcd(s, hard);
         const a = s / g, b = hard / g;
@@ -393,7 +393,8 @@ function simplifyRatio(rng, diff) {
         };
     }
     if (diff === 'Hard') return null;
-    const x = ri(rng, 2, 60), y = ri(rng, 5, 80);
+    const [a, b, f] = [ri(rng, 1, 12), ri(rng, 2, 12), rc(rng, [2, 3, 4, 5, 6, 8, 10, 15])], x = a * f, y = b * f;
+    if (a === b || (x % 10 === 0 && y % 10 === 0)) return null;
     const s1 = String(x / 100), s2 = String(y / 100);
     const sm = simplify(x, y);
     return {
