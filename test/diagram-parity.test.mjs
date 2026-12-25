@@ -88,7 +88,8 @@ test('the preview draws every diagram at the size it prints, with labels no larg
         drawPrimDiagramPDF(doc, d, 0, 0, wMM, hMM, 1, 'helvetica');
         const len = (dx, dy) => Math.hypot(dx, dy);
         const drawn = calls.filter(c => c[0] === 'lines').map(c => c[1][0][0])[p.items.filter(i => i.t !== 'text' && i.t !== 'circle').indexOf(shape)];
-        const k = len(...drawn) / len(shape.pts[1][0] - shape.pts[0][0], shape.pts[1][1] - shape.pts[0][1]);
+        // A drawing made only of circles is measured by the radius of its first one.
+        const k = shape ? len(...drawn) / len(shape.pts[1][0] - shape.pts[0][0], shape.pts[1][1] - shape.pts[0][1]) : calls.find(c => c[0] === 'circle')[1][2] / p.items.find(i => i.t === 'circle').r;
         const svgW = Number(/--print-w:([\d.]+)mm/.exec(renderDiagramSVG(d))?.[1]);
         assert.ok(Math.abs(svgW - p.w * k) < 0.1, `${name}: preview ${svgW} mm wide, PDF ${(p.w * k).toFixed(1)} mm`);
         assert.ok(11 * k * 72 / 25.4 <= 10.7, `${name}: an 11 px label prints at ${(11 * k * 72 / 25.4).toFixed(1)} pt`);

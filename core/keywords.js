@@ -29,11 +29,11 @@ export const DIRECTIVE_TERMS = [
 
 /** Maths keywords: what the question is about. Bare "multiple" is left out (it reads as an adjective in prompts). */
 export const MATHS_KEYWORDS = [
-    'Angle', 'Area', 'Average', 'Five-number summary', 'Interquartile range', 'Lower quartile', 'Standard deviation', 'Upper quartile', 'Capacity', 'Circumference', 'Decimal', 'Diameter',
-    'Difference', 'Discount', 'Distance', 'Duration', 'Equation', 'Expression', 'Factor',
+    'Angle', 'Area', 'Average', 'Five-number summary', 'Interquartile range', 'Lower quartile', 'Standard deviation', 'Upper quartile', 'Capacity', 'Circumference', 'Common factor', 'Decimal', 'Diameter',
+    'Difference', 'Discount', 'Distance', 'Duration', 'Equation', 'Expression', 'Factor', 'Factor tree',
     'Fraction', 'Gradient', 'Height', 'Highest common factor', 'Hypotenuse', 'Intercept',
     'Interest', 'Length', 'Loss', 'Lowest common multiple', 'Mass', 'Mean', 'Median', 'Mode',
-    'Percentage', 'Percentage decrease', 'Percentage increase', 'Perimeter', 'Principal',
+    'Percentage', 'Percentage decrease', 'Percentage increase', 'Perimeter', 'Prime factor', 'Principal',
     'Probability', 'Product', 'Profit', 'Quotient', 'Radius', 'Range', 'Rate', 'Ratio',
     'Sector', 'Side', 'Size', 'Speed', 'Sum', 'Surface area', 'Volume', 'Width',
 ];

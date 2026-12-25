@@ -65,6 +65,8 @@ test('latexToText: known commands map to the expected unicode', () => {
         // From the regression — every form of \square
         ['$\\square + 7 = 12$',        '□ + 7 = 12'],
         ['$9 - \\square = 4$',         '9 - □ = 4'],
+        ['$8\\square 0$',             '8□0'],
+        ['$\\square 36$',             '□36'],
         // Greek + angle (Trig)
         ['$\\theta = 22.6°$',          'θ = 22.6°'],
         // Source "\angle A" has a space delimiting the command name; that space
