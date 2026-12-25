@@ -703,7 +703,10 @@ it). Layout tests: `test/spectrum.test.mjs`.
   (ticks every 1/denom, `fracLabels` to label them) and `array` takes `shade` (filled counters, the rest rings). Primary Data (`dataPrimary.js`, shown as Data), from s1-data, s2-data and s3-data:
   sort-tally, picture-graph (the `picture-graph` builder: rows of symbols, a key, half symbols), column-graph (`data-graph` takes
   `legend` and `v2` for side-by-side columns), dot-plot, line-graph (timelines are a `number-line`) and interpret; every kind
-  builds its data set first and reads its answers from it. Shapes made of grid squares (no holes) and their perimeters come
+  builds its data set first and reads its answers from it. Primary Chance (`chancePrimary.js`, shown as Chance), from s1-chan,
+  s2-chan and s3-chan: chance-words (a chance is a number from 0 to 1, worded by `say(p, lvl)`: Stage 1's will, might or will not
+  happen, or the five chance words), outcomes, experiments and probability (Stage 3); the `bag` builder draws bags of counters.
+  Shapes made of grid squares (no holes) and their perimeters come
   from `generators/shared/primaryGrid.js`. The `ruler` diagram draws a centimetre ruler (millimetres too) with
   an object on it, or the object over a row of paper clips.
 - Named shapes live in `renderers/shapeGeometry.js` (`SHAPE_KINDS`): the `shapes` diagram draws their points

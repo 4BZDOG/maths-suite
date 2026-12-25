@@ -388,6 +388,12 @@ export const SUB_OPS = {
         { key: 'decimals-x', label: 'Multiply and divide decimals',           stages: ['Stage 3'], outcome: 'MA3-MR-01' },
         { key: 'order-ops',  label: 'Order of operations',                    stages: ['Stage 3'], outcome: 'MA3-MR-02' },
     ],
+    'Primary Chance': [
+        { key: 'chance-words', label: 'Describe chance',                     stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CHAN-01', outcomeByStage: { 'Stage 2': 'MA2-CHAN-01', 'Stage 3': 'MA3-CHAN-01' } },
+        { key: 'outcomes',     label: 'List outcomes',                       stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-CHAN-01', outcomeByStage: { 'Stage 3': 'MA3-CHAN-01' } },
+        { key: 'experiments',  label: 'Chance experiments: expected and observed', stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-CHAN-01', outcomeByStage: { 'Stage 3': 'MA3-CHAN-01' } },
+        { key: 'probability',  label: 'Probability as a fraction, decimal or percentage', stages: ['Stage 3'], outcome: 'MA3-CHAN-01' },
+    ],
     'Primary Data': [
         { key: 'sort-tally',    label: 'Sort, tally and record',          stages: ['Stage 1', 'Stage 2'], outcome: 'MA1-DATA-01', outcomeByStage: { 'Stage 2': 'MA2-DATA-01' } },
         { key: 'picture-graph', label: 'Picture graphs',                  stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-DATA-02', outcomeByStage: { 'Stage 2': 'MA2-DATA-02', 'Stage 3': 'MA3-DATA-01' } },

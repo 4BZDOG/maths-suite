@@ -103,6 +103,7 @@ const TOPIC_META = {
     'Multiplication and Division': { label: 'Multiplication and Division', icon: 'fas fa-xmark' },
     'Primary Fractions':        { label: 'Fractions',                    icon: 'fas fa-chart-pie' },
     'Primary Data':             { label: 'Data',                         icon: 'fas fa-chart-column' },
+    'Primary Chance':           { label: 'Chance',                       icon: 'fas fa-dice' },
 };
 
 const debounceFn = (func, wait) => {

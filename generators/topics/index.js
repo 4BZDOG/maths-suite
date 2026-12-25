@@ -49,6 +49,7 @@ import { genAddSubtract } from './primary/addSubtract.js';
 import { genMultiplyDivide } from './primary/multiplyDivide.js';
 import { genFractionsPrimary } from './primary/fractionsPrimary.js';
 import { genDataPrimary } from './primary/dataPrimary.js';
+import { genChancePrimary } from './primary/chancePrimary.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -89,6 +90,7 @@ export const TOPICS = {
     'Multiplication and Division': { category: 'Number', generate: genMultiplyDivide },
     'Primary Fractions': { category: 'Number', generate: genFractionsPrimary },
     'Primary Data': { category: 'Statistics', generate: genDataPrimary },
+    'Primary Chance': { category: 'Statistics', generate: genChancePrimary },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

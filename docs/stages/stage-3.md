@@ -302,6 +302,8 @@ Outcomes: MA3-DATA-01 (graphs with many-to-one scales), MA3-DATA-02 (interpretin
 
 ## s3-chan: Chance
 
+**Built:** Primary Chance (`generators/topics/primary/chancePrimary.js`): the probability scale, probability as a fraction, decimal and percentage, not happening, designing spinners and bags, and expected against observed results.
+
 Outcome: MA3-CHAN-01.
 
 ### Outcomes and the probability scale from 0 to 1

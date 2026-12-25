@@ -291,6 +291,8 @@ Outcomes: MA2-DATA-01 (collecting and graphing), MA2-DATA-02 (interpreting).
 
 ## s2-chan: Chance
 
+**Built:** Primary Chance (`generators/topics/primary/chancePrimary.js`): the five chance words, listing outcomes (two coins at Hard), and tallies of experiments against the expected result.
+
 Outcome: MA2-CHAN-01.
 
 ### Language of chance

@@ -152,6 +152,29 @@ export function pictureGraphPrims({ rows = [], key = 1, unit = '' }) {
     return fitPrims(items, 5);
 }
 
+// bag         : { bags:[{ s?, counters:[{ color, n }] }], essential }
+//   one bag per entry, with its counters drawn as coloured discs (the colour's first letter on each,
+//   so a black and white print still reads), four to a row; `s` names the bag under it.
+const BAG_FILLS = { red: '#f87171', blue: '#60a5fa', green: '#4ade80', yellow: '#facc15', purple: '#c084fc', orange: '#fb923c' };
+export function bagPrims({ bags = [] }) {
+    const r = 7, gap = 18, per = 4, items = [];
+    let x = 0;
+    bags.forEach(b => {
+        const discs = b.counters.flatMap(c => Array.from({ length: c.n }, () => c.color));
+        const rows = Math.max(1, Math.ceil(discs.length / per)), W = per * gap + 14, H = rows * gap + 24, ry = 14;
+        // The sack: straight sides, a rounded bottom, gathered at the top under a tie.
+        const body = [[x + 6, 10], [x + W - 6, 10], [x + W, 18], ...ellipsePts(x + W / 2, 10 + H - ry, W / 2, ry, 0, Math.PI, 16), [x, 18]];
+        items.push(poly(body, { fill: 'tint', sw: 1.6 }), path([[x + W / 2 - 10, 0], [x + W / 2, 10], [x + W / 2 + 10, 0]], { sw: 1.4 }));
+        discs.forEach((col, i) => {
+            const cx = x + 7 + gap / 2 + (i % per) * gap, cy = 10 + 8 + gap / 2 + Math.floor(i / per) * gap;
+            items.push(circle(cx, cy, r, { fill: BAG_FILLS[col] || 'white', stroke: 'l', sw: 1 }), text(cx, cy + 3, col[0].toUpperCase(), { size: 8, bold: true }));
+        });
+        if (b.s) items.push(text(x + W / 2, 10 + H + 16, b.s, { size: 11, bold: true }));
+        x += W + 24;
+    });
+    return fitPrims(items, 5);
+}
+
 export function tenFramePrims({ counts = [] }) {
     const c = 17, items = [];
     counts.forEach((n, f) => {
