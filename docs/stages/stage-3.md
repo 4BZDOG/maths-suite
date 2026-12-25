@@ -75,6 +75,8 @@ Outcomes: MA3-RN-01 (whole numbers and their properties), MA3-RN-02 (decimals), 
 
 ## s3-ar: Additive relations
 
+**Built:** Addition and Subtraction (`generators/topics/primary/addSubtract.js`).
+
 Outcome: MA3-AR-01.
 
 ### Add and subtract whole numbers
@@ -96,6 +98,8 @@ Outcome: MA3-AR-01.
 **Diagrams:** vertical algorithm layout (shared with Stage 2), bar models.
 
 ## s3-mr: Multiplicative relations
+
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
 
 Outcomes: MA3-MR-01 (strategies), MA3-MR-02 (number sentences and order of operations).
 

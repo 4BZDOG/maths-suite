@@ -99,6 +99,8 @@ const TOPIC_META = {
     'Whole Numbers':            { label: 'Whole Numbers',                icon: 'fas fa-list-ol' },
     'Shapes and Area':          { label: 'Shapes and Area',              icon: 'fas fa-shapes' },
     'Length and Perimeter':     { label: 'Length and Perimeter',         icon: 'fas fa-ruler-horizontal' },
+    'Addition and Subtraction': { label: 'Addition and Subtraction',     icon: 'fas fa-plus-minus' },
+    'Multiplication and Division': { label: 'Multiplication and Division', icon: 'fas fa-xmark' },
 };
 
 const debounceFn = (func, wait) => {

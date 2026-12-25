@@ -42,6 +42,8 @@ const EXPECTED_ORDER = {
     'Whole Numbers': ['place-value', 'order-compare', 'partition'],
     'Shapes and Area': ['shape-features', 'symmetry', 'area', 'area-triangles'],
     'Length and Perimeter': ['length', 'perimeter'],
+    'Addition and Subtraction': ['mental', 'written', 'missing', 'problems', 'decimals'],
+    'Multiplication and Division': ['groups', 'facts', 'divide', 'multiply', 'decimals-x', 'order-ops'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

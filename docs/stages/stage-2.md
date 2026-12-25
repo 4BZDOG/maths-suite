@@ -62,6 +62,8 @@ Outcomes: MA2-RN-01 (whole numbers), MA2-RN-02 (decimals).
 
 ## s2-ar: Additive relations
 
+**Built:** Addition and Subtraction (`generators/topics/primary/addSubtract.js`).
+
 Outcomes: MA2-AR-01 (strategies), MA2-AR-02 (number sentences).
 
 ### Mental strategies for adding and subtracting
@@ -94,6 +96,8 @@ Outcomes: MA2-AR-01 (strategies), MA2-AR-02 (number sentences).
 **Diagrams:** empty number line with jumps, part-part-whole bar model, vertical algorithm layout.
 
 ## s2-mr: Multiplicative relations
+
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
 
 Outcomes: MA2-MR-01 (structure to 10 × 10), MA2-MR-02 (number sentences).
 

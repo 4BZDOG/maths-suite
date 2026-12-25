@@ -43,18 +43,18 @@ export const FOCUS_AREAS = {
             { label: 'Partition numbers to 1000', code: 'MA1-RWN-02', ops: ['partition'] },
             { label: 'Estimate to the nearest ten', code: 'MA1-RWN-02' },
         ] },
-        { id: 's1-csq', name: 'Combining and separating quantities', strand: NA, codes: ['MA1-CSQ-01'], topic: null, subtopics: [
-            { label: 'Number bonds to 10 and 20', code: 'MA1-CSQ-01' },
-            { label: 'Count on and back to add and subtract', code: 'MA1-CSQ-01' },
-            { label: 'Related addition and subtraction facts', code: 'MA1-CSQ-01' },
-            { label: 'Partition numbers to solve problems', code: 'MA1-CSQ-01' },
-            { label: 'Missing numbers in addition and subtraction', code: 'MA1-CSQ-01' },
+        { id: 's1-csq', name: 'Combining and separating quantities', strand: NA, codes: ['MA1-CSQ-01'], topic: 'Addition and Subtraction', subtopics: [
+            { label: 'Number bonds to 10 and 20', code: 'MA1-CSQ-01', ops: ['mental'] },
+            { label: 'Count on and back to add and subtract', code: 'MA1-CSQ-01', ops: ['mental'] },
+            { label: 'Related addition and subtraction facts', code: 'MA1-CSQ-01', ops: ['missing'] },
+            { label: 'Partition numbers to solve problems', code: 'MA1-CSQ-01', ops: ['problems'] },
+            { label: 'Missing numbers in addition and subtraction', code: 'MA1-CSQ-01', ops: ['missing'] },
         ] },
-        { id: 's1-fg', name: 'Forming groups', strand: NA, codes: ['MA1-FG-01'], topic: null, subtopics: [
-            { label: 'Skip count by 2s, 5s and 10s', code: 'MA1-FG-01' },
-            { label: 'Equal groups and arrays', code: 'MA1-FG-01' },
-            { label: 'Repeated addition', code: 'MA1-FG-01' },
-            { label: 'Sharing and grouping', code: 'MA1-FG-01' },
+        { id: 's1-fg', name: 'Forming groups', strand: NA, codes: ['MA1-FG-01'], topic: 'Multiplication and Division', subtopics: [
+            { label: 'Skip count by 2s, 5s and 10s', code: 'MA1-FG-01', ops: ['groups'] },
+            { label: 'Equal groups and arrays', code: 'MA1-FG-01', ops: ['groups'] },
+            { label: 'Repeated addition', code: 'MA1-FG-01', ops: ['groups'] },
+            { label: 'Sharing and grouping', code: 'MA1-FG-01', ops: ['divide'] },
         ] },
         { id: 's1-gm', name: 'Geometric measure', strand: MS, codes: ['MA1-GM-01', 'MA1-GM-02', 'MA1-GM-03'], topic: 'Length and Perimeter', subtopics: [
             { label: 'Describe positions and give directions', code: 'MA1-GM-01' },
@@ -96,19 +96,19 @@ export const FOCUS_AREAS = {
             { label: 'Tenths and hundredths as decimals', code: 'MA2-RN-02' },
             { label: 'Compare and order decimals to 2 places', code: 'MA2-RN-02' },
         ] },
-        { id: 's2-ar', name: 'Additive relations', strand: NA, codes: ['MA2-AR-01', 'MA2-AR-02'], topic: null, subtopics: [
-            { label: 'Mental strategies for adding and subtracting', code: 'MA2-AR-01' },
-            { label: 'Written strategies with 2- and 3-digit numbers', code: 'MA2-AR-01' },
-            { label: 'Estimate and check answers', code: 'MA2-AR-01' },
-            { label: 'Addition and subtraction with money', code: 'MA2-AR-01' },
-            { label: 'Missing numbers in number sentences', code: 'MA2-AR-02' },
+        { id: 's2-ar', name: 'Additive relations', strand: NA, codes: ['MA2-AR-01', 'MA2-AR-02'], topic: 'Addition and Subtraction', subtopics: [
+            { label: 'Mental strategies for adding and subtracting', code: 'MA2-AR-01', ops: ['mental'] },
+            { label: 'Written strategies with 2- and 3-digit numbers', code: 'MA2-AR-01', ops: ['written'] },
+            { label: 'Estimate and check answers', code: 'MA2-AR-01', ops: ['problems'] },
+            { label: 'Addition and subtraction with money', code: 'MA2-AR-01', ops: ['problems'] },
+            { label: 'Missing numbers in number sentences', code: 'MA2-AR-02', ops: ['missing'] },
         ] },
-        { id: 's2-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA2-MR-01', 'MA2-MR-02'], topic: null, subtopics: [
-            { label: 'Multiplication facts to 10 × 10', code: 'MA2-MR-01' },
-            { label: 'Arrays, equal groups and multiples', code: 'MA2-MR-01' },
-            { label: 'Division as sharing and grouping, with remainders', code: 'MA2-MR-01' },
-            { label: 'Multiply 2-digit numbers by 1-digit numbers', code: 'MA2-MR-01' },
-            { label: 'Missing numbers in multiplication and division', code: 'MA2-MR-02' },
+        { id: 's2-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA2-MR-01', 'MA2-MR-02'], topic: 'Multiplication and Division', subtopics: [
+            { label: 'Multiplication facts to 10 × 10', code: 'MA2-MR-01', ops: ['facts'] },
+            { label: 'Arrays, equal groups and multiples', code: 'MA2-MR-01', ops: ['groups'] },
+            { label: 'Division as sharing and grouping, with remainders', code: 'MA2-MR-01', ops: ['divide'] },
+            { label: 'Multiply 2-digit numbers by 1-digit numbers', code: 'MA2-MR-01', ops: ['multiply'] },
+            { label: 'Missing numbers in multiplication and division', code: 'MA2-MR-02', ops: ['facts'] },
         ] },
         { id: 's2-pf', name: 'Partitioned fractions', strand: NA, codes: ['MA2-PF-01'], topic: null, subtopics: [
             { label: 'Halves, quarters and eighths', code: 'MA2-PF-01' },
@@ -160,18 +160,18 @@ export const FOCUS_AREAS = {
             { label: 'Benchmark percentages, fractions and decimals', code: 'MA3-RN-03' },
             { label: 'Percentage of a quantity', code: 'MA3-RN-03' },
         ] },
-        { id: 's3-ar', name: 'Additive relations', strand: NA, codes: ['MA3-AR-01'], topic: null, subtopics: [
-            { label: 'Add and subtract whole numbers', code: 'MA3-AR-01' },
-            { label: 'Add and subtract decimals', code: 'MA3-AR-01' },
-            { label: 'Estimate and check, including money problems', code: 'MA3-AR-01' },
+        { id: 's3-ar', name: 'Additive relations', strand: NA, codes: ['MA3-AR-01'], topic: 'Addition and Subtraction', subtopics: [
+            { label: 'Add and subtract whole numbers', code: 'MA3-AR-01', ops: ['mental', 'written', 'missing'] },
+            { label: 'Add and subtract decimals', code: 'MA3-AR-01', ops: ['decimals'] },
+            { label: 'Estimate and check, including money problems', code: 'MA3-AR-01', ops: ['problems'] },
         ] },
-        { id: 's3-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA3-MR-01', 'MA3-MR-02'], topic: null, subtopics: [
-            { label: 'Multiply by 1- and 2-digit numbers', code: 'MA3-MR-01' },
-            { label: 'Divide by 1-digit numbers, with remainders', code: 'MA3-MR-01' },
-            { label: 'Multiply and divide decimals by 10, 100 and 1000', code: 'MA3-MR-01' },
-            { label: 'Multiply decimals by whole numbers', code: 'MA3-MR-01' },
-            { label: 'Order of operations', code: 'MA3-MR-02' },
-            { label: 'Complete number sentences', code: 'MA3-MR-02' },
+        { id: 's3-mr', name: 'Multiplicative relations', strand: NA, codes: ['MA3-MR-01', 'MA3-MR-02'], topic: 'Multiplication and Division', subtopics: [
+            { label: 'Multiply by 1- and 2-digit numbers', code: 'MA3-MR-01', ops: ['multiply'] },
+            { label: 'Divide by 1-digit numbers, with remainders', code: 'MA3-MR-01', ops: ['divide'] },
+            { label: 'Multiply and divide decimals by 10, 100 and 1000', code: 'MA3-MR-01', ops: ['decimals-x'] },
+            { label: 'Multiply decimals by whole numbers', code: 'MA3-MR-01', ops: ['decimals-x'] },
+            { label: 'Order of operations', code: 'MA3-MR-02', ops: ['order-ops'] },
+            { label: 'Complete number sentences', code: 'MA3-MR-02', ops: ['facts'] },
         ] },
         { id: 's3-rqf', name: 'Representing quantity fractions', strand: NA, codes: ['MA3-RQF-01', 'MA3-RQF-02'], topic: null, subtopics: [
             { label: 'Compare and order fractions', code: 'MA3-RQF-01' },

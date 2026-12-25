@@ -71,6 +71,8 @@ Outcomes: MA1-RWN-01 (place value to three digits), MA1-RWN-02 (representations 
 
 ## s1-csq: Combining and separating quantities
 
+**Built:** Addition and Subtraction (`generators/topics/primary/addSubtract.js`).
+
 Outcome: MA1-CSQ-01.
 
 ### Number bonds to 10 and 20
@@ -102,6 +104,8 @@ Outcome: MA1-CSQ-01.
 **Diagrams:** ten frames and double ten frames, part-part-whole diagram, number line with jumps.
 
 ## s1-fg: Forming groups
+
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
 
 Outcome: MA1-FG-01.
 
