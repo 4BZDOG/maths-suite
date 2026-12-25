@@ -1818,7 +1818,10 @@ function setStage(newStage) {
         const shown = new Set(getTopicsForStage(state.stage));
         dropped.forEach(t => { delete state.selectedTopics[t]; delete state.selectedSubOps[t]; });
         const named = dropped.filter(t => shown.has(t)).map(t => TOPIC_META[t]?.label ?? t);
-        if (named.length) {
+        if (named.length > 3) {
+            // Moving between primary and secondary drops most topics: say how many, not every name.
+            showToast(`${named.length} ticked topics from ${state.stage} are not in ${newStage}, so they were unticked.`, 'warning');
+        } else if (named.length) {
             const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
             showToast(`${list} ${named.length === 1 ? 'is' : 'are'} not in ${newStage}, so ${named.length === 1 ? 'it was' : 'they were'} unticked.`, 'warning');
         }
