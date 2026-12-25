@@ -361,6 +361,12 @@ export const SUB_OPS = {
         { key: 'order-compare', label: 'Order and compare numbers', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-01', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
         { key: 'partition',     label: 'Partition and regroup',     stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-02', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
     ],
+    'Shapes and Area': [
+        { key: 'shape-features', label: 'Name and describe shapes',             stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-2DS-01', outcomeByStage: { 'Stage 2': 'MA2-2DS-01', 'Stage 3': 'MA3-2DS-01' } },
+        { key: 'symmetry',       label: 'Lines of symmetry',                    stages: ['Stage 2'], outcome: 'MA2-2DS-01' },
+        { key: 'area',           label: 'Area',                                 stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-2DS-02', outcomeByStage: { 'Stage 2': 'MA2-2DS-03', 'Stage 3': 'MA3-2DS-02' } },
+        { key: 'area-triangles', label: 'Area of parallelograms and triangles', stages: ['Stage 3'], outcome: 'MA3-2DS-03' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

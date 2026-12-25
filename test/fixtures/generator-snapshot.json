@@ -493,6 +493,14 @@
  "Whole Numbers|partition|S1": "bd5d773392788961",
  "Whole Numbers|partition|S2": "d3cb01bb6e638ed4",
  "Whole Numbers|partition|S3": "fa47123ceca9d2d5",
+ "Shapes and Area|shape-features|S1": "6021537b41b473d3",
+ "Shapes and Area|shape-features|S2": "8c22e716840d3d99",
+ "Shapes and Area|shape-features|S3": "56bc5293b6ca83a0",
+ "Shapes and Area|symmetry|S2": "e683ee29f37f056f",
+ "Shapes and Area|area|S1": "dfe30abb2964b669",
+ "Shapes and Area|area|S2": "bc4647bbb6bff698",
+ "Shapes and Area|area|S3": "cbc3ddd04634f85c",
+ "Shapes and Area|area-triangles|S3": "3662cb09ba2e896f",
  "mixed:S4": "d19e755187809c55",
  "mixed:S5P": "7baf7062a7e16f6a"
 }

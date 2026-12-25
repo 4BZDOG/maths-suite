@@ -113,10 +113,10 @@ test('a stage with no live topics lists planned focus areas, so the sidebar is n
     for (const s of STAGE_IDS) {
         if (STAGE_TOPICS[s].length === 0) assert.ok(plannedFocusAreas(s).length > 0, `${s} shows planned focus areas`);
     }
-    // Whole Numbers now answers each primary stage's number focus area.
-    assert.equal(plannedFocusAreas('Stage 1').length, 8);
-    assert.equal(plannedFocusAreas('Stage 2').length, 9);
-    assert.equal(plannedFocusAreas('Stage 3').length, 9);
+    // Whole Numbers and Shapes and Area now answer two focus areas in each primary stage.
+    assert.equal(plannedFocusAreas('Stage 1').length, 7);
+    assert.equal(plannedFocusAreas('Stage 2').length, 8);
+    assert.equal(plannedFocusAreas('Stage 3').length, 8);
     assert.deepEqual(plannedFocusAreas('Stage 4'), []);
 });
 

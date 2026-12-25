@@ -40,6 +40,7 @@ const EXPECTED_ORDER = {
     'Logarithms': ['evaluate', 'laws', 'solve', 'exp-equations-logs'],
     'Functions': ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'],
     'Whole Numbers': ['place-value', 'order-compare', 'partition'],
+    'Shapes and Area': ['shape-features', 'symmetry', 'area', 'area-triangles'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

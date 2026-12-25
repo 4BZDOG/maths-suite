@@ -158,4 +158,12 @@ export const SAMPLES = [
     ['array: 3 rows of 5', { type: 'array', essential: true, rows: 3, cols: 5 }],
     ['array: 4 groups of 3', { type: 'array', essential: true, groups: 4, cols: 3 }],
     ['ten-frame: 7 and 10', { type: 'ten-frame', essential: true, counts: [10, 7] }],
+    ['shapes: a row to pick from', { type: 'shapes', essential: true, shapes: [{ kind: 'hexagon', s: 'A' }, { kind: 'pentagon-irr', s: 'B', rot: 20 }, { kind: 'trapezium', s: 'C' }, { kind: 'circle', s: 'D' }] }],
+    ['shapes: marked triangles', { type: 'shapes', essential: true, marks: true, shapes: [{ kind: 'tri-isosceles', s: 'A' }, { kind: 'tri-right', s: 'B' }, { kind: 'triangle', s: 'C', rot: 15 }, { kind: 'tri-obtuse', s: 'D' }] }],
+    ['shapes: symmetry line', { type: 'shapes', essential: true, shapes: [{ kind: 'rectangle', axis: [0, 2] }] }],
+    ['shapes: one irregular', { type: 'shapes', essential: true, shapes: [{ kind: 'octagon-irr', rot: 90 }] }],
+    ['grid-shape: count squares', { type: 'grid-shape', essential: true, cols: 7, rows: 5, cells: [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [1, 3], [2, 3], [3, 3], [4, 3]], outline: true }],
+    ['grid-shape: halves', { type: 'grid-shape', essential: true, cols: 6, rows: 4, cells: [[1, 1], [2, 1], [1, 2], [2, 2]], halves: [[3, 1, 'bl'], [3, 2, 'tl'], [0, 2, 'br']] }],
+    ['grid-shape: compare A and B', { type: 'grid-shape', essential: true, cols: 10, rows: 5, groups: [{ s: 'A', cells: [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2]] }, { s: 'B', cells: [[6, 1], [6, 2], [7, 2], [8, 2], [6, 3], [7, 3], [8, 3]] }] }],
+    ['grid-shape: mirror line', { type: 'grid-shape', essential: true, cols: 8, rows: 5, cells: [[1, 1], [2, 1], [3, 1], [3, 2], [2, 3], [3, 3]], axis: { x: 4 } }],
 ];

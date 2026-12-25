@@ -97,6 +97,7 @@ const TOPIC_META = {
     'Probability':              { label: 'Probability',                  icon: 'fas fa-dice' },
     // ── Primary stages: the sidebar shows the stage's focus-area name (_topicLabel) ──
     'Whole Numbers':            { label: 'Whole Numbers',                icon: 'fas fa-list-ol' },
+    'Shapes and Area':          { label: 'Shapes and Area',              icon: 'fas fa-shapes' },
 };
 
 const debounceFn = (func, wait) => {
