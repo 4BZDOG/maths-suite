@@ -252,6 +252,8 @@ Outcomes: MA1-DATA-01 (gathering and displaying), MA1-DATA-02 (interpreting).
 
 ## s1-chan: Chance
 
+**Built:** Primary Chance (`generators/topics/primary/chancePrimary.js`): will happen, might happen and will not happen, for events, bags of counters (new `bag` builder), spinners, dice and coins.
+
 Outcome: MA1-CHAN-01.
 
 ### Chance in everyday events

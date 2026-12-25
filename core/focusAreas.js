@@ -82,10 +82,10 @@ export const FOCUS_AREAS = {
             { label: 'Lists, tables and picture graphs', code: 'MA1-DATA-01', ops: ['sort-tally', 'picture-graph'] },
             { label: 'Describe and interpret data displays', code: 'MA1-DATA-02', ops: ['picture-graph'] },
         ] },
-        { id: 's1-chan', name: 'Chance', strand: SP, codes: ['MA1-CHAN-01'], topic: null, subtopics: [
-            { label: 'Chance in everyday events', code: 'MA1-CHAN-01' },
-            { label: 'Will happen, might happen, will not happen', code: 'MA1-CHAN-01' },
-            { label: 'Possible and impossible outcomes', code: 'MA1-CHAN-01' },
+        { id: 's1-chan', name: 'Chance', strand: SP, codes: ['MA1-CHAN-01'], topic: 'Primary Chance', subtopics: [
+            { label: 'Chance in everyday events', code: 'MA1-CHAN-01', ops: ['chance-words'] },
+            { label: 'Will happen, might happen, will not happen', code: 'MA1-CHAN-01', ops: ['chance-words'] },
+            { label: 'Possible and impossible outcomes', code: 'MA1-CHAN-01', ops: ['chance-words'] },
         ] },
     ],
     'Stage 2': [
@@ -144,10 +144,10 @@ export const FOCUS_AREAS = {
             { label: 'Column graphs and dot plots with a given scale', code: 'MA2-DATA-01', ops: ['column-graph', 'dot-plot'] },
             { label: 'Read and interpret tables and graphs', code: 'MA2-DATA-02', ops: ['interpret', 'picture-graph'] },
         ] },
-        { id: 's2-chan', name: 'Chance', strand: SP, codes: ['MA2-CHAN-01'], topic: null, subtopics: [
-            { label: 'Language of chance', code: 'MA2-CHAN-01' },
-            { label: 'List the outcomes of an experiment', code: 'MA2-CHAN-01' },
-            { label: 'Record and compare results of chance experiments', code: 'MA2-CHAN-01' },
+        { id: 's2-chan', name: 'Chance', strand: SP, codes: ['MA2-CHAN-01'], topic: 'Primary Chance', subtopics: [
+            { label: 'Language of chance', code: 'MA2-CHAN-01', ops: ['chance-words'] },
+            { label: 'List the outcomes of an experiment', code: 'MA2-CHAN-01', ops: ['outcomes'] },
+            { label: 'Record and compare results of chance experiments', code: 'MA2-CHAN-01', ops: ['experiments'] },
         ] },
     ],
     'Stage 3': [
@@ -206,10 +206,10 @@ export const FOCUS_AREAS = {
             { label: 'Line graphs and timelines', code: 'MA3-DATA-02', ops: ['line-graph'] },
             { label: 'Interpret and compare data displays', code: 'MA3-DATA-02', ops: ['interpret', 'dot-plot'] },
         ] },
-        { id: 's3-chan', name: 'Chance', strand: SP, codes: ['MA3-CHAN-01'], topic: null, subtopics: [
-            { label: 'Outcomes and the probability scale from 0 to 1', code: 'MA3-CHAN-01' },
-            { label: 'Probability as a fraction, decimal or percentage', code: 'MA3-CHAN-01' },
-            { label: 'Expected and observed results', code: 'MA3-CHAN-01' },
+        { id: 's3-chan', name: 'Chance', strand: SP, codes: ['MA3-CHAN-01'], topic: 'Primary Chance', subtopics: [
+            { label: 'Outcomes and the probability scale from 0 to 1', code: 'MA3-CHAN-01', ops: ['chance-words', 'outcomes'] },
+            { label: 'Probability as a fraction, decimal or percentage', code: 'MA3-CHAN-01', ops: ['probability'] },
+            { label: 'Expected and observed results', code: 'MA3-CHAN-01', ops: ['experiments'] },
         ] },
     ],
 };
