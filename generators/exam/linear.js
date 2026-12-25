@@ -5,7 +5,7 @@
 // Gradients may be fractions (written with \frac). Simultaneous solving is Path content,
 // so the intersection-point variants give the point and ask for a constant (substitution only).
 
-import { ri, rc, simplify, mcq, fixedHU, par } from '../genUtils.js';
+import { ri, rc, simplify, mcq, par } from '../genUtils.js';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const sg = (rng) => (rng() < 0.5 ? -1 : 1);
@@ -206,57 +206,6 @@ function _interceptsEquationArea(rng) {
     };
 }
 
-// ── Linear Relationships / linear-models ───────────────────────────────────────────
-// Easy (6B S1): substitute a decimal value into s = A - Bd.
-function _modelSubstitute(rng) {
-    const B = rc(rng, [2, 4, 6, 8]);
-    const dHalf = ri(rng, 3, 30);                    // d = dHalf / 2, so B·d is a whole number
-    const d = dHalf / 2;
-    const s = ri(rng, 20, 180);
-    const A = s + B * d;
-    const dStr = fixedHU(d, 2);
-    const clue = rc(rng, [
-        `A market hall rents $s$ stalls when the price is $d$ dollars per stall, where $s = ${A} - ${B}d$. How many stalls are rented when $d = ${dStr}$?`,
-        `The number of stalls rented, $s$, is modelled by $s = ${A} - ${B}d$, where $d$ is the price in dollars. Find $s$ when $d = ${dStr}$.`,
-        `A stall-hire model is $s = ${A} - ${B}d$, where $s$ is the number of stalls rented and $d$ is the daily fee in dollars. Calculate $s$ for $d = ${dStr}$.`,
-        `Using $s = ${A} - ${B}d$, find the number of stalls $s$ rented at a price of $d = ${dStr}$.`,
-        `The model $s = ${A} - ${B}d$ gives the number of stalls rented, where $d$ dollars is the price per stall. Evaluate $s$ when $d = ${dStr}$.`,
-        `A market rents out stalls at $d$ dollars each. The number of stalls rented is $s = ${A} - ${B}d$. How many stalls are rented if $d = ${dStr}$?`,
-    ]);
-    return {
-        clue,
-        answer: String(s),
-        answerDisplay: `$s = ${s}$`,
-        worked: `$s = ${A} - ${B} \\times ${dStr} = ${A} - ${B * d} = ${s}$`,
-    };
-}
-// Medium MC (6B S3): d = d0 gives a negative number of stalls, so it is not practical.
-function _modelPracticality(rng) {
-    const B = rc(rng, [2, 3, 4, 5, 6]);
-    const d0 = ri(rng, 40, 80);
-    const k = ri(rng, 3, 40);
-    const A = B * d0 - k;                            // s = A - B·d0 = -k
-    const s0 = A - B * d0;
-    const stem = rc(rng, [
-        `The model $s = ${A} - ${B}d$ gives the number of stalls rented at a price of $d$ dollars. Why does $d = ${d0}$ not make practical sense?`,
-        `A hall rents $s$ stalls at $d$ dollars each, using $s = ${A} - ${B}d$. Which statement explains why $d = ${d0}$ does not make practical sense?`,
-        `Using $s = ${A} - ${B}d$, why is the price $d = ${d0}$ not realistic?`,
-        `The number of stalls is given by $s = ${A} - ${B}d$. Which is the best reason that $d = ${d0}$ is not a sensible price?`,
-        `For the model $s = ${A} - ${B}d$, which statement best explains why $d = ${d0}$ does not make practical sense?`,
-        `Consider $s = ${A} - ${B}d$. Why does $d = ${d0}$ give a result that makes no practical sense?`,
-    ]);
-    const q = mcq(rng, stem, [
-        `$s = ${s0}$, but a number of stalls cannot be negative.`,
-        `$s = ${-s0}$, which is a valid number of stalls.`,
-        `$s = ${s0}$, but a negative price is not allowed.`,
-        `$s = ${B * d0}$, which is more than the hall can hold.`,
-    ]);
-    return {
-        ...q,
-        worked: `Substitute $d = ${d0}$: $s = ${A} - ${B * d0} = ${s0}$, and a number of stalls cannot be negative`,
-    };
-}
-
 // ── Linear Relationships / intercepts (Hard, 6B S4) ────────────────────────────────
 // Both intercepts of two lines y = mx + c, with at least one fractional x-intercept.
 function _twoLineIntercepts(rng) {
@@ -303,14 +252,6 @@ export const EXAM_OPS = {
             fn(rng, diff) {
                 if (diff === 'Medium') return _interceptConstant(rng);
                 if (diff === 'Hard') return _interceptsEquationArea(rng);
-                return null;
-            },
-            exclusive: false,
-        },
-        'linear-models': {
-            fn(rng, diff) {
-                if (diff === 'Easy') return _modelSubstitute(rng);
-                if (diff === 'Medium') return _modelPracticality(rng);
                 return null;
             },
             exclusive: false,

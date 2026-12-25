@@ -31,6 +31,11 @@ test('matching is whole-word and case-insensitive, with a plural s on a maths ke
     assert.equal(boldKeywords('inside the findings, calculated later'), 'inside the findings, calculated later');
 });
 
+test('a keyword joined to maths by a hyphen stays plain, so no word is half bold', () => {
+    assert.equal(boldKeywords('Find the $x$-intercept of the line.'), '**Find** the $x$-intercept of the line.');
+    assert.equal(boldKeywords('$t$ is the time - distance is $d$'), '$t$ is the time - **distance** is $d$');
+});
+
 test('a directive term is bold only where it is an instruction', () => {
     // As a noun or a description it stays plain.
     for (const s of ['The line graph shows the rainfall.', 'A round table has $4$ seats.', 'Marks show the equal parts.',

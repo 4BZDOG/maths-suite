@@ -64,7 +64,7 @@ for (const [topic, key, diffs] of CASES) {
                     });
                     for (const q of qs) {
                         total++;
-                        const w = q.worked;
+                        const w = q.worked?.replace(/\\,/g, '');   // 1\,280 is typeset 1280
                         if (typeof w !== 'string' || w.trim() === '') { problems.push(`no worked: ${q.clue}`); continue; }
                         if (/undefined|NaN|Infinity/.test(w)) problems.push(`bad worked "${w}" for ${q.clue}`);
                         if (/^-?\d+$/.test(String(q.answer)) &&
