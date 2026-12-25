@@ -116,6 +116,7 @@ maths-suite/
 │   │   ├── opPicker.js        # _filterTypes/_pickType: the older sub-op → internal type pick
 │   │   ├── retry.js           # RETRY + retry(attempt, limit): the one way a generator redraws
 │   │   ├── number.js          # scaledDecimal, _nearTie, _unitFor
+│   │   ├── answers.js         # number, word, percent, degrees, fraction, ratio: { answer, answerDisplay }
 │   │   ├── surds.js           # _surd, _surdStr
 │   │   ├── algebra.js         # ALGEBRA_VARS, SUBST_PAIRS, _solveVerbsFor, _linEqStr, _algTerm, _algExpr
 │   │   ├── measurement.js     # _geoUnit, EASY_TRIPLES
@@ -423,6 +424,11 @@ Visualisation → "Column and line graphs" and "Sector and divided bar graphs", 
 `divided-bar` and `data-graph` (columns or a line over time). Parts carry a `share` of any size and the drawing works out
 the angles and lengths, so a label (`s`) is only text: `test/topics/exam-displays.test.mjs` checks each one against its
 share. Values sit on a gridline or halfway between two (`minor`). Use `fitsBar()` before naming a small piece of a bar.
+
+**Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
+skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,
+an angle, a ratio or a mean. An item of data is a noun phrase that fits "A survey records …". A display that does not suit its data
+is drawn for students to improve (`UNSUITED`). `test/topics/data-viz.test.mjs`.
 
 A diagram is hidden when "Show diagrams" is off, unless it carries
 `essential: true`. Set that when the question can't be answered without the

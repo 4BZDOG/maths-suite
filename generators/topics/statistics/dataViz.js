@@ -2,444 +2,487 @@
 // generators/topics/statistics/dataViz.js
 // Data Classification and Visualisation: categorical and numerical data,
 // tally charts, frequency tables, dot plots and choosing a display.
-// Moved unchanged from generators/mathsQuestionGen.js (refactor step 3b).
+// Column, line, sector and divided bar graphs are in exam/displays.js.
 // =============================================================
 
-import { fixedHU, gcd, mcq, rc, ri } from '../../genUtils.js';
+import { fixedHU, gcd, mcq, rc, ri, shuffled } from '../../genUtils.js';
 import { pickOp } from '../../shared/opPicker.js';
+import { retry, RETRY } from '../../shared/retry.js';
+import { capitalise } from '../../shared/number.js';
+import { degrees, fraction, number, percent, ratio, word } from '../../shared/answers.js';
 
-// ---- Data classification & visualisation ----
+const sum = (list) => list.reduce((t, v) => t + v, 0);
+const least = (f) => f.indexOf(Math.min(...f)), most = (f) => f.indexOf(Math.max(...f));
+const once = (f, i) => f.filter(v => v === f[i]).length === 1;
+
+// ---- Tally charts and frequency tables ----
+const SURVEYS = [
+    { of: 'colours', head: 'Colour', names: ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Orange'] },
+    { of: 'sports', head: 'Sport', names: ['Football', 'Netball', 'Tennis', 'Swimming', 'Cricket', 'Hockey'] },
+    { of: 'foods', head: 'Food', names: ['Pizza', 'Pasta', 'Burgers', 'Sushi', 'Salad', 'Tacos'] },
+    { of: 'pets', head: 'Pet', names: ['Dog', 'Cat', 'Fish', 'Bird', 'Rabbit', 'Horse'] },
+    { of: 'subjects', head: 'Subject', names: ['Maths', 'Art', 'Music', 'Science', 'English', 'PE'] },
+    { of: 'fruits', head: 'Fruit', names: ['Apple', 'Banana', 'Mango', 'Grapes', 'Pear', 'Orange'] },
+];
+// `k` answers with frequencies from lo to hi, adding to N when it is given. i and j are two of the answers.
+function survey(rng, k, lo, hi, N) {
+    const S = rc(rng, SURVEYS), f = Array.from({ length: k }, () => ri(rng, lo, hi));
+    if (N) f[k - 1] = N - sum(f.slice(0, -1));
+    const [i, j] = shuffled(rng, f.map((_, at) => at));
+    return f[k - 1] < lo || f[k - 1] > hi ? null : { ...S, names: shuffled(rng, S.names).slice(0, k), f, i, j, T: sum(f) };
+}
+const tallyChart = (S, hide) => ({ type: 'table', essential: true, head: [S.head, 'Tally'],
+    rows: S.names.map((n, t) => [n, t === hide ? { q: true } : { tally: S.f[t] }]) });
+const freqTable = (S, hide) => ({ type: 'table', essential: true, head: [S.head, 'Frequency'],
+    rows: S.names.map((n, t) => [n, t === hide ? '?' : S.f[t]]) });
+const added = (S) => `$${S.f.join(' + ')} = ${S.T}$`;
+
+const TALLY = {
+    // read one row
+    Easy(rng) {
+        const S = survey(rng, 4, 2, 14), who = S.names[S.i], v = S.f[S.i], fives = Math.floor(v / 5), over = v % 5;
+        const ask = rc(rng, [`What is the {{concept:frequency}} of ${who}?`, `Use the tally marks to find how many students chose ${who}.`,
+            `Count the tally marks for ${who}. What is its {{concept:frequency}}?`, `How many students chose ${who}?`, `What number should replace the "?" beside ${who}?`]);
+        return { clue: `The tally chart shows the favourite ${S.of} of a group of students. ${ask}`, ...number(v),
+            worked: fives ? `Each bundle is $5$: $${fives} \\times 5${over ? ` + ${over}` : ''} = ${v}$` : `Count the marks: $${v}$.`,
+            diagram: { ...tallyChart(S), head: [S.head, 'Tally', 'Frequency'],
+                rows: S.names.map((n, t) => [n, { tally: S.f[t] }, t === S.i ? { q: true } : S.f[t]]) } };
+    },
+    // count two rows or all of them, then add or subtract
+    Medium(rng) {
+        const S = survey(rng, 4, 2, 15), kind = rc(rng, ['both', 'more', 'all', 'others']);
+        const [hi, lo] = S.f[S.i] > S.f[S.j] ? [S.i, S.j] : [S.j, S.i], [A, B, a, b] = [S.names[hi], S.names[lo], S.f[hi], S.f[lo]];
+        const diagram = tallyChart(S), rest = S.f.filter((_, t) => t !== hi);
+        if (kind === 'more') {
+            if (a === b) return RETRY;
+            return { clue: rc(rng, [
+                `Refer to the tally chart. How many more students chose ${A} than ${B}?`,
+                `Refer to the tally chart. What is the difference between the frequencies of ${A} and ${B}?`,
+            ]), ...number(a - b), worked: `Count the tally marks: $${a} - ${b} = ${a - b}$.`, diagram };
+        }
+        if (kind === 'both') return { clue: rc(rng, [
+            `Refer to the tally chart. How many students chose ${A} or ${B}?`,
+            `Refer to the tally chart. Find the combined frequency of ${A} and ${B}.`,
+        ]), ...number(a + b), worked: `Count the tally marks: $${a} + ${b} = ${a + b}$.`, diagram };
+        if (kind === 'others') return { clue: `The tally chart shows favourite ${S.of}. How many students did not choose ${A}?`,
+            ...number(S.T - a), worked: `Add the other rows: $${rest.join(' + ')} = ${S.T - a}$.`, diagram };
+        return { clue: rc(rng, [
+            `The tally chart shows the favourite ${S.of} of a group of students. How many students were asked?`,
+            `Each student chose one of these ${S.of}. Find the total number of students in the survey.`,
+        ]), ...number(S.T), worked: `${added(S)}.`, diagram };
+    },
+    // count, find the total, then use it: a hidden row, a share or a ratio
+    Hard(rng) {
+        const kind = rc(rng, ['hidden', 'hidden', 'percent', 'fraction', 'ratio', 'angle']);
+        const S = survey(rng, 4, 2, 18, { percent: rc(rng, [20, 25, 40, 50]), angle: rc(rng, [20, 24, 30, 36, 40, 45]) }[kind]);
+        if (!S) return RETRY;
+        const who = S.names[S.i], v = S.f[S.i], diagram = tallyChart(S);
+        if (kind === 'hidden') return { clue: rc(rng, [
+            `The tally chart shows $${S.T}$ responses in total. Find the frequency of ${who}, whose tally marks are missing.`,
+            `A survey had $${S.T}$ responses in all. How many of them were for ${who}?`,
+            `$${S.T}$ students each chose one of these ${S.of}. The tally marks for ${who} are missing. How many should there be?`,
+        ]), ...number(v), worked: `The other rows add to $${S.f.filter((_, t) => t !== S.i).join(' + ')} = ${S.T - v}$, and $${S.T} - ${S.T - v} = ${v}$.`,
+        diagram: tallyChart(S, S.i) };
+        if (kind === 'percent') return { clue: rc(rng, [
+            `The tally chart shows favourite ${S.of}. What percentage of the students chose ${who}?`,
+            `Find the total number of tally marks, then the percentage of students who chose ${who}.`,
+        ]), ...percent(v * 100 / S.T), worked: `Total: ${added(S)}. $\\frac{${v}}{${S.T}} \\times 100 = ${v * 100 / S.T}\\%$.`, diagram };
+        if (kind === 'angle') return { clue: rc(rng, [
+            `The data in this tally chart is to be shown on a sector graph. What angle should the ${who} sector have?`,
+            `A sector graph will be drawn from this tally chart. Find the angle for ${who}.`,
+        ]), ...degrees(v * 360 / S.T), worked: `Total: ${added(S)}. $\\frac{${v}}{${S.T}} \\times 360 = ${v * 360 / S.T}$°.`, diagram };
+        const w = S.f[S.j], g = kind === 'ratio' ? gcd(v, w) : gcd(v, S.T);
+        if (g === 1 || v === w) return RETRY;
+        if (kind === 'ratio') return { clue: `The tally chart shows favourite ${S.of}. Find the ratio of students who chose ${who} to students who chose ${S.names[S.j]}. Give your answer {{constraint:in simplest form}}.`,
+            ...ratio(v, w), worked: `$${v}:${w}$, and dividing both by $${g}$ gives $${v / g}:${w / g}$.`, diagram };
+        return { clue: `The tally chart shows favourite ${S.of}. What fraction of the students chose ${who}? Give your answer {{constraint:in simplest form}}.`,
+            ...fraction(v, S.T), worked: `Total: ${added(S)}. $\\frac{${v}}{${S.T}} = \\frac{${v / g}}{${S.T / g}}$.`, diagram };
+    },
+};
+
+// Scores in games: value × frequency.
+const SCORES = [
+    { each: 'goals', one: 'game', head: ['Goals', 'Games'], shows: 'the goals a team scored in each game' },
+    { each: 'books', one: 'student', head: ['Books', 'Students'], shows: 'the books read by each student in a month' },
+    { each: 'pets', one: 'student', head: ['Pets', 'Students'], shows: 'the pets owned by each student' },
+    { each: 'faults', one: 'machine', head: ['Faults', 'Machines'], shows: 'the faults found in each machine' },
+];
+const FREQUENCY = {
+    // read the table: the total, the most or the least popular
+    Easy(rng) {
+        const S = survey(rng, 4, 1, 12), kind = rc(rng, ['total', 'total', 'mode', 'least']), diagram = freqTable(S);
+        const shows = `The frequency table shows the favourite ${S.of} of a group of students.`;
+        if (kind === 'total') return { clue: `${shows} ${rc(rng, [
+            'How many data values are there in total in the frequency table?',
+            'Find the {{constraint:total}} number of responses in the frequency table.',
+            'How many students were asked altogether?',
+            'Add up the frequencies to find the {{constraint:total}} number of responses.',
+        ])}`, ...number(S.T), worked: added(S), diagram };
+        const at = kind === 'mode' ? most(S.f) : least(S.f);
+        if (!once(S.f, at)) return RETRY;
+        return { clue: `${shows} ${kind === 'mode' ? rc(rng, ['Which answer is the {{concept:mode}}?', 'Which was the most popular?']) : 'Which was the least popular?'}`,
+            ...word(S.names[at]), worked: `${S.names[at]} has the ${kind === 'mode' ? 'highest' : 'lowest'} frequency, $${S.f[at]}$.`, diagram };
+    },
+    // one calculation from the table
+    Medium(rng) {
+        const S = survey(rng, 5, 1, 14), kind = rc(rng, ['gap', 'hidden', 'others', 'fraction']), diagram = freqTable(S), v = S.f[S.i], who = S.names[S.i];
+        const rest = S.f.filter((_, t) => t !== S.i);
+        if (kind === 'gap') {
+            const [a, b] = [most(S.f), least(S.f)];
+            if (!once(S.f, a) || !once(S.f, b)) return RETRY;
+            return { clue: rc(rng, [
+                `The frequency table shows favourite ${S.of}. How many more students chose the most popular answer than the least popular?`,
+                `Find the difference between the highest and lowest frequencies in this table of favourite ${S.of}.`,
+            ]), ...number(S.f[a] - S.f[b]), worked: `Most: $${S.f[a]}$ (${S.names[a]}); least: $${S.f[b]}$ (${S.names[b]}). $${S.f[a]} - ${S.f[b]} = ${S.f[a] - S.f[b]}$`, diagram };
+        }
+        if (kind === 'hidden') return { clue: rc(rng, [
+            `The frequency table shows the favourite ${S.of} of $${S.T}$ students. What is the frequency of ${who}?`,
+            `$${S.T}$ students were asked for their favourite. Find the frequency marked "?" in the table.`,
+        ]), ...number(v), worked: `$${rest.join(' + ')} = ${S.T - v}$, and $${S.T} - ${S.T - v} = ${v}$`, diagram: freqTable(S, S.i) };
+        if (kind === 'others') return { clue: `The frequency table shows favourite ${S.of}. How many students chose something other than ${who}?`,
+            ...number(S.T - v), worked: `$${rest.join(' + ')} = ${S.T - v}$`, diagram };
+        const g = gcd(v, S.T);
+        if (S.T / g > 30) return RETRY;
+        return { clue: rc(rng, [
+            `The frequency table shows favourite ${S.of}. What fraction of the students chose ${who}? Give your answer {{constraint:in simplest form}}.`,
+            `Use the table to write the number who chose ${who} as a fraction of all the students, {{constraint:in simplest form}}.`,
+        ]), ...fraction(v, S.T), worked: `Total: ${added(S)}. ${g === 1 ? `The fraction is $\\frac{${v}}{${S.T}}$, already in simplest form.` : `$\\frac{${v}}{${S.T}} = \\frac{${v / g}}{${S.T / g}}$`}`, diagram };
+    },
+    // a share of the total, or value × frequency
+    Hard(rng) {
+        const kind = rc(rng, ['share', 'percent', 'angle', 'scores', 'mean']);
+        if (kind === 'share') {
+            // A frequency is blank and only its share of the responses is given, so the total comes
+            // from the other rows first. (With the total given it is a one-step Medium question.)
+            const S = survey(rng, 5, 2, 14), pc = rc(rng, [20, 25, 40]), rest = S.f.filter((_, t) => t !== S.i), known = sum(rest), all = known * 100 / (100 - pc);
+            if (!Number.isInteger(all)) return RETRY;
+            const who = S.names[S.i];
+            return { clue: rc(rng, [
+                `The frequency table shows favourite ${S.of}, but the frequency for ${who} is missing. ${who} made up $${pc}\\%$ of all responses. Find the missing frequency.`,
+                `$${pc}\\%$ of the students in this survey chose ${who}. Find the missing frequency.`,
+            ]), ...number(all - known), worked: `The other answers make $${known}$, which is $${100 - pc}\\%$ of the total, so the total is $${known} \\div ${(100 - pc) / 100} = ${all}$ and the missing frequency is $${all} - ${known} = ${all - known}$`,
+            diagram: freqTable(S, S.i) };
+        }
+        if (kind === 'scores' || kind === 'mean') {
+            const S = rc(rng, SCORES), f = Array.from({ length: 4 }, () => ri(rng, 1, 9)), from = ri(rng, 0, 1), xs = f.map((_, t) => t + from), n = sum(f), T = sum(f.map((v, t) => v * xs[t]));
+            const terms = f.map((v, t) => `${xs[t]} \\times ${v}`).join(' + '), diagram = { type: 'table', essential: true, head: S.head, rows: xs.map((x, t) => [x, f[t]]) };
+            if (kind === 'scores') return { clue: rc(rng, [
+                `The frequency table shows ${S.shows}. How many ${S.each} is that altogether?`,
+                `Use the frequency table to find the total number of ${S.each} for all $${n}$ ${S.one}s.`,
+            ]), ...number(T), worked: `Multiply each number of ${S.each} by its frequency: $${terms} = ${T}$`, diagram };
+            const mean = T * 10 / n;
+            if (!Number.isInteger(mean)) return RETRY;
+            return { clue: rc(rng, [
+                `The frequency table shows ${S.shows}. Find the {{concept:mean}} number of ${S.each} per ${S.one}.`,
+                `Find the total number of ${S.each}, then the {{concept:mean}} per ${S.one}.`,
+            ]), ...number(mean / 10), worked: `Total: $${terms} = ${T}$. There are $${n}$ ${S.one}s, so the mean is $${T} \\div ${n} = ${mean / 10}$`, diagram };
+        }
+        const S = survey(rng, 5, 2, 18, kind === 'percent' ? rc(rng, [25, 40, 50]) : rc(rng, [30, 36, 40, 45, 60]));
+        if (!S) return RETRY;
+        const v = S.f[S.i], who = S.names[S.i], diagram = freqTable(S);
+        if (kind === 'percent') return { clue: rc(rng, [
+            `The frequency table shows favourite ${S.of}. What percentage of the students chose ${who}?`,
+            `Find the total frequency, then the percentage of students who chose ${who}.`,
+        ]), ...percent(v * 100 / S.T), worked: `Total: ${added(S)}. $\\frac{${v}}{${S.T}} \\times 100 = ${v * 100 / S.T}\\%$`, diagram };
+        return { clue: rc(rng, [
+            `The data in this frequency table is to be shown on a sector graph. What angle should the ${who} sector have?`,
+            `A sector graph will be drawn from this table of favourite ${S.of}. Find the angle for ${who}.`,
+        ]), ...degrees(v * 360 / S.T), worked: `Total: ${added(S)}. $\\frac{${v}}{${S.T}} \\times 360 = ${v * 360 / S.T}$°`, diagram };
+    },
+};
+
+// ---- Dot plots: the student reads the mode, range, total or counts from the drawing (essential) ----
+function dotPlot(rng, diff) {
+    // A dot plot is drawn (essential); the student reads mode/range/total/counts from it.
+    const n = diff === 'Easy' ? 6 : diff === 'Medium' ? 9 : 12;
+    const lo = ri(rng, 0, 3), hi = lo + ri(rng, 3, 6);
+    const data = Array.from({ length: n }, () => ri(rng, lo, hi)).sort((a, b) => a - b);
+    // guarantee both extremes appear so range is well defined
+    data[0] = lo; data[data.length - 1] = hi;
+    // Medium: plant a clear mode now and then, so "What is the mode?" has a unique answer
+    if (diff === 'Medium' && rng() < 0.4) {
+        const M = ri(rng, lo + 1, hi - 1);
+        data[1] = M; data[2] = M; data[3] = M;
+        data.sort((a, b) => a - b);
+    }
+    const counts = {};
+    for (const v of data) counts[v] = (counts[v] || 0) + 1;
+    const [what, axis] = rc(rng, [
+        ['the number of siblings each student has', 'Number of siblings'],
+        ['the goals scored by a team in each match', 'Goals scored'],
+        ['the books read by each student this month', 'Books read'],
+        ['the pets owned by each student', 'Pets owned'],
+    ]);
+    const plot = { type: 'dot-plot', essential: true, counts, lo: Math.max(0, lo - 1), hi: hi + 1, title: axis };
+    const intro = `The dot plot shows ${what}.`;
+    const maxC = Math.max(...Object.values(counts));
+    const modes = Object.keys(counts).filter(k => counts[k] === maxC).map(Number);
+    // Easy reads one thing off the plot, Medium uses the standard mode/range/count-above,
+    // Hard adds a step (a mean, a sum of value × frequency, or a comparison of two counts).
+    const kinds = diff === 'Easy' ? ['total', 'count', 'max']
+        : diff === 'Medium' ? ['mode', 'range', 'more', 'diff'] : ['mean', 'sum'];
+    let want = rc(rng, kinds);
+    if (want === 'mode' && modes.length !== 1) want = 'range';
+    if (want === 'total') {
+        return { clue: `${intro} How many data values are shown in total?`,
+            answer: String(n), answerDisplay: `$${n}$`, worked: `Count the dots: $${n}$.`, diagram: plot };
+    }
+    if (want === 'range') {
+        return { clue: `${intro} What is the range?`,
+            answer: String(hi - lo), answerDisplay: `$${hi - lo}$`,
+            worked: lo === 0 ? `The lowest value is $0$ and the highest is $${hi}$, so the range is $${hi}$.` : `$${hi} - ${lo} = ${hi - lo}$`, diagram: plot };
+    }
+    if (want === 'count') {
+        const vs = Object.keys(counts).map(Number);
+        const v = rc(rng, vs);
+        return { clue: `${intro} How many data values are equal to $${v}$?`,
+            answer: String(counts[v]), answerDisplay: `$${counts[v]}$`,
+            worked: `Count the dots above $${v}$: $${counts[v]}$.`, diagram: plot };
+    }
+    if (want === 'max') {
+        return { clue: `${intro} What is the {{constraint:largest}} value shown?`,
+            answer: String(hi), answerDisplay: `$${hi}$`,
+            worked: `The rightmost dot is at $${hi}$, the largest value.`, diagram: plot };
+    }
+    if (want === 'more') {
+        const v = ri(rng, lo, hi - 1);
+        const k = data.filter(x => x > v).length;
+        return { clue: `${intro} How many data values are {{constraint:greater than}} $${v}$?`,
+            answer: String(k), answerDisplay: `$${k}$`,
+            worked: `Count the dots to the right of $${v}$: $${k}$.`, diagram: plot };
+    }
+    if (want === 'mode') {
+        return { clue: `${intro} What is the mode?`,
+            answer: String(modes[0]), answerDisplay: `$${modes[0]}$`,
+            worked: `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`, diagram: plot };
+    }
+    if (want === 'mean') {
+        const sum = data.reduce((s, x) => s + x, 0);
+        const mean1 = fixedHU((Math.round((sum / n) * 10) / 10), 1);
+        const meanAsk = rc(rng, [
+            'What is the {{concept:mean}} of the data values? Give your answer to 1 decimal place.',
+            'Find the {{concept:mean}} of the data values, correct to 1 decimal place.',
+            'Calculate the {{concept:mean}} of all the data values shown. Give your answer to 1 decimal place.',
+            'Work out the {{concept:mean}} of the values in the dot plot, to 1 decimal place.',
+            'What is the {{concept:mean}} (average) of the data values? Round your answer to 1 decimal place.',
+            'Using every dot, find the {{concept:mean}}, correct to 1 decimal place.',
+        ]);
+        return { clue: `${intro} ${meanAsk}`,
+            answer: mean1, answerDisplay: `$${mean1}$`,
+            worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
+    }
+    if (want === 'sum') {
+        const sum = data.reduce((s, x) => s + x, 0);
+        const sumAsk = rc(rng, [
+            'What is the {{constraint:sum}} of all the data values?',
+            'Add up every data value shown. What is the {{constraint:sum}}?',
+            'Find the {{constraint:sum}} of all the values in the dot plot, counting repeats.',
+            'All the data values add up to a total. What is the {{constraint:sum}}?',
+            'Calculate the {{constraint:sum}} of every dot on the plot, where each dot is one data value.',
+            'Find the {{constraint:sum}} of the data values, including every repeated value.',
+        ]);
+        return { clue: `${intro} ${sumAsk}`,
+            answer: String(sum), answerDisplay: `$${sum}$`,
+            worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
+    }
+    // diff: how many more dots sit at one value than at another
+    const vals = [];
+    for (let v = lo; v <= hi; v++) vals.push(v);
+    let pa = null, pb = null;
+    for (let t = 0; t < 20 && pa === null; t++) {
+        const x = rc(rng, vals), y = rc(rng, vals);
+        if ((counts[x] || 0) > (counts[y] || 0)) { pa = x; pb = y; }
+    }
+    if (pa === null) {
+        const sum = data.reduce((s, x) => s + x, 0);
+        return { clue: `${intro} What is the {{constraint:sum}} of all the data values?`,
+            answer: String(sum), answerDisplay: `$${sum}$`,
+            worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
+    }
+    const gap = (counts[pa] || 0) - (counts[pb] || 0);
+    return { clue: `${intro} How many more data values have the value $${pa}$ than have the value $${pb}$?`,
+        answer: String(gap), answerDisplay: `$${gap}$`,
+        worked: `Dots at $${pa}$: $${counts[pa] || 0}$; dots at $${pb}$: $${counts[pb] || 0}$; difference $= ${gap}$.`, diagram: plot };
+}
+
+// ---- Types of data ----
+// [what is recorded, its type, why]. Hard also uses labels that are written with digits.
+const NAMED = [
+    ['a person’s eye colour', 'eye colours are names, not amounts'],
+    ['the brand of a car', 'car brands are names, not amounts'],
+    ['a student’s favourite sport', 'sports are names, not amounts'],
+    ['the type of pet a family owns', 'pet types are names, not amounts'],
+    ['the language a family speaks at home', 'languages are names, not amounts'],
+    ['the way a student travels to school', 'ways of travelling are names'],
+    ['the month a person was born in', 'months are names, not amounts'],
+];
+const LABELS = [
+    ['the postcode someone lives in', 'a postcode is a label for a place', 'postcodes'],
+    ['the jersey number of a soccer player', 'a jersey number is a label for a player', 'jersey numbers'],
+    ['a person’s phone number', 'a phone number is a label for a phone', 'phone numbers'],
+    ['the route number of a bus', 'a route number is a label for a route', 'bus route numbers'],
+];
+const COUNTED = [
+    ['the number of siblings a student has', 'siblings are counted in whole numbers'],
+    ['the number of goals scored in a match', 'goals are counted in whole numbers'],
+    ['the number of books read in a term', 'books are counted in whole numbers'],
+    ['the number of pets a family owns', 'pets are counted in whole numbers'],
+    ['the number of messages sent in a day', 'messages are counted in whole numbers'],
+    ['the number of students in a class', 'students are counted in whole numbers'],
+    ['the number of cars in a car park', 'cars are counted in whole numbers'],
+];
+const MEASURED = [
+    ['the mass of a parcel', 'mass is measured and can take any value'],
+    ['the time taken to finish a puzzle', 'time is measured and can take any value'],
+    ['the height of a plant', 'height is measured and can take any value'],
+    ['the temperature of a room', 'temperature is measured on a smooth scale'],
+    ['the length of a leaf', 'length is measured and can take any value'],
+    ['the distance a student jumps', 'distance is measured and can take any value'],
+    ['the amount of water in a tank', 'volume is measured and can take any value'],
+];
+const oneOf = (rng, lists) => { const k = ri(rng, 0, lists.length - 1), [item, why] = rc(rng, lists[k]); return { item, why, k }; };
+const choice = (rng, stem, options, worked) => { const m = mcq(rng, stem, options); return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true, worked }; };
+// The classification and a short model reason (at most 60 characters).
+const reason = (clue, kind, why) => ({ clue, ...word(`${capitalise(kind)}: ${why}.`), worked: `This data is ${kind}, because ${why}.` });
+
+const DATA_TYPE = {
+    // categorical or numerical
+    Easy(rng) {
+        const { item, why, k } = oneOf(rng, [[...NAMED, ...LABELS], [...COUNTED, ...MEASURED]]), kind = ['categorical', 'numerical'][k];
+        if (rng() < 0.5) return choice(rng, rc(rng, [`Which type of data is ${item}?`, `A class survey records ${item}. Which type of data is this?`, `Choose the correct type of data for ${item}.`]),
+            [kind, ['numerical', 'categorical'][k]].map(capitalise), `This data is ${kind}, because ${why}.`);
+        return reason(rc(rng, [`Is ${item} categorical or numerical data? Give a reason.`, `Classify ${item} as categorical or numerical data, and give a reason.`,
+            `A survey records ${item}. Is this data categorical or numerical? Give a reason.`]), kind, why);
+    },
+    // numerical data only: counted or measured
+    Medium(rng) {
+        const { item, why, k } = oneOf(rng, [COUNTED, MEASURED]), kind = ['discrete', 'continuous'][k], other = ['continuous', 'discrete'][k];
+        if (rng() < 0.5) return choice(rng, rc(rng, [`A researcher records ${item}. Is this data discrete or continuous?`, `Which type of numerical data is ${item}?`, `Decide whether ${item} is counted or measured. Which type of data is it?`]),
+            [kind, other].map(capitalise), `This data is ${kind}, because ${why}.`);
+        return reason(rc(rng, [`Numerical data can be discrete or continuous. Which type is ${item}? Give a reason.`, `Classify ${item} as discrete or continuous data, and give a reason.`,
+            `A researcher records ${item}. State whether the data is discrete or continuous, and give a reason.`]), kind, why);
+    },
+    // two decisions: is it an amount at all, then is it counted or measured
+    Hard(rng) {
+        const kinds = ['categorical', 'discrete', 'continuous'], form = rc(rng, ['reason', 'reason', 'type', 'item', 'wrong', 'two']);
+        const pools = [[...NAMED.slice(0, 3), ...LABELS, ...LABELS], COUNTED, MEASURED], { item, why, k } = oneOf(rng, pools), kind = kinds[k];
+        if (form === 'reason') return reason(rc(rng, [`Is ${item} categorical, discrete or continuous data? Give a reason.`,
+            `Classify ${item} as categorical, discrete or continuous data, and give a reason.`, `State whether ${item} is categorical, discrete or continuous data. Give a reason.`]), kind, why);
+        if (form === 'type') return choice(rng, `A school keeps a record of ${item}. Is this categorical, discrete or continuous data?`,
+            [kind, ...kinds.filter(t => t !== kind)].map(capitalise), `This data is ${kind}, because ${why}.`);
+        if (form === 'item') {
+            const from = (t, n) => shuffled(rng, pools[t].slice(0, 7)).slice(0, n).map(x => capitalise(x[0])), rest = [0, 1, 2].filter(t => t !== k);
+            return choice(rng, `Which of these is an example of ${k ? `${kind} numerical` : kind} data?`, [capitalise(item), ...from(rest[0], 2), ...from(rest[1], 1)], `${capitalise(item)} is ${kind}: ${why}.`);
+        }
+        if (form === 'wrong') {
+            const [, says, plural] = rc(rng, LABELS), who = rc(rng, ['Mia', 'Tom', 'Ava', 'Sam', 'Zara', 'Leo']);
+            return { clue: rc(rng, [`${who} says that ${plural} are numerical data because they are written with digits. Is ${who} correct? Give a reason.`,
+                `${who} plans to find the mean of some ${plural}. Explain why this makes no sense.`]), ...word(`Categorical: ${says}.`),
+            worked: `The digits are not an amount: ${says}. So the data is categorical.` };
+        }
+        const [a, wa] = rc(rng, COUNTED), [b, wb] = rc(rng, MEASURED), flip = rng() < 0.5, [x, y] = flip ? [b, a] : [a, b];
+        return { clue: `A survey records ${x} and ${y}. Which of these is discrete data and which is continuous?`,
+            ...word(`The ${flip ? 'second' : 'first'} is discrete and the ${flip ? 'first' : 'second'} is continuous.`), worked: `${capitalise(wa)}, so that data is discrete. ${capitalise(wb)}, so that data is continuous.` };
+    },
+};
+
+// ---- Choosing a display ----
+const [COLUMN, SECTOR, LINE, DOT, HIST, STEM, BAR] = ['column graph', 'sector (pie) graph', 'line graph', 'dot plot', 'histogram', 'stem-and-leaf plot', 'divided bar graph'];
+const suits = (rng, stem, type, others, worked) => choice(rng, stem, [type, ...others.filter(t => t !== type)].map(capitalise), worked);
+const DAY = ['6 am', '9 am', 'Noon', '3 pm', '6 pm'];
+// A small graph to recognise, or one that does not suit its data.
+function graphOf(rng, type) {
+    const S = survey(rng, 4, 2, 9), points = S.names.map((x, t) => ({ x, v: S.f[t] }));
+    return {
+        [COLUMN]: () => ({ type: 'data-graph', kind: 'column', step: 2, top: 10, yTitle: 'Students', points }),
+        [LINE]: () => ({ type: 'data-graph', kind: 'line', step: 5, top: 25, yTitle: '°C', points: [8, 14, 21, 23, 17].map((v, t) => ({ x: DAY[t], v: v + ri(rng, -2, 2) })) }),
+        [SECTOR]: () => ({ type: 'sector-graph', parts: points.map(p => ({ name: p.x, share: p.v })) }),
+        [BAR]: () => ({ type: 'divided-bar', parts: ['Rent', 'Food', 'Travel', 'Savings'].map((name, t) => ({ name, share: [35, 25, 20, 20][t] + (t % 2 ? -1 : 1) * ri(rng, 0, 3) })), total: '100%' }),
+        [DOT]: () => { const counts = {}; for (let v = 1; v <= 6; v++) counts[v] = ri(rng, v % 3 ? 1 : 2, 4); return { type: 'dot-plot', counts, lo: 0, hi: 7, title: 'Goals scored' }; },
+        [STEM]: () => ({ type: 'stem-leaf', key: '2 | 1 = 21', rows: [1, 2, 3, 4].map(stem => ({ stem, leaves: Array.from({ length: ri(rng, 2, 4) }, () => ri(rng, 0, 9)).sort((a, b) => a - b) })) }),
+    }[type]();
+}
+// Each has a drawing that does not suit its data, the display that would, and why.
+const UNSUITED = [
+    (rng) => {
+        const S = survey(rng, 5, 2, 9), travel = rng() < 0.3, names = travel ? shuffled(rng, ['Bus', 'Car', 'Walk', 'Bike', 'Train']) : S.names;
+        return { is: LINE, of: travel ? 'how students travel to school' : `favourite ${S.of}`, better: COLUMN, why: 'the line joins groups that have no order',
+            diagram: { type: 'data-graph', kind: 'line', step: 2, top: 10, yTitle: 'Students', points: names.map((x, t) => ({ x, v: S.f[t] })) } };
+    },
+    (rng) => ({ is: SECTOR, of: 'the temperature through one day', better: LINE, why: 'temperatures are not parts of a whole',
+        diagram: { type: 'sector-graph', parts: DAY.map((name, t) => { const v = [8, 14, 21, 23, 17][t] + ri(rng, -2, 2); return { name, share: v, s: `${v}°` }; }) } }),
+    (rng) => { const names = shuffled(rng, ['Ava', 'Ben', 'Kai', 'Mia', 'Zoe']).slice(0, 4); return { is: SECTOR, of: 'the heights of four friends', better: COLUMN, why: 'heights are not parts of a whole',
+        diagram: { type: 'sector-graph', parts: names.map(name => { const v = ri(rng, 140, 175); return { name, share: v, s: `${v}` }; }) } }; },
+];
+
+const GRAPH_CHOICE = {
+    // recognise a graph, or match a familiar purpose to one of three
+    Easy(rng) {
+        if (rng() < 0.35) {
+            const type = rc(rng, [COLUMN, LINE, SECTOR, BAR, DOT, STEM]), others = shuffled(rng, [COLUMN, LINE, SECTOR, BAR, DOT, STEM].filter(t => t !== type)).slice(0, 3);
+            return { ...suits(rng, rc(rng, ['What type of graph is this?', 'Name the type of display shown.', 'Which name matches this display?']), type, others, `This display is a ${type}.`),
+                diagram: { ...graphOf(rng, type), essential: true } };
+        }
+        const [purpose, type] = rc(rng, [
+            ['how many students chose each favourite colour, so the colours can be compared', COLUMN],
+            ['how many students own each kind of pet, so the pets can be compared', COLUMN],
+            ['how the temperature changes over a day', LINE],
+            ['a plant’s height, measured each week', LINE],
+            ['what part of the whole school is in each house team', SECTOR],
+            ['what part of the whole budget is spent in each category', SECTOR],
+        ]);
+        return suits(rng, `${rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'What type of graph best shows'])} ${purpose}?`, type, [COLUMN, SECTOR, LINE], `A ${type} is the most suitable display here.`);
+    },
+    // reason from what the graph must show
+    Medium(rng) {
+        const time = 'shows change over time', parts = 'shows each part as a share of the whole', spread = 'shows every value and how the data is spread', compare = 'compares separate categories';
+        const [purpose, type, why] = rc(rng, [
+            ['how a plant’s height grows over several weeks', LINE, time],
+            ['how the temperature changes through a day', LINE, time],
+            ['the number of visitors to a museum each month for a year', LINE, time],
+            ['the balance of a savings account at the end of each month', LINE, time],
+            ['the marks each student scored in a test, so the spread of the scores is visible', DOT, spread],
+            ['the heights of 20 students, measured to the nearest centimetre, so every value is visible', DOT, spread],
+            ['the number of minutes each student spent on homework, so every value is visible', DOT, spread],
+            ['the share of a family’s budget spent on food, rent and transport', SECTOR, parts],
+            ['what share of a class walks, rides or catches the bus to school', SECTOR, parts],
+            ['how a day’s 24 hours are split between sleep, school and other activities', SECTOR, parts],
+            ['how many students chose each sport, so the sports can be compared', COLUMN, compare],
+            ['how many goals each team scored in a season, so the teams can be compared', COLUMN, compare],
+            ['the number of votes each candidate received, so the candidates can be compared', COLUMN, compare],
+        ]);
+        return suits(rng, rc(rng, [`Which graph is the best choice to show ${purpose}?`, `A teacher wants a graph to show ${purpose}. Which graph should be used?`,
+            `Which graph would most clearly show ${purpose}?`, `Choose the most suitable graph to show ${purpose}.`]), type, [COLUMN, SECTOR, LINE, DOT], `A ${type} ${why}.`);
+    },
+    // decide what kind of data it is first, or say why a drawn graph does not suit its data
+    Hard(rng) {
+        if (rng() < 0.45) {
+            const U = rc(rng, [UNSUITED[0], ...UNSUITED])(rng), who = rc(rng, ['Mia', 'Tom', 'Ava', 'Sam', 'Zara', 'Leo']);
+            return { clue: rc(rng, [`${who} drew this ${U.is} to show ${U.of}. Name a more suitable graph and give a reason.`,
+                `This graph shows ${U.of}. Explain why a ${U.is} does not suit the data, and name a better one.`,
+                `Which type of graph should ${who} have used to show ${U.of}? Give a reason.`]), ...word(`${capitalise(U.better)}: ${U.why}.`),
+            worked: `A ${U.is} does not suit this data, because ${U.why}. A ${U.better} would be better.`, diagram: { ...U.diagram, essential: true } };
+        }
+        const [desc, type, wrong, why] = rc(rng, [
+            ['the masses of $40$ parcels, measured to one decimal place and grouped into intervals of 5 kg', HIST, [COLUMN, SECTOR, LINE], 'the masses are continuous and grouped into intervals, so the bars touch in a histogram'],
+            ['the number of siblings each of $30$ students has, where every count is a whole number from 0 to 6', COLUMN, [HIST, LINE, SECTOR], 'the counts are ungrouped whole numbers, so separate bars with gaps make a column graph'],
+            ['the share of $200$ votes that each candidate received, so each candidate’s part of the whole is visible', SECTOR, [COLUMN, LINE, HIST], 'each candidate is a part of one whole, so a sector graph is the best choice'],
+            ['the temperature, recorded every hour from 6 am to 6 pm, so the trend through the day can be followed', LINE, [COLUMN, HIST, SECTOR], 'the temperature is measured over time, so a line graph shows the change'],
+            ['the times, in seconds, of $12$ runners, where every individual time should still be visible', DOT, [HIST, SECTOR, LINE], 'a dot plot keeps every individual value visible for a small set of data'],
+            ['the number of books sold in each of five genres, so the genres can be compared', COLUMN, [HIST, LINE, SECTOR], 'the genres are separate categories, so a column graph compares them'],
+        ]);
+        return suits(rng, rc(rng, [`Which graph is the most suitable to display ${desc}?`, `A teacher records ${desc}. Which graph should be used?`,
+            `Choose the best graph to display ${desc}.`, `Which graph would most clearly show ${desc}?`]), type, wrong, `${capitalise(why)}.`);
+    },
+};
+
+const OPS = {
+    'frequency-total': (rng, diff) => FREQUENCY[diff](rng), tally: (rng, diff) => TALLY[diff](rng), 'dot-plot-read': dotPlot,
+    'graph-choice': (rng, diff) => GRAPH_CHOICE[diff](rng), 'data-type': (rng, diff) => DATA_TYPE[diff](rng),
+};
 export function genDataViz(rng, diff, allowedOps) {
-    const OPS = ['frequency-total', 'tally', 'dot-plot-read', 'graph-choice', 'data-type'];
-    const pool = OPS.filter(k => allowedOps.includes(k));
+    const pool = Object.keys(OPS).filter(k => allowedOps.includes(k));
     if (pool.length === 0) return null;
     const op = pickOp(rng, pool);
-
-    if (op === 'frequency-total') {
-        const n = diff === 'Easy' ? 4 : diff === 'Medium' ? 5 : 6;
-        const freqs = Array.from({ length: n }, () => ri(rng, 1, 12));
-        const total = freqs.reduce((a, b) => a + b, 0);
-        const r = rng();
-        // The frequency table is drawn (essential: the data lives in it).
-        const CAT_SETS = [
-            ['Football', 'Netball', 'Tennis', 'Swimming', 'Cricket', 'Hockey'],
-            ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Orange'],
-            ['Pizza', 'Pasta', 'Burgers', 'Sushi', 'Salad', 'Tacos'],
-            ['Bus', 'Train', 'Car', 'Walk', 'Bike', 'Tram'],
-        ];
-        // Each category set carries its own survey context, so the clue text
-        // varies with the data (a number-free clue is otherwise a duplicate).
-        const FREQ_CTX = [
-            'a class survey of favourite sports',
-            'a class survey of favourite colours',
-            'a class survey of favourite foods',
-            'a survey of how students travel to school',
-        ];
-        const catSet = rc(rng, CAT_SETS);
-        const ctx = FREQ_CTX[CAT_SETS.indexOf(catSet)];
-        const cats = catSet.slice(0, n);
-        const header = rc(rng, [['Category', 'Frequency'], ['Favourite', 'Frequency'], ['Item', 'Number of students']]);
-        const freqTable = { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, freqs[i]]) };
-        if (diff === 'Hard' && r < 0.33) {
-            // Hard: the gap between the most and least popular categories (two reads, one subtraction).
-            const maxF = Math.max(...freqs), minF = Math.min(...freqs);
-            if (freqs.filter(f => f === maxF).length === 1 && freqs.filter(f => f === minF).length === 1) {
-                const cMax = cats[freqs.indexOf(maxF)], cMin = cats[freqs.indexOf(minF)];
-                return { clue: `The frequency table shows ${ctx}. How many more responses does the most popular category have than the least popular category?`,
-                    answer: String(maxF - minF), answerDisplay: `$${maxF - minF}$`,
-                    worked: `Most: $${maxF}$ (${cMax}); least: $${minF}$ (${cMin}). Difference $= ${maxF} - ${minF} = ${maxF - minF}$`, diagram: freqTable };
-            }
-        }
-        if (diff === 'Hard' && r >= 0.66) {
-            // Hard: one frequency is blank, and only its share of all responses is given, so the
-            // student finds the total from the other categories first. (Total minus the rest, with
-            // the total given, is a one-step Medium question.)
-            const mi = ri(rng, 0, n - 1);
-            // Pick the share first, then nudge one other frequency up until the total works out whole.
-            const pc = rc(rng, [20, 25, 40]);
-            const den = (100 - pc) / gcd(pc, 100 - pc);
-            const j = (mi + 1) % n;
-            let known = freqs.reduce((a, b, i) => (i === mi ? a : a + b), 0);
-            while (known % den !== 0) { freqs[j] += 1; known += 1; }
-            {
-                const miss = (known * pc) / (100 - pc), tot = known + miss;
-                return { clue: `The frequency table shows ${ctx}, but the frequency for ${cats[mi]} is missing. ${cats[mi]} made up $${pc}\\%$ of all responses. Find the missing frequency.`,
-                    answer: String(miss), answerDisplay: `$${miss}$`,
-                    worked: `The other categories make $${known}$, which is $${100 - pc}\\%$ of the total, so the total is $${known} \\div ${(100 - pc) / 100} = ${tot}$ and the missing frequency is $${tot} - ${known} = ${miss}$`,
-                    diagram: { type: 'table', essential: true, head: header, rows: cats.map((c, i) => [c, i === mi ? '?' : freqs[i]]) } };
-            }
-        }
-        if (diff !== 'Easy' && r < 0.33) {
-            // which category has the highest frequency (the mode)?
-            const maxF = Math.max(...freqs);
-            // ensure a unique maximum so the answer is well defined
-            if (freqs.filter(f => f === maxF).length === 1) {
-                const cat = cats[freqs.indexOf(maxF)];
-                const ask = rc(rng, ['Which category is the mode?', 'Use the frequency table to find the {{concept:mode}} (the most popular category).', 'Find the {{concept:mode}}, the category with the highest frequency.']);
-                return { clue: `The frequency table shows ${ctx}. ${ask}`,
-                    answer: cat, answerDisplay: cat,
-                    worked: `The mode is the category with the highest frequency ($${maxF}$) → ${cat}.`, diagram: freqTable };
-            }
-        }
-        if (diff === 'Hard' && r < 0.66) {
-            // what fraction of the data is in the first category?
-            const g = gcd(freqs[0], total);
-            const intro = rc(rng, [`The frequency table shows ${ctx}.`, 'Refer to the frequency table.', `The table below summarises ${ctx}.`]);
-            return { clue: `${intro} What fraction of the data is in the ${cats[0]} category? Give your answer in simplest form.`,
-                answer: `${freqs[0] / g}/${total / g}`, answerDisplay: `$\\frac{${freqs[0] / g}}{${total / g}}$`,
-                worked: `$\\frac{${freqs[0]}}{${total}} = \\frac{${freqs[0] / g}}{${total / g}}$`, diagram: freqTable };
-        }
-        const totalAsk = rc(rng, [
-            'How many data values are there in total in the frequency table?',
-            'Use the frequency table to find the {{constraint:total}} number of responses.',
-            'Find the {{constraint:total}} number of responses in the frequency table.',
-            'Add up the frequencies to find the {{constraint:total}} number of responses.',
-        ]);
-        return { clue: `The frequency table shows ${ctx}. ${totalAsk}`,
-            answer: String(total), answerDisplay: `$${total}$`,
-            worked: `$${freqs.join(' + ')} = ${total}$`, diagram: freqTable };
-    }
-
-    if (op === 'tally') {
-        if (diff === 'Hard') {
-            // Reverse, two steps: one category's tally is hidden and only the total is given.
-            // Add the known tallies, then take them from the total.
-            const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
-            const vals = pets.map(() => ri(rng, 3, 15));
-            const which = ri(rng, 0, 3);
-            const total = vals.reduce((a, b) => a + b, 0);
-            const missingF = vals[which], knownSum = total - missingF;
-            const who = pets[which];
-            const diagram = { type: 'table', essential: true, head: ['Category', 'Tally'],
-                rows: pets.map((nm, t) => [nm, t === which ? { q: true } : { tally: vals[t] }]) };
-            const askH = rc(rng, [
-                `The tally chart shows $${total}$ responses in total. Find the frequency of *${who}*, whose tally marks are missing.`,
-                `A survey had $${total}$ responses in all. Use the tally chart to find how many responses were for *${who}*.`,
-            ]);
-            return { clue: `Refer to the tally chart. ${askH}`, answer: String(missingF), answerDisplay: `$${missingF}$`,
-                worked: `Known tallies: $${knownSum}$; $${total} - ${knownSum} = ${missingF}$`, diagram };
-        }
-        if (diff === 'Medium') {
-            // Two categories counted from their tally marks, then combined
-            // (a difference or a total): one more step than reading one row.
-            const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
-            let vals, i, j;
-            do {
-                vals = pets.map(() => ri(rng, 2, 15));
-                i = ri(rng, 0, 3); j = ri(rng, 0, 3);
-            } while (i === j || vals[i] === vals[j]);
-            if (vals[i] < vals[j]) [i, j] = [j, i];
-            const A = pets[i], B = pets[j], va = vals[i], vb = vals[j];
-            const diagram = { type: 'table', essential: true, head: ['Category', 'Tally'],
-                rows: pets.map((nm, t) => [nm, { tally: vals[t] }]) };
-            if (rng() < 0.5) {
-                const ask = rc(rng, [
-                    `Refer to the tally chart. What is the total number of responses for ${A} and ${B} together?`,
-                    `Refer to the tally chart. Find the combined frequency of ${A} and ${B}.`,
-                ]);
-                return { clue: ask, answer: String(va + vb), answerDisplay: `$${va + vb}$`,
-                    worked: `Count the tally marks: $${va} + ${vb} = ${va + vb}$.`, diagram };
-            }
-            const ask = rc(rng, [
-                `Refer to the tally chart. How many more responses were recorded for ${A} than for ${B}?`,
-                `Refer to the tally chart. What is the difference between the frequencies of ${A} and ${B}?`,
-            ]);
-            return { clue: ask, answer: String(va - vb), answerDisplay: `$${va - vb}$`,
-                worked: `Count the tally marks: $${va} - ${vb} = ${va - vb}$.`, diagram };
-        }
-        const f = diff === 'Easy' ? ri(rng, 2, 9) : ri(rng, 3, 18), groups = Math.floor(f / 5), rem = f % 5;
-        const pets = rc(rng, [['Dog', 'Cat', 'Fish', 'Bird'], ['Red', 'Blue', 'Green', 'Yellow'], ['Walk', 'Bus', 'Car', 'Bike']]);
-        const others = pets.slice(1).map(() => ri(rng, 2, 14));
-        const which = ri(rng, 0, 3);
-        const tallies = pets.map((_, i) => (i === which ? f : others[i > which ? i - 1 : i]));
-        const who = pets[which];
-        const readAsk = diff === 'Easy'
-            ? rc(rng, [`What is the {{concept:frequency}} of ${who}?`, `Use the tally marks to find how many responses were recorded for ${who}.`,
-                `Count the tally marks for ${who}. What is its {{concept:frequency}}?`, `How many responses are recorded for ${who}?`])
-            : `What is the {{concept:frequency}} of ${who}?`;
-        return { clue: `The tally chart shows a class survey. ${readAsk}`,
-            answer: String(f), answerDisplay: `$${f}$`,
-            worked: `$5 \\times ${groups}${rem ? ` + ${rem}` : ''} = ${f}$`,
-            diagram: { type: 'table', essential: true, head: ['Category', 'Tally', 'Frequency'],
-                rows: pets.map((nm, i) => [nm, { tally: tallies[i] }, i === which ? { q: true } : tallies[i]]) } };
-    }
-
-    if (op === 'dot-plot-read') {
-        // A dot plot is drawn (essential); the student reads mode/range/total/counts from it.
-        const n = diff === 'Easy' ? 6 : diff === 'Medium' ? 9 : 12;
-        const lo = ri(rng, 0, 3), hi = lo + ri(rng, 3, 6);
-        const data = Array.from({ length: n }, () => ri(rng, lo, hi)).sort((a, b) => a - b);
-        // guarantee both extremes appear so range is well defined
-        data[0] = lo; data[data.length - 1] = hi;
-        // Medium: plant a clear mode now and then, so "What is the mode?" has a unique answer
-        if (diff === 'Medium' && rng() < 0.4) {
-            const M = ri(rng, lo + 1, hi - 1);
-            data[1] = M; data[2] = M; data[3] = M;
-            data.sort((a, b) => a - b);
-        }
-        const counts = {};
-        for (const v of data) counts[v] = (counts[v] || 0) + 1;
-        const [what, axis] = rc(rng, [
-            ['the number of siblings each student has', 'Number of siblings'],
-            ['the goals scored by a team in each match', 'Goals scored'],
-            ['the books read by each student this month', 'Books read'],
-            ['the pets owned by each student', 'Pets owned'],
-        ]);
-        const plot = { type: 'dot-plot', essential: true, counts, lo: Math.max(0, lo - 1), hi: hi + 1, title: axis };
-        const intro = `The dot plot shows ${what}.`;
-        const maxC = Math.max(...Object.values(counts));
-        const modes = Object.keys(counts).filter(k => counts[k] === maxC).map(Number);
-        // Easy reads one thing off the plot, Medium uses the standard mode/range/count-above,
-        // Hard adds a step (a mean, a sum of value × frequency, or a comparison of two counts).
-        const kinds = diff === 'Easy' ? ['total', 'count', 'max']
-            : diff === 'Medium' ? ['mode', 'range', 'more', 'diff'] : ['mean', 'sum'];
-        let want = rc(rng, kinds);
-        if (want === 'mode' && modes.length !== 1) want = 'range';
-        if (want === 'total') {
-            return { clue: `${intro} How many data values are shown in total?`,
-                answer: String(n), answerDisplay: `$${n}$`, worked: `Count the dots: $${n}$.`, diagram: plot };
-        }
-        if (want === 'range') {
-            return { clue: `${intro} What is the range?`,
-                answer: String(hi - lo), answerDisplay: `$${hi - lo}$`,
-                worked: lo === 0 ? `The lowest value is $0$ and the highest is $${hi}$, so the range is $${hi}$.` : `$${hi} - ${lo} = ${hi - lo}$`, diagram: plot };
-        }
-        if (want === 'count') {
-            const vs = Object.keys(counts).map(Number);
-            const v = rc(rng, vs);
-            return { clue: `${intro} How many data values are equal to $${v}$?`,
-                answer: String(counts[v]), answerDisplay: `$${counts[v]}$`,
-                worked: `Count the dots above $${v}$: $${counts[v]}$.`, diagram: plot };
-        }
-        if (want === 'max') {
-            return { clue: `${intro} What is the {{constraint:largest}} value shown?`,
-                answer: String(hi), answerDisplay: `$${hi}$`,
-                worked: `The rightmost dot is at $${hi}$, the largest value.`, diagram: plot };
-        }
-        if (want === 'more') {
-            const v = ri(rng, lo, hi - 1);
-            const k = data.filter(x => x > v).length;
-            return { clue: `${intro} How many data values are {{constraint:greater than}} $${v}$?`,
-                answer: String(k), answerDisplay: `$${k}$`,
-                worked: `Count the dots to the right of $${v}$: $${k}$.`, diagram: plot };
-        }
-        if (want === 'mode') {
-            return { clue: `${intro} What is the mode?`,
-                answer: String(modes[0]), answerDisplay: `$${modes[0]}$`,
-                worked: `The most frequent value is $${modes[0]}$ (appears $${maxC}$ times).`, diagram: plot };
-        }
-        if (want === 'mean') {
-            const sum = data.reduce((s, x) => s + x, 0);
-            const mean1 = fixedHU((Math.round((sum / n) * 10) / 10), 1);
-            const meanAsk = rc(rng, [
-                'What is the {{concept:mean}} of the data values? Give your answer to 1 decimal place.',
-                'Find the {{concept:mean}} of the data values, correct to 1 decimal place.',
-                'Calculate the {{concept:mean}} of all the data values shown. Give your answer to 1 decimal place.',
-                'Work out the {{concept:mean}} of the values in the dot plot, to 1 decimal place.',
-                'What is the {{concept:mean}} (average) of the data values? Round your answer to 1 decimal place.',
-                'Using every dot, find the {{concept:mean}}, correct to 1 decimal place.',
-            ]);
-            return { clue: `${intro} ${meanAsk}`,
-                answer: mean1, answerDisplay: `$${mean1}$`,
-                worked: `The values add to $${sum}$, and $${sum} \\div ${n} \\approx ${mean1}$.`, diagram: plot };
-        }
-        if (want === 'sum') {
-            const sum = data.reduce((s, x) => s + x, 0);
-            const sumAsk = rc(rng, [
-                'What is the {{constraint:sum}} of all the data values?',
-                'Add up every data value shown. What is the {{constraint:sum}}?',
-                'Find the {{constraint:sum}} of all the values in the dot plot, counting repeats.',
-                'All the data values add up to a total. What is the {{constraint:sum}}?',
-                'Calculate the {{constraint:sum}} of every dot on the plot, where each dot is one data value.',
-                'Find the {{constraint:sum}} of the data values, including every repeated value.',
-            ]);
-            return { clue: `${intro} ${sumAsk}`,
-                answer: String(sum), answerDisplay: `$${sum}$`,
-                worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
-        }
-        // diff: how many more dots sit at one value than at another
-        const vals = [];
-        for (let v = lo; v <= hi; v++) vals.push(v);
-        let pa = null, pb = null;
-        for (let t = 0; t < 20 && pa === null; t++) {
-            const x = rc(rng, vals), y = rc(rng, vals);
-            if ((counts[x] || 0) > (counts[y] || 0)) { pa = x; pb = y; }
-        }
-        if (pa === null) {
-            const sum = data.reduce((s, x) => s + x, 0);
-            return { clue: `${intro} What is the {{constraint:sum}} of all the data values?`,
-                answer: String(sum), answerDisplay: `$${sum}$`,
-                worked: `Add every value, counting repeats: $${sum}$.`, diagram: plot };
-        }
-        const gap = (counts[pa] || 0) - (counts[pb] || 0);
-        return { clue: `${intro} How many more data values have the value $${pa}$ than have the value $${pb}$?`,
-            answer: String(gap), answerDisplay: `$${gap}$`,
-            worked: `Dots at $${pa}$: $${counts[pa] || 0}$; dots at $${pb}$: $${counts[pb] || 0}$; difference $= ${gap}$.`, diagram: plot };
-    }
-
-    const graphLabel = t => t[0].toUpperCase() + t.slice(1);
-    if (op === 'graph-choice' && diff === 'Easy') {
-        // one direct step: a familiar purpose matched to its graph (three types)
-        const c = rc(rng, [
-            ['how many students chose each favourite colour, so the colours can be compared', 'column graph'],
-            ['how many students own each kind of pet, so the pets can be compared', 'column graph'],
-            ['how temperature changes over a day', 'line graph'],
-            ['a plant’s height measured each week', 'line graph'],
-            ['what part of the whole school is in each house team', 'sector (pie) graph'],
-            ['what part of the whole budget is spent in each category', 'sector (pie) graph'],
-        ]);
-        const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'What type of graph best shows']);
-        // A choice between three graph types, so nothing to work out.
-        const m = mcq(rng, `${ask} ${c[0]}?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph'].filter(t => t !== c[1])].map(graphLabel));
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
-            worked: `A ${c[1]} is the most appropriate display here.` };
-    }
-    if (op === 'graph-choice' && diff === 'Hard') {
-        // two steps: first decide what kind of data it is (grouped or ungrouped, categorical,
-        // a share of a whole, or a change over time), then choose the display that suits it
-        const [desc, type, wrong, why] = rc(rng, [
-            ['the masses of $40$ parcels, measured to one decimal place and grouped into intervals of 5 kg',
-                'histogram', ['column graph', 'sector (pie) graph', 'line graph'],
-                'the masses are continuous and grouped into intervals, so the bars touch in a histogram'],
-            ['the number of siblings each of $30$ students has, where every count is a whole number from 0 to 6',
-                'column graph', ['histogram', 'line graph', 'sector (pie) graph'],
-                'the counts are ungrouped whole numbers, so separate bars with gaps make a column graph'],
-            ['the share of $200$ votes that each candidate received, so each candidate’s part of the whole is visible',
-                'sector (pie) graph', ['column graph', 'line graph', 'histogram'],
-                'each candidate is a part of one whole, so a sector graph is the best choice'],
-            ['the temperature, recorded every hour from 6 am to 6 pm, so the trend through the day can be followed',
-                'line graph', ['column graph', 'histogram', 'sector (pie) graph'],
-                'the temperature is measured over time, so a line graph shows the change'],
-            ['the times, in seconds, of $12$ runners, where every individual time should still be visible',
-                'dot plot', ['histogram', 'sector (pie) graph', 'line graph'],
-                'a dot plot keeps every individual value visible for a small set of data'],
-            ['the number of books sold in each of five genres, so the genres can be compared',
-                'column graph', ['histogram', 'line graph', 'sector (pie) graph'],
-                'the genres are separate categories, so a column graph compares them'],
-        ]);
-        const stemH = rc(rng, [
-            `Which graph is the most suitable to display ${desc}?`,
-            `A teacher records ${desc}. Which graph should be used?`,
-            `Choose the best graph to display ${desc}.`,
-            `Which graph would most clearly show ${desc}?`,
-        ]);
-        const mH = mcq(rng, stemH, [type, ...wrong]);
-        return { clue: mH.clue, answer: mH.answer, answerDisplay: mH.answerDisplay, noWorking: true,
-            worked: `${why.charAt(0).toUpperCase()}${why.slice(1)}. A ${type} is the best choice.` };
-    }
-    if (op === 'graph-choice' && diff === 'Medium' && rng() < 0.5) {
-        // worded purpose, no graph named: the student reasons from what the graph must show
-        const [purpose, type, why] = rc(rng, [
-            ['how a plant’s height grows over several weeks', 'line graph', 'a line graph shows change over time'],
-            ['the marks each student scored in a test, so the spread of the scores is visible', 'dot plot', 'a dot plot shows every value and the spread of the data'],
-            ['what fraction of a family’s budget goes to food, rent and transport', 'sector (pie) graph', 'a sector graph shows each part as a share of the whole'],
-            ['how many students chose each sport, so the sports can be compared', 'column graph', 'a column graph compares separate categories'],
-            ['how the temperature changes through a day', 'line graph', 'a line graph shows change over time'],
-            ['what share of a class walks, rides or catches the bus to school', 'sector (pie) graph', 'a sector graph shows each part as a share of the whole'],
-            ['the heights of 20 students, measured to the nearest centimetre, so every value is visible', 'dot plot', 'a dot plot shows every value and the spread of the data'],
-            ['how many goals each team scored in a season, so the teams can be compared', 'column graph', 'a column graph compares separate categories'],
-        ]);
-        const stem = rc(rng, [
-            `Which graph is the best choice to show ${purpose}?`,
-            `A teacher wants a graph to show ${purpose}. Which graph should be used?`,
-            `Which graph would most clearly show ${purpose}?`,
-            `Choose the most suitable graph to show ${purpose}.`,
-        ]);
-        const TYPES = ['column graph', 'sector (pie) graph', 'line graph', 'dot plot'];
-        const m = mcq(rng, stem, [type, ...TYPES.filter(t => t !== type)]);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
-            worked: `${why}, so a ${type} is the best choice.` };
-    }
-    if (op === 'graph-choice') {
-        const c = rc(rng, [
-            ['how many students chose each favourite colour, so the colours can be compared', 'column graph'],
-            ['how many students own each kind of pet, so the pets can be compared', 'column graph'],
-            ['what part of the whole budget is spent in each category', 'sector (pie) graph'],
-            ['what part of the whole school is in each house team', 'sector (pie) graph'],
-            ['how temperature changes over a day', 'line graph'],
-            ['a plant’s height measured each week', 'line graph'],
-            ['the spread of a set of test scores', 'dot plot'],
-            ['the times for a class to run 100 m', 'dot plot'],
-            ['the number of votes each candidate received in a school election, so the candidates can be compared', 'column graph'],
-            ['the number of students who walk, ride or catch the bus to school, so the ways of travelling can be compared', 'column graph'],
-            ['the share of a family’s weekly budget spent on food, rent and transport', 'sector (pie) graph'],
-            ['how a day’s 24 hours are split between sleep, school and other activities', 'sector (pie) graph'],
-            ['the number of visitors to a museum each month for a year', 'line graph'],
-            ['the balance of a savings account at the end of each month', 'line graph'],
-            ['the heights of 20 students measured to the nearest centimetre', 'dot plot'],
-            ['the minutes each student spent on homework last night', 'dot plot'],
-        ]);
-        const ask = rc(rng, ['Which graph best displays', 'Which type of graph would be most suitable to show', 'Which graph would be the best choice to display']);
-        // A choice between the four graph types, so nothing to work out.
-        const m = mcq(rng, `${ask} ${c[0]}?`, [c[1], ...['column graph', 'sector (pie) graph', 'line graph', 'dot plot'].filter(t => t !== c[1])].map(graphLabel));
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true,
-            worked: `A ${c[1]} is the most appropriate display here.` };
-    }
-
-    // data-type. Easy and Medium: categorical or numerical. Hard: numerical
-    // data sorted further as discrete (counted) or continuous (measured).
-    // Each question is either multiple choice (noWorking: nothing to work out)
-    // or asks for the classification and a reason (the working area stays).
-    // Hard is two steps: first decide whether the data is numerical at all (a jersey number
-    // is a label), then whether a numerical value is counted or measured. So Hard mixes in
-    // categorical items and offers three choices.
-    const DATA_ITEMS = diff === 'Hard' ? [
-        ['the jersey number of a netball player', 'categorical', 'jersey numbers are labels, not amounts'],
-        ['the colour of a student’s school bag', 'categorical', 'colours are names, not amounts'],
-        ['the postcode someone lives in', 'categorical', 'a postcode is a label for a place'],
-        ['the make of a family’s car', 'categorical', 'car makes are names, not amounts'],
-        ['the number of siblings a student has', 'discrete', 'siblings are counted in whole numbers'],
-        ['the number of goals scored in a match', 'discrete', 'goals are counted in whole numbers'],
-        ['the number of books read by a student this term', 'discrete', 'books are counted in whole numbers'],
-        ['the number of pets a family owns', 'discrete', 'pets are counted in whole numbers'],
-        ['the mass of a parcel in kg', 'continuous', 'mass is measured and can take any value'],
-        ['the time taken to finish a puzzle', 'continuous', 'time is measured and can take any value'],
-        ['the height of a plant in cm', 'continuous', 'height is measured and can take any value'],
-        ['the temperature of a room in degrees Celsius', 'continuous', 'temperature is measured on a smooth scale'],
-    ] : [
-        ['a person’s eye colour', 'categorical', 'eye colours are labels, such as brown or blue'],
-        ['the brand of a car', 'categorical', 'car brands are names, not amounts'],
-        ['a student’s favourite sport', 'categorical', 'sports are named categories, not amounts'],
-        ['the postcode someone lives in', 'categorical', 'a postcode is a label for a place'],
-        ['the type of pet a family owns', 'categorical', 'pet types are names, such as dog or cat'],
-        ['the number of siblings a student has', 'numerical', 'the number of siblings is a count'],
-        ['the mass of a parcel in kg', 'numerical', 'mass is measured, so it is an amount'],
-        ['the number of goals scored in a match', 'numerical', 'goals are counted in whole numbers'],
-        ['the time taken to finish a puzzle', 'numerical', 'time is measured, so it is an amount'],
-        ['the height of a plant in cm', 'numerical', 'height is measured, so it is an amount'],
-    ];
-    const [item, kind, clause] = rc(rng, DATA_ITEMS);
-    const cap = s => s[0].toUpperCase() + s.slice(1);
-    const worked = `This data is ${kind}, because ${clause}.`;
-    // Two options, the correct one first (mcq() shuffles them onto A-B).
-    const other = kind === 'discrete' ? 'continuous' : kind === 'continuous' ? 'discrete'
-        : kind === 'categorical' ? 'numerical' : 'categorical';
-    const survey = diff === 'Medium';
-    if (rng() < 0.5) {
-        const stem = diff === 'Hard'
-            ? rc(rng, [`Which type of data is ${item}?`,
-                `Classify the data ${item}. Which type is it?`])
-            : survey
-                ? rc(rng, [`A class survey records ${item}. Which type of data is this?`,
-                    `A researcher collects data on ${item}. Which type of data is it?`])
-                : rc(rng, [`Which type of data is ${item}?`, `Choose the correct type of data for ${item}.`]);
-        const choices = diff === 'Hard'
-            ? [cap(kind), ...['Categorical', 'Discrete', 'Continuous'].filter(t => t !== cap(kind))]
-            : [cap(kind), cap(other)];
-        const m = mcq(rng, stem, choices);
-        return { clue: m.clue, answer: m.answer, answerDisplay: m.answerDisplay, noWorking: true, worked };
-    }
-    const clueText = diff === 'Hard'
-        ? rc(rng, [`Classify the data ${item} as categorical, discrete or continuous, and give a reason.`,
-            `State whether the data ${item} is categorical, discrete or continuous. Give a reason.`,
-            `Is the data ${item} categorical, discrete or continuous? Give a reason.`])
-        : survey
-            ? rc(rng, [`A class survey records ${item}. Is this data categorical or numerical? Give a reason.`,
-                `A researcher collects data on ${item}. State whether it is categorical or numerical, and give a reason.`])
-            : rc(rng, [`Classify the data ${item} as categorical or numerical. Give a reason.`,
-                `Is the data ${item} categorical or numerical? Give a reason.`,
-                `State whether the data ${item} is categorical or numerical, and give a reason.`]);
-    // The answer gives the classification and a short model reason (at most 60 characters).
-    const full = `${cap(kind)}: ${clause}.`;
-    return { clue: clueText, answer: full, answerDisplay: full, worked };
+    return retry(() => OPS[op](rng, diff), 60);
 }

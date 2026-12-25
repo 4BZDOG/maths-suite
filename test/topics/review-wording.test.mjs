@@ -26,7 +26,7 @@ test('graph-choice clues say whether the data is compared or split into parts of
         for (let seed = 1; seed <= 40; seed++) {
             const qs = generateMathsQuestions({ subTopic: 'Data Classification and Visualisation',
                 subOpsFilter: { 'Data Classification and Visualisation': ['graph-choice'] }, difficulty, count: 10, seed, stage: 'Stage 4' });
-            for (const q of qs) {
+            for (const q of qs.filter(x => !x.diagram)) {   // a drawn graph is only named
                 const key = String(q.answerDisplay);
                 if (/Column graph/.test(key)) { seen++; assert.match(q.clue, /compared/, q.clue); }
                 if (/Sector/.test(key)) { seen++; assert.match(q.clue, /part of|share of|split between/, q.clue); }
