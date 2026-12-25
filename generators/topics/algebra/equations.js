@@ -827,6 +827,77 @@ function _genCubic(rng, diff) {
         worked: `$x = \\sqrt[3]{${k}} \\approx ${s}$` };
 }
 
+// Hard substitution: the formula gives a negative value, has the letter in a bracket or taken away, or its
+// result is needed for a second question. Each takes at most two steps to solve (Stage 4).
+const HARD_FORMULAS = [
+    function braking(rng) {
+        const a = -ri(rng, 2, 6), t = ri(rng, 2, 6), v = ri(rng, 0, 12), u = v - a * t;
+        return {
+            clue: rc(rng, [
+                `A car brakes from $u = ${u}$ m/s to $v = ${v}$ m/s in $t = ${t}$ seconds. Use $v = u + at$ to find $a$.`,
+                `Using $v = u + at$, find $a$ when $u = ${u}$, $v = ${v}$ and $t = ${t}$.`,
+            ]),
+            answer: String(a), answerDisplay: `$a = ${a}$`,
+            worked: `$${v} = ${u} + ${t}a$, so $${t}a = ${v - u}$ and $a = ${a}$, which is negative because the speed goes down`,
+        };
+    },
+    function angleSum(rng) {
+        const n = ri(rng, 5, 20), S = 180 * (n - 2);
+        return {
+            clue: rc(rng, [
+                `The angles of a polygon with $n$ sides add to $S = 180(n - 2)$ degrees. Find $n$ when $S = ${S}$.`,
+                `How many sides does a polygon have when its angles add to $${S}$°? Use $S = 180(n - 2)$.`,
+            ]),
+            answer: String(n), answerDisplay: `$n = ${n}$`,
+            worked: `$${S} = 180(n - 2)$, so $n - 2 = ${n - 2}$ and $n = ${n}$`,
+        };
+    },
+    function burningDown(rng) {
+        const r = ri(rng, 2, 4), t = ri(rng, 2, 8), h = ri(rng, 0, 9), H = h + r * t;
+        return {
+            clue: h ? `The height of a burning candle is $h = ${H} - ${r}t$ cm after $t$ hours. After how many hours is it $${h}$ cm tall?`
+                : `A candle is $h = ${H} - ${r}t$ cm tall after $t$ hours. How many hours does it take to burn out?`,
+            answer: String(t), answerDisplay: `$${t}$ hours`,
+            worked: `$${h} = ${H} - ${r}t$, so $-${r}t = ${h - H}$ and $t = ${t}$ hours`,
+        };
+    },
+    function moreGuests(rng) {
+        const rate = ri(rng, 8, 25), fee = 5 * ri(rng, 8, 40), n = ri(rng, 10, 30), k = ri(rng, 3, 15), [lo, hi] = [rate * n + fee, rate * (n + k) + fee];
+        return {
+            clue: rc(rng, [
+                `A party for $n$ guests costs $C = ${rate}n + ${fee}$ dollars. How many more guests can come for $\\$${hi}$ than for $\\$${lo}$?`,
+                `The cost of printing $n$ shirts is $C = ${rate}n + ${fee}$ dollars. Find $n$ for a cost of $\\$${lo}$ and for a cost of $\\$${hi}$. What is the difference?`,
+            ]),
+            answer: String(k), answerDisplay: `$${k}$`,
+            worked: `$${rate}n + ${fee} = ${hi}$ gives $n = ${n + k}$, and $${rate}n + ${fee} = ${lo}$ gives $n = ${n}$. The difference is $${n + k} - ${n} = ${k}$`,
+        };
+    },
+    function thenArea(rng) {
+        const w = ri(rng, 3, 12), l = w + ri(rng, 1, 10), P = 2 * (l + w);
+        return {
+            clue: rc(rng, [
+                `A rectangle is $l = ${l}$ cm long and its perimeter is $${P}$ cm. Use $P = 2(l + w)$ to find $w$, then find its area.`,
+                `Use $P = 2(l + w)$ to find the width of a rectangle with $P = ${P}$ cm and $l = ${l}$ cm. What is the area of the rectangle?`,
+            ]),
+            answer: `w = ${w}, area = ${l * w}`, answerDisplay: `$w = ${w}$, area $${l * w}$ cm²`,
+            worked: `$${P} = 2(${l} + w)$, so $${l} + w = ${P / 2}$ and $w = ${w}$. The area is $${l} \\times ${w} = ${l * w}$ cm²`,
+        };
+    },
+];
+// Three steps, so Stage 5 only: a parallel side of a trapezium from its area.
+function trapeziumSide(rng) {
+    const h = 2 * ri(rng, 2, 7), a = ri(rng, 3, 15), b = ri(rng, 3, 15), A = h / 2 * (a + b);
+    if (a === b) return null;
+    return {
+        clue: rc(rng, [
+            `A trapezium has an area of $${A}$ cm² and a height of $${h}$ cm. One parallel side is $b = ${b}$ cm. Use $A = \\frac{1}{2}(a + b)h$ to find the other, $a$.`,
+            `Using $A = \\frac{1}{2}(a + b)h$, find $a$ when $A = ${A}$, $b = ${b}$ and $h = ${h}$.`,
+        ]),
+        answer: String(a), answerDisplay: `$a = ${a}$`,
+        worked: `$${A} = \\frac{1}{2}(a + ${b}) \\times ${h}$, so $${h / 2}(a + ${b}) = ${A}$, $a + ${b} = ${a + b}$ and $a = ${a}$`,
+    };
+}
+
 export function genEquations(rng, diff, allowedOps, ctx) {
     const ALL = ['one-step', 'two-step', 'both-sides', 'brackets', 'substitution',
                  'fractions', 'quadratic-square', 'inequalities', 'simultaneous',
@@ -849,19 +920,28 @@ export function genEquations(rng, diff, allowedOps, ctx) {
 
     // -------- quadratic of the form x² = a  (MA4-EQU-C-01: ax² = c) --------
     if (op === 'quadratic-square') {
-        const root = ri(rng, 2, diff === 'Easy' ? 9 : 12); // perfect square → exact ±root
         if (diff === 'Hard') {
-            // a x² = c  →  x² = c/a  (choose a so c/a is a perfect square)
-            const a = ri(rng, 2, 5);
-            const c = a * root * root;
+            // a x² = c with both perfect squares, so each root is a fraction in lowest terms
+            const p = ri(rng, 1, 10), q = ri(rng, 2, 9);
+            if (gcd(p, q) !== 1) return null;
+            const a = q * q, c = p * p;
             return {
                 clue: `${sv}\n$${a}${v}^2 = ${c}$`,
-                answer: `±${root}`,
-                answerDisplay: `$${v} = \\pm ${root}$`,
-                worked: `$${v}^2 = \\dfrac{${c}}{${a}} = ${root * root}$, so $${v} = \\pm\\sqrt{${root * root}} = \\pm ${root}$`,
+                answer: `±${p}/${q}`,
+                answerDisplay: `$${v} = \\pm \\frac{${p}}{${q}}$`,
+                worked: `$${v}^2 = \\frac{${c}}{${a}}$, so $${v} = \\pm\\sqrt{\\frac{${c}}{${a}}} = \\pm \\frac{${p}}{${q}}$`,
             };
         }
-        const sq = root * root;
+        const root = ri(rng, 2, 12), sq = root * root; // perfect square → exact ±root
+        if (diff === 'Medium') {
+            const a = ri(rng, 2, 6);
+            return {
+                clue: `${sv}\n$${a}${v}^2 = ${a * sq}$`,
+                answer: `±${root}`,
+                answerDisplay: `$${v} = \\pm ${root}$`,
+                worked: `$${v}^2 = ${a * sq} \\div ${a} = ${sq}$, so $${v} = \\pm\\sqrt{${sq}} = \\pm ${root}$`,
+            };
+        }
         return {
             clue: `${sv}\n$${v}^2 = ${sq}$`,
             answer: `±${root}`,
@@ -1019,6 +1099,22 @@ export function genEquations(rng, diff, allowedOps, ctx) {
     //          formula / relationship, then solve for the unknown --------
     if (op === 'substitution') {
         if (diff === 'Easy') {
+            if (rng() < 0.3) {
+                // d = s t, solve for s
+                const s = ri(rng, 2, 9), t = ri(rng, 2, 12), d = s * t;
+                return {
+                    clue: rc(rng, [
+                        `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Using $d = st$, find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Given $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Use $d = st$ to find the speed $s$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Find the speed $s$ in $d = st$ when $d = ${d}$ and $t = ${t}$.`,
+                        `Given $d = st$, find $s$ if the distance $d = ${d}$ and the time $t = ${t}$.`,
+                    ]),
+                    answer: String(s), answerDisplay: `$s = ${s}$`,
+                    worked: `$${d} = s \\times ${t}$, so $s = ${d} \\div ${t} = ${s}$`,
+                };
+            }
             const [fv, iv] = rc(rng, SUBST_PAIRS);
             const a = ri(rng, 2, 6), x = ri(rng, 1, 9), b = ri(rng, 1, 12);
             const y = a * x + b;
@@ -1031,7 +1127,25 @@ export function genEquations(rng, diff, allowedOps, ctx) {
                 worked: `$${y} = ${a}${iv} + ${b}$, $${a}${iv} = ${y - b}$, so $${iv} = ${x}$` };
         }
         if (diff === 'Medium') {
-            if (rng() < 0.5) {
+            const kind = rng();
+            if (kind < 0.33) {
+                // A = 1/2 b h, solve for h (b chosen even → integer answer)
+                const b = ri(rng, 1, 7) * 2, h = ri(rng, 2, 12);
+                const A = b * h / 2;
+                return {
+                    clue: rc(rng, [
+                        `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `Using $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `Given $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `The area of a triangle is given by $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
+                        `A triangle has area $A = ${A}$ and base $b = ${b}$. Using $A = \\dfrac{1}{2}bh$, find its height $h$.`,
+                        `Using $A = \\dfrac{1}{2}bh$ with $A = ${A}$ and $b = ${b}$, find the height $h$ of the triangle.`,
+                    ]),
+                    answer: String(h), answerDisplay: `$h = ${h}$`,
+                    worked: `$${A} = \\frac{1}{2}(${b})h = ${b / 2}h$, so $h = ${A} \\div ${b / 2} = ${h}$`,
+                };
+            }
+            if (kind < 0.66) {
                 // v = u + at, solve for a
                 const u = ri(rng, 1, 12), a = ri(rng, 2, 8), t = ri(rng, 2, 9);
                 const vv = u + a * t;
@@ -1060,38 +1174,7 @@ export function genEquations(rng, diff, allowedOps, ctx) {
                 worked: `$${P} = 2(l + ${w})$, $l + ${w} = ${P / 2}$, so $l = ${l}$`,
             };
         }
-        // Hard
-        if (rng() < 0.5) {
-            // A = 1/2 b h, solve for h (b chosen even → integer answer)
-            const b = ri(rng, 1, 7) * 2, h = ri(rng, 2, 12);
-            const A = b * h / 2;
-            return {
-                clue: rc(rng, [
-                    `The area of a triangle is $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `Using $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `Given $A = \\dfrac{1}{2}bh$, find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `The area of a triangle is given by $A = \\dfrac{1}{2}bh$. Find $h$ when $A = ${A}$ and $b = ${b}$.`,
-                    `A triangle has area $A = ${A}$ and base $b = ${b}$. Using $A = \\dfrac{1}{2}bh$, find its height $h$.`,
-                    `Using $A = \\dfrac{1}{2}bh$ with $A = ${A}$ and $b = ${b}$, find the height $h$ of the triangle.`,
-                ]),
-                answer: String(h), answerDisplay: `$h = ${h}$`,
-                worked: `$${A} = \\frac{1}{2}(${b})h = ${b / 2}h$, so $h = ${A} \\div ${b / 2} = ${h}$`,
-            };
-        }
-        // d = s t, solve for s
-        const s = ri(rng, 2, 9), t = ri(rng, 2, 12), d = s * t;
-        return {
-            clue: rc(rng, [
-                `Using $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Using $d = st$, find $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Given $d = st$ (distance = speed × time), find $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Use $d = st$ to find the speed $s$ when $d = ${d}$ and $t = ${t}$.`,
-                `Find the speed $s$ in $d = st$ when $d = ${d}$ and $t = ${t}$.`,
-                `Given $d = st$, find $s$ if the distance $d = ${d}$ and the time $t = ${t}$.`,
-            ]),
-            answer: String(s), answerDisplay: `$s = ${s}$`,
-            worked: `$${d} = s \\times ${t}$, so $s = ${d} \\div ${t} = ${s}$`,
-        };
+        return rc(rng, ctx?.stage === 'Stage 4' ? HARD_FORMULAS : [...HARD_FORMULAS, trapeziumSide])(rng);
     }
 
     // -------- equations with fractions (Stage 5) --------

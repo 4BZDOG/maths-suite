@@ -271,20 +271,42 @@ test('Equations brackets variant (Hard): expands both brackets and solves exactl
     }
 });
 
-test('Equations quadratic-square variant (Medium/Hard): ax² + b = c has roots ±r', () => {
+test('Equations quadratic-square variant (Medium/Hard): ax² = c, and what it asks for', () => {
     const e = EXAM_OPS.Equations['quadratic-square'];
     assert.equal(e.fn(mulberry32(1), 'Easy', { stage: 'Stage 4' }), null);
-    for (const diff of ['Medium', 'Hard']) {
-        let withConstant = 0;
-        for (let seed = 1; seed <= SEEDS; seed++) {
-            const q = e.fn(mulberry32(seed), diff, { stage: 'Stage 4' });
-            assert.ok(q, `${diff}/seed${seed}: quadratic variant must succeed`);
-            assert.match(q.answer, /^±\d+$/, 'answer is ±root');
-            verifySolution(q, `${diff}/seed${seed}`);
-            if (/x\^2 [+-] \d/.test(q.clue)) withConstant++;
+    const kinds = { Medium: new Set(), Hard: new Set() };
+    for (const diff of ['Medium', 'Hard']) for (let seed = 1; seed <= SEEDS * 2; seed++) {
+        const q = e.fn(mulberry32(seed), diff, { stage: 'Stage 4' });
+        if (!q) continue;                       // a root too close to a rounding boundary: the topic's own question is used
+        const label = `${diff}/seed${seed}: ${q.clue} → ${q.answer}`;
+        if (/square of a number/.test(q.clue)) {
+            const k = { Twice: 2, Three: 3, Four: 4, Five: 5, Six: 6 }[q.clue.match(/^\w+/)[0]], c = Number(spans(q.clue)[0]), roots = q.answer.split(' and ').map(Number);
+            assert.deepEqual(roots.map(x => k * x * x), [c, c], label);
+            assert.equal(roots[0], -roots[1], label);
+            kinds[diff].add('story');
+        } else if (/solutions? does|two solutions, one/.test(q.clue)) {
+            const [a, c] = spans(q.clue)[0].match(/^(\d+)x\^2 = (-?\d+)$/).slice(1).map(Number);
+            assert.equal(parseInt(q.answer, 10), c / a > 0 ? 2 : 0, label);
+            kinds[diff].add(c > 0 ? 'two' : 'none');
+        } else if (/other solution/.test(q.clue)) {
+            const a = Number(q.clue.match(/\$(\d+)x\^2 = c\$/)[1]), x = Number(q.clue.match(/\$x = (-?\d+)\$/)[1]), [, c, other] = q.answer.match(/^c = (\d+), x = (-?\d+)$/).map(Number);
+            assert.equal(c, a * x * x, label);
+            assert.equal(other, -x, label);
+            kinds[diff].add('constant');
+        } else {
+            assert.match(q.answer, /^±\d+(?:\.\d)?$/, label);
+            if (/decimal place/.test(q.clue)) {
+                const [a, c] = q.clue.match(/\$(\d+)x\^2 = (\d+)\$/).slice(1).map(Number);
+                assert.equal(q.answer, `±${Math.sqrt(c / a).toFixed(1)}`, label);
+                kinds[diff].add('rounded');
+            } else {
+                verifySolution(q, label);
+                kinds[diff].add(/frac/.test(q.clue) ? 'fraction' : 'reversed');
+            }
         }
-        assert.ok(withConstant > 0, `${diff}: constant-term form appears`);
     }
+    assert.deepEqual([...kinds.Medium].sort(), ['fraction', 'none', 'reversed', 'two']);
+    assert.deepEqual([...kinds.Hard].sort(), ['constant', 'fraction', 'rounded', 'story']);
 });
 
 // ---- alg-fractions-core polish: reduced givens, and no "simplifies to" when nothing changed ----

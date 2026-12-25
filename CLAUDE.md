@@ -82,6 +82,7 @@ maths-suite/
 │   ├── diagramCubes.js        # Stacks of cubes and their front, side and top views (type 'cubes')
 │   ├── diagramCharts.js       # Sector graphs, divided bars, column and line graphs
 │   ├── diagramAlgebra.js      # Area models, balances, function machines and addition pyramids
+│   ├── diagramAngles.js       # Angles side by side that make a right angle, a line or a full turn (type 'angle-parts')
 │   ├── diagramSVG.js          # renderDiagramSVG(): primitives → inline SVG for the preview
 │   └── keys.js                # Answer key page renderer
 │
@@ -134,7 +135,7 @@ maths-suite/
 │   └── exam/                  # Exam-style variants modelled on the school's Year 7/8 papers
 │       ├── index.js           # Merges EXAM_OPS; EXAM_SHARE (0.4) for extra variants
 │       └── number.js / algebra.js / measurement.js / … (one module per area,
-│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, inquiry.js, thin.js, stage5extra.js)
+│           e.g. nonlinear.js, geometry.js, surface.js, nets.js, compound.js, views.js, displays.js, journeys.js, ratioPictures.js, fractionPictures.js, percentPictures.js, chancePictures.js, averagePictures.js, spreadPictures.js, trendPictures.js, algebraPictures.js, productPictures.js, equationPictures.js, inquiry.js, thin.js, stage5extra.js)
 │
 ├── import-export/
 │   └── exportConfig.js        # downloadConfig() — saves state as .json
@@ -473,6 +474,14 @@ so that a letter is not drawn as the unknown. `triangle-angles`, `straight-line-
 `alg-fractions-core`, Stage 5): the same table layout. `generators/shared/expressions.js` holds the expressions and
 `generators/shared/algebraShapes.js` the drawings, for both modules. The label of a height never crosses the outline: with no room
 beside it, `compoundPrims()` measures it outside the shape. `test/topics/product-pictures.test.mjs`; the measuring helpers are in `test/_drawings.mjs`.
+
+**Equations from a picture** (`generators/exam/equationPictures.js`; Equations `one-step` to `word-problems` and `quadratic-square`, and
+Algebra `solve`): the same table layout, with `Hard4` and `Hard5` where the stages differ (Stage 4 takes at most two steps, with the letter
+on one side). The equation comes from a balance, a bar, a machine run backwards, angles, or a perimeter, area or volume. Type `angle-parts`
+(`renderers/diagramAngles.js`) draws angles side by side that make a right angle, a line or a full turn; `vertically-opposite`,
+`quad-angles` and `parallel-transversal` take expressions in `labels`. `asked()` adds the wordings that ask for the equation too, so the
+answer gives both. `quadratic-square` stays with ax² = c, the form in MA4-EQU-C-01. `test/topics/equation-pictures.test.mjs` finds each
+letter's value from the drawing alone.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,

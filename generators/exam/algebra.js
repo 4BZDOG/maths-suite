@@ -174,7 +174,7 @@ function _breakEvenHard(rng) {
     return {
         clue: rc(rng, [`${P}. ${Q}. ${c.ask}`, `${P}, whereas ${Q}. ${c.ask}`]),
         answer: String(h), answerDisplay: _P(h, c.unit, c.plural),
-        worked: `$${feeLow} + ${rLow}h = ${feeHigh} + ${rHigh}h$, so $${gap}h = ${feeLow - feeHigh}$ and $h = ${h}$`,
+        worked: `$${feeLow} + ${rLow}h = ${feeHigh ? `${feeHigh} + ` : ''}${rHigh}h$, so $${gap}h = ${feeLow - feeHigh}$ and $h = ${h}$`,
     };
 }
 
@@ -776,7 +776,7 @@ function _genExpandVariant(rng, diff) {
     return null;
 }
 
-// ---- Equations (extra, Hard): fractions, brackets; Medium/Hard: x² with a constant ----
+// ---- Equations (extra, Hard): fractions, brackets; Medium/Hard: ax² = c ----
 const EQ_VARS = ['x', 'a', 'm', 'n', 'r', 't', 'y'];
 const EQ_VERBS = ['Solve:', 'Solve the equation:', 'Find the value of the pronumeral:'];
 // x/p + x/q = k with the solution x = n/d chosen first (an integer, or a denominator of 2-4).
@@ -790,11 +790,11 @@ function _fracSumEq(rng, v, verb) {
         // x(p + q)/(pq) = k  with x = n/d  gives k = n(p + q)/(d·p·q), which must be whole.
         const num = n * (p + q), den = d * p * q;
         if (num % den !== 0) continue;
-        const k = num / den, pq = p * q, kpq = k * pq;
+        const k = num / den, L = lcm(p, q), S = L / p + L / q;
         const [sn, sd] = reduce(n, d);
         return { clue: `${verb}\n$\\frac{${v}}{${p}} + \\frac{${v}}{${q}} = ${k}$`,
             answer: fracPlain(sn, sd, ''), answerDisplay: `$${v} = ${fracTex(sn, sd, '')}$`,
-            worked: `Multiply by $${pq}$: $${q}${v} + ${p}${v} = ${kpq}$, so $${p + q}${v} = ${kpq}$ and $${v} = ${fracTex(sn, sd, '')}$` };
+            worked: `Multiply by $${L}$: $${numTex(L / p, v)} + ${numTex(L / q, v)} = ${k * L}$, so $${S}${v} = ${k * L}$ and $${v} = ${fracTex(sn, sd, '')}$` };
     }
     return null;
 }
@@ -854,27 +854,43 @@ function _genBracketsVariant(rng, diff, ctx) {
     }
     return null;
 }
-// a x² + b = c with a root r: a r² = c - b, so x = ±r.
+// Quadratic equations of the form ax² = c (MA4-EQU-C-01 goes no further). Medium: the x² term divided or on the
+// right, and how many solutions there are. Hard: rounded roots, a fraction of x², a story, or an unknown constant.
 function _genQuadSquareVariant(rng, diff) {
     if (diff === 'Easy') return null;
-    if (diff === 'Hard') {
-        // x² on both sides: collect the x² terms first ("ax² ± b = kx² ± d"). Medium has x² once.
-        const k = ri(rng, 1, 4), m = ri(rng, 2, 5), a = k + m, r = ri(rng, 2, 10);
-        const b = sgn(rng) * ri(rng, 1, 30);
-        const d = m * r * r + b;
-        if (d === 0) return null;
-        const term = (n) => `${n < 0 ? '-' : '+'} ${Math.abs(n)}`;
-        const kx = k === 1 ? 'x^2' : `${k}x^2`;
-        return { clue: `${rc(rng, SOLVE_VERBS)}\n$${a}x^2 ${term(b)} = ${kx} ${term(d)}$`,
-            answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$`,
-            worked: `$${a}x^2 - ${kx} = ${d} ${b < 0 ? '+' : '-'} ${Math.abs(b)}$, so $${m}x^2 = ${m * r * r}$, $x^2 = ${r * r}$ and $x = \\pm ${r}$` };
+    const verb = rc(rng, SOLVE_VERBS), kind = ri(rng, 0, diff === 'Hard' ? 3 : 2), a = ri(rng, 2, 6), r = ri(rng, 2, 12), sq = r * r;
+    const roots = { answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$` };
+    if (diff === 'Medium') {
+        if (kind === 0) return { clue: `${verb}\n$\\frac{x^2}{${a}} = ${a * sq}$`, answer: `±${a * r}`, answerDisplay: `$x = \\pm ${a * r}$`,
+            worked: `$x^2 = ${a * sq} \\times ${a} = ${a * a * sq}$, so $x = \\pm\\sqrt{${a * a * sq}} = \\pm ${a * r}$` };
+        if (kind === 1) return { clue: `${verb}\n$${a * sq} = ${a}x^2$`, ...roots, worked: `$x^2 = ${a * sq} \\div ${a} = ${sq}$, so $x = \\pm\\sqrt{${sq}} = \\pm ${r}$` };
+        const sign = rc(rng, [1, -1, -1]), c = sign * a * sq;
+        return { clue: rc(rng, [`How many solutions does the equation $${a}x^2 = ${c}$ have?`, `Does $${a}x^2 = ${c}$ have two solutions, one solution or none?`]),
+            answer: sign > 0 ? '2 solutions' : '0 solutions', answerDisplay: sign > 0 ? '$2$ solutions' : '$0$ solutions (none)',
+            worked: sign > 0 ? `$x^2 = ${sq}$, so $x = ${r}$ or $x = -${r}$: $2$ solutions` : `$x^2 = -${sq}$, but a square is never negative, so there are $0$ solutions` };
     }
-    const a = ri(rng, 2, 5), r = ri(rng, 2, 9);
-    const b = sgn(rng) * ri(rng, 1, 12);
-    const c = a * r * r + b;
-    return { clue: `${rc(rng, SOLVE_VERBS)}\n$${a}x^2 ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${c}$`,
-        answer: `±${r}`, answerDisplay: `$x = \\pm ${r}$`,
-        worked: `$${a}x^2 = ${c} ${b < 0 ? '+' : '-'} ${Math.abs(b)} = ${a * r * r}$, so $x^2 = ${r * r}$ and $x = \\pm ${r}$` };
+    if (kind === 0) {
+        // A root that is not whole, to 1 decimal place
+        const n = ri(rng, 5, 90), root = Math.sqrt(n);
+        if (Number.isInteger(root) || Math.abs((root * 10) % 1 - 0.5) < 0.05) return null;
+        return { clue: `${rc(rng, ['Solve', 'Find both solutions of'])} $${a}x^2 = ${a * n}$, correct to {{constraint:1 decimal place}}.`, answer: `±${root.toFixed(1)}`, answerDisplay: `$x \\approx \\pm ${root.toFixed(1)}$`,
+            worked: `$x^2 = ${a * n} \\div ${a} = ${n}$, so $x = \\pm\\sqrt{${n}} \\approx \\pm ${root.toFixed(1)}$` };
+    }
+    if (kind === 1) {
+        const [p, q] = rc(rng, [[2, 3], [3, 4], [3, 2], [2, 5], [4, 3], [3, 5]]), x = q * ri(rng, 1, 4), c = p * x * x / q;
+        return { clue: `${verb}\n$\\frac{${p}x^2}{${q}} = ${c}$`, answer: `±${x}`, answerDisplay: `$x = \\pm ${x}$`,
+            worked: `$${p}x^2 = ${c} \\times ${q} = ${c * q}$, so $x^2 = ${x * x}$ and $x = \\pm\\sqrt{${x * x}} = \\pm ${x}$` };
+    }
+    if (kind === 2) {
+        const word = { 2: 'Twice', 3: 'Three times', 4: 'Four times', 5: 'Five times', 6: 'Six times' }[a];
+        return { clue: `${word} the square of a number is $${a * sq}$. ${rc(rng, ['What are the two possible numbers?', 'Write an equation, then find both numbers.'])}`,
+            answer: `${r} and -${r}`, answerDisplay: `$${r}$ and $-${r}$`, worked: `$${a}x^2 = ${a * sq}$, so $x^2 = ${sq}$ and $x = \\pm\\sqrt{${sq}}$. The numbers are $${r}$ and $-${r}$` };
+    }
+    // One root is known, so the other is its opposite
+    const known = sgn(rng) * r, c = a * sq;
+    return { clue: rc(rng, [`One solution of $${a}x^2 = c$ is $x = ${known}$. Find $c$ and the other solution.`, `The equation $${a}x^2 = c$ has the solution $x = ${known}$. What is $c$, and what is the other solution?`]),
+        answer: `c = ${c}, x = ${-known}`, answerDisplay: `$c = ${c}$, $x = ${-known}$`,
+        worked: `$c = ${a} \\times ${known < 0 ? `(${known})` : known}^2 = ${c}$. The solutions are opposites, so the other is $x = ${-known}$` };
 }
 
 export const EXAM_OPS = {

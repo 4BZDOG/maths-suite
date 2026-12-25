@@ -211,21 +211,23 @@ function verifyAll(label, qs, recompute, tol) {
 
 const has = (qs, re) => qs.some(q => re.test(q.clue));
 const none = (qs, re) => !qs.some(q => re.test(q.clue));
+// Questions read from a drawing have their own test (equation-pictures.test.mjs).
+const written = (qs) => qs.filter(q => !q.diagram);
 
 // ---- Equations / one-step ------------------------------------------------
 test('Equations one-step Hard: answers recompute, and the unknown is on the right or the coefficient is negative', () => {
-    const hard = make('Equations', 'one-step', 'Hard');
+    const hard = written(make('Equations', 'one-step', 'Hard'));
     verifyAll('one-step Hard', hard, oneStep, 1e-9);
-    const medium = make('Equations', 'one-step', 'Medium');
+    const medium = written(make('Equations', 'one-step', 'Medium'));
     assert.ok(has(hard, /\$-?\d+ = -?\d*[a-z]\$|\\dfrac\{[a-z]\}\{-\d+\}/), 'Hard one-step has an unknown on the right or a negative coefficient');
     assert.ok(none(medium, /\$-?\d+ = -?\d*[a-z]\$|\\dfrac\{[a-z]\}\{-\d+\}/), 'Medium one-step never does');
 });
 
 // ---- Algebra / solve ----------------------------------------------------
 test('Algebra solve Hard: answers recompute; brackets on both sides and one algebraic fraction', () => {
-    const hard = make('Algebra', 'solve', 'Hard');
+    const hard = written(make('Algebra', 'solve', 'Hard'));
     verifyAll('solve Hard', hard, solve, 1e-9);
-    const medium = make('Algebra', 'solve', 'Medium');
+    const medium = written(make('Algebra', 'solve', 'Medium'));
     assert.ok(has(hard, /\(\w \+ \d+\) = \d*[a-z] [+-] \d+/), 'Hard has unknowns on both sides with a bracket');
     assert.ok(has(hard, /\\dfrac\{\d[a-z] [+-] \d+\}\{\d+\}/), 'Hard has one algebraic fraction');
     assert.ok(none(medium, /\(|\\dfrac/), 'Medium solve has no brackets or fractions');

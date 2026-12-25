@@ -7,13 +7,13 @@ export const bare = (s) => String(s).replace(/ (?:cm|m)$/, '').replace(/−/g, '
 export const lettersOf = (s) => [...new Set(bare(s).replace(/\\[a-z]+/g, '').match(/[a-z]/g) || [])];
 /** The value of a label or an answer when its letters are worth `at`. */
 export function value(s, at = {}) {
-    const js = bare(s).replace(/\\frac\{(.+?)\}\{(.+?)\}/g, '(($1)/($2))').replace(/\\times/g, '*').replace(/[×]/g, '*').replace(/÷/g, '/')
+    const js = bare(s).replace(/\\d?frac\{(.+?)\}\{(.+?)\}/g, '(($1)/($2))').replace(/\\times/g, '*').replace(/[×]/g, '*').replace(/÷/g, '/')
         .replace(/\^?²|\^2/g, '**2').replace(/\^3|³/g, '**3')
         .replace(/([a-z])/g, (_, v) => { assert.ok(v in at, `no value for ${v} in "${s}"`); return `(${at[v]})`; })
         .replace(/(\d|\))\s*(?=\()/g, '$1*').replace(/(-\([^()]*\))\*\*/g, '($1)**');
     return Function(`return ${js.replace(/\((-?[\d.]+)\)\*\*/g, '(($1))**')}`)();
 }
-export const maths = (s) => [...s.matchAll(/\$([^$]*)\$/g)].map(m => m[1]);
+export const maths = (s) => [...s.matchAll(/\$((?:\\.|[^$\\])*)\$/g)].map(m => m[1]);
 /** What a clue says a letter is worth: "when $x = 4$". */
 export const told = (clue) => Object.fromEntries(maths(clue).map(m => m.match(/^([a-z]) = (-?\d+)$/)).filter(Boolean).map(m => [m[1], Number(m[2])]));
 export const answerAt = (q, at) => value(q.answer.replace(/^\((.+)\)\/(\d+)$/, '\\frac{$1}{$2}').replace(/^([a-z])\/(\d+)$/, '\\frac{$1}{$2}'), at);
