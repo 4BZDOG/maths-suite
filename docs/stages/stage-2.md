@@ -132,6 +132,8 @@ Outcomes: MA2-MR-01 (structure to 10 × 10), MA2-MR-02 (number sentences).
 
 ## s2-pf: Partitioned fractions
 
+**Built:** Primary Fractions (`generators/topics/primary/fractionsPrimary.js`): parts of shapes, strips and collections, number lines, equivalence, fractions greater than one, and fractions of a collection. Answers keep the fraction as drawn (no simplifying yet).
+
 Outcome: MA2-PF-01.
 
 ### Halves, quarters and eighths

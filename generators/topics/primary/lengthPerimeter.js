@@ -2,13 +2,15 @@
 // generators/topics/primary/lengthPerimeter.js
 // Length and perimeter for Stages 1 to 3: measuring with informal units and a ruler, comparing and
 // converting lengths (cm and m in Stage 1, mm in Stage 2, km and decimals in Stage 3), and
-// perimeter (Stages 2 and 3) by counting, adding sides and working back from a total. The focus
+// perimeter (Stages 2 and 3) by counting, adding sides and working back from a total, and halves,
+// quarters and eighths of a length (Stage 1, written in fractionsPrimary.js). The focus
 // area this answers: Geometric measure, in each stage.
 // =============================================================
 
 import { ri, rc } from '../../genUtils.js';
 import { primaryGenerator, shuffled, andList, fmt } from '../../shared/primary.js';
 import { blob, gridPerimeter } from '../../shared/primaryGrid.js';
+import { fractionLength } from './fractionsPrimary.js';
 
 const who = (rng) => rc(rng, ['Ava', 'Leo', 'Isla', 'Kai', 'Mia', 'Ravi', 'Zoe', 'Finn', 'Noor', 'Jack']);
 const u = (name) => `\\text{ ${name}}`;
@@ -175,6 +177,6 @@ for (const d of ['Easy', 'Medium', 'Hard']) {
     perimeter[d] = [0, 1, 2, 3, 4, 5].map(i => (rng, lvl) => (lvl.rank < 2 ? null : [perimS2, perimS3][lvl.rank - 2][d][i](rng, lvl)));
 }
 
-const KINDS = { length, perimeter };
+const KINDS = { length, perimeter, 'fraction-length': fractionLength };
 
 export const genLengthPerimeter = primaryGenerator(KINDS);

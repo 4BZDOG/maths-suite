@@ -11,7 +11,7 @@
 //   where it has no end, and `open` says which of its two ends are left out.
 // base-ten    : { hundreds, tens, ones, essential }
 //   hundreds as 10 × 10 flats, tens as rods of ten and ones as single cubes, left to right.
-// array       : { rows, cols, groups?, essential }
+// array       : { rows, cols, groups?, shade?, essential }
 //   rows × cols dots; with `groups` the dots are drawn in that many circled groups of `cols` each
 //   (rows is then ignored), for equal-groups questions.
 // ten-frame   : { counts:[n, …], essential }
@@ -20,7 +20,10 @@ import { poly, line, path, circle, text, lbl, fitPrims, ellipsePts } from './dia
 
 const isAsked = (s) => s === '?' || /^[a-z]$/.test(String(s));
 
-export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ranges = [], ends = false }) {
+export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ranges = [], ends = false, denom = 0, fracLabels = false }) {
+    // A fraction line: ticks every 1/denom, whole numbers labelled, and with fracLabels every tick
+    // labelled as a stacked fraction (improper above 1).
+    if (denom) { step = 1 / denom; labelEvery = denom; }
     const n = Math.round((to - from) / step);
     const gap = Math.max(14, Math.min(34, 300 / Math.max(1, n)));
     const X = (v) => ((v - from) / step) * gap, W = n * gap, Y = 0, items = [];
@@ -36,6 +39,10 @@ export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = []
         if (labelled) {
             const s = String(Math.round(v * 1000) / 1000);
             items.push(text(X(v), Y + 19, s, { size: 9.5 }));
+        } else if (denom && fracLabels) {
+            const num = Math.round(v * denom), x = X(v);
+            items.push(text(x, Y + 17, String(num), { size: 8 }), line([x - 4, Y + 19.5], [x + 4, Y + 19.5], { stroke: 'l', sw: 0.9 }),
+                text(x, Y + 28, String(denom), { size: 8 }));
         }
     }
     jumps.forEach((j, k) => {
@@ -92,8 +99,13 @@ export function baseTenPrims({ hundreds = 0, tens = 0, ones = 0 }) {
     return fitPrims(items, 6);
 }
 
-export function arrayPrims({ rows = 1, cols = 1, groups = 0 }) {
-    const items = [], dot = (x, y) => circle(x, y, 4, { fill: 'g', stroke: 'g', sw: 0 });
+export function arrayPrims({ rows = 1, cols = 1, groups = 0, shade = -1 }) {
+    // With `shade`, the first `shade` dots in reading order are filled and the rest drawn as rings,
+    // for 'what fraction of the counters …' questions.
+    let k0 = 0;
+    const items = [], dot = (x, y) => (shade >= 0 && k0++ >= shade
+        ? circle(x, y, 4, { fill: 'white', stroke: 'g', sw: 1.3 })
+        : circle(x, y, 4, { fill: 'g', stroke: 'g', sw: 0 }));
     if (groups > 0) {
         // Equal groups: `groups` rings, each holding `cols` dots in a small cluster.
         const per = cols, across = Math.ceil(Math.sqrt(per)), down = Math.ceil(per / across), s = 11;

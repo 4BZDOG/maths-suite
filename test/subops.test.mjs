@@ -41,9 +41,10 @@ const EXPECTED_ORDER = {
     'Functions': ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'],
     'Whole Numbers': ['place-value', 'order-compare', 'partition'],
     'Shapes and Area': ['shape-features', 'symmetry', 'area', 'area-triangles'],
-    'Length and Perimeter': ['length', 'perimeter'],
+    'Length and Perimeter': ['length', 'perimeter', 'fraction-length'],
     'Addition and Subtraction': ['mental', 'written', 'missing', 'problems', 'decimals'],
     'Multiplication and Division': ['groups', 'facts', 'divide', 'multiply', 'decimals-x', 'order-ops'],
+    'Primary Fractions': ['parts', 'frac-line', 'equivalent', 'mixed', 'compare', 'add-sub', 'fraction-of'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

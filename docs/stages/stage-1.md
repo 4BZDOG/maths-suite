@@ -133,7 +133,7 @@ Outcome: MA1-FG-01.
 
 ## s1-gm: Geometric measure
 
-**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`), with halves, quarters and eighths of a length as `fraction-length` (written in `fractionsPrimary.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
 
 Outcomes: MA1-GM-01 (position), MA1-GM-02 (length), MA1-GM-03 (halves, quarters and eighths of a length).
 

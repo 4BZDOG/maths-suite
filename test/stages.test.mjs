@@ -115,8 +115,8 @@ test('a stage with no live topics lists planned focus areas, so the sidebar is n
     }
     // Five topics now answer five focus areas in each primary stage.
     assert.equal(plannedFocusAreas('Stage 1').length, 4);
-    assert.equal(plannedFocusAreas('Stage 2').length, 5);
-    assert.equal(plannedFocusAreas('Stage 3').length, 5);
+    assert.equal(plannedFocusAreas('Stage 2').length, 4);
+    assert.equal(plannedFocusAreas('Stage 3').length, 4);
     assert.deepEqual(plannedFocusAreas('Stage 4'), []);
 });
 
