@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SUB_OPS, generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { EXAM_OPS } from '../../generators/exam/index.js';
-import { DIFFS, STAGE5_TOPICS } from '../_helpers.mjs';
+import { DIFFS, STAGE5_TOPICS, primaryStagesOf } from '../_helpers.mjs';
 
 const SEEDS = [1, 2, 3, 4, 5].map(i => i * 7919);
 const FEATURE_SEEDS = Array.from({ length: 40 }, (_, i) => (i + 1) * 7919);
@@ -78,8 +78,7 @@ function assertSomeClue(clues, re, label) {
 for (const topic of Object.keys(SUB_OPS)) {
     test(`A: every ${topic} sub-op fills a page at Easy, Medium and Hard`, () => {
         const failures = [];
-        for (const op of SUB_OPS[topic]) {
-            const stage = stageFor(topic, op.key);
+        for (const op of SUB_OPS[topic]) for (const stage of (primaryStagesOf(op).length ? primaryStagesOf(op) : [stageFor(topic, op.key)])) {
             for (const difficulty of DIFFS) {
                 for (const seed of SEEDS) {
                     const { qs, errors } = genFor({ topic, keys: [op.key], difficulty, seed, stage });

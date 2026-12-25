@@ -27,6 +27,9 @@ const MODES = [
     { id: 'S4', stage: 'Stage 4', includePath: false },
     { id: 'S5', stage: 'Stage 5', includePath: false },
     { id: 'S5P', stage: 'Stage 5', includePath: true },
+    { id: 'S1', stage: 'Stage 1', includePath: false },
+    { id: 'S2', stage: 'Stage 2', includePath: false },
+    { id: 'S3', stage: 'Stage 3', includePath: false },
 ];
 const MIXED = [
     { id: 'mixed:S4', stage: 'Stage 4', includePath: false, seeds: [101, 202] },

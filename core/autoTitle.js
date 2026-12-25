@@ -50,6 +50,7 @@ export const TOPIC_NAMES = {
     'Polynomials': 'Polynomials',
     'Logarithms': 'Logarithms',
     'Functions': 'Functions',
+    'Whole Numbers': 'Whole numbers',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

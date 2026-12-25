@@ -140,4 +140,13 @@ export const SAMPLES = [
     ['compound: circular hole', { type: 'compound', essential: true, pts: [[0, 0], [16, 0], [16, 10], [0, 10]], sides: [{ i: 0, s: '16 cm' }, { i: 1, s: '10 cm' }], holes: [{ c: [8, 5], r: 3 }], lines: [{ a: [8, 5], b: [11, 5], s: '3 cm', dot: true }] }],
     ['compound: frame', { type: 'compound', essential: true, pts: [[0, 0], [16, 0], [16, 10], [0, 10]], sides: [{ i: 0, s: '16 m' }, { i: 1, s: '10 m' }], holes: [{ pts: [[3, 2.5], [13, 2.5], [13, 7.5], [3, 7.5]] }], lines: [{ a: [3, 2.5], b: [13, 2.5], s: '10 m', bare: true }, { a: [3, 7.5], b: [3, 2.5], s: '5 m', bare: true }] }],
     ['compound: ring', { type: 'compound', essential: true, pts: [[-9, 0], [9, 0]], arcs: [{ i: 0, turn: 180 }, { i: 1, turn: 180 }], holes: [{ c: [0, 0], r: 5 }], lines: [{ a: [0, 0], b: [5, 0], s: '5 cm', dot: true }, { a: [0, 0], b: [-6.363961030678928, 6.3639610306789285], s: '9 cm', at: 0.8 }] }],
+    // Primary stages (renderers/diagramPrimary.js)
+    ['number-line: mark and ?', { type: 'number-line', essential: true, from: 0, to: 100, step: 10, marks: [{ v: 40, s: 'A' }, { v: 70, s: '?' }] }],
+    ['number-line: jumps', { type: 'number-line', essential: true, from: 30, to: 60, step: 1, labelEvery: 5, jumps: [{ from: 34, to: 44, s: '+10' }, { from: 44, to: 49, s: '+5' }] }],
+    ['number-line: decimals', { type: 'number-line', essential: true, from: 2, to: 3, step: 0.1, labelEvery: 5, marks: [{ v: 2.7, s: '?' }] }],
+    ['base-ten: 2 hundreds, 4 tens, 7 ones', { type: 'base-ten', essential: true, hundreds: 2, tens: 4, ones: 7 }],
+    ['base-ten: tens and ones', { type: 'base-ten', essential: true, tens: 6, ones: 3 }],
+    ['array: 3 rows of 5', { type: 'array', essential: true, rows: 3, cols: 5 }],
+    ['array: 4 groups of 3', { type: 'array', essential: true, groups: 4, cols: 3 }],
+    ['ten-frame: 7 and 10', { type: 'ten-frame', essential: true, counts: [10, 7] }],
 ];

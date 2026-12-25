@@ -211,6 +211,7 @@ export const SUB_OP_FORMULAS = {
     'Polynomials': { 'degree': NONE, 'remainder': NONE, 'factor-theorem': NONE },
     'Logarithms': { 'evaluate': NONE, 'laws': NONE, 'solve': NONE, 'exp-equations-logs': NONE },
     'Functions': { 'evaluate': NONE, 'inverse-composite': NONE, 'domain-range': NONE, 'hyperbola': NONE, 'circle': NONE },
+    'Whole Numbers': { 'place-value': NONE, 'order-compare': NONE, 'partition': NONE },
 };
 
 /**

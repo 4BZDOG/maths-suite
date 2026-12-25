@@ -14,6 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SUB_OPS, generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { STAGE_TOPICS } from '../../core/outcomes.js';
+import { primaryStagesOf } from '../_helpers.mjs';
 
 const MAX_SHARED = 0.3;
 const SEEDS = Array.from({ length: 8 }, (_, i) => (i + 1) * 15485863);
@@ -38,25 +39,25 @@ function stageFor(topic, op) {
     return STAGE_TOPICS['Stage 4'].includes(topic) ? 'Stage 4' : 'Stage 5';
 }
 
-function shapes(topic, op, difficulty) {
+function shapes(topic, op, difficulty, stage = stageFor(topic, op)) {
     const out = new Set();
     const realError = console.error;
     console.error = () => {};
     try {
         for (const seed of SEEDS) {
             for (const q of generateMathsQuestions({ subTopic: topic, subOpsFilter: { [topic]: [op.key] }, difficulty,
-                count: 12, seed, stage: stageFor(topic, op), includePath: true })) out.add(shape(q.clue));
+                count: 12, seed, stage, includePath: true })) out.add(shape(q.clue));
         }
     } finally { console.error = realError; }
     return out;
 }
 
 for (const [topic, ops] of Object.entries(SUB_OPS)) {
-    for (const op of ops) {
+    for (const op of ops) for (const stage of (primaryStagesOf(op).length ? primaryStagesOf(op) : [stageFor(topic, op)])) {
         const id = `${topic}/${op.key}`;
-        test(`Medium and Hard differ in kind: ${id}`, () => {
-            const m = shapes(topic, op, 'Medium');
-            const h = shapes(topic, op, 'Hard');
+        test(`Medium and Hard differ in kind: ${id}${primaryStagesOf(op).length ? ` (${stage})` : ''}`, () => {
+            const m = shapes(topic, op, 'Medium', stage);
+            const h = shapes(topic, op, 'Hard', stage);
             const shared = [...h].filter(s => m.has(s));
             const ratio = shared.length / Math.max(1, h.size);
             if (KNOWN_NUMBER.has(id) || KNOWN_OTHER.has(id)) {

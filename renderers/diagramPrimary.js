@@ -1,0 +1,118 @@
+// renderers/diagramPrimary.js
+// Diagrams for the primary stages (Stages 1 to 3): number lines, base-ten blocks, arrays and
+// equal groups, and ten frames. Built from the shared kit, so the preview and the PDF draw the
+// same primitives (see diagramPrims.js for the primitive and colour keys).
+//
+// number-line : { from, to, step, labelEvery?, marks?:[{ v, s }], jumps?:[{ from, to, s? }], essential }
+//   ticks every `step` from `from` to `to`, a number under every `labelEvery` ticks (default every
+//   tick). A mark puts a dot at v with its label `s` above it ('?' in the missing-value colour); a
+//   jump draws an arc from one value to another with its label above.
+// base-ten    : { hundreds, tens, ones, essential }
+//   hundreds as 10 × 10 flats, tens as rods of ten and ones as single cubes, left to right.
+// array       : { rows, cols, groups?, essential }
+//   rows × cols dots; with `groups` the dots are drawn in that many circled groups of `cols` each
+//   (rows is then ignored), for equal-groups questions.
+// ten-frame   : { counts:[n, …], essential }
+//   one 2 × 5 frame per count, with n counters filled in reading order.
+import { poly, line, path, circle, text, lbl, fitPrims, ellipsePts } from './diagramKit.js';
+
+const isAsked = (s) => s === '?' || /^[a-z]$/.test(String(s));
+
+export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [] }) {
+    const n = Math.round((to - from) / step);
+    const gap = Math.max(14, Math.min(34, 300 / Math.max(1, n)));
+    const X = (v) => ((v - from) / step) * gap, W = n * gap, Y = 0, items = [];
+    items.push(line([-10, Y], [W + 10, Y], { stroke: 'l', sw: 1.6 }));
+    // Arrow heads: the line carries on both ways.
+    items.push(path([[-6, Y - 4], [-11, Y], [-6, Y + 4]], { stroke: 'l', sw: 1.4 }));
+    items.push(path([[W + 6, Y - 4], [W + 11, Y], [W + 6, Y + 4]], { stroke: 'l', sw: 1.4 }));
+    for (let i = 0; i <= n; i++) {
+        const v = from + i * step, labelled = i % labelEvery === 0;
+        items.push(line([X(v), Y - (labelled ? 6 : 4)], [X(v), Y + (labelled ? 6 : 4)], { stroke: 'l', sw: labelled ? 1.4 : 1 }));
+        if (labelled) {
+            const s = String(Math.round(v * 1000) / 1000);
+            items.push(text(X(v), Y + 19, s, { size: 9.5 }));
+        }
+    }
+    jumps.forEach((j, k) => {
+        const x0 = X(j.from), x1 = X(j.to), mid = (x0 + x1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.min(22, 8 + rx * 0.35);
+        const pts = ellipsePts(mid, Y - 2, rx, ry, Math.PI, 2 * Math.PI, 24);
+        if (x1 < x0) pts.reverse();
+        items.push(path(pts, { sw: 1.4 }));
+        const end = pts[pts.length - 1];
+        // The arc lands pointing down at the line, so the head opens upward.
+        items.push(path([[end[0] - 4, end[1] - 6], end, [end[0] + 4, end[1] - 6]], { sw: 1.4 }));
+        if (j.s != null) items.push(lbl(mid, Y - ry - 6 - (k % 2) * 0, String(j.s), { size: 10, missing: isAsked(j.s) }));
+    });
+    marks.forEach(m => {
+        const x = X(m.v), asked = isAsked(m.s);
+        items.push(circle(x, Y, 3.4, { fill: asked ? 'm' : 'g', stroke: asked ? 'm' : 'g', sw: 0 }));
+        if (m.s != null) items.push(lbl(x, Y - 12, String(m.s), { size: 11, missing: asked, bold: true }));
+    });
+    return fitPrims(items, 6);
+}
+
+export function baseTenPrims({ hundreds = 0, tens = 0, ones = 0 }) {
+    const c = 4.2, items = [];
+    let x = 0;
+    const square = (x0, y0, s, o = {}) => poly([[x0, y0], [x0 + s, y0], [x0 + s, y0 + s], [x0, y0 + s]], { sw: 0.7, ...o });
+    for (let h = 0; h < hundreds; h++) {
+        items.push(square(x, 0, 10 * c, { fill: 'gtint', sw: 1.4 }));
+        for (let k = 1; k < 10; k++) {
+            items.push(line([x + k * c, 0], [x + k * c, 10 * c], { sw: 0.5, op: 0.7 }), line([x, k * c], [x + 10 * c, k * c], { sw: 0.5, op: 0.7 }));
+        }
+        x += 10 * c + 6;
+    }
+    if (hundreds) x += 4;
+    for (let t = 0; t < tens; t++) {
+        items.push(poly([[x, 0], [x + c, 0], [x + c, 10 * c], [x, 10 * c]], { fill: 'gtint', sw: 1.2 }));
+        for (let k = 1; k < 10; k++) items.push(line([x, k * c], [x + c, k * c], { sw: 0.5, op: 0.7 }));
+        x += c + 3.2;
+    }
+    if (tens) x += 6;
+    // Ones stack in columns of five, from the bottom, so a count reads at a glance.
+    for (let o = 0; o < ones; o++) {
+        const col = Math.floor(o / 5), row = o % 5;
+        items.push(square(x + col * (c + 2.4), 10 * c - (row + 1) * (c + 2.4) + 2.4, c, { fill: 'gtint', sw: 1.1 }));
+    }
+    if (!items.length) items.push(text(0, 20, '0', { size: 11 }));
+    return fitPrims(items, 6);
+}
+
+export function arrayPrims({ rows = 1, cols = 1, groups = 0 }) {
+    const items = [], dot = (x, y) => circle(x, y, 4, { fill: 'g', stroke: 'g', sw: 0 });
+    if (groups > 0) {
+        // Equal groups: `groups` rings, each holding `cols` dots in a small cluster.
+        const per = cols, across = Math.ceil(Math.sqrt(per)), down = Math.ceil(per / across), s = 11;
+        const R = Math.max(across, down) * s / 2 + 8, gapX = 2 * R + 10;
+        for (let g = 0; g < groups; g++) {
+            const gx = R + (g % 5) * gapX, gy = R + Math.floor(g / 5) * (2 * R + 10);
+            items.push(poly(ellipsePts(gx, gy, R, R, 0, 2 * Math.PI, 36), { fill: 'tint', sw: 1.4 }));
+            for (let k = 0; k < per; k++) {
+                const cx = gx - ((across - 1) * s) / 2 + (k % across) * s, cy = gy - ((down - 1) * s) / 2 + Math.floor(k / across) * s;
+                items.push(dot(cx, cy));
+            }
+        }
+        return fitPrims(items, 6);
+    }
+    const s = Math.max(11, Math.min(16, 220 / Math.max(rows, cols)));
+    // A light frame round the array, so it reads as one arrangement of rows and columns.
+    const m = s * 0.6, x1 = (cols - 1) * s + m, y1 = (rows - 1) * s + m;
+    items.push(poly([[-m, -m], [x1, -m], [x1, y1], [-m, y1]], { fill: 'none', stroke: 'l', sw: 0.9, op: 0.5 }));
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) items.push(dot(k * s, r * s));
+    return fitPrims(items, 6);
+}
+
+export function tenFramePrims({ counts = [] }) {
+    const c = 17, items = [];
+    counts.forEach((n, f) => {
+        const x0 = f * (5 * c + 16);
+        items.push(poly([[x0, 0], [x0 + 5 * c, 0], [x0 + 5 * c, 2 * c], [x0, 2 * c]], { fill: 'none', sw: 1.6 }));
+        for (let k = 1; k < 5; k++) items.push(line([x0 + k * c, 0], [x0 + k * c, 2 * c], { sw: 1.1 }));
+        items.push(line([x0, c], [x0 + 5 * c, c], { sw: 1.1 }));
+        for (let i = 0; i < Math.min(10, n); i++) {
+            items.push(circle(x0 + (i % 5) * c + c / 2, Math.floor(i / 5) * c + c / 2, c * 0.32, { fill: 'g', stroke: 'g', sw: 0 }));
+        }
+    });
+    return fitPrims(items, 6);
+}
