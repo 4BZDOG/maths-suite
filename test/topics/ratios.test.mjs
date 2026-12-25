@@ -133,6 +133,9 @@ test('Ratios & Rates (Hard): combined-speed separation = (sum or diff) × time',
     assert.ok(checked > 5, `only ${checked} combined-speed questions verified`);
 });
 
+// "$2$ hours $15$ minutes" (or either part alone) in hours
+const inHours = (text) => Number(/(\d+)\$? hour/.exec(text)?.[1] ?? 0) + Number(/(\d+)\$? minute/.exec(text)?.[1] ?? 0) / 60;
+
 test('Ratios & Rates: speed / distance / time, simplify, equivalent answers match', () => {
     let checked = 0;
     for (const diff of DIFFS) {
@@ -171,7 +174,7 @@ test('Ratios & Rates: speed / distance / time, simplify, equivalent answers matc
                 if (/Find the distance|How far/i.test(c) && !/opposite|same direction/i.test(c)) {
                     const m = c.match(/at \$(\d+)\$.*?for \$(\d+(?:\.\d+)?)\$/);
                     if (m) {
-                        const speed = +m[1], time = +m[2];
+                        const speed = +m[1], time = /minutes/.test(c) ? inHours(c) : +m[2];
                         const exp = speed * time;
                         assert.ok(approxEqual(Number(q.answer), exp),
                             `${diff}/seed${seed}: distance → ${q.answer} (expected ${exp})`);
@@ -184,7 +187,7 @@ test('Ratios & Rates: speed / distance / time, simplify, equivalent answers matc
                     if (m) {
                         const dist = +m[1], speed = +m[2];
                         const exp = dist / speed;
-                        assert.ok(approxEqual(Number(q.answer), exp),
+                        assert.ok(approxEqual(/minute|hour/.test(q.answer) ? inHours(q.answer) : Number(q.answer), exp),
                             `${diff}/seed${seed}: time → ${q.answer} (expected ${exp})`);
                         checked++; continue;
                     }

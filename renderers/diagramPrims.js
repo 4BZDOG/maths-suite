@@ -16,7 +16,7 @@
 import {
     GC, MC, poly, path, line, circle, text, ellipsePts, bboxOf, fitPrims, angArc, lbl, sfx, rAng,
     arcAt, dimTicks, cornerMarks, dashG, LABEL_GAP, labelBox, labelHalf, centreBase, segNearBox,
-    obstaclesOf, clearSpot, freeSpot, sideLabelAt, bisectorLabelAt, angleSpot, notToScale,
+    obstaclesOf, clearSpot, freeSpot, placeLabel, sideLabelAt, bisectorLabelAt, angleSpot, notToScale,
 } from './diagramKit.js';
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
@@ -239,15 +239,15 @@ function numberLine(lo, hi, x0, x1, y, { step, minor } = {}) {
 
 // Cartesian axes with light grid, tick labels and axis titles (first quadrant
 // or wherever the supplied window sits). Returns drawing items + mappers.
-function axesFrame({ xMin, xMax, yMin, yMax, W = 250, H = 160, xTitle, yTitle, left = 34, bottom = 30, top = 14, right = 14 }) {
+function axesFrame({ xMin, xMax, yMin, yMax, W = 250, H = 160, xTitle, yTitle, left = 34, bottom = 30, top = 14, right = 14, xStep, yStep, xLabel = fmtNum }) {
     const px0 = left, px1 = W - right, py0 = top, py1 = H - bottom;
     const X = (v) => px0 + ((v - xMin) / (xMax - xMin)) * (px1 - px0);
     const Y = (v) => py1 - ((v - yMin) / (yMax - yMin)) * (py1 - py0);
     const items = [];
-    const xs = niceStep(xMax - xMin, 8), ys = niceStep(yMax - yMin, 6);
+    const xs = xStep ?? niceStep(xMax - xMin, 8), ys = yStep ?? niceStep(yMax - yMin, 6);
     for (let v = Math.ceil(xMin / xs) * xs; v <= xMax + 1e-9; v += xs) {
         items.push(line([X(v), py0], [X(v), py1], { stroke: 'f', sw: 0.8 }));
-        items.push(text(X(v), py1 + 12, fmtNum(v), { size: 8.5, op: 0.8 }));
+        items.push(text(X(v), py1 + 12, xLabel(v), { size: 8.5, op: 0.8 }));
     }
     for (let v = Math.ceil(yMin / ys) * ys; v <= yMax + 1e-9; v += ys) {
         items.push(line([px0, Y(v)], [px1, Y(v)], { stroke: 'f', sw: 0.8 }));
@@ -559,7 +559,7 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
     const ground = (xa, xb) => items.push(line([xa, gy], [xb, gy], { stroke: 'l', sw: 1.4, op: 0.8 }));
     // Free-spot placement: each label takes the first candidate that clears every
     // stroke and every label already drawn (see freeSpot).
-    const placeLabel = (s, o, cands) => {
+    const spotLabel = (s, o, cands) => {
         const at = freeSpot(cands, s, o.size, o.anchor || 'middle', obstaclesOf(items), 3);
         items.push(text(at.x, at.y, s, { anchor: 'middle', ...o, size: o.size }));
     };
@@ -573,15 +573,15 @@ function scenePrims({ kind, height, dist, angle, missing, unit = 'm' }) {
         // narrow angle: beside the reference line, on either side of it
         const ux = dirA[0] / Math.hypot(...dirA);
         for (const dy of [14, -6]) for (const dd of [16, 26]) cands.push({ x: vx + ux * (r + dd), y: vy + dy });
-        placeLabel(aLab.s, { size: asz, ...aLab }, cands);
+        spotLabel(aLab.s, { size: asz, ...aLab }, cands);
     };
-    const distLabel = (xa, xb) => placeLabel(dLab.s, { size: 10, ...dLab }, [16, 20, 24].map(d => ({ x: (xa + xb) / 2, y: gy + d })));
+    const distLabel = (xa, xb) => spotLabel(dLab.s, { size: 10, ...dLab }, [16, 20, 24].map(d => ({ x: (xa + xb) / 2, y: gy + d })));
     // Height label beside the vertical side at x = ax (anchor start/end), nudged if needed.
     const hSide = (ax, anchor) => {
         const my = (gy + gy - Hp) / 2;
         const cands = [];
         for (const dx of [0, 6, 12]) for (const dy of [0, 10, -10]) cands.push({ x: ax + (anchor === 'end' ? -dx : dx), y: my + 4 + dy });
-        placeLabel(hLab.s, { size: 10, anchor, ...hLab }, cands);
+        spotLabel(hLab.s, { size: 10, anchor, ...hLab }, cands);
     };
 
     if (kind === 'elevation' || kind === 'ladder' || kind === 'ramp') {
@@ -2079,14 +2079,40 @@ function circleTheoremPrims({ pts = [], edges = [], angles = [], lengths = [] },
     return fitPrims(items, 6);
 }
 
-// diagram: { type:'distance-time', pts:[[t, d], …], xMax, yMax, essential? }
-// A journey as straight segments joining the points (time in hours, distance in km).
-function distanceTimePrims({ pts = [], xMax = 6, yMax = 120 }) {
-    const fr = axesFrame({ xMin: 0, xMax, yMin: 0, yMax, W: 250, H: 170, xTitle: 'Time (h)', yTitle: 'Distance (km)' });
-    const items = [...fr.items];
-    items.push(path(pts.map(([t, d]) => [fr.X(t), fr.Y(d)]), { sw: 2.2 }));
-    for (const [t, d] of pts) items.push(circle(fr.X(t), fr.Y(d), 2.8, { fill: 'g', stroke: 'g', sw: 0 }));
-    return fitPrims(items, 4);
+// diagram: { type:'distance-time', pts:[[t, d], …], xMax, yMax, xStep?, yStep?, start?, xTitle?, yTitle?,
+//            parts?:['A', …], name?, other?:{ pts, name }, essential? }
+// A journey (or any amount against time) as straight segments. `start` writes the times as clock times
+// from that hour, `parts` letters the segments, and `other` is a second line, drawn dashed; `name` labels a line.
+const clock = (h) => (h < 12 ? `${h} am` : `${h === 12 ? 12 : h - 12} pm`);
+function distanceTimePrims({ pts = [], xMax = 6, yMax = 120, xStep, yStep, start, xTitle = 'Time (h)', yTitle = 'Distance (km)', parts = [], name, other }) {
+    const fr = axesFrame({ xMin: 0, xMax, yMin: 0, yMax, W: 250, H: 170, xStep, yStep, xTitle: start == null ? xTitle : 'Time', yTitle, ...(start == null ? {} : { xLabel: (v) => clock(start + v) }) });
+    const items = [...fr.items], at = ([t, d]) => [fr.X(t), fr.Y(d)], drawn = [];
+    const journey = (points, dash) => {
+        drawn.push(path(points.map(at), { sw: 2.2, dash }));
+        for (const q of points) drawn.push(circle(...at(q), 2.8, { fill: 'g', stroke: 'g', sw: 0 }));
+    };
+    journey(pts, false);
+    if (other) journey(other.pts, true);
+    // Letters and names keep clear of the journeys; the gridlines may pass behind them.
+    const names = [];
+    const beside = (s, [p, q], [k, ...more], size, side) => {
+        const [a, b] = [at(p), at(q)], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / len, (a[0] - b[0]) / len];
+        const back = [-n[0], -n[1]], along = [k, ...more].map(f => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        const kept = [...drawn, ...names], from = kept.length;
+        placeLabel(kept, s, along, side ? [side > 0 ? n : back] : [n, back], { size, clear: 3 });
+        names.push(...kept.slice(from));
+    };
+    parts.forEach((s, i) => beside(s, [pts[i], pts[i + 1]], [0.5, 0.4, 0.6], 11));
+    // A name goes where its line is furthest from the other one, on the side away from it.
+    const level = (points, t) => { const i = points.findIndex(([x], k) => k && x >= t); return i < 0 || t < points[0][0] ? 0 : points[i - 1][1] + (points[i][1] - points[i - 1][1]) * (t - points[i - 1][0]) / (points[i][0] - points[i - 1][0]); };
+    const nameLine = (s, points, rest) => {
+        const [p, q] = points.slice(-2), gap = (f) => p[1] + (q[1] - p[1]) * f - level(rest, p[0] + (q[0] - p[0]) * f);
+        const best = [0.5, 0.35, 0.65, 0.2, 0.8].reduce((f, g) => (Math.abs(gap(g)) > Math.abs(gap(f)) ? g : f));
+        beside(s, [p, q], [best], 10, best && Math.sign(gap(best)));
+    };
+    if (name) nameLine(name, pts, other?.pts ?? [[0, 0], [xMax, 0]]);
+    if (other?.name) nameLine(other.name, other.pts, pts);
+    return fitPrims([...items, ...drawn, ...names], 4);
 }
 
 // ─── public entry points ─────────────────────────────────────────────────────

@@ -151,7 +151,7 @@ export const SUB_OP_FORMULAS = {
     'Ratios & Rates': {
         'simplify': ['ratio'], 'equivalent': ['ratio'], 'unit-ratio': ['unitary-method'],
         'divide-ratio': ['ratio'], 'map-scale': ['ratio'], 'unit-rate': ['rate', 'unitary-method'],
-        'speed': ['rate'],
+        'speed': ['rate'], 'distance-time-graph': ['rate'],
     },
     'Indices': {
         'divisibility': NONE, 'primes': NONE, 'hcf-lcm': NONE, 'indices-evaluate': ['index-laws'],
