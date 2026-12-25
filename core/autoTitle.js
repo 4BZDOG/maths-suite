@@ -56,6 +56,7 @@ export const TOPIC_NAMES = {
     'Addition and Subtraction': 'Addition and subtraction',
     'Multiplication and Division': 'Multiplication and division',
     'Primary Fractions': 'Fractions',
+    'Primary Data': 'Data',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

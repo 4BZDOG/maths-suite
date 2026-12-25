@@ -279,6 +279,8 @@ Outcomes: MA3-NSM-01 (mass), MA3-NSM-02 (time and duration).
 
 ## s3-data: Data
 
+**Built:** Primary Data (`generators/topics/primary/dataPrimary.js`): many-to-one picture graphs with half symbols, column graphs in 5s, 10s and 20s and side by side, dot plots, line graphs and timelines (a `number-line`), and misleading displays.
+
 Outcomes: MA3-DATA-01 (graphs with many-to-one scales), MA3-DATA-02 (interpreting displays).
 
 ### Graphs with many-to-one scales

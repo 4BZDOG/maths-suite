@@ -102,6 +102,7 @@ const TOPIC_META = {
     'Addition and Subtraction': { label: 'Addition and Subtraction',     icon: 'fas fa-plus-minus' },
     'Multiplication and Division': { label: 'Multiplication and Division', icon: 'fas fa-xmark' },
     'Primary Fractions':        { label: 'Fractions',                    icon: 'fas fa-chart-pie' },
+    'Primary Data':             { label: 'Data',                         icon: 'fas fa-chart-column' },
 };
 
 const debounceFn = (func, wait) => {

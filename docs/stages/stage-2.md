@@ -266,6 +266,8 @@ Outcomes: MA2-NSM-01 (mass), MA2-NSM-02 (time).
 
 ## s2-data: Data
 
+**Built:** Primary Data (`generators/topics/primary/dataPrimary.js`): tallies and tables, picture graphs with a key of 1 or 2, column graphs with scales of 1, 2 and 5, dot plots, and reading what a table supports.
+
 Outcomes: MA2-DATA-01 (collecting and graphing), MA2-DATA-02 (interpreting).
 
 ### Collect and record data

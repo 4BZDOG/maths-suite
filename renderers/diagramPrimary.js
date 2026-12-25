@@ -16,6 +16,9 @@
 //   (rows is then ignored), for equal-groups questions.
 // ten-frame   : { counts:[n, …], essential }
 //   one 2 × 5 frame per count, with n counters filled in reading order.
+// picture-graph : { rows:[{ name, n }], key?, unit?, essential }
+//   one row of symbols per category; n is the number of symbols (a half symbol where n ends in .5),
+//   or '?' for a row left for the reader. `key` (with `unit`) prints 'each ● = key unit' under it.
 import { poly, line, path, circle, text, lbl, fitPrims, ellipsePts } from './diagramKit.js';
 
 const isAsked = (s) => s === '?' || /^[a-z]$/.test(String(s));
@@ -126,6 +129,27 @@ export function arrayPrims({ rows = 1, cols = 1, groups = 0, shade = -1 }) {
     items.push(poly([[-m, -m], [x1, -m], [x1, y1], [-m, y1]], { fill: 'none', stroke: 'l', sw: 0.9, op: 0.5 }));
     for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) items.push(dot(k * s, r * s));
     return fitPrims(items, 6);
+}
+
+export function pictureGraphPrims({ rows = [], key = 1, unit = '' }) {
+    const R = 6.5, gap = 17, rowH = 22, x0 = 0, items = [];
+    const sym = (x, y, half = false) => (half
+        ? poly(ellipsePts(x, y, R, R, -Math.PI / 2, -3 * Math.PI / 2, 12), { fill: 'g', stroke: 'g', sw: 1 })
+        : circle(x, y, R, { fill: 'g', stroke: 'g', sw: 0 }));
+    rows.forEach((r, i) => {
+        const y = i * rowH;
+        items.push(text(x0 - 10, y + 4, r.name, { size: 10, anchor: 'end' }));
+        if (r.n === '?' || r.n == null) { items.push(lbl(x0 + R + 4, y + 4, '?', { missing: true, size: 12, bold: true })); return; }
+        const whole = Math.floor(r.n);
+        for (let k = 0; k < whole; k++) items.push(sym(x0 + R + k * gap, y));
+        if (r.n - whole >= 0.5) items.push(sym(x0 + R + whole * gap, y, true));
+    });
+    items.push(line([x0 - 4, -rowH / 2], [x0 - 4, rows.length * rowH - rowH / 2], { stroke: 'l', sw: 1.2, op: 0.8 }));
+    if (key !== 1 || unit) {
+        const y = rows.length * rowH + 6;
+        items.push(sym(x0 + R, y), text(x0 + 2 * R + 6, y + 4, `= ${key}${unit ? ` ${unit}` : ''}`, { size: 10, anchor: 'start' }));
+    }
+    return fitPrims(items, 5);
 }
 
 export function tenFramePrims({ counts = [] }) {

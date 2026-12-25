@@ -48,6 +48,7 @@ import { genLengthPerimeter } from './primary/lengthPerimeter.js';
 import { genAddSubtract } from './primary/addSubtract.js';
 import { genMultiplyDivide } from './primary/multiplyDivide.js';
 import { genFractionsPrimary } from './primary/fractionsPrimary.js';
+import { genDataPrimary } from './primary/dataPrimary.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -87,6 +88,7 @@ export const TOPICS = {
     'Addition and Subtraction': { category: 'Number', generate: genAddSubtract },
     'Multiplication and Division': { category: 'Number', generate: genMultiplyDivide },
     'Primary Fractions': { category: 'Number', generate: genFractionsPrimary },
+    'Primary Data': { category: 'Statistics', generate: genDataPrimary },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

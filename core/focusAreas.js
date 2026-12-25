@@ -77,10 +77,10 @@ export const FOCUS_AREAS = {
             { label: 'Half-hour and quarter-hour time', code: 'MA1-NSM-02' },
             { label: 'Order durations; days, weeks and months', code: 'MA1-NSM-02' },
         ] },
-        { id: 's1-data', name: 'Data', strand: SP, codes: ['MA1-DATA-01', 'MA1-DATA-02'], topic: null, subtopics: [
-            { label: 'Gather and sort data', code: 'MA1-DATA-01' },
-            { label: 'Lists, tables and picture graphs', code: 'MA1-DATA-01' },
-            { label: 'Describe and interpret data displays', code: 'MA1-DATA-02' },
+        { id: 's1-data', name: 'Data', strand: SP, codes: ['MA1-DATA-01', 'MA1-DATA-02'], topic: 'Primary Data', subtopics: [
+            { label: 'Gather and sort data', code: 'MA1-DATA-01', ops: ['sort-tally'] },
+            { label: 'Lists, tables and picture graphs', code: 'MA1-DATA-01', ops: ['sort-tally', 'picture-graph'] },
+            { label: 'Describe and interpret data displays', code: 'MA1-DATA-02', ops: ['picture-graph'] },
         ] },
         { id: 's1-chan', name: 'Chance', strand: SP, codes: ['MA1-CHAN-01'], topic: null, subtopics: [
             { label: 'Chance in everyday events', code: 'MA1-CHAN-01' },
@@ -139,10 +139,10 @@ export const FOCUS_AREAS = {
             { label: 'Analog and digital time', code: 'MA2-NSM-02' },
             { label: 'Units of time and calendars', code: 'MA2-NSM-02' },
         ] },
-        { id: 's2-data', name: 'Data', strand: SP, codes: ['MA2-DATA-01', 'MA2-DATA-02'], topic: null, subtopics: [
-            { label: 'Collect and record data', code: 'MA2-DATA-01' },
-            { label: 'Column graphs and dot plots with a given scale', code: 'MA2-DATA-01' },
-            { label: 'Read and interpret tables and graphs', code: 'MA2-DATA-02' },
+        { id: 's2-data', name: 'Data', strand: SP, codes: ['MA2-DATA-01', 'MA2-DATA-02'], topic: 'Primary Data', subtopics: [
+            { label: 'Collect and record data', code: 'MA2-DATA-01', ops: ['sort-tally'] },
+            { label: 'Column graphs and dot plots with a given scale', code: 'MA2-DATA-01', ops: ['column-graph', 'dot-plot'] },
+            { label: 'Read and interpret tables and graphs', code: 'MA2-DATA-02', ops: ['interpret', 'picture-graph'] },
         ] },
         { id: 's2-chan', name: 'Chance', strand: SP, codes: ['MA2-CHAN-01'], topic: null, subtopics: [
             { label: 'Language of chance', code: 'MA2-CHAN-01' },
@@ -201,10 +201,10 @@ export const FOCUS_AREAS = {
             { label: '12- and 24-hour time', code: 'MA3-NSM-02' },
             { label: 'Duration and timetables', code: 'MA3-NSM-02' },
         ] },
-        { id: 's3-data', name: 'Data', strand: SP, codes: ['MA3-DATA-01', 'MA3-DATA-02'], topic: null, subtopics: [
-            { label: 'Graphs with many-to-one scales', code: 'MA3-DATA-01' },
-            { label: 'Line graphs and timelines', code: 'MA3-DATA-02' },
-            { label: 'Interpret and compare data displays', code: 'MA3-DATA-02' },
+        { id: 's3-data', name: 'Data', strand: SP, codes: ['MA3-DATA-01', 'MA3-DATA-02'], topic: 'Primary Data', subtopics: [
+            { label: 'Graphs with many-to-one scales', code: 'MA3-DATA-01', ops: ['column-graph', 'picture-graph'] },
+            { label: 'Line graphs and timelines', code: 'MA3-DATA-02', ops: ['line-graph'] },
+            { label: 'Interpret and compare data displays', code: 'MA3-DATA-02', ops: ['interpret', 'dot-plot'] },
         ] },
         { id: 's3-chan', name: 'Chance', strand: SP, codes: ['MA3-CHAN-01'], topic: null, subtopics: [
             { label: 'Outcomes and the probability scale from 0 to 1', code: 'MA3-CHAN-01' },

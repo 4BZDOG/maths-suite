@@ -228,6 +228,8 @@ Outcomes: MA1-NSM-01 (mass), MA1-NSM-02 (time).
 
 ## s1-data: Data
 
+**Built:** Primary Data (`generators/topics/primary/dataPrimary.js`): sorting and tallies, and picture graphs where one picture is one item (new `picture-graph` builder).
+
 Outcomes: MA1-DATA-01 (gathering and displaying), MA1-DATA-02 (interpreting).
 
 ### Gather and sort data
