@@ -185,6 +185,8 @@ Outcomes: MA1-2DS-01 (shapes), MA1-2DS-02 (area).
 
 ## s1-3ds: Three-dimensional spatial structure
 
+**Built:** Primary 3D Shapes (`generators/topics/primary/shapes3d.js`): naming objects (new `objects` builder), rolling and stacking, containers compared and ordered (new `jugs` builder), blocks counted in models (`cubes`).
+
 Outcomes: MA1-3DS-01 (objects), MA1-3DS-02 (capacity and volume).
 
 ### Name and describe three-dimensional objects

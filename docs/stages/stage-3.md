@@ -233,6 +233,8 @@ Outcomes: MA3-2DS-01 (classifying shapes), MA3-2DS-02 (area of rectangles), MA3-
 
 ## s3-3ds: Three-dimensional spatial structure
 
+**Built:** Primary 3D Shapes (`generators/topics/primary/shapes3d.js`): Euler's rule, nets, front, top and side views, length × width × height and missing dimensions, cm³, mL and L, and tanks.
+
 Outcomes: MA3-3DS-01 (prisms and pyramids), MA3-3DS-02 (volume and capacity).
 
 ### Prisms, pyramids, nets and views

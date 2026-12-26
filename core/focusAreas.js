@@ -67,10 +67,10 @@ export const FOCUS_AREAS = {
             { label: 'Sides, vertices and quadrilaterals', code: 'MA1-2DS-01', ops: ['shape-features'] },
             { label: 'Area with informal units in rows and columns', code: 'MA1-2DS-02', ops: ['area'] },
         ] },
-        { id: 's1-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA1-3DS-01', 'MA1-3DS-02'], topic: null, subtopics: [
-            { label: 'Name and describe three-dimensional objects', code: 'MA1-3DS-01' },
-            { label: 'Capacity with informal units', code: 'MA1-3DS-02' },
-            { label: 'Volume by counting blocks', code: 'MA1-3DS-02' },
+        { id: 's1-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA1-3DS-01', 'MA1-3DS-02'], topic: 'Primary 3D Shapes', subtopics: [
+            { label: 'Name and describe three-dimensional objects', code: 'MA1-3DS-01', ops: ['objects'] },
+            { label: 'Capacity with informal units', code: 'MA1-3DS-02', ops: ['capacity'] },
+            { label: 'Volume by counting blocks', code: 'MA1-3DS-02', ops: ['volume'] },
         ] },
         { id: 's1-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA1-NSM-01', 'MA1-NSM-02'], topic: 'Primary Time and Mass', subtopics: [
             { label: 'Compare and measure mass with informal units', code: 'MA1-NSM-01', ops: ['mass'] },
@@ -129,10 +129,10 @@ export const FOCUS_AREAS = {
             { label: 'Combine, split and move shapes', code: 'MA2-2DS-02' },
             { label: 'Area in square centimetres and square metres', code: 'MA2-2DS-03', ops: ['area'] },
         ] },
-        { id: 's2-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA2-3DS-01', 'MA2-3DS-02'], topic: null, subtopics: [
-            { label: 'Prisms, pyramids and their nets', code: 'MA2-3DS-01' },
-            { label: 'Capacity in litres and millilitres', code: 'MA2-3DS-02' },
-            { label: 'Volume in cubic centimetres', code: 'MA2-3DS-02' },
+        { id: 's2-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA2-3DS-01', 'MA2-3DS-02'], topic: 'Primary 3D Shapes', subtopics: [
+            { label: 'Prisms, pyramids and their nets', code: 'MA2-3DS-01', ops: ['objects', 'nets'] },
+            { label: 'Capacity in litres and millilitres', code: 'MA2-3DS-02', ops: ['capacity'] },
+            { label: 'Volume in cubic centimetres', code: 'MA2-3DS-02', ops: ['volume'] },
         ] },
         { id: 's2-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA2-NSM-01', 'MA2-NSM-02'], topic: 'Primary Time and Mass', subtopics: [
             { label: 'Mass in kilograms and grams', code: 'MA2-NSM-01', ops: ['mass'] },
@@ -191,10 +191,10 @@ export const FOCUS_AREAS = {
             { label: 'Area of rectangles', code: 'MA3-2DS-02', ops: ['area'] },
             { label: 'Area of parallelograms and triangles', code: 'MA3-2DS-03', ops: ['area-triangles'] },
         ] },
-        { id: 's3-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA3-3DS-01', 'MA3-3DS-02'], topic: null, subtopics: [
-            { label: 'Prisms, pyramids, nets and views', code: 'MA3-3DS-01' },
-            { label: 'Volume of rectangular prisms', code: 'MA3-3DS-02' },
-            { label: 'Volume and capacity: cubic centimetres and millilitres', code: 'MA3-3DS-02' },
+        { id: 's3-3ds', name: 'Three-dimensional spatial structure', strand: MS, codes: ['MA3-3DS-01', 'MA3-3DS-02'], topic: 'Primary 3D Shapes', subtopics: [
+            { label: 'Prisms, pyramids, nets and views', code: 'MA3-3DS-01', ops: ['objects', 'nets'] },
+            { label: 'Volume of rectangular prisms', code: 'MA3-3DS-02', ops: ['volume'] },
+            { label: 'Volume and capacity: cubic centimetres and millilitres', code: 'MA3-3DS-02', ops: ['capacity'] },
         ] },
         { id: 's3-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA3-NSM-01', 'MA3-NSM-02'], topic: 'Primary Time and Mass', subtopics: [
             { label: 'Mass in grams, kilograms and tonnes', code: 'MA3-NSM-01', ops: ['mass'] },

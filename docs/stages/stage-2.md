@@ -223,6 +223,8 @@ Outcomes: MA2-2DS-01 (shapes), MA2-2DS-02 (combining and splitting), MA2-2DS-03 
 
 ## s2-3ds: Three-dimensional spatial structure
 
+**Built:** Primary 3D Shapes (`generators/topics/primary/shapes3d.js`): faces, edges and vertices of prisms and pyramids, nets (`net`), measuring jugs in mL and L, cm³ and models in layers.
+
 Outcomes: MA2-3DS-01 (objects and nets), MA2-3DS-02 (capacity and volume).
 
 ### Prisms, pyramids and their nets

@@ -294,3 +294,112 @@ export function barModelPrims({ parts = [], whole = '?' }) {
     }
     return fitPrims(items, 6);
 }
+
+// objects     : { items:[{ kind, s? }], essential }
+//   plain three-dimensional objects in a row, with no measurements, hidden edges dashed and the
+//   caption `s` under each. kind: cube, cuboid, tri-prism (lying down), cylinder, cone, sphere,
+//   sq-pyramid, tri-pyramid, pent-prism, hex-prism, pent-pyramid, hex-pyramid.
+const OBJ_DASH = { stroke: 'g', sw: 1.2, dash: true, op: 0.8 };
+function hull(pts) {
+    const P = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const half = (list) => list.reduce((h, p) => { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); return h; }, []);
+    const lower = half(P), upper = half([...P].reverse());
+    return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+// A shape from its corners and edges: the outline filled, each edge solid or dashed.
+function edgeShape(items, pts, edges, hidden = []) {
+    items.push(poly(hull(pts), { fill: 'tint', stroke: 'none', sw: 0 }));
+    edges.forEach(([a, b], i) => items.push(line(pts[a], pts[b], hidden.includes(i) ? OBJ_DASH : { sw: 1.6 })));
+}
+// An n-sided prism or pyramid standing on its base: corners on an ellipse, seen from a little above.
+function ngonSolid(items, cx, base, n, top, pyramid) {
+    const rx = 25, ry = 9, off = n === 3 ? 100 : n === 4 ? 20 : n === 5 ? 90 : 0;
+    const angs = Array.from({ length: n }, (_, k) => ((off + (360 * k) / n) * Math.PI) / 180);
+    const B = angs.map(a => [cx + rx * Math.cos(a), base + ry * Math.sin(a)]);
+    const xs = B.map(p => p[0]), lo = Math.min(...xs), hi = Math.max(...xs);
+    const hid = B.map((p, k) => Math.sin(angs[k]) < -0.01 && p[0] > lo + 0.01 && p[0] < hi - 0.01);
+    const edgeBack = (k) => Math.sin(angs[k]) + Math.sin(angs[(k + 1) % n]) < 0;
+    const pts = [...B], edges = [], hidden = [];
+    const add = (a, b, h) => { if (h) hidden.push(edges.length); edges.push([a, b]); };
+    for (let k = 0; k < n; k++) add(k, (k + 1) % n, edgeBack(k));
+    if (pyramid) {
+        pts.push([cx, base - top]);
+        for (let k = 0; k < n; k++) add(k, n, hid[k]);
+    } else {
+        B.forEach(p => pts.push([p[0], p[1] - top]));
+        for (let k = 0; k < n; k++) add(n + k, n + (k + 1) % n, false);
+        for (let k = 0; k < n; k++) add(k, n + k, hid[k]);
+    }
+    edgeShape(items, pts, edges, hidden);
+}
+function drawObject(items, kind, x0) {
+    const cx = x0 + 36, base = 62;
+    if (kind === 'cube' || kind === 'cuboid') {
+        const w = kind === 'cube' ? 32 : 44, h = kind === 'cube' ? 32 : 26, dx = 16, dy = 11, L = cx - (w + dx) / 2;
+        const pts = [[L, base], [L + w, base], [L + w, base - h], [L, base - h], [L + dx, base - dy], [L + w + dx, base - dy], [L + w + dx, base - h - dy], [L + dx, base - h - dy]];
+        edgeShape(items, pts, [[0, 1], [1, 2], [2, 3], [3, 0], [1, 5], [5, 6], [6, 7], [7, 3], [2, 6], [0, 4], [4, 5], [4, 7]], [9, 10, 11]);
+    } else if (kind === 'tri-prism') {
+        const w = 40, h = 30, dx = 18, dy = 12, L = cx - (w + dx) / 2;
+        const pts = [[L, base], [L + w, base], [L + w / 2, base - h], [L + dx, base - dy], [L + w + dx, base - dy], [L + w / 2 + dx, base - h - dy]];
+        edgeShape(items, pts, [[0, 1], [1, 2], [2, 0], [1, 4], [2, 5], [4, 5], [0, 3], [3, 4], [3, 5]], [6, 7, 8]);
+    } else if (kind === 'cylinder') {
+        const rx = 20, ry = 7, top = base - 40;
+        items.push(poly([[cx - rx, top], ...ellipsePts(cx, base, rx, ry, Math.PI, 0, 24), [cx + rx, top]], { fill: 'tint', stroke: 'none', sw: 0 }));
+        items.push(poly(ellipsePts(cx, top, rx, ry, 0, 2 * Math.PI, 40), { fill: 'tint', sw: 1.6 }));
+        items.push(path(ellipsePts(cx, base, rx, ry, 0, Math.PI, 24), { sw: 1.6 }), path(ellipsePts(cx, base, rx, ry, Math.PI, 2 * Math.PI, 24), OBJ_DASH));
+        items.push(line([cx - rx, top], [cx - rx, base], { sw: 1.6 }), line([cx + rx, top], [cx + rx, base], { sw: 1.6 }));
+    } else if (kind === 'cone') {
+        const rx = 21, ry = 7, top = base - 46;
+        items.push(poly([[cx, top], [cx + rx, base], ...ellipsePts(cx, base, rx, ry, 0, Math.PI, 24).slice(1, -1), [cx - rx, base]], { fill: 'tint', stroke: 'none', sw: 0 }));
+        items.push(path(ellipsePts(cx, base, rx, ry, 0, Math.PI, 24), { sw: 1.6 }), path(ellipsePts(cx, base, rx, ry, Math.PI, 2 * Math.PI, 24), OBJ_DASH));
+        items.push(line([cx - rx, base], [cx, top], { sw: 1.6 }), line([cx + rx, base], [cx, top], { sw: 1.6 }));
+    } else if (kind === 'sphere') {
+        const R = 23, cy = base - 22;
+        items.push(circle(cx, cy, R, { fill: 'tint', sw: 1.6 }));
+        items.push(path(ellipsePts(cx, cy, R, 7, 0, Math.PI, 24), { sw: 1.1, op: 0.8 }), path(ellipsePts(cx, cy, R, 7, Math.PI, 2 * Math.PI, 24), OBJ_DASH));
+    } else {
+        const [shape, sides] = { 'sq-pyramid': [1, 4], 'tri-pyramid': [1, 3], 'pent-pyramid': [1, 5], 'hex-pyramid': [1, 6], 'pent-prism': [0, 5], 'hex-prism': [0, 6] }[kind] || [0, 4];
+        ngonSolid(items, cx, base - 4, sides, shape ? 46 : 34, !!shape);
+    }
+}
+export function objectsPrims({ items: list = [] }) {
+    const items = [];
+    list.forEach((o, i) => {
+        const x0 = i * 84;
+        drawObject(items, o.kind, x0);
+        if (o.s) items.push(text(x0 + 36, 82, o.s, { size: 11, bold: true }));
+    });
+    return fitPrims(items, 5);
+}
+
+// jugs        : { jugs:[{ max?, step?, level, unit?, w?, h?, s?, scale? }], essential }
+//   containers side by side, each filled to `level` (a value on its scale, or a fraction of its
+//   height with no scale). With a scale, a mark every `step` up to `max`, labelled with the unit.
+export function jugsPrims({ jugs = [] }) {
+    const items = [];
+    let x = 0;
+    const tall = Math.max(...jugs.map(j => j.h || 90));
+    jugs.forEach((j) => {
+        const w = j.w || 56, h = j.h || 90, scale = j.scale !== false && j.max, y0 = 6 + tall - h, bot = y0 + h;
+        const frac = scale ? j.level / j.max : j.level;
+        const wy = bot - frac * (h - 8);
+        if (frac > 0) items.push(poly([[x, wy], [x + w, wy], [x + w, bot], [x, bot]], { fill: 'gtint', stroke: 'none', sw: 0 }));
+        if (frac > 0) items.push(line([x, wy], [x + w, wy], { sw: 1.1 }));
+        items.push(path([[x - 4, y0 - 4], [x, y0 + 2], [x, bot], [x + w, bot], [x + w, y0]], { sw: 1.8 }));
+        if (j.handle !== false && scale) items.push(path([[x + w, y0 + 12], [x + w + 12, y0 + 16], [x + w + 12, y0 + h * 0.55], [x + w, y0 + h * 0.6]], { sw: 1.8 }));
+        if (scale) {
+            const n = Math.round(j.max / j.step);
+            for (let k = 1; k <= n; k++) {
+                const y = bot - (k / n) * (h - 8);
+                const named = n <= 6 || k % 2 === 0;
+                items.push(line([x, y], [x + (named ? 12 : 8), y], { sw: 1.2 }));
+                const v = Math.round(k * j.step * 1000) / 1000;
+                if (named) items.push(text(x + 15, y + 3.5, `${v}${j.unit ? ` ${j.unit}` : ''}`, { size: 8, anchor: 'start' }));
+                if (j.minor) for (let m = 1; m < j.minor; m++) { const ym = y + (m / j.minor) * ((h - 8) / n); items.push(line([x, ym], [x + 6, ym], { sw: 0.8, op: 0.8 })); }
+            }
+        }
+        if (j.s) items.push(text(x + w / 2, bot + 16, j.s, { size: 11, bold: true }));
+        x += w + (scale ? 34 : 22);
+    });
+    return fitPrims(items, 5);
+}
