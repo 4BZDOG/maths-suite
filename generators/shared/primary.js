@@ -123,6 +123,18 @@ export const pick = rc;
  * (rng, lvl) => question | null. A kind returns null when it does not suit the stage, and
  * another kind is tried. `finish` tidies every question (wording fixes shared by the kinds).
  */
+// "$1$ cubes" reads "$1$ cube": kinds build counts from variables, so the one case is mended
+// here for every primary topic. It covers $1$, "= 1$" at the end of a sum, and a bare 1.
+const COUNT_NOUNS = 'units|cubes|counters|days|tens|ones|hundreds|thousands|squares|blocks|cups|glasses|minutes|hours|layers|rows|columns|jugs|spoons|sides|triangles|rectangles|faces|edges|stickers|marbles|beads|shells|steps|moves|tiles|groups|towers|balls|apples|pieces|parts|weeks|months|years|seconds|vertices';
+const ONE_COUNT = new RegExp(`(\\$1\\$|(?<![\\d.,])1\\$|(?<![\\d.,$\\\\])\\b1) (${COUNT_NOUNS})\\b`, 'g');
+const singular = (w) => (w === 'vertices' ? 'vertex' : w.replace(/s$/, ''));
+export function oneCount(q) {
+    for (const k of ['clue', 'answer', 'answerDisplay', 'worked']) {
+        if (typeof q[k] === 'string') q[k] = q[k].replace(ONE_COUNT, (_, one, w) => `${one} ${singular(w)}`);
+    }
+    return q;
+}
+
 export function primaryGenerator(kinds, finish = (q) => q) {
     const ops = Object.keys(kinds);
     return (rng, diff, allowedOps, ctx = {}) => {
@@ -131,7 +143,7 @@ export function primaryGenerator(kinds, finish = (q) => q) {
         const list = kinds[pickOp(rng, pool)][diff], lvl = levelFor(ctx.stage);
         for (let tries = 0; tries < 16; tries++) {
             const q = rc(rng, list)(rng, lvl);
-            if (q) return finish(q);
+            if (q) return oneCount(finish(q));
         }
         return null;
     };

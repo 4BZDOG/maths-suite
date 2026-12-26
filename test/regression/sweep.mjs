@@ -1,7 +1,8 @@
 // =============================================================
 // test/regression/sweep.mjs — generate worksheet exports and check what they print.
 //
-// Four modes cover what a teacher can print:
+// Seven modes cover what a teacher can print:
+//   stage1, stage2, stage3  the primary stages
 //   stage4  Stage 4 strands (no Path, no Stage 4 review)
 //   stage5  Stage 5 strands (no Path)
 //   path    Stage 5 with the Path focus areas switched on
@@ -63,6 +64,22 @@ export const MODES = {
         stage: 'Stage 5', includePath: false,
         pool: () => Object.keys(reviewOps()),
         subOps: () => reviewOps(),
+    },
+    // The primary stages come last, so the seeds of the modes above draw the same plans as before.
+    stage1: {
+        stage: 'Stage 1', includePath: false,
+        pool: () => topicsWhere(op => isSubOpActive(op, 'Stage 1', false)),
+        subOps: () => ({}),
+    },
+    stage2: {
+        stage: 'Stage 2', includePath: false,
+        pool: () => topicsWhere(op => isSubOpActive(op, 'Stage 2', false)),
+        subOps: () => ({}),
+    },
+    stage3: {
+        stage: 'Stage 3', includePath: false,
+        pool: () => topicsWhere(op => isSubOpActive(op, 'Stage 3', false)),
+        subOps: () => ({}),
     },
 };
 

@@ -384,7 +384,7 @@ const partition = {
         },
         (rng, lvl) => {
             const n = numberWithDigits(rng, Math.min(lvl.digits, 3)), t = Math.floor(n / 10) % 10, o = n % 10;
-            if (!t || n < 100) return null;
+            if (!t || !o || n < 100) return null;
             return {
                 clue: `Complete: $${n} = ${Math.floor(n / 100)}$ hundreds $+ \\square$ tens $+ ${o}$ ones`,
                 answer: String(t), worked: `$${n} = ${Math.floor(n / 100) * 100} + ${t * 10} + ${o}$, so there are $${t}$ tens`,
@@ -460,6 +460,7 @@ const partition = {
             // Renaming a larger place: thousands as hundreds, or ten thousands as thousands.
             const i = lvl.digits >= 5 ? ri(rng, 2, 3) : 2, n = numberWithDigits(rng, Math.min(lvl.digits, i + 2));
             const big = Math.floor(n / 10 ** i), rest = n % 10 ** i;
+            if (!rest) return null;
             return {
                 clue: `Complete: $${fmt(n)} = \\square$ ${PLACE_NAMES[i]} $+ ${fmt(rest)}$`,
                 ...numAnswer(big), worked: `$${fmt(n)} = ${fmt(big * 10 ** i)} + ${fmt(rest)}$, and $${fmt(big * 10 ** i)}$ is $${fmt(big)}$ ${PLACE_NAMES[i]}`,
@@ -489,7 +490,7 @@ const partition = {
         },
         (rng, lvl) => {
             const n = numberWithDigits(rng, Math.min(lvl.digits, 3)), h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10;
-            if (h < 2) return null;
+            if (h < 2 || !o) return null;
             const who = rc(rng, ['Ella', 'Max', 'Sofia', 'Jai']), right = rng() < 0.5;
             const tensShown = right ? t + 10 : t + ri(rng, 1, 9);
             const hShown = h - 1;
@@ -502,7 +503,7 @@ const partition = {
             };
         },
         (rng, lvl) => {
-            const t = ri(rng, 12, 38), o = ri(rng, 0, 9), h = ri(rng, 1, 5), n = h * 100 + t * 10 + o;
+            const t = ri(rng, 12, 38), o = ri(rng, 1, 9), h = ri(rng, 1, 5), n = h * 100 + t * 10 + o;
             if (lvl.digits < 3) return null;
             return {
                 clue: `Find the missing number: $\\square$ hundreds $+ ${t}$ tens $+ ${o}$ ones $= ${n}$`,
@@ -523,7 +524,7 @@ const partition = {
             const d = Math.min(lvl.digits, ri(rng, 4, 6)), n = numberWithDigits(rng, d), i = ri(rng, 1, d - 3);
             if (d < 4 || i < 1) return null;
             const ds = digitsUp(n), up = ds[i + 1];
-            if (!up) return null;
+            if (up < 2) return null;
             const higher = n - (n % 10 ** (i + 2)), ten = ds[i] + 10, left = n % 10 ** i;
             if (!higher || !left) return null;
             return {

@@ -281,13 +281,15 @@ export function rulerPrims({ to = 10, mm = false, object = null, blocks = 0 }) {
 //   a part-part-whole bar: the whole on top as one bar labelled `whole`, the parts under it, each as
 //   wide as its value v and labelled s ('?' in the missing-value colour).
 export function barModelPrims({ parts = [], whole = '?' }) {
-    const total = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1, W = 230, H = 22, items = [];
+    const total = parts.reduce((t, p) => t + Math.max(0, p.v), 0) || 1, H = 22, items = [];
+    // Each part is at least wide enough for its label; the rest of the bar is shared by size.
+    const mins = parts.map(p => Math.max(28, String(p.s).length * 6.8 + 12)), spare = Math.max(0, 230 - mins.reduce((t, m) => t + m, 0));
+    const widths = parts.map((p, i) => mins[i] + spare * (Math.max(0, p.v) / total)), W = widths.reduce((t, w) => t + w, 0);
     items.push(poly([[0, 0], [W, 0], [W, H], [0, H]], { fill: 'gtint', sw: 1.6 }));
     items.push(lbl(W / 2, H / 2 + 4, String(whole), { size: 11, missing: isAsked(whole), bold: true }));
     let x = 0;
-    for (const p of parts) {
-        const w = Math.max(28, (p.v / total) * W);
-        const x1 = Math.min(W, x + w);
+    for (const [i, p] of parts.entries()) {
+        const x1 = x + widths[i];
         items.push(poly([[x, H + 6], [x1, H + 6], [x1, 2 * H + 6], [x, 2 * H + 6]], { fill: 'tint', sw: 1.4 }));
         items.push(lbl((x + x1) / 2, H + 6 + H / 2 + 4, String(p.s), { size: 11, missing: isAsked(p.s) }));
         x = x1;
@@ -428,7 +430,7 @@ export function gridMapPrims({ cols = 6, rows = 5, mode = 'cells', items = [], s
             if (it.s) items_.push(text(X(it.c) + 8, Y(it.r) - 6, it.s, { size: 10.5, bold: true, anchor: 'start' }));
         });
     } else {
-        for (let i = 0; i < cols; i++) items_.push(text(X(i + 0.5), Y(0) + 14, 'ABCDEFGHIJ'[i], { size: 10, bold: true }));
+        for (let i = 0; i < cols; i++) items_.push(text(X(i + 0.5), Y(0) + 14, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] ?? '', { size: 10, bold: true }));
         for (let j = 0; j < rows; j++) items_.push(text(X(0) - 9, Y(j + 0.5) + 3.5, String(j + 1), { size: 10, bold: true }));
         items.forEach((it) => items_.push(text(X(it.c + 0.5), Y(it.r + 0.5) + (route.length > 1 ? 12 : 3.5), it.s, { size: it.s.length > 4 ? 8 : 9.5, bold: true, color: 'g' })));
         if (route.length > 1) {
