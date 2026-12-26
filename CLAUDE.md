@@ -691,7 +691,9 @@ it). Layout tests: `test/spectrum.test.mjs`.
 - Built so far: Whole Numbers (place value, ordering, partitioning), from s1-rwn, s2-rn and s3-rn; Shapes and
   Area (`shapesArea.js`: shapes and their features, symmetry in Stage 2, area, and Stage 3 parallelograms and
   triangles), from s1-2ds, s2-2ds and s3-2ds; Length and Perimeter (`lengthPerimeter.js`: measuring, comparing
-  and converting lengths, and perimeter from Stage 2), from s1-gm, s2-gm and s3-gm. A topic file builds its
+  and converting lengths, and perimeter from Stage 2), from s1-gm, s2-gm and s3-gm, with position (Stages 1 to 3) and
+  angles (Stages 2 and 3) from `positionAngles.js`, which also gives Shapes and Area its Stage 2 `transform` op; the
+  `grid-map`, `angles` and `protractor` builders draw them. A topic file builds its
   generator with `primaryGenerator(KINDS)`. Addition and Subtraction (`addSubtract.js`: bonds and mental
   strategies, written methods from Stage 2, missing numbers, word problems with money and estimating, Stage 3
   decimals), from s1-csq, s2-ar and s3-ar; the `bar-model` diagram draws part-part-whole bars. Multiplication and Division (`multiplyDivide.js`: groups and arrays, facts,

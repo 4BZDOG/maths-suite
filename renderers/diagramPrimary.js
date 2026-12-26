@@ -403,3 +403,81 @@ export function jugsPrims({ jugs = [] }) {
     });
     return fitPrims(items, 5);
 }
+
+// grid-map    : { cols, rows, mode?, items?:[{ c, r, s }], shapes?:[{ pts, fill?, s? }], path?:[[c, r], …], compass?, essential }
+//   mode 'cells' (default): a grid of squares named by a letter for the column (A from the left) and
+//   a number for the row (1 at the bottom); an item sits in the square (c, r), counted from 0.
+//   mode 'points': a first-quadrant coordinate plane from 0 to cols and 0 to rows; an item is a dot
+//   at the point (c, r) with its label. Shapes are drawn in grid units (x from the left edge, y up
+//   from the bottom edge), with the label s at the point `at` when given. A path joins square centres with an arrow at its end. `compass` adds an
+//   N arrow.
+export function gridMapPrims({ cols = 6, rows = 5, mode = 'cells', items = [], shapes = [], path: route = [], compass = false }) {
+    const cs = mode === 'points' ? 28 : 36, W = cols * cs, H = rows * cs, items_ = [];
+    const X = (x) => x * cs, Y = (y) => H - y * cs;
+    shapes.forEach((sh) => {
+        items_.push(poly(sh.pts.map(([x, y]) => [X(x), Y(y)]), { fill: sh.fill || 'gtint', sw: 1.8 }));
+        if (sh.s) { const [cx, cy] = sh.at || [sh.pts.reduce((t, p) => t + p[0], 0) / sh.pts.length, sh.pts.reduce((t, p) => t + p[1], 0) / sh.pts.length]; items_.push(text(X(cx), Y(cy) + 4, sh.s, { size: 11, bold: true })); }
+    });
+    for (let i = 0; i <= cols; i++) items_.push(line([X(i), Y(0)], [X(i), Y(rows)], { stroke: 'l', sw: mode === 'points' && i === 0 ? 1.8 : 0.7, op: mode === 'points' && i === 0 ? 1 : 0.55 }));
+    for (let j = 0; j <= rows; j++) items_.push(line([X(0), Y(j)], [X(cols), Y(j)], { stroke: 'l', sw: mode === 'points' && j === 0 ? 1.8 : 0.7, op: mode === 'points' && j === 0 ? 1 : 0.55 }));
+    if (mode === 'points') {
+        for (let i = 0; i <= cols; i++) items_.push(text(X(i), Y(0) + 13, String(i), { size: 9 }));
+        for (let j = 1; j <= rows; j++) items_.push(text(X(0) - 8, Y(j) + 3.5, String(j), { size: 9 }));
+        items.forEach((it) => {
+            items_.push(circle(X(it.c), Y(it.r), 3.2, { fill: 'm', stroke: 'm', sw: 0 }));
+            if (it.s) items_.push(text(X(it.c) + 8, Y(it.r) - 6, it.s, { size: 10.5, bold: true, anchor: 'start' }));
+        });
+    } else {
+        for (let i = 0; i < cols; i++) items_.push(text(X(i + 0.5), Y(0) + 14, 'ABCDEFGHIJ'[i], { size: 10, bold: true }));
+        for (let j = 0; j < rows; j++) items_.push(text(X(0) - 9, Y(j + 0.5) + 3.5, String(j + 1), { size: 10, bold: true }));
+        items.forEach((it) => items_.push(text(X(it.c + 0.5), Y(it.r + 0.5) + (route.length > 1 ? 12 : 3.5), it.s, { size: it.s.length > 4 ? 8 : 9.5, bold: true, color: 'g' })));
+        if (route.length > 1) {
+            const P = route.map(([c, r]) => [X(c + 0.5), Y(r + 0.5)]);
+            items_.push(path(P, { stroke: 'm', sw: 2 }));
+            const [a, b] = [P[P.length - 2], P[P.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+            items_.push(poly([b, [b[0] - 8 * ux - 4 * uy, b[1] - 8 * uy + 4 * ux], [b[0] - 8 * ux + 4 * uy, b[1] - 8 * uy - 4 * ux]], { fill: 'm', stroke: 'm', sw: 0.5 }));
+        }
+    }
+    if (compass) {
+        const x = W + 22, y = 18;
+        items_.push(line([x, y + 16], [x, y - 8], { sw: 1.6 }), poly([[x, y - 12], [x - 4, y - 4], [x + 4, y - 4]], { fill: 'g', stroke: 'g', sw: 0.5 }));
+        items_.push(text(x, y - 15, 'N', { size: 10, bold: true }));
+    }
+    return fitPrims(items_, 6);
+}
+
+// angles      : { angles:[{ a, rot?, s? }], essential }
+//   angles side by side, each two arms from a vertex with an arc (a square for 90°); `rot` turns the
+//   first arm anticlockwise from pointing right, and `s` is the caption under it.
+export function anglesPrims({ angles = [] }) {
+    const items = [], L = 40, D = Math.PI / 180;
+    angles.forEach((g, i) => {
+        const cx = i * 110 + 55, cy = 50, r0 = (g.rot || 0) * D, r1 = r0 + g.a * D;
+        const at = (r, t) => [cx + r * Math.cos(t), cy - r * Math.sin(t)];
+        items.push(line([cx, cy], at(L, r0), { sw: 1.8 }), line([cx, cy], at(L, r1), { sw: 1.8 }));
+        if (Math.abs(g.a - 90) < 1e-6) {
+            const p = at(9, r0), q = at(9, r1), m = [p[0] + q[0] - cx, p[1] + q[1] - cy];
+            items.push(path([p, m, q], { sw: 1.3 }));
+        } else {
+            const n = Math.max(8, Math.round(g.a / 6)), R = g.a > 180 ? 10 : 13;
+            items.push(path(Array.from({ length: n + 1 }, (_, k) => at(R, r0 + ((r1 - r0) * k) / n)), { stroke: 'm', sw: 1.3 }));
+        }
+        items.push(circle(cx, cy, 2, { fill: 'g', stroke: 'g', sw: 0 }));
+        if (g.s) items.push(text(cx, cy + 52, g.s, { size: 11, bold: true }));
+    });
+    return fitPrims(items, 6);
+}
+
+// protractor  : { a, essential }
+//   a protractor with marks every 10° (numbers every 20°), one arm along 0° and the other at a°.
+export function protractorPrims({ a = 60 }) {
+    const R = 80, cx = R + 8, cy = R + 8, D = Math.PI / 180, items = [];
+    const at = (r, t) => [cx + r * Math.cos(t * D), cy - r * Math.sin(t * D)];
+    items.push(poly([...Array.from({ length: 37 }, (_, k) => at(R, 5 * k)), [cx - R, cy]], { fill: 'tint', sw: 1.6 }));
+    for (let t = 0; t <= 180; t += 5) items.push(line(at(R, t), at(R - (t % 10 ? 4 : 8), t), { stroke: 'l', sw: t % 10 ? 0.7 : 1.1 }));
+    for (let t = 0; t <= 180; t += 20) { const [x, y] = at(R - 16, t === 0 ? 5 : t === 180 ? 175 : t); items.push(text(x, y + 3.5, String(t), { size: 8 })); }
+    items.push(line([cx - R, cy], [cx + R, cy], { stroke: 'l', sw: 1 }));
+    items.push(line([cx, cy], at(R + 14, 0), { stroke: 'm', sw: 2 }), line([cx, cy], at(R + 14, a), { stroke: 'm', sw: 2 }));
+    items.push(circle(cx, cy, 2.5, { fill: 'm', stroke: 'm', sw: 0 }));
+    return fitPrims(items, 6);
+}

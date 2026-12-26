@@ -11,6 +11,7 @@ import { ri, rc } from '../../genUtils.js';
 import { primaryGenerator, shuffled, andList, fmt } from '../../shared/primary.js';
 import { blob, gridPerimeter } from '../../shared/primaryGrid.js';
 import { fractionLength } from './fractionsPrimary.js';
+import { position, angles } from './positionAngles.js';
 
 const who = (rng) => rc(rng, ['Ava', 'Leo', 'Isla', 'Kai', 'Mia', 'Ravi', 'Zoe', 'Finn', 'Noor', 'Jack']);
 const u = (name) => `\\text{ ${name}}`;
@@ -177,6 +178,6 @@ for (const d of ['Easy', 'Medium', 'Hard']) {
     perimeter[d] = [0, 1, 2, 3, 4, 5].map(i => (rng, lvl) => (lvl.rank < 2 ? null : [perimS2, perimS3][lvl.rank - 2][d][i](rng, lvl)));
 }
 
-const KINDS = { length, perimeter, 'fraction-length': fractionLength };
+const KINDS = { length, perimeter, 'fraction-length': fractionLength, position, angles };
 
 export const genLengthPerimeter = primaryGenerator(KINDS);

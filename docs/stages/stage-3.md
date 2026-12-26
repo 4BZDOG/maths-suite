@@ -170,7 +170,7 @@ Outcomes: MA3-RQF-01 (comparing and ordering), MA3-RQF-02 (fractions of quantiti
 
 ## s3-gm: Geometric measure
 
-**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`), with `position` (points on a first-quadrant `grid-map` in `points` mode) and `angles` (the `protractor` builder, and `angle-parts` for straight lines, right angles and points), written in `positionAngles.js`.
 
 Outcomes: MA3-GM-01 (coordinate plane), MA3-GM-02 (length and perimeter), MA3-GM-03 (angles).
 
