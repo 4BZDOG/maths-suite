@@ -105,6 +105,7 @@ const TOPIC_META = {
     'Primary Data':             { label: 'Data',                         icon: 'fas fa-chart-column' },
     'Primary Chance':           { label: 'Chance',                       icon: 'fas fa-dice' },
     'Primary Time and Mass':    { label: 'Time and Mass',                icon: 'fas fa-clock' },
+    'Primary 3D Shapes':        { label: '3D Shapes',                    icon: 'fas fa-cube' },
 };
 
 const debounceFn = (func, wait) => {

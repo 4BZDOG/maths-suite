@@ -388,6 +388,12 @@ export const SUB_OPS = {
         { key: 'decimals-x', label: 'Multiply and divide decimals',           stages: ['Stage 3'], outcome: 'MA3-MR-01' },
         { key: 'order-ops',  label: 'Order of operations',                    stages: ['Stage 3'], outcome: 'MA3-MR-02' },
     ],
+    'Primary 3D Shapes': [
+        { key: 'objects',  label: 'Objects, faces, edges and vertices', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-3DS-01', outcomeByStage: { 'Stage 2': 'MA2-3DS-01', 'Stage 3': 'MA3-3DS-01' } },
+        { key: 'nets',     label: 'Nets and views',                     stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-3DS-01', outcomeByStage: { 'Stage 3': 'MA3-3DS-01' } },
+        { key: 'capacity', label: 'Capacity',                           stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-3DS-02', outcomeByStage: { 'Stage 2': 'MA2-3DS-02', 'Stage 3': 'MA3-3DS-02' } },
+        { key: 'volume',   label: 'Volume',                             stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-3DS-02', outcomeByStage: { 'Stage 2': 'MA2-3DS-02', 'Stage 3': 'MA3-3DS-02' } },
+    ],
     'Primary Time and Mass': [
         { key: 'mass',       label: 'Mass',                           stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-NSM-01', outcomeByStage: { 'Stage 2': 'MA2-NSM-01', 'Stage 3': 'MA3-NSM-01' } },
         { key: 'clock-time', label: 'Telling the time',               stages: ['Stage 1', 'Stage 2'], outcome: 'MA1-NSM-02', outcomeByStage: { 'Stage 2': 'MA2-NSM-02' } },

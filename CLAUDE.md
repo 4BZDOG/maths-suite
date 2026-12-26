@@ -709,6 +709,9 @@ it). Layout tests: `test/spectrum.test.mjs`.
   Primary Time and Mass (`timeMass.js`, shown as Time and Mass), from s1-nsm, s2-nsm and s3-nsm: mass (balances, then `scale-dial` kitchen
   scales, then tonnes), clock-time and time-units (Stages 1 and 2, with the `calendar` builder), time-24 and duration (Stage 3, with
   bus timetables as a `table`). Each op keeps a separate list of kinds per stage (`byRank`).
+  Primary 3D Shapes (`shapes3d.js`, shown as 3D Shapes), from s1-3ds, s2-3ds and s3-3ds: objects (the `objects` builder draws plain solids
+  with hidden edges dashed), nets (Stages 2 and 3, with views from `cubes`), capacity (the `jugs` builder draws containers and
+  measuring jugs) and volume (cube models, then l × w × h).
   Shapes made of grid squares (no holes) and their perimeters come
   from `generators/shared/primaryGrid.js`. The `ruler` diagram draws a centimetre ruler (millimetres too) with
   an object on it, or the object over a row of paper clips.

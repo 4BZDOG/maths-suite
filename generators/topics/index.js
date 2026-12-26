@@ -51,6 +51,7 @@ import { genFractionsPrimary } from './primary/fractionsPrimary.js';
 import { genDataPrimary } from './primary/dataPrimary.js';
 import { genChancePrimary } from './primary/chancePrimary.js';
 import { genTimeMass } from './primary/timeMass.js';
+import { genShapes3D } from './primary/shapes3d.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -93,6 +94,7 @@ export const TOPICS = {
     'Primary Data': { category: 'Statistics', generate: genDataPrimary },
     'Primary Chance': { category: 'Statistics', generate: genChancePrimary },
     'Primary Time and Mass': { category: 'Geometry', generate: genTimeMass },
+    'Primary 3D Shapes': { category: 'Geometry', generate: genShapes3D },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op
