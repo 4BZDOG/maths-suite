@@ -148,6 +148,30 @@ test('the guide page lists every topic the app offers, in any stage', async () =
     }
 });
 
+test('the terms page ships, stays out of search while unfinished, and is linked where Pro is offered', async () => {
+    assert.match(read('static/legal/terms.html'), /<meta name="robots" content="noindex">/);
+    for (const page of [html, guide, read('static/privacy.html')]) assert.match(page, /href="legal\/terms.html"/);
+    const { renderTerms } = await import('../static/legal/terms.js');
+    const { default: settings } = await import('../static/legal/settings.js');
+    const page = renderTerms(settings);
+    assert.match(page, /Australian Consumer Law/);
+    assert.match(page, /id="refunds"/);
+    assert.match(page, /\[Refund rule to come\]/);
+});
+
+test('the shared terms wording takes every site detail from the settings', async () => {
+    const { renderTerms } = await import('../static/legal/terms.js');
+    const page = renderTerms({
+        siteName: 'Puzzle <Site>', privacyUrl: 'p.html', businessName: 'Acme', abn: '1', contactEmail: 'a@b.example',
+        materials: 'puzzles', permittedUse: 'your classes', onSale: true, planName: 'Plus', billing: 'yearly',
+        priceShownIn: 'Pricing', cancelHow: 'in Account', hasAccountDeletion: false,
+        refundRule: 'None for part years', priceNotice: '30 days', updated: 'today',
+    });
+    assert.doesNotMatch(page, /to come|Maths|worksheet|not on sale|Deleting your account/i);
+    assert.match(page, /Puzzle &#60;Site&#62;/);
+    assert.match(page, /None for part years/);
+});
+
 test('the sitemap lists the guide page and the app links to it', () => {
     assert.ok(sitemap.includes(`<loc>${GUIDE}</loc>`));
     assert.match(html, /<noscript>[\s\S]*href="nsw-maths-worksheets.html"[\s\S]*<\/noscript>/);
