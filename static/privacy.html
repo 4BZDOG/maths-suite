@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy | Maths Suite</title>
+    <meta name="description" content="What Maths Suite, the NSW maths worksheet generator, keeps in your browser and which outside services your browser contacts when you use it.">
+    <link rel="canonical" href="https://4bzdog.github.io/maths-suite/privacy.html">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <style>
+        /* Shell tokens from DESIGN.md (subset). No web fonts: this page should load instantly. */
+        :root {
+            --font-ui: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --primary: #0d6e6e;
+            --primary-hover: #095757;
+            --primary-light: #d3ebe8;
+            --bg-app: #e6ebe9;
+            --bg-panel: #ffffff;
+            --border: #c9d3d0;
+            --text-main: #14201e;
+            --text-muted: #46524f;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: var(--font-ui);
+            font-size: 1.0625rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            background: var(--bg-app);
+        }
+        a { color: var(--primary); }
+        a:hover { color: var(--primary-hover); }
+        a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+        header.site {
+            background: var(--bg-panel);
+            border-bottom: 2px solid var(--text-main);
+        }
+        .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+        header.site .wrap { display: flex; align-items: center; gap: 12px; padding-block: 14px; }
+        header.site img { width: 32px; height: 32px; }
+        .wordmark {
+            font-weight: 800;
+            font-style: italic;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        main { padding-block: 32px 48px; }
+        h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 12px; }
+        h2 { font-size: 1.35rem; margin: 36px 0 10px; }
+        h3 { font-size: 1.1rem; margin: 20px 0 6px; }
+        .lead { font-size: 1.15rem; color: var(--text-muted); margin: 0 0 20px; }
+        .cta {
+            display: inline-block;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+            padding: 12px 22px;
+            border-radius: 6px;
+        }
+        .cta:hover { background: var(--primary-hover); color: #fff; }
+        .card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 24px 20px;
+            margin-top: 28px;
+        }
+        ul.topics { columns: 2 220px; padding-left: 1.2em; margin: 6px 0; }
+        ul.topics li { break-inside: avoid; }
+        dt { font-weight: 700; margin-top: 14px; }
+        dd { margin: 2px 0 0; }
+        footer { color: var(--text-muted); font-size: 0.95rem; padding-bottom: 32px; }
+    </style>
+</head>
+
+<body>
+    <header class="site">
+        <div class="wrap">
+            <img src="favicon.svg" alt="" width="32" height="32">
+            <a class="wordmark" href="puzzle-suite.html">Maths Suite</a>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <h1>Privacy</h1>
+        <p class="lead">Worksheets are made in your browser. There are no accounts, advertising or analytics at present, and no student information is needed.</p>
+
+        <section class="card">
+            <h2>Kept in your browser</h2>
+            <ul>
+                <li>Your settings, including any school name, title or watermark picture you add.</li>
+                <li>Your saved setups.</li>
+                <li>A count of the copies you have exported.</li>
+            </ul>
+            <p>This stays on your device. Clearing this site's data in your browser removes it.</p>
+        </section>
+
+        <section class="card">
+            <h2>Services your browser contacts</h2>
+            <p>The site is hosted on GitHub Pages. Fonts, icons, maths display and the PDF library load from Google Fonts, cdnjs and jsDelivr. Like any website, these services receive your IP address and browser details, under their own privacy policies.</p>
+        </section>
+
+        <section class="card">
+            <h2>Changes and contact</h2>
+            <p>Paid plans are not on sale yet. This page will be updated before they are, to cover sign-in and payment. Questions can be raised on the <a href="https://github.com/4BZDOG/maths-suite/issues">project's issues page</a>, which is public, so leave out personal details.</p>
+            <p>Last updated 26 December 2026.</p>
+        </section>
+    </main>
+</body>
+
+</html>
