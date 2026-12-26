@@ -295,3 +295,16 @@ test('stem-leaf even-count variant: median (average of the two middle scores) an
     }
     assert.ok(med >= 30 && hard >= 30, `medium ${med}, hard ${hard}`);
 });
+
+test('compare-data Hard: the working only contrasts two shapes that differ', () => {
+    const seen = { same: 0, different: 0 };
+    for (const { seed, q } of sweep('compare-data', 'Hard', 600)) {
+        const m = q.worked.match(/are (positively|negatively) skewed while .* are (positively|negatively) skewed\./);
+        if (m) {
+            assert.notEqual(m[1], m[2], `seed${seed}: "${q.worked}"`);
+            seen.different++;
+        } else if (/skewed\.$/.test(q.worked) && /the scores for both /.test(q.worked)) seen.same++;
+        else assert.doesNotMatch(q.worked, /IQRs are .*skewed/, `seed${seed}: unrecognised wording "${q.worked}"`);
+    }
+    assert.ok(seen.same >= 10 && seen.different >= 10, `coverage ${JSON.stringify(seen)}`);
+});

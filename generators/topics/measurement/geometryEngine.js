@@ -276,7 +276,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
                 return {
                     clue: ctx.ph, answer: String(C), answerDisplay: `${C} ${ctx.cu}`,
                     worked: `$c = \\sqrt{${A}^2 + ${B}^2} = \\sqrt{${A * A} + ${B * B}} = \\sqrt{${A * A + B * B}} = ${C}$ ${ctx.cu}`,
-                    diagram: { type: 'right-triangle', unit: u, a: A, b: B, c: C, missing: 'c' },
+                    diagram: { type: 'right-triangle', unit: ctx.cu, a: A, b: B, c: C, missing: 'c' },
                 };
             }
             const ph = rc(rng, [
@@ -431,7 +431,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             return {
                 clue: ctx.ph, answer: String(B), answerDisplay: `${B} ${ctx.cu}`,
                 worked: `$b = \\sqrt{${C}^2 - ${A}^2} = \\sqrt{${C * C} - ${A * A}} = \\sqrt{${C * C - A * A}} = ${B}$ ${ctx.cu}`,
-                diagram: { type: 'right-triangle', unit: u, a: A, b: B, c: C, missing: 'b' },
+                diagram: { type: 'right-triangle', unit: ctx.cu, a: A, b: B, c: C, missing: 'b' },
             };
         }
         const ph = rc(rng, [

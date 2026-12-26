@@ -360,7 +360,8 @@ preview and the PDF make the same layout decisions:
   height (1 line per row, 3 for a row with a stacked fraction) and disables the
   whole-clue `isFraction` path, so measured and drawn heights agree.
 - **Long key answers**: `splitAnswerList()` splits a single `$a, b, c$` answer
-  into one maths span per top-level item (commas inside braces are kept), so
+  into one maths span per top-level item (commas inside braces or brackets and
+  the `\,` thousands space are not separators), so
   KaTeX can wrap between items. `isLongKeyAnswer()` (plain length >
   `KEY_LONG_ANSWER_CHARS`, 14) puts the answer on its own full-width line under
   the clue (`.key-answer--long` / `.key-item-row--long` in the preview;

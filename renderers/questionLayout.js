@@ -67,8 +67,9 @@ export function isMcqGrid(parsed) {
 
 /**
  * Split a single "$…$" answer holding a top-level comma list into one maths
- * span per item: "$a, b, c$" → ["$a$", "$b$", "$c$"]. Commas inside braces
- * (e.g. "\frac{1,2}") are not split. Returns null when the answer is not a
+ * span per item: "$a, b, c$" → ["$a$", "$b$", "$c$"]. Commas inside braces or
+ * brackets (e.g. "\frac{1,2}", the point "(2, 5)") are not split, and nor is
+ * the "\," thousands space ("12\,500"). Returns null when the answer is not a
  * single maths span with at least two top-level items.
  * @param {string} answer
  * @returns {string[] | null}
@@ -78,9 +79,10 @@ export function splitAnswerList(answer) {
     if (!m) return null;
     const parts = [];
     let depth = 0, cur = '';
-    for (const ch of m[1]) {
-        if (ch === '{') depth++;
-        else if (ch === '}') depth--;
+    // A backslash and the character after it are one token, so "\," is not a comma.
+    for (const ch of m[1].match(/\\[\s\S]|[\s\S]/g)) {
+        if (/^(\\\{|[{([])$/.test(ch)) depth++;
+        else if (/^(\\\}|[})\]])$/.test(ch)) depth--;
         if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; }
         else cur += ch;
     }

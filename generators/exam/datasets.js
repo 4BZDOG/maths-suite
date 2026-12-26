@@ -233,11 +233,14 @@ function statementHard(rng) {
     const pool = [...falses];
     while (wrong.length < 3) wrong.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     const word = (s) => (s > 0 ? 'positive' : 'negative');
+    const shapes = skA === skB
+        ? `the scores for both ${the(A)} and ${the(B)} are ${word(skA)}ly skewed`
+        : `the scores for ${the(A)} are ${word(skA)}ly skewed while the scores for ${the(B)} are ${word(skB)}ly skewed`;
     const q = mcq(rng, `The parallel box plots compare the scores of ${the(A)} and ${the(B)}. Which statement is true?`,
         [correct[0], ...wrong.map(w => w[0])]);
     return {
         clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay,
-        worked: `${correct[0]} The medians are $${fa.med}$ and $${fb.med}$, the IQRs are $${ia}$ and $${ib}$, and ${the(A)} scores are ${word(skA)}ly skewed while ${the(B)} scores are ${word(skB)}ly skewed.`,
+        worked: `${correct[0]} The medians are $${fa.med}$ and $${fb.med}$, the IQRs are $${ia}$ and $${ib}$, and ${shapes}.`,
         diagram: boxPlotsDiagram(A, B, L, R),
     };
 }
