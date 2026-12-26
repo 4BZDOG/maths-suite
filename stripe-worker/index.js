@@ -83,50 +83,50 @@ export default {
 
         try {
             if (pathname === '/api/identity' && request.method === 'POST') {
-                return handleIdentity(request, env);
+                return await handleIdentity(request, env);
             }
             if (pathname === '/api/copies' && request.method === 'GET') {
-                return handleCopiesStatus(request, env);
+                return await handleCopiesStatus(request, env);
             }
             if (pathname === '/api/copies/reserve' && request.method === 'POST') {
-                return handleCopiesReserve(request, env);
+                return await handleCopiesReserve(request, env);
             }
             if (pathname === '/api/copies/release' && request.method === 'POST') {
-                return handleCopiesRelease(request, env);
+                return await handleCopiesRelease(request, env);
             }
             if (pathname === '/api/auth/email/start' && request.method === 'POST') {
-                return handleEmailStart(request, env);
+                return await handleEmailStart(request, env);
             }
             if (pathname === '/api/auth/complete' && request.method === 'POST') {
-                return handleComplete(request, env);
+                return await handleComplete(request, env);
             }
             if (pathname === '/api/auth/oauth/start' && request.method === 'POST') {
-                return handleOAuthStart(request, env);
+                return await handleOAuthStart(request, env);
             }
             const oauthCallback = pathname.match(/^\/api\/auth\/oauth\/callback\/(google|microsoft)$/);
             if (oauthCallback && request.method === 'GET') {
-                return handleOAuthCallback(request, env, oauthCallback[1]);
+                return await handleOAuthCallback(request, env, oauthCallback[1]);
             }
             if (pathname === '/api/checkout' && request.method === 'POST') {
-                return handleCheckout(request, env);
+                return await handleCheckout(request, env);
             }
             if (pathname === '/api/verify' && request.method === 'POST') {
-                return handleVerify(request, env);
+                return await handleVerify(request, env);
             }
             if (pathname === '/api/me' && request.method === 'GET') {
-                return handleMe(request, env);
+                return await handleMe(request, env);
             }
             if (pathname === '/api/portal' && request.method === 'POST') {
-                return handlePortal(request, env);
+                return await handlePortal(request, env);
             }
             if (pathname === '/api/account/delete' && request.method === 'POST') {
-                return handleAccountDelete(request, env);
+                return await handleAccountDelete(request, env);
             }
             if (pathname === '/api/webhooks' && request.method === 'POST') {
-                return handleWebhook(request, env);
+                return await handleWebhook(request, env);
             }
             if (pathname === '/api/ai/questions' && request.method === 'POST') {
-                return handleAiQuestions(request, env);
+                return await handleAiQuestions(request, env);
             }
             return json({ error: 'Not found' }, 404, env, request);
         } catch (e) {
