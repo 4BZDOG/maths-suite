@@ -1,8 +1,8 @@
 # Maths Suite
 
 A browser-based worksheet generator for NSW maths teachers. It produces
-randomised, differentiated question sets for **Stage 4** and **Stage 5**
-(Core and Path), with answer keys mapped to **NESA K–10 (2022)** focus areas
+randomised, differentiated question sets for **Stage 1** to **Stage 5**
+(including Stage 5 Path), with answer keys mapped to **NESA K–10 (2022)** focus areas
 and **ACARA v9.0** codes, and exports them as a single vector PDF.
 
 Questions are generated locally from a seeded PRNG — no API or account required.
@@ -62,8 +62,8 @@ more room to work.
 
 - **Stage 4** (Years 7–8) and **Stage 5** (Years 9–10).
 - **Stage 1** (Years 1–2), **Stage 2** (Years 3–4) and **Stage 3** (Years 5–6)
-  are mapped but not yet generating: their NESA focus areas, outcomes (`MA1-*`, `MA2-*`, `MA3-*`) and
-  sub-topics show greyed out in the sidebar. Notes for their generators are in
+  have their own topics, mapped to NESA outcomes (`MA1-*`, `MA2-*`, `MA3-*`).
+  Notes for their generators are in
   [`docs/stages/`](docs/stages/README.md).
 - **Path** content (the NESA 2022 Stage 5 Path focus areas, for the Stage 6
   pathways) is switched on with *Include Path content*. Stage 4 content can be
@@ -107,7 +107,7 @@ profile for each, taken from the NESA A–E general descriptors for the stage.
 
 ## Features
 
-- **Stage selector** — Stage 1 to Stage 5 (Stages 1 to 3 coming soon), with the *Include Path content* switch for Stage 5.
+- **Stage selector** — Stage 1 to Stage 5, with the *Include Path content* switch for Stage 5.
 - **Outcome filter** — restrict generation to selected NESA codes. Each
   question can show its outcome chips on the sheet.
 - **Diagrams** — shapes, angles, graphs, and statistics and probability displays.
