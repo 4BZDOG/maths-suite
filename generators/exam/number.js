@@ -952,29 +952,6 @@ function gstHard(rng, diff) {
     };
 }
 
-// ── Indices / indices-evaluate (extra: Medium and Hard) ───────────────────────
-// Hard: a product of two powers of negative bases (the sign depends on both exponents);
-// otherwise null, so the topic's own Hard forms (roots, products of powers) are used.
-function indicesNegHard(rng) {
-    if (rng() < 0.4) return null;
-    const verb = rc(rng, CALC_VERBS);
-    const b = ri(rng, 2, 5), e = ri(rng, 2, 4), c = ri(rng, 2, 4), f = ri(rng, 2, 3);
-    const v1 = (-b) ** e, v2 = (-c) ** f, ans = v1 * v2;
-    return { clue: `${verb} $(-${b})^{${e}} \\times (-${c})^{${f}}$`, answer: String(ans),
-        worked: `$(-${b})^{${e}} \\times (-${c})^{${f}} = ${v1} \\times (${v2}) = ${ans}$` };
-}
-function indicesNegBase(rng, diff) {
-    if (diff === 'Easy') return null;
-    if (diff === 'Hard') return indicesNegHard(rng);
-    const b = ri(rng, 2, 5);
-    const e = ri(rng, 2, 4);
-    const verb = rc(rng, CALC_VERBS);
-    if (rng() < 0.5) return { clue: `${verb} $(-${b})^{${e}}$`, answer: String((-b) ** e),
-        worked: `$(-${b})^{${e}} = ${Array(e).fill(`(-${b})`).join(' \\times ')} = ${(-b) ** e}$` };
-    return { clue: `${verb} $-${b}^{${e}}$`, answer: String(-(b ** e)),
-        worked: `$-${b}^{${e}} = -(${Array(e).fill(b).join(' \\times ')}) = ${-(b ** e)}$` };
-}
-
 export const EXAM_OPS = {
     'Integers': {
         'order-compare': { fn: (rng, diff) => orderCompare(rng, diff), exclusive: true },
@@ -1000,8 +977,5 @@ export const EXAM_OPS = {
     'Financial Maths': {
         'currency': { fn: (rng, diff) => currency(rng, diff), exclusive: true },
         'gst': { fn: (rng, diff) => gstHard(rng, diff), exclusive: false },
-    },
-    'Indices': {
-        'indices-evaluate': { fn: (rng, diff) => indicesNegBase(rng, diff), exclusive: false },
     },
 };

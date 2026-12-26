@@ -1,11 +1,12 @@
 // =============================================================
 // generators/topics/algebra/indices.js
-// Indices: powers and the index laws. Divisibility, primes, HCF and LCM are in factors.js.
+// Indices: the index laws. Divisibility, primes, HCF and LCM are in factors.js; powers, roots and the zero index are in powers.js.
 // =============================================================
 
 import { CALC_VERBS, rc, ri } from '../../genUtils.js';
 import { pickOp } from '../../shared/opPicker.js';
 import { divisibilityTest, hcfLcm, primeFactors } from './factors.js';
+import { evaluatePower, roots, zeroIndex } from './powers.js';
 
 // ============================================================
 // INDICES (Stage 4 introduces; Stage 5 adds zero + negative)
@@ -58,8 +59,8 @@ function _negIndexHardMore(rng, kind, verb) {
         worked: `$\\frac{1}{${pow}} = \\frac{1}{${base}^{${k}}} = ${base}^{-${k}}$` };
 }
 
-export function genIndices(rng, diff, allowedOps) {
-    const OPS = ['indices-evaluate', 'indices-multiply', 'indices-divide', 'indices-power',
+export function genIndices(rng, diff, allowedOps, ctx = {}) {
+    const OPS = ['indices-evaluate', 'roots', 'indices-multiply', 'indices-divide', 'indices-power',
                  'primes', 'hcf-lcm', 'divisibility',
                  'indices-zero', 'indices-fraction', 'indices-negative'];
     const pool = OPS.filter(k => allowedOps.includes(k));
@@ -68,95 +69,10 @@ export function genIndices(rng, diff, allowedOps) {
     if (op === 'divisibility') return divisibilityTest(rng, diff);
     if (op === 'primes') return primeFactors(rng, diff);
     if (op === 'hcf-lcm') return hcfLcm(rng, diff);
+    if (op === 'indices-evaluate') return evaluatePower(rng, diff, ctx.stage);
+    if (op === 'roots') return roots(rng, diff, ctx.stage);
+    if (op === 'indices-zero') return zeroIndex(rng, diff, ctx.stage);
     const verb = rc(rng, CALC_VERBS);
-
-    if (op === 'indices-evaluate') {
-        if (diff === 'Easy') {
-            const base = ri(rng, 2, 5), exp = ri(rng, 2, 4);
-            const ans = Math.pow(base, exp);
-            const expanded = Array(exp).fill(base).join(' \\times ');
-            return {
-                clue: rc(rng, [
-                    `${verb}\n$${base}^{${exp}}$`,
-                    `What is $${base}^{${exp}}$?`,
-                    `Find the value of $${base}^{${exp}}$ in full.`,
-                    `Raise $${base}$ to the power of $${exp}$. What is the answer?`,
-                    `What is $${base}$ to the power of $${exp}$?`,
-                    `Multiply $${exp}$ factors of $${base}$ together. What is the result?`,
-                    `Write the value of $${base}^{${exp}}$ as a whole number.`,
-                ]),
-                answer: String(ans),
-                answerDisplay: `$${ans}$`,
-                worked: `$${base}^{${exp}} = ${expanded} = ${ans}$`,
-            };
-        }
-        if (diff === 'Medium') {
-            const type = ri(rng, 0, 2);
-            if (type === 0) {
-                const base = ri(rng, 3, 12), exp = ri(rng, 2, 3);
-                const ans = Math.pow(base, exp);
-                return {
-                    clue: `${verb}\n$${base}^{${exp}}$`,
-                    answer: String(ans),
-                    answerDisplay: `$${ans}$`,
-                    worked: `$${base}^{${exp}} = ${ans}$`,
-                };
-            }
-            if (type === 1) {
-                const n = ri(rng, 5, 15);
-                return {
-                    clue: `What is the square of $${n}$?`,
-                    answer: String(n * n),
-                    answerDisplay: `$${n * n}$`,
-                    worked: `$${n}^2 = ${n} \\times ${n} = ${n * n}$`,
-                };
-            }
-            const n = ri(rng, 3, 8);
-            return {
-                clue: `What is the cube of $${n}$?`,
-                answer: String(n * n * n),
-                answerDisplay: `$${n * n * n}$`,
-                worked: `$${n}^3 = ${n} \\times ${n} \\times ${n} = ${n * n * n}$`,
-            };
-        }
-        // Hard
-        const type = ri(rng, 0, 2);
-        if (type === 0) {
-            const b1 = ri(rng, 2, 5), e1 = ri(rng, 2, 4);
-            let b2 = ri(rng, 2, 5);
-            if (b2 === b1) b2 = b1 < 5 ? b1 + 1 : 2;
-            const e2 = ri(rng, 2, 3);
-            const v1 = Math.pow(b1, e1), v2 = Math.pow(b2, e2);
-            const ans = v1 * v2;
-            if (ans > 999999) return null;
-            return {
-                clue: `${verb}\n$${b1}^{${e1}} \\times ${b2}^{${e2}}$`,
-                answer: String(ans),
-                answerDisplay: `$${ans}$`,
-                worked: `$${b1}^{${e1}} \\times ${b2}^{${e2}} = ${v1} \\times ${v2} = ${ans}$`,
-            };
-        }
-        if (type === 1) {
-            // Two roots multiplied: a square root and a cube root of perfect powers (two steps).
-            const r1 = ri(rng, 2, 9), r2 = ri(rng, 2, 5);
-            const sq = r1 * r1, cube = r2 * r2 * r2, ans = r1 * r2;
-            return {
-                clue: `Evaluate $\\sqrt{${sq}} \\times \\sqrt[3]{${cube}}$`,
-                answer: String(ans),
-                answerDisplay: `$${ans}$`,
-                worked: `$\\sqrt{${sq}} = ${r1}$ and $\\sqrt[3]{${cube}} = ${r2}$, so $${r1} \\times ${r2} = ${ans}$`,
-            };
-        }
-        // A square root divided by a cube root, which is a whole number (two steps).
-        const kq = ri(rng, 2, 6), rc3 = ri(rng, 2, 4);
-        const numRoot = kq * rc3, sqQ = numRoot * numRoot, cubeQ = rc3 * rc3 * rc3;
-        return {
-            clue: `Evaluate $\\sqrt{${sqQ}} \\div \\sqrt[3]{${cubeQ}}$`,
-            answer: String(kq),
-            answerDisplay: `$${kq}$`,
-            worked: `$\\sqrt{${sqQ}} = ${numRoot}$ and $\\sqrt[3]{${cubeQ}} = ${rc3}$, so $${numRoot} \\div ${rc3} = ${kq}$`,
-        };
-    }
 
     if (op === 'indices-multiply') {
         if (diff === 'Easy') {
@@ -475,54 +391,6 @@ export function genIndices(rng, diff, allowedOps) {
         };
     }
 
-    if (op === 'indices-zero') {
-        if (diff === 'Easy') {
-            const base = ri(rng, 2, 10);
-            if (rng() < 0.5) {
-                // zero index inside a product: a^0 × b = b
-                const b2 = ri(rng, 2, 10);
-                return { clue: `${verb}\n$${base}^0 \\times ${b2}$`, answer: String(b2), answerDisplay: `$${b2}$`,
-                    worked: `$${base}^0 \\times ${b2} = 1 \\times ${b2} = ${b2}$` };
-            }
-            return { clue: `${verb}\n$${base}^0$`, answer: '1', answerDisplay: '$1$',
-                worked: `Any non-zero number to the power $0$ equals $1$.` };
-        }
-        if (diff === 'Medium') {
-            // A step up from Easy's a^0 × b: the zero index sits beside a coefficient or a
-            // bracket, so the student decides what the power applies to.
-            const base = ri(rng, 2, 20), a = ri(rng, 2, 9);
-            if (rng() < 0.5) {
-                // a × b^0 + c^2 = a + c²
-                const c = ri(rng, 2, 6), ans = a + c * c;
-                return { clue: `${verb}\n$${a} \\times ${base}^0 + ${c}^2$`, answer: String(ans), answerDisplay: `$${ans}$`,
-                    worked: `$${a} \\times 1 + ${c * c} = ${ans}$` };
-            }
-            // a x^0 + (b y)^0 = a + 1: the power applies to x alone, then to the whole bracket
-            const b = ri(rng, 2, 9), ans = a + 1;
-            return { clue: `${verb}\n$${a}x^0 + (${b}y)^0$, where $x$ and $y$ are not zero`, answer: String(ans), answerDisplay: `$${ans}$`,
-                worked: `$${a}x^0 = ${a} \\times 1 = ${a}$ and $(${b}y)^0 = 1$, so the total is $${ans}$` };
-        }
-        // Hard: a zero index and a negative index together, with a pronumeral to substitute
-        // (x⁰ = 1 and x⁻ⁿ = 1/xⁿ), so the working is more than Medium's numeric zero index
-        const hx = rc(rng, [2, 3, 4]), hm = ri(rng, 2, 6), ha = ri(rng, 2, 9);
-        const kindZ = rng();
-        if (kindZ < 1 / 3) {
-            // A fraction built from a zero and two negative indices: (a⁰ + b⁻¹) ÷ c⁻¹ = c(1 + 1/b)
-            const b = ri(rng, 2, 5), k = ri(rng, 1, 3), c = b * k, a = ri(rng, 2, 9), ans = k * (b + 1);
-            return { clue: `${verb}\n$\\dfrac{${a}^0 + ${b}^{-1}}{${c}^{-1}}$`, answer: String(ans), answerDisplay: `$${ans}$`,
-                worked: `$${a}^0 = 1$, $${b}^{-1} = \\dfrac{1}{${b}}$ and dividing by $${c}^{-1}$ multiplies by $${c}$: $\\left(1 + \\dfrac{1}{${b}}\\right) \\times ${c} = ${c} + ${k} = ${ans}$` };
-        }
-        if (kindZ < 2 / 3) {
-            const coef = hm * hx * hx, ans = ha + hm;
-            return { clue: `${verb}\n$${ha}x^0 + ${coef}x^{-2}$, when $x = ${hx}$`, answer: String(ans), answerDisplay: `$${ans}$`,
-                worked: `$${ha} \\times ${hx}^0 + ${coef} \\times ${hx}^{-2} = ${ha} \\times 1 + \\dfrac{${coef}}{${hx * hx}} = ${ha} + ${hm} = ${ans}$` };
-        }
-        const coef1 = hm * hx, ans1 = ha + hm;
-        return { clue: `${verb}\n$${coef1}x^{-1} + ${ha}x^0$, when $x = ${hx}$`, answer: String(ans1), answerDisplay: `$${ans1}$`,
-            worked: `$${coef1} \\times ${hx}^{-1} + ${ha} \\times ${hx}^0 = \\dfrac{${coef1}}{${hx}} + ${ha} \\times 1 = ${hm} + ${ha} = ${ans1}$` };
-    }
-
-    // ---- Number properties (MA4-IND-C-01): primes / HCF·LCM / divisibility ----
     // indices-fraction: a^(1/n) = ⁿ√a and a^(m/n); negative fractional on Hard
     if (op === 'indices-fraction') {
         // pools chosen so answers are exact integers

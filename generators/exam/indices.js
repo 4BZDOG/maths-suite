@@ -219,47 +219,6 @@ function indicesNegMedium(rng) {
     };
 }
 
-// Indices / zero index, Easy MC: 3 × 7^0 + (3 × 7)^0 (the zero-index misconceptions).
-function indicesZeroMC(rng) {
-    const c = ri(rng, 2, 9), b = rc(rng, [2, 3, 5, 7]);
-    const correct = c + 1;
-    const expr = `${c} \\times ${b}^{0} + (${c} \\times ${b})^{0}`;
-    const q = mcq(rng, rc(rng, [
-        `Which is the value of $${expr}$?`,
-        `Which is equal to $${expr}$?`,
-        `Which option is the value of $${expr}$?`,
-        `Which is the correct value of $${expr}$?`,
-        `Evaluate $${expr}$. Which is the answer?`,
-        `Which of these is $${expr}$?`,
-    ]), [
-        `$${correct}$`, `$${c * b + c}$`, `$0$`, `$2$`,
-    ]);
-    return {
-        ...q,
-        worked: `$${b}^{0} = 1$ and $(${c} \\times ${b})^{0} = 1$, so the value is $${c} \\times 1 + 1 = ${correct}$.`,
-    };
-}
-
-// Indices / zero index, Medium: S2 find k in an identity that needs a zero index.
-function indicesZeroMedium(rng) {
-    const b = rc(rng, [2, 3, 5, 7]), m = ri(rng, 2, 6);
-    const eq = rng() < 0.5
-        ? `\\dfrac{${b}^{${m}}}{${b}^{${m}}} = ${b}^{k}`
-        : `${b}^{${m}} \\times ${b}^{k} = ${b}^{${m}}`;
-    return {
-        clue: rc(rng, [
-            `Find $k$ if $${eq}$.`,
-            `Given that $${eq}$, find $k$.`,
-            `Find $k$ so that $${eq}$.`,
-            `Determine $k$ if $${eq}$.`,
-            `Find the value of $k$ for which $${eq}$.`,
-            `If $${eq}$, what is the value of $k$?`,
-        ]),
-        answer: '0', answerDisplay: '$k = 0$',
-        worked: `$${b}^{${m}} \\div ${b}^{${m}} = 1 = ${b}^{0}$, so $k = 0$.`,
-    };
-}
-
 // ── Algebraic indices (MA5-IND-C-01, MA5-IND-P-01 / P-02) ────────────────────
 const LETTERS = ['a', 'x', 'y', 'm', 'p'];
 
@@ -535,14 +494,6 @@ export const EXAM_OPS = {
             fn(rng, diff) {
                 if (diff === 'Easy') return indicesNegEasy(rng);
                 if (diff === 'Medium') return indicesNegMedium(rng);
-                return null;
-            },
-            exclusive: false,
-        },
-        'indices-zero': {
-            fn(rng, diff) {
-                if (diff === 'Easy') return indicesZeroMC(rng);
-                if (diff === 'Medium') return indicesZeroMedium(rng);
                 return null;
             },
             exclusive: false,

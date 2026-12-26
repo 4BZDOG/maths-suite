@@ -129,7 +129,7 @@ maths-suite/
 │   ├── topics/                # one file per topic; exports only its genXxx()
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
-│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations; patterns.js and models.js, used by linear; factors.js, used by indices)
+│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations; patterns.js and models.js, used by linear; factors.js, and powers.js, used by indices)
 │   │   ├── statistics/        # statistics (+ averages.js, spread.js, bivariate.js and scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
@@ -511,6 +511,12 @@ capital letter is a number to find), `number-venn` (repeated primes are written 
 `block-rows`. A yes or no question uses `maybeMultiple()`, so that a guess is right half of the time. Two missing numbers in a tree are never
 side by side, because they could be swapped. `test/topics/factors-written.test.mjs` has one rule for each kind of clue and fails on a
 clue that no rule reads: add the rule with the wording. `test/topics/factor-pictures.test.mjs` does the same from the drawing.
+
+**Powers, roots and the zero index** (Indices `indices-evaluate`, `roots`, Stage 4; `indices-zero`, Stages 4 and 5):
+`generators/topics/algebra/powers.js` (written) and `generators/exam/powerPictures.js`, with their notation and working from
+`generators/shared/powers.js`. Kinds in `Medium5` and `Hard5` use pronumerals or negative indices (Stage 5 only). The
+`negative-index` formula card is separate from `index-laws`, so Stage 4 sheets do not show it. `test/topics/powers-written.test.mjs`
+and `test/topics/power-pictures.test.mjs` work every answer out again.
 
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,

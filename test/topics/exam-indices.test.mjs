@@ -117,7 +117,6 @@ const entry = (topic, key) => EXAM_OPS[topic][key];
 const COVERAGE = [
     ['Rounding', 'sci-notation', ['Easy', 'Medium', 'Hard']],
     ['Indices', 'indices-negative', ['Easy', 'Medium']],
-    ['Indices', 'indices-zero', ['Easy', 'Medium']],
     ['Indices', 'indices-fraction', ['Hard']],
     ['Algebraic Indices', 'alg-coefficients', ['Easy']],
     ['Algebraic Indices', 'alg-divide', ['Medium']],
@@ -262,24 +261,6 @@ test('Indices indices-negative Medium: k recomputed from the equation', () => {
         assert.ok(Number.isInteger(k) && k < 0, `negative integer k: ${q.answer}`);
         const [l, r] = equationSides(q.clue);
         assert.ok(near(evalTex(l, { k }), evalTex(r, { k }), 1e-12), `both sides equal at k=${k}: "${q.clue}"`);
-    }
-});
-
-test('Indices indices-zero Easy MC: zero-index value recomputed; the correct option is the only match', () => {
-    for (const q of RUNS(entry('Indices', 'indices-zero').fn, 'Easy')) {
-        const [stem] = spans(q.clue);
-        const target = evalTex(stem, envAll(0));
-        const hits = mcOptions(q.clue).filter(o => near(evalTex(o.tex, envAll(0)), target));
-        assert.equal(hits.length, 1, `one correct option: "${q.clue}"`);
-        assert.equal(hits[0].letter, q.answer, `answer letter: "${q.clue}"`);
-    }
-});
-
-test('Indices indices-zero Medium: k = 0 recomputed from the identity', () => {
-    for (const q of RUNS(entry('Indices', 'indices-zero').fn, 'Medium')) {
-        const [l, r] = equationSides(q.clue);
-        assert.equal(Number(q.answer), 0, `k = 0: ${q.answer}`);
-        assert.ok(near(evalTex(l, { k: 0 }), evalTex(r, { k: 0 }), 1e-12), `identity holds at k=0: "${q.clue}"`);
     }
 });
 

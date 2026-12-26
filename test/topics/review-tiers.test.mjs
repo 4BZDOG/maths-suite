@@ -55,8 +55,8 @@ test('Indices Medium zero index is more than "a^0 + k"', () => {
         const qs = sample('Indices', 'Medium', 'indices-zero', stage, 15);
         assert.ok(qs.length > 10);
         for (const q of qs) {
-            assert.doesNotMatch(q.clue, /\$\d+\^0 \+ \d+\$/, q.clue);
-            assert.doesNotMatch(q.clue, /\$\d+\^0 \+ \d+\^0 \+ \d+\$/, q.clue);
+            assert.doesNotMatch(q.clue, /\$\d+\^\{0\} \+ \d+\$/, q.clue);
+            assert.doesNotMatch(q.clue, /\$\d+\^\{0\} \+ \d+\^\{0\} \+ \d+\$/, q.clue);
         }
     }
 });

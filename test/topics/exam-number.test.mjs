@@ -383,11 +383,6 @@ const VERIFY = {
         if (/excluding GST/.test(q.clue)) assert.ok(near(Number(q.answer), incl / 1.1, 1e-9), `ex GST: "${q.clue}"`);
         else assert.ok(near(Number(q.answer), incl / 11, 1e-9), `GST component: "${q.clue}"`);
     },
-    'Indices/indices-evaluate': (q) => {
-        const v = evalExpr(spans(q.clue).pop());
-        assert.ok(v !== null, `index clue evaluates: "${q.clue}"`);
-        assert.equal(Number(q.answer), v, `index answer: "${q.clue}"`);
-    },
 };
 
 // Routes a question to its verifier. The "Write ..." forms of several keys share one entry.
@@ -437,13 +432,12 @@ const EXTRA_COVERAGE = {
     'Percentages/reverse-change': ['Medium', 'Hard'],
     'Percentages/increase-decrease': ['Hard'],
     'Financial Maths/gst': ['Hard'],
-    'Indices/indices-evaluate': ['Medium', 'Hard'],
 };
 
 for (const [id, supported] of Object.entries(EXTRA_COVERAGE)) {
     const [topic, key] = id.split('/').length === 2 ? [id.split('/')[0], id.split('/')[1]] : [];
-    const realTopic = id.startsWith('Financial') ? 'Financial Maths' : id.startsWith('Indices') ? 'Indices' : topic;
-    const realKey = id.startsWith('Financial') ? 'gst' : id.startsWith('Indices') ? 'indices-evaluate' : key;
+    const realTopic = id.startsWith('Financial') ? 'Financial Maths' : topic;
+    const realKey = id.startsWith('Financial') ? 'gst' : key;
     for (const diff of DIFFS) {
         test(`${realTopic} / ${realKey} / ${diff}: extra variant answers verify over many seeds`, () => {
             const fn = EXAM_OPS[realTopic][realKey].fn;

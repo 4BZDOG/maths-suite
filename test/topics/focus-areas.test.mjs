@@ -16,48 +16,12 @@ test('Indices: index-law answers match recomputed values', () => {
             const qs = gen({ topic: 'Indices', difficulty: diff, count: 8, seed });
             for (const q of qs) {
                 const c = q.clue;
-                // Factors, primes, HCF and LCM are checked by factors-written.test.mjs and factor-pictures.test.mjs
-                if (['divisibility', 'primes', 'hcf-lcm'].includes(q.subOp)) continue;
+                // Only the index laws: the other skills are checked by factors-written, factor-pictures, powers-written and power-pictures
+                if (!['indices-multiply', 'indices-divide', 'indices-power'].includes(q.subOp)) continue;
                 // Index-form answers (5^8 for 5^4 × 5^4) are checked by progression-stats-indices.test.mjs
                 if (/leaving your answer \*?in index form/.test(c)) { checked++; continue; }
                 const ans = Number(q.answer);
                 let m;
-
-                // Evaluate: $b^{n}$  (single power, no × or ÷)
-                m = c.match(/\$(\d+)\^\{(\d+)\}\$/) || c.match(/\$(\d+)\^(\d+)\$/);
-                if (m && !/\\times|\\div|missing|\^0|square|cube|sqrt/i.test(c)
-                    && !/Simplify|power of/i.test(c)) {
-                    assert.equal(ans, Math.pow(+m[1], +m[2]),
-                        `${diff}/seed${seed}: ${m[1]}^${m[2]} → ${ans}`);
-                    checked++; continue;
-                }
-                // Square/cube of N
-                m = c.match(/square.*\$(\d+)\$/i);
-                if (m) { assert.equal(ans, (+m[1]) ** 2, `${diff}/seed${seed}: square ${m[1]}`); checked++; continue; }
-                m = c.match(/cube.*\$(\d+)\$/i);
-                if (m) { assert.equal(ans, (+m[1]) ** 3, `${diff}/seed${seed}: cube ${m[1]}`); checked++; continue; }
-                // Two roots combined: √a × ∛b or √a ÷ ∛b (both whole numbers), checked before the single-root forms
-                m = c.match(/\\sqrt\{(\d+)\}\s*(\\times|\\div)\s*\\sqrt\[3\]\{(\d+)\}/);
-                if (m) {
-                    const rootA = Math.sqrt(+m[1]), rootB = Math.round(Math.pow(+m[3], 1 / 3));
-                    const want = m[2] === '\\times' ? rootA * rootB : rootA / rootB;
-                    assert.equal(ans, want, `${diff}/seed${seed}: ${c}`);
-                    checked++; continue;
-                }
-                // Square root
-                m = c.match(/\\sqrt\{(\d+)\}/);
-                if (m && !/\\sqrt\[/.test(c)) { assert.equal(ans, Math.sqrt(+m[1]), `${diff}/seed${seed}: √${m[1]}`); checked++; continue; }
-                // Cube root
-                m = c.match(/\\sqrt\[3\]\{(\d+)\}/);
-                if (m) { assert.equal(ans, Math.round(Math.pow(+m[1], 1/3)), `${diff}/seed${seed}: ∛${m[1]}`); checked++; continue; }
-
-                // Multi-base evaluate: $b1^{e1} × b2^{e2}$ (different bases)
-                m = c.match(/\$(\d+)\^\{(\d+)\}\s*\\times\s*(\d+)\^\{(\d+)\}\$/);
-                if (m && +m[1] !== +m[3]) {
-                    assert.equal(ans, Math.pow(+m[1], +m[2]) * Math.pow(+m[3], +m[4]),
-                        `${diff}/seed${seed}: ${m[1]}^${m[2]}×${m[3]}^${m[4]}`);
-                    checked++; continue;
-                }
 
                 // Multiplication same base (2-term): $b^{m} × b^{n}$
                 m = c.match(/\$(\d+)\^\{(\d+)\}\s*\\times\s*\1\^\{(\d+)\}\$/);

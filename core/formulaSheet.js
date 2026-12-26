@@ -33,7 +33,9 @@ export const FORMULA_CARDS = {
     'substitution':        { name: 'Substitution', topic: 'Algebra', formulas: ['Replace the variable with the given value'] },
     'expand':              { name: 'Expand', topic: 'Algebra', formulas: ['a(b + c) = ab + ac'] },
     'factorise':           { name: 'Factorise', topic: 'Algebra', formulas: ['ab + ac = a(b + c)'] },
-    'index-laws':          { name: 'Index Laws', topic: 'Indices', formulas: ['aᵐ × aⁿ = aᵐ⁺ⁿ    aᵐ ÷ aⁿ = aᵐ⁻ⁿ', '(aᵐ)ⁿ = aᵐⁿ    a⁰ = 1    a⁻ⁿ = 1 ÷ aⁿ'] },
+    'index-laws':          { name: 'Index Laws', topic: 'Indices', formulas: ['aᵐ × aⁿ = aᵐ⁺ⁿ    aᵐ ÷ aⁿ = aᵐ⁻ⁿ', '(aᵐ)ⁿ = aᵐⁿ    a⁰ = 1'] },
+    // Stage 5 only, so the Stage 4 index law card does not show negative indices.
+    'negative-index':      { name: 'Negative Index', topic: 'Indices', formulas: ['a⁻ⁿ = 1 ÷ aⁿ'] },
     'linear-gradient':     { name: 'Gradient', topic: 'Linear Relationships', formulas: ['m = (y₂ − y₁) ÷ (x₂ − x₁)', 'y = mx + c  (m = gradient, c = y-intercept)'] },
     'midpoint-distance':   { name: 'Midpoint and Distance', topic: 'Linear Relationships', formulas: ['Midpoint = ((x₁ + x₂) ÷ 2, (y₁ + y₂) ÷ 2)', 'd = √((x₂ − x₁)² + (y₂ − y₁)²)'] },
     'rectangle':           { name: 'Rectangle', topic: 'Geometry', formulas: ['A = l × w', 'P = 2(l + w)'] },
@@ -104,7 +106,7 @@ export const SUB_OP_FORMULAS = {
     },
     'Algebra': {
         'terminology': NONE, 'word-expression': NONE, 'substitution': ['substitution'],
-        'like-terms': NONE, 'multiply-terms': ['expand'], 'indices-laws': ['index-laws'],
+        'like-terms': NONE, 'multiply-terms': ['expand'], 'indices-laws': ['index-laws', 'negative-index'],
         'expand-simplify': ['expand'], 'expand': ['expand'], 'special-products': ['expand'],
         'alg-fractions-core': NONE, 'factorise-hcf': ['factorise'], 'factorise-bracket': ['factorise'],
         'factorise-grouping': ['factorise'], 'factorise': ['factorise'], 'factorise-nonmonic': ['factorise'],
@@ -154,14 +156,14 @@ export const SUB_OP_FORMULAS = {
         'speed': ['rate'], 'distance-time-graph': ['rate'],
     },
     'Indices': {
-        'divisibility': NONE, 'primes': NONE, 'hcf-lcm': NONE, 'indices-evaluate': ['index-laws'],
+        'divisibility': NONE, 'primes': NONE, 'hcf-lcm': NONE, 'indices-evaluate': NONE, 'roots': NONE,
         'indices-multiply': ['index-laws'], 'indices-divide': ['index-laws'], 'indices-power': ['index-laws'],
-        'indices-zero': ['index-laws'], 'indices-negative': ['index-laws'], 'indices-fraction': ['index-laws'],
+        'indices-zero': ['index-laws'], 'indices-negative': ['index-laws', 'negative-index'], 'indices-fraction': ['index-laws', 'negative-index'],
     },
     'Algebraic Indices': {
-        'alg-multiply': ['index-laws'], 'alg-divide': ['index-laws'], 'alg-power': ['index-laws'],
-        'alg-coefficients': NONE, 'alg-zero': ['index-laws'], 'alg-negative': ['index-laws'],
-        'alg-negative-evaluate': ['index-laws'], 'alg-fraction': ['index-laws'],
+        'alg-multiply': ['index-laws', 'negative-index'], 'alg-divide': ['index-laws', 'negative-index'], 'alg-power': ['index-laws', 'negative-index'],
+        'alg-coefficients': NONE, 'alg-zero': ['index-laws', 'negative-index'], 'alg-negative': ['index-laws', 'negative-index'],
+        'alg-negative-evaluate': ['index-laws', 'negative-index'], 'alg-fraction': ['index-laws', 'negative-index'],
     },
     'Equations': {
         'one-step': ['solve-linear'], 'two-step': ['solve-linear'], 'brackets': ['solve-linear', 'expand'],

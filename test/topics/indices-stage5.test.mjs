@@ -62,9 +62,9 @@ function identityHolds(clue, answer) {
     return approxEqual(at(l), at(r));
 }
 
-test('Indices (Stage 5) zero & negative: recomputed value matches answer', () => {
+test('Indices (Stage 5) negative index: recomputed value matches answer', () => {
     let checked = 0;
-    for (const sub of ['indices-zero', 'indices-negative']) {
+    for (const sub of ['indices-negative']) {
         for (const diff of DIFFS) {
             for (let seed = 1; seed <= 150; seed++) {
                 const qs = genStage5({ topic: 'Indices', difficulty: diff, count: 6, seed,
