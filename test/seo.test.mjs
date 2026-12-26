@@ -172,6 +172,13 @@ test('the shared terms wording takes every site detail from the settings', async
     assert.match(page, /None for part years/);
 });
 
+test('a site that sells nothing gets no plan or refund wording, and no missing privacy link', async () => {
+    const { renderTerms } = await import('../static/legal/terms.js');
+    const page = renderTerms({ siteName: 'Free Site', materials: 'puzzles', permittedUse: 'class use', planName: '', privacyUrl: '', updated: 'today' });
+    assert.match(page, /nothing to refund/);
+    assert.doesNotMatch(page, /subscription|id="refunds"|privacy/i);
+});
+
 test('the sitemap lists the guide page and the app links to it', () => {
     assert.ok(sitemap.includes(`<loc>${GUIDE}</loc>`));
     assert.match(html, /<noscript>[\s\S]*href="nsw-maths-worksheets.html"[\s\S]*<\/noscript>/);
