@@ -432,7 +432,7 @@ function _genSimultaneousNonlinear(rng, diff) {
 function _genSimultaneousNonlinearOnce(rng, diff) {
     const lineStr = (m, c) => polyStr([[m, 'x'], [c, '']]);
     const ptsAns = (pts) => pts.map(([x, y]) => _pointStr(x, y)).join(',');
-    const ptsDisp = (pts) => pts.map(([x, y]) => `(${x}, ${y})`).join(' and ');
+    const ptsDisp = (pts) => pts.map(([x, y]) => `(${x}, ${y})`).join('$ and $');
     const nz = (lo, hi) => ri(rng, lo, hi) * (rng() < 0.5 ? 1 : -1);
     const parab = (q) => `y = x^2${q === 0 ? '' : q < 0 ? ` - ${-q}` : ` + ${q}`}`;
     const sg = (k) => `${k < 0 ? '-' : '+'} ${Math.abs(k)}`;
@@ -554,7 +554,7 @@ function _genSimultaneousNonlinearOnce(rng, diff) {
         return {
             clue: `Solve simultaneously, giving the points of intersection correct to 2 decimal places:\n$${parab(q)}$\n$${lineEq}$`,
             answer: hit.map(([x, y]) => _pointStr(_n2(x), _n2(y))).join(','),
-            answerDisplay: `$${hit.map(([x, y]) => `(${_n2(x)}, ${_n2(y)})`).join(' and ')}$`,
+            answerDisplay: `$${hit.map(([x, y]) => `(${_n2(x)}, ${_n2(y)})`).join('$ and $')}$`,
             worked: `$${quadTxt(1, -m, q - n)} = 0$ gives $x \\approx ${_n2(xs[0])}$ or $x \\approx ${_n2(xs[1])}$; substitute into the line to find $y$.`,
         };
     }
@@ -580,7 +580,7 @@ function _genSimultaneousNonlinearOnce(rng, diff) {
     return {
         clue: `Solve simultaneously, giving the points of intersection correct to 2 decimal places:\n$x^2 + y^2 = ${r * r}$\n$${lineEq}$`,
         answer: hit.map(([x, y]) => _pointStr(_n2(x), _n2(y))).join(','),
-        answerDisplay: `$${hit.map(([x, y]) => `(${_n2(x)}, ${_n2(y)})`).join(' and ')}$`,
+        answerDisplay: `$${hit.map(([x, y]) => `(${_n2(x)}, ${_n2(y)})`).join('$ and $')}$`,
         worked: `Substituting gives $${quadTxt(A, B, C)} = 0$, so $x \\approx ${_n2(xs[0])}$ or $x \\approx ${_n2(xs[1])}$; substitute into the line to find $y$.`,
     };
 }

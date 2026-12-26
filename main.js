@@ -2310,6 +2310,17 @@ function syncWorkedOrderState() {
     const out = document.getElementById('worked-order-state');
     if (!sel || !out) return;
     out.textContent = sel.value === 'off' ? 'Off' : sel.options[sel.selectedIndex].text;
+    // The line above Export PDF says whether this export carries worked answers.
+    const note = document.getElementById('export-worked-text');
+    if (note) note.textContent = sel.value === 'off'
+        ? 'Worked answers: not included'
+        : `Worked answers: ${sel.options[sel.selectedIndex].text.toLowerCase().replace('pdf', 'PDF')}`;
+}
+
+/** The line above Export PDF opens the one Worked Answers setting. */
+function showWorkedSetting() {
+    switchTab('export');
+    document.getElementById('workedPlacement')?.focus();
 }
 
 /** Export → Print Options → Answer Keys: with each set, or one separate PDF (batch export, Pro). */
@@ -2473,6 +2484,7 @@ window._puzzleApp = {
     toggleQuickDiagrams,
     toggleQuickWorked,
     onWorkedPlacementChange,
+    showWorkedSetting,
     onPageOrderChange,
     onKeyPlacementChange,
     syncQuickDiagramsFromState,

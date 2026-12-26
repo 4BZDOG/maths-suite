@@ -40,8 +40,12 @@ function _syncToggleButton() {
         ?.setAttribute('aria-expanded', String(!document.body.classList.contains('sidebar-closed')));
 }
 
+// True once the teacher has closed the sidebar on a wide screen, where it stays closed.
+let _closedByChoice = false;
+
 export function toggleSidebar() {
     document.body.classList.toggle('sidebar-closed');
+    if (!isNarrowScreen()) _closedByChoice = document.body.classList.contains('sidebar-closed');
     _syncToggleButton();
     // the preview pane changes width (and the page's fit-to-width zoom with it) once the slide finishes
     setTimeout(applyZoom, 320);
@@ -76,6 +80,13 @@ export function isTapOutsideDrawer(path, isTrusted) {
 // On a narrow screen the open drawer dims the preview and takes no taps there, so a tap
 // on the dimmed page, or Escape, closes the drawer.
 export function setupDrawerDismiss() {
+    // A drawer closed on a narrow screen opens again as the sidebar when the window widens.
+    window.matchMedia?.(`(max-width: ${NARROW_MAX_PX}px)`).addEventListener?.('change', e => {
+        if (e.matches || _closedByChoice) return;
+        document.body.classList.remove('sidebar-closed');
+        _syncToggleButton();
+        setTimeout(applyZoom, 320);
+    });
     const drawerOpen = () => isNarrowScreen() && !document.body.classList.contains('sidebar-closed');
     document.addEventListener('click', e => {
         if (drawerOpen() && isTapOutsideDrawer(e.composedPath(), e.isTrusted)) closeSidebarOnNarrow();
