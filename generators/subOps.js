@@ -367,11 +367,14 @@ export const SUB_OPS = {
         { key: 'symmetry',       label: 'Lines of symmetry',                    stages: ['Stage 2'], outcome: 'MA2-2DS-01' },
         { key: 'area',           label: 'Area',                                 stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-2DS-02', outcomeByStage: { 'Stage 2': 'MA2-2DS-03', 'Stage 3': 'MA3-2DS-02' } },
         { key: 'area-triangles', label: 'Area of parallelograms and triangles', stages: ['Stage 3'], outcome: 'MA3-2DS-03' },
+        { key: 'transform',      label: 'Slides, flips and turns',              stages: ['Stage 2'], outcome: 'MA2-2DS-02' },
     ],
     'Length and Perimeter': [
         { key: 'length',    label: 'Measure, compare and convert lengths', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-GM-02', outcomeByStage: { 'Stage 2': 'MA2-GM-02', 'Stage 3': 'MA3-GM-02' } },
         { key: 'perimeter', label: 'Perimeter',                            stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-GM-02', outcomeByStage: { 'Stage 3': 'MA3-GM-02' } },
         { key: 'fraction-length', label: 'Halves, quarters and eighths of a length', stages: ['Stage 1'], outcome: 'MA1-GM-03' },
+        { key: 'position',  label: 'Position, grid maps and coordinates',  stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-GM-01', outcomeByStage: { 'Stage 2': 'MA2-GM-01', 'Stage 3': 'MA3-GM-01' } },
+        { key: 'angles',    label: 'Angles',                               stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-GM-03', outcomeByStage: { 'Stage 3': 'MA3-GM-03' } },
     ],
     'Addition and Subtraction': [
         { key: 'mental',   label: 'Number bonds and mental strategies', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CSQ-01', outcomeByStage: { 'Stage 2': 'MA2-AR-01', 'Stage 3': 'MA3-AR-01' } },

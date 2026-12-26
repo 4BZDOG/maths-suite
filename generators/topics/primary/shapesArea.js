@@ -12,7 +12,8 @@
 import { ri, rc } from '../../genUtils.js';
 import { primaryGenerator, shuffled, andList } from '../../shared/primary.js';
 import { blob, rectCells } from '../../shared/primaryGrid.js';
-import { SHAPE_KINDS, shapeCorners, rightAngleCount, symmetryLineCount, isSymmetryLine, refPoint } from '../../../renderers/shapeGeometry.js';
+import { SHAPE_KINDS, shapeCorners, rightAngleCount, symmetryLineCount, isSymmetryLine, refPoint } from '../../../renderers/shapeGeometry.js';import { transform } from './positionAngles.js';
+
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -728,6 +729,6 @@ const areaTriangles = {
     ],
 };
 
-const KINDS = { 'shape-features': features, symmetry, area, 'area-triangles': areaTriangles };
+const KINDS = { 'shape-features': features, symmetry, area, 'area-triangles': areaTriangles, transform };
 
 export const genShapesArea = primaryGenerator(KINDS);

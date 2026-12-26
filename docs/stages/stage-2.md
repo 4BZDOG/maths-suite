@@ -166,7 +166,7 @@ Reuse: Stage 4 `Fractions` `simplify-convert` gives the equivalence checks; the 
 
 ## s2-gm: Geometric measure
 
-**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`), with `position` (grid references, compass directions and routes on a `grid-map`) and `angles` (compared with a right angle, and turns; the `angles` builder), written in `positionAngles.js`.
 
 Outcomes: MA2-GM-01 (position), MA2-GM-02 (length), MA2-GM-03 (angles).
 
@@ -195,7 +195,7 @@ Outcomes: MA2-GM-01 (position), MA2-GM-02 (length), MA2-GM-03 (angles).
 
 ## s2-2ds: Two-dimensional spatial structure
 
-**Built:** Shapes and Area (`generators/topics/primary/shapesArea.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Shapes and Area (`generators/topics/primary/shapesArea.js`), with `transform` (slides, flips and turns of shapes on a `grid-map`, and combining and splitting shapes, written in `positionAngles.js`).
 
 Outcomes: MA2-2DS-01 (shapes), MA2-2DS-02 (combining and splitting), MA2-2DS-03 (area).
 
