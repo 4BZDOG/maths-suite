@@ -12,8 +12,9 @@
 // preset is main.js → restoreSnapshot() (core/history.js), the same path as
 // undo and redo, so Undo puts the previous selection back.
 //
-// Pro gating is FEATURE.CURRICULUM_PRESETS in payments/config.js. Teachers' own
-// saved setups (core/savedSetups.js) are not gated.
+// Pro gating is FEATURE.CURRICULUM_PRESETS in payments/config.js; the few in
+// FREE_LIMITS.PRESETS are free. Teachers' own saved setups (core/savedSetups.js)
+// are free up to FREE_LIMITS.SAVED_SETUPS, then FEATURE.SAVED_SETUPS.
 // =============================================================
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys, isSubOpActive, subOpCodeIn } from '../generators/subOps.js';

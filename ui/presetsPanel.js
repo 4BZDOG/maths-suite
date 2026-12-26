@@ -22,13 +22,13 @@ const GROUP_LABEL = {
  * and Path (Stage 5 shows Core and Path; Stage 4 shows its own). `keepId` stays
  * chosen when the stage still offers it.
  */
-export function renderPresetOptions(select, stage, keepId = null) {
+export function renderPresetOptions(select, stage, keepId = null, isLocked = () => false) {
     if (!select) return;
     const presets = presetsForStage(stage);
     select.innerHTML = GROUP_ORDER.map(group => {
         const items = presets
             .filter(p => presetGroup(p) === group)
-            .map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`)
+            .map(p => `<option value="${esc(p.id)}">${esc(p.label)}${isLocked(p.id) ? ' (Pro)' : ''}</option>`)
             .join('');
         return items ? `<optgroup label="${esc(GROUP_LABEL[group])}">${items}</optgroup>` : '';
     }).join('');

@@ -52,6 +52,7 @@ export const FEATURE = Object.freeze({
 
     // Layout
     TWO_PAGE_MODE:      'two_page_mode',     // 2 pages per difficulty (Pro; free=1 page)
+    SAVED_SETUPS:       'saved_setups',      // more saved setups than FREE_LIMITS.SAVED_SETUPS
 });
 
 // ---- Entitlements: the lowest tier that unlocks each feature --
@@ -71,6 +72,7 @@ export const FEATURE_MIN_TIER = Object.freeze({
     [FEATURE.CURRICULUM_PRESETS]: TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
     [FEATURE.TWO_PAGE_MODE]:     TIER.PRO,
+    [FEATURE.SAVED_SETUPS]:      TIER.PRO,
 });
 
 /**
@@ -151,6 +153,10 @@ export const FREE_LIMITS = Object.freeze({
     BULK_EXPORT_MAX: 50,
     // Copies one export may hold without the bulk export feature.
     WITHOUT_BULK: 1,
+    // Saved setups a session without the saved setups feature may keep.
+    SAVED_SETUPS: 1,
+    // Curriculum presets anyone may apply, as a taste of the rest (core/presets.js ids).
+    PRESETS: Object.freeze(['s4-integers', 's4-algebra', 's5-equations', 's5-trigonometry']),
 });
 
 // ---- Pro pricing (display, AUD) ------------------------------
@@ -207,11 +213,12 @@ export const FEATURE_META = Object.freeze({
     [FEATURE.REMOVE_WATERMARK]:  { label: 'Remove Watermark',  desc: 'Hide branding watermark on exported PDFs',  category: 'PDF / Export' },
     [FEATURE.ALL_TOPICS]:        { label: 'All Topics',        desc: 'Access all maths topic categories',         category: 'Content'      },
     [FEATURE.AI_GENERATION]:     { label: 'AI Generation',     desc: 'AI-assisted question and word generation',  category: 'Content'      },
-    [FEATURE.CURRICULUM_PRESETS]: { label: 'Curriculum Presets', desc: 'Ready-made worksheet setups by NESA focus area', category: 'Content'  },
+    [FEATURE.CURRICULUM_PRESETS]: { label: 'All Curriculum Presets', desc: 'Every ready-made setup by NESA focus area (four are free)', category: 'Content'  },
     [FEATURE.CUSTOM_FONT]:       { label: 'Custom Font',       desc: 'Choose custom fonts for PDF exports',       category: 'Content'      },
     [FEATURE.EXPORT_CONFIG]:     { label: 'Export Config',     desc: 'Save and load JSON configuration files',    category: 'Config'       },
     [FEATURE.IMPORT_CSV]:        { label: 'Import CSV',        desc: 'Import word / clue lists via CSV',          category: 'Config'       },
     [FEATURE.TWO_PAGE_MODE]:     { label: 'Two-Page Mode',     desc: '2 pages per difficulty band per set',       category: 'Layout'       },
+    [FEATURE.SAVED_SETUPS]:      { label: 'More Saved Setups', desc: 'Save a setup for every class (one is free)', category: 'Config'       },
 });
 
 // ---- Named groups (predefined feature bundles) ---------------
@@ -237,6 +244,7 @@ export const GROUPS = Object.freeze({
             FEATURE.AI_GENERATION,
             FEATURE.CUSTOM_FONT,
             FEATURE.CURRICULUM_PRESETS,
+            FEATURE.SAVED_SETUPS,
         ]),
     },
     school: {
@@ -251,6 +259,7 @@ export const GROUPS = Object.freeze({
             FEATURE.CUSTOM_FONT,
             FEATURE.TWO_PAGE_MODE,
             FEATURE.CURRICULUM_PRESETS,
+            FEATURE.SAVED_SETUPS,
         ]),
     },
     pro: {
