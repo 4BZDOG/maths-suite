@@ -18,3 +18,5 @@ legal advice.
 
 The page is a module script, so open it through a web server, not from disk.
 There is no privacy page in the folder, because what each site stores differs.
+Leave `privacyUrl` empty if a site has none. For a site that sells nothing, leave
+`planName` empty and the plan and refund wording is left out.
