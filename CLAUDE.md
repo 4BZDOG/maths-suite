@@ -129,7 +129,7 @@ maths-suite/
 │   ├── topics/                # one file per topic; exports only its genXxx()
 │   │   ├── index.js           # TOPICS registry: name → { category, generate }, in ALL_SUBTOPICS order
 │   │   ├── number/            # integers, decimals, rounding, fractions, percentages, ratiosRates
-│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations; patterns.js and models.js, used by linear; factors.js, used by indices)
+│   │   ├── algebra/           # algebra, indices, algebraicIndices, equations, linear, nonLinear (+ quadratics.js, pairs.js and inequalities.js, used by algebra and equations; patterns.js and models.js, used by linear; factors.js, and powers.js, used by indices)
 │   │   ├── statistics/        # statistics (+ averages.js, spread.js, bivariate.js and scatter.js, used only by it), dataViz, probability
 │   │   ├── finance/           # financial (Financial Maths, Stage 4 and Stage 5)
 │   │   ├── path/              # variation, networks, polynomials, logarithms, functions (Stage 5 Path only)
@@ -512,6 +512,12 @@ capital letter is a number to find), `number-venn` (repeated primes are written 
 side by side, because they could be swapped. `test/topics/factors-written.test.mjs` has one rule for each kind of clue and fails on a
 clue that no rule reads: add the rule with the wording. `test/topics/factor-pictures.test.mjs` does the same from the drawing.
 
+**Powers, roots and the zero index** (Indices `indices-evaluate`, `roots`, Stage 4; `indices-zero`, Stages 4 and 5):
+`generators/topics/algebra/powers.js` (written) and `generators/exam/powerPictures.js`, with their notation and working from
+`generators/shared/powers.js`. Kinds in `Medium5` and `Hard5` use pronumerals or negative indices (Stage 5 only). The
+`negative-index` formula card is separate from `index-laws`, so Stage 4 sheets do not show it. `test/topics/powers-written.test.mjs`
+and `test/topics/power-pictures.test.mjs` work every answer out again.
+
 **Types of data, tally charts, frequency tables and choosing a display** (`generators/topics/statistics/dataViz.js`): one table per
 skill, with a function for Easy, Medium and Hard. Easy reads, Medium calculates once, Hard finds a total first and then a share,
 an angle, a ratio or a mean. An item of data is a noun phrase that fits "A survey records …". A display that does not suit its data
@@ -688,11 +694,34 @@ it). Layout tests: `test/spectrum.test.mjs`.
   "Coming soon" rows in the topic's question-type panel (`unbuiltSubtopics()`). The sidebar names the
   topic by the stage's focus area. Primary diagrams (`number-line`, `base-ten`, `array`, `ten-frame`)
   are in `renderers/diagramPrimary.js`. The quality tests check each primary stage separately.
-- Built so far: Whole Numbers (place value, ordering, partitioning), from s1-rwn, s2-rn and s3-rn; Shapes and
+- Built so far: Whole Numbers (place value, ordering, partitioning, and from `numberMore.js` rounding, decimals,
+  factors, negative numbers and percentages; the `decimal-grid` builder draws tenths and hundredths), from s1-rwn, s2-rn and s3-rn; Shapes and
   Area (`shapesArea.js`: shapes and their features, symmetry in Stage 2, area, and Stage 3 parallelograms and
   triangles), from s1-2ds, s2-2ds and s3-2ds; Length and Perimeter (`lengthPerimeter.js`: measuring, comparing
-  and converting lengths, and perimeter from Stage 2), from s1-gm, s2-gm and s3-gm. A topic file builds its
-  generator with `primaryGenerator(KINDS)`. Shapes made of grid squares (no holes) and their perimeters come
+  and converting lengths, and perimeter from Stage 2), from s1-gm, s2-gm and s3-gm, with position (Stages 1 to 3) and
+  angles (Stages 2 and 3) from `positionAngles.js`, which also gives Shapes and Area its Stage 2 `transform` op; the
+  `grid-map`, `angles` and `protractor` builders draw them. A topic file builds its
+  generator with `primaryGenerator(KINDS)`. Addition and Subtraction (`addSubtract.js`: bonds and mental
+  strategies, written methods from Stage 2, missing numbers, word problems with money and estimating, Stage 3
+  decimals), from s1-csq, s2-ar and s3-ar; the `bar-model` diagram draws part-part-whole bars. Multiplication and Division (`multiplyDivide.js`: groups and arrays, facts,
+  sharing and remainders, written multiplication, Stage 3 decimals and order of operations), from s1-fg, s2-mr and s3-mr. Primary Fractions
+  (`fractionsPrimary.js`, shown as Fractions; a separate key from the Stage 4 `Fractions` topic): parts, number lines, equivalence,
+  fractions greater than one and fractions of a collection in Stage 2 (s2-pf, answers as drawn); compare, mixed numerals,
+  related-denominator adding and fractions of measures in Stage 3 (s3-rqf, simplest form). Stage 1 halves, quarters and eighths
+  of a length are the Length and Perimeter op `fraction-length`, written in the same file. `number-line` takes `denom`
+  (ticks every 1/denom, `fracLabels` to label them) and `array` takes `shade` (filled counters, the rest rings). Primary Data (`dataPrimary.js`, shown as Data), from s1-data, s2-data and s3-data:
+  sort-tally, picture-graph (the `picture-graph` builder: rows of symbols, a key, half symbols), column-graph (`data-graph` takes
+  `legend` and `v2` for side-by-side columns), dot-plot, line-graph (timelines are a `number-line`) and interpret; every kind
+  builds its data set first and reads its answers from it. Primary Chance (`chancePrimary.js`, shown as Chance), from s1-chan,
+  s2-chan and s3-chan: chance-words (a chance is a number from 0 to 1, worded by `say(p, lvl)`: Stage 1's will, might or will not
+  happen, or the five chance words), outcomes, experiments and probability (Stage 3); the `bag` builder draws bags of counters.
+  Primary Time and Mass (`timeMass.js`, shown as Time and Mass), from s1-nsm, s2-nsm and s3-nsm: mass (balances, then `scale-dial` kitchen
+  scales, then tonnes), clock-time and time-units (Stages 1 and 2, with the `calendar` builder), time-24 and duration (Stage 3, with
+  bus timetables as a `table`). Each op keeps a separate list of kinds per stage (`byRank`).
+  Primary 3D Shapes (`shapes3d.js`, shown as 3D Shapes), from s1-3ds, s2-3ds and s3-3ds: objects (the `objects` builder draws plain solids
+  with hidden edges dashed), nets (Stages 2 and 3, with views from `cubes`), capacity (the `jugs` builder draws containers and
+  measuring jugs) and volume (cube models, then l × w × h).
+  Shapes made of grid squares (no holes) and their perimeters come
   from `generators/shared/primaryGrid.js`. The `ruler` diagram draws a centimetre ruler (millimetres too) with
   an object on it, or the object over a row of paper clips.
 - Named shapes live in `renderers/shapeGeometry.js` (`SHAPE_KINDS`): the `shapes` diagram draws their points

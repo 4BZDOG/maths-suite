@@ -27,7 +27,7 @@ sub-topic belongs to on the focus-area page before building it.
 
 ## s2-rn: Representing numbers using place value
 
-**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition. The sub-topics not tagged with `ops` in `core/focusAreas.js` are still to come.
+**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition, rounding to 10, 100 and 1000 with estimates, and tenths and hundredths (`numberMore.js`, with the `decimal-grid` builder).
 
 Outcomes: MA2-RN-01 (whole numbers), MA2-RN-02 (decimals).
 
@@ -62,6 +62,8 @@ Outcomes: MA2-RN-01 (whole numbers), MA2-RN-02 (decimals).
 
 ## s2-ar: Additive relations
 
+**Built:** Addition and Subtraction (`generators/topics/primary/addSubtract.js`).
+
 Outcomes: MA2-AR-01 (strategies), MA2-AR-02 (number sentences).
 
 ### Mental strategies for adding and subtracting
@@ -94,6 +96,8 @@ Outcomes: MA2-AR-01 (strategies), MA2-AR-02 (number sentences).
 **Diagrams:** empty number line with jumps, part-part-whole bar model, vertical algorithm layout.
 
 ## s2-mr: Multiplicative relations
+
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
 
 Outcomes: MA2-MR-01 (structure to 10 × 10), MA2-MR-02 (number sentences).
 
@@ -128,6 +132,8 @@ Outcomes: MA2-MR-01 (structure to 10 × 10), MA2-MR-02 (number sentences).
 
 ## s2-pf: Partitioned fractions
 
+**Built:** Primary Fractions (`generators/topics/primary/fractionsPrimary.js`): parts of shapes, strips and collections, number lines, equivalence, fractions greater than one, and fractions of a collection. Answers keep the fraction as drawn (no simplifying yet).
+
 Outcome: MA2-PF-01.
 
 ### Halves, quarters and eighths
@@ -160,7 +166,7 @@ Reuse: Stage 4 `Fractions` `simplify-convert` gives the equivalence checks; the 
 
 ## s2-gm: Geometric measure
 
-**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`), with `position` (grid references, compass directions and routes on a `grid-map`) and `angles` (compared with a right angle, and turns; the `angles` builder), written in `positionAngles.js`.
 
 Outcomes: MA2-GM-01 (position), MA2-GM-02 (length), MA2-GM-03 (angles).
 
@@ -189,7 +195,7 @@ Outcomes: MA2-GM-01 (position), MA2-GM-02 (length), MA2-GM-03 (angles).
 
 ## s2-2ds: Two-dimensional spatial structure
 
-**Built:** Shapes and Area (`generators/topics/primary/shapesArea.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Shapes and Area (`generators/topics/primary/shapesArea.js`), with `transform` (slides, flips and turns of shapes on a `grid-map`, and combining and splitting shapes, written in `positionAngles.js`).
 
 Outcomes: MA2-2DS-01 (shapes), MA2-2DS-02 (combining and splitting), MA2-2DS-03 (area).
 
@@ -217,6 +223,8 @@ Outcomes: MA2-2DS-01 (shapes), MA2-2DS-02 (combining and splitting), MA2-2DS-03 
 
 ## s2-3ds: Three-dimensional spatial structure
 
+**Built:** Primary 3D Shapes (`generators/topics/primary/shapes3d.js`): faces, edges and vertices of prisms and pyramids, nets (`net`), measuring jugs in mL and L, cm³ and models in layers.
+
 Outcomes: MA2-3DS-01 (objects and nets), MA2-3DS-02 (capacity and volume).
 
 ### Prisms, pyramids and their nets
@@ -237,6 +245,8 @@ Outcomes: MA2-3DS-01 (objects and nets), MA2-3DS-02 (capacity and volume).
 **Diagrams:** solids (the `solid` builder may serve), nets, measuring jugs, cube models (isometric).
 
 ## s2-nsm: Non-spatial measure
+
+**Built:** Primary Time and Mass (`generators/topics/primary/timeMass.js`): kitchen scales in g and kg (new `scale-dial` builder), time to five minutes and to the minute, minutes later and durations, units of time and calendars.
 
 Outcomes: MA2-NSM-01 (mass), MA2-NSM-02 (time).
 
@@ -260,6 +270,8 @@ Outcomes: MA2-NSM-01 (mass), MA2-NSM-02 (time).
 
 ## s2-data: Data
 
+**Built:** Primary Data (`generators/topics/primary/dataPrimary.js`): tallies and tables, picture graphs with a key of 1 or 2, column graphs with scales of 1, 2 and 5, dot plots, and reading what a table supports.
+
 Outcomes: MA2-DATA-01 (collecting and graphing), MA2-DATA-02 (interpreting).
 
 ### Collect and record data
@@ -282,6 +294,8 @@ Outcomes: MA2-DATA-01 (collecting and graphing), MA2-DATA-02 (interpreting).
 **Diagrams:** column graph (new, or adapted from `histogram`), dot plot (`dot-plot`), tally table (`table`).
 
 ## s2-chan: Chance
+
+**Built:** Primary Chance (`generators/topics/primary/chancePrimary.js`): the five chance words, listing outcomes (two coins at Hard), and tallies of experiments against the expected result.
 
 Outcome: MA2-CHAN-01.
 

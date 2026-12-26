@@ -15,6 +15,7 @@ import {
     primaryGenerator, PLACE_NAMES, placeUnit, numberWithDigits, stageDigits, digitsUp, fmt, numAnswer, expandedParts,
     distinctDigitNumber, numberWords, shuffled, distinctInts, digitArrangements, andList,
 } from '../../shared/primary.js';
+import { rounding, decimals, factors, negatives, percentages } from './numberMore.js';
 
 // "$1$ tens" reads "$1$ ten": the kinds build counts from variables, so the one case is fixed here.
 const ONE_UNIT = /(\$1\$|\b1) (one|ten|hundred|thousand|million)s\b/g;
@@ -533,6 +534,6 @@ const partition = {
     ],
 };
 
-const KINDS = { 'place-value': placeValue, 'order-compare': orderCompare, partition };
+const KINDS = { 'place-value': placeValue, 'order-compare': orderCompare, partition, rounding, decimals, factors, negatives, percentages };
 
 export const genWholeNumbers = primaryGenerator(KINDS, singularOnes);

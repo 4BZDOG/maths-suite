@@ -26,7 +26,7 @@ sub-topic belongs to on the focus-area page before building it.
 
 ## s3-rn: Represents numbers
 
-**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition. The sub-topics not tagged with `ops` in `core/focusAreas.js` are still to come.
+**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition, and from `numberMore.js` rounding to any place and to decimal places, decimals to thousandths, factors, primes and squares, negative numbers, and percentages.
 
 Outcomes: MA3-RN-01 (whole numbers and their properties), MA3-RN-02 (decimals), MA3-RN-03 (percentages).
 
@@ -75,6 +75,8 @@ Outcomes: MA3-RN-01 (whole numbers and their properties), MA3-RN-02 (decimals), 
 
 ## s3-ar: Additive relations
 
+**Built:** Addition and Subtraction (`generators/topics/primary/addSubtract.js`).
+
 Outcome: MA3-AR-01.
 
 ### Add and subtract whole numbers
@@ -96,6 +98,8 @@ Outcome: MA3-AR-01.
 **Diagrams:** vertical algorithm layout (shared with Stage 2), bar models.
 
 ## s3-mr: Multiplicative relations
+
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
 
 Outcomes: MA3-MR-01 (strategies), MA3-MR-02 (number sentences and order of operations).
 
@@ -135,6 +139,8 @@ Outcomes: MA3-MR-01 (strategies), MA3-MR-02 (number sentences and order of opera
 
 ## s3-rqf: Representing quantity fractions
 
+**Built:** Primary Fractions (`generators/topics/primary/fractionsPrimary.js`): compare and order, number lines and equivalence, mixed numerals, adding and subtracting with related denominators, and fractions of measures and quantities. Answers are in simplest form.
+
 Outcomes: MA3-RQF-01 (comparing and ordering), MA3-RQF-02 (fractions of quantities).
 
 ### Compare and order fractions
@@ -164,7 +170,7 @@ Outcomes: MA3-RQF-01 (comparing and ordering), MA3-RQF-02 (fractions of quantiti
 
 ## s3-gm: Geometric measure
 
-**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`), with `position` (points on a first-quadrant `grid-map` in `points` mode) and `angles` (the `protractor` builder, and `angle-parts` for straight lines, right angles and points), written in `positionAngles.js`.
 
 Outcomes: MA3-GM-01 (coordinate plane), MA3-GM-02 (length and perimeter), MA3-GM-03 (angles).
 
@@ -227,6 +233,8 @@ Outcomes: MA3-2DS-01 (classifying shapes), MA3-2DS-02 (area of rectangles), MA3-
 
 ## s3-3ds: Three-dimensional spatial structure
 
+**Built:** Primary 3D Shapes (`generators/topics/primary/shapes3d.js`): Euler's rule, nets, front, top and side views, length × width × height and missing dimensions, cm³, mL and L, and tanks.
+
 Outcomes: MA3-3DS-01 (prisms and pyramids), MA3-3DS-02 (volume and capacity).
 
 ### Prisms, pyramids, nets and views
@@ -249,6 +257,8 @@ Outcomes: MA3-3DS-01 (prisms and pyramids), MA3-3DS-02 (volume and capacity).
 **Diagrams:** `solid`, nets (new), isometric cube models.
 
 ## s3-nsm: Non-spatial measure
+
+**Built:** Primary Time and Mass (`generators/topics/primary/timeMass.js`): g, kg and t with decimals and loads, 12- and 24-hour time with errors to spot, durations past midnight and bus timetables (a `table`).
 
 Outcomes: MA3-NSM-01 (mass), MA3-NSM-02 (time and duration).
 
@@ -273,6 +283,8 @@ Outcomes: MA3-NSM-01 (mass), MA3-NSM-02 (time and duration).
 
 ## s3-data: Data
 
+**Built:** Primary Data (`generators/topics/primary/dataPrimary.js`): many-to-one picture graphs with half symbols, column graphs in 5s, 10s and 20s and side by side, dot plots, line graphs and timelines (a `number-line`), and misleading displays.
+
 Outcomes: MA3-DATA-01 (graphs with many-to-one scales), MA3-DATA-02 (interpreting displays).
 
 ### Graphs with many-to-one scales
@@ -293,6 +305,8 @@ Outcomes: MA3-DATA-01 (graphs with many-to-one scales), MA3-DATA-02 (interpretin
 - Reuse: `Data Classification and Visualisation` `graph-choice` and `dot-plot-read` at Easy.
 
 ## s3-chan: Chance
+
+**Built:** Primary Chance (`generators/topics/primary/chancePrimary.js`): the probability scale, probability as a fraction, decimal and percentage, not happening, designing spinners and bags, and expected against observed results.
 
 Outcome: MA3-CHAN-01.
 

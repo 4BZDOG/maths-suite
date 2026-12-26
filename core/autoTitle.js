@@ -53,6 +53,13 @@ export const TOPIC_NAMES = {
     'Whole Numbers': 'Whole numbers',
     'Shapes and Area': 'Shapes and area',
     'Length and Perimeter': 'Length and perimeter',
+    'Addition and Subtraction': 'Addition and subtraction',
+    'Multiplication and Division': 'Multiplication and division',
+    'Primary Fractions': 'Fractions',
+    'Primary Data': 'Data',
+    'Primary Chance': 'Chance',
+    'Primary Time and Mass': 'Time and mass',
+    'Primary 3D Shapes': '3D shapes',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

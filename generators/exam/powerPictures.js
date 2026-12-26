@@ -126,7 +126,7 @@ const EVALUATE = {
             const list = powersFor(rng, 5, p => p.v > 7 && p.s.length === 2), i = ri(rng, 0, 4);
             if (!list) return null;
             const [b, e] = list[i].tex.match(/\d+/g).map(Number), wrong = b * e;
-            return e > 1 && b !== e && !(b === 2 && e === 2) ? { clue: rc(rng, ['One value in this table is wrong. Which power is it, and what should its value be?', 'Find the mistake in this table and correct it.']), answer: `${b}^${e} = ${b ** e}`, answerDisplay: `$${pow(b, e)} = ${b ** e}$, not $${wrong}$`, worked: `$${b} \\times ${e} = ${wrong}$ was used, but $${pow(b, e)} = ${repeated(b, e)} = ${b ** e}$`, diagram: table(['Power', ...list.map(p => p.s)], [['Value', ...list.map((p, j) => (j === i ? wrong : p.v))]]) } : null;
+            return e > 1 && b !== e && !(b === 2 && e === 2) ? { clue: rc(rng, ['One value in this table is wrong. Which power is it, and what should its value be?', 'Find the mistake in this table and correct it.']), answer: `${b}^${e} = ${b ** e}`, answerDisplay: `$${pow(b, e)} = ${b ** e}$, not $${wrong}$ (the base was multiplied by the index)`, worked: `$${b} \\times ${e} = ${wrong}$ was used, but $${pow(b, e)} = ${repeated(b, e)} = ${b ** e}$`, diagram: table(['Power', ...list.map(p => p.s)], [['Value', ...list.map((p, j) => (j === i ? wrong : p.v))]]) } : null;
         },
         function cutUp(rng) {
             const k = ri(rng, 2, 6), s = rc(rng, [2, 3, 4, 5, 10]), S = k * s;
@@ -330,9 +330,9 @@ const ZERO = {
     Hard: [
         function wrongRow(rng) {
             const a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9), d = ri(rng, 2, 9), e = ri(rng, 2, 9);
-            const rows = [[`${a} × ${label(b, 0)}`, a, 1, `${a} \\times ${b}^{0}`, `${b}^{0} = 1$, so $${a} \\times 1 = ${a}`], [`(${c} × ${d})${'⁰'}`, 1, c, `(${c} \\times ${d})^{0}`, `(${c} \\times ${d})^{0} = ${c * d}^{0} = 1`], [`${label(d, 0)} + ${label(e, 0)}`, 2, 1, `${d}^{0} + ${e}^{0}`, `${d}^{0} + ${e}^{0} = 1 + 1 = 2`], [`${label(c, 2)} + ${label(a, 0)}`, c * c + 1, c * c, `${pow(c, 2)} + ${a}^{0}`, `${pow(c, 2)} + ${a}^{0} = ${c * c} + 1 = ${c * c + 1}`]];
-            const i = ri(rng, 0, 3), [, right, wrong, tex, why] = rows[i];
-            return new Set([a, b, c, d, e]).size === 5 ? { clue: rc(rng, ['One value in this table is wrong. Which expression is it, and what should its value be?', 'Find the mistake in this table and correct it.']), answer: `${tex.replace(/[{}]/g, '').replace(/\\times/g, '×')} = ${right}`, answerDisplay: `$${tex} = ${right}$, not $${wrong}$`, worked: `$${why}$`, diagram: table(['Expression', 'Value'], rows.map(([s, v, w], j) => [s, j === i ? w : v])) } : null;
+            const rows = [[`${a} × ${label(b, 0)}`, a, 1, `${a} \\times ${b}^{0}`, `${b}^{0} = 1$, so $${a} \\times 1 = ${a}`, `the index applies only to $${b}$`], [`(${c} × ${d})${'⁰'}`, 1, c, `(${c} \\times ${d})^{0}`, `(${c} \\times ${d})^{0} = ${c * d}^{0} = 1`, 'the index applies to the whole bracket'], [`${label(d, 0)} + ${label(e, 0)}`, 2, 1, `${d}^{0} + ${e}^{0}`, `${d}^{0} + ${e}^{0} = 1 + 1 = 2`, 'each power is $1$, and they are added'], [`${label(c, 2)} + ${label(a, 0)}`, c * c + 1, c * c, `${pow(c, 2)} + ${a}^{0}`, `${pow(c, 2)} + ${a}^{0} = ${c * c} + 1 = ${c * c + 1}`, `$${a}^{0}$ is $1$, not $0$`]];
+            const i = ri(rng, 0, 3), [, right, wrong, tex, why, short] = rows[i];
+            return new Set([a, b, c, d, e]).size === 5 ? { clue: rc(rng, ['One value in this table is wrong. Which expression is it, and what should its value be?', 'Find the mistake in this table and correct it.']), answer: `${tex.replace(/[{}]/g, '').replace(/\\times/g, '×')} = ${right}`, answerDisplay: `$${tex} = ${right}$, not $${wrong}$ (${short})`, worked: `$${why}$`, diagram: table(['Expression', 'Value'], rows.map(([s, v, w], j) => [s, j === i ? w : v])) } : null;
         },
         function backToStart(rng) {
             const S = rc(rng, STARTS), b = rc(rng, S.by), k = ri(rng, 2, 15), y = range(0, 4).map(i => k * b ** i), from = b === 2 ? ri(rng, 2, 3) : 2;

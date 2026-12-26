@@ -45,6 +45,13 @@ import { genVariation } from './path/variation.js';
 import { genWholeNumbers } from './primary/wholeNumbers.js';
 import { genShapesArea } from './primary/shapesArea.js';
 import { genLengthPerimeter } from './primary/lengthPerimeter.js';
+import { genAddSubtract } from './primary/addSubtract.js';
+import { genMultiplyDivide } from './primary/multiplyDivide.js';
+import { genFractionsPrimary } from './primary/fractionsPrimary.js';
+import { genDataPrimary } from './primary/dataPrimary.js';
+import { genChancePrimary } from './primary/chancePrimary.js';
+import { genTimeMass } from './primary/timeMass.js';
+import { genShapes3D } from './primary/shapes3d.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -81,6 +88,13 @@ export const TOPICS = {
     'Whole Numbers': { category: 'Number', generate: genWholeNumbers },
     'Shapes and Area': { category: 'Geometry', generate: genShapesArea },
     'Length and Perimeter': { category: 'Geometry', generate: genLengthPerimeter },
+    'Addition and Subtraction': { category: 'Number', generate: genAddSubtract },
+    'Multiplication and Division': { category: 'Number', generate: genMultiplyDivide },
+    'Primary Fractions': { category: 'Number', generate: genFractionsPrimary },
+    'Primary Data': { category: 'Statistics', generate: genDataPrimary },
+    'Primary Chance': { category: 'Statistics', generate: genChancePrimary },
+    'Primary Time and Mass': { category: 'Geometry', generate: genTimeMass },
+    'Primary 3D Shapes': { category: 'Geometry', generate: genShapes3D },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

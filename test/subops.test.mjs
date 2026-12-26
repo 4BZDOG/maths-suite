@@ -39,9 +39,16 @@ const EXPECTED_ORDER = {
     'Polynomials': ['degree', 'remainder', 'factor-theorem'],
     'Logarithms': ['evaluate', 'laws', 'solve', 'exp-equations-logs'],
     'Functions': ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'],
-    'Whole Numbers': ['place-value', 'order-compare', 'partition'],
-    'Shapes and Area': ['shape-features', 'symmetry', 'area', 'area-triangles'],
-    'Length and Perimeter': ['length', 'perimeter'],
+    'Whole Numbers': ['place-value', 'order-compare', 'partition', 'rounding', 'decimals', 'factors', 'negatives', 'percentages'],
+    'Shapes and Area': ['shape-features', 'symmetry', 'area', 'area-triangles', 'transform'],
+    'Length and Perimeter': ['length', 'perimeter', 'fraction-length', 'position', 'angles'],
+    'Addition and Subtraction': ['mental', 'written', 'missing', 'problems', 'decimals'],
+    'Multiplication and Division': ['groups', 'facts', 'divide', 'multiply', 'decimals-x', 'order-ops'],
+    'Primary 3D Shapes': ['objects', 'nets', 'capacity', 'volume'],
+    'Primary Time and Mass': ['mass', 'clock-time', 'time-units', 'time-24', 'duration'],
+    'Primary Chance': ['chance-words', 'outcomes', 'experiments', 'probability'],
+    'Primary Data': ['sort-tally', 'picture-graph', 'column-graph', 'dot-plot', 'line-graph', 'interpret'],
+    'Primary Fractions': ['parts', 'frac-line', 'equivalent', 'mixed', 'compare', 'add-sub', 'fraction-of'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

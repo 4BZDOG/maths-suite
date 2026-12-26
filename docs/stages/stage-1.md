@@ -35,7 +35,7 @@ sub-topic belongs to on the focus-area page before building it.
 
 Outcomes: MA1-RWN-01 (place value to three digits), MA1-RWN-02 (representations to 1000).
 
-**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition. The sub-topics not tagged with `ops` in `core/focusAreas.js` are still to come.
+**Built:** Whole Numbers (`generators/topics/primary/wholeNumbers.js`): place value, order and compare, partition, and rounding to the nearest ten with estimates (`numberMore.js`).
 
 ### Count forwards and backwards from any number
 - Easy: the next three numbers in a counting sequence by ones.
@@ -71,6 +71,8 @@ Outcomes: MA1-RWN-01 (place value to three digits), MA1-RWN-02 (representations 
 
 ## s1-csq: Combining and separating quantities
 
+**Built:** Addition and Subtraction (`generators/topics/primary/addSubtract.js`).
+
 Outcome: MA1-CSQ-01.
 
 ### Number bonds to 10 and 20
@@ -103,6 +105,8 @@ Outcome: MA1-CSQ-01.
 
 ## s1-fg: Forming groups
 
+**Built:** Multiplication and Division (`generators/topics/primary/multiplyDivide.js`).
+
 Outcome: MA1-FG-01.
 
 ### Skip count by 2s, 5s and 10s
@@ -129,7 +133,7 @@ Outcome: MA1-FG-01.
 
 ## s1-gm: Geometric measure
 
-**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`). Sub-topics without `ops` in `core/focusAreas.js` are still to come.
+**Built:** Length and Perimeter (`generators/topics/primary/lengthPerimeter.js`), with halves, quarters and eighths of a length as `fraction-length` (written in `fractionsPrimary.js`), and `position` (left, right, above, below and between on a `grid-map`, moves and turns, written in `positionAngles.js`).
 
 Outcomes: MA1-GM-01 (position), MA1-GM-02 (length), MA1-GM-03 (halves, quarters and eighths of a length).
 
@@ -181,6 +185,8 @@ Outcomes: MA1-2DS-01 (shapes), MA1-2DS-02 (area).
 
 ## s1-3ds: Three-dimensional spatial structure
 
+**Built:** Primary 3D Shapes (`generators/topics/primary/shapes3d.js`): naming objects (new `objects` builder), rolling and stacking, containers compared and ordered (new `jugs` builder), blocks counted in models (`cubes`).
+
 Outcomes: MA1-3DS-01 (objects), MA1-3DS-02 (capacity and volume).
 
 ### Name and describe three-dimensional objects
@@ -201,6 +207,8 @@ Outcomes: MA1-3DS-01 (objects), MA1-3DS-02 (capacity and volume).
 **Diagrams:** solids (`solid`), containers with fill levels, block models.
 
 ## s1-nsm: Non-spatial measure
+
+**Built:** Primary Time and Mass (`generators/topics/primary/timeMass.js`): balances and cubes, o'clock to quarter to on a clock face, days, months and a calendar month (new `calendar` builder).
 
 Outcomes: MA1-NSM-01 (mass), MA1-NSM-02 (time).
 
@@ -224,6 +232,8 @@ Outcomes: MA1-NSM-01 (mass), MA1-NSM-02 (time).
 
 ## s1-data: Data
 
+**Built:** Primary Data (`generators/topics/primary/dataPrimary.js`): sorting and tallies, and picture graphs where one picture is one item (new `picture-graph` builder).
+
 Outcomes: MA1-DATA-01 (gathering and displaying), MA1-DATA-02 (interpreting).
 
 ### Gather and sort data
@@ -245,6 +255,8 @@ Outcomes: MA1-DATA-01 (gathering and displaying), MA1-DATA-02 (interpreting).
 **Diagrams:** picture graphs (new builder), simple tables (`table`).
 
 ## s1-chan: Chance
+
+**Built:** Primary Chance (`generators/topics/primary/chancePrimary.js`): will happen, might happen and will not happen, for events, bags of counters (new `bag` builder), spinners, dice and coins.
 
 Outcome: MA1-CHAN-01.
 
