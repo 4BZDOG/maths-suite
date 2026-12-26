@@ -175,6 +175,47 @@ export function bagPrims({ bags = [] }) {
     return fitPrims(items, 5);
 }
 
+// scale-dial  : { max, step, minor?, value, unit?, essential }
+//   kitchen scales: a dial from 0 (bottom left) round to `max` (bottom right), labelled every `step`
+//   with `minor` ticks between, and a needle at `value`. `unit` is printed under the hub.
+export function scaleDialPrims({ max = 1000, step = 100, minor = 0, value = 0, unit = '' }) {
+    const R = 52, cx = R + 6, cy = R + 6, a0 = -0.75 * Math.PI, a1 = 0.75 * Math.PI, items = [];
+    const ang = (v) => a0 + (v / max) * (a1 - a0), at = (r, v) => [cx + r * Math.sin(ang(v)), cy - r * Math.cos(ang(v))];
+    items.push(circle(cx, cy, R, { fill: 'tint', sw: 2 }));
+    if (minor) for (let v = 0; v <= max + 1e-9; v += minor) items.push(line(at(R - 4, v), at(R - 1, v), { stroke: 'l', sw: 0.8, op: 0.8 }));
+    for (let v = 0; v <= max + 1e-9; v += step) {
+        items.push(line(at(R - 8, v), at(R - 1, v), { stroke: 'l', sw: 1.4 }));
+        const [x, y] = at(R - 18, v);
+        items.push(text(x, y + 3.5, String(Math.round(v * 1000) / 1000), { size: 8.5, bold: true }));
+    }
+    const tip = at(R - 6, value), back = at(-6, value), w = 2.2, ux = Math.cos(ang(value)), uy = Math.sin(ang(value));
+    items.push(poly([[back[0] + ux * w, back[1] + uy * w], tip, [back[0] - ux * w, back[1] - uy * w]], { fill: 'm', stroke: 'm', sw: 0.6 }));
+    items.push(circle(cx, cy, 3, { fill: 'g', stroke: 'g', sw: 0 }));
+    if (unit) items.push(text(cx, cy + 22, unit, { size: 10, bold: true }));
+    return fitPrims(items, 5);
+}
+
+// calendar    : { title, start, days, marks?:[{ d, s? }], essential }
+//   one month: a row of day names from Monday, `start` the weekday of the 1st (0 Monday … 6 Sunday),
+//   `days` dates in the month. A marked date is shaded, with its letter `s` beside the number.
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export function calendarPrims({ title = '', start = 0, days = 30, marks = [] }) {
+    const cw = 30, ch = 20, items = [], top = title ? 18 : 0;
+    if (title) items.push(text(3.5 * cw, 11, title, { size: 11, bold: true }));
+    WEEKDAYS.forEach((d, i) => {
+        items.push(poly([[i * cw, top], [(i + 1) * cw, top], [(i + 1) * cw, top + ch], [i * cw, top + ch]], { fill: 'gtint', sw: 1 }));
+        items.push(text(i * cw + cw / 2, top + 14, d, { size: 9, bold: true }));
+    });
+    const rows = Math.ceil((start + days) / 7);
+    for (let d = 1; d <= days; d++) {
+        const k = start + d - 1, c = k % 7, r = Math.floor(k / 7), x = c * cw, y = top + ch * (r + 1), m = marks.find(mk => mk.d === d);
+        items.push(poly([[x, y], [x + cw, y], [x + cw, y + ch], [x, y + ch]], { fill: m ? 'gshade' : 'none', sw: 0.8 }));
+        items.push(text(x + cw / 2, y + 14, m?.s ? `${d} ${m.s}` : String(d), { size: 9.5, bold: !!m }));
+    }
+    items.push(poly([[0, top], [7 * cw, top], [7 * cw, top + ch * (rows + 1)], [0, top + ch * (rows + 1)]], { fill: 'none', sw: 1.6 }));
+    return fitPrims(items, 5);
+}
+
 export function tenFramePrims({ counts = [] }) {
     const c = 17, items = [];
     counts.forEach((n, f) => {

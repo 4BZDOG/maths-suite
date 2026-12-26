@@ -256,6 +256,8 @@ Outcomes: MA3-3DS-01 (prisms and pyramids), MA3-3DS-02 (volume and capacity).
 
 ## s3-nsm: Non-spatial measure
 
+**Built:** Primary Time and Mass (`generators/topics/primary/timeMass.js`): g, kg and t with decimals and loads, 12- and 24-hour time with errors to spot, durations past midnight and bus timetables (a `table`).
+
 Outcomes: MA3-NSM-01 (mass), MA3-NSM-02 (time and duration).
 
 ### Mass in grams, kilograms and tonnes

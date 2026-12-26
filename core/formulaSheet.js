@@ -214,6 +214,7 @@ export const SUB_OP_FORMULAS = {
     'Whole Numbers': { 'place-value': NONE, 'order-compare': NONE, 'partition': NONE },
     'Shapes and Area': { 'shape-features': NONE, symmetry: NONE, area: NONE, 'area-triangles': NONE },
     'Length and Perimeter': { length: NONE, perimeter: NONE, 'fraction-length': NONE },
+    'Primary Time and Mass': { mass: NONE, 'clock-time': NONE, 'time-units': NONE, 'time-24': NONE, duration: NONE },
     'Primary Chance': { 'chance-words': NONE, outcomes: NONE, experiments: NONE, probability: NONE },
     'Primary Data': { 'sort-tally': NONE, 'picture-graph': NONE, 'column-graph': NONE, 'dot-plot': NONE, 'line-graph': NONE, interpret: NONE },
     'Primary Fractions': { parts: NONE, 'frac-line': NONE, equivalent: NONE, mixed: NONE, compare: NONE, 'add-sub': NONE, 'fraction-of': NONE },

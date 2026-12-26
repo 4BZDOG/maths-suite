@@ -44,6 +44,7 @@ const EXPECTED_ORDER = {
     'Length and Perimeter': ['length', 'perimeter', 'fraction-length'],
     'Addition and Subtraction': ['mental', 'written', 'missing', 'problems', 'decimals'],
     'Multiplication and Division': ['groups', 'facts', 'divide', 'multiply', 'decimals-x', 'order-ops'],
+    'Primary Time and Mass': ['mass', 'clock-time', 'time-units', 'time-24', 'duration'],
     'Primary Chance': ['chance-words', 'outcomes', 'experiments', 'probability'],
     'Primary Data': ['sort-tally', 'picture-graph', 'column-graph', 'dot-plot', 'line-graph', 'interpret'],
     'Primary Fractions': ['parts', 'frac-line', 'equivalent', 'mixed', 'compare', 'add-sub', 'fraction-of'],

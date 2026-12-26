@@ -388,6 +388,13 @@ export const SUB_OPS = {
         { key: 'decimals-x', label: 'Multiply and divide decimals',           stages: ['Stage 3'], outcome: 'MA3-MR-01' },
         { key: 'order-ops',  label: 'Order of operations',                    stages: ['Stage 3'], outcome: 'MA3-MR-02' },
     ],
+    'Primary Time and Mass': [
+        { key: 'mass',       label: 'Mass',                           stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-NSM-01', outcomeByStage: { 'Stage 2': 'MA2-NSM-01', 'Stage 3': 'MA3-NSM-01' } },
+        { key: 'clock-time', label: 'Telling the time',               stages: ['Stage 1', 'Stage 2'], outcome: 'MA1-NSM-02', outcomeByStage: { 'Stage 2': 'MA2-NSM-02' } },
+        { key: 'time-units', label: 'Units of time and calendars',    stages: ['Stage 1', 'Stage 2'], outcome: 'MA1-NSM-02', outcomeByStage: { 'Stage 2': 'MA2-NSM-02' } },
+        { key: 'time-24',    label: '12- and 24-hour time',           stages: ['Stage 3'], outcome: 'MA3-NSM-02' },
+        { key: 'duration',   label: 'Duration and timetables',        stages: ['Stage 3'], outcome: 'MA3-NSM-02' },
+    ],
     'Primary Chance': [
         { key: 'chance-words', label: 'Describe chance',                     stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-CHAN-01', outcomeByStage: { 'Stage 2': 'MA2-CHAN-01', 'Stage 3': 'MA3-CHAN-01' } },
         { key: 'outcomes',     label: 'List outcomes',                       stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-CHAN-01', outcomeByStage: { 'Stage 3': 'MA3-CHAN-01' } },
