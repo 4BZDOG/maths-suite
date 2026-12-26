@@ -118,7 +118,16 @@ await check('no question counts stay once nothing is generated', DESKTOP, async 
     want(await page.locator('.topic-qcount:not([hidden])').count(), 0, 'counts still shown');
 });
 
+await check('a second saved setup is a Pro feature', DESKTOP, async page => {
+    await saveSetup(page, 'One');
+    await saveSetup(page, 'Two');
+    want(await page.$$eval('#setup-select option', els => els.map(e => e.textContent)), ['One'], 'saved setups');
+    want(await page.locator('dialog[open]').count(), 1, 'Plan and usage opened');
+});
+
 await check('Confirm delete is disarmed when another setup is saved', DESKTOP, async page => {
+    await page.goto(`${url}?admin=maths-admin-2026`, { waitUntil: 'domcontentloaded' });   // more than one setup is Pro
+    await page.waitForFunction(() => document.getElementById('loading-overlay')?.style.display === 'none', null, { timeout: 30000 });
     await saveSetup(page, 'One');
     await page.click('#setup-delete');
     await saveSetup(page, 'Two');
