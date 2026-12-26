@@ -688,7 +688,8 @@ it). Layout tests: `test/spectrum.test.mjs`.
   "Coming soon" rows in the topic's question-type panel (`unbuiltSubtopics()`). The sidebar names the
   topic by the stage's focus area. Primary diagrams (`number-line`, `base-ten`, `array`, `ten-frame`)
   are in `renderers/diagramPrimary.js`. The quality tests check each primary stage separately.
-- Built so far: Whole Numbers (place value, ordering, partitioning), from s1-rwn, s2-rn and s3-rn; Shapes and
+- Built so far: Whole Numbers (place value, ordering, partitioning, and from `numberMore.js` rounding, decimals,
+  factors, negative numbers and percentages; the `decimal-grid` builder draws tenths and hundredths), from s1-rwn, s2-rn and s3-rn; Shapes and
   Area (`shapesArea.js`: shapes and their features, symmetry in Stage 2, area, and Stage 3 parallelograms and
   triangles), from s1-2ds, s2-2ds and s3-2ds; Length and Perimeter (`lengthPerimeter.js`: measuring, comparing
   and converting lengths, and perimeter from Stage 2), from s1-gm, s2-gm and s3-gm, with position (Stages 1 to 3) and

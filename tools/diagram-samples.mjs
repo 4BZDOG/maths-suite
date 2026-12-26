@@ -259,6 +259,8 @@ export const SAMPLES = [
     ['grid map: flip', { type: 'grid-map', essential: true, cols: 8, rows: 4, items: [], shapes: [{ pts: [[1, 0], [2, 0], [2, 2], [3, 2], [3, 3], [1, 3]], s: 'A' }, { pts: [[7, 0], [6, 0], [6, 2], [5, 2], [5, 3], [7, 3]], fill: 'mtint', s: 'B' }] }],
     ['angles: four kinds', { type: 'angles', essential: true, angles: [{ a: 40, s: 'A' }, { a: 90, rot: 20, s: 'B' }, { a: 130, rot: 10, s: 'C' }, { a: 250, rot: 30, s: 'D' }] }],
     ['protractor', { type: 'protractor', essential: true, a: 130 }],
+    ['decimal grid: tenths', { type: 'decimal-grid', essential: true, n: 10, shade: 7 }],
+    ['decimal grid: hundredths', { type: 'decimal-grid', essential: true, n: 100, shade: 37 }],
     ['jugs: containers', { type: 'jugs', essential: true, jugs: [{ w: 30, h: 60, level: 0.92, s: 'A' }, { w: 64, h: 82, level: 0.92, s: 'B' }] }],
     ['bag of counters', { type: 'bag', essential: true, bags: [{ counters: [{ color: 'red', n: 3 }, { color: 'blue', n: 5 }] }] }],
     ['two bags', { type: 'bag', essential: true, bags: [{ s: 'A', counters: [{ color: 'green', n: 4 }, { color: 'yellow', n: 1 }] }, { s: 'B', counters: [{ color: 'green', n: 2 }, { color: 'yellow', n: 6 }] }] }],
