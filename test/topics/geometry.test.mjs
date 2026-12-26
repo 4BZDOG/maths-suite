@@ -234,6 +234,25 @@ test('Geometry Easy pythagoras: hypotenuse of a triad is a whole number and reco
     assert.ok(checked > 100, `only ${checked} Easy pythagoras questions verified`);
 });
 
+// ---- Pythagoras diagrams use the unit the question is asked in ----
+test('Geometry pythagoras: the diagram unit matches the unit in the question and answer', () => {
+    const units = { mm: 0, cm: 0, m: 0, km: 0 };
+    for (const difficulty of DIFFS) {
+        for (let seed = 1; seed <= 300; seed++) {
+            const qs = gen({ topic: 'Geometry', difficulty, count: 8, seed, subOpsFilter: { Geometry: ['pythagoras'] } });
+            for (const q of qs) {
+                if (q.diagram?.type !== 'right-triangle') continue;
+                const u = q.diagram.unit;
+                const L = `${difficulty}/seed${seed}: "${q.clue}" → ${q.answerDisplay}, diagram in ${u}`;
+                assert.match(q.clue, new RegExp(`\\$ ${u}\\b`), `${L}: the question uses another unit`);
+                assert.equal(q.answerDisplay.split(' ').pop(), u, `${L}: the answer uses another unit`);
+                units[u]++;
+            }
+        }
+    }
+    assert.ok(units.m > 50 && units.cm > 50 && units.km > 5, `coverage ${JSON.stringify(units)}`);
+});
+
 // ---- Hard angles: non-parallel-line types (angles at a point, isosceles triangle) ----
 // Evaluates a linear term such as "2x+10", "x-5" or "x" at x.
 function linVal(term, x) {

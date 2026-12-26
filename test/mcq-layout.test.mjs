@@ -9,6 +9,7 @@ import {
     parseMcqOptions, isMcqGrid, plainLength, splitAnswerList, isLongKeyAnswer,
     splitMathList, MCQ_GRID_MAX_CHARS,
 } from '../renderers/questionLayout.js';
+import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { mcq, mulberry32 } from '../generators/genUtils.js';
 
 test('parseMcqOptions reads a genUtils.mcq clue back into stem + options', () => {
@@ -79,6 +80,38 @@ test('splitAnswerList leaves commas inside braces alone and ignores non-lists', 
     assert.equal(splitAnswerList('$a$, $b$'), null);
     assert.equal(splitAnswerList(''), null);
     assert.deepEqual(splitAnswerList('$\\frac{1,2}{3}, 4$'), ['$\\frac{1,2}{3}$', '$4$']);
+});
+
+test('splitAnswerList keeps a thousands space and a bracketed pair whole', () => {
+    assert.equal(splitAnswerList('$13\\,750\\text{ L}$'), null);
+    assert.equal(splitAnswerList('$4\\,000\\,000\\text{ m}^2$'), null);
+    assert.equal(splitAnswerList('$1 : 12\\,500$'), null);
+    assert.equal(splitAnswerList('$(8, -1)$'), null);
+    assert.equal(splitAnswerList('$\\{1, 2\\}$'), null);
+    assert.deepEqual(splitAnswerList('$4\\,000, 15\\,656$'), ['$4\\,000$', '$15\\,656$']);
+    assert.deepEqual(splitAnswerList('$x = 7,\\ y = 5$'), ['$x = 7$', '$\\ y = 5$']);
+});
+
+test('splitAnswerList never cuts a generated answer inside a command or a bracket', () => {
+    const topics = ['Volume', 'Area', 'Whole Numbers', 'Addition and Subtraction', 'Linear Relationships'];
+    let split = 0, large = 0;
+    for (const topic of topics) {
+        for (const stage of ['Stage 2', 'Stage 3', 'Stage 4']) {
+            for (let seed = 1; seed <= 6; seed++) {
+                const qs = generateMathsQuestions({ subTopic: topic, difficulty: 'Hard', count: 12, seed, stage, includePath: false });
+                for (const q of qs) {
+                    const ans = q.answerDisplay || q.answer;
+                    if (String(ans).includes('\\,')) large++;
+                    for (const part of splitAnswerList(ans) || []) {
+                        split++;
+                        assert.doesNotMatch(part, /(^|[^\\])(\\\\)*\\\$$/, `${topic}: "${ans}" left a lone backslash`);
+                        assert.equal((part.match(/\(/g) || []).length, (part.match(/\)/g) || []).length, `${topic}: "${ans}" split inside brackets`);
+                    }
+                }
+            }
+        }
+    }
+    assert.ok(large > 0, `no answer with a thousands space was sampled (${split} parts)`);
 });
 
 test('isLongKeyAnswer: a five-item ordering list is long, a single value is not', () => {
