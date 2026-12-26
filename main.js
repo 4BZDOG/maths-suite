@@ -39,7 +39,7 @@ import { printableWatermark, WATERMARK_MAX_BYTES } from './core/watermark.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
-import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies } from './payments/access.js';
+import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, FREE_LIMITS, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies } from './payments/access.js';
 import { copyLimitMessage } from './payments/copies.js';
 import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from './payments/usage.js';
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
@@ -454,6 +454,7 @@ function renderTierUI() {
     // Paid controls, options and PRO pills follow the entitlements config
     // (data-feature in the markup; see ui/entitlementsUI.js).
     applyEntitlements();
+    _refreshPresetList();   // which presets are locked follows the plan
     syncQuickWorked();
 
     // A free session cannot stay on 2 pages per difficulty.
@@ -1993,8 +1994,22 @@ function _afterHistoryRestore(snap) {
 function _refreshPresetList() {
     const sel = document.getElementById('preset-select');
     if (!sel) return;
-    renderPresetOptions(sel, state.stage, sel.value);
+    renderPresetOptions(sel, state.stage, sel.value, _isPresetLocked);
     showPresetDetail(sel.value);
+}
+
+/** True for a preset this session cannot apply: all but FREE_LIMITS.PRESETS need the feature. */
+function _isPresetLocked(presetId) {
+    return !hasFeature(FEATURE.CURRICULUM_PRESETS) && !FREE_LIMITS.PRESETS.includes(presetId);
+}
+
+/** Apply greys out, like any paid control, while a locked preset is picked. */
+function _syncPresetLock(presetId) {
+    const btn = document.getElementById('preset-apply');
+    if (!btn) return;
+    // ALL_TOPICS is free, so it unlocks the button and puts its own tooltip back.
+    btn.dataset.feature = _isPresetLocked(presetId) ? FEATURE.CURRICULUM_PRESETS : FEATURE.ALL_TOPICS;
+    applyEntitlements(btn.parentElement);
 }
 
 /** This browser's localStorage, or null where the browser blocks it. */
@@ -2020,11 +2035,13 @@ function showPresetDetail(presetId) {
     renderPresetDetail(document.getElementById('preset-detail'), presetId, {
         showCodes: codeVisible(state.settings, 'nesa', 'sidebar'),
     });
+    _syncPresetLock(presetId);
 }
 
 function applyCurriculumPreset() {
-    if (!requireFeature(FEATURE.CURRICULUM_PRESETS, showToast)) return;
-    const preset = findPreset(document.getElementById('preset-select')?.value);
+    const id = document.getElementById('preset-select')?.value;
+    if (_isPresetLocked(id) && !requireFeature(FEATURE.CURRICULUM_PRESETS, showToast)) return;
+    const preset = findPreset(id);
     if (!preset) { showToast('Choose a preset first.', 'warning'); return; }
     _applySelection(presetSelection(preset), `Set up "${preset.label}". Undo returns your last selection.`);
 }
@@ -2046,8 +2063,14 @@ function saveCurrentSetup() {
     if (!name) { showToast('Name the setup first.', 'warning'); nameEl?.focus(); return; }
     if (!getActiveTopics().length) { showToast('Select at least one topic before saving a setup.', 'warning'); return; }
     const storage = _setupStorage();
-    const { list, setup, replaced } = saveSetup(readSetups(storage), name, setupSnapshotFrom(state));
+    const before = readSetups(storage);
+    const { list, setup, replaced } = saveSetup(before, name, setupSnapshotFrom(state));
     if (!setup) { showToast('That name could not be saved.', 'warning'); return; }
+    // Updating a setup is always allowed; a new one beyond the free allowance is Pro.
+    if (!replaced && before.length >= FREE_LIMITS.SAVED_SETUPS && !hasFeature(FEATURE.SAVED_SETUPS)) {
+        openPlanDialog({ feature: FEATURE.SAVED_SETUPS });
+        return;
+    }
     if (!writeSetups(storage, list)) {
         showToast('This browser would not store the setup. Check that browser storage is allowed.', 'warning');
         return;
