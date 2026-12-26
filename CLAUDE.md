@@ -706,6 +706,9 @@ it). Layout tests: `test/spectrum.test.mjs`.
   builds its data set first and reads its answers from it. Primary Chance (`chancePrimary.js`, shown as Chance), from s1-chan,
   s2-chan and s3-chan: chance-words (a chance is a number from 0 to 1, worded by `say(p, lvl)`: Stage 1's will, might or will not
   happen, or the five chance words), outcomes, experiments and probability (Stage 3); the `bag` builder draws bags of counters.
+  Primary Time and Mass (`timeMass.js`, shown as Time and Mass), from s1-nsm, s2-nsm and s3-nsm: mass (balances, then `scale-dial` kitchen
+  scales, then tonnes), clock-time and time-units (Stages 1 and 2, with the `calendar` builder), time-24 and duration (Stage 3, with
+  bus timetables as a `table`). Each op keeps a separate list of kinds per stage (`byRank`).
   Shapes made of grid squares (no holes) and their perimeters come
   from `generators/shared/primaryGrid.js`. The `ruler` diagram draws a centimetre ruler (millimetres too) with
   an object on it, or the object over a row of paper clips.

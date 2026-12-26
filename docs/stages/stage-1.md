@@ -206,6 +206,8 @@ Outcomes: MA1-3DS-01 (objects), MA1-3DS-02 (capacity and volume).
 
 ## s1-nsm: Non-spatial measure
 
+**Built:** Primary Time and Mass (`generators/topics/primary/timeMass.js`): balances and cubes, o'clock to quarter to on a clock face, days, months and a calendar month (new `calendar` builder).
+
 Outcomes: MA1-NSM-01 (mass), MA1-NSM-02 (time).
 
 ### Compare and measure mass with informal units

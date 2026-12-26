@@ -58,6 +58,7 @@ export const TOPIC_NAMES = {
     'Primary Fractions': 'Fractions',
     'Primary Data': 'Data',
     'Primary Chance': 'Chance',
+    'Primary Time and Mass': 'Time and mass',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

@@ -244,6 +244,8 @@ Outcomes: MA2-3DS-01 (objects and nets), MA2-3DS-02 (capacity and volume).
 
 ## s2-nsm: Non-spatial measure
 
+**Built:** Primary Time and Mass (`generators/topics/primary/timeMass.js`): kitchen scales in g and kg (new `scale-dial` builder), time to five minutes and to the minute, minutes later and durations, units of time and calendars.
+
 Outcomes: MA2-NSM-01 (mass), MA2-NSM-02 (time).
 
 ### Mass in kilograms and grams

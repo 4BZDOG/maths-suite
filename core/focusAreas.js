@@ -72,10 +72,10 @@ export const FOCUS_AREAS = {
             { label: 'Capacity with informal units', code: 'MA1-3DS-02' },
             { label: 'Volume by counting blocks', code: 'MA1-3DS-02' },
         ] },
-        { id: 's1-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA1-NSM-01', 'MA1-NSM-02'], topic: null, subtopics: [
-            { label: 'Compare and measure mass with informal units', code: 'MA1-NSM-01' },
-            { label: 'Half-hour and quarter-hour time', code: 'MA1-NSM-02' },
-            { label: 'Order durations; days, weeks and months', code: 'MA1-NSM-02' },
+        { id: 's1-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA1-NSM-01', 'MA1-NSM-02'], topic: 'Primary Time and Mass', subtopics: [
+            { label: 'Compare and measure mass with informal units', code: 'MA1-NSM-01', ops: ['mass'] },
+            { label: 'Half-hour and quarter-hour time', code: 'MA1-NSM-02', ops: ['clock-time'] },
+            { label: 'Order durations; days, weeks and months', code: 'MA1-NSM-02', ops: ['time-units'] },
         ] },
         { id: 's1-data', name: 'Data', strand: SP, codes: ['MA1-DATA-01', 'MA1-DATA-02'], topic: 'Primary Data', subtopics: [
             { label: 'Gather and sort data', code: 'MA1-DATA-01', ops: ['sort-tally'] },
@@ -134,10 +134,10 @@ export const FOCUS_AREAS = {
             { label: 'Capacity in litres and millilitres', code: 'MA2-3DS-02' },
             { label: 'Volume in cubic centimetres', code: 'MA2-3DS-02' },
         ] },
-        { id: 's2-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA2-NSM-01', 'MA2-NSM-02'], topic: null, subtopics: [
-            { label: 'Mass in kilograms and grams', code: 'MA2-NSM-01' },
-            { label: 'Analog and digital time', code: 'MA2-NSM-02' },
-            { label: 'Units of time and calendars', code: 'MA2-NSM-02' },
+        { id: 's2-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA2-NSM-01', 'MA2-NSM-02'], topic: 'Primary Time and Mass', subtopics: [
+            { label: 'Mass in kilograms and grams', code: 'MA2-NSM-01', ops: ['mass'] },
+            { label: 'Analog and digital time', code: 'MA2-NSM-02', ops: ['clock-time'] },
+            { label: 'Units of time and calendars', code: 'MA2-NSM-02', ops: ['time-units'] },
         ] },
         { id: 's2-data', name: 'Data', strand: SP, codes: ['MA2-DATA-01', 'MA2-DATA-02'], topic: 'Primary Data', subtopics: [
             { label: 'Collect and record data', code: 'MA2-DATA-01', ops: ['sort-tally'] },
@@ -196,10 +196,10 @@ export const FOCUS_AREAS = {
             { label: 'Volume of rectangular prisms', code: 'MA3-3DS-02' },
             { label: 'Volume and capacity: cubic centimetres and millilitres', code: 'MA3-3DS-02' },
         ] },
-        { id: 's3-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA3-NSM-01', 'MA3-NSM-02'], topic: null, subtopics: [
-            { label: 'Mass in grams, kilograms and tonnes', code: 'MA3-NSM-01' },
-            { label: '12- and 24-hour time', code: 'MA3-NSM-02' },
-            { label: 'Duration and timetables', code: 'MA3-NSM-02' },
+        { id: 's3-nsm', name: 'Non-spatial measure', strand: MS, codes: ['MA3-NSM-01', 'MA3-NSM-02'], topic: 'Primary Time and Mass', subtopics: [
+            { label: 'Mass in grams, kilograms and tonnes', code: 'MA3-NSM-01', ops: ['mass'] },
+            { label: '12- and 24-hour time', code: 'MA3-NSM-02', ops: ['time-24'] },
+            { label: 'Duration and timetables', code: 'MA3-NSM-02', ops: ['duration'] },
         ] },
         { id: 's3-data', name: 'Data', strand: SP, codes: ['MA3-DATA-01', 'MA3-DATA-02'], topic: 'Primary Data', subtopics: [
             { label: 'Graphs with many-to-one scales', code: 'MA3-DATA-01', ops: ['column-graph', 'picture-graph'] },
