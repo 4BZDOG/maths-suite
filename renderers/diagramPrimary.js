@@ -481,3 +481,16 @@ export function protractorPrims({ a = 60 }) {
     items.push(circle(cx, cy, 2.5, { fill: 'm', stroke: 'm', sw: 0 }));
     return fitPrims(items, 6);
 }
+
+// decimal-grid : { n: 10 | 100, shade, essential }
+//   a strip of ten (tenths) or a 10 × 10 square (hundredths) with the first `shade` parts shaded,
+//   a column at a time in the square so whole tenths show as full columns.
+export function decimalGridPrims({ n = 10, shade = 0 }) {
+    const items = [], c = n === 10 ? 22 : 15, cols = 10, rows = n === 10 ? 1 : 10;
+    for (let k = 0; k < n; k++) {
+        const col = n === 10 ? k : Math.floor(k / 10), row = n === 10 ? 0 : k % 10, x = col * c, y = row * c;
+        items.push(poly([[x, y], [x + c, y], [x + c, y + c], [x, y + c]], { fill: k < shade ? 'gshade' : 'white', stroke: 'g', sw: 0.8 }));
+    }
+    items.push(poly([[0, 0], [cols * c, 0], [cols * c, rows * c], [0, rows * c]], { fill: 'none', sw: 1.8 }));
+    return fitPrims(items, 5);
+}

@@ -39,7 +39,7 @@ const EXPECTED_ORDER = {
     'Polynomials': ['degree', 'remainder', 'factor-theorem'],
     'Logarithms': ['evaluate', 'laws', 'solve', 'exp-equations-logs'],
     'Functions': ['evaluate', 'inverse-composite', 'domain-range', 'hyperbola', 'circle'],
-    'Whole Numbers': ['place-value', 'order-compare', 'partition'],
+    'Whole Numbers': ['place-value', 'order-compare', 'partition', 'rounding', 'decimals', 'factors', 'negatives', 'percentages'],
     'Shapes and Area': ['shape-features', 'symmetry', 'area', 'area-triangles', 'transform'],
     'Length and Perimeter': ['length', 'perimeter', 'fraction-length', 'position', 'angles'],
     'Addition and Subtraction': ['mental', 'written', 'missing', 'problems', 'decimals'],

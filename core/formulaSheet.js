@@ -211,7 +211,7 @@ export const SUB_OP_FORMULAS = {
     'Polynomials': { 'degree': NONE, 'remainder': NONE, 'factor-theorem': NONE },
     'Logarithms': { 'evaluate': NONE, 'laws': NONE, 'solve': NONE, 'exp-equations-logs': NONE },
     'Functions': { 'evaluate': NONE, 'inverse-composite': NONE, 'domain-range': NONE, 'hyperbola': NONE, 'circle': NONE },
-    'Whole Numbers': { 'place-value': NONE, 'order-compare': NONE, 'partition': NONE },
+    'Whole Numbers': { 'place-value': NONE, 'order-compare': NONE, 'partition': NONE, rounding: NONE, decimals: NONE, factors: NONE, negatives: NONE, percentages: NONE },
     'Shapes and Area': { 'shape-features': NONE, symmetry: NONE, area: NONE, 'area-triangles': NONE, transform: NONE },
     'Length and Perimeter': { length: NONE, perimeter: NONE, 'fraction-length': NONE, position: NONE, angles: NONE },
     'Primary 3D Shapes': { objects: NONE, nets: NONE, capacity: NONE, volume: NONE },

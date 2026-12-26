@@ -361,6 +361,11 @@ export const SUB_OPS = {
         { key: 'place-value',   label: 'Place value',               stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-01', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
         { key: 'order-compare', label: 'Order and compare numbers', stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-01', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
         { key: 'partition',     label: 'Partition and regroup',     stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-02', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
+        { key: 'rounding',      label: 'Rounding and estimating',   stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-RWN-02', outcomeByStage: { 'Stage 2': 'MA2-RN-01', 'Stage 3': 'MA3-RN-01' } },
+        { key: 'decimals',      label: 'Decimals',                  stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-RN-02', outcomeByStage: { 'Stage 3': 'MA3-RN-02' } },
+        { key: 'factors',       label: 'Factors, primes and squares', stages: ['Stage 3'], outcome: 'MA3-RN-01' },
+        { key: 'negatives',     label: 'Negative numbers',          stages: ['Stage 3'], outcome: 'MA3-RN-01' },
+        { key: 'percentages',   label: 'Percentages',               stages: ['Stage 3'], outcome: 'MA3-RN-03' },
     ],
     'Shapes and Area': [
         { key: 'shape-features', label: 'Name and describe shapes',             stages: ['Stage 1', 'Stage 2', 'Stage 3'], outcome: 'MA1-2DS-01', outcomeByStage: { 'Stage 2': 'MA2-2DS-01', 'Stage 3': 'MA3-2DS-01' } },

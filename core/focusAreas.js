@@ -41,7 +41,7 @@ export const FOCUS_AREAS = {
             { label: 'Tens and ones, and hundreds', code: 'MA1-RWN-01', ops: ['place-value'] },
             { label: 'Order numbers on a number line', code: 'MA1-RWN-01', ops: ['order-compare'] },
             { label: 'Partition numbers to 1000', code: 'MA1-RWN-02', ops: ['partition'] },
-            { label: 'Estimate to the nearest ten', code: 'MA1-RWN-02' },
+            { label: 'Estimate to the nearest ten', code: 'MA1-RWN-02', ops: ['rounding'] },
         ] },
         { id: 's1-csq', name: 'Combining and separating quantities', strand: NA, codes: ['MA1-CSQ-01'], topic: 'Addition and Subtraction', subtopics: [
             { label: 'Number bonds to 10 and 20', code: 'MA1-CSQ-01', ops: ['mental'] },
@@ -92,9 +92,9 @@ export const FOCUS_AREAS = {
         { id: 's2-rn', name: 'Representing numbers using place value', strand: NA, codes: ['MA2-RN-01', 'MA2-RN-02'], topic: 'Whole Numbers', subtopics: [
             { label: 'Read, write and order numbers to tens of thousands', code: 'MA2-RN-01', ops: ['place-value', 'order-compare'] },
             { label: 'Partition and regroup numbers using place value', code: 'MA2-RN-01', ops: ['partition'] },
-            { label: 'Round numbers to the nearest 10, 100 or 1000', code: 'MA2-RN-01' },
-            { label: 'Tenths and hundredths as decimals', code: 'MA2-RN-02' },
-            { label: 'Compare and order decimals to 2 places', code: 'MA2-RN-02' },
+            { label: 'Round numbers to the nearest 10, 100 or 1000', code: 'MA2-RN-01', ops: ['rounding'] },
+            { label: 'Tenths and hundredths as decimals', code: 'MA2-RN-02', ops: ['decimals'] },
+            { label: 'Compare and order decimals to 2 places', code: 'MA2-RN-02', ops: ['decimals'] },
         ] },
         { id: 's2-ar', name: 'Additive relations', strand: NA, codes: ['MA2-AR-01', 'MA2-AR-02'], topic: 'Addition and Subtraction', subtopics: [
             { label: 'Mental strategies for adding and subtracting', code: 'MA2-AR-01', ops: ['mental'] },
@@ -153,12 +153,12 @@ export const FOCUS_AREAS = {
     'Stage 3': [
         { id: 's3-rn', name: 'Represents numbers', strand: NA, codes: ['MA3-RN-01', 'MA3-RN-02', 'MA3-RN-03'], topic: 'Whole Numbers', subtopics: [
             { label: 'Numbers in the millions and billions', code: 'MA3-RN-01', ops: ['place-value', 'order-compare', 'partition'] },
-            { label: 'Round numbers to a given place', code: 'MA3-RN-01' },
-            { label: 'Primes, composites, squares and factors', code: 'MA3-RN-01' },
-            { label: 'Negative numbers on a number line', code: 'MA3-RN-01' },
-            { label: 'Decimals to thousandths: place value, compare and order', code: 'MA3-RN-02' },
-            { label: 'Benchmark percentages, fractions and decimals', code: 'MA3-RN-03' },
-            { label: 'Percentage of a quantity', code: 'MA3-RN-03' },
+            { label: 'Round numbers to a given place', code: 'MA3-RN-01', ops: ['rounding'] },
+            { label: 'Primes, composites, squares and factors', code: 'MA3-RN-01', ops: ['factors'] },
+            { label: 'Negative numbers on a number line', code: 'MA3-RN-01', ops: ['negatives'] },
+            { label: 'Decimals to thousandths: place value, compare and order', code: 'MA3-RN-02', ops: ['decimals'] },
+            { label: 'Benchmark percentages, fractions and decimals', code: 'MA3-RN-03', ops: ['percentages'] },
+            { label: 'Percentage of a quantity', code: 'MA3-RN-03', ops: ['percentages'] },
         ] },
         { id: 's3-ar', name: 'Additive relations', strand: NA, codes: ['MA3-AR-01'], topic: 'Addition and Subtraction', subtopics: [
             { label: 'Add and subtract whole numbers', code: 'MA3-AR-01', ops: ['mental', 'written', 'missing'] },
