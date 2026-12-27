@@ -14,6 +14,11 @@
       "scope": "#panel-content"
     },
     {
+      "name": "Stage 6 course picker and focus areas",
+      "setup": "window.setStage('Stage 6'); window.setCourseYear(12); window.togglePlannedExpand('s6-adv12-series');",
+      "scope": "#panel-content"
+    },
+    {
       "name": "access panel",
       "setup": "window.openAccessPanel(() => {})",
       "scope": "#access-panel-overlay"

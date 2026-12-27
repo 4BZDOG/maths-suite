@@ -7,12 +7,14 @@ cover are in one file per stage:
 - [Stage 1 (Years 1–2)](stage-1.md)
 - [Stage 2 (Years 3–4)](stage-2.md)
 - [Stage 3 (Years 5–6)](stage-3.md)
+- [Stage 6 (Years 11–12)](stage-6.md): courses instead of one stage list
 
 ## Where each piece lives
 
 | Piece | File | What it holds |
 |---|---|---|
-| Stage table | `core/stages.js` | One row per stage, in order: label, years, code prefix, `hasPath`, `reviewStage`. Every stage check in the app reads it. |
+| Stage table | `core/stages.js` | One row per stage, in order: label, years, code prefix, `hasPath`, `reviewStage`, `hasCourses`. Every stage check in the app reads it. |
+| Stage 6 courses | `core/senior.js`, `core/focusAreasSenior.js`, `core/outcomesSenior.js` | The courses for Year 11 and Year 12, their areas of study, focus areas and outcomes. `state.course` holds the pick. |
 | Stage selector | `puzzle-suite.html` | One radio per row of the stage table, in the same order (`test/stages.test.mjs` fails if they differ). |
 | Outcomes | `core/outcomes.js`, `core/outcomesPrimary.js` | `STAGE_OUTCOMES[stage]`: each code, its focus area and statement. Stages 1 to 3 are in `outcomesPrimary.js`. |
 | AC codes | `core/acara.js` | `NESA_TO_AC`: every NESA code needs an entry (`[]` when uncoded). Stages 1 to 3 are `[]` until the Year 1–6 descriptors are added. |
@@ -25,7 +27,7 @@ pill on each strand, its focus areas greyed out (they open to list their
 sub-topics), no presets, and an empty preview. Ticked Stage 4 or 5 topics are
 kept while a teacher looks at it, so coming back finds them still ticked.
 
-## Adding a stage (Early Stage 1, Stage 6 …)
+## Adding a stage (Early Stage 1 …)
 
 1. Add a row to `STAGES` in `core/stages.js` and a radio to the selector in `puzzle-suite.html`.
 2. Add its outcomes to `STAGE_OUTCOMES` and an empty `STAGE_TOPICS` entry.

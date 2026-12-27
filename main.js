@@ -4,8 +4,9 @@
 import { state, ALL_SUBTOPICS, SUB_OPS, setGeneratedSets, setActivePage, applyStateToDOM, syncSettingsFromDOM, topicSlug, sanitizeImportedState } from './core/state.js';
 import { esc, escJsAttr } from './renderers/htmlUtils.js';
 import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
-import { stageInfo, stageHasPath, reviewStageOf, stageRank } from './core/stages.js';
+import { stageInfo, stageHasPath, stageHasCourses, reviewStageOf, stageRank } from './core/stages.js';
 import { plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from './core/focusAreas.js';
+import { courseInfo, coursesForYear, courseForYear, courseTitle, isKnownCourse, validCourse } from './core/senior.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
 import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn } from './core/savedSetups.js';
@@ -350,7 +351,7 @@ function renderActivePage() {
     const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
     // Worked answers view: the preview's toggle (session only).
     const previewWorked = !!state.previewWorked;
-    const sWithTopics = { ...s, activeTopics, stage: state.stage, previewWorked };
+    const sWithTopics = { ...s, activeTopics, stage: state.stage, course: state.course, previewWorked };
 
     // Which questions each band page shows, and their numbers, come from the PDF's own
     // layout (ui/previewPlan.js), so the preview matches the printed sheet. Until the PDF
@@ -1587,14 +1588,16 @@ function _stage4ReviewTopics(stageTopics) {
 /**
  * The sidebar's topic groups for the stage on screen, in order: one per strand
  * with its live topics and its planned focus areas (core/focusAreas.js, greyed
- * out), then the review group. Strands with neither are left out.
+ * out), then the review group. Strands with neither are left out. A stage with
+ * courses (Stage 6) groups the chosen course's areas of study instead.
  * @returns {{ strand: string, topics: string[], planned: object[] }[]}
  */
 function _strandGroups() {
     const stageTopics = getTopicsForStage(state.stage);
     const reviewTopics = _stage4ReviewTopics(stageTopics);
-    const planned = plannedFocusAreas(state.stage);
-    const groups = STRANDS.map(strand => ({
+    const planned = plannedFocusAreas(state.stage, state.course);
+    const strands = stageHasCourses(state.stage) ? courseInfo(validCourse(state.course)).areas : STRANDS;
+    const groups = strands.map(strand => ({
         strand,
         topics: stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand && !reviewTopics.includes(t)),
         planned: planned.filter(fa => fa.strand === strand),
@@ -1873,16 +1876,59 @@ function _syncStageUI() {
     const pathWrapper = document.getElementById('path-toggle-wrapper');
     if (pathWrapper) pathWrapper.style.display = stageHasPath(state.stage) ? 'block' : 'none';
     _syncFormulaStageRows();
+    _syncCoursePicker();
     const note = document.getElementById('stage-status-note');
     if (note) {
         const empty = _stageHasNoTopics();
         note.hidden = !empty;
         if (empty) {
             const info = stageInfo(state.stage);
-            note.textContent = `${info?.label ?? state.stage} (${info?.yearsLong ?? ''}) is mapped to the NESA syllabus below, `
+            const what = stageHasCourses(state.stage)
+                ? courseTitle(state.course)
+                : `${info?.label ?? state.stage} (${info?.yearsLong ?? ''})`;
+            note.textContent = `${what} is mapped to the NESA syllabus below, `
                 + 'but its questions are not ready yet. Its focus areas are greyed out until they are.';
         }
     }
+}
+
+/**
+ * The year and course controls of a stage with courses (Stage 6). The course
+ * radios are redrawn only when the year changes, so arrow keys keep their place.
+ */
+function _syncCoursePicker() {
+    const picker = document.getElementById('course-picker');
+    if (!picker) return;
+    picker.hidden = !stageHasCourses(state.stage);
+    if (picker.hidden) return;
+    const course = courseInfo(validCourse(state.course));
+    const yearRadio = picker.querySelector(`input[name="course-year"][value="${course.year}"]`);
+    if (yearRadio) yearRadio.checked = true;
+    const list = document.getElementById('course-list');
+    if (list.dataset.year !== String(course.year)) {
+        list.dataset.year = String(course.year);
+        list.innerHTML = coursesForYear(course.year).map(c =>
+            `<label class="course-btn"><input type="radio" name="course-selector" value="${c.id}" onchange="setCourse('${c.id}')"><span>${esc(c.name)}</span></label>`).join('');
+    }
+    const radio = list.querySelector(`input[value="${course.id}"]`);
+    if (radio) radio.checked = true;
+    document.getElementById('course-note').textContent = course.note;
+}
+
+/** Choose a Stage 6 course: the sidebar then lists that course's focus areas. */
+function setCourse(id) {
+    if (id === state.course || !isKnownCourse(id)) return;
+    state.course = id;
+    _syncStageUI();
+    renderTopicTogglesByStrand();
+    saveState();
+    debouncedGenerate();
+    pushHistory();
+}
+
+/** Switch between Year 11 and Year 12, keeping the same subject where there is one. */
+function setCourseYear(year) {
+    setCourse(courseForYear(state.course, year));
 }
 
 /**
@@ -2222,6 +2268,8 @@ function loadConfigFromFile(input) {
             // applyStateToDOM handles the merge (settings, topics, sub-ops,
             // stage, watermark) — same path as the drag-and-drop import.
             applyStateToDOM(parsed);
+            _syncStageUI();
+            renderTopicTogglesByStrand();
             renderCodeVisibility();
             updateUI();
             updateTopicCount();
@@ -2479,6 +2527,8 @@ window._puzzleApp = {
     saveState,
     renderOutcomes,
     setStage,
+    setCourse,
+    setCourseYear,
     setIncludePath,
     renderTopicTogglesByStrand,
     setAdminMode,
@@ -2632,6 +2682,8 @@ window.addEventListener('load', async () => {
                     const parsed = sanitizeImportedState(JSON.parse(e.target.result));
                     if (!parsed) throw new Error('not a config object');
                     applyStateToDOM(parsed);
+                    _syncStageUI();
+                    renderTopicTogglesByStrand();
                     renderCodeVisibility();
                     updateUI();
                     updateTopicCount();

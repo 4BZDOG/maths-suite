@@ -11,6 +11,7 @@ export function downloadConfig() {
         selectedSubOps:   state.selectedSubOps,
         selectedOutcomes: state.selectedOutcomes,
         stage:            state.stage,
+        course:           state.course,
         includePath:      state.includePath,
         questionsPerSet:  state.questionsPerSet,
         settings:         state.settings,

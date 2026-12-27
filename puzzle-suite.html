@@ -157,6 +157,25 @@
                         <input type="radio" name="stage-selector" value="Stage 5" onchange="setStage('Stage 5')">
                         <span>Stage 5 <span class="stage-years">Yr 9–10</span></span>
                     </label>
+                    <label class="stage-btn">
+                        <input type="radio" name="stage-selector" value="Stage 6" onchange="setStage('Stage 6')">
+                        <span>Stage 6 <span class="stage-years">Yr 11–12</span></span>
+                    </label>
+                </div>
+                <!-- Stage 6 only (core/senior.js): year, then course. _syncCoursePicker() in main.js. -->
+                <div class="course-picker" id="course-picker" hidden>
+                    <div class="stage-selector-group course-year-group" role="radiogroup" aria-label="Stage 6 year">
+                        <label class="stage-btn">
+                            <input type="radio" name="course-year" value="11" checked onchange="setCourseYear(11)">
+                            <span>Year 11 <span class="stage-years">Preliminary</span></span>
+                        </label>
+                        <label class="stage-btn">
+                            <input type="radio" name="course-year" value="12" onchange="setCourseYear(12)">
+                            <span>Year 12 <span class="stage-years">HSC</span></span>
+                        </label>
+                    </div>
+                    <div class="course-list" id="course-list" role="radiogroup" aria-label="Course"></div>
+                    <p class="course-note" id="course-note"></p>
                 </div>
                 <p class="stage-status-note" id="stage-status-note" role="status" hidden></p>
                 <div id="path-toggle-wrapper" style="display:none;">
