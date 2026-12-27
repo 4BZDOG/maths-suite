@@ -4,6 +4,7 @@
 // below carries a non-empty `worked` solution, with no 'undefined' or 'NaN'.
 // Where the answer is a plain number, the last number in `worked` must equal it.
 // =============================================================
+import { ungroup } from '../_helpers.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
@@ -47,7 +48,7 @@ for (const [topic, key, diffs, stage] of CELLS) {
                     assert.ok(!/undefined|NaN/.test(w), `bad worked "${w}" for: ${q.clue}`);
                     const ans = String(q.answer);
                     if (NUMERIC.test(ans)) {
-                        const nums = [...w.matchAll(/-?\d+(?:\.\d+)?/g)].map(m => Number(m[0]));
+                        const nums = [...ungroup(w).matchAll(/-?\d+(?:\.\d+)?/g)].map(m => Number(m[0]));
                         assert.ok(nums.length > 0, `no number in worked "${w}"`);
                         assert.equal(nums[nums.length - 1], Number(ans),
                             `worked "${w}" should end with answer ${ans}`);

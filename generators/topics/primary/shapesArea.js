@@ -95,7 +95,7 @@ const features = {
         },
         (rng, lvl) => {
             const n = rc(rng, lvl.rank === 1 ? [3, 4, 5, 6, 8] : [3, 4, 5, 6, 7, 8]);
-            return { clue: `A shape has $${n}$ straight sides. What is it called?`, answer: cap(POLY_NAME[n]),
+            return { clue: `A shape has $${n}$ straight sides. What is it called?`, idea: `name-shape:${POLY_NAME[n]}`, answer: cap(POLY_NAME[n]),
                 worked: `A shape with $${n}$ straight sides is ${article(POLY_NAME[n])}` };
         },
         (rng, lvl) => {
@@ -142,7 +142,7 @@ const features = {
                 ['heptagon', 'I have $7$ straight sides. What shape am I?'],
             );
             const [name, clue] = rc(rng, riddles);
-            return { clue, answer: cap(name), worked: `The ${name} is the only shape that matches every clue` };
+            return { clue, idea: `name-shape:${name}`, answer: cap(name), worked: `The ${name} is the only shape that matches every clue` };
         },
         (rng, lvl) => {
             const picks = shuffled(rng, lvl.rank === 1 ? ['triangle', 'square', 'pentagon', 'hexagon', 'octagon', 'rectangle'] : ['triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'rectangle']).slice(0, 2);

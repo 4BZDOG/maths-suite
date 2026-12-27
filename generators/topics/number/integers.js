@@ -138,10 +138,11 @@ function genIntegersHard(rng, op) {
         }
         if (form === 3) {
             let A = q - p;
-            let B = ri(rng, 2, 60) - ri(rng, 2, 60);
-            if (A === B) { A += 1; B -= 1; }
+            let s = ri(rng, 2, 60), t = ri(rng, 2, 60);
+            if (A === s - t) t += 1;
+            const B = s - t;
             const max = Math.max(A, B);
-            const Bstr = B < 0 ? `(${B})` : String(B);
+            const Bstr = `${s} - ${t}`;
             return {
                 clue: rc(rng, [
                     `Which is larger: $A = -${p} + ${q}$ or $B = ${Bstr}$? Give the value of the larger one.`,
@@ -154,7 +155,7 @@ function genIntegersHard(rng, op) {
         const ans = q - p - r;
         return {
             clue: rc(rng, [
-                `A lift starts on level $-${p}$ (below ground). It goes up ${q} levels, then down ${r} levels. Estimate first, then state the level it stops on.`,
+                `A lift starts on level $-${p}$ (below ground). It goes up ${q} levels, then down ${r} levels. Which level does it stop on?`,
                 `A lift starts at level $-${p}$, below ground. It rises ${q} levels, then falls ${r} levels. Which level does it stop on?`,
             ]),
             answer: String(ans),
@@ -368,15 +369,27 @@ function genIntegersHard(rng, op) {
     }
     return {
         clue: rc(rng, [
-            `Estimate, then calculate exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
-            `Estimate first, then work out exactly: $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+            `Work out $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
+            `Evaluate $${a} \\times ${b} - ${c} \\times ${d} + ${e}$`,
         ]),
         answer: String(a * b - c * d + e),
         worked: `$${a} \\times ${b} - ${c} \\times ${d} + ${e} = ${a * b} - ${c * d} + ${e} = ${a * b - c * d + e}$`,
     };
 }
 
+// Stage 4 integers are directed numbers, powers and order of operations. A positive one-step
+// sum (17 + □ = 27, 28 ÷ 4) is Stage 2 work, so Easy and Medium redraw until one of these shows.
+const DIRECTED = /(?:^|[\s$({\[=+×÷\\])-\s?\\?\$?\d|\^|below|temperature|depth|overdrawn/;
 export function genIntegers(rng, diff, allowedOps) {
+    let q = null;
+    for (let tries = 0; tries < 80; tries++) {
+        q = drawIntegers(rng, diff, allowedOps);
+        if (!q || diff === 'Hard' || DIRECTED.test(q.clue) || String(q.answer).startsWith('-')) return q;
+    }
+    return q;
+}
+
+function drawIntegers(rng, diff, allowedOps) {
     const OP_MAP = { '+': 'add', '-': 'subtract', '×': 'multiply', '÷': 'divide', 'bodmas': 'bodmas' };
     let pool = diff === 'Easy' ? ['+', '-', '×', '÷'] : ['+', '-', '×', '÷', 'bodmas'];
     if (allowedOps) pool = pool.filter(op => allowedOps.includes(OP_MAP[op]));

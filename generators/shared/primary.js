@@ -125,12 +125,29 @@ export const pick = rc;
  */
 // "$1$ cubes" reads "$1$ cube": kinds build counts from variables, so the one case is mended
 // here for every primary topic. It covers $1$, "= 1$" at the end of a sum, and a bare 1.
-const COUNT_NOUNS = 'units|cubes|counters|days|tens|ones|hundreds|thousands|squares|blocks|cups|glasses|minutes|hours|layers|rows|columns|jugs|spoons|sides|triangles|rectangles|faces|edges|stickers|marbles|beads|shells|steps|moves|tiles|groups|towers|balls|apples|pieces|parts|weeks|months|years|seconds|vertices';
+const COUNT_NOUNS = 'marks|jumps|tenths|units|cubes|counters|days|tens|ones|hundreds|thousands|squares|blocks|cups|glasses|minutes|hours|layers|rows|columns|jugs|spoons|sides|triangles|rectangles|faces|edges|stickers|marbles|beads|shells|steps|moves|tiles|groups|towers|balls|apples|pieces|parts|weeks|months|years|seconds|vertices';
 const ONE_COUNT = new RegExp(`(\\$1\\$|(?<![\\d.,])1\\$|(?<![\\d.,$\\\\])\\b1) (${COUNT_NOUNS})\\b`, 'g');
 const singular = (w) => (w === 'vertices' ? 'vertex' : w.replace(/s$/, ''));
 export function oneCount(q) {
     for (const k of ['clue', 'answer', 'answerDisplay', 'worked']) {
         if (typeof q[k] === 'string') q[k] = q[k].replace(ONE_COUNT, (_, one, w) => `${one} ${singular(w)}`);
+    }
+    return q;
+}
+
+// "How many litres …?" and "How many minutes …?" are answered with the unit, not a bare number.
+const ASKED_UNIT = /how many\s+(?:more\s+)?(millilitres|litres|minutes|hours|seconds|millimetres|centimetres|kilometres|metres|kilograms|grams|degrees|dollars)\b/i;
+const BARE = /^\$?-?\d+(?:\\,\d{3})*(?:\.\d+)?\$?$/;
+export function askedUnit(q) {
+    const clue = String(q.clue || ''), shown = String(q.answerDisplay ?? q.answer);
+    if (!BARE.test(shown)) return q;
+    const num = shown.replace(/\$/g, '');
+    const asked = ASKED_UNIT.exec(clue);
+    if (/temperature/i.test(clue) && /range|how many degrees/i.test(clue)) q.answerDisplay = `$${num}$ °C`;
+    else if (asked) {
+        const unit = asked[1].toLowerCase();
+        q.answerDisplay = unit === 'dollars' ? `$\\$${num}$` : `$${num}$ ${unit === 'degrees' ? '°C' : num === '1' ? unit.replace(/s$/, '') : unit}`;
+        if (unit === 'degrees' && !/temperature|°C/i.test(clue)) q.answerDisplay = `$${num}$°`;
     }
     return q;
 }
@@ -143,7 +160,7 @@ export function primaryGenerator(kinds, finish = (q) => q) {
         const list = kinds[pickOp(rng, pool)][diff], lvl = levelFor(ctx.stage);
         for (let tries = 0; tries < 16; tries++) {
             const q = rc(rng, list)(rng, lvl);
-            if (q) return oneCount(finish(q));
+            if (q) return oneCount(askedUnit(finish(q)));
         }
         return null;
     };

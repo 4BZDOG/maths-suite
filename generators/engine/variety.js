@@ -17,8 +17,12 @@ const FORMULA_FAMILIES = [
  * each maths span kept as its shape (digits wildcarded): the same wording with new numbers is
  * one family, while "Solve $\sin\theta = 0.5$" and "Solve $2\sin\theta + 1 = 0.5$" differ.
  */
+// The people in word problems: "Finn says …" and "Amira says …" are one question.
+const NAMES = /\b(?:Ava|Leo|Isla|Kai|Mia|Ravi|Zoe|Finn|Noor|Jack|Amira|Tom|Ana|Ben|Zara|Sam|Alex|Maya)\b/g;
+const anyName = (s) => String(s || '').replace(NAMES, 'Name');
+
 export function questionFamily(clue) {
-    const c = String(clue || '');
+    const c = anyName(clue);
     const formula = FORMULA_FAMILIES.find((f) => f.re.test(c));
     if (formula) return formula.id;
     return c.replace(/\$([^$]*)\$/g, (_, m) => ' ' + m.replace(/\d+(\.\d+)?/g, '#').replace(/\s+/g, '') + ' ')
@@ -28,7 +32,7 @@ export function questionFamily(clue) {
 
 /** A clue's shape: the clue with its digits wildcarded (and \square as □). */
 export function clueShape(clue) {
-    return clue.replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
+    return anyName(clue).replace(/\d+(\.\d+)?/g, '#').replace(/\\square/g, '□');
 }
 
 /**
@@ -126,12 +130,15 @@ export function createVarietyGuard({ avoidShapes = null, avoidFamilies = null } 
     const shapes = [];
     const families = [];
     const taken = (k) => k != null && (familyUsed.has(k) || priorFamilies.has(k));
-    function admit(clue, opKey, strict, sig = null) {
+    // `idea` is what a question tests when two wordings test the same thing ("A shape has 6
+    // straight sides" and "I have 6 sides … what am I?"): one per set while the page can fill.
+    function admit(clue, opKey, strict, sig = null, idea = null) {
         const shape = clueShape(clue);
         const used = shapeCount[shape] || 0;
         const family = questionFamily(clue);
         const dk = dataKey(opKey, clue);
         const sigUsed = sig ? (sigCount[sig] || 0) : 0;
+        if (strict && taken(idea)) return false;
         if (strict === true && (taken(family) || taken(dk) || (sig && (sigUsed > 0 || priorFamilies.has(sig))))) return false;
         if (strict === 'mid' && sigUsed >= MAX_SAME_TEMPLATE) return false;
         if (priorShapes.has(shape) || (strict === true ? used > 0 : used >= MAX_SAME_SHAPE)) return false;
@@ -141,6 +148,7 @@ export function createVarietyGuard({ avoidShapes = null, avoidFamilies = null } 
         familyUsed.add(family);
         families.push(family);
         if (dk) { familyUsed.add(dk); families.push(dk); }
+        if (idea) { familyUsed.add(idea); families.push(idea); }
         return true;
     }
     return { admit, shapes, families };

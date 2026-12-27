@@ -723,7 +723,10 @@ export function opOutcomeCodesIn(topic, op, stage) {
  */
 export function getQuestionOutcomeCodes(item, stage = 'Stage 4') {
     const op = item?.subOp ? (SUB_OPS[item.notes] || []).find(o => o.key === item.subOp) : null;
-    const code = subOpCodeIn(op, stage);
+    let code = subOpCodeIn(op, stage);
+    // A frequency table or stem-and-leaf plot asked for its mean, median, mode or range tests the
+    // summary statistic (DAT-C-02), not the display (DAT-C-01).
+    if (item?.notes === 'Statistics' && code === 'MA4-DAT-C-01' && /\b(mean|median|mode|modal|range)\b/i.test(String(item.clue || ''))) code = 'MA4-DAT-C-02';
     if (code && findOutcome(code, stage)) return [code];
     return item?.notes ? getTopicOutcomeCodes(item.notes, stage) : [];
 }

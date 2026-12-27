@@ -1683,7 +1683,7 @@ function trapeziumPrims({ a, b, height, missing, unit }) {
 // The transversal's slope is set by the given angle, so every arc sits in the sector it names: an
 // obtuse a is drawn as an obtuse sector, an acute a as an acute one. Each label sits on the bisector
 // of its own sector. (A fixed-slope transversal put 145° inside an acute sector.)
-function parallelTransversalPrims({ a, angleType, labels }) {
+function parallelTransversalPrims({ a, angleType, labels, unknown }) {
     const y1 = 40, y2 = 112, xL = 15, xR = 205, r = 17, rad = Math.PI / 180;
     // Angle between the rightward ray and the downward transversal, measured at the top line.
     const theta = angleType === 'co-interior' ? a : 180 - a;
@@ -1712,7 +1712,7 @@ function parallelTransversalPrims({ a, angleType, labels }) {
     const strokes = [[[xL, y1], [xR, y1]], [[xL, y2], [xR, y2]], [down, up]];
     const place = (arc, s, size, other) => angleSpot(...arc, s, { sizes: [size, size - 1], arcR: r, gap: 4, reach: 70, ob: obstaclesOf(items), others: [other] })
         || { ...bisectorLabelAt(...arc, s, size, r, strokes), size };
-    const top = labels ? labels[0] : `${a}°`, low = labels ? labels[1] : '?';
+    const top = labels ? labels[0] : `${a}°`, low = labels ? labels[1] : (unknown || '?');
     const pos1 = place(S1.arc, top, 11, P2);
     items.push(lbl(pos1.x, pos1.y, top, { size: pos1.size }));
     const pos2 = place(S2.arc, low, labels ? 11 : 13, P1);

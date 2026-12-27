@@ -210,6 +210,7 @@ const unitsS1 = {
         (rng) => { const [a, b] = shuffled(rng, rc(rng, [['a day', 'a week'], ['a week', 'a month'], ['an hour', 'a day'], ['a month', 'a year']])); const order = ['an hour', 'a day', 'a week', 'a month', 'a year']; return { clue: `Which is longer: ${a} or ${b}?`, answer: order.indexOf(a) > order.indexOf(b) ? a : b, worked: `${order.indexOf(a) > order.indexOf(b) ? a : b} is longer` }; },
     ],
     Medium: [
+        (rng) => { const w = ri(rng, 2, 4); return { clue: `How many weeks are in $${7 * w}$ days?`, answer: String(w), worked: `$7$ days in a week: $${7 * w} \\div 7 = ${w}$` }; },
         (rng) => { const ps = shuffled(rng, [['a sneeze', 0], ['eating lunch', 1], ['a school day', 2]]); return { clue: `Order from shortest to longest: ${andList(ps.map(p => p[0]))}.`, answer: 'a sneeze, eating lunch, a school day', worked: 'A sneeze takes seconds, lunch takes minutes and a school day takes hours' }; },
         (rng) => { const i = ri(rng, 0, 6), k = rc(rng, [2, 3]); return { clue: `What day is it ${k} days after ${DAYS[i]}?`, answer: DAYS[(i + k) % 7], worked: `Count on ${k}: ${Array.from({ length: k }, (_, j) => DAYS[(i + j + 1) % 7]).join(', ')}` }; },
         (rng) => { const i = ri(rng, 0, 6), w = rc(rng, ['tomorrow', 'yesterday']); return { clue: w === 'tomorrow' ? `If today is ${DAYS[i]}, what day will it be tomorrow?` : `If today is ${DAYS[i]}, what day was it yesterday?`, answer: DAYS[(i + (w === 'tomorrow' ? 1 : 6)) % 7], worked: `${w === 'tomorrow' ? 'One day on' : 'One day back'} from ${DAYS[i]}: ${DAYS[(i + (w === 'tomorrow' ? 1 : 6)) % 7]}` }; },
@@ -222,7 +223,6 @@ const unitsS1 = {
         (rng) => { const M = month(rng), a = ri(rng, 1, 15), b = a + ri(rng, 3, 12); return { clue: `How many days is it from the ${ord(a)} to the ${ord(b)}?`, answer: String(b - a), diagram: cal(M, [{ d: a }, { d: b }]), worked: `$${b} - ${a} = ${b - a}$ days` }; },
         (rng) => { const M = month(rng), d = ri(rng, 1, M.days - 7); return { clue: `Today is the ${ord(d)}. What date is it one week later?`, answer: String(d + 7), answerDisplay: `The ${ord(d + 7)}`, diagram: cal(M, [{ d }]), worked: `One week is $7$ days: $${d} + 7 = ${d + 7}$` }; },
         (rng) => { const i = ri(rng, 0, 6), k = ri(rng, 4, 6), p = who(rng); return { clue: `${p}'s party is in $${k}$ days. Today is ${DAYS[i]}. What day is the party?`, answer: DAYS[(i + k) % 7], worked: `Count on $${k}$ days from ${DAYS[i]}: ${DAYS[(i + k) % 7]}` }; },
-        (rng) => { const w = ri(rng, 2, 4); return { clue: `How many weeks are in $${7 * w}$ days?`, answer: String(w), worked: `$7$ days in a week: $${7 * w} \\div 7 = ${w}$` }; },
         (rng) => { const [q, a, w] = rc(rng, [['Which month has the fewest days?', 'February', 'February has $28$ days, or $29$ in a leap year'], ['Which season comes after winter?', 'Spring', 'Summer, autumn, winter, spring'], ['Which month is the last of the year?', 'December', 'The year ends in December']]); return { clue: q, answer: a, worked: w }; },
     ],
 };

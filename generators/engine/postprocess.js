@@ -57,7 +57,9 @@ export function settleAnswerUnit(clue, display) {
     if (!/^-?\d+(\.\d+)?$/.test(bare)) return display;
     const unit = clueUnit(clue);
     if (!unit) return display;
-    if (/How many/.test(clue) && !new RegExp(`How many\\s+(${unit.replace(/[²³]/g, '')}|litres?|metres?|grams?|seconds)`).test(clue)) return display;
+    // "How many X" takes the unit only when X is that unit: a count of rectangles is not in cm.
+    const asked = /how many\s+(?:more\s+)?([A-Za-z²³]+)/i.exec(clue);
+    if (asked && (UNIT_CANON[asked[1]] || UNIT_CANON[asked[1].toLowerCase()]) !== unit) return display;
     return `${display} ${unit}`;
 }
 
@@ -259,6 +261,8 @@ export function bracketCompoundUnit(display) {
  * `q` is a generator's raw question; it may be mutated (as before) and is returned with
  * `ans` (the answer as a string) and `displayStr` (the printed answer, unit settled).
  */
+const GROUPED_TOPICS = ['Integers', 'Decimals', 'Rounding'];
+
 export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // The hint comes first, so a rounding note added after it stays the clue's last sentence.
     q = withFormulaHint(q, topic, opKey, diff, showFormulas);
@@ -278,10 +282,27 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     const displayStr = bracketCompoundUnit(settleAnswerUnit(q.clue, applyStatedDp(q.clue, String(q.answerDisplay || ans))));
     q.clue = fitFractionVerb(q.clue, displayStr);
     if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
+    if (GROUPED_TOPICS.includes(topic)) {
+        q.clue = groupThousands(q.clue);
+        if (q.worked) q.worked = groupThousands(q.worked);
+        return { q, ans, displayStr: groupThousands(displayStr) };
+    }
     return { q, ans, displayStr };
 }
 
 /** An answer the page can print: present, a real number if numeric, and short enough for the key. */
 export function isPrintableAnswer(ans, displayStr) {
     return !(!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity');
+}
+
+// ── Thousands spacing ───────────────────────────────────────────────────────
+// Whole parts of four digits or more print grouped, as on the primary sheets: 420 324.
+// Only the printed strings change; the answer value stays plain.
+const LONG_WHOLE = /(?<![\d.])\d{4,}/g;
+const grouped = (digits, gap) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, gap);
+
+export function groupThousands(text) {
+    if (typeof text !== 'string') return text;
+    if (/^-?\d{4,}(\.\d+)?$/.test(text)) return `$${text.replace(LONG_WHOLE, (d) => grouped(d, '\\,'))}$`;
+    return text.split(/(\$(?:\\.|[^\\$])*\$)/).map((part, i) => part.replace(LONG_WHOLE, (d) => grouped(d, i % 2 ? '\\,' : ' '))).join('');
 }
