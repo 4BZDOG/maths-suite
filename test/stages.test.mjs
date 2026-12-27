@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { STAGES, STAGE_IDS, DEFAULT_STAGE, stageInfo, isKnownStage, validStage, stageHasPath, reviewStageOf, stageRank } from '../core/stages.js';
+import { STAGES, STAGE_IDS, DEFAULT_STAGE, stageInfo, isKnownStage, validStage, stageHasPath, reviewStageOf, stageRank, stageHasCourses } from '../core/stages.js';
 import { FOCUS_AREAS, focusAreasForStage, plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from '../core/focusAreas.js';
 import { STAGE_OUTCOMES, STAGE_TOPICS, STRANDS, DEFAULT_STAGE as OUTCOMES_DEFAULT, findOutcome, getOutcomesForTopics, getTopicOutcomeCodes } from '../core/outcomes.js';
 import { NESA_TO_AC } from '../core/acara.js';
@@ -22,13 +22,14 @@ const root = join(here, '..');
 const html = readFileSync(join(root, 'puzzle-suite.html'), 'utf8');
 
 test('the stage table has unique ids in teaching order, and the default is one of them', () => {
-    assert.deepEqual(STAGE_IDS, ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']);
+    assert.deepEqual(STAGE_IDS, ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5', 'Stage 6']);
     assert.equal(new Set(STAGE_IDS).size, STAGE_IDS.length);
     assert.ok(isKnownStage(DEFAULT_STAGE));
     assert.equal(OUTCOMES_DEFAULT, DEFAULT_STAGE, 'core/outcomes.js re-exports the same default');
     for (const s of STAGES) {
         assert.match(s.years, /^Yr \d+–\d+$/, `${s.id} years`);
-        assert.match(s.codePrefix, /^MA\d$/, `${s.id} code prefix`);
+        // A stage with courses has a prefix per course instead (test/stage6.test.mjs).
+        if (!s.hasCourses) assert.match(s.codePrefix, /^MA\d$/, `${s.id} code prefix`);
     }
 });
 
@@ -60,7 +61,7 @@ test('every stage has outcomes, a topic list and NESA_TO_AC entries for its code
         assert.ok(STAGE_OUTCOMES[s].outcomes.some(o => o.code === 'MAO-WM-01' && o.appliesAll), `${s} lists Working mathematically`);
         for (const o of STAGE_OUTCOMES[s].outcomes) {
             assert.ok(Object.hasOwn(NESA_TO_AC, o.code), `${o.code} has an AC entry`);
-            if (o.code !== 'MAO-WM-01') assert.ok(o.code.startsWith(stageInfo(s).codePrefix + '-'), `${o.code} belongs to ${s}`);
+            if (o.code !== 'MAO-WM-01' && !stageHasCourses(s)) assert.ok(o.code.startsWith(stageInfo(s).codePrefix + '-'), `${o.code} belongs to ${s}`);
             assert.ok(o.statement.length > 20 && o.statement === o.statement.trim(), `${o.code} statement`);
             assert.ok(o.contentLabel, `${o.code} has a content label`);
         }
@@ -81,7 +82,8 @@ test('Stage 1 has the 16 NESA outcomes, Stage 2 the 20 and Stage 3 the 21, each 
 });
 
 test('focus areas: unique ids, a strand, known codes, every outcome covered, sub-topics tagged', () => {
-    for (const stage of Object.keys(FOCUS_AREAS)) {
+    // Stage 6 files its focus areas by course: test/stage6.test.mjs holds them.
+    for (const stage of Object.keys(FOCUS_AREAS).filter(s => !stageHasCourses(s))) {
         assert.ok(isKnownStage(stage), `${stage} is in the stage table`);
         const areas = focusAreasForStage(stage);
         assert.equal(new Set(areas.map(a => a.id)).size, areas.length, `${stage} ids are unique`);

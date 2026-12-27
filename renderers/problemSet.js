@@ -2,6 +2,8 @@
 import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
 import { getQuestionOutcomeCodes, getOutcomesForTopics, getTopicsForStage, DEFAULT_STAGE } from '../core/outcomes.js';
+import { stageHasCourses } from '../core/stages.js';
+import { courseTitle } from '../core/senior.js';
 import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
@@ -40,9 +42,10 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     const showWorked         = !!settings.previewWorked;
 
     if (!questions || questions.length === 0) {
-        // A stage whose topics are only mapped so far (Stage 2, Stage 3) has nothing to tick yet.
+        // A stage whose topics are only mapped so far (Stage 6) has nothing to tick yet.
+        const what = stageHasCourses(stage) ? courseTitle(settings.course) : stage;
         const hint = getTopicsForStage(stage).length === 0
-            ? `${esc(stage)} questions are coming soon. Its focus areas are listed in the sidebar.`
+            ? `${esc(what)} questions are coming soon. Its focus areas are listed in the sidebar.`
             : 'Select topics and click Generate.';
         container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:40px;">
             No ${difficultyLabel || ''} questions generated yet.<br>

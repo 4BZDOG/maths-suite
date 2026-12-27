@@ -17,7 +17,8 @@
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { snapshotFrom } from './historyCore.js';
 import { isSubOpAllowed } from '../generators/subOps.js';
-import { STAGE_IDS, stageHasPath } from './stages.js';
+import { STAGE_IDS, stageHasPath, stageHasCourses } from './stages.js';
+import { validCourse } from './senior.js';
 
 export const SETUPS_KEY = 'mathsSuiteSetupsV1';
 export const MAX_SETUPS = 20;
@@ -70,6 +71,8 @@ export function sanitiseSelection(raw) {
         selectedTopics,
         selectedSubOps,
         stage: raw.stage,
+        // Only a stage with courses keeps one, so other setups leave it alone.
+        ...(stageHasCourses(raw.stage) && { course: validCourse(raw.course) }),
         includePath: stageHasPath(raw.stage) && raw.includePath === true,
         selectedOutcomes,
     };

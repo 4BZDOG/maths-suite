@@ -24,10 +24,15 @@
 //              list (plannedFocusAreas), the topic shows instead under the focus
 //              area's name, and its unbuilt sub-topics stay listed greyed out.
 //
+// Stage 6 rows live in core/focusAreasSenior.js; each also names its `courses`,
+// and its `strand` is an area of study from core/senior.js.
+//
 // The sub-topics were drafted from the syllabus content groups of each focus
 // area. Parts A and B are not split here: which part each sub-topic belongs to
 // is to be checked on the focus-area page when its generator is built.
 // =============================================================
+
+import { SENIOR_FOCUS_AREAS } from './focusAreasSenior.js';
 
 const NA = 'Number and Algebra';
 const MS = 'Measurement and Space';
@@ -212,11 +217,16 @@ export const FOCUS_AREAS = {
             { label: 'Expected and observed results', code: 'MA3-CHAN-01', ops: ['experiments'] },
         ] },
     ],
+    'Stage 6': SENIOR_FOCUS_AREAS,
 };
 
-/** Every focus area listed for a stage (planned or built). */
-export function focusAreasForStage(stage) {
-    return FOCUS_AREAS[stage] ?? [];
+/**
+ * Every focus area listed for a stage (planned or built). `course` narrows a
+ * stage with courses (Stage 6) to one of them; rows without `courses` always pass.
+ */
+export function focusAreasForStage(stage, course) {
+    const rows = FOCUS_AREAS[stage] ?? [];
+    return course ? rows.filter(fa => !fa.courses || fa.courses.includes(course)) : rows;
 }
 
 /** The stage's focus area that a live topic answers, or null. */
@@ -230,6 +240,6 @@ export function unbuiltSubtopics(fa) {
 }
 
 /** The focus areas of a stage that have no generator yet: shown greyed out in the sidebar. */
-export function plannedFocusAreas(stage) {
-    return focusAreasForStage(stage).filter(fa => !fa.topic);
+export function plannedFocusAreas(stage, course) {
+    return focusAreasForStage(stage, course).filter(fa => !fa.topic);
 }

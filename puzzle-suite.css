@@ -3234,15 +3234,16 @@ table.mode-cw td.cell.empty {
 
 /* Stage selector — segmented radio button group */
 .stage-selector-group {
-    display: flex;
-    gap: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;                      /* the border colour shows through as the dividers */
+    background: var(--border);
     border-radius: 8px;
     overflow: hidden;
     border: 1px solid var(--border);
     margin: 6px 0 4px;
 }
 .stage-btn {
-    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3256,12 +3257,10 @@ table.mode-cw td.cell.empty {
     background: var(--input-bg);
     color: var(--text-muted);
     transition: background 0.15s, color 0.15s;
-    border-right: 1px solid var(--border);
     user-select: none;
     text-align: center;
     line-height: 1.3;
 }
-.stage-btn:last-child { border-right: none; }
 /* The radio stays in the tab order (arrow keys move between stages) but is drawn by its label. */
 .stage-btn input[type="radio"] {
     position: absolute;
@@ -3276,7 +3275,8 @@ table.mode-cw td.cell.empty {
     outline-offset: -3px;
 }
 .stage-btn:hover:not(:has(input:checked)) {
-    background: var(--hover-bg, rgba(13, 110, 110,0.06));
+    /* The tint sits on the button's own surface, not on the divider colour behind it. */
+    background: linear-gradient(var(--hover-bg, rgba(13, 110, 110,0.06)), var(--hover-bg, rgba(13, 110, 110,0.06))), var(--input-bg);
     color: var(--text-main);
 }
 .stage-btn:has(input:checked) {
@@ -3292,7 +3292,51 @@ table.mode-cw td.cell.empty {
 }
 [data-theme="dark"] .stage-btn { background: var(--bg-panel); color: var(--text-muted); }
 [data-theme="dark"] .stage-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
-/* Shown while the chosen stage has no topics yet (Stage 2, Stage 3): _syncStageUI() in main.js. */
+/* Stage 6 year and course (core/senior.js): _syncCoursePicker() in main.js. */
+.course-picker[hidden] { display: none; }
+.course-year-group { grid-template-columns: repeat(2, 1fr); }
+.course-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0;
+}
+.course-btn {
+    position: relative;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--input-bg);
+    border: 1px solid var(--border-control);
+    border-radius: 14px;
+    cursor: pointer;
+    user-select: none;
+}
+.course-btn input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+.course-btn:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.course-btn:has(input:checked) {
+    background: var(--primary-fill);
+    border-color: var(--primary-fill);
+    color: #fff;
+}
+.course-btn:hover:not(:has(input:checked)) { color: var(--text-main); }
+[data-theme="dark"] .course-btn { background: var(--bg-panel); color: var(--text-muted); }
+[data-theme="dark"] .course-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
+.course-note {
+    margin: 0 0 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+/* Shown while the chosen stage has no topics yet (Stage 6): _syncStageUI() in main.js. */
 .stage-status-note {
     margin: 4px 0 8px;
     padding: 6px 8px;

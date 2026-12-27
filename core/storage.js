@@ -20,6 +20,7 @@ export function saveStateNow() {
             selectedSubOps:   state.selectedSubOps,
             selectedOutcomes: state.selectedOutcomes,
             stage:            state.stage,
+            course:           state.course,
             includePath:      state.includePath,
             questionsPerSet:  state.questionsPerSet,
             generatedSets:    state.generatedSets,

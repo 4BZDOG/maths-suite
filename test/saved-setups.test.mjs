@@ -34,7 +34,7 @@ describe('sanitiseSelection', () => {
     });
 
     test('an unknown stage is rejected', () => {
-        assert.equal(sanitiseSelection({ ...sel(), stage: 'Stage 6' }), null);
+        assert.equal(sanitiseSelection({ ...sel(), stage: 'Stage 9' }), null);
         assert.equal(sanitiseSelection(null), null);
         assert.equal(sanitiseSelection('Stage 4'), null);
     });

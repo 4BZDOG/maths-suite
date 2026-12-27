@@ -10,6 +10,7 @@ import { STAGE_OUTCOMES } from './outcomes.js';
 export { STAGE_OUTCOMES };
 import { defaultSubOpKeys } from '../generators/subOps.js';
 import { isKnownStage } from './stages.js';
+import { DEFAULT_COURSE, validCourse, isKnownCourse } from './senior.js';
 
 /** Where the worked-answers copy can go (settings.workedPlacement). */
 export const WORKED_PLACEMENTS = ['each', 'end', 'file', 'end-file'];
@@ -62,6 +63,9 @@ export const state = {
 
     // Active NESA stage: one of STAGE_IDS (core/stages.js)
     stage: 'Stage 4',
+
+    // Stage 6 course (core/senior.js); only used while Stage 6 is selected
+    course: DEFAULT_COURSE,
 
     // Whether to include Stage 5 Path content (extends Core; 2022 syllabus naming)
     includePath: false,
@@ -269,6 +273,9 @@ export function syncSettingsFromDOM() {
         else state.selectedSubOps[t] = enabled;
     });
 
+    // The Stage 6 course is set by setCourse() in main.js, not read back from its
+    // radios: they are redrawn from state, so reading them could undo a load.
+
     // Selected outcomes are synced purely through toggleOutcomeFilter in main.js
     // to avoid issues with duplicated checkboxes across topic accordions.
 
@@ -287,6 +294,7 @@ export function applyStateToDOM(s) {
         const radio = document.querySelector(`input[name="stage-selector"][value="${s.stage}"]`);
         if (radio) radio.checked = true;
     }
+    if (s.course !== undefined) state.course = validCourse(s.course);
     if (s.includePath !== undefined) {
         state.includePath = !!s.includePath;
         const pathEl = document.getElementById('include-path-toggle');
@@ -483,7 +491,7 @@ export function applyStateToDOM(s) {
 
 const IMPORT_TOP_KEYS = [
     'settings', 'selectedTopics', 'selectedSubOps', 'selectedOutcomes',
-    'stage', 'includePath', 'questionsPerSet', 'watermarkSrc', 'zoom',
+    'stage', 'course', 'includePath', 'questionsPerSet', 'watermarkSrc', 'zoom',
 ];
 // showDiagrams/zoom are written by handlers rather than seeded in defaults,
 // so they aren't in Object.keys(state.settings) and need listing explicitly.
@@ -521,6 +529,7 @@ export function sanitizeImportedState(parsed) {
         : pickSettings(parsed); // legacy flat config
 
     if (out.stage !== undefined && !isKnownStage(out.stage)) delete out.stage;
+    if (out.course !== undefined && !isKnownCourse(out.course)) delete out.course;
     if (out.watermarkSrc !== undefined && !_isSafeWatermark(out.watermarkSrc)) delete out.watermarkSrc;
     if (out.settings.watermarkSrc !== undefined && !_isSafeWatermark(out.settings.watermarkSrc)) {
         delete out.settings.watermarkSrc;

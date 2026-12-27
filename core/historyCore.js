@@ -12,6 +12,7 @@ export function snapshotFrom(st) {
         selectedSubOps:  JSON.parse(JSON.stringify(st.selectedSubOps ?? {})),
         questionsPerSet: st.questionsPerSet,
         stage:           st.stage,
+        ...(st.course !== undefined && { course: st.course }),
         includePath:     !!st.includePath,
         selectedOutcomes: { ...(st.selectedOutcomes ?? {}) },
     };
@@ -31,6 +32,7 @@ export function restoreInto(st, snap) {
     st.selectedSubOps = JSON.parse(JSON.stringify(snap.selectedSubOps ?? {}));
     if (snap.questionsPerSet !== undefined) st.questionsPerSet = snap.questionsPerSet;
     if (snap.stage !== undefined)           st.stage = snap.stage;
+    if (snap.course !== undefined)          st.course = snap.course;
     if (snap.includePath !== undefined)     st.includePath = !!snap.includePath;
     if (snap.selectedOutcomes) {
         if (!st.selectedOutcomes) st.selectedOutcomes = {};
@@ -48,6 +50,7 @@ export function snapshotsEqual(a, b) {
     if (!a || !b) return false;
     return a.questionsPerSet === b.questionsPerSet
         && a.stage === b.stage
+        && a.course === b.course
         && a.includePath === b.includePath
         && JSON.stringify(_truthyKeys(a.selectedOutcomes)) === JSON.stringify(_truthyKeys(b.selectedOutcomes))
         && JSON.stringify(Object.keys(a.selectedTopics).sort().map(k => [k, !!a.selectedTopics[k]]))

@@ -14,11 +14,13 @@
 
 import { SUB_OPS, subOpCodeIn } from '../generators/subOps.js';
 import { PRIMARY_STAGE_OUTCOMES } from './outcomesPrimary.js';
+import { SENIOR_STAGE_OUTCOMES } from './outcomesSenior.js';
 import { reviewStageOf } from './stages.js';
 
 export { DEFAULT_STAGE } from './stages.js';
 
 // ---- Strand organisation (NESA K–10 Mathematics) ------------
+// Stage 6 has no strands: core/senior.js lists each course's areas of study.
 export const STRANDS = [
     'Number and Algebra',
     'Measurement and Space',
@@ -79,8 +81,9 @@ export const TOPIC_STRAND_MAP = {
 // In Stage 5, topics whose ops are all Stage 4 content (Integers, Decimals,
 // Fractions, Percentages, Ratios & Rates, Length, Time, Pythagoras, Data
 // Classification) are listed under "Stage 4 review" by the sidebar.
-// Stages 1, 2 and 3 have no generators yet: their focus areas are listed, greyed
-// out, from core/focusAreas.js. A topic is added here once it generates.
+// Stage 6 has no generators yet: each course's focus areas are listed, greyed out,
+// from core/focusAreas.js. A topic is added here once it generates (see
+// docs/stages/stage-6.md first: this list is per stage, not per course).
 export const STAGE_TOPICS = {
     'Stage 1': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Length and Perimeter', 'Shapes and Area', 'Primary Data', 'Primary Chance', 'Primary Time and Mass', 'Primary 3D Shapes'],
     'Stage 2': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Length and Perimeter', 'Shapes and Area', 'Primary Data', 'Primary Chance', 'Primary Time and Mass', 'Primary 3D Shapes'],
@@ -110,11 +113,13 @@ export const STAGE_TOPICS = {
         // Stage 5 Path focus areas (shown only when Path content is enabled)
         'Networks', 'Polynomials', 'Logarithms', 'Functions',
     ],
+    'Stage 6': [],
 };
 
 // ---- Full outcome definitions per stage ---------------------
 export const STAGE_OUTCOMES = {
     ...PRIMARY_STAGE_OUTCOMES,
+    ...SENIOR_STAGE_OUTCOMES,
     'Stage 4': {
         label: 'Stage 4',
         years: 'Year 7–8',

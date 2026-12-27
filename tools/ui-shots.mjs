@@ -57,6 +57,8 @@ const SHOTS = [
     { name: 'desktop-stage2-editor', vw: [1440, 900], usage: used(0), steps: ["setStage('Stage 2')", "generateAll()", "togglePlannedExpand('s2-ar')"] },
     { name: 'desktop-dark-stage3-editor', vw: [1440, 900], dark: true, usage: used(0), steps: ["setStage('Stage 3')", "generateAll()", "togglePlannedExpand('s3-rqf')"] },
     { name: 'tablet-portrait-stage1-editor', vw: [820, 1180], usage: used(0), steps: ["if (document.body.classList.contains('sidebar-closed')) toggleSidebar()", "setStage('Stage 1')", "generateAll()", "togglePlannedExpand('s1-csq')"] },
+    { name: 'desktop-stage6-editor', vw: [1440, 900], usage: used(0), steps: ["setStage('Stage 6')", "setCourse('ls-11')", "generateAll()", "togglePlannedExpand('s6-ls-number')"] },
+    { name: 'desktop-dark-stage6-editor', vw: [1440, 900], dark: true, usage: used(0), steps: ["setStage('Stage 6')", "setCourseYear(12)", "setCourse('ext2-12')", "generateAll()", "togglePlannedExpand('s6-ext2-complex')"] },
     { name: 'tablet-landscape', vw: [1024, 768], usage: used(3), steps: ["switchTab('export')"] },
     { name: 'tablet-portrait-sidebar', vw: [820, 1180], usage: used(3), steps: ["if (document.body.classList.contains('sidebar-closed')) toggleSidebar()", "switchTab('export')"] },
     { name: 'tablet-portrait-dialog', vw: [820, 1180], usage: used(3), steps: ['openPlanDialog()'] },
