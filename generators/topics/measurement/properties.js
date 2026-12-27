@@ -276,6 +276,9 @@ function _similarRatioHardMore(rng, kind) {
 //   Medium: volume from k (answer k³ × volume), or the linear scale factor k from two areas.
 //   Hard:   go between area and volume ratios: area ratio -> volume, area ratio -> length,
 //           volume ratio -> area.
+// Two similar figures or boxes, captioned with what the question gives.
+const _pair = (solid, small, big) => ({ type: 'similar-pair', solid, small: { cap: small }, big: { cap: big } });
+
 function _similarAreaVolume(rng, diff) {
     if (diff === 'Easy') {
         const k = rc(rng, [2, 3, 4, 5]);
@@ -292,6 +295,7 @@ function _similarAreaVolume(rng, diff) {
         return {
             clue: ph, answer: String(areaLarge), answerDisplay: `$${areaLarge}$ cm²`,
             worked: `Area ratio $= ${k}^2 = ${k * k}$. Larger area $= ${areaSmall} \\times ${k * k} = ${areaLarge}$ cm².`,
+            diagram: _pair(false, `Area = ${areaSmall} cm²`, 'Area = ?'),
         };
     }
 
@@ -311,6 +315,7 @@ function _similarAreaVolume(rng, diff) {
             return {
                 clue: ph, answer: String(vLarge), answerDisplay: `$${vLarge}$ cm³`,
                 worked: `Volume ratio $= ${k}^3 = ${k ** 3}$. Larger volume $= ${vSmall} \\times ${k ** 3} = ${vLarge}$ cm³.`,
+                diagram: _pair(true, `V = ${vSmall} cm³`, 'V = ?'),
             };
         }
         // Linear scale factor from two areas: k = √(larger / smaller).
@@ -327,6 +332,7 @@ function _similarAreaVolume(rng, diff) {
         return {
             clue: ph, answer: String(k), answerDisplay: String(k),
             worked: `Area ratio $= \\frac{${aLarge}}{${aSmall}} = ${k * k}$, so the linear scale factor $= \\sqrt{${k * k}} = ${k}$.`,
+            diagram: _pair(false, `Area = ${aSmall} cm²`, `Area = ${aLarge} cm²`),
         };
     }
 
@@ -345,6 +351,7 @@ function _similarAreaVolume(rng, diff) {
         return {
             clue: ph, answer: String(ans), answerDisplay: `$${ans}$ cm³`,
             worked: `Linear scale factor $= \\sqrt{\\frac{${p * p}}{${q * q}}} = \\frac{${p}}{${q}}$. Larger volume $= ${V} \\times \\frac{${q ** 3}}{${p ** 3}} = ${ans}$ cm³.`,
+            diagram: _pair(true, `V = ${V} cm³`, 'V = ?'),
         };
     }
     if (v === 1) {
@@ -360,6 +367,7 @@ function _similarAreaVolume(rng, diff) {
         return {
             clue: ph, answer: String(ans), answerDisplay: `${ans} cm`,
             worked: `Length scale factor $= \\sqrt{\\frac{${p * p}}{${q * q}}} = \\frac{${p}}{${q}}$. Matching side $= ${side} \\times \\frac{${q}}{${p}} = ${ans}$ cm.`,
+            diagram: { type: 'similar-pair', small: { side: `${side} cm` }, big: { side: '? cm' } },
         };
     }
     // Ratio of volumes p³ : q³ gives k = p / q; the area of the smaller solid is A × (p / q)².
@@ -374,6 +382,7 @@ function _similarAreaVolume(rng, diff) {
     return {
         clue: ph, answer: String(ans), answerDisplay: `$${ans}$ cm²`,
         worked: `Linear scale factor $= \\frac{${p}}{${q}}$. Smaller area $= ${A} \\times \\frac{${p * p}}{${q * q}} = ${ans}$ cm².`,
+        diagram: _pair(true, 'SA = ?', `SA = ${A} cm²`),
     };
 }
 

@@ -394,6 +394,11 @@ segment and of the other labels.
 at that scale and the SVG carries the same width (`--print-w`), so the preview shows the printed size;
 both grow with the text-size settings.
 
+**Geometry figures** (`renderers/diagramFigure.js`, data in `generators/shared/geometryFigures.js`): type `figure` is points,
+edges, names, side and angle labels, ticks and parallel arrows (triangles to classify, exterior angles, proofs); type
+`similar-pair` is two similar shapes or boxes drawn at a fixed size ratio. A proof marks only what is given, and an angle written
+in x is never drawn to its size. `test/topics/geometry-pictures.test.mjs`.
+
 **Nets** (`renderers/diagramNets.js`, questions in `generators/exam/nets.js`, Area → "Nets of solids", Stage 5
 Core): a net is drawn to scale from the solid's measurements, with a solid outline and dashed folds. `show`
 says which measurements are labelled; `'x'` or `'?'` marks the unknown. `foldCube()` rolls a cube over an
