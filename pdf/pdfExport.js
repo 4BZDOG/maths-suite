@@ -1670,18 +1670,35 @@ export function createExportDoc(jsPDF, cfg) {
 /**
  * Make the document measure text as it is drawn. For its built-in fonts jsPDF takes the kerning
  * between two letters off a width ("P," comes out 0.18 of the type size narrower), yet it writes the
- * text without kerning, so whatever came next was drawn too close: "P,the number". The font tables
- * are copied, because every document shares the originals.
+ * text without kerning, so whatever came next was drawn too close: "P,the number". Its Helvetica
+ * tables also leave out some characters, "×" among them, and give each the width of a "0": the
+ * words after "n × n × s" lost their space. The font tables are copied, because every document
+ * shares the originals.
  */
 function measureAsDrawn(doc) {
     for (const [name, styles] of Object.entries(doc.getFontList())) {
         for (const style of styles) {
             const { metadata } = doc.internal.getFont(name, style);
-            if (metadata?.Unicode?.kerning) metadata.Unicode = { ...metadata.Unicode, kerning: {} };
+            const tables = metadata?.Unicode;
+            if (!tables?.kerning) continue;
+            let { widths } = tables;
+            if (name.toLowerCase() === 'helvetica') {
+                widths = { ...widths };
+                for (const [char, afm] of Object.entries(HELVETICA_MISSING_WIDTHS)) {
+                    widths[char.charCodeAt(0)] = afm / 1000 * widths.fof;
+                }
+            }
+            metadata.Unicode = { ...tables, widths, kerning: {} };
         }
     }
     return doc;
 }
+
+// Adobe AFM widths (per 1000 em; the same in all four Helvetica styles) of the Latin-1 signs
+// jsPDF's tables leave out. The no-break space is written as an escape so it can be seen.
+const HELVETICA_MISSING_WIDTHS = {
+    '\u00a0': 278, '×': 584, '²': 333, '³': 333, '¹': 333, '¼': 834, '½': 834, '¾': 834,
+};
 
 /**
  * Bundle everything a set needs to be drawn: the document, drawing context,

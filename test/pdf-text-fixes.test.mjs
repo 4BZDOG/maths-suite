@@ -12,6 +12,7 @@
 //    text item is drawable (body text stays within Latin-1).
 // 8. A width is the width of the text as drawn, without kerning, so the word
 //    after "P," or "T." keeps its space.
+// 9. "×" has its real Helvetica width, so the words after maths keep their space.
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -194,4 +195,31 @@ test('text is measured as it is drawn, without kerning, so "P, the" keeps its sp
     // Other documents keep jsPDF's own tables.
     const plain = new jsPDF({ unit: 'mm' });
     assert.ok(plain.getTextWidth('P,') < plain.getTextWidth('P') + plain.getTextWidth(','));
+});
+
+test('"×" and the other signs jsPDF has no Helvetica width for are measured at their real width', () => {
+    const PT_1000 = 1000 * 72 / 25.4;   // at this size a width in mm is in AFM units
+    for (const style of ['normal', 'bold', 'italic', 'bolditalic']) {
+        const doc = createExportDoc(jsPDF, { paperSize: 'a4' });
+        doc.setFont('helvetica', style);
+        doc.setFontSize(PT_1000);
+        for (const [char, afm] of [['×', 584], ['\u00a0', 278], ['²', 333], ['½', 834]]) {
+            assert.ok(Math.abs(doc.getTextWidth(char) - afm) < 0.5, `${style} "${char}": ${doc.getTextWidth(char)}, AFM ${afm}`);
+        }
+    }
+});
+
+test('the words after "n × n × s" keep their space', () => {
+    const doc = createExportDoc(jsPDF, { paperSize: 'a4' });
+    const words = [];
+    const text = doc.text.bind(doc);
+    doc.text = (s, x, ...rest) => { words.push({ s, x }); return text(s, x, ...rest); };
+    doc.setFont('helvetica', 'normal');
+    _drawClueInline(doc, 'Write $n \\times n \\times s$ {{constraint:in index form}}.', 10, 20, 120, 10, 'helvetica', [0, 0, 0], 5);
+    const maths = words.find(w => w.s === 'n × n × s');
+    const after = words.find(w => w.s === 'in');
+    // Helvetica AFM: n 556, × 584, s 500, space 278.
+    const drawnWidth = (2 * 556 + 2 * 584 + 500 + 4 * 278) / 1000 * 10 * 25.4 / 72;
+    const space = 278 / 1000 * 10 * 25.4 / 72;
+    assert.ok(Math.abs(after.x - (maths.x + drawnWidth) - space) < 0.1, `gap ${after.x - maths.x - drawnWidth} mm, a space is ${space} mm`);
 });
