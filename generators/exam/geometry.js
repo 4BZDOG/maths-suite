@@ -5,6 +5,8 @@
 
 import { ri, rc, mcq } from '../genUtils.js';
 import { firstOf } from '../shared/retry.js';
+import { exteriorTriangle, crossedLines, parallelPair, kiteProof, parallelogramDiagonals,
+    medianProof, proofTriangles } from '../shared/geometryFigures.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const d = (n) => `$${n}$°`;                        // degrees written outside the maths span
@@ -205,6 +207,7 @@ function exteriorEasy(rng) {
     return {
         clue: rc(rng, EXT_EASY)(n, a, b), answer: String(a + b), answerDisplay: `${a + b}°`,
         worked: `The exterior angle equals the sum of the two interior opposite angles: $${a} + ${b} = ${a + b}$°`,
+        diagram: exteriorTriangle(n, a, b, { v0: `${a}°`, v1: `${b}°`, ext: '?' }),
     };
 }
 
@@ -217,9 +220,12 @@ function exteriorMedium(rng) {
     return retry(() => {
         const E = ri(rng, 100, 165), p = ri(rng, 20, E - 20), q = E - p;
         if (q < 20) return null;
+        // The stem is drawn before the letters, as before, so seeded numbers don't move.
+        const stem = rc(rng, EXT_MED), n = names(rng);
         return {
-            clue: rc(rng, EXT_MED)(names(rng), E, p), answer: String(q), answerDisplay: `${q}°`,
+            clue: stem(n, E, p), answer: String(q), answerDisplay: `${q}°`,
             worked: `The exterior angle equals the sum of the two opposite interior angles: $${E} - ${p} = ${q}$°`,
+            diagram: exteriorTriangle(n, p, q, { v0: `${p}°`, v1: '?', ext: `${E}°` }),
         };
     });
 }
@@ -239,8 +245,11 @@ function exteriorHardAlg(rng) {
         const E = r * x0 + e, P = p * x0 + c1, Q = q * x0 + c2;
         if (E >= 170 || P < 15 || Q < 15 || E !== P + Q) return null;
         const ddTex = dd === 1 ? 'x' : `${dd}x`;
+        const stem = rc(rng, EXT_ALG), n = names(rng);
         return {
-            clue: rc(rng, EXT_ALG)(names(rng), dx(r, e), dx(p, c1), dx(q, c2)),
+            clue: stem(n, dx(r, e), dx(p, c1), dx(q, c2)),
+            // A fixed shape: angles drawn to size would let x be read off with a protractor.
+            diagram: exteriorTriangle(n, 62, 56, { v0: `(${expr(p, c1)})°`, v1: `(${expr(q, c2)})°`, ext: `(${expr(r, e)})°` }),
             answer: String(x0), answerDisplay: `$x = ${x0}$`,
             worked: `Exterior angle = sum of opposite angles: $${expr(r, e)} = ${expr(p, c1)} + ${expr(q, c2)}$, so ${dd === 1 ? '' : `$${ddTex} = ${c1 + c2 - e}$, so `}$x = ${x0}$`,
         };
@@ -262,8 +271,10 @@ function exteriorHardLine(rng) {
         const A1 = p1 * x0 + c1, E = p2 * x0 + c2;
         if (A1 < 20 || E < 40 || E > 170) return null;
         const P = ri(rng, 20, E - 20), Q = E - P;
+        const stem = rc(rng, EXT_LINE), n = names(rng);
         return {
-            clue: rc(rng, EXT_LINE)(names(rng), dx(p1, c1), dx(p2, c2), P),
+            clue: stem(n, dx(p1, c1), dx(p2, c2), P),
+            diagram: exteriorTriangle(n, P, (180 - P) / 2, { v0: `${P}°`, v1: '?', v2: `(${expr(p1, c1)})°`, ext: `(${expr(p2, c2)})°` }),
             answer: String(Q), answerDisplay: `${Q}°`,
             worked: `Angles on a straight line sum to $180$°: $(${expr(p1, c1)}) + (${expr(p2, c2)}) = 180$, so $x = ${x0}$ and the exterior angle is $${E}$°. Exterior angle = sum of opposite angles: $${E} - ${P} = ${Q}$°`,
         };
@@ -427,7 +438,8 @@ function proofEasy(rng) {
         `${steps.length + 1}. Triangle ${A}${B}${C} is congruent to triangle ${D}${E}${F}, [ ? ]`];
     const stem = [rc(rng, EASY_INTROS), ...lines, rc(rng, EASY_QUESTIONS)].join('\n');
     const q = mcq(rng, stem, [kind, ...EASY_TESTS.filter((t) => t !== kind)]);
-    return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, worked: EASY_WORKED[kind] };
+    return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, worked: EASY_WORKED[kind],
+        diagram: proofTriangles(kind, [A, B, C, D, E, F]) };
 }
 
 const MED_REASONS = { vo: 'vertically opposite angles', alt: 'alternate angles', common: 'common side', given: 'given' };
@@ -435,32 +447,37 @@ function proofMedium(rng) {
     const kind = rc(rng, ['vo', 'alt', 'common', 'given']);
     const L = letters(rng, 6);
     const [A, B, C, D, E, F] = L;
-    let stem, steps, worked;
+    let stem, steps, worked, diagram;
     if (kind === 'vo') {
         stem = `Lines ${A}${C} and ${B}${D} meet at O. Study the proof, then answer the question.`;
         steps = [`$${A}O = ${C}O$ (given)`, `$${B}O = ${D}O$ (given)`,
             `$\\angle ${A}O${B} = \\angle ${C}O${D}$, [ ? ]`, `Triangle ${A}O${B} is congruent to triangle ${C}O${D} (SAS)`];
+        diagram = crossedLines(L);
         worked = 'Angles opposite each other where two lines cross are equal, so the reason is vertically opposite angles.';
     } else if (kind === 'alt') {
         stem = `${A}${B} is parallel to ${C}${D}. Study the proof, then answer the question.`;
         steps = [`$${A}${B} = ${C}${D}$ (given)`, `$\\angle ${B}${A}${C} = \\angle ${D}${C}${A}$, [ ? ]`,
             `$${A}${C} = ${C}${A}$ (common side)`, `Triangle ${A}${B}${C} is congruent to triangle ${C}${D}${A} (SAS)`];
+        diagram = parallelPair(L);
         worked = 'Alternate angles between parallel lines are equal, so the reason is alternate angles.';
     } else if (kind === 'common') {
         stem = `Study the proof for the kite ${A}${B}${C}${D}.`;
         steps = [`$${A}${B} = ${A}${D}$ (given)`, `$${C}${B} = ${C}${D}$ (given)`,
             `$${A}${C} = ${A}${C}$, [ ? ]`, `Triangle ${A}${B}${C} is congruent to triangle ${A}${D}${C} (SSS)`];
+        diagram = kiteProof(L);
         worked = `Side ${A}${C} is shared by both triangles, so the reason is common side.`;
     } else {
-        stem = 'Study the proof. Which reason fits the step marked [ ? ]?';
+        stem = `The diagram shows what is given about triangles ${A}${B}${C} and ${D}${E}${F}. Study the proof.`;
         steps = [`$${A}${B} = ${D}${E}$, [ ? ]`, `$\\angle ${A}${B}${C} = \\angle ${D}${E}${F}$ (given)`,
             `$${B}${C} = ${E}${F}$ (given)`, `Triangle ${A}${B}${C} is congruent to triangle ${D}${E}${F} (SAS)`];
-        worked = `$${A}${B} = ${D}${E}$ is one of the facts stated in the question, so the reason is given.`;
+        // The diagram is the only place the facts are given.
+        diagram = { ...proofTriangles('SAS', L), essential: true };
+        worked = `$${A}${B} = ${D}${E}$ is marked on the diagram as one of the given facts, so the reason is given.`;
     }
     const lines = steps.map((s, i) => `${i + 1}. ${s}`);
     const others = Object.keys(MED_REASONS).filter((k) => k !== kind).map((k) => MED_REASONS[k]);
     const q = mcq(rng, [stem, ...lines, 'Which reason fits the step marked [ ? ]?'].join('\n'), [MED_REASONS[kind], ...others]);
-    return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, worked };
+    return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, worked, diagram };
 }
 
 const CODE_TEXT = {
@@ -491,7 +508,8 @@ function proofHard(rng) {
         const wrong = [`$${A}${B} = ${B}${C}$`, `$\\angle ${A}O${B} = 90$°`, `$${A}${C} = ${B}${D}$`];
         const q = mcq(rng, [intro, ...lines, 'Which statement fits the step marked [ ? ]?'].join('\n'), [correct, ...wrong]);
         return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay,
-            worked: `Corresponding sides of congruent triangles are equal: $${A}O = ${C}O$ and $${B}O = ${D}O$` };
+            worked: `Corresponding sides of congruent triangles are equal: $${A}O = ${C}O$ and $${B}O = ${D}O$`,
+            diagram: parallelogramDiagonals([A, B, C, D]) };
     }
     if (r < 0.67) {
         // Which proposed reason validly proves congruence (SAS data or SSS data).
@@ -504,6 +522,7 @@ function proofHard(rng) {
         const wrong = shuffled(rng, Object.keys(CODE_TEXT).filter((k) => k !== correct)).slice(0, 3);
         const q = mcq(rng, stem, [CODE_TEXT[correct], ...wrong.map((k) => CODE_TEXT[k])]);
         return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay,
+            diagram: proofTriangles(correct, [A, B, C, D, E, F]),
             worked: sas ? `The angle ${A}${B}${C} is included between sides ${A}${B} and ${B}${C}, so SAS proves congruence.`
                 : 'All three pairs of sides are equal, so SSS proves congruence.' };
     }
@@ -520,7 +539,7 @@ function proofHard(rng) {
     const wrong = [`$${P}${M} = ${Q}${R}$`, `$${Q}${M} = 2${P}${M}$`, `$\\angle ${Q}${P}${R} = 90$°`];
     const intro = `In triangle ${P}${Q}${R}, ${M} is the midpoint of ${Q}${R}. Prove that ${P}${M} bisects angle ${Q}${P}${R}.`;
     const q = mcq(rng, [intro, ...lines, 'Which statement fits the step marked [ ? ]?'].join('\n'), [correct, ...wrong]);
-    return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay,
+    return { clue: q.clue, answer: q.answer, answerDisplay: q.answerDisplay, diagram: medianProof([P, Q, R, M]),
         worked: `Corresponding angles of congruent triangles are equal: $\\angle ${Q}${P}${M} = \\angle ${R}${P}${M}$` };
 }
 

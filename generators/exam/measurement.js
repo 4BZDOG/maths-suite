@@ -5,6 +5,7 @@ import { ri, rc, pickName, gcd, simplify, round, money, mcq, fixedHU } from '../
 import { groupLong, groupThin as grp } from '../shared/number.js';
 import { RETRY, retry } from '../shared/retry.js';
 import { closesUp, described, describedL, holed, polygonShape } from '../shared/compoundShapes.js';
+import { sidesTriangle, anglesTriangle } from '../shared/geometryFigures.js';
 
 
 // ── Ratios & Rates ───────────────────────────────────────────────────────────
@@ -737,13 +738,15 @@ function classifyShapes(rng, diff) {
             const [x, y, z] = rc(rng, SETS);
             const word = x === y && y === z ? 'equilateral' : (x === y || y === z || x === z) ? 'isosceles' : 'scalene';
             return { clue: rc(rng, TRI_SIDES_Q)(x, y, z), answer: word, answerDisplay: word, noWorking: true,
-                worked: `Two equal sides: isosceles. Three equal: equilateral. No equal sides: scalene.` };
+                worked: `Two equal sides: isosceles. Three equal: equilateral. No equal sides: scalene.`,
+                diagram: sidesTriangle(x, y, z) };
         }
         const SETS = [[30, 60, 90], [45, 45, 90], [50, 60, 70], [100, 40, 40], [20, 30, 130]];
         const [x, y, z] = rc(rng, SETS);
         const word = Math.max(x, y, z) > 90 ? 'obtuse' : Math.max(x, y, z) === 90 ? 'right-angled' : 'acute';
         return { clue: rc(rng, TRI_ANGLES_Q)(x, y, z), answer: word, answerDisplay: word, noWorking: true,
-            worked: `Largest angle $${Math.max(x, y, z)}$°, so the triangle is ${word}.` };
+            worked: `Largest angle $${Math.max(x, y, z)}$°, so the triangle is ${word}.`,
+            diagram: anglesTriangle([x, y], [`${x}°`, `${y}°`, `${z}°`]) };
     }
     if (diff === 'Medium') {
         if (rng() < 0.5) {
@@ -771,7 +774,10 @@ function classifyShapes(rng, diff) {
         if (c3 < 20 || c3 > 120) return null;
         const res = mcq(rng, `The angles of a triangle are $(${a1}x + ${k1})$°, $(${a2}x + ${k2})$° and $${c3}$°. Which value of $x$ is correct?`,
             [`$${x0}$`, `$${x0 + 4}$`, `$${x0 - 3}$`, `$${x0 + 7}$`]);
+        // The known angle is drawn true and the two in x equally, so the drawing doesn't show x.
+        const half = (180 - c3) / 2;
         return { ...res,
+            diagram: anglesTriangle([half, half], [`(${a1 === 1 ? '' : a1}x + ${k1})°`, `(${a2 === 1 ? '' : a2}x + ${k2})°`, `${c3}°`]),
             worked: `$${a1}x + ${k1} + ${a2}x + ${k2} + ${c3} = 180$, so ${a1 + a2 === 1 ? '' : `$${a1 + a2}x = ${180 - c3 - k1 - k2}$, so `}$x = ${x0}$, which is (${res.answer})` };
     }
     const TRUE_WHY = {

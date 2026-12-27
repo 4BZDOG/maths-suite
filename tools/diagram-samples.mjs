@@ -2,6 +2,8 @@
 // Shared by tools/diagram-gallery.mjs (visual QA) and test/diagram-parity.test.mjs.
 import { GROWING, drawn } from '../generators/shared/growingPatterns.js';
 
+import { exteriorTriangle, parallelogramDiagonals } from '../generators/shared/geometryFigures.js';
+
 export const SAMPLES = [
     ['rectangle (area)',          { type: 'rectangle', l: 12, w: 5, missing: 'area' }],
     ['rectangle (perimeter)',     { type: 'rectangle', l: 8, w: 3, missing: 'perimeter' }],
@@ -129,6 +131,10 @@ export const SAMPLES = [
     ['line graph: two lines',     { type: 'line-graph', xMin: -6, xMax: 6, yMin: -6, yMax: 8, lines: [{ m: 2, c: -1 }, { m: -1, c: 5, color: 'm' }], points: [[2, 3, '?']] }],
     ['line graph: read gradient', { type: 'line-graph', xMin: -5, xMax: 8, yMin: -5, yMax: 9, lines: [{ m: 1.5, c: -2 }], points: [[0, -2, 'coords'], [4, 4, 'coords']] }],
     ['similar triangles',         { type: 'similar', small: ['6 cm', '8 cm', ''], big: ['15 cm', '? cm', ''] }],
+    ['similar pair: flat',        { type: 'similar-pair', small: { side: '6 cm' }, big: { side: '? cm' } }],
+    ['similar pair: boxes',       { type: 'similar-pair', solid: true, small: { cap: 'V = 40 cm³' }, big: { cap: 'V = ?' } }],
+    ['figure: exterior angle',    exteriorTriangle({ V0: 'A', V1: 'B', V2: 'C', S: 'D' }, 60, 50, { v0: '60°', v1: '50°', ext: '?' })],
+    ['figure: proof',             parallelogramDiagonals(['A', 'B', 'C', 'D'])],
     ['congruent: SSS',            { type: 'congruent', test: 'SSS' }],
     ['congruent: SAS',            { type: 'congruent', test: 'SAS' }],
     ['congruent: AAS',            { type: 'congruent', test: 'AAS' }],
