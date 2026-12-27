@@ -18,7 +18,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gen } from '../_helpers.mjs';
+import { gen, ungroup } from '../_helpers.mjs';
 import { EXAM_OPS } from '../../generators/exam/index.js';
 
 for (const topic of Object.keys(EXAM_OPS)) {
@@ -208,7 +208,7 @@ test('Rounding sig-figs Easy: answer and next-digit note recomputed', () => {
     for (let seed = 1; seed <= SEEDS; seed++) {
         for (const q of genAll('Rounding', 'Easy', 'sig-figs', seed)) {
             const label = `seed${seed}: "${q.clue}" → ${q.answer} / ${q.worked}`;
-            const nm = q.clue.match(/\$(\d+)\$/);
+            const nm = ungroup(q.clue).match(/\$(\d+)\$/);
             const km = q.clue.match(/(\d) (?:significant figures?|s\.f\.)/);
             assert.ok(nm && km, `unparseable clue — ${label}`);
             const k = Number(km[1]);

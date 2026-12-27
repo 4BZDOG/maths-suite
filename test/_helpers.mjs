@@ -162,3 +162,6 @@ export function parseDataList(clue) {
     }
     return null;
 }
+
+/** Number topics print four or more digits grouped ("9\\,953"); recomputing reads them plain. */
+export const ungroup = (text) => String(text ?? '').replace(/(\d)(?:\\,| )(?=\d{3}(?!\d))/g, '$1');

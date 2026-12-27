@@ -98,7 +98,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (seenClues.has(q.clue)) return false;
         if (rk != null && seenRepeatKeys.has(rk)) return false;
         const pass = attempts <= strictUntil ? true : attempts <= midUntil ? 'mid' : false;
-        if (!variety.admit(q.clue, pickedKey, pass, templateSig(pickedKey, q.clue, displayStr, q.diagram))) return false;
+        if (!variety.admit(q.clue, pickedKey, pass, templateSig(pickedKey, q.clue, displayStr, q.diagram), q.idea)) return false;
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }

@@ -18,7 +18,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
-import { keepVariantsOf } from '../_helpers.mjs';
+import { keepVariantsOf, ungroup } from '../_helpers.mjs';
 
 // Questions read from a drawing are worked out again in fraction-pictures.test.mjs.
 keepVariantsOf('Fractions', NUMBER);
@@ -836,7 +836,8 @@ for (const [topic, key, stage, verify, levels = DIFFS] of OPTIONS) {
                     subTopic: topic, difficulty, count: COUNT, seed,
                     subOpsFilter: { [topic]: [key] }, stage, includePath: true,
                 });
-                for (const q of qs) {
+                for (const raw of qs) {
+                    const q = { ...raw, clue: ungroup(raw.clue) };
                     count++;
                     const answer = String(q.answer);
                     if (isKnownBug(topic, key, difficulty, seed, q.clue, answer)) continue;

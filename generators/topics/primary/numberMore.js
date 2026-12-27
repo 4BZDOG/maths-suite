@@ -77,7 +77,7 @@ const roundS2 = {
         (rng) => { const h = 100 * ri(rng, 3, 9); return { clue: `What is the largest whole number that rounds to $${h}$ to the nearest hundred?`, ...num(h + 49), worked: `$${h + 49}$ rounds down; $${h + 50}$ would round up: $${h + 49}$` }; },
         (rng) => { const t = 10 * ri(rng, 20, 60); return { clue: `A number rounded to the nearest ten is $${t}$. What is the smallest it could be?`, ...num(t - 5), worked: `$${t - 5}$ rounds up to $${t}$: $${t - 5}$` }; },
         (rng) => { const n = 1000 * ri(rng, 2, 8) - ri(rng, 1, 4); return { clue: `Round $${fmt(n)}$ to the nearest ten.`, ...num(near(n, 10)), worked: `Rounding up carries into the thousands: $${fmt(near(n, 10))}$` }; },
-        (rng) => { const a = ri(rng, 510, 890), b = ri(rng, 210, 480); if (a % 100 === 50 || b % 100 === 50) return null; const e = near(a, 100) - near(b, 100); return { clue: `Estimate $${a} - ${b}$ to the nearest hundred, then work it out exactly. What is the estimate?`, ...num(e), worked: `$${near(a, 100)} - ${near(b, 100)} = ${e}$; exactly $${a - b}$` }; },
+        (rng) => { const a = ri(rng, 510, 890), b = ri(rng, 210, 480); if (a % 100 === 50 || b % 100 === 50) return null; const e = near(a, 100) - near(b, 100); return { clue: `Estimate $${a} - ${b}$ to the nearest hundred, then work it out exactly.`, answer: `${e}, ${a - b}`, answerDisplay: `About $${e}$; exactly $${a - b}$`, worked: `$${near(a, 100)} - ${near(b, 100)} = ${e}$; exactly $${a - b}$` }; },
         (rng) => { const p = rc(rng, [19, 29, 39, 49]), n = ri(rng, 3, 6); return { clue: `${who(rng)} buys $${n}$ games at $\\$${p}$ each. Round the price to estimate the total cost.`, ...money(near(p, 10) * n), worked: `$\\$${near(p, 10)} \\times ${n} = \\$${near(p, 10) * n}$` }; },
     ],
 };
@@ -113,7 +113,7 @@ export const rounding = byRank({ 1: roundS1, 2: roundS2, 3: roundS3 });
 const grid = (n, shade) => ({ type: 'decimal-grid', essential: true, n, shade });
 const decS2 = {
     Easy: [
-        (rng) => { const k = ri(rng, 1, 9); return { clue: 'The strip is cut into tenths. What decimal is shaded?', answer: D(k / 10), diagram: grid(10, k), worked: `$${k}$ tenths are shaded: $${D(k / 10)}$` }; },
+        (rng) => { const k = ri(rng, 1, 9); return { clue: 'The strip is cut into tenths. What decimal is shaded?', answer: D(k / 10), diagram: grid(10, k), worked: `$${k}$ ${k === 1 ? 'tenth is' : 'tenths are'} shaded: $${D(k / 10)}$` }; },
         (rng) => { const k = ri(rng, 1, 9), w = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][k - 1]; return { clue: `Write ${w} tenths as a decimal.`, answer: D(k / 10), worked: `One place after the point: $${D(k / 10)}$` }; },
         (rng) => { const k = ri(rng, 11, 99); if (k % 10 === 0) return null; return { clue: `How many hundredths are in $${D(k / 100)}$?`, ...num(k), worked: `$${D(k / 100)}$ is $${k}$ hundredths` }; },
         (rng) => { const k = ri(rng, 1, 9); return { clue: 'What decimal does the mark show?', answer: D(k / 10), diagram: line(0, 1, 0.1, [{ v: k / 10, s: '?' }], 10), worked: `Each step is $0.1$: $${k}$ steps is $${D(k / 10)}$` }; },

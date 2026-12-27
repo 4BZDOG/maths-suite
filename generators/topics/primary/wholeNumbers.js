@@ -126,7 +126,7 @@ const placeValue = {
         },
         (rng, lvl) => {
             // Words for a number (the key keeps to 60 characters, so up to five digits).
-            const n = stageNumber(rng, lvl, { min: 2, max: Math.min(lvl.digits, 5) }), words = numberWords(n);
+            const n = stageNumber(rng, lvl, { min: Math.max(2, lvl.minDigits), max: Math.min(lvl.digits, 5) }), words = numberWords(n);
             if (words.length > 60) return null;
             return { clue: `Write $${fmt(n)}$ in words.`, answer: words, worked: `$${fmt(n)}$ is ${andList(partsText(n))}: ${words}` };
         },
@@ -344,11 +344,11 @@ const orderCompare = {
             };
         },
         (rng, lvl) => {
-            const step = 10 ** ri(rng, 1, Math.max(1, Math.min(3, lvl.digits - 1))), n = ri(rng, 3, 5);
+            const step = 10 ** ri(rng, 1, lvl.rank < 2 ? 1 : Math.max(1, Math.min(3, lvl.digits - 1))), n = ri(rng, 3, 5);
             const top = Math.floor((10 ** lvl.digits - 1) / step) - n;
             if (top < 2) return null;
             // Start off the decade, so the pattern is not just the place-value counting sequence.
-            const a = step * ri(rng, 1, Math.min(top, 60)) + (rng() < 0.6 ? ri(rng, 1, step - 1) : 0);
+            const a = step * ri(rng, 1, Math.min(top, 60)) + (rng() < 0.6 || lvl.rank < 2 ? ri(rng, 1, step - 1) : 0);
             const seq = Array.from({ length: n + 1 }, (_, k) => a + k * step), hole = ri(rng, 1, n - 1);
             if (String(seq.at(-1)).length > lvl.digits) return null;
             const shown = seq.map((v, k) => (k === hole ? '\\square' : fmt(v)));

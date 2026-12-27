@@ -22,6 +22,7 @@ import { ink } from '../core/ink.js';
 import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
+import { topicPill } from '../core/topicPill.js';
 import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { spectrumLayout } from '../core/spectrum.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
@@ -651,7 +652,7 @@ function _metaPills(ctx, m, item, itemCodes, topicPad, chipPad) {
     if (m.showTopic && item.topic) {
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(6 * pScale);
-        const label = item.topic.toUpperCase();
+        const label = topicPill(item).toUpperCase();
         pills.push({ text: label, w: doc.getTextWidth(label) + topicPad, style: 'topic' });
     }
     if (itemCodes.length > 0) {

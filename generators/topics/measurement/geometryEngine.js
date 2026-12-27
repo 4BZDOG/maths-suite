@@ -294,7 +294,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             return { formulaHint: pf, clue: ph, answer: String(c * scale), answerDisplay: `${c * scale} ${u}`, worked, diagram: { type: 'right-triangle', unit: u, a: a * scale, b: b * scale, c: c * scale, missing: 'c' } };
         }
         if (type === 2) {
-            const angles = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90];
+            const angles = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85];
             const a1 = rc(rng, angles);
             const remaining = angles.filter(a => a < 180 - a1 && a !== a1);
             if (remaining.length === 0) return RETRY;
@@ -316,7 +316,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
                 `Co-interior angles between parallel lines sum to 180°. One angle is $${a}$°. Find the other.`,
                 `A transversal crosses two parallel lines. If one co-interior angle is $${a}$°, find the missing angle.`,
             ]);
-            return { clue: ph, answer: String(x), answerDisplay: `${x}°`, worked: `Co-interior angles sum to $180$°, so $x = 180 - ${a} = ${x}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
+            return { clue: ph, answer: String(x), answerDisplay: `${x}°`, worked: `Co-interior angles sum to $180$°, so $x = 180 - ${a} = ${x}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'co-interior', ...(ph.includes('$x') && { unknown: 'x' }) } };
         }
         if (type === 4) {
             const a = rc(rng, [40, 50, 55, 60, 65, 70, 80, 110, 120]);
@@ -328,14 +328,14 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
                     `On a pair of parallel lines, one angle is $${a}$°. Find the {{concept:corresponding}} angle $x$, giving a reason.`,
                 ]);
                 // The value equals the given angle, so the reason is what the question tests.
-                return { clue: ph, answer: String(a), answerDisplay: `${a}° (corresponding angles, parallel lines)`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding' } };
+                return { clue: ph, answer: String(a), answerDisplay: `${a}° (corresponding angles, parallel lines)`, worked: `Corresponding angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'corresponding', ...(ph.includes('$x') && { unknown: 'x' }) } };
             }
             const ph = rc(rng, [
                 `Two parallel lines are cut by a transversal. The marked angle is $${a}$°. Find the angle $x$ that is {{concept:alternate}} to it, giving a reason.`,
                 `A transversal crosses two parallel lines, making an angle of $${a}$°. Find the {{concept:alternate}} angle $x$ and name the angle relationship.`,
                 `On a pair of parallel lines, one angle is $${a}$°. Find the {{concept:alternate}} angle $x$, giving a reason.`,
             ]);
-            return { clue: ph, answer: String(a), answerDisplay: `${a}° (alternate angles, parallel lines)`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
+            return { clue: ph, answer: String(a), answerDisplay: `${a}° (alternate angles, parallel lines)`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate', ...(ph.includes('$x') && { unknown: 'x' }) } };
         }
         if (type === 5) {
             // find area of rectangle given perimeter and width
@@ -455,7 +455,7 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             `Find the {{concept:co-interior}} angle to $${a}$° when two parallel lines are cut by a transversal.`,
             `Co-interior angles sum to 180°. One angle measures $${a}$°. Find the other.`,
         ]);
-        return { clue: ph, answer: String(x), answerDisplay: `${x}°`, worked: `Co-interior angles sum to $180$°, so $x = 180 - ${a} = ${x}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
+        return { clue: ph, answer: String(x), answerDisplay: `${x}°`, worked: `Co-interior angles sum to $180$°, so $x = 180 - ${a} = ${x}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'co-interior', ...(ph.includes('$x') && { unknown: 'x' }) } };
     }
     if (type === 4) {
         const a = rc(rng, [38, 47, 53, 61, 74, 82, 119, 134]);
@@ -471,14 +471,14 @@ function _genGeometryCoreOnce(rng, diff, allowedOps, opts = {}) {
             ]);
             return { clue: ph, answer: String(180 - a), answerDisplay: `${180 - a}°`,
                 worked: `Corresponding angles are equal, so the lower corresponding angle is $${a}$°. Co-interior angles sum to $180$°, so the answer is $180 - ${a} = ${180 - a}$°`,
-                diagram: { type: 'parallel-transversal', a, angleType: 'co-interior' } };
+                diagram: { type: 'parallel-transversal', a, angleType: 'co-interior', ...(ph.includes('$x') && { unknown: 'x' }) } };
         }
         const ph = rc(rng, [
             `Two parallel lines are cut by a transversal. An {{concept:alternate}} angle is $${a}$°. Find the equal angle.`,
             `State the {{concept:alternate}} angle to $${a}$° on a pair of parallel lines.`,
             `Alternate angles are equal. One measures $${a}$°. What is its {{concept:alternate}} angle?`,
         ]);
-        return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate' } };
+        return { clue: ph, answer: String(a), answerDisplay: `${a}°`, worked: `Alternate angles are equal, so $x = ${a}$°`, diagram: { type: 'parallel-transversal', a, angleType: 'alternate', ...(ph.includes('$x') && { unknown: 'x' }) } };
     }
     if (type === 10) {
         // Angles at a point (a full revolution) with algebraic expressions. Answer: x (whole number).

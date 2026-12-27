@@ -1,4 +1,5 @@
 // renderers/problemSet.js — Renders a set of maths questions (Easy/Medium/Hard)
+import { topicPill } from '../core/topicPill.js';
 import { renderKaTeX } from './katexRender.js';
 import { esc, escJsAttr, formatClue } from './htmlUtils.js';
 import { getQuestionOutcomeCodes, getOutcomesForTopics, getTopicsForStage, DEFAULT_STAGE } from '../core/outcomes.js';
@@ -79,7 +80,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     questions.forEach((item, i) => {
         const topicColor = TOPIC_COLOURS[item.category || item.topic] || '#64748b';
         const topicBadge = showTopic
-            ? `<span class="problem-tag" style="background:${topicColor}18; color:${ink(topicColor)}; border:1px solid ${topicColor}35;">${esc(item.topic)}</span>`
+            ? `<span class="problem-tag" style="background:${topicColor}18; color:${ink(topicColor)}; border:1px solid ${topicColor}35;">${esc(topicPill(item))}</span>`
             : '';
 
         // item.notes holds the specific sub-topic key (e.g. 'Integers') which maps to outcomes;
