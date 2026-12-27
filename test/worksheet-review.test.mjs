@@ -133,3 +133,19 @@ test('diagrams agree with their answers: dot plots, cube stacks and half squares
     }
     assert.ok(cubes + halves + dots > 0);
 });
+
+test('Stage 4 time questions carry the Stage 3 time code, except time zones', () => {
+    for (const subOp of ['convert', 'duration']) assert.deepEqual(getQuestionOutcomeCodes({ notes: 'Time', subOp }, 'Stage 4'), ['MA3-NSM-02']);
+    assert.deepEqual(getQuestionOutcomeCodes({ notes: 'Time', subOp: 'zones' }, 'Stage 4'), []);
+});
+
+test('Stage 4 integer ordering and division always involve a negative number', () => {
+    for (const difficulty of ['Easy', 'Medium']) {
+        for (let seed = 1; seed <= 150; seed++) {
+            for (const q of generateMathsQuestions({ subTopic: 'Integers', stage: 'Stage 4', difficulty, count: 12, seed })) {
+                if (q.subOp !== 'order-compare' && q.subOp !== 'divide') continue;
+                assert.match(`${q.clue} ${q.answer}`, /-/, q.clue);
+            }
+        }
+    }
+});
