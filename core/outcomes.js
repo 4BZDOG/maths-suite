@@ -591,7 +591,7 @@ export const TOPIC_OUTCOME_MAP = {
     },
     'Time': {
         displayName: 'Time',
-        // Stage 3 content: no Stage 4 or Stage 5 outcome, so no chip is printed.
+        // Stage 3 content: no Stage 4 or 5 outcome (getQuestionOutcomeCodes prints MA3-NSM-02).
         outcomes: {
             'Stage 4': [],
         },
@@ -728,6 +728,9 @@ export function getQuestionOutcomeCodes(item, stage = 'Stage 4') {
     // summary statistic (DAT-C-02), not the display (DAT-C-01).
     if (item?.notes === 'Statistics' && code === 'MA4-DAT-C-01' && /\b(mean|median|mode|modal|range)\b/i.test(String(item.clue || ''))) code = 'MA4-DAT-C-02';
     if (code && findOutcome(code, stage)) return [code];
+    // Stage 4 has no time outcome: 24-hour time and elapsed time are Stage 3 work met again, so
+    // they carry the Stage 3 code. Time zones go beyond Stage 3 and print none.
+    if (stage === 'Stage 4' && item?.notes === 'Time' && (item.subOp === 'convert' || item.subOp === 'duration')) return ['MA3-NSM-02'];
     return item?.notes ? getTopicOutcomeCodes(item.notes, stage) : [];
 }
 

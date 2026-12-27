@@ -207,11 +207,11 @@ function genIntegersHard(rng, op) {
                 worked: `$${a} - (-${b}) - ${c} = ${a + b} - ${c} = ${a + b - c}$`,
             };
         }
-        const d = ri(rng, 2, 60);
+        const d = -ri(rng, 2, 60);
         return {
             clue: `What must be subtracted from $${a}$ to give $${d}$?`,
             answer: String(a - d),
-            worked: `$x = ${a} - ${d} = ${a - d}$`,
+            worked: `$x = ${a} - (${d}) = ${a - d}$`,
         };
     }
     if (op === '×') {

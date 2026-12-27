@@ -38,6 +38,7 @@ function orderCompare(rng, diff) {
     if (diff === 'Easy') {
         if (rng() < 0.5) {
             const list = ordSorted(rng, 5, -10, 10);
+            if (!list.some(v => v < 0)) list[0] = -ri(rng, 1, 10);   // Stage 4: never all positive
             const asc = [...list].sort((a, b) => a - b);
             return {
                 clue: `Write from smallest to largest: $${list.join(', ')}$`,
@@ -45,9 +46,10 @@ function orderCompare(rng, diff) {
                 worked: `Reading the number line from left to right: $${asc.join(', ')}$`,
             };
         }
-        const a = ri(rng, -15, 15);
+        let a = ri(rng, -15, 15);
         let b = ri(rng, -15, 15);
         while (b === a) b = ri(rng, -15, 15);
+        if (a >= 0 && b >= 0 && a !== b) [a, b] = rng() < 0.5 ? [-a - 1, b] : [a, -b - 1];
         return {
             clue: `Write < or > between $${a}$ and $${b}$ to make a true statement.`,
             answer: a < b ? '<' : '>', answerDisplay: `$${a} ${a < b ? '<' : '>'} ${b}$`,
@@ -56,6 +58,7 @@ function orderCompare(rng, diff) {
     }
     if (diff === 'Medium') {
         const list = ordSorted(rng, 6, -60, 60);
+        if (!list.some(v => v < 0)) list[0] = -ri(rng, 1, 60);
         const desc = rng() < 0.4;
         const sorted = [...list].sort((a, b) => (desc ? b - a : a - b));
         const word = desc ? 'largest to smallest' : 'smallest to largest';
@@ -600,13 +603,15 @@ function integerDivide(rng, diff) {
         // chained: a ÷ b ÷ c with an integer result at each step
         const c = ri(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
         const b = ri(rng, 2, 8) * (rng() < 0.5 ? -1 : 1);
-        const q = ri(rng, 2, 12) * (rng() < 0.5 ? -1 : 1);
+        let q = ri(rng, 2, 12) * (rng() < 0.5 ? -1 : 1);
+        if (b > 0 && c > 0 && q > 0) q = -q;   // at least one negative: positive division is Stage 2
         const a = q * b * c;
         return { clue: `${rc(rng, DIV_VERBS)} $${sgn(a)} \\div ${parN(b)} \\div ${parN(c)}$`, answer: String(q), worked: `$${sgn(a)} \\div ${parN(b)} \\div ${parN(c)} = ${q}$` };
     }
     const lim = diff === 'Easy' ? 12 : diff === 'Medium' ? 20 : 30;
     const d = ri(rng, 2, lim) * (rng() < 0.5 ? -1 : 1);
-    const q = ri(rng, 2, lim) * (rng() < 0.5 ? -1 : 1);
+    let q = ri(rng, 2, lim) * (rng() < 0.5 ? -1 : 1);
+    if (d > 0 && q > 0) q = -q;
     const a = q * d;
     return { clue: `${rc(rng, DIV_VERBS)} $${sgn(a)} \\div ${parN(d)}$`, answer: String(q), worked: `$${sgn(a)} \\div ${parN(d)} = ${q}$` };
 }
