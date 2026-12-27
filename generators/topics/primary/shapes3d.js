@@ -175,6 +175,7 @@ const volS1 = {
         (rng) => { const a = ri(rng, 2, 4), b = ri(rng, 1, 3); return { clue: `This tower has $${a}$ blocks. ${who(rng)} adds $${b}$ more. How many blocks now?`, answer: String(a + b), diagram: cubes([[a]]), worked: `$${a} + ${b} = ${a + b}$` }; },
     ],
     Medium: [
+        (rng) => { const H = stack(rng, 4, 8, 2); if (!H) return null; const n = sum(H.flat()); return { clue: `${who(rng)} copies this model twice. How many blocks are needed?`, answer: String(2 * n), diagram: cubes(H), worked: `One model has $${n}$: $${n} + ${n} = ${2 * n}$` }; },
         (rng) => { const n = ri(rng, 6, 10), a = ri(rng, 2, n - 3); return { clue: `${who(rng)} has $${n}$ blocks and builds a tower of $${a}$. How many blocks are left?`, answer: String(n - a), worked: `$${n} - ${a} = ${n - a}$` }; },
         (rng) => { const ns = shuffled(rng, [ri(rng, 3, 4), ri(rng, 5, 6), ri(rng, 7, 9)]); const big = Math.max(...ns), i = ns.indexOf(big); return { clue: `Models A, B and C use $${ns[0]}$, $${ns[1]}$ and $${ns[2]}$ blocks. Which model uses the most?`, answer: LET[i], worked: `$${big}$ is the most: ${LET[i]}` }; },
         (rng) => { const H = stack(rng, 4, 9, 2); if (!H) return null; const n = sum(H.flat()), m = n + rc(rng, [-2, -1, 1, 2]); return { clue: `This model uses some blocks. Model B uses $${m}$ blocks. Which model uses more?`, answer: m > n ? 'Model B' : 'This model', diagram: cubes(H), worked: `This model has $${n}$ blocks: ${m > n ? `$${m}$ is more, so Model B` : `$${n}$ is more, so this model`}` }; },
@@ -190,7 +191,6 @@ const volS1 = {
         (rng) => { const l = ri(rng, 2, 3); return { clue: 'This model has a second row hidden behind the front row, the same as the front. How many blocks are there?', answer: String(4 * l), diagram: cubes(box(l, 2, 2)), worked: `$${2 * l}$ in the front, $${2 * l}$ behind: $${4 * l}$` }; },
         (rng) => { const H = stack(rng, 5, 9, 3); if (!H) return null; const n = sum(H.flat()); return { clue: 'Some blocks are hidden under others. How many blocks are in the model?', answer: String(n), diagram: cubes(H), worked: `Count each stack from the top down: ${H.flat().join(' + ')} = ${n}` }; },
         (rng) => { const a = ri(rng, 2, 3); return { clue: `${who(rng)} builds $${a}$ towers of $3$ blocks. How many blocks are used?`, answer: String(3 * a), diagram: cubes([Array(a).fill(3)]), worked: `$${Array(a).fill(3).join(' + ')} = ${3 * a}$` }; },
-        (rng) => { const H = stack(rng, 4, 8, 2); if (!H) return null; const n = sum(H.flat()); return { clue: `${who(rng)} copies this model twice. How many blocks are needed?`, answer: String(2 * n), diagram: cubes(H), worked: `One model has $${n}$: $${n} + ${n} = ${2 * n}$` }; },
     ],
 };
 const cm3 = (v) => ({ answer: String(v), answerDisplay: `${v} cm³`, unit: 'cm³' });
@@ -204,6 +204,7 @@ const volS2 = {
         (rng) => { const u = rc(rng, [['a sugar cube', 'cubic centimetres'], ['a fridge', 'cubic metres'], ['a dice', 'cubic centimetres'], ['a classroom', 'cubic metres']]); return { clue: `Would you measure the volume of ${u[0]} in cubic centimetres or cubic metres?`, answer: cap(u[1]), worked: `${cap(u[0])} is ${u[1] === 'cubic metres' ? 'large' : 'small'}: ${u[1]}` }; },
     ],
     Medium: [
+        (rng) => { const a = ri(rng, 6, 12); return { clue: `${who(rng)} builds a model of $${a}\\text{ cm}^3$ and doubles it. What is the new volume?`, ...cm3(2 * a), worked: `$2 \\times ${a} = ${2 * a}$ cm³` }; },
         (rng) => { const l = ri(rng, 2, 4), w = 2, h = ri(rng, 2, 3); return { clue: 'The model is built in equal layers. What is its volume?', ...cm3(l * w * h), diagram: cubes(box(l, w, h)), worked: `$${l * w}$ cubes in each layer, $${h}$ layers: $${l * w} \\times ${h} = ${l * w * h}$ cm³` }; },
         (rng) => { const per = ri(rng, 4, 9), n = ri(rng, 2, 4); return { clue: `A model has $${n}$ layers with $${per}$ cubes in each. What is its volume?`, ...cm3(per * n), worked: `$${per} \\times ${n} = ${per * n}$ cm³` }; },
         (rng) => { const H = stack(rng, 5, 11); if (!H) return null; const n = sum(H.flat()), m = n + ri(rng, 2, 5); return { clue: `How many more centimetre cubes are needed to make a volume of $${m}\\text{ cm}^3$?`, answer: String(m - n), diagram: cubes(H), worked: `It has $${n}$: $${m} - ${n} = ${m - n}$` }; },
@@ -217,7 +218,6 @@ const volS2 = {
         (rng) => { const l = ri(rng, 2, 4), w = 2, h = ri(rng, 2, 3), gone = ri(rng, 1, 3); return { clue: `$${gone}$ cubes are taken from this model. What is the volume now?`, ...cm3(l * w * h - gone), diagram: cubes(box(l, w, h)), worked: `$${l * w} \\times ${h} = ${l * w * h}$, then $${l * w * h} - ${gone} = ${l * w * h - gone}$ cm³` }; },
         (rng) => { const H = stack(rng, 6, 12); if (!H) return null; const n = sum(H.flat()), l = ri(rng, 2, 3), w = 2, h = Math.ceil(n / (l * w)), full = l * w * h; return { clue: `Does this model have the same volume as a ${l} × ${w} × ${h} block of cubes?`, answer: n === full ? 'Yes' : 'No', diagram: cubes(H), worked: `This model is $${n}$ cm³; the block is $${full}$ cm³: ${n === full ? 'yes' : 'no'}` }; },
         (rng) => { const l = ri(rng, 2, 3), h = ri(rng, 2, 3), w = 2; const v = l * w * h; return { clue: `How many cubes would fill a box that is $${l}$ cubes long, $${w}$ wide and $${h}$ high?`, answer: String(v), worked: `$${l} \\times ${w} \\times ${h} = ${v}$` }; },
-        (rng) => { const a = ri(rng, 6, 12); return { clue: `${who(rng)} builds a model of $${a}\\text{ cm}^3$ and doubles it. What is the new volume?`, ...cm3(2 * a), worked: `$2 \\times ${a} = ${2 * a}$ cm³` }; },
     ],
 };
 const prismD = (l, w, h, find = 'V') => ({ type: 'solid', essential: true, kind: 'prism', dims: { l, w, h }, unit: 'cm', find });

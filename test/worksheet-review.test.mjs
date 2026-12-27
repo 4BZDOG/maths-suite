@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSetBands, generateMathsQuestions, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { isSubOpActive } from '../generators/subOps.js';
+import { buildPrims } from '../renderers/diagramPrims.js';
 import { topicPill } from '../core/topicPill.js';
 import { getQuestionOutcomeCodes } from '../core/outcomes.js';
 
@@ -89,4 +90,46 @@ test('topic pill names the skill, and summary statistics carry DAT-C-02', () => 
     assert.equal(topicPill({ topic: 'Primary 3D Shapes', subOp: 'capacity' }), 'Volume and Capacity');
     assert.equal(topicPill({ topic: 'Primary Data', subOp: 'picture' }), 'Data');
     assert.deepEqual(getQuestionOutcomeCodes({ notes: 'Statistics', subOp: 'frequency-histogram', clue: 'Find the mean from the table.' }, 'Stage 4'), ['MA4-DAT-C-02']);
+});
+
+test('"which is more, and by how much" never goes negative', () => {
+    let checked = 0;
+    for (const stage of ['Stage 2', 'Stage 3']) {
+        for (let seed = 1; seed <= 300; seed++) {
+            for (const q of generateMathsQuestions({ subTopic: 'Primary Fractions', stage, difficulty: 'Medium', count: 12, seed })) {
+                const m = /Which is more: \$\\frac\{1\}\{(\d+)\}\$ of \$(\d+)\$ or \$\\frac\{1\}\{(\d+)\}/.exec(q.clue);
+                if (!m) continue;
+                const [a, n, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+                assert.equal(q.answer, `1/${Math.min(a, b)}, ${Math.abs(n / a - n / b)}`, q.clue);
+                checked++;
+            }
+        }
+    }
+    assert.ok(checked > 0);
+});
+
+test('diagrams agree with their answers: dot plots, cube stacks and half squares', () => {
+    let dots = 0, cubes = 0, halves = 0;
+    for (const stage of ['Stage 1', 'Stage 2', 'Stage 3']) {
+        for (const q of primary(stage)) {
+            const out = /^(\d+) out of (\d+)$/.exec(shown(q));
+            if (out && q.diagram?.type === 'dot-plot') {
+                assert.equal(buildPrims(q.diagram).items.filter(p => p.t === 'circle').length, Number(out[2]), q.clue);
+                dots++;
+            }
+            const block = /same volume as a (\d+) × (\d+) × (\d+) block/.exec(q.clue);
+            if (block) {
+                const n = q.diagram.heights.flat().reduce((a, b) => a + b, 0);
+                assert.equal(q.answer, n === block[1] * block[2] * block[3] ? 'Yes' : 'No', q.clue);
+                cubes++;
+            }
+            if (/says the area of this shape/.test(q.clue)) {
+                const d = q.diagram, keys = [...d.cells, ...d.halves].map(([x, y]) => `${x},${y}`);
+                assert.equal(new Set(keys).size, keys.length, 'no square is drawn twice');
+                assert.match(shown(q), new RegExp(`; ${d.cells.length + d.halves.length / 2} cm`), q.clue);
+                halves++;
+            }
+        }
+    }
+    assert.ok(cubes + halves + dots > 0);
 });
