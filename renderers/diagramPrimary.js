@@ -386,7 +386,13 @@ export function jugsPrims({ jugs = [] }) {
         const frac = scale ? j.level / j.max : j.level;
         const wy = bot - frac * (h - 8);
         if (frac > 0) items.push(poly([[x, wy], [x + w, wy], [x + w, bot], [x, bot]], { fill: 'gtint', stroke: 'none', sw: 0 }));
-        if (frac > 0) items.push(line([x, wy], [x + w, wy], { sw: 1.1 }));
+        if (frac > 0) {
+            const n = scale ? Math.round(j.max / j.step) : 0;
+            const hit = Array.from({ length: n }, (_, i) => i + 1).find(k => (n <= 6 || k % 2 === 0) && Math.abs(bot - (k / n) * (h - 8) - wy) < 6);
+            const end = hit ? x + 15 + `${Math.round(hit * j.step * 1000) / 1000} ${j.unit || ''}`.length * 4.8 : 0;
+            if (hit) items.push(line([x, wy], [x + 13, wy], { sw: 1.1 }), ...(end < x + w ? [line([end, wy], [x + w, wy], { sw: 1.1 })] : []));
+            else items.push(line([x, wy], [x + w, wy], { sw: 1.1 }));
+        }
         items.push(path([[x - 4, y0 - 4], [x, y0 + 2], [x, bot], [x + w, bot], [x + w, y0]], { sw: 1.8 }));
         if (j.handle !== false && scale) items.push(path([[x + w, y0 + 12], [x + w + 12, y0 + 16], [x + w + 12, y0 + h * 0.55], [x + w, y0 + h * 0.6]], { sw: 1.8 }));
         if (scale) {
@@ -449,7 +455,7 @@ export function gridMapPrims({ cols = 6, rows = 5, mode = 'cells', items = [], s
 }
 
 // angles      : { angles:[{ a, rot?, s? }], essential }
-//   angles side by side, each two arms from a vertex with an arc (a square for 90°); `rot` turns the
+//   angles side by side, each two arms from a vertex with an arc (90° too: a square mark would answer the question); `rot` turns the
 //   first arm anticlockwise from pointing right, and `s` is the caption under it.
 export function anglesPrims({ angles = [] }) {
     const items = [], L = 40, D = Math.PI / 180;
@@ -457,13 +463,8 @@ export function anglesPrims({ angles = [] }) {
         const cx = i * 110 + 55, cy = 50, r0 = (g.rot || 0) * D, r1 = r0 + g.a * D;
         const at = (r, t) => [cx + r * Math.cos(t), cy - r * Math.sin(t)];
         items.push(line([cx, cy], at(L, r0), { sw: 1.8 }), line([cx, cy], at(L, r1), { sw: 1.8 }));
-        if (Math.abs(g.a - 90) < 1e-6) {
-            const p = at(9, r0), q = at(9, r1), m = [p[0] + q[0] - cx, p[1] + q[1] - cy];
-            items.push(path([p, m, q], { sw: 1.3 }));
-        } else {
-            const n = Math.max(8, Math.round(g.a / 6)), R = g.a > 180 ? 10 : 13;
-            items.push(path(Array.from({ length: n + 1 }, (_, k) => at(R, r0 + ((r1 - r0) * k) / n)), { stroke: 'm', sw: 1.3 }));
-        }
+        const n = Math.max(8, Math.round(g.a / 6)), R = g.a > 180 ? 10 : 13;
+        items.push(path(Array.from({ length: n + 1 }, (_, k) => at(R, r0 + ((r1 - r0) * k) / n)), { stroke: 'm', sw: 1.3 }));
         items.push(circle(cx, cy, 2, { fill: 'g', stroke: 'g', sw: 0 }));
         if (g.s) items.push(text(cx, cy + 52, g.s, { size: 11, bold: true }));
     });

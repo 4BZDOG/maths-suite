@@ -261,7 +261,7 @@ export function bracketCompoundUnit(display) {
  * `q` is a generator's raw question; it may be mutated (as before) and is returned with
  * `ans` (the answer as a string) and `displayStr` (the printed answer, unit settled).
  */
-const GROUPED_TOPICS = ['Integers', 'Decimals', 'Rounding'];
+const GROUPED_TOPICS = ['Integers', 'Decimals', 'Rounding', 'Primary Time and Mass'];
 
 export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // The hint comes first, so a rounding note added after it stays the clue's last sentence.
