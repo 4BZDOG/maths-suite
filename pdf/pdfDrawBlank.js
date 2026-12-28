@@ -22,6 +22,8 @@ const WRITE_RULE = [140, 140, 140];   // visible when greyscale, lighter than th
 const GRID_RULE  = [175, 175, 175];
 const DIVIDER    = [170, 170, 170];
 const EPS        = 1e-6;
+/** Clear space (mm) between the last rule and the footer's small print, which starts just inside the margin. */
+const FOOT_CLEAR = 2;
 
 /**
  * Horizontal extents of the writing area: one full-width column, or two
@@ -47,7 +49,7 @@ export function drawBlankWorkPage(ctx, startY, { pattern = 'lines', layout = 'fu
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = ctx;
     const left   = MARGIN;
     const right  = PAGE_WIDTH - MARGIN;
-    const bottom = PAGE_HEIGHT - MARGIN;
+    const bottom = PAGE_HEIGHT - MARGIN - FOOT_CLEAR;
     const cols   = blankColumns(BLANK_LAYOUTS.includes(layout) ? layout : 'full', left, right);
     const useGrid = pattern === 'grid';
     const pitch   = useGrid ? GRID_PITCH_MM : LINE_PITCH_MM;

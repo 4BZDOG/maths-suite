@@ -1576,7 +1576,7 @@ function sheetStartNumbers(selectedPages, sets, visibleCounts) {
     );
 }
 
-/** The pages that print, in page order: the ticked ones from Print Options. */
+/** The pages that print, in page order: the ones ticked under Output → Pages. */
 export function printedPagesOf(cfg = state.settings) {
     const pageOrder = cfg.pageOrder || ['easy', 'medium', 'hard', 'key'];
     return pageOrder.filter(p => cfg.opts?.[p]);
@@ -1584,7 +1584,8 @@ export function printedPagesOf(cfg = state.settings) {
 
 /**
  * One export layout pass over `sets`, as copy 1 of an export: a scratch document (nothing is
- * saved), the same fonts, page size and page list. Returns the visible count of each band.
+ * saved), the same fonts, page size and page list. Returns the visible count of each band and the
+ * pages each part took.
  * `sets` is reordered in place, as the export reorders it.
  */
 function _planRun(jsPDF, cfg, selectedPages, sets) {
@@ -1593,9 +1594,10 @@ function _planRun(jsPDF, cfg, selectedPages, sets) {
     applyGlyphFallback(doc, pdfFont);
     const activeTopics = tickedTopicsOf(state);
     const env = createExportEnv(doc, { cfg, pdfFont, wmImg: null, activeTopics, selectedPages });
-    return drawExportSet(env, 0, 1, cfg.previewSeed ?? 0, {
+    const visible = drawExportSet(env, 0, 1, cfg.previewSeed ?? 0, {
         title: cfg.title || DEFAULT_TITLE, sub: cfg.sub || '', previewSets: sets,
     });
+    return visible && { visible, runs: env.pageRuns };
 }
 
 /**
@@ -1607,10 +1609,11 @@ function _planRun(jsPDF, cfg, selectedPages, sets) {
  * state.generatedSets as the export reorders them, so rerolls, locks, the answer key and the export
  * all work on the order that is shown.
  *
- * Returns { visible, startNum, printed } or null when there are no questions:
+ * Returns { visible, startNum, printed, runs } or null when there are no questions:
  *  - visible: how many questions of each band show;
  *  - startNum: the number of each band's first question (printed bands count on from one another);
- *  - printed: the bands that print.
+ *  - printed: the bands that print;
+ *  - runs: the parts of one set in print order and the pages each takes (core/exportPlan.js).
  * A band that is not ticked for printing is planned as if it were, so the preview can still show it.
  */
 export function planPreviewPages(jsPDF, cfg = state.settings) {
@@ -1621,7 +1624,7 @@ export function planPreviewPages(jsPDF, cfg = state.settings) {
 
     const drawn = _planRun(jsPDF, cfg, printed, sets);
     if (!drawn) return null;
-    for (const b of BAND_KEYS) if (printed.includes(b)) visible[b] = drawn[b];
+    for (const b of BAND_KEYS) if (printed.includes(b)) visible[b] = drawn.visible[b];
 
     for (const b of BAND_KEYS) {
         if (printed.includes(b)) continue;
@@ -1630,13 +1633,13 @@ export function planPreviewPages(jsPDF, cfg = state.settings) {
         const as = (cfg.pageOrder || ['easy', 'medium', 'hard', 'key']).filter(p => printed.includes(p) || p === b);
         const alone = _planRun(jsPDF, cfg, as, copy);
         if (!alone) continue;
-        visible[b] = alone[b];
+        visible[b] = alone.visible[b];
         state.generatedSets[b] = copy[b];
     }
 
     const order = printed.filter(b => BAND_KEYS.includes(b));
     const startNum = bandStartNumbers(order, b => visible[b]);
-    return { visible, startNum, order, printed: new Set(order) };
+    return { visible, startNum, order, printed: new Set(order), runs: drawn.runs };
 }
 
 /**
@@ -1785,9 +1788,16 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         const setQuestions = ['easy', 'medium', 'hard'].filter(k => selectedPages.includes(k)).flatMap(k => sets[k] || []);
         if (formulaCardsFor(setQuestions).length > 0) {
             addPage();
-            drawFormulaSheet(ctx, setQuestions, getPScale('easy'));
+            drawFormulaSheet(ctx, setQuestions, getPScale('easy'), { setIndicator });
+            // Its pages carry the worksheet ID too, like every other page of the set.
+            for (let p = pagesBeforeSet + 1; p <= doc.getNumberOfPages(); p++) {
+                doc.setPage(p);
+                drawExportIdFooter(ctx, exportId);
+            }
         }
     }
+
+    const formulaPages = env.isFirstPage ? 0 : doc.getNumberOfPages() - pagesBeforeSet;
 
     // Difficulties with questions on this sheet: their spectrum stretches join across the page edges.
     const presentBands = ['easy', 'medium', 'hard'].filter(k => selectedPages.includes(k) && (sets[k] || []).length > 0);
@@ -1880,6 +1890,13 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     }
     // Page Order: a key or worked copy placed first was drawn after its questions; move it into place.
     _orderSetPages(doc, pieces, selectedPages);
+
+    // How many pages each part of this set took, in print order (planPreviewPages passes it on).
+    env.pageRuns = [
+        ...(formulaPages ? [{ part: 'formula', pages: formulaPages }] : []),
+        ...pieces.map(pc => ({ part: pc.pType, pages: pc.to - pc.from + 1 }))
+            .sort((a, b) => selectedPages.indexOf(a.part) - selectedPages.indexOf(b.part)),
+    ];
 
     // A worked copy that goes after all the sets (or in its own PDF) keeps what it needs:
     // the questions this set printed, its numbering and its export ID.
@@ -2046,7 +2063,7 @@ function keyStartNumsOf(sets, visibleCounts, selectedPages) {
 }
 
 /**
- * Export → Print Options → Answer Keys as it applies to this session. A separate PDF is
+ * Output → Answers → Answer keys as it applies to this session. A separate PDF is
  * part of batch export, so it follows bulk export's tier (FEATURE_MIN_TIER): on the free
  * plan the keys stay with each set.
  */
@@ -2224,7 +2241,7 @@ export async function exportPDF() {
         const skipped = ['Easy', 'Medium', 'Hard'].filter((_, i) => !diffInPDF.includes(['easy', 'medium', 'hard'][i]));
         const included = diffInPDF.map(d => d[0].toUpperCase() + d.slice(1));
         const join = list => list.length <= 2 ? list.join(' and ') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
-        showToast(`This PDF has ${join(included)} questions only. To add ${join(skipped)}, tick ${skipped.length === 1 ? 'it' : 'them'} under Page Order.`, 'warning');
+        showToast(`This PDF has ${join(included)} questions only. To add ${join(skipped)}, tick ${skipped.length === 1 ? 'it' : 'them'} under Output, Pages.`, 'warning');
     }
 
     const L = document.getElementById('loading-overlay');
@@ -2248,7 +2265,7 @@ export async function exportPDF() {
         return clamped;
     })();
     const filename = (() => { const el = document.getElementById('exportFilename'); return el ? el.value : 'MathsQuiz'; })()
-        .replace(/[^a-z0-9-_]/gi, '_');
+        .trim().replace(/[^a-z0-9-_]/gi, '_') || 'MathsQuiz';
 
     if (L) { L.style.display = 'flex'; L.style.opacity = '1'; }
     if (T) T.innerText = 'Starting Export...';

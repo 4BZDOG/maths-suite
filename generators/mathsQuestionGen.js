@@ -116,6 +116,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             worked: q.worked || null,
             unit: q.unit || null,
             ...noWorkingField(q),
+            ...(q.hintSwap && { hintSwap: q.hintSwap }),   // the clue with its formula hint switched (formulaHints.js)
         });
         return true;
     };

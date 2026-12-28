@@ -36,6 +36,8 @@ const MIXED = [
     { id: 'mixed:S5P', stage: 'Stage 5', includePath: true, seeds: [303, 404] },
 ];
 
+// `hintSwap` holds the same clue with its formula hint switched on, so it is not part of the output compared here.
+const text = (sets) => JSON.stringify(sets, (key, value) => (key === 'hintSwap' ? undefined : value));
 const digest = (h) => h.digest('hex').slice(0, 16);
 
 /** { "Topic|op|mode": hash, …, "mixed:…": hash } for the current generator code. */
@@ -53,7 +55,7 @@ export function snapshotHashes() {
                             subTopics: [topic], subOpsFilter: { [topic]: [op.key] },
                             difficulty, count: COUNT, seed, stage: mode.stage, includePath: mode.includePath,
                         });
-                        h.update(JSON.stringify(qs));
+                        h.update(text(qs));
                     }
                 }
                 out[`${topic}|${op.key}|${mode.id}`] = digest(h);
@@ -68,7 +70,7 @@ export function snapshotHashes() {
                 subTopics: topics, subOpsFilter: null, count: 24, seed,
                 stage: mix.stage, includePath: mix.includePath,
             });
-            h.update(JSON.stringify([easy, medium, hard]));
+            h.update(text([easy, medium, hard]));
         }
         out[mix.id] = digest(h);
     }

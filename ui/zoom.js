@@ -10,6 +10,7 @@ import { saveState } from '../core/storage.js';
 // The readout button switches between 'page' and 'actual'. A mode, not a number,
 // decides the switch, so the click always does something and survives resizes.
 let _mode = 'user';
+const ZOOM_MIN = 0.25, ZOOM_MAX = 2;
 
 // When the preview pane is narrower than the paper (phones, narrow windows, or a
 // wide sidebar) the page is scaled down to fit instead of being squashed: the
@@ -21,7 +22,7 @@ function _fitFactor() {
     if (!vp || !pg || !pg.offsetWidth) return 1;
     const cs = getComputedStyle(vp);
     const avail = vp.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-    return pg.offsetWidth > avail ? Math.max(0.25, avail / pg.offsetWidth) : 1;
+    return pg.offsetWidth > avail ? Math.max(ZOOM_MIN, avail / pg.offsetWidth) : 1;
 }
 
 /** The zoom actually drawn: the whole-page or actual-size mode, else the user's
@@ -49,6 +50,9 @@ export function applyZoom() {
     });
     const disp = document.getElementById('zoom-level');
     if (disp) disp.textContent = Math.round(eff * 100) + '%';
+    // At a limit the button dims. It stays focusable, so the keyboard keeps its place.
+    document.getElementById('zoom-out')?.setAttribute('aria-disabled', String(eff <= ZOOM_MIN + 0.001));
+    document.getElementById('zoom-in')?.setAttribute('aria-disabled', String(eff >= ZOOM_MAX - 0.001));
 }
 
 let _resizeTimer = null;
@@ -71,13 +75,13 @@ function _wholePageZoom() {
     const availH = vp.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
     const byWidth = availW / pg.offsetWidth;
     const eff = window.innerWidth <= 900 ? byWidth : Math.min(byWidth, availH / pg.offsetHeight);
-    return Math.max(0.25, Math.min(2, eff));
+    return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, eff));
 }
 
 export function adjustZoom(delta) {
     // Step from what is on screen, whatever mode drew it, then go back to the
     // user's own zoom (stored relative to the auto-fit, as before).
-    const target = Math.max(0.25, Math.min(2, Math.round((_effective() + delta) * 100) / 100));
+    const target = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round((_effective() + delta) * 100) / 100));
     _mode = 'user';
     setZoom(target / _fitFactor());
     applyZoom();

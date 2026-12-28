@@ -15,8 +15,8 @@ test('Settings never shortens Medium to "Med"', () => {
     assert.equal(short.length, 0, `found ${short.length} "Med" labels in the markup`);
 });
 
-test('the formula hint rows spell out Medium for every topic', () => {
-    const rows = [...html.matchAll(/<input type="checkbox" id="form-[a-z-]+-medium"[^>]*>\s*([A-Za-z]+)\s*<\/label>/g)];
+test('the formula hint table heads its middle column Medium, with a box for every topic', () => {
+    assert.match(html, /toggleFormulaHintColumn\('medium'\)"[^>]*>Medium<\/button>/);
+    const rows = [...html.matchAll(/<input type="checkbox" id="form-[a-z-]+-medium"[^>]*aria-label="[^"]+: Medium hint"/g)];
     assert.equal(rows.length, 11, 'eleven topics carry a Medium hint box');
-    for (const [, text] of rows) assert.equal(text, 'Medium');
 });

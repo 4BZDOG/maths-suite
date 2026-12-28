@@ -115,7 +115,6 @@
 }
 
 [data-theme="dark"] .setting-card,
-[data-theme="dark"] .export-card,
 [data-theme="dark"] .status-bar,
 [data-theme="dark"] .wm-container,
 [data-theme="dark"] .page-tabs,
@@ -529,16 +528,12 @@ label.field-label {
 }
 .field-label--spaced { margin-top: 6px; }
 
-/* Small difficulty colour dot used on per-page font-scale labels and the
-   formula bulk-toggle buttons. Colour comes from the modifier class. */
+/* Small difficulty icon on the per-page text size labels. */
 .diff-dot { font-size: 9px; margin-right: 4px; }
 .diff-dot--easy   { color: #10b981; }
 .diff-dot--medium { color: #f59e0b; }
 .diff-dot--hard   { color: #ef4444; }
 .diff-dot--key    { color: #0d6e6e; }
-.formula-bulk-btn.diff-dot--easy,
-.formula-bulk-btn.diff-dot--medium,
-.formula-bulk-btn.diff-dot--hard { font-size: inherit; margin-right: 0; }
 
 /* Inline icon preceding a field label / toggle label */
 .field-icon { margin-right: 4px; opacity: 0.7; }
@@ -618,13 +613,6 @@ textarea:focus {
     box-shadow: 0 0 0 3px var(--primary-light);
     outline: none;
     background: var(--bg-panel);
-}
-
-.input-row {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
 }
 
 .slider-row {
@@ -797,6 +785,16 @@ input:focus-visible+.slider-switch {
     color: var(--primary);
 }
 
+/* An Output card: rows with a little air and no rules between them. */
+.card-content--rows { gap: 8px; }
+.card-content--rows > .setting-hint { margin: 0; }
+.card-content--rows > .toggle-row + .setting-hint { margin-top: -6px; margin-bottom: 4px; }
+.toggle-row[hidden] { display: none; }
+.toggle-row > input[type="text"],
+.toggle-row > input[type="number"] { width: auto; flex: 0 1 54%; min-width: 0; padding: 8px 12px; border-radius: var(--radius-control); }
+.toggle-row > input[type="number"] { font-weight: 700; }
+.page-order-tap { display: none; }
+
 .sortable-item input[type="checkbox"] {
     accent-color: var(--primary);
     width: 16px;
@@ -842,12 +840,16 @@ input:focus-visible+.slider-switch {
     position: relative;
     border: 2px dashed var(--border);
     border-radius: 10px;
-    padding: 20px;
-    text-align: center;
+    padding: 10px 14px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     transition: 0.2s;
     background: var(--input-bg);
     cursor: pointer;
 }
+.file-upload-wrapper:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .file-upload-wrapper:hover {
     border-color: var(--primary);
@@ -873,9 +875,8 @@ input:focus-visible+.slider-switch {
 }
 
 .file-upload-icon {
-    font-size: 24px;
+    font-size: 20px;
     color: var(--primary);
-    margin-bottom: 8px;
 }
 
 .file-upload-subtext {
@@ -1079,6 +1080,8 @@ input:focus-visible+.slider-switch {
 /* The line belongs to the buttons under it, so no rule parts them. */
 .export-worked-note + .footer-actions { border-top: 0; padding-top: 6px; }
 
+.export-sum strong { color: var(--text-main); }
+
 .export-worked-change {
     background: none;
     border: none;
@@ -1200,7 +1203,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     /* Wraps the zoom group onto a second row rather than pushing it off-screen
        when a wide sidebar leaves the preview narrow (DESIGN.md §3). */
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: center;   /* the tabs' auto margins fill the first row; a wrapped tool row sits centred */
     align-items: center;
     gap: 10px 16px;
     flex-shrink: 0;
@@ -1247,7 +1250,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 
 .page-btn:hover {
     color: var(--text-main);
-    background: rgba(0, 0, 0, 0.03);
+    background: var(--hover-bg);
 }
 
 .page-btn.active {
@@ -1262,6 +1265,9 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 .page-btn[data-page="2"].active { color: var(--diff-medium-text); border-bottom-color: #f59e0b; }
 .page-btn[data-page="3"].active { color: var(--diff-hard-text); border-bottom-color: #ef4444; }
 .page-btn[hidden] { display: none; }
+/* A page that is not ticked to print keeps its tab, in lighter type and tagged "Off". */
+.page-btn--off { font-weight: 500; }
+.page-btn--off i { opacity: 0.5; }
 .page-btn-blank { border: 1px dashed var(--border); }
 
 /* Duplex padding preview: a dashed, empty sheet (preview-only, never exported) */
@@ -1288,10 +1294,11 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 .page.page-blank .blank-sheet-footer {
     position: absolute;
     left: 0; right: 0;
-    bottom: 15mm;
+    bottom: 9.5mm;   /* the PDF's baseline: 10 mm from the foot */
     text-align: center;
     font-size: 7pt;
-    color: #c8c8c8;
+    line-height: 1;
+    color: #555;
 }
 .page.page-blank .blank-sheet-footer[hidden] { display: none; }
 [data-theme="dark"] .page.page-blank { border-color: #64748b; }
@@ -1330,6 +1337,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
+    margin-bottom: 2mm;   /* clear of the footer's small print, as in the PDF */
 }
 .blank-work[data-layout="two"] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1347,14 +1355,12 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     left: -4mm;
     border-left: 0.35mm solid #aaaaaa;
 }
+/* Drawn as pictures, not gradients: a scaled-down gradient drops whole lines. */
 .blank-work[data-pattern="lines"] .blank-work-pane {
-    background-image: repeating-linear-gradient(to bottom,
-        transparent 0, transparent calc(8mm - 0.2mm), #8c8c8c calc(8mm - 0.2mm), #8c8c8c 8mm);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8mm' height='8mm' viewBox='0 0 8 8'%3E%3Cpath d='M0 7.9H8' stroke='%238c8c8c' stroke-width='.2' fill='none'/%3E%3C/svg%3E") 0 0 / 8mm 8mm;
 }
 .blank-work[data-pattern="grid"] .blank-work-pane {
-    background-image:
-        repeating-linear-gradient(to right, transparent 0, transparent calc(5mm - 0.2mm), #afafaf calc(5mm - 0.2mm), #afafaf 5mm),
-        repeating-linear-gradient(to bottom, transparent 0, transparent calc(5mm - 0.2mm), #afafaf calc(5mm - 0.2mm), #afafaf 5mm);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5mm' height='5mm' viewBox='0 0 5 5'%3E%3Cpath d='M0 4.9H5M4.9 0V5' stroke='%23afafaf' stroke-width='.2' fill='none'/%3E%3C/svg%3E") 0 0 / 5mm 5mm;
 }
 
 .zoom-display {
@@ -1377,7 +1383,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
 }
 .zoom-display:hover {
     color: var(--text-main);
-    background: rgba(0, 0, 0, 0.03);
+    background: var(--hover-bg);
 }
 .zoom-display:focus-visible,
 .zoom-btn:focus-visible,
@@ -1430,11 +1436,20 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     background: transparent;
 }
 .quick-toggle--off::after {
-    content: ' OFF';
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #94a3b8;
+    content: 'Off';
 }
+.quick-toggle--off::after,
+.off-tag {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--input-bg);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text-muted);
+}
+.page-btn .off-tag { background: var(--bg-panel); }
+.page-btn.active .off-tag { background: var(--input-bg); }
 
 .zoom-controls {
     display: flex;
@@ -1464,6 +1479,9 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     border-color: var(--text-muted);
     color: var(--text-main);
 }
+
+.zoom-btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.zoom-btn[aria-disabled="true"]:hover { border-color: var(--border); color: var(--text-muted); }
 
 .viewport {
     flex: 1;
@@ -2108,6 +2126,17 @@ table.mode-cw td.cell.empty {
 
 }
 
+/* A phone held upright: the tabs fit without scrolling, and the tools share one row under them. */
+@media (max-width: 480px) {
+    .preview-toolbar { padding: 10px; }
+    .page-tabs { margin-left: 52px; max-width: calc(100% - 52px); }   /* clears the sidebar button */
+    .page-btn > i, .zoom-display-icon { display: none !important; }   /* Font Awesome sets display outside the layers */
+    .toolbar-tools { gap: 8px; }
+    .zoom-controls { gap: 4px; padding-left: 0; }
+    .zoom-display { min-width: 44px; padding: 4px; }
+    .quick-toggle--off::after { content: none; }   /* the muted label says it */
+}
+
 .loading-icon {
     font-size: 3.5rem;
     color: var(--primary);
@@ -2169,10 +2198,6 @@ table.mode-cw td.cell.empty {
     color: var(--primary);
 }
 
-.flex-2 {
-    flex: 2;
-}
-
 .input-small-center {
     width: 80px;
     text-align: center;
@@ -2204,43 +2229,6 @@ table.mode-cw td.cell.empty {
 
 /* #5fc4bb on the dark --primary-light (#144a48) is only 3.3:1 */
 [data-theme="dark"] .action-link:not(:hover) { color: var(--primary-hover); }
-
-.input-inline {
-    flex: 1;
-}
-
-.export-card {
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow-sm);
-}
-
-.bulk-export-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-top: 16px;
-    border-top: 1px solid var(--border);
-    padding-top: 16px;
-}
-
-.input-large-center {
-    font-size: 1.5rem;
-    text-align: center;
-    width: 80px;
-    font-weight: 700;
-    color: var(--primary);
-    padding: 8px;
-}
-
-.text-bold-small {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--text-main);
-}
 
 .btn-remove-watermark {
     margin-top: 16px;
@@ -2941,56 +2929,45 @@ table.mode-cw td.cell.empty {
     font-style: italic;
 }
 
-/* Formula hints bulk toggle bar */
-.formula-bulk-bar {
-    display: flex;
+/* Formula hints: a table of topics by level. A level's heading turns its column on or off. */
+.formula-table[hidden] { display: none; }
+.formula-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 3.9rem);
     align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 6px 0 8px;
-    margin-bottom: 6px;
-    border-bottom: 1px solid var(--border, #e2e8f0);
+    min-height: 32px;
+    border-top: 1px solid var(--border);
 }
-.formula-bulk-btn {
-    background: var(--input-bg);
-    border: 1px solid var(--border, #e2e8f0);
-    color: var(--text-main);
-    padding: 3px 8px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 600;
+.formula-row[hidden] { display: none; }
+.formula-row--head { min-height: 36px; border-top: 0; }
+.formula-row > label {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
     cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
 }
-.formula-bulk-btn:hover { background: var(--hover-bg); }
-.formula-bulk-diff { font-weight: 700; }
-.formula-bulk-sep { color: var(--text-muted); margin: 0 2px; }
-
-/* Per-topic block inside the Formulas & Hints card. Replaces the inline
-   styles that were duplicated 6× on the topic blocks. */
-.formula-topic {
-    margin-bottom: 8px;
-}
-.formula-topic:last-child {
-    margin-bottom: 4px;
-}
-.formula-topic-label {
-    font-weight: 600;
-    margin-bottom: 4px;
+.formula-row > label:hover { background: var(--hover-bg); }
+.formula-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.formula-name { display: flex; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--text-main); }
+.formula-name > i { flex: none; width: 16px; margin-right: 6px; text-align: center; font-size: 11px; opacity: 0.6; }
+.formula-bulk { display: flex; gap: 6px; }
+.formula-bulk-btn,
+.formula-col-btn {
+    padding: 4px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--input-bg);
     color: var(--text-main);
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
 }
-.formula-topic-label > i {
-    margin-right: 5px;
-    opacity: 0.55;
-    font-size: 10px;
-}
-.formula-topic-row {
-    display: flex;
-    justify-content: space-between;
-    max-width: 200px;
-}
+.formula-col-btn { justify-self: center; padding: 4px 6px; border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 2px; }
+.formula-bulk-btn:hover,
+.formula-col-btn:hover { background: var(--hover-bg); }
+.formula-bulk-btn:focus-visible,
+.formula-col-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 /* Score bar at the bottom-right of each difficulty section */
 .problem-student-header {
@@ -4150,6 +4127,32 @@ table.mode-cw td.cell.empty {
 .sheet-source--head { left: 10mm; top: 5.1mm; }
 .sheet-source--foot { right: 10mm; bottom: 7.1mm; }
 
+/* The footer line under it, as the PDF prints it: title, page number, worksheet ID and date
+   (baselines 5 mm from the foot). Filled by _renderPageFeet() in main.js. */
+.sheet-foot {
+    position: absolute;
+    bottom: 4.5mm;
+    font-family: var(--user-font);
+    font-size: 8.7px;
+    line-height: 1;
+    white-space: nowrap;
+    color: #555;
+}
+.sheet-foot--title {
+    left: 10mm;
+    max-width: calc(50% - 28mm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 2px;
+    font-size: 8px;
+    font-weight: 800;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+.sheet-foot--page { left: 50%; transform: translateX(-50%); }
+.sheet-foot--id { right: 10mm; font-size: 8px; }
+
 /* Hero head (first printed page) vs running head (every other page). */
 .page--running .page-header { display: none; }
 .page--running .page-instruction.band-row {
@@ -4480,6 +4483,10 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .outcome-row { flex-wrap: wrap; }
     .outcome-text { order: 1; flex: 1 0 100%; }
 }
+@container sidebar (max-width: 380px) {
+    .formula-row { grid-template-columns: minmax(0, 1fr) repeat(3, 3.2rem); }
+    .formula-name > i { display: none !important; }   /* Font Awesome sets display outside the layers */
+}
 @container sidebar (max-width: 260px) {
     .topic-toggle-row .topic-toggle-name .topic-icon { display: none !important; }   /* Font Awesome sets display outside the layers; room for "Computation" */
     .topic-toggle-row .topic-qcount[hidden] { display: none; }
@@ -4507,6 +4514,13 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     /* Dragging does not work with a finger, so the arrows do the moving. */
     .sortable-item .drag-handle { display: none !important; }   /* Font Awesome sets display outside the layers */
     .page-order-drag { display: none; }
+    .page-order-tap { display: inline; }
+    .page-btn, .quick-toggle, .zoom-btn, .zoom-display { min-height: 40px; }
+    .zoom-btn { width: 40px; }
+    .formula-row { min-height: 40px; }
+    .formula-row input[type="checkbox"] { width: 20px; height: 20px; }
+    .formula-bulk-btn, .formula-col-btn { min-height: 36px; }
+    .toggle-row { min-height: 44px; }
     .sortable-item { gap: 8px; }
     aside .scroll-area input:is([type="text"], [type="number"], [type="search"]),
     aside .scroll-area select { font-size: 16px; }
@@ -4588,39 +4602,41 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
    Export Preview Panel
    ============================================================= */
 .export-preview-panel {
-    background: var(--input-bg);
+    background: var(--bg-panel);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px 14px;
-    font-size: 11px;
-    color: var(--text-muted);
-    line-height: 1.8;
-    margin-top: 12px;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 0.8rem;
+    color: var(--text-main);
+    line-height: 1.4;
+    box-shadow: var(--shadow-sm);
 }
 .export-preview-panel .ep-title {
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: .07em;
-    color: var(--text-muted);
-    margin-bottom: 6px;
+    margin: 0 0 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
 }
 .export-preview-panel .ep-divider {
     border: none;
     border-top: 1px solid var(--border);
-    margin: 6px 0;
-    opacity: .5;
+    margin: 8px 0;
 }
 .export-preview-panel .ep-row {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: baseline;
+    gap: 12px;
+    padding: 3px 0;
 }
-.export-preview-panel .ep-note {
-    font-size: 10px;
-    color: var(--text-muted);
-    margin-top: 4px;
-}
+.export-preview-panel .ep-name { font-weight: 600; white-space: nowrap; }
+.export-preview-panel .ep-detail { text-align: right; color: var(--text-muted); }
+.export-preview-panel .ep-icon { width: 16px; margin-right: 6px; text-align: center; font-size: 11px; color: var(--text-muted); }
+.export-preview-panel .ep-icon--easy { color: var(--diff-easy-text); }
+.export-preview-panel .ep-icon--medium { color: var(--diff-medium-text); }
+.export-preview-panel .ep-icon--hard { color: var(--diff-hard-text); }
+.export-preview-panel .ep-total { font-size: 0.9rem; font-weight: 700; }
+.export-preview-panel .ep-note { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-muted); }
+.export-preview-panel .ep-note--warn { color: var(--warning-text); }
 
 /* Admin mode banner */
 .admin-mode-banner {
@@ -5256,18 +5272,8 @@ input[type="radio"] {
     color: var(--text-muted);
 }
 
-/* Formulas & Hints: the bulk bar's two groups read as labelled rows */
-/* Start the column row on its own line, so Easy, Med and Hard sit together */
-.formula-bulk-break { flex-basis: 100%; height: 0; }
-/* The column buttons match the All on / All off size (an older per-difficulty rule set them to inherit) */
-.formula-bulk-btn.formula-bulk-diff { font-size: 11px; margin-right: 0; }
-.formula-bulk-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-right: 2px;
-}
-.formula-row-stage5[hidden] { display: none; }
+
+.card-subhead--first { margin-top: 0; }
 
 } /* end @layer components (settings round 2) */
 

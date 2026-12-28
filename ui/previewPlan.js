@@ -37,6 +37,7 @@ function _unplanned(cfg) {
         startNum: bandStartNumbers(printOrder, b => visible[b]),
         order: printOrder,
         printed: new Set(printOrder),
+        runs: printedPagesOf(cfg).map(part => ({ part, pages: 1 })),
     };
 }
 

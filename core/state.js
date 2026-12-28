@@ -103,7 +103,7 @@ export const state = {
         blankPageMode:   'off',   // 'off' | 'odd' (pad odd sets) | 'always' — back-to-back printing
         // Where the worked-answers copy goes when opts.worked is on: 'each' (inside each
         // set, at its place in pageOrder), 'end' (after all the sets), 'file' (a separate
-        // PDF) or 'end-file' (both). Export → Print Options → Worked Answers.
+        // PDF) or 'end-file' (both). Output → Answers → Worked answers.
         workedPlacement: 'each',
         // Where the answer keys go: 'each' (in each set, at its place in pageOrder) or 'file'
         // (a separate PDF, one key per sheet, matched to its sheet by worksheet ID). Pro-gated
@@ -228,7 +228,7 @@ export function syncSettingsFromDOM() {
         hard:   getChk('sel-hard',   s.opts.hard),
         key:    getChk('sel-key',    s.opts.key),
         blank:  getChk('sel-blank',  s.opts.blank),
-        // One setting: Off in Print Options means no worked copy, any other placement means one.
+        // One setting: Off under Answers means no worked copy, any other placement means one.
         worked: getVal('workedPlacement', s.opts.worked ? 'each' : 'off') !== 'off',
     };
 

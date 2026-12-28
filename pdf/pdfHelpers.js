@@ -929,6 +929,10 @@ export const PRINT_BANDS = {
 const INSTRUCTION = 'Solve each problem and write your answer.';
 const WORKING_INSTRUCTION = 'Use this page for your working.';
 const WORKED_INSTRUCTION = 'Worked answers: teacher copy';
+/** What the band row says when its instruction does not fit (large text, a set number): a whole phrase, never a cut one. */
+const SHORT_INSTRUCTION = 'Write your answers.';
+const SHORT_WORKED = 'Teacher copy';
+const CONTINUED = 'Continued';
 const WORKED_STAMP = 'WORKED ANSWERS';
 // Blue 700 (core/worked.js WORKED_INK), kept local so pdfHelpers needs no core import.
 const WORKED_STAMP_INK = [29, 78, 216];
@@ -1121,14 +1125,16 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
     const bandRow = (y, { rightReserve }) => {
         const x = drawBandPill(doc, MARGIN, y, { label: bandInfo.label, dots: bandInfo.dots, solid: isKey, icon: (isKey || isBlank) ? null : (PRINT_BANDS[band] ? band : 'easy'), pScale: ps, pdfFont });
         const base = worked ? WORKED_INSTRUCTION : INSTRUCTION;
-        const instr = isKey ? 'Teacher copy' : isBlank ? WORKING_INSTRUCTION : (cont ? `${base} (continued)` : base);
+        const wordings = isKey ? [SHORT_WORKED]
+            : isBlank ? [WORKING_INSTRUCTION, 'For your working.']
+            : cont ? [`${base} (continued)`, CONTINUED]
+            : [base, worked ? SHORT_WORKED : SHORT_INSTRUCTION];
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(8 * ps);
         doc.setTextColor(...PRINT_MUTED);
-        const maxW = Math.max(10, right - rightReserve - x - 3);
-        let t = instr;
-        while (t.length > 1 && doc.getTextWidth(t) > maxW) t = t.slice(0, -2) + '…';
-        doc.text(t, x, y);
+        const maxW = right - rightReserve - x - 3;
+        const t = wordings.find(w => doc.getTextWidth(w) <= maxW);
+        if (t) doc.text(t, x, y);
     };
 
     if (hero) {
@@ -1285,6 +1291,11 @@ export function drawSourceLabel(ctx, { head = '', foot = '' }) {
     if (foot) doc.text(_headText(foot, pdfFont), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 7.6, { align: 'right' });
 }
 
+/** The footer's ID and date: "ID: 1A2B3C4D  |  29 Dec 2026" (the preview prints the same line). */
+export function exportIdText(exportId, date = new Date()) {
+    return `ID: ${exportId}  |  ${date.toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+}
+
 /**
  * Draw the export ID in the page footer.
  */
@@ -1294,6 +1305,5 @@ export function drawExportIdFooter(ctx, exportId, pScale) {
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(6);
     doc.setTextColor(...PRINT_MUTED);
-    const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' });
-    doc.text(`ID: ${exportId}  |  ${today}`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 5, { align: 'right' });
+    doc.text(exportIdText(exportId), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 5, { align: 'right' });
 }

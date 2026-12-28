@@ -201,7 +201,7 @@ maths-suite/
 (`{easy,medium,hard,key,blank,worked}` page enable), `pageOrder`, `wmOpacity`, `sidebarWidth`,
 `exportCount`, `previewSeed`, `questionDensity` (`'compact'` = as many as fit, the default;
 `'standard'` = at most 6 per page, `core/density.js`, shared by the preview and the PDF),
-`showCues` (Formulas & Hints "Highlight Concepts & Constraints"; off makes every `{{concept}}`/`{{constraint}}` cue plain text, via `setCuesShown()` in `core/semanticMarkup.js`).
+`showCues` (Formulas & Hints "Bold key words"; off makes every `{{concept}}`/`{{constraint}}` cue plain text, via `setCuesShown()` in `core/semanticMarkup.js`).
 When adding one, update both `syncSettingsFromDOM()`
 and `applyStateToDOM()` (see "Adding a New Setting").
 
@@ -301,7 +301,7 @@ CSS custom properties used throughout:
    The HTML preview mirrors this with `.page--lead` / `.page--running`
    (`_applyPageHeads()` in main.js).
    The **worked-answers copy** (page type `'worked'`, free on every plan)
-   goes where `settings.workedPlacement` says (Export → Print Options → Worked
+   goes where `settings.workedPlacement` says (Output → Answers → Worked
    Answers): `'each'` inside every set at its page-order place, `'end'` after all
    the sets, `'file'` a second PDF (`<name>-worked-answers.pdf`) or `'end-file'`
    both (`workedPlan()`, `drawWorkedSet()`); each copy reserved with it is counted on
@@ -608,7 +608,7 @@ themes for visual QA.
   `progression-polynomials.test.mjs`, so keep the wording those tests parse
   (e.g. polynomial clues start `Let $P(x) = …$`, and the factor form puts `k` as
   the constant). Polynomial answers are plain numbers; probability answers use `\frac`.
-- **Formula hints** (`generators/formulaHints.js`): one table keyed by `Topic|sub-op`, for ops with one formula. An op that covers several shapes (area of a parallelogram, a trapezium …) returns its own `formulaHint: { group, text }` instead. Generators never read `showFormulas`. `withFormulaHint()` runs in `finishQuestion()` before the rounding note, ends the stem with a full stop, puts the hint before any MCQ options, adds it only when that group's switch is on for the difficulty, and always removes `formulaHint` from the question. Off by default, so question output is unchanged. `test/formula-hints.test.mjs` checks the table, the switch, and that no generator reads `showFormulas`.
+- **Formula hints** (`generators/formulaHints.js`): one table keyed by `Topic|sub-op`, for ops with one formula. An op that covers several shapes (area of a parallelogram, a trapezium …) returns its own `formulaHint: { group, text }` instead. Generators never read `showFormulas`. `withFormulaHint()` runs in `finishQuestion()` before the rounding note, ends the stem with a full stop, puts the hint before any MCQ options, adds it only when that group's switch is on for the difficulty, and always removes `formulaHint` from the question. Off by default, so question output is unchanged. `finishQuestion()` finishes the clue both ways and keeps the other one in `q.hintSwap`, so `applyFormulaHints()` (called by `renderActivePage()`) switches hints on the questions already made (`test/formula-hints-live.test.mjs`). `test/formula-hints.test.mjs` checks the table, the switch, and that no generator reads `showFormulas`.
 - **Every question carries a `worked` line** (one line, shown in the key when
   "Show worked" is on; the PDF prints at most 2 wrapped lines).
   `test/topics/worked-*.test.mjs` check every sub-op × difficulty.
@@ -906,6 +906,8 @@ signature check in `pdfFonts.js` guards what gets registered.
 - **Answer key cap**: answer key trims to only the questions the sheet prints (the planned visible counts). Do not pass the full question list to the key renderer.
 - **Numbering follows print order**: printed bands count on from one another in Page Order (`bandStartNumbers()`, pdf/pdfExport.js), in both the preview and the PDF. A key or worked copy placed before the question pages it reads is drawn after them (it needs their counts), then moved into Page Order with jsPDF's `movePage` (`_orderSetPages()`). The harness moves its page records with it (`test/_pdfHarness.mjs`). `test/preview-plan.test.mjs` and `tools/regression-sweep.mjs` (which varies band and key order) check the preview against the PDF.
 - **Tall questions**: when the next question is too tall for the room left in a column, the first later one that fits moves up in front of it (`_pullFittingQuestion()`, pdf/pdfExport.js), so the printed order is the array's order after layout. `test/pdf-column-fill.test.mjs`.
+- **Page counts** in the Output summary, the line above Export PDF, the Blank tab and the preview's footers come from `planExport()` (`core/exportPlan.js`), fed by the page `runs` that `planPreviewPages()` reads off the PDF's own layout. Never count pages by hand: `test/export-plan.test.mjs` compares the plan with real exports.
+- **Preview footer**: `_renderPageFeet()` (main.js) prints the title, "Page 2 of 6" and the worksheet ID on screen as `drawSetFooter()` and `drawExportIdFooter()` do in the PDF. Change both together (`exportIdText()` is shared).
 - **Moving or ticking a page** goes through `onPageOrderChange()` (main.js), which redraws the preview's tabs, numbering and key. `setupSortableList(onChange)` calls it after a drag, an arrow button or Alt+Up/Down.
 - **Outside-click handlers**: use `e.composedPath()`, not `e.target.closest()`. A button that redraws its own label has left the page by the time `document` hears the click (`isTapOutsideDrawer()`, ui/sidebar.js).
 - **Page tabs follow Page Order**: `pageTabOrder()` (`core/pageTabs.js`) gives the tab order and `_applyPageTabOrder()` (main.js) moves the buttons. The tabs are found by `data-page`, never by DOM position.

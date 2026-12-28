@@ -24,6 +24,21 @@
       "scope": "#panel-content"
     },
     {
+      "name": "Settings tab, every card open",
+      "setup": "window.switchTab('design'); document.querySelectorAll('#panel-design details').forEach(d => { d.open = true; });",
+      "scope": "#panel-design"
+    },
+    {
+      "name": "Output tab with everything on",
+      "setup": "window.switchTab('export'); ['sel-blank', 'showFormulaSheet'].forEach(id => document.getElementById(id).click()); document.getElementById('workedPlacement').value = 'end'; document.getElementById('blankPageMode').value = 'always'; document.getElementById('bulkCount').value = 3; window.renderExportPreview();",
+      "scope": "#panel-export"
+    },
+    {
+      "name": "preview toolbar with a page switched off",
+      "setup": "document.getElementById('sel-hard').click();",
+      "scope": ".preview-toolbar"
+    },
+    {
       "name": "access panel",
       "setup": "window.openAccessPanel(() => {})",
       "scope": "#access-panel-overlay"
