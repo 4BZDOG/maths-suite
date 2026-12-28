@@ -4,7 +4,24 @@
 const PI = Math.PI;
 const essential = true;
 
+const TOWNS = { at: { Dapto: [0, 1], Kiama: [1.6, 0], Berry: [3.4, 0.2], Nowra: [5, 1], Bowral: [1.6, 2], Moss: [3.4, 2] }, edges: [['Dapto', 'Kiama', 27], ['Dapto', 'Bowral', 45], ['Kiama', 'Bowral', 38], ['Kiama', 'Berry', 26], ['Bowral', 'Moss', 11], ['Berry', 'Moss', 41], ['Berry', 'Nowra', 19], ['Moss', 'Nowra', 58]] };
+const ROADS = { at: { A: [0, 1], B: [1.4, 2], C: [1.4, 0], D: [2.9, 1.1], E: [4.3, 2], F: [4.3, 0], G: [5.6, 1] }, edges: [['A', 'B', 6], ['A', 'C', 4], ['B', 'C', 5], ['B', 'D', 7], ['C', 'D', 9], ['B', 'E', 12], ['C', 'F', 15], ['D', 'E', 3], ['D', 'F', 5], ['E', 'F', 8], ['E', 'G', 6], ['F', 'G', 7]] };
+const PIPES = { directed: true, at: { S: [0, 1], A: [1.7, 2], B: [1.7, 0], C: [3.7, 2], D: [3.7, 0], T: [5.4, 1] }, edges: [['S', 'A', 10], ['S', 'B', 8], ['A', 'C', 6], ['A', 'D', 5], ['B', 'A', 3], ['B', 'D', 7], ['C', 'T', 9], ['D', 'C', 2], ['D', 'T', 10]] };
+const PROJECT = { at: { 1: [0, 1], 2: [1.3, 2], 3: [1.3, 0], 4: [2.8, 2], 5: [2.8, 0], 6: [4.3, 1], 7: [5.6, 1] }, edges: [[1, 2, 3, { name: 'A' }], [1, 3, 5, { name: 'B' }], [2, 4, 4, { name: 'C' }], [2, 3, 0, { dummy: true }], [3, 5, 6, { name: 'D' }], [4, 6, 2, { name: 'E' }], [5, 6, 3, { name: 'F' }], [6, 7, 2, { name: 'G' }]] };
+
 export const SENIOR_SAMPLES = [
+    ['network of towns', { type: 'weighted-network', essential, net: TOWNS }, 'Std 11'],
+    ['shortest path', { type: 'weighted-network', essential, net: ROADS, path: ['A', 'G'] }, 'Std 11'],
+    ['minimum spanning tree', { type: 'weighted-network', essential, net: ROADS, tree: true }, 'Std 11'],
+    ['network with a weight to find', { type: 'weighted-network', essential, net: ROADS, hide: [6] }, 'Std 11'],
+    ['flow network', { type: 'weighted-network', essential, net: PIPES }, 'Std 2'],
+    ['flow network with a cut', { type: 'weighted-network', essential, net: PIPES, cut: ['S', 'A'] }, 'Std 2'],
+    ['greatest flow and minimum cut', { type: 'weighted-network', essential, net: PIPES, flow: ['S', 'T'], cut: { min: ['S', 'T'] } }, 'Std 2'],
+    ['directed network with one-way pairs', { type: 'weighted-network', essential, net: { directed: true, at: { P: [0, 1], Q: [2, 2], R: [2, 0], S: [4, 1] }, edges: [['P', 'Q', 4, { bend: 0.3 }], ['Q', 'P', 6, { bend: 0.3 }], ['P', 'R', 3], ['Q', 'R', 2], ['Q', 'S', 9], ['R', 'S', 5]] } }, 'Std 2'],
+    ['activity network', { type: 'activity-network', essential, net: PROJECT }, 'Std 2'],
+    ['activity network with boxes to fill in', { type: 'activity-network', essential, net: PROJECT, times: 'blank' }, 'Std 2'],
+    ['critical path with EST and LST', { type: 'activity-network', essential, net: PROJECT, times: true, critical: true }, 'Std 2'],
+    ['Gantt chart', { type: 'gantt', essential, net: PROJECT }, 'Std 2'],
     ['break-even graph', { type: 'curves', essential, x: [0, 100], y: [0, 1000], xStep: 20, yStep: 200, xTitle: 'Number sold', yTitle: 'Dollars ($)', curves: [{ f: 'poly', c: [300, 4], label: 'Cost' }, { f: 'poly', c: [0, 10], label: 'Income', color: 'm' }], points: [{ meet: [0, 1] }] }, 'Std 1, Std 2'],
     ['exponential growth in context', { type: 'curves', essential, x: [0, 8], y: [0, 1000], xStep: 1, yStep: 200, xTitle: 'Time (hours)', yTitle: 'Bacteria', curves: [{ f: 'exp', base: 2, a: 40, b: 0.5 }], points: [{ on: 0, x: 0 }, { on: 0, x: 6 }] }, 'Std 1, Std 2, Adv'],
     ['quadratic model', { type: 'curves', essential, x: [0, 20], y: [0, 120], xStep: 5, yStep: 20, xTitle: 'Width (m)', yTitle: 'Area (m²)', curves: [{ f: 'poly', c: [0, 20, -1], to: 20 }], points: [{ on: 0, find: 'stationary', label: 'coords' }] }, 'Std 2, Adv'],
