@@ -22,7 +22,9 @@ import { niceStep, fmtNum, clipSeg, isGridLine, strokeHitsRect, distRange, knock
 import { weightedNetworkPrims, activityNetworkPrims, ganttPrims } from './diagramNetwork.js';
 import { normalCurvePrims, densityPrims, probBarsPrims, deepTreePrims } from './diagramStats.js';
 import { hatch } from './diagramMarks.js';
+import { piText } from './diagramPlane.js';
 import { leastSquares } from '../core/distributions.js';
+import { vectorsPrims, axes3dPrims, complexPlanePrims, unitCirclePrims } from './diagramVectors.js';
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
 import { cubesPrims } from './diagramCubes.js';
@@ -1894,8 +1896,10 @@ function quadDiagonalsPrims({ type, d1, d2, unit, missing, area }) {
     ], 5);
 }
 
-// diagram: { type:'sector', r, theta, missing:'area'|'arc' }
-function sectorPrims({ r, theta, missing, unit }) {
+// diagram: { type:'sector', r, theta, missing:'area'|'arc'|'segment', rad? }
+//   theta is in degrees; rad: true prints it as a multiple of π, with the radian formulas (Stage 6).
+//   'segment' shades the part cut off by the chord.
+function sectorPrims({ r, theta, missing, unit, rad = false }) {
     const cx = 78, cy = 78, rPx = Math.min(62, Math.max(50, r * 4));
     const arc = [];
     for (let i = 0; i <= 40; i++) { const a = (theta * Math.PI / 180) * (i / 40); arc.push([cx + rPx * Math.cos(a), cy - rPx * Math.sin(a)]); }
@@ -1903,7 +1907,7 @@ function sectorPrims({ r, theta, missing, unit }) {
     // Every label takes the first spot clear of both radii, the arc and the labels before it: fixed
     // spots put "r = 6 mm" on the closing radius of a 270° sector and "30°" on a thin one's edge.
     // (The centre dot is drawn last: as an obstacle it crowded the angle out of a small sector.)
-    const items = [poly([[cx, cy], ...arc], { sw: 2 })];
+    const cut = missing === 'segment', items = [...(cut ? [poly(arc, { fill: 'gshade', stroke: 'none', sw: 0 })] : []), poly([[cx, cy], ...arc], cut ? { fill: 'none', sw: 2 } : { sw: 2 }), ...(cut ? [line(arc[0], arc[40], { sw: 1.6 })] : [])];
     const spot = (s, size, cands, anchor = 'middle') => freeSpot(cands, s, size, anchor, obstaclesOf(items));
     const rS = `r = ${r}${sfx(unit)}`;
     const rHw = labelHalf(rS, 10).hw;
@@ -1914,7 +1918,7 @@ function sectorPrims({ r, theta, missing, unit }) {
     items.push(text(rAt.x, rAt.y, rS, { size: 10 }));
     // The angle sits on the sector's bisector: inside it where there is room, else just outside the arc.
     const half = (theta / 2) * Math.PI / 180, bx = Math.cos(half), by = -Math.sin(half);
-    const tS = `${theta}°`, { hw, hh } = labelHalf(tS, 10), ext = hw * Math.abs(bx) + hh * Math.abs(by);
+    const tS = rad ? piText(theta * Math.PI / 180) : `${theta}°`, { hw, hh } = labelHalf(tS, 10), ext = hw * Math.abs(bx) + hh * Math.abs(by);
     const tCands = [];
     for (let t = ext + 4; t <= rPx - ext; t += 1) tCands.push({ x: cx + bx * t, y: cy + by * t + centreBase(10) });
     for (const g of [LABEL_GAP, LABEL_GAP + 8]) tCands.push({ x: cx + bx * (rPx + ext + g), y: cy + by * (rPx + ext + g) + centreBase(10) });
@@ -1924,9 +1928,10 @@ function sectorPrims({ r, theta, missing, unit }) {
     const aS = isArc ? 'ℓ = ?' : 'A = ?';
     const aAt = spot(aS, 14, [-6, 22, 38].map(dy => ({ x: cx + rPx + 18, y: cy + dy })), 'start');
     items.push(lbl(aAt.x, aAt.y, aS, { anchor: 'start', missing: true, size: 14, p: isArc ? 'l = ?' : 'A = ?' }),
-        text(aAt.x, aAt.y + 18, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
+        cut ? null : rad ? text(aAt.x, aAt.y + 18, isArc ? 'ℓ = rθ' : 'A = ½r²θ', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = r × θ' : 'A = 1/2 × r² × θ' })
+            : text(aAt.x, aAt.y + 18, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
         circle(cx, cy, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
-    return fitPrims(items, 5);
+    return fitPrims(items.filter(Boolean), 5);
 }
 
 // diagram: { type:'coord-circle', h, k, r }
@@ -2131,7 +2136,8 @@ const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'b
     // Stage 6: see docs/stages/stage-6-diagrams.md
     curves: curvesPrims, 'slope-field': slopeFieldPrims,
     'weighted-network': weightedNetworkPrims, 'activity-network': activityNetworkPrims, gantt: ganttPrims,
-    'normal-curve': normalCurvePrims, density: densityPrims, 'prob-bars': probBarsPrims };
+    'normal-curve': normalCurvePrims, density: densityPrims, 'prob-bars': probBarsPrims,
+    vectors: vectorsPrims, 'axes-3d': axes3dPrims, 'complex-plane': complexPlanePrims, 'unit-circle': unitCirclePrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola', 'curves', 'slope-field']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2237,6 +2243,7 @@ const TYPE_NAMES = {
     'sector-graph': 'sector graph', 'divided-bar': 'divided bar graph', 'data-graph': 'graph of data',
     'area-model': 'rectangle cut into parts', 'angle-parts': 'angles side by side', pattern: 'growing pattern', 'factor-tree': 'factor tree', 'number-venn': 'Venn diagram of numbers', 'block-rows': 'rows of equal blocks', balance: 'balance scale', machine: 'function machine',
     curves: 'graph', 'slope-field': 'slope field', 'weighted-network': 'network', 'activity-network': 'activity network', gantt: 'Gantt chart', 'normal-curve': 'normal distribution', density: 'graph of a distribution', 'prob-bars': 'column graph of probabilities',
+    vectors: 'vector diagram', 'axes-3d': 'three-dimensional axes', 'complex-plane': 'complex plane', 'unit-circle': 'unit circle',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

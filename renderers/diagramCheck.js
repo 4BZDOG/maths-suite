@@ -7,6 +7,8 @@
 import { valueAt, crossingsOf, integralOf } from '../core/functions.js';
 import { outcomesOf } from '../core/distributions.js';
 import { rulePercent, leavesOf, densityWindow } from './diagramStats.js';
+import { exactPoint, complexText } from './diagramVectors.js';
+import { vectorOf, plus, lengthOf, angleBetween, rootsOf, satisfies } from '../core/vectors.js';
 import { pointsOf } from './diagramPlane.js';
 import { placeVertices, separate } from './diagramNetwork.js';
 import { verticesOf, shortestPath, spanningTree, eventOrder } from '../core/networks.js';
@@ -57,6 +59,55 @@ const branchProblems = (list, at = 'the start') => {
 };
 
 const CHECKS = {
+    vectors(d) {
+        const out = [], V = (e) => vectorOf(d.defs, e), scales = [];
+        try {
+            for (const a of [...d.angles || []]) {
+                const deg = angleBetween(...a.of.map(V)), m = String(a.label ?? '').match(/^(\d+(?:\.\d+)?)°$/);
+                if (!Number.isFinite(deg)) out.push('an angle needs two vectors with length');
+                if (m && Math.abs(m[1] - deg) > 1) out.push(`an angle of ${deg.toFixed(1)}° is labelled ${a.label}`);
+            }
+            for (const a of d.arrows || []) {
+                if (lengthOf(V(a.v)) < 1e-9) out.push(`${a.v} has no length to draw`);
+                const m = String(a.label ?? '').match(/^(\d+(?:\.\d+)?)( \D.*)?$/);
+                if (m) scales.push(m[1] / lengthOf(V(a.v)));
+                if (d.x) for (const p of [V(a.from ?? 'O'), plus(V(a.from ?? 'O'), V(a.v))]) if (p[0] < d.x[0] || p[0] > d.x[1] || p[1] < d.y[0] || p[1] > d.y[1]) out.push(`${a.v} leaves the window`);
+            }
+            for (const p of d.projections || []) { V(p.of); V(p.on); }
+            for (const e of [...(d.shapes || []).flat(), ...(d.components || []), ...(d.points || []).map(p => p.at)]) V(e);
+        } catch (e) { return [e.message]; }
+        if (scales.some(s => !near(s, scales[0], 0.02))) out.push('the lengths written on the arrows are not in proportion to the arrows');
+        return out;
+    },
+    'axes-3d'({ size, defs = {}, points = [], arrows = [], lines = [], spheres = [] }) {
+        const out = [], V = (e) => (e === 'O' ? [0, 0, 0] : vectorOf(defs, e)), fits = (p) => p.every((v, i) => v >= -size[i] * 0.55 && v <= size[i] + 1e-9);
+        try {
+            for (const p of points) {
+                if (!fits(V(p.at))) out.push(`(${V(p.at).join(', ')}) is outside the axes`);
+                const m = String(p.label ?? '').match(/\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)$/);
+                if (m && !V(p.at).every((v, i) => near(v, Number(m[i + 1]), 5e-3))) out.push(`the point (${V(p.at).join(', ')}) is labelled ${p.label}`);
+            }
+            for (const a of arrows) if (!fits(plus(V(a.from ?? 'O'), V(a.v)))) out.push(`${a.v} leaves the axes`);
+            for (const l of lines) if (lengthOf(V(l.along)) < 1e-9 || !fits(V(l.through))) out.push('a line needs a direction and a point inside the axes');
+        } catch (e) { return [e.message]; }
+        for (const s of spheres) if (!(s.r > 0)) out.push('a sphere needs a radius');
+        return out;
+    },
+    'complex-plane'(d) {
+        const out = [], { x, y, points = [], roots, loci = [], region = [] } = d, inside = ([a, b]) => a >= x[0] && a <= x[1] && b >= y[0] && b <= y[1];
+        for (const p of points) {
+            if (!inside(p.z)) out.push(`${complexText(p.z)} is outside the window`);
+            if (/^-?[\d.]*i?$|^-?[\d.]+ [-+] [\d.]*i$/.test(p.label ?? '-') && p.label && p.label !== complexText(p.z)) out.push(`${complexText(p.z)} is labelled ${p.label}`);
+        }
+        if (roots && !rootsOf(roots.of, roots.n).every(inside)) out.push('a root is outside the window');
+        if (roots?.labels && roots.labels.length !== roots.n) out.push(`${roots.labels.length} labels for ${roots.n} roots`);
+        const holds = (cs) => { for (let i = 1; i < 60; i++) for (let j = 1; j < 60; j++) if (cs.every(c => satisfies(c, [x[0] + (x[1] - x[0]) * i / 60, y[0] + (y[1] - y[0]) * j / 60]))) return true; return false; };
+        if (region.length && !holds(region)) out.push('nothing in the window satisfies the region');
+        if (region.some(c => c.op === '=' || c.is != null) || loci.some(c => c.op !== '=' && c.is == null)) out.push('a locus is a line or curve (=), a region an inequality');
+        return out;
+    },
+    sector: ({ theta, missing }) => (!(theta > 0 && theta < 360) ? [`a sector can't turn through ${theta}°`] : missing === 'segment' && theta >= 180 ? ['the shaded segment is the smaller part, so its angle is under 180°'] : []),
+    'unit-circle': ({ angle, point }) => (point === 'exact' && !exactPoint(angle) ? [`${angle}° has no exact values to print`] : []),
     tree(d) {
         const out = d.stages ? branchProblems(d.stages) : [...branchProblems(d.first), ...d.second.flatMap((b, i) => branchProblems(b, d.first[i].l))];
         if (d.products && leavesOf(d.stages).some(o => !o.p)) out.push('a branch has no chance to multiply');

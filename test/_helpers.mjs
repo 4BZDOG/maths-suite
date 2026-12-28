@@ -44,6 +44,7 @@ export const VALID_DIAGRAMS = new Set([
     'curves', 'slope-field',
     'weighted-network', 'activity-network', 'gantt',
     'normal-curve', 'density', 'prob-bars',
+    'vectors', 'axes-3d', 'complex-plane', 'unit-circle',
 ]);
 
 // Generate with the right stage / includePath for the given topic.

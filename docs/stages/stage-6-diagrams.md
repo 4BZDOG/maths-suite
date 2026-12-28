@@ -30,8 +30,12 @@ The options of each type are listed above its builder.
 | `normal-curve` | The bell curve with a z-score or value axis and shaded areas |
 | `density` | Any density function, or its cumulative function, with a shaded probability |
 | `prob-bars` | A discrete or binomial distribution as columns |
+| `unit-circle` | An angle of any size on the unit circle, with its related angle and exact point |
+| `vectors` | Vectors in the plane: sums, multiples, components, angles and projections |
+| `axes-3d` | Points, vectors, lines and spheres on three axes |
+| `complex-plane` | Complex numbers, polar form, roots, loci and shaded regions |
 
-Still to build, most widely used first: unit-circle, vectors, axes-3d, complex-plane, tower-3d, revolution, forces, radial-survey, offset-survey, floor-plan, globe.
+Still to build, most widely used first: tower-3d, revolution, forces, radial-survey, offset-survey, floor-plan, globe.
 
 ## By course
 ### Year 11 Standard
@@ -79,8 +83,8 @@ Still to build, most widely used first: unit-circle, vectors, axes-3d, complex-p
 | Focus area | Diagrams | Notes |
 |---|---|---|
 | `s6-adv11-functions` Working with functions | `curves`, `number-line` | Function graphs, piecewise and absolute value, circles and semicircles. |
-| `s6-adv11-trig` Trigonometry and measure of angles | unit-circle (to build), `sector`, `general-triangle`, `right-triangle-trig`, `bearing`, `curves` | `sector` takes radians. |
-| `s6-adv11-identities` Trigonometric identities and equations | unit-circle (to build), `curves` | Solutions of an equation on a graph. |
+| `s6-adv11-trig` Trigonometry and measure of angles | `unit-circle`, `sector`, `general-triangle`, `right-triangle-trig`, `bearing`, `curves` | `sector` takes radians. |
+| `s6-adv11-identities` Trigonometric identities and equations | `unit-circle`, `curves` | Solutions of an equation on a graph. |
 | `s6-adv11-differentiation` Introduction to differentiation | `curves` | Secants, tangents, normals and a function with its derivative. |
 | `s6-adv11-exponentials` Exponential and logarithmic functions | `curves` |  |
 | `s6-adv11-transformations` Graph transformations | `curves` |  |
@@ -104,7 +108,7 @@ Still to build, most widely used first: unit-circle, vectors, axes-3d, complex-p
 |---|---|---|
 | `s6-ext11-functions` Further work with functions | `curves` | Reciprocal, |f(x)|, f(|x|), sums, inverses and parametric curves; inequalities on a graph. |
 | `s6-ext11-polynomials` Polynomials | `curves` | Single, double and triple zeroes; a sketch with no scale. |
-| `s6-ext11-trig` Further trigonometry | tower-3d (to build), axes-3d (to build), `curves` | A tower sighted from two points on the ground. |
+| `s6-ext11-trig` Further trigonometry | tower-3d (to build), `axes-3d`, `curves` | A tower sighted from two points on the ground. |
 | `s6-ext11-counting` Permutations and combinations | none | Seats in a row or round a table could use `objects`; words are enough. |
 | `s6-ext11-binomial` The binomial theorem | `table` | Pascal's triangle is not drawn yet. |
 
@@ -113,7 +117,7 @@ Still to build, most widely used first: unit-circle, vectors, axes-3d, complex-p
 | Focus area | Diagrams | Notes |
 |---|---|---|
 | `s6-ext12-induction` Proof by mathematical induction | none | Proofs. |
-| `s6-ext12-vectors` Introduction to vectors | vectors (to build), axes-3d (to build), `curves` | Projections, relative velocity and projectile paths. |
+| `s6-ext12-vectors` Introduction to vectors | `vectors`, `axes-3d`, `curves` | Projections, relative velocity and projectile paths. |
 | `s6-ext12-inverse-trig` Inverse trigonometric functions | `curves` |  |
 | `s6-ext12-calculus` Further calculus skills | `curves` | Mostly algebra. |
 | `s6-ext12-applications` Further applications of calculus | `curves`, `slope-field`, revolution (to build), `solid` | Related rates use a cone or a tank (`solid`). |
@@ -124,8 +128,8 @@ Still to build, most widely used first: unit-circle, vectors, axes-3d, complex-p
 | Focus area | Diagrams | Notes |
 |---|---|---|
 | `s6-ext2-proof` The nature of proof | none | Proofs. |
-| `s6-ext2-vectors` Further work with vectors | vectors (to build), axes-3d (to build), `figure` | Lines in space, a sphere, geometric proofs. |
-| `s6-ext2-complex` Introduction to complex numbers | complex-plane (to build) | Points, polar form, roots, rays, circles, perpendicular bisectors and shaded regions. |
+| `s6-ext2-vectors` Further work with vectors | `vectors`, `axes-3d`, `figure` | Lines in space, a sphere, geometric proofs. |
+| `s6-ext2-complex` Introduction to complex numbers | `complex-plane` | Points, polar form, roots, rays, circles, perpendicular bisectors and shaded regions. |
 | `s6-ext2-integration` Further integration | none | Algebra. |
 | `s6-ext2-mechanics` Applications of calculus to mechanics | forces (to build), `curves` | Inclined planes, one pulley, resistance; motion graphs. |
 

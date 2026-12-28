@@ -13,7 +13,32 @@ const HEIGHTS = [{ label: '150-155', from: 150, to: 155, freq: 3 }, { label: '15
 const coin = (next) => [{ l: 'H', p: '1/2', ...(next && { next }) }, { l: 'T', p: '1/2', ...(next && { next }) }];
 const SKEW = { f: 'poly', c: [0, 1, 0, -1 / 4] };        // f(x) = x(4 - x²)/4 on [0, 2]
 
+const AB = { a: [4, 1], b: [1, 3] };
+
 export const SENIOR_SAMPLES = [
+    ['adding vectors head to tail', { type: 'vectors', essential, defs: AB, arrows: [{ v: 'a' }, { v: 'b', from: 'a' }, { v: 'a + b', color: 'm' }] }, 'Ext 1'],
+    ['parallelogram of vectors', { type: 'vectors', essential, defs: AB, shapes: [['O', 'a', 'a + b', 'b']], arrows: [{ v: 'a' }, { v: 'b' }, { v: 'a + b', color: 'm' }, { v: 'a - b', from: 'b', color: 'm', dash: true }], points: [{ at: 'O', label: 'O' }] }, 'Ext 1, Ext 2'],
+    ['position vector with components', { type: 'vectors', essential, defs: { u: [3, 4] }, x: [-1, 6], y: [-1, 5], xStep: 1, yStep: 1, components: ['u'], arrows: [{ v: 'u' }], points: [{ at: 'u', label: 'coords' }] }, 'Ext 1'],
+    ['angle between vectors', { type: 'vectors', essential, defs: { p: [5, 1], q: [2, 4] }, x: [-1, 6], y: [-1, 5], xStep: 1, yStep: 1, arrows: [{ v: 'p' }, { v: 'q' }], angles: [{ of: ['p', 'q'], label: 'θ' }] }, 'Ext 1'],
+    ['projection of one vector on another', { type: 'vectors', essential, defs: { a: [2.4, 3], b: [6, 1] }, projections: [{ of: 'a', on: 'b' }], arrows: [{ v: 'a' }, { v: 'b' }], angles: [{ of: ['a', 'b'], label: 'θ' }] }, 'Ext 1, Ext 2'],
+    ['relative velocity', { type: 'vectors', essential, defs: { v: [0, 12], w: [5, 0] }, north: true, arrows: [{ v: 'v', label: 'mag', unit: 'm/s' }, { v: 'w', from: 'v', label: 'mag', unit: 'm/s' }, { v: 'v + w', label: '?', color: 'm' }], angles: [{ of: ['v', 'v + w'], label: 'θ' }] }, 'Ext 1'],
+    ['point on three axes', { type: 'axes-3d', essential, size: [4, 5, 4], points: [{ at: [3, 4, 3], label: 'coords', drop: true }] }, 'Ext 1, Ext 2'],
+    ['vectors in space', { type: 'axes-3d', essential, size: [4, 5, 4], defs: { a: [3, 1, 2], b: [1, 4, 3] }, arrows: [{ v: 'a' }, { v: 'b' }, { v: 'b - a', from: 'a', color: 'm', dash: true }] }, 'Ext 1, Ext 2'],
+    ['cuboid on three axes', { type: 'axes-3d', essential, numbers: false, size: [4, 6, 4], box: [3, 5, 3], defs: { d: [3, 5, 3] }, arrows: [{ v: 'd', color: 'm', label: '' }], points: [{ at: [3, 0, 0], label: 'A' }, { at: [3, 5, 3], label: 'G' }] }, 'Ext 1, Ext 2'],
+    ['two lines in space', { type: 'axes-3d', essential, size: [4, 5, 4], lines: [{ through: [0, 1, 1], along: [1, 1, 0.5], label: 'l' }, { through: [2, 0, 3], along: [0, 1, -0.4], label: 'm' }] }, 'Ext 2'],
+    ['sphere', { type: 'axes-3d', essential, numbers: false, size: [4, 6, 5], spheres: [{ c: [1, 3, 2.5], r: 1.8 }], points: [{ at: [1, 3, 2.5], label: 'C' }] }, 'Ext 2'],
+    ['complex numbers as points', { type: 'complex-plane', essential, x: [-4, 5], y: [-3, 4], xStep: 1, yStep: 1, points: [{ z: [3, 2], label: 'coords' }, { z: [3, -2], label: 'coords' }, { z: [-2, 3], label: 'w' }] }, 'Ext 2'],
+    ['modulus and argument', { type: 'complex-plane', essential, x: [-4, 3], y: [-1, 4], xStep: 1, yStep: 1, points: [{ z: [-Math.sqrt(3), 1].map(v => 1.5 * v), label: 'z', vector: true, arg: true, mod: true }] }, 'Ext 2'],
+    ['fifth roots of unity', { type: 'complex-plane', essential, x: [-1.6, 1.6], y: [-1.4, 1.4], xStep: 1, yStep: 1, roots: { of: [1, 0], n: 5, polygon: true } }, 'Ext 2'],
+    ['region: a disc cut by a line', { type: 'complex-plane', essential, x: [-2, 5], y: [-2, 4], xStep: 1, yStep: 1, region: [{ mod: [1, 1], op: '<=', r: 2 }, { re: 1.5, op: '>' }] }, 'Ext 2'],
+    ['region between two rays', { type: 'complex-plane', essential, x: [-2, 4], y: [-2, 4], xStep: 1, yStep: 1, region: [{ arg: [-1, 0], from: 0, to: PI / 3 }, { mod: [0, 0], op: '<=', r: 3 }] }, 'Ext 2'],
+    ['locus: equal distances', { type: 'complex-plane', essential, x: [-3, 5], y: [-2, 4], xStep: 1, yStep: 1, loci: [{ closer: [0, 0], than: [2, 2], op: '=' }, { arg: [1, -1], is: PI / 4 }] }, 'Ext 2'],
+    ['unit circle, second quadrant', { type: 'unit-circle', essential, angle: 150, related: true, point: 'exact' }, 'Adv'],
+    ['unit circle in radians', { type: 'unit-circle', essential, angle: 240, rad: true, related: true, point: 'exact' }, 'Adv'],
+    ['unit circle, any angle', { type: 'unit-circle', essential, angle: 52, label: 'θ' }, 'Adv'],
+    ['unit circle, negative angle', { type: 'unit-circle', essential, angle: -45, rad: true, point: 'exact' }, 'Adv'],
+    ['sector in radians', { type: 'sector', essential, r: 6, theta: 75, rad: true, missing: 'area', unit: 'cm' }, 'Adv'],
+    ['segment of a circle', { type: 'sector', essential, r: 8, theta: 120, rad: true, missing: 'segment', unit: 'cm' }, 'Adv'],
     ['normal curve in z-scores', { type: 'normal-curve', essential, shade: [{ from: -1, to: 2 }], title: 'z' }, 'Std 2, Adv'],
     ['normal curve with values and z-scores', { type: 'normal-curve', essential, mu: 170, sigma: 8, both: true, title: 'cm', shade: [{ from: 178, label: 'percent' }] }, 'Std 2, Adv'],
     ['68, 95 and 99.7 per cent', { type: 'normal-curve', essential, mu: 60, sigma: 12, rule: true }, 'Std 2, Adv'],
