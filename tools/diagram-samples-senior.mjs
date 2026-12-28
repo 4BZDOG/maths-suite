@@ -15,7 +15,27 @@ const SKEW = { f: 'poly', c: [0, 1, 0, -1 / 4] };        // f(x) = x(4 - x²)/4 
 
 const AB = { a: [4, 1], b: [1, 3] };
 
+const BLOCK = [{ name: 'A', bearing: 25, dist: 42 }, { name: 'B', bearing: 110, dist: 56 }, { name: 'C', bearing: 205, dist: 38 }, { name: 'D', bearing: 300, dist: 50 }];
+const UNIT_PLAN = [{ name: 'Living', x: 0, y: 0, w: 6, h: 4.5, size: true }, { name: 'Kitchen', x: 6, y: 0, w: 4, h: 4.5, size: true }, { name: 'Bed 1', x: 0, y: 4.5, w: 4, h: 3.5, size: true }, { name: 'Bath', x: 4, y: 4.5, w: 2.5, h: 3.5 }, { name: 'Bed 2', x: 6.5, y: 4.5, w: 3.5, h: 3.5, size: true }];
+
 export const SENIOR_SAMPLES = [
+    ['radial survey with bearings', { type: 'radial-survey', essential, stations: BLOCK }, 'Std 2'],
+    ['radial survey with angles', { type: 'radial-survey', essential, stations: BLOCK, show: 'angles', side: ['AB'] }, 'Std 2'],
+    ['offsets from a straight line', { type: 'offset-survey', essential, at: [0, 12, 30, 45], above: [0, 14, 18, 0], below: [0, 10, 0, 0] }, 'Std 11'],
+    ['river boundary for the trapezoidal rule', { type: 'offset-survey', essential, curved: true, at: [0, 20, 40, 60, 80], above: [28, 35, 31, 38, 30] }, 'Std 11, Std 2'],
+    ['floor plan with a scale bar', { type: 'floor-plan', essential, rooms: UNIT_PLAN, dims: true, doors: [{ x: 2.6, y: 4.5, w: 0.9 }, { x: 6, y: 1, w: 0.9, up: true, in: -1 }, { x: 4.6, y: 4.5, w: 0.8 }, { x: 7, y: 4.5, w: 0.9 }], windows: [{ x: 1.5, y: 0, w: 2.5 }, { x: 1, y: 8, w: 2 }, { x: 7.5, y: 8, w: 1.5 }] }, 'Std 1, Std 2, Num'],
+    ['two cities on the globe', { type: 'globe', essential, places: [{ name: 'Sydney', lat: -34, lon: 151, coords: true }, { name: 'Tokyo', lat: 36, lon: 140, coords: true }] }, 'Std 11'],
+    ['great circle between two places', { type: 'globe', essential, route: true, places: [{ name: 'P', lat: 40, lon: 20, coords: true }, { name: 'Q', lat: -25, lon: 20, coords: true }] }, 'Std 11'],
+    ['tower from two points', { type: 'tower-3d', essential, h: 60, from: [{ name: 'A', bearing: 180, elevation: 38 }, { name: 'B', bearing: 90, elevation: 27 }], show: { h: 'h', base: true, angle: true } }, 'Ext 1'],
+    ['tower with a height to find', { type: 'tower-3d', essential, h: 45, from: [{ name: 'A', bearing: 200, elevation: 40 }, { name: 'B', bearing: 95, elevation: 25 }], show: { h: '?', dist: true } }, 'Ext 1'],
+    ['block on an inclined plane', { type: 'forces', essential, scene: 'incline', angle: 30, forces: [{ to: 'normal', label: 'N' }, { to: 'down', label: 'mg' }, { to: 'up-slope', label: 'F', size: 0.7 }] }, 'Ext 2'],
+    ['forces on a level surface', { type: 'forces', essential, scene: 'level', mass: '5 kg', forces: [{ to: 'up', label: 'N' }, { to: 'down', label: '5g' }, { to: 25, label: 'T' }, { to: 'left', label: 'F', size: 0.7 }], motion: { to: 'right', label: 'a' } }, 'Ext 2'],
+    ['two masses over a pulley', { type: 'forces', essential, scene: 'hanging', masses: ['m', 'M'], forces: [{ to: 'down', label: 'mg', on: 0 }, { to: 'down', label: 'Mg', on: 1 }] }, 'Ext 2'],
+    ['a mass on a table and one that hangs', { type: 'forces', essential, scene: 'table', masses: ['A', 'B'], forces: [{ to: 'right', label: 'T', on: 0, size: 0.7 }, { to: 'down', label: '3g', on: 0 }, { to: 'up', label: 'N', on: 0 }, { to: 'down', label: '2g', on: 1 }] }, 'Ext 2'],
+    ['falling with resistance', { type: 'forces', essential, scene: 'air', forces: [{ to: 'up', label: 'kv²', size: 0.7 }, { to: 'down', label: 'mg' }], motion: { to: 'down', label: 'v' } }, 'Ext 2'],
+    ['solid about the x-axis', { type: 'revolution', essential, of: { f: 'sqrt', a: 1.5 }, on: [1, 4], x: [-1, 5], y: [-4, 4], xStep: 1, yStep: 2, label: 'y = f(x)' }, 'Ext 1'],
+    ['solid about the y-axis', { type: 'revolution', essential, about: 'y', of: { f: 'sqrt', a: 1.2 }, on: [0, 4], x: [-4, 4], y: [-1, 5], xStep: 1, yStep: 1, W: 200, label: 'y = f(x)' }, 'Ext 1'],
+    ['solid with a hole', { type: 'revolution', essential, of: { f: 'poly', c: [3] }, inner: { f: 'poly', c: [0, 0.75] }, on: [0, 4], x: [-1, 5], y: [-4, 4], xStep: 1, yStep: 2 }, 'Ext 1'],
     ['adding vectors head to tail', { type: 'vectors', essential, defs: AB, arrows: [{ v: 'a' }, { v: 'b', from: 'a' }, { v: 'a + b', color: 'm' }] }, 'Ext 1'],
     ['parallelogram of vectors', { type: 'vectors', essential, defs: AB, shapes: [['O', 'a', 'a + b', 'b']], arrows: [{ v: 'a' }, { v: 'b' }, { v: 'a + b', color: 'm' }, { v: 'a - b', from: 'b', color: 'm', dash: true }], points: [{ at: 'O', label: 'O' }] }, 'Ext 1, Ext 2'],
     ['position vector with components', { type: 'vectors', essential, defs: { u: [3, 4] }, x: [-1, 6], y: [-1, 5], xStep: 1, yStep: 1, components: ['u'], arrows: [{ v: 'u' }], points: [{ at: 'u', label: 'coords' }] }, 'Ext 1'],

@@ -54,9 +54,9 @@ test('a printed magnitude is the vector\'s, and a point in space sits where its 
 
 test('hatching covers exactly the region of the complex plane', () => {
     for (const name of ['region: a disc cut by a line', 'region between two rays']) {
-        const d = sample(name), P = buildPrims(d), num = (s) => P.items.find(it => it.t === 'text' && it.s === s && it.anchor === 'middle').x;
+        const d = sample(name), P = buildPrims(d), nums = P.items.filter(it => it.t === 'text' && it.anchor === 'middle' && /^-?\d$/.test(it.s)), [p, q] = [nums[0], nums[nums.length - 1]];
         // the scale from the numbers along the real axis, the origin from the marked centre
-        const k = (num('3') - num('-1')) / 4, c = P.items.find(it => it.t === 'circle'), [a, b] = d.region.find(q => q.mod).mod, z = ([x, y]) => [a + (x - c.cx) / k, b - (y - c.cy) / k];
+        const k = (q.x - p.x) / (q.s - p.s), c = P.items.find(it => it.t === 'circle'), [a, b] = d.region.find(q => q.mod).mod, z = ([x, y]) => [a + (x - c.cx) / k, b - (y - c.cy) / k];
         const lines = P.items.filter(it => it.hatch);
         assert.ok(lines.length > 5);
         for (const l of lines) for (const t of [0.05, 0.5, 0.95]) { const q = z(l.pts[0].map((v, i) => v + (l.pts[1][i] - v) * t)); assert.ok(d.region.every(c => satisfies(c, q)), `${name}: hatched at ${q}`); }

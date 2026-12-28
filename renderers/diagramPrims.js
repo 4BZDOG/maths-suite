@@ -25,6 +25,8 @@ import { hatch } from './diagramMarks.js';
 import { piText } from './diagramPlane.js';
 import { leastSquares } from '../core/distributions.js';
 import { vectorsPrims, axes3dPrims, complexPlanePrims, unitCirclePrims } from './diagramVectors.js';
+import { radialSurveyPrims, offsetSurveyPrims, floorPlanPrims, globePrims, tower3dPrims } from './diagramSurvey.js';
+import { forcesPrims, revolutionPrims } from './diagramMechanics.js';
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
 import { cubesPrims } from './diagramCubes.js';
@@ -2137,7 +2139,8 @@ const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'b
     curves: curvesPrims, 'slope-field': slopeFieldPrims,
     'weighted-network': weightedNetworkPrims, 'activity-network': activityNetworkPrims, gantt: ganttPrims,
     'normal-curve': normalCurvePrims, density: densityPrims, 'prob-bars': probBarsPrims,
-    vectors: vectorsPrims, 'axes-3d': axes3dPrims, 'complex-plane': complexPlanePrims, 'unit-circle': unitCirclePrims };
+    vectors: vectorsPrims, 'axes-3d': axes3dPrims, 'complex-plane': complexPlanePrims, 'unit-circle': unitCirclePrims,
+    'radial-survey': radialSurveyPrims, 'offset-survey': offsetSurveyPrims, 'floor-plan': floorPlanPrims, globe: globePrims, 'tower-3d': tower3dPrims, forces: forcesPrims, revolution: revolutionPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola', 'curves', 'slope-field']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2244,6 +2247,7 @@ const TYPE_NAMES = {
     'area-model': 'rectangle cut into parts', 'angle-parts': 'angles side by side', pattern: 'growing pattern', 'factor-tree': 'factor tree', 'number-venn': 'Venn diagram of numbers', 'block-rows': 'rows of equal blocks', balance: 'balance scale', machine: 'function machine',
     curves: 'graph', 'slope-field': 'slope field', 'weighted-network': 'network', 'activity-network': 'activity network', gantt: 'Gantt chart', 'normal-curve': 'normal distribution', density: 'graph of a distribution', 'prob-bars': 'column graph of probabilities',
     vectors: 'vector diagram', 'axes-3d': 'three-dimensional axes', 'complex-plane': 'complex plane', 'unit-circle': 'unit circle',
+    'radial-survey': 'survey of a block of land', 'offset-survey': 'survey of a block of land', 'floor-plan': 'plan', 'tower-3d': 'tower seen from two points on the ground', forces: 'diagram of forces', revolution: 'solid of revolution',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

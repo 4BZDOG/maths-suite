@@ -9,6 +9,8 @@ import { outcomesOf } from '../core/distributions.js';
 import { rulePercent, leavesOf, densityWindow } from './diagramStats.js';
 import { exactPoint, complexText } from './diagramVectors.js';
 import { vectorOf, plus, lengthOf, angleBetween, rootsOf, satisfies } from '../core/vectors.js';
+import { globePoint, globeFace } from './diagramSurvey.js';
+import { trianglesOf, observersOf } from '../core/surveys.js';
 import { pointsOf } from './diagramPlane.js';
 import { placeVertices, separate } from './diagramNetwork.js';
 import { verticesOf, shortestPath, spanningTree, eventOrder } from '../core/networks.js';
@@ -59,6 +61,54 @@ const branchProblems = (list, at = 'the start') => {
 };
 
 const CHECKS = {
+    'radial-survey'(d) {
+        const out = d.stations.some(s => !(s.dist > 0)) ? ['a distance must be positive'] : [], T = trianglesOf(d);
+        if (d.stations.length < 3 || !near(T.reduce((s, t) => s + t.angle, 0), 360)) out.push('the corners must go once round, in order of bearing');
+        if (T.some(t => t.angle >= 180)) out.push('the point measured from is not inside the block');
+        for (const n of d.hide || []) if (!d.stations.some(s => s.name === n)) out.push(`there is no corner ${n}`);
+        for (const n of d.side || []) if (!T.some(t => t.names === n)) out.push(`there is no boundary ${n}`);
+        return out;
+    },
+    'offset-survey'({ at, above, below }) {
+        const out = [above, below].some(h => h && h.length !== at.length) ? ['every offset needs a place along the line'] : [];
+        if (at.some((v, i) => i && v <= at[i - 1])) out.push('the places along the line must increase');
+        if ([...above, ...(below || [])].some(h => h < 0)) out.push('an offset is negative');
+        return out;
+    },
+    'floor-plan'({ rooms, doors = [], windows = [] }) {
+        const out = [], over = (p, q) => p.x < q.x + q.w - 1e-9 && q.x < p.x + p.w - 1e-9 && p.y < q.y + q.h - 1e-9 && q.y < p.y + p.h - 1e-9;
+        rooms.forEach((p, i) => rooms.slice(i + 1).forEach(q => { if (over(p, q)) out.push(`${p.name} and ${q.name} overlap`); }));
+        const onWall = (o) => rooms.some(r => (o.up ? [r.x, r.x + r.w].some(x => near(x, o.x)) && o.y >= r.y - 1e-9 && o.y + o.w <= r.y + r.h + 1e-9 : [r.y, r.y + r.h].some(y => near(y, o.y)) && o.x >= r.x - 1e-9 && o.x + o.w <= r.x + r.w + 1e-9));
+        for (const o of [...doors, ...windows]) if (!onWall(o)) out.push(`a door or window at (${o.x}, ${o.y}) is not in a wall`);
+        return out;
+    },
+    globe({ places, face = globeFace(places), tilt = 12 }) {
+        return places.flatMap(p => (Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180 ? [`${p.name} is not on the Earth`] : globePoint(p, face, tilt)[2] < 0.08 ? [`${p.name} is on the far side of the globe`] : []));
+    },
+    'tower-3d'(d) {
+        const out = [], obs = observersOf(d);
+        if (d.from.length < 2) out.push('a tower is sighted from two points');
+        if (obs.some(o => !(o.elevation > 0 && o.elevation < 90))) out.push('an angle of elevation must be between 0° and 90°');
+        (Array.isArray(d.show?.elevation) ? d.show.elevation : []).forEach((s, i) => { const m = String(s).match(/^(\d+(?:\.\d+)?)°$/); if (m && !near(+m[1], obs[i].elevation)) out.push(`an elevation of ${obs[i].elevation}° is labelled ${s}`); });
+        return out;
+    },
+    forces({ scene, angle = 0, angleLabel, forces, masses = [] }) {
+        const out = [], two = scene === 'hanging' || scene === 'table', m = String(angleLabel ?? '').match(/^(\d+(?:\.\d+)?)°$/);
+        if (!['level', 'incline', 'air', 'hanging', 'table'].includes(scene)) out.push(`no scene called ${scene}`);
+        if (scene === 'incline' && !(angle >= 10 && angle <= 60)) out.push('a slope is drawn from 10° to 60°');
+        if (m && +m[1] !== angle) out.push(`a slope of ${angle}° is labelled ${angleLabel}`);
+        if (two && masses.length !== 2) out.push('a pulley joins two masses');
+        for (const f of forces) if (f.on && !two || f.on > 1) out.push(`${f.label} acts on a mass that is not there`);
+        if (new Set(forces.map(f => `${f.on ?? 0} ${f.to}`)).size < forces.length) out.push('two forces are drawn on top of each other');
+        return out;
+    },
+    revolution({ of, on: [a, b], about = 'x', inner, x, y }) {
+        const out = [], ts = Array.from({ length: 61 }, (_, i) => a + (b - a) * i / 60), v = ts.map(t => valueAt(of, t)), g = ts.map(t => (inner ? valueAt(inner, t) : 0)), [along, across] = about === 'y' ? [y, x] : [x, y];
+        if (v.some(n => !Number.isFinite(n))) return ['the curve has a gap in the region'];
+        if (v.some((n, i) => n < g[i] - 1e-9 || g[i] < 0)) out.push('the curve must stay outside the hole, on one side of the axis');
+        if (a < along[0] || b > along[1] || Math.max(...v) > Math.min(across[1], -across[0])) out.push('the solid runs past the window');
+        return out;
+    },
     vectors(d) {
         const out = [], V = (e) => vectorOf(d.defs, e), scales = [];
         try {

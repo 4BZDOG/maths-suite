@@ -34,8 +34,13 @@ The options of each type are listed above its builder.
 | `vectors` | Vectors in the plane: sums, multiples, components, angles and projections |
 | `axes-3d` | Points, vectors, lines and spheres on three axes |
 | `complex-plane` | Complex numbers, polar form, roots, loci and shaded regions |
-
-Still to build, most widely used first: tower-3d, revolution, forces, radial-survey, offset-survey, floor-plan, globe.
+| `tower-3d` | A tower sighted from two points on level ground |
+| `revolution` | A region and the solid it makes when it turns about an axis |
+| `forces` | Forces on a particle: level ground, inclined planes, a pulley, falling with resistance |
+| `radial-survey` | A block of land measured from a point inside it |
+| `offset-survey` | A block of land measured by offsets from a straight line |
+| `floor-plan` | Rooms or a site to scale, with a scale bar |
+| `globe` | A globe with parallels and meridians |
 
 ## By course
 ### Year 11 Standard
@@ -46,8 +51,8 @@ Still to build, most widely used first: tower-3d, revolution, forces, radial-sur
 | `s6-std11-linear` Linear relationships | `curves`, `line-graph`, `scatter` | Contexts need titled axes in one quadrant: `curves`. |
 | `s6-std11-earning` Earning money | `table` | Tax tables, pay slips. |
 | `s6-std11-managing` Managing money | `table`, `data-graph`, `sector-graph` | Bills and budgets. |
-| `s6-std11-measure` Applications of measurement | `compound`, `solid`, `net`, offset-survey (to build), `curves` | Land blocks for the trapezoidal rule: `offset-survey`; under a curve: `curves` with `strips`. |
-| `s6-std11-time` Time and location | globe (to build), `clock`, `number-line`, `table` | Latitude and longitude on a globe; time zones on a number line. |
+| `s6-std11-measure` Applications of measurement | `compound`, `solid`, `net`, `offset-survey`, `curves` | Land blocks for the trapezoidal rule: `offset-survey`; under a curve: `curves` with `strips`. |
+| `s6-std11-time` Time and location | `globe`, `clock`, `number-line`, `table` | Latitude and longitude on a globe; time zones on a number line. |
 | `s6-std11-networks` Networks, paths and trees | `weighted-network`, `table` | Shortest path and minimum spanning tree can be drawn over the network for a worked answer. |
 | `s6-std11-data` Data analysis | `histogram`, `dot-plot`, `stem-leaf`, `stem-leaf-b2b`, `box-plot`, `box-plots`, `table` | `histogram` also draws a frequency polygon and a cumulative frequency graph with its polygon. |
 
@@ -59,7 +64,7 @@ Still to build, most widely used first: tower-3d, revolution, forces, radial-sur
 | `s6-std1-invest` Investment | `curves`, `table` | Simple against compound interest. |
 | `s6-std1-depreciation` Depreciation and loans | `curves`, `table` | Straight line against declining balance. |
 | `s6-std1-triangles` Right-angled triangles | `right-triangle`, `right-triangle-trig`, `scene`, `bearing` |  |
-| `s6-std1-ratios` Ratios and rates | floor-plan (to build), `divided-bar`, `grid-map`, `table` | Scale plans with a scale bar. |
+| `s6-std1-ratios` Ratios and rates | `floor-plan`, `divided-bar`, `grid-map`, `table` | Scale plans with a scale bar. |
 | `s6-std1-bivariate` Bivariate data analysis | `scatter`, `table` |  |
 | `s6-std1-probability` Relative frequency and probability | `tree`, `table`, `spinner`, `venn` |  |
 
@@ -70,8 +75,8 @@ Still to build, most widely used first: tower-3d, revolution, forces, radial-sur
 | `s6-std2-algebra` Algebraic relationships | `curves`, `table` | Every relationship in the focus area, in context. |
 | `s6-std2-invest` Investment and loans | `curves`, `data-graph`, `table` | Share prices are a line graph (`data-graph`). |
 | `s6-std2-annuities` Annuities | `table`, `curves` | Interest-factor tables are supplied. |
-| `s6-std2-trig` Trigonometry | `general-triangle`, `right-triangle-trig`, `bearing`, radial-survey (to build) | A radial survey measures from a point inside the block (NESA glossary). |
-| `s6-std2-ratios` Ratios and rates | floor-plan (to build), `divided-bar`, `table` | Site plans and roof areas for rainfall. |
+| `s6-std2-trig` Trigonometry | `general-triangle`, `right-triangle-trig`, `bearing`, `radial-survey` | A radial survey measures from a point inside the block (NESA glossary). |
+| `s6-std2-ratios` Ratios and rates | `floor-plan`, `divided-bar`, `table` | Site plans and roof areas for rainfall. |
 | `s6-std2-flow` Network flow | `weighted-network`, `table` | Capacities, flows and a cut. |
 | `s6-std2-critical` Critical path analysis | `activity-network`, `gantt`, `table` | Activities on edges, dashed dummy activities, EST and LST boxes, float. The Gantt chart is in the NESA glossary. |
 | `s6-std2-bivariate` Bivariate data analysis | `scatter`, `table` |  |
@@ -108,7 +113,7 @@ Still to build, most widely used first: tower-3d, revolution, forces, radial-sur
 |---|---|---|
 | `s6-ext11-functions` Further work with functions | `curves` | Reciprocal, |f(x)|, f(|x|), sums, inverses and parametric curves; inequalities on a graph. |
 | `s6-ext11-polynomials` Polynomials | `curves` | Single, double and triple zeroes; a sketch with no scale. |
-| `s6-ext11-trig` Further trigonometry | tower-3d (to build), `axes-3d`, `curves` | A tower sighted from two points on the ground. |
+| `s6-ext11-trig` Further trigonometry | `tower-3d`, `axes-3d`, `curves` | A tower sighted from two points on the ground. |
 | `s6-ext11-counting` Permutations and combinations | none | Seats in a row or round a table could use `objects`; words are enough. |
 | `s6-ext11-binomial` The binomial theorem | `table` | Pascal's triangle is not drawn yet. |
 
@@ -120,7 +125,7 @@ Still to build, most widely used first: tower-3d, revolution, forces, radial-sur
 | `s6-ext12-vectors` Introduction to vectors | `vectors`, `axes-3d`, `curves` | Projections, relative velocity and projectile paths. |
 | `s6-ext12-inverse-trig` Inverse trigonometric functions | `curves` |  |
 | `s6-ext12-calculus` Further calculus skills | `curves` | Mostly algebra. |
-| `s6-ext12-applications` Further applications of calculus | `curves`, `slope-field`, revolution (to build), `solid` | Related rates use a cone or a tank (`solid`). |
+| `s6-ext12-applications` Further applications of calculus | `curves`, `slope-field`, `revolution`, `solid` | Related rates use a cone or a tank (`solid`). |
 | `s6-ext12-binomial` The binomial distribution and sampling distribution of the mean | `prob-bars`, `normal-curve` | Binomial columns; a normal curve for the sample mean. |
 
 ### Year 12 Extension 2
@@ -131,20 +136,20 @@ Still to build, most widely used first: tower-3d, revolution, forces, radial-sur
 | `s6-ext2-vectors` Further work with vectors | `vectors`, `axes-3d`, `figure` | Lines in space, a sphere, geometric proofs. |
 | `s6-ext2-complex` Introduction to complex numbers | `complex-plane` | Points, polar form, roots, rays, circles, perpendicular bisectors and shaded regions. |
 | `s6-ext2-integration` Further integration | none | Algebra. |
-| `s6-ext2-mechanics` Applications of calculus to mechanics | forces (to build), `curves` | Inclined planes, one pulley, resistance; motion graphs. |
+| `s6-ext2-mechanics` Applications of calculus to mechanics | `forces`, `curves` | Inclined planes, one pulley, resistance; motion graphs. |
 
 ### Year 11 Numeracy
 
 | Focus area | Diagrams | Notes |
 |---|---|---|
-| `s6-num11-m1` Module 1 | `table`, `clock`, `ruler`, `data-graph`, floor-plan (to build) |  |
+| `s6-num11-m1` Module 1 | `table`, `clock`, `ruler`, `data-graph`, `floor-plan` |  |
 | `s6-num11-m2` Module 2 | `fraction`, `scale-dial`, `jugs`, `spinner` |  |
 
 ### Year 12 Numeracy
 
 | Focus area | Diagrams | Notes |
 |---|---|---|
-| `s6-num12-m3` Module 3 | floor-plan (to build), `grid-map`, `table`, `scale-dial` |  |
+| `s6-num12-m3` Module 3 | `floor-plan`, `grid-map`, `table`, `scale-dial` |  |
 | `s6-num12-m4` Module 4 | `data-graph`, `dot-plot`, `box-plot`, `divided-bar`, `table` |  |
 
 ### Life Skills
@@ -154,7 +159,7 @@ Still to build, most widely used first: tower-3d, revolution, forces, radial-sur
 | `s6-ls-number` Number | `number-line`, `base-ten`, `array`, `fraction`, `decimal-grid` |  |
 | `s6-ls-money` Financial mathematics | `table` | Notes and coins are not drawn: photographs of currency have rules of their own. |
 | `s6-ls-measurement` Measurement | `clock`, `calendar`, `ruler`, `scale-dial`, `jugs`, `rectangle`, `solid`, `shapes` |  |
-| `s6-ls-maps` Plans, maps and networks | `grid-map`, floor-plan (to build), `weighted-network`, `angles` |  |
+| `s6-ls-maps` Plans, maps and networks | `grid-map`, `floor-plan`, `weighted-network`, `angles` |  |
 | `s6-ls-data` Data, statistics and probability | `picture-graph`, `data-graph`, `table`, `spinner` |  |
 | `s6-ls-project` Mathematics project | none | Planning sheets. |
 
