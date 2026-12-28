@@ -3,7 +3,7 @@
 // layout (pdf/pdfSpectrum.js, test/spectrum-footer.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, stepHeight, difficultyLine } from '../core/spectrum.js';
+import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, guideArrows, GUIDE_H, difficultyLine } from '../core/spectrum.js';
 import { renderSpectrumHtml, renderDifficultyKey } from '../renderers/spectrum.js';
 
 const STAGES = ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5'];
@@ -46,10 +46,18 @@ test('every sentence says it takes more than one page of right answers', () => {
     assert.match(spectrumLayout('hard', 'Stage 5').text, /working towards A\.$/, 'A is never claimed');
 });
 
-test('the steps rise from left to right', () => {
-    const heights = [0, 1, 2, 3, 4].map(i => stepHeight(i, 5));
-    assert.ok(heights.every((h, i) => i === 0 || h > heights[i - 1]));
-    assert.equal(heights[4], 1);
+test('the arrows run left to right without touching, each letter in the middle of its own', () => {
+    for (const stage of STAGES) {
+        const { width, arrows } = guideArrows(spectrumLayout('medium', stage).steps);
+        arrows.forEach((a, i) => {
+            const xs = a.points.map(p => p[0]), ys = a.points.map(p => p[1]);
+            assert.ok(Math.min(...ys) >= 0 && Math.max(...ys) <= GUIDE_H && Math.min(...xs) >= 0 && Math.max(...xs) <= width);
+            assert.ok(Math.abs(a.cx - (Math.min(...xs) + Math.max(...xs)) / 2) < 0.01, 'letter centred');
+            // The next arrow's notch and shoulders clear this one's point and shoulders by the same gap.
+            const next = arrows[i + 1];
+            if (next) assert.ok(next.points[0][0] - a.points[1][0] > 0.5 && next.points[5][0] - a.points[2][0] > 0.5, `${stage} gap ${i}`);
+        });
+    }
 });
 
 test('an unknown band has no guide', () => {
@@ -63,7 +71,7 @@ test('the preview markup carries the steps, the bold opening and a full spoken l
     const l = spectrumLayout('medium', 'Stage 4');
     const html = renderSpectrumHtml(l);
     assert.equal((html.match(/guide-step--done/g) || []).length, 2);
-    assert.match(html, /guide-step--here" style="height:80\.0%">C<\/i>/);
+    assert.match(html, /guide-step--here"><path d="M[^"]+Z"\/><text [^>]+>C<\/text>/);
     assert.ok(html.includes(`<strong>${l.lead}</strong>`));
     assert.equal(spectrumLabel(l), `Steps 3 and 4 of 5. ${l.lead} ${l.text}`);
     assert.match(spectrumLabel(spectrumLayout('hard')), /^Step 5 of 5\. /);

@@ -344,6 +344,20 @@ await check('a formula hint switch changes the questions on the page', DESKTOP, 
     want(await text(), before, 'and go again');
 });
 
+await check('the grade guide sits at the foot of the page, its sentence level with its arrows', DESKTOP, async page => {
+    for (const stage of ['Stage 1', 'Stage 4']) {
+        await page.evaluate(s => window.setStage(s), stage);
+        await page.waitForFunction(n => document.querySelectorAll('#page1 .guide-step').length === n, stage === 'Stage 1' ? 3 : 5);
+        const r = await page.evaluate(() => {
+            const box = sel => document.querySelector(sel).getBoundingClientRect();
+            const sheet = box('#page1'), mm = sheet.width / 210, svg = box('#page1 .guide-steps'), text = box('#page1 .guide-text');
+            return { foot: Math.round((sheet.bottom - svg.bottom) / mm * 2) / 2, height: Math.round(svg.height / mm * 10) / 10, left: Math.round((svg.left - sheet.left) / mm),
+                level: Math.abs((svg.top + svg.bottom - text.top - text.bottom) / 2 / mm) < 0.3 };
+        });
+        want(r, { foot: 12.5, height: 5, left: 10, level: true }, `${stage} guide`);   // mm, as the PDF draws it
+    }
+});
+
 await check('the export summary, the tabs and the page foot agree', DESKTOP, async page => {
     await page.evaluate(() => window.switchTab('export'));
     want(await page.textContent('#export-pages-text'), '4 pages.', 'pages above Export PDF');

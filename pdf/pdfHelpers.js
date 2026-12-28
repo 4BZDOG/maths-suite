@@ -1288,7 +1288,15 @@ export function drawSourceLabel(ctx, { head = '', foot = '' }) {
     doc.setFontSize(6.5);
     doc.setTextColor(...PRINT_MUTED);
     if (head) doc.text(_headText(head, pdfFont), MARGIN, 7);
-    if (foot) doc.text(_headText(foot, pdfFont), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 7.6, { align: 'right' });
+    if (foot) _textToMargin(doc, _headText(foot, pdfFont), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 7.6);
+}
+
+/**
+ * Text that ends on `right`. jsPDF's own right alignment takes off kerning that it does not
+ * print, so a long line runs past the margin; this adds up the letters as they are printed.
+ */
+function _textToMargin(doc, text, right, y) {
+    doc.text(text, right - [...text].reduce((w, ch) => w + doc.getTextWidth(ch), 0), y);
 }
 
 /** The footer's ID and date: "ID: 1A2B3C4D  |  29 Dec 2026" (the preview prints the same line). */
@@ -1303,7 +1311,7 @@ export function drawExportIdFooter(ctx, exportId, pScale) {
     if (!ctx.showExportId || !exportId) return;
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
     doc.setFont(pdfFont, 'normal');
-    doc.setFontSize(6);
+    doc.setFontSize(6.5);   // the size of the line above it and of the page number
     doc.setTextColor(...PRINT_MUTED);
-    doc.text(exportIdText(exportId), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 5, { align: 'right' });
+    _textToMargin(doc, exportIdText(exportId), PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 5);
 }

@@ -646,11 +646,11 @@ themes for visual QA.
   folds it into the maths atom (`_convertMathAtomic`).
 
 ### Grade guide (`core/spectrum.js`)
-A row along the foot of each question page, written for students and parents: rising steps
-filled up to this page's level, then one sentence ("**Simple, familiar questions.** Get these
+A row along the foot of each question page, written for students and parents: a row of
+arrows filled up to this page's level (`guideArrows()`, in mm, drawn by both renderers), then one sentence ("**Simple, familiar questions.** Get these
 right consistently and you're ready to step up to C, the expected standard."). Stages 3 to 5
-have five steps, one per grade; only C, B and A are lettered, so the Easy page does not read as
-an E and a D. Stages 1 and 2 have three steps and no grades. A sentence never says one
+have five arrows, one per grade; only C, B and A are lettered, so the Easy page does not read as
+an E and a D. Stages 1 and 2 have three arrows and no grades. A sentence never says one
 worksheet earns a grade. Sources for the wording are in the file's header. Each page stands
 alone, so mixed, reordered or single-difficulty sheets need nothing extra.
 All the words live in `core/spectrum.js`: the preview (`renderers/spectrum.js`, `.p-spectrum`),
