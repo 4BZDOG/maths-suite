@@ -59,6 +59,7 @@ maths-suite/
 │   ├── history.js             # Undo/redo DOM wiring (max 50 snapshots, Ctrl+Z/Y)
 │   ├── historyCore.js         # DOM-free snapshot/restore/stack logic (unit-tested)
 │   ├── ink.js                 # ink(): print-safe text shade of an accent (>= 4.5:1 on white)
+│   ├── functions.js           # Functions as data: values, gradients, zeroes, asymptotes, areas (Stage 6 graphs and keys)
 │   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
 │   ├── stages.js              # The stage table: Stage 1–6 ids, years, Path, review stage and courses (every stage check reads it)
 │   ├── senior.js              # Stage 6 courses: year, subject family, areas of study (the sidebar headings)
@@ -79,6 +80,10 @@ maths-suite/
 │   ├── questionLayout.js      # Pure: MCQ 2×2 grid detection, answer comma-list split, long-answer test
 │   ├── diagramPrims.js        # Every diagram type as shared drawing primitives (BUILDERS table)
 │   ├── diagramKit.js          # What the builders share: polygons, right-angle marks, label placement
+│   ├── diagramGrid.js         # Axis steps, clipping, grid lines cut by labels
+│   ├── diagramMarks.js        # Arrows, hatching, putLabel()
+│   ├── diagramPlane.js        # Stage 6 graphs of functions and slope fields
+│   ├── diagramCheck.js        # diagramProblems(): a diagram that contradicts itself
 │   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
 │   ├── diagramSections.js     # Solids drawn from a cross-section: prisms, pipes, steps, bored boxes, tanks (type 'solid')
@@ -559,6 +564,13 @@ objects have everyday sizes. `test/question-focus.test.mjs` and `test/topics/mea
 A dev-only gallery (`node tools/diagram-gallery.mjs` → gitignored
 `tools/diagram-gallery.html`) renders every diagram type across light/dark
 themes for visual QA.
+
+**Stage 6 diagrams** (map of focus areas to diagrams: `docs/stages/stage-6-diagrams.md`; no live topic uses them yet). A function
+is written once as data (`core/functions.js`) and both the graph and the answer key read it, so a question never types the height
+of a point, a gradient or an area. `renderers/diagramPlane.js` draws it (types `curves` and `slope-field`), `diagramMarks.js` has
+arrows, hatching (for regions that must read in greyscale) and `putLabel()`, and `diagramGrid.js` the shared grid rules.
+`diagramProblems()` (`renderers/diagramCheck.js`) lists anything in a diagram that contradicts itself; every new type needs a check
+there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the drawing back. `node tools/diagram-sheet.mjs` prints the samples as a PDF.
 
 ### Question Generation (`generators/mathsQuestionGen.js` + `generators/topics/`)
 - **Seeded PRNG**: Mulberry32 — deterministic and reproducible

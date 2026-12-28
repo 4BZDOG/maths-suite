@@ -43,6 +43,10 @@ Follow "Building a planned focus area" in [README.md](README.md). One extra step
 topic only shows in the courses whose focus area names it.
 `test/stage6.test.mjs` fails until that is done.
 
+## Diagrams
+
+Which diagram each focus area needs, and how to use them: [stage-6-diagrams.md](stage-6-diagrams.md).
+
 ## Writing for Years 11–12
 
 - HSC style: parts that build on each other, marks-worthy reasoning, exact

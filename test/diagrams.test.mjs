@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 import { generateMathsQuestions, ALL_SUBTOPICS } from '../generators/mathsQuestionGen.js';
 import { renderDiagramSVG } from '../renderers/diagramSVG.js';
 import { buildPrims, isPrimDiagram } from '../renderers/diagramPrims.js';
+import { diagramProblems } from '../renderers/diagramCheck.js';
 import { drawPrimDiagramPDF } from '../pdf/pdfPrims.js';
 
 // Collect every distinct diagram across topics/difficulties/seeds.
 function collect() {
     const found = [];
-    for (const stage of ['Stage 4', 'Stage 5']) {
+    for (const stage of ['Stage 4', 'Stage 5']) {   // add 'Stage 6' with its first topic
         for (const subTopic of ALL_SUBTOPICS) {
             for (const difficulty of ['Easy', 'Medium', 'Hard']) {
                 for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -39,6 +40,10 @@ test('every emitted diagram renders a well-formed SVG with no NaN/undefined', ()
         assert.ok(svg.startsWith('<svg'), `${topic}/${q.diagram.type}: no svg`);
         assert.ok(!/NaN|undefined|Infinity|null/.test(svg), `${topic}/${q.diagram.type}: bad value in SVG ${JSON.stringify(q.diagram)}`);
     }
+});
+
+test('no emitted diagram contradicts itself (renderers/diagramCheck.js)', () => {
+    for (const { topic, q } of ALL) assert.deepEqual(diagramProblems(q.diagram), [], `${topic}: ${q.clue}`);
 });
 
 test('primitive diagrams keep every shape and label inside the canvas', () => {
