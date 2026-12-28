@@ -19,6 +19,7 @@ import {
     obstaclesOf, clearSpot, freeSpot, placeLabel, sideLabelAt, bisectorLabelAt, angleSpot, notToScale,
 } from './diagramKit.js';
 import { niceStep, fmtNum, clipSeg, isGridLine, strokeHitsRect, distRange, knockOutGrid } from './diagramGrid.js';
+import { weightedNetworkPrims, activityNetworkPrims, ganttPrims } from './diagramNetwork.js';
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
 import { cubesPrims } from './diagramCubes.js';
@@ -2105,7 +2106,8 @@ function circleTheoremFit(d) {
 
 const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'base-ten': baseTenPrims, array: arrayPrims, 'ten-frame': tenFramePrims, shapes: shapesPrims, 'grid-shape': gridShapePrims, ruler: rulerPrims, 'bar-model': barModelPrims, 'picture-graph': pictureGraphPrims, bag: bagPrims, 'scale-dial': scaleDialPrims, calendar: calendarPrims, objects: objectsPrims, jugs: jugsPrims, 'grid-map': gridMapPrims, angles: anglesPrims, protractor: protractorPrims, 'decimal-grid': decimalGridPrims, cubes: cubesPrims, 'sector-graph': sectorGraphPrims, 'divided-bar': dividedBarPrims, 'data-graph': dataGraphPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims, 'area-model': areaModelPrims, balance: balancePrims, machine: machinePrims, 'number-pyramid': numberPyramidPrims, 'angle-parts': anglePartsPrims, pattern: patternPrims, 'factor-tree': factorTreePrims, 'number-venn': numberVennPrims, 'block-rows': blockRowsPrims, figure: figurePrims, 'similar-pair': similarPairPrims,
     // Stage 6: see docs/stages/stage-6-diagrams.md
-    curves: curvesPrims, 'slope-field': slopeFieldPrims };
+    curves: curvesPrims, 'slope-field': slopeFieldPrims,
+    'weighted-network': weightedNetworkPrims, 'activity-network': activityNetworkPrims, gantt: ganttPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola', 'curves', 'slope-field']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2210,7 +2212,7 @@ const TYPE_NAMES = {
     venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram', net: 'net of a solid', compound: 'compound shape', cubes: 'stack of cubes',
     'sector-graph': 'sector graph', 'divided-bar': 'divided bar graph', 'data-graph': 'graph of data',
     'area-model': 'rectangle cut into parts', 'angle-parts': 'angles side by side', pattern: 'growing pattern', 'factor-tree': 'factor tree', 'number-venn': 'Venn diagram of numbers', 'block-rows': 'rows of equal blocks', balance: 'balance scale', machine: 'function machine',
-    curves: 'graph', 'slope-field': 'slope field',
+    curves: 'graph', 'slope-field': 'slope field', 'weighted-network': 'network', 'activity-network': 'activity network', gantt: 'Gantt chart',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

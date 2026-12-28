@@ -6,12 +6,69 @@
 
 import { valueAt, crossingsOf } from '../core/functions.js';
 import { pointsOf } from './diagramPlane.js';
+import { placeVertices, separate } from './diagramNetwork.js';
+import { verticesOf, shortestPath, spanningTree, eventOrder } from '../core/networks.js';
 
 const near = (p, q, tol = 1e-6) => Math.abs(p - q) <= tol * Math.max(1, Math.abs(p), Math.abs(q));
 /** "(3, -4)" as numbers, or null for any other text. */
 export const coordsIn = (s) => { const m = String(s).match(/^[A-Z]?\s?\((-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)\)$/); return m && [Number(m[1]), Number(m[2])]; };
 
+// What can be wrong with any network: a vertex left out, an edge drawn through a vertex it doesn't meet.
+function netProblems(net, W, H) {
+    const out = [], vs = verticesOf(net), pos = placeVertices(net, W, H);
+    for (const [a, b, w] of net.edges) {
+        for (const v of [a, b]) if (!pos.has(v)) out.push(`the edge ${a} to ${b} ends at ${v}, which has no place`);
+        if (!(w >= 0)) out.push(`the edge ${a} to ${b} has the weight ${w}`);
+        if (a === b) out.push(`the edge ${a} to ${b} goes nowhere`);
+    }
+    if (out.length) return out;
+    for (const v of vs) if (!net.edges.some(([a, b]) => a === v || b === v)) out.push(`nothing joins ${v}`);
+    for (const [i, u] of vs.entries()) for (const v of vs.slice(i + 1)) {
+        const [p, q] = [pos.get(u), pos.get(v)], both = net.edges.filter(([a, b]) => (a === u && b === v) || (a === v && b === u));
+        if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 34) out.push(`${u} and ${v} are drawn too close together`);
+        if (new Set(both.map(([a, , , o]) => (o?.bend || 0) * (a === u ? 1 : -1))).size < both.length) out.push(`two edges from ${u} to ${v} are drawn on top of each other: bend one`);
+        if (both.some(([, , , o]) => !o?.bend)) for (const x of vs) {
+            if (x === u || x === v) continue;
+            const c = pos.get(x), L2 = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2, t = Math.max(0, Math.min(1, ((c[0] - p[0]) * (q[0] - p[0]) + (c[1] - p[1]) * (q[1] - p[1])) / L2));
+            if (Math.hypot(p[0] + (q[0] - p[0]) * t - c[0], p[1] + (q[1] - p[1]) * t - c[1]) < 13) out.push(`the edge ${u} to ${v} runs through ${x}`);
+        }
+    }
+    return out;
+}
+function projectProblems({ net, W = 250, H = 118 }) {
+    const out = netProblems(net, W, H), vs = verticesOf(net), names = net.edges.filter(e => !e[3]?.dummy).map(e => e[3]?.name);
+    if (names.some(n => !n)) out.push('an activity has no name');
+    if (new Set(names).size < names.length) out.push('two activities have the same name');
+    if (net.edges.some(e => e[3]?.dummy && e[2])) out.push('a dummy activity takes time');
+    if (!eventOrder(net)) return [...out, 'the activities wait on each other in a loop'];
+    if (vs.filter(v => !net.edges.some(e => e[1] === v)).length !== 1) out.push('the project needs exactly one start');
+    if (vs.filter(v => !net.edges.some(e => e[0] === v)).length !== 1) out.push('the project needs exactly one finish');
+    if (new Set(net.edges.map(([a, b]) => `${a}>${b}`)).size < net.edges.length) out.push('two activities share a start and a finish: one needs a dummy');
+    return out;
+}
+
 const CHECKS = {
+    'weighted-network'(d) {
+        const { net, W, H, path, tree, flow, cut } = d, out = netProblems(net, W, H);
+        if (out.length) return out;
+        if (path && !shortestPath(net, ...path)) out.push(`there is no route from ${path[0]} to ${path[1]}`);
+        if (tree && !spanningTree(net)) out.push('the network is in pieces, so it has no spanning tree');
+        if (flow && !net.directed || cut && !net.directed) out.push('flows and cuts need a directed network');
+        if (flow === true) {
+            net.edges.forEach(([a, b, w, o]) => { if (!(o?.flow >= 0 && o.flow <= w)) out.push(`the flow ${o?.flow} from ${a} to ${b} does not fit its capacity ${w}`); });
+            for (const v of verticesOf(net)) {
+                const sum = (k) => net.edges.filter(e => e[k] === v).reduce((s, e) => s + (e[3]?.flow || 0), 0), into = net.edges.some(e => e[1] === v), from = net.edges.some(e => e[0] === v);
+                if (into && from && sum(0) !== sum(1)) out.push(`the flow into ${v} is ${sum(1)} and the flow out is ${sum(0)}`);
+            }
+        }
+        if (Array.isArray(cut)) {
+            if (cut.some(v => !verticesOf(net).includes(v)) || !cut.length || cut.length >= verticesOf(net).length) out.push('a cut needs vertices on both sides');
+            else if (!separate(placeVertices(net, W, H), cut)) out.push('no straight line makes this cut: move the vertices');
+        }
+        return out;
+    },
+    'activity-network': projectProblems,
+    gantt: projectProblems,
     curves(d) {
         const out = [], { x: [a, b], y: [c, e], curves = [] } = d, inX = (x) => x >= a - 1e-9 && x <= b + 1e-9, inY = (y) => y >= c - 1e-9 && y <= e + 1e-9;
         const has = (i, what) => { const ok = !!curves[i]; if (!ok) out.push(`${what} names curve ${i}, which is not drawn`); return ok; };

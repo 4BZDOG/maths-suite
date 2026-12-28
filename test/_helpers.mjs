@@ -42,6 +42,7 @@ export const VALID_DIAGRAMS = new Set([
     'circle-theorem', 'distance-time', 'net', 'compound', 'cubes', 'sector-graph', 'divided-bar', 'data-graph', 'pattern', 'factor-tree', 'number-venn', 'block-rows', 'picture-graph', 'bag', 'scale-dial', 'calendar', 'objects', 'jugs', 'grid-map', 'angles', 'protractor', 'decimal-grid', 'area-model', 'balance', 'machine', 'number-pyramid', 'angle-parts',
     'number-line', 'base-ten', 'array', 'ten-frame', 'shapes', 'grid-shape', 'ruler', 'bar-model',
     'curves', 'slope-field',
+    'weighted-network', 'activity-network', 'gantt',
 ]);
 
 // Generate with the right stage / includePath for the given topic.

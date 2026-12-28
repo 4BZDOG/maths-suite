@@ -12,7 +12,7 @@ import { buildPrims, printScale } from '../renderers/diagramPrims.js';
 import { drawPrimDiagramPDF } from '../pdf/pdfPrims.js';
 
 const [out = 'stage-6-diagrams.pdf', ...words] = process.argv.slice(2);
-const wanted = SENIOR_SAMPLES.filter(([name, d, courses]) => words.every(w => `${name} ${d.type} ${courses}`.toLowerCase().includes(w.toLowerCase())));
+const wanted = SENIOR_SAMPLES.filter(([name, d, courses]) => !words.length || words.some(w => `${name} ${d.type} ${courses}`.toLowerCase().includes(w.toLowerCase())));
 const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 const M = 10, COLS = 2, W = (210 - 2 * M - 6) / COLS;
 let x = 0, y = M + 8, row = 0;

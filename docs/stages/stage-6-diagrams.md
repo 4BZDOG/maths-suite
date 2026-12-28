@@ -24,8 +24,11 @@ The options of each type are listed above its builder.
 |---|---|
 | `curves` | Graphs of functions: any window or a sketch with no scale, asymptotes, marked points, tangents, normals, chords, shaded areas, strips, circles and parametric curves |
 | `slope-field` | The slope field of a separable equation, with solution curves |
+| `weighted-network` | Networks with lengths, capacities, flows, arrows, a cut, a path or a tree |
+| `activity-network` | Projects with activities on edges, dummies and EST and LST boxes |
+| `gantt` | A Gantt chart with float |
 
-Still to build, most widely used first: weighted-network, activity-network, gantt, normal-curve, density, prob-bars, unit-circle, vectors, axes-3d, complex-plane, tower-3d, revolution, forces, radial-survey, offset-survey, floor-plan, globe.
+Still to build, most widely used first: normal-curve, density, prob-bars, unit-circle, vectors, axes-3d, complex-plane, tower-3d, revolution, forces, radial-survey, offset-survey, floor-plan, globe.
 
 ## By course
 ### Year 11 Standard
@@ -38,7 +41,7 @@ Still to build, most widely used first: weighted-network, activity-network, gant
 | `s6-std11-managing` Managing money | `table`, `data-graph`, `sector-graph` | Bills and budgets. |
 | `s6-std11-measure` Applications of measurement | `compound`, `solid`, `net`, offset-survey (to build), `curves` | Land blocks for the trapezoidal rule: `offset-survey`; under a curve: `curves` with `strips`. |
 | `s6-std11-time` Time and location | globe (to build), `clock`, `number-line`, `table` | Latitude and longitude on a globe; time zones on a number line. |
-| `s6-std11-networks` Networks, paths and trees | weighted-network (to build), `table` | Shortest path and minimum spanning tree can be drawn over the network for a worked answer. |
+| `s6-std11-networks` Networks, paths and trees | `weighted-network`, `table` | Shortest path and minimum spanning tree can be drawn over the network for a worked answer. |
 | `s6-std11-data` Data analysis | `histogram`, `dot-plot`, `stem-leaf`, `stem-leaf-b2b`, `box-plot`, `box-plots`, `table` | `histogram` also draws a frequency polygon and a cumulative frequency graph with its polygon. |
 
 ### Year 12 Standard 1
@@ -62,8 +65,8 @@ Still to build, most widely used first: weighted-network, activity-network, gant
 | `s6-std2-annuities` Annuities | `table`, `curves` | Interest-factor tables are supplied. |
 | `s6-std2-trig` Trigonometry | `general-triangle`, `right-triangle-trig`, `bearing`, radial-survey (to build) | A radial survey measures from a point inside the block (NESA glossary). |
 | `s6-std2-ratios` Ratios and rates | floor-plan (to build), `divided-bar`, `table` | Site plans and roof areas for rainfall. |
-| `s6-std2-flow` Network flow | weighted-network (to build), `table` | Capacities, flows and a cut. |
-| `s6-std2-critical` Critical path analysis | activity-network (to build), gantt (to build), `table` | Activities on edges, dashed dummy activities, EST and LST boxes, float. The Gantt chart is in the NESA glossary. |
+| `s6-std2-flow` Network flow | `weighted-network`, `table` | Capacities, flows and a cut. |
+| `s6-std2-critical` Critical path analysis | `activity-network`, `gantt`, `table` | Activities on edges, dashed dummy activities, EST and LST boxes, float. The Gantt chart is in the NESA glossary. |
 | `s6-std2-bivariate` Bivariate data analysis | `scatter`, `table` |  |
 | `s6-std2-probability` Relative frequency and probability | `tree`, `table`, `venn` | `tree` takes three stages. |
 | `s6-std2-normal` The normal distribution | normal-curve (to build) | Shaded areas and the 68, 95 and 99.7 marks. |
@@ -144,7 +147,7 @@ Still to build, most widely used first: weighted-network, activity-network, gant
 | `s6-ls-number` Number | `number-line`, `base-ten`, `array`, `fraction`, `decimal-grid` |  |
 | `s6-ls-money` Financial mathematics | `table` | Notes and coins are not drawn: photographs of currency have rules of their own. |
 | `s6-ls-measurement` Measurement | `clock`, `calendar`, `ruler`, `scale-dial`, `jugs`, `rectangle`, `solid`, `shapes` |  |
-| `s6-ls-maps` Plans, maps and networks | `grid-map`, floor-plan (to build), weighted-network (to build), `angles` |  |
+| `s6-ls-maps` Plans, maps and networks | `grid-map`, floor-plan (to build), `weighted-network`, `angles` |  |
 | `s6-ls-data` Data, statistics and probability | `picture-graph`, `data-graph`, `table`, `spinner` |  |
 | `s6-ls-project` Mathematics project | none | Planning sheets. |
 
