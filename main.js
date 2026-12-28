@@ -1907,6 +1907,7 @@ function setStage(newStage) {
  * the Stage 5 formula rows, and the note shown while a stage has no topics yet.
  */
 function _syncStageUI() {
+    _renderDifficultyKey();
     const radio = document.querySelector(`input[name="stage-selector"][value="${state.stage}"]`);
     if (radio && !radio.checked) radio.checked = true;
     const pathWrapper = document.getElementById('path-toggle-wrapper');

@@ -17,9 +17,20 @@ const TEXT_PT = 7.5;
 const DONE_FILL = [217, 217, 217];
 const NEXT_INK = [85, 85, 85];
 
-/** Top edge (mm) of the guide. It sits above the score line and footer. */
+const FOOT_CLEAR = 2.5;      // guide to the footer's small print (mm)
+const SCORE_ROW = 6.5;       // the score line's room above the guide (mm)
+
+/** Bottom edge (mm) of the guide: the last thing above the footer, as in the preview. */
+const guideBottom = (PAGE_HEIGHT, MARGIN) => PAGE_HEIGHT - MARGIN - FOOT_CLEAR;
+
+/** Baseline (mm) of the score line, which sits on the guide. */
+export function scoreLineY(PAGE_HEIGHT, MARGIN) {
+    return guideBottom(PAGE_HEIGHT, MARGIN) - SPECTRUM_BLOCK_MM - 3;
+}
+
+/** Top edge (mm) of the block the score line and the guide share. */
 export function spectrumTop(PAGE_HEIGHT, MARGIN) {
-    return PAGE_HEIGHT - MARGIN - 9 - SPECTRUM_BLOCK_MM;
+    return guideBottom(PAGE_HEIGHT, MARGIN) - SPECTRUM_BLOCK_MM - SCORE_ROW;
 }
 
 /**
@@ -30,7 +41,7 @@ export function spectrumTop(PAGE_HEIGHT, MARGIN) {
 export function drawSpectrum(ctx, layout) {
     if (!layout) return;
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
-    const bottom = spectrumTop(PAGE_HEIGHT, MARGIN) + SPECTRUM_BLOCK_MM;
+    const bottom = guideBottom(PAGE_HEIGHT, MARGIN);
     const n = layout.steps.length;
 
     doc.setLineDashPattern([], 0);

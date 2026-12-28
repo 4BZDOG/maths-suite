@@ -23,7 +23,7 @@ for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']) {
                 assert.ok(a.x + a.w <= b.x + 0.1, 'the opening does not run into the sentence');
                 assert.ok(b.x + b.w <= (extra.paperSize === 'letter' ? 215.9 : 210) - 10 + 0.1, `${name}: ends at ${(b.x + b.w).toFixed(1)} mm`);
                 const score = page.boxes.find(x => x.s === 'Score:');
-                if (score) assert.ok(b.y + b.h <= score.y + 0.5, `${name}: clear of the score line`);
+                assert.ok(score.y + score.h <= b.y + 0.3, `${name}: under the score line`);
             });
         });
     }

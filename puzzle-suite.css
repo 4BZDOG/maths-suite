@@ -4921,7 +4921,7 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
 /* The footer's steps, in the sidebar's own colours so they follow the dark theme. */
 .difficulty-key .guide-steps { height: 18px; gap: 2px; }
 .difficulty-key .guide-step { width: 16px; padding-bottom: 1px; border: 1px solid var(--border-control); border-radius: 2px; background: transparent; color: var(--text-muted); font-size: 9px; }
-.difficulty-key .guide-step--done { background: var(--input-bg); color: var(--text-main); }
+.difficulty-key .guide-step--done { border-color: var(--border); background: var(--border); color: var(--text-main); }
 .difficulty-key .guide-step--here { border-color: var(--primary-fill); background: var(--primary-fill); color: #fff; }
 .qpp-summary strong { color: var(--text-main); }
 .qpp-summary--warn { color: var(--warning-text); }

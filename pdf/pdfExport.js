@@ -29,7 +29,7 @@ import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.j
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
 import { tickedTopicsOf, sheetContents } from '../core/selection.js';
 import { printableWatermark } from '../core/watermark.js';
-import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
+import { drawSpectrum, spectrumTop, scoreLineY, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
 // fills; lettering takes the darker shade so it reads, and greys well, on paper.
@@ -1221,7 +1221,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
 
     // Score footer — right-aligned "Score: ___ / N = ___ %"
     const placedCount = questions.length - overflowCount;
-    _drawScoreLine(doc, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN - 3 * pScale,
+    _drawScoreLine(doc, PAGE_WIDTH - MARGIN, scoreLineY(PAGE_HEIGHT, MARGIN),
         'Score:', placedCount, {
             fontPt:    7.5 * pScale,
             blankW:    18 * pScale,
