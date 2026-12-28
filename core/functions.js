@@ -13,6 +13,7 @@
 //        (exp and log also take `base`: exp without one is e, log without one is 10)
 //   { f:'semicircle', r, h, k, lower }           half of (x − h)² + (y − k)² = r²
 //   { f:'normal', mu, sigma }                    the normal density
+//   { f:'integral-of', p, from }                 the area under p from `from` to x
 //   { f:'logistic', C, A, r }                    C / (1 + A e^(−r x))
 //   { f:'sum' | 'diff' | 'prod' | 'quot' | 'of', p:[f, g] }    f + g, f − g, f g, f / g, f(g(x))
 //   { f:'recip-of' | 'abs-of' | 'even-of' | 'slope-of', p:f }  1/f(x), |f(x)|, f(|x|), f′(x)
@@ -105,6 +106,7 @@ function series(s, x, n) {
     if (f === 'abs-of') return G.abs(series(s.p, x, n));
     if (f === 'even-of') return x >= 0 ? series(s.p, x, n) : series(s.p, -x, n).map((c, i) => (i % 2 ? -c : c));
     if (f === 'slope-of') { const u = series(s.p, x, n + 1); return u.slice(1).map((c, i) => c * (i + 1)); }
+    if (f === 'integral-of') return [integralOf(s.p, s.from ?? 0, x), ...(n ? series(s.p, x, n - 1).map((c, i) => c / (i + 1)) : [])];
     if (f === 'pieces') { const p = s.p.find(q => inPiece(x, q)); return p ? series(p.is, x, n) : constant(NaN, n); }
     throw new TypeError(`core/functions.js: no function called "${f}"`);
 }

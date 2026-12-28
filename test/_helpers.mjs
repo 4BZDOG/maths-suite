@@ -43,6 +43,9 @@ export const VALID_DIAGRAMS = new Set([
     'number-line', 'base-ten', 'array', 'ten-frame', 'shapes', 'grid-shape', 'ruler', 'bar-model',
     'curves', 'slope-field',
     'weighted-network', 'activity-network', 'gantt',
+    'normal-curve', 'density', 'prob-bars',
+    'vectors', 'axes-3d', 'complex-plane', 'unit-circle',
+    'radial-survey', 'offset-survey', 'floor-plan', 'globe', 'tower-3d', 'forces', 'revolution',
 ]);
 
 // Generate with the right stage / includePath for the given topic.

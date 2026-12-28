@@ -20,6 +20,13 @@ import {
 } from './diagramKit.js';
 import { niceStep, fmtNum, clipSeg, isGridLine, strokeHitsRect, distRange, knockOutGrid } from './diagramGrid.js';
 import { weightedNetworkPrims, activityNetworkPrims, ganttPrims } from './diagramNetwork.js';
+import { normalCurvePrims, densityPrims, probBarsPrims, deepTreePrims } from './diagramStats.js';
+import { hatch } from './diagramMarks.js';
+import { piText } from './diagramPlane.js';
+import { leastSquares } from '../core/distributions.js';
+import { vectorsPrims, axes3dPrims, complexPlanePrims, unitCirclePrims } from './diagramVectors.js';
+import { radialSurveyPrims, offsetSurveyPrims, floorPlanPrims, globePrims, tower3dPrims } from './diagramSurvey.js';
+import { forcesPrims, revolutionPrims } from './diagramMechanics.js';
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
 import { cubesPrims } from './diagramCubes.js';
@@ -375,26 +382,42 @@ function dotPlotPrims({ counts, lo, hi, title }) {
 // slot and label, so gaps in the scores stay visible.
 // gapped: true draws a column graph instead, with a gap between columns, for
 // ungrouped discrete data such as counts of pets or whole-number scores.
-function histogramPrims({ bins, xTitle, yTitle, title, gapped = false }) {
-    const n = bins.length;
+// polygon: true adds the frequency polygon. cumulative: true adds the frequencies up as it goes and,
+// with polygon, draws the ogive; bins then need `to` (the class's upper end) and the first needs `from`.
+// read: ['median', 12, …] marks those cumulative frequencies across to the ogive and down to the axis.
+function histogramPrims({ bins: given, xTitle, yTitle, title, gapped = false, polygon = false, cumulative = false, read = [] }) {
+    let sum = 0;
+    const bins = cumulative ? given.map(b => ({ ...b, freq: sum += b.freq })) : given, n = bins.length;
     const maxF = Math.max(1, ...bins.map(b => b.freq));
     const ys = niceStep(maxF, 5);
     const yTop = Math.ceil(maxF / ys) * ys;
     const colW = Math.max(30, Math.min(44, 300 / n));
-    const px0 = 40, px1 = px0 + n * colW, py0 = 14, py1 = 118;
+    const off = polygon && !cumulative ? colW / 2 : 0;   // the polygon comes down to the axis half a class either side
+    const px0 = 40, px1 = px0 + n * colW + 2 * off, py0 = 14, py1 = 118;
     const Y = (v) => py1 - (v / yTop) * (py1 - py0);
     const items = [];
     for (let v = 0; v <= yTop + 1e-9; v += ys) {
         items.push(line([px0, Y(v)], [px1, Y(v)], { stroke: 'f', sw: 0.8 }));
         items.push(text(px0 - 5, Y(v) + 3, fmtNum(v), { size: 8.5, anchor: 'end', op: 0.8 }));
     }
+    const edges = cumulative && given[0].from != null;   // an ogive is read against the ends of the classes
     const bw = gapped ? colW * 0.6 : colW, inset = (colW - bw) / 2;
     bins.forEach((b, i) => {
-        const x = px0 + i * colW + inset;
+        const x = px0 + off + i * colW + inset;
         if (b.freq > 0) items.push(poly([[x, Y(b.freq)], [x + bw, Y(b.freq)], [x + bw, py1], [x, py1]], { fill: 'gtint', stroke: 'g', sw: 1.4 }));
-        items.push(text(px0 + i * colW + colW / 2, py1 + 13, String(b.label), { size: 9 }));
+        if (!edges) items.push(text(px0 + off + i * colW + colW / 2, py1 + 13, String(b.label), { size: 9 }));
+        else for (const [v, k] of [...(i ? [] : [[b.from, 0]]), [b.to, i + 1]]) items.push(text(px0 + k * colW, py1 + 13, fmtNum(v), { size: 9 }));
     });
     items.push(path([[px0, py0], [px0, py1], [px1, py1]], { stroke: 'l', sw: 1.4, op: 0.85 }));
+    if (polygon) {
+        const mid = (i) => px0 + off + (i + 0.5) * colW, pts = cumulative ? [[px0, py1], ...bins.map((b, i) => [px0 + (i + 1) * colW, Y(b.freq)])]
+            : [[px0, py1], ...bins.map((b, i) => [mid(i), Y(b.freq)]), [px1, py1]];
+        items.push(path(pts, { stroke: 'm', sw: 2.2 }), ...pts.map(([x, y]) => circle(x, y, 2, { fill: 'm', stroke: 'm', sw: 0 })));
+        for (const r of cumulative ? read : []) {
+            const v = r === 'median' ? sum / 2 : r, i = bins.findIndex(b => b.freq >= v), low = i ? bins[i - 1].freq : 0, x = px0 + (i + (v - low) / (bins[i].freq - low)) * colW;
+            items.push(path([[px0, Y(v)], [x, Y(v)], [x, py1]], { stroke: 'l', sw: 1.6, dash: true }));
+        }
+    }
     let below = py1 + 30;
     if (xTitle) { items.push(text((px0 + px1) / 2, below, xTitle, { size: 9.5 })); below += 16; }
     if (yTitle) items.push(text(px0 - 4, py0 - 5, yTitle, { size: 9.5, anchor: 'start' }));
@@ -403,16 +426,16 @@ function histogramPrims({ bins, xTitle, yTitle, title, gapped = false }) {
 }
 
 // diagram: { type:'scatter', pts:[[x,y],…], line?:{m,c}, xMax, yMax, xStep?, yStep?, xTitle, yTitle }
-//   xStep and yStep set the gridlines, for a graph that values are read from.
-function scatterPrims({ pts, line: ln, xMax, yMax, xStep, yStep, xTitle, yTitle }) {
+//   xStep and yStep set the gridlines, for a graph that values are read from. xMin and yMin start an axis
+//   above zero, fit:true draws the least-squares line worked out from the points.
+function scatterPrims({ pts, line: given, fit = false, xMin = 0, yMin = 0, xMax, yMax, xStep, yStep, xTitle, yTitle }) {
+    const ln = fit ? leastSquares(pts) : given;
     const xm = xMax || niceStep(Math.max(...pts.map(p => p[0])) * 1.1, 1) * 1, ym = yMax || Math.ceil(Math.max(...pts.map(p => p[1])) * 1.1);
-    const fr = axesFrame({ xMin: 0, xMax: xm, yMin: 0, yMax: ym, xStep, yStep, xTitle, yTitle });
+    const fr = axesFrame({ xMin, xMax: xm, yMin, yMax: ym, xStep, yStep, xTitle, yTitle });
     const items = [...fr.items];
     if (ln) {
-        const ya = ln.c, yb = ln.m * xm + ln.c;
-        const t0 = ya < 0 ? -ln.c / ln.m : 0;
-        const t1 = yb > ym ? (ym - ln.c) / ln.m : xm;
-        items.push(line([fr.X(t0), fr.Y(ln.m * t0 + ln.c)], [fr.X(t1), fr.Y(ln.m * t1 + ln.c)], { sw: 1.8 }));
+        const y = (x) => fr.Y(ln.m * x + ln.c), seg = clipSeg(fr.X(xMin), y(xMin), fr.X(xm), y(xm), fr.px0, fr.py0, fr.px1, fr.py1);
+        if (seg) items.push(line(...seg, { sw: 1.8 }));
     }
     for (const [x, y] of pts) items.push(circle(fr.X(x), fr.Y(y), 3.4, { fill: 'm', stroke: 'm', sw: 0 }));
     return fitPrims(items);
@@ -474,14 +497,16 @@ function tablePrims({ head, rows, rowHead = true }) {
 }
 
 // diagram: { type:'venn', labels:[A,B], universe?:'ξ', total?, regions:{a,ab,b,out} }
+//   shade: ['a','ab','b','out'], the regions to hatch (the rest are left white).
 //   region values: number | '?' (red) | null (blank). `sets:{a,b}` print a set total beside its name.
-function vennPrims({ labels, regions = {}, total, sets }) {
+function vennPrims({ labels, regions = {}, total, sets, shade }) {
     const items = [];
     const W = 270, H = 150;
     items.push(poly([[0, 0], [W, 0], [W, H], [0, H]], { fill: 'none', sw: 1.6 }));
     items.push(text(8, H - 8, total != null ? `Total = ${total}` : 'ξ', { anchor: 'start', size: 10, op: 0.9, p: total != null ? `Total = ${total}` : 'U' }));
     const R = 50, cy = 78, ax = 98, bx = 172;
-    items.push(circle(ax, cy, R, { fill: 'gtint', sw: 1.8 }), circle(bx, cy, R, { fill: 'mtint', stroke: 'm', sw: 1.8 }));
+    if (shade) items.push(...hatch((x, y) => { const a = Math.hypot(x - ax, y - cy) < R, b = Math.hypot(x - bx, y - cy) < R; return shade.includes(a && b ? 'ab' : a ? 'a' : b ? 'b' : 'out'); }, { x0: 0, y0: 0, x1: W, y1: H }));
+    items.push(circle(ax, cy, R, { fill: shade ? 'none' : 'gtint', sw: 1.8 }), circle(bx, cy, R, { fill: shade ? 'none' : 'mtint', stroke: 'm', sw: 1.8 }));
     const nameA = sets && sets.a != null ? `${labels[0]} (${sets.a})` : labels[0];
     const nameB = sets && sets.b != null ? `${labels[1]} (${sets.b})` : labels[1];
     items.push(text(ax - 14, 20, nameA, { size: 10, bold: true }), text(bx + 14, 20, nameB, { size: 10, bold: true }));
@@ -492,7 +517,7 @@ function vennPrims({ labels, regions = {}, total, sets }) {
     };
     reg(ax - 26, cy + 5, regions.a); reg((ax + bx) / 2, cy + 5, regions.ab); reg(bx + 26, cy + 5, regions.b);
     reg(W - 24, H - 12, regions.out);
-    return fitPrims(items, 4);
+    return fitPrims(shade ? knockOutGrid(items, obstaclesOf(items.filter(it => it.t === 'text')).boxes) : items, 4);
 }
 
 // diagram: { type:'spinner', sectors:[{label, color, share?, s?}], essential:true }
@@ -526,8 +551,10 @@ function spinnerPrims({ sectors }) {
 }
 
 // diagram: { type:'tree', first:[{l,p}], second:[[{l,p}…] per first branch], essential? }
+// Three stages or more: { type:'tree', stages:[{ l, p, next:[…] }], products? } (renderers/diagramStats.js).
 //   p: string like '1/2' or '?'  (rendered red when '?'). Leaves show combined outcome.
-function treePrims({ first, second }) {
+function treePrims({ first, second, stages, products }) {
+    if (stages) return deepTreePrims({ stages, products });
     const items = [];
     const R = 11, x0 = 10, x1 = 130, x2 = 250, dy = 26;
     const leaves = second.flat().length;
@@ -1871,8 +1898,10 @@ function quadDiagonalsPrims({ type, d1, d2, unit, missing, area }) {
     ], 5);
 }
 
-// diagram: { type:'sector', r, theta, missing:'area'|'arc' }
-function sectorPrims({ r, theta, missing, unit }) {
+// diagram: { type:'sector', r, theta, missing:'area'|'arc'|'segment', rad? }
+//   theta is in degrees; rad: true prints it as a multiple of π, with the radian formulas (Stage 6).
+//   'segment' shades the part cut off by the chord.
+function sectorPrims({ r, theta, missing, unit, rad = false }) {
     const cx = 78, cy = 78, rPx = Math.min(62, Math.max(50, r * 4));
     const arc = [];
     for (let i = 0; i <= 40; i++) { const a = (theta * Math.PI / 180) * (i / 40); arc.push([cx + rPx * Math.cos(a), cy - rPx * Math.sin(a)]); }
@@ -1880,7 +1909,7 @@ function sectorPrims({ r, theta, missing, unit }) {
     // Every label takes the first spot clear of both radii, the arc and the labels before it: fixed
     // spots put "r = 6 mm" on the closing radius of a 270° sector and "30°" on a thin one's edge.
     // (The centre dot is drawn last: as an obstacle it crowded the angle out of a small sector.)
-    const items = [poly([[cx, cy], ...arc], { sw: 2 })];
+    const cut = missing === 'segment', items = [...(cut ? [poly(arc, { fill: 'gshade', stroke: 'none', sw: 0 })] : []), poly([[cx, cy], ...arc], cut ? { fill: 'none', sw: 2 } : { sw: 2 }), ...(cut ? [line(arc[0], arc[40], { sw: 1.6 })] : [])];
     const spot = (s, size, cands, anchor = 'middle') => freeSpot(cands, s, size, anchor, obstaclesOf(items));
     const rS = `r = ${r}${sfx(unit)}`;
     const rHw = labelHalf(rS, 10).hw;
@@ -1891,7 +1920,7 @@ function sectorPrims({ r, theta, missing, unit }) {
     items.push(text(rAt.x, rAt.y, rS, { size: 10 }));
     // The angle sits on the sector's bisector: inside it where there is room, else just outside the arc.
     const half = (theta / 2) * Math.PI / 180, bx = Math.cos(half), by = -Math.sin(half);
-    const tS = `${theta}°`, { hw, hh } = labelHalf(tS, 10), ext = hw * Math.abs(bx) + hh * Math.abs(by);
+    const tS = rad ? piText(theta * Math.PI / 180) : `${theta}°`, { hw, hh } = labelHalf(tS, 10), ext = hw * Math.abs(bx) + hh * Math.abs(by);
     const tCands = [];
     for (let t = ext + 4; t <= rPx - ext; t += 1) tCands.push({ x: cx + bx * t, y: cy + by * t + centreBase(10) });
     for (const g of [LABEL_GAP, LABEL_GAP + 8]) tCands.push({ x: cx + bx * (rPx + ext + g), y: cy + by * (rPx + ext + g) + centreBase(10) });
@@ -1901,9 +1930,10 @@ function sectorPrims({ r, theta, missing, unit }) {
     const aS = isArc ? 'ℓ = ?' : 'A = ?';
     const aAt = spot(aS, 14, [-6, 22, 38].map(dy => ({ x: cx + rPx + 18, y: cy + dy })), 'start');
     items.push(lbl(aAt.x, aAt.y, aS, { anchor: 'start', missing: true, size: 14, p: isArc ? 'l = ?' : 'A = ?' }),
-        text(aAt.x, aAt.y + 18, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
+        cut ? null : rad ? text(aAt.x, aAt.y + 18, isArc ? 'ℓ = rθ' : 'A = ½r²θ', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = r × θ' : 'A = 1/2 × r² × θ' })
+            : text(aAt.x, aAt.y + 18, isArc ? 'ℓ = θ/360·2πr' : 'A = θ/360·πr²', { anchor: 'start', size: 8, op: 0.7, p: isArc ? 'l = θ/360 × 2 × π × r' : 'A = θ/360 × π × r²' }),
         circle(cx, cy, 2.6, { fill: 'g', stroke: 'g', sw: 0 }));
-    return fitPrims(items, 5);
+    return fitPrims(items.filter(Boolean), 5);
 }
 
 // diagram: { type:'coord-circle', h, k, r }
@@ -2107,7 +2137,10 @@ function circleTheoremFit(d) {
 const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'base-ten': baseTenPrims, array: arrayPrims, 'ten-frame': tenFramePrims, shapes: shapesPrims, 'grid-shape': gridShapePrims, ruler: rulerPrims, 'bar-model': barModelPrims, 'picture-graph': pictureGraphPrims, bag: bagPrims, 'scale-dial': scaleDialPrims, calendar: calendarPrims, objects: objectsPrims, jugs: jugsPrims, 'grid-map': gridMapPrims, angles: anglesPrims, protractor: protractorPrims, 'decimal-grid': decimalGridPrims, cubes: cubesPrims, 'sector-graph': sectorGraphPrims, 'divided-bar': dividedBarPrims, 'data-graph': dataGraphPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims, 'area-model': areaModelPrims, balance: balancePrims, machine: machinePrims, 'number-pyramid': numberPyramidPrims, 'angle-parts': anglePartsPrims, pattern: patternPrims, 'factor-tree': factorTreePrims, 'number-venn': numberVennPrims, 'block-rows': blockRowsPrims, figure: figurePrims, 'similar-pair': similarPairPrims,
     // Stage 6: see docs/stages/stage-6-diagrams.md
     curves: curvesPrims, 'slope-field': slopeFieldPrims,
-    'weighted-network': weightedNetworkPrims, 'activity-network': activityNetworkPrims, gantt: ganttPrims };
+    'weighted-network': weightedNetworkPrims, 'activity-network': activityNetworkPrims, gantt: ganttPrims,
+    'normal-curve': normalCurvePrims, density: densityPrims, 'prob-bars': probBarsPrims,
+    vectors: vectorsPrims, 'axes-3d': axes3dPrims, 'complex-plane': complexPlanePrims, 'unit-circle': unitCirclePrims,
+    'radial-survey': radialSurveyPrims, 'offset-survey': offsetSurveyPrims, 'floor-plan': floorPlanPrims, globe: globePrims, 'tower-3d': tower3dPrims, forces: forcesPrims, revolution: revolutionPrims };
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola', 'curves', 'slope-field']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2212,7 +2245,9 @@ const TYPE_NAMES = {
     venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram', net: 'net of a solid', compound: 'compound shape', cubes: 'stack of cubes',
     'sector-graph': 'sector graph', 'divided-bar': 'divided bar graph', 'data-graph': 'graph of data',
     'area-model': 'rectangle cut into parts', 'angle-parts': 'angles side by side', pattern: 'growing pattern', 'factor-tree': 'factor tree', 'number-venn': 'Venn diagram of numbers', 'block-rows': 'rows of equal blocks', balance: 'balance scale', machine: 'function machine',
-    curves: 'graph', 'slope-field': 'slope field', 'weighted-network': 'network', 'activity-network': 'activity network', gantt: 'Gantt chart',
+    curves: 'graph', 'slope-field': 'slope field', 'weighted-network': 'network', 'activity-network': 'activity network', gantt: 'Gantt chart', 'normal-curve': 'normal distribution', density: 'graph of a distribution', 'prob-bars': 'column graph of probabilities',
+    vectors: 'vector diagram', 'axes-3d': 'three-dimensional axes', 'complex-plane': 'complex plane', 'unit-circle': 'unit circle',
+    'radial-survey': 'survey of a block of land', 'offset-survey': 'survey of a block of land', 'floor-plan': 'plan', 'tower-3d': 'tower seen from two points on the ground', forces: 'diagram of forces', revolution: 'solid of revolution',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

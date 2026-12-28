@@ -60,7 +60,10 @@ maths-suite/
 │   ├── historyCore.js         # DOM-free snapshot/restore/stack logic (unit-tested)
 │   ├── ink.js                 # ink(): print-safe text shade of an accent (>= 4.5:1 on white)
 │   ├── functions.js           # Functions as data: values, gradients, zeroes, asymptotes, areas (Stage 6 graphs and keys)
+│   ├── distributions.js       # Discrete, binomial, normal and density distributions; least-squares line
 │   ├── networks.js            # Networks as data: shortest path, spanning tree, flows and cuts, critical path, tables
+│   ├── surveys.js             # Radial and offset surveys, places on the Earth, towers sighted from the ground
+│   ├── vectors.js             # Vectors ('a + 2b'), lines in space, complex numbers and conditions on z
 │   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
 │   ├── stages.js              # The stage table: Stage 1–6 ids, years, Path, review stage and courses (every stage check reads it)
 │   ├── senior.js              # Stage 6 courses: year, subject family, areas of study (the sidebar headings)
@@ -84,7 +87,11 @@ maths-suite/
 │   ├── diagramGrid.js         # Axis steps, clipping, grid lines cut by labels
 │   ├── diagramMarks.js        # Arrows, hatching, putLabel()
 │   ├── diagramPlane.js        # Stage 6 graphs of functions and slope fields
+│   ├── diagramStats.js        # Normal curve, densities, probability columns, trees of 3+ stages
 │   ├── diagramNetwork.js      # Weighted networks, activity networks, Gantt charts
+│   ├── diagramSurvey.js       # Surveys, floor plans, globe, tower from two points
+│   ├── diagramMechanics.js    # Forces, solids of revolution
+│   ├── diagramVectors.js      # Vectors, 3D axes, complex plane, unit circle
 │   ├── diagramCheck.js        # diagramProblems(): a diagram that contradicts itself
 │   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
@@ -570,7 +577,9 @@ themes for visual QA.
 **Stage 6 diagrams** (map of focus areas to diagrams: `docs/stages/stage-6-diagrams.md`; no live topic uses them yet). A function
 is written once as data (`core/functions.js`) and both the graph and the answer key read it, so a question never types the height
 of a point, a gradient or an area. A network works the same way (`core/networks.js`): the highlighted
-path, cut or critical path is solved from the data, never passed in. `renderers/diagramPlane.js` draws functions (types `curves` and `slope-field`), `diagramMarks.js` has
+path, cut or critical path is solved from the data, never passed in; so do
+distributions (`core/distributions.js`), vectors and complex numbers (`core/vectors.js`), and
+surveys and places (`core/surveys.js`). `renderers/diagramPlane.js` draws functions (types `curves` and `slope-field`), `diagramMarks.js` has
 arrows, hatching (for regions that must read in greyscale) and `putLabel()`, and `diagramGrid.js` the shared grid rules.
 `diagramProblems()` (`renderers/diagramCheck.js`) lists anything in a diagram that contradicts itself; every new type needs a check
 there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the drawing back. `node tools/diagram-sheet.mjs` prints the samples as a PDF.

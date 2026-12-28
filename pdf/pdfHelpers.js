@@ -125,7 +125,7 @@ export function fontGlyphTest(doc, fontName) {
 
 const _WINANSI_MAP = {
     'π':'pi', '≈':'~', '≤':'<=', '≥':'>=', '≠':'!=', '√':'sqrt', '∞':'inf',
-    'θ':'theta', 'φ':'phi', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle ',
+    'θ':'theta', 'φ':'phi', 'μ':'mu', 'λ':'lambda', 'ω':'omega', 'α':'alpha', 'β':'beta', 'γ':'gamma', 'σ':'sigma', 'Σ':'sum', '∠':'angle ',
     'Δ':'Delta', '△':'triangle ',
     '⇒':'=>',   // U+21D2 implies
     '∪':'U',    // union
@@ -154,6 +154,7 @@ const SYMBOL_FONT_CODE = {
     'π': 'p', '≈': '\xBB', '≤': '\xA3', '≥': '\xB3', '≠': '\xB9', '∞': '\xA5',
     '→': '\xAE', '⇒': '\xDE', '∪': '\xC8', '∩': '\xC7', '∝': '\xB5', '∠': '\xD0',
     'θ': 'q', 'α': 'a', 'β': 'b', 'γ': 'g', 'σ': 's', 'Σ': 'S', 'Δ': 'D',
+    'μ': 'm', 'λ': 'l', 'ω': 'w', 'φ': 'f',
 };
 // hasGlyph(codePoint), when given (an embedded font is loaded), keeps every
 // character the font can draw, plus superscripts and √: drawSup() draws those
@@ -166,7 +167,7 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     if (!hasGlyph) s = s.replace(_SUP_RUN_RE, run => '^' + [...run].map(c => _SUP_DOWN[c] || '').join(''));
     // Subscripts (y₂, d₁) have no caret form in a plain-text string: write them inline, as ASCII.
     if (!hasGlyph) s = s.replace(_SUBC_RUN_RE, run => [...run].map(c => _SUB_DOWN[c] || '').join(''));
-    return s.replace(/[π≈≤≥≠√∞θφαβγσΣ∠Δ△−→⇒∪∩∝□′]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
+    return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
         .replace(/\u0304/g, c => (keep(c) ? c : _WINANSI_MAP['\u0304']));
 }
 
@@ -346,6 +347,7 @@ const _SYMBOL_AFM = {
     'p': 549, '\xBB': 549, '\xA3': 549, '\xB3': 549, '\xB9': 549, '\xA5': 713,
     '\xAE': 987, '\xDE': 987, '\xC8': 768, '\xC7': 768, '\xB5': 713, '\xD0': 768,
     'q': 521, 'a': 631, 'b': 549, 'g': 411, 's': 603, 'S': 592, 'D': 612,
+    'm': 576, 'l': 549, 'w': 686, 'f': 521,
 };
 const _SYM_PAD_EM = 0.06;
 const _k = doc => doc.internal?.scaleFactor ?? 72 / 25.4;   // pt per user unit (mm)

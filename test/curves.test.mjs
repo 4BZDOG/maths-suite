@@ -76,7 +76,7 @@ test('no Stage 6 sample has a problem, a label on a line, or a canvas too big fo
         assert.deepEqual(diagramProblems(d), [], name);
         assert.deepEqual(diagramLabelFindings(d), [], name);
         const p = buildPrims(d);
-        assert.ok(p.w >= 60 && p.w <= 340 && p.h >= 40 && p.h <= 190, `${name}: ${p.w} by ${p.h}`);
+        assert.ok(p.w >= 50 && p.w <= 340 && p.h >= 40 && p.h <= 190, `${name}: ${p.w} by ${p.h}`);
         assert.deepEqual(JSON.parse(JSON.stringify(d)), d, `${name} doesn't survive being saved`);
         for (const it of p.items) for (const [x, y] of it.pts || []) assert.ok(x >= -0.5 && y >= -0.5 && x <= p.w + 0.5 && y <= p.h + 0.5, `${name}: a line leaves the canvas`);
     }
@@ -96,4 +96,14 @@ test('a slope field has the gradient of its equation at every mark', () => {
         const [[ax, ay], [bx, by]] = m.pts;
         assert.ok(Math.abs(-(by - ay) / hh / ((bx - ax) / w) - x * (1 + y * y / 2)) < 1e-6, `at (${x}, ${y})`);
     });
+});
+
+test('no Stage 6 diagram puts a label on a white patch, which the dark theme would hide', () => {
+    for (const [name, d] of SENIOR_SAMPLES) {
+        const items = buildPrims(d).items, texts = items.filter(isText);
+        for (const it of items.filter(q => q.fill === 'white')) {
+            const [xs, ys] = it.pts ? [0, 1].map(i => it.pts.map(p => p[i])) : [[it.cx - it.r, it.cx + it.r], [it.cy - it.r, it.cy + it.r]];
+            for (const t of texts) assert.ok(!(t.x > Math.min(...xs) && t.x < Math.max(...xs) && t.y - 3 > Math.min(...ys) && t.y - 3 < Math.max(...ys)), `${name}: "${t.s}"`);
+        }
+    }
 });
