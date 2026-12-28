@@ -772,10 +772,10 @@ it). Layout tests: `test/spectrum.test.mjs`.
   reads each row's `data-ac`). The selection is kept in memory only, not saved. The row chips come
   from `codeChipsFor(…, { systems })`, so another code system needs its own picker. The outcome
   accordion (`renderOutcomes`) still lists AC codes as text lines.
-- **Grade bands on question types** (`gradeBandChip(stage)` in `core/spectrum.js`): each sidebar
-  sub-op row ends with a `.grade-band` label, e.g. "E–D · C–B · towards A", and its `title` gives
-  the descriptors per band. Every question type uses the same three bands, so the label is one
-  shared model, not a per-type table. `test/spectrum.test.mjs` pins the text and titles.
+- **Grade bands on question types** (`gradeBandChip(stage)` in `core/spectrum.js`): each open topic
+  has one `.grade-band` line above its question types, e.g. "Grades: Easy E–D, Medium C–B, Hard towards A",
+  and its `title` gives the descriptors per band. Every question type uses the same three bands, so the
+  line is said once, not per row. `test/spectrum.test.mjs` pins the text and titles.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - **Curriculum presets** (`core/presets.js`, `ui/presetsPanel.js`): each preset lists focus-area codes (`codes`), and its
   question types are every sub-op that teaches one of those codes at the preset's stage, under the sidebar's stage and
@@ -784,6 +784,11 @@ it). Layout tests: `test/spectrum.test.mjs`.
   kept. Ready-made presets are Pro (`FEATURE.CURRICULUM_PRESETS`); a teacher's saved setups (`core/savedSetups.js`,
   localStorage key `mathsSuiteSetupsV1`) are free and survive Reset. `test/presets.test.mjs` pins the stage rules and
   that every preset generates questions. Add a preset by adding a row to `CURRICULUM_PRESETS` only.
+- **Topic list** (`.topic-browser` in the Editor tab): each strand is a card, and `.topic-bar` (ticked count, Undo, Redo,
+  filter, All, None, fold) sticks to the top of the panel while the list scrolls. The filter matches names, the question
+  types on show and NESA / AC codes (`_topicSearchText()`), and All / None act on the topics it shows. One panel is open at a
+  time (`_openTopicPanel(id)`), and a redraw keeps it open. A visit to a stage with no topics (Stage 6) keeps the ticks, Path
+  switch and outcome filter for the trip back (`_leftStage` in `setStage()`). Both config imports go through `_applyConfig()`.
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;
   `state.includePath` toggles the NESA 2022 Stage 5 *Path* focus areas (labelled "Path" in the UI)
@@ -842,7 +847,8 @@ Key client functions in `payments/stripe.js`:
   "Plan and usage" link under the sidebar meter open a `<dialog id="plan-dialog">` with this month's and
   this week's copies, the Free / Pro table (allowances from `COPY_ALLOWANCE`, prices from `PRICING`, rows
   from `featureComparison()`), the upgrade or Manage billing button and the account card (`#account-panel`).
-  The meter (`#usage-dock`, between the scroll area and the footer) draws the month's used copies solid and
+  The meter (`#usage-dock`, between the scroll area and the footer) starts folded, as one line: the plan, the copies left and
+  See Pro. A teacher who opens it keeps it open (`readDockCollapsed()`). Open, it draws the month's used copies solid and
   the copies the next export will use hatched (one cell per copy up to 20). `usageView()` reads the worker's
   `GET /api/copies` (`getCopyStatus()`) when it answers; otherwise main.js keeps a tally in this browser
   (`mathsSuiteUsageV1`, counted after an export the worker did not check), which is shown, never enforced.

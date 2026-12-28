@@ -138,15 +138,17 @@ function _renderPill(tier) {
 
 let _dockBound = false;
 
-/** Fold or open the sidebar meter. A folded meter keeps the head and the copies left. */
+/** Fold or open the sidebar meter. Folded, it is one line: the plan, the copies left and See Pro. */
 function _setDockFolded(folded) {
     const dock = document.getElementById('usage-dock');
     const body = document.getElementById('usage-dock-body');
     const btn  = document.getElementById('usage-dock-toggle');
     const left = document.getElementById('usage-dock-left');
+    const count = document.getElementById('usage-dock-count');
     dock?.classList.toggle('usage-dock--folded', folded);
     if (body) body.hidden = folded;
     if (left) left.hidden = !folded;
+    if (count) count.hidden = folded;
     if (btn) {
         const label = folded ? 'Show usage meter' : 'Hide usage meter';
         btn.setAttribute('aria-expanded', String(!folded));
@@ -161,9 +163,8 @@ function _bindDockToggle() {
     const btn = document.getElementById('usage-dock-toggle');
     if (!btn) return;
     _dockBound = true;
-    let folded = false;
-    const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
-    try { folded = readDockCollapsed(localStorage.getItem(DOCK_PREF_KEY), narrow); } catch { folded = narrow; }
+    let folded = true;
+    try { folded = readDockCollapsed(localStorage.getItem(DOCK_PREF_KEY)); } catch { /* storage blocked: folded */ }
     _setDockFolded(folded);
     btn.addEventListener('click', () => {
         const next = !document.getElementById('usage-dock')?.classList.contains('usage-dock--folded');
@@ -185,7 +186,6 @@ function _renderDock(view) {
     const left  = document.getElementById('usage-dock-left');
     if (title) title.textContent = `${PLAN_NAMES[view.tier] ?? 'Free'} plan`;
     if (count) count.textContent = `${m.used} of ${m.limit} copies in ${monthName()}`;
-    if (left) left.textContent = copiesLeftText(view);
     const meter = document.getElementById('usage-dock-meter');
     // The bar shows the month; it turns red when this export cannot go through,
     // even when it is the week's copies that run out first.
@@ -193,27 +193,24 @@ function _renderDock(view) {
         `Copies used in ${monthName()}`);
     const s = meterSentence(view);
     if (note) { note.textContent = s.text; note.dataset.tone = s.tone; }
+    // Folded, an export that cannot go through still says why.
+    if (left) { left.textContent = s.tone === 'over' ? s.text : copiesLeftText(view); left.dataset.tone = s.tone; }
     dock.dataset.tone = s.tone;
 
     // Free: what Pro adds and the way to it. When the copies run out, the offer
     // is about copies and the button becomes the strong one.
+    const isFree = view.tier === TIER.FREE;
+    const blocked = s.tone === 'over';
     const offer = document.getElementById('usage-dock-offer');
-    if (offer) {
-        const isFree = view.tier === TIER.FREE;
-        offer.hidden = !isFree;
-        if (isFree) {
-            const blocked = s.tone === 'over';
-            const p = COPY_ALLOWANCE[TIER.PRO];
-            const text = document.getElementById('usage-dock-offer-text');
-            const cta  = document.getElementById('usage-dock-cta');
-            if (text) text.textContent = blocked
-                ? `Pro gives you ${p.week} copies a week and ${p.month} a month.`
-                : proOfferText();
-            if (cta) {
-                cta.textContent = blocked ? 'Get more copies' : 'See Pro';
-                cta.classList.toggle('usage-dock-cta--strong', blocked);
-            }
-        }
+    if (offer) offer.hidden = !isFree;
+    const p = COPY_ALLOWANCE[TIER.PRO];
+    const text = document.getElementById('usage-dock-offer-text');
+    if (text) text.textContent = blocked ? `Pro gives you ${p.week} copies a week and ${p.month} a month.` : proOfferText();
+    // The same button sits in the folded line and beside the offer; CSS shows one of them.
+    for (const cta of dock.querySelectorAll('.usage-dock-cta')) {
+        cta.hidden = !isFree;
+        cta.textContent = blocked ? 'Get more copies' : 'See Pro';
+        cta.classList.toggle('usage-dock-cta--strong', blocked);
     }
 }
 

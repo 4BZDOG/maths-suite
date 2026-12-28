@@ -233,6 +233,7 @@ body {
     color: var(--text-main);
     margin: 0;
     height: 100vh;
+    height: 100dvh;   /* on a phone, the part not covered by the browser's bars, so Export PDF stays on screen */
     display: flex;
     overflow: hidden;
 }
@@ -274,7 +275,6 @@ aside {
     display: flex;
     flex-direction: column;
     z-index: 50;
-    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.04);
     transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     flex-shrink: 0;
     position: relative;
@@ -381,10 +381,7 @@ body.sidebar-closed aside {
     border-color: rgba(180, 35, 24, 0.25);
 }
 .brand-actions .brand-action--danger:focus-visible {
-    outline-color: #fecaca;
-}
-.brand-action--danger:focus-visible {
-    outline-color: #dc2626;
+    outline-color: var(--danger);
 }
 
 .nav-tabs {
@@ -425,9 +422,11 @@ body.sidebar-closed aside {
 .scroll-area {
     flex: 1;
     overflow-y: auto;
-    padding: 20px;
+    padding: 0 16px;
     background: var(--bg-app);
 }
+/* The panels carry the space above and below, so the sticky topic bar can sit flush at the top. */
+.scroll-area > [role="tabpanel"] { padding: 14px 0; }
 
 } /* end @layer layout */
 
@@ -498,12 +497,18 @@ details.setting-card[open] summary::after {
 }
 
 .card-content {
-    padding: 18px;
+    padding: 14px 16px 16px;
     background: var(--bg-panel);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 6px;
 }
+/* A label and its hint sit close to their field; the space goes between fields. */
+.card-content > .field-label:not(:first-child),
+.card-content > .slider-row + .slider-row { margin-top: 8px; }
+.card-content > .form-divider { margin: 8px 0; }
+.card-content > .setting-hint { margin-top: 0; }
+.card-content > .field-label { margin-bottom: 0; }
 
 /* Horizontal logical divider */
 .form-divider {
@@ -571,6 +576,7 @@ body.nesa-sidebar-off [data-nesa-prefix] { display: none; }
     font-weight: 700;
     color: var(--text-muted);
 }
+#panel-content > .section-label:first-child { margin-top: 0; }
 .section-label::after {
     content: '';
     flex: 1;
@@ -744,17 +750,18 @@ input:focus-visible+.slider-switch {
 .sortable-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
 }
 
 .sortable-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 10px;
+    padding: 6px 12px;
+    min-height: 42px;
     background: var(--bg-panel);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     cursor: grab;
     transition: all 0.2s;
     font-size: 0.85rem;
@@ -1006,11 +1013,13 @@ input:focus-visible+.slider-switch {
     bottom: 0;
     width: 8px;
     cursor: col-resize;
+    touch-action: none;   /* a finger on the handle resizes, it does not scroll */
     z-index: 100;
     transition: background 0.2s;
 }
 
 .resize-handle:hover,
+.resize-handle:focus-visible,
 .resize-handle.active {
     background: var(--primary);
 }
@@ -1057,12 +1066,14 @@ input:focus-visible+.slider-switch {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 6px 16px;
+    padding: 6px 16px 0;
     background: var(--bg-panel);
     border-top: 1px solid var(--border);
-    font-size: 0.8rem;
-    color: var(--text-main);
+    font-size: 0.78rem;
+    color: var(--text-muted);
 }
+/* The line belongs to the buttons under it, so no rule parts them. */
+.export-worked-note + .footer-actions { border-top: 0; padding-top: 6px; }
 
 .export-worked-change {
     background: none;
@@ -2034,6 +2045,9 @@ table.mode-cw td.cell.empty {
         margin-left: -100%;
     }
 
+    /* The drawer has a fixed width, so there is nothing to drag. */
+    .resize-handle { display: none; }
+
     /* The drawer is 85% wide (max 400px): park the toggle just outside it. */
     .toggle-sidebar { left: min(calc(min(85%, 400px) + 12px), calc(100vw - 52px)); }
     body.sidebar-closed .toggle-sidebar { left: 12px; }
@@ -2122,12 +2136,6 @@ table.mode-cw td.cell.empty {
 
 .btn-auto {
     width: auto;
-}
-
-.button-row {
-    display: flex;
-    gap: 10px;
-    margin-top: 12px;
 }
 
 .flex-1 {
@@ -3282,13 +3290,18 @@ table.mode-cw td.cell.empty {
 .stage-btn:has(input:checked) {
     background: var(--primary-fill);
     color: #fff;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);
 }
+/* The keyboard is always on the chosen stage, so its ring has to show on the fill. */
+.stage-btn:has(input:checked:focus-visible) {
+    outline-color: #fff;
+    outline-offset: -4px;
+}
+/* Six stages in one row where the sidebar has the room (the container rules below fold it). */
+.stage-selector-group--stages { grid-template-columns: repeat(6, 1fr); }
 .stage-years {
     display: block;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 400;
-    opacity: 0.9;   /* 0.8 left Yr 9–10 at 4.4:1 */
 }
 [data-theme="dark"] .stage-btn { background: var(--bg-panel); color: var(--text-muted); }
 [data-theme="dark"] .stage-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
@@ -3354,19 +3367,17 @@ table.mode-cw td.cell.empty {
 .topic-toggle-row--planned {
     cursor: default;
     color: var(--text-muted);
-    border: 1px dashed var(--border);
 }
-.topic-toggle-row--planned:hover { background: none; border-color: var(--border); }
+.topic-toggle-row--planned:hover { background: none; }
 .topic-toggle-row--planned input[type="checkbox"],
 .sub-op-row--planned input[type="checkbox"] { cursor: not-allowed; }
 .topic-toggle-row--planned .topic-toggle-name { font-weight: 400; }
-.sub-op-row--planned { cursor: default; }
+.sub-op-row--planned { cursor: default; color: var(--text-muted); }
 .sub-op-row--planned:hover { background: none; color: var(--text-muted); }
 .planned-pill,
 .strand-count--soon {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
+    font-size: 0.68rem;
+    font-weight: 600;
     color: var(--text-muted);
     background: var(--bg-panel);
     border: 1px solid var(--border-control);
@@ -3374,7 +3385,6 @@ table.mode-cw td.cell.empty {
     padding: 0 6px;
     flex-shrink: 0;
 }
-[data-theme="dark"] .strand-count--soon { color: var(--text-muted); background: var(--bg-panel); }
 .planned-note {
     font-size: 11px;
     font-style: italic;
@@ -3382,101 +3392,74 @@ table.mode-cw td.cell.empty {
     padding: 2px 8px 4px;
 }
 
-/* Strand section heading inside topic list — NESA syllabus grouping
-   (Number and Algebra / Measurement and Space / Statistics and Probability).
-   A collapse toggle for the whole strand group. */
+/* A strand (Number and Algebra, …) is a card: its heading folds the topics under it. */
+.strand-group {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.strand-title { margin: 0; font: inherit; }
 .strand-heading {
     display: flex;
     align-items: center;
     gap: 8px;
     width: 100%;
-    font-family: inherit;
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-    padding: 12px 4px 4px;
-    margin-top: 6px;
+    padding: 9px 12px;
+    font: 700 0.8rem/1.3 var(--font-ui);
+    color: var(--text-main);
     border: none;
-    border-top: 1px solid var(--border);
+    border-radius: var(--radius);
     background: none;
     cursor: pointer;
     text-align: left;
-    transition: color 0.15s;
 }
-.strand-heading:hover { color: var(--text-main); }
-.strand-heading:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-    border-radius: 4px;
-}
+.strand-heading:hover { background: var(--hover-bg); }
+.strand-heading:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .strand-chevron {
-    order: -1;
-    font-size: 8px;
-    opacity: 0.6;
+    font-size: 0.65rem;
+    color: var(--text-muted);
     transition: transform 0.2s;
     flex-shrink: 0;
 }
 .strand-group.collapsed .strand-chevron { transform: rotate(-90deg); }
 .strand-group.collapsed .strand-topics  { display: none; }
-.strand-heading::after {
-    content: '';
-    order: 2;
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-}
-.strand-group:first-child .strand-heading {
-    padding-top: 4px;
-    margin-top: 0;
-    border-top: none;
-}
-/* Count of selected topics within the strand (e.g. "2/5") */
+.strand-topics { padding: 0 4px 6px; }
+/* Topics ticked in the strand, e.g. "5 of 11" */
 .strand-count {
-    order: 3;
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--primary);
-    background: var(--primary-light);
-    border-radius: 8px;
-    padding: 1px 6px;
+    margin-left: auto;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
     flex-shrink: 0;
-}
-[data-theme="dark"] .strand-count {
-    color: #8ad8d0;
-    background: rgba(13, 110, 110,0.18);
 }
 
 /* Topic toggle rows in sidebar */
 .topic-toggles {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    margin: 8px 0;
+    gap: 10px;
+    margin: 0 0 8px;
 }
 
 .topic-toggle-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px;
-    border-radius: 6px;
+    min-height: 34px;
+    padding: 3px 4px 3px 10px;
+    border-radius: var(--radius-control);
     cursor: pointer;
-    transition: background 0.15s;
-    font-size: 13px;
+    font-size: 0.82rem;
     color: var(--text-main);
-    border: 1px solid transparent;
 }
 
-.topic-toggle-row:hover {
-    background: var(--surface-hover, rgba(13, 110, 110,0.08));
-    border-color: var(--border);
-}
+.topic-toggle-row:hover { background: var(--hover-bg); }
 
 .topic-toggle-row input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
     accent-color: var(--primary);
     cursor: pointer;
     flex-shrink: 0;
@@ -3484,17 +3467,20 @@ table.mode-cw td.cell.empty {
 
 .topic-toggle-name {
     flex: 1;
-    font-weight: 500;
+    min-width: 0;
+    line-height: 1.25;
     display: flex;
     align-items: center;
     gap: 6px;
 }
+/* What is on the sheet stands out when a long list is scanned. */
+.topic-toggle-row:has(input:checked, input:indeterminate) .topic-toggle-name { font-weight: 700; }
 
 .topic-icon {
     width: 14px;
     text-align: center;
     font-size: 10px;
-    opacity: 0.55;
+    color: var(--text-muted);
     flex-shrink: 0;
 }
 
@@ -3516,10 +3502,30 @@ table.mode-cw td.cell.empty {
     flex-shrink: 0;
 }
 
+/* In a topic row the codes are reference text, not badges: plain, lined up on the right,
+   one under another where a focus area has two. */
+.topic-codes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: 8px;
+    max-width: 9.5rem;
+    flex-shrink: 0;
+}
+.topic-toggle-row .outcome-chip,
+[data-theme="dark"] .topic-toggle-row .outcome-chip {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--text-muted);
+}
 /* Shared structure for all outcome code badges */
 .outcome-chip,
 .outcome-code-pill {
-    font-size: 9.5px;
+    font-size: 0.65rem;
     letter-spacing: 0.03em;
     border-radius: 4px;
     white-space: nowrap;
@@ -3613,23 +3619,20 @@ table.mode-cw td.cell.empty {
     color: var(--text-muted);
 }
 
-/* Outcome focus button — shown on hover */
+/* "Only this": always on show, because a touch screen and a keyboard have no hover */
 .outcome-focus-btn {
     flex-shrink: 0;
     margin-left: auto;
-    padding: 2px 5px;
-    font-size: 10px;
-    border: 1px solid rgba(13, 110, 110,0.3);
-    border-radius: 4px;
+    padding: 4px 8px;
+    font: 600 0.7rem/1.2 var(--font-ui);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control);
     background: transparent;
-    color: var(--chip-indigo-text);
+    color: var(--text-main);
     cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.15s;
     white-space: nowrap;
 }
-.outcome-row:hover .outcome-focus-btn { opacity: 1; }
-[data-theme="dark"] .outcome-focus-btn { color: #8ad8d0; border-color: rgba(165,180,252,0.3); }
+.outcome-focus-btn:hover { background: var(--hover-bg); border-color: var(--primary); }
 
 /* Outcome filter checkbox */
 .outcome-filter-chk {
@@ -3653,8 +3656,9 @@ table.mode-cw td.cell.empty {
     border: 1px solid rgba(13, 110, 110,0.22);
     border-radius: 6px;
     padding: 5px 8px;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
 }
@@ -3664,8 +3668,8 @@ table.mode-cw td.cell.empty {
     border: 1px solid rgba(13, 110, 110,0.35);
     border-radius: 4px;
     color: var(--chip-indigo-text);
-    font-size: 10px;
-    padding: 2px 7px;
+    font: 600 0.72rem/1.2 var(--font-ui);
+    padding: 4px 8px;
     cursor: pointer;
     transition: background 0.12s;
 }
@@ -3679,7 +3683,7 @@ table.mode-cw td.cell.empty {
     padding: 2px 6px;
     margin-top: 1px;
 }
-.outcome-wm .outcome-code-pill  { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+.outcome-wm .outcome-code-pill  { background: #f0fdf4; color: #15703a; border: 1px solid #bbf7d0; }
 .outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(13, 110, 110,0.10); color: var(--chip-indigo-text); border: 1px solid rgba(13, 110, 110,0.22); }
 [data-theme="dark"] .outcome-wm .outcome-code-pill { background: #14532d; color: #4ade80; border-color: #166534; }
 [data-theme="dark"] .outcome-row:not(.outcome-wm) .outcome-code-pill { background: rgba(13, 110, 110,0.18); color: #8ad8d0; border-color: rgba(13, 110, 110,0.35); }
@@ -3693,11 +3697,10 @@ table.mode-cw td.cell.empty {
     line-height: 1.3;
 }
 .outcome-statement {
-    font-size: 10.5px;
+    font-size: 0.72rem;
     color: var(--text-muted);
     line-height: 1.4;
     margin-top: 1px;
-    font-style: italic;
 }
 
 .topic-ops {
@@ -3725,48 +3728,40 @@ table.mode-cw td.cell.empty {
     cursor: default;
 }
 
-/* Per-topic question count — muted teal pill shown after generation */
-.topic-qcount {
-    font-weight: 500;
-    background: #e2f4ec;
-    color: #047857;   /* #059669 on this tint was 3.2:1 */
-    border-color: rgba(16,185,129,0.20);
+/* Per-topic question count, shown after generation. Its column keeps its place when empty,
+   so the codes beside it line up down the list. */
+.topic-toggle-row .topic-qcount {
+    min-width: 2.6rem;
+    padding: 0;
+    font-size: 0.72rem;
+    font-weight: 400;
+    text-align: right;
+    color: var(--diff-easy-text);
+    font-variant-numeric: tabular-nums;
 }
-[data-theme="dark"] .topic-qcount {
-    background: rgba(52,211,153,0.10);
-    color: #34d399;
-    border-color: rgba(52,211,153,0.20);
-}
+.topic-toggle-row .topic-qcount[hidden] { display: inline-block; visibility: hidden; }
 
-/* Sub-op filter badge — amber pill showing "n/total" when some ops are disabled */
+/* Question types on, out of the topic's total. Only a part-ticked topic needs noticing, so
+   only that one (data-state="partial") is an amber pill; none and all are plain. */
 .sub-op-badge {
+    min-width: 2.2rem;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
     background: rgba(217,119,6,0.12);
     color: var(--warning-text);
-    border-color: rgba(217,119,6,0.25);
+    border-color: rgba(217,119,6,0.45);
 }
-[data-theme="dark"] .sub-op-badge {
-    background: rgba(251,191,36,0.12);
-    color: #fbbf24;
-    border-color: rgba(251,191,36,0.25);
-}
-
-/* The x/y pill is always shown. data-state: none (0/n, muted), partial (amber,
-   the base rule above), full (n/n, teal). */
+[data-theme="dark"] .sub-op-badge { background: rgba(251,191,36,0.12); }
 .sub-op-badge[data-state="none"],
-[data-theme="dark"] .sub-op-badge[data-state="none"] {
-    background: var(--input-bg);
-    color: var(--text-muted);
-    border-color: var(--border-control);
-}
-.sub-op-badge[data-state="full"] {
-    background: var(--primary-light);
-    color: var(--primary);
-    border-color: rgba(13, 110, 110, 0.25);
-}
+.sub-op-badge[data-state="full"],
+[data-theme="dark"] .sub-op-badge[data-state="none"],
 [data-theme="dark"] .sub-op-badge[data-state="full"] {
-    background: rgba(13, 110, 110, 0.18);
-    color: #8ad8d0;
-    border-color: rgba(13, 110, 110, 0.35);
+    background: none;
+    border-color: transparent;
+    font-weight: 400;
+    color: var(--text-muted);
 }
 
 /* Stage 5.3 "Path" badge — indigo pill on path-only sub-operations */
@@ -3793,11 +3788,9 @@ table.mode-cw td.cell.empty {
     gap: 6px;
     margin: 4px 0 2px;
     padding: 3px 8px;
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--chip-indigo-text);
     border-top: 1px dashed rgba(13, 110, 110,0.30);
 }
 .subop-path-divider i { font-size: 9px; opacity: 0.8; }
@@ -3814,10 +3807,8 @@ table.mode-cw td.cell.empty {
     gap: 6px;
     margin: 4px 0 2px;
     padding: 3px 8px;
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    font-size: 0.72rem;
+    font-weight: 700;
     color: var(--text-muted, #64748b);
     border-top: 1px dashed var(--border-control, #94a3b8);
 }
@@ -3828,9 +3819,8 @@ table.mode-cw td.cell.empty {
 .subop-group-heading {
     margin: 6px 0 1px;
     padding: 0 8px;
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.07em;
+    font-size: 0.72rem;
+    font-weight: 700;
     color: var(--text-muted, #64748b);
 }
 .subop-group-heading:first-child { margin-top: 2px; }
@@ -3849,19 +3839,22 @@ table.mode-cw td.cell.empty {
 }
 .path-toggle .sub-op-name { font-size: 12px; }
 
+.outcomes-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 4px 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
 /* Per-topic outcomes accordion wrapper (injected by renderOutcomes) */
 .topic-outcomes-wrapper { padding: 0 4px 6px; }
 
 /* Compact secondary button — topic All/None action row */
 .btn-sec--compact {
     flex: 1;
-    font-size: 11px;
-}
-
-/* Generator status line under the Regenerate button */
-.placed-count {
-    font-size: 12px;
-    color: var(--text-muted);
+    font-size: 0.75rem;
 }
 
 /* Zero-question warning — red left border + warning icon on topic name */
@@ -3881,45 +3874,46 @@ table.mode-cw td.cell.empty {
 }
 
 .topic-expand-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     background: none;
     border: none;
+    border-radius: var(--radius-control);
     color: var(--text-muted);
     cursor: pointer;
-    padding: 2px 4px;
-    font-size: 10px;
-    opacity: 0.5;
-    transition: opacity 0.15s, transform 0.2s;
+    font-size: 0.7rem;
+    transition: transform 0.2s;
     flex-shrink: 0;
-    margin-left: auto;
 }
-.topic-expand-btn:hover { opacity: 1; }
-.topic-expand-btn.open { transform: rotate(180deg); opacity: 0.8; }
+.topic-expand-btn:hover { background: var(--hover-bg); color: var(--text-main); }
+.topic-expand-btn.open { transform: rotate(180deg); color: var(--text-main); }
 
 .topic-subtypes {
-    padding: 2px 0 4px 16px;
-    margin-left: 16px;
-    border-left: 2px solid rgba(13, 110, 110,0.10);
+    margin: 0 4px 8px 17px;
+    padding: 2px 0 2px 10px;
+    border-left: 2px solid var(--border);
     display: none;
 }
 
 .sub-op-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 8px;
+    gap: 8px;
+    min-height: 28px;
+    padding: 2px 8px;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 12px;
-    color: var(--text-muted);
-    transition: background 0.15s;
-}
-.sub-op-row:hover {
-    background: var(--surface-hover, rgba(13, 110, 110,0.06));
+    font-size: 0.78rem;
     color: var(--text-main);
 }
+.sub-op-row:hover { background: var(--hover-bg); }
 .sub-op-row input[type="checkbox"] {
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
+    margin: 0;
     accent-color: var(--primary);
     cursor: pointer;
     flex-shrink: 0;
@@ -3966,14 +3960,12 @@ table.mode-cw td.cell.empty {
     display: flex;
     align-items: center;
 }
-/* Grade bands for each question type (core/spectrum.js gradeBandChip); the full descriptors show on hover. */
+/* The grades each difficulty aims at (core/spectrum.js gradeBandChip), said once for the
+   topic; the full descriptors show on hover. */
 .grade-band {
-    margin-left: auto;
-    padding-left: 6px;
-    font-size: 11px;
-    white-space: nowrap;
+    margin: 2px 8px 4px;
+    font-size: 0.72rem;
     color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
 }
 
 .sub-op-icon {
@@ -4266,27 +4258,6 @@ table.mode-cw td.cell.empty {
 #btn-generate.pending:hover { border-color: var(--warning-text); color: var(--warning-text); }
 #btn-generate.no-topics { color: var(--text-muted); }
 
-/* Status row */
-.status-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-}
-
-[data-theme="dark"] .topic-toggle-row:hover {
-    background: rgba(13, 110, 110,0.12);
-}
-
-[data-theme="dark"] .sub-op-row:hover {
-    background: rgba(13, 110, 110,0.12);
-}
-
-[data-theme="dark"] .topic-subtypes {
-    border-left: 2px solid rgba(13, 110, 110,0.15);
-    margin-left: 16px;
-}
-
 [data-theme="dark"] .key-item {
     border-bottom-color: var(--border);
 }
@@ -4497,12 +4468,36 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
    The row goes by the sidebar's own width, so the expand arrow is never pushed off it. */
 .scroll-area { container: sidebar / inline-size; }
 @container sidebar (max-width: 400px) {
-    .topic-toggle-name { min-width: 0; overflow-wrap: anywhere; }
-    .topic-toggle-row { gap: 6px; padding: 6px 6px; }
-    .topic-toggle-row .outcome-chip { display: none; }   /* codes are still in the expanded topic */
+    .stage-selector-group--stages { grid-template-columns: repeat(3, 1fr); }
+    .topic-toggle-name { overflow-wrap: anywhere; }
+    .topic-toggle-row { gap: 6px; }
+    .topic-codes { display: none; }   /* the codes are still in the expanded topic */
 }
 @container sidebar (max-width: 260px) {
     .topic-toggle-row .topic-toggle-name .topic-icon { display: none !important; }   /* Font Awesome sets display outside the layers; room for "Computation" */
+    .topic-toggle-row .topic-qcount[hidden] { display: none; }
+}
+
+/* A finger needs more than a mouse: bigger rows and buttons, and 16 px fields, because an
+   iPhone zooms the page into any field with smaller text. */
+@media (pointer: coarse) {
+    .topic-toggle-row, .strand-heading { min-height: 44px; }
+    .sub-op-row, .ac-filter-row { min-height: 40px; }
+    .topic-expand-btn { width: 40px; height: 40px; }
+    .topic-toggle-row input[type="checkbox"],
+    .sub-op-row input[type="checkbox"] { width: 20px; height: 20px; }
+    .brand-actions button { width: 40px; height: 40px; }
+    .brand-actions .plan-pill { width: auto; }
+    .topic-bar-btn { width: 40px; height: 40px; }
+    .stage-btn, .course-btn { min-height: 44px; }
+    .course-btn { display: inline-flex; align-items: center; padding: 5px 14px; border-radius: 22px; }
+    .nav-tab { min-height: 44px; }
+    .topic-finder .topic-finder-btn, .preset-row .btn-sec { min-height: 44px; }
+    .usage-dock-cta, .usage-dock-toggle { min-height: 36px; }
+    .usage-dock-toggle { width: 36px; }
+    .export-worked-change, .outcome-focus-btn { min-height: 36px; }
+    .sortable-move { width: 40px; height: 40px; }
+    aside input[type="text"], aside input[type="number"], aside input[type="search"], aside select { font-size: 16px; }
 }
 
 /* A phone on its side: the header, meter and buttons would leave the list a strip, so
@@ -4513,6 +4508,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .scroll-area { flex: none; overflow: visible; }
     .nav-tabs { position: sticky; top: 0; z-index: 2; }
     .footer-actions { position: sticky; bottom: 0; z-index: 2; }
+    .topic-bar { position: static; }
 }
 
 /* A closed sidebar is off-screen, so its controls must not take the keyboard focus. */
@@ -4568,6 +4564,8 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
 }
 .ghost-pro-row > i { width: 14px; text-align: center; font-size: 11px; opacity: 0.7; }
 .ghost-pro-row .pro-badge { margin-left: auto; }
+/* These rules sit outside the layers, so plain [hidden] needs its own line here. */
+.ghost-pro-row[hidden] { display: none; }
 /* A ghost row is an explanation. It is not dimmed, so it stays legible (at 50%
    opacity it was 2.3:1). A locked row is clickable, so its border turns solid
    on hover and focus, the usual sign of something to press. */
@@ -4932,33 +4930,6 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
     background: #10b9811a;
 }
 
-/* ─── Status row — inset card matching seed row ──────────────── */
-.status-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-    padding: 6px 12px;
-    background: var(--input-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-}
-
-/* ─── Topic action row (All / None + count) ─────────────────── */
-.topic-action-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 4px;
-    align-items: center;
-}
-.topic-count-label {
-    font-size: 11px;
-    color: var(--text-muted);
-    align-self: center;
-    flex: 2;
-    text-align: right;
-}
-
 /* ─── Pages-per-difficulty row ───────────────────────────────── */
 .pgs-per-diff-row {
     display: flex;
@@ -4967,14 +4938,17 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
     margin-bottom: 8px;
 }
 
-/* ─── Questions-per-page summary text ───────────────────────── */
+/* ─── What the sheet holds: "23 questions  Easy 8  Medium 9  Hard 6" ─── */
 .qpp-summary {
-    font-size: 11px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-bottom: 14px;
+    font-size: 0.78rem;
     color: var(--text-muted);
-    margin-bottom: 8px;
-    line-height: 1.7;
 }
-
+.qpp-summary strong { color: var(--text-main); }
+.qpp-summary--warn { color: var(--warning-text); }
 
 /* ─── Setting card summary — slightly tighter type ───────────── */
 .card-header-inner { font-size: 0.83rem; font-weight: 700; }
@@ -4987,14 +4961,55 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
 /* ─── Editor sidebar: topic finder, typographic topic icons, summary icons ─── */
 @layer components {
 
-/* Filter box with Expand / Collapse beside it, above the topic list */
+/* The bar over the topic list: how many are ticked, Undo, and the filter. It stays in view
+   while a long list scrolls under it. */
+.topic-browser { margin: 12px 0 18px; }
+.topic-bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -16px 8px;
+    padding: 8px 16px;
+    background: var(--bg-app);
+}
+.topic-bar-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.topic-bar-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+.topic-count-label {
+    flex: 1;
+    margin: 0 6px;
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+.topic-bar-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-main);
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+.topic-bar-btn:hover:not(:disabled) { background: var(--hover-bg); }
+.topic-bar-btn:disabled { color: var(--text-muted); opacity: 0.5; cursor: default; }
 .topic-finder {
     display: flex;
     gap: 6px;
     align-items: center;
-    margin: 2px 0 8px;
 }
-.topic-finder .topic-finder-btn { flex: 0 0 auto; padding: 6px 10px; }
+.topic-finder .topic-finder-btn { flex: 0 0 auto; padding: 6px 10px; font-size: 0.78rem; line-height: 1.3; }
 .topic-search {
     position: relative;
     flex: 1;
@@ -5031,7 +5046,7 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
 }
 /* ─── Curriculum presets card (Editor tab, ui/presetsPanel.js) ──────── */
 .preset-card {
-    margin: 12px 0 4px;
+    margin: 10px 0 0;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--bg-panel);
@@ -5334,7 +5349,7 @@ input[type="radio"] {
 
 /* ---- Usage dock: sits on the sidebar footer, above Export PDF ----------- */
 .usage-dock {
-    padding: 10px 16px 10px;
+    padding: 8px 16px;
     border-top: 1px solid var(--border);
     background: var(--bg-panel);
     display: grid;
@@ -5343,7 +5358,7 @@ input[type="radio"] {
 .usage-dock[hidden] { display: none; }
 .usage-dock-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 8px;
 }
@@ -5604,7 +5619,7 @@ input[type="radio"] {
 
 
 /* ---- Polish: what Pro adds, in the sidebar and the dialog --------------- */
-.usage-dock-title { font-size: 0.85rem; font-weight: 800; }
+.usage-dock-title { flex: none; font-size: 0.82rem; font-weight: 700; }
 .usage-dock-count { font-weight: 600; color: var(--text-muted); }
 .usage-dock-offer {
     display: flex;
@@ -5689,14 +5704,19 @@ input[type="radio"] {
 .usage-dock-toggle:hover { color: var(--text-main); }
 .usage-dock-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .usage-dock-toggle i { transition: transform 0.15s ease; }
-.usage-dock--folded .usage-dock-toggle i { transform: rotate(-90deg); }
+.usage-dock--folded .usage-dock-toggle i { transform: rotate(180deg); }
 .usage-dock-body { display: grid; gap: 6px; }
 .usage-dock-body[hidden] { display: none; }
 .usage-dock-left {
-    margin: 0;
-    font-size: 0.75rem;
+    flex: 1;
+    font-size: 0.78rem;
+    line-height: 1.35;
     color: var(--text-muted);
 }
+.usage-dock-left[data-tone="over"] { color: var(--danger-text); font-weight: 600; }
+.usage-dock-cta[hidden],
+.usage-dock-count[hidden],
+.usage-dock:not(.usage-dock--folded) .usage-dock-cta--head { display: none; }
 .usage-dock-left[hidden] { display: none; }
 } /* end @layer components (plan and usage) */
 

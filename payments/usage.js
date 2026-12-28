@@ -186,13 +186,11 @@ export function meterSentence(v) {
 export const DOCK_PREF_KEY = 'mathsSuiteUsageDockV1';
 
 /**
- * Read the stored preference. With nothing stored (or it cannot be read) the meter
- * is open on a wide screen and folded on a narrow one, where it would take a quarter
- * of the drawer. Once the teacher has chosen, their choice wins.
+ * Read the stored preference. The meter starts folded, as one line, so the topic list
+ * has the room. It opens only for a teacher who has opened it in this browser.
  */
-export function readDockCollapsed(raw, narrow = false) {
-    if (raw == null) return narrow;
-    try { return JSON.parse(raw)?.collapsed === true; } catch { return narrow; }
+export function readDockCollapsed(raw) {
+    try { return JSON.parse(raw)?.collapsed !== false; } catch { return true; }
 }
 
 /** The text to store for the preference. */
