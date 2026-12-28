@@ -22,6 +22,8 @@
 import { poly, line, path, circle, text, lbl, fitPrims, ellipsePts } from './diagramKit.js';
 
 const isAsked = (s) => s === '?' || /^[a-z]$/.test(String(s));
+// Scale labels group thousands as the question text does: 4000 → 4 000.
+const tickText = (v) => String(Math.round(v * 1000) / 1000).replace(/^(-?\d+)(?=\d{3}(?:\.|$))/, '$1 ');
 
 export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ranges = [], ends = false, denom = 0, fracLabels = false }) {
     // A fraction line: ticks every 1/denom, whole numbers labelled, and with fracLabels every tick
@@ -39,8 +41,10 @@ export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = []
     for (let i = 0; i <= n; i++) {
         const v = from + i * step, labelled = i % labelEvery === 0;
         items.push(line([X(v), Y - (labelled ? 6 : 4)], [X(v), Y + (labelled ? 6 : 4)], { stroke: 'l', sw: labelled ? 1.4 : 1 }));
+        // No number under a point the reader is asked to name: it would give the answer.
+        if (marks.some(m => isAsked(m.s) && Math.abs(m.v - v) < step / 1000)) continue;
         if (labelled) {
-            const s = String(Math.round(v * 1000) / 1000);
+            const s = tickText(v);
             items.push(text(X(v), Y + 19, s, { size: 9.5 }));
         } else if (denom && fracLabels) {
             const num = Math.round(v * denom), x = X(v);
@@ -186,7 +190,7 @@ export function scaleDialPrims({ max = 1000, step = 100, minor = 0, value = 0, u
     for (let v = 0; v <= max + 1e-9; v += step) {
         items.push(line(at(R - 8, v), at(R - 1, v), { stroke: 'l', sw: 1.4 }));
         const [x, y] = at(R - 18, v);
-        items.push(text(x, y + 3.5, String(Math.round(v * 1000) / 1000), { size: 8.5, bold: true }));
+        items.push(text(x, y + 3.5, tickText(v), { size: 8.5, bold: true }));
     }
     const tip = at(R - 6, value), back = at(-6, value), w = 2.2, ux = Math.cos(ang(value)), uy = Math.sin(ang(value));
     items.push(poly([[back[0] + ux * w, back[1] + uy * w], tip, [back[0] - ux * w, back[1] - uy * w]], { fill: 'm', stroke: 'm', sw: 0.6 }));
@@ -386,13 +390,7 @@ export function jugsPrims({ jugs = [] }) {
         const frac = scale ? j.level / j.max : j.level;
         const wy = bot - frac * (h - 8);
         if (frac > 0) items.push(poly([[x, wy], [x + w, wy], [x + w, bot], [x, bot]], { fill: 'gtint', stroke: 'none', sw: 0 }));
-        if (frac > 0) {
-            const n = scale ? Math.round(j.max / j.step) : 0;
-            const hit = Array.from({ length: n }, (_, i) => i + 1).find(k => (n <= 6 || k % 2 === 0) && Math.abs(bot - (k / n) * (h - 8) - wy) < 6);
-            const end = hit ? x + 15 + `${Math.round(hit * j.step * 1000) / 1000} ${j.unit || ''}`.length * 4.8 : 0;
-            if (hit) items.push(line([x, wy], [x + 13, wy], { sw: 1.1 }), ...(end < x + w ? [line([end, wy], [x + w, wy], { sw: 1.1 })] : []));
-            else items.push(line([x, wy], [x + w, wy], { sw: 1.1 }));
-        }
+        if (frac > 0) items.push(line([x, wy], [x + w, wy], { sw: 1.1 }));
         items.push(path([[x - 4, y0 - 4], [x, y0 + 2], [x, bot], [x + w, bot], [x + w, y0]], { sw: 1.8 }));
         if (j.handle !== false && scale) items.push(path([[x + w, y0 + 12], [x + w + 12, y0 + 16], [x + w + 12, y0 + h * 0.55], [x + w, y0 + h * 0.6]], { sw: 1.8 }));
         if (scale) {
@@ -402,12 +400,13 @@ export function jugsPrims({ jugs = [] }) {
                 const named = n <= 6 || k % 2 === 0;
                 items.push(line([x, y], [x + (named ? 12 : 8), y], { sw: 1.2 }));
                 const v = Math.round(k * j.step * 1000) / 1000;
-                if (named) items.push(text(x + 15, y + 3.5, `${v}${j.unit ? ` ${j.unit}` : ''}`, { size: 8, anchor: 'start' }));
+                // Outside the wall, where neither the water nor its surface line can strike them.
+                if (named) items.push(text(x - 7, y + 3, `${tickText(v)}${j.unit ? ` ${j.unit}` : ''}`, { size: 8, anchor: 'end' }));
                 if (j.minor) for (let m = 1; m < j.minor; m++) { const ym = y + (m / j.minor) * ((h - 8) / n); items.push(line([x, ym], [x + 6, ym], { sw: 0.8, op: 0.8 })); }
             }
         }
         if (j.s) items.push(text(x + w / 2, bot + 16, j.s, { size: 11, bold: true }));
-        x += w + (scale ? 34 : 22);
+        x += w + (scale ? 58 : 22);
     });
     return fitPrims(items, 5);
 }

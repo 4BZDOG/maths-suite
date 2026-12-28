@@ -107,6 +107,25 @@ const features = {
     ],
     Medium: [
         (rng, lvl) => {
+            const base = rc(rng, [['a triangle', 3], ['a square', 4], ['a pentagon', 5], ['a hexagon', 6]]);
+            const d = rc(rng, lvl.rank === 1 ? [1, 2] : [1, 2, 3, -1, -2]), n = base[1] + d;
+            if (!POLY_NAME[n] || n === 4 || (lvl.rank === 1 && n === 7)) return null;
+            const word = d > 0 ? `$${d}$ more side${d === 1 ? '' : 's'} than` : `$${-d}$ fewer side${d === -1 ? '' : 's'} than`;
+            return { clue: `A shape has ${word} ${base[0]}. What is the name of the shape?`, answer: cap(POLY_NAME[n]),
+                worked: `$${base[1]} ${d > 0 ? '+' : '-'} ${Math.abs(d)} = ${n}$ sides, which makes ${article(POLY_NAME[n])}` };
+        },
+        (rng, lvl) => {
+            // Exactly two shapes in the row share a number of sides.
+            const list = polygons(lvl), a = rc(rng, list), twin = rc(rng, list.filter(k => sidesOf(k) === sidesOf(a) && k !== a));
+            if (!twin) return null;
+            const rest = shuffled(rng, list.filter(k => sidesOf(k) !== sidesOf(a)));
+            const two = [rest[0], rest.find(k => sidesOf(k) !== sidesOf(rest[0]))];
+            if (!two[1]) return null;
+            const kinds = shuffled(rng, [a, twin, ...two]), idx = kinds.map((k, i) => (sidesOf(k) === sidesOf(a) ? LETTERS[i] : null)).filter(Boolean);
+            return { clue: 'Which two shapes have the same number of sides?', answer: idx.join(' and '), diagram: row(kinds, rng, lvl),
+                worked: `${idx[0]} and ${idx[1]} both have $${sidesOf(a)}$ sides` };
+        },
+        (rng, lvl) => {
             const kinds = shuffled(rng, pool(lvl)).slice(0, 5), want = rc(rng, [3, 4]);
             const k = kinds.filter(x => sidesOf(x) === want).length;
             if (k === 0) return null;
@@ -173,25 +192,6 @@ const features = {
             const sp = sidesOf(p), sq = sidesOf(q), who = rc(rng, ['Sam', 'Ava', 'Noah', 'Ruby']);
             return { clue: `${who} makes $${a}$ ${p}s and $${b}$ ${q}s from straws, with one straw for each side. How many straws does ${who} use?`,
                 answer: String(a * sp + b * sq), worked: `$${a} \\times ${sp} + ${b} \\times ${sq} = ${a * sp} + ${b * sq} = ${a * sp + b * sq}$ straws` };
-        },
-        (rng, lvl) => {
-            const base = rc(rng, [['a triangle', 3], ['a square', 4], ['a pentagon', 5], ['a hexagon', 6]]);
-            const d = rc(rng, lvl.rank === 1 ? [1, 2] : [1, 2, 3, -1, -2]), n = base[1] + d;
-            if (!POLY_NAME[n] || n === 4 || (lvl.rank === 1 && n === 7)) return null;
-            const word = d > 0 ? `$${d}$ more side${d === 1 ? '' : 's'} than` : `$${-d}$ fewer side${d === -1 ? '' : 's'} than`;
-            return { clue: `A shape has ${word} ${base[0]}. What is the name of the shape?`, answer: cap(POLY_NAME[n]),
-                worked: `$${base[1]} ${d > 0 ? '+' : '-'} ${Math.abs(d)} = ${n}$ sides, which makes ${article(POLY_NAME[n])}` };
-        },
-        (rng, lvl) => {
-            // Exactly two shapes in the row share a number of sides.
-            const list = polygons(lvl), a = rc(rng, list), twin = rc(rng, list.filter(k => sidesOf(k) === sidesOf(a) && k !== a));
-            if (!twin) return null;
-            const rest = shuffled(rng, list.filter(k => sidesOf(k) !== sidesOf(a)));
-            const two = [rest[0], rest.find(k => sidesOf(k) !== sidesOf(rest[0]))];
-            if (!two[1]) return null;
-            const kinds = shuffled(rng, [a, twin, ...two]), idx = kinds.map((k, i) => (sidesOf(k) === sidesOf(a) ? LETTERS[i] : null)).filter(Boolean);
-            return { clue: 'Which two shapes have the same number of sides?', answer: idx.join(' and '), diagram: row(kinds, rng, lvl),
-                worked: `${idx[0]} and ${idx[1]} both have $${sidesOf(a)}$ sides` };
         },
         (rng, lvl) => {
             const kind = rc(rng, lvl.rank === 1 ? ['hexagon-irr', 'pentagon-house', 'tri-scalene'] : ['hexagon-irr', 'pentagon-irr', 'octagon-irr', 'quad-irregular', 'tri-scalene']);

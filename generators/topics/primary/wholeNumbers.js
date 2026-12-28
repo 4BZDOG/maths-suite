@@ -98,6 +98,18 @@ const placeValue = {
     ],
     Medium: [
         (rng, lvl) => {
+            const n = distinctDigitNumber(rng, stageDigits(rng, lvl, { min: 3 })), i = uniquePlace(rng, n, { notOnes: true });
+            if (i < 1) return null;
+            const d = digitsUp(n)[i], wrongI = i > 1 ? i - 1 : i + 1;
+            if (wrongI >= String(n).length) return null;
+            const who = rc(rng, ['Sam', 'Ava', 'Leo', 'Ruby', 'Omar', 'Isla']);
+            return {
+                clue: `${who} says the $${d}$ in $${fmt(n)}$ is worth $${fmt(d * 10 ** wrongI)}$. Is ${who} correct? Explain.`,
+                answer: `No, ${d * 10 ** i}`, answerDisplay: `No, $${fmt(d * 10 ** i)}$`,
+                worked: `The $${d}$ is in the ${PLACE_NAMES[i]} place, so it is worth $${fmt(d * 10 ** i)}$, not $${fmt(d * 10 ** wrongI)}$`,
+            };
+        },
+        (rng, lvl) => {
             const n = stageNumber(rng, lvl, { min: Math.max(3, lvl.minDigits) }), i = ri(rng, 1, Math.min(3, String(n).length - 1));
             const count = Math.floor(n / 10 ** i);
             return {
@@ -151,18 +163,6 @@ const placeValue = {
             };
         },
         (rng, lvl) => {
-            const n = distinctDigitNumber(rng, stageDigits(rng, lvl, { min: 3 })), i = uniquePlace(rng, n, { notOnes: true });
-            if (i < 1) return null;
-            const d = digitsUp(n)[i], wrongI = i > 1 ? i - 1 : i + 1;
-            if (wrongI >= String(n).length) return null;
-            const who = rc(rng, ['Sam', 'Ava', 'Leo', 'Ruby', 'Omar', 'Isla']);
-            return {
-                clue: `${who} says the $${d}$ in $${fmt(n)}$ is worth $${fmt(d * 10 ** wrongI)}$. Is ${who} correct? Explain.`,
-                answer: `No, ${d * 10 ** i}`, answerDisplay: `No, $${fmt(d * 10 ** i)}$`,
-                worked: `The $${d}$ is in the ${PLACE_NAMES[i]} place, so it is worth $${fmt(d * 10 ** i)}$, not $${fmt(d * 10 ** wrongI)}$`,
-            };
-        },
-        (rng, lvl) => {
             const d = stageDigits(rng, lvl, { min: 3 }), digit = ri(rng, 1, 9);
             const ds = digitsUp(numberWithDigits(rng, d));
             const [a, b] = shuffled(rng, ds.map((x, i) => i)).slice(0, 2).sort((x, y) => y - x);
@@ -210,7 +210,7 @@ const orderCompare = {
             const p = nearPair(rng, lvl); if (!p) return null;
             const big = rng() < 0.5, ans = big ? Math.max(...p) : Math.min(...p);
             return {
-                clue: rc(rng, [`Which is ${big ? 'larger' : 'smaller'}: $${fmt(p[0])}$ or $${fmt(p[1])}$?`, `Circle the ${big ? 'larger' : 'smaller'} number: $${fmt(p[0])}$, $${fmt(p[1])}$.`]),
+                clue: rc(rng, [`Which is ${big ? 'larger' : 'smaller'}: $${fmt(p[0])}$ or $${fmt(p[1])}$?`, `Which number is ${big ? 'larger' : 'smaller'}: $${fmt(p[0])}$ or $${fmt(p[1])}$?`]),
                 ...numAnswer(ans), worked: `Compare from the left: the first different digit decides, so $${fmt(ans)}$ is ${big ? 'larger' : 'smaller'}`,
             };
         },
@@ -244,6 +244,14 @@ const orderCompare = {
         },
     ],
     Medium: [
+        (rng, lvl) => {
+            const n = stageNumber(rng, lvl, { min: 2 }), even = rng() < 0.5;
+            const r = even ? (n % 2 === 0 ? n - 2 : n - 1) : (n % 2 === 1 ? n + 2 : n + 1);
+            return {
+                clue: even ? `What is the largest even number less than $${fmt(n)}$?` : `What is the smallest odd number greater than $${fmt(n)}$?`,
+                ...numAnswer(r), worked: even ? `Count back from $${fmt(n)}$ to the first even number: $${fmt(r)}$` : `Count on from $${fmt(n)}$ to the first odd number: $${fmt(r)}$`,
+            };
+        },
         (rng, lvl) => {
             // Four numbers with the same first digit, so each comparison needs a later place.
             const d = stageDigits(rng, lvl, { min: Math.max(2, lvl.minDigits) }), lo = ri(rng, 1, 9) * 10 ** (d - 1);
@@ -310,14 +318,6 @@ const orderCompare = {
             return {
                 clue: `How many whole numbers are there between $${fmt(a)}$ and $${fmt(b)}$ (not counting $${fmt(a)}$ and $${fmt(b)}$)?`,
                 answer: String(gap - 1), worked: `$${fmt(b)} - ${fmt(a)} = ${gap}$, and leaving out both ends gives $${gap} - 1 = ${gap - 1}$`,
-            };
-        },
-        (rng, lvl) => {
-            const n = stageNumber(rng, lvl, { min: 2 }), even = rng() < 0.5;
-            const r = even ? (n % 2 === 0 ? n - 2 : n - 1) : (n % 2 === 1 ? n + 2 : n + 1);
-            return {
-                clue: even ? `What is the largest even number less than $${fmt(n)}$?` : `What is the smallest odd number greater than $${fmt(n)}$?`,
-                ...numAnswer(r), worked: even ? `Count back from $${fmt(n)}$ to the first even number: $${fmt(r)}$` : `Count on from $${fmt(n)}$ to the first odd number: $${fmt(r)}$`,
             };
         },
         (rng, lvl) => {

@@ -7,6 +7,7 @@
 // =============================================================
 
 const BY_OP = {
+    'Algebra': { solve: 'Equations' },
     'Length and Perimeter': { position: 'Position', angles: 'Angles', 'fraction-length': 'Fractions of Length' },
     'Whole Numbers': { decimals: 'Decimals', negatives: 'Negative Numbers', percentages: 'Percentages', factors: 'Factors and Primes' },
     'Primary 3D Shapes': { capacity: 'Volume and Capacity', volume: 'Volume and Capacity' },

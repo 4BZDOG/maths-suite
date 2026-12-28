@@ -1940,11 +1940,11 @@ function quadDiagonalsPrims({ type, d1, d2, unit, missing, area }) {
         poly([top, right, bot, left]),
         line(left, right, dashG), line(top, bot, dashG),
         rAng(cx, crossY, 1, 0, 0, -1, 5),
-        lbl(left[0] - 6, crossY + 3.5, `d₁ = ${ask('d1', d1)}`, { anchor: 'end', size: 10, p: `d1 = ${ask('d1', d1)}`, missing: missing === 'd1' }),
-        lbl(top[0], top[1] - 6, `d₂ = ${ask('d2', d2)}`, { size: 10, p: `d2 = ${ask('d2', d2)}`, missing: missing === 'd2' }),
+        lbl(left[0] - 6, crossY + 3.5, `d₁ = ${ask('d1', d1)}`, { anchor: 'end', size: 10, p: `d_(1) = ${ask('d1', d1)}`, missing: missing === 'd1' }),
+        lbl(top[0], top[1] - 6, `d₂ = ${ask('d2', d2)}`, { size: 10, p: `d_(2) = ${ask('d2', d2)}`, missing: missing === 'd2' }),
         ...(area != null ? [text(right[0] + 16, crossY + 4, `A = ${area}${sfx(unit)}²`, { anchor: 'start', size: 11 })] : [
             lbl(right[0] + 16, crossY - 6, 'A = ?', { anchor: 'start', missing: true, size: 14 }),
-            text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = ½ × d1 × d2' }),
+            text(right[0] + 16, crossY + 12, 'A = ½d₁d₂', { anchor: 'start', size: 9, op: 0.7, p: 'A = ½ × d_(1) × d_(2)' }),
         ]),
     ], 5);
 }
