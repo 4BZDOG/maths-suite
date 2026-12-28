@@ -2126,6 +2126,17 @@ table.mode-cw td.cell.empty {
 
 }
 
+/* A phone held upright: the tabs fit without scrolling, and the tools share one row under them. */
+@media (max-width: 480px) {
+    .preview-toolbar { padding: 10px; }
+    .page-tabs { margin-left: 52px; max-width: calc(100% - 52px); }   /* clears the sidebar button */
+    .page-btn > i, .zoom-display-icon { display: none !important; }   /* Font Awesome sets display outside the layers */
+    .toolbar-tools { gap: 8px; }
+    .zoom-controls { gap: 4px; padding-left: 0; }
+    .zoom-display { min-width: 44px; padding: 4px; }
+    .quick-toggle--off::after { content: none; }   /* the muted label says it */
+}
+
 .loading-icon {
     font-size: 3.5rem;
     color: var(--primary);
@@ -4479,17 +4490,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
 @container sidebar (max-width: 260px) {
     .topic-toggle-row .topic-toggle-name .topic-icon { display: none !important; }   /* Font Awesome sets display outside the layers; room for "Computation" */
     .topic-toggle-row .topic-qcount[hidden] { display: none; }
-}
-
-/* A phone held upright: the tabs fit without scrolling, and the tools share one row under them. */
-@media (max-width: 480px) {
-    .preview-toolbar { padding: 10px; }
-    .page-tabs { margin-left: 52px; max-width: calc(100% - 52px); }   /* clears the sidebar button */
-    .page-btn > i, .zoom-display-icon { display: none !important; }   /* Font Awesome sets display outside the layers */
-    .toolbar-tools { gap: 8px; }
-    .zoom-controls { gap: 4px; padding-left: 0; }
-    .zoom-display { min-width: 44px; padding: 4px; }
-    .quick-toggle--off::after { content: none; }   /* the muted label says it */
 }
 
 /* A finger needs more than a mouse: bigger rows and buttons, and 16 px fields, because an

@@ -342,6 +342,12 @@ for (const [name, size] of [['phone', PHONE], ['tablet', TABLET], ['desktop', DE
     });
 }
 
+await check('phone: every page tab shows, with the tools in one row under them', PHONE, async page => {
+    const [w, key, height] = await page.evaluate(() => [innerWidth, document.querySelector('.page-btn[data-page="4"]').getBoundingClientRect().right, document.querySelector('.preview-toolbar').offsetHeight]);
+    want(key <= w, true, 'Key tab inside the window');
+    want(height < 130, true, `toolbar height ${height}`);
+});
+
 await check('Settings: the hint table shows only where hints exist, and every field has a name', DESKTOP, async page => {
     await page.evaluate(() => { window.switchTab('design'); document.querySelectorAll('#panel-design details').forEach(d => { d.open = true; }); });
     want(await page.isVisible('#formula-table'), true, 'Stage 4 table');
