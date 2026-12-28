@@ -284,6 +284,72 @@ await check('a typed file name stays when the topics change', DESKTOP, async pag
     want(await byId(page, 'exportFilename', 'value') !== '', true, 'an emptied name follows the title again');
 });
 
+await check('a formula hint switch changes the questions on the page', DESKTOP, async page => {
+    await page.evaluate(() => {
+        window.setTopicsAll(false);
+        document.getElementById('topic-Area').click();
+        window.setAllFormulaHints('all', false);
+        window.generateAll();
+    });
+    const text = () => page.$$eval('#p1-area .problem-item, #p1-area [class*="problem"]', els => els.map(e => e.textContent).join(' ').length);
+    const before = await text();
+    await page.evaluate(() => window.setAllFormulaHints('all', true));
+    want(await text() > before, true, 'hints appear without Regenerate');
+    await page.evaluate(() => window.setAllFormulaHints('all', false));
+    want(await text(), before, 'and go again');
+});
+
+await check('the export summary, the tabs and the page foot agree', DESKTOP, async page => {
+    await page.evaluate(() => window.switchTab('export'));
+    want(await page.textContent('#export-pages-text'), '4 pages.', 'pages above Export PDF');
+    want(await page.textContent('#page4 .sheet-foot--page'), 'Page 4 of 4', 'key page foot');
+    await page.uncheck('#sel-hard');
+    want(await page.textContent('#export-pages-text'), '3 pages.', 'with Hard off');
+    want(await page.textContent('#page3 .sheet-foot--page'), 'Not in this PDF', 'Hard page foot');
+    want(await page.textContent('.page-btn[data-page="3"] .off-tag'), 'Off', 'Hard tab');
+    await page.selectOption('#workedPlacement', 'end');
+    await page.fill('#bulkCount', '3');
+    await page.selectOption('#blankPageMode', 'odd');
+    // 3 pages and a blank for each of 3 copies, then 3 worked copies of 2 pages.
+    want(await page.textContent('#export-pages-text'), '18 pages.', 'three copies with blanks and worked answers');
+    want(await page.isVisible('#row-blank-empty'), true, 'the blank page choice shows');
+});
+
+await check('Output fields put themselves right', DESKTOP, async page => {
+    await page.evaluate(() => window.switchTab('export'));
+    await page.fill('#bulkCount', '999');
+    await page.press('#bulkCount', 'Tab');
+    want(await byId(page, 'bulkCount', 'value'), '50', 'copies over the most');
+    await page.fill('#bulkCount', '');
+    await page.press('#bulkCount', 'Tab');
+    want(await byId(page, 'bulkCount', 'value'), '1', 'copies left empty');
+    await page.fill('#exportFilename', '');
+    await page.press('#exportFilename', 'Tab');
+    want(await byId(page, 'exportFilename', 'value') !== '', true, 'file name left empty');
+    await page.evaluate(() => { document.getElementById('answers-card').open = false; window.switchTab('content'); window.showWorkedSetting(); });
+    want(await page.evaluate(() => document.activeElement.id), 'workedPlacement', 'Change opens the folded card');
+});
+
+for (const [name, size] of [['phone', PHONE], ['tablet', TABLET], ['desktop', DESKTOP]]) {
+    await check(`${name}: the toolbar stays on the screen and zoom stops at its limits`, size, async page => {
+        const [w, right] = await page.evaluate(() => [innerWidth, Math.max(...[...document.querySelectorAll('.toolbar-tools button')].map(b => b.getBoundingClientRect().right))]);
+        want(right <= w, true, 'tools inside the window');
+        want(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll');
+        for (let i = 0; i < 25; i++) await page.evaluate(() => document.getElementById('zoom-in').click());
+        want(await page.getAttribute('#zoom-in', 'aria-disabled'), 'true', 'zoom in at the most');
+        want(await page.getAttribute('#zoom-out', 'aria-disabled'), 'false', 'zoom out still works');
+    });
+}
+
+await check('Settings: the hint table shows only where hints exist, and every field has a name', DESKTOP, async page => {
+    await page.evaluate(() => { window.switchTab('design'); document.querySelectorAll('#panel-design details').forEach(d => { d.open = true; }); });
+    want(await page.isVisible('#formula-table'), true, 'Stage 4 table');
+    want(await page.evaluate(() => [...document.querySelectorAll('#panel-design :is(input, select), #panel-export :is(input, select)')].filter(e => !e.labels?.length && !e.getAttribute('aria-label')).map(e => e.id)), [], 'fields with no label');
+    await page.evaluate(() => window.setStage('Stage 2'));
+    want(await page.isVisible('#formula-table'), false, 'Stage 2 table');
+    want(await page.textContent('#formula-none-hint'), 'Stage 2 questions have no formula hints.', 'note');
+});
+
 await check('each tab keeps its own scroll position', DESKTOP, async page => {
     const top = () => page.$eval('.scroll-area', el => el.scrollTop);
     await page.$eval('.scroll-area', el => { el.scrollTop = 300; });

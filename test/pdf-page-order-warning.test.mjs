@@ -17,5 +17,5 @@ test('the warning no longer contains the garbled "Uncheck fix" wording', () => {
 
 test('the warning says what the PDF has and how to add the rest', () => {
     assert.match(src, /This PDF has \$\{join\(included\)\} questions only\. To add \$\{join\(skipped\)\}, tick/);
-    assert.match(src, /under Page Order\./);
+    assert.match(src, /under Output, Pages\./);
 });

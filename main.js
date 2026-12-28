@@ -24,7 +24,10 @@ import { SPECTRUM_BANDS, spectrumLayout, gradeBandChip } from './core/spectrum.j
 import { autoTitle, autoSubtitle, isAutomatic, sourceLabel, SOURCE_FOOT_CHARS, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
 import { activeTopicsOf, sheetContents } from './core/selection.js';
 
-import { exportPDF, keyPlan } from './pdf/pdfExport.js';
+import { exportPDF, keyPlan, workedPlan, printedPagesOf } from './pdf/pdfExport.js';
+import { makeExportId, exportIdText } from './pdf/pdfHelpers.js';
+import { planExport, pageNumberText } from './core/exportPlan.js';
+import { applyFormulaHints } from './generators/formulaHints.js';
 
 import { showToast } from './ui/toast.js';
 import { generateMathsQuestions, generateSetBands } from './generators/mathsQuestionGen.js';
@@ -314,6 +317,7 @@ function _renderBlankWork(s) {
 
 function renderActivePage() {
     syncSettingsFromDOM();
+    applyFormulaHints(state.generatedSets, state.settings.showFormulas);   // the hint switches act on the sheet at once
     _applyPageHeads(state.settings);
     _renderBlankWork(state.settings);
     const sets = state.generatedSets;
@@ -383,16 +387,24 @@ function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
 
 function _updatePageButtonLabels(nEasy, nMedium, nHard) {
     // The tabs are found by their data-page number: their order follows Page Order (_applyPageTabOrder).
-    // The Blank-sheet tab (data-page 5) keeps its own label.
+    // The Blank-sheet tab (data-page 5) keeps its own label. A page that is not ticked to print
+    // keeps its tab, so it can be checked first, and says "Off".
+    const opts = state.settings.opts || {};
     const labels = {
-        1: ['fa-seedling', nEasy   > 0 ? `Easy (${nEasy})`     : 'Easy'],
-        2: ['fa-bolt',     nMedium > 0 ? `Medium (${nMedium})` : 'Medium'],
-        3: ['fa-fire',     nHard   > 0 ? `Hard (${nHard})`     : 'Hard'],
-        4: ['fa-key',      'Key'],
+        1: ['fa-seedling', 'Easy',   nEasy,   opts.easy],
+        2: ['fa-bolt',     'Medium', nMedium, opts.medium],
+        3: ['fa-fire',     'Hard',   nHard,   opts.hard],
+        4: ['fa-key',      'Key',    0,       opts.key],
     };
-    for (const [page, [icon, text]] of Object.entries(labels)) {
+    for (const [page, [icon, name, n, on]] of Object.entries(labels)) {
         const btn = document.querySelector(`.page-tabs .page-btn[data-page="${page}"]`);
-        if (btn) btn.innerHTML = `<i class="fas ${icon}" aria-hidden="true"></i> ${text}`;
+        if (!btn) continue;
+        const prints = on !== false;
+        const count = n > 0 ? ` (${n})` : '';
+        btn.innerHTML = `<i class="fas ${icon}" aria-hidden="true"></i> ${name}${prints ? count : ' <span class="off-tag">Off</span>'}`;
+        btn.classList.toggle('page-btn--off', !prints);
+        btn.title = prints ? '' : 'Not in the PDF. To print it, tick it under Output, Pages.';
+        btn.setAttribute('aria-label', `${name}${count}${name === 'Key' ? ', answer key' : ''} page${prints ? '' : ', off: not in the PDF'}`);
     }
 }
 
@@ -648,7 +660,7 @@ function _setExportEnabled(enabled, reason) {
     const changed = btn.disabled === enabled;
     btn.disabled = !enabled;
     if (changed) drawUsage();   // the meter counts this export only while there is one
-    btn.title = enabled ? 'Export Vector PDF' : (reason || '');
+    btn.title = enabled ? 'Export PDF' : (reason || '');
     btn.style.cursor = enabled ? '' : 'not-allowed';
     btn.style.opacity = enabled ? '' : '0.55';
 }
@@ -676,7 +688,7 @@ function _syncBlankPreview(show, mode = 'off', setPages = 0) {
     if (reason) {
         reason.textContent = mode === 'odd'
             ? `Added because each set is ${setPages} page${setPages === 1 ? '' : 's'} (odd), so the next set starts on a fresh sheet.`
-            : 'Added after every set (except the last) so the next set starts on a fresh sheet.';
+            : 'Added after each set so the next one starts on a fresh sheet.';
     }
 }
 
@@ -698,10 +710,8 @@ function _syncBlankWorkUI(on) {
 /** The fully-empty option only applies when a duplex blank page is on. */
 function _syncPrintOptionsUI() {
     const off = (document.getElementById('blankPageMode')?.value || 'off') === 'off';
-    const empty = document.getElementById('blankPageEmpty');
-    if (empty) empty.disabled = off;
-    const hint = document.getElementById('blank-empty-hint');
-    if (hint) hint.hidden = !off;
+    const row = document.getElementById('row-blank-empty');
+    if (row) row.hidden = off;
 }
 
 /** A page was moved, ticked or unticked: the tabs, heads, numbering and key all follow. */
@@ -711,6 +721,12 @@ function onPageOrderChange() {
     renderActivePage();
 }
 
+/** One line of the export summary: an icon and name, and how much of it prints. */
+const _epRow = (icon, tone, name, detail) =>
+    `<div class="ep-row"><span class="ep-name"><i class="fas ${icon} ep-icon ep-icon--${tone}" aria-hidden="true"></i>${name}</span><span class="ep-detail">${detail}</span></div>`;
+const _count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** What the export holds: every page is counted from the PDF's own layout (core/exportPlan.js). */
 function renderExportPreview() {
     _syncPrintOptionsUI();
     syncWorkedOrderState();
@@ -718,164 +734,100 @@ function renderExportPreview() {
     syncSettingsFromDOM();
     _applyPageHeads(state.settings);
     _syncBlankWorkUI(!!state.settings.opts?.blank);
-    // The meter shows what this export (Unique Copies) will use.
+    // The meter shows what this export (Unique copies) will use.
     drawUsage();
-    const panel = document.getElementById('export-preview-panel');
-    const body  = document.getElementById('export-preview-body');
-    if (!panel || !body) return;
+    const body = document.getElementById('export-preview-body');
+    if (!body) return;
 
-    // Always show the panel — hide only the content, not the panel itself
-    panel.style.display = '';
-
+    const cfg = state.settings;
+    const stop = (message, why) => {
+        _syncBlankPreview(false);
+        _renderPageFeet(null);
+        _setExportPages('');
+        body.innerHTML = `<p class="ep-note">${message}</p>`;
+        _setExportEnabled(false, why);
+    };
     const { easy, medium, hard } = _lastRenderedCounts;
-    const total = easy + medium + hard;
-
-    if (total === 0) {
-        _syncBlankPreview(false);
-        body.innerHTML = '<span style="color:var(--text-muted);">Click Regenerate to see export details.</span>';
-        _setExportEnabled(false, 'Generate questions before exporting');
-        return;
+    if (easy + medium + hard === 0) {
+        return stop(_stageHasNoTopics() ? `${state.stage} has no questions yet.` : 'Tick a topic in the Editor, then press Regenerate.', 'Generate questions before exporting');
     }
-
-    const selEasy   = document.getElementById('sel-easy')?.checked   ?? true;
-    const selMedium = document.getElementById('sel-medium')?.checked ?? true;
-    const selHard   = document.getElementById('sel-hard')?.checked   ?? true;
-    const selKey    = document.getElementById('sel-key')?.checked    ?? true;
-    const selBlank  = !!state.settings.opts?.blank;
-    const selWorked = !!state.settings.opts?.worked;
-    const requestedCopies = Math.max(1, parseInt(document.getElementById('bulkCount')?.value, 10) || 1);
-    const copies = requestedExportCopies(requestedCopies);
-    const wasClamped = copies < requestedCopies;
-    const pages     = state.questionsPerSet || 1;
-    const isPro     = hasFeature(FEATURE.TWO_PAGE_MODE);
-
-    const diffRows = [
-        { label: 'Easy',   icon: 'fa-seedling', n: easy,   color: '#10b981', text: 'var(--diff-easy-text)',   sel: selEasy   },
-        { label: 'Medium', icon: 'fa-bolt',     n: medium, color: '#f59e0b', text: 'var(--diff-medium-text)', sel: selMedium },
-        { label: 'Hard',   icon: 'fa-fire',     n: hard,   color: '#ef4444', text: 'var(--diff-hard-text)',   sel: selHard   },
-    ].filter(r => r.sel && r.n > 0);
-
-    if (diffRows.length === 0 && !selKey && !selBlank && !selWorked) {
-        _syncBlankPreview(false);
-        body.innerHTML = '<span style="color:var(--text-muted);">No pages selected. Tick at least one row in <em>Page Selection &amp; Order</em> to enable export.</span>';
-        _setExportEnabled(false, 'Select at least one page to export');
-        return;
+    const printed = printedPagesOf(cfg);
+    if (printed.length === 0) {
+        return stop('Nothing is ticked. Tick at least one page under Pages.', 'Tick at least one page to export');
     }
+    const fit = previewPageFit(cfg, () => renderActivePage());
+    if (fit.status === 'loading') return;   // redrawn when the PDF engine is ready
 
-    let pageCount = 0;
-    let questionCount = 0;
-    let html = '';
+    const asked  = Math.max(1, parseInt(document.getElementById('bulkCount')?.value, 10) || 1);
+    const copies = requestedExportCopies(asked);
+    const blankMode = cfg.blankPageMode || 'off';
+    const keyFile = keyPlan(cfg, printed).file;
+    const plan = planExport({ runs: fit.layout.runs, copies, blankMode, worked: workedPlan(cfg, printed), keyFile });
 
-    const showFormulaSheet = document.getElementById('showFormulaSheet')?.checked ?? false;
-    if (showFormulaSheet) {
-        pageCount += 1;
-        html += `<div class="ep-row">
-            <span style="font-weight:600;"><i class="fas fa-book-open" style="color:#10b981; margin-right:5px; font-size:10px;"></i>Formula Sheet</span>
-            <span style="color:var(--text-muted);">1 page</span>
-        </div>`;
-    }
-
-    for (const r of diffRows) {
-        pageCount += pages;
-        questionCount += r.n;
-        const perPage = Math.max(1, Math.round(r.n / pages));
-        const pageStr = pages === 1 ? '1 page' : `2 pages · ~${perPage}/page`;
-        html += `<div class="ep-row">
-            <span><i class="fas ${r.icon}" style="color:${r.color}; margin-right:5px; font-size:10px;"></i><span style="color:${r.text}; font-weight:700;">${r.label}</span> · ${r.n} question${r.n !== 1 ? 's' : ''}</span>
-            <span style="color:var(--text-muted);">${pageStr}</span>
-        </div>`;
-    }
-
-    if (selBlank) {
-        pageCount += 1;
-        const patternTxt = state.settings.blankWorkPattern === 'grid' ? 'grid' : 'writing lines';
-        const layoutTxt  = state.settings.blankWorkLayout  === 'two'  ? 'two columns' : 'full page';
-        html += `<div class="ep-row">
-            <span style="font-weight:600;"><i class="fas fa-note-sticky" style="color:#6366f1; margin-right:5px; font-size:10px;"></i>Working page</span>
-            <span style="color:var(--text-muted);">${patternTxt}, ${layoutTxt} · 1 page</span>
-        </div>`;
-    }
-
-    if (selWorked) {
-        // The teacher copy: the question pages again, with the working written in.
-        const rows = diffRows.length ? diffRows : [{ n: easy }, { n: medium }, { n: hard }].filter(r => r.n > 0);
-        const wPages = rows.length * pages;
-        const wQs    = rows.reduce((t, r) => t + r.n, 0);
-        const wPlace = state.settings.workedPlacement || 'each';
-        // A separate PDF adds no pages to this file's sets.
-        if (wPlace !== 'file') pageCount += wPages;
-        html += `<div class="ep-row">
-            <span style="font-weight:600;"><i class="fas fa-pen-nib" style="color:#1d4ed8; margin-right:5px; font-size:10px;"></i>Worked answers</span>
-            <span style="color:var(--text-muted);">${wQs} question${wQs !== 1 ? 's' : ''} · ${wPages} page${wPages !== 1 ? 's' : ''} · ${WORKED_PLACE_TEXT[wPlace]}</span>
-        </div>`;
-    }
-
-    if (selKey) {
-        // The key alone, or a key with the other pages in one PDF: in place. Otherwise its own PDF.
-        const previewPages = [selEasy && 'easy', selMedium && 'medium', selHard && 'hard', selBlank && 'blank', selWorked && 'worked', selKey && 'key'].filter(Boolean);
-        const keyFile = keyPlan(state.settings, previewPages).file;
-        const keyTotal = (selEasy ? easy : 0) + (selMedium ? medium : 0) + (selHard ? hard : 0);
-        if (keyFile) {
-            html += `<div class="ep-row">
-                <span style="font-weight:600;"><i class="fas fa-key" style="color:var(--primary); margin-right:5px; font-size:10px;"></i>Answer Keys</span>
-                <span style="color:var(--text-muted);">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · ${copies} page${copies !== 1 ? 's' : ''} · separate PDF</span>
-            </div>`;
-        } else {
-            pageCount += 1;
-            html += `<div class="ep-row">
-                <span style="font-weight:600;"><i class="fas fa-key" style="color:var(--primary); margin-right:5px; font-size:10px;"></i>Answer Key</span>
-                <span style="color:var(--text-muted);">${keyTotal} answer${keyTotal !== 1 ? 's' : ''} · 1 page</span>
-            </div>`;
+    const bands = { easy: ['fa-seedling', 'Easy', easy], medium: ['fa-bolt', 'Medium', medium], hard: ['fa-fire', 'Hard', hard] };
+    const questions = printed.reduce((n, p) => n + (bands[p]?.[2] || 0), 0);
+    const pagesText = (part) => _count(plan.pagesOf(part), 'page');
+    const rows = [];
+    if (plan.pagesOf('formula')) rows.push(_epRow('fa-square-root-variable', 'plain', 'Formula sheet', pagesText('formula')));
+    else if (cfg.showFormulaSheet) rows.push(_epRow('fa-square-root-variable', 'plain', 'Formula sheet', 'none: these questions need no formulas'));
+    for (const part of printed) {
+        if (bands[part]) {
+            const [icon, name, n] = bands[part];
+            if (plan.pagesOf(part)) rows.push(_epRow(icon, part, name, `${_count(n, 'question')} · ${pagesText(part)}`));
+        } else if (part === 'blank') {
+            rows.push(_epRow('fa-note-sticky', 'plain', 'Working page', pagesText(part)));
+        } else if (part === 'key') {
+            rows.push(_epRow('fa-key', 'plain', 'Answer key', keyFile ? `${_count(plan.keyFile, 'page')} · separate PDF` : pagesText(part)));
+        } else if (part === 'worked') {
+            rows.push(_epRow('fa-pen-nib', 'plain', 'Worked answers', `${pagesText(part)} · ${WORKED_PLACE_TEXT[cfg.workedPlacement || 'each']}`));
         }
     }
+    if (plan.blanks) rows.push(_epRow('fa-book', 'plain', 'Blank pages', `${plan.blanks} in all`));
 
-    // Duplex padding: one blank page after each non-final set when enabled.
-    const blankMode = document.getElementById('blankPageMode')?.value || 'off';
-    const blankPerSet = (blankMode === 'always' || (blankMode === 'odd' && pageCount % 2 === 1)) ? 1 : 0;
-    const blankTotal = blankPerSet * Math.max(0, copies - 1);
-    _syncBlankPreview(blankTotal > 0, blankMode, pageCount);
-    if (blankTotal > 0) {
-        html += `<div class="ep-row">
-            <span style="font-weight:600;"><i class="fas fa-copy" style="color:#94a3b8; margin-right:5px; font-size:10px;"></i>Blank pages (duplex)</span>
-            <span style="color:var(--text-muted);">${blankTotal} page${blankTotal !== 1 ? 's' : ''}</span>
-        </div>`;
+    const perSet = `${_count(plan.perSet, 'page')}${questions ? ` · ${_count(questions, 'question')}` : ''}`;
+    const total = `${_count(plan.total, 'page')}${copies > 1 ? ` · ${copies} copies` : questions ? ` · ${_count(questions, 'question')}` : ''}`;
+    let html = rows.join('') + '<hr class="ep-divider">';
+    if (copies > 1) html += `<div class="ep-row"><span>Each copy</span><span>${perSet}</span></div>`;
+    html += `<div class="ep-row ep-total"><span>PDF total</span><span>${total}</span></div>`;
+    if (copies < asked) {
+        html += `<p class="ep-note ep-note--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${asked > FREE_LIMITS.BULK_EXPORT_MAX && copies === FREE_LIMITS.BULK_EXPORT_MAX
+            ? `One export holds up to ${copies} copies.` : `Your plan exports ${copies === 1 ? '1 copy' : `${copies} copies`} at a time.`}</p>`;
     }
-
-    html += `<hr class="ep-divider">`;
-    if (copies > 1) {
-        const qPerCopy = questionCount;
-        html += `<div class="ep-row" style="font-weight:600;">
-            <span>Per copy</span>
-            <span>${pageCount} page${pageCount !== 1 ? 's' : ''} · ${qPerCopy} question${qPerCopy !== 1 ? 's' : ''}</span>
-        </div>`;
-        html += `<div class="ep-row" style="font-weight:700;">
-            <span>Total</span>
-            <span>${pageCount * copies + blankTotal}&thinsp;pages (${copies}&thinsp;copies)</span>
-        </div>`;
-    } else {
-        html += `<div class="ep-row" style="font-weight:700;">
-            <span>Total</span>
-            <span>${pageCount} page${pageCount !== 1 ? 's' : ''} · ${questionCount} question${questionCount !== 1 ? 's' : ''}</span>
-        </div>`;
-    }
-
-    if (wasClamped) {
-        html += `<div class="ep-note" style="color:var(--warning-text);"><i class="fas fa-exclamation-triangle" style="margin-right:3px;"></i> Capped from ${requestedCopies} to ${copies} copies (max for current plan).</div>`;
-    }
-
-    html += `<div class="ep-note" style="margin-top:6px;"><i class="fas fa-info-circle" style="color:#64748b; margin-right:3px;"></i> Counts auto-fit your current paper size, font scale, and zoom. Adjust those to fit more/fewer per page.</div>`;
-
-    if (!isPro) {
-        html += `<hr class="ep-divider">
-        <div class="ep-note"><i class="fas fa-tint" style="color:var(--primary); margin-right:3px;"></i> Free plan: watermark on every page</div>`;
-    }
-
+    html += '<p class="ep-note">Paper size and text size decide how many questions fit on a page.</p>';
     body.innerHTML = html;
 
-    if (pageCount === 0) {
-        _setExportEnabled(false, 'Select at least one page to export');
-    } else {
-        _setExportEnabled(true);
+    _syncBlankPreview(plan.blanks > 0, blankMode, plan.perSet);
+    _renderPageFeet(plan, keyFile);
+    _setExportPages(_count(plan.total, 'page'));
+    _setExportEnabled(true);
+}
+
+/** The line above Export PDF opens with the size of the PDF. */
+function _setExportPages(text) {
+    const el = document.getElementById('export-pages-text');
+    if (el) el.textContent = text ? `${text}.` : '';
+}
+
+/**
+ * The footer of each preview page, as the PDF prints it: the title, "Page 2 of 6" and the
+ * worksheet ID with today's date. A page that is not ticked says that it is not in the PDF.
+ */
+function _renderPageFeet(plan, keyFile = false) {
+    const s = state.settings;
+    const id = s.showExportId === false || s.previewSeed == null ? '' : exportIdText(makeExportId(s.previewSeed));
+    for (const [part, pageId] of Object.entries(_PAGE_IDS)) {
+        const page = document.getElementById(pageId);
+        if (!page) continue;
+        const number = plan ? pageNumberText(plan, part, keyFile) || 'Not in this PDF' : '';
+        for (const [cls, text] of [['title', s.title || DEFAULT_TITLE], ['page', number], ['id', id]]) {
+            let el = page.querySelector(`.sheet-foot--${cls}`);
+            if (!el) {
+                el = document.createElement('div');
+                el.className = `sheet-foot sheet-foot--${cls}`;
+                page.appendChild(el);
+            }
+            el.textContent = text;
+        }
     }
 }
 
@@ -904,6 +856,27 @@ function onFilenameInput(el) {
     else delete el.dataset.edited;
 }
 
+/** Leaving the file name empty puts the title's name back: a PDF needs a name. */
+function onFilenameBlur(el) {
+    if (!el.value.trim()) updateUI();
+}
+
+/** Unique copies holds a whole number from 1 to the most one export makes. */
+function onCopiesChange(el) {
+    el.value = Math.min(FREE_LIMITS.BULK_EXPORT_MAX, Math.max(1, parseInt(el.value, 10) || 1));
+    saveState();
+    renderExportPreview();
+}
+
+let _titleTimer = null;
+/** Typing a title: the page shows it at once, and the page fit follows when the typing stops. */
+function onTitleInput() {
+    updateUI();
+    saveState();
+    clearTimeout(_titleTimer);
+    _titleTimer = setTimeout(renderActivePage, 300);
+}
+
 /** Title and subtitle: say whether the field follows the Editor, and offer a reset when it does not. */
 function _syncAutoTitleHints() {
     const s = state.settings;
@@ -916,8 +889,8 @@ function _syncAutoTitleHints() {
         const auto = isAutomatic(el.value, lastAuto, legacy);
         const txt = document.getElementById(textId);
         if (txt) txt.textContent = auto
-            ? 'Auto-syncs with the Editor until you edit it.'
-            : 'Edited, so it no longer follows the Editor.';
+            ? 'Follows the topics you tick.'
+            : 'Your own words.';
         const btn = document.getElementById(btnId);
         if (btn) btn.hidden = auto;
     });
@@ -935,12 +908,18 @@ function resetAutoTitle(which) {
     refreshAutoTitles();
     saveState();
     _syncAutoTitleHints();
+    renderActivePage();
 }
 
-/** Formula stage rows: compound interest is a Stage 5 skill only. */
+/** Formula hint rows: some skills start in Stage 5, and Stages 1 to 3 and Stage 6 have no hints at all. */
 function _syncFormulaStageRows() {
     const stage5 = stageRank(state.stage) >= stageRank('Stage 5');
     document.querySelectorAll('.formula-row-stage5').forEach(el => { el.hidden = !stage5; });
+    const none = !['Stage 4', 'Stage 5'].includes(state.stage);
+    const table = document.getElementById('formula-table');
+    if (table) table.hidden = none;
+    const hint = document.getElementById('formula-none-hint');
+    if (hint) { hint.hidden = !none; hint.textContent = `${state.stage} questions have no formula hints.`; }
 }
 
 /** The set's stage and topics at the head and foot of each preview page, as the PDF prints them. */
@@ -1020,6 +999,7 @@ function updateTitleScale() {
     if (disp) disp.innerText = v.toFixed(2) + 'x';
     document.documentElement.style.setProperty('--title-scale', v);
     saveState();
+    renderActivePage();   // a bigger title leaves less room for questions
 }
 
 function updatePaperSize() {
@@ -2260,12 +2240,12 @@ function _updateWatermarkUI() {
     if (!wrapper) return;
     if (state.watermarkSrc) {
         wrapper.classList.add('has-watermark');
-        if (icon)    icon.innerHTML = '<i class="fas fa-check-circle"></i>';
-        if (subtext) subtext.textContent = 'Watermark active · Click to replace';
+        if (icon)    icon.innerHTML = '<i class="fas fa-check-circle" aria-hidden="true"></i>';
+        if (subtext) subtext.innerHTML = '<strong>Picture added.</strong> Choose another to replace it.';
     } else {
         wrapper.classList.remove('has-watermark');
-        if (icon)    icon.innerHTML = '<i class="fas fa-cloud-upload-alt"></i>';
-        if (subtext) subtext.textContent = 'Click to upload (up to 10 MB)';
+        if (icon)    icon.innerHTML = '<i class="fas fa-image" aria-hidden="true"></i>';
+        if (subtext) subtext.innerHTML = '<strong>Choose a picture</strong> such as your school crest (up to 10 MB)';
     }
 }
 
@@ -2437,7 +2417,7 @@ const WORKED_PLACE_TEXT = {
 };
 
 /**
- * Export → Print Options → Worked Answers: Off, or where the copy goes. This is the
+ * Output → Answers → Worked Answers: Off, or where the copy goes. This is the
  * only control for the setting. "With each set" uses the row's place in the page order.
  */
 function onWorkedPlacementChange() {
@@ -2445,7 +2425,7 @@ function onWorkedPlacementChange() {
     renderExportPreview();
 }
 
-/** The page order's Worked Answers row names the placement chosen under Print Options. */
+/** The page order's Worked Answers row names the placement chosen under Answers. */
 function syncWorkedOrderState() {
     const sel = document.getElementById('workedPlacement');
     const out = document.getElementById('worked-order-state');
@@ -2455,16 +2435,18 @@ function syncWorkedOrderState() {
     const note = document.getElementById('export-worked-text');
     if (note) note.textContent = sel.value === 'off'
         ? 'Worked answers: not included'
-        : `Worked answers: ${sel.options[sel.selectedIndex].text.toLowerCase().replace('pdf', 'PDF')}`;
+        : `Worked answers: ${WORKED_PLACE_TEXT[sel.value]}`;
 }
 
 /** The line above Export PDF opens the one Worked Answers setting. */
 function showWorkedSetting() {
     switchTab('export');
+    const card = document.getElementById('answers-card');
+    if (card) card.open = true;
     document.getElementById('workedPlacement')?.focus();
 }
 
-/** Export → Print Options → Answer Keys: with each set, or one separate PDF (batch export, Pro). */
+/** Output → Answers → Answer Keys: with each set, or one separate PDF (batch export, Pro). */
 function onKeyPlacementChange() {
     saveState();
     renderExportPreview();
@@ -2573,6 +2555,9 @@ window._puzzleApp = {
     showPage,
     focusPage,
     updateUI,
+    onTitleInput,
+    onFilenameBlur,
+    onCopiesChange,
     renderTierUI,
     renderExportPreview,
     openPlanDialog,

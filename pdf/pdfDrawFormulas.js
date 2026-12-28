@@ -17,8 +17,9 @@ const _ACCENT   = [4, 120, 87];     // emerald-700: white headings on it are 5.5
  * @param {object} ctx   - PDF context from buildCtx()
  * @param {object[]} questions - the questions printed in this set
  * @param {number} pScale - per-page font scale
+ * @param {{ setIndicator?: string }} [opts] - "SET 2" in a batch, so a loose sheet can be matched to its set
  */
-export function drawFormulaSheet(ctx, questions, pScale) {
+export function drawFormulaSheet(ctx, questions, pScale, { setIndicator = '' } = {}) {
     const { doc, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, pdfFont } = ctx;
 
     pScale = pScale || 1;
@@ -49,7 +50,7 @@ export function drawFormulaSheet(ctx, questions, pScale) {
         doc.setLineWidth(0.53);
         doc.line(MARGIN, MARGIN + headerH - 2 * pScale, PAGE_WIDTH - MARGIN, MARGIN + headerH - 2 * pScale);
     };
-    drawSheetHead('Formula Reference Sheet', 'Keep this sheet for reference during the assessment.');
+    drawSheetHead('Formula sheet', [setIndicator, 'Keep this sheet beside you as you work.'].filter(Boolean).join('  ·  '));
 
     // Two-column grid layout
     const cols       = 2;
@@ -153,7 +154,7 @@ export function drawFormulaSheet(ctx, questions, pScale) {
         doc.setFont(pdfFont, pdfFont === 'helvetica' ? 'italic' : 'normal');
         doc.setFontSize(6 * pScale);
         doc.setTextColor(..._HNT_CLR);
-        doc.text('Formulas shown are for topics selected in this assessment only.', PAGE_WIDTH / 2, PAGE_HEIGHT - MARGIN - 2 * pScale, { align: 'center' });
+        doc.text('These are the formulas the questions on this worksheet use.', PAGE_WIDTH / 2, PAGE_HEIGHT - MARGIN - 2 * pScale, { align: 'center' });
     }
 
     // First page: header is already drawn above
@@ -165,7 +166,7 @@ export function drawFormulaSheet(ctx, questions, pScale) {
         doc.addPage();
         if (ctx.drawWatermark) ctx.drawWatermark();
 
-        drawSheetHead('Formula Reference Sheet (continued)', '');
+        drawSheetHead('Formula sheet (continued)', setIndicator);
 
         colY[0] = startY;
         colY[1] = startY;

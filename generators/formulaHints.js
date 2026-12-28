@@ -90,3 +90,32 @@ export function withFormulaHint(q, topic, key, difficulty, showFormulas) {
     const clue = ended + hint + (at >= 0 ? q.clue.slice(at) : '');
     return { ...q, clue };
 }
+
+/** The switch group of the hint this raw question can carry, or null when it has none. */
+export function formulaHintGroup(q, topic, key) {
+    const h = q?.formulaHint || hintForClue(topic, key, q?.clue) || FORMULA_HINTS[`${topic}|${key}`];
+    return h?.group ?? null;
+}
+
+/**
+ * Bring the questions already on the sheet into line with the hint switches: each one that can
+ * carry a hint holds its clue both ways (finishQuestion sets `hintSwap: { group, on, other }`), so
+ * turning a switch changes the wording and nothing else. Returns true if any clue changed.
+ * @param {{ easy?: object[], medium?: object[], hard?: object[] }} sets
+ * @param {object} showFormulas state.settings.showFormulas
+ */
+export function applyFormulaHints(sets, showFormulas) {
+    let changed = false;
+    for (const band of ['easy', 'medium', 'hard']) {
+        for (const q of sets?.[band] || []) {
+            if (!q?.hintSwap) continue;
+            const on = !!showFormulas?.[q.hintSwap.group]?.[band];
+            if (on === q.hintSwap.on) continue;
+            const { group, other } = q.hintSwap;
+            q.hintSwap = { group, on, other: q.clue };
+            q.clue = other;
+            changed = true;
+        }
+    }
+    return changed;
+}
