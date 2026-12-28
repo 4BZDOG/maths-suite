@@ -691,7 +691,7 @@ input[type=range]:focus-visible::-moz-range-thumb {
     font-weight: 600;
 }
 /* A choice beside its label: the label reads on one line, the choice takes the rest. */
-.toggle-row > select { width: auto; flex: 0 1 60%; min-width: 0; padding: 8px 32px 8px 12px; border-radius: var(--radius-control); }
+.toggle-row > select { width: auto; flex: 0 1 54%; min-width: 0; padding: 8px 32px 8px 12px; border-radius: var(--radius-control); }
 
 .toggle-row > label:first-child {
     display: flex;
@@ -4505,7 +4505,8 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .export-worked-change, .outcome-focus-btn { min-height: 36px; }
     .sortable-move { width: 40px; height: 40px; }
     /* Dragging does not work with a finger, so the arrows do the moving. */
-    .sortable-item .drag-handle, .page-order-drag { display: none; }
+    .sortable-item .drag-handle { display: none !important; }   /* Font Awesome sets display outside the layers */
+    .page-order-drag { display: none; }
     .sortable-item { gap: 8px; }
     aside .scroll-area input:is([type="text"], [type="number"], [type="search"]),
     aside .scroll-area select { font-size: 16px; }
