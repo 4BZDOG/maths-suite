@@ -287,11 +287,12 @@ await check('a typed file name stays when the topics change', DESKTOP, async pag
 await check('a formula hint switch changes the questions on the page', DESKTOP, async page => {
     await page.evaluate(() => {
         window.setTopicsAll(false);
-        document.getElementById('topic-Area').click();
+        document.getElementById('topic-Volume').click();
         window.setAllFormulaHints('all', false);
         window.generateAll();
     });
-    const text = () => page.$$eval('#p1-area .problem-item, #p1-area [class*="problem"]', els => els.map(e => e.textContent).join(' ').length);
+    // Longer questions can leave fewer on the page, so count the hints ("Use V = …"), not the words.
+    const text = () => page.$eval('#p1-area', el => (el.textContent.match(/Use /g) || []).length);
     const before = await text();
     await page.evaluate(() => window.setAllFormulaHints('all', true));
     want(await text() > before, true, 'hints appear without Regenerate');

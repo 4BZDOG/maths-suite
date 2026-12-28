@@ -1203,7 +1203,7 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     /* Wraps the zoom group onto a second row rather than pushing it off-screen
        when a wide sidebar leaves the preview narrow (DESIGN.md §3). */
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: center;   /* the tabs' auto margins fill the first row; a wrapped tool row sits centred */
     align-items: center;
     gap: 10px 16px;
     flex-shrink: 0;
@@ -1355,14 +1355,12 @@ body.sidebar-closed .toggle-sidebar { left: 12px; }
     left: -4mm;
     border-left: 0.35mm solid #aaaaaa;
 }
+/* Drawn as pictures, not gradients: a scaled-down gradient drops whole lines. */
 .blank-work[data-pattern="lines"] .blank-work-pane {
-    background-image: repeating-linear-gradient(to bottom,
-        transparent 0, transparent calc(8mm - 0.2mm), #8c8c8c calc(8mm - 0.2mm), #8c8c8c 8mm);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8mm' height='8mm' viewBox='0 0 8 8'%3E%3Cpath d='M0 7.9H8' stroke='%238c8c8c' stroke-width='.2' fill='none'/%3E%3C/svg%3E") 0 0 / 8mm 8mm;
 }
 .blank-work[data-pattern="grid"] .blank-work-pane {
-    background-image:
-        repeating-linear-gradient(to right, transparent 0, transparent calc(5mm - 0.2mm), #afafaf calc(5mm - 0.2mm), #afafaf 5mm),
-        repeating-linear-gradient(to bottom, transparent 0, transparent calc(5mm - 0.2mm), #afafaf calc(5mm - 0.2mm), #afafaf 5mm);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5mm' height='5mm' viewBox='0 0 5 5'%3E%3Cpath d='M0 4.9H5M4.9 0V5' stroke='%23afafaf' stroke-width='.2' fill='none'/%3E%3C/svg%3E") 0 0 / 5mm 5mm;
 }
 
 .zoom-display {
@@ -2939,8 +2937,8 @@ table.mode-cw td.cell.empty {
 }
 .formula-row > label:hover { background: var(--hover-bg); }
 .formula-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; cursor: pointer; }
-.formula-name { font-size: 0.8rem; font-weight: 600; color: var(--text-main); }
-.formula-name > i { width: 16px; margin-right: 6px; text-align: center; font-size: 11px; opacity: 0.6; }
+.formula-name { display: flex; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--text-main); }
+.formula-name > i { flex: none; width: 16px; margin-right: 6px; text-align: center; font-size: 11px; opacity: 0.6; }
 .formula-bulk { display: flex; gap: 6px; }
 .formula-bulk-btn,
 .formula-col-btn {
@@ -4474,9 +4472,24 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .outcome-row { flex-wrap: wrap; }
     .outcome-text { order: 1; flex: 1 0 100%; }
 }
+@container sidebar (max-width: 380px) {
+    .formula-row { grid-template-columns: minmax(0, 1fr) repeat(3, 3.2rem); }
+    .formula-name > i { display: none !important; }   /* Font Awesome sets display outside the layers */
+}
 @container sidebar (max-width: 260px) {
     .topic-toggle-row .topic-toggle-name .topic-icon { display: none !important; }   /* Font Awesome sets display outside the layers; room for "Computation" */
     .topic-toggle-row .topic-qcount[hidden] { display: none; }
+}
+
+/* A phone held upright: the tabs fit without scrolling, and the tools share one row under them. */
+@media (max-width: 480px) {
+    .preview-toolbar { padding: 10px; }
+    .page-tabs { margin-left: 52px; max-width: calc(100% - 52px); }   /* clears the sidebar button */
+    .page-btn > i, .zoom-display-icon { display: none !important; }   /* Font Awesome sets display outside the layers */
+    .toolbar-tools { gap: 8px; }
+    .zoom-controls { gap: 4px; padding-left: 0; }
+    .zoom-display { min-width: 44px; padding: 4px; }
+    .quick-toggle--off::after { content: none; }   /* the muted label says it */
 }
 
 /* A finger needs more than a mouse: bigger rows and buttons, and 16 px fields, because an
