@@ -45,11 +45,12 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     if (!questions || questions.length === 0) {
         // A stage whose topics are only mapped so far (Stage 6) has nothing to tick yet.
         const what = stageHasCourses(stage) ? courseTitle(settings.course) : stage;
-        const hint = getTopicsForStage(stage).length === 0
-            ? `${esc(what)} questions are coming soon. Its focus areas are listed in the sidebar.`
+        const mappedOnly = getTopicsForStage(stage).length === 0;
+        const hint = mappedOnly
+            ? `${esc(what)} questions are coming soon. Its syllabus outline is in the sidebar.`
             : 'Select topics and click Generate.';
         container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:40px;">
-            No ${difficultyLabel || ''} questions generated yet.<br>
+            ${mappedOnly ? `No ${esc(stage)} questions yet.` : `No ${difficultyLabel || ''} questions generated yet.`}<br>
             <small>${hint}</small></div>`;
         return 0;
     }

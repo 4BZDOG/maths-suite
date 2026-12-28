@@ -3217,24 +3217,53 @@ table.mode-cw td.cell.empty {
 }
 [data-theme="dark"] .stage-btn { background: var(--bg-panel); color: var(--text-muted); }
 [data-theme="dark"] .stage-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
-/* Stage 6 year and course (core/senior.js): _syncCoursePicker() in main.js. */
+/* Stage 6 year and course (core/senior.js): _syncCoursePicker() in main.js. One card under the
+   stages: the years are its tabs. Only the stage is a solid fill, so the levels read in order. */
+.course-picker {
+    margin: 8px 0 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
 .course-picker[hidden] { display: none; }
-.course-year-group { grid-template-columns: repeat(2, 1fr); }
+.course-year-group {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+    margin: 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+}
+.course-year-group .stage-btn,
+[data-theme="dark"] .course-year-group .stage-btn { background: none; border-bottom: 2px solid transparent; }
+.course-year-group .stage-btn:has(input:checked),
+[data-theme="dark"] .course-year-group .stage-btn:has(input:checked) {
+    background: none;
+    color: var(--text-main);
+    border-bottom-color: var(--primary);
+}
+.course-year-group .stage-btn:has(input:checked:focus-visible) { outline-color: var(--primary); }
+.course-year-group .stage-years { display: inline; margin-left: 3px; }
 .course-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 4px 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 6px;
+    padding: 10px 10px 0;
 }
 .course-btn {
     position: relative;
-    padding: 5px 10px;
+    display: grid;
+    place-items: center;
+    padding: 6px 4px;
     font-size: 12px;
     font-weight: 600;
+    text-align: center;
     color: var(--text-muted);
     background: var(--input-bg);
     border: 1px solid var(--border-control);
-    border-radius: 14px;
+    border-radius: var(--radius-control);
     cursor: pointer;
     user-select: none;
 }
@@ -3246,48 +3275,56 @@ table.mode-cw td.cell.empty {
     opacity: 0;
     pointer-events: none;
 }
-.course-btn:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.course-btn:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .course-btn:has(input:checked) {
-    background: var(--primary-fill);
-    border-color: var(--primary-fill);
-    color: #fff;
+    color: var(--text-main);
+    background: var(--bg-panel);
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
 }
 .course-btn:hover:not(:has(input:checked)) { color: var(--text-main); }
-[data-theme="dark"] .course-btn { background: var(--bg-panel); color: var(--text-muted); }
-[data-theme="dark"] .course-btn:has(input:checked) { background: var(--primary-fill); color: #fff; }
 .course-note {
-    margin: 0 0 4px;
-    font-size: 11px;
+    margin: 0;
+    padding: 8px 10px 10px;
+    font-size: 11.5px;
     line-height: 1.4;
     color: var(--text-muted);
 }
 /* Shown while the chosen stage has no topics yet (Stage 6): _syncStageUI() in main.js. */
 .stage-status-note {
-    margin: 4px 0 8px;
-    padding: 6px 8px;
-    font-size: 11.5px;
+    margin: 10px 0 8px;
+    font-size: 12px;
     line-height: 1.4;
     color: var(--text-main);
-    background: var(--bg-panel);
-    border: 1px dashed var(--border-control);
-    border-radius: 6px;
 }
 .stage-status-note[hidden] { display: none; }
 
-/* Planned focus areas (core/focusAreas.js): listed with their codes, greyed out and
-   not tickable until their questions exist. Text stays at --text-muted so it reads. */
-.topic-toggle-row.topic-toggle-row--planned {
-    cursor: default;
+/* Planned focus areas (core/focusAreas.js): the syllabus outline of a stage or strand whose
+   questions do not exist yet. Grey, with no tick box; the whole row opens. */
+.outline-row {
+    width: 100%;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-align: left;
     color: var(--text-muted);
 }
-.topic-toggle-row--planned:hover { background: none; }
-.topic-toggle-row--planned input[type="checkbox"],
+.outline-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.outline-row[aria-expanded="true"] { color: var(--text-main); }
+.outline-row[aria-expanded="true"] .topic-toggle-name { font-weight: 700; }
+.outline-chevron { width: 28px; text-align: center; font-size: 0.7rem; transition: transform 0.2s; }
+.outline-row[aria-expanded="true"] .outline-chevron { transform: rotate(180deg); }
+.outline-panel { margin: 0 12px 10px 10px; padding: 2px 0 2px 12px; font-size: 0.78rem; line-height: 1.45; }
+.outline-outcome { margin: 0 0 4px; color: var(--text-muted); }
+.outline-outcome strong { color: var(--text-main); }
+.outline-subtopics { margin: 0; padding: 0 0 0 1.1em; color: var(--text-main); }
+.outline-subtopics li { padding: 2px 0; }
+.outline-subtopics + .outline-outcome { margin-top: 10px; }
+/* A live topic's sub-topics with no question type yet. */
 .sub-op-row--planned input[type="checkbox"] { cursor: not-allowed; }
-.topic-toggle-row--planned .topic-toggle-name { font-weight: 400; }
 .sub-op-row.sub-op-row--planned { cursor: default; color: var(--text-muted); }
 .sub-op-row--planned:hover { background: none; color: var(--text-muted); }
-.planned-pill,
-.strand-count--soon {
+.planned-pill {
     font-size: 0.68rem;
     font-weight: 600;
     color: var(--text-muted);
@@ -3297,13 +3334,6 @@ table.mode-cw td.cell.empty {
     padding: 0 6px;
     flex-shrink: 0;
 }
-.planned-note {
-    font-size: 11px;
-    font-style: italic;
-    color: var(--text-muted);
-    padding: 2px 8px 4px;
-}
-
 /* A strand (Number and Algebra, …) is a card: its heading folds the topics under it. */
 .strand-group {
     background: var(--bg-panel);
@@ -4409,7 +4439,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .stage-selector-group--stages { grid-template-columns: repeat(3, 1fr); }
     .topic-toggle-name { overflow-wrap: anywhere; }
     .topic-toggle-row { gap: 6px; }
-    .topic-codes { display: none; }   /* the codes are still in the expanded topic */
+    .topic-codes { display: none; }   /* the codes are still in the expanded topic or focus area */
     /* An outcome's words go under its code and button, not in the sliver between them. */
     .outcome-row { flex-wrap: wrap; }
     .outcome-text { order: 1; flex: 1 0 100%; }
@@ -4435,7 +4465,6 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .brand-actions .plan-pill { width: auto; }
     .topic-bar-btn { width: 40px; height: 40px; }
     .stage-btn, .course-btn { min-height: 44px; }
-    .course-btn { display: inline-flex; align-items: center; padding: 5px 14px; border-radius: 22px; }
     .nav-tab { min-height: 44px; }
     .topic-finder .topic-finder-btn, .topic-search input[type="search"], .preset-row .btn-sec { min-height: 44px; }
     .usage-dock-cta, .usage-dock-toggle { min-height: 36px; }
@@ -5718,3 +5747,8 @@ input[type="radio"] {
 @media print {
     .problem-ai-flag { display: none !important; }
 }
+
+/* A stage with no questions yet shows its outline alone: nothing to tick, make or print. */
+@layer components {
+.no-questions :is(#preset-card, #question-options, #topics-all, #topics-none, #btn-generate, .export-worked-change) { display: none; }
+} /* end @layer components (outline view) */

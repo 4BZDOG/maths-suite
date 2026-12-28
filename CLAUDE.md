@@ -686,10 +686,12 @@ guide. Tests: `test/spectrum.test.mjs`, `test/spectrum-footer.test.mjs`.
   The selector in `puzzle-suite.html` has one radio per row, in order; `test/stages.test.mjs` checks them.
   Saved state, imported configs and saved setups take only a known stage.
 - A stage makes worksheets once `STAGE_TOPICS[stage]` lists a topic. Stage 6 lists none yet: the
-  sidebar shows their focus areas from `FOCUS_AREAS` (`core/focusAreas.js`) greyed out under each strand,
-  with their codes, a "Soon" pill and their sub-topics (`_plannedFocusAreaHtml()`, `togglePlannedExpand()`
-  in main.js). A note under the selector says why (`_syncStageUI()`), presets say none, the preview is
-  empty, and ticked Stage 4/5 topics are kept for the trip back (`setStage()` drops nothing then).
+  sidebar shows their focus areas from `FOCUS_AREAS` (`core/focusAreas.js`) as a grey outline under each strand,
+  with no tick boxes; a row opens to its outcomes and sub-topics (`_plannedFocusAreaHtml()`,
+  `togglePlannedExpand()` in main.js). A note under the selector says why, and `_syncStageUI()` puts
+  `.no-questions` on the sidebar, which hides the controls that choose, make or print questions. The
+  preview is empty, and ticked Stage 4/5 topics, the Path switch and the outcome filter are kept for the
+  trip back, reloads included (`setStage()`, `state.leftStage`).
 - Stage 6 is split into courses (`core/senior.js`): a year, then a course (`state.course`, `setCourse()`,
   `_syncCoursePicker()`). Its strand headings are the course's areas of study and its rows come from
   `core/focusAreasSenior.js` through `plannedFocusAreas(stage, course)`. `STAGE_TOPICS['Stage 6']` is one list

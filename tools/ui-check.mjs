@@ -236,6 +236,49 @@ await check('a visit to Stage 6 keeps the ticks, Path switch and outcome filter'
     want(await page.locator('.outcome-filter-notice').count(), 1, 'filter notice');
 });
 
+await check('a reload on Stage 6 still gives back the last stage as it was left', DESKTOP, async page => {
+    await page.evaluate(() => {
+        window.setStage('Stage 5');
+        document.getElementById('include-path-toggle').click();
+        window.toggleOutcomeFilter('MA5-IND-C-01', true);
+    });
+    const five = await ticked(page);
+    await page.evaluate(() => window.setStage('Stage 6'));
+    await page.waitForFunction(() => Object.values(localStorage).some(v => v.includes('"leftStage":{"stage":"Stage 5"')));
+    await page.reload();
+    await page.waitForSelector('#course-picker:not([hidden])', { state: 'attached' });
+    await page.waitForFunction(() => document.querySelectorAll('.outline-row').length > 0 && document.getElementById('export-btn-main').disabled);
+    await page.evaluate(() => window.setStage('Stage 5'));
+    want(await ticked(page), five, 'Stage 5 ticks');
+    want(await byId(page, 'include-path-toggle', 'checked'), true, 'Path switch');
+    want(await page.locator('.outcome-filter-notice').count(), 1, 'filter notice');
+});
+
+const DEAD_ON_STAGE_6 = ['#preset-card', '#topics-all', '#topics-none', '#question-options', '#btn-generate', '.export-worked-change'];
+await check('Stage 6 shows its outline without the controls that make questions', DESKTOP, async page => {
+    await page.evaluate(() => window.setStage('Stage 6'));
+    for (const sel of DEAD_ON_STAGE_6) want(await page.isVisible(sel), false, `${sel} on Stage 6`);
+    want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes');
+    want(await page.textContent('#topic-count'), '7 focus areas', 'count');
+    want(/no questions yet/.test(await page.textContent('#export-worked-text')), true, 'reason beside Export PDF');
+    await page.click('input[value="ls-11"] + span');
+    want(await page.textContent('#topic-count'), '6 focus areas', 'count for Life Skills');
+    await page.click('.outline-row');
+    want(await page.locator('.outline-panel:visible .outline-outcome').count(), 4, 'an entry for each outcome');
+    want(await page.getAttribute('.outline-row', 'aria-expanded'), 'true', 'open state');
+    await page.evaluate(() => window.setStage('Stage 4'));
+    for (const sel of DEAD_ON_STAGE_6) want(await page.isVisible(sel), true, `${sel} back on Stage 4`);
+});
+
+await check('phone: Stage 6 shows a focus area without scrolling, and its codes when opened', PHONE, async page => {
+    await page.evaluate(() => { window.toggleSidebar(); window.setStage('Stage 6'); });
+    await page.waitForTimeout(400);
+    const [row, area] = await page.evaluate(() => [document.querySelector('.outline-row').getBoundingClientRect().bottom, document.querySelector('.scroll-area').getBoundingClientRect().bottom]);
+    want(row <= area, true, `first row ends at ${Math.round(row)}, the list at ${Math.round(area)}`);
+    await page.click('.outline-row');
+    want(/^MAV-11-/.test((await page.textContent('.outline-panel:visible .outline-outcome')).trim()), true, 'outcome code in the open row');
+});
+
 await check('a loaded config moves every control, and Undo takes it back', DESKTOP, async page => {
     await page.evaluate(() => window.toggleOutcomeFilter('MA4-FRC-C-01', true));
     const config = { stage: 'Stage 5', selectedTopics: { Indices: true }, selectedOutcomes: {}, questionsPerSet: 2,

@@ -6,7 +6,7 @@ import { esc, escJsAttr } from './renderers/htmlUtils.js';
 import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
 import { stageInfo, stageHasPath, stageHasCourses, reviewStageOf, stageRank } from './core/stages.js';
 import { plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from './core/focusAreas.js';
-import { courseInfo, coursesForYear, courseForYear, courseTitle, isKnownCourse, validCourse } from './core/senior.js';
+import { courseInfo, coursesForYear, courseForYear, isKnownCourse, validCourse } from './core/senior.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
 import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn } from './core/savedSetups.js';
@@ -757,7 +757,8 @@ function renderExportPreview() {
     };
     const { easy, medium, hard } = _lastRenderedCounts;
     if (easy + medium + hard === 0) {
-        return stop(_stageHasNoTopics() ? `${state.stage} has no questions yet.` : 'Tick a topic in the Editor, then press Regenerate.', 'Generate questions before exporting');
+        return stop(_stageHasNoTopics() ? `${state.stage} has no questions yet.` : 'Tick a topic in the Editor, then press Regenerate.',
+            _stageHasNoTopics() ? `${state.stage} has no questions to export yet` : 'Generate questions before exporting');
     }
     const printed = printedPagesOf(cfg);
     if (printed.length === 0) {
@@ -1132,7 +1133,8 @@ function updateTopicCount() {
     if (el) {
         const filtered = rawSelected - active;
         if (stageTopics.length === 0) {
-            el.textContent = 'coming soon';
+            const n = plannedFocusAreas(state.stage, state.course).length;
+            el.textContent = `${n} focus area${n === 1 ? '' : 's'}`;
         } else if (filtered > 0 && active === 0) {
             el.innerHTML = `<span style="color:var(--warning-text);" title="${rawSelected} topic${rawSelected !== 1 ? 's' : ''} selected, all excluded by outcome filter">none active (all filtered)</span>`;
         } else if (filtered > 0) {
@@ -1336,7 +1338,8 @@ function _openTopicPanel(id) {
     document.querySelectorAll('.topic-subtypes').forEach(p => {
         const open = p.id === id;
         p.style.display = open ? 'block' : 'none';
-        const btn = p.previousElementSibling?.querySelector('.topic-expand-btn');
+        const head = p.previousElementSibling;
+        const btn = head?.matches('.outline-row') ? head : head?.querySelector('.topic-expand-btn');
         btn?.classList.toggle('open', open);
         btn?.setAttribute('aria-expanded', String(open));
     });
@@ -1655,12 +1658,12 @@ function renderTopicTogglesByStrand() {
     _strandGroups().forEach(({ strand, topics: topicsInStrand, planned }) => {
         const sel = topicsInStrand.filter(t => state.selectedTopics[t]).length;
         const collapsed = _collapsedStrands.has(strand);
-        // A strand with no live topic yet shows "Soon" in place of its count, and its rows need not repeat it.
+        // A strand with no live topic yet has nothing to count: the note above the list says so for all of it.
         const count = topicsInStrand.length
             ? `<span class="strand-count" id="strand-count-${_strandSlug(strand)}" `
               + `title="${sel} of ${topicsInStrand.length} topics selected in this strand">`
               + `${sel}/${topicsInStrand.length}</span>`
-            : `<span class="strand-count strand-count--soon" title="No topic in this strand makes questions yet">Soon</span>`;
+            : '';
         html += `<div class="strand-group${collapsed ? ' collapsed' : ''}" data-strand="${_strandSlug(strand)}" data-strand-name="${esc(strand)}">`
               + `<h3 class="strand-title"><button type="button" class="strand-heading" aria-expanded="${collapsed ? 'false' : 'true'}" `
               + `onclick="toggleStrandCollapse('${escJsAttr(strand)}')">`
@@ -1721,40 +1724,33 @@ function renderTopicTogglesByStrand() {
 }
 
 /**
- * A planned focus area (core/focusAreas.js): a greyed-out row that cannot be ticked,
- * with "Soon" in place of the question count. Its sub-topics open under it like a
- * topic's question types, each greyed out too, so a teacher sees what is coming.
- * `showPill` is off where the strand heading already says "Soon" for every row.
+ * A planned focus area (core/focusAreas.js): a grey row with no tick box, since it makes no
+ * questions yet. The whole row opens its part of the syllabus: each outcome with the
+ * sub-topics that teach it, so a teacher sees what is coming. `showPill` marks the row
+ * "Soon" where topics that do make questions share its strand.
  */
 function _plannedFocusAreaHtml(fa, showPill = true) {
     const rowId = 'planned-' + fa.id;
-    const codes = codeVisible(state.settings, 'nesa', 'sidebar')
+    const showCodes = codeVisible(state.settings, 'nesa', 'sidebar');
+    const codes = showCodes ? fa.codes.map(code => `<span class="outcome-chip">${esc(code)}</span>`).join('') : '';
+    const list = subs => `<ul class="outline-subtopics">${subs.map(st => `<li>${esc(st.label)}</li>`).join('')}</ul>`;
+    const body = showCodes
         ? fa.codes.map(code => {
             const o = STAGE_OUTCOMES[state.stage]?.outcomes.find(x => x.code === code);
-            return `<span class="outcome-chip"${o ? ` title="${esc(o.contentLabel)}: ${esc(o.statement)}"` : ''}>${esc(code)}</span>`;
+            return `<p class="outline-outcome"><strong>${esc(code)}</strong> ${esc(o?.statement ?? '')}</p>`
+                + list(fa.subtopics.filter(st => st.code === code));
         }).join('')
-        : '';
-    const subs = fa.subtopics.map(st =>
-        `<div class="sub-op-row sub-op-row--planned" aria-disabled="true">
-            <input type="checkbox" disabled tabindex="-1" aria-hidden="true">
-            <span class="sub-op-name"><span>${esc(st.label)}</span></span>
-        </div>`).join('');
+        : list(fa.subtopics);
     const search = [fa.name, ...fa.codes, ...fa.subtopics.map(st => st.label)].join(' ').toLowerCase();
     return `<div class="topic-group topic-group--planned" data-search="${esc(search)}" data-focus-area="${esc(fa.id)}">
-        <div class="topic-toggle-row topic-toggle-row--planned" title="Questions for this focus area are not ready yet">
-            <input type="checkbox" disabled aria-label="${esc(fa.name)} (coming soon)">
+        <button type="button" class="topic-toggle-row outline-row" aria-expanded="false" aria-controls="${rowId}"
+            onclick="togglePlannedExpand('${escJsAttr(fa.id)}')">
             <span class="topic-toggle-name">${esc(fa.name)}</span>
             <span class="topic-codes">${codes}</span>
             ${showPill ? '<span class="planned-pill">Soon</span>' : ''}
-            <button class="topic-expand-btn" type="button" aria-label="Show what ${esc(fa.name)} will cover" aria-expanded="false"
-                aria-controls="${rowId}" onclick="togglePlannedExpand('${escJsAttr(fa.id)}')">
-                <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </button>
-        </div>
-        <div class="topic-subtypes topic-subtypes--planned" id="${rowId}" style="display:none;">
-            <div class="planned-note">Coming soon. These are the parts of the syllabus it will cover.</div>
-            ${subs}
-        </div>
+            <i class="fas fa-chevron-down outline-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="topic-subtypes outline-panel" id="${rowId}" style="display:none;">${body}</div>
     </div>`;
 }
 
@@ -1841,18 +1837,18 @@ function setStrandsCollapsed(collapse) {
     _applyTopicFilter(true);
 }
 
-// The stage left for one with no questions yet (Stage 6), with its Path switch and outcome
-// filter. Its ticks stay in state, so coming back finds everything as it was.
-let _leftStage = null;
+// state.leftStage is the stage left for one with no questions yet (Stage 6), with its Path
+// switch and outcome filter. Its ticks stay in state, so coming back, even after a reload,
+// finds everything as it was.
 
 function setStage(newStage) {
     if (newStage === state.stage || !stageInfo(newStage)) return;
     const newTopics = new Set(getTopicsForStage(newStage));
     if (newTopics.size === 0 && !_stageHasNoTopics()) {
-        _leftStage = { stage: state.stage, includePath: state.includePath, outcomes: { ...state.selectedOutcomes } };
+        state.leftStage = { stage: state.stage, includePath: state.includePath, outcomes: { ...state.selectedOutcomes } };
     }
     // The stage the ticks belong to: a visit to Stage 6 does not count as leaving it.
-    const fromStage = _stageHasNoTopics() ? _leftStage?.stage : state.stage;
+    const fromStage = _stageHasNoTopics() ? state.leftStage?.stage : state.stage;
     const cameBack = fromStage === newStage;
 
     // Drop topics the new stage does not offer. A stage with no topics yet
@@ -1886,10 +1882,10 @@ function setStage(newStage) {
 
     state.stage = newStage;
     _refreshPresetList();
-    state.includePath = cameBack && _leftStage ? _leftStage.includePath : false;
+    state.includePath = cameBack && state.leftStage ? state.leftStage.includePath : false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
-    if (cameBack && _leftStage) Object.assign(state.selectedOutcomes, _leftStage.outcomes);
-    if (newTopics.size > 0) _leftStage = null;
+    if (cameBack && state.leftStage) Object.assign(state.selectedOutcomes, state.leftStage.outcomes);
+    if (newTopics.size > 0) state.leftStage = null;
 
     const pathChk = document.getElementById('include-path-toggle');
     if (pathChk) pathChk.checked = state.includePath;
@@ -1904,7 +1900,7 @@ function setStage(newStage) {
 
 /**
  * The controls that follow the stage: the Path switch (stages with Path focus areas),
- * the Stage 5 formula rows, and the note shown while a stage has no topics yet.
+ * the Stage 5 formula rows, and the outline view of a stage with no topics yet.
  */
 function _syncStageUI() {
     _renderDifficultyKey();
@@ -1914,18 +1910,16 @@ function _syncStageUI() {
     if (pathWrapper) pathWrapper.style.display = stageHasPath(state.stage) ? 'block' : 'none';
     _syncFormulaStageRows();
     _syncCoursePicker();
+    // A stage with no questions yet shows its syllabus outline, without the controls that
+    // choose, make or print questions (.no-questions in puzzle-suite.css).
+    const empty = _stageHasNoTopics();
+    document.querySelector('aside')?.classList.toggle('no-questions', empty);
+    const title = document.getElementById('topics-label-text');
+    if (title) title.textContent = empty ? 'Syllabus outline' : 'Maths topics';
     const note = document.getElementById('stage-status-note');
     if (note) {
-        const empty = _stageHasNoTopics();
         note.hidden = !empty;
-        if (empty) {
-            const info = stageInfo(state.stage);
-            const what = stageHasCourses(state.stage)
-                ? courseTitle(state.course)
-                : `${info?.label ?? state.stage} (${info?.yearsLong ?? ''})`;
-            note.textContent = `${what} is mapped to the NESA syllabus below, `
-                + 'but its questions are not ready yet. Its focus areas are greyed out until they are.';
-        }
+        if (empty) note.textContent = `No questions yet. The outline shows what ${stageHasCourses(state.stage) ? 'this course' : 'this stage'} covers.`;
     }
 }
 
@@ -2068,7 +2062,7 @@ function setIncludePath(checked) {
  * it, sub-op panels, outcome chips and counts) then regenerates the sets.
  */
 function _afterHistoryRestore(snap) {
-    _leftStage = null;   // the snapshot brings its own ticks, Path switch and filter
+    state.leftStage = null;   // the snapshot brings its own ticks, Path switch and filter
     _syncStageUI();
     renderTopicTogglesByStrand();
     _updateAllSubOpBadges();
@@ -2306,7 +2300,7 @@ function _applyConfig(text, fileName) {
     const parsed = sanitizeImportedState(JSON.parse(text));
     if (!parsed) throw new Error('not a config object');
     applyStateToDOM(parsed);
-    _leftStage = null;
+    state.leftStage = null;
     delete document.getElementById('exportFilename')?.dataset.edited;
     _syncStageUI();
     renderCodeVisibility();
@@ -2439,9 +2433,10 @@ function syncWorkedOrderState() {
     const out = document.getElementById('worked-order-state');
     if (!sel || !out) return;
     out.textContent = sel.value === 'off' ? 'Off' : sel.options[sel.selectedIndex].text;
-    // The line above Export PDF says whether this export carries worked answers.
+    // The line above Export PDF says whether this export carries worked answers, or why there is nothing to export.
     const note = document.getElementById('export-worked-text');
-    if (note) note.textContent = sel.value === 'off'
+    if (note) note.textContent = _stageHasNoTopics() ? `Nothing to export: ${state.stage} has no questions yet.`
+        : sel.value === 'off'
         ? 'Worked answers: not included'
         : `Worked answers: ${WORKED_PLACE_TEXT[sel.value]}`;
 }

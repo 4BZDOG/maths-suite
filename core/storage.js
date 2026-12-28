@@ -13,14 +13,16 @@ let _saveTimer = null;
 
 // Immediately save all state to localStorage
 export function saveStateNow() {
+    let payload;
     try {
         syncSettingsFromDOM();   // flush DOM → state.settings first
-        const payload = {
+        payload = {
             selectedTopics:   state.selectedTopics,
             selectedSubOps:   state.selectedSubOps,
             selectedOutcomes: state.selectedOutcomes,
             stage:            state.stage,
             course:           state.course,
+            leftStage:        state.leftStage,
             includePath:      state.includePath,
             questionsPerSet:  state.questionsPerSet,
             generatedSets:    state.generatedSets,
@@ -33,17 +35,7 @@ export function saveStateNow() {
         if (e.name === 'QuotaExceededError' || (e.message && e.message.toLowerCase().includes('quota'))) {
             // First fallback: try saving without the watermark image
             try {
-                const fallback = {
-                    selectedTopics:   state.selectedTopics,
-                    selectedSubOps:   state.selectedSubOps,
-                    selectedOutcomes: state.selectedOutcomes,
-                    questionsPerSet:  state.questionsPerSet,
-                    generatedSets:    state.generatedSets,
-                    settings:         state.settings,
-                    zoom:             state.currentZoom,
-                    watermarkSrc:     '',
-                };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, watermarkSrc: '' }));
                 showToast('Storage full — watermark not saved. Remove it to free space.', 'warning');
             } catch {
                 showToast('Storage full. Hard reset may be required.', 'error');
