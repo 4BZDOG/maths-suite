@@ -261,7 +261,10 @@ export function bracketCompoundUnit(display) {
  * `q` is a generator's raw question; it may be mutated (as before) and is returned with
  * `ans` (the answer as a string) and `displayStr` (the printed answer, unit settled).
  */
-const GROUPED_TOPICS = ['Integers', 'Decimals', 'Rounding', 'Primary Time and Mass'];
+// Not Primary Data: its timelines print years, which are not grouped.
+const GROUPED_TOPICS = ['Integers', 'Decimals', 'Rounding', 'Primary Time and Mass', 'Whole Numbers',
+    'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Primary Chance',
+    'Length and Perimeter', 'Shapes and Area', 'Primary 3D Shapes'];
 
 export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // The hint comes first, so a rounding note added after it stays the clue's last sentence.
@@ -292,7 +295,7 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // { group, on, other }: see applyFormulaHints() (generators/formulaHints.js).
     if (other !== null && other !== q.clue) q.hintSwap = { group, on: hintOn, other: fitFractionVerb(other, displayStr) };
     if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
-    if (GROUPED_TOPICS.includes(topic)) {
+    if (GROUPED_TOPICS.includes(topic) || (topic === 'Volume' && opKey === 'capacity')) {
         q.clue = groupThousands(q.clue);
         if (q.hintSwap) q.hintSwap.other = groupThousands(q.hintSwap.other);
         if (q.worked) q.worked = groupThousands(q.worked);

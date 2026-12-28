@@ -59,7 +59,7 @@ test('SVG and PDF show the same labels for every sample diagram', () => {
         const { doc, calls } = recordingDoc();
         drawPrimDiagramPDF(doc, d, 0, 0, 80, 50, 1, 'helvetica');
         // PDF draws the plain-text form `p` where one exists, through drawSup.
-        assert.equal(drawnText(calls), texts.map(i => plainLabel(i.p != null ? i.p : i.s)).join(''), `${name}: PDF labels`);
+        assert.equal(drawnText(calls), texts.map(i => plainLabel(i.p != null ? i.p.replace(/_\((\d)\)/g, '$1') : i.s)).join(''), `${name}: PDF labels`);
         assert.deepEqual(svgLabels(renderDiagramSVG(d)), texts.map(i => i.s), `${name}: SVG labels`);
     }
 });

@@ -507,7 +507,7 @@ function genNonLinearOnce(rng, diff, allowedOps) {
             const maxMin = a > 0 ? 'minimum' : 'maximum';
             const answerDisplay = `Vertex $(${h2}, ${k2})$, ${maxMin} (opens ${opens}), $y$-int $${yIntercept}$`;
             const answer = `(${h2},${k2}) ${maxMin} (opens ${opens}), y=${yIntercept}`;
-            return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a, hideVertexLabel: true },
+            return { clue: ph, answer, answerDisplay,
                 worked: `$\\text{Vertex } (${h2}, ${k2}), \\text{ opens ${opens} (${maxMin})}. \\text{Set } x = 0: y = ${a === 1 ? '' : a === -1 ? '-' : a + ' \\times '}${at0}^2${kPart} = ${yIntercept}$` };
         }
         const ph = rc(rng, [
@@ -516,7 +516,7 @@ function genNonLinearOnce(rng, diff, allowedOps) {
         ]);
         const answerDisplay = `Vertex $(${h2}, ${k2})$, opens ${opens}`;
         const answer = `(${h2},${k2})${opens[0].toUpperCase()}`;
-        return { clue: ph, answer, answerDisplay, diagram: { type: 'parabola', h: h2, k: k2, a, hideVertexLabel: true }, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
+        return { clue: ph, answer, answerDisplay, worked: `Vertex $= (${h2}, ${k2})$, $a ${a > 0 ? '>' : '<'} 0$ so opens ${opens}` };
     }
 
     if (op === 'identify-graph') return _identifyGraphCore(rng, diff);

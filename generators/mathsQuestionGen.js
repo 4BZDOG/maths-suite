@@ -16,6 +16,8 @@ import { TOPICS } from './topics/index.js';
 
 // SUB_OPS (selectable sub-operations per topic) lives in ./subOps.js and is
 // re-exported here so existing importers keep working.
+const LINEAR_SOLVE = /(?:^|\n|:)\s*\$-?\d+[a-z]\s*[+-]\s*\d+\s*=\s*-?\d+\$\.?$/;
+
 export { SUB_OPS };
 
 const ALL_SUBTOPICS = Object.keys(TOPICS);
@@ -86,6 +88,9 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     // lasts, then up to MAX_SAME_TEMPLATE per template however it is worded, then up to
     // MAX_SAME_SHAPE per wording so a small pool still fills its page.
     const variety = createVarietyGuard({ avoidShapes, avoidFamilies });
+    // With several topics, a bare "solve ax + b = c" counts as one idea whatever the letter or
+    // wording, so Algebra and Equations do not print two side by side. A one-topic page keeps them.
+    const mixedPage = subtopics.length > 1;
     const acceptedKeys = [];
     let attempts = 0;
     let planIdx = 0;
@@ -98,7 +103,8 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (seenClues.has(q.clue)) return false;
         if (rk != null && seenRepeatKeys.has(rk)) return false;
         const pass = attempts <= strictUntil ? true : attempts <= midUntil ? 'mid' : false;
-        if (!variety.admit(q.clue, pickedKey, pass, templateSig(pickedKey, q.clue, displayStr, q.diagram), q.idea)) return false;
+        if (!variety.admit(q.clue, pickedKey, pass, templateSig(pickedKey, q.clue, displayStr, q.diagram),
+            q.idea ?? (mixedPage && LINEAR_SOLVE.test(q.clue) ? 'ax+b=c' : null))) return false;
 
         seenClues.add(q.clue);
         if (rk != null) { seenRepeatKeys.add(rk); acceptedKeys.push(rk); }

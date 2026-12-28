@@ -149,3 +149,27 @@ test('Stage 4 integer ordering and division always involve a negative number', (
         }
     }
 });
+
+test('a number line never labels the point it asks about', () => {
+    for (const s of ['?']) {
+        const prims = buildPrims({ type: 'number-line', essential: true, from: 0, to: 1, denom: 5, fracLabels: true, ends: true, marks: [{ v: 2 / 5, s }] });
+        const dot = prims.items.find(i => i.t === 'circle');
+        assert.equal(prims.items.filter(i => i.t === 'text' && Math.abs(i.x - dot.cx) < 5 && i.y > dot.cy).length, 0);
+    }
+});
+
+test('"kilograms and grams" is only asked of a kilogram or more', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+        for (const q of generateMathsQuestions({ subTopic: 'Primary Time and Mass', stage: 'Stage 2', difficulty: 'Hard', count: 12, seed })) {
+            if (/kilograms and grams/.test(q.clue) && /apples/.test(q.clue)) assert.ok(Number(String(q.answer)) >= 1000, q.clue);
+        }
+    }
+});
+
+test('a question that gives a parabola its equation draws no parabola', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+        for (const q of generateMathsQuestions({ subTopic: 'Non-linear Relationships', stage: 'Stage 5', difficulty: 'Medium', count: 12, seed })) {
+            if (/state the vertex/i.test(q.clue)) assert.ok(!q.diagram, q.clue);
+        }
+    }
+});
