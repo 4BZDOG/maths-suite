@@ -18,6 +18,7 @@ import {
     arcAt, dimTicks, cornerMarks, dashG, LABEL_GAP, labelBox, labelHalf, centreBase, segNearBox,
     obstaclesOf, clearSpot, freeSpot, placeLabel, sideLabelAt, bisectorLabelAt, angleSpot, notToScale,
 } from './diagramKit.js';
+import { niceStep, fmtNum, clipSeg, isGridLine, strokeHitsRect, distRange, knockOutGrid } from './diagramGrid.js';
 import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
 import { cubesPrims } from './diagramCubes.js';
@@ -30,6 +31,7 @@ import { patternPrims } from './diagramPattern.js';
 import { blockRowsPrims, factorTreePrims, numberVennPrims } from './diagramFactors.js';
 import { shapesPrims, gridShapePrims } from './diagramShapes.js';
 import { figurePrims, similarPairPrims } from './diagramFigure.js';
+import { curvesPrims, slopeFieldPrims } from './diagramPlane.js';
 
 export { GC, MC };
 
@@ -218,14 +220,6 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
 }
 
 // ─── Statistics displays ─────────────────────────────────────────────────────
-// Nice axis step (1/2/5 × 10ⁿ) giving roughly `target` intervals over `span`.
-function niceStep(span, target = 6) {
-    const raw = span / target || 1;
-    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-    for (const m of [1, 2, 5, 10]) if (m * mag >= raw) return m * mag;
-    return 10 * mag;
-}
-const fmtNum = (v) => String(Math.round(v * 1000) / 1000);
 
 // Horizontal number line from lo→hi mapped across [x0, x1] at height y.
 // Majors labelled every `step`; minors every `minor` (default: each whole number, or every 2 or 5 where that
@@ -875,18 +869,6 @@ function cuboidDiagPrims({ l, w, h, unit = 'cm', angle, baseDiag }) {
 }
 
 // ─── Graphs, similar / congruent figures, clocks, fraction models ────────────
-// Liang–Barsky clip of a segment to a rectangle (null when fully outside).
-function clipSeg(x1, y1, x2, y2, xl, yt, xr, yb) {
-    let t0 = 0, t1 = 1;
-    const dx = x2 - x1, dy = y2 - y1;
-    for (const [p, q] of [[-dx, x1 - xl], [dx, xr - x1], [-dy, y1 - yt], [dy, yb - y1]]) {
-        if (p === 0) { if (q < 0) return null; continue; }
-        const r = q / p;
-        if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
-        else { if (r < t0) return null; if (r < t1) t1 = r; }
-    }
-    return [[x1 + t0 * dx, y1 + t0 * dy], [x1 + t1 * dx, y1 + t1 * dy]];
-}
 
 // Equal-scale Cartesian plane with a unit grid, axes through the origin and
 // integer tick labels. Returns items + mappers.
@@ -1794,67 +1776,6 @@ function eqFrame(xMin, xMax, yMin, yMax, VW, VH, m = 16) {
     return { items, mapX, mapY, L, T, R, Bm, unit };
 }
 
-// A thin grid line (the zero axes are drawn at 1.2, so they are not grid).
-const isGridLine = it => it.t === 'path' && (it.stroke === 'l' || it.stroke === 'f') && it.sw < 1 && it.pts && it.pts.length === 2;
-// Whether segment (a → b) passes through rectangle r (Liang–Barsky, edges count as hits).
-function segHitsRect([ax, ay], [bx, by], r) {
-    let t0 = 0, t1 = 1;
-    const dx = bx - ax, dy = by - ay;
-    const p = [-dx, dx, -dy, dy], q = [ax - r.x0, r.x1 - ax, ay - r.y0, r.y1 - ay];
-    for (let i = 0; i < 4; i++) {
-        if (p[i] === 0) { if (q[i] < 0) return false; continue; }
-        const t = q[i] / p[i];
-        if (p[i] < 0) { if (t > t1) return false; t0 = Math.max(t0, t); }
-        else { if (t < t0) return false; t1 = Math.min(t1, t); }
-    }
-    return true;
-}
-// Distances from (cx, cy) to the nearest and farthest points of rectangle r.
-function distRange(cx, cy, r) {
-    const nx = Math.max(r.x0, Math.min(cx, r.x1)), ny = Math.max(r.y0, Math.min(cy, r.y1));
-    const far = Math.max(...[[r.x0, r.y0], [r.x0, r.y1], [r.x1, r.y0], [r.x1, r.y1]].map(([x, y]) => Math.hypot(cx - x, cy - y)));
-    return { near: Math.hypot(cx - nx, cy - ny), far };
-}
-// Whether a drawn stroke (path, polygon outline or circle outline) passes through rectangle r.
-function strokeHitsRect(it, r) {
-    if (it.t === 'circle') {
-        // The outline is crossed when the rectangle reaches both inside and outside the circle.
-        // A 0.6 band allows for the drawn outline being a polygon inside the circle.
-        const d = distRange(it.cx, it.cy, r);
-        return d.near <= it.r + 0.6 && it.r - 0.6 <= d.far;
-    }
-    const pts = it.pts || [];
-    if (it.t !== 'path' && it.t !== 'poly') return false;
-    for (let i = 0; i + 1 < pts.length; i++) if (segHitsRect(pts[i], pts[i + 1], r)) return true;
-    return it.t === 'poly' && pts.length > 2 && segHitsRect(pts[pts.length - 1], pts[0], r);
-}
-// Cuts every grid line where it crosses a label box (padded by 1), so no grid line runs through a label.
-function knockOutGrid(items, boxes) {
-    const keep = (lo, hi, c0, c1) => {
-        const parts = [];
-        if (c0 > lo) parts.push([lo, Math.min(c0, hi)]);
-        if (c1 < hi) parts.push([Math.max(c1, lo), hi]);
-        return parts.filter(([p, q]) => q - p > 0.01);
-    };
-    let out = items;
-    for (const b of boxes) {
-        out = out.flatMap(it => {
-            if (!isGridLine(it)) return [it];
-            const [[ax, ay], [bx, by]] = it.pts;
-            if (ax === bx) {
-                if (ax <= b.x0 - 1 || ax >= b.x1 + 1) return [it];
-                return keep(Math.min(ay, by), Math.max(ay, by), b.y0 - 1, b.y1 + 1).map(([p, q]) => ({ ...it, pts: [[ax, p], [ax, q]] }));
-            }
-            if (ay === by) {
-                if (ay <= b.y0 - 1 || ay >= b.y1 + 1) return [it];
-                return keep(Math.min(ax, bx), Math.max(ax, bx), b.x0 - 1, b.x1 + 1).map(([p, q]) => ({ ...it, pts: [[p, ay], [q, ay]] }));
-            }
-            return [it];
-        });
-    }
-    return out;
-}
-
 // diagram: { type:'number-plane', pts:[[x1,y1],[x2,y2]], line?, mid?, tri? }
 // A point's label has no clear place in the window: the window grows by a little more
 // padding and the plot is drawn again.
@@ -2182,8 +2103,10 @@ function circleTheoremFit(d) {
     return p;
 }
 
-const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'base-ten': baseTenPrims, array: arrayPrims, 'ten-frame': tenFramePrims, shapes: shapesPrims, 'grid-shape': gridShapePrims, ruler: rulerPrims, 'bar-model': barModelPrims, 'picture-graph': pictureGraphPrims, bag: bagPrims, 'scale-dial': scaleDialPrims, calendar: calendarPrims, objects: objectsPrims, jugs: jugsPrims, 'grid-map': gridMapPrims, angles: anglesPrims, protractor: protractorPrims, 'decimal-grid': decimalGridPrims, cubes: cubesPrims, 'sector-graph': sectorGraphPrims, 'divided-bar': dividedBarPrims, 'data-graph': dataGraphPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims, 'area-model': areaModelPrims, balance: balancePrims, machine: machinePrims, 'number-pyramid': numberPyramidPrims, 'angle-parts': anglePartsPrims, pattern: patternPrims, 'factor-tree': factorTreePrims, 'number-venn': numberVennPrims, 'block-rows': blockRowsPrims, figure: figurePrims, 'similar-pair': similarPairPrims };
-const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola']);
+const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'base-ten': baseTenPrims, array: arrayPrims, 'ten-frame': tenFramePrims, shapes: shapesPrims, 'grid-shape': gridShapePrims, ruler: rulerPrims, 'bar-model': barModelPrims, 'picture-graph': pictureGraphPrims, bag: bagPrims, 'scale-dial': scaleDialPrims, calendar: calendarPrims, objects: objectsPrims, jugs: jugsPrims, 'grid-map': gridMapPrims, angles: anglesPrims, protractor: protractorPrims, 'decimal-grid': decimalGridPrims, cubes: cubesPrims, 'sector-graph': sectorGraphPrims, 'divided-bar': dividedBarPrims, 'data-graph': dataGraphPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims, 'area-model': areaModelPrims, balance: balancePrims, machine: machinePrims, 'number-pyramid': numberPyramidPrims, 'angle-parts': anglePartsPrims, pattern: patternPrims, 'factor-tree': factorTreePrims, 'number-venn': numberVennPrims, 'block-rows': blockRowsPrims, figure: figurePrims, 'similar-pair': similarPairPrims,
+    // Stage 6: see docs/stages/stage-6-diagrams.md
+    curves: curvesPrims, 'slope-field': slopeFieldPrims };
+const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola', 'curves', 'slope-field']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
 /**
@@ -2287,6 +2210,7 @@ const TYPE_NAMES = {
     venn: 'Venn diagram', 'circle-theorem': 'circle geometry', 'distance-time': 'distance-time graph', bearing: 'bearings diagram', net: 'net of a solid', compound: 'compound shape', cubes: 'stack of cubes',
     'sector-graph': 'sector graph', 'divided-bar': 'divided bar graph', 'data-graph': 'graph of data',
     'area-model': 'rectangle cut into parts', 'angle-parts': 'angles side by side', pattern: 'growing pattern', 'factor-tree': 'factor tree', 'number-venn': 'Venn diagram of numbers', 'block-rows': 'rows of equal blocks', balance: 'balance scale', machine: 'function machine',
+    curves: 'graph', 'slope-field': 'slope field',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

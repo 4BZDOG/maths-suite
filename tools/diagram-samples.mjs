@@ -2,6 +2,7 @@
 // Shared by tools/diagram-gallery.mjs (visual QA) and test/diagram-parity.test.mjs.
 import { GROWING, drawn } from '../generators/shared/growingPatterns.js';
 
+import { SENIOR_SAMPLES } from './diagram-samples-senior.mjs';
 import { exteriorTriangle, parallelogramDiagonals } from '../generators/shared/geometryFigures.js';
 
 export const SAMPLES = [
@@ -279,4 +280,5 @@ export const SAMPLES = [
     ['bar-model: three parts', { type: 'bar-model', essential: true, whole: '?', parts: [{ v: 120, s: '120' }, { v: 45, s: '45' }, { v: 80, s: '80' }] }],
     ['ruler: paper clips', { type: 'ruler', essential: true, blocks: 6, object: { kind: 'ribbon' } }],
     ['grid-shape: mirror line', { type: 'grid-shape', essential: true, cols: 8, rows: 5, cells: [[1, 1], [2, 1], [3, 1], [3, 2], [2, 3], [3, 3]], axis: { x: 4 } }],
+    ...SENIOR_SAMPLES.map(([name, d]) => [`Stage 6: ${name}`, d]),
 ];
