@@ -66,6 +66,7 @@ export const state = {
 
     // Stage 6 course (core/senior.js); only used while Stage 6 is selected
     course: DEFAULT_COURSE,
+    leftStage: null,              // what a visit to a stage with no questions gives back: setStage() in main.js
 
     // Whether to include Stage 5 Path content (extends Core; 2022 syllabus naming)
     includePath: false,
@@ -295,6 +296,8 @@ export function applyStateToDOM(s) {
         if (radio) radio.checked = true;
     }
     if (s.course !== undefined) state.course = validCourse(s.course);
+    state.leftStage = isKnownStage(s.leftStage?.stage)
+        ? { stage: s.leftStage.stage, includePath: !!s.leftStage.includePath, outcomes: { ...s.leftStage.outcomes } } : null;
     if (s.includePath !== undefined) {
         state.includePath = !!s.includePath;
         const pathEl = document.getElementById('include-path-toggle');
