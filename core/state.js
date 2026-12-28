@@ -337,7 +337,9 @@ export function applyStateToDOM(s) {
     // Restore selectedOutcomes (checkbox elements may not exist yet; renderOutcomes() re-applies).
     // Only codes that still exist: a retired code (e.g. MA4-TIM-C-01) has no checkbox
     // to untick, so keeping it would filter out every topic.
+    // The saved filter replaces the one on screen, so a loaded config never keeps an old filter.
     if (s.selectedOutcomes) {
+        Object.keys(state.selectedOutcomes).forEach(k => { delete state.selectedOutcomes[k]; });
         const known = new Set(Object.values(STAGE_OUTCOMES).flatMap(st => st.outcomes.map(o => o.code)));
         for (const [code, on] of Object.entries(s.selectedOutcomes)) {
             if (known.has(code)) state.selectedOutcomes[code] = on;

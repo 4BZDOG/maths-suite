@@ -31,7 +31,7 @@ import { generateMathsQuestions, generateSetBands } from './generators/mathsQues
 import { groupSubOps, subOpTiers, defaultSubOpKeys, isReviewOnlyTopic } from './generators/subOps.js';
 import { lockScopeOf, carryLocks } from './core/locks.js';
 import { openModal, closeModal } from './ui/modal.js';
-import { setupSidebarResize, setupDrawerDismiss, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow, isNarrowScreen } from './ui/sidebar.js';
+import { setupSidebarResize, setupDrawerDismiss, toggleSidebar, switchTab, setupTablistKeys, closeSidebarOnNarrow } from './ui/sidebar.js';
 import { toggleDarkMode } from './ui/darkMode.js';
 import { adjustZoom, resetZoom, setupZoomAutoFit, applyZoom } from './ui/zoom.js';
 import { setupSortableList } from './ui/pageOrder.js';
@@ -60,7 +60,7 @@ import {
 // Constants
 // =============================================================
 // The footer Regenerate button's resting label (same icon as the footer everywhere).
-const REGENERATE_HTML = '<i class="fas fa-sync-alt"></i> Regenerate';
+const REGENERATE_HTML = '<i class="fas fa-sync-alt" aria-hidden="true"></i> Regenerate';
 
 // Stacked a/b fraction, drawn as text so it reads as a fraction at sidebar size.
 const FRAC_GLYPH = '<span class="glyph-frac"><span>a</span><span>b</span></span>';
@@ -265,35 +265,6 @@ let _pendingTopicChange = false;
 // =============================================================
 // Status badge
 // =============================================================
-function updateStatus() {
-    const { easy = 0, medium = 0, hard = 0 } = _lastRenderedCounts;
-    const visible = easy + medium + hard;
-    const sets = state.generatedSets;
-    const generated = (sets.easy?.length || 0) + (sets.medium?.length || 0) + (sets.hard?.length || 0);
-
-    const pc = document.getElementById('placed-count');
-    if (pc) {
-        if (visible > 0) {
-            pc.innerText = `${visible} question${visible !== 1 ? 's' : ''} on page`;
-        } else if (generated > 0) {
-            pc.innerText = `0 fit — try a smaller font or larger paper`;
-        } else {
-            pc.innerText = `No questions yet`;
-        }
-    }
-
-    const icon = document.getElementById('status-icon');
-    if (icon) {
-        if (visible > 0) {
-            icon.className = 'status-icon icon-success';
-            icon.innerHTML = '<i class="fas fa-check"></i>';
-        } else {
-            icon.className = 'status-icon icon-warning';
-            icon.innerHTML = '<i class="fas fa-exclamation"></i>';
-        }
-    }
-}
-
 // =============================================================
 // Rendering
 // =============================================================
@@ -379,7 +350,6 @@ function renderActivePage() {
     _lastRenderedCounts = { easy: nEasy, medium: nMedium, hard: nHard };
     _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, state.questionsPerSet || 1);
     _updatePageButtonLabels(nEasy, nMedium, nHard);
-    updateStatus();
     renderExportPreview();
     applyZoom();   // pages may have just changed visibility/size — keep fit-to-width margins right
 }
@@ -390,30 +360,25 @@ function _renderSpectrum(elId, band, presentBands) {
     if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, presentBands, state.stage, state.settings.cols || 2));
 }
 
+/** One line under Pages per difficulty: how many questions print in each band. */
 function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
     const el = document.getElementById('questions-per-page-summary');
     if (!el) return;
-    const pageLabel = pages === 1 ? '1 page' : '2 pages';
-    const perPage = (n) => pages > 1 ? `~${Math.ceil(n / pages)}/page` : '';
-    const rows = [
-        { label: 'Easy',   icon: 'fa-seedling', n: nEasy,   text: 'var(--diff-easy-text)' },
-        { label: 'Medium', icon: 'fa-bolt',     n: nMedium, text: 'var(--diff-medium-text)' },
-        { label: 'Hard',   icon: 'fa-fire',     n: nHard,   text: 'var(--diff-hard-text)' },
-    ].filter(r => r.n > 0);
-    if (rows.length === 0) {
-        const generated = (state.generatedSets.easy?.length || 0) + (state.generatedSets.medium?.length || 0) + (state.generatedSets.hard?.length || 0);
-        if (generated > 0) {
-            el.innerHTML = '<span style="color:var(--warning-text);"><i class="fas fa-exclamation-triangle" style="margin-right:3px;"></i>None fit — reduce font scale or switch to larger paper.</span>';
-        } else {
-            el.innerHTML = '<span style="color:var(--text-muted);">Click Regenerate to see question counts.</span>';
-        }
+    const total = nEasy + nMedium + nHard;
+    if (total === 0) {
+        const generated = ['easy', 'medium', 'hard'].some(k => state.generatedSets[k]?.length);
+        el.classList.toggle('qpp-summary--warn', generated);
+        // A stage with no questions yet has its own note under the stage picker.
+        el.textContent = generated ? 'No questions fit. Use smaller text or larger paper.'
+            : _stageHasNoTopics() ? '' : 'Tick a topic to make questions.';
         return;
     }
-    el.innerHTML = rows.map(r => {
-        const sub = pages > 1 ? ` <span style="color:var(--text-muted);">(${perPage(r.n)})</span>` : '';
-        // Monochrome icon, the same glyph as the worksheet's band pill (no coloured emoji-style icons).
-        return `<i class="fas ${r.icon} qpp-icon" aria-hidden="true"></i><span style="color:${r.text}; font-weight:600;">${r.label}:</span> ${r.n} question${r.n !== 1 ? 's' : ''} across ${pageLabel}${sub}`;
-    }).join('<br>');
+    el.classList.remove('qpp-summary--warn');
+    const bands = [['Easy', 'fa-seedling', nEasy], ['Medium', 'fa-bolt', nMedium], ['Hard', 'fa-fire', nHard]]
+        .filter(([, , n]) => n > 0)
+        .map(([label, icon, n]) => `<span class="qpp-band"><i class="fas ${icon} qpp-icon" aria-hidden="true"></i>${label} ${n}</span>`);
+    el.innerHTML = `<strong>${total} question${total === 1 ? '' : 's'}</strong>${bands.join('')}`
+        + (pages > 1 ? '<span class="qpp-band">over 2 pages each</span>' : '');
 }
 
 function _updatePageButtonLabels(nEasy, nMedium, nHard) {
@@ -427,7 +392,7 @@ function _updatePageButtonLabels(nEasy, nMedium, nHard) {
     };
     for (const [page, [icon, text]] of Object.entries(labels)) {
         const btn = document.querySelector(`.page-tabs .page-btn[data-page="${page}"]`);
-        if (btn) btn.innerHTML = `<i class="fas ${icon}"></i> ${text}`;
+        if (btn) btn.innerHTML = `<i class="fas ${icon}" aria-hidden="true"></i> ${text}`;
     }
 }
 
@@ -527,6 +492,8 @@ function _localUsage() {
 }
 
 function _pendingCopies() {
+    // With nothing to export (Stage 6, or no topic ticked) the next export uses no copies.
+    if (document.getElementById('export-btn-main')?.disabled) return 0;
     return requestedExportCopies(document.getElementById('bulkCount')?.value);
 }
 
@@ -678,7 +645,9 @@ async function _handleManageBilling(btn) {
 function _setExportEnabled(enabled, reason) {
     const btn = document.getElementById('export-btn-main');
     if (!btn) return;
+    const changed = btn.disabled === enabled;
     btn.disabled = !enabled;
+    if (changed) drawUsage();   // the meter counts this export only while there is one
     btn.title = enabled ? 'Export Vector PDF' : (reason || '');
     btn.style.cursor = enabled ? '' : 'not-allowed';
     btn.style.opacity = enabled ? '' : '0.55';
@@ -922,10 +891,17 @@ function updateUI() {
     document.querySelectorAll('.disp-title').forEach(el => el.innerText = t);
     document.querySelectorAll('.disp-sub').forEach(el => el.innerText = sub);
     const filenameEl = document.getElementById('exportFilename');
-    if (filenameEl) filenameEl.value = _titleToFilename(t);
+    // The file name follows the title until the teacher types one.
+    if (filenameEl && !filenameEl.dataset.edited) filenameEl.value = _titleToFilename(t);
     _updateWatermarkUI();
     _syncAutoTitleHints();
     _syncFormulaStageRows();
+}
+
+/** A typed file name stays. Clearing the box hands it back to the title. */
+function onFilenameInput(el) {
+    if (el.value.trim()) el.dataset.edited = 'true';
+    else delete el.dataset.edited;
 }
 
 /** Title and subtitle: say whether the field follows the Editor, and offer a reset when it does not. */
@@ -1142,8 +1118,9 @@ function toggleTopic(topicName) {
 }
 
 function setTopicsAll(enabled) {
-    const stageTopics = getTopicsForStage(state.stage);
-    stageTopics.forEach(t => {
+    // While a filter is typed, All and None act on the topics it shows.
+    const hiddenByFilter = t => !!document.getElementById('topic-' + topicSlug(t))?.closest('.topic-group')?.hidden;
+    getTopicsForStage(state.stage).filter(t => !hiddenByFilter(t)).forEach(t => {
         state.selectedTopics[t] = enabled;
         const id = 'topic-' + topicSlug(t);
         const el = document.getElementById(id);
@@ -1171,13 +1148,17 @@ function updateTopicCount() {
         } else if (filtered > 0 && active === 0) {
             el.innerHTML = `<span style="color:var(--warning-text);" title="${rawSelected} topic${rawSelected !== 1 ? 's' : ''} selected, all excluded by outcome filter">none active (all filtered)</span>`;
         } else if (filtered > 0) {
-            el.innerHTML = `${active} active <span style="color:var(--warning-text); font-size:10px;" title="${rawSelected} selected · ${filtered} excluded by outcome filter">(${filtered} filtered)</span>`;
+            el.innerHTML = `${active} active <span style="color:var(--warning-text);" title="${rawSelected} selected · ${filtered} excluded by outcome filter">(${filtered} filtered)</span>`;
         } else if (rawSelected === 0) {
             el.innerHTML = `<span style="color:var(--warning-text);">none selected</span>`;
         } else {
             el.textContent = `${rawSelected} of ${stageTopics.length} selected`;
         }
     }
+    ['topics-all', 'topics-none'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = stageTopics.length === 0;
+    });
     _updateStrandCounts();
     _updateGenerateButtonState(active);
 }
@@ -1210,24 +1191,24 @@ function renderOutcomes() {
 
     const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
 
-    // Global filter notice under the topic toggles
+    // Global filter notice above the topic list, where it is seen without scrolling
     let noticeContainer = document.getElementById('global-outcome-notice');
     if (!noticeContainer) {
         noticeContainer = document.createElement('div');
         noticeContainer.id = 'global-outcome-notice';
         const toggles = document.getElementById('topic-toggles');
-        if (toggles) toggles.parentNode.insertBefore(noticeContainer, toggles.nextSibling);
+        if (toggles) toggles.parentNode.insertBefore(noticeContainer, toggles);
     }
     
     const activeFilterCodes = Object.keys(state.selectedOutcomes).filter(c => state.selectedOutcomes[c]);
     if (activeFilterCodes.length > 0) {
         const pillsHtml = activeFilterCodes.map(c =>
-            `<span style="background:rgba(99,102,241,0.12);color:var(--chip-indigo-text);border:1px solid rgba(99,102,241,0.3);border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;white-space:nowrap;">${esc(c)}</span>`
+            `<span class="outcome-chip">${esc(c)}</span>`
         ).join(' ');
-        noticeContainer.innerHTML = `<div class="outcome-filter-notice" style="margin-top:8px; flex-wrap:wrap; gap:4px;">
-            <i class="fas fa-filter" style="font-size:10px; flex-shrink:0;"></i>
-            <span style="flex-shrink:0;">Filtering by:</span>${pillsHtml}
-            <button class="outcome-filter-clear" onclick="clearOutcomeFilter()"><i class="fas fa-xmark" style="margin-right:3px; font-size:9px;"></i>Clear</button>
+        noticeContainer.innerHTML = `<div class="outcome-filter-notice">
+            <i class="fas fa-filter" aria-hidden="true"></i>
+            <span>Only questions for</span>${pillsHtml}
+            <button type="button" class="outcome-filter-clear" onclick="clearOutcomeFilter()">Clear filter</button>
         </div>`;
     } else {
         noticeContainer.innerHTML = '';
@@ -1245,7 +1226,7 @@ function renderOutcomes() {
         if (outcomes.length === 0) return;
 
         const stageYears = STAGE_OUTCOMES[state.stage]?.years ?? '';
-        let html = `<div style="margin-top:12px; margin-bottom: 6px; font-size:10px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;"><i class="fas fa-graduation-cap"></i> ${state.stage.toUpperCase()} OUTCOMES ${stageYears ? '· ' + stageYears : ''}</div>`;
+        let html = `<div class="outcomes-heading"><i class="fas fa-graduation-cap" aria-hidden="true"></i>${esc(state.stage)} outcomes${stageYears ? ` (${esc(stageYears)})` : ''}</div>`;
         
         html += outcomes.map(o => {
             const isSelected = !!state.selectedOutcomes[o.code];
@@ -1256,14 +1237,17 @@ function renderOutcomes() {
             const chkHtml = o.appliesAll ? '<span class="outcome-filter-spacer"></span>' : `<input
                 type="checkbox"
                 class="outcome-filter-chk"
+                data-outcome-key="filter-${code}"
                 aria-label="Filter generation to outcome ${code}"
                 title="Filter generation to this outcome"
                 ${isSelected ? 'checked' : ''}
                 onchange="toggleOutcomeFilter('${code}', this.checked)">`;
-            const focusBtn = o.appliesAll ? '' : `<button
+            const focusBtn = o.appliesAll ? '' : `<button type="button"
                 class="outcome-focus-btn"
-                title="Focus: enable only topics for ${code}"
-                onclick="focusOutcome('${code}')"><i class="fas fa-crosshairs"></i></button>`;
+                data-outcome-key="focus-${code}"
+                title="Tick only the topics that teach ${code}"
+                aria-label="Tick only the topics that teach ${code}"
+                onclick="focusOutcome('${code}')">Only this</button>`;
             // Each code system on in the sidebar: NESA as the pill, the others as a line under the statement.
             const sidebarChips = codeChipsFor(o.code, state.settings, 'sidebar', { nesaTitle: `${o.contentLabel}: ${o.statement}` });
             const nesaChip = sidebarChips.find(c => c.systemId === 'nesa');
@@ -1285,9 +1269,18 @@ function renderOutcomes() {
     });
 }
 
+/** Redraw the outcome lists, keeping the keyboard on the control that was just used. */
+function _redrawOutcomesKeepingFocus() {
+    const used = document.activeElement;
+    const box = used?.closest?.('.topic-outcomes-wrapper');
+    const key = used?.dataset?.outcomeKey;
+    renderOutcomes();
+    if (box && key) box.querySelector(`[data-outcome-key="${key}"]`)?.focus();
+}
+
 function toggleOutcomeFilter(code, checked) {
     state.selectedOutcomes[code] = checked;
-    renderOutcomes();
+    _redrawOutcomesKeepingFocus();
     updateTopicCount();
     if (refreshAutoTitles()) saveState();
     debouncedGenerate();
@@ -1305,18 +1298,22 @@ function focusOutcome(code) {
         showToast(`No topics found for ${code} at ${state.stage}`, 'warning');
         return;
     }
-    // Enable matching topics, disable all others
-    ALL_SUBTOPICS.forEach(t => {
-        state.selectedTopics[t] = matchingTopics.includes(t);
+    // Tick the matching topics and untick the rest. The question types go with their topic,
+    // because a topic's tick follows them. One already ticked keeps its question types.
+    getTopicsForStage(state.stage).forEach(t => {
+        const on = matchingTopics.includes(t);
+        if (!on || !state.selectedTopics[t]) _setTopicSubOps(t, on);
+        state.selectedTopics[t] = on;
         const el = document.getElementById('topic-' + topicSlug(t));
-        if (el) el.checked = state.selectedTopics[t];
+        if (el) el.checked = on;
     });
     // Clear outcome filter so the focus is purely topic-driven
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
     _updateAllParentCheckboxes();
+    _updateAllSubOpBadges();
     updateTopicCount();
-    renderOutcomes();
-    showToast(`Topics filtered to ${code} — ${matchingTopics.join(', ')}`, 'success');
+    _redrawOutcomesKeepingFocus();
+    showToast(`Ticked only the topics for ${code}: ${matchingTopics.map(_topicLabel).join(', ')}.`, 'success');
     if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     saveState();
@@ -1333,9 +1330,11 @@ function clearOutcomeFilter() {
     pushHistory();
 }
 
-function toggleSubOp(topic, opKey) {
+function toggleSubOp(topic) {
+    const wasOn = !!state.selectedTopics[topic];
     syncSettingsFromDOM();
     _updateParentCheckbox(topic);
+    if (!!state.selectedTopics[topic] !== wasOn) renderOutcomes();   // the outcomes show under ticked topics
     _updateSubOpBadge(topic);
     if (refreshAutoTitles()) saveState();
     _pendingTopicChange = true;
@@ -1344,19 +1343,22 @@ function toggleSubOp(topic, opKey) {
     pushHistory();
 }
 
-function toggleTopicExpand(topicName) {
-    const panel = document.getElementById('subs-' + topicSlug(topicName));
-    if (!panel) return;
-    const isOpen = panel.style.display !== 'none';
-    // Accordion: close all others
-    document.querySelectorAll('.topic-subtypes').forEach(p => { p.style.display = 'none'; });
-    document.querySelectorAll('.topic-expand-btn').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
-    if (!isOpen) {
-        panel.style.display = 'block';
-        const btn = panel.previousElementSibling?.querySelector('.topic-expand-btn');
-        if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
-    }
+/** Open one topic's or focus area's panel and close the rest, or close them all (null). */
+function _openTopicPanel(id) {
+    document.querySelectorAll('.topic-subtypes').forEach(p => {
+        const open = p.id === id;
+        p.style.display = open ? 'block' : 'none';
+        const btn = p.previousElementSibling?.querySelector('.topic-expand-btn');
+        btn?.classList.toggle('open', open);
+        btn?.setAttribute('aria-expanded', String(open));
+    });
 }
+/** The id of the open panel, or null. */
+function _openTopicPanelId() {
+    return [...document.querySelectorAll('.topic-subtypes')].find(p => p.style.display !== 'none')?.id ?? null;
+}
+function _toggleTopicPanel(id) { _openTopicPanel(_openTopicPanelId() === id ? null : id); }
+function toggleTopicExpand(topicName) { _toggleTopicPanel('subs-' + topicSlug(topicName)); }
 
 function _updateParentCheckbox(topicName) {
     if (!SUB_OPS[topicName]) return;
@@ -1410,13 +1412,15 @@ function _updateTopicWarnings(sets) {
         const st = q.notes;
         if (st) topicCounts[st] = (topicCounts[st] || 0) + 1;
     });
+    // A topic the outcome filter leaves out has nothing wrong with it, so it gets no warning.
+    const active = new Set(getActiveTopics());
     const stageTopics = getTopicsForStage(state.stage);
     stageTopics.forEach(t => {
         const topicId = topicSlug(t);
         const subsEl = document.getElementById('subs-' + topicId);
         const groupEl = subsEl?.closest('.topic-group');
         if (!groupEl) return;
-        const isSelected = state.selectedTopics[t];
+        const isSelected = active.has(t);
         const count = topicCounts[t] || 0;
         groupEl.classList.toggle('topic-warn', isSelected && count === 0);
         // Update per-topic question count badge
@@ -1452,7 +1456,7 @@ function _buildSubOpsPanels() {
         if (acCodes.length) html += _acPickerHtml(t, acCodes);
         if (core.length + path.length + review.length > 0) {
             const effective = _effectiveSubOpKeys(t);
-            // Every question type shares the same difficulty bands, so one chip model serves all rows.
+            // Every question type shares the same difficulty bands, so one line above the rows says them.
             const grade = gradeBandChip(state.stage);
             const renderRow = op => {
                 const checked = effective.includes(op.key);
@@ -1462,8 +1466,7 @@ function _buildSubOpsPanels() {
                 return `<label class="sub-op-row" data-ac="${acCodesOfOp(op, { topic: t, stage: state.stage }).join(' ')}">
                     <input type="checkbox" id="subop-${topicId}-${op.key}" ${checked ? 'checked' : ''}
                            onchange="toggleSubOp('${escJsAttr(t)}', '${escJsAttr(op.key)}')">
-                    <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${op.label}</span>${pathBadge}</span>
-                    <span class="grade-band" title="${esc(grade.title)}">${esc(grade.text)}</span>
+                    <span class="sub-op-name"><span>${op.label}</span>${pathBadge}</span>
                 </label>`;
             };
 
@@ -1474,13 +1477,15 @@ function _buildSubOpsPanels() {
                 (run.group ? `<div class="subop-group-heading">${esc(run.group)}</div>` : '') +
                 run.ops.map(renderRow).join('')
             ).join('');
+            const [easy, medium, hard] = grade.text.split(' · ');
+            html += `<p class="grade-band" title="${esc(grade.title)}">Grades: Easy ${esc(easy)}, Medium ${esc(medium)}, Hard ${esc(hard)}</p>`;
             html += renderList(core);
             if (path.length > 0) {
-                html += `<div class="subop-path-divider"><i class="fas fa-road"></i>Path</div>`;
+                html += `<div class="subop-path-divider"><i class="fas fa-road" aria-hidden="true"></i>Path</div>`;
                 html += renderList(path);
             }
             if (review.length > 0) {
-                html += `<div class="subop-review-divider"><i class="fas fa-rotate-left"></i>${esc(_reviewGroupName())}</div>`;
+                html += `<div class="subop-review-divider"><i class="fas fa-rotate-left" aria-hidden="true"></i>${esc(_reviewGroupName())}</div>`;
                 html += renderList(review);
             }
         }
@@ -1488,15 +1493,16 @@ function _buildSubOpsPanels() {
         // The focus area's sub-topics with no question type yet, greyed out (core/focusAreas.js).
         const soon = unbuiltSubtopics(focusAreaForTopic(state.stage, t));
         if (soon.length) {
-            html += `<div class="subop-review-divider subop-soon-divider"><i class="fas fa-hourglass-half"></i>Coming soon</div>`
+            html += `<div class="subop-review-divider subop-soon-divider"><i class="fas fa-hourglass-half" aria-hidden="true"></i>Coming soon</div>`
                 + soon.map(st => `<div class="sub-op-row sub-op-row--planned" aria-disabled="true">
                     <input type="checkbox" disabled tabindex="-1" aria-hidden="true">
-                    <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${esc(st.label)}</span></span>
+                    <span class="sub-op-name"><span>${esc(st.label)}</span></span>
                 </div>`).join('');
         }
 
         html += `<div id="outcomes-for-${topicId}" class="topic-outcomes-wrapper"></div>`;
         container.innerHTML = html;
+        container.closest('.topic-group').dataset.search = _topicSearchText(t);   // the Path switch changes the types on show
         _applyAcFilter(t);
     });
     _updateAllSubOpBadges();
@@ -1530,14 +1536,18 @@ function _applyAcFilter(t) {
     const panel = document.getElementById('subs-' + topicSlug(t));
     if (!panel) return;
     const selected = _acFilter.get(t) ?? new Set();
-    const SECTION = '.subop-group-heading, .subop-path-divider, .subop-review-divider';
+    // A group heading covers the rows down to the next heading; a divider (Path, review) covers
+    // everything down to the next divider, the headings under it included.
+    const DIVIDER = '.subop-path-divider, .subop-review-divider';
+    const SECTION = `.subop-group-heading, ${DIVIDER}`;
     panel.querySelectorAll('.sub-op-row').forEach(row => {
         const codes = (row.dataset.ac || '').split(' ').filter(Boolean);
         row.hidden = selected.size > 0 && !codes.some(c => selected.has(c));
     });
     panel.querySelectorAll(SECTION).forEach(heading => {
         let visible = false;
-        for (let next = heading.nextElementSibling; next && !next.matches(SECTION); next = next.nextElementSibling) {
+        const end = heading.matches(DIVIDER) ? DIVIDER : SECTION;
+        for (let next = heading.nextElementSibling; next && !next.matches(end); next = next.nextElementSibling) {
             if (next.matches('.sub-op-row') && !next.hidden) visible = true;
         }
         heading.hidden = !visible;
@@ -1630,34 +1640,51 @@ function toggleStrandCollapse(strand) {
     group.classList.toggle('collapsed', collapsed);
     const btn = group.querySelector('.strand-heading');
     if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    _syncStrandsButton();
+}
+
+/** The one button that folds every strand, or opens them all once they are folded. */
+function _syncStrandsButton() {
+    const btn = document.getElementById('strands-toggle');
+    if (!btn) return;
+    const shown = [...document.querySelectorAll('#topic-toggles .strand-group:not([hidden])')];
+    const allFolded = shown.length > 0 && shown.every(g => g.classList.contains('collapsed'));
+    btn.dataset.folded = String(allFolded);
+    btn.title = allFolded ? 'Open every strand' : 'Fold every strand';
+    btn.setAttribute('aria-label', btn.title);
+    btn.innerHTML = `<i class="fas fa-angles-${allFolded ? 'down' : 'up'}" aria-hidden="true"></i>`;
+}
+function toggleAllStrands() {
+    setStrandsCollapsed(document.getElementById('strands-toggle')?.dataset.folded !== 'true');
 }
 
 function renderTopicTogglesByStrand() {
     const container   = document.getElementById('topic-toggles');
     if (!container) return;
+    const openPanel = _openTopicPanelId();   // still open after the redraw (Undo, a code switch, a config)
 
     let html = '<div class="topic-toggles">';
 
     _strandGroups().forEach(({ strand, topics: topicsInStrand, planned }) => {
         const sel = topicsInStrand.filter(t => state.selectedTopics[t]).length;
         const collapsed = _collapsedStrands.has(strand);
-        // A strand with no live topic yet shows "Soon" in place of its count.
+        // A strand with no live topic yet shows "Soon" in place of its count, and its rows need not repeat it.
         const count = topicsInStrand.length
             ? `<span class="strand-count" id="strand-count-${_strandSlug(strand)}" `
               + `title="${sel} of ${topicsInStrand.length} topics selected in this strand">`
               + `${sel}/${topicsInStrand.length}</span>`
             : `<span class="strand-count strand-count--soon" title="No topic in this strand makes questions yet">Soon</span>`;
         html += `<div class="strand-group${collapsed ? ' collapsed' : ''}" data-strand="${_strandSlug(strand)}" data-strand-name="${esc(strand)}">`
-              + `<button type="button" class="strand-heading" aria-expanded="${collapsed ? 'false' : 'true'}" `
+              + `<h3 class="strand-title"><button type="button" class="strand-heading" aria-expanded="${collapsed ? 'false' : 'true'}" `
               + `onclick="toggleStrandCollapse('${escJsAttr(strand)}')">`
-              + `<i class="strand-chevron fas fa-chevron-down" aria-hidden="true"></i>${strand}`
-              + count + `</button>`
+              + `<i class="strand-chevron fas fa-chevron-down" aria-hidden="true"></i><span class="strand-name">${esc(strand)}</span>`
+              + count + `</button></h3>`
               + `<div class="strand-topics">`;
 
         topicsInStrand.forEach(t => {
             const base    = TOPIC_META[t] || { label: t, icon: 'fas fa-circle' };
             // A primary topic reads as the stage's focus area ("Represents numbers" in Stage 3).
-            const meta    = { ...base, label: focusAreaForTopic(state.stage, t)?.name ?? base.label };
+            const meta    = { ...base, label: _topicLabel(t) };
             const topicId = topicSlug(t);
             const checked = state.selectedTopics[t] ? 'checked' : '';
 
@@ -1673,30 +1700,31 @@ function renderTopicTogglesByStrand() {
                     ? `<span class="outcome-chip outcome-chip--ac" title="${esc(acTitleFor(acCodes))}">AC ${acCodes.length}</span>`
                     : '');
 
-            html += `<div class="topic-group" data-search="${esc(_topicSearchText(t, meta))}">
+            html += `<div class="topic-group" data-search="${esc(_topicSearchText(t))}">
                 <label class="topic-toggle-row">
                     <input type="checkbox" id="topic-${topicId}" ${checked}
                            aria-label="${esc(meta.label)}"
                            onchange="toggleTopic('${escJsAttr(t)}')">
                     <span class="topic-toggle-name">${_topicIconHtml(meta)}${meta.label}</span>
-                    ${chipHtml}
+                    <span class="topic-codes">${chipHtml}</span>
                     <span class="topic-qcount" id="topic-qcount-${topicId}" hidden></span>
                     <span class="sub-op-badge" id="sub-badge-${topicId}" hidden></span>
-                    <button class="topic-expand-btn" type="button" aria-label="Show subtopics for ${esc(meta.label)}" aria-expanded="false" onclick="event.preventDefault();toggleTopicExpand('${escJsAttr(t)}')">
-                        <i class="fas fa-chevron-down"></i>
+                    <button class="topic-expand-btn" type="button" aria-label="Question types for ${esc(meta.label)}" aria-expanded="false" aria-controls="subs-${topicId}" onclick="event.preventDefault();toggleTopicExpand('${escJsAttr(t)}')">
+                        <i class="fas fa-chevron-down" aria-hidden="true"></i>
                     </button>
                 </label>
                 <div class="topic-subtypes" id="subs-${topicId}" style="display:none;"></div>
             </div>`;
         });
 
-        planned.forEach(fa => { html += _plannedFocusAreaHtml(fa); });
+        planned.forEach(fa => { html += _plannedFocusAreaHtml(fa, topicsInStrand.length > 0); });
 
         html += `</div></div>`; // .strand-topics, .strand-group
     });
 
     html += '</div>';
     container.innerHTML = html;
+    if (openPanel) _openTopicPanel(openPanel);
 
     _buildSubOpsPanels();
     _updateAllParentCheckboxes();
@@ -1709,8 +1737,9 @@ function renderTopicTogglesByStrand() {
  * A planned focus area (core/focusAreas.js): a greyed-out row that cannot be ticked,
  * with "Soon" in place of the question count. Its sub-topics open under it like a
  * topic's question types, each greyed out too, so a teacher sees what is coming.
+ * `showPill` is off where the strand heading already says "Soon" for every row.
  */
-function _plannedFocusAreaHtml(fa) {
+function _plannedFocusAreaHtml(fa, showPill = true) {
     const rowId = 'planned-' + fa.id;
     const codes = codeVisible(state.settings, 'nesa', 'sidebar')
         ? fa.codes.map(code => {
@@ -1721,18 +1750,18 @@ function _plannedFocusAreaHtml(fa) {
     const subs = fa.subtopics.map(st =>
         `<div class="sub-op-row sub-op-row--planned" aria-disabled="true">
             <input type="checkbox" disabled tabindex="-1" aria-hidden="true">
-            <span class="sub-op-name"><i class="fas fa-angle-right sub-op-icon"></i><span>${esc(st.label)}</span></span>
+            <span class="sub-op-name"><span>${esc(st.label)}</span></span>
         </div>`).join('');
     const search = [fa.name, ...fa.codes, ...fa.subtopics.map(st => st.label)].join(' ').toLowerCase();
     return `<div class="topic-group topic-group--planned" data-search="${esc(search)}" data-focus-area="${esc(fa.id)}">
         <div class="topic-toggle-row topic-toggle-row--planned" title="Questions for this focus area are not ready yet">
             <input type="checkbox" disabled aria-label="${esc(fa.name)} (coming soon)">
             <span class="topic-toggle-name">${esc(fa.name)}</span>
-            ${codes}
-            <span class="planned-pill">Soon</span>
+            <span class="topic-codes">${codes}</span>
+            ${showPill ? '<span class="planned-pill">Soon</span>' : ''}
             <button class="topic-expand-btn" type="button" aria-label="Show what ${esc(fa.name)} will cover" aria-expanded="false"
                 aria-controls="${rowId}" onclick="togglePlannedExpand('${escJsAttr(fa.id)}')">
-                <i class="fas fa-chevron-down"></i>
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
             </button>
         </div>
         <div class="topic-subtypes topic-subtypes--planned" id="${rowId}" style="display:none;">
@@ -1743,22 +1772,20 @@ function _plannedFocusAreaHtml(fa) {
 }
 
 /** Open or close a planned focus area's sub-topic list (one open at a time, as for topics). */
-function togglePlannedExpand(id) {
-    const panel = document.getElementById('planned-' + id);
-    if (!panel) return;
-    const isOpen = panel.style.display !== 'none';
-    document.querySelectorAll('.topic-subtypes').forEach(p => { p.style.display = 'none'; });
-    document.querySelectorAll('.topic-expand-btn').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
-    if (!isOpen) {
-        panel.style.display = 'block';
-        const btn = panel.previousElementSibling?.querySelector('.topic-expand-btn');
-        if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
-    }
+function togglePlannedExpand(id) { _toggleTopicPanel('planned-' + id); }
+
+/** The name a topic has in the sidebar: the stage's focus area, else its label. */
+function _topicLabel(t) {
+    return focusAreaForTopic(state.stage, t)?.name ?? TOPIC_META[t]?.label ?? t;
 }
 
-/** Search text for a topic row: its name, its label and its question types, lower-cased. */
-function _topicSearchText(t, meta) {
-    return [t, meta.label, ...(SUB_OPS[t] || []).map(op => op.label)].join(' ').toLowerCase();
+/** Search text for a topic row: its names, the question types on show, and its syllabus codes, lower-cased. */
+function _topicSearchText(t) {
+    const { core, path, review } = subOpTiers(t, state.stage, state.includePath);
+    const ops = [...core, ...path, ...review];
+    const nesa = getOutcomesForTopics([t], state.stage, state.includePath).filter(o => !o.appliesAll).map(o => o.code);
+    return [t, _topicLabel(t), TOPIC_META[t]?.label, ...ops.flatMap(op => [op.group, op.label]), ...nesa, ..._topicAcCodes(t)]
+        .filter(Boolean).join(' ').toLowerCase();
 }
 
 /** A topic's icon: a Font Awesome icon, or a typographic glyph where no icon says the concept. */
@@ -1805,6 +1832,14 @@ function _applyTopicFilter(respectCollapse = false) {
     });
     const empty = document.getElementById('topic-filter-empty');
     if (empty) empty.hidden = !(filtering && shown === 0);
+    // All and None act on the topics the filter shows, and their names say so.
+    for (const [id, word] of [['topics-all', 'Tick'], ['topics-none', 'Untick']]) {
+        const btn = document.getElementById(id);
+        if (!btn) continue;
+        btn.title = `${word} every topic${filtering ? ' the filter shows' : ''}`;
+        btn.setAttribute('aria-label', btn.title);
+    }
+    _syncStrandsButton();
 }
 
 /** Collapse or expand every strand's topics at once. Ticks are untouched. */
@@ -1819,21 +1854,31 @@ function setStrandsCollapsed(collapse) {
     _applyTopicFilter(true);
 }
 
+// The stage left for one with no questions yet (Stage 6), with its Path switch and outcome
+// filter. Its ticks stay in state, so coming back finds everything as it was.
+let _leftStage = null;
+
 function setStage(newStage) {
     if (newStage === state.stage || !stageInfo(newStage)) return;
     const newTopics = new Set(getTopicsForStage(newStage));
+    if (newTopics.size === 0 && !_stageHasNoTopics()) {
+        _leftStage = { stage: state.stage, includePath: state.includePath, outcomes: { ...state.selectedOutcomes } };
+    }
+    // The stage the ticks belong to: a visit to Stage 6 does not count as leaving it.
+    const fromStage = _stageHasNoTopics() ? _leftStage?.stage : state.stage;
+    const cameBack = fromStage === newStage;
 
     // Drop topics the new stage does not offer. A stage with no topics yet
-    // (Stage 2, Stage 3) generates nothing, so the ticks are kept for the trip back.
+    // (Stage 6) generates nothing, so the ticks are kept for the trip back.
     if (newTopics.size > 0) {
         const dropped = Object.keys(state.selectedTopics)
             .filter(t => state.selectedTopics[t] && !newTopics.has(t));
-        const shown = new Set(getTopicsForStage(state.stage));
+        const shown = new Set(getTopicsForStage(fromStage ?? state.stage));
         dropped.forEach(t => { delete state.selectedTopics[t]; delete state.selectedSubOps[t]; });
         const named = dropped.filter(t => shown.has(t)).map(t => TOPIC_META[t]?.label ?? t);
         if (named.length > 3) {
             // Moving between primary and secondary drops most topics: say how many, not every name.
-            showToast(`${named.length} ticked topics from ${state.stage} are not in ${newStage}, so they were unticked.`, 'warning');
+            showToast(`${named.length} ticked topics from ${fromStage} are not in ${newStage}, so they were unticked.`, 'warning');
         } else if (named.length) {
             const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
             showToast(`${list} ${named.length === 1 ? 'is' : 'are'} not in ${newStage}, so ${named.length === 1 ? 'it was' : 'they were'} unticked.`, 'warning');
@@ -1842,8 +1887,10 @@ function setStage(newStage) {
 
     // Topics made only of Stage 4 content sit in Stage 5's "Stage 4 review"
     // group, unticked: a teacher ticks them deliberately. Back in Stage 4 they
-    // are core content again, so they come back ticked.
-    getTopicsForStage(newStage).filter(t => isReviewOnlyTopic(t)).forEach(t => {
+    // are core content again, so they come back ticked. Not when this stage's own ticks are
+    // still here, and not when a reload on Stage 6 has lost which stage they came from.
+    const keepReviewTicks = t => cameBack || (!fromStage && !reviewStageOf(newStage) && t in state.selectedTopics);
+    getTopicsForStage(newStage).filter(t => isReviewOnlyTopic(t) && !keepReviewTicks(t)).forEach(t => {
         // An explicit empty list, not "default": a review-only topic's
         // default is all its review ops, which would tick it straight back.
         if (reviewStageOf(newStage)) { state.selectedSubOps[t] = []; delete state.selectedTopics[t]; }
@@ -1852,11 +1899,13 @@ function setStage(newStage) {
 
     state.stage = newStage;
     _refreshPresetList();
-    state.includePath = false;
+    state.includePath = cameBack && _leftStage ? _leftStage.includePath : false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
+    if (cameBack && _leftStage) Object.assign(state.selectedOutcomes, _leftStage.outcomes);
+    if (newTopics.size > 0) _leftStage = null;
 
     const pathChk = document.getElementById('include-path-toggle');
-    if (pathChk) pathChk.checked = false;
+    if (pathChk) pathChk.checked = state.includePath;
     _syncStageUI();
 
     renderTopicTogglesByStrand();
@@ -1984,6 +2033,7 @@ function setCodeVisibility() {
     renderCodeVisibility();
     renderTopicTogglesByStrand();
     renderOutcomes();
+    _updateTopicWarnings(state.generatedSets);   // the redrawn rows need their question counts back
     showPresetDetail(document.getElementById('preset-select')?.value);
     renderActivePage();
     saveState();
@@ -1994,6 +2044,7 @@ function setIncludePath(checked) {
         // Remove any currently selected Path ops (saved as an explicit list so
         // a later switch-on does not re-tick them)
         const stageTopics = getTopicsForStage(state.stage);
+        const removedFrom = [];
         stageTopics.forEach(t => {
             const pathKeys = (SUB_OPS[t] || []).filter(op => op.pathway === 'path').map(op => op.key);
             if (pathKeys.length === 0) return;
@@ -2001,13 +2052,18 @@ function setIncludePath(checked) {
             const next = current.filter(k => !pathKeys.includes(k));
             if (next.length < current.length) {
                 state.selectedSubOps[t] = next;
-                showToast(`Path operations removed from ${t}`, 'info');
+                if (state.selectedTopics[t]) removedFrom.push(_topicLabel(t));
             }
         });
+        if (removedFrom.length) {
+            const where = removedFrom.length > 3 ? `${removedFrom.length} topics` : removedFrom.join(', ');
+            showToast(`Path question types were unticked in ${where}.`, 'info');
+        }
     }
 
     state.includePath = checked;
     _buildSubOpsPanels();
+    _applyTopicFilter();
     _updateAllParentCheckboxes();
     renderOutcomes();
     updateTopicCount();
@@ -2024,6 +2080,7 @@ function setIncludePath(checked) {
  * it, sub-op panels, outcome chips and counts) then regenerates the sets.
  */
 function _afterHistoryRestore(snap) {
+    _leftStage = null;   // the snapshot brings its own ticks, Path switch and filter
     _syncStageUI();
     renderTopicTogglesByStrand();
     _updateAllSubOpBadges();
@@ -2252,6 +2309,34 @@ function clearWatermark() {
     showToast('Watermark removed');
 }
 
+/**
+ * Put a config file's settings and selection on the page: the Load button and a dropped
+ * file both come here. Throws when the text is not a config. Undo returns to what was
+ * on the page before it.
+ */
+function _applyConfig(text, fileName) {
+    const parsed = sanitizeImportedState(JSON.parse(text));
+    if (!parsed) throw new Error('not a config object');
+    applyStateToDOM(parsed);
+    _leftStage = null;
+    delete document.getElementById('exportFilename')?.dataset.edited;
+    _syncStageUI();
+    renderCodeVisibility();
+    renderTopicTogglesByStrand();
+    _refreshPresetList();
+    syncQuickDiagramsFromState();
+    // The sliders' numbers, the text sizes and the paper follow their controls.
+    updateGlobalFontScale();
+    updatePageScales();
+    updateTitleScale();
+    updatePaperSize();
+    updateUI();
+    renderTierUI();   // a paid choice in the file waits for the plan
+    generateAll();
+    pushHistory();
+    showToast(`Config loaded from ${fileName}`);
+}
+
 function loadConfigFromFile(input) {
     const f = input.files?.[0];
     if (!f) return;
@@ -2262,23 +2347,8 @@ function loadConfigFromFile(input) {
     }
     const r = new FileReader();
     r.onload = e => {
-        try {
-            const parsed = sanitizeImportedState(JSON.parse(e.target.result));
-            if (!parsed) throw new Error('not a config object');
-            // applyStateToDOM handles the merge (settings, topics, sub-ops,
-            // stage, watermark) — same path as the drag-and-drop import.
-            applyStateToDOM(parsed);
-            _syncStageUI();
-            renderTopicTogglesByStrand();
-            renderCodeVisibility();
-            updateUI();
-            updateTopicCount();
-            renderOutcomes();
-            generateAll();
-            showToast(`Config loaded from ${f.name}`);
-        } catch {
-            showToast('Invalid JSON — not a valid config file.', 'error');
-        }
+        try { _applyConfig(e.target.result, f.name); }
+        catch { showToast('Invalid JSON — not a valid config file.', 'error'); }
     };
     r.onerror = () => showToast('Failed to read file.', 'error');
     r.readAsText(f);
@@ -2461,6 +2531,8 @@ window._puzzleApp = {
     toggleStrandCollapse,
     filterTopics,
     setStrandsCollapsed,
+    toggleAllStrands,
+    onFilenameInput,
     setTopicsAll,
     setPagesPerDifficulty,
     openModal: (el) => openModal(el),
@@ -2669,7 +2741,7 @@ window.addEventListener('load', async () => {
         setupZoomAutoFit();
         setupTablistKeys();
         // Phones/tablets: open on the worksheet, not on top of it (the drawer is one tap away).
-        if (isNarrowScreen()) document.body.classList.add('sidebar-closed');
+        closeSidebarOnNarrow();
         setupSortableList(onPageOrderChange);
         setupDragAndDrop((f) => {
             if (!f.name.toLowerCase().endsWith('.json')) {
@@ -2678,19 +2750,8 @@ window.addEventListener('load', async () => {
             }
             const r = new FileReader();
             r.onload = e => {
-                try {
-                    const parsed = sanitizeImportedState(JSON.parse(e.target.result));
-                    if (!parsed) throw new Error('not a config object');
-                    applyStateToDOM(parsed);
-                    _syncStageUI();
-                    renderTopicTogglesByStrand();
-                    renderCodeVisibility();
-                    updateUI();
-                    updateTopicCount();
-                    renderOutcomes();
-                    generateAll();
-                    showToast(`Config loaded from ${f.name}`);
-                } catch { showToast('Invalid JSON — not a valid config file.', 'error'); }
+                try { _applyConfig(e.target.result, f.name); }
+                catch { showToast('Invalid JSON — not a valid config file.', 'error'); }
             };
             r.onerror = () => showToast('Failed to read file.', 'error');
             r.readAsText(f);

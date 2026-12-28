@@ -4,40 +4,64 @@
 import { applyZoom } from './zoom.js';
 import { saveState } from '../core/storage.js';
 
+const WIDTH_MIN = 300, WIDTH_MAX = 650, WIDTH_DEFAULT = 480, WIDTH_STEP = 20;
+
+/**
+ * The handle on the sidebar's edge: drag it (mouse, pen or finger), press Left or Right
+ * on it, or double-click it for the default width.
+ */
 export function setupSidebarResize() {
     const resizer = document.getElementById('sidebar-resizer');
     if (!resizer) return;
 
-    let isResizing = false;
+    const setWidth = px => {
+        const width = Math.round(Math.max(WIDTH_MIN, Math.min(WIDTH_MAX, px)));
+        document.documentElement.style.setProperty('--sidebar-width', `${width}px`);
+        resizer.setAttribute('aria-valuenow', String(width));
+    };
+    const current = () => Math.round(resizer.parentElement.getBoundingClientRect().width);
+    const done = () => { saveState(); applyZoom(); };
+    resizer.setAttribute('aria-valuenow', String(current()));
 
-    resizer.addEventListener('mousedown', () => {
-        isResizing = true;
+    let dragging = false;
+    const stop = () => {
+        if (!dragging) return;
+        dragging = false;
+        document.body.style.userSelect = '';
+        document.body.style.cursor     = '';
+        resizer.classList.remove('active');
+        done();
+    };
+    resizer.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        dragging = true;
+        resizer.setPointerCapture(e.pointerId);
         document.body.style.userSelect = 'none';
         document.body.style.cursor     = 'col-resize';
         resizer.classList.add('active');
     });
-
-    document.addEventListener('mousemove', e => {
-        if (!isResizing) return;
-        const newWidth = Math.max(300, Math.min(650, e.clientX));
-        document.documentElement.style.setProperty('--sidebar-width', newWidth + 'px');
-    });
-
-    document.addEventListener('mouseup', () => {
-        if (isResizing) {
-            isResizing = false;
-            document.body.style.userSelect = '';
-            document.body.style.cursor     = '';
-            resizer.classList.remove('active');
-            saveState();
-        }
+    resizer.addEventListener('pointermove', e => { if (dragging) setWidth(e.clientX); });
+    resizer.addEventListener('pointerup', stop);
+    resizer.addEventListener('pointercancel', stop);
+    resizer.addEventListener('dblclick', () => { setWidth(WIDTH_DEFAULT); done(); });
+    resizer.addEventListener('keydown', e => {
+        const to = { ArrowLeft: current() - WIDTH_STEP, ArrowRight: current() + WIDTH_STEP, Home: WIDTH_MIN, End: WIDTH_MAX }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        setWidth(to);
+        done();
     });
 }
 
-/** The hamburger button says whether the sidebar is open. */
+/**
+ * What follows the sidebar opening or closing: the hamburger button says which, and the
+ * page behind an open drawer takes no keyboard focus while it is dimmed.
+ */
 function _syncToggleButton() {
-    document.querySelector('.toggle-sidebar')
-        ?.setAttribute('aria-expanded', String(!document.body.classList.contains('sidebar-closed')));
+    const open = !document.body.classList.contains('sidebar-closed');
+    document.querySelector('.toggle-sidebar')?.setAttribute('aria-expanded', String(open));
+    const main = document.querySelector('main');
+    if (main) main.inert = open && isNarrowScreen();
 }
 
 // True once the teacher has closed the sidebar on a wide screen, where it stays closed.
@@ -82,8 +106,7 @@ export function isTapOutsideDrawer(path, isTrusted) {
 export function setupDrawerDismiss() {
     // A drawer closed on a narrow screen opens again as the sidebar when the window widens.
     window.matchMedia?.(`(max-width: ${NARROW_MAX_PX}px)`).addEventListener?.('change', e => {
-        if (e.matches || _closedByChoice) return;
-        document.body.classList.remove('sidebar-closed');
+        if (!e.matches && !_closedByChoice) document.body.classList.remove('sidebar-closed');
         _syncToggleButton();
         setTimeout(applyZoom, 320);
     });
@@ -132,13 +155,19 @@ export function setupTablistKeys() {
     });
 }
 
+// The three panels share one scroll area, so each keeps its own place in it.
+const _tabScroll = {};
+let _tab = 'content';
+
 export function switchTab(t) {
+    const area = document.querySelector('.scroll-area');
+    if (area) _tabScroll[_tab] = area.scrollTop;
     ['content', 'design', 'export'].forEach(x => {
         const el = document.getElementById('panel-' + x);
-        if (el) el.style.display = 'none';
+        if (el) el.style.display = x === t ? 'block' : 'none';
     });
-    const pnl = document.getElementById('panel-' + t);
-    if (pnl) pnl.style.display = 'block';
+    if (area) area.scrollTop = _tabScroll[t] ?? 0;
+    _tab = t;
 
     document.querySelectorAll('.nav-tab').forEach(el => {
         const isActive = el.dataset.tab === t;

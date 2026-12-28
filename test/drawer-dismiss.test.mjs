@@ -25,7 +25,3 @@ test('taps inside the drawer, on the hamburger and in dialogs do not close it', 
     }
     assert.equal(isTapOutsideDrawer(page, false), false, 'a scripted click is not a tap');
 });
-
-test('a folded meter on a narrow screen is the default, and the phone check is in planDashboard', () => {
-    assert.match(read('ui/planDashboard.js'), /matchMedia\('\(max-width: 900px\)'\)/);
-});

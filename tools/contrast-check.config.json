@@ -9,6 +9,11 @@
       "name": "main"
     },
     {
+      "name": "Stage 5 open topic with its outcomes, a filter on",
+      "setup": "window.setStage('Stage 5'); window.setIncludePath(true); if (!document.getElementById('topic-Indices').checked) document.getElementById('topic-Indices').click(); window.toggleTopicExpand('Indices'); window.toggleOutcomeFilter('MA5-IND-C-01', true);",
+      "scope": "#panel-content"
+    },
+    {
       "name": "Stage 2 planned focus areas",
       "setup": "window.setStage('Stage 2'); window.togglePlannedExpand('s2-rn');",
       "scope": "#panel-content"

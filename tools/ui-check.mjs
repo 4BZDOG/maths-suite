@@ -207,6 +207,193 @@ for (const [how, change] of [
     });
 }
 
+// ── Sidebar review, December 2026 ────────────────────────────────────────────────
+const ticked = page => page.$$eval('input[id^="topic-"]:checked', els => els.map(e => e.id));
+const byId = (page, id, prop) => page.$eval(`#${id}`, (el, p) => el[p], prop);
+const ready = page => page.waitForFunction(() => document.getElementById('loading-overlay')?.style.display === 'none', null, { timeout: 30000 });
+
+await check('Only this ticks the topics for an outcome and unticks the rest', DESKTOP, async page => {
+    await page.evaluate(() => { window.toggleTopicExpand('Decimals'); });
+    await page.click('#subs-Decimals [data-outcome-key="focus-MA4-FRC-C-01"]');
+    want(await ticked(page), ['topic-Decimals', 'topic-Rounding', 'topic-Fractions', 'topic-Percentages', 'topic-Financial-Maths'], 'ticked topics');
+    want(await page.evaluate(() => document.activeElement.dataset.outcomeKey), 'focus-MA4-FRC-C-01', 'keyboard focus');
+});
+
+await check('a visit to Stage 6 keeps the ticks, Path switch and outcome filter', DESKTOP, async page => {
+    await page.evaluate(() => document.getElementById('topic-Integers').click());   // unticked by the teacher
+    const four = await ticked(page);
+    await page.evaluate(() => { window.setStage('Stage 6'); window.setStage('Stage 4'); });
+    want(await ticked(page), four, 'Stage 4 ticks after the visit');
+    await page.evaluate(() => {
+        window.setStage('Stage 5');
+        document.getElementById('include-path-toggle').click();
+        window.toggleOutcomeFilter('MA5-IND-C-01', true);
+    });
+    const five = await ticked(page);
+    await page.evaluate(() => { window.setStage('Stage 6'); window.setStage('Stage 5'); });
+    want(await ticked(page), five, 'Stage 5 ticks after the visit');
+    want(await byId(page, 'include-path-toggle', 'checked'), true, 'Path switch');
+    want(await page.locator('.outcome-filter-notice').count(), 1, 'filter notice');
+});
+
+await check('a loaded config moves every control, and Undo takes it back', DESKTOP, async page => {
+    await page.evaluate(() => window.toggleOutcomeFilter('MA4-FRC-C-01', true));
+    const config = { stage: 'Stage 5', selectedTopics: { Indices: true }, selectedOutcomes: {}, questionsPerSet: 2,
+        settings: { globalFontScale: 1.2, titleScale: 0.8, paperSize: 'letter' } };
+    await page.setInputFiles('#file-input', { name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config)) });
+    await page.waitForFunction(() => /Config loaded/.test(document.body.innerText));
+    want(await page.$eval('#preset-select', el => /Stage 5/.test(el.innerHTML)), true, 'presets for the new stage');
+    want(await page.textContent('#globalFontScaleVal'), '1.20x', 'text size number');
+    want(await page.evaluate(() => document.documentElement.style.getPropertyValue('--page-width')), '215.9mm', 'paper width');
+    want(await byId(page, 'questionsPerSet', 'value'), '1', 'two pages stays a Pro choice');
+    want(await page.locator('.outcome-filter-notice').count(), 0, 'old filter gone');
+    while (await page.isEnabled('#btn-undo') && await page.isChecked('input[value="Stage 5"]')) await page.click('#btn-undo');
+    want(await page.isChecked('input[value="Stage 4"]'), true, 'back in Stage 4 after Undo');
+});
+
+await check('Undo keeps the open topic open', DESKTOP, async page => {
+    await page.evaluate(() => { window.toggleTopicExpand('Fractions'); document.getElementById('topic-Rounding').click(); });
+    await page.click('#btn-undo');
+    want(await page.isVisible('#subs-Fractions'), true, 'Fractions panel');
+    want(await page.getAttribute('#subs-Fractions', 'style'), 'display: block;', 'panel style');
+});
+
+await check('All and None act on the topics the filter shows', DESKTOP, async page => {
+    await page.click('#topics-none');
+    await page.fill('#topic-filter', 'MA4-FRC');
+    await page.click('#topics-all');
+    want((await ticked(page)).length, 5, 'topics ticked through the filter');
+    await page.fill('#topic-filter', '');
+    want((await ticked(page)).length, 5, 'topics ticked once the filter clears');
+});
+
+await check('ticking a question type ticks its topic and lists its outcomes', DESKTOP, async page => {
+    await page.click('#topics-none');
+    await page.evaluate(() => window.toggleTopicExpand('Decimals'));
+    await page.click('#subs-Decimals .sub-op-row input');
+    want(await page.locator('#outcomes-for-Decimals .outcome-row').count() > 0, true, 'outcomes listed');
+});
+
+await check('a typed file name stays when the topics change', DESKTOP, async page => {
+    await page.evaluate(() => window.switchTab('export'));
+    await page.fill('#exportFilename', 'Week 3 quiz');
+    await page.evaluate(() => { window.setTopicsAll(false); document.getElementById('topic-Decimals').click(); });
+    want(await byId(page, 'exportFilename', 'value'), 'Week 3 quiz', 'file name');
+    await page.fill('#exportFilename', '');
+    await page.evaluate(() => document.getElementById('topic-Rounding').click());
+    want(await byId(page, 'exportFilename', 'value') !== '', true, 'an emptied name follows the title again');
+});
+
+await check('each tab keeps its own scroll position', DESKTOP, async page => {
+    const top = () => page.$eval('.scroll-area', el => el.scrollTop);
+    await page.$eval('.scroll-area', el => { el.scrollTop = 300; });
+    await page.click('#tab-design');
+    want(await top(), 0, 'Settings opens at its top');
+    await page.click('#tab-content');
+    want(await top(), 300, 'Editor where it was left');
+});
+
+await check('question counts stay when a code switch changes', DESKTOP, async page => {
+    const before = await page.locator('.topic-qcount:not([hidden])').count();
+    want(before > 0, true, 'counts at the start');
+    await page.evaluate(() => { document.querySelector('[data-code-system][data-scope="sidebar"]').click(); });
+    want(await page.locator('.topic-qcount:not([hidden])').count(), before, 'counts after');
+});
+
+await check('Path question types sit under their Path heading', DESKTOP, async page => {
+    await page.evaluate(() => { window.setStage('Stage 5'); document.getElementById('include-path-toggle').click(); window.toggleTopicExpand('Indices'); });
+    want(await page.isVisible('#subs-Indices .subop-path-divider'), true, 'Path heading');
+});
+
+await check('the AI button stays hidden while AI drafting is off', DESKTOP, async page => {
+    want(await page.isVisible('#btn-ai-generate'), false, 'visible');
+});
+
+await check('Stage 6 has nothing to export, so the meter counts no copy for it', DESKTOP, async page => {
+    await page.evaluate(() => window.setStage('Stage 6'));
+    await page.waitForFunction(() => document.getElementById('export-btn-main').disabled);
+    want(/This export uses/.test(await page.textContent('#usage-dock-note')), false, 'meter names this export');
+});
+
+await check('every sidebar control has a name', DESKTOP, async page => {
+    for (const id of ['subs-Decimals', 'panel-design', 'panel-export']) {
+        const names = await page.evaluate(panel => {
+            if (panel.startsWith('subs')) window.toggleTopicExpand('Decimals');
+            else { window.switchTab(panel.slice(6)); document.querySelectorAll(`#${panel} details`).forEach(d => { d.open = true; }); }
+            return [...document.querySelectorAll(`#${panel} :is(input, select, button)`)]
+                .filter(el => el.getAttribute('aria-hidden') !== 'true' && !el.getAttribute('aria-label') && !el.textContent.trim()
+                    && ![...(el.labels ?? [])].some(l => l.textContent.trim()))
+                .map(el => el.id || el.className);
+        }, id);
+        want(names, [], `controls with no name in ${id}`);
+    }
+});
+
+await check('the sidebar edge is resized from the keyboard', DESKTOP, async page => {
+    const width = () => page.$eval('aside', el => Math.round(el.getBoundingClientRect().width));
+    const start = await width();
+    await page.focus('#sidebar-resizer');
+    await page.keyboard.press('ArrowLeft');
+    want(await width(), start - 20, 'width after Left');
+    await page.dblclick('#sidebar-resizer');
+    want(await width(), 480, 'width after a double-click');
+});
+
+await check('phone: the hamburger says the drawer is closed at the start', PHONE, async page => {
+    want(await page.getAttribute('.toggle-sidebar', 'aria-expanded'), 'false', 'aria-expanded');
+    await openDrawer(page);
+    want(await page.$eval('main', el => el.inert), true, 'the dimmed page takes no focus');
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.waitForTimeout(100);
+    want(await page.$eval('main', el => el.inert), false, 'the page works again on a wide screen');
+});
+
+for (const [name, size, rows] of [['phone', PHONE, 5], ['desktop', DESKTOP, 10]]) {
+    await check(`${name}: the topic list gets the room (at least ${rows} topics in view)`, size, async page => {
+        await openDrawer(page);
+        const seen = await page.evaluate(() => {
+            const box = document.querySelector('.scroll-area').getBoundingClientRect();
+            return [...document.querySelectorAll('.topic-toggle-row')].filter(r => r.getBoundingClientRect().bottom <= box.bottom).length;
+        });
+        console.log(`  ${seen} topics in view`);
+        want(seen >= rows, true, `${seen} in view`);
+    });
+    await check(`${name}: the topic bar stays in view and nothing runs off the side`, size, async page => {
+        await openDrawer(page);
+        const r = await page.evaluate(() => {
+            const area = document.querySelector('.scroll-area');
+            const wide = [];
+            for (const s of ['Stage 1', 'Stage 3', 'Stage 5', 'Stage 6']) {
+                window.setStage(s);
+                document.querySelector('#topic-toggles .topic-expand-btn').click();
+                if (area.scrollWidth > area.clientWidth) {
+                    const edge = area.getBoundingClientRect().left + area.clientWidth;
+                    const out = [...area.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > edge + 0.5);
+                    wide.push(`${s} by ${area.scrollWidth - area.clientWidth}: ${out.slice(0, 4).map(e => e.id || e.className || e.tagName).join(', ')}`);
+                }
+            }
+            window.setStage('Stage 5');
+            area.scrollTop = 420;
+            return { wide, gap: Math.round(document.querySelector('.topic-bar').getBoundingClientRect().top - area.getBoundingClientRect().top) };
+        });
+        want(r, { wide: [], gap: 0 }, 'overflow and bar');
+    });
+}
+
+await check('phone: fingers have room (44 px topic rows, 40 px arrows)', PHONE, async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    try {
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await ready(page);
+        const min = sel => page.$$eval(sel, els => Math.min(...els.map(e => e.getBoundingClientRect().height)));
+        await openDrawer(page);
+        want(await min('.topic-toggle-row') >= 44, true, 'topic rows');
+        want(await min('.topic-expand-btn') >= 40, true, 'arrows');
+        want(await page.$eval('#topic-filter', el => getComputedStyle(el).fontSize), '16px', 'filter text');
+    } finally { await ctx.close(); }
+});
+
 await browser.close();
 server.close();
 console.log(failed ? `${failed} failed` : 'All passed');

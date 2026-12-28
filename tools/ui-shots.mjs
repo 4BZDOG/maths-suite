@@ -42,7 +42,17 @@ const SESSION_KEY = 'puzzleSuiteSession_v1';
 const used = (copies, worked = 0) => recordLocalExport(null, { copies, worked });
 
 // name, viewport, stored data, steps in the page after load
+const OPEN = "if (document.body.classList.contains('sidebar-closed')) toggleSidebar()";
 const SHOTS = [
+    { name: 'desktop-editor', vw: [1440, 900], usage: used(2), steps: [] },
+    { name: 'desktop-editor-topic', vw: [1440, 900], usage: used(2), steps: ["toggleTopicExpand('Decimals')"] },
+    { name: 'desktop-editor-scrolled', vw: [1440, 900], usage: used(2), steps: ["setStage('Stage 5')", "document.querySelector('.scroll-area').scrollTop = 9999"] },
+    { name: 'desktop-dark-editor', vw: [1440, 900], dark: true, usage: used(2), steps: ["setStage('Stage 5')", "setIncludePath(true)", "toggleTopicExpand('Indices')", "toggleOutcomeFilter('MA5-IND-C-01', true)"] },
+    { name: 'desktop-settings', vw: [1440, 900], usage: used(2), steps: ["switchTab('design')"] },
+    { name: 'phone-editor', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN] },
+    { name: 'phone-editor-topic', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN, "toggleTopicExpand('Decimals')"] },
+    { name: 'phone-output', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN, "switchTab('export')"] },
+    { name: 'phone-stage6', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN, "setStage('Stage 6')"] },
     { name: 'desktop-output-tab', vw: [1440, 900], usage: used(3, 3), steps: ["switchTab('export')"] },
     { name: 'desktop-output-3-copies', vw: [1440, 900], usage: used(3), steps: ["switchTab('export')", "document.getElementById('bulkCount').value = 3; renderExportPreview()"] },
     { name: 'desktop-over-week', vw: [1440, 900], usage: used(4), steps: ["switchTab('export')", "document.getElementById('bulkCount').value = 3; renderExportPreview()"] },
@@ -70,7 +80,7 @@ const base = `http://127.0.0.1:${server.address().port}/puzzle-suite.html`;
 const browser = await chromium.launch();
 let failed = 0;
 for (const shot of SHOTS) {
-    const ctx = await browser.newContext({ viewport: { width: shot.vw[0], height: shot.vw[1] } });
+    const ctx = await browser.newContext({ viewport: { width: shot.vw[0], height: shot.vw[1] }, ...(shot.touch && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) });
     await ctx.addInitScript(([k, v, sk, s]) => {
         localStorage.setItem(k, v);
         if (s) localStorage.setItem(sk, JSON.stringify({ userId: null, token: null, expiresAt: null, featureOverrides: null, ...s }));
