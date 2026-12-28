@@ -70,7 +70,8 @@ export function separate(pos, side) {
 //            path?: ['A','F'], tree?: true,          highlights the shortest path or a minimum spanning tree
 //            flow?: ['S','T'] | true,                prints flow/capacity: the greatest flow, or the flows in the edges
 //            cut?: ['S','A',…] | { min: ['S','T'] }  a dashed line with those vertices on the source's side
-//            hide?: [edge indices] }                 weights to find, printed as "?"
+//            hide?: [edge indices],                  weights to find, printed as "?"
+//            ties?: true }                           allows a marked answer that is one of several (diagramCheck.js)
 export function weightedNetworkPrims({ net, W, H, path: route, tree, flow, cut, hide = [] }) {
     const pos = placeVertices(net, W, H), r = (v) => (insideName(v) ? R : 3.2);
     const lit = new Set(route ? shortestPath(net, ...route).edges : tree ? spanningTree(net).edges : []);
@@ -109,7 +110,7 @@ function nameVertices(items, pos) {
 // ─── Activity network ───────────────────────────────────────────────────────
 // diagram: { type:'activity-network', net, W?, H?,
 //            times?: true | 'blank' | 'early',  a box at each event: EST on the left, LST on the right
-//            critical?: true,                   draws the critical path heavier, in red
+//            critical?: true,                   draws the critical path heavier, in red (ties: true allows several)
 //            numbered?: true }                  prints each event's name in its circle
 export function activityNetworkPrims({ net, times, W = times ? 250 : 290, H = 118, critical, numbered }) {
     const pos = placeVertices(net, W, H), scan = criticalPath(net), r = numbered ? R : 4.5, items = [];

@@ -13,7 +13,7 @@ import { globePoint, globeFace } from './diagramSurvey.js';
 import { trianglesOf, observersOf } from '../core/surveys.js';
 import { pointsOf } from './diagramPlane.js';
 import { placeVertices, separate } from './diagramNetwork.js';
-import { verticesOf, shortestPath, spanningTree, eventOrder } from '../core/networks.js';
+import { verticesOf, shortestPath, spanningTree, maxFlow, criticalPath, eventOrder } from '../core/networks.js';
 
 const near = (p, q, tol = 1e-6) => Math.abs(p - q) <= tol * Math.max(1, Math.abs(p), Math.abs(q));
 /** "(3, -4)" as numbers, or null for any other text. */
@@ -211,8 +211,13 @@ const CHECKS = {
     'weighted-network'(d) {
         const { net, W, H, path, tree, flow, cut } = d, out = netProblems(net, W, H);
         if (out.length) return out;
-        if (path && !shortestPath(net, ...path)) out.push(`there is no route from ${path[0]} to ${path[1]}`);
-        if (tree && !spanningTree(net)) out.push('the network is in pieces, so it has no spanning tree');
+        const best = path && shortestPath(net, ...path), least = tree && spanningTree(net);
+        if (path && !best) out.push(`there is no route from ${path[0]} to ${path[1]}`);
+        if (tree && !least) out.push('the network is in pieces, so it has no spanning tree');
+        // One answer is marked as the answer, so there must be only one. ties: true is for a question about ties.
+        if (!d.ties && best?.count > 1) out.push(`${best.count} routes from ${path[0]} to ${path[1]} are equally short, and one is marked`);
+        if (!d.ties && least && !least.unique) out.push('another spanning tree is as light as the one marked');
+        if (!d.ties && cut?.min && !maxFlow(net, ...cut.min).unique) out.push('another cut is as small as the one marked');
         if (flow && !net.directed || cut && !net.directed) out.push('flows and cuts need a directed network');
         if (flow === true) {
             net.edges.forEach(([a, b, w, o]) => { if (!(o?.flow >= 0 && o.flow <= w)) out.push(`the flow ${o?.flow} from ${a} to ${b} does not fit its capacity ${w}`); });
@@ -227,7 +232,11 @@ const CHECKS = {
         }
         return out;
     },
-    'activity-network': projectProblems,
+    'activity-network'(d) {
+        const out = projectProblems(d);
+        if (!out.length && d.critical && !d.ties && criticalPath(d.net).paths.length > 1) out.push('the project has more than one critical path');
+        return out;
+    },
     gantt: projectProblems,
     curves(d) {
         const out = [], { x: [a, b], y: [c, e], curves = [] } = d, inX = (x) => x >= a - 1e-9 && x <= b + 1e-9, inY = (y) => y >= c - 1e-9 && y <= e + 1e-9;

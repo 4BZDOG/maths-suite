@@ -57,7 +57,7 @@ export const cutCapacity = (net, side) => net.edges.reduce((s, [a, b, w]) => s +
 /** Every edge between the two sides of a cut, whichever way it runs. */
 export const cutEdges = (net, side) => net.edges.flatMap(([a, b], i) => (side.includes(a) !== side.includes(b) ? [i] : []));
 
-/** The greatest flow: { value, flows: [per edge], side: [vertices on the source's side of a minimum cut] }. */
+/** The greatest flow: { value, flows: [per edge], side: [vertices on the source's side of a minimum cut], unique: no other cut is as small }. */
 export function maxFlow(net, source, sink) {
     const flows = net.edges.map(() => 0), cap = net.edges.map(e => e[2]);
     for (;;) {
@@ -69,7 +69,13 @@ export function maxFlow(net, source, sink) {
                 else if (b === v && !back.has(a) && flows[i] > 0) { back.set(a, [v, i, -1]); queue.push(a); }
             });
         }
-        if (!back.has(sink)) return { value: net.edges.reduce((s, [a, b], i) => s + (b === sink ? flows[i] : a === sink ? -flows[i] : 0), 0), flows, side: [...back.keys()] };
+        if (!back.has(sink)) {
+            // The smallest cut nearest the sink: everything that can't still send flow to it. Any other
+            // smallest cut lies between that one and the one nearest the source.
+            const late = new Set([sink]), wait = [sink];
+            while (wait.length) { const v = wait.pop(); net.edges.forEach(([a, b], i) => { for (const [u, ok] of [[a, b === v && flows[i] < cap[i]], [b, a === v && flows[i] > 0]]) if (ok && !late.has(u)) { late.add(u); wait.push(u); } }); }
+            return { value: net.edges.reduce((s, [a, b], i) => s + (b === sink ? flows[i] : a === sink ? -flows[i] : 0), 0), flows, side: [...back.keys()], unique: back.size + late.size === verticesOf(net).length };
+        }
         const route = [];
         for (let v = sink; v !== source; v = back.get(v)[0]) route.push(back.get(v));
         const add = Math.min(...route.map(([, i, s]) => (s > 0 ? cap[i] - flows[i] : flows[i])));
