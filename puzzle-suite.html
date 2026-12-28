@@ -587,10 +587,10 @@
             <div id="panel-export" style="display:none" role="tabpanel" aria-labelledby="tab-export">
                 <div class="export-card">
                     <div class="input-row" style="margin-bottom: 20px;">
-                        <label class="input-inline field-label" style="margin:0;"><i class="fas fa-file-signature" style="margin-right:4px; opacity:.7;"></i>File name</label>
+                        <label class="input-inline field-label" for="exportFilename" style="margin:0; white-space:nowrap;"><i class="fas fa-file-signature" style="margin-right:4px; opacity:.7;"></i>File name</label>
                         <input type="text" id="exportFilename" aria-label="File name" value="MathsQuiz" class="flex-2" oninput="onFilenameInput(this)">
                     </div>
-                    <label class="field-label mb-8"><i class="fas fa-sort" style="margin-right:4px; opacity:.7;"></i>Page order (drag, or use the arrows)</label>
+                    <label class="field-label mb-8"><i class="fas fa-sort" style="margin-right:4px; opacity:.7;"></i>Page order <span class="page-order-drag">(drag, or use the arrows)</span></label>
                     <div id="page-order-list" class="sortable-list">
                         <div class="sortable-item" draggable="true" data-page="easy">
                             <i class="fas fa-grip-vertical drag-handle" aria-hidden="true"></i><input type="checkbox" id="sel-easy" aria-label="Include Easy page"

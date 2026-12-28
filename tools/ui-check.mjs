@@ -214,13 +214,13 @@ const ready = page => page.waitForFunction(() => document.getElementById('loadin
 
 await check('Only this ticks the topics for an outcome and unticks the rest', DESKTOP, async page => {
     await page.evaluate(() => { window.toggleTopicExpand('Decimals'); });
-    await page.click('#subs-decimals [data-outcome-key="focus-MA4-FRC-C-01"]');
-    want(await ticked(page), ['topic-decimals', 'topic-rounding', 'topic-fractions', 'topic-percentages', 'topic-financial-maths'], 'ticked topics');
+    await page.click('#subs-Decimals [data-outcome-key="focus-MA4-FRC-C-01"]');
+    want(await ticked(page), ['topic-Decimals', 'topic-Rounding', 'topic-Fractions', 'topic-Percentages', 'topic-Financial-Maths'], 'ticked topics');
     want(await page.evaluate(() => document.activeElement.dataset.outcomeKey), 'focus-MA4-FRC-C-01', 'keyboard focus');
 });
 
 await check('a visit to Stage 6 keeps the ticks, Path switch and outcome filter', DESKTOP, async page => {
-    await page.evaluate(() => document.getElementById('topic-integers').click());   // unticked by the teacher
+    await page.evaluate(() => document.getElementById('topic-Integers').click());   // unticked by the teacher
     const four = await ticked(page);
     await page.evaluate(() => { window.setStage('Stage 6'); window.setStage('Stage 4'); });
     want(await ticked(page), four, 'Stage 4 ticks after the visit');
@@ -242,7 +242,7 @@ await check('a loaded config moves every control, and Undo takes it back', DESKT
         settings: { globalFontScale: 1.2, titleScale: 0.8, paperSize: 'letter' } };
     await page.setInputFiles('#file-input', { name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config)) });
     await page.waitForFunction(() => /Config loaded/.test(document.body.innerText));
-    want(await page.innerText('#preset-select option:checked').then(t => t.length > 0 && !/Integers/.test(t)), true, 'presets for the new stage');
+    want(await page.$eval('#preset-select', el => /Stage 5/.test(el.innerHTML)), true, 'presets for the new stage');
     want(await page.textContent('#globalFontScaleVal'), '1.20x', 'text size number');
     want(await page.evaluate(() => document.documentElement.style.getPropertyValue('--page-width')), '215.9mm', 'paper width');
     want(await byId(page, 'questionsPerSet', 'value'), '1', 'two pages stays a Pro choice');
@@ -252,10 +252,10 @@ await check('a loaded config moves every control, and Undo takes it back', DESKT
 });
 
 await check('Undo keeps the open topic open', DESKTOP, async page => {
-    await page.evaluate(() => { window.toggleTopicExpand('Fractions'); document.getElementById('topic-rounding').click(); });
+    await page.evaluate(() => { window.toggleTopicExpand('Fractions'); document.getElementById('topic-Rounding').click(); });
     await page.click('#btn-undo');
-    want(await page.isVisible('#subs-fractions'), true, 'Fractions panel');
-    want(await page.getAttribute('#subs-fractions', 'style'), 'display: block;', 'panel style');
+    want(await page.isVisible('#subs-Fractions'), true, 'Fractions panel');
+    want(await page.getAttribute('#subs-Fractions', 'style'), 'display: block;', 'panel style');
 });
 
 await check('All and None act on the topics the filter shows', DESKTOP, async page => {
@@ -270,17 +270,17 @@ await check('All and None act on the topics the filter shows', DESKTOP, async pa
 await check('ticking a question type ticks its topic and lists its outcomes', DESKTOP, async page => {
     await page.click('#topics-none');
     await page.evaluate(() => window.toggleTopicExpand('Decimals'));
-    await page.click('#subs-decimals .sub-op-row input');
-    want(await page.locator('#outcomes-for-decimals .outcome-row').count() > 0, true, 'outcomes listed');
+    await page.click('#subs-Decimals .sub-op-row input');
+    want(await page.locator('#outcomes-for-Decimals .outcome-row').count() > 0, true, 'outcomes listed');
 });
 
 await check('a typed file name stays when the topics change', DESKTOP, async page => {
     await page.evaluate(() => window.switchTab('export'));
     await page.fill('#exportFilename', 'Week 3 quiz');
-    await page.evaluate(() => { window.setTopicsAll(false); document.getElementById('topic-decimals').click(); });
+    await page.evaluate(() => { window.setTopicsAll(false); document.getElementById('topic-Decimals').click(); });
     want(await byId(page, 'exportFilename', 'value'), 'Week 3 quiz', 'file name');
     await page.fill('#exportFilename', '');
-    await page.evaluate(() => document.getElementById('topic-rounding').click());
+    await page.evaluate(() => document.getElementById('topic-Rounding').click());
     want(await byId(page, 'exportFilename', 'value') !== '', true, 'an emptied name follows the title again');
 });
 
@@ -300,6 +300,11 @@ await check('question counts stay when a code switch changes', DESKTOP, async pa
     want(await page.locator('.topic-qcount:not([hidden])').count(), before, 'counts after');
 });
 
+await check('Path question types sit under their Path heading', DESKTOP, async page => {
+    await page.evaluate(() => { window.setStage('Stage 5'); document.getElementById('include-path-toggle').click(); window.toggleTopicExpand('Indices'); });
+    want(await page.isVisible('#subs-Indices .subop-path-divider'), true, 'Path heading');
+});
+
 await check('the AI button stays hidden while AI drafting is off', DESKTOP, async page => {
     want(await page.isVisible('#btn-ai-generate'), false, 'visible');
 });
@@ -311,7 +316,7 @@ await check('Stage 6 has nothing to export, so the meter counts no copy for it',
 });
 
 await check('every sidebar control has a name', DESKTOP, async page => {
-    for (const id of ['subs-decimals', 'panel-design', 'panel-export']) {
+    for (const id of ['subs-Decimals', 'panel-design', 'panel-export']) {
         const names = await page.evaluate(panel => {
             if (panel.startsWith('subs')) window.toggleTopicExpand('Decimals');
             else { window.switchTab(panel.slice(6)); document.querySelectorAll(`#${panel} details`).forEach(d => { d.open = true; }); }
@@ -361,7 +366,11 @@ for (const [name, size, rows] of [['phone', PHONE, 5], ['desktop', DESKTOP, 10]]
             for (const s of ['Stage 1', 'Stage 3', 'Stage 5', 'Stage 6']) {
                 window.setStage(s);
                 document.querySelector('#topic-toggles .topic-expand-btn').click();
-                if (area.scrollWidth > area.clientWidth) wide.push(s);
+                if (area.scrollWidth > area.clientWidth) {
+                    const edge = area.getBoundingClientRect().left + area.clientWidth;
+                    const out = [...area.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > edge + 0.5);
+                    wide.push(`${s} by ${area.scrollWidth - area.clientWidth}: ${out.slice(0, 4).map(e => e.id || e.className || e.tagName).join(', ')}`);
+                }
             }
             window.setStage('Stage 5');
             area.scrollTop = 420;

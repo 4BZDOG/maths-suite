@@ -1412,13 +1412,15 @@ function _updateTopicWarnings(sets) {
         const st = q.notes;
         if (st) topicCounts[st] = (topicCounts[st] || 0) + 1;
     });
+    // A topic the outcome filter leaves out has nothing wrong with it, so it gets no warning.
+    const active = new Set(getActiveTopics());
     const stageTopics = getTopicsForStage(state.stage);
     stageTopics.forEach(t => {
         const topicId = topicSlug(t);
         const subsEl = document.getElementById('subs-' + topicId);
         const groupEl = subsEl?.closest('.topic-group');
         if (!groupEl) return;
-        const isSelected = state.selectedTopics[t];
+        const isSelected = active.has(t);
         const count = topicCounts[t] || 0;
         groupEl.classList.toggle('topic-warn', isSelected && count === 0);
         // Update per-topic question count badge
@@ -1534,14 +1536,18 @@ function _applyAcFilter(t) {
     const panel = document.getElementById('subs-' + topicSlug(t));
     if (!panel) return;
     const selected = _acFilter.get(t) ?? new Set();
-    const SECTION = '.subop-group-heading, .subop-path-divider, .subop-review-divider';
+    // A group heading covers the rows down to the next heading; a divider (Path, review) covers
+    // everything down to the next divider, the headings under it included.
+    const DIVIDER = '.subop-path-divider, .subop-review-divider';
+    const SECTION = `.subop-group-heading, ${DIVIDER}`;
     panel.querySelectorAll('.sub-op-row').forEach(row => {
         const codes = (row.dataset.ac || '').split(' ').filter(Boolean);
         row.hidden = selected.size > 0 && !codes.some(c => selected.has(c));
     });
     panel.querySelectorAll(SECTION).forEach(heading => {
         let visible = false;
-        for (let next = heading.nextElementSibling; next && !next.matches(SECTION); next = next.nextElementSibling) {
+        const end = heading.matches(DIVIDER) ? DIVIDER : SECTION;
+        for (let next = heading.nextElementSibling; next && !next.matches(end); next = next.nextElementSibling) {
             if (next.matches('.sub-op-row') && !next.hidden) visible = true;
         }
         heading.hidden = !visible;

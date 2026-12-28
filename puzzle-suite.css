@@ -685,9 +685,13 @@ input[type=range]:focus-visible::-moz-range-thumb {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+    min-height: 40px;
     font-size: 0.85rem;
     font-weight: 600;
 }
+/* A choice beside its label: the label reads on one line, the choice takes the rest. */
+.toggle-row > select { width: auto; flex: 0 1 60%; min-width: 0; padding: 8px 32px 8px 12px; border-radius: var(--radius-control); }
 
 .toggle-row > label:first-child {
     display: flex;
@@ -3364,7 +3368,7 @@ table.mode-cw td.cell.empty {
 
 /* Planned focus areas (core/focusAreas.js): listed with their codes, greyed out and
    not tickable until their questions exist. Text stays at --text-muted so it reads. */
-.topic-toggle-row--planned {
+.topic-toggle-row.topic-toggle-row--planned {
     cursor: default;
     color: var(--text-muted);
 }
@@ -3372,7 +3376,7 @@ table.mode-cw td.cell.empty {
 .topic-toggle-row--planned input[type="checkbox"],
 .sub-op-row--planned input[type="checkbox"] { cursor: not-allowed; }
 .topic-toggle-row--planned .topic-toggle-name { font-weight: 400; }
-.sub-op-row--planned { cursor: default; color: var(--text-muted); }
+.sub-op-row.sub-op-row--planned { cursor: default; color: var(--text-muted); }
 .sub-op-row--planned:hover { background: none; color: var(--text-muted); }
 .planned-pill,
 .strand-count--soon {
@@ -4497,7 +4501,11 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .usage-dock-toggle { width: 36px; }
     .export-worked-change, .outcome-focus-btn { min-height: 36px; }
     .sortable-move { width: 40px; height: 40px; }
-    aside input[type="text"], aside input[type="number"], aside input[type="search"], aside select { font-size: 16px; }
+    /* Dragging does not work with a finger, so the arrows do the moving. */
+    .sortable-item .drag-handle, .page-order-drag { display: none; }
+    .sortable-item { gap: 8px; }
+    .scroll-area input:is([type="text"], [type="number"], [type="search"]),
+    .scroll-area select { font-size: 16px; }
 }
 
 /* A phone on its side: the header, meter and buttons would leave the list a strip, so
@@ -4931,6 +4939,7 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
 }
 
 /* ─── Pages-per-difficulty row ───────────────────────────────── */
+.pgs-per-diff-row select { padding: 8px 32px 8px 12px; border-radius: var(--radius-control); font-size: 0.82rem; }
 .pgs-per-diff-row {
     display: flex;
     align-items: center;
