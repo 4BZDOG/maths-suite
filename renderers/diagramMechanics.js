@@ -25,7 +25,7 @@ export function forcesPrims({ scene, angle = 0, angleLabel, mass, masses = [], f
     const items = [], at = [], ink = { stroke: 'l', sw: 1.6 }, B = 11;
     const block = ([x, y], tilt = 0, s) => { const c = Math.cos(tilt * RAD), n = Math.sin(tilt * RAD), q = (u, v) => [x + u * c + v * n, y - u * n + v * c]; items.push(poly([q(-B, -B), q(B, -B), q(B, B), q(-B, B)], { fill: 'gtint', sw: 1.8 })); at.push([x, y]); if (s) items.push(text(x, y + centreBase(9), s, { size: 9, bold: true })); };
     const ground = (a, b) => { items.push(line(a, b, ink)); const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; for (let t = 6; t < L; t += 9) items.push(line([a[0] + u[0] * t, a[1] + u[1] * t], [a[0] + u[0] * t - 5, a[1] + u[1] * t + 5], { stroke: 'l', sw: 0.8, op: 0.55 })); };
-    const wheel = (x, y) => items.push(circle(x, y, 14, { fill: 'white', stroke: 'l', sw: 1.8 }), dot([x, y], { color: 'l', r: 2 }));
+    const wheel = (x, y) => items.push(circle(x, y, 14, { fill: 'none', stroke: 'l', sw: 1.8 }), dot([x, y], { color: 'l', r: 2 }));
     if (scene === 'level') { block([0, 0], 0, mass); ground([-70, B + 1], [70, B + 1]); }
     else if (scene === 'air') { items.push(circle(0, 0, 7, { fill: 'gtint', sw: 1.8 })); at.push([0, 0]); }
     else if (scene === 'incline') {
@@ -39,9 +39,9 @@ export function forcesPrims({ scene, angle = 0, angleLabel, mass, masses = [], f
         const y = [34, 18]; items.push(line([-14, -40], [-14, y[0] - B], { sw: 1.4 }), line([14, -40], [14, y[1] - B], { sw: 1.4 }));
         block([-14, y[0]], 0, masses[0]); block([14, y[1]], 0, masses[1]);
     } else {
-        ground([-95, 0], [40, 0]); items.push(line([40, 0], [40, 74], ink)); wheel(52, -4);
-        items.push(line([-55 + B, -18], [52, -18], { sw: 1.4 }), line([66, -4], [66, 34 - B], { sw: 1.4 }), line([40, 0], [52, -4], ink));
-        block([-55, -B - 1], 0, masses[0]); block([66, 34], 0, masses[1]);
+        ground([-95, 0], [40, 0]); items.push(line([40, 0], [40, 74], ink)); wheel(55, -4);
+        items.push(line([-55 + B, -18], [55, -18], { sw: 1.4 }), line([69, -4], [69, 34 - B], { sw: 1.4 }), line([40, 0], [55, -4], ink));
+        block([-55, -B - 1], 0, masses[0]); block([69, 34], 0, masses[1]);
     }
     const drawn = forces.map(f => {
         const p = at[f.on ?? 0], [ux, uy] = forceWay(f.to, angle), edge = scene === 'air' ? 7 : B, r = Math.min(Math.abs(ux) > 1e-6 ? edge / Math.abs(ux) : 99, Math.abs(uy) > 1e-6 ? edge / Math.abs(uy) : 99, edge * 1.15), L = 38 * (f.size ?? 1);

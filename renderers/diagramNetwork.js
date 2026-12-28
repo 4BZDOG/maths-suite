@@ -97,7 +97,7 @@ function shorten(pts, by) {
 }
 function drawVertices(items, pos) {
     for (const [v, [x, y]] of pos) {
-        items.push(circle(x, y, insideName(v) ? R : 3.2, { fill: insideName(v) ? 'white' : 'l', stroke: 'l', sw: insideName(v) ? 1.3 : 0 }));
+        items.push(circle(x, y, insideName(v) ? R : 3.2, { fill: insideName(v) ? 'none' : 'l', stroke: 'l', sw: insideName(v) ? 1.3 : 0 }));
         if (insideName(v)) items.push(text(x, y + centreBase(10), String(v), { size: 10, bold: true }));
     }
 }
@@ -119,12 +119,12 @@ export function activityNetworkPrims({ net, times, W = times ? 250 : 290, H = 11
         items.push(path(shorten(pts, 6), { stroke: color, sw: on ? 4 : critical ? 1 : 1.4, dash: !!net.edges[i][3]?.dummy }), arrowHead(pts[pts.length - 2], pts[pts.length - 1], { size: on ? 10 : 7.5, color }));
     });
     for (const [v, [x, y]] of pos) {
-        items.push(circle(x, y, r, { fill: numbered ? 'white' : 'l', stroke: 'l', sw: numbered ? 1.3 : 0 }));
+        items.push(circle(x, y, r, { fill: numbered ? 'none' : 'l', stroke: 'l', sw: numbered ? 1.3 : 0 }));
         if (numbered) items.push(text(x, y + centreBase(10), String(v), { size: 10, bold: true }));
     }
     if (times) for (const [v, p] of pos) {
         const { early, late } = scan.events.get(v), bw = 32, bh = 15, spot = boxSpot(items, p, bw, bh, r);
-        items.push(poly([[spot[0], spot[1]], [spot[0] + bw, spot[1]], [spot[0] + bw, spot[1] + bh], [spot[0], spot[1] + bh]], { fill: 'white', stroke: 'l', sw: 1 }),
+        items.push(poly([[spot[0], spot[1]], [spot[0] + bw, spot[1]], [spot[0] + bw, spot[1] + bh], [spot[0], spot[1] + bh]], { fill: 'none', stroke: 'l', sw: 1 }),
             line([spot[0] + bw / 2, spot[1]], [spot[0] + bw / 2, spot[1] + bh], { stroke: 'l', sw: 1 }));
         if (times !== 'blank') items.push(text(spot[0] + bw / 4, spot[1] + bh / 2 + centreBase(9.5), String(early), { size: 9.5, bold: true }));
         if (times === true) items.push(text(spot[0] + bw * 0.75, spot[1] + bh / 2 + centreBase(9.5), String(late), { size: 9.5, bold: true, color: early === late && critical ? 'm' : 'l' }));
@@ -153,13 +153,13 @@ export function ganttPrims({ net, unit = 'days', float = true, W = 250 }) {
     if (time % step) items.push(line([X(time), 0], [X(time), h], { stroke: 'l', sw: 0.6, op: 0.35 }));
     activities.forEach((a, i) => {
         const y0 = i * row + 2, y1 = (i + 1) * row - 2, box = (p, q) => [[X(p), y0], [X(q), y0], [X(q), y1], [X(p), y1]];
-        if (float && a.float) items.push(poly(box(a.eft, a.lft), { fill: 'white', stroke: 'l', sw: 0.9, dash: true }));
+        if (float && a.float) items.push(poly(box(a.eft, a.lft), { fill: 'none', stroke: 'l', sw: 0.9, dash: true }));
         items.push(poly(box(a.est, a.eft), { fill: a.critical ? 'g' : 'tint', stroke: a.critical ? 'g' : 'l', sw: 1.1 }), text(-6, i * row + row / 2 + centreBase(10), a.name, { anchor: 'end', size: 10, bold: true }));
     });
     items.push(line([0, 0], [0, h], { stroke: 'l', sw: 1.2 }), line([0, h], [W, h], { stroke: 'l', sw: 1.2 }), text(W / 2, h + 23, `Time (${unit})`, { size: 9 }));
     // the key
     let x = 0; const ky = h + 32;
-    for (const [s, o] of [['critical', { fill: 'g', stroke: 'g', sw: 1 }], ['not critical', { fill: 'tint', stroke: 'l', sw: 1 }], ...(float && activities.some(a => a.float) ? [['float', { fill: 'white', stroke: 'l', sw: 0.9, dash: true }]] : [])]) {
+    for (const [s, o] of [['critical', { fill: 'g', stroke: 'g', sw: 1 }], ['not critical', { fill: 'tint', stroke: 'l', sw: 1 }], ...(float && activities.some(a => a.float) ? [['float', { fill: 'none', stroke: 'l', sw: 0.9, dash: true }]] : [])]) {
         items.push(poly([[x, ky], [x + 14, ky], [x + 14, ky + 8], [x, ky + 8]], o), text(x + 18, ky + 7, s, { anchor: 'start', size: 9 }));
         x += 34 + s.length * 5;
     }

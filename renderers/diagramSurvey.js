@@ -79,18 +79,36 @@ function spline(p) {
 
 // ─── Floor plan ─────────────────────────────────────────────────────────────
 // diagram: { type:'floor-plan', rooms:[{ name, x, y, w, h, size?: true }], doors?:[{ x, y, w, up?: true }], windows?:[same],
-//            unit?: 'm', dims?: true, bar?: length of the scale bar }
+//            unit?: 'm', dims?: true (a room with open: true has dashed walls), bar?: length of the scale bar }
 //   Corners and lengths in real units, y upwards. size prints a room's measurements; dims the outside ones.
 //   A worksheet can print at any size, so the scale is a bar and never "1 : 100".
 export function floorPlanPrims({ rooms, doors = [], windows = [], unit = 'm', dims = false, bar }) {
     const x0 = Math.min(...rooms.map(r => r.x)), x1 = Math.max(...rooms.map(r => r.x + r.w)), y0 = Math.min(...rooms.map(r => r.y)), y1 = Math.max(...rooms.map(r => r.y + r.h));
     const k = Math.min(230 / (x1 - x0), 126 / (y1 - y0)), X = (v) => (v - x0) * k, Y = (v) => (y1 - v) * k, items = [];
-    for (const r of rooms) items.push(poly([[X(r.x), Y(r.y + r.h)], [X(r.x + r.w), Y(r.y + r.h)], [X(r.x + r.w), Y(r.y)], [X(r.x), Y(r.y)]], { fill: r.open ? 'none' : 'tint', stroke: 'l', sw: 2.4, dash: !!r.open }));
+    const corners = (r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
+    for (const r of rooms) if (!r.open) items.push(poly(corners(r).map(([x, y]) => [X(x), Y(y)]), { fill: 'tint', stroke: 'none', sw: 0 }));
+    // Each wall is drawn once, with a gap at every door and window.
+    const walls = new Map();
+    for (const r of rooms) corners(r).forEach((p, i, C) => {
+        const q = C[(i + 1) % 4], up = p[0] === q[0], key = `${up ? 'x' : 'y'}${up ? p[0] : p[1]}${r.open ? '-' : ''}`;
+        if (!walls.has(key)) walls.set(key, { up, at: up ? p[0] : p[1], open: !!r.open, runs: [] });
+        walls.get(key).runs.push(up ? [p[1], q[1]].sort((a, b) => a - b) : [p[0], q[0]].sort((a, b) => a - b));
+    });
+    for (const { up, at, open, runs } of walls.values()) {
+        const gaps = [...doors, ...windows].filter(o => !!o.up === up && Math.abs((up ? o.x : o.y) - at) < 1e-9).map(o => (up ? [o.y, o.y + o.w] : [o.x, o.x + o.w]));
+        const cuts = [...new Set([...runs, ...gaps].flat())].sort((a, b) => a - b), has = (list, m) => list.some(([a, b]) => a < m && m < b);
+        let from = null;
+        cuts.forEach((v, i) => {
+            const m = (v + cuts[i + 1]) / 2, solid = i < cuts.length - 1 && has(runs, m) && !has(gaps, m);
+            if (solid && from == null) from = v;
+            if (!solid && from != null) { items.push(line(...[from, v].map(t => (up ? [X(at), Y(t)] : [X(t), Y(at)])), { stroke: 'l', sw: 2.4, dash: open })); from = null; }
+        });
+    }
     const ends = (o) => (o.up ? [[X(o.x), Y(o.y)], [X(o.x), Y(o.y + o.w)]] : [[X(o.x), Y(o.y)], [X(o.x + o.w), Y(o.y)]]);
-    for (const w of windows) { const [a, b] = ends(w), n = w.up ? [1.7, 0] : [0, 1.7]; items.push(poly([[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]], { fill: 'white', stroke: 'l', sw: 1 })); }
+    for (const w of windows) { const [a, b] = ends(w), n = w.up ? [1.7, 0] : [0, 1.7]; items.push(poly([[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]], { fill: 'none', stroke: 'l', sw: 1 })); }
     for (const d of doors) {
-        const [a, b] = ends(d), L = d.w * k, inside = d.in ?? 1, a0 = d.up ? -Math.PI / 2 : 0, a1 = d.up ? (inside > 0 ? 0 : -Math.PI) : (inside > 0 ? -Math.PI / 2 : Math.PI / 2);
-        items.push(line(a, b, { stroke: 'white', sw: 4 }), line(a, [a[0] + L * Math.cos(a1), a[1] + L * Math.sin(a1)], { stroke: 'l', sw: 1.2 }), path(ellipsePts(a[0], a[1], L, L, a0, a1, 14), { stroke: 'l', sw: 0.8 }));
+        const [a] = ends(d), L = d.w * k, inside = d.in ?? 1, a0 = d.up ? -Math.PI / 2 : 0, a1 = d.up ? (inside > 0 ? 0 : -Math.PI) : (inside > 0 ? -Math.PI / 2 : Math.PI / 2);
+        items.push(line(a, [a[0] + L * Math.cos(a1), a[1] + L * Math.sin(a1)], { stroke: 'l', sw: 1.2 }), path(ellipsePts(a[0], a[1], L, L, a0, a1, 14), { stroke: 'l', sw: 0.8 }));
     }
     for (const r of rooms) {
         const c = [X(r.x + r.w / 2), Y(r.y + r.h / 2)], s = `${fmtNum(r.w)} × ${fmtNum(r.h)}`, big = Math.min(10, r.w * k / (r.name.length * 0.6 + 1));
@@ -100,9 +118,9 @@ export function floorPlanPrims({ rooms, doors = [], windows = [], unit = 'm', di
     const H = Y(y0), W = X(x1);
     if (dims) { items.push(...doubleArrow([W + 11, 0], [W + 11, H], { stroke: 'l', sw: 0.9, size: 5 }), text(W + 16, H / 2 + 3, `${fmtNum(y1 - y0)} ${unit}`, { anchor: 'start', size: 9 }), ...doubleArrow([0, -10], [W, -10], { stroke: 'l', sw: 0.9, size: 5 }), text(W / 2, -15, `${fmtNum(x1 - x0)} ${unit}`, { size: 9 })); }
     const L = bar ?? niceStep(x1 - x0, 5) * 2, y = H + 13;
-    for (const i of [0, 1]) items.push(poly([[i * L * k / 2, y], [(i + 1) * L * k / 2, y], [(i + 1) * L * k / 2, y + 4], [i * L * k / 2, y + 4]], { fill: i ? 'white' : 'l', stroke: 'l', sw: 0.9 }));
+    for (const i of [0, 1]) items.push(poly([[i * L * k / 2, y], [(i + 1) * L * k / 2, y], [(i + 1) * L * k / 2, y + 4], [i * L * k / 2, y + 4]], { fill: i ? 'none' : 'l', stroke: 'l', sw: 0.9 }));
     for (const [v, s] of [[0, '0'], [L / 2, fmtNum(L / 2)], [L, `${fmtNum(L)} ${unit}`]]) items.push(text(v * k + (v === L ? s.length * 1.2 : 0), y + 14, s, { size: 8.5 }));
-    return fitPrims(items.map(it => (it.stroke === 'white' ? poly([[it.pts[0][0], it.pts[0][1]], ...(it.pts[0][0] === it.pts[1][0] ? [[it.pts[0][0] + 2, it.pts[0][1]], [it.pts[1][0] + 2, it.pts[1][1]], [it.pts[1][0] - 2, it.pts[1][1]], [it.pts[0][0] - 2, it.pts[0][1]]] : [[it.pts[0][0], it.pts[0][1] - 2], [it.pts[1][0], it.pts[1][1] - 2], [it.pts[1][0], it.pts[1][1] + 2], [it.pts[0][0], it.pts[0][1] + 2]])], { fill: 'white', stroke: 'none', sw: 0 }) : it)), 5);
+    return fitPrims(items, 5);
 }
 
 // ─── Globe ──────────────────────────────────────────────────────────────────

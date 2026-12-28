@@ -97,3 +97,13 @@ test('a slope field has the gradient of its equation at every mark', () => {
         assert.ok(Math.abs(-(by - ay) / hh / ((bx - ax) / w) - x * (1 + y * y / 2)) < 1e-6, `at (${x}, ${y})`);
     });
 });
+
+test('no Stage 6 diagram puts a label on a white patch, which the dark theme would hide', () => {
+    for (const [name, d] of SENIOR_SAMPLES) {
+        const items = buildPrims(d).items, texts = items.filter(isText);
+        for (const it of items.filter(q => q.fill === 'white')) {
+            const [xs, ys] = it.pts ? [0, 1].map(i => it.pts.map(p => p[i])) : [[it.cx - it.r, it.cx + it.r], [it.cy - it.r, it.cy + it.r]];
+            for (const t of texts) assert.ok(!(t.x > Math.min(...xs) && t.x < Math.max(...xs) && t.y - 3 > Math.min(...ys) && t.y - 3 < Math.max(...ys)), `${name}: "${t.s}"`);
+        }
+    }
+});
