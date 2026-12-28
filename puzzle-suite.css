@@ -3003,59 +3003,45 @@ table.mode-cw td.cell.empty {
     max-width: 90px;
 }
 
-/* Grade guide along the foot of each question page: five rising steps, E to A, filled up
-   to this page's level, and one sentence. Paper colours are literal, as on the printed
-   sheet. Keep in step with pdf/pdfSpectrum.js (the same mm and pt). */
-.p-spectrum { flex: none; }
+/* Grade guide along the foot of each question page: a row of arrows, E to A, filled up to
+   this page's level, and one sentence. Paper colours are literal, as on the printed sheet.
+   Keep in step with pdf/pdfSpectrum.js (the same mm and pt). */
+.p-spectrum { flex: none; margin-bottom: 2.5mm; }
 .p-spectrum:empty { display: none; }
 .grade-guide {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 3mm;
-    height: 5mm;
-    margin-top: 2.5mm;
     color: #111;
     font-size: 10px;                          /* 7.5 pt */
     line-height: 1;
     white-space: nowrap;
 }
-.guide-steps { display: flex; align-items: flex-end; gap: 0.6mm; height: 100%; flex: none; }
-.guide-step {
-    box-sizing: border-box;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    width: 5mm;
-    padding-bottom: 0.45mm;
-    border: 0.25mm solid #555;
-    border-radius: 0.6mm;
-    background: #fff;
-    color: #555;
-    font-size: 8.7px;                         /* 6.5 pt */
-    font-style: normal;
-    font-weight: 700;
-}
-.guide-step--done { border-color: #d9d9d9; background: #d9d9d9; color: #111; }
-.guide-step--here { border-color: #111; background: #111; color: #fff; }
-.guide-text { padding-bottom: 0.55mm; }
+.guide-steps { display: block; flex: none; height: 5mm; stroke-linejoin: round; }
+.guide-step path { fill: #fff; stroke: #555; }
+.guide-step text { fill: #555; font-size: 2.646px; font-weight: 700; text-anchor: middle; }   /* 7.5 pt, in the drawing's mm */
+.guide-step--done path { fill: #d9d9d9; stroke: #d9d9d9; }
+.guide-step--here path { fill: #111; stroke: #111; }
+.guide-step--done text { fill: #111; }
+.guide-step--here text { fill: #fff; }
+.guide-text strong { margin-right: 0.15em; }
+/* The score line and the guide sit at the foot of the paper, as in the PDF. */
+.page-inner:has(> .p-spectrum) { min-height: calc(var(--page-height) - 20mm); }
+.page-inner:has(> .p-spectrum) > .p-area { display: flex; flex-direction: column; }
 
 .problem-score-bar {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 6px;
-    margin-top: 14px;
-    padding: 8px 10px;
-    border-top: 1px solid var(--border, #e2e8f0);
-    font-size: calc(0.82rem * var(--global-font-scale, 1) * var(--page-scale, 1));
+    margin-top: auto;
+    padding: 2mm 0 2.6mm;
+    border-top: 1px solid #ccc;
+    font-size: calc(10px * var(--global-font-scale, 1) * var(--page-scale, 1));   /* 7.5 pt, as printed */
+    line-height: 1;
     color: var(--text-muted, #64748b);
 }
-.problem-score-label {
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: 0.85em;
-}
+.problem-score-label { font-weight: 700; }
 .problem-score-blank {
     display: inline-block;
     width: 52px;
@@ -4113,7 +4099,7 @@ table.mode-cw td.cell.empty {
     letter-spacing: 0.02em;
 }
 .sheet-foot--page { left: 50%; transform: translateX(-50%); }
-.sheet-foot--id { right: 10mm; font-size: 8px; }
+.sheet-foot--id { right: 10mm; }
 
 /* Hero head (first printed page) vs running head (every other page). */
 .page--running .page-header { display: none; }
@@ -4945,14 +4931,17 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
     color: var(--text-muted);
 }
 .difficulty-key[hidden] { display: none; }
-.difficulty-key-row { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); align-items: end; }
+.difficulty-key-row { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); align-items: center; }
 .difficulty-key dt { font-weight: 700; color: var(--text-main); }
-.difficulty-key dd { display: flex; align-items: end; gap: 10px; margin: 0; }
-/* The footer's steps, in the sidebar's own colours so they follow the dark theme. */
-.difficulty-key .guide-steps { height: 18px; gap: 2px; }
-.difficulty-key .guide-step { width: 16px; padding-bottom: 1px; border: 1px solid var(--border-control); border-radius: 2px; background: transparent; color: var(--text-muted); font-size: 9px; }
-.difficulty-key .guide-step--done { border-color: var(--border); background: var(--border); color: var(--text-main); }
-.difficulty-key .guide-step--here { border-color: var(--primary-fill); background: var(--primary-fill); color: #fff; }
+.difficulty-key dd { display: flex; align-items: center; gap: 10px; margin: 0; }
+/* The footer's arrows, in the sidebar's own colours so they follow the dark theme. */
+.difficulty-key .guide-steps { height: 16px; }
+.difficulty-key .guide-step path { fill: transparent; stroke: var(--border-control); }
+.difficulty-key .guide-step text { fill: var(--text-muted); }
+.difficulty-key .guide-step--done path { fill: var(--border); stroke: var(--border); }
+.difficulty-key .guide-step--done text { fill: var(--text-main); }
+.difficulty-key .guide-step--here path { fill: var(--primary-fill); stroke: var(--primary-fill); }
+.difficulty-key .guide-step--here text { fill: #fff; }
 .qpp-summary strong { color: var(--text-main); }
 .qpp-summary--warn { color: var(--warning-text); }
 

@@ -2,15 +2,17 @@
 // pages. The steps and words come from core/spectrum.js, so the preview and the PDF
 // (pdf/pdfSpectrum.js) print the same guide.
 import { esc } from './htmlUtils.js';
-import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, stepHeight } from '../core/spectrum.js';
+import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, guideArrows, GUIDE_H, GUIDE_STROKE, GUIDE_CAP } from '../core/spectrum.js';
 
-/** The rising steps on their own. */
+/** The row of arrows on its own: the PDF's shapes, in mm, coloured by the CSS. */
 function _stepsHtml(layout) {
-    const n = layout.steps.length;
-    const steps = layout.steps.map((s, i) =>
-        `<i class="guide-step guide-step--${s.state}" style="height:${(stepHeight(i, n) * 100).toFixed(1)}%">${esc(s.label)}</i>`
+    const { width, arrows } = guideArrows(layout.steps);
+    const n = v => +v.toFixed(3);
+    const shapes = arrows.map(a =>
+        `<g class="guide-step guide-step--${a.state}"><path d="M${a.points.map(p => p.map(n).join(' ')).join('L')}Z"/>` +
+        (a.label ? `<text x="${n(a.cx)}" y="${n(GUIDE_H / 2 + GUIDE_CAP / 2)}">${esc(a.label)}</text>` : '') + '</g>'
     ).join('');
-    return `<span class="guide-steps" aria-hidden="true">${steps}</span>`;
+    return `<svg class="guide-steps" viewBox="0 0 ${n(width)} ${GUIDE_H}" stroke-width="${GUIDE_STROKE}" aria-hidden="true">${shapes}</svg>`;
 }
 
 /** @returns {string} markup for one page's guide ('' when there is no layout) */

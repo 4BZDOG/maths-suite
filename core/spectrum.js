@@ -1,11 +1,11 @@
 // =============================================================
 // core/spectrum.js — the grade guide along the foot of each question page.
 //
-// Five rising steps, one per grade, E to A. The steps up to this page's level are filled, this
-// page's own steps in black, and one sentence says what getting these questions right
+// A row of five arrows, one per grade, E to A. The arrows up to this page's level are filled, this
+// page's own in black, and one sentence says what getting these questions right
 // consistently points to. It is written for students and parents, so:
-//   - it reads as a climb: a filled step is one reached, and the sentence looks up the scale;
-//   - only C, B and A are lettered, so the Easy page shows two steps climbed on the way to C and
+//   - it reads as a path: a filled arrow is a step reached, and the sentence looks up the scale;
+//   - only C, B and A are lettered, so the Easy page shows two steps taken on the way to C and
 //     not an E and a D (the sidebar's hover text gives the teacher both letters);
 //   - it never says one worksheet earns a grade ("consistently", "working towards A");
 //   - each page stands alone, whichever pages print and in whatever order.
@@ -100,9 +100,34 @@ export function spectrumLayout(band, stage = 'Stage 4') {
     };
 }
 
-/** Height of step `i` of `n`, as a fraction of the tallest: the steps rise from left to right. */
-export function stepHeight(i, n) {
-    return 0.6 + 0.4 * (i / (n - 1));
+/** Height (mm) of the guide's arrows, and the outline they are drawn with. */
+export const GUIDE_H = 5;
+export const GUIDE_STROKE = 0.3;
+/** Height (mm) of a 7.5 pt capital, the size of the letters and the sentence: both centre on the arrows. */
+export const GUIDE_CAP = 1.9;
+const NOTCH = 1.5;           // how far each arrow's point reaches (mm)
+const ARROW_GAP = 0.8;       // between one arrow and the next (mm)
+const ARROW_W = { plain: 3.8, lettered: 6, young: 6.6 };
+
+/**
+ * The scale as a row of arrows, in mm from its top left corner: the PDF and the page both
+ * draw these points. The first arrow starts square, on the page margin. A lettered arrow is
+ * wider than the two before C, and `cx` is where its letter centres.
+ * @returns {{ width: number, arrows: {points: number[][], cx: number, label: string, state: string}[] }}
+ */
+export function guideArrows(steps) {
+    const inset = GUIDE_STROKE / 2, top = inset, foot = GUIDE_H - inset, mid = GUIDE_H / 2;
+    const lettered = steps.some(s => s.label);
+    let x = inset;
+    const arrows = steps.map((s, i) => {
+        const w = s.label ? ARROW_W.lettered : lettered ? ARROW_W.plain : ARROW_W.young;
+        const points = [[x, top], [x + w, top], [x + w + NOTCH, mid], [x + w, foot], [x, foot]];
+        if (i > 0) points.push([x + NOTCH, mid]);
+        const cx = x + (w + NOTCH) / 2;
+        x += w + ARROW_GAP + GUIDE_STROKE;
+        return { points, cx, label: s.label, state: s.state };
+    });
+    return { width: x - ARROW_GAP - GUIDE_STROKE + NOTCH + inset, arrows };
 }
 
 /** Plain-text description for screen readers. */

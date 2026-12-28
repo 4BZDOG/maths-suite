@@ -24,6 +24,8 @@ for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']) {
                 assert.ok(b.x + b.w <= (extra.paperSize === 'letter' ? 215.9 : 210) - 10 + 0.1, `${name}: ends at ${(b.x + b.w).toFixed(1)} mm`);
                 const score = page.boxes.find(x => x.s === 'Score:');
                 assert.ok(score.y + score.h <= b.y + 0.3, `${name}: under the score line`);
+                const c = page.boxes.find(x => x.s === 'C' && Math.abs(x.y - a.y) < 3);
+                if (c) assert.ok(Math.abs((c.y + c.h / 2) - (a.y + a.h / 2)) < 0.3, `${name}: letters and sentence share a line`);
             });
         });
     }

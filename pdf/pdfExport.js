@@ -1219,6 +1219,12 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
 
     drawSpectrum(ctx, m.spectrum);
 
+    // The rule that closes the questions, as in the preview.
+    const footY = spectrumTop(PAGE_HEIGHT, MARGIN);
+    doc.setDrawColor(204, 204, 204);
+    doc.setLineWidth(0.25);
+    doc.line(MARGIN, footY, PAGE_WIDTH - MARGIN, footY);
+
     // Score footer — right-aligned "Score: ___ / N = ___ %"
     const placedCount = questions.length - overflowCount;
     _drawScoreLine(doc, PAGE_WIDTH - MARGIN, scoreLineY(PAGE_HEIGHT, MARGIN),
