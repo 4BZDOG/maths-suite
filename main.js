@@ -1919,7 +1919,7 @@ function _syncStageUI() {
     const note = document.getElementById('stage-status-note');
     if (note) {
         note.hidden = !empty;
-        if (empty) note.textContent = `No questions yet. The outline shows what ${stageHasCourses(state.stage) ? 'this course' : 'this stage'} covers.`;
+        if (empty) note.textContent = 'No questions yet, just the syllabus outline.';
     }
 }
 

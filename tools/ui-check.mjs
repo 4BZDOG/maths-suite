@@ -260,7 +260,7 @@ await check('Stage 6 shows its outline without the controls that make questions'
     for (const sel of DEAD_ON_STAGE_6) want(await page.isVisible(sel), false, `${sel} on Stage 6`);
     want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes');
     want(await page.textContent('#topic-count'), '7 focus areas', 'count');
-    want(/no questions yet/.test(await page.textContent('#export-worked-text')), true, 'reason beside Export PDF');
+    await page.waitForFunction(() => /no questions yet/.test(document.getElementById('export-worked-text').textContent));   // the reason beside Export PDF
     await page.click('input[value="ls-11"] + span');
     want(await page.textContent('#topic-count'), '6 focus areas', 'count for Life Skills');
     await page.click('.outline-row');
@@ -272,6 +272,7 @@ await check('Stage 6 shows its outline without the controls that make questions'
 
 await check('phone: Stage 6 shows a focus area without scrolling, and its codes when opened', PHONE, async page => {
     await page.evaluate(() => { window.toggleSidebar(); window.setStage('Stage 6'); });
+    await page.waitForFunction(() => document.getElementById('export-btn-main').disabled);
     await page.waitForTimeout(400);
     const [row, area] = await page.evaluate(() => [document.querySelector('.outline-row').getBoundingClientRect().bottom, document.querySelector('.scroll-area').getBoundingClientRect().bottom]);
     want(row <= area, true, `first row ends at ${Math.round(row)}, the list at ${Math.round(area)}`);
@@ -501,7 +502,7 @@ for (const [name, size, rows] of [['phone', PHONE, 5], ['desktop', DESKTOP, 10]]
             const wide = [];
             for (const s of ['Stage 1', 'Stage 3', 'Stage 5', 'Stage 6']) {
                 window.setStage(s);
-                document.querySelector('#topic-toggles .topic-expand-btn').click();
+                document.querySelector('#topic-toggles :is(.topic-expand-btn, .outline-row)').click();
                 if (area.scrollWidth > area.clientWidth) {
                     const edge = area.getBoundingClientRect().left + area.clientWidth;
                     const out = [...area.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > edge + 0.5);

@@ -3252,6 +3252,7 @@ table.mode-cw td.cell.empty {
     gap: 6px;
     padding: 10px 10px 0;
 }
+.course-list[data-year="11"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* five courses: no button left alone on a row */
 .course-btn {
     position: relative;
     display: grid;
@@ -3285,14 +3286,14 @@ table.mode-cw td.cell.empty {
 .course-btn:hover:not(:has(input:checked)) { color: var(--text-main); }
 .course-note {
     margin: 0;
-    padding: 8px 10px 10px;
+    padding: 7px 10px 8px;
     font-size: 11.5px;
     line-height: 1.4;
     color: var(--text-muted);
 }
 /* Shown while the chosen stage has no topics yet (Stage 6): _syncStageUI() in main.js. */
 .stage-status-note {
-    margin: 10px 0 8px;
+    margin: 8px 0 0;
     font-size: 12px;
     line-height: 1.4;
     color: var(--text-main);
