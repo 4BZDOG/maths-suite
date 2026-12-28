@@ -4496,7 +4496,7 @@ details.outcomes-ws-header:not([open]) .outcomes-ws-summary::after { transform: 
     .stage-btn, .course-btn { min-height: 44px; }
     .course-btn { display: inline-flex; align-items: center; padding: 5px 14px; border-radius: 22px; }
     .nav-tab { min-height: 44px; }
-    .topic-finder .topic-finder-btn, .preset-row .btn-sec { min-height: 44px; }
+    .topic-finder .topic-finder-btn, .topic-search input[type="search"], .preset-row .btn-sec { min-height: 44px; }
     .usage-dock-cta, .usage-dock-toggle { min-height: 36px; }
     .usage-dock-toggle { width: 36px; }
     .export-worked-change, .outcome-focus-btn { min-height: 36px; }
@@ -5713,6 +5713,8 @@ input[type="radio"] {
 .usage-dock-toggle:hover { color: var(--text-main); }
 .usage-dock-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .usage-dock-toggle i { transition: transform 0.15s ease; }
+/* On a phone the plan pill at the top already names the plan, so the copies left fit on one line. */
+@media (max-width: 480px) { .usage-dock--folded .usage-dock-title { display: none; } }
 .usage-dock--folded .usage-dock-toggle i { transform: rotate(180deg); }
 .usage-dock-body { display: grid; gap: 6px; }
 .usage-dock-body[hidden] { display: none; }
