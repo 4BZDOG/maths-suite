@@ -4,7 +4,9 @@
 // run it over every sample and every question the generators write (test/diagrams.test.mjs), so a
 // question whose picture and answer key could differ fails before it reaches a worksheet.
 
-import { valueAt, crossingsOf } from '../core/functions.js';
+import { valueAt, crossingsOf, integralOf } from '../core/functions.js';
+import { outcomesOf } from '../core/distributions.js';
+import { rulePercent, leavesOf, densityWindow } from './diagramStats.js';
 import { pointsOf } from './diagramPlane.js';
 import { placeVertices, separate } from './diagramNetwork.js';
 import { verticesOf, shortestPath, spanningTree, eventOrder } from '../core/networks.js';
@@ -47,7 +49,64 @@ function projectProblems({ net, W = 250, H = 118 }) {
     return out;
 }
 
+// Chances on the branches from one point of a tree that don't add to 1.
+const chance = (p) => { const m = String(p).match(/^(\d+)\/(\d+)$/); return m ? m[1] / m[2] : /^\d*\.?\d+$/.test(String(p)) ? Number(p) : NaN; };
+const branchProblems = (list, at = 'the start') => {
+    const sum = list.reduce((s, b) => s + chance(b.p), 0);
+    return [...(Number.isNaN(sum) || near(sum, 1, 0.006) ? [] : [`the branches from ${at} add to ${sum}`]), ...list.flatMap(b => (b.next ? branchProblems(b.next, b.l) : []))];
+};
+
 const CHECKS = {
+    tree(d) {
+        const out = d.stages ? branchProblems(d.stages) : [...branchProblems(d.first), ...d.second.flatMap((b, i) => branchProblems(b, d.first[i].l))];
+        if (d.products && leavesOf(d.stages).some(o => !o.p)) out.push('a branch has no chance to multiply');
+        return out;
+    },
+    'normal-curve'({ mu = 0, sigma = 1, shade = [], marks = [] }) {
+        const out = sigma > 0 ? [] : ['the standard deviation must be positive'];
+        for (const s of shade) {
+            if (s.from != null && s.to != null && !(s.from < s.to)) out.push(`shading runs from ${s.from} to ${s.to}`);
+            if (s.label === 'percent' && rulePercent(s, mu, sigma) == null) out.push('the 68–95–99.7 rule needs whole standard deviations');
+        }
+        for (const v of [...marks.map(m => m?.at ?? m), ...shade.flatMap(s => [s.from, s.to])]) if (v != null && Math.abs((v - mu) / sigma) > 3.6) out.push(`${v} is off the end of the curve`);
+        return out;
+    },
+    density(d) {
+        const { of, on: [a, b], shade = [], marks = [] } = d, out = [], total = integralOf(of, a, b), [lo, hi] = densityWindow(d).x;
+        if (!near(total, 1, 1e-4)) out.push(`the area under the density is ${total}, not 1`);
+        if (Array.from({ length: 201 }, (_, i) => valueAt(of, a + (b - a) * i / 200)).some(v => v < -1e-9)) out.push('the density goes below zero');
+        for (const s of shade) if ((s.from ?? a) < a || (s.to ?? b) > b || !((s.from ?? a) < (s.to ?? b))) out.push('shading runs past the density');
+        for (const m of marks) if (typeof m === 'object' && (m.at < lo || m.at > hi)) out.push(`${m.at} is outside the window`);
+        return out;
+    },
+    'prob-bars'({ dist, hide = [], shade }) {
+        const all = outcomesOf(dist), sum = all.reduce((s, o) => s + o.p, 0), out = [];
+        if (!near(sum, 1, 1e-6)) out.push(`the probabilities add to ${sum}`);
+        if (all.some(o => !(o.p >= 0 && o.p <= 1))) out.push('a probability is not between 0 and 1');
+        if (hide.some(x => !all.some(o => o.x === x))) out.push('a hidden value is not in the distribution');
+        if (shade && !all.some(o => o.x >= (shade.from ?? -Infinity) && o.x <= (shade.to ?? Infinity))) out.push('no column is shaded');
+        return out;
+    },
+    histogram({ bins, polygon, cumulative, read = [] }) {
+        const out = [], sum = bins.reduce((s, b) => s + b.freq, 0);
+        if (bins.some(b => b.from != null || b.to != null) && bins.some((b, i) => !(b.to > (i ? bins[i - 1].to : b.from)))) out.push('the classes do not follow on from each other');
+        if (read.length && !(polygon && cumulative)) out.push('values are read from a cumulative frequency polygon');
+        if (read.some(r => r !== 'median' && !(r > 0 && r <= sum))) out.push('a reading is above the total frequency');
+        return out;
+    },
+    scatter({ pts, line, fit, xMin = 0, yMin = 0, xMax, yMax }) {
+        const out = line && fit ? ['a scatter plot takes a line or fit, not both'] : [];
+        for (const [x, y] of pts) if (x < xMin || y < yMin || x > (xMax ?? Infinity) || y > (yMax ?? Infinity)) out.push(`the point (${x}, ${y}) is outside the axes`);
+        return out;
+    },
+    venn({ regions = {}, total, sets, shade = [] }) {
+        const { a, ab, b, out: rest } = regions, all = [a, ab, b, rest], out = [], num = (v) => typeof v === 'number';
+        if (num(total) && all.every(num) && !near(a + ab + b + rest, total)) out.push(`the regions add to ${a + ab + b + rest}, not ${total}`);
+        if (num(sets?.a) && num(a) && num(ab) && !near(a + ab, sets.a)) out.push('the first set does not add up');
+        if (num(sets?.b) && num(b) && num(ab) && !near(b + ab, sets.b)) out.push('the second set does not add up');
+        if (shade.some(r => !['a', 'ab', 'b', 'out'].includes(r))) out.push('no such region to shade');
+        return out;
+    },
     'weighted-network'(d) {
         const { net, W, H, path, tree, flow, cut } = d, out = netProblems(net, W, H);
         if (out.length) return out;

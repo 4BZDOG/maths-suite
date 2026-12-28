@@ -8,7 +8,7 @@ fails when a focus area is missing here or a type in `code` doesn't exist.
 
 1. Describe a function, network or distribution **once**, as data, and give the same object to the
    diagram and to the working. `core/functions.js` has values, gradients, zeroes, turning points,
-   asymptotes and areas.
+   asymptotes and areas; `core/networks.js` has shortest paths, spanning trees, flows, cuts and critical paths; `core/distributions.js` has probabilities, means and variances.
 2. Mark a point by naming its curve (`{ on: 0, x: 2 }`, `{ on: 0, find: 'stationary' }`), never by typing its height.
 3. `diagramProblems(diagram)` (`renderers/diagramCheck.js`) says what in a diagram contradicts itself. The test
    suite runs it on every question the generators write.
@@ -27,8 +27,11 @@ The options of each type are listed above its builder.
 | `weighted-network` | Networks with lengths, capacities, flows, arrows, a cut, a path or a tree |
 | `activity-network` | Projects with activities on edges, dummies and EST and LST boxes |
 | `gantt` | A Gantt chart with float |
+| `normal-curve` | The bell curve with a z-score or value axis and shaded areas |
+| `density` | Any density function, or its cumulative function, with a shaded probability |
+| `prob-bars` | A discrete or binomial distribution as columns |
 
-Still to build, most widely used first: normal-curve, density, prob-bars, unit-circle, vectors, axes-3d, complex-plane, tower-3d, revolution, forces, radial-survey, offset-survey, floor-plan, globe.
+Still to build, most widely used first: unit-circle, vectors, axes-3d, complex-plane, tower-3d, revolution, forces, radial-survey, offset-survey, floor-plan, globe.
 
 ## By course
 ### Year 11 Standard
@@ -69,7 +72,7 @@ Still to build, most widely used first: normal-curve, density, prob-bars, unit-c
 | `s6-std2-critical` Critical path analysis | `activity-network`, `gantt`, `table` | Activities on edges, dashed dummy activities, EST and LST boxes, float. The Gantt chart is in the NESA glossary. |
 | `s6-std2-bivariate` Bivariate data analysis | `scatter`, `table` |  |
 | `s6-std2-probability` Relative frequency and probability | `tree`, `table`, `venn` | `tree` takes three stages. |
-| `s6-std2-normal` The normal distribution | normal-curve (to build) | Shaded areas and the 68, 95 and 99.7 marks. |
+| `s6-std2-normal` The normal distribution | `normal-curve` | Shaded areas and the 68, 95 and 99.7 marks. |
 
 ### Year 11 Advanced
 
@@ -92,7 +95,7 @@ Still to build, most widely used first: normal-curve, density, prob-bars, unit-c
 | `s6-adv12-differential` Differential calculus | `curves` | Mostly algebra; a tangent where one helps. |
 | `s6-adv12-integral` Integral calculus | `curves` | Areas under, between and beside curves, and strips. |
 | `s6-adv12-applications` Applications of calculus | `curves`, `solid`, `compound` | Sketches, optimisation shapes, motion graphs. |
-| `s6-adv12-random` Random variables | prob-bars (to build), density (to build), normal-curve (to build), `table` | Discrete distributions, density and cumulative functions. |
+| `s6-adv12-random` Random variables | `prob-bars`, `density`, `normal-curve`, `table` | Discrete distributions, density and cumulative functions. |
 | `s6-adv12-financial` Financial mathematics | `table`, `curves` |  |
 
 ### Year 11 Extension 1
@@ -114,7 +117,7 @@ Still to build, most widely used first: normal-curve, density, prob-bars, unit-c
 | `s6-ext12-inverse-trig` Inverse trigonometric functions | `curves` |  |
 | `s6-ext12-calculus` Further calculus skills | `curves` | Mostly algebra. |
 | `s6-ext12-applications` Further applications of calculus | `curves`, `slope-field`, revolution (to build), `solid` | Related rates use a cone or a tank (`solid`). |
-| `s6-ext12-binomial` The binomial distribution and sampling distribution of the mean | prob-bars (to build), normal-curve (to build) | Binomial columns; a normal curve for the sample mean. |
+| `s6-ext12-binomial` The binomial distribution and sampling distribution of the mean | `prob-bars`, `normal-curve` | Binomial columns; a normal curve for the sample mean. |
 
 ### Year 12 Extension 2
 

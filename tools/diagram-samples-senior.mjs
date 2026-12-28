@@ -9,7 +9,31 @@ const ROADS = { at: { A: [0, 1], B: [1.4, 2], C: [1.4, 0], D: [2.9, 1.1], E: [4.
 const PIPES = { directed: true, at: { S: [0, 1], A: [1.7, 2], B: [1.7, 0], C: [3.7, 2], D: [3.7, 0], T: [5.4, 1] }, edges: [['S', 'A', 10], ['S', 'B', 8], ['A', 'C', 6], ['A', 'D', 5], ['B', 'A', 3], ['B', 'D', 7], ['C', 'T', 9], ['D', 'C', 2], ['D', 'T', 10]] };
 const PROJECT = { at: { 1: [0, 1], 2: [1.3, 2], 3: [1.3, 0], 4: [2.8, 2], 5: [2.8, 0], 6: [4.3, 1], 7: [5.6, 1] }, edges: [[1, 2, 3, { name: 'A' }], [1, 3, 5, { name: 'B' }], [2, 4, 4, { name: 'C' }], [2, 3, 0, { dummy: true }], [3, 5, 6, { name: 'D' }], [4, 6, 2, { name: 'E' }], [5, 6, 3, { name: 'F' }], [6, 7, 2, { name: 'G' }]] };
 
+const HEIGHTS = [{ label: '150-155', from: 150, to: 155, freq: 3 }, { label: '155-160', to: 160, freq: 7 }, { label: '160-165', to: 165, freq: 11 }, { label: '165-170', to: 170, freq: 9 }, { label: '170-175', to: 175, freq: 6 }];
+const coin = (next) => [{ l: 'H', p: '1/2', ...(next && { next }) }, { l: 'T', p: '1/2', ...(next && { next }) }];
+const SKEW = { f: 'poly', c: [0, 1, 0, -1 / 4] };        // f(x) = x(4 - x²)/4 on [0, 2]
+
 export const SENIOR_SAMPLES = [
+    ['normal curve in z-scores', { type: 'normal-curve', essential, shade: [{ from: -1, to: 2 }], title: 'z' }, 'Std 2, Adv'],
+    ['normal curve with values and z-scores', { type: 'normal-curve', essential, mu: 170, sigma: 8, both: true, title: 'cm', shade: [{ from: 178, label: 'percent' }] }, 'Std 2, Adv'],
+    ['68, 95 and 99.7 per cent', { type: 'normal-curve', essential, mu: 60, sigma: 12, rule: true }, 'Std 2, Adv'],
+    ['percentages in each strip', { type: 'normal-curve', essential, rule: 'strips' }, 'Std 2, Adv'],
+    ['normal curve, two tails', { type: 'normal-curve', essential, marks: [{ at: -1.5, label: '-a' }, 0, { at: 1.5, label: 'a' }], shade: [{ to: -1.5, hatch: true }, { from: 1.5, hatch: true }] }, 'Adv'],
+    ['normal curve with an area', { type: 'normal-curve', essential, marks: [0, 1.25], shade: [{ to: 1.25, label: 'area' }] }, 'Adv, Ext 1'],
+    ['density function with a shaded chance', { type: 'density', essential, of: SKEW, on: [0, 2], shade: [{ from: 0.5, to: 1 }] }, 'Adv'],
+    ['uniform density', { type: 'density', essential, of: { f: 'poly', c: [0.2] }, on: [2, 7], xStep: 1, shade: [{ from: 4, hatch: true }] }, 'Adv'],
+    ['median of a density', { type: 'density', essential, of: { f: 'poly', c: [0, 0, 3 / 8] }, on: [0, 2], marks: ['median'] }, 'Adv'],
+    ['cumulative distribution function', { type: 'density', essential, cumulative: true, of: SKEW, on: [0, 2], marks: ['median'] }, 'Adv'],
+    ['discrete distribution', { type: 'prob-bars', essential, dist: { x: [0, 1, 2, 3, 4], p: [0.1, 0.25, 0.35, 0.2, 0.1] }, values: true }, 'Adv'],
+    ['discrete distribution with a value to find', { type: 'prob-bars', essential, dist: { x: [1, 2, 3, 4], p: [0.4, 0.3, 0.2, 0.1] }, values: true, hide: [3] }, 'Adv'],
+    ['binomial distribution', { type: 'prob-bars', essential, dist: { f: 'binomial', n: 12, p: 0.4 }, shade: { from: 7 }, mean: true }, 'Ext 1'],
+    ['three-stage tree', { type: 'tree', essential, stages: coin(coin(coin())) }, 'Std 1, Std 2, Adv'],
+    ['tree without replacement', { type: 'tree', essential, products: true, stages: [{ l: 'R', p: '5/8', next: [{ l: 'R', p: '4/7', next: [{ l: 'R', p: '3/6' }, { l: 'B', p: '3/6' }] }, { l: 'B', p: '3/7', next: [{ l: 'R', p: '4/6' }, { l: 'B', p: '2/6' }] }] }, { l: 'B', p: '3/8', next: [{ l: 'R', p: '5/7', next: [{ l: 'R', p: '4/6' }, { l: 'B', p: '2/6' }] }, { l: 'B', p: '2/7', next: [{ l: 'R', p: '5/6' }, { l: 'B', p: '1/6' }] }] }] }, 'Std 2, Adv'],
+    ['Venn diagram, A or B but not both', { type: 'venn', essential, labels: ['A', 'B'], shade: ['a', 'b'] }, 'Adv'],
+    ['Venn diagram, given B', { type: 'venn', essential, labels: ['Music', 'Sport'], regions: { a: 8, ab: 5, b: 12, out: 3 }, shade: ['ab', 'b'], total: 28 }, 'Std 2, Adv'],
+    ['frequency polygon', { type: 'histogram', essential, polygon: true, bins: HEIGHTS.map((b, i) => ({ label: String(152.5 + 5 * i), freq: b.freq })), xTitle: 'Height (cm)', yTitle: 'Frequency' }, 'Std 11'],
+    ['cumulative frequency polygon', { type: 'histogram', essential, polygon: true, cumulative: true, read: ['median'], bins: HEIGHTS, xTitle: 'Height (cm)', yTitle: 'Cumulative frequency' }, 'Std 11'],
+    ['scatter plot with its least-squares line', { type: 'scatter', essential, fit: true, pts: [[150, 52], [156, 55], [161, 61], [165, 60], [170, 68], [174, 70], [181, 79]], xMin: 145, xMax: 185, yMin: 45, yMax: 85, xStep: 5, yStep: 10, xTitle: 'Height (cm)', yTitle: 'Mass (kg)' }, 'Std 1, Std 2'],
     ['network of towns', { type: 'weighted-network', essential, net: TOWNS }, 'Std 11'],
     ['shortest path', { type: 'weighted-network', essential, net: ROADS, path: ['A', 'G'] }, 'Std 11'],
     ['minimum spanning tree', { type: 'weighted-network', essential, net: ROADS, tree: true }, 'Std 11'],
