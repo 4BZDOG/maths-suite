@@ -46,6 +46,9 @@ const OPEN = "if (document.body.classList.contains('sidebar-closed')) toggleSide
 const SHOTS = [
     { name: 'desktop-editor', vw: [1440, 900], usage: used(2), steps: [] },
     { name: 'desktop-editor-topic', vw: [1440, 900], usage: used(2), steps: ["toggleTopicExpand('Decimals')"] },
+    { name: 'desktop-page-foot', vw: [1440, 900], usage: used(2), steps: ["document.querySelector('.scroll-area').scrollTop = 9999", "document.querySelector('.viewport').scrollTop = 9999"] },
+    { name: 'desktop-stage1-page-foot', vw: [1440, 900], usage: used(2), steps: ["setStage('Stage 1')", "generateAll()", "showPage(2)", "document.querySelector('.scroll-area').scrollTop = 9999", "document.querySelector('.viewport').scrollTo({ top: 9999, behavior: 'instant' })"] },
+    { name: 'phone-editor-end', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN, "document.querySelector('.scroll-area').scrollTop = 9999"] },
     { name: 'desktop-editor-scrolled', vw: [1440, 900], usage: used(2), steps: ["setStage('Stage 5')", "document.querySelector('.scroll-area').scrollTop = 9999"] },
     { name: 'desktop-dark-editor', vw: [1440, 900], dark: true, usage: used(2), steps: ["setStage('Stage 5')", "setIncludePath(true)", "toggleTopicExpand('Indices')", "toggleOutcomeFilter('MA5-IND-C-01', true)"] },
     { name: 'desktop-settings', vw: [1440, 900], usage: used(2), steps: ["switchTab('design')"] },

@@ -342,6 +342,26 @@ for (const [name, size] of [['phone', PHONE], ['tablet', TABLET], ['desktop', DE
     });
 }
 
+await check('the footer guide fits its line in every font, and the sidebar key says the same', DESKTOP, async page => {
+    for (const stage of ['Stage 1', 'Stage 4']) {
+        await page.evaluate(s => { window.setStage(s); window.generateAll(); }, stage);
+        const leads = await page.$$eval('.p-spectrum strong', els => els.map(e => e.textContent));
+        want(leads.length, 3, `${stage} guides`);
+        want(await page.$$eval('#difficulty-key dd > span:last-child', els => els.map(e => e.textContent)), leads, `${stage} key`);
+    }
+    const fonts = await page.$$eval('#fontSelect option', els => els.map(e => e.value));
+    for (const font of fonts) {
+        await page.evaluate(f => { const s = document.getElementById('fontSelect'); s.value = f; s.dispatchEvent(new Event('change')); }, font);
+        for (const n of [1, 2, 3]) {
+            await page.evaluate(k => window.showPage(k), n);
+            const over = await page.$eval(`#page${n} .grade-guide`, el => el.querySelector('.guide-text').offsetLeft + el.querySelector('.guide-text').offsetWidth - el.offsetLeft - el.offsetWidth);
+            want(over <= 0, true, `${font} page ${n} runs over by ${over}px`);
+        }
+    }
+    await page.evaluate(() => window.setStage('Stage 6'));
+    want(await page.isVisible('#difficulty-key'), false, 'no key for a stage with no questions');
+});
+
 await check('phone: every page tab shows, with the tools in one row under them', PHONE, async page => {
     const [w, key, height] = await page.evaluate(() => [innerWidth, document.querySelector('.page-btn[data-page="4"]').getBoundingClientRect().right, document.querySelector('.preview-toolbar').offsetHeight]);
     want(key <= w, true, 'Key tab inside the window');

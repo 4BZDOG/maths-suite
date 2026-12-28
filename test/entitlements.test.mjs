@@ -113,7 +113,7 @@ test('featureComparison lists every feature once, with its tier and whether this
 });
 
 test('lockedMessage names the feature from its label', () => {
-    assert.equal(lockedMessage(FEATURE.REMOVE_WATERMARK), 'Remove Watermark requires a Pro subscription.');
+    assert.equal(lockedMessage(FEATURE.CUSTOM_FONT), 'Custom Font requires a Pro subscription.');
     assert.equal(lockedMessage('unknown_feature'), 'This feature requires a Pro subscription.');
 });
 

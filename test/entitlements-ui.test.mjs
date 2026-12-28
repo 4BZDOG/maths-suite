@@ -36,7 +36,7 @@ test('the old hand-written gate class is gone from the markup', () => {
 test('each teaser row carries a label and a PRO pill for its feature', () => {
     const teasers = html.match(/<div class="ghost-pro-row[^"]*"[\s\S]*?<\/div>/g) ?? [];
     // Generate with AI is a feature-gated button (#btn-ai-generate), not a teaser row.
-    assert.ok(teasers.length >= 2, `expected the teaser rows, found ${teasers.length}`);
+    assert.ok(teasers.length >= 1, `expected a teaser row, found ${teasers.length}`);
     for (const row of teasers) {
         assert.match(row, /data-teaser/, row.slice(0, 80));
         assert.match(row, /class="pro-badge"/, row.slice(0, 80));
