@@ -107,6 +107,10 @@ export const labelHalf = (s, size) => ({ hw: String(s).length * size * 0.55 / 2,
 // Baseline offset that centres the text's box on a point (the box centre sits
 // 0.275 em above the baseline).
 export const centreBase = (size) => size * 0.275;
+/** Splits words into lines of at most `chars` characters (a longer word keeps a line to itself). */
+export function wrapWords(s, chars) {
+    return String(s).split(' ').reduce((l, w) => { const last = l[l.length - 1]; if (last != null && last.length + 1 + w.length <= chars) l[l.length - 1] = `${last} ${w}`; else l.push(w); return l; }, []);
+}
 // True when the segment a→b passes within `gap` of the box (sampled every half unit).
 export function segNearBox(box, a, b, gap) {
     const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));

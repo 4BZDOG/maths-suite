@@ -1,6 +1,8 @@
 // The Stage 6 diagrams, one sample for each thing a course needs drawn: [what it shows, diagram, courses].
 // No live topic uses them yet. tools/diagram-sheet.mjs prints them, tools/diagram-gallery.mjs shows them
 // on screen, and the tests read them back. The map from focus area to diagram is docs/stages/stage-6-diagrams.md.
+import { HSC_SAMPLES } from './diagram-samples-hsc.mjs';
+
 const PI = Math.PI;
 const essential = true;
 
@@ -121,4 +123,5 @@ export const SENIOR_SAMPLES = [
     ['simple harmonic motion', { type: 'curves', essential, x: [0, 4], y: [-4, 4], xStep: 1, yStep: 2, xTitle: 't', yTitle: 'x', H: 130, curves: [{ f: 'cos', a: 3, b: PI }], lines: [{ y: 3 }, { y: -3 }] }, 'Ext 2'],
     ['slope field', { type: 'slope-field', essential, x: [-4, 4], y: [-3, 3], dx: { f: 'poly', c: [0, 1] }, dy: { f: 'poly', c: [0, -0.5] } }, 'Ext 1'],
     ['slope field with a solution', { type: 'slope-field', essential, x: [0, 8], y: [0, 6], dy: { f: 'poly', c: [0, 0.8, -0.2] }, solutions: [[0, 0.5]] }, 'Ext 1'],
+    ...HSC_SAMPLES,
 ];

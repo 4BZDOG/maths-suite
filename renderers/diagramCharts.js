@@ -12,7 +12,8 @@
 //   With `legend` ([first, second]) each column has a second, unshaded column beside it for v2.
 //   gridlines every `step` from `from` (default 0) to `top`; `minor` adds one halfway between. A point
 //   with v null is drawn as a '?'.
-import { poly, line, path, circle, text, lbl, rAng, ellipsePts, fitPrims, dimTicks, labelHalf } from './diagramKit.js';
+import { poly, line, path, circle, text, lbl, rAng, ellipsePts, fitPrims, dimTicks, labelHalf, wrapWords } from './diagramKit.js';
+import { fmtNum, niceStep } from './diagramGrid.js';
 
 // Neighbouring parts never share a fill, and the fills differ in greyscale.
 const FILLS = ['none', 'gtint', 'gshade', 'gtint', 'tint'];
@@ -105,3 +106,34 @@ export function dataGraphPrims({ kind, points, step, top, from = 0, minor = fals
     }
     return fitPrims(items);
 }
+
+// ─── Pareto chart ───────────────────────────────────────────────────────────
+// diagram: { type:'pareto', bars:[{ x, freq }], step, yTitle?, line?: false, read?: 80, hide?: [names], essential }
+//   Columns from most to least frequent (sorted here), against frequencies on the left. The line shows the
+//   cumulative percentage, on the right, at the right-hand edge of each column, so both scales agree: 100% is
+//   level with the total. read marks a percentage across to the line and down. line:false and hide leave the
+//   line or a column for the student to draw.
+export function paretoPrims({ bars, step, yTitle = 'Frequency', line: withLine = true, read, hide = [], W = 250, H = 122 }) {
+    const sorted = paretoOrder(bars), total = sorted.reduce((s, b) => s + b.freq, 0), colW = Math.max(30, Math.min(48, W / sorted.length)), x1 = colW * sorted.length, Y = (v) => H - v / total * H, items = [];
+    const by = step ?? niceStep(total, 6), cum = sorted.map((_, i) => sorted.slice(0, i + 1).reduce((s, b) => s + b.freq, 0));
+    for (let v = 0; v <= total + 1e-9; v += by) items.push(line([0, Y(v)], [x1, Y(v)], { stroke: 'f', sw: 0.8 }), text(-5, Y(v) + 3, fmtNum(v), { size: 9, anchor: 'end' }));
+    for (let p = 0; p <= 100; p += 20) items.push(line([x1, Y(total * p / 100)], [x1 + 3, Y(total * p / 100)], { stroke: 'l', sw: 1.1, op: 0.85 }), text(x1 + 6, Y(total * p / 100) + 3, `${p}%`, { size: 9, anchor: 'start' }));
+    const names = sorted.map(b => wrapWords(b.x, Math.max(6, Math.floor((colW - 3) / 4.7))));
+    sorted.forEach((b, i) => {
+        if (!hide.includes(b.x)) items.push(poly([[i * colW, Y(b.freq)], [(i + 1) * colW, Y(b.freq)], [(i + 1) * colW, H], [i * colW, H]], { fill: 'gshade', sw: 1.4 }));
+        names[i].forEach((s, j) => items.push(text((i + 0.5) * colW, H + 12 + j * 10, s, { size: 8.5 })));
+    });
+    items.push(path([[0, 0], [0, H], [x1, H], [x1, 0]], { stroke: 'l', sw: 1.4, op: 0.85 }));
+    if (withLine) {
+        const pts = cum.map((c, i) => [(i + 1) * colW, Y(c)]);
+        items.push(path(pts, { sw: 1.8, stroke: 'm' }), ...pts.map(([x, y]) => circle(x, y, 2.6, { fill: 'm', stroke: 'm', sw: 0 })));
+    }
+    if (read != null) {
+        const v = total * read / 100, i = cum.findIndex(c => c >= v - 1e-9), x = i ? (i + (v - cum[i - 1]) / (cum[i] - cum[i - 1])) * colW : colW;
+        items.push(path([[x1, Y(v)], [x, Y(v)], [x, H]], { stroke: 'l', sw: 1.6, dash: true }));
+    }
+    items.push(text(-20, -9, yTitle, { size: 9.5, anchor: 'start' }), text(x1 + 24, -9, 'Cumulative %', { size: 9.5, anchor: 'end' }));
+    return fitPrims(items);
+}
+/** The columns of a Pareto chart, most frequent first. */
+export const paretoOrder = (bars) => [...bars].sort((a, b) => b.freq - a.freq);

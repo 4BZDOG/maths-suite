@@ -64,6 +64,7 @@ maths-suite/
 │   ├── networks.js            # Networks as data: shortest path, spanning tree, flows and cuts, critical path, tables
 │   ├── surveys.js             # Radial and offset surveys, places on the Earth, towers sighted from the ground
 │   ├── vectors.js             # Vectors ('a + 2b'), lines in space, complex numbers and conditions on z
+│   ├── figures.js             # Corners of triangles, prisms, pyramids and round solids from their measurements
 │   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
 │   ├── stages.js              # The stage table: Stage 1–6 ids, years, Path, review stage and courses (every stage check reads it)
 │   ├── senior.js              # Stage 6 courses: year, subject family, areas of study (the sidebar headings)
@@ -92,6 +93,8 @@ maths-suite/
 │   ├── diagramSurvey.js       # Surveys, floor plans, globe, tower from two points
 │   ├── diagramMechanics.js    # Forces, solids of revolution
 │   ├── diagramVectors.js      # Vectors, 3D axes, complex plane, unit circle
+│   ├── diagramGeometry.js     # Any flat figure from measured points: arcs, shaded regions, bearings, dimension lines
+│   ├── diagramSolids.js       # Solids with lettered corners; cylinders, cones and hemispheres joined end to end
 │   ├── diagramCheck.js        # diagramProblems(): a diagram that contradicts itself
 │   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
@@ -574,13 +577,16 @@ A dev-only gallery (`node tools/diagram-gallery.mjs` → gitignored
 `tools/diagram-gallery.html`) renders every diagram type across light/dark
 themes for visual QA.
 
-**Stage 6 diagrams** (map of focus areas to diagrams: `docs/stages/stage-6-diagrams.md`; no live topic uses them yet). A function
+**Stage 6 diagrams** (map of focus areas to diagrams: `docs/stages/stage-6-diagrams.md`; what HSC papers print and a recipe for each
+kind: `docs/stages/stage-6-hsc-diagrams.md`; no live topic uses them yet). A function
 is written once as data (`core/functions.js`) and both the graph and the answer key read it, so a question never types the height
 of a point, a gradient or an area. A network works the same way (`core/networks.js`): the highlighted
 path, cut or critical path is solved from the data, never passed in; so do
 distributions (`core/distributions.js`), vectors and complex numbers (`core/vectors.js`), and
 surveys and places (`core/surveys.js`). `renderers/diagramPlane.js` draws functions (types `curves` and `slope-field`), `diagramMarks.js` has
 arrows, hatching (for regions that must read in greyscale) and `putLabel()`, and `diagramGrid.js` the shared grid rules.
+A flat figure (`geometry`) or a lettered solid (`solid-figure`) is a set of measured points from `core/figures.js`; its labels are
+`'len'` and `'deg'`, so the drawing prints what it measures. `putBeside()` keeps a length next to its own line. `isRoomy()` turns down a cramped figure.
 `diagramProblems()` (`renderers/diagramCheck.js`) lists anything in a diagram that contradicts itself; every new type needs a check
 there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the drawing back. `node tools/diagram-sheet.mjs` prints the samples as a PDF.
 
