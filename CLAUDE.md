@@ -645,20 +645,18 @@ themes for visual QA.
   KaTeX + "," / "?" in `.katex-nowrap` (`renderers/katexRender.js`); the PDF
   folds it into the maths atom (`_convertMathAtomic`).
 
-### Difficulty spectrum (`core/spectrum.js`)
-A row along the foot of each question page (Easy, Medium, Hard), drawn from one
-layout model so the preview and PDF match. Easy covers E → D, Medium C → B,
-Hard is the single A stop: its track runs solid to A, then on dashed with an open
-arrowhead (`layout.openEnd`), so it heads towards A without claiming the grade. There is
-no closing "Hard" stop. NESA Common Grade Scale descriptor words (Elementary, Basic,
-Sound, Thorough, Extensive). Each stop also prints a short profile from the Stage 4 /
-Stage 5 A–E general descriptors (`GRADE_PROFILES`, chosen by `state.stage`), so a
-label reads "Sound: routine, familiar". Labels must fit beside their stop: the right-hand
-stop sits at 60% of the track (`STOP_AT`), so keep profiles short (the bounds are in
-`test/spectrum.test.mjs`). Pages join across the edges when a neighbouring
-difficulty has questions. Preview: `renderers/spectrum.js` (`.p-spectrum`).
-PDF: `pdf/pdfSpectrum.js` (drawn on every question page; `pageBottom` stops above
-it). Layout tests: `test/spectrum.test.mjs`.
+### Grade guide (`core/spectrum.js`)
+A row along the foot of each question page, written for students and parents: rising steps
+filled up to this page's level, then one sentence ("**Simple, familiar questions.** Get these
+right consistently and you're ready to step up to C, the expected standard."). Stages 3 to 5
+have five steps, one per grade; only C, B and A are lettered, so the Easy page does not read as
+an E and a D. Stages 1 and 2 have three steps and no grades. A sentence never says one
+worksheet earns a grade. Sources for the wording are in the file's header. Each page stands
+alone, so mixed, reordered or single-difficulty sheets need nothing extra.
+All the words live in `core/spectrum.js`: the preview (`renderers/spectrum.js`, `.p-spectrum`),
+the PDF (`pdf/pdfSpectrum.js`), the Editor's `#difficulty-key` and each open topic's
+`.grade-band` line (`difficultyLine(stage)`) read them from there. `pageBottom` stops above the
+guide. Tests: `test/spectrum.test.mjs`, `test/spectrum-footer.test.mjs`.
 
 ### Auto title and subtitle (`core/autoTitle.js`)
 - **Title** = friendly topic names from the topic menu (`TOPIC_NAMES`), first one
@@ -772,10 +770,9 @@ it). Layout tests: `test/spectrum.test.mjs`.
   reads each row's `data-ac`). The selection is kept in memory only, not saved. The row chips come
   from `codeChipsFor(…, { systems })`, so another code system needs its own picker. The outcome
   accordion (`renderOutcomes`) still lists AC codes as text lines.
-- **Grade bands on question types** (`gradeBandChip(stage)` in `core/spectrum.js`): each open topic
-  has one `.grade-band` line above its question types, e.g. "Grades: Easy E–D, Medium C–B, Hard towards A",
-  and its `title` gives the descriptors per band. Every question type uses the same three bands, so the
-  line is said once, not per row. `test/spectrum.test.mjs` pins the text and titles.
+- **Difficulty line on question types** (`difficultyLine(stage)` in `core/spectrum.js`): each open topic
+  has one `.grade-band` line above its question types, e.g. "Easy builds up to C, Medium is C or above,
+  Hard works towards A", and its `title` gives the footer's full sentences.
 - `getOutcomesForTopics()`, `getTopicsForOutcomeCodes()`, `getTopicsForStage()` — lookups
 - **Curriculum presets** (`core/presets.js`, `ui/presetsPanel.js`): each preset lists focus-area codes (`codes`), and its
   question types are every sub-op that teaches one of those codes at the preset's stage, under the sidebar's stage and

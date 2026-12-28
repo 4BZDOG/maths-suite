@@ -1,30 +1,34 @@
-// renderers/spectrum.js — HTML for the difficulty spectrum on the preview's
-// question pages. Geometry comes from core/spectrum.js, so the preview and the
-// PDF agree on which stops sit where and which edges join.
+// renderers/spectrum.js — HTML for the grade guide at the foot of the preview's question
+// pages. The steps and words come from core/spectrum.js, so the preview and the PDF
+// (pdf/pdfSpectrum.js) print the same guide.
 import { esc } from './htmlUtils.js';
-import { spectrumLabel } from '../core/spectrum.js';
+import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, stepHeight } from '../core/spectrum.js';
 
-/** @returns {string} markup for one page's spectrum ('' when there is no layout) */
+/** The rising steps on their own. */
+function _stepsHtml(layout) {
+    const n = layout.steps.length;
+    const steps = layout.steps.map((s, i) =>
+        `<i class="guide-step guide-step--${s.state}" style="height:${(stepHeight(i, n) * 100).toFixed(1)}%">${esc(s.label)}</i>`
+    ).join('');
+    return `<span class="guide-steps" aria-hidden="true">${steps}</span>`;
+}
+
+/** @returns {string} markup for one page's guide ('' when there is no layout) */
 export function renderSpectrumHtml(layout) {
     if (!layout) return '';
-    const edges = [
-        layout.joinLeft ? 'spec-track--join-left' : 'spec-track--cap-left',
-        layout.openEnd ? 'spec-track--open-end' : (layout.joinRight ? 'spec-track--join-right' : 'spec-track--cap-right'),
-    ].join(' ');
-    // The grade descriptor is bold; its profile follows in the regular weight (as the PDF).
-    const stops = layout.stops.map(s =>
-        `<span class="spec-stop${s.centred ? ' spec-stop--centred' : ''}" style="left:${s.at * 100}%">` +
-            `<span class="spec-dot">${esc(s.grade)}</span>` +
-            `<span class="spec-word"><strong class="spec-grade">${esc(s.word)}</strong>: ${esc(s.profile)}</span>` +
-        `</span>`
-    ).join('');
-    // Open end: solid to the last stop, then dashed on towards A (not a claimed grade).
-    const last = layout.stops[layout.stops.length - 1];
-    const line = layout.openEnd
-        ? `<i class="spec-line" aria-hidden="true" style="right:${100 - last.at * 100}%"></i>` +
-          `<i class="spec-tail" aria-hidden="true" style="left:${last.at * 100}%"></i>`
-        : '<i class="spec-line" aria-hidden="true"></i>';
-    return `<div class="spec-track ${edges}" role="img" aria-label="${esc(spectrumLabel(layout))}">` +
-        `${line}${stops}` +
+    return `<div class="grade-guide" role="img" aria-label="${esc(spectrumLabel(layout))}">` +
+        _stepsHtml(layout) +
+        `<span class="guide-text"><strong>${esc(layout.lead)}</strong> ${esc(layout.text)}</span>` +
     `</div>`;
+}
+
+const BAND_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+/** The Editor's key to the three difficulties: the footer's steps and opening words. */
+export function renderDifficultyKey(stage) {
+    return SPECTRUM_BANDS.map(band => {
+        const layout = spectrumLayout(band, stage);
+        return `<div class="difficulty-key-row" title="${esc(layout.text)}">` +
+            `<dt>${BAND_NAMES[band]}</dt><dd>${_stepsHtml(layout)}<span>${esc(layout.lead)}</span></dd></div>`;
+    }).join('');
 }

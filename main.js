@@ -16,11 +16,11 @@ import { saveState, loadRawState, hardReset } from './core/storage.js';
 import { renderProblemSet } from './renderers/problemSet.js';
 import { previewPageFit, ensurePreviewPageFit } from './ui/previewPlan.js';
 import { renderKeys } from './renderers/keys.js';
-import { renderSpectrumHtml } from './renderers/spectrum.js';
+import { renderSpectrumHtml, renderDifficultyKey } from './renderers/spectrum.js';
 import { CODE_SYSTEMS, CODE_SCOPES, codeVisible, anyCodeVisible, codeChipsFor } from './core/codeSystems.js';
 import { acTitleFor } from './core/acara.js';
 import { acCodesForOps, acCodesOfOp, acDescriptor } from './core/acFilter.js';
-import { SPECTRUM_BANDS, spectrumLayout, gradeBandChip } from './core/spectrum.js';
+import { spectrumLayout, difficultyLine } from './core/spectrum.js';
 import { autoTitle, autoSubtitle, isAutomatic, sourceLabel, SOURCE_FOOT_CHARS, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
 import { activeTopicsOf, sheetContents } from './core/selection.js';
 
@@ -334,14 +334,14 @@ function renderActivePage() {
     const fit = previewPageFit(s, () => renderActivePage());
     if (fit.status === 'loading') return;
     const { visible, startNum, printed } = fit.layout;
-    const presentBands = SPECTRUM_BANDS.filter(k => (sets[k] || []).length > 0);
-    _renderSpectrum('p1-spectrum', 'easy',   presentBands);
-    _renderSpectrum('p2-spectrum', 'medium', presentBands);
-    _renderSpectrum('p3-spectrum', 'hard',   presentBands);
+    _renderDifficultyKey();
+    _renderSpectrum('p1-spectrum', 'easy');
+    _renderSpectrum('p2-spectrum', 'medium');
+    _renderSpectrum('p3-spectrum', 'hard');
     const nEasy   = renderProblemSet(document.getElementById('p1-area'), (sets.easy   || []).slice(0, visible.easy),   sWithTopics, 'Easy',   startNum.easy);
     const nMedium = renderProblemSet(document.getElementById('p2-area'), (sets.medium || []).slice(0, visible.medium), sWithTopics, 'Medium', startNum.medium);
     const nHard   = renderProblemSet(document.getElementById('p3-area'), (sets.hard   || []).slice(0, visible.hard),   sWithTopics, 'Hard',   startNum.hard);
-    // A band with no visible question has no spectrum on its page.
+    // A band with no visible question has no grade guide on its page.
     if (!nEasy)   document.getElementById('p1-spectrum').innerHTML = '';
     if (!nMedium) document.getElementById('p2-spectrum').innerHTML = '';
     if (!nHard)   document.getElementById('p3-spectrum').innerHTML = '';
@@ -358,10 +358,18 @@ function renderActivePage() {
     applyZoom();   // pages may have just changed visibility/size — keep fit-to-width margins right
 }
 
-/** Fill one question page's spectrum. `band` is its difficulty; `presentBands` lists every band with questions. */
-function _renderSpectrum(elId, band, presentBands) {
+/** The Editor's key to Easy, Medium and Hard, in the words the footer prints. */
+function _renderDifficultyKey() {
+    const el = document.getElementById('difficulty-key');
+    if (!el) return;
+    el.hidden = _stageHasNoTopics();
+    if (!el.hidden) el.innerHTML = renderDifficultyKey(state.stage);
+}
+
+/** Fill one question page's grade guide. `band` is its difficulty. */
+function _renderSpectrum(elId, band) {
     const el = document.getElementById(elId);
-    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, presentBands, state.stage, state.settings.cols || 2));
+    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, state.stage));
 }
 
 /** One line under Pages per difficulty: how many questions print in each band. */
@@ -1437,7 +1445,7 @@ function _buildSubOpsPanels() {
         if (core.length + path.length + review.length > 0) {
             const effective = _effectiveSubOpKeys(t);
             // Every question type shares the same difficulty bands, so one line above the rows says them.
-            const grade = gradeBandChip(state.stage);
+            const grade = difficultyLine(state.stage);
             const renderRow = op => {
                 const checked = effective.includes(op.key);
                 const pathBadge = op.pathway === 'path'
@@ -1457,8 +1465,7 @@ function _buildSubOpsPanels() {
                 (run.group ? `<div class="subop-group-heading">${esc(run.group)}</div>` : '') +
                 run.ops.map(renderRow).join('')
             ).join('');
-            const [easy, medium, hard] = grade.text.split(' · ');
-            html += `<p class="grade-band" title="${esc(grade.title)}">Grades: Easy ${esc(easy)}, Medium ${esc(medium)}, Hard ${esc(hard)}</p>`;
+            html += `<p class="grade-band" title="${esc(grade.title)}">${esc(grade.text)}</p>`;
             html += renderList(core);
             if (path.length > 0) {
                 html += `<div class="subop-path-divider"><i class="fas fa-road" aria-hidden="true"></i>Path</div>`;
@@ -1900,6 +1907,7 @@ function setStage(newStage) {
  * the Stage 5 formula rows, and the note shown while a stage has no topics yet.
  */
 function _syncStageUI() {
+    _renderDifficultyKey();
     const radio = document.querySelector(`input[name="stage-selector"][value="${state.stage}"]`);
     if (radio && !radio.checked) radio.checked = true;
     const pathWrapper = document.getElementById('path-toggle-wrapper');

@@ -41,11 +41,6 @@ test('off-page and out-of-margin: a box on the edge is flagged; the footer band 
     assert.deepEqual(geo(page({ boxes: [box('body', 20, 280, 10, 10)] })), ['out-of-margin'], 'body text running into the footer band');
 });
 
-test('spectrum: grade markers may sit on the difficulty track at the foot of the page', () => {
-    assert.deepEqual(geo(page({ boxes: [box('E', 60, 275, 2)], lines: [line(20, 276, 190, 276)] })), []);
-    assert.deepEqual(geo(page({ boxes: [box('Elementary: guided', 60, 275, 30)], lines: [line(20, 276, 190, 276)] })), []);
-});
-
 test('cue-underline: a concept underline is drawn on Easy only', () => {
     const u = line(20, 102, 40, 102, [0.6, 0.6], [15, 23, 42]);
     assert.deepEqual(geo(page({ lines: [u] }), 'Easy'), []);

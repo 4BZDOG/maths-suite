@@ -38,7 +38,6 @@ export const ADMIN_KEY = 'maths-admin-2026';
 export const FEATURE = Object.freeze({
     // PDF / Export
     BULK_EXPORT:        'bulk_export',       // export multiple copies at once
-    REMOVE_WATERMARK:   'remove_watermark',  // hide built-in branding watermark
 
     // Content
     ALL_TOPICS:         'all_topics',        // access to all topic categories
@@ -67,7 +66,6 @@ export const FEATURE_MIN_TIER = Object.freeze({
     // time (FREE_LIMITS.WITHOUT_BULK), the copies box greys out with a PRO pill, and
     // Plan and usage lists it under Pro. Nothing else needs to change.
     [FEATURE.BULK_EXPORT]:       TIER.FREE,
-    [FEATURE.REMOVE_WATERMARK]:  TIER.PRO,
     [FEATURE.AI_GENERATION]:     TIER.PRO,
     [FEATURE.CURRICULUM_PRESETS]: TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
@@ -210,7 +208,6 @@ export const FEATURE_CATEGORIES = Object.freeze(['PDF / Export', 'Content', 'Con
 
 export const FEATURE_META = Object.freeze({
     [FEATURE.BULK_EXPORT]:       { label: 'Bulk Export',       desc: 'Export multiple unique copies in one go',   category: 'PDF / Export' },
-    [FEATURE.REMOVE_WATERMARK]:  { label: 'Remove Watermark',  desc: 'Hide branding watermark on exported PDFs',  category: 'PDF / Export' },
     [FEATURE.ALL_TOPICS]:        { label: 'All Topics',        desc: 'Access all maths topic categories',         category: 'Content'      },
     [FEATURE.AI_GENERATION]:     { label: 'AI Generation',     desc: 'AI-assisted question and word generation',  category: 'Content'      },
     [FEATURE.CURRICULUM_PRESETS]: { label: 'All Curriculum Presets', desc: 'Every ready-made setup by NESA focus area (four are free)', category: 'Content'  },
@@ -249,7 +246,7 @@ export const GROUPS = Object.freeze({
     },
     school: {
         label: 'School License',
-        description: 'Full Pro access for educational institutions (no watermark removal)',
+        description: 'Full Pro access for educational institutions',
         features: new Set([
             FEATURE.EXPORT_CONFIG,
             FEATURE.IMPORT_CSV,

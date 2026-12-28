@@ -59,7 +59,6 @@ kept while a teacher looks at it, so coming back finds them still ticked.
    shapes, a worked line on every question, and `npm run snapshot:update` for
    the new sub-ops.
 
-Grade profiles on the difficulty spectrum (`GRADE_PROFILES` in
-`core/spectrum.js`) fall back to Stage 4's wording; give Stages 1 to 3
-their own profiles from the NESA common grade scale before their first sheets
-print.
+The grade guide at the foot of each question page (`core/spectrum.js`) has two sets of
+wording: Stages 1 and 2 (no grades) and Stages 3 to 5. Early Stage 1 must join the first:
+Kindergarten reports have no A to E grades.

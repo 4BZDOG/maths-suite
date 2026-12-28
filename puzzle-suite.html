@@ -277,6 +277,8 @@
                     <span class="pro-badge" data-feature="two_page_mode" data-pro-badge style="display:none;" title="Upgrade to Pro to unlock 2-page mode">PRO</span>
                 </div>
                 <div id="questions-per-page-summary" class="qpp-summary" role="status"></div>
+                <!-- What each difficulty asks, in the words the worksheet's footer prints (core/spectrum.js) -->
+                <dl id="difficulty-key" class="difficulty-key" hidden></dl>
 
                 <div class="seed-row">
                     <label for="seed-input">Seed</label>
@@ -330,10 +332,6 @@
                         </div>
                         <button onclick="clearWatermark()" class="btn-remove-watermark" id="btnRemoveWatermark" style="display:none;"
                             ><i class="fas fa-trash field-icon" aria-hidden="true"></i>Remove watermark</button>
-                        <div class="ghost-pro-row" id="ghost-remove-watermark" data-feature="remove_watermark" data-teaser style="display:none;"
-                            title="Removing the branding watermark requires a Pro subscription.">
-                            <i class="fas fa-stamp"></i><span>Hide 'Maths Suite' branding</span><span class="pro-badge">PRO</span>
-                        </div>
                     </div>
                 </details>
 

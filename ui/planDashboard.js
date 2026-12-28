@@ -57,7 +57,6 @@ export function sentenceCase(label) {
 // How each paid feature reads in a sentence ("Pro adds …"). A feature missing
 // here falls back to its label, so a new paid feature still shows.
 const FEATURE_PHRASE = {
-    remove_watermark: 'no watermark',
     custom_font:      'your choice of font',
     two_page_mode:    'two pages per difficulty',
     curriculum_presets: 'every curriculum preset',

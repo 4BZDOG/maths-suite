@@ -29,7 +29,7 @@ import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.j
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
 import { tickedTopicsOf, sheetContents } from '../core/selection.js';
 import { printableWatermark } from '../core/watermark.js';
-import { drawSpectrum, spectrumTop, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
+import { drawSpectrum, spectrumTop, scoreLineY, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
 // Print text colours (core/ink.js): accents stay bright on bars, rules and
 // fills; lettering takes the darker shade so it reads, and greys well, on paper.
@@ -442,7 +442,7 @@ function _questionPageMetrics(ctx, pScale) {
         // Padding between major item sections (12pt ≈ 4.2mm) — gives the
         // question, working area and answer track distinct visual zones.
         SECTION_PAD:        4.2 * pScale,
-        // Content stops above the difficulty spectrum (drawn on every question page).
+        // Content stops above the grade guide (drawn on every question page).
         pageBottom:         spectrumTop(PAGE_HEIGHT, MARGIN) - SPECTRUM_GAP_MM,
         spectrum:           null,                          // set per band by drawQuestionPage
         worked:             false,                         // worked-answers copy (set by drawQuestionPage)
@@ -1221,7 +1221,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
 
     // Score footer — right-aligned "Score: ___ / N = ___ %"
     const placedCount = questions.length - overflowCount;
-    _drawScoreLine(doc, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN - 3 * pScale,
+    _drawScoreLine(doc, PAGE_WIDTH - MARGIN, scoreLineY(PAGE_HEIGHT, MARGIN),
         'Score:', placedCount, {
             fontPt:    7.5 * pScale,
             blankW:    18 * pScale,
@@ -1799,9 +1799,6 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
 
     const formulaPages = env.isFirstPage ? 0 : doc.getNumberOfPages() - pagesBeforeSet;
 
-    // Difficulties with questions on this sheet: their spectrum stretches join across the page edges.
-    const presentBands = ['easy', 'medium', 'hard'].filter(k => selectedPages.includes(k) && (sets[k] || []).length > 0);
-
     // Track visible question counts per difficulty.
     // Pages not in selectedPages default to 0 so their answers are excluded from the key.
     const visibleCounts = {
@@ -1854,14 +1851,14 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             addPage();
             const ps = getPScale(pType);
             const sy = head(pType, ps);
-            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, presentBands, state.stage ?? 'Stage 4', state.settings.cols || 2));
+            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, state.stage ?? 'Stage 4'));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'worked') {
             // After all the sets or in a separate PDF: drawn later from this set's record.
             if (env.workedDeferred) continue;
             if (at < lastBandAt) { afterBands.push(pType); continue; }
-            _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
+            _drawWorkedPages(env, { sets, visibleCounts, startNumFor, exportId, workedHead, addPage });
 
         } else if (pType === 'key') {
             // In its own PDF: drawn after the sets from this set's record (prepareKeyDeferral).
@@ -1884,7 +1881,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             const sy = head('key', ps);
             drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts, selectedPages));
         } else {
-            _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
+            _drawWorkedPages(env, { sets, visibleCounts, startNumFor, exportId, workedHead, addPage });
         }
         if (doc.getNumberOfPages() > from) pieces.push({ pType, from: from + 1, to: doc.getNumberOfPages() });
     }
@@ -1901,7 +1898,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     // A worked copy that goes after all the sets (or in its own PDF) keeps what it needs:
     // the questions this set printed, its numbering and its export ID.
     if (env.workedDeferred && selectedPages.includes('worked')) {
-        env.workedQueue.push({ sets, visibleCounts: { ...visibleCounts }, presentBands, exportId });
+        env.workedQueue.push({ sets, visibleCounts: { ...visibleCounts }, exportId });
     }
     // The same for the answer key when it is printed in its own PDF.
     if (env.keysDeferred && selectedPages.includes('key')) {
@@ -2022,13 +2019,12 @@ function _orderSetPages(doc, pieces, selectedPages) {
     });
 }
 
-function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage }) {
+function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, exportId, workedHead, addPage }) {
     const { getPScale, selectedPages, ctx } = env;
     // The copy repeats the student pages in their print order.
     const studentBands = selectedPages.filter(b => BAND_KEYS.includes(b));
     const solo = studentBands.length === 0;
     const bands = solo ? ['easy', 'medium', 'hard'] : studentBands;
-    const wPresent = solo ? bands.filter(k => (sets[k] || []).length > 0) : presentBands;
     let soloNum = 1;
     for (const band of bands) {
         const known = solo ? null : visibleCounts[band];
@@ -2041,7 +2037,7 @@ function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands,
         // A band the student sheet printed on one page stays on one page here.
         const wps = known != null ? _workedBandScale(ctx, _questionPageMetrics(ctx, ps), qs, sy, ps) : ps;
         const overflow = drawQuestionPage(ctx, qs, sy, wps, exportId, start, () => workedHead(band, ps, true),
-            spectrumLayout(band, wPresent, state.stage ?? 'Stage 4', state.settings.cols || 2),
+            spectrumLayout(band, state.stage ?? 'Stage 4'),
             { worked: true, noCap: known != null });
         soloNum += qs.length - overflow;
     }
@@ -2138,7 +2134,7 @@ export function prepareWorkedDeferral(env, plan) {
 export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub = '' } = {}) {
     const { doc, cfg, dims, ctx } = env;
     const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
-    const { sets, visibleCounts, presentBands, exportId } = rec;
+    const { sets, visibleCounts, exportId } = rec;
     const pagesBefore = env.isFirstPage ? 0 : doc.getNumberOfPages();
     const addPage = () => {
         if (!env.isFirstPage) doc.addPage();
@@ -2153,7 +2149,7 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
         return drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale: ps, cont, worked: true });
     };
     const startNumFor = (diff) => sheetStartNumbers(env.selectedPages, sets, visibleCounts)[diff];
-    _drawWorkedPages(env, { sets, visibleCounts, startNumFor, presentBands, exportId, workedHead, addPage });
+    _drawWorkedPages(env, { sets, visibleCounts, startNumFor, exportId, workedHead, addPage });
 
     const end = doc.getNumberOfPages();
     for (let p = pagesBefore + 1; !env.isFirstPage && p <= end; p++) {

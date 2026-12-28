@@ -33,13 +33,6 @@ const snip = (s, n = 60) => (String(s).length > n ? String(s).slice(0, n) + '…
 
 // ---- Page roles --------------------------------------------------------------------
 
-// The difficulty spectrum runs along the foot of each question page: grade letters
-// sit on its track and profile words sit beside it (pdf/pdfSpectrum.js). The grade
-// descriptor is drawn bold and its profile follows as a separate run (": guided, …"),
-// so that run is matched by its lower-case profile start.
-const SPECTRUM_TEXT = /^(([A-E]|Elementary|Basic|Sound|Thorough|Extensive)(\b|$)|: [a-z])/;
-const isSpectrumText = (box, H) => box.y > H - 45 && SPECTRUM_TEXT.test(box.s);
-
 /** 'key' for the answer key, otherwise 'band' (a worksheet page). */
 export function pageRole(page) {
     return page.text.some(t => /ANSWER KEY/.test(t)) ? 'key' : 'band';
@@ -105,11 +98,9 @@ export function geometryFindings(page, { W, H, M, band }) {
 
     // Text on any other drawn line (diagram strokes, rules). Column dividers, the
     // Easy concept underline and the write-in rules above are not prompt text.
-    // The difficulty spectrum's grade markers sit on its track by design.
     const others = lines.filter(l => !WRITE_IN.includes(dashKey(l.dash)) && dashKey(l.dash) !== WORKING_RULE &&
         dashKey(l.dash) !== CUE_UNDERLINE && l.rgb.join(',') !== COLUMN_DIVIDER);
     for (const box of boxes) {
-        if (isSpectrumText(box, H)) continue;
         const hit = others.find(l => segmentHitsBox(l, box));
         if (hit) out.push({ check: 'text-on-line', detail: `"${snip(box.s)}" sits on a drawn line at (${hit.x1.toFixed(1)}, ${hit.y1.toFixed(1)})` });
     }
@@ -135,9 +126,7 @@ export function geometryFindings(page, { W, H, M, band }) {
         if (x0 < 3 || y0 < 3 || x1 > W - 3 || y1 > H - 3) {
             out.push({ check: 'off-page', detail: `line at (${l.x1.toFixed(1)}, ${l.y1.toFixed(1)})` });
         }
-        // The spectrum track (foot of the page) may run to the edge: it is a scale, not text
-        const spectrum = y0 > H - 45;
-        if (!spectrum && (x0 < M - 0.5 || x1 > W - M + 0.5)) out.push({ check: 'out-of-margin', detail: `line at (${l.x1.toFixed(1)}, ${l.y1.toFixed(1)}) runs past the side margin` });
+        if (x0 < M - 0.5 || x1 > W - M + 0.5) out.push({ check: 'out-of-margin', detail: `line at (${l.x1.toFixed(1)}, ${l.y1.toFixed(1)}) runs past the side margin` });
     }
 
     // Cue markup: the concept underline is an Easy-only cue, so Medium, Hard and the key must not draw it

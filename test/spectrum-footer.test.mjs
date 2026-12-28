@@ -1,52 +1,38 @@
 // =============================================================
-// test/spectrum-footer.test.mjs — the spectrum footer on a question page: the grade
-// descriptor (Elementary … Extensive) is bold, and the Hard stop (Extensive) sits in
-// the middle of the last column of the question grid (pdf/pdfSpectrum.js, and the
-// preview's markup in renderers/spectrum.js).
+// test/spectrum-footer.test.mjs — the grade guide in the printed PDF: every question page of
+// every stage prints core/spectrum.js's words whole, inside the margins, clear of the score
+// line, at any text size, and in the widest layout the app has.
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spectrumLayout, SPECTRUM_BANDS } from '../core/spectrum.js';
-import { renderSpectrumHtml } from '../renderers/spectrum.js';
+import { spectrumLayout } from '../core/spectrum.js';
 import { runExport } from './_pdfHarness.mjs';
 
-test('the Hard stop is centred in the last column of two (about 76% across) and the middle of one', () => {
-    const two = spectrumLayout('hard', ['hard'], 'Stage 4', 2).stops[0];
-    assert.equal(two.at, 0.76);
-    assert.equal(two.centred, true);
-    assert.equal(spectrumLayout('hard', ['hard'], 'Stage 4', 1).stops[0].at, 0.5);
-    // The other stops keep their places: E and D at 12% and 60%.
-    assert.deepEqual(spectrumLayout('easy', SPECTRUM_BANDS, 'Stage 4', 2).stops.map(s => s.at), [0.12, 0.6]);
-});
+const opts = { easy: true, medium: true, hard: true, key: false };
 
-test('the preview bolds the grade descriptor and centres the Hard stop', () => {
-    const html = renderSpectrumHtml(spectrumLayout('hard', SPECTRUM_BANDS, 'Stage 4', 2));
-    assert.match(html, /<span class="spec-stop spec-stop--centred" style="left:76%">/);
-    assert.match(html, /<strong class="spec-grade">Extensive<\/strong>: unfamiliar, multi-step/);
-    const easy = renderSpectrumHtml(spectrumLayout('easy', SPECTRUM_BANDS));
-    assert.match(easy, /<strong class="spec-grade">Elementary<\/strong>: guided, recognition/);
-    assert.doesNotMatch(easy, /spec-stop--centred/, 'the Easy stops keep their places');
-});
+for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']) {
+    for (const extra of [{}, { scale: 1.4 }, { paperSize: 'letter' }]) {
+        test(`${stage} ${JSON.stringify(extra)}: each page prints its own sentence, inside the margins`, () => {
+            const res = runExport({ fixture: 'core', stage, opts, ...extra });
+            ['EASY', 'MEDIUM', 'HARD'].forEach(name => {
+                const page = res.pages.find(p => p.text.includes(name));
+                const { lead, text } = spectrumLayout(name.toLowerCase(), stage);
+                const a = page.boxes.find(b => b.s === lead), b = page.boxes.find(x => x.s === text);
+                assert.ok(a && b, `${name}: the sentence is printed whole`);
+                assert.equal(a.bold, true); assert.equal(b.bold, false);
+                assert.ok(a.x + a.w <= b.x + 0.1, 'the opening does not run into the sentence');
+                assert.ok(b.x + b.w <= (extra.paperSize === 'letter' ? 215.9 : 210) - 10 + 0.1, `${name}: ends at ${(b.x + b.w).toFixed(1)} mm`);
+                const score = page.boxes.find(x => x.s === 'Score:');
+                assert.ok(score.y + score.h <= b.y + 0.3, `${name}: under the score line`);
+            });
+        });
+    }
+}
 
-// The Hard page of the core fixture: the grade word is its own bold run, the profile follows
-// in the regular weight, and the whole stop (ring and label) is centred in the right column.
-test('PDF: "Extensive" is bold, its profile is not, and the stop is centred in the last column', () => {
-    const res = runExport({ fixture: 'core', opts: { easy: false, medium: false, hard: true, key: false } });
-    const page = res.pages.find(p => p.boxes.some(b => b.s === 'Extensive'));
-    assert.ok(page, 'the Hard page prints its footer');
-    const word = page.boxes.find(b => b.s === 'Extensive');
-    const profile = page.boxes.find(b => /^: unfamiliar/.test(b.s));
-    const ring = page.boxes.find(b => b.s === 'A' && b.y > 250);
-    assert.equal(word.bold, true, 'Extensive is bold');
-    assert.equal(profile.bold, false, 'the profile is regular weight');
-    assert.ok(ring, 'the A ring is drawn');
-
-    // Centre of the group (ring left edge to the end of the profile), in mm across the page.
-    const left = ring.x + ring.w / 2 - 2.1;
-    const right = profile.x + profile.w;
-    const centre = (left + right) / 2;
-    const margin = 10, availW = 190, colW = (availW - 8) / 2;
-    const lastColumnMiddle = margin + colW + 8 + colW / 2;   // 154.5 mm on A4
-    assert.ok(Math.abs(centre - lastColumnMiddle) < 1.5, `stop centre ${centre.toFixed(1)} mm, last column middle ${lastColumnMiddle.toFixed(1)} mm`);
-    assert.ok(right < 200 - 1, 'the label clears the right margin and the arrowhead');
+test('a sheet with one difficulty, or pages in another order, prints the same guide', () => {
+    const one = runExport({ fixture: 'core', opts: { easy: false, medium: false, hard: true, key: false } });
+    const swapped = runExport({ fixture: 'core', opts, pageOrder: ['hard', 'easy', 'medium', 'key'] });
+    const { text } = spectrumLayout('hard');
+    assert.ok(one.pages[0].text.includes(text));
+    assert.ok(swapped.pages[0].text.includes(text));
 });
