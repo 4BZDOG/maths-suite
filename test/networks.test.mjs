@@ -35,10 +35,11 @@ test('shortest paths and spanning trees match every possibility tried by hand', 
 
 test('the greatest flow equals the smallest cut, and flows balance', () => {
     for (let k = 0; k < 60; k++) {
-        const net = randomNet(true), { value, flows, side } = maxFlow(net, 'A', 'F');
+        const net = randomNet(true), { value, flows, side, unique } = maxFlow(net, 'A', 'F');
         const cuts = subsets(['B', 'C', 'D', 'E']).map(s => cutCapacity(net, ['A', ...s]));
         assert.equal(value, Math.min(...cuts));
         assert.equal(cutCapacity(net, side), value);
+        if (net.edges.length && V.every(v => net.edges.some(e => e[0] === v || e[1] === v))) assert.equal(unique, cuts.filter(c => c === value).length === 1);
         for (const v of ['B', 'C', 'D', 'E']) assert.equal(net.edges.reduce((s, [a, b], i) => s + (b === v) * flows[i] - (a === v) * flows[i], 0), 0);
     }
 });
@@ -93,4 +94,15 @@ test('a network that contradicts itself is reported', () => {
     const p = sample('activity network').net;
     says({ type: 'activity-network', net: { ...p, edges: [...p.edges, [7, 1, 1, { name: 'H' }]] } }, /loop/);
     says({ type: 'gantt', net: { ...p, edges: [...p.edges, [1, 2, 1, { name: 'A' }]] } }, /same name.*dummy/);
+});
+
+test('a marked answer that is one of several is reported', () => {
+    const says = (d, re) => { assert.match(diagramProblems(d).join('; '), re); assert.deepEqual(diagramProblems({ ...d, ties: true }), []); };
+    const at = { A: [0, 1], B: [2, 2], C: [2, 0], D: [4, 1] }, square = (w, directed) => ({ at, directed, edges: [['A', 'B', w[0]], ['A', 'C', w[1]], ['B', 'D', w[2]], ['C', 'D', w[3]]] });
+    says({ type: 'weighted-network', net: square([1, 2, 3, 2]), path: ['A', 'D'] }, /2 routes from A to D are equally short/);
+    says({ type: 'weighted-network', net: square([3, 3, 1, 2]), tree: true }, /another spanning tree/);
+    says({ type: 'weighted-network', net: square([2, 2, 2, 2], true), cut: { min: ['A', 'D'] } }, /another cut/);
+    const job = (names, w) => ({ at: { 1: [0, 1], 2: [2, 2], 3: [2, 0], 4: [4, 1] }, edges: [[1, 2, w[0]], [1, 3, w[1]], [2, 4, w[2]], [3, 4, w[3]]].map((e, i) => [...e, { name: names[i] }]) });
+    says({ type: 'activity-network', critical: true, net: job('ABCD', [1, 2, 3, 2]) }, /more than one critical path/);
+    assert.deepEqual(diagramProblems({ type: 'activity-network', net: job('ABCD', [1, 2, 3, 2]) }), []);
 });
