@@ -103,6 +103,10 @@ export const FORMULA_CARDS = {
     'dividend-yield': { name: 'Shares', topic: 'Std 2 Investment', formulas: ['Dividend = dividend yield × share price', 'Yield = dividend ÷ share price × 100%'] },
     'annuity-table': { name: 'Annuity Table', topic: 'Std 2 Annuities', formulas: ['Interest = start balance × rate for the period', 'End = start + interest + contribution'] },
     'interest-factors': { name: 'Interest Factors', topic: 'Std 2 Annuities', formulas: ['FV or PV = contribution × factor', 'Rate per period = annual rate ÷ periods in a year'] },
+    'bearings': { name: 'Bearings', topic: 'Std 1 Triangles', formulas: ['True bearing: clockwise from north, three figures', 'Opposite direction: add or subtract 180°'] },
+    'sine-rule': { name: 'Sine Rule', topic: 'Std 2 Trigonometry', formulas: ['a ÷ sin A = b ÷ sin B = c ÷ sin C'] },
+    'cosine-rule': { name: 'Cosine Rule', topic: 'Std 2 Trigonometry', formulas: ['c² = a² + b² − 2ab cos C', 'cos C = (a² + b² − c²) ÷ 2ab'] },
+    'triangle-area-rule': { name: 'Area of a Triangle', topic: 'Std 2 Trigonometry', formulas: ['A = ½ab sin C', 'C is the angle between a and b'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -274,6 +278,8 @@ export const SUB_OP_FORMULAS = {
     'Std 1 Loans': { straight: ['salvage'], declining: ['salvage'], loans: ['loan-table'], cards: NONE },
     'Std 2 Investment': { interest: ['simple-interest', 'compound-interest'], shares: ['dividend-yield'], depreciation: ['salvage'], loans: ['loan-table'], cards: NONE },
     'Std 2 Annuities': { model: ['annuity-table'], factors: ['interest-factors'], decide: ['interest-factors'] },
+    'Std 1 Triangles': { pythagoras: ['pythagoras'], trig: ['sohcahtoa', 'finding-an-angle'], practical: ['bearings'] },
+    'Std 2 Trigonometry': { right: ['sohcahtoa', 'finding-an-angle'], sine: ['sine-rule'], cosine: ['cosine-rule'], area: ['triangle-area-rule'], bearings: ['bearings'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

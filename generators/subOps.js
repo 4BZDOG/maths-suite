@@ -555,6 +555,18 @@ export const SUB_OPS = {
         { key: 'factors', label: 'Interest-factor tables', stages: ['Stage 6'], outcome: 'MST-12-S2-03' },
         { key: 'decide', label: 'Compare annuity decisions', stages: ['Stage 6'], outcome: 'MST-12-S2-03' },
     ],
+    'Std 1 Triangles': [
+        { key: 'pythagoras', label: "Pythagoras' theorem", stages: ['Stage 6'], outcome: 'MST-12-S1-04' },
+        { key: 'trig', label: 'Sides and angles with trigonometry', stages: ['Stage 6'], outcome: 'MST-12-S1-04' },
+        { key: 'practical', label: 'Elevation, depression and bearings', stages: ['Stage 6'], outcome: 'MST-12-S1-04' },
+    ],
+    'Std 2 Trigonometry': [
+        { key: 'right', label: 'Right-angled triangles', stages: ['Stage 6'], outcome: 'MST-12-S2-04' },
+        { key: 'sine', label: 'Sine rule', stages: ['Stage 6'], outcome: 'MST-12-S2-04' },
+        { key: 'cosine', label: 'Cosine rule', stages: ['Stage 6'], outcome: 'MST-12-S2-04' },
+        { key: 'area', label: 'Area of a triangle', stages: ['Stage 6'], outcome: 'MST-12-S2-04' },
+        { key: 'bearings', label: 'Bearings and compass surveys', stages: ['Stage 6'], outcome: 'MST-12-S2-04' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

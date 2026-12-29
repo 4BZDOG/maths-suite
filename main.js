@@ -135,6 +135,8 @@ const TOPIC_META = {
     'Std 1 Loans': { label: 'Depreciation and loans', icon: 'fas fa-credit-card' },
     'Std 2 Investment': { label: 'Investment and loans', icon: 'fas fa-piggy-bank' },
     'Std 2 Annuities': { label: 'Annuities', icon: 'fas fa-coins' },
+    'Std 1 Triangles': { label: 'Right-angled triangles', icon: 'fas fa-drafting-compass' },
+    'Std 2 Trigonometry': { label: 'Trigonometry', icon: 'fas fa-drafting-compass' },
 };
 
 const debounceFn = (func, wait) => {

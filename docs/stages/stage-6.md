@@ -97,11 +97,14 @@ All eight focus areas. Alcohol (BAC) and medicine questions are in Formulas; to 
 | Critical path analysis | Std 2 Critical Path | `std12Critical.js` |
 | Investment, depreciation and loans | Std 1 Investment, Std 1 Loans, Std 2 Investment | `std12Invest.js`, `std12Loans.js`, `shared/finance.js` |
 | Annuities | Std 2 Annuities | `std12Annuities.js` |
+| Right-angled triangles, trigonometry | Std 1 Triangles, Std 2 Trigonometry | `std12Triangles.js`; `std12Trig.js` (Standard 2), `shared/trig.js` |
 | Bivariate data analysis | Std 1 Bivariate, Std 2 Bivariate | `std12Bivariate.js` |
 
 A flow question that asks for the minimum cut needs a network with only one, and a project needs one critical path.
 Loan and annuity tables round every amount to the cent before the next line uses it. Interest-factor tables are worked
 out to 4 decimal places, and the question gives the table, so an answer always comes from the printed factor.
+A triangle is drawn from its own measurements, and a two-step answer is kept only when rounding part-way gives the same
+result as not rounding. The ambiguous case is not in the syllabus, so the question says when an angle is obtuse.
 
 ## Diagrams
 

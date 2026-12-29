@@ -531,7 +531,7 @@ function _parseLatex(s) {
         .replace(/\\infty/g,  '∞')
         .replace(/\\degree/g, '°')
         // 90^\circ, 90^{\circ} and a bare \circ are degree signs
-        .replace(/\^\s*\{?\\circ\}?/g, '°')
+        .replace(/\^\s*(?:\{\\circ\}|\\circ(?![A-Za-z]))/g, '°')
         .replace(/\\circ/g, '°')
         .replace(/°/g,        '°')
         // Fill-in-the-box placeholder for missing-number questions (□).
