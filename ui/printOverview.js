@@ -3,8 +3,8 @@
 //
 // Export PDF opens this <dialog> first (a teacher can turn that off for single worksheets), and
 // the Overview button above it opens it at any time. Everything it says comes from the print job
-// that main.js works out for the Output tab (_describeJob), so the two and the PDF agree. The little
-// pages are copies of the preview pages, which already show what the PDF prints.
+// that main.js works out for the Output tab (renderExportPreview), so the two and the PDF agree. The
+// little pages come from ui/overviewPages.js.
 //
 // All text is set with textContent. Closing the dialog removes the page copies.
 // =============================================================
@@ -13,6 +13,7 @@ import { TIER, COPY_ALLOWANCE } from '../payments/config.js';
 import { formatResetDate } from '../payments/copies.js';
 import { ANSWER_PARTS } from '../core/exportPlan.js';
 import { drawQuotaRows } from './planDashboard.js';
+import { drawClassSizes } from './classSizes.js';
 
 const _el = (tag, className, text) => {
     const n = document.createElement(tag);
@@ -40,7 +41,7 @@ export function pagesText({ plan, blankMode }) {
 }
 
 /** The groups of pages shown, each with how many of it print. */
-export function overviewGroups({ different, each, parts }) {
+export function overviewGroups({ different, each, parts, inTurn = false }) {
     const main = parts.filter(p => p.place === 'copy'), once = parts.filter(p => p.place !== 'copy');
     const pages = main.reduce((n, p) => n + p.pages, 0);
     const groups = [{
@@ -48,7 +49,7 @@ export function overviewGroups({ different, each, parts }) {
         heading: main.some(p => ANSWER_PARTS.includes(p.part)) ? 'The worksheet' : 'For students',
         times: different * each,
         note: [
-            each > 1 ? (different > 1 ? `${each} copies of each worksheet.` : 'Every copy has the same questions.') : '',
+            each > 1 ? (different > 1 ? (inTurn ? `Worksheets 1 to ${different} in turn, ${each} times over.` : `${each} copies of each worksheet, one after the other.`) : 'Every copy has the same questions.') : '',
             different > 1 ? 'The first is shown, and the others have their own questions.' : '',
             different * each > 1 ? `${_plural(pages, 'page')} each.` : '',
         ].filter(Boolean).join(' '),
@@ -67,32 +68,31 @@ export function overviewGroups({ different, each, parts }) {
 
 // ---- The little pages ------------------------------------------
 
-/** A small copy of a preview page: inert, with no ids, buttons or fields. */
-function _pageCopy(pageId) {
-    const source = pageId && _byId(pageId);
-    if (!source) return null;
-    const copy = source.cloneNode(true);
-    for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
-    copy.querySelectorAll('button, input, select, .problem-actions').forEach(el => el.remove());
-    copy.removeAttribute('style');
-    copy.classList.add('visible');
-    return copy;
+// The pages drawn for this opening of the dialog: a changed count draws none of them again.
+const _drawn = new Map();
+
+function _pagesOf(part) {
+    if (!_drawn.has(part.part)) _drawn.set(part.part, _actions.drawPart(part.part));
+    return _drawn.get(part.part);
 }
 
 function _thumb(part, stacked) {
     const fig = _el('figure', 'po-page');
-    const paper = _el('div', `po-paper${stacked ? ' po-paper--stack' : ''}`);
-    paper.setAttribute('aria-hidden', 'true');
-    paper.inert = true;
-    const copy = _pageCopy(part.pageId);
-    const frame = _el('div', 'po-frame');
-    // The formula sheet and the worked answers have no page of their own in the preview.
-    if (copy) frame.append(copy);
-    else frame.append(_el('i', `fas ${part.icon} po-frame-icon`));
-    paper.append(frame);
+    const row = _el('div', 'po-papers');
+    row.setAttribute('aria-hidden', 'true');
+    row.inert = true;
+    const pages = _pagesOf(part);
+    // A part with nothing to show still gets its place, with its icon.
+    for (const page of pages.length ? pages : [_el('i', `fas ${part.icon} po-frame-icon`)]) {
+        const paper = _el('div', `po-paper${stacked ? ' po-paper--stack' : ''}`);
+        const frame = _el('div', 'po-frame');
+        frame.append(page);
+        paper.append(frame);
+        row.append(paper);
+    }
     const cap = _el('figcaption', 'po-cap');
     cap.append(_el('strong', null, part.name), _el('span', null, part.detail));
-    fig.append(paper, cap);
+    fig.append(row, cap);
     return fig;
 }
 
@@ -163,6 +163,10 @@ function _render() {
         if (document.activeElement !== el) el.value = value;
     }
     _byId('print-overview').dataset.paper = _job.paper;
+    // Printing in turn is a choice only with several worksheets and several copies.
+    _byId('po-turn-row').hidden = !(different > 1 && each > 1);
+    _byId('po-turn').checked = _job.inTurn;
+    drawClassSizes(_byId('po-sizes'), _job.sizes, each, n => _actions.onCounts({ different: _byId('po-different').value, each: n }));
     _byId('po-warning').textContent = _job.warning;
     _byId('po-warning').hidden = !_job.warning;
     _renderGroups();
@@ -182,15 +186,16 @@ export function updatePrintOverview(job, usage) {
 
 /**
  * Open the print overview.
- * @param {object} job    the print job (main.js _describeJob)
+ * @param {object} job    the print job (main.js renderExportPreview)
  * @param {{tier:string, status:object|null, local:object|null}} usage  usageView() arguments
- * @param {{onExport:() => void, onCounts:(c:{different:string, each:string}) => void,
+ * @param {{drawPart:(part:string) => Element[], onTurn:(on:boolean) => void, onExport:() => void, onCounts:(c:{different:string, each:string}) => void,
  *          onDuplex:() => void, onAsk:(first:boolean) => void, first:boolean}} actions
  */
 export function openPrintOverview(job, usage, actions) {
     const dlg = _byId('print-overview');
     if (!dlg) { actions.onExport(); return; }
     _job = job; _usage = usage; _actions = actions;
+    _drawn.clear();
     _bind(dlg);
     _byId('po-first').checked = actions.first;
     _render();
@@ -203,11 +208,12 @@ function _bind(dlg) {
     if (dlg.dataset.bound) return;
     dlg.dataset.bound = '1';
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-    dlg.addEventListener('close', () => _byId('po-groups').replaceChildren());
+    dlg.addEventListener('close', () => { _drawn.clear(); _byId('po-groups').replaceChildren(); });
     _byId('po-close').addEventListener('click', () => dlg.close());
     _byId('po-back').addEventListener('click', () => dlg.close());
     _byId('po-export').addEventListener('click', () => { dlg.close(); _actions.onExport(); });
     _byId('po-duplex-btn').addEventListener('click', () => _actions.onDuplex());
+    _byId('po-turn').addEventListener('change', e => _actions.onTurn(e.target.checked));
     _byId('po-first').addEventListener('change', e => _actions.onAsk(e.target.checked));
     for (const id of ['po-different', 'po-each']) {
         const send = () => _actions.onCounts({ different: _byId('po-different').value, each: _byId('po-each').value });

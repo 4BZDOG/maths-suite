@@ -254,6 +254,20 @@ export function copiesLeftText(v) {
     return `${w.left} left ${span}`;
 }
 
+/**
+ * What a teacher reads once a PDF is saved: what it used and what is left, e.g.
+ * "It used 4 of your quota, and 44 are left this week." Empty when the plan has no cap.
+ * @param {ReturnType<typeof usageView>} v  the usage after the export, with nothing pending
+ * @param {number} units  what the export used
+ */
+export function afterExportText(v, units) {
+    if (!v.capped) return '';
+    const w = v[v.binding];
+    const span = v.binding === 'week' ? 'this week' : 'this month';
+    const left = w.left === 0 ? `none are left ${span}. More arrive on ${formatResetDate(w.resetsOn)}` : `${w.left} ${w.left === 1 ? 'is' : 'are'} left ${span}`;
+    return `It used ${units} of your quota, and ${left}.`;
+}
+
 // ---- Plans for the dashboard ------------------------------------
 
 /**
