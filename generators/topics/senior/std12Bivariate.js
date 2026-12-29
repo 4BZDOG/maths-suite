@@ -139,6 +139,22 @@ const VARIABLES = {
     ],
 };
 
+// Further kinds: each level has six or more, as the plan asks
+const VARIABLES_MORE = {
+    Medium: [
+        function pointMeans(rng) {
+            const [who, x, y] = rcFresh(rng, PAIRS, 's12 pairs');
+            return { ...mcq(rng, `${who} records ${x} and ${y} for each case, then plots a scatter plot. What does each point on the plot show?`, ['One pair of values, one from each variable', 'The average of all the values', 'The value of one variable only', 'How often one value occurs']), worked: 'Each point is placed by the two values recorded for one case, one on each axis' };
+        },
+    ],
+    Hard: [
+        function twoColumns(rng) {
+            const who = pickName(rng), k = ri(rng, 8, 30);
+            return { ...mcq(rng, `${who} says that a table with two columns must be one-variable data, because each column is a list of numbers. The table records two values for each of ${n(k)} cases. Which reply is correct?`, [`${who} is wrong: each case has two values`, `${who} is right: each column is one-variable data`, `${who} is right: a table holds only one variable`, 'The data has no variables, only counts']), worked: `Each row gives two values for the same case\nSo the data is bivariate, and ${who} is wrong` };
+        },
+    ],
+};
+
 // ── Scatter plots and association ───────────────────────────────────────────────
 const SCATTER = {
     Easy: [
@@ -242,6 +258,21 @@ const SCATTER = {
         },
     ],
 };
+// Further kinds: each level has six or more, as the plan asks
+const SCATTER_MORE = {
+    Medium: [
+        function furthestAbove(rng) {
+            const g = gridTrend(rng, { n: 6 });
+            if (!g) return null;
+            const res = g.pts.map(([x, y]) => y - g.on(x)), top = Math.max(...res), low = Math.min(...res);
+            if (top <= 0 || res.filter(v => v === top).length !== 1) return null;
+            const best = g.pts[res.indexOf(top)], below = g.pts[res.indexOf(low)], rest = shuffled(rng, g.pts.filter(p => p !== best && p !== below)).slice(0, 2);
+            const [bx, by] = best, on = round(g.on(bx), 2), gap = round(top, 2);
+            return { ...mcq(rng, 'A line of best fit is drawn on this scatter plot. Which point lies furthest above the line?', [best, below, ...rest].map(([x, y]) => `$(${x}, ${y})$`)), worked: `The distance above the line is the point's value minus the line's value\nAt $x = ${bx}$ the line gives $${on}$, and the point is at $${by}$\n$${by} - ${on < 0 ? `(${on})` : on} = ${gap}$, the largest distance above the line`, diagram: g.plot() };
+        },
+    ],
+};
+
 // ── A line of best fit ──────────────────────────────────────────────────────────
 const corner = (rng, g, want = () => true) => { const list = g.corners.filter(x => x > 0 && want(x)); return list.length ? rc(rng, list) : null; };
 const range = (g) => [Math.min(...g.xs), Math.max(...g.xs)];
@@ -337,6 +368,18 @@ const FIT = {
             if (!g) return null;
             const [, hi] = range(g), x = hi + ri(rng, 3, 4);
             return { clue: `The highest value of $x$ in the data is ${n(hi)}. Someone wants a prediction for $x = ${x}$. What should they do to make it more reliable?`, ...say(`Collect data for values of $x$ up to $${x}$ or beyond`), worked: `$${x}$ is outside the data, so the prediction is extrapolation\nWith data that goes past $${x}$ it becomes interpolation`, diagram: g.plot() };
+        },
+    ],
+};
+
+// Further kinds: each level has six or more, as the plan asks
+const FIT_MORE = {
+    Hard: [
+        function inversePrediction(rng) {
+            const g = gridTrend(rng), [lo, hi] = g ? range(g) : [0, 0], x0 = g && corner(rng, g, v => v > lo && v < hi);
+            if (!x0) return null;
+            const y0 = g.on(x0), rem = y0 - g.c;
+            return { clue: `A line of best fit is $y = ${g.m}x${plus(g.c)}$, ${where(g.T)}. The data has values of $x$ from $${lo}$ to $${hi}$. Find the value of $x$ that gives $y = ${y0}$, then say whether this value is interpolation or extrapolation.`, ...say(`$x = ${x0}$, interpolation`), worked: `$${g.m}x${plus(g.c)} = ${y0}$, so $${g.m}x = ${rem}$\n$x = \\frac{${rem}}{${g.m}} = ${x0}$\n$${x0}$ lies between $${lo}$ and $${hi}$, so it is interpolation` };
         },
     ],
 };
@@ -459,6 +502,28 @@ const PEARSON = {
         },
     ],
 };
+// Further kinds: each level has six or more, as the plan asks
+const PEARSON_MORE = {
+    Easy: [
+        function noLinear(rng) {
+            const v = two(rc(rng, [1, -1]) * (0.02 + rng() * 0.12));
+            return { ...mcq(rng, 'Which value of $r$ shows that there is no linear association between two variables?', [`$${v}$`, `$${two(0.7 + rng() * 0.25)}$`, `$${two(-(0.6 + rng() * 0.3))}$`, `$${two(0.4 + rng() * 0.2)}$`]), worked: 'A value of $r$ close to $0$ means that the points do not follow a straight line' };
+        },
+    ],
+    Medium: [
+        function gradientSign(rng) {
+            const neg = rng() < 0.5, sign = neg ? 'Negative' : 'Positive';
+            return { ...mcq(rng, `The least-squares line for some data has a ${neg ? 'negative' : 'positive'} gradient. What is the sign of Pearson's correlation coefficient $r$?`, [sign, neg ? 'Positive' : 'Negative', 'Zero', 'It cannot be found']), worked: 'The gradient of the least-squares line has the same sign as $r$' };
+        },
+    ],
+    Hard: [
+        function scaleCheck(rng) {
+            const d = data(rng, 'scale');
+            return d && { clue: 'The data in the table is changed: each $x$-value is multiplied by $10$, and $5$ is added to each $y$-value. Use a calculator to find $r$ for the changed data, to 2 decimal places.', answer: two(d.r), answerDisplay: `$${two(d.r)}$`, worked: `Enter the original pairs in the statistics mode of the calculator\n$r \\approx ${two(d.r)}$ for the original data\nMultiplying $x$ by a positive number, and adding to $y$, does not change $r$, so the changed data has the same value`, diagram: d.diagram };
+        },
+    ],
+};
+
 /** A heading as it reads in a sentence: "Value ($1000s)" becomes "Value in thousands of dollars". */
 const inWords = (t) => t.replace(' ($1000s)', ' in thousands of dollars').replace(' ($100s)', ' in hundreds of dollars');
 const REGRESSION = {
@@ -505,5 +570,30 @@ const REGRESSION = {
     ],
 };
 
-export const BIVARIATE_1 = { variables: VARIABLES, scatter: SCATTER, fit: FIT };
-export const BIVARIATE_2 = { scatter: merged(VARIABLES, SCATTER), pearson: PEARSON, regression: merged(only(FIT, 'readUp', 'interOrExtra', 'useEquation', 'whichReliable', 'solveFor', 'judge', 'errorPercent', 'reliablePlan'), LINE_EQUATION, REGRESSION) };
+// Further kinds: each level has six or more, as the plan asks
+const REGRESSION_MORE = {
+    Easy: [
+        function formOf(rng) {
+            const m = ri(rng, 2, 9) * rc(rng, [1, -1]), c = ri(rng, 4, 40) * rc(rng, [1, -1]), form = (a, b) => `$y = ${a}x${plus(b)}$`;
+            const options = [form(m, c), form(c, m), form(m, -c), form(-m, c)];
+            if (new Set(options).size < 4) return null;
+            return { ...mcq(rng, `A least-squares line has a gradient of $${m}$ and a y-intercept of $${c}$. Which is its equation?`, options), worked: `The gradient is the number multiplying $x$, and the y-intercept is the constant: $y = ${m}x${plus(c)}$` };
+        },
+    ],
+    Medium: [
+        function xIntercept(rng) {
+            const d = data(rng, 'xint'), m = d && round(d.m, 1), c = d && round(d.c, 1);
+            if (!d || !m || !c) return null;
+            const x = -c / m;
+            if (onEdge(x, 1)) return null;
+            return { clue: `The least-squares line is $y = ${m}x${plus(c)}$. At what value of $x$ does the line cross the horizontal axis? Give your answer to 1 decimal place.`, answer: shown(x, 1), answerDisplay: `$${shown(x, 1)}$`, worked: `The line crosses the horizontal axis where $y = 0$: $${m}x${plus(c)} = 0$\n$${m}x = ${round(-c, 2)}$\n$x = \\frac{${round(-c, 2)}}{${m}} ${eq(x, round(x, 1))} ${shown(x, 1)}$` };
+        },
+    ],
+};
+
+export const BIVARIATE_1 = { variables: merged(VARIABLES, VARIABLES_MORE), scatter: merged(SCATTER, SCATTER_MORE), fit: merged(FIT, FIT_MORE) };
+export const BIVARIATE_2 = {
+    scatter: merged(VARIABLES, VARIABLES_MORE, SCATTER, SCATTER_MORE),
+    pearson: merged(PEARSON, PEARSON_MORE),
+    regression: merged(only(FIT, 'readUp', 'interOrExtra', 'useEquation', 'whichReliable', 'solveFor', 'judge', 'errorPercent', 'reliablePlan'), LINE_EQUATION, REGRESSION, REGRESSION_MORE),
+};
