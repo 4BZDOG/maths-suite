@@ -125,6 +125,19 @@ const SIMULTANEOUS = {
     ],
 };
 
+// Further kinds: each level has six or more, as the plan asks
+const SIMULTANEOUS_MORE = {
+    Hard: [
+        /** A third line through the point where two others meet: solve the pair, then substitute into the new equation. */
+        function throughMeet(rng) {
+            const p = crossing(rng);
+            if (!p) return null;
+            const g = rc(rng, [-3, -2, -1, 1, 2, 3].filter(v => v !== p.a[0] && v !== p.b[0])), c = p.y - g * p.x;
+            return Math.abs(c) > 12 ? null : { clue: `The lines $${eqn(...p.a)}$ and $${eqn(...p.b)}$ meet at a point. A third line passes through this point with gradient $${g}$. Find the y-intercept of the third line.`, ...amount(c), worked: `Solve $${eqn(...p.a)}$ and $${eqn(...p.b)}$ together: the lines meet at ${pt(p.x, p.y)}\nSubstitute into $y = ${g}x + c$ with $x = ${p.x}$ and $y = ${p.y}$\n$${p.y} = ${g} \\times ${p.x < 0 ? `(${p.x})` : p.x} + c$, so $c = ${p.y} - ${g * p.x < 0 ? `(${g * p.x})` : g * p.x} = ${c}$` };
+        },
+    ],
+};
+
 // Standard 2 only: the same pairs solved by algebra.
 const co = (v) => (v === 1 ? '' : v === -1 ? '-' : v);
 const lhs = (a, b) => `${co(a)}x ${b < 0 ? '-' : '+'} ${co(Math.abs(b))}y`;
@@ -442,7 +455,7 @@ const EXPONENTIAL = {
     ],
 };
 
-export const ALGEBRA_1 = { simultaneous: SIMULTANEOUS, breakeven: BREAK_EVEN, practical: PRACTICAL };
+export const ALGEBRA_1 = { simultaneous: merged(SIMULTANEOUS, SIMULTANEOUS_MORE), breakeven: BREAK_EVEN, practical: PRACTICAL };
 export const LINEAR_2 = {
     simultaneous: merged(only(SIMULTANEOUS, 'readSolution', 'samePrice', 'isSolution', 'graphBoth', 'saving', 'writeAndGraph', 'walkers', 'tanks', 'missingFee'), only(BREAK_EVEN, 'readBreak', 'fixedCost', 'profitAt', 'eachMakes', 'fromGraph', 'roundUp'), ALGEBRAIC),
     exponential: merged(only(PRACTICAL, 'startValue', 'readValue', 'growOrDecay', 'nextValue', 'chooseGraph', 'completeTable', 'writeModel', 'limitation', 'findRule', 'firstBelow', 'drawCurve'), EXPONENTIAL),
