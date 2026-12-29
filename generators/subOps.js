@@ -446,6 +446,12 @@ export const SUB_OPS = {
         { key: 'subject',    label: 'Change the subject of a formula',   stages: ['Stage 6'], outcome: 'MST-11-01' },
         { key: 'worded',     label: 'Equations from words',              stages: ['Stage 6'], outcome: 'MST-11-01' },
     ],
+    'Std 11 Data': [
+        { key: 'sampling',   label: 'Sampling, surveys and data types',  stages: ['Stage 6'], outcome: 'MST-11-08' },
+        { key: 'displays',   label: 'Tables and graphs of data',         stages: ['Stage 6'], outcome: 'MST-11-08' },
+        { key: 'centre',     label: 'Mean, median and standard deviation', stages: ['Stage 6'], outcome: 'MST-11-08' },
+        { key: 'quartiles',  label: 'Quartiles, box plots and outliers', stages: ['Stage 6'], outcome: 'MST-11-08' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

@@ -38,7 +38,8 @@ export function seniorTopic(kinds) {
         if (!pool.length) return null;
         const op = pickOp(rng, pool), kind = rcFresh(rng, kinds[op][diff], `senior ${op} ${diff}`);
         const q = attempt(() => kind(rng));
-        return q && { ...q, clue: displayFormula(q.clue), final: true };
+        // One sentence per line of working: core/worked.js starts a new row after each, and the key runs them on.
+        return q && { ...q, clue: displayFormula(q.clue), worked: q.worked?.replace(/\n/g, '. '), final: true };
     };
 }
 
@@ -64,6 +65,8 @@ export const formula = (tex) => ({ answer: tex.replace(/\s+/g, ''), answerDispla
 export const eq = (exact, shown) => (Math.abs(exact - shown) < 1e-9 ? '=' : '\\approx');
 /** The value to `dp` places, and the sign that goes in front of it. */
 export const rounded = (v, dp) => { const r = round(v, dp); return { v: r, eq: eq(v, r) }; };
+/** A value to `dp` places as it prints: 19.0 when it was rounded, 19 when it is exact. */
+export const shown = (v, dp) => { const r = round(v, dp); return eq(v, r) === '=' ? String(r) : r.toFixed(dp); };
 /** True when a value sits so close to a rounding boundary that two methods could disagree. */
 export const onEdge = (v, dp) => { const x = Math.abs(v) * 10 ** dp; return Math.abs(x - Math.floor(x) - 0.5) < 0.03; };
 /** a, a + step, …, b: one of them. */

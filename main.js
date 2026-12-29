@@ -112,6 +112,7 @@ const TOPIC_META = {
     'Primary 3D Shapes':        { label: '3D Shapes',                    icon: 'fas fa-cube' },
     // ── Stage 6: the sidebar shows the course's focus-area name (_topicLabel) ──
     'Std 11 Formulas':          { label: 'Formulas and equations',       icon: 'fas fa-square-root-variable' },
+    'Std 11 Data':              { label: 'Data analysis',                icon: 'fas fa-chart-column' },
 };
 
 const debounceFn = (func, wait) => {

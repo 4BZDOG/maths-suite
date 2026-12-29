@@ -56,11 +56,11 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Shortest paths', code: 'MST-11-07' },
         { label: 'Minimum spanning trees', code: 'MST-11-07' },
     ] },
-    { id: 's6-std11-data', courses: ['std-11'], name: 'Data analysis', strand: 'Statistics', codes: ['MST-11-08'], topic: null, subtopics: [
-        { label: 'Sampling, surveys and data types', code: 'MST-11-08' },
-        { label: 'Displays of grouped and ungrouped data', code: 'MST-11-08' },
-        { label: 'Mean, median, mode, range and standard deviation', code: 'MST-11-08' },
-        { label: 'Quartiles, box plots and outliers', code: 'MST-11-08' },
+    { id: 's6-std11-data', courses: ['std-11'], name: 'Data analysis', strand: 'Statistics', codes: ['MST-11-08'], topic: 'Std 11 Data', subtopics: [
+        { label: 'Sampling, surveys and data types', code: 'MST-11-08', ops: ['sampling'] },
+        { label: 'Displays of grouped and ungrouped data', code: 'MST-11-08', ops: ['displays'] },
+        { label: 'Mean, median, mode, range and standard deviation', code: 'MST-11-08', ops: ['centre'] },
+        { label: 'Quartiles, box plots and outliers', code: 'MST-11-08', ops: ['quartiles'] },
     ] },
     { id: 's6-std1-algebra', courses: ['std1-12'], name: 'Algebraic relationships', strand: 'Algebra', codes: ['MST-12-S1-01'], topic: null, subtopics: [
         { label: 'Simultaneous linear equations by graphing', code: 'MST-12-S1-01' },
