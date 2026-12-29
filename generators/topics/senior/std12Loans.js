@@ -328,5 +328,77 @@ const CARDS = {
 
 /** Kinds that mark a value on a rounding edge are drawn again. */
 const clean = (T) => Object.fromEntries(Object.entries(T).map(([d, list]) => [d, list.map(k => ({ [k.name]: (rng) => { const q = k(rng); if (!q || q._edge) return null; delete q._edge; return q; } })[k.name])]));
-export const LOANS_1 = { straight: clean(STRAIGHT), declining: DECLINING, loans: clean(LOAN(3)), cards: clean(CARDS) };
-export const LOANS_2 = { depreciation: clean(merged(STRAIGHT, DECLINING)), loans: clean(LOAN(4)), cards: clean(CARDS) };
+// ── Further kinds: each level has six or more, as the plan asks (both courses use these tables) ──
+const STRAIGHT_MORE = {
+    Easy: [
+        function zeroYears(rng) {
+            const { Name } = thing(rng, 'zero'), D = rc(rng, [500, 1000, 2000]), k = ri(rng, 4, 9), V = D * k;
+            return { clue: `${Name} costs ${cash(V)} and loses ${cash(D)} in value each year, in a straight line. After how many years is it worth nothing?`, ...amount(k, ' years'), worked: `$${V} \\div ${D} = ${k}$` };
+        },
+    ],
+    Medium: [
+        function percentLoss(rng) {
+            const k = rc(rng, [4, 5, 8, 10]), p = round(100 / k, 2);
+            return { clue: `${pickName(rng)} buys a machine that depreciates in a straight line to nothing over ${n(k)} years. What percentage of its cost does it lose each year?`, ...amount(p, '%'), worked: `$100 \\div ${k} = ${p}$` };
+        },
+    ],
+    Hard: [
+        function whenZero(rng) {
+            const { Name } = thing(rng, 'zero two'), D = rc(rng, [500, 1000, 2000]), k = ri(rng, 7, 10), V = D * k, a = ri(rng, 1, 3), b = a + ri(rng, 1, 3);
+            return { clue: `${Name} depreciates in a straight line. It is worth ${cash(V - D * a)} after ${a === 1 ? 'one year' : `${n(a)} years`} and ${cash(V - D * b)} after ${n(b)} years. After how many years will it be worth nothing?`, ...amount(k, ' years'), worked: `From year $${a}$ to year $${b}$ it loses $${V - D * a} - ${V - D * b} = ${D * (b - a)}$\nEach year: $${D * (b - a)} \\div ${b - a} = ${D}$\n$${V - D * a} \\div ${D} = ${k - a}$ more years, so $${a} + ${k - a} = ${k}$` };
+        },
+    ],
+};
+const DECLINING_MORE = {
+    Easy: [
+        function firstLoss(rng) {
+            const { V, Name } = thing(rng, 'first loss'), p = rc(rng, [10, 12.5, 15, 20, 25]), d = V * p / 100;
+            return payable(d) ? { clue: `${Name} costs ${cash(V)} and depreciates at ${n(p)}% p.a. by the declining-balance method. How much value does it lose in the first year?`, ...paid(d), worked: `$${V} \\times ${round(p / 100, 4)} ${toCent(d)}$` } : null;
+        },
+    ],
+    Medium: [
+        function costFromYearOne(rng) {
+            const { V, Name } = thing(rng, 'year one cost'), p = rc(rng, [10, 15, 20, 25]), A = keep(V, p, 1);
+            return isCents(A) ? { clue: `${Name} depreciates at ${n(p)}% p.a. by the declining-balance method. After one year it is worth ${cash(A)}. What did it cost?`, ...cashAnswer(V), worked: `$${A} \\div ${base(p)} = ${cashTex(V)}$` } : null;
+        },
+    ],
+    Hard: [
+        function changeMethod(rng) {
+            const { V, Name } = thing(rng, 'change method'), p = rc(rng, [10, 20, 25]), s = V > 10000 ? 500 : 50, D = s * ri(rng, 1, 3), v2 = keep(V, p, 2), v = cents(v2 - 2 * D);
+            return payable(v) && v2 - 2 * D > V * 0.05 ? { clue: `${Name} costs ${cash(V)}. For the first 2 years it depreciates at ${n(p)}% p.a. by the declining-balance method. After that it loses ${cash(D)} a year in a straight line. What is it worth after ${n(4)} years${nearCent(v)}?`, ...paid(v), worked: `After 2 years: $${V} \\times ${base(p)}^{2} ${toCent(v2)}$\nThen $2 \\times ${D} = ${2 * D}$ is lost\n$${cents(v2)} - ${2 * D} ${toCent(v)}$` } : null;
+        },
+    ],
+};
+const LOAN_MORE = {
+    Easy: [
+        function yearsOfLoan(rng) {
+            const L = loan(rng, 'years', 1);
+            return L && { clue: `A loan for ${L.what} is repaid with ${n(L.T)} monthly payments. How many years does the loan last?`, ...amount(L.T / 12, ' years'), worked: `$${L.T} \\div 12 = ${L.T / 12}$` };
+        },
+    ],
+};
+const CARDS_MORE = {
+    Easy: [
+        function usedPercent(rng) {
+            const L = 1000 * ri(rng, 2, 10), k = rc(rng, [10, 20, 25, 40, 50]), b = L * k / 100;
+            return { clue: `A credit card has a limit of ${cash(L)} and a balance of ${cash(b)}. What percentage of the limit is used?`, ...amount(k, '%'), worked: `$${b} \\div ${L} \\times 100 = ${k}$` };
+        },
+    ],
+    Medium: [
+        function monthlyCharge(rng) {
+            const b = 100 * ri(rng, 5, 60), p = rc(rng, [12, 18, 19.8, 21]), i = cents(b * p / 1200), r = 50 * ri(rng, 1, 4);
+            return r < b ? { clue: `${cash(b)} is owed on a card at ${n(p)}% p.a., charged monthly. A payment of ${cash(r)} is made after the interest is added. What is owed now?`, ...cashAnswer(cents(b + i - r)), worked: `Interest: $${b} \\times ${round(p / 1200, 6)} = ${cashTex(i)}$\n$${b} + ${i} - ${r} = ${cashTex(cents(b + i - r))}$` } : null;
+        },
+    ],
+    Hard: [
+        function minimumReverse(rng) {
+            const C = 100 * ri(rng, 10, 90), M = 3 * C / 100;
+            return { clue: `A credit card's minimum payment is the greater of ${n(3)}% of the closing balance and ${cash(25)}. The minimum payment is ${cash(M)}. What is the closing balance?`, ...cashAnswer(C), worked: `$${M}$ is more than $\\$25$, so the percentage rule applies\n$${M} \\div 0.03 = ${cashTex(C)}$` };
+        },
+    ],
+};
+const STRAIGHT_ALL = merged(STRAIGHT, STRAIGHT_MORE), DECLINING_ALL = merged(DECLINING, DECLINING_MORE), CARDS_ALL = merged(CARDS, CARDS_MORE);
+const LOAN_ALL = (most) => merged(LOAN(most), LOAN_MORE);
+
+export const LOANS_1 = { straight: clean(STRAIGHT_ALL), declining: DECLINING_ALL, loans: clean(LOAN_ALL(3)), cards: clean(CARDS_ALL) };
+export const LOANS_2 = { depreciation: clean(merged(STRAIGHT_ALL, DECLINING_ALL)), loans: clean(LOAN_ALL(4)), cards: clean(CARDS_ALL) };
