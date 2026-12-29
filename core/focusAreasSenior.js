@@ -46,10 +46,10 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Volume and capacity', code: 'MST-11-05', ops: ['volume'] },
         { label: 'The trapezoidal rule', code: 'MST-11-05', ops: ['trapezoidal'] },
     ] },
-    { id: 's6-std11-time', courses: ['std-11'], name: 'Time and location', strand: 'Measurement', codes: ['MST-11-06'], topic: null, subtopics: [
-        { label: 'Time units, 24-hour time and elapsed time', code: 'MST-11-06' },
-        { label: 'Latitude and longitude', code: 'MST-11-06' },
-        { label: 'Time zones and UTC', code: 'MST-11-06' },
+    { id: 's6-std11-time', courses: ['std-11'], name: 'Time and location', strand: 'Measurement', codes: ['MST-11-06'], topic: 'Std 11 Time', subtopics: [
+        { label: 'Time units, 24-hour time and elapsed time', code: 'MST-11-06', ops: ['elapsed'] },
+        { label: 'Latitude and longitude', code: 'MST-11-06', ops: ['location'] },
+        { label: 'Time zones and UTC', code: 'MST-11-06', ops: ['zones'] },
     ] },
     { id: 's6-std11-networks', courses: ['std-11'], name: 'Networks, paths and trees', strand: 'Networks', codes: ['MST-11-07'], topic: 'Std 11 Networks', subtopics: [
         { label: 'Network terms and diagrams', code: 'MST-11-07', ops: ['terms'] },

@@ -119,6 +119,7 @@ const TOPIC_META = {
     'Std 11 Managing':         { label: 'Managing money', icon: 'fas fa-wallet' },
     'Std 11 Measurement':      { label: 'Applications of measurement', icon: 'fas fa-ruler-combined' },
     'Std 11 Networks':         { label: 'Networks, paths and trees', icon: 'fas fa-diagram-project' },
+    'Std 11 Time':             { label: 'Time and location', icon: 'fas fa-earth-oceania' },
 };
 
 const debounceFn = (func, wait) => {
