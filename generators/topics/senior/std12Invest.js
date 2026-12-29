@@ -320,12 +320,88 @@ function priceGraph(rng) {
     return { v, diagram: { type: 'data-graph', essential: true, kind: 'line', points: v.map((y, i) => ({ x: MONTHS[i], v: y })), from, top: from + 6, step: 1, minor: true, yTitle: 'Price ($)' } };
 }
 
+// ── Further kinds: each level has six or more, as the plan asks (the Standard 2 tables read these too) ──
+const SIMPLE_MORE = {
+    Easy: [
+        function perYear(rng) {
+            const { who, where, P } = put(rng, 'per year'), p = step(rng, 2, 8, 0.5), y = ri(rng, 2, 9), each = P * p / 100;
+            return isCents(each) ? { clue: `${who} puts ${cash(P)} in ${where} that pays ${n(p)}% p.a. simple interest. The interest after ${n(y)} years is ${cash(cents(each * y))}. How much interest is earned each year?`, ...paid(each), worked: `$${cents(each * y)} \\div ${y} = ${cashTex(cents(each))}$` } : null;
+        },
+    ],
+    Hard: [
+        function reinvest(rng) {
+            const { who, P } = put(rng, 'reinvest'), p = step(rng, 2, 6, 0.5), a = ri(rng, 2, 4), b = ri(rng, 2, 4), I = cents(P * p / 100 * a), Q = cents(P + I), rawJ = Q * p / 100 * b, J = cents(rawJ), v = cents(Q + J);
+            return payable(I, J) ? { clue: `${who} invests ${cash(P)} at ${n(p)}% p.a. simple interest for ${n(a)} years. The whole amount is then reinvested at the same rate of simple interest for ${n(b)} more years. Find the final value${nearCent(v)}.`, ...paid(v), worked: `After ${a} years: $${P} \\times ${round(p / 100, 4)} \\times ${a} = ${cashTex(I)}$, so $${P} + ${I} = ${cashTex(Q)}$\nFor ${b} more years: $${Q} \\times ${round(p / 100, 4)} \\times ${b} ${toCent(rawJ)}$\n$${Q} + ${J} ${toCent(v)}$` } : null;
+        },
+    ],
+};
+const COMPOUND_MORE = {
+    Easy: [
+        function firstYearInterest(rng) {
+            const { who, P } = put(rng, 'first year'), p = step(rng, 2, 8, 0.5), v = P * p / 100;
+            return payable(v) ? { clue: `${who} invests ${cash(P)} at ${n(p)}% p.a., compounded yearly. How much interest is earned in the first year${nearCent(v)}?`, ...paid(v), worked: `$${P} \\times ${round(p / 100, 4)} ${toCent(v)}$` } : null;
+        },
+    ],
+    Medium: [
+        function growthRate(rng) {
+            const P = rc(rng, [500, 800, 1000, 2000]), p = rc(rng, [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15]), V = P * (1 + p / 100);
+            return isCents(V) ? { clue: `${cash(P)} is invested for one year with interest compounded yearly. It is worth ${cash(cents(V))} at the end. Find the interest rate, as a percentage.`, ...amount(p, '%'), worked: `$r = \\frac{${cents(V)}}{${P}} - 1 = ${round(V / P - 1, 4)}$, which is $${p}$%` } : null;
+        },
+    ],
+    Hard: [
+        function thirdYear(rng) {
+            const { who, P } = put(rng, 'third year'), p = step(rng, 2, 8, 0.5), rawA = grow(P, p / 100, 2), rawV = grow(P, p / 100, 3), a = cents(rawA), v = cents(rawV), d = cents(v - a);
+            return payable(a, v) ? { clue: `${who} invests ${cash(P)} at ${n(p)}% p.a., compounded yearly. How much interest is earned in the third year alone${nearCent(v)}?`, ...paid(d), worked: `After $2$ years: $${power(P, p / 100, 2)} ${toCent(rawA)}$\nAfter $3$ years: $${power(P, p / 100, 3)} ${toCent(rawV)}$\n$${v} - ${a} = ${cashTex(d)}$` } : null;
+        },
+    ],
+};
+const COMPARE_MORE = {
+    Easy: [
+        function equalAfterOne(rng) {
+            const P = 1000 * ri(rng, 2, 30), p = step(rng, 3, 8, 0.5);
+            return { ...mcq(rng, `${cash(P)} is invested for one year at ${n(p)}% p.a. Option A pays simple interest, and option B pays interest compounded yearly. Which is worth more at the end of the year?`, ['They are worth the same', 'Option A, with simple interest', 'Option B, with compound interest', 'It depends on the amount invested']), worked: 'Compounding adds interest only once in a year, so both options earn the same interest' };
+        },
+    ],
+    Medium: [
+        function twoYearGap(rng) {
+            const { who, P } = put(rng, 'two year gap'), p = rc(rng, [3, 4, 5, 6, 8]), r = p / 100, S = cents(P * r * 2), rawV = grow(P, r, 2), v = cents(rawV), C = cents(v - P), d = cents(C - S);
+            return d > 0 ? { clue: `${who} invests ${cash(P)} for 2 years at ${n(p)}% p.a. How much more interest is earned with interest compounded yearly than with simple interest?`, ...cashAnswer(d), worked: `Simple: $${P} \\times ${round(r, 4)} \\times 2 = ${cashTex(S)}$\nCompound: $${power(P, r, 2)} ${toCent(rawV)}$. The interest is $${v} - ${P} = ${cashTex(C)}$\n$${C} - ${S} = ${cashTex(d)}$` } : null;
+        },
+    ],
+    Hard: [
+        function sameInterest(rng) {
+            const { who, P } = put(rng, 'same interest'), p = rc(rng, [4, 5, 6, 8, 9]), exact = 100 * ((1 + 3 * p / 100) ** (1 / 3) - 1), t = shown(exact, 2);
+            return onEdge(exact, 2) ? null : { clue: `${who} can invest ${cash(P)} for 3 years at ${n(p)}% p.a. simple interest, or at a rate compounded yearly. What compound rate gives the same interest? Give the answer as a percentage to 2 decimal places.`, answer: t, answerDisplay: `$${t}$% p.a.`, worked: `Compound interest must match simple interest, so $(1 + r)^3 - 1 = 3 \\times ${round(p / 100, 4)}$\n$(1 + r)^3 = ${round(1 + 3 * p / 100, 4)}$\n$1 + r ${eq(exact, round(exact, 2))} ${round(1 + exact / 100, 4)}$, so $r ${eq(exact, round(exact, 2))} ${t}$%` };
+        },
+    ],
+};
+const SHARES_MORE = {
+    Easy: [
+        function wholeShares(rng) {
+            const M = 100 * ri(rng, 20, 400), price = rc(rng, [2, 4, 5, 8, 10, 20, 25]), x = M / price, q = Math.floor(x);
+            return { clue: `${pickName(rng)} has ${cash(M)} to spend on shares that cost ${cash(price)} each, before brokerage. How many whole shares can be bought?`, ...amount(q, ' shares'), worked: `$${M} \\div ${price} = ${round(x, 2)}$, so ${q} whole shares can be bought` };
+        },
+    ],
+    Medium: [
+        function dividendEach(rng) {
+            const { firm: f, N } = firm(rng, 'dividend each'), d = step(rng, 0.05, 1.8, 0.05), D = cents(N * d);
+            return { clue: `${n(N)} shares in ${f} receive a total dividend of ${cash(D)}. How much dividend is paid on each share?`, ...cashAnswer(d), worked: `$${D} \\div ${N} = ${d.toFixed(2)}$` };
+        },
+    ],
+    Hard: [
+        function breakEvenSale(rng) {
+            const { firm: f, N, price } = firm(rng, 'break even'), b = rc(rng, [10, 20]), A = cents(N * price + b), v = cents((A + b) / N);
+            return isCents((A + b) / N) && v > price ? { clue: `${pickName(rng)} buys ${n(N)} shares in ${f} at ${cash(price)} each. Brokerage of ${cash(b)} is charged on the purchase and again on the sale. What price must each share be sold for to break even?`, ...cashAnswer(v), worked: `Paid: $${N} \\times ${price.toFixed(2)} + ${b} = ${cashTex(A)}$\nThe sale must bring in $${cashTex(cents(A + b))}$ to cover the sale brokerage too\n$${cashTex(cents(A + b))} \\div ${N} = ${cashTex(v)}$` } : null;
+        },
+    ],
+};
+const COMPOUND_1 = merged(COMPOUND, COMPOUND_MORE);
 export const INVEST_1 = {
-    simple: SIMPLE,
-    compound: only(COMPOUND, ...Object.values(COMPOUND).flat().map(k => k.name).filter(x => x !== 'changePeriod')),
-    compare: COMPARE,
+    simple: merged(SIMPLE, SIMPLE_MORE),
+    compound: only(COMPOUND_1, ...Object.values(COMPOUND_1).flat().map(k => k.name).filter(x => x !== 'changePeriod')),
+    compare: merged(COMPARE, COMPARE_MORE),
 };
 export const INVEST_2 = {
     interest: merged(only(SIMPLE, 'interestOnly', 'readGraph', 'days', 'findRate', 'findPrincipal', 'rateFromTotal'), only(COMPOUND, 'futureValue', 'rateForPeriod', 'periodsIn', 'twoYearTable', 'moreOften', 'interestEarned', 'inflation', 'appreciation', 'presentValue', 'findRate', 'howLong', 'versusSimple', 'changePeriod')),
-    shares: SHARES,
+    shares: merged(SHARES, SHARES_MORE),
 };
