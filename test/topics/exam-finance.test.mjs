@@ -13,6 +13,7 @@ import { cueClues } from '../_helpers.mjs';
 // Clues are read through cueView (the cue markup is presentation only).
 const generateMathsQuestions = (opts) => cueClues(generateRaw(opts));
 import { mulberry32 } from '../../generators/genUtils.js';
+import { TAX_YEAR } from '../../core/taxRates.js';
 
 const SEEDS = 60;
 const near = (a, b, tol = 0.005) => Math.abs(a - b) <= tol;
@@ -53,6 +54,7 @@ function bracketsFrom(diagram) {
     assert.equal(diagram.type, 'table');
     assert.equal(diagram.essential, true, 'tax table is essential');
     assert.equal(diagram.head.length, 3);
+    assert.ok(diagram.title.endsWith(TAX_YEAR), 'the table names its financial year');
     assert.deepEqual(diagram.rows.map(r => r[0]), ATO_LABELS, 'ATO band labels');
     const digits = (s) => Number(String(s).replace(/ /g, ''));
     return diagram.rows.map(([range, base, cents]) => {
@@ -237,9 +239,9 @@ test('income-tax Hard: refund or owing, tax plus Medicare, income from tax, and 
             assert.equal(q.answer, expected, `refund/owing: "${q.clue}"`);
         } else if (/between/.test(q.clue)) {
             // Income from a tax payable: the first figure is the tax; the taxable income lies in the
-            // $45 001 – 135 000 band, where tax = $4288 + 30c per $1 over $45 000.
+            // $45 001 – 135 000 band, where tax = base + 30c per $1 over $45 000.
             const [X] = money;
-            const T = 45000 + (X - 4288) / 0.30;
+            const T = 45000 + (X - brackets[2].base) / 0.30;
             assert.ok(near(Number(q.answer), round2(T)), `income from tax: "${q.clue}" → ${q.answer}`);
             assert.ok(Number(q.answer) >= 45001 && Number(q.answer) <= 135000, 'income in the stated band');
             assert.ok(near(taxFromTable(brackets, Number(q.answer)), X), 'the table gives the stated tax');

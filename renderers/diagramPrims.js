@@ -467,13 +467,14 @@ export const PALETTE = {
     orange: '#fb923c', purple: '#c084fc', pink: '#f9a8d4', white: '#ffffff', grey: '#cbd5e1',
 };
 
-// diagram: { type:'table', head:[…], rows:[[cell,…]…], essential?, rowHead?:true }
+// diagram: { type:'table', head:[…], rows:[[cell,…]…], title?, essential?, rowHead?:true }
+//   title: one line printed above the table (such as the year its figures are for)
 //   cell: string | number | { q:true } (red "?") | { tally:n } (tally marks) | { b:true, s } | '' (left blank)
 //   sheet:true shows it as a spreadsheet, with lettered columns and numbered rows; head is then row 1
-function tablePrims({ head, rows, sheet = false, rowHead = !sheet, titles = 0 }) {
+function tablePrims({ head, rows, title, sheet = false, rowHead = !sheet, titles = 0 }) {
     if (sheet) {
         const all = [...(head ? [head.map(s => ({ b: true, s }))] : []), ...rows], n = Math.max(...all.map(r => r.length));
-        return tablePrims({ head: ['', ...Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i))], rows: all.map((r, i) => [i + 1, ...r]), rowHead: true, titles: head ? 1 : 0 });
+        return tablePrims({ head: ['', ...Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i))], rows: all.map((r, i) => [i + 1, ...r]), title, rowHead: true, titles: head ? 1 : 0 });
     }
     const items = [];
     const size = 11, padX = 10;
@@ -522,6 +523,7 @@ function tablePrims({ head, rows, sheet = false, rowHead = !sheet, titles = 0 })
         const l = r === titles && lines.get(c) || [String(str)];
         l.forEach((s, i) => s && items.push(text(cx, cy + 4 + (i - (l.length - 1) / 2) * 12.5, s, { size, bold: bold || (v && v.b) })));
     };
+    if (title) items.push(text(W / 2, -7, title, { size, bold: true }));
     if (head) head.forEach((h, c) => put(c, 0, h, true));
     rows.forEach((row, r) => row.forEach((v, c) => put(c, r + (head ? 1 : 0), v, rowHead && c === 0)));
     return fitPrims(items, 4);
