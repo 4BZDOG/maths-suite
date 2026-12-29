@@ -107,6 +107,10 @@ export const FORMULA_CARDS = {
     'sine-rule': { name: 'Sine Rule', topic: 'Std 2 Trigonometry', formulas: ['a ÷ sin A = b ÷ sin B = c ÷ sin C'] },
     'cosine-rule': { name: 'Cosine Rule', topic: 'Std 2 Trigonometry', formulas: ['c² = a² + b² − 2ab cos C', 'cos C = (a² + b² − c²) ÷ 2ab'] },
     'triangle-area-rule': { name: 'Area of a Triangle', topic: 'Std 2 Trigonometry', formulas: ['A = ½ab sin C', 'C is the angle between a and b'] },
+    'frequency-chance': { name: 'Relative and Expected Frequency', topic: 'Std 1 Probability', formulas: ['Relative frequency = times it happened ÷ number of trials', 'Expected frequency = np'] },
+    'multistage-chance': { name: 'Multistage Events', topic: 'Std 2 Probability', formulas: ['P(A and B) = P(A) × P(B)', 'Multiply along branches, then add the outcomes you want'] },
+    'z-score': { name: 'z-scores', topic: 'Std 2 Normal Distribution', formulas: ['z = (x − μ) ÷ σ', 'x = μ + zσ'] },
+    'normal-rule': { name: 'The 68\u201395\u201399.7 Rule', topic: 'Std 2 Normal Distribution', formulas: ['68% within 1 standard deviation of the mean', '95% within 2, 99.7% within 3'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -280,6 +284,9 @@ export const SUB_OP_FORMULAS = {
     'Std 2 Annuities': { model: ['annuity-table'], factors: ['interest-factors'], decide: ['interest-factors'] },
     'Std 1 Triangles': { pythagoras: ['pythagoras'], trig: ['sohcahtoa', 'finding-an-angle'], practical: ['bearings'] },
     'Std 2 Trigonometry': { right: ['sohcahtoa', 'finding-an-angle'], sine: ['sine-rule'], cosine: ['cosine-rule'], area: ['triangle-area-rule'], bearings: ['bearings'] },
+    'Std 1 Probability': { simple: ['probability', 'complementary'], 'two-stage': ['probability'], frequency: ['frequency-chance'] },
+    'Std 2 Probability': { multistage: ['multistage-chance', 'complementary'], tables: ['probability'], frequency: ['frequency-chance'] },
+    'Std 2 Normal Distribution': { features: NONE, z: ['z-score'], rule: ['normal-rule'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

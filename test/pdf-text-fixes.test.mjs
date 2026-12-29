@@ -241,3 +241,7 @@ test('a spreadsheet formula keeps every *', () => {
 test('a fraction that ends in degrees keeps its bar', () => {
     assert.equal(latexToText('$\\frac{x}{\\sin 40^\\circ} = \\frac{12 \\times \\sin 65^{\\circ}}{7}$'), 'x/(sin 40°) = (12 × sin 65°)/7');
 });
+
+test("a set keeps its braces, and grouping braces still go", () => {
+    assert.equal(latexToText('$S = \\{HH, HT\\}$ and $x^{2}$'), 'S = {HH, HT} and x²');
+});

@@ -94,10 +94,10 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Scatter plots and association', code: 'MST-12-S1-06', ops: ['scatter'] },
         { label: 'Lines of best fit and predictions', code: 'MST-12-S1-06', ops: ['fit'] },
     ] },
-    { id: 's6-std1-probability', courses: ['std1-12'], name: 'Relative frequency and probability', strand: 'Statistics', codes: ['MST-12-S1-07'], topic: null, subtopics: [
-        { label: 'Sample spaces and simple events', code: 'MST-12-S1-07' },
-        { label: 'Two-stage events', code: 'MST-12-S1-07' },
-        { label: 'Relative and expected frequency', code: 'MST-12-S1-07' },
+    { id: 's6-std1-probability', courses: ['std1-12'], name: 'Relative frequency and probability', strand: 'Statistics', codes: ['MST-12-S1-07'], topic: 'Std 1 Probability', subtopics: [
+        { label: 'Sample spaces and simple events', code: 'MST-12-S1-07', ops: ['simple'] },
+        { label: 'Two-stage events', code: 'MST-12-S1-07', ops: ['two-stage'] },
+        { label: 'Relative and expected frequency', code: 'MST-12-S1-07', ops: ['frequency'] },
     ] },
     { id: 's6-std2-algebra', courses: ['std2-12'], name: 'Algebraic relationships', strand: 'Algebra', codes: ['MST-12-S2-01'], topic: 'Std 2 Algebra', subtopics: [
         { label: 'Simultaneous linear equations', code: 'MST-12-S2-01', ops: ['simultaneous'] },
@@ -145,15 +145,15 @@ export const SENIOR_FOCUS_AREAS = [
         { label: "Pearson's correlation coefficient", code: 'MST-12-S2-08', ops: ['pearson'] },
         { label: 'Least-squares regression line', code: 'MST-12-S2-08', ops: ['regression'] },
     ] },
-    { id: 's6-std2-probability', courses: ['std2-12'], name: 'Relative frequency and probability', strand: 'Statistics', codes: ['MST-12-S2-09'], topic: null, subtopics: [
-        { label: 'Multistage events and tree diagrams', code: 'MST-12-S2-09' },
-        { label: 'Two-way tables', code: 'MST-12-S2-09' },
-        { label: 'Relative and expected frequency', code: 'MST-12-S2-09' },
+    { id: 's6-std2-probability', courses: ['std2-12'], name: 'Relative frequency and probability', strand: 'Statistics', codes: ['MST-12-S2-09'], topic: 'Std 2 Probability', subtopics: [
+        { label: 'Multistage events and tree diagrams', code: 'MST-12-S2-09', ops: ['multistage'] },
+        { label: 'Two-way tables and Venn diagrams', code: 'MST-12-S2-09', ops: ['tables'] },
+        { label: 'Relative and expected frequency', code: 'MST-12-S2-09', ops: ['frequency'] },
     ] },
-    { id: 's6-std2-normal', courses: ['std2-12'], name: 'The normal distribution', strand: 'Statistics', codes: ['MST-12-S2-10'], topic: null, subtopics: [
-        { label: 'Features of normally distributed data', code: 'MST-12-S2-10' },
-        { label: 'z-scores', code: 'MST-12-S2-10' },
-        { label: 'The 68–95–99.7 rule', code: 'MST-12-S2-10' },
+    { id: 's6-std2-normal', courses: ['std2-12'], name: 'The normal distribution', strand: 'Statistics', codes: ['MST-12-S2-10'], topic: 'Std 2 Normal Distribution', subtopics: [
+        { label: 'Features of normally distributed data', code: 'MST-12-S2-10', ops: ['features'] },
+        { label: 'z-scores', code: 'MST-12-S2-10', ops: ['z'] },
+        { label: 'The 68–95–99.7 rule', code: 'MST-12-S2-10', ops: ['rule'] },
     ] },
     { id: 's6-adv11-functions', courses: ['adv-11'], name: 'Working with functions', strand: 'Functions', codes: ['MAV-11-01', 'MAV-11-02'], topic: null, subtopics: [
         { label: 'Index laws and surds', code: 'MAV-11-01' },

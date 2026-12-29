@@ -567,6 +567,21 @@ export const SUB_OPS = {
         { key: 'area', label: 'Area of a triangle', stages: ['Stage 6'], outcome: 'MST-12-S2-04' },
         { key: 'bearings', label: 'Bearings and compass surveys', stages: ['Stage 6'], outcome: 'MST-12-S2-04' },
     ],
+    'Std 1 Probability': [
+        { key: 'simple', label: 'Sample spaces and simple events', stages: ['Stage 6'], outcome: 'MST-12-S1-07' },
+        { key: 'two-stage', label: 'Two-stage events', stages: ['Stage 6'], outcome: 'MST-12-S1-07' },
+        { key: 'frequency', label: 'Relative and expected frequency', stages: ['Stage 6'], outcome: 'MST-12-S1-07' },
+    ],
+    'Std 2 Probability': [
+        { key: 'multistage', label: 'Multistage events and tree diagrams', stages: ['Stage 6'], outcome: 'MST-12-S2-09' },
+        { key: 'tables', label: 'Two-way tables and Venn diagrams', stages: ['Stage 6'], outcome: 'MST-12-S2-09' },
+        { key: 'frequency', label: 'Relative and expected frequency', stages: ['Stage 6'], outcome: 'MST-12-S2-09' },
+    ],
+    'Std 2 Normal Distribution': [
+        { key: 'features', label: 'Features of normally distributed data', stages: ['Stage 6'], outcome: 'MST-12-S2-10' },
+        { key: 'z', label: 'z-scores', stages: ['Stage 6'], outcome: 'MST-12-S2-10' },
+        { key: 'rule', label: 'The 68–95–99.7 rule', stages: ['Stage 6'], outcome: 'MST-12-S2-10' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */
