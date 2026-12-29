@@ -4,6 +4,7 @@
 
 import { ri, rc, pickName, round, money, mcq, fixedHU } from '../genUtils.js';
 import { RETRY, retry } from '../shared/retry.js';
+import { TAX_YEAR, MEDICARE_RATE, TAX_BRACKETS, TAX_ROWS } from '../../core/taxRates.js';
 
 // Whole amounts are written without thousands separators in clues (as the other money clues are),
 // so every dollar figure reads as one number.
@@ -11,32 +12,18 @@ const grp = (n) => String(n);
 // A dollar amount inside a clue, as maths: $\$24.50$, $\$52\,000$.
 const mon = (n) => `$\\$${Number.isInteger(n) ? grp(n) : money(n)}$`;
 
-// ── Resident tax table (no financial year named) ──────────────────────────────
-// Brackets as printed in the table. Tax = base + rate × (income − threshold).
-const BRACKETS = [
-    { from: 18201, base: 0, thr: 18200, rate: 0.16 },
-    { from: 45001, base: 4288, thr: 45000, rate: 0.30 },
-    { from: 135001, base: 31288, thr: 135000, rate: 0.37 },
-    { from: 190001, base: 51638, thr: 190000, rate: 0.45 },
-];
-// Three columns keep the table within the diagram canvas. Bands are labelled as the ATO does; the
-// cents column is "per $1 over" the figure just below each band (18 200, 45 000, 135 000, 190 000),
-// so tax = base tax + cents × (income − that figure). The worked lines state that figure.
-const TAX_ROWS = [
-    ['0 – 18 200', '0', '0'],
-    ['18 201 – 45 000', '0', '16'],
-    ['45 001 – 135 000', '4 288', '30'],
-    ['135 001 – 190 000', '31 288', '37'],
-    ['190 001 and over', '51 638', '45'],
-];
+// ── Resident tax table (rates and year: core/taxRates.js) ─────────────────────
+// Three columns keep the table within the diagram canvas. The cents column is "per $1 over" the
+// figure just below each band (18 200, 45 000, 135 000, 190 000), so
+// tax = base tax + cents × (income − that figure). The worked lines state that figure.
 const taxTable = () => ({
-    type: 'table', essential: true,
+    type: 'table', essential: true, title: `Resident tax rates ${TAX_YEAR}`,
     head: ['Taxable income ($)', 'Base tax', 'Cents per $1 over'],
     rows: TAX_ROWS.map(r => [...r]),
 });
 function bracketOf(x) {
     let b = null;
-    for (const c of BRACKETS) if (x >= c.from) b = c;
+    for (const c of TAX_BRACKETS) if (x >= c.from) b = c;
     return b;
 }
 // Income tax on a whole-dollar taxable income (exact to the cent).
@@ -45,7 +32,7 @@ export function residentTax(x) {
     const b = bracketOf(x);
     return round(b.base + b.rate * (x - b.thr), 2);
 }
-const medicare = (x) => round(0.02 * x, 2);
+const medicare = (x) => round(MEDICARE_RATE * x, 2);
 const taxWorked = (x) => {
     if (x <= 18200) return `$${x}$ is in the nil band, so the tax is $\\$0$`;
     const b = bracketOf(x);
@@ -335,7 +322,7 @@ function medicareMedium(rng) {
     };
 }
 
-// Taxable income in the $45 001 – 135 000 bracket: tax = $4288 + 30c per $1 over $45 000.
+// Taxable income in the $45 001 – 135 000 bracket: tax = base + 30c per $1 over $45 000.
 function bandMedium(rng) {
     const T = ri(rng, 46, 134) * 1000;
     const tax = residentTax(T);
@@ -372,10 +359,10 @@ function taxMedium(rng) {
     };
 }
 
-// Hard: the income from a tax payable inside the $45 001 – 135 000 bracket (tax = 4288 + 0.30 × (T − 45 000)).
+// Hard: the income from a tax payable inside the $45 001 – 135 000 bracket (tax = base + 0.30 × (T − 45 000)).
 function taxReverse(rng) {
     const T = ri(rng, 46, 134) * 1000;
-    const X = residentTax(T);
+    const X = residentTax(T), { base } = bracketOf(T);
     const lead = rc(rng, [
         `A worker's tax payable for the year is ${mon(X)}. The taxable income lies between ${mon(45001)} and ${mon(135000)}. Using the tax table, find the taxable income.`,
         `Income tax of ${mon(X)} is payable on a taxable income between ${mon(45001)} and ${mon(135000)}. Use the tax table to find that taxable income.`,
@@ -383,7 +370,7 @@ function taxReverse(rng) {
     ]);
     return {
         clue: lead, answer: money(T), answerDisplay: `$${money(T)}`,
-        worked: `$\\$${grp(X)} - \\$4288 = \\$${grp(X - 4288)}$; $\\$${grp(X - 4288)} \\div 0.30 = \\$${grp(T - 45000)}$ above $\\$45000$, so the taxable income is $\\$${grp(T)}$`,
+        worked: `$\\$${grp(X)} - \\$${grp(base)} = \\$${grp(X - base)}$; $\\$${grp(X - base)} \\div 0.30 = \\$${grp(T - 45000)}$ above $\\$45000$, so the taxable income is $\\$${grp(T)}$`,
         diagram: taxTable(),
     };
 }

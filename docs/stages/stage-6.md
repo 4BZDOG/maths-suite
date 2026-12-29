@@ -109,6 +109,7 @@ Course: Year 11 Standard. Area: Financial mathematics. Outcomes: MST-11-03.
 
 ### Taxable income and tax tables
 - Allowable deductions, a given tax table, Medicare levy; table values supplied in the question.
+- The rates and their year live in `core/taxRates.js`; Stage 5 already reads them from there.
 
 ### Tax instalments, refunds and amounts owing
 - Compare tax withheld with tax payable.
