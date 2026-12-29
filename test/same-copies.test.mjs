@@ -105,6 +105,11 @@ test('the overview says what prints, how many times, and what stays with the tea
     assert.deepEqual([answers.times, answers.parts.length], [1, 1]);
     assert.equal(overviewGroups({ different: 1, each: 1, parts: parts.map(p => ({ ...p, place: 'copy' })) }).length, 1);
 
+    const headings = (parts, each = 1) => overviewGroups({ different: 1, each, parts }).map(g => g.heading);
+    const worked = { part: 'worked', name: 'Worked answers', pages: 3, place: 'apart' };
+    assert.deepEqual(headings([...parts, worked], 30), ['For students', 'Answers for you']);
+    assert.deepEqual(headings([...parts.map(p => ({ ...p, place: 'copy' })), worked]), ['The worksheet', 'Worked answers'], 'a key in the set is not called a student page');
+
     const plan = planExport({ runs: parts, each: 30, blankMode: 'odd' });
     assert.deepEqual(pagesText({ plan, blankMode: 'odd' }), ['121 pages in the PDF, 30 of them blank', '61 sheets of paper, printed on both sides']);
 });
