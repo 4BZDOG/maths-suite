@@ -479,6 +479,11 @@ export const SUB_OPS = {
         { key: 'volume', label: 'Volume and capacity', stages: ['Stage 6'], outcome: 'MST-11-05' },
         { key: 'trapezoidal', label: 'The trapezoidal rule', stages: ['Stage 6'], outcome: 'MST-11-05' },
     ],
+    'Std 11 Networks': [
+        { key: 'terms', label: 'Network terms and diagrams', stages: ['Stage 6'], outcome: 'MST-11-07' },
+        { key: 'shortest', label: 'Shortest paths', stages: ['Stage 6'], outcome: 'MST-11-07' },
+        { key: 'spanning', label: 'Minimum spanning trees', stages: ['Stage 6'], outcome: 'MST-11-07' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

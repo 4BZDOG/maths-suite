@@ -118,6 +118,7 @@ const TOPIC_META = {
     'Std 11 Linear':           { label: 'Linear relationships', icon: 'fas fa-chart-line' },
     'Std 11 Managing':         { label: 'Managing money', icon: 'fas fa-wallet' },
     'Std 11 Measurement':      { label: 'Applications of measurement', icon: 'fas fa-ruler-combined' },
+    'Std 11 Networks':         { label: 'Networks, paths and trees', icon: 'fas fa-diagram-project' },
 };
 
 const debounceFn = (func, wait) => {

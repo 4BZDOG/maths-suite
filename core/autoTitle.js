@@ -66,6 +66,7 @@ export const TOPIC_NAMES = {
     'Std 11 Linear': 'Linear relationships',
     'Std 11 Managing': 'Managing money',
     'Std 11 Measurement': 'Applications of measurement',
+    'Std 11 Networks': 'Networks, paths and trees',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

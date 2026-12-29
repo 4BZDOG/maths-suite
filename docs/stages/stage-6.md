@@ -73,6 +73,7 @@ managing, measurement, networks, time.
 | Linear relationships | Std 11 Linear | `std11Linear.js` |
 | Managing money | Std 11 Managing | `std11Managing.js`, `std11Household.js` |
 | Applications of measurement | Std 11 Measurement | `std11Units.js`, `std11Shapes.js`, `std11Solids.js` |
+| Networks, paths and trees | Std 11 Networks | `std11Networks.js` |
 
 ## Diagrams
 

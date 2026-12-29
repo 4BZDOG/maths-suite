@@ -54,6 +54,7 @@ const EXPECTED_ORDER = {
     'Std 11 Linear': ['gradient', 'graphing', 'models', 'variation'],
     'Std 11 Managing': ['prices', 'terms', 'vehicle', 'bills', 'budgets'],
     'Std 11 Measurement': ['units', 'area', 'surface', 'volume', 'trapezoidal'],
+    'Std 11 Networks': ['terms', 'shortest', 'spanning'],
     'Std 11 Formulas': ['substitute', 'speed', 'bac', 'medication', 'subject', 'worded'],
 };
 

@@ -631,6 +631,9 @@
  "Std 11 Measurement|surface|S6": "c434ecb2e7281136",
  "Std 11 Measurement|volume|S6": "f80563358066c4e9",
  "Std 11 Measurement|trapezoidal|S6": "eaf64773879e7f31",
+ "Std 11 Networks|terms|S6": "fa18c38e33de93bc",
+ "Std 11 Networks|shortest|S6": "9662a912090b124c",
+ "Std 11 Networks|spanning|S6": "46db1bd39873463c",
  "mixed:S4": "8ddf09c84a9c63e8",
  "mixed:S5P": "b2f68a124ae81d7b"
 }

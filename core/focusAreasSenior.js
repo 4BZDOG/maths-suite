@@ -51,10 +51,10 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Latitude and longitude', code: 'MST-11-06' },
         { label: 'Time zones and UTC', code: 'MST-11-06' },
     ] },
-    { id: 's6-std11-networks', courses: ['std-11'], name: 'Networks, paths and trees', strand: 'Networks', codes: ['MST-11-07'], topic: null, subtopics: [
-        { label: 'Network terms and diagrams', code: 'MST-11-07' },
-        { label: 'Shortest paths', code: 'MST-11-07' },
-        { label: 'Minimum spanning trees', code: 'MST-11-07' },
+    { id: 's6-std11-networks', courses: ['std-11'], name: 'Networks, paths and trees', strand: 'Networks', codes: ['MST-11-07'], topic: 'Std 11 Networks', subtopics: [
+        { label: 'Network terms and diagrams', code: 'MST-11-07', ops: ['terms'] },
+        { label: 'Shortest paths', code: 'MST-11-07', ops: ['shortest'] },
+        { label: 'Minimum spanning trees', code: 'MST-11-07', ops: ['spanning'] },
     ] },
     { id: 's6-std11-data', courses: ['std-11'], name: 'Data analysis', strand: 'Statistics', codes: ['MST-11-08'], topic: 'Std 11 Data', subtopics: [
         { label: 'Sampling, surveys and data types', code: 'MST-11-08', ops: ['sampling'] },

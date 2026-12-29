@@ -82,6 +82,7 @@ export const FORMULA_CARDS = {
     'trapezoidal':         { name: 'Trapezoidal Rule', topic: 'Std 11 Measurement', formulas: ['A ≈ h ÷ 2 × (first + last)', 'Add one application for each strip'] },
     'solids-area':         { name: 'Surface Area', topic: 'Std 11 Measurement', formulas: ['Cylinder: 2πr² + 2πrh', 'Sphere: 4πr²'] },
     'solids-volume':       { name: 'Volume', topic: 'Std 11 Measurement', formulas: ['Prism or cylinder: V = Ah', 'Pyramid or cone: V = Ah ÷ 3', 'Sphere: V = 4πr³ ÷ 3'] },
+    'spanning-tree':       { name: 'Spanning Tree', topic: 'Std 11 Networks', formulas: ['Edges in a tree = vertices − 1', 'Sum of degrees = 2 × edges'] },
     'std-dev':             { name: 'Standard Deviation', topic: 'Std 11 Data', formulas: ['σ measures spread: read σx from the calculator'] },
     'outliers':            { name: 'Outliers', topic: 'Std 11 Data', formulas: ['Below Q1 − 1.5 × IQR', 'Above Q3 + 1.5 × IQR'] },
     'speed':               { name: 'Speed', topic: 'Std 11 Formulas', formulas: ['speed = distance ÷ time', 'km/h ÷ 3.6 = m/s'] },
@@ -245,6 +246,7 @@ export const SUB_OP_FORMULAS = {
     'Std 11 Linear': { gradient: ['straight-line'], graphing: ['straight-line'], models: ['straight-line'], variation: ['direct-variation'] },
     'Std 11 Managing': { prices: ['gst'], terms: ['on-terms'], vehicle: NONE, bills: NONE, budgets: NONE },
     'Std 11 Measurement': { units: NONE, area: NONE, surface: ['solids-area'], volume: ['solids-volume'], trapezoidal: ['trapezoidal'] },
+    'Std 11 Networks': { terms: ['spanning-tree'], shortest: NONE, spanning: ['spanning-tree'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 
