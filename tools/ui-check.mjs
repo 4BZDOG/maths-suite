@@ -416,6 +416,52 @@ for (const [name, size] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     });
 }
 
+for (const [name, size] of [['phone', PHONE], ['desktop', DESKTOP]]) {
+    await check(`${name}: the overview draws the worked answers and formula sheet, and mixes worksheets in turn`, size, async page => {
+        await onPlan(page, 'pro', recordLocalExport(null, { copies: 12 }));
+        await page.evaluate(() => {
+            window.switchTab('export');
+            document.getElementById('showFormulaSheet').click();
+            const w = document.getElementById('workedPlacement'); w.value = 'each'; w.onchange();
+            document.getElementById('quick-worked').click();   // the preview shows the answers: the students' pages must not
+        });
+        want(await page.isVisible('#row-copies-turn'), false, 'no choice of order for one worksheet');
+        await page.evaluate(() => { document.getElementById('sameCount').value = 10; document.getElementById('bulkCount').value = 3; window.renderExportPreview(); });
+        await page.evaluate(() => window.showPrintOverview());
+        await page.waitForSelector('#print-overview[open]');
+        want(await page.locator('.po-frame-icon').count(), 0, 'every part has real pages');
+        want(await page.locator('.po-frame .fc-card').count() > 0, true, 'formula cards');
+        want(await page.$$eval('.po-group', els => els.map(g => g.querySelectorAll('.problem-worked-answer').length > 0)), [false, true], 'answers on the teacher pages only');
+        want(await page.$$eval('.po-stamp', els => els.length > 0 && els.filter(e => e.offsetParent).every(e => e.textContent === 'Worked answers')), true, 'worked pages are stamped');
+        want(await page.evaluate(() => { const d = document.getElementById('print-overview'); return [d.scrollWidth <= d.clientWidth + 1, document.querySelector('.po-body').scrollWidth <= document.querySelector('.po-body').clientWidth + 1]; }), [true, true], 'fits sideways');
+        await page.check('#po-turn');
+        want(/^Worksheets 1 to 3 in turn, 10 times over/.test(await page.textContent('.po-note')), true, 'in turn');
+        want(await byId(page, 'copiesInTurn', 'checked'), true, 'the Output tab follows');
+        await page.fill('#po-different', '1');
+        want(await page.isVisible('#po-turn-row'), false, 'the choice goes with one worksheet');
+    });
+    await check(`${name}: after a class set prints, the message says what is left and the class size stays`, size, async page => {
+        await onPlan(page, 'pro', recordLocalExport(null, { copies: 12 }));
+        await page.evaluate(() => { window.switchTab('export'); document.getElementById('sameCount').value = 28; window.renderExportPreview(); });
+        want(await page.isVisible('#same-sizes'), false, 'no class size yet');
+        await page.evaluate(() => window.showPrintOverview());
+        await page.waitForSelector('#print-overview[open]');
+        const saved = page.waitForEvent('download', { timeout: 30000 });
+        await page.click('#po-export');
+        await saved;
+        await page.waitForSelector('.toast.success', { timeout: 10000 });
+        want((await page.textContent('.toast.success')).trim(), 'Exported 28 copies of 1 worksheet · 85 pages. It used 4 of your quota, and 184 are left this month.', 'message');
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => document.getElementById('loading-overlay')?.style.display === 'none', null, { timeout: 30000 });
+        want(await byId(page, 'sameCount', 'value'), '1', 'a new visit starts at one copy');
+        await page.evaluate(() => { window.switchTab('export'); document.querySelector('#same-sizes .size-btn').click(); });
+        want([await byId(page, 'sameCount', 'value'), await page.getAttribute('#same-sizes .size-btn', 'aria-pressed')], ['28', 'true'], 'one press brings the class back');
+        await page.evaluate(() => window.showPrintOverview());
+        await page.click('#po-sizes .size-btn');
+        want(await byId(page, 'sameCount', 'value'), '1', 'and a second press takes it off');
+    });
+}
+
 await check('Free: copies of each is locked, and the overview still opens and can be turned off', DESKTOP, async page => {
     await page.evaluate(() => window.switchTab('export'));
     want(await page.getAttribute('#sameCount', 'aria-disabled'), 'true', 'locked');

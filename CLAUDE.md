@@ -127,6 +127,8 @@ maths-suite/
 │   ├── pageOrder.js           # Sortable page ordering via drag handles
 │   ├── accessPanel.js         # Admin feature-flag override panel (modal)
 │   ├── printOverview.js       # Print overview <dialog>: the pages that print, how many, and what they use of the quota
+│   ├── overviewPages.js       # Its little pages: copies of the preview pages, the worked answers and the formula sheet
+│   ├── classSizes.js          # The class sizes printed before, as buttons beside Copies of each (core/classSizes.js)
 │   ├── planDashboard.js       # Plan pill (brand band), usage meter (above Export PDF), Plan and usage <dialog>
 │   ├── presetsPanel.js        # Curriculum presets card in the Editor tab (picker, detail line, saved setups)
 │   └── dropZone.js            # Drag-and-drop .json config import
@@ -310,7 +312,8 @@ CSS custom properties used throughout:
    symbol is mapped. `test/pdf-latex.test.mjs` fails on a symbol with no fallback.
 4. Builds a `ctx` context object via `buildCtx()` — carries doc, dimensions, scale, pdfFont, drawWatermark
 5. Loops over sets (bulk export, clamped by `getBulkExportLimit()`), then page types in `cfg.pageOrder`. With `env.each` above 1
-   (Copies of each) `_repeatStudentPages()` repeats the student pages already drawn, and the answers follow once (`splitForCopies()`)
+   (Copies of each) `_printCopies()` repeats the student pages already drawn, and the answers follow once (`splitForCopies()`).
+   With `cfg.copiesInTurn` and several worksheets it runs after the last set instead (`printCopiesInTurn()`): 1, 2, 3, 1, 2, 3, then the answers
 6. Each page: `drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale, cont })` (`pdf/pdfHelpers.js`) → returns Y where content starts.
    The **first band page of each set** gets the HERO head (title in the Band 6
    display voice — bold capitals sheared 12° by `drawDisplayLine()` — subtitle,
@@ -880,7 +883,9 @@ Key client functions in `payments/stripe.js`:
 - `refreshSession()` — GETs `/api/me` to re-validate stored JWT; no-op if unconfigured
 - **Print overview** (`ui/printOverview.js`): Export PDF calls `startExport()`, which opens it first (a teacher can turn that off,
   `OVERVIEW_PREF_KEY`; more than one worksheet always opens it). It draws `_printJob`, which `renderExportPreview()` builds for the
-  Output tab, so the two agree. The little pages are clones of the preview pages with their ids removed.
+  Output tab, so the two agree. The little pages (`ui/overviewPages.js`) are clones of the preview pages with
+  their ids removed; the worked answers and the formula sheet are drawn for it. After an export the message says what it used and what is
+  left (`afterExportText()`). Copies of each goes back to 1 on a new visit; the last three class sizes stay as buttons (`core/classSizes.js`).
 - **Plan and usage** (`ui/planDashboard.js`, `payments/usage.js`): the plan pill in the brand band and the
   "Plan and usage" link under the sidebar meter open a `<dialog id="plan-dialog">` with this month's and
   this week's copies, the Free / Pro table (allowances from `COPY_ALLOWANCE`, prices from `PRICING`, rows

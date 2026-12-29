@@ -110,6 +110,7 @@ export const state = {
         // (a separate PDF, one key per sheet, matched to its sheet by worksheet ID). Pro-gated
         // with bulk export through effectiveKeyPlacement() (pdf/pdfExport.js).
         keyPlacement: 'each',
+        copiesInTurn:    false,   // true → several worksheets with copies print 1, 2, 3, 1, 2, 3 instead of 1, 1, 2, 2, 3, 3
         blankPageEmpty:  false,   // true → duplex padding pages carry no "intentionally left blank" line
         showAnswerKey:   true,
         showExportId:    true,
@@ -199,6 +200,7 @@ export function syncSettingsFromDOM() {
     if (WORKED_PLACEMENTS.includes(wp)) s.workedPlacement = wp;
     const kp = getVal('keyPlacement', s.keyPlacement);
     if (KEY_PLACEMENTS.includes(kp)) s.keyPlacement = kp;
+    s.copiesInTurn   = getChk('copiesInTurn', s.copiesInTurn);
     s.blankPageEmpty = getChk('blankPageEmpty', s.blankPageEmpty);
     s.blankWorkPattern = getVal('blankWorkPattern', s.blankWorkPattern);
     s.blankWorkLayout  = getVal('blankWorkLayout',  s.blankWorkLayout);
@@ -409,6 +411,7 @@ export function applyStateToDOM(s) {
     if (!KEY_PLACEMENTS.includes(cfg.keyPlacement)) cfg.keyPlacement = 'each';
     setVal('keyPlacement', cfg.keyPlacement);
     setVal('workedPlacement', cfg.opts?.worked ? cfg.workedPlacement : 'off');
+    setChk('copiesInTurn', cfg.copiesInTurn);
     setChk('blankPageEmpty', cfg.blankPageEmpty);
     setChk('showAnswerKey', cfg.showAnswerKey);
     setChk('showExportId',  cfg.showExportId);

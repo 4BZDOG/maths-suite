@@ -11,6 +11,7 @@
 // also prints each picture as a JPEG in the job log ("UISHOT <name> <base64>"),
 // for a reviewer who can read the run's log but not download its artifacts:
 //   gh api repos/OWNER/REPO/actions/jobs/JOB/logs | grep UISHOT
+import { CLASS_SIZES_KEY } from '../core/classSizes.js';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, statSync, createReadStream } from 'node:fs';
@@ -72,6 +73,9 @@ const SHOTS = [
     { name: 'desktop-overview-class', vw: [1440, 900], session: { tier: 'pro' }, usage: used(37), steps: ["document.getElementById('sameCount').value = 30", 'showPrintOverview()'] },
     { name: 'desktop-dark-overview', vw: [1440, 900], dark: true, session: { tier: 'pro' }, usage: used(50), steps: ["document.getElementById('sameCount').value = 28; document.getElementById('bulkCount').value = 3", "const w = document.getElementById('workedPlacement'); w.value = 'file'; onWorkedPlacementChange()", "document.getElementById('showFormulaSheet').click()", 'showPrintOverview()'] },
     { name: 'phone-overview', vw: [390, 844], touch: true, session: { tier: 'pro' }, usage: used(37), steps: ["document.getElementById('sameCount').value = 30", 'showPrintOverview()'] },
+    { name: 'desktop-overview-worked', vw: [1440, 1000], session: { tier: 'pro' }, usage: used(37), sizes: [28, 24], steps: ["document.getElementById('sameCount').value = 28; document.getElementById('bulkCount').value = 3", "const w = document.getElementById('workedPlacement'); w.value = 'each'; onWorkedPlacementChange()", "document.getElementById('showFormulaSheet').click()", "document.getElementById('copiesInTurn').click()", 'showPrintOverview()'] },
+    { name: 'phone-overview-worked', vw: [390, 844], touch: true, session: { tier: 'pro' }, usage: used(37), sizes: [28, 24], steps: ["document.getElementById('sameCount').value = 28; document.getElementById('bulkCount').value = 3", "const w = document.getElementById('workedPlacement'); w.value = 'each'; onWorkedPlacementChange()", "document.getElementById('showFormulaSheet').click()", 'showPrintOverview()', "document.querySelector('#print-overview .pd-body').scrollTop = 420"] },
+    { name: 'desktop-output-sizes', vw: [1440, 900], session: { tier: 'pro' }, usage: used(37), sizes: [28, 24], steps: ["switchTab('export')", "document.getElementById('sameCount').value = 28; document.getElementById('bulkCount').value = 3; renderExportPreview()", "document.getElementById('row-copies-turn').scrollIntoView({ block: 'center' })"] },
     { name: 'phone-overview-over', vw: [390, 844], touch: true, usage: used(4), steps: ["document.getElementById('bulkCount').value = 3", 'showPrintOverview()'] },
     { name: 'desktop-over-week', vw: [1440, 900], usage: used(4), steps: ["switchTab('export')", "document.getElementById('bulkCount').value = 3; renderExportPreview()"] },
     { name: 'desktop-dialog-free', vw: [1440, 900], usage: used(4, 2), steps: ['openPlanDialog()'] },
@@ -99,10 +103,11 @@ const browser = await chromium.launch();
 let failed = 0;
 for (const shot of SHOTS) {
     const ctx = await browser.newContext({ viewport: { width: shot.vw[0], height: shot.vw[1] }, ...(shot.touch && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) });
-    await ctx.addInitScript(([k, v, sk, s]) => {
+    await ctx.addInitScript(([k, v, sk, s, ck, c]) => {
+        if (c) localStorage.setItem(ck, JSON.stringify(c));
         localStorage.setItem(k, v);
         if (s) localStorage.setItem(sk, JSON.stringify({ userId: null, token: null, expiresAt: null, featureOverrides: null, ...s }));
-    }, [LOCAL_USAGE_KEY, shot.usage ?? '', SESSION_KEY, shot.session ?? null]);
+    }, [LOCAL_USAGE_KEY, shot.usage ?? '', SESSION_KEY, shot.session ?? null, CLASS_SIZES_KEY, shot.sizes ?? null]);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));

@@ -1785,38 +1785,51 @@ function _needsPad(cfg, pages) {
 }
 
 /**
- * Copies of the same worksheet: the pages from `from` to the end of the document are one set, its
- * student pages first (`studentPages` of them) and then its answers. Each further copy repeats the
- * student pages, already drawn, with a blank sheet after each copy when `pad` is set; the answers
- * move to the end. jsPDF keeps a page as a list of drawing commands, so a repeat is the same page.
+ * Copies of the same worksheet. `sets` are worksheets already drawn once each, one after another to
+ * the end of the document: `{ from, student, answers }`, the first page of each and how many pages
+ * its student part and then its answers take. Every student part repeats `each` times and the
+ * answers print once: the sets in turn (1, 2, 3, 1, 2, 3), then their answers. One set at a time
+ * gives all its copies together. A blank sheet for duplex printing goes between two pieces, and
+ * after the last one when `follows` says that more pages come. jsPDF keeps a page as a list of
+ * drawing commands, so a repeat is the same page.
  */
-function _repeatStudentPages(env, from, studentPages, each, pad) {
-    const { doc } = env;
+function _printCopies(env, sets, each, follows) {
+    const { doc, cfg } = env;
     const { pages } = doc.internal;
-    const end = doc.getNumberOfPages();
-    const student = pages.slice(from, from + studentPages);
-    const answers = pages.slice(from + studentPages, end + 1);
+    const start = sets[0].from;
+    const cut = (from, n) => pages.slice(from, from + n);
+    const students = sets.map(s => cut(s.from, s.student));
+    const answers = sets.map(s => cut(s.from + s.student, s.answers));
+    const pieces = [...Array.from({ length: each }, () => students).flat(), ...answers].filter(p => p.length);
+
     let blank = null;
-    if (pad) {
+    if (pieces.some((p, k) => _needsPad(cfg, p.length) && (follows || k < pieces.length - 1))) {
         _drawPadPage(env);
         blank = pages[doc.getNumberOfPages()];
     }
-    const order = [];
-    for (let k = 0; k < each; k++) {
-        order.push(...student);
-        // The last copy's blank sheet belongs here only when its answers follow it.
-        if (blank && (k < each - 1 || answers.length)) order.push(blank);
-    }
-    order.push(...answers);
-    while (doc.getNumberOfPages() < from - 1 + order.length) doc.addPage();
-    order.forEach((page, k) => { pages[from + k] = [...page]; });
-    doc.setPage(from - 1 + order.length);
+    const order = pieces.flatMap((p, k) => (blank && _needsPad(cfg, p.length) && (follows || k < pieces.length - 1) ? [...p, blank] : p));
+    while (doc.getNumberOfPages() < start - 1 + order.length) doc.addPage();
+    order.forEach((page, k) => { pages[start + k] = [...page]; });
+    doc.setPage(start - 1 + order.length);
+}
+
+/** Copies in turn: once every set is drawn, repeat them (see _printCopies). */
+function printCopiesInTurn(env) {
+    if (env.copySets?.length) _printCopies(env, env.copySets, env.each, env.workedFollows);
+    env.copySets = null;
+}
+
+/** Collect the sets for printCopiesInTurn() when the export makes copies of several worksheets in turn. */
+function _prepareCopies(env, count, each) {
+    env.each = each;
+    env.copySets = each > 1 && count > 1 && env.cfg.copiesInTurn ? [] : null;
 }
 
 /**
  * Draw one set (number i of count) into env.doc: the optional formula sheet, each
  * selected page in order, and any duplex padding page. With `env.each` above 1 the student
- * pages print that many times, then the answer key and worked answers once.
+ * pages print that many times, then the answer key and worked answers once. With `env.copySets`
+ * the set prints once here and printCopiesInTurn() repeats it after the last set.
  */
 export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE, sub = '', makeSets = createQuestionSets, previewSets = state.generatedSets } = {}) {
     const { doc, cfg, getPScale, selectedPages, ctx } = env;
@@ -1996,12 +2009,18 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         _drawPageMargins(env, { title, page: inAnswers ? k - studentPages : k, pages: inAnswers ? answerPages : studentPages });
     }
     doc.setPage(doc.getNumberOfPages());
-    if (each > 1 && setPages) _repeatStudentPages(env, setStart, studentPages, each, _needsPad(cfg, studentPages));
+    const follows = i < count - 1 || !!env.workedFollows;
+    if (each > 1 && setPages) {
+        const set = { from: setStart, student: studentPages, answers: answerPages };
+        if (env.copySets) env.copySets.push(set);
+        else _printCopies(env, [set], each, follows);
+        return visibleCounts;
+    }
 
     // Back-to-back printing: a blank page keeps the next set on a fresh sheet.
     // 'odd' pads only sets with an odd page count; 'always' adds one after every set.
     // Never after the final set (nothing follows it).
-    if ((i < count - 1 || env.workedFollows) && _needsPad(cfg, answerPages || studentPages)) _drawPadPage(env);
+    if (follows && _needsPad(cfg, setPages)) _drawPadPage(env);
     return visibleCounts;
 }
 
@@ -2227,7 +2246,7 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
  */
 export function drawExportSync(doc, { count = 1, each = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null, keyDoc = null } = {}) {
     const env = createExportEnv(doc, { pdfFont });
-    env.each = each;
+    _prepareCopies(env, count, each);
     const plan = workedPlan(env.cfg, env.selectedPages);
     prepareWorkedDeferral(env, plan);
     prepareKeyDeferral(env, keyPlan(env.cfg, env.selectedPages));
@@ -2235,6 +2254,7 @@ export function drawExportSync(doc, { count = 1, each = 1, exportBase = 1, title
         env.cfg.exportCount = (env.cfg.exportCount || 0) + 1;
         drawExportSet(env, i, count, exportBase, { title, sub, makeSets });
     }
+    printCopiesInTurn(env);
     if (plan.end) env.workedQueue.forEach((rec, k) => drawWorkedSet(env, rec, k, count, { title, sub }));
     if (plan.file && workedDoc) {
         const wenv = createExportEnv(workedDoc, { pdfFont, selectedPages: env.selectedPages });
@@ -2260,7 +2280,9 @@ export async function exportPDF() {
         return false;
     }
 
-    let exported = false;   // true once the PDF is saved; the caller gives back unused copies otherwise
+    // What was exported, in words, once the PDF is saved. The caller says it with what is left of
+    // the quota, or gives back unused copies when it stays false.
+    let exported = false;
     isExporting = true;
     const exportBtn = document.getElementById('export-btn-main');
     const exportBtnOrigHTML = exportBtn ? exportBtn.innerHTML : '';
@@ -2334,7 +2356,7 @@ export async function exportPDF() {
         }
 
         const env = createExportEnv(doc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });
-        env.each = each;
+        _prepareCopies(env, count, each);
         // Worked answers with each set, after all the sets, or in a second PDF.
         const wPlan = workedPlan(cfg, selectedPages);
         prepareWorkedDeferral(env, wPlan);
@@ -2362,6 +2384,7 @@ export async function exportPDF() {
             cfg.exportCount = (cfg.exportCount || 0) + 1;
             drawExportSet(env, i, count, exportBase, { title, sub });
         }
+        printCopiesInTurn(env);
 
         if (wPlan.end) {
             if (T) T.innerText = 'Adding worked answers...';
@@ -2409,8 +2432,7 @@ export async function exportPDF() {
         const sheets = count === 1 ? '1 worksheet' : `${count} worksheets`;
         const copyMsg = each > 1 ? `${each} copies of ${count === 1 ? '1 worksheet' : `each of ${count} worksheets`}` : sheets;
         const pageMsg = totalPages === 1 ? '1 page' : `${totalPages} pages`;
-        showToast(`Exported ${copyMsg} · ${pageMsg}`, 'success');
-        exported = true;
+        exported = `Exported ${copyMsg} · ${pageMsg}`;
 
     } catch (e) {
         console.error(e);
