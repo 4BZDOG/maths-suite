@@ -6,7 +6,7 @@
 //   Hard   — 7 to 10 activities, dummies, delays, a time to find
 
 import { mcq, rc, rcFresh, ri, shuffled } from '../../genUtils.js';
-import { amount, n, say, sheet } from '../../shared/senior.js';
+import { amount, merged, n, say, sheet } from '../../shared/senior.js';
 import { criticalPath, precedenceTable } from '../../../core/networks.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -146,6 +146,24 @@ const TABLES = {
     ],
 };
 
+// Further kinds: each level has six or more, as the plan asks
+const TABLES_MORE = {
+    Medium: [
+        function startStraight(rng) {
+            const Q = project(rng, 'start straight', rc(rng, [6, 7])), first = Q && Q.scan.activities.filter(a => !a.after.length).map(a => a.name).sort();
+            return first && first.length <= 3 ? { clue: `The table is for ${Q.P.is}. How many activities can start straight away, at the first event?`, ...amount(first.length), worked: `An activity with nothing in its "After" column can start at once\nThat is ${list(first)}, so there are $${first.length}$`, diagram: tableOf(Q) } : null;
+        },
+    ],
+    Hard: [
+        function mostAfter(rng) {
+            const Q = project(rng, 'most after', rc(rng, [7, 8]));
+            if (!Q) return null;
+            const count = Object.fromEntries(Object.keys(Q.by).map(k => [k, Q.scan.activities.filter(a => a.after.includes(k)).length])), top = Math.max(...Object.values(count)), best = Object.keys(count).filter(k => count[k] === top);
+            return top >= 2 && best.length === 1 ? { clue: `The table is for ${Q.P.is}. Which activity is named in the "After" column of the most other activities?`, ...say(best[0]), worked: `Count how often each activity is named in the "After" column\n${best[0]} is named $${top}$ times, more than any other activity`, diagram: tableOf(Q) } : null;
+        },
+    ],
+};
+
 // ── Earliest and latest starting times ──────────────────────────────────────────
 const RULES = [
     ['How is the earliest starting time (EST) of an activity found when two activities come before it?', 'Take the larger of the two finishing times', ['Take the smaller of the two finishing times', 'Add the two finishing times', 'Take the average of the two finishing times'], 'Both activities have to be finished first, so the later one decides'],
@@ -223,6 +241,29 @@ const STARTS = {
         function lateStart(rng) {
             const Q = project(rng, 'late', rc(rng, [7, 8])), k = Q && rc(rng, Q.scan.activities.filter(a => a.float > 0)), d = k && ri(rng, 1, 4) * (Q.P.range[2] ?? 1);
             return k ? { clue: `${start(Q)} ${k.name} starts ${timed(Q, d)} after its latest starting time. When does the whole project finish?`, ...spent(Q, Q.scan.time + d), worked: `The project should take $${Q.scan.time}$, on ${Q.path.join('')}\nStarting after the LST delays the whole project by the same amount\n$${Q.scan.time} + ${d} = ${Q.scan.time + d}$`, diagram: draw(Q) } : null;
+        },
+    ],
+};
+
+// Further kinds: each level has six or more, as the plan asks
+const STARTS_MORE = {
+    Easy: [
+        function firstTime(rng) {
+            return { ...mcq(rng, 'An activity has nothing before it in the project. At what time can it start?', ['At time zero, at the start of the project', 'When the project finishes', 'At its latest starting time', 'When the longest activity ends']), worked: 'It is one of the first activities, so it starts at the first event' };
+        },
+    ],
+    Medium: [
+        function finishTime(rng) {
+            const Q = project(rng, 'eft', rc(rng, [5, 6])), k = Q && rc(rng, Q.scan.activities.filter(a => a.est > 0));
+            return k ? { clue: `${start(Q)} Find the earliest finishing time of ${k.name}.`, ...spent(Q, k.eft), worked: `${k.name} can start at $${k.est}$ and takes $${k.time}$: $${k.est} + ${k.time} = ${k.eft}$`, diagram: draw(Q, { times: 'blank' }), answerDiagram: draw(Q, { times: 'early' }) } : null;
+        },
+    ],
+    Hard: [
+        function wrongEst(rng) {
+            const Q = project(rng, 'wrong est', 6), k = Q && rc(rng, Q.scan.activities.filter(a => a.after.length === 2 && Q.by[a.after[0]].eft !== Q.by[a.after[1]].eft));
+            if (!k) return null;
+            const [a, b] = k.after, big = Math.max(Q.by[a].eft, Q.by[b].eft), small = Math.min(Q.by[a].eft, Q.by[b].eft);
+            return { clue: `${start(Q)} ${k.name} comes straight after ${list(k.after)}. A student takes the smaller of the two finishing times as the EST of ${k.name}. What is the correct EST, and how far too early is the student's answer?`, ...say(`$${big}$, and the student is $${big - small}$ too early`), worked: `${a} finishes at $${Q.by[a].eft}$ and ${b} finishes at $${Q.by[b].eft}$\nThe EST is the larger, $${big}$\n$${big} - ${small} = ${big - small}$`, diagram: draw(Q) };
         },
     ],
 };
@@ -313,4 +354,14 @@ const CRITICAL = {
     ],
 };
 
-export const CRITICAL_2 = { project: TABLES, starts: STARTS, critical: CRITICAL };
+// Further kinds: each level has six or more, as the plan asks
+const CRITICAL_MORE = {
+    Medium: [
+        function countCritical(rng) {
+            const Q = project(rng, 'count crit', rc(rng, [6, 7]));
+            return Q && { clue: `${start(Q)} Each box shows the earliest time, then the latest time. How many activities are critical?`, ...amount(Q.path.length), worked: `An activity is critical when its earliest and latest starting times are equal\nThat is ${list([...Q.path].sort())}, so there are $${Q.path.length}$`, diagram: draw(Q, { times: true }) };
+        },
+    ],
+};
+
+export const CRITICAL_2 = { project: merged(TABLES, TABLES_MORE), starts: merged(STARTS, STARTS_MORE), critical: merged(CRITICAL, CRITICAL_MORE) };

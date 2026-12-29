@@ -7,7 +7,7 @@
 //   Hard   — three periods, or two calculations that depend on each other
 
 import { mcq, pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, eq, n, say, sheet, step, table } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, merged, n, say, shown, sheet, step, table } from '../../shared/senior.js';
 import { cents, interest, isCents, ledger, nearCent, paid, payable, toCent } from '../../shared/finance.js';
 
 const SAVERS = ['a house deposit', 'a car', 'an overseas trip', 'a boat', 'a kitchen renovation', 'retirement', 'university fees', 'a caravan'];
@@ -270,4 +270,48 @@ const DECIDE = {
         },
     ],
 };
-export const ANNUITIES_2 = { model: MODEL, factors: INTEREST_FACTORS, decide: DECIDE };
+// Further kinds: each level has six or more, as the plan asks
+const MODEL_MORE = {
+    Hard: [
+        function rateCut(rng) {
+            const Q = interest(rng, 'rate cut', ['yearly', 'half-yearly', 'quarterly']), R = step(rng, 200, Q.per > 2 ? 900 : 3000, 100), r2 = round(Q.r / 2, 6), p2 = round(Q.p / 2, 4);
+            const e1 = R, i2 = cents(e1 * Q.r), e2 = cents(e1 + i2 + R), i3 = cents(e2 * r2), e3 = cents(e2 + i3 + R);
+            return isCents(e1 * Q.r) && isCents(e2 * r2) && i2 > 0 && i3 > 0 ? { clue: `${cash(R)} is paid into an account at the end of each ${Q.unit}. For the first $2$ ${Q.many}, interest is ${n(Q.p)}% p.a., compounding ${Q.each}. After that the rate falls to ${n(p2)}% p.a., still compounding ${Q.each}. Find the balance at the end of $3$ ${Q.many}. Round each amount to the nearest cent.`, ...cashAnswer(e3), worked: `${cap(Q.unit)} 1: $0 + 0 + ${R} = ${cashTex(e1)}$\n${cap(Q.unit)} 2: interest $${e1} \\times ${Q.r} ${toCent(e1 * Q.r)}$, so $${e1} + ${i2} + ${R} = ${cashTex(e2)}$\n${cap(Q.unit)} 3: interest $${e2} \\times ${r2} ${toCent(e2 * r2)}$, so $${e2} + ${i3} + ${R} = ${cashTex(e3)}$` } : null;
+        },
+    ],
+};
+const FACTORS_MORE = {
+    Easy: [
+        function pickFactor(rng) {
+            const type = rc(rng, ['future', 'present']), T = factors(rng, 'pick factor', type, ['yearly']), right = f4(T.f), W = [[T.i, (T.j + 1) % 4], [(T.i + 1) % 4, T.j], [T.i, (T.j + 2) % 4]].map(([i, j]) => f4(T.at(i, j)));
+            return new Set([right, ...W]).size === 4 ? { ...mcq(rng, `${type === 'future' ? FUTURE_OF : PRESENT_OF} Which is the factor for ${n(T.K)} years at ${n(T.rates[T.j])}% p.a.?`, [right, ...W].map(x => `$${x}$`)), worked: `Go along the row for $${T.K}$ to the column for $${T.rates[T.j]}$%: $${right}$`, diagram: T.diagram } : null;
+        },
+    ],
+    Hard: [
+        function interestShare(rng) {
+            const T = factors(rng, 'share', 'future', ['yearly']), F = cents(T.R * T.f), I = cents(F - T.R * T.K), pct = (I / F) * 100, P = round(pct, 1);
+            return I > 0 && T.K > 2 ? { clue: `${FUTURE_OF} ${saves(T)} What percentage of the final balance is interest? Give your answer to $1$ decimal place.`, ...amount(P, '%'), worked: `Future value: $${T.R} \\times ${f4(T.f)} = ${F}$. Paid in: $${T.R} \\times ${T.K} = ${T.R * T.K}$.\nInterest: $${F} - ${T.R * T.K} = ${cashTex(I)}$\nShare: $${cents(I)} \\div ${F} \\times 100 ${eq(pct, P)} ${shown(pct, 1)}$%`, diagram: T.diagram } : null;
+        },
+    ],
+};
+const DECIDE_MORE = {
+    Easy: [
+        function doubledPayment(rng) {
+            const T = factors(rng, 'doubled', 'future', ['yearly']), F = cents(T.R * T.f);
+            return { clue: `${FUTURE_OF} An annuity pays ${cash(T.R)} at the end of each year for ${n(T.K)} years. Interest is ${n(T.p)}% p.a., compounding yearly. If the payment were doubled, how much more would the future value be?`, ...cashAnswer(F), worked: `Doubling the payment doubles the future value, so the extra is the same as the original: $${T.R} \\times ${f4(T.f)} = ${cashTex(F)}$`, diagram: T.diagram };
+        },
+    ],
+    Medium: [
+        function twoPlans(rng) {
+            const T = factors(rng, 'two plans', 'future', ['yearly']), j = ri(rng, 0, 2), k = ri(rng, j + 1, 3), [ca, cb] = shuffled(rng, [j, k]), A = cents(T.R * T.at(T.i, ca)), B = cents(T.R * T.at(T.i, cb)), d = cents(Math.abs(A - B));
+            return d > 0 ? { clue: `${FUTURE_OF} Plan A and plan B each pay ${cash(T.R)} at the end of each year for ${n(T.K)} years. Plan A earns ${n(T.rates[ca])}% p.a. and plan B earns ${n(T.rates[cb])}% p.a., both compounding yearly. Which plan is worth more after ${n(T.K)} years, and by how much?`, ...say(`${more(A, B, 'Plan A', 'Plan B')}, by ${cash(d)}`), worked: `Plan A: $${T.R} \\times ${f4(T.at(T.i, ca))} = ${cashTex(A)}$\nPlan B: $${T.R} \\times ${f4(T.at(T.i, cb))} = ${cashTex(B)}$\n$${Math.max(A, B)} - ${Math.min(A, B)} = ${cashTex(d)}$`, diagram: T.diagram } : null;
+        },
+    ],
+    Hard: [
+        function compoundFrequency(rng) {
+            const R = step(rng, 500, 3000, 100), K = ri(rng, 3, 10), p = rc(rng, [6, 8, 10, 12]), [yearly, quarterly] = shuffled(rng, ['A', 'B']), e = (1 + p / 400) ** 4 - 1, fy = FACTOR.future(p / 100, K), fq = FACTOR.future(e, K), Y = cents(R * fy), Q = cents(R * fq), d = cents(Q - Y);
+            return d > 0 ? { clue: `${cash(R)} is paid into two accounts at the end of each year for ${n(K)} years. Account ${yearly} earns ${n(p)}% p.a., compounding yearly. Account ${quarterly} earns ${n(p)}% p.a., compounding quarterly. Which account has more at the end, and by how much? Round each balance to the nearest cent first.`, ...say(`Account ${quarterly}, by ${cash(d)}`), worked: `Yearly account: $${R} \\times \\frac{(1 + ${p / 100})^{${K}} - 1}{${p / 100}} ${toCent(R * fy)}$\nQuarterly rate for one year: $\\left(1 + \\frac{${p}}{400}\\right)^4 - 1 \\approx ${shown(e, 4)}$\nQuarterly account: $${R} \\times \\frac{(1 + ${shown(e, 4)})^{${K}} - 1}{${shown(e, 4)}} ${toCent(R * fq)}$\n$${Math.max(Y, Q)} - ${Math.min(Y, Q)} = ${cashTex(d)}$` } : null;
+        },
+    ],
+};
+export const ANNUITIES_2 = { model: merged(MODEL, MODEL_MORE), factors: merged(INTEREST_FACTORS, FACTORS_MORE), decide: merged(DECIDE, DECIDE_MORE) };
