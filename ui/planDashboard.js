@@ -126,7 +126,7 @@ export function drawMeter(host, w, label) {
         el.style.setProperty('--used', used);
         el.style.setProperty('--next', used + pending);
         if (!before) return;
-        if (used > before[i].used + 1e-9) _play(el, 'sheet--printed', 60 * moved++);
+        if (used > before[i].used + 1e-9) _play(el, 'sheet--printed', 350 + 60 * moved++);   // after the export's progress screen fades
         else if (pending > before[i].pending + 1e-9) _play(el, 'sheet--lift', 30 * moved++);
     });
 }
