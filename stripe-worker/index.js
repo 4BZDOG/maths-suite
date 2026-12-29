@@ -44,7 +44,7 @@
 //   ai-spend:m:{YYYY-MM} → { usd } — the month's AI spend, reserved before each call (ai.js)
 // =============================================================
 
-import { COPY_ALLOWANCE, FREE_LIMITS, TIER, WORKED_ALLOWANCE } from '../payments/config.js';
+import { COPY_ALLOWANCE, FEATURE, FREE_LIMITS, SAME_COPIES, TIER, TIER_FEATURES, WORKED_ALLOWANCE, quotaUnits } from '../payments/config.js';
 import { draftQuestions } from './ai.js';
 
 // ---- CORS ---------------------------------------------------
@@ -429,11 +429,12 @@ async function handleIdentity(request, env) {
 }
 
 // ---- Copy allowances: /api/copies ---------------------------
-// A "copy" is one unique worksheet set. A tier may reserve at most
+// A "copy" in these counters is one unit of the quota: one different worksheet, or
+// SAME_COPIES.PER_UNIT extra copies of the same one (quotaUnits). A tier may reserve at most
 // COPY_ALLOWANCE[tier].week copies in a Sydney calendar week (Monday start) and
 // .month in a Sydney calendar month. The numbers live in payments/config.js.
 //
-// POST /api/copies/reserve  { copies, worked? }  debit the allowance, return a receipt
+// POST /api/copies/reserve  { copies, each?, worked? }  debit the allowance, return a receipt
 //                                           { token }. 429 names the full window.
 //                                           `worked` (0..copies) counts the copies that
 //                                           carry a worked-answers copy; they are tracked
@@ -578,17 +579,25 @@ async function handleCopiesReserve(request, env) {
     if (!auth) return json({ error: 'Unauthorized' }, 401, env, request);
 
     const reqBody = await _readJson(request);
-    const copies = reqBody?.copies;
-    if (!Number.isInteger(copies) || copies < 1 || copies > FREE_LIMITS.BULK_EXPORT_MAX) {
+    // `copies` counts the different worksheets; `each` how many copies of each one.
+    const different = reqBody?.copies;
+    if (!Number.isInteger(different) || different < 1 || different > FREE_LIMITS.BULK_EXPORT_MAX) {
         return json({ error: `copies must be a whole number from 1 to ${FREE_LIMITS.BULK_EXPORT_MAX}` }, 400, env, request);
     }
+    const each = reqBody?.each ?? 1;
+    if (!Number.isInteger(each) || each < 1 || (each > 1 && different * each > SAME_COPIES.MAX_SHEETS)) {
+        return json({ error: `each must be a whole number from 1, with at most ${SAME_COPIES.MAX_SHEETS} worksheets in all` }, 400, env, request);
+    }
     const worked = reqBody?.worked ?? 0;
-    if (!Number.isInteger(worked) || worked < 0 || worked > copies) {
+    if (!Number.isInteger(worked) || worked < 0 || worked > different) {
         return json({ error: 'worked must be a whole number from 0 to copies' }, 400, env, request);
     }
 
     const tier      = await _tierFor(env, auth);
     const allowance = _allowanceFor(tier);
+    // Copies of the same worksheet cost less on a plan that has them. Without the feature the app
+    // does not offer them, and a request that asks anyway is charged for every copy in full.
+    const copies = TIER_FEATURES[tier]?.has(FEATURE.SAME_COPIES) ? quotaUnits(different, each) : different * each;
     if (allowance === null) return json({ unlimited: true, tier, copies, token: null }, 200, env, request);
 
     const now = new Date();

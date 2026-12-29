@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import worker, { isOwnSubscription, signJwt, verifyJwt, verifyWebhookSignature, weekKey, sydneyMonthKey, copyWindowResets,
     normaliseEmail, findOrCreateAccount, claimAnonymous, issueSession }
     from '../stripe-worker/index.js';
-import { COPY_ALLOWANCE, FREE_LIMITS, TIER, WORKED_ALLOWANCE } from '../payments/config.js';
+import { COPY_ALLOWANCE, FREE_LIMITS, SAME_COPIES, TIER, WORKED_ALLOWANCE, quotaUnits } from '../payments/config.js';
 
 const APP = 'https://app.example.test';
 
@@ -160,6 +160,33 @@ test('copies: reserve rejects a count that is not a whole number from 1 to the p
     for (const copies of [0, FREE_LIMITS.BULK_EXPORT_MAX + 1, 1.5, '3', undefined]) {
         assert.equal((await reserve(env, id.token, copies)).status, 400, `copies=${copies}`);
     }
+});
+
+test('copies: Pro pays less for copies of the same worksheet, and a failed export gives them all back', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    setTier(env, id.userId, TIER.PRO);
+    const ask = body => call(env, 'POST', '/api/copies/reserve', { token: id.token, body });
+    const set = await (await ask({ copies: 1, each: 30, worked: 1 })).json();
+    assert.equal(set.copies, quotaUnits(1, 30));
+    assert.equal(set.used.week, quotaUnits(1, 30));
+    assert.equal(set.worked.used.week, 1, 'the worked answers print once');
+    await call(env, 'POST', '/api/copies/release', { token: id.token, body: { token: set.token, used: 0 } });
+    const after = await (await call(env, 'GET', '/api/copies', { token: id.token })).json();
+    assert.equal(after.used.week, 0);
+    assert.equal(after.worked.used.week, 0);
+
+    for (const each of [0, 1.5, '3', SAME_COPIES.MAX_SHEETS + 1]) assert.equal((await ask({ copies: 1, each })).status, 400, `each=${each}`);
+    assert.equal((await ask({ copies: 50, each: 5 })).status, 400, 'too many worksheets in all');
+    assert.equal((await ask({ copies: 1, each: 2, worked: 2 })).status, 400, 'one worked copy for each worksheet');
+});
+
+test('copies: a plan without class copies is charged for every copy in full', async () => {
+    const env = mkEnv();
+    const id = await newIdentity(env);
+    const r = await call(env, 'POST', '/api/copies/reserve', { token: id.token, body: { copies: 1, each: 4 } });
+    assert.equal((await r.json()).used.week, 4);
+    assert.equal((await call(env, 'POST', '/api/copies/reserve', { token: id.token, body: { copies: 1, each: 30 } })).status, 429);
 });
 
 test('copies: free reserves up to the weekly allowance, then 429 names the week', async () => {

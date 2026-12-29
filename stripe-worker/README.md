@@ -90,7 +90,10 @@ prices. If one plan comes to cover both apps, widen that check.
   client-supplied `userId` that differs is rejected with 403, and requests
   without a valid token get 401. After purchase `/api/verify` re-issues a
   token for the same `userId` with the paid tier.
-- **Copy allowances.** A copy is one unique worksheet set. Each tier's weekly
+- **Worksheet quota.** `copies` counts the different worksheets in an export, and
+  `each` (default 1) the copies of each one. A different worksheet uses 1; extra
+  copies use 1 for every `SAME_COPIES.PER_UNIT` (`quotaUnits()` in
+  `payments/config.js`, Pro only: other tiers are charged in full). Each tier's weekly
   and monthly allowance is `COPY_ALLOWANCE` in `payments/config.js`, which the
   worker imports, so there is no second copy to keep in step. Weeks start on
   Monday and months on the 1st, both in Australia/Sydney time.

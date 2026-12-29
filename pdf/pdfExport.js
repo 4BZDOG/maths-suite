@@ -10,7 +10,8 @@ import { loadJSPDF, loadFontForPDF, registerCachedFontFace, aliasBoldToRegular, 
 import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawSourceLabel, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
-import { requestedExportCopies, FREE_LIMITS, hasFeature } from '../payments/access.js';
+import { requestedExportCopies, requestedSameCopies, FREE_LIMITS, hasFeature } from '../payments/access.js';
+import { splitForCopies } from '../core/exportPlan.js';
 import { FEATURE } from '../payments/config.js';
 import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.js';
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
@@ -1681,9 +1682,9 @@ export async function preparePlanningEngine(cfg = state.settings) {
 export const PDF_MARGIN = 10;
 
 /** Create the jsPDF document for the configured paper size. */
-export function createExportDoc(jsPDF, cfg) {
+export function createExportDoc(jsPDF, cfg, { compress = false } = {}) {
     const paperSize = cfg.paperSize || 'a4';
-    return measureAsDrawn(new jsPDF({ unit: 'mm', format: paperSize, orientation: 'portrait' }));
+    return measureAsDrawn(new jsPDF({ unit: 'mm', format: paperSize, orientation: 'portrait', compress }));
 }
 
 /**
@@ -1746,6 +1747,7 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
         isFirstPage: true,
         ctx: null,
         usedKeys: new Set(),   // repeat keys of every question printed in this export
+        each: 1,               // copies of each worksheet (the student pages repeat, the answers print once)
         keysDeferred: false,   // true: the answer keys go to their own PDF (prepareKeyDeferral)
         keyQueue: [],          // each set's key record, drawn after the sets (drawKeySet)
         setFont(font) {
@@ -1765,13 +1767,59 @@ function _drawPageMargins(env, { title, page, pages }) {
     drawSourceLabel(env.ctx, env.source);
 }
 
+/** The blank sheet that duplex padding adds after a set or a copy. */
+function _drawPadPage({ doc, cfg, dims, ctx }) {
+    doc.addPage();
+    // "Leave blank pages fully empty" omits the faint footer line.
+    if (cfg.blankPageEmpty) return;
+    doc.setFont(ctx.pdfFont || 'helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...MUTED_INK);
+    doc.text('This page is intentionally left blank', dims.PAGE_WIDTH / 2, dims.PAGE_HEIGHT - dims.MARGIN, { align: 'center' });
+}
+
+/** Does a run of this many pages get a blank sheet after it (Output → Double-sided printing)? */
+function _needsPad(cfg, pages) {
+    const mode = cfg.blankPageMode || 'off';
+    return pages > 0 && (mode === 'always' || (mode === 'odd' && pages % 2 === 1));
+}
+
 /**
- * Draw one export copy (set number i of count) into env.doc: the optional
- * formula sheet, each selected page in order, and any duplex padding page.
+ * Copies of the same worksheet: the pages from `from` to the end of the document are one set, its
+ * student pages first (`studentPages` of them) and then its answers. Each further copy repeats the
+ * student pages, already drawn, with a blank sheet after each copy when `pad` is set; the answers
+ * move to the end. jsPDF keeps a page as a list of drawing commands, so a repeat is the same page.
+ */
+function _repeatStudentPages(env, from, studentPages, each, pad) {
+    const { doc } = env;
+    const { pages } = doc.internal;
+    const end = doc.getNumberOfPages();
+    const student = pages.slice(from, from + studentPages);
+    const answers = pages.slice(from + studentPages, end + 1);
+    let blank = null;
+    if (pad) {
+        _drawPadPage(env);
+        blank = pages[doc.getNumberOfPages()];
+    }
+    const order = [];
+    for (let k = 0; k < each; k++) {
+        order.push(...student);
+        // The last copy's blank sheet belongs here only when its answers follow it.
+        if (blank && (k < each - 1 || answers.length)) order.push(blank);
+    }
+    order.push(...answers);
+    while (doc.getNumberOfPages() < from - 1 + order.length) doc.addPage();
+    order.forEach((page, k) => { pages[from + k] = [...page]; });
+    doc.setPage(from - 1 + order.length);
+}
+
+/**
+ * Draw one set (number i of count) into env.doc: the optional formula sheet, each
+ * selected page in order, and any duplex padding page. With `env.each` above 1 the student
+ * pages print that many times, then the answer key and worked answers once.
  */
 export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE, sub = '', makeSets = createQuestionSets, previewSets = state.generatedSets } = {}) {
-    const { doc, cfg, dims, getPScale, selectedPages, ctx } = env;
-    const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
+    const { doc, cfg, getPScale, selectedPages, ctx } = env;
     const pv = previewSets;
     const havePreview = pv && (pv.easy?.length || pv.medium?.length || pv.hard?.length);
 
@@ -1901,13 +1949,19 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         if (doc.getNumberOfPages() > from) pieces.push({ pType, from: from + 1, to: doc.getNumberOfPages() });
     }
     // Page Order: a key or worked copy placed first was drawn after its questions; move it into place.
-    _orderSetPages(doc, pieces, selectedPages);
+    // With copies of the same worksheet the answers follow the copies instead (splitForCopies).
+    const each = env.each || 1;
+    const split = splitForCopies(pieces.map(pc => pc.pType), each);
+    const printOrder = split.answers.length
+        ? [...selectedPages.filter(p => !split.answers.includes(p)), ...selectedPages.filter(p => split.answers.includes(p))]
+        : selectedPages;
+    _orderSetPages(doc, pieces, printOrder);
 
     // How many pages each part of this set took, in print order (planPreviewPages passes it on).
     env.pageRuns = [
         ...(formulaPages ? [{ part: 'formula', pages: formulaPages }] : []),
         ...pieces.map(pc => ({ part: pc.pType, pages: pc.to - pc.from + 1 }))
-            .sort((a, b) => selectedPages.indexOf(a.part) - selectedPages.indexOf(b.part)),
+            .sort((a, b) => printOrder.indexOf(a.part) - printOrder.indexOf(b.part)),
     ];
 
     // A worked copy that goes after all the sets (or in its own PDF) keeps what it needs:
@@ -1930,32 +1984,24 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
         }
     }
 
-    // Page n of N + title on every page of this set (formula sheet included).
-    const setEnd = doc.getNumberOfPages();
+    // Page n of N + title on every page of this set (formula sheet included). The answers that follow
+    // the copies are numbered on their own.
     const setStart = pagesBeforeSet + 1;
-    for (let p = setStart; !env.isFirstPage && p <= setEnd; p++) {
-        doc.setPage(p);
-        _drawPageMargins(env, { title, page: p - setStart + 1, pages: setEnd - setStart + 1 });
+    const setPages = env.isFirstPage ? 0 : doc.getNumberOfPages() - pagesBeforeSet;
+    const answerPages = pieces.filter(pc => split.answers.includes(pc.pType)).reduce((n, pc) => n + pc.to - pc.from + 1, 0);
+    const studentPages = setPages - answerPages;
+    for (let k = 1; k <= setPages; k++) {
+        doc.setPage(pagesBeforeSet + k);
+        const inAnswers = k > studentPages;
+        _drawPageMargins(env, { title, page: inAnswers ? k - studentPages : k, pages: inAnswers ? answerPages : studentPages });
     }
-    doc.setPage(setEnd);
+    doc.setPage(doc.getNumberOfPages());
+    if (each > 1 && setPages) _repeatStudentPages(env, setStart, studentPages, each, _needsPad(cfg, studentPages));
 
     // Back-to-back printing: a blank page keeps the next set on a fresh sheet.
     // 'odd' pads only sets with an odd page count; 'always' adds one after every set.
     // Never after the final set (nothing follows it).
-    if ((i < count - 1 || env.workedFollows) && !env.isFirstPage) {
-        const setPages = doc.getNumberOfPages() - pagesBeforeSet;
-        const mode = cfg.blankPageMode || 'off';
-        if (mode === 'always' || (mode === 'odd' && setPages % 2 === 1)) {
-            doc.addPage();
-            // "Leave blank pages fully empty" omits the faint footer line.
-            if (!cfg.blankPageEmpty) {
-                doc.setFont(ctx.pdfFont || 'helvetica', 'normal');
-                doc.setFontSize(7);
-                doc.setTextColor(...MUTED_INK);
-                doc.text('This page is intentionally left blank', PAGE_WIDTH / 2, PAGE_HEIGHT - MARGIN, { align: 'center' });
-            }
-        }
-    }
+    if ((i < count - 1 || env.workedFollows) && _needsPad(cfg, answerPages || studentPages)) _drawPadPage(env);
     return visibleCounts;
 }
 
@@ -2147,8 +2193,7 @@ export function prepareWorkedDeferral(env, plan) {
  * carries its own "Page n of N" footer; duplex padding follows the export's setting.
  */
 export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub = '' } = {}) {
-    const { doc, cfg, dims, ctx } = env;
-    const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
+    const { doc, cfg, ctx } = env;
     const { sets, visibleCounts, exportId } = rec;
     const pagesBefore = env.isFirstPage ? 0 : doc.getNumberOfPages();
     const addPage = () => {
@@ -2172,18 +2217,7 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
         _drawPageMargins(env, { title, page: p - pagesBefore, pages: end - pagesBefore });
     }
     doc.setPage(end);
-    if (i < count - 1 && !env.isFirstPage) {
-        const mode = cfg.blankPageMode || 'off';
-        if (mode === 'always' || (mode === 'odd' && (end - pagesBefore) % 2 === 1)) {
-            doc.addPage();
-            if (!cfg.blankPageEmpty) {
-                doc.setFont(ctx.pdfFont || 'helvetica', 'normal');
-                doc.setFontSize(7);
-                doc.setTextColor(...MUTED_INK);
-                doc.text('This page is intentionally left blank', PAGE_WIDTH / 2, PAGE_HEIGHT - MARGIN, { align: 'center' });
-            }
-        }
-    }
+    if (i < count - 1 && !env.isFirstPage && _needsPad(cfg, end - pagesBefore)) _drawPadPage(env);
 }
 
 /**
@@ -2191,8 +2225,9 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
  * `workedDoc` receives the worked copies when the plan puts them in a separate PDF;
  * the result then carries `workedEnv`.
  */
-export function drawExportSync(doc, { count = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null, keyDoc = null } = {}) {
+export function drawExportSync(doc, { count = 1, each = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null, keyDoc = null } = {}) {
     const env = createExportEnv(doc, { pdfFont });
+    env.each = each;
     const plan = workedPlan(env.cfg, env.selectedPages);
     prepareWorkedDeferral(env, plan);
     prepareKeyDeferral(env, keyPlan(env.cfg, env.selectedPages));
@@ -2269,12 +2304,14 @@ export async function exportPDF() {
         const clamped = requestedExportCopies(raw);
         if (clamped < raw) {
             const msg = clamped < ceiling
-                ? `This plan exports ${clamped} ${clamped === 1 ? 'copy' : 'copies'} at a time. Bulk export is on the Pro plan.`
-                : `Bulk export capped at ${FREE_LIMITS.BULK_EXPORT_MAX} copies.`;
+                ? `This plan exports ${clamped} ${clamped === 1 ? 'worksheet' : 'worksheets'} at a time. Bulk export is on the Pro plan.`
+                : `One export holds up to ${FREE_LIMITS.BULK_EXPORT_MAX} different worksheets.`;
             showToast(msg, 'warning');
         }
         return clamped;
     })();
+    // Copies of each worksheet: the student pages repeat, the answers print once.
+    const each = requestedSameCopies(document.getElementById('sameCount')?.value, count);
     const filename = (() => { const el = document.getElementById('exportFilename'); return el ? el.value : 'MathsQuiz'; })()
         .trim().replace(/[^a-z0-9-_]/gi, '_') || 'MathsQuiz';
 
@@ -2287,7 +2324,7 @@ export async function exportPDF() {
         const jspdfModule = await loadJSPDF();
         const { jsPDF } = jspdfModule;
 
-        const doc = createExportDoc(jsPDF, cfg);
+        const doc = createExportDoc(jsPDF, cfg, { compress: each > 1 });
         let pdfFont = 'helvetica';
 
         let wmImg = null;
@@ -2297,6 +2334,7 @@ export async function exportPDF() {
         }
 
         const env = createExportEnv(doc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });
+        env.each = each;
         // Worked answers with each set, after all the sets, or in a second PDF.
         const wPlan = workedPlan(cfg, selectedPages);
         prepareWorkedDeferral(env, wPlan);
@@ -2368,7 +2406,8 @@ export async function exportPDF() {
         }
 
         const totalPages = doc.getNumberOfPages();
-        const copyMsg = count === 1 ? '1 copy' : `${count} copies`;
+        const sheets = count === 1 ? '1 worksheet' : `${count} worksheets`;
+        const copyMsg = each > 1 ? `${each} copies of ${count === 1 ? '1 worksheet' : `each of ${count} worksheets`}` : sheets;
         const pageMsg = totalPages === 1 ? '1 page' : `${totalPages} pages`;
         showToast(`Exported ${copyMsg} · ${pageMsg}`, 'success');
         exported = true;

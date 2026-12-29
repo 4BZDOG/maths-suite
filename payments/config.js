@@ -37,7 +37,8 @@ export const ADMIN_KEY = 'maths-admin-2026';
 // in FEATURE_MIN_TIER and FEATURE_META (the tests fail if either is missing).
 export const FEATURE = Object.freeze({
     // PDF / Export
-    BULK_EXPORT:        'bulk_export',       // export multiple copies at once
+    BULK_EXPORT:        'bulk_export',       // several different worksheets in one export
+    SAME_COPIES:        'same_copies',       // several copies of the same worksheet (a class set)
 
     // Content
     ALL_TOPICS:         'all_topics',        // access to all topic categories
@@ -62,10 +63,11 @@ export const FEATURE_MIN_TIER = Object.freeze({
     [FEATURE.EXPORT_CONFIG]:     TIER.FREE,
     [FEATURE.IMPORT_CSV]:        TIER.FREE,
     // Bulk export is free while the suite is in testing (David, 20 Dec 2026).
-    // Change TIER.FREE to TIER.PRO to make it paid: Free then exports one copy at a
-    // time (FREE_LIMITS.WITHOUT_BULK), the copies box greys out with a PRO pill, and
+    // Change TIER.FREE to TIER.PRO to make it paid: Free then exports one worksheet at a
+    // time (FREE_LIMITS.WITHOUT_BULK), the Different worksheets box greys out with a PRO pill, and
     // Plan and usage lists it under Pro. Nothing else needs to change.
     [FEATURE.BULK_EXPORT]:       TIER.FREE,
+    [FEATURE.SAME_COPIES]:       TIER.PRO,
     [FEATURE.AI_GENERATION]:     TIER.PRO,
     [FEATURE.CURRICULUM_PRESETS]: TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
@@ -94,9 +96,10 @@ export function buildTierFeatures(minTierByFeature) {
 // ---- Tier → feature map (derived; do not edit by hand) -------
 export const TIER_FEATURES = buildTierFeatures(FEATURE_MIN_TIER);
 
-// ---- Copy allowances: the most copies each tier may export --------
-// A "copy" is one unique worksheet set in an export. A tier may export at most
-// `week` copies in a calendar week and at most `month` in a calendar month.
+// ---- The quota: how many worksheets each tier may export --------
+// The quota counts worksheets. Each different worksheet in an export uses 1, and extra
+// copies of the same worksheet use less (SAME_COPIES below). A tier may use at most
+// `week` in a calendar week and at most `month` in a calendar month.
 // Weeks start on Monday and months on the 1st, both in Australia/Sydney time.
 // `null` means no cap (admin, internal testing).
 //
@@ -108,6 +111,28 @@ export const COPY_ALLOWANCE = Object.freeze({
     [TIER.PRO]:   Object.freeze({ week: 60, month: 200 }),
     [TIER.ADMIN]: null,
 });
+
+// ---- Copies of the same worksheet (Pro) ----------------------
+// PER_UNIT sets what a copy costs: the first copy of each worksheet uses 1 of the quota, and
+// every PER_UNIT extra copies in the export use 1 more (rounded up). With 10, a class set of
+// 30 uses 1 + 3 = 4, and 30 different worksheets use 30. A bigger number makes copies cheaper; 1 charges
+// them in full. The app, the print overview and the worker all read it here.
+// MAX_SHEETS is the most student worksheets one PDF may hold when copies are used (different
+// worksheets × copies of each): it guards the browser's memory, like BULK_EXPORT_MAX.
+export const SAME_COPIES = Object.freeze({
+    PER_UNIT:   10,
+    MAX_SHEETS: 200,
+});
+
+/**
+ * What an export uses from the quota.
+ * @param {number} different  different worksheets in the export
+ * @param {number} [each]     copies of each one
+ * @returns {number}
+ */
+export function quotaUnits(different, each = 1) {
+    return different + Math.ceil(different * (each - 1) / SAME_COPIES.PER_UNIT);
+}
 
 // ---- AI question drafting (Pro) -----------------------------
 // `enabled` is the app's switch. The worker also answers only when its AI_ENABLED
@@ -143,13 +168,13 @@ export const WORKED_ALLOWANCE = Object.freeze({
 });
 
 // ---- Free-tier usage limits ---------------------------------
-// BULK_EXPORT_MAX is the most copies one export may hold, for ALL tiers. It
+// BULK_EXPORT_MAX is the most different worksheets one export may hold, for ALL tiers. It
 // guards browser memory; the weekly and monthly allowances above are the
 // real limit. 50 copies × 4 pages × 30 questions ≈ 6000 PDF questions, which
 // is already a long generation; raising this requires testing PDF memory first.
 export const FREE_LIMITS = Object.freeze({
     BULK_EXPORT_MAX: 50,
-    // Copies one export may hold without the bulk export feature.
+    // Different worksheets one export may hold without the bulk export feature.
     WITHOUT_BULK: 1,
     // Saved setups a session without the saved setups feature may keep.
     SAVED_SETUPS: 1,
@@ -207,7 +232,8 @@ export const STRIPE_CONFIG = Object.freeze({
 export const FEATURE_CATEGORIES = Object.freeze(['PDF / Export', 'Content', 'Config', 'Layout']);
 
 export const FEATURE_META = Object.freeze({
-    [FEATURE.BULK_EXPORT]:       { label: 'Bulk Export',       desc: 'Export multiple unique copies in one go',   category: 'PDF / Export' },
+    [FEATURE.BULK_EXPORT]:       { label: 'Bulk Export',       desc: 'Export several different worksheets in one go',   category: 'PDF / Export' },
+    [FEATURE.SAME_COPIES]:       { label: 'Class Copies',      desc: `Many copies of one worksheet. ${SAME_COPIES.PER_UNIT} extra copies use 1 of your quota`, category: 'PDF / Export' },
     [FEATURE.ALL_TOPICS]:        { label: 'All Topics',        desc: 'Access all maths topic categories',         category: 'Content'      },
     [FEATURE.AI_GENERATION]:     { label: 'AI Generation',     desc: 'AI-assisted question and word generation',  category: 'Content'      },
     [FEATURE.CURRICULUM_PRESETS]: { label: 'All Curriculum Presets', desc: 'Every ready-made setup by NESA focus area (four are free)', category: 'Content'  },
@@ -251,6 +277,7 @@ export const GROUPS = Object.freeze({
             FEATURE.EXPORT_CONFIG,
             FEATURE.IMPORT_CSV,
             FEATURE.BULK_EXPORT,
+            FEATURE.SAME_COPIES,
             FEATURE.ALL_TOPICS,
             FEATURE.AI_GENERATION,
             FEATURE.CUSTOM_FONT,

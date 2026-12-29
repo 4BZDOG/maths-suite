@@ -29,7 +29,7 @@ const PT_MM = 25.4 / 72;
 const ASCENT = 0.72, DESCENT = 0.22;
 
 /**
- * scenario: { fixture, count, paperSize, cols, questionsPerSet, blankPageMode,
+ * scenario: { fixture, count, each (copies of each worksheet), paperSize, cols, questionsPerSet, blankPageMode,
  *             opts, pageOrder, showFormulaSheet, scale, showTopic, chips,
  *             outcomesHeader, showDiagrams, sets (override fixture group), settings,
  *             generate, stage, includePath, topics, subOps, seed, workedPlacement }
@@ -205,7 +205,7 @@ export function runExport(sc = {}) {
     // The title and subtitle come from the settings, as exportPDF passes them (the subtitle can wrap
     // and change the page head's height, so the harness must not use drawExportSync's defaults).
     const env = drawExportSync(doc, {
-        count, exportBase, makeSets, workedDoc, keyDoc,
+        count, each: sc.each || 1, exportBase, makeSets, workedDoc, keyDoc,
         title: state.settings.title || DEFAULT_TITLE, sub: state.settings.sub || '',
     });
     const total = doc.getNumberOfPages();

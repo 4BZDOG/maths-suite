@@ -4,9 +4,9 @@
 //
 // Three views of one usage model (payments/usage.js usageView()):
 //   - #plan-pill      the plan name in the brand band; opens the dialog
-//   - #usage-dock     the meter above Export PDF: copies used this month, and the
-//                     copies this export will use drawn on the same bar (hatched)
-//   - #plan-dialog    a <dialog>: this month's and this week's copies, the plan
+//   - #usage-dock     the meter above Export PDF: worksheets used this month and week, and
+//                     what this export will use drawn on the same sheets (hatched)
+//   - #plan-dialog    a <dialog>: this month's and this week's worksheets, the plan
 //                     table (Free and Pro, from the entitlements config), the
 //                     upgrade or billing button, and the account card
 //
@@ -14,18 +14,14 @@
 // starts a checkout itself and payments/stripe.js stays the one place that does.
 // All text is set with textContent; nothing here comes from the network as HTML.
 // =============================================================
-import { TIER, COPY_ALLOWANCE, PRICING, AI_CONFIG } from '../payments/config.js';
+import { TIER, COPY_ALLOWANCE, SAME_COPIES, PRICING, AI_CONFIG } from '../payments/config.js';
 import { proPlanOptions } from '../payments/plans.js';
 import { featureComparison } from '../payments/access.js';
 import { formatResetDate } from '../payments/copies.js';
 import {
-    meterSentence, monthName, yearlySaving,
+    meterSentence, meterSheets, monthName, worksheets, yearlySaving,
     readDockCollapsed, writeDockCollapsed, copiesLeftText, DOCK_PREF_KEY,
 } from '../payments/usage.js';
-
-// A bar with this many copies or fewer is drawn one cell per copy, like sheets
-// in a tray; a larger allowance is drawn as one continuous bar.
-const CELL_LIMIT = 20;
 
 let _handlers = { upgrade: null, manageBilling: null };
 let _interval = 'monthly';
@@ -61,7 +57,8 @@ const FEATURE_PHRASE = {
     two_page_mode:    'two pages per difficulty',
     curriculum_presets: 'every curriculum preset',
     saved_setups:       'more saved setups',
-    bulk_export:      'many copies in one export',
+    bulk_export:      'many different worksheets in one export',
+    same_copies:      'class copies of one worksheet',
 };
 // Paid features left out of the plan table and the offer: AI generation while it is
 // switched off (AI_CONFIG.enabled in payments/config.js). Every other feature follows FEATURE_MIN_TIER: one on Free is not listed
@@ -82,43 +79,78 @@ function _list(items) {
 export function proOfferText() {
     const p = COPY_ALLOWANCE[TIER.PRO];
     const extras = proFeatures().map(f => FEATURE_PHRASE[f.key] ?? sentenceCase(f.label).toLowerCase());
-    return `Pro gives you ${p.week} copies a week and ${p.month} a month${extras.length ? `, ${_list(extras)}` : ''}.`;
+    return `Pro gives you ${p.week} worksheets a week and ${p.month} a month${extras.length ? `, ${_list(extras)}` : ''}.`;
 }
 
-const _copies = n => `${n} ${n === 1 ? 'copy' : 'copies'}`;
+/** Play a one-off animation class on an element, from its start even when it is already playing. */
+function _play(el, cls, delay = 0) {
+    el.classList.remove(cls);
+    void el.offsetWidth;   // restart the animation
+    el.style.animationDelay = `${delay}ms`;
+    el.classList.add(cls);
+    el.addEventListener('animationend', () => { el.classList.remove(cls); el.style.animationDelay = ''; }, { once: true });
+}
 
 /**
- * Draw a meter into `host`: used copies solid, this export's copies hatched,
- * the rest empty. An export past the limit is drawn in the danger colour.
+ * Draw a meter into `host`: a row of little sheets that fill from the foot. Used is solid, this
+ * export is hatched, the rest is blank paper. An export past the limit is drawn in the danger
+ * colour. The sheets this export would fill lift when it changes, and the ones an export has just
+ * used are printed one after another.
  * @param {HTMLElement} host
- * @param {{used:number, limit:number, pending:number, pct:number, pendingPct:number, over:boolean}} w
+ * @param {{used:number, limit:number, pending:number, over:boolean}} w
  * @param {string} label  accessible name
  */
 export function drawMeter(host, w, label) {
-    host.replaceChildren();
+    const sheets = meterSheets(w);
+    const before = host._sheets?.length === sheets.length ? host._sheets : null;
+    host._sheets = sheets;
+    host.classList.add('meter');
     host.classList.toggle('meter--over', w.over);
     host.setAttribute('role', 'meter');
     host.setAttribute('aria-valuemin', '0');
     host.setAttribute('aria-valuemax', String(w.limit));
     host.setAttribute('aria-valuenow', String(Math.min(w.used, w.limit)));
     host.setAttribute('aria-label', label);
-    host.setAttribute('aria-valuetext', `${w.used} of ${w.limit} copies used`
+    host.setAttribute('aria-valuetext', `${w.used} of ${worksheets(w.limit)} used`
         + (w.pending ? `; this export uses ${w.pending}` : ''));
-
-    if (w.limit <= CELL_LIMIT) {
-        host.classList.add('meter--cells');
-        for (let i = 0; i < w.limit; i++) {
-            const state = i < w.used ? 'used' : i < w.used + w.pending ? 'pending' : 'free';
-            host.append(_el('span', `meter-cell meter-cell--${state}`));
-        }
-        return;
+    if (!before) {
+        host.replaceChildren(...sheets.map(() => {
+            const sheet = _el('span', 'sheet');
+            sheet.append(_el('span', 'sheet-pending'), _el('span', 'sheet-used'));
+            return sheet;
+        }));
     }
-    host.classList.remove('meter--cells');
-    const used = _el('span', 'meter-fill meter-fill--used');
-    used.style.width = `${w.pct}%`;
-    const pending = _el('span', 'meter-fill meter-fill--pending');
-    pending.style.width = `${w.pendingPct}%`;
-    host.append(used, pending);
+    let moved = 0;
+    sheets.forEach(({ used, pending }, i) => {
+        const el = host.children[i];
+        el.style.setProperty('--used', used);
+        el.style.setProperty('--next', used + pending);
+        if (!before) return;
+        if (used > before[i].used + 1e-9) _play(el, 'sheet--printed', 60 * moved++);
+        else if (pending > before[i].pending + 1e-9) _play(el, 'sheet--lift', 30 * moved++);
+    });
+}
+
+/** One line of the quota: the month or week, its meter, and the number left (after this export). */
+export function drawQuotaRow(host, name, w, label) {
+    if (!host.firstChild) {
+        const left = _el('span', 'quota-left');
+        left.append(_el('strong', 'quota-num'), _el('span', 'quota-word', ' left'));
+        host.append(_el('span', 'quota-name'), _el('div', 'meter'), left);
+    }
+    const [nameEl, meter, left] = host.children;
+    nameEl.textContent = name;
+    drawMeter(meter, w, label);
+    const num = left.firstChild, text = String(w.leftAfter);
+    if (num.textContent && num.textContent !== text) _play(num, 'quota-num--changed');
+    num.textContent = text;
+    left.dataset.tone = w.over || w.leftAfter === 0 ? 'over' : w.low ? 'warn' : 'ok';
+}
+
+/** The two lines the sidebar and the print overview both show: this month and this week. */
+export function drawQuotaRows(monthHost, weekHost, view) {
+    drawQuotaRow(monthHost, monthName(), view.month, `Worksheets used in ${monthName()}`);
+    drawQuotaRow(weekHost, 'This week', view.week, 'Worksheets used this week');
 }
 
 // ---- Brand band pill ----------------------------------------------
@@ -137,7 +169,7 @@ function _renderPill(tier) {
 
 let _dockBound = false;
 
-/** Fold or open the sidebar meter. Folded, it is one line: the plan, the copies left and See Pro. */
+/** Fold or open the sidebar meter. Folded, it is one line: the plan, a small meter, what is left and See Pro. */
 function _setDockFolded(folded) {
     const dock = document.getElementById('usage-dock');
     const body = document.getElementById('usage-dock-body');
@@ -147,6 +179,8 @@ function _setDockFolded(folded) {
     dock?.classList.toggle('usage-dock--folded', folded);
     if (body) body.hidden = folded;
     if (left) left.hidden = !folded;
+    const mini = document.getElementById('usage-dock-mini');
+    if (mini) mini.hidden = !folded;
     if (count) count.hidden = folded;
     if (btn) {
         const label = folded ? 'Show usage meter' : 'Hide usage meter';
@@ -184,31 +218,33 @@ function _renderDock(view) {
     const note  = document.getElementById('usage-dock-note');
     const left  = document.getElementById('usage-dock-left');
     if (title) title.textContent = `${PLAN_NAMES[view.tier] ?? 'Free'} plan`;
-    if (count) count.textContent = `${m.used} of ${m.limit} copies in ${monthName()}`;
-    const meter = document.getElementById('usage-dock-meter');
-    // The bar shows the month; it turns red when this export cannot go through,
-    // even when it is the week's copies that run out first.
-    if (meter) drawMeter(meter, { ...m, over: view[view.binding].over || (m.pending > 0 && view[view.binding].full) },
-        `Copies used in ${monthName()}`);
+    if (count) count.textContent = `${m.used} of ${worksheets(m.limit)} used in ${monthName()}`;
+    // Folded, the small meter shows the window that decides: the one the words beside it name.
+    const bound = view[view.binding];
+    const mini = document.getElementById('usage-dock-mini');
+    if (mini) drawMeter(mini, { ...bound, over: bound.over || (bound.pending > 0 && bound.full) },
+        `Worksheets used ${view.binding === 'week' ? 'this week' : `in ${monthName()}`}`);
+    const [month, week] = ['usage-dock-month', 'usage-dock-week'].map(id => document.getElementById(id));
+    if (month && week) drawQuotaRows(month, week, view);
     const s = meterSentence(view);
     if (note) { note.textContent = s.text; note.dataset.tone = s.tone; }
     // Folded, an export that cannot go through still says why.
     if (left) { left.textContent = s.tone === 'over' ? s.text : copiesLeftText(view); left.dataset.tone = s.tone; }
     dock.dataset.tone = s.tone;
 
-    // Free: what Pro adds and the way to it. When the copies run out, the offer
-    // is about copies and the button becomes the strong one.
+    // Free: what Pro adds and the way to it. When the quota runs out, the offer
+    // is about worksheets and the button becomes the strong one.
     const isFree = view.tier === TIER.FREE;
     const blocked = s.tone === 'over';
     const offer = document.getElementById('usage-dock-offer');
     if (offer) offer.hidden = !isFree;
     const p = COPY_ALLOWANCE[TIER.PRO];
     const text = document.getElementById('usage-dock-offer-text');
-    if (text) text.textContent = blocked ? `Pro gives you ${p.week} copies a week and ${p.month} a month.` : proOfferText();
+    if (text) text.textContent = blocked ? `Pro gives you ${p.week} worksheets a week and ${p.month} a month.` : proOfferText();
     // The same button sits in the folded line and beside the offer; CSS shows one of them.
     for (const cta of dock.querySelectorAll('.usage-dock-cta')) {
         cta.hidden = !isFree;
-        cta.textContent = blocked ? 'Get more copies' : 'See Pro';
+        cta.textContent = blocked ? 'Get more' : 'See Pro';
         cta.classList.toggle('usage-dock-cta--strong', blocked);
     }
 }
@@ -221,14 +257,14 @@ function _windowBlock(id, heading, w, label) {
     host.replaceChildren();
     host.append(_el('h3', 'pd-window-heading', heading));
     const figure = _el('p', 'pd-figure');
-    figure.append(_el('span', 'pd-figure-num', String(w.used)), _el('span', 'pd-figure-of', ` of ${w.limit} copies`));
+    figure.append(_el('span', 'pd-figure-num', String(w.used)), _el('span', 'pd-figure-of', ` of ${worksheets(w.limit)}`));
     host.append(figure);
     const meter = _el('div', 'meter');
-    drawMeter(meter, { ...w, pending: 0, pendingPct: 0, over: w.used > w.limit }, label);
+    drawMeter(meter, { ...w, pending: 0, over: w.used > w.limit }, label);
     host.append(meter);
     host.append(_el('p', 'pd-window-note',
         w.full ? `None left. The count restarts on ${formatResetDate(w.resetsOn)}.`
-               : `${_copies(w.left)} left. The count restarts on ${formatResetDate(w.resetsOn)}.`));
+               : `${worksheets(w.left)} left. The count restarts on ${formatResetDate(w.resetsOn)}.`));
 }
 
 function _renderUsage(view) {
@@ -242,13 +278,15 @@ function _renderUsage(view) {
     }
     usage.hidden = false;
     if (uncapped) uncapped.hidden = true;
-    _windowBlock('pd-month', monthName(), view.month, `Copies used in ${monthName()}`);
-    _windowBlock('pd-week', 'This week', view.week, 'Copies used this week');
+    _windowBlock('pd-month', monthName(), view.month, `Worksheets used in ${monthName()}`);
+    _windowBlock('pd-week', 'This week', view.week, 'Worksheets used this week');
+    const rule = document.getElementById('pd-rule');
+    if (rule) rule.textContent = `Each different worksheet in an export uses 1, with its answer key. Copies of the same worksheet use less: every ${SAME_COPIES.PER_UNIT} extra copies use 1.`;
     const worked = document.getElementById('pd-worked');
     if (worked) {
         worked.textContent = view.worked.month > 0
-            ? `${_copies(view.worked.month)} this month came with worked answers. Worked answers are free and do not use extra copies.`
-            : 'Worked answers are free and do not use extra copies.';
+            ? `${worksheets(view.worked.month)} this month came with worked answers. Worked answers are free and use none of your quota.`
+            : 'Worked answers are free and use none of your quota.';
     }
 }
 
@@ -260,12 +298,12 @@ function _renderLead(tier, view) {
     if (view.capped) {
         const w = view[view.binding];
         const when = view.binding === 'week' ? 'this week' : `in ${monthName()}`;
-        text += w.left === 0 ? ` No copies left ${when}.` : ` ${_copies(w.left)} left ${when}.`;
+        text += w.left === 0 ? ` No worksheets left ${when}.` : ` ${worksheets(w.left)} left ${when}.`;
         text += view.source === 'account'
-            ? ' Copies are counted on your account, on every device.'
-            : ' Copies are counted on this browser.';
+            ? ' They are counted on your account, on every device.'
+            : ' They are counted on this browser.';
     } else {
-        text += ' It has no copy limit.';
+        text += ' It has no worksheet limit.';
     }
     lead.textContent = text;
 }
@@ -310,8 +348,8 @@ function _renderPlans(tier) {
     };
     const f = COPY_ALLOWANCE[TIER.FREE], p = COPY_ALLOWANCE[TIER.PRO];
     row('Price', 'A$0', `${plan.priceLabel} ${plan.period}`, 'pd-row-price');
-    row('Copies a month', String(f.month), String(p.month));
-    row('Copies a week', String(f.week), String(p.week));
+    row('Worksheets a month', String(f.month), String(p.month));
+    row('Worksheets a week', String(f.week), String(p.week));
     // Everything both plans have goes in one row; then each paid feature.
     row('Every topic, answer keys and worked answers', 'Yes', 'Yes');
     for (const feat of proFeatures()) {
