@@ -723,18 +723,21 @@ guide. Tests: `test/spectrum.test.mjs`, `test/spectrum-footer.test.mjs`.
   `stageHasPath()`, `reviewStageOf()`, `stageRank()` or `isKnownStage()`, never `stage === 'Stage 5'`.
   The selector in `puzzle-suite.html` has one radio per row, in order; `test/stages.test.mjs` checks them.
   Saved state, imported configs and saved setups take only a known stage.
-- A stage makes worksheets once `STAGE_TOPICS[stage]` lists a topic. Stage 6 lists none yet: the
-  sidebar shows their focus areas from `FOCUS_AREAS` (`core/focusAreas.js`) as a grey outline under each strand,
+- A stage makes worksheets once `STAGE_TOPICS[stage]` lists a topic, and a Stage 6 course once one of its
+  focus areas has a `topic` (Year 11 Standard so far). Any other course shows its focus areas from
+  `FOCUS_AREAS` (`core/focusAreas.js`) as a grey outline under each strand,
   with no tick boxes; a row opens to its outcomes and sub-topics (`_plannedFocusAreaHtml()`,
   `togglePlannedExpand()` in main.js). A note under the selector says why, and `_syncStageUI()` puts
   `.no-questions` on the sidebar, which hides the controls that choose, make or print questions. The
-  preview is empty, and ticked Stage 4/5 topics, the Path switch and the outcome filter are kept for the
-  trip back, reloads included (`setStage()`, `state.leftStage`).
+  preview is then empty. Ticked topics of every other stage and course, the Path switch and the outcome filter
+  are kept for the trip back, reloads included (`setStage()`, `state.leftStage`), and never printed
+  (`activeTopicsOf()`).
 - Stage 6 is split into courses (`core/senior.js`): a year, then a course (`state.course`, `setCourse()`,
   `_syncCoursePicker()`). Its strand headings are the course's areas of study and its rows come from
-  `core/focusAreasSenior.js` through `plannedFocusAreas(stage, course)`. `STAGE_TOPICS['Stage 6']` is one list
-  for every course, so make topic filtering course-aware before adding the first Stage 6 topic
-  (`docs/stages/stage-6.md`, `test/stage6.test.mjs`).
+  `core/focusAreasSenior.js` through `plannedFocusAreas(stage, course)`. `STAGE_TOPICS['Stage 6']` is read from
+  those rows; `getTopicsForStage(stage, course)` keeps to one course. Senior topics are tables of question
+  kinds in `generators/topics/senior/`, made by `seniorTopic()` (`generators/shared/senior.js`). Rules for
+  writing one: `docs/stages/stage-6.md`.
 - `docs/stages/README.md` is how to add a stage and how to build a planned focus area into a topic;
   `docs/stages/stage-1.md`, `stage-2.md` and `stage-3.md` hold the notes on what each focus area's questions should
   cover (Easy/Medium/Hard kinds, diagrams, which existing op to start from). Set a focus area's `topic`
@@ -824,8 +827,8 @@ guide. Tests: `test/spectrum.test.mjs`, `test/spectrum-footer.test.mjs`.
 - **Topic list** (`.topic-browser` in the Editor tab): each strand is a card, and `.topic-bar` (ticked count, Undo, Redo,
   filter, All, None, fold) sticks to the top of the panel while the list scrolls. The filter matches names, the question
   types on show and NESA / AC codes (`_topicSearchText()`), and All / None act on the topics it shows. One panel is open at a
-  time (`_openTopicPanel(id)`), and a redraw keeps it open. A visit to a stage with no topics (Stage 6) keeps the ticks, Path
-  switch and outcome filter for the trip back (`_leftStage` in `setStage()`). Both config imports go through `_applyConfig()`.
+  time (`_openTopicPanel(id)`), and a redraw keeps it open. A visit to Stage 6 keeps the ticks, Path
+  switch and outcome filter for the trip back (`state.leftStage` in `setStage()`). Both config imports go through `_applyConfig()`.
 - `STRANDS` / `TOPIC_STRAND_MAP` group topics by syllabus strand
 - The outcome filter in the sidebar reduces which topics/questions are generated;
   `state.includePath` toggles the NESA 2022 Stage 5 *Path* focus areas (labelled "Path" in the UI)

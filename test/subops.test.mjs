@@ -49,6 +49,7 @@ const EXPECTED_ORDER = {
     'Primary Chance': ['chance-words', 'outcomes', 'experiments', 'probability'],
     'Primary Data': ['sort-tally', 'picture-graph', 'column-graph', 'dot-plot', 'line-graph', 'interpret'],
     'Primary Fractions': ['parts', 'frac-line', 'equivalent', 'mixed', 'compare', 'add-sub', 'fraction-of'],
+    'Std 11 Formulas': ['substitute', 'speed', 'bac', 'medication', 'subject', 'worded'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

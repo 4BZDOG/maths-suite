@@ -10,7 +10,7 @@ import { runExport } from './_pdfHarness.mjs';
 
 const opts = { easy: true, medium: true, hard: true, key: false };
 
-for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']) {
+for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5', 'Stage 6']) {
     for (const extra of [{}, { scale: 1.4 }, { paperSize: 'letter' }]) {
         test(`${stage} ${JSON.stringify(extra)}: each page prints its own sentence, inside the margins`, () => {
             const res = runExport({ fixture: 'core', stage, opts, ...extra });

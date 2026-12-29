@@ -35,13 +35,38 @@ syllabuses had their last HSC in 2026, so the app carries only the new ones.
 - Sub-topics are short summaries, not syllabus wording. Some glossary terms did
   not load on the content pages, so read the focus-area page before building.
 
-## Building the first Stage 6 topic
+## Building a Stage 6 topic
 
-Follow "Building a planned focus area" in [README.md](README.md). One extra step:
-`STAGE_TOPICS['Stage 6']` is one list for the whole stage, so make
-`getTopicsForStage()` and `_strandGroups()` (main.js) course-aware first, so a
-topic only shows in the courses whose focus area names it.
-`test/stage6.test.mjs` fails until that is done.
+Follow "Building a planned focus area" in [README.md](README.md). What is different here:
+
+- **One topic per focus area**, keyed "Std 11 Formulas" (the course, then a short name; the pill on
+  each question drops the course). Append it to `STAGE_TOPICS` by setting `topic` on its row in
+  `core/focusAreasSenior.js`: `core/outcomes.js` reads the list, the areas of study and the
+  courses from there, so a topic shows only in the courses its row names. Ticks belonging to another
+  course or stage are kept but never drawn or printed (`activeTopicsOf()`, `core/selection.js`).
+- **A topic is a table of kinds**: `{ [sub-op]: { Easy: [fn], Medium: [fn], Hard: [fn] } }`, joined by
+  `seniorTopic()` (`generators/shared/senior.js`), which also has the money, clock, table and
+  rounding helpers. Write six or seven kinds per level. A kind returns `null` when its numbers
+  don't suit, and is tried again.
+- **Answers are final**: every question carries `final`, so `finishQuestion()` leaves its rounding and
+  unit alone. A kind works its answer out from the numbers it prints, says how to round in its own
+  clue, and avoids values on a rounding edge (`onEdge()`).
+- **Working is checked**: every "=" in a worked line has to be true and every "≈" close
+  (`test/_worked.mjs`). Hard keeps to three lines. Round only in the last step.
+- **Formulas with a fraction** go on their own line, so the PDF stacks them. `displayFormula()` does it.
+- **Advice**: an op with a `note` (`generators/subOps.js`) prints it in the page's top margin. BAC and
+  medicine questions use it to say that they are maths exercises, not advice.
+- `test/topics/std11.test.mjs` runs over every Year 11 Standard topic by itself, and the output sweep
+  has a `std11` mode (`npm run check:regression`).
+
+### Year 11 Standard: what is built
+
+Built in this order, which is not the order of the Department's units: formulas, data, earning, linear,
+managing, measurement, networks, time.
+
+| Focus area | Topic | File in `generators/topics/senior/` |
+|---|---|---|
+| Formulas and equations | Std 11 Formulas | `std11Formulas.js`, `std11Driving.js` |
 
 ## Diagrams
 

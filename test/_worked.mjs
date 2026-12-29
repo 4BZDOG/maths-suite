@@ -1,0 +1,60 @@
+// test/_worked.mjs — checks the arithmetic of a question's working, whatever its topic.
+//
+// Every maths span is cut at its "=" and "≈" signs and each side that is pure arithmetic is worked out
+// here. An "=" must join equal values; an "≈" must join a value and that value rounded to the places shown.
+// numbersIn() then checks that the printed answer is a number the working reaches.
+
+/** Pure arithmetic in LaTeX → its value, or null when it holds a letter or a symbol that is not arithmetic. */
+export function valueOf(tex) {
+    let s = String(tex).replace(/\\,/g, '').replace(/\\\$/g, '').replace(/\\left|\\right/g, '').replace(/\\%/g, '')
+        .replace(/\\text\{[^{}]*\}/g, '').replace(/[−–]/g, '-');
+    for (let i = 0; i < 6; i++) {
+        s = s.replace(/(\d)\s*\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1+($2)/($3))')
+            .replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '(($1)/($2))').replace(/\\sqrt\{([^{}]*)\}/g, 'Math.sqrt($1)');
+    }
+    s = s.replace(/\\times|×/g, '*').replace(/\\div|÷/g, '/').replace(/\\pi/g, `(${Math.PI})`)
+        .replace(/\^\{([^{}]*)\}/g, '**($1)').replace(/\^(\d)/g, '**$1').replace(/°/g, '');
+    if (/^\s*$/.test(s) || /[^0-9+\-*/().\s]/.test(s.replace(/Math\.sqrt/g, ''))) return null;
+    s = s.replace(/\)\s*\(/g, ')*(').replace(/(\d)\s*\(/g, '$1*(');
+    try {
+        const v = Function(`"use strict"; return (${s});`)();
+        return Number.isFinite(v) ? v : null;
+    } catch { return null; }
+}
+
+const spans = (text) => [...String(text).matchAll(/(?<!\\)\$((?:\\.|[^$\\])*)\$/g)].map(m => m[1]);
+
+/** Cuts a span at its top-level relations: [side, '=', side, '≈', side …]. */
+function relations(math) {
+    const out = [''];
+    let depth = 0;
+    for (let i = 0; i < math.length; i++) {
+        if (math[i] === '{') depth++;
+        if (math[i] === '}') depth--;
+        if (!depth && math[i] === '=') { out.push('=', ''); continue; }
+        if (!depth && math.startsWith('\\approx', i)) { out.push('≈', ''); i += 6; continue; }
+        out[out.length - 1] += math[i];
+    }
+    return out;
+}
+
+const placesOf = (tex) => (/\.(\d+)\s*(?:\\text\{[^}]*\})?\s*$/.exec(tex.replace(/\\,/g, ''))?.[1] ?? '').length;
+
+/** What is wrong with the arithmetic of a working string: a list of messages. */
+export function workedProblems(worked) {
+    const bad = [];
+    for (const math of spans(worked)) {
+        const r = relations(math);
+        for (let i = 1; i < r.length; i += 2) {
+            const a = valueOf(r[i - 1]), b = valueOf(r[i + 1]);
+            if (a === null || b === null) continue;
+            const slack = r[i] === '=' ? 1e-9 * Math.max(1, Math.abs(a)) : 0.5 * 10 ** -placesOf(r[i + 1]) + 1e-9;
+            if (Math.abs(a - b) > slack) bad.push(`${r[i - 1].trim()} ${r[i]} ${r[i + 1].trim()} (${a} and ${b})`);
+            if (r[i] === '≈' && Math.abs(a - b) < 1e-9) bad.push(`${r[i - 1].trim()} is exactly ${r[i + 1].trim()}, not about`);
+        }
+    }
+    return bad;
+}
+
+/** Every number in a text, thousands spaces dropped. */
+export const numbersIn = (text) => (String(text).replace(/\\,/g, '').replace(/(\d) (?=\d{3}(?!\d))/g, '$1').match(/\d+(?:\.\d+)?/g) || []).map(Number);

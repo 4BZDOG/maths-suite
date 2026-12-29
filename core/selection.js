@@ -5,7 +5,9 @@
  */
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys, isReviewOp, isSubOpActive, isSubOpAllowed } from '../generators/subOps.js';
-import { getTopicsForStage, getTopicsForOutcomeCodes } from './outcomes.js';
+import { STAGE_TOPICS, getTopicsForStage, getTopicsForOutcomeCodes } from './outcomes.js';
+import { courseLabel } from './senior.js';
+import { stageHasCourses } from './stages.js';
 
 /** Ticked topics that the outcome filter (if any) lets through. */
 export function tickedTopicsOf(st) {
@@ -16,18 +18,25 @@ export function tickedTopicsOf(st) {
     return ticked.filter(t => outcomeTopics.has(t));
 }
 
-/** The ticked topics (see tickedTopicsOf) that the stage's menu offers, in menu order. */
+const OFFERED_TOPICS = new Set(Object.values(STAGE_TOPICS).flat());
+
+/**
+ * The ticked topics (see tickedTopicsOf) that belong to this stage (and course), in menu order.
+ * Ticks kept for another stage or course don't count. A topic in no menu ('Geometry', the
+ * internal umbrella) belongs to every stage.
+ */
 export function activeTopicsOf(st) {
-    const stageTopics = new Set(getTopicsForStage(st.stage));
+    const stageTopics = new Set(getTopicsForStage(st.stage, st.course));
     const ticked = new Set(tickedTopicsOf(st));
-    return ALL_SUBTOPICS.filter(t => ticked.has(t) && stageTopics.has(t));
+    return ALL_SUBTOPICS.filter(t => ticked.has(t) && (stageTopics.has(t) || !OFFERED_TOPICS.has(t)));
 }
 
 /**
  * The topics, skills and stage flags of the sheet. Only skills that generate count: a Path
  * skill ticked while the Path switch is off, for example, is not on the sheet, and nor is a
  * topic left with no such skill.
- * @returns {{ stage: string, topics: string[], subOpLabels: string[], reviewOnly: boolean, hasPath: boolean, hasCore: boolean }}
+ * `name` is what the sheet calls the stage: "Stage 5", or the course in a stage with courses ("Year 11 Standard").
+ * @returns {{ stage: string, name: string, topics: string[], subOpLabels: string[], notes: string[], reviewOnly: boolean, hasPath: boolean, hasCore: boolean }}
  */
 export function sheetContents(st) {
     const { stage, includePath } = st;
@@ -40,8 +49,10 @@ export function sheetContents(st) {
     const ops = active.flatMap(([, list]) => list);
     return {
         stage,
+        name: stageHasCourses(stage) ? courseLabel(st.course) : stage,
         topics: active.filter(([, list]) => list.length > 0).map(([t]) => t),
         subOpLabels: ops.map(op => op.label),
+        notes: [...new Set(ops.map(op => op.note).filter(Boolean))],
         reviewOnly: ops.length > 0 && ops.every(op => isReviewOp(op, stage)),
         hasPath: ops.some(op => op.pathway === 'path' && isSubOpActive(op, stage, includePath)),
         hasCore: ops.some(op => op.pathway !== 'path'),

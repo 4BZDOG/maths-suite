@@ -71,6 +71,11 @@ export const FORMULA_CARDS = {
     'unitary-method':      { name: 'Unitary Method', topic: 'Ratios & Rates', formulas: ['Find value for 1 unit, then scale'] },
     'parabola':            { name: 'Parabola', topic: 'Non-linear Relationships', formulas: ['y = ax²  (opens up if a > 0, down if a < 0)'] },
     'exponential':         { name: 'Exponential', topic: 'Non-linear Relationships', formulas: ['y = aˣ  (always positive)'] },
+    // Year 11 Standard: the formulas its syllabus and reference sheet name
+    'speed':               { name: 'Speed', topic: 'Std 11 Formulas', formulas: ['speed = distance ÷ time', 'km/h ÷ 3.6 = m/s'] },
+    'stopping-distance':   { name: 'Stopping Distance', topic: 'Std 11 Formulas', formulas: ['stopping distance = reaction distance + braking distance'] },
+    'bac':                 { name: 'Blood Alcohol Content', topic: 'Std 11 Formulas', formulas: ['Male: BAC = (10N − 7.5H) ÷ (6.8M)', 'Female: BAC = (10N − 7.5H) ÷ (5.5M)', 'Hours to zero = BAC ÷ 0.015'] },
+    'medication':          { name: 'Medication for a Child', topic: 'Std 11 Formulas', formulas: ['Fried: months × adult dose ÷ 150', 'Young: years × adult dose ÷ (years + 12)', 'Clark: mass in kg × adult dose ÷ 70'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -222,6 +227,7 @@ export const SUB_OP_FORMULAS = {
     'Primary Data': { 'sort-tally': NONE, 'picture-graph': NONE, 'column-graph': NONE, 'dot-plot': NONE, 'line-graph': NONE, interpret: NONE },
     'Primary Fractions': { parts: NONE, 'frac-line': NONE, equivalent: NONE, mixed: NONE, compare: NONE, 'add-sub': NONE, 'fraction-of': NONE },
     'Addition and Subtraction': { mental: NONE, written: NONE, missing: NONE, problems: NONE, decimals: NONE },
+    'Std 11 Formulas': { substitute: NONE, speed: ['speed', 'stopping-distance'], bac: ['bac'], medication: ['medication'], subject: NONE, worded: NONE },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

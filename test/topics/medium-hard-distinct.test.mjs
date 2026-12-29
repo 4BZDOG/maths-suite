@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SUB_OPS, generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { STAGE_TOPICS } from '../../core/outcomes.js';
-import { primaryStagesOf } from '../_helpers.mjs';
+import { ownStagesOf } from '../_helpers.mjs';
 
 const MAX_SHARED = 0.3;
 const SEEDS = Array.from({ length: 8 }, (_, i) => (i + 1) * 15485863);
@@ -53,9 +53,9 @@ function shapes(topic, op, difficulty, stage = stageFor(topic, op)) {
 }
 
 for (const [topic, ops] of Object.entries(SUB_OPS)) {
-    for (const op of ops) for (const stage of (primaryStagesOf(op).length ? primaryStagesOf(op) : [stageFor(topic, op)])) {
+    for (const op of ops) for (const stage of (ownStagesOf(op).length ? ownStagesOf(op) : [stageFor(topic, op)])) {
         const id = `${topic}/${op.key}`;
-        test(`Medium and Hard differ in kind: ${id}${primaryStagesOf(op).length ? ` (${stage})` : ''}`, () => {
+        test(`Medium and Hard differ in kind: ${id}${ownStagesOf(op).length ? ` (${stage})` : ''}`, () => {
             const m = shapes(topic, op, 'Medium', stage);
             const h = shapes(topic, op, 'Hard', stage);
             const shared = [...h].filter(s => m.has(s));

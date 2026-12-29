@@ -3,10 +3,10 @@
 // =============================================================
 import { state, ALL_SUBTOPICS, SUB_OPS, setGeneratedSets, setActivePage, applyStateToDOM, syncSettingsFromDOM, topicSlug, sanitizeImportedState } from './core/state.js';
 import { esc, escJsAttr } from './renderers/htmlUtils.js';
-import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
+import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, STAGE_OUTCOMES, STAGE_TOPICS, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
 import { stageInfo, stageHasPath, stageHasCourses, reviewStageOf, stageRank } from './core/stages.js';
 import { plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from './core/focusAreas.js';
-import { courseInfo, coursesForYear, courseForYear, isKnownCourse, validCourse } from './core/senior.js';
+import { courseInfo, courseLabel, coursesForYear, courseForYear, isKnownCourse, validCourse } from './core/senior.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
 import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn } from './core/savedSetups.js';
@@ -114,6 +114,8 @@ const TOPIC_META = {
     'Primary Chance':           { label: 'Chance',                       icon: 'fas fa-dice' },
     'Primary Time and Mass':    { label: 'Time and Mass',                icon: 'fas fa-clock' },
     'Primary 3D Shapes':        { label: '3D Shapes',                    icon: 'fas fa-cube' },
+    // ── Stage 6: the sidebar shows the course's focus-area name (_topicLabel) ──
+    'Std 11 Formulas':          { label: 'Formulas and equations',       icon: 'fas fa-square-root-variable' },
 };
 
 const debounceFn = (func, wait) => {
@@ -141,7 +143,8 @@ function generateAll({ returningLocks } = {}) {
         // drop them rather than leave a preview that no longer matches the sidebar. Locked
         // questions stay, so ticking their topic again brings them back. A stage with no
         // topics yet shows none: its locks were made under another stage (Undo brings them back).
-        const locked = key => _stageHasNoTopics() ? [] : (state.generatedSets[key] || []).filter(q => q?._locked);
+        const elsewhere = q => stageHasCourses(state.stage) && !_stageTopics().includes(q.notes);
+        const locked = key => _stageHasNoTopics() ? [] : (state.generatedSets[key] || []).filter(q => q?._locked).filter(q => !elsewhere(q));
         setGeneratedSets({ easy: locked('easy'), medium: locked('medium'), hard: locked('hard') });
         renderActivePage();
         _updateTopicWarnings(state.generatedSets);   // the per-topic "N Qs" counts follow the preview
@@ -801,8 +804,8 @@ function renderExportPreview() {
     };
     const { easy, medium, hard } = _lastRenderedCounts;
     if (easy + medium + hard === 0) {
-        return stop(_stageHasNoTopics() ? `${state.stage} has no questions yet.` : 'Tick a topic in the Editor, then press Regenerate.',
-            _stageHasNoTopics() ? `${state.stage} has no questions to export yet` : 'Generate questions before exporting');
+        return stop(_stageHasNoTopics() ? `${_stageName()} has no questions yet.` : 'Tick a topic in the Editor, then press Regenerate.',
+            _stageHasNoTopics() ? `${_stageName()} has no questions to export yet` : 'Generate questions before exporting');
     }
     const printed = printedPagesOf(cfg);
     if (printed.length === 0) {
@@ -1225,7 +1228,7 @@ function toggleTopic(topicName) {
 function setTopicsAll(enabled) {
     // While a filter is typed, All and None act on the topics it shows.
     const hiddenByFilter = t => !!document.getElementById('topic-' + topicSlug(t))?.closest('.topic-group')?.hidden;
-    getTopicsForStage(state.stage).filter(t => !hiddenByFilter(t)).forEach(t => {
+    _stageTopics().filter(t => !hiddenByFilter(t)).forEach(t => {
         state.selectedTopics[t] = enabled;
         const id = 'topic-' + topicSlug(t);
         const el = document.getElementById(id);
@@ -1242,7 +1245,7 @@ function setTopicsAll(enabled) {
 }
 
 function updateTopicCount() {
-    const stageTopics = getTopicsForStage(state.stage);
+    const stageTopics = _stageTopics();
     const rawSelected = stageTopics.filter(t => state.selectedTopics[t]).length;
     const active = getActiveTopics().length;
     const el = document.getElementById('topic-count');
@@ -1406,7 +1409,7 @@ function focusOutcome(code) {
     }
     // Tick the matching topics and untick the rest. The question types go with their topic,
     // because a topic's tick follows them. One already ticked keeps its question types.
-    getTopicsForStage(state.stage).forEach(t => {
+    _stageTopics().forEach(t => {
         const on = matchingTopics.includes(t);
         if (!on || !state.selectedTopics[t]) _setTopicSubOps(t, on);
         state.selectedTopics[t] = on;
@@ -1521,7 +1524,7 @@ function _updateTopicWarnings(sets) {
     });
     // A topic the outcome filter leaves out has nothing wrong with it, so it gets no warning.
     const active = new Set(getActiveTopics());
-    const stageTopics = getTopicsForStage(state.stage);
+    const stageTopics = _stageTopics();
     stageTopics.forEach(t => {
         const topicId = topicSlug(t);
         const subsEl = document.getElementById('subs-' + topicId);
@@ -1545,7 +1548,7 @@ function _updateTopicWarnings(sets) {
 }
 
 function _buildSubOpsPanels() {
-    const stageTopics = getTopicsForStage(state.stage);
+    const stageTopics = _stageTopics();
     stageTopics.forEach(t => {
         const { core, path, review } = subOpTiers(t, state.stage, state.includePath);
         const topicId = topicSlug(t);
@@ -1709,7 +1712,7 @@ function _stage4ReviewTopics(stageTopics) {
  * @returns {{ strand: string, topics: string[], planned: object[] }[]}
  */
 function _strandGroups() {
-    const stageTopics = getTopicsForStage(state.stage);
+    const stageTopics = _stageTopics();
     const reviewTopics = _stage4ReviewTopics(stageTopics);
     const planned = plannedFocusAreas(state.stage, state.course);
     const strands = stageHasCourses(state.stage) ? courseInfo(validCourse(state.course)).areas : STRANDS;
@@ -1722,9 +1725,19 @@ function _strandGroups() {
     return groups.filter(g => g.topics.length + g.planned.length > 0);
 }
 
+/** The topics that make questions in the stage on screen (in Stage 6, in the chosen course). */
+function _stageTopics() {
+    return getTopicsForStage(state.stage, validCourse(state.course));
+}
+
+/** What to call the stage on screen: "Stage 5", or the course in a stage with courses. */
+function _stageName() {
+    return stageHasCourses(state.stage) ? courseLabel(state.course) : state.stage;
+}
+
 /** True when the stage on screen has no topic that makes questions yet. */
 function _stageHasNoTopics() {
-    return getTopicsForStage(state.stage).length === 0;
+    return _stageTopics().length === 0;
 }
 
 // Strands the user has collapsed in the topic list. Module-level so the state
@@ -1953,25 +1966,26 @@ function setStrandsCollapsed(collapse) {
     _applyTopicFilter(true);
 }
 
-// state.leftStage is the stage left for one with no questions yet (Stage 6), with its Path
-// switch and outcome filter. Its ticks stay in state, so coming back, even after a reload,
-// finds everything as it was.
+// state.leftStage is the stage left for one with courses (Stage 6), with its Path switch and
+// outcome filter. Its ticks stay in state, so coming back, even after a reload, finds everything
+// as it was. The Stage 6 ticks stay too: no topic is in both, so neither shows in the other.
 
 function setStage(newStage) {
     if (newStage === state.stage || !stageInfo(newStage)) return;
-    const newTopics = new Set(getTopicsForStage(newStage));
-    if (newTopics.size === 0 && !_stageHasNoTopics()) {
+    const newTopics = new Set(getTopicsForStage(newStage, validCourse(state.course)));
+    const visit = stageHasCourses(newStage);
+    if (visit) {
         state.leftStage = { stage: state.stage, includePath: state.includePath, outcomes: { ...state.selectedOutcomes } };
     }
     // The stage the ticks belong to: a visit to Stage 6 does not count as leaving it.
-    const fromStage = _stageHasNoTopics() ? state.leftStage?.stage : state.stage;
+    const fromStage = stageHasCourses(state.stage) ? state.leftStage?.stage : state.stage;
     const cameBack = fromStage === newStage;
 
-    // Drop topics the new stage does not offer. A stage with no topics yet
-    // (Stage 6) generates nothing, so the ticks are kept for the trip back.
-    if (newTopics.size > 0) {
+    // Drop topics the new stage does not offer, except on a visit to Stage 6 and back.
+    if (!visit) {
+        const senior = new Set(STAGE_TOPICS['Stage 6']);
         const dropped = Object.keys(state.selectedTopics)
-            .filter(t => state.selectedTopics[t] && !newTopics.has(t));
+            .filter(t => state.selectedTopics[t] && !newTopics.has(t) && !senior.has(t));
         const shown = new Set(getTopicsForStage(fromStage ?? state.stage));
         dropped.forEach(t => { delete state.selectedTopics[t]; delete state.selectedSubOps[t]; });
         const named = dropped.filter(t => shown.has(t)).map(t => TOPIC_META[t]?.label ?? t);
@@ -1989,7 +2003,7 @@ function setStage(newStage) {
     // are core content again, so they come back ticked. Not when this stage's own ticks are
     // still here, and not when a reload on Stage 6 has lost which stage they came from.
     const keepReviewTicks = t => cameBack || (!fromStage && !reviewStageOf(newStage) && t in state.selectedTopics);
-    getTopicsForStage(newStage).filter(t => isReviewOnlyTopic(t) && !keepReviewTicks(t)).forEach(t => {
+    if (!visit) getTopicsForStage(newStage).filter(t => isReviewOnlyTopic(t) && !keepReviewTicks(t)).forEach(t => {
         // An explicit empty list, not "default": a review-only topic's
         // default is all its review ops, which would tick it straight back.
         if (reviewStageOf(newStage)) { state.selectedSubOps[t] = []; delete state.selectedTopics[t]; }
@@ -2001,7 +2015,7 @@ function setStage(newStage) {
     state.includePath = cameBack && state.leftStage ? state.leftStage.includePath : false;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
     if (cameBack && state.leftStage) Object.assign(state.selectedOutcomes, state.leftStage.outcomes);
-    if (newTopics.size > 0) state.leftStage = null;
+    if (!visit) state.leftStage = null;
 
     const pathChk = document.getElementById('include-path-toggle');
     if (pathChk) pathChk.checked = state.includePath;
@@ -2062,13 +2076,19 @@ function _syncCoursePicker() {
     document.getElementById('course-note').textContent = course.note;
 }
 
-/** Choose a Stage 6 course: the sidebar then lists that course's focus areas. */
+/**
+ * Choose a Stage 6 course: the sidebar then lists that course's focus areas. The ticks of the
+ * course left stay for the trip back, out of sight. The outcome filter goes, because its codes
+ * belong to that course.
+ */
 function setCourse(id) {
     if (id === state.course || !isKnownCourse(id)) return;
     state.course = id;
+    Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
     _syncStageUI();
     renderTopicTogglesByStrand();
     saveState();
+    if (refreshAutoTitles()) saveState();
     debouncedGenerate();
     pushHistory();
 }
@@ -2141,7 +2161,7 @@ function setIncludePath(checked) {
     if (!checked) {
         // Remove any currently selected Path ops (saved as an explicit list so
         // a later switch-on does not re-tick them)
-        const stageTopics = getTopicsForStage(state.stage);
+        const stageTopics = _stageTopics();
         const removedFrom = [];
         stageTopics.forEach(t => {
             const pathKeys = (SUB_OPS[t] || []).filter(op => op.pathway === 'path').map(op => op.key);
@@ -2551,7 +2571,7 @@ function syncWorkedOrderState() {
     out.textContent = sel.value === 'off' ? 'Off' : sel.options[sel.selectedIndex].text;
     // The line above Export PDF says whether this export carries worked answers, or why there is nothing to export.
     const note = document.getElementById('export-worked-text');
-    if (note) note.textContent = _stageHasNoTopics() ? `Nothing to export: ${state.stage} has no questions yet.`
+    if (note) note.textContent = _stageHasNoTopics() ? `Nothing to export: ${_stageName()} has no questions yet.`
         : sel.value === 'off'
         ? 'Worked answers: not included'
         : `Worked answers: ${WORKED_PLACE_TEXT[sel.value]}`;

@@ -15,7 +15,8 @@
 import { SUB_OPS, subOpCodeIn } from '../generators/subOps.js';
 import { PRIMARY_STAGE_OUTCOMES } from './outcomesPrimary.js';
 import { SENIOR_STAGE_OUTCOMES } from './outcomesSenior.js';
-import { reviewStageOf } from './stages.js';
+import { SENIOR_FOCUS_AREAS } from './focusAreasSenior.js';
+import { reviewStageOf, stageHasCourses } from './stages.js';
 
 export { DEFAULT_STAGE } from './stages.js';
 
@@ -71,6 +72,8 @@ export const TOPIC_STRAND_MAP = {
     'Primary Chance':           'Statistics and Probability',
     'Primary Time and Mass': 'Measurement and Space',
     'Primary 3D Shapes': 'Measurement and Space',
+    // Stage 6: the course's area of study (core/senior.js)
+    ...Object.fromEntries(SENIOR_FOCUS_AREAS.filter(fa => fa.topic).map(fa => [fa.topic, fa.strand])),
 };
 
 // ---- Topics available per stage ----
@@ -81,9 +84,8 @@ export const TOPIC_STRAND_MAP = {
 // In Stage 5, topics whose ops are all Stage 4 content (Integers, Decimals,
 // Fractions, Percentages, Ratios & Rates, Length, Time, Pythagoras, Data
 // Classification) are listed under "Stage 4 review" by the sidebar.
-// Stage 6 has no generators yet: each course's focus areas are listed, greyed out,
-// from core/focusAreas.js. A topic is added here once it generates (see
-// docs/stages/stage-6.md first: this list is per stage, not per course).
+// Stage 6 takes its topics from the focus areas that name one (core/focusAreasSenior.js):
+// the list here is every course's, and getTopicsForStage(stage, course) narrows it to one.
 export const STAGE_TOPICS = {
     'Stage 1': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Length and Perimeter', 'Shapes and Area', 'Primary Data', 'Primary Chance', 'Primary Time and Mass', 'Primary 3D Shapes'],
     'Stage 2': ['Whole Numbers', 'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Length and Perimeter', 'Shapes and Area', 'Primary Data', 'Primary Chance', 'Primary Time and Mass', 'Primary 3D Shapes'],
@@ -113,7 +115,7 @@ export const STAGE_TOPICS = {
         // Stage 5 Path focus areas (shown only when Path content is enabled)
         'Networks', 'Polynomials', 'Logarithms', 'Functions',
     ],
-    'Stage 6': [],
+    'Stage 6': SENIOR_FOCUS_AREAS.map(fa => fa.topic).filter(Boolean),
 };
 
 // ---- Full outcome definitions per stage ---------------------
@@ -646,8 +648,8 @@ for (const topic of Object.keys(SUB_OPS)) {
     entry.outcomes['Stage 5'] = [...s5, ...review];
 }
 
-// Stages 1 to 3: each topic's codes come from its ops' tags too (subOpCodeIn per stage).
-for (const stage of ['Stage 1', 'Stage 2', 'Stage 3']) {
+// Stages 1 to 3 and 6: each topic's codes come from its ops' tags too (subOpCodeIn per stage).
+for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 6']) {
     for (const topic of STAGE_TOPICS[stage]) {
         const entry = TOPIC_OUTCOME_MAP[topic] ?? (TOPIC_OUTCOME_MAP[topic] = { displayName: topic, outcomes: {} });
         const codes = [];
@@ -667,9 +669,15 @@ export function getTopicDisplayName(topicKey) {
     return TOPIC_OUTCOME_MAP[topicKey]?.displayName ?? topicKey;
 }
 
-/** Returns topic keys available for a given stage. */
-export function getTopicsForStage(stage) {
-    return STAGE_TOPICS[stage] ?? [];
+/**
+ * Returns topic keys available for a given stage. In a stage with courses (Stage 6), `course`
+ * keeps the topics of that course's focus areas; without it every course's topics come back.
+ */
+export function getTopicsForStage(stage, course) {
+    const topics = STAGE_TOPICS[stage] ?? [];
+    if (!course || !stageHasCourses(stage)) return topics;
+    const own = new Set(SENIOR_FOCUS_AREAS.filter(fa => fa.courses.includes(course)).map(fa => fa.topic));
+    return topics.filter(t => own.has(t));
 }
 
 /**
