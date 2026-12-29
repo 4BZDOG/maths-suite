@@ -122,7 +122,8 @@ export function matchstickProblem(q) {
 // Histograms: discrete counts are a column graph with gaps; grouped intervals are a histogram with none.
 export function histogramProblem(diagram) {
     if (!diagram || diagram.type !== 'histogram' || !Array.isArray(diagram.bins)) return null;
-    const grouped = diagram.bins.some(b => /\d\s*[–-]\s*-?\d/.test(String(b.label)));
+    // A class names its ends in its label, or in from and to when it is labelled by its centre.
+    const grouped = diagram.bins.some(b => b.to != null || /\d\s*[–-]\s*-?\d/.test(String(b.label)));
     if (!grouped && !diagram.gapped) return 'discrete counts drawn as a histogram (no gaps)';
     if (grouped && diagram.gapped) return 'grouped intervals drawn as a column graph (with gaps)';
     return null;

@@ -52,7 +52,7 @@ import { genDataPrimary } from './primary/dataPrimary.js';
 import { genChancePrimary } from './primary/chancePrimary.js';
 import { genTimeMass } from './primary/timeMass.js';
 import { genShapes3D } from './primary/shapes3d.js';
-import { genStd11Formulas } from './senior/index.js';
+import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing } from './senior/index.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -98,6 +98,10 @@ export const TOPICS = {
     'Primary 3D Shapes': { category: 'Geometry', generate: genShapes3D },
     // Stage 6 (one topic per focus area)
     'Std 11 Formulas': { category: 'Algebra', generate: genStd11Formulas },
+    'Std 11 Data': { category: 'Statistics', generate: genStd11Data },
+    'Std 11 Earning': { category: 'Financial Maths', generate: genStd11Earning },
+    'Std 11 Linear': { category: 'Algebra', generate: genStd11Linear },
+    'Std 11 Managing': { category: 'Financial Maths', generate: genStd11Managing },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

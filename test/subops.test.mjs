@@ -49,6 +49,10 @@ const EXPECTED_ORDER = {
     'Primary Chance': ['chance-words', 'outcomes', 'experiments', 'probability'],
     'Primary Data': ['sort-tally', 'picture-graph', 'column-graph', 'dot-plot', 'line-graph', 'interpret'],
     'Primary Fractions': ['parts', 'frac-line', 'equivalent', 'mixed', 'compare', 'add-sub', 'fraction-of'],
+    'Std 11 Data': ['sampling', 'displays', 'centre', 'quartiles'],
+    'Std 11 Earning': ['pay', 'commission', 'loading', 'tax', 'refund'],
+    'Std 11 Linear': ['gradient', 'graphing', 'models', 'variation'],
+    'Std 11 Managing': ['prices', 'terms', 'vehicle', 'bills', 'budgets'],
     'Std 11 Formulas': ['substitute', 'speed', 'bac', 'medication', 'subject', 'worded'],
 };
 

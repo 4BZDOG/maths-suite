@@ -19,25 +19,25 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Change the subject of a formula', code: 'MST-11-01', ops: ['subject'] },
         { label: 'Write and solve equations from words', code: 'MST-11-01', ops: ['worded'] },
     ] },
-    { id: 's6-std11-linear', courses: ['std-11'], name: 'Linear relationships', strand: 'Algebra', codes: ['MST-11-02'], topic: null, subtopics: [
-        { label: 'Gradient and y-intercept from a graph or equation', code: 'MST-11-02' },
-        { label: 'Graph straight lines', code: 'MST-11-02' },
-        { label: 'Linear models in context', code: 'MST-11-02' },
-        { label: 'Direct variation, y = kx', code: 'MST-11-02' },
+    { id: 's6-std11-linear', courses: ['std-11'], name: 'Linear relationships', strand: 'Algebra', codes: ['MST-11-02'], topic: 'Std 11 Linear', subtopics: [
+        { label: 'Gradient and y-intercept from a graph or equation', code: 'MST-11-02', ops: ['gradient'] },
+        { label: 'Graph straight lines', code: 'MST-11-02', ops: ['graphing'] },
+        { label: 'Linear models in context', code: 'MST-11-02', ops: ['models'] },
+        { label: 'Direct variation, y = kx', code: 'MST-11-02', ops: ['variation'] },
     ] },
-    { id: 's6-std11-earning', courses: ['std-11'], name: 'Earning money', strand: 'Financial mathematics', codes: ['MST-11-03'], topic: null, subtopics: [
-        { label: 'Salaries, wages and penalty rates', code: 'MST-11-03' },
-        { label: 'Commission, piecework and royalties', code: 'MST-11-03' },
-        { label: 'Leave loading', code: 'MST-11-03' },
-        { label: 'Taxable income and tax tables', code: 'MST-11-03' },
-        { label: 'Tax instalments, refunds and amounts owing', code: 'MST-11-03' },
+    { id: 's6-std11-earning', courses: ['std-11'], name: 'Earning money', strand: 'Financial mathematics', codes: ['MST-11-03'], topic: 'Std 11 Earning', subtopics: [
+        { label: 'Salaries, wages and penalty rates', code: 'MST-11-03', ops: ['pay'] },
+        { label: 'Commission, piecework and royalties', code: 'MST-11-03', ops: ['commission'] },
+        { label: 'Leave loading', code: 'MST-11-03', ops: ['loading'] },
+        { label: 'Taxable income and tax tables', code: 'MST-11-03', ops: ['tax'] },
+        { label: 'Tax instalments, refunds and amounts owing', code: 'MST-11-03', ops: ['refund'] },
     ] },
-    { id: 's6-std11-managing', courses: ['std-11'], name: 'Managing money', strand: 'Financial mathematics', codes: ['MST-11-04'], topic: null, subtopics: [
-        { label: 'Discounts, mark-ups, GST and VAT', code: 'MST-11-04' },
-        { label: 'Payment options and buying on terms', code: 'MST-11-04' },
-        { label: 'The cost of buying and running a vehicle', code: 'MST-11-04' },
-        { label: 'Household bills', code: 'MST-11-04' },
-        { label: 'Budgets and savings', code: 'MST-11-04' },
+    { id: 's6-std11-managing', courses: ['std-11'], name: 'Managing money', strand: 'Financial mathematics', codes: ['MST-11-04'], topic: 'Std 11 Managing', subtopics: [
+        { label: 'Discounts, mark-ups, GST and VAT', code: 'MST-11-04', ops: ['prices'] },
+        { label: 'Payment options and buying on terms', code: 'MST-11-04', ops: ['terms'] },
+        { label: 'The cost of buying and running a vehicle', code: 'MST-11-04', ops: ['vehicle'] },
+        { label: 'Household bills', code: 'MST-11-04', ops: ['bills'] },
+        { label: 'Budgets and savings', code: 'MST-11-04', ops: ['budgets'] },
     ] },
     { id: 's6-std11-measure', courses: ['std-11'], name: 'Applications of measurement', strand: 'Measurement', codes: ['MST-11-05'], topic: null, subtopics: [
         { label: 'Units, prefixes and scientific notation', code: 'MST-11-05' },
@@ -56,11 +56,11 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Shortest paths', code: 'MST-11-07' },
         { label: 'Minimum spanning trees', code: 'MST-11-07' },
     ] },
-    { id: 's6-std11-data', courses: ['std-11'], name: 'Data analysis', strand: 'Statistics', codes: ['MST-11-08'], topic: null, subtopics: [
-        { label: 'Sampling, surveys and data types', code: 'MST-11-08' },
-        { label: 'Displays of grouped and ungrouped data', code: 'MST-11-08' },
-        { label: 'Mean, median, mode, range and standard deviation', code: 'MST-11-08' },
-        { label: 'Quartiles, box plots and outliers', code: 'MST-11-08' },
+    { id: 's6-std11-data', courses: ['std-11'], name: 'Data analysis', strand: 'Statistics', codes: ['MST-11-08'], topic: 'Std 11 Data', subtopics: [
+        { label: 'Sampling, surveys and data types', code: 'MST-11-08', ops: ['sampling'] },
+        { label: 'Displays of grouped and ungrouped data', code: 'MST-11-08', ops: ['displays'] },
+        { label: 'Mean, median, mode, range and standard deviation', code: 'MST-11-08', ops: ['centre'] },
+        { label: 'Quartiles, box plots and outliers', code: 'MST-11-08', ops: ['quartiles'] },
     ] },
     { id: 's6-std1-algebra', courses: ['std1-12'], name: 'Algebraic relationships', strand: 'Algebra', codes: ['MST-12-S1-01'], topic: null, subtopics: [
         { label: 'Simultaneous linear equations by graphing', code: 'MST-12-S1-01' },

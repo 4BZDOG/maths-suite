@@ -183,7 +183,7 @@ const BAC = {
         function limitation(rng) {
             const right = rc(rng, ['It does not allow for food eaten or for general health', 'It assumes every body removes alcohol at the same rate', 'It uses body mass but not fitness, food or medicines', 'It gives the same result for all people of one sex and mass']);
             const wrong = [rc(rng, ['It ignores the number of standard drinks', 'It ignores how much a person has had']), rc(rng, ['It ignores the time spent drinking', 'It leaves out the hours']), rc(rng, ['It ignores body mass', 'It works only for a mass of $70$ kg'])];
-            return { ...mcq(rng, rc(rng, [`Two people of the same sex and mass have the same drinks in the same time, but a breath test gives different readings. Which limitation of $${bacTex(rc(rng, [6.8, 5.5]))}$ explains this?`, `Why might a real BAC differ from the estimate given by $${bacTex(rc(rng, [6.8, 5.5]))}$?`]), [right, ...wrong]), worked: 'The formula uses only sex, mass, standard drinks and hours. Anything else that changes a BAC is left out, so the result is an estimate' };
+            return { ...mcq(rng, rc(rng, [`Two people of the same sex and mass have the same drinks in the same time, but a breath test gives different readings. Which limitation of $${bacTex(rc(rng, [6.8, 5.5]))}$ explains this?`, `Why might a real BAC differ from the estimate given by $${bacTex(rc(rng, [6.8, 5.5]))}$?`]), [right, ...wrong]), worked: 'The formula uses only sex, mass, drinks and hours. Anything else that changes a BAC is left out' };
         },
         function hoursBack(rng) {
             const d = drinker(rng);

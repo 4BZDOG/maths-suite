@@ -52,7 +52,8 @@ Follow "Building a planned focus area" in [README.md](README.md). What is differ
   unit alone. A kind works its answer out from the numbers it prints, says how to round in its own
   clue, and avoids values on a rounding edge (`onEdge()`).
 - **Working is checked**: every "=" in a worked line has to be true and every "≈" close
-  (`test/_worked.mjs`). Hard keeps to three lines. Round only in the last step.
+  (`test/_worked.mjs`). Hard keeps to three lines or so, one
+  `\n` between them in the kind (they print as sentences on the key). Round only in the last step.
 - **Formulas with a fraction** go on their own line, so the PDF stacks them. `displayFormula()` does it.
 - **Advice**: an op with a `note` (`generators/subOps.js`) prints it in the page's top margin. BAC and
   medicine questions use it to say that they are maths exercises, not advice.
@@ -67,6 +68,10 @@ managing, measurement, networks, time.
 | Focus area | Topic | File in `generators/topics/senior/` |
 |---|---|---|
 | Formulas and equations | Std 11 Formulas | `std11Formulas.js`, `std11Driving.js` |
+| Data analysis | Std 11 Data | `std11Data.js`, `std11Summary.js` |
+| Earning money | Std 11 Earning | `std11Earning.js` |
+| Linear relationships | Std 11 Linear | `std11Linear.js` |
+| Managing money | Std 11 Managing | `std11Managing.js`, `std11Household.js` |
 
 ## Diagrams
 

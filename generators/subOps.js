@@ -446,6 +446,32 @@ export const SUB_OPS = {
         { key: 'subject',    label: 'Change the subject of a formula',   stages: ['Stage 6'], outcome: 'MST-11-01' },
         { key: 'worded',     label: 'Equations from words',              stages: ['Stage 6'], outcome: 'MST-11-01' },
     ],
+    'Std 11 Data': [
+        { key: 'sampling',   label: 'Sampling, surveys and data types',  stages: ['Stage 6'], outcome: 'MST-11-08' },
+        { key: 'displays',   label: 'Tables and graphs of data',         stages: ['Stage 6'], outcome: 'MST-11-08' },
+        { key: 'centre',     label: 'Mean, median and standard deviation', stages: ['Stage 6'], outcome: 'MST-11-08' },
+        { key: 'quartiles',  label: 'Quartiles, box plots and outliers', stages: ['Stage 6'], outcome: 'MST-11-08' },
+    ],
+    'Std 11 Earning': [
+        { key: 'pay',        label: 'Salaries, wages and penalty rates', stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'commission', label: 'Commission, piecework and royalties', stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'loading',    label: 'Leave loading',                     stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'tax',        label: 'Taxable income and tax tables',     stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'refund',     label: 'Tax refunds and amounts owing',     stages: ['Stage 6'], outcome: 'MST-11-03' },
+    ],
+    'Std 11 Linear': [
+        { key: 'gradient', label: 'Gradient and y-intercept', stages: ['Stage 6'], outcome: 'MST-11-02' },
+        { key: 'graphing', label: 'Graph straight lines', stages: ['Stage 6'], outcome: 'MST-11-02' },
+        { key: 'models', label: 'Linear models in context', stages: ['Stage 6'], outcome: 'MST-11-02' },
+        { key: 'variation', label: 'Direct variation', stages: ['Stage 6'], outcome: 'MST-11-02' },
+    ],
+    'Std 11 Managing': [
+        { key: 'prices', label: 'Discounts, mark-ups, GST and VAT', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'terms', label: 'Buying on terms', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'vehicle', label: 'The cost of a vehicle', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'bills', label: 'Household bills', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'budgets', label: 'Budgets and savings', stages: ['Stage 6'], outcome: 'MST-11-04' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */
