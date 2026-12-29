@@ -52,7 +52,7 @@ import { genDataPrimary } from './primary/dataPrimary.js';
 import { genChancePrimary } from './primary/chancePrimary.js';
 import { genTimeMass } from './primary/timeMass.js';
 import { genShapes3D } from './primary/shapes3d.js';
-import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing } from './senior/index.js';
+import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement } from './senior/index.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -102,6 +102,7 @@ export const TOPICS = {
     'Std 11 Earning': { category: 'Financial Maths', generate: genStd11Earning },
     'Std 11 Linear': { category: 'Algebra', generate: genStd11Linear },
     'Std 11 Managing': { category: 'Financial Maths', generate: genStd11Managing },
+    'Std 11 Measurement': { category: 'Geometry', generate: genStd11Measurement },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

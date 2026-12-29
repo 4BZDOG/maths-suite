@@ -472,6 +472,13 @@ export const SUB_OPS = {
         { key: 'bills', label: 'Household bills', stages: ['Stage 6'], outcome: 'MST-11-04' },
         { key: 'budgets', label: 'Budgets and savings', stages: ['Stage 6'], outcome: 'MST-11-04' },
     ],
+    'Std 11 Measurement': [
+        { key: 'units', label: 'Units and scientific notation', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'area', label: 'Perimeter and area', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'surface', label: 'Surface area', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'volume', label: 'Volume and capacity', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'trapezoidal', label: 'The trapezoidal rule', stages: ['Stage 6'], outcome: 'MST-11-05' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

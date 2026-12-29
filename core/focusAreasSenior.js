@@ -39,12 +39,12 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Household bills', code: 'MST-11-04', ops: ['bills'] },
         { label: 'Budgets and savings', code: 'MST-11-04', ops: ['budgets'] },
     ] },
-    { id: 's6-std11-measure', courses: ['std-11'], name: 'Applications of measurement', strand: 'Measurement', codes: ['MST-11-05'], topic: null, subtopics: [
-        { label: 'Units, prefixes and scientific notation', code: 'MST-11-05' },
-        { label: 'Perimeter and area of composite shapes', code: 'MST-11-05' },
-        { label: 'Surface area of solids', code: 'MST-11-05' },
-        { label: 'Volume and capacity', code: 'MST-11-05' },
-        { label: 'The trapezoidal rule', code: 'MST-11-05' },
+    { id: 's6-std11-measure', courses: ['std-11'], name: 'Applications of measurement', strand: 'Measurement', codes: ['MST-11-05'], topic: 'Std 11 Measurement', subtopics: [
+        { label: 'Units, prefixes and scientific notation', code: 'MST-11-05', ops: ['units'] },
+        { label: 'Perimeter and area of composite shapes', code: 'MST-11-05', ops: ['area'] },
+        { label: 'Surface area of solids', code: 'MST-11-05', ops: ['surface'] },
+        { label: 'Volume and capacity', code: 'MST-11-05', ops: ['volume'] },
+        { label: 'The trapezoidal rule', code: 'MST-11-05', ops: ['trapezoidal'] },
     ] },
     { id: 's6-std11-time', courses: ['std-11'], name: 'Time and location', strand: 'Measurement', codes: ['MST-11-06'], topic: null, subtopics: [
         { label: 'Time units, 24-hour time and elapsed time', code: 'MST-11-06' },

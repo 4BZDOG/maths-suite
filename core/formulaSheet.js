@@ -79,6 +79,9 @@ export const FORMULA_CARDS = {
     'direct-variation':    { name: 'Direct Variation', topic: 'Std 11 Linear', formulas: ['y = kx, so k = y ÷ x'] },
     'gst':                 { name: 'GST', topic: 'Std 11 Managing', formulas: ['Price with GST = price × 1.1', 'GST in a price = price ÷ 11'] },
     'on-terms':            { name: 'Buying on Terms', topic: 'Std 11 Managing', formulas: ['Total cost = deposit + number of payments × payment', 'Interest = total cost − cash price'] },
+    'trapezoidal':         { name: 'Trapezoidal Rule', topic: 'Std 11 Measurement', formulas: ['A ≈ h ÷ 2 × (first + last)', 'Add one application for each strip'] },
+    'solids-area':         { name: 'Surface Area', topic: 'Std 11 Measurement', formulas: ['Cylinder: 2πr² + 2πrh', 'Sphere: 4πr²'] },
+    'solids-volume':       { name: 'Volume', topic: 'Std 11 Measurement', formulas: ['Prism or cylinder: V = Ah', 'Pyramid or cone: V = Ah ÷ 3', 'Sphere: V = 4πr³ ÷ 3'] },
     'std-dev':             { name: 'Standard Deviation', topic: 'Std 11 Data', formulas: ['σ measures spread: read σx from the calculator'] },
     'outliers':            { name: 'Outliers', topic: 'Std 11 Data', formulas: ['Below Q1 − 1.5 × IQR', 'Above Q3 + 1.5 × IQR'] },
     'speed':               { name: 'Speed', topic: 'Std 11 Formulas', formulas: ['speed = distance ÷ time', 'km/h ÷ 3.6 = m/s'] },
@@ -241,6 +244,7 @@ export const SUB_OP_FORMULAS = {
     'Std 11 Earning': { pay: ['penalty-rates'], commission: NONE, loading: ['leave-loading'], tax: ['taxable-income'], refund: ['taxable-income'] },
     'Std 11 Linear': { gradient: ['straight-line'], graphing: ['straight-line'], models: ['straight-line'], variation: ['direct-variation'] },
     'Std 11 Managing': { prices: ['gst'], terms: ['on-terms'], vehicle: NONE, bills: NONE, budgets: NONE },
+    'Std 11 Measurement': { units: NONE, area: NONE, surface: ['solids-area'], volume: ['solids-volume'], trapezoidal: ['trapezoidal'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 
