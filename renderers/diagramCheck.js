@@ -8,10 +8,14 @@ import { valueAt, crossingsOf, integralOf } from '../core/functions.js';
 import { outcomesOf } from '../core/distributions.js';
 import { rulePercent, leavesOf, densityWindow } from './diagramStats.js';
 import { exactPoint, complexText } from './diagramVectors.js';
-import { vectorOf, plus, lengthOf, angleBetween, rootsOf, satisfies } from '../core/vectors.js';
+import { vectorOf, plus, minus, dotOf, crossOf, lengthOf, angleBetween, rootsOf, satisfies } from '../core/vectors.js';
 import { globePoint, globeFace } from './diagramSurvey.js';
 import { trianglesOf, observersOf } from '../core/surveys.js';
-import { pointsOf } from './diagramPlane.js';
+import { pointsOf, launchOf } from './diagramPlane.js';
+import { angleSize, arcLength, endsOf, segOf } from './diagramGeometry.js';
+import { clearView } from './diagramSolids.js';
+import { paretoOrder } from './diagramCharts.js';
+import { angleAt, distance, heightOfPart, heightOfParts, radiusOfPart } from '../core/figures.js';
 import { placeVertices, separate } from './diagramNetwork.js';
 import { verticesOf, shortestPath, spanningTree, maxFlow, criticalPath, eventOrder } from '../core/networks.js';
 
@@ -60,7 +64,75 @@ const branchProblems = (list, at = 'the start') => {
     return [...(Number.isNaN(sum) || near(sum, 1, 0.006) ? [] : [`the branches from ${at} add to ${sum}`]), ...list.flatMap(b => (b.next ? branchProblems(b.next, b.l) : []))];
 };
 
+// A measurement typed on a drawing ("12.4 cm", "36°52'") that isn't what the drawing measures, to the places typed.
+const typed = (s) => { const t = String(s ?? ''), m = t.match(/^(\d+(?:\.(\d+))?)(?: ?(?:mm|cm|m|km|units?))?$/), a = t.match(/^(\d+(?:\.(\d+))?)°(?:(\d+)')?$/); return m ? { v: Number(m[1]), tol: 0.5 * 10 ** -(m[2]?.length ?? 0) } : a ? { v: Number(a[1]) + (a[3] ? a[3] / 60 : 0), tol: a[3] ? 0.5 / 60 : 0.5 * 10 ** -(a[2]?.length ?? 0) } : null; };
+const misread = (what, s, true_) => { const t = typed(s); return t && Math.abs(t.v - true_) > t.tol + 1e-6 ? [`${what} measures ${Number(true_.toFixed(2))} but is labelled ${s}`] : []; };
+// Points a figure or a solid names but doesn't have.
+const lost = (pts, names) => [...new Set(names)].filter(n => typeof n === 'string' && !pts[n]).map(n => `there is no point ${n}`);
+
 const CHECKS = {
+    geometry(d) {
+        const { pts, shapes = [], circles = [], arcs = [], shade = [], angles = [], dims = [], north = [], dots = [], names = {}, nts } = d, segs = (d.segs || []).map(segOf);
+        const regions = shade.flatMap(s => [...s.in, ...(s.out || [])]), curved = [...arcs.map(a => a.of), ...[...shapes, ...regions.filter(Array.isArray)].flat().filter(Array.isArray)], whole = [...circles, ...regions.filter(r => !Array.isArray(r))];
+        const gone = lost(pts, [...segs, ...dims].flatMap(s => endsOf(s.of)).concat([...shapes, ...regions.filter(Array.isArray)].flat(2), arcs.flatMap(a => a.of), whole.flatMap(c => [c.c, c.to ?? c.c]), angles.flatMap(a => [a.at, a.from, a.to]).filter(n => n !== 'N'), north, dots, Object.keys(names)).filter(n => typeof n === 'string'));
+        if (gone.length) return gone;
+        const out = [], P = Object.entries(pts), size = Math.max(...P.flatMap(([, p]) => P.map(([, q]) => distance(p, q))), ...circles.map(c => c.r ?? 0));
+        P.forEach(([m, p], i) => P.slice(i + 1).forEach(([n, q]) => { if (distance(p, q) < size * 0.012) out.push(`${m} and ${n} are drawn on top of each other`); }));
+        for (const [c, p, q] of curved) if (!near(distance(pts[c], pts[p]), distance(pts[c], pts[q]), 1e-6)) out.push(`the arc from ${p} to ${q} is not the same distance from ${c} at both ends`);
+        const run = (s) => minus(...endsOf(s.of).map(n => pts[n])), len = (s) => lengthOf(run(s));
+        if (!nts) for (const s of [...segs, ...dims]) out.push(...misread(endsOf(s.of).join(''), s.label, len(s)));
+        if (!nts) for (const a of arcs) out.push(...misread(`the arc ${a.of[1]}${a.of[2]}`, a.label, arcLength(d, a.of)));
+        for (const a of angles) {
+            const deg = angleSize(d, a), name = `the angle at ${a.at} from ${a.from} to ${a.to}`;
+            if (a.right && Math.abs(deg - 90) > 0.05 && Math.abs(deg - 270) > 0.05) out.push(`${name} is marked as a right angle but measures ${deg.toFixed(1)}°`);
+            if (!a.right && deg < 7) out.push(`${name} is too small to mark`);
+            if (!a.right && !nts) out.push(...misread(name, a.label, deg));
+        }
+        // the same ticks mean the same length, and the same arrows mean the same direction
+        for (const n of [1, 2, 3]) {
+            const same = segs.filter(s => s.ticks === n), along = segs.filter(s => s.arrows === n).map(run);
+            if (same.some(s => !near(len(s), len(same[0]), 1e-3))) out.push('sides marked equal are not the same length');
+            if (along.some(u => Math.abs(u[0] * along[0][1] - u[1] * along[0][0]) > 1e-3 * lengthOf(u) * lengthOf(along[0]))) out.push('sides marked parallel are not');
+        }
+        return out;
+    },
+    'solid-figure'(d) {
+        const { pts, faces, shade = [], angles = [], dots = [], names = {}, nts } = d, segs = (d.segs || []).map(segOf), gone = lost(pts, [...faces.flat(), ...segs.flatMap(s => endsOf(s.of)), ...shade.flatMap(s => [...s]), ...angles.flatMap(a => [a.at, a.from, a.to]), ...dots, ...Object.keys(names)]);
+        if (gone.length) return gone;
+        const out = [];
+        for (const f of [...faces, ...shade.map(s => [...s])]) { const p = f.map(v => pts[v]), n = crossOf(minus(p[1], p[0]), minus(p[2], p[0])); if (p.some(q => Math.abs(dotOf(n, minus(q, p[0]))) > 1e-6 * lengthOf(n) * Math.max(1, lengthOf(minus(q, p[0]))))) out.push(`${f.join('')} is not flat`); }
+        for (const s of segs) if (!nts) { const [a, b] = endsOf(s.of); out.push(...misread(`${a}${b}`, s.label, distance(pts[a], pts[b]))); }
+        for (const a of angles) {
+            const deg = angleAt(pts[a.at], pts[a.from], pts[a.to]), name = `the angle ${a.from}${a.at}${a.to}`;
+            if (a.right && Math.abs(deg - 90) > 0.05) out.push(`${name} is marked as a right angle but measures ${deg.toFixed(1)}°`);
+            if (!a.right && !nts) out.push(...misread(name, a.label, deg));
+        }
+        if (clearView(d).clear < 7) out.push('a corner is drawn on top of another corner or line: choose a view');
+        return out;
+    },
+    'round-solid'({ parts, water }) {
+        const out = [], ends = parts.map(p => [radiusOfPart(p, 0), radiusOfPart(p, heightOfPart(p))]), good = parts.every(p => ['cylinder', 'cone', 'hemisphere', 'frustum'].includes(p.kind) && (p.r ?? p.d) > 0 && heightOfPart(p) > 0 && (p.kind !== 'frustum' || p.top > 0));
+        if (!good) return ['every part needs a kind, a radius or diameter, and a height'];
+        parts.forEach((p, i) => {
+            if (i && (ends[i][0] < 1e-9 || ends[i - 1][1] < 1e-9)) out.push('two parts meet at a point');
+            for (const [k, v] of [['r', p.r ?? p.d / 2], ['d', p.d ?? 2 * p.r], ['h', heightOfPart(p)], ['top', p.top]]) if (p.show?.[k] != null) out.push(...misread(`the ${p.kind}'s ${k}`, p.show[k], v));
+        });
+        if (water && !(water.depth > 0 && water.depth <= heightOfParts(parts) + 1e-9)) out.push('the water is deeper than the container');
+        if (water) out.push(...misread('the water', water.label, water.depth));
+        return out;
+    },
+    pareto({ bars, step, read, hide = [] }) {
+        const total = bars.reduce((s, b) => s + b.freq, 0), out = [];
+        if (bars.some(b => !(b.freq > 0))) out.push('every column needs a frequency');
+        if (new Set(bars.map(b => b.x)).size < bars.length) out.push('two columns have the same name');
+        if (step && !near(total / step, Math.round(total / step))) out.push(`the total ${total} is not on a gridline, so 100% is level with no frequency`);
+        if (read != null && !(read * total / 100 >= paretoOrder(bars)[0].freq - 1e-9 && read <= 100)) out.push(`the line does not reach ${read}%`);
+        for (const n of hide) if (!bars.some(b => b.x === n)) out.push(`there is no column ${n}`);
+        return out;
+    },
+    table({ head, rows }) {
+        return head && rows.some(r => r.length > head.length) ? ['a row has more cells than the headings'] : [];
+    },
     'radial-survey'(d) {
         const out = d.stations.some(s => !(s.dist > 0)) ? ['a distance must be positive'] : [], T = trianglesOf(d);
         if (d.stations.length < 3 || !near(T.reduce((s, t) => s + t.angle, 0), 360)) out.push('the corners must go once round, in order of bearing');
@@ -129,8 +201,8 @@ const CHECKS = {
         if (scales.some(s => !near(s, scales[0], 0.02))) out.push('the lengths written on the arrows are not in proportion to the arrows');
         return out;
     },
-    'axes-3d'({ size, defs = {}, points = [], arrows = [], lines = [], spheres = [] }) {
-        const out = [], V = (e) => (e === 'O' ? [0, 0, 0] : vectorOf(defs, e)), fits = (p) => p.every((v, i) => v >= -size[i] * 0.55 && v <= size[i] + 1e-9);
+    'axes-3d'({ size, low = [0, 0, 0], defs = {}, points = [], arrows = [], lines = [], spheres = [], paths = [] }) {
+        const out = [], V = (e) => (e === 'O' ? [0, 0, 0] : vectorOf(defs, e)), fits = (p) => p.every((v, i) => v >= -Math.max(low[i], size[i] * 0.55) - 1e-9 && v <= size[i] + 1e-9);
         try {
             for (const p of points) {
                 if (!fits(V(p.at))) out.push(`(${V(p.at).join(', ')}) is outside the axes`);
@@ -141,6 +213,7 @@ const CHECKS = {
             for (const l of lines) if (lengthOf(V(l.along)) < 1e-9 || !fits(V(l.through))) out.push('a line needs a direction and a point inside the axes');
         } catch (e) { return [e.message]; }
         for (const s of spheres) if (!(s.r > 0)) out.push('a sphere needs a radius');
+        for (const c of paths) if (Array.from({ length: 121 }, (_, i) => { const t = c.t[0] + (c.t[1] - c.t[0]) * i / 120; return [c.x, c.y, c.z].map(f => valueAt(f, t)); }).some(p => !p.every(Number.isFinite) || !fits(p))) out.push('a curve leaves the axes');
         return out;
     },
     'complex-plane'(d) {
@@ -195,8 +268,10 @@ const CHECKS = {
         if (read.some(r => r !== 'median' && !(r > 0 && r <= sum))) out.push('a reading is above the total frequency');
         return out;
     },
-    scatter({ pts, line, fit, xMin = 0, yMin = 0, xMax, yMax }) {
+    scatter({ groups, pts = (groups || []).flatMap(g => g.pts), line, fit, xMin = 0, yMin = 0, xMax, yMax }) {
         const out = line && fit ? ['a scatter plot takes a line or fit, not both'] : [];
+        if (groups && (groups.length > 3 || groups.some(g => !g.label))) out.push('a scatter plot tells two or three named groups apart');
+        if (!pts.length && !(xMax && yMax)) out.push('axes with no points need xMax and yMax');
         for (const [x, y] of pts) if (x < xMin || y < yMin || x > (xMax ?? Infinity) || y > (yMax ?? Infinity)) out.push(`the point (${x}, ${y}) is outside the axes`);
         return out;
     },
@@ -211,6 +286,7 @@ const CHECKS = {
     'weighted-network'(d) {
         const { net, W, H, path, tree, flow, cut } = d, out = netProblems(net, W, H);
         if (out.length) return out;
+        if ([d.hide, d.blank, d.omit].some(l => Array.isArray(l) && l.some(i => !net.edges[i]))) out.push('an edge to leave out is not in the network');
         const best = path && shortestPath(net, ...path), least = tree && spanningTree(net);
         if (path && !best) out.push(`there is no route from ${path[0]} to ${path[1]}`);
         if (tree && !least) out.push('the network is in pieces, so it has no spanning tree');
@@ -261,6 +337,12 @@ const CHECKS = {
             if (p.on == null) curves.forEach((s, i) => { const gap = Math.abs(valueAt(s, p.x) - p.y); if (gap > 1e-6 && gap < (e - c) * 0.03) out.push(`the point (${p.x}, ${p.y}) misses curve ${i} by ${gap.toPrecision(2)}`); });
         }
         for (const t of [...(d.tangents || []), ...(d.chords || [])]) if (has(t.on, 'a tangent or chord')) for (const x of [t.x].flat()) { const y = real(t.on, x, 'a tangent or chord'); if (!inX(x) || !inY(y)) out.push(`a tangent or chord meets its curve outside the window, at x = ${x}`); }
+        for (const l of d.launch || []) {
+            const c = d.paths?.[l.path ?? 0], v = c && launchOf(c)[1], mps = String(l.speed ?? '').match(/^(\d+(?:\.\d+)?)( m\/s)?$/);
+            if (!v || !(lengthOf(v) > 0)) { out.push('a launch needs a path that starts with some speed'); continue; }
+            if (mps && Math.abs(mps[1] - lengthOf(v)) > 0.05) out.push(`the launch speed is ${lengthOf(v).toFixed(2)} but is labelled ${l.speed}`);
+            out.push(...misread('the launch angle', l.angle, Math.atan2(Math.abs(v[1]), Math.abs(v[0])) * 180 / Math.PI));
+        }
         for (const s of d.shade || []) {
             if (!has(s.on, 'shading') || s.and != null && !has(s.and, 'shading')) continue;
             const [p, q] = s.x;

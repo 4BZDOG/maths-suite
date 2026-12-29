@@ -14,7 +14,7 @@
 // Fill keys:   none | tint | gtint | gshade | mtint | white | g | m | l, or a '#rrggbb' colour
 
 import {
-    GC, MC, poly, path, line, circle, text, ellipsePts, bboxOf, fitPrims, angArc, lbl, sfx, rAng,
+    wrapWords, GC, MC, poly, path, line, circle, text, ellipsePts, bboxOf, fitPrims, angArc, lbl, sfx, rAng,
     arcAt, dimTicks, cornerMarks, dashG, LABEL_GAP, labelBox, labelHalf, centreBase, segNearBox,
     obstaclesOf, clearSpot, freeSpot, placeLabel, sideLabelAt, bisectorLabelAt, angleSpot, notToScale,
 } from './diagramKit.js';
@@ -31,7 +31,7 @@ import { netPrims } from './diagramNets.js';
 import { compoundPrims } from './diagramCompound.js';
 import { cubesPrims } from './diagramCubes.js';
 import { sectionPrims } from './diagramSections.js';
-import { sectorGraphPrims, dividedBarPrims, dataGraphPrims } from './diagramCharts.js';
+import { sectorGraphPrims, dividedBarPrims, dataGraphPrims, paretoPrims } from './diagramCharts.js';
 import { numberLinePrims, baseTenPrims, arrayPrims, tenFramePrims, rulerPrims, barModelPrims, pictureGraphPrims, bagPrims, scaleDialPrims, calendarPrims, objectsPrims, jugsPrims, gridMapPrims, anglesPrims, protractorPrims, decimalGridPrims } from './diagramPrimary.js';
 import { areaModelPrims, balancePrims, machinePrims, numberPyramidPrims } from './diagramAlgebra.js';
 import { anglePartsPrims } from './diagramAngles.js';
@@ -40,6 +40,8 @@ import { blockRowsPrims, factorTreePrims, numberVennPrims } from './diagramFacto
 import { shapesPrims, gridShapePrims } from './diagramShapes.js';
 import { figurePrims, similarPairPrims } from './diagramFigure.js';
 import { curvesPrims, slopeFieldPrims } from './diagramPlane.js';
+import { geometryPrims } from './diagramGeometry.js';
+import { solidFigurePrims, roundSolidPrims } from './diagramSolids.js';
 
 export { GC, MC };
 
@@ -427,17 +429,25 @@ function histogramPrims({ bins: given, xTitle, yTitle, title, gapped = false, po
 
 // diagram: { type:'scatter', pts:[[x,y],…], line?:{m,c}, xMax, yMax, xStep?, yStep?, xTitle, yTitle }
 //   xStep and yStep set the gridlines, for a graph that values are read from. xMin and yMin start an axis
-//   above zero, fit:true draws the least-squares line worked out from the points.
-function scatterPrims({ pts, line: given, fit = false, xMin = 0, yMin = 0, xMax, yMax, xStep, yStep, xTitle, yTitle }) {
+//   above zero, fit:true draws the least-squares line worked out from the points. groups:[{ label, pts }] in
+//   place of pts tells two or three kinds of point apart, with a key. No points at all gives axes to plot on.
+function scatterPrims({ groups, pts = (groups || []).flatMap(g => g.pts), W, H, line: given, fit = false, xMin = 0, yMin = 0, xMax, yMax, xStep, yStep, xTitle, yTitle }) {
     const ln = fit ? leastSquares(pts) : given;
     const xm = xMax || niceStep(Math.max(...pts.map(p => p[0])) * 1.1, 1) * 1, ym = yMax || Math.ceil(Math.max(...pts.map(p => p[1])) * 1.1);
-    const fr = axesFrame({ xMin, xMax: xm, yMin, yMax: ym, xStep, yStep, xTitle, yTitle });
+    const fr = axesFrame({ xMin, xMax: xm, yMin, yMax: ym, xStep, yStep, xTitle, yTitle, W, H });
     const items = [...fr.items];
     if (ln) {
         const y = (x) => fr.Y(ln.m * x + ln.c), seg = clipSeg(fr.X(xMin), y(xMin), fr.X(xm), y(xm), fr.px0, fr.py0, fr.px1, fr.py1);
         if (seg) items.push(line(...seg, { sw: 1.8 }));
     }
-    for (const [x, y] of pts) items.push(circle(fr.X(x), fr.Y(y), 3.4, { fill: 'm', stroke: 'm', sw: 0 }));
+    const mark = ([x, y], i) => (i === 2 ? [line([x - 3, y - 3], [x + 3, y + 3], { stroke: 'l', sw: 1.6, op: 1 }), line([x - 3, y + 3], [x + 3, y - 3], { stroke: 'l', sw: 1.6, op: 1 })]
+        : [i ? circle(x, y, 3.2, { fill: 'white', stroke: 'g', sw: 1.7 }) : circle(x, y, 3.4, { fill: 'm', stroke: 'm', sw: 0 })]);
+    if (!groups) items.push(...pts.flatMap(([x, y]) => mark([fr.X(x), fr.Y(y)], 0)));
+    let kx = fr.px0 + 4;
+    (groups || []).forEach((g, i) => {
+        items.push(...g.pts.flatMap(([x, y]) => mark([fr.X(x), fr.Y(y)], i)), ...mark([kx, fr.py1 + (xTitle ? 44 : 30)], i), text(kx + 8, fr.py1 + (xTitle ? 47 : 33), g.label, { size: 9.5, anchor: 'start' }));
+        kx += g.label.length * 9.5 * 0.55 + 26;
+    });
     return fitPrims(items);
 }
 
@@ -450,10 +460,15 @@ export const PALETTE = {
 
 // diagram: { type:'table', head:[…], rows:[[cell,…]…], title?, essential?, rowHead?:true }
 //   title: one line printed above the table (such as the year its figures are for)
-//   cell: string | number | { q:true } (red "?") | { tally:n } (tally marks) | { b:true, s }
-function tablePrims({ head, rows, title, rowHead = true }) {
+//   cell: string | number | { q:true } (red "?") | { tally:n } (tally marks) | { b:true, s } | '' (left blank)
+//   sheet:true shows it as a spreadsheet, with lettered columns and numbered rows; head is then row 1
+function tablePrims({ head, rows, title, sheet = false, rowHead = !sheet, titles = 0 }) {
+    if (sheet) {
+        const all = [...(head ? [head.map(s => ({ b: true, s }))] : []), ...rows], n = Math.max(...all.map(r => r.length));
+        return tablePrims({ head: ['', ...Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i))], rows: all.map((r, i) => [i + 1, ...r]), title, rowHead: true, titles: head ? 1 : 0 });
+    }
     const items = [];
-    const size = 11, padX = 10, rowH = 21;
+    const size = 11, padX = 10;
     const cellW = (c) => {
         if (c && typeof c === 'object') {
             if (c.tally != null) return Math.ceil(c.tally / 5) * 24 + 8;
@@ -463,20 +478,26 @@ function tablePrims({ head, rows, title, rowHead = true }) {
         return String(c).length * size * 0.56;
     };
     const nCols = Math.max(head ? head.length : 0, ...rows.map(r => r.length));
-    const colW = Array.from({ length: nCols }, (_, c) => {
-        const cells = [...(head ? [head[c] ?? ''] : []), ...rows.map(r => r[c] ?? '')];
-        return Math.max(38, Math.ceil(Math.max(...cells.map(cellW)) + padX * 2));
-    });
-    const W = colW.reduce((a, b) => a + b, 0), top = 0;
-    const nR = rows.length + (head ? 1 : 0), H = nR * rowH;
+    const wordsIn = (c) => (c && typeof c === 'object' ? c.tally != null || c.q ? null : String(c.s) : String(c ?? '')), all = [...(head ? [head] : []), ...rows];
+    const colW = Array.from({ length: nCols }, (_, c) => Math.max(titles && !c ? 24 : 38, Math.ceil(Math.max(...all.map(r => cellW(r[c] ?? '')))) + padX * 2));
+    // Long headings go over two or three lines when the table would be too wide for a column of questions.
+    const lines = new Map();
+    if (colW.reduce((p, q) => p + q, 0) > 330) for (let c = 0; c < nCols; c++) {
+        const s = wordsIn(all[titles][c]) || '', rest = Math.max(titles && !c ? 24 : 38, Math.ceil(Math.max(0, ...all.filter((_, r) => r !== titles).map(r => cellW(r[c] ?? '')))) + 12), fit = Math.max(rest, Math.ceil(Math.max(...s.split(' ').map(cellW))) + 12);
+        const l = wrapWords(s, Math.floor((fit - 10) / (size * 0.56)));
+        colW[c] = Math.max(rest, Math.ceil(Math.max(...l.map(cellW))) + 12); lines.set(c, l);
+    }
+    const rowH = 21, deep = Math.max(1, ...[...lines.values()].map(l => l.length)), headH = rowH + (deep - 1) * 12.5, top = (r) => r * rowH + (r > titles ? headH - rowH : 0);
+    const W = colW.reduce((a, b) => a + b, 0);
+    const nR = rows.length + (head ? 1 : 0), H = top(nR);
     const colX = [0]; colW.forEach((w, i) => colX.push(colX[i] + w));
-    if (head) items.push(poly([[0, 0], [W, 0], [W, rowH], [0, rowH]], { fill: 'gtint', stroke: 'none', sw: 0 }));
-    if (rowHead) items.push(poly([[0, head ? rowH : 0], [colX[1], head ? rowH : 0], [colX[1], H], [0, H]], { fill: 'tint', stroke: 'none', sw: 0 }));
-    items.push(poly([[0, top], [W, top], [W, H], [0, H]], { fill: 'none', sw: 1.6 }));
-    for (let r = 1; r < nR; r++) items.push(line([0, r * rowH], [W, r * rowH], { sw: 1, op: 0.7 }));
+    if (head) items.push(poly([[0, 0], [W, 0], [W, top(1)], [0, top(1)]], { fill: 'gtint', stroke: 'none', sw: 0 }));
+    if (rowHead) items.push(poly([[0, head ? top(1) : 0], [colX[1], head ? top(1) : 0], [colX[1], H], [0, H]], { fill: 'tint', stroke: 'none', sw: 0 }));
+    items.push(poly([[0, 0], [W, 0], [W, H], [0, H]], { fill: 'none', sw: 1.6 }));
+    for (let r = 1; r < nR; r++) items.push(line([0, top(r)], [W, top(r)], { sw: 1, op: 0.7 }));
     for (let c = 1; c < nCols; c++) items.push(line([colX[c], 0], [colX[c], H], { sw: 1, op: 0.7 }));
     const put = (c, r, v, bold) => {
-        const cx = (colX[c] + colX[c + 1]) / 2, cy = r * rowH + rowH / 2;
+        const cx = (colX[c] + colX[c + 1]) / 2, cy = (top(r) + top(r + 1)) / 2;
         if (v && typeof v === 'object' && v.tally != null) {
             // tally marks: groups of four strokes crossed by a diagonal
             let gx = colX[c] + 14;
@@ -490,7 +511,8 @@ function tablePrims({ head, rows, title, rowHead = true }) {
         }
         if (v && typeof v === 'object' && v.q) { items.push(text(cx, cy + 4.5, '?', { size: size + 3, color: 'm', bold: true })); return; }
         const str = v && typeof v === 'object' ? v.s : v;
-        items.push(text(cx, cy + 4, String(str), { size, bold: bold || (v && v.b) }));
+        const l = r === titles && lines.get(c) || [String(str)];
+        l.forEach((s, i) => s && items.push(text(cx, cy + 4 + (i - (l.length - 1) / 2) * 12.5, s, { size, bold: bold || (v && v.b) })));
     };
     if (title) items.push(text(W / 2, -7, title, { size, bold: true }));
     if (head) head.forEach((h, c) => put(c, 0, h, true));
@@ -2142,7 +2164,9 @@ const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'b
     'weighted-network': weightedNetworkPrims, 'activity-network': activityNetworkPrims, gantt: ganttPrims,
     'normal-curve': normalCurvePrims, density: densityPrims, 'prob-bars': probBarsPrims,
     vectors: vectorsPrims, 'axes-3d': axes3dPrims, 'complex-plane': complexPlanePrims, 'unit-circle': unitCirclePrims,
-    'radial-survey': radialSurveyPrims, 'offset-survey': offsetSurveyPrims, 'floor-plan': floorPlanPrims, globe: globePrims, 'tower-3d': tower3dPrims, forces: forcesPrims, revolution: revolutionPrims };
+    'radial-survey': radialSurveyPrims, 'offset-survey': offsetSurveyPrims, 'floor-plan': floorPlanPrims, globe: globePrims, 'tower-3d': tower3dPrims, forces: forcesPrims, revolution: revolutionPrims,
+    geometry: geometryPrims, 'solid-figure': solidFigurePrims, 'round-solid': roundSolidPrims, pareto: paretoPrims,
+};
 const GRAPH_TYPES = new Set(['number-plane', 'parabola', 'coord-circle', 'semicircle', 'hyperbola', 'curves', 'slope-field']);
 // The most a diagram is enlarged: its 11 px labels then print at the size of the question's text.
 const MAX_SCALE = 0.34;
@@ -2250,6 +2274,7 @@ const TYPE_NAMES = {
     curves: 'graph', 'slope-field': 'slope field', 'weighted-network': 'network', 'activity-network': 'activity network', gantt: 'Gantt chart', 'normal-curve': 'normal distribution', density: 'graph of a distribution', 'prob-bars': 'column graph of probabilities',
     vectors: 'vector diagram', 'axes-3d': 'three-dimensional axes', 'complex-plane': 'complex plane', 'unit-circle': 'unit circle',
     'radial-survey': 'survey of a block of land', 'offset-survey': 'survey of a block of land', 'floor-plan': 'plan', 'tower-3d': 'tower seen from two points on the ground', forces: 'diagram of forces', revolution: 'solid of revolution',
+    geometry: 'figure', 'solid-figure': 'solid', 'round-solid': 'solid', pareto: 'Pareto chart',
 };
 export function describeDiagram(diagram, prims) {
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');

@@ -71,13 +71,16 @@ export function separate(pos, side) {
 //            flow?: ['S','T'] | true,                prints flow/capacity: the greatest flow, or the flows in the edges
 //            cut?: ['S','A',…] | { min: ['S','T'] }  a dashed line with those vertices on the source's side
 //            hide?: [edge indices],                  weights to find, printed as "?"
+//            blank?: [edge indices] | true,          edges with no weight, for a student to write in
+//            omit?: [edge indices] | true,           edges left for a student to draw (true: the vertices alone)
 //            ties?: true }                           allows a marked answer that is one of several (diagramCheck.js)
-export function weightedNetworkPrims({ net, W, H, path: route, tree, flow, cut, hide = [] }) {
-    const pos = placeVertices(net, W, H), r = (v) => (insideName(v) ? R : 3.2);
+export function weightedNetworkPrims({ net, W, H, path: route, tree, flow, cut, hide = [], blank = [], omit = [] }) {
+    const missed = (list, i) => list === true || list.includes(i), pos = placeVertices(net, W, H), r = (v) => (insideName(v) ? R : 3.2);
     const lit = new Set(route ? shortestPath(net, ...route).edges : tree ? spanningTree(net).edges : []);
     const flows = Array.isArray(flow) ? maxFlow(net, ...flow).flows : flow ? net.edges.map(e => e[3]?.flow ?? 0) : null;
     const items = [], runs = net.edges.map(([a, b, , o = {}]) => edgePoints(pos.get(a), pos.get(b), o.bend || 0, r(a), r(b)));
     runs.forEach((pts, i) => {
+        if (missed(omit, i)) return;
         const on = lit.has(i), color = on ? 'm' : lit.size ? 'l' : 'g', last = pts[pts.length - 1];
         const run = net.directed ? shorten(pts, 6) : pts;
         items.push(path(run, { stroke: color, sw: on ? 4 : lit.size ? 1 : 1.4 }));
@@ -86,7 +89,7 @@ export function weightedNetworkPrims({ net, W, H, path: route, tree, flow, cut, 
     const side = Array.isArray(cut) ? cut : cut ? maxFlow(net, ...cut.min).side : null, slice = side && separate(pos, side);
     if (slice) items.push(line(slice.a, slice.b, { stroke: 'l', sw: 1.6, dash: true }));
     drawVertices(items, pos);
-    net.edges.forEach(([, , w], i) => edgeLabel(items, hide.includes(i) ? '?' : flows ? `${flows[i]}/${w}` : String(w), runs[i], hide.includes(i) ? { missing: true, color: 'm' } : {}));
+    net.edges.forEach(([, , w], i) => missed(omit, i) || missed(blank, i) || edgeLabel(items, hide.includes(i) ? '?' : flows ? `${flows[i]}/${w}` : String(w), runs[i], hide.includes(i) ? { missing: true, color: 'm' } : {}));
     nameVertices(items, pos);
     if (slice) putLabel(items, 'cut', slice.a[1] < slice.b[1] ? slice.a : slice.b, { ways: [[1, 0], [-1, 0], [0, -1]], gap: 3 });
     return fitPrims(items, 5);
