@@ -28,6 +28,9 @@ import { exportPDF, keyPlan, workedPlan, printedPagesOf } from './pdf/pdfExport.
 import { makeExportId, exportIdText } from './pdf/pdfHelpers.js';
 import { planExport, pageNumberText, splitForCopies } from './core/exportPlan.js';
 import { openPrintOverview, updatePrintOverview } from './ui/printOverview.js';
+import { overviewPages } from './ui/overviewPages.js';
+import { drawClassSizes } from './ui/classSizes.js';
+import { CLASS_SIZES_KEY, readClassSizes, rememberClassSize } from './core/classSizes.js';
 import { applyFormulaHints } from './generators/formulaHints.js';
 
 import { showToast } from './ui/toast.js';
@@ -46,7 +49,7 @@ import { setupDragAndDrop } from './ui/dropZone.js';
 import { downloadConfig } from './import-export/exportConfig.js';
 import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, FREE_LIMITS, SAME_COPIES, quotaUnits, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies, requestedSameCopies, sameCopiesLimit } from './payments/access.js';
 import { copyLimitMessage } from './payments/copies.js';
-import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY, OVERVIEW_PREF_KEY, readOverviewFirst } from './payments/usage.js';
+import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY, OVERVIEW_PREF_KEY, readOverviewFirst, afterExportText } from './payments/usage.js';
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
 import { initAiDialog } from './ui/aiDialog.js';
 import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, deleteAccount, signedInEmail, signInAvailable } from './payments/signin.js';
@@ -323,6 +326,17 @@ function _renderBlankWork(s) {
     }
 }
 
+/** The settings with what a page of questions also needs to know (renderProblemSet). */
+function _sheetSettings() {
+    return {
+        ...state.settings,
+        activeTopics: Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]),
+        stage: state.stage,
+        course: state.course,
+        previewWorked: !!state.previewWorked,   // the preview's worked answers toggle (session only)
+    };
+}
+
 function renderActivePage() {
     syncSettingsFromDOM();
     applyFormulaHints(state.generatedSets, state.settings.showFormulas);   // the hint switches act on the sheet at once
@@ -331,10 +345,7 @@ function renderActivePage() {
     const sets = state.generatedSets;
     const s    = state.settings;
 
-    const activeTopics = Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]);
-    // Worked answers view: the preview's toggle (session only).
-    const previewWorked = !!state.previewWorked;
-    const sWithTopics = { ...s, activeTopics, stage: state.stage, course: state.course, previewWorked };
+    const sWithTopics = _sheetSettings();
 
     // Which questions each band page shows, and their numbers, come from the PDF's own
     // layout (ui/previewPlan.js), so the preview matches the printed sheet. Until the PDF
@@ -740,6 +751,22 @@ function _syncPrintOptionsUI() {
     const off = (document.getElementById('blankPageMode')?.value || 'off') === 'off';
     const row = document.getElementById('row-blank-empty');
     if (row) row.hidden = off;
+    const { different, each } = _exportCounts();
+    const turn = document.getElementById('row-copies-turn');
+    if (turn) turn.hidden = !(different > 1 && each > 1);
+    drawClassSizes(document.getElementById('same-sizes'), _classSizes(), each, _setCopies);
+}
+
+/** The class sizes printed before, for a plan that can make copies. */
+function _classSizes() {
+    if (!hasFeature(FEATURE.SAME_COPIES)) return [];
+    try { return readClassSizes(localStorage.getItem(CLASS_SIZES_KEY)); } catch { return []; }
+}
+
+function _setCopies(n) {
+    const el = document.getElementById('sameCount');
+    el.value = n;
+    onCopiesChange(el);
 }
 
 /** A page was moved, ticked or unticked: the tabs, heads, numbering and key all follow. */
@@ -810,7 +837,7 @@ function renderExportPreview() {
         if (!pages) return;
         const place = !inSet.includes(part) ? 'apart' : answers.includes(part) ? 'once' : 'copy';
         const where = place !== 'apart' ? '' : part === 'key' ? 'separate PDF' : WORKED_PLACE_TEXT[cfg.workedPlacement || 'each'];
-        parts.push({ part, icon, name, pages, place, pageId: _PAGE_IDS[part], detail: [how, _count(pages, 'page'), where].filter(Boolean).join(' · ') });
+        parts.push({ part, icon, name, pages, place, detail: [how, _count(pages, 'page'), where].filter(Boolean).join(' · ') });
     };
     add('formula', 'fa-square-root-variable', 'Formula sheet');
     for (const part of printed) {
@@ -835,7 +862,7 @@ function renderExportPreview() {
     if (warning) html += `<p class="ep-note ep-note--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${warning}</p>`;
     html += '<p class="ep-note">Paper size and text size decide how many questions fit on a page.</p>';
     body.innerHTML = html;
-    _printJob = { different, each, plan, parts, blankMode, warning, paper: cfg.paperSize || 'a4' };
+    _printJob = { different, each, plan, parts, blankMode, warning, paper: cfg.paperSize || 'a4', inTurn: !!cfg.copiesInTurn, sizes: _classSizes() };
     updatePrintOverview(_printJob, _usageNow());
 
     _syncBlankPreview(plan.blanks > 0, blankMode, plan.perCopy);
@@ -874,6 +901,14 @@ async function showPrintOverview() {
     if (!_printJob) return;
     openPrintOverview(_printJob, _usageNow(), {
         first: _overviewFirst(),
+        drawPart: part => overviewPages(part, {
+            sets: state.generatedSets, layout: previewPageFit(state.settings).layout, settings: _sheetSettings(),
+        }),
+        onTurn: (on) => {
+            document.getElementById('copiesInTurn').checked = on;
+            saveState();
+            renderExportPreview();
+        },
         onExport: () => window._puzzleApp.exportPDF(),
         onCounts: ({ different, each }) => {
             document.getElementById('bulkCount').value = different;
@@ -2650,9 +2685,16 @@ window._puzzleApp = {
         const done = await exportPDF(...args);
         if (!done) await releaseCopies(r.token, 0);
         // No worker answered, so nothing counted the export: count it in this browser.
-        if (done && r.status === 'unchecked' && getCurrentTier() !== TIER.ADMIN) _recordExportLocally(quotaUnits(different, each), worked);
-        refreshUsage();
-        return done;
+        const units = quotaUnits(different, each);
+        if (done && r.status === 'unchecked' && getCurrentTier() !== TIER.ADMIN) _recordExportLocally(units, worked);
+        if (done && each > 1) {
+            try { localStorage.setItem(CLASS_SIZES_KEY, rememberClassSize(localStorage.getItem(CLASS_SIZES_KEY), each)); } catch { /* not kept */ }
+            renderExportPreview();
+        }
+        await refreshUsage();
+        // The PDF is saved: say what it was, what it used and what is left.
+        if (done) showToast([`${done}.`, afterExportText(usageView(_usageNow()), units)].filter(Boolean).join(' '), 'success', 6000);
+        return !!done;
     },
     startExport,
     showPrintOverview,

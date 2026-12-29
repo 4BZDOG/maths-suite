@@ -5786,12 +5786,37 @@ input[type="radio"] {
 }
 .po-warning { margin: 8px 0 0; font-size: 0.8rem; color: var(--warning-text); }
 .po-warning[hidden] { display: none; }
+.po-turn { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 8px; font-size: 0.85rem; cursor: pointer; }
+.po-turn[hidden] { display: none; }
+/* The class sizes used before, beside Copies of each (ui/classSizes.js). */
+.size-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); }
+.size-row[hidden] { display: none; }
+.po-what > .size-row { margin-top: 10px; }
+.size-row span { margin-right: 4px; }
+.size-btn {
+    min-width: 40px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control);
+    background: var(--bg-panel);
+    color: var(--text-main);
+    font: inherit;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.size-btn:hover { background: var(--hover-bg); }
+.size-btn[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.size-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (pointer: coarse) { .size-btn { height: 44px; min-width: 44px; } }
 .po-group { margin-top: 18px; }
 .po-group-head { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 0.95rem; font-weight: 700; }
 .po-times { font-size: 1.35rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
 .po-note { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
 .po-pages { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
-.po-page { margin: 0; width: calc((var(--po-w) + 6) * 1px); }
+.po-page { margin: 0; min-width: calc((var(--po-w) + 6) * 1px); }
+.po-papers { display: flex; flex-wrap: wrap; gap: 14px; }
 .po-paper { position: relative; width: calc(var(--po-w) * 1px); margin-bottom: 6px; }
 /* The page copy keeps its real size (794 px is A4's 210 mm) and is scaled into the frame. */
 .print-overview { --po-w: 118; --po-px: 794; --po-tall: 1.4143; }
@@ -5817,6 +5842,15 @@ input[type="radio"] {
     transition: none;
 }
 .po-frame-icon { font-size: 1.6rem; color: #475569; }
+/* The worked copy's stamp, in its ink (WORKED_INK_HEX in core/worked.js), and the formula sheet as the PDF draws it. */
+.po-stamp { color: #1d4ed8; font-size: 12px; font-weight: 800; font-style: italic; letter-spacing: .04em; text-transform: uppercase; }
+.po-formulas { color: #111; font-family: var(--user-font); font-size: 12px; line-height: 1.5; }
+.fc-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; margin-bottom: 14px; border-bottom: 2px solid #111; }
+.fc-head strong { font-size: 18px; font-weight: 800; font-style: italic; text-transform: uppercase; }
+.fc-head span { font-size: 10px; color: #555; }
+.fc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fc-card { display: flex; flex-direction: column; margin-bottom: 10px; padding: 10px 12px; border: 1px solid #aaa; background: #f6f8fc; }
+.fc-card em { font-size: 10px; color: #64748b; }
 /* More than one: the edges of the pile show behind the top sheet. */
 .po-paper--stack::before,
 .po-paper--stack::after {
