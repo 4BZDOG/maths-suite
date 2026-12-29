@@ -11,6 +11,7 @@
 import { quotaBreakdown, meterSentence, monthName, usageView } from '../payments/usage.js';
 import { TIER, COPY_ALLOWANCE } from '../payments/config.js';
 import { formatResetDate } from '../payments/copies.js';
+import { ANSWER_PARTS } from '../core/exportPlan.js';
 import { drawQuotaRows } from './planDashboard.js';
 
 const _el = (tag, className, text) => {
@@ -43,7 +44,8 @@ export function overviewGroups({ different, each, parts }) {
     const main = parts.filter(p => p.place === 'copy'), once = parts.filter(p => p.place !== 'copy');
     const pages = main.reduce((n, p) => n + p.pages, 0);
     const groups = [{
-        heading: each > 1 || once.length ? 'For students' : 'What prints',
+        // An answer key inside the set is not for the students.
+        heading: main.some(p => ANSWER_PARTS.includes(p.part)) ? 'The worksheet' : 'For students',
         times: different * each,
         note: [
             each > 1 ? (different > 1 ? `${each} copies of each worksheet.` : 'Every copy has the same questions.') : '',
@@ -54,7 +56,7 @@ export function overviewGroups({ different, each, parts }) {
     }];
     if (once.length) {
         groups.push({
-            heading: 'Answers for you',
+            heading: groups[0].heading === 'For students' ? 'Answers for you' : 'Worked answers',
             times: different,
             note: different > 1 ? 'One for each different worksheet.' : each > 1 ? 'They print once, however many copies you make.' : '',
             parts: once,
