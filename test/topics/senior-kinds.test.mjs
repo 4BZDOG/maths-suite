@@ -24,11 +24,7 @@ const TABLES = {
 const LEVELS = ['Easy', 'Medium', 'Hard'];
 const MIN = 6;
 
-const SHORT = new Set([
-    'FLOW_2.maximum', 'FLOW_2.capacity', 'CRITICAL_2.project', 'CRITICAL_2.starts',
-    'CRITICAL_2.critical', 'ANNUITIES_2.model', 'ANNUITIES_2.factors',
-    'ANNUITIES_2.decide', 'TRIG_2.sine', 'TRIG_2.cosine', 'TRIG_2.area', 'TRIG_2.bearings',
-]);
+const SHORT = new Set([]);
 
 const short = new Map();
 for (const [name, table] of Object.entries(TABLES)) {

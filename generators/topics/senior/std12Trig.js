@@ -7,7 +7,7 @@
 //   Hard   — two steps: a third angle or side first, or two triangles
 
 import { mcq, rc, rcFresh, ri, round } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, eq, n, onEdge, only, say, shown } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, merged, n, onEdge, only, say, shown } from '../../shared/senior.js';
 import { NEAREST, NONE, PLACES, acos, agrees, angle, angleAnswer, asin, bearing, clearAngle, compassB, cos, degTex, fig, length, sin, theAngle, theSide, triangle, trueB, unitOf } from '../../shared/trig.js';
 import { distance, onBearing, triangleFrom } from '../../../core/figures.js';
 import { RIGHT_2, TRIANGLES_1 } from './std12Triangles.js';
@@ -341,4 +341,65 @@ const SURVEY = {
         },
     ],
 };
-export const TRIG_2 = { right: RIGHT_2, sine: SINE, cosine: COSINE, area: AREA, bearings: SURVEY };
+// Further kinds: each level has six or more, as the plan asks
+const SINE_MORE = {
+    Easy: [
+        function commonRatio(rng) {
+            const k = ri(rng, 6, 20), B = ri(rng, 30, 110), x = length(k * sin(B), 1);
+            return x ? { clue: `In triangle $ABC$, $\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = ${k}$ and angle $B = ${B}^\\circ$. Find $b$, ${PLACES(1)}.`, ...x.out, worked: `$b = ${k} \\times \\sin ${B}^\\circ ${x.tex}$` } : null;
+        },
+    ],
+};
+const COSINE_MORE = {
+    Medium: [
+        function isoscelesBase(rng) {
+            const s = ri(rng, 6, 24), C = ri(rng, 24, 130), Q = third(s, s, C), x = length(Q.x, 1, ' cm');
+            return x ? { clue: `An isosceles triangle has two equal sides of ${n(s)} cm. The angle between them is $${C}^\\circ$. Find the length of the third side, ${PLACES(1)}.`, ...x.out, worked: `$x^2 = ${Q.tex} ${eq(Q.v, round(Q.v, 2))} ${shown(Q.v, 2)}$, so $x ${x.tex}$`, diagram: triangle(rng, triangleFrom({ a: s, b: s, C }), { a: 'len', b: 'len', c: '?', C: 'deg' }, { unit: 'cm', names: NONE }) } : null;
+        },
+    ],
+    Hard: [
+        function lighthouseSpeed(rng) {
+            const d = ri(rng, 4, 12), e = ri(rng, 4, 12), C = ri(rng, 40, 130), mins = rc(rng, [20, 30, 40, 45]), Q = third(d, e, C), x = length(Q.x, 1, ' km');
+            if (!x || d === e) return null;
+            const V = x.v * 60 / mins;
+            return { clue: `A boat is seen from a lighthouse L at two times, ${mins} minutes apart. At the first time it is ${n(d)} km from L, and at the second time it is ${n(e)} km from L. The angle between the two lines from L to the boat is $${C}^\\circ$. Assume the boat moves in a straight line at a steady speed. Find its speed in km/h, using the distance to $1$ decimal place first.`, ...amount(round(V, 1), ' km/h'), worked: `$x^2 = ${Q.tex} ${eq(Q.v, round(Q.v, 2))} ${shown(Q.v, 2)}$, so $x ${x.tex}$ km\nSpeed: $${x.s} \\times 60 \\div ${mins} ${eq(V, round(V, 1))} ${shown(V, 1)}$ km/h` };
+        },
+        function chordAndArc(rng) {
+            const r = ri(rng, 6, 20), C = ri(rng, 40, 120), Q = third(r, r, C), x = length(Q.x, 1, ' cm'), arc = 2 * Math.PI * r * C / 360, L = length(arc, 1, ' cm');
+            return x && L ? { clue: `Points $A$ and $B$ lie on a circle with centre $O$ and radius ${n(r)} cm. Angle $AOB = ${C}^\\circ$. Find the length of the chord $AB$, then the length of the minor arc $AB$. Give both ${PLACES(1)}.`, ...say(`chord ${x.out.answerDisplay}, arc ${L.out.answerDisplay}`), worked: `Chord: $AB^2 = ${Q.tex} ${eq(Q.v, round(Q.v, 2))} ${shown(Q.v, 2)}$, so $AB ${x.tex}$ cm\nArc: $\\frac{${C}}{360} \\times 2\\pi \\times ${r} ${L.tex}$ cm` } : null;
+        },
+    ],
+};
+const AREA_MORE = {
+    Easy: [
+        function rightAngle(rng) {
+            const a = ri(rng, 4, 20), b = ri(rng, 4, 20), A = a * b / 2;
+            return a !== b ? { clue: `In triangle $ABC$, angle $C = 90^\\circ$, $a = ${a}$ cm and $b = ${b}$ cm. Find the area of the triangle.`, ...amount(A, ' cm²'), worked: `$A = \\frac{1}{2} \\times ${a} \\times ${b} \\times \\sin 90^\\circ = ${A}$ cm²` } : null;
+        },
+    ],
+    Medium: [
+        function sectorTriangle(rng) {
+            const r = ri(rng, 5, 15), C = ri(rng, 40, 140), A = length(r * r * sin(C) / 2, 1, ' cm²');
+            return A ? { clue: `A circle has centre $O$ and radius $${r}$ cm. Points $A$ and $B$ lie on the circle, and angle $AOB = ${C}^\\circ$. Find the area of triangle $AOB$, ${PLACES(1)}.`, ...A.out, worked: `$A = \\frac{1}{2} \\times ${r} \\times ${r} \\times \\sin ${C}^\\circ ${A.tex}$ cm²` } : null;
+        },
+    ],
+    Hard: [
+        function segment(rng) {
+            const r = ri(rng, 5, 16), C = ri(rng, 60, 140), sector = r * r * C * Math.PI / 360, tri = r * r * sin(C) / 2, sA = round(sector, 2), tA = round(tri, 2), seg = round(sA - tA, 1), text = seg.toFixed(1);
+            return seg > 0 && !onEdge(sA - tA, 1) ? { clue: `A chord $AB$ of a circle with centre $O$ and radius ${n(r)} cm makes an angle of $${C}^\\circ$ at $O$. Find the area of the segment between the chord and the arc $AB$. Round each area to $2$ decimal places first, and give the answer to $1$ decimal place.`, answer: text, answerDisplay: `$${text}$ cm²`, worked: `Sector: $\\frac{${C}}{360} \\times \\pi \\times ${r}^2 ${eq(sector, sA)} ${shown(sector, 2)}$ cm²\nTriangle: $\\frac{1}{2} \\times ${r} \\times ${r} \\times \\sin ${C}^\\circ ${eq(tri, tA)} ${shown(tri, 2)}$ cm²\nSegment: $${shown(sector, 2)} - ${shown(tri, 2)} ${eq(sA - tA, seg)} ${text}$ cm²` } : null;
+        },
+        function kiteArea(rng) {
+            const a = ri(rng, 5, 15), b = ri(rng, 6, 20), C = ri(rng, 40, 120), A = length(a * b * sin(C), 1, ' cm²');
+            return A && a !== b ? { clue: `Kite $ABCD$ has $AB = AD = ${a}$ cm and $CB = CD = ${b}$ cm. Angle $ABC = ${C}^\\circ$. Find the area of the kite, ${PLACES(1)}.`, ...A.out, worked: `The diagonal $AC$ splits the kite into two congruent triangles, so $A = 2 \\times \\frac{1}{2} \\times ${a} \\times ${b} \\times \\sin ${C}^\\circ ${A.tex}$ cm²` } : null;
+        },
+    ],
+};
+const SURVEY_MORE = {
+    Medium: [
+        function northFromBearing(rng) {
+            const b = ri(rng, 20, 70), d = 5 * ri(rng, 4, 30), x = length(d * cos(b), 1, ' km');
+            return x ? { clue: `A ship sails ${n(d)} km on a bearing of ${trueB(b)}. How far north of its starting point is it, ${PLACES(1)}?`, ...x.out, worked: `The path makes an angle of $${b}^\\circ$ with north, so the northward distance is $${d} \\times \\cos ${b}^\\circ ${x.tex}$ km` } : null;
+        },
+    ],
+};
+export const TRIG_2 = { right: RIGHT_2, sine: merged(SINE, SINE_MORE), cosine: merged(COSINE, COSINE_MORE), area: merged(AREA, AREA_MORE), bearings: merged(SURVEY, SURVEY_MORE) };

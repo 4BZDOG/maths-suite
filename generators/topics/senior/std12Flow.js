@@ -7,7 +7,7 @@
 //   Hard   — 6 or 7 vertices, two missing flows, which edge to upgrade
 
 import { mcq, rc, rcFresh, ri, shuffled } from '../../genUtils.js';
-import { amount, eq, hoursMinutes, n, say, thin } from '../../shared/senior.js';
+import { amount, eq, hoursMinutes, merged, n, say, thin } from '../../shared/senior.js';
 import { cutCapacity, maxFlow, networkTable, verticesOf } from '../../../core/networks.js';
 import { placeVertices, separate } from '../../../renderers/diagramNetwork.js';
 
@@ -276,6 +276,18 @@ const MAXIMUM = {
     ],
 };
 
+// Further kinds: each level has six or more, as the plan asks
+const MAXIMUM_MORE = {
+    Easy: [
+        /** The cut that separates the source from the rest of the network: the edges that leave S. */
+        function sourceCut(rng) {
+            const F = flowNet(rng, 'source cut', 4), out = across(F.net, ['S']);
+            if (!drawable(F.net, ['S']) || out.length < 2) return null;
+            return { clue: `${F.c.is} Find the capacity of the cut shown, which separates S from the other vertices.`, ...amount(sum(out.map(i => F.net.edges[i][2])), F.c.unit), worked: `The cut passes through ${list(out.map(i => nameOf(F.net, i)))}: ${addUp(F.net, out)}`, diagram: draw(F.net, { cut: ['S'] }) };
+        },
+    ],
+};
+
 // ── Changes of capacity, and demand ─────────────────────────────────────────────
 const changed = (net, i, w) => ({ ...net, edges: w ? net.edges.map((e, j) => (j === i ? [e[0], e[1], w] : e)) : net.edges.filter((_, j) => j !== i) });
 const CHANGE = {
@@ -369,4 +381,15 @@ const CHANGE = {
     ],
 };
 
-export const FLOW_2 = { terms: TERMS, maximum: MAXIMUM, capacity: CHANGE };
+// Further kinds: each level has six or more, as the plan asks
+const CHANGE_MORE = {
+    Easy: [
+        /** An edge's capacity raised by a percentage. */
+        function percentUpgrade(rng) {
+            const c = rcFresh(rng, FLOWS, 's12 flow upgrade'), w = 20 * ri(rng, 2, 9), p = rc(rng, [10, 20, 25, 50]), inc = w * p / 100;
+            return { clue: `An edge has a capacity of ${n(w)}${c.unit}. It is upgraded to increase its capacity by $${p}\\%$. What is its new capacity?`, ...amount(w + inc, c.unit), worked: `$\\frac{${p}}{100} \\times ${w} = ${inc}$\n$${w} + ${inc} = ${w + inc}$` };
+        },
+    ],
+};
+
+export const FLOW_2 = { terms: TERMS, maximum: merged(MAXIMUM, MAXIMUM_MORE), capacity: merged(CHANGE, CHANGE_MORE) };
