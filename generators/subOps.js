@@ -489,6 +489,49 @@ export const SUB_OPS = {
         { key: 'location', label: 'Latitude and longitude', stages: ['Stage 6'], outcome: 'MST-11-06' },
         { key: 'zones', label: 'Time zones and UTC', stages: ['Stage 6'], outcome: 'MST-11-06' },
     ],
+    'Std 1 Bivariate': [
+        { key: 'variables', label: 'Bivariate data and variables', stages: ['Stage 6'], outcome: 'MST-12-S1-06' },
+        { key: 'scatter', label: 'Scatter plots and association', stages: ['Stage 6'], outcome: 'MST-12-S1-06' },
+        { key: 'fit', label: 'Lines of best fit and predictions', stages: ['Stage 6'], outcome: 'MST-12-S1-06' },
+    ],
+    'Std 2 Bivariate': [
+        { key: 'scatter', label: 'Scatter plots and association', stages: ['Stage 6'], outcome: 'MST-12-S2-08' },
+        { key: 'pearson', label: 'Pearson’s correlation coefficient', stages: ['Stage 6'], outcome: 'MST-12-S2-08' },
+        { key: 'regression', label: 'Least-squares regression line', stages: ['Stage 6'], outcome: 'MST-12-S2-08' },
+    ],
+    'Std 1 Algebra': [
+        { key: 'simultaneous', label: 'Simultaneous equations by graphing', stages: ['Stage 6'], outcome: 'MST-12-S1-01' },
+        { key: 'breakeven', label: 'Break-even analysis', stages: ['Stage 6'], outcome: 'MST-12-S1-01' },
+        { key: 'practical', label: 'Graphs of practical situations', stages: ['Stage 6'], outcome: 'MST-12-S1-01' },
+    ],
+    'Std 2 Algebra': [
+        { key: 'simultaneous', label: 'Simultaneous linear equations', stages: ['Stage 6'], outcome: 'MST-12-S2-01' },
+        { key: 'exponential', label: 'Exponential relationships', stages: ['Stage 6'], outcome: 'MST-12-S2-01' },
+        { key: 'quadratic', label: 'Quadratic relationships', stages: ['Stage 6'], outcome: 'MST-12-S2-01' },
+        { key: 'reciprocal', label: 'Reciprocal relationships', stages: ['Stage 6'], outcome: 'MST-12-S2-01' },
+    ],
+    'Std 1 Ratios': [
+        { key: 'ratio', label: 'Ratios and dividing a quantity', stages: ['Stage 6'], outcome: 'MST-12-S1-05' },
+        { key: 'scale', label: 'Scale drawings, maps and plans', stages: ['Stage 6'], outcome: 'MST-12-S1-05' },
+        { key: 'rates', label: 'Rates and best buys', stages: ['Stage 6'], outcome: 'MST-12-S1-05' },
+        { key: 'speed', label: 'Speed and fuel consumption', stages: ['Stage 6'], outcome: 'MST-12-S1-05' },
+    ],
+    'Std 2 Ratios': [
+        { key: 'ratio', label: 'Ratios and dividing a quantity', stages: ['Stage 6'], outcome: 'MST-12-S2-05' },
+        { key: 'scale', label: 'Scale drawings, plans and rainfall', stages: ['Stage 6'], outcome: 'MST-12-S2-05' },
+        { key: 'rates', label: 'Rates and best buys', stages: ['Stage 6'], outcome: 'MST-12-S2-05' },
+        { key: 'speed', label: 'Speed, fuel and energy', stages: ['Stage 6'], outcome: 'MST-12-S2-05' },
+    ],
+    'Std 2 Flow': [
+        { key: 'terms', label: 'Flow networks and terms', stages: ['Stage 6'], outcome: 'MST-12-S2-06' },
+        { key: 'maximum', label: 'Maximum flow and minimum cut', stages: ['Stage 6'], outcome: 'MST-12-S2-06' },
+        { key: 'capacity', label: 'Capacity changes and demand', stages: ['Stage 6'], outcome: 'MST-12-S2-06' },
+    ],
+    'Std 2 Critical Path': [
+        { key: 'project', label: 'Precedence tables and networks', stages: ['Stage 6'], outcome: 'MST-12-S2-07' },
+        { key: 'starts', label: 'Earliest and latest starting times', stages: ['Stage 6'], outcome: 'MST-12-S2-07' },
+        { key: 'critical', label: 'Float and critical path', stages: ['Stage 6'], outcome: 'MST-12-S2-07' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

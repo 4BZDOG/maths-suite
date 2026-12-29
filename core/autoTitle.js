@@ -68,6 +68,14 @@ export const TOPIC_NAMES = {
     'Std 11 Measurement': 'Applications of measurement',
     'Std 11 Networks': 'Networks, paths and trees',
     'Std 11 Time': 'Time and location',
+    'Std 1 Bivariate': 'Bivariate data analysis',
+    'Std 2 Bivariate': 'Bivariate data analysis',
+    'Std 1 Algebra': 'Algebraic relationships',
+    'Std 2 Algebra': 'Algebraic relationships',
+    'Std 1 Ratios': 'Ratios and rates',
+    'Std 2 Ratios': 'Ratios and rates',
+    'Std 2 Flow': 'Network flow',
+    'Std 2 Critical Path': 'Critical path analysis',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

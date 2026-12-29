@@ -57,6 +57,14 @@ const EXPECTED_ORDER = {
     'Std 11 Networks': ['terms', 'shortest', 'spanning'],
     'Std 11 Time': ['elapsed', 'location', 'zones'],
     'Std 11 Formulas': ['substitute', 'speed', 'bac', 'medication', 'subject', 'worded'],
+    'Std 1 Bivariate': ['variables', 'scatter', 'fit'],
+    'Std 2 Bivariate': ['scatter', 'pearson', 'regression'],
+    'Std 1 Algebra': ['simultaneous', 'breakeven', 'practical'],
+    'Std 2 Algebra': ['simultaneous', 'exponential', 'quadratic', 'reciprocal'],
+    'Std 1 Ratios': ['ratio', 'scale', 'rates', 'speed'],
+    'Std 2 Ratios': ['ratio', 'scale', 'rates', 'speed'],
+    'Std 2 Flow': ['terms', 'maximum', 'capacity'],
+    'Std 2 Critical Path': ['project', 'starts', 'critical'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

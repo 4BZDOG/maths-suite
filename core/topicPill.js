@@ -15,5 +15,5 @@ const BY_OP = {
 
 /** The pill's text for a question ({ topic, subOp }). */
 export function topicPill(item) {
-    return BY_OP[item.topic]?.[item.subOp] ?? String(item.topic || '').replace(/^(Primary|Std 11) /, '');
+    return BY_OP[item.topic]?.[item.subOp] ?? String(item.topic || '').replace(/^(Primary|Std \d+) /, '');
 }

@@ -115,8 +115,8 @@ function nameVertices(items, pos) {
 //            times?: true | 'blank' | 'early',  a box at each event: EST on the left, LST on the right
 //            critical?: true,                   draws the critical path heavier, in red (ties: true allows several)
 //            numbered?: true }                  prints each event's name in its circle
-export function activityNetworkPrims({ net, times, W = times ? 250 : 290, H = 118, critical, numbered }) {
-    const pos = placeVertices(net, W, H), scan = criticalPath(net), r = numbered ? R : 4.5, items = [];
+export function activityNetworkPrims({ net, times, W, H = 118, critical, numbered }) {
+    const scan = criticalPath(net), wide = scan.time >= 100, pos = placeVertices(net, W ?? (times ? (wide ? 222 : 246) : 290), H), r = numbered ? R : 4.5, items = [];
     const runs = net.edges.map(([a, b, , o = {}]) => edgePoints(pos.get(a), pos.get(b), o.bend || 0, r, r));
     runs.forEach((pts, i) => {
         const on = critical && scan.edges.includes(i), color = on ? 'm' : critical ? 'l' : 'g';
@@ -127,7 +127,7 @@ export function activityNetworkPrims({ net, times, W = times ? 250 : 290, H = 11
         if (numbered) items.push(text(x, y + centreBase(10), String(v), { size: 10, bold: true }));
     }
     if (times) for (const [v, p] of pos) {
-        const { early, late } = scan.events.get(v), bw = 32, bh = 15, spot = boxSpot(items, p, bw, bh, r);
+        const { early, late } = scan.events.get(v), bw = wide ? 42 : 32, bh = 15, spot = boxSpot(items, p, bw, bh, r);
         items.push(poly([[spot[0], spot[1]], [spot[0] + bw, spot[1]], [spot[0] + bw, spot[1] + bh], [spot[0], spot[1] + bh]], { fill: 'none', stroke: 'l', sw: 1 }),
             line([spot[0] + bw / 2, spot[1]], [spot[0] + bw / 2, spot[1] + bh], { stroke: 'l', sw: 1 }));
         if (times !== 'blank') items.push(text(spot[0] + bw / 4, spot[1] + bh / 2 + centreBase(9.5), String(early), { size: 9.5, bold: true }));
@@ -148,19 +148,21 @@ function boxSpot(items, [x, y], bw, bh, r) {
 }
 
 // ─── Gantt chart ────────────────────────────────────────────────────────────
-// diagram: { type:'gantt', net, unit?: 'days', float?: false }
+// diagram: { type:'gantt', net, unit?: 'days', float?: false, plain?: true }
 //   One row for each activity from its earliest start, the critical ones dark, its float dashed.
-export function ganttPrims({ net, unit = 'days', float = true, W = 250 }) {
+//   plain draws every activity alike and no key, for a question that asks which ones are critical.
+export function ganttPrims({ net, unit = 'days', float = true, plain = false, W = 250 }) {
     const { time, activities } = criticalPath(net), row = Math.min(16, 140 / activities.length), step = Math.max(1, niceStep(time, 12));
     const X = (t) => t * W / time, items = [], h = row * activities.length;
     for (let t = 0; t <= time + 1e-9; t += step) items.push(line([X(t), 0], [X(t), h], { stroke: 'l', sw: 0.6, op: 0.35 }), text(X(t), h + 11, String(t), { size: 8.5 }));
     if (time % step) items.push(line([X(time), 0], [X(time), h], { stroke: 'l', sw: 0.6, op: 0.35 }));
     activities.forEach((a, i) => {
         const y0 = i * row + 2, y1 = (i + 1) * row - 2, box = (p, q) => [[X(p), y0], [X(q), y0], [X(q), y1], [X(p), y1]];
-        if (float && a.float) items.push(poly(box(a.eft, a.lft), { fill: 'none', stroke: 'l', sw: 0.9, dash: true }));
-        items.push(poly(box(a.est, a.eft), { fill: a.critical ? 'g' : 'tint', stroke: a.critical ? 'g' : 'l', sw: 1.1 }), text(-6, i * row + row / 2 + centreBase(10), a.name, { anchor: 'end', size: 10, bold: true }));
+        if (float && !plain && a.float) items.push(poly(box(a.eft, a.lft), { fill: 'none', stroke: 'l', sw: 0.9, dash: true }));
+        items.push(poly(box(a.est, a.eft), { fill: a.critical && !plain ? 'g' : 'tint', stroke: a.critical && !plain ? 'g' : 'l', sw: 1.1 }), text(-6, i * row + row / 2 + centreBase(10), a.name, { anchor: 'end', size: 10, bold: true }));
     });
     items.push(line([0, 0], [0, h], { stroke: 'l', sw: 1.2 }), line([0, h], [W, h], { stroke: 'l', sw: 1.2 }), text(W / 2, h + 23, `Time (${unit})`, { size: 9 }));
+    if (plain) return fitPrims(items, 4);
     // the key
     let x = 0; const ky = h + 32;
     for (const [s, o] of [['critical', { fill: 'g', stroke: 'g', sw: 1 }], ['not critical', { fill: 'tint', stroke: 'l', sw: 1 }], ...(float && activities.some(a => a.float) ? [['float', { fill: 'none', stroke: 'l', sw: 0.9, dash: true }]] : [])]) {
