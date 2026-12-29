@@ -198,7 +198,7 @@ const COMMISSION = {
         },
         function threeBands(rng) {
             const A = rc(rng, [20000, 50000]), B = rc(rng, [30000, 50000]), [p, q, r] = rc(rng, [[4, 3, 2], [5, 3, 1], [3, 2, 1], [6, 4, 2]]), S = A + B + step(rng, 10000, 90000, 5000), x = [A * p / 100, B * q / 100, (S - A - B) * r / 100], sp = (v) => String(v).replace(/000$/, ' 000');
-            return { clue: `An agent's commission is paid on a sliding scale. Find the commission on sales of ${cash(S)}.`, ...cashAnswer(x[0] + x[1] + x[2]), worked: `The first two bands pay $${p / 100} \\times ${A} + ${q / 100} \\times ${B} = ${x[0] + x[1]}$\nThe last band pays $${r / 100} \\times ${S - A - B} = ${x[2]}$\nThe total is $${x[0] + x[1]} + ${x[2]} = ${cashTex(x[0] + x[1] + x[2])}$`, diagram: table(['Sales', 'Commission'], [[`First $${sp(A)}`, `${p}%`], [`Next $${sp(B)}`, `${q}%`], ['The rest', `${r}%`]]) };
+            return { clue: `An agent's commission is paid on a sliding scale. Find the commission on sales of ${cash(S)}.`, ...cashAnswer(x[0] + x[1] + x[2]), worked: `The bands pay $${p / 100} \\times ${A} = ${x[0]}$ and $${q / 100} \\times ${B} = ${x[1]}$\nThe rest pays $${r / 100} \\times ${S - A - B} = ${x[2]}$\nThe total is $${cashTex(x[0] + x[1] + x[2])}$`, diagram: table(['Sales', 'Commission'], [[`First $${sp(A)}`, `${p}%`], [`Next $${sp(B)}`, `${q}%`], ['The rest', `${r}%`]]) };
         },
         function pieceOrHour(rng) {
             const [job, thing, lo, hi] = rcFresh(rng, PIECES, 's6 piece or hour'), r = step(rng, lo, hi, 0.5), h = ri(rng, 5, 8), w = step(rng, 28, 40, 0.5), need = w * h / r, k = Math.ceil(need);
@@ -301,6 +301,10 @@ const taxSum = (x) => { const b = bandOf(x); return `$${b.base} + ${round(b.rate
 /** A taxable income whose tax is a whole number of dollars, in the middle bands that wages fall in. */
 const incomeOf = (rng, lo = 46000, hi = 188000) => step(rng, lo, hi, 100);
 const levy = (x) => cents(MEDICARE_RATE * x);
+/** "$38000$ above $45000$": how far an income is into its band. */
+const over = (x) => { const b = bandOf(x); return `$${x - b.thr}$ above $${b.thr}$`; };
+/** The tax and the Medicare levy on an income, in one line. */
+const taxAndLevy = (x) => { const b = bandOf(x); return `$${b.base} + ${round(b.rate, 2)} \\times ${x - b.thr} + ${MEDICARE_RATE} \\times ${x} = ${cents(residentTax(x) + levy(x))}$`; };
 const LEVY = round(MEDICARE_RATE * 100, 1);
 const DEDUCTIONS = [
     ['A nurse', 'uniforms that must be worn at work', ['lunch bought during a shift', 'the daily train to work', 'a gym membership for general fitness']],
@@ -367,7 +371,7 @@ const TAX = {
         function raise(rng) {
             const x = incomeOf(rng, 50000, 180000), d = step(rng, 1000, 6000, 500), b = bandOf(x), keep = cents(d * (1 - b.rate - MEDICARE_RATE));
             if (bandOf(x + d) !== b) return null;
-            return { clue: `${pickName(rng)}'s taxable income rises from ${cash(x)} to ${cash(x + d)}. How much of the rise is kept after tax and the ${n(LEVY)}% Medicare levy?`, ...cashAnswer(keep), worked: `Each extra dollar is taxed at ${n(Math.round(b.rate * 100))} cents, plus ${n(LEVY)} cents of levy\n$${d} \\times ${round(b.rate + MEDICARE_RATE, 2)} = ${cents(d * (b.rate + MEDICARE_RATE))}$\n$${d} - ${cents(d * (b.rate + MEDICARE_RATE))} = ${cashTex(keep)}$`, diagram: taxTable() };
+            return { clue: `${pickName(rng)}'s taxable income rises from ${cash(x)} to ${cash(x + d)}. How much of the rise is kept after tax and the ${n(LEVY)}% Medicare levy?`, ...cashAnswer(keep), worked: `Tax and levy take $${round(b.rate, 2)} + ${MEDICARE_RATE} = ${round(b.rate + MEDICARE_RATE, 2)}$ of each dollar\n$${d} \\times ${round(b.rate + MEDICARE_RATE, 2)} = ${cents(d * (b.rate + MEDICARE_RATE))}$\n$${d} - ${cents(d * (b.rate + MEDICARE_RATE))} = ${cashTex(keep)}$`, diagram: taxTable() };
         },
         function backToIncome(rng) {
             const x = incomeOf(rng, 47000, 186000), b = bandOf(x), t = residentTax(x);
@@ -459,11 +463,11 @@ const REFUND = {
     Hard: [
         function fullReturn(rng) {
             const r = taxReturn(rng), D = step(rng, 300, 2900, 100);
-            return { clue: `${pickName(rng)} earned ${cash(r.x + D)}, with ${cash(D)} of allowable deductions. ${cash(r.held)} was withheld. Allowing for the ${n(LEVY)}% Medicare levy, find the refund or the amount owing.`, ...outcome(r), worked: `Taxable income is $${r.x + D} - ${D} = ${r.x}$, and the tax is ${taxSum(r.x)}\nWith the levy, the total is $${r.t} + ${MEDICARE_RATE} \\times ${r.x} = ${r.due}$\n$${Math.max(r.held, r.due)} - ${Math.min(r.held, r.due)} = ${cashTex(r.d)}$`, diagram: taxTable() };
+            return { clue: `${pickName(rng)} earned ${cash(r.x + D)}, with ${cash(D)} of allowable deductions. ${cash(r.held)} was withheld. Allowing for the ${n(LEVY)}% Medicare levy, find the refund or the amount owing.`, ...outcome(r), worked: `The taxable income of $${r.x}$ is ${over(r.x)}\n${taxAndLevy(r.x)}\n$${Math.max(r.held, r.due)} - ${Math.min(r.held, r.due)} = ${cashTex(r.d)}$`, diagram: taxTable() };
         },
         function slipToRefund(rng) {
             const w = step(rng, 1000, 2500, 50), x = 52 * w, t = residentTax(x), due = cents(t + levy(x)), h = Math.ceil(due / 52) + ri(rng, 2, 20), d = cents(52 * h - due);
-            return { clue: `A weekly pay slip shows gross pay of ${cash(w)} and tax of ${cash(h)}. If every week of the year is the same and there are no deductions, find the tax refund. Include the ${n(LEVY)}% Medicare levy.`, ...cashAnswer(d), worked: `The yearly income is $52 \\times ${w} = ${x}$, and the tax is ${taxSum(x)}\nWith the levy, the total is $${t} + ${MEDICARE_RATE} \\times ${x} = ${due}$\nThe tax withheld is $52 \\times ${h} = ${52 * h}$, and $${52 * h} - ${due} = ${cashTex(d)}$`, diagram: taxTable() };
+            return { clue: `A weekly pay slip shows gross pay of ${cash(w)} and tax of ${cash(h)}. If every week of the year is the same and there are no deductions, find the tax refund. Include the ${n(LEVY)}% Medicare levy.`, ...cashAnswer(d), worked: `The yearly income of $${x}$ is ${over(x)}\n${taxAndLevy(x)}\n$52 \\times ${h} - ${due} = ${cashTex(d)}$`, diagram: taxTable() };
         },
         function deductionsFrom(rng) {
             const x = incomeOf(rng, 52000, 128000), D = step(rng, 500, 4000, 100), b = bandOf(x), t0 = residentTax(x + D), v = cents(D * b.rate);

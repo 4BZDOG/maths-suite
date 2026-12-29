@@ -195,7 +195,7 @@ const TERMS = {
         },
         function flatRate(rng) {
             const B = step(rng, 1000, 4000, 200), r = rc(rng, [6, 8, 9, 10, 12, 14, 15]), y = rc(rng, [2, 3]), I = B * r * y / 100, D = step(rng, 100, 500, 50);
-            return { clue: `${rcFresh(rng, BIG, 's6 flat rate')[0].replace(/^a/, 'A')} priced at ${cash(B + D)} is bought with ${cash(D)} deposit. Over ${n(y)} years the buyer pays ${cash(B + I)} more. What yearly flat rate of interest is charged on the balance?`, ...amount(r, '%'), worked: `The balance is $${B + D} - ${D} = ${B}$, and the interest is $${B + I} - ${B} = ${I}$\nEach year's interest is $${I} \\div ${y} = ${I / y}$\n$\\frac{${I / y}}{${B}} \\times 100 = ${r}$` };
+            return { clue: `${rcFresh(rng, BIG, 's6 flat rate')[0].replace(/^a/, 'A')} priced at ${cash(B + D)} is bought with ${cash(D)} deposit. Over ${n(y)} years the buyer pays ${cash(B + I)} more. What yearly flat rate of interest is charged on the balance?`, ...amount(r, '%'), worked: `The interest is $${B + I} - (${B + D} - ${D}) = ${I}$\n$${I} \\div ${y} = ${I / y}$ each year on a balance of $${B}$\n$\\frac{${I / y}}{${B}} \\times 100 = ${r}$` };
         },
         function fullTerms(rng) {
             const g = big(rng, 'full terms', 100), dp = rc(rng, [10, 20, 25]), r = rc(rng, [8, 10, 12]), y = rc(rng, [1, 2, 3]), D = g.P * dp / 100, B = g.P - D, I = cents(B * r * y / 100), k = 12 * y, v = (B + I) / k;
@@ -310,7 +310,7 @@ const VEHICLE = {
         function weeklyAll(rng) {
             const R = step(rng, 260, 620, 20), f = step(rng, 40, 90, 5), w = step(rng, 30, 60, 1), y = 52 * w, v = 12 * R / 52 + f + w;
             if (onEdge(v, 2)) return null;
-            return { clue: `A car loan costs ${cash(R)} a month, registration and insurance cost ${cash(y)} a year, and fuel costs ${cash(f)} a week. Find the total cost each week${near(v)}.`, ...cashAnswer(cents(v)), worked: `The loan and yearly costs are $12 \\times ${R} + ${y} = ${12 * R + y}$ a year\n$${12 * R + y} \\div 52 ${toCent((12 * R + y) / 52)}$\nAdd the fuel: $${cashTex(cents((12 * R + y) / 52))} + ${cashTex(f)} = ${cashTex(cents(v))}$` };
+            return { clue: `A car loan costs ${cash(R)} a month, registration and insurance cost ${cash(y)} a year, and fuel costs ${cash(f)} a week. Find the total cost each week${near(v)}.`, ...cashAnswer(cents(v)), worked: `The yearly costs are $12 \\times ${R} + ${y} = ${12 * R + y}$\n$${12 * R + y} \\div 52 ${toCent((12 * R + y) / 52)}$\nAdd the fuel: $${cashTex(cents((12 * R + y) / 52))} + ${cashTex(f)} = ${cashTex(cents(v))}$` };
         },
     ],
 };
