@@ -5,6 +5,8 @@ import { FORMULA_KINDS } from './std11Formulas.js';
 import { DRIVING_KINDS } from './std11Driving.js';
 import { DATA_KINDS } from './std11Data.js';
 import { SUMMARY_KINDS } from './std11Summary.js';
+import { EARNING_KINDS } from './std11Earning.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });
+export const genStd11Earning = seniorTopic(EARNING_KINDS);

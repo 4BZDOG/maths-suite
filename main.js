@@ -113,6 +113,7 @@ const TOPIC_META = {
     // ── Stage 6: the sidebar shows the course's focus-area name (_topicLabel) ──
     'Std 11 Formulas':          { label: 'Formulas and equations',       icon: 'fas fa-square-root-variable' },
     'Std 11 Data':              { label: 'Data analysis',                icon: 'fas fa-chart-column' },
+    'Std 11 Earning':           { label: 'Earning money',                icon: 'fas fa-money-check-dollar' },
 };
 
 const debounceFn = (func, wait) => {

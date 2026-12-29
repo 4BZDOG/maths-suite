@@ -612,6 +612,11 @@
  "Std 11 Data|displays|S6": "6291450ac0f72b10",
  "Std 11 Data|centre|S6": "9643325d50ecea66",
  "Std 11 Data|quartiles|S6": "a409034b4cbbedf9",
+ "Std 11 Earning|pay|S6": "ed4c466ef62ac0c5",
+ "Std 11 Earning|commission|S6": "76bba97c254c9cce",
+ "Std 11 Earning|loading|S6": "171f586e47ce02ec",
+ "Std 11 Earning|tax|S6": "33505763084ab4a4",
+ "Std 11 Earning|refund|S6": "eb471a26dacd6314",
  "mixed:S4": "8ddf09c84a9c63e8",
  "mixed:S5P": "b2f68a124ae81d7b"
 }

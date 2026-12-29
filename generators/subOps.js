@@ -452,6 +452,13 @@ export const SUB_OPS = {
         { key: 'centre',     label: 'Mean, median and standard deviation', stages: ['Stage 6'], outcome: 'MST-11-08' },
         { key: 'quartiles',  label: 'Quartiles, box plots and outliers', stages: ['Stage 6'], outcome: 'MST-11-08' },
     ],
+    'Std 11 Earning': [
+        { key: 'pay',        label: 'Salaries, wages and penalty rates', stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'commission', label: 'Commission, piecework and royalties', stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'loading',    label: 'Leave loading',                     stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'tax',        label: 'Taxable income and tax tables',     stages: ['Stage 6'], outcome: 'MST-11-03' },
+        { key: 'refund',     label: 'Tax refunds and amounts owing',     stages: ['Stage 6'], outcome: 'MST-11-03' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

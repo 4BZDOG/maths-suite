@@ -72,6 +72,9 @@ export const FORMULA_CARDS = {
     'parabola':            { name: 'Parabola', topic: 'Non-linear Relationships', formulas: ['y = ax²  (opens up if a > 0, down if a < 0)'] },
     'exponential':         { name: 'Exponential', topic: 'Non-linear Relationships', formulas: ['y = aˣ  (always positive)'] },
     // Year 11 Standard: the formulas its syllabus and reference sheet name
+    'penalty-rates':       { name: 'Penalty Rates', topic: 'Std 11 Earning', formulas: ['Time-and-a-half = 1.5 × normal rate', 'Double time = 2 × normal rate'] },
+    'leave-loading':       { name: 'Leave Loading', topic: 'Std 11 Earning', formulas: ['Loading = 17.5% × 4 weeks of normal pay'] },
+    'taxable-income':      { name: 'Taxable Income', topic: 'Std 11 Earning', formulas: ['Taxable income = gross income − deductions', 'Medicare levy = 2% of taxable income'] },
     'std-dev':             { name: 'Standard Deviation', topic: 'Std 11 Data', formulas: ['σ measures spread: read σx from the calculator'] },
     'outliers':            { name: 'Outliers', topic: 'Std 11 Data', formulas: ['Below Q1 − 1.5 × IQR', 'Above Q3 + 1.5 × IQR'] },
     'speed':               { name: 'Speed', topic: 'Std 11 Formulas', formulas: ['speed = distance ÷ time', 'km/h ÷ 3.6 = m/s'] },
@@ -231,6 +234,7 @@ export const SUB_OP_FORMULAS = {
     'Addition and Subtraction': { mental: NONE, written: NONE, missing: NONE, problems: NONE, decimals: NONE },
     'Std 11 Formulas': { substitute: NONE, speed: ['speed', 'stopping-distance'], bac: ['bac'], medication: ['medication'], subject: NONE, worded: NONE },
     'Std 11 Data': { sampling: NONE, displays: NONE, centre: ['mean', 'std-dev'], quartiles: ['iqr', 'outliers'] },
+    'Std 11 Earning': { pay: ['penalty-rates'], commission: NONE, loading: ['leave-loading'], tax: ['taxable-income'], refund: ['taxable-income'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

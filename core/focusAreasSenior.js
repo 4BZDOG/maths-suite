@@ -25,12 +25,12 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Linear models in context', code: 'MST-11-02' },
         { label: 'Direct variation, y = kx', code: 'MST-11-02' },
     ] },
-    { id: 's6-std11-earning', courses: ['std-11'], name: 'Earning money', strand: 'Financial mathematics', codes: ['MST-11-03'], topic: null, subtopics: [
-        { label: 'Salaries, wages and penalty rates', code: 'MST-11-03' },
-        { label: 'Commission, piecework and royalties', code: 'MST-11-03' },
-        { label: 'Leave loading', code: 'MST-11-03' },
-        { label: 'Taxable income and tax tables', code: 'MST-11-03' },
-        { label: 'Tax instalments, refunds and amounts owing', code: 'MST-11-03' },
+    { id: 's6-std11-earning', courses: ['std-11'], name: 'Earning money', strand: 'Financial mathematics', codes: ['MST-11-03'], topic: 'Std 11 Earning', subtopics: [
+        { label: 'Salaries, wages and penalty rates', code: 'MST-11-03', ops: ['pay'] },
+        { label: 'Commission, piecework and royalties', code: 'MST-11-03', ops: ['commission'] },
+        { label: 'Leave loading', code: 'MST-11-03', ops: ['loading'] },
+        { label: 'Taxable income and tax tables', code: 'MST-11-03', ops: ['tax'] },
+        { label: 'Tax instalments, refunds and amounts owing', code: 'MST-11-03', ops: ['refund'] },
     ] },
     { id: 's6-std11-managing', courses: ['std-11'], name: 'Managing money', strand: 'Financial mathematics', codes: ['MST-11-04'], topic: null, subtopics: [
         { label: 'Discounts, mark-ups, GST and VAT', code: 'MST-11-04' },

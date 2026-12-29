@@ -62,6 +62,7 @@ export const TOPIC_NAMES = {
     'Primary 3D Shapes': '3D shapes',
     'Std 11 Formulas': 'Formulas and equations',
     'Std 11 Data': 'Data analysis',
+    'Std 11 Earning': 'Earning money',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

@@ -69,6 +69,7 @@ managing, measurement, networks, time.
 |---|---|---|
 | Formulas and equations | Std 11 Formulas | `std11Formulas.js`, `std11Driving.js` |
 | Data analysis | Std 11 Data | `std11Data.js`, `std11Summary.js` |
+| Earning money | Std 11 Earning | `std11Earning.js` |
 
 ## Diagrams
 
