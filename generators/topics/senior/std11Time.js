@@ -217,7 +217,7 @@ const LOCATION = {
         },
         function findLongitude(rng) {
             const a = 5 * ri(rng, 2, 20), h = ri(rng, 2, 10), east = rng() < 0.5, b = east ? a + 15 * h : a - 15 * h, t = past(rng, 8, 11, 15);
-            return Math.abs(b) <= 175 && b !== 0 && t + (east ? 60 : -60) * h > 0 && t + 60 * h < DAY ? { clue: `At town P, with a longitude of ${lon(a)}, it is ${clock(t)}. At town Q it is ${clock(t + (east ? 60 : -60) * h)} on the same day. Find the longitude of Q. ${RULE}`, ...say(lon(b)), worked: `The times differ by $${h}$ hours, which is $${h} \\times 15 = ${15 * h}$°. Q is ${east ? 'ahead, so it is further east' : 'behind, so it is further west'}. ${b > 0 ? `$${a} ${east ? '+' : '-'} ${15 * h} = ${b}$` : `$${15 * h} - ${a} = ${-b}$, west of $0$°`}` } : null;
+            return Math.abs(b) <= 175 && b !== 0 && t + (east ? 60 : -60) * h > 0 && t + 60 * h < DAY ? { clue: `At town P, with a longitude of ${lon(a)}, it is ${clock(t)}. At town Q it is ${clock(t + (east ? 60 : -60) * h)} on the same day. Find the longitude of Q. ${RULE}`, ...say(lon(b)), worked: `The times differ by $${h}$ hours, or $${h} \\times 15 = ${15 * h}$°. Q is ${east ? 'ahead of P and further east' : 'behind P and further west'}. ${b > 0 ? `$${a} ${east ? '+' : '-'} ${15 * h} = ${b}$` : `$${15 * h} - ${a} = ${-b}$, west of $0$°`}` } : null;
         },
         function noon(rng) {
             const a = ri(rng, 110, 150), late = 4 * ri(rng, 3, 12), m = 15 * Math.round(a / 15), d = late / 4;
