@@ -626,6 +626,11 @@
  "Std 11 Managing|vehicle|S6": "7f858b0dc0655822",
  "Std 11 Managing|bills|S6": "89bd30295bbafc30",
  "Std 11 Managing|budgets|S6": "da51b1273d783062",
+ "Std 11 Measurement|units|S6": "f576845e806c7578",
+ "Std 11 Measurement|area|S6": "391974d780431afa",
+ "Std 11 Measurement|surface|S6": "c434ecb2e7281136",
+ "Std 11 Measurement|volume|S6": "f80563358066c4e9",
+ "Std 11 Measurement|trapezoidal|S6": "eaf64773879e7f31",
  "mixed:S4": "8ddf09c84a9c63e8",
  "mixed:S5P": "b2f68a124ae81d7b"
 }
