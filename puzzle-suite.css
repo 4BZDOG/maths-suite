@@ -1080,6 +1080,7 @@ input:focus-visible+.slider-switch {
 /* The line belongs to the buttons under it, so no rule parts them. */
 .export-worked-note + .footer-actions { border-top: 0; padding-top: 6px; }
 
+.export-sum { flex: 1; }
 .export-sum strong { color: var(--text-main); }
 
 .export-worked-change {
@@ -5294,51 +5295,99 @@ input[type="radio"] {
     color: #fff;
 }
 
-/* ---- Meter: copies as cells (small allowances) or one bar ---------------- */
-/* Used copies are solid ink teal; the copies the next export will use are
-   hatched, like a proof mark for "about to print"; the rest is the empty tray. */
+/* ---- Meter: a row of little sheets that fill as worksheets are used ------- */
+/* Each sheet is one worksheet, or an equal share of a bigger allowance (METER_SHEETS). Used is
+   solid ink teal from the foot up; what the next export would use is hatched, like a proof mark
+   for "about to print"; the rest is blank paper. The top corner is folded. */
 .meter {
     --meter-used: var(--primary-fill);
     --meter-pending: var(--primary);
-    --meter-track: var(--input-bg);
-    position: relative;
+    --fold: 5px;
     display: flex;
-    height: 10px;
-    border: 1px solid var(--border-control);
-    border-radius: 3px;
-    background: var(--meter-track);
-    overflow: hidden;
+    gap: 2px;
+    align-items: flex-end;
 }
 [data-theme="dark"] .meter { --meter-used: var(--primary); }
 .meter--over { --meter-pending: var(--danger); }
 [data-theme="dark"] .meter--over { --meter-pending: #f97066; }
 
-.meter-fill { height: 100%; flex: none; transition: width .25s ease; }
-.meter-fill--used { background: var(--meter-used); }
-.meter-fill--pending,
-.meter-cell--pending {
-    background: repeating-linear-gradient(-45deg,
-        var(--meter-pending) 0 2.5px, transparent 2.5px 5px);
-}
-
-/* Cells: one per copy, a 2 px gap between, so a teacher can count them. */
-.meter--cells {
-    gap: 2px;
-    padding: 2px;
-    height: 14px;
-    background: var(--bg-panel);
-}
-.meter-cell {
-    flex: 1;
+.sheet {
+    position: relative;
+    flex: 0 1 16px;
+    aspect-ratio: 3 / 4;
+    border: 1px solid var(--border-control);
     border-radius: 1px;
-    background: var(--meter-track);
-    box-shadow: inset 0 0 0 1px var(--border);
+    background: var(--input-bg);
+    overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
 }
-.meter-cell--used { background: var(--meter-used); box-shadow: none; }
-.meter-cell--pending { box-shadow: inset 0 0 0 1px var(--meter-pending); }
-
+.sheet::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: var(--fold);
+    height: var(--fold);
+    background: var(--border-control);
+}
+.sheet-used,
+.sheet-pending {
+    position: absolute;
+    inset: auto 0 0;
+    transition: height .35s ease;
+}
+.sheet-used { height: calc(var(--used, 0) * 100%); background: var(--meter-used); }
+.sheet-pending {
+    height: calc(var(--next, 0) * 100%);
+    background: repeating-linear-gradient(-45deg,
+        var(--meter-pending) 0 2px, var(--input-bg) 2px 4px);
+}
+/* The sheets this export would fill lift off the tray when the number changes; the ones an
+   export has just used are pressed down, one after another. */
+.sheet--lift { animation: sheet-lift .4s ease backwards; }
+.sheet--printed { animation: sheet-printed .45s ease backwards; }
+@keyframes sheet-lift { 40% { transform: translateY(-5px); } }
+@keyframes sheet-printed { 0% { transform: translateY(-9px); } 60% { transform: translateY(1px) scaleY(.94); } }
 @media (prefers-reduced-motion: reduce) {
-    .meter-fill { transition: none; }
+    .sheet, .sheet-used, .sheet-pending { animation: none; transition: none; }
+}
+.meter--mini { --fold: 3px; flex: none; }
+.meter--mini .sheet { flex: 0 0 8px; }
+.meter--mini:has(> :nth-child(11)) { gap: 1px; }
+.meter--mini:has(> :nth-child(11)) .sheet { flex-basis: 6px; }
+.meter--mini[hidden] { display: none; }
+
+/* One line of the quota: the month or week, its sheets and the number left after this export. */
+.quota-row {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+.quota-name { font-weight: 600; }
+.quota-left { text-align: right; min-width: 56px; }
+.quota-num {
+    display: inline-block;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+.quota-left[data-tone="warn"] .quota-num { color: var(--warning-text); }
+.quota-left[data-tone="over"] .quota-num { color: var(--danger-text); }
+.quota-num--changed { animation: quota-num .3s ease; }
+@keyframes quota-num { 40% { transform: translateY(-3px); } }
+/* Where the line is short (a phone, a narrow sidebar, the overview) the sheets take a line of
+   their own under the name and the number, so that each one stays a sheet. */
+#usage-dock-body,
+#po-rows { container-type: inline-size; }
+@container (max-width: 400px) {
+    .quota-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; }
+    .quota-row .meter { grid-row: 2; grid-column: 1 / -1; }
+    .quota-row .sheet { max-width: 16px; }
 }
 
 /* ---- Usage dock: sits on the sidebar footer, above Export PDF ----------- */
@@ -5714,6 +5763,114 @@ input[type="radio"] {
 .usage-dock-count[hidden],
 .usage-dock:not(.usage-dock--folded) .usage-dock-cta--head { display: none; }
 .usage-dock-left[hidden] { display: none; }
+
+/* ---- Print overview (ui/printOverview.js) -------------------------------- */
+.print-overview { width: min(980px, calc(100vw - 32px)); }
+.po-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 28px;
+    padding-top: 16px;
+}
+.po-counts { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.po-counts label { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; }
+.po-counts input {
+    width: 68px;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control);
+    background: var(--input-bg);
+    color: var(--text-main);
+    font: 700 0.95rem/1 var(--font-ui);
+}
+.po-warning { margin: 8px 0 0; font-size: 0.8rem; color: var(--warning-text); }
+.po-warning[hidden] { display: none; }
+.po-group { margin-top: 18px; }
+.po-group-head { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 0.95rem; font-weight: 700; }
+.po-times { font-size: 1.35rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+.po-note { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
+.po-pages { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+.po-page { margin: 0; width: calc((var(--po-w) + 6) * 1px); }
+.po-paper { position: relative; width: calc(var(--po-w) * 1px); margin-bottom: 6px; }
+/* The page copy keeps its real size (794 px is A4's 210 mm) and is scaled into the frame. */
+.print-overview { --po-w: 118; --po-px: 794; --po-tall: 1.4143; }
+.print-overview[data-paper="letter"] { --po-px: 816; --po-tall: 1.2941; }
+.po-frame {
+    position: relative;
+    height: calc(var(--po-w) * var(--po-tall) * 1px);
+    border: 1px solid var(--border-control);
+    background: #fff;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+}
+.po-frame .page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+    transform-origin: 0 0;
+    transform: scale(calc(var(--po-w) / var(--po-px)));
+    transition: none;
+}
+.po-frame-icon { font-size: 1.6rem; color: #475569; }
+/* More than one: the edges of the pile show behind the top sheet. */
+.po-paper--stack::before,
+.po-paper--stack::after {
+    content: '';
+    position: absolute;
+    inset: 6px -6px -6px 6px;
+    border: 1px solid var(--border-control);
+    background: #fff;
+}
+.po-paper--stack::after { inset: 3px -3px -3px 3px; }
+.po-paper--stack .po-frame { z-index: 1; }
+.po-cap { margin-top: 8px; font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); }
+.po-cap strong { display: block; color: var(--text-main); font-size: 0.8rem; }
+.po-pages-list {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--border);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text-main);
+}
+.po-pages-list li:first-child { font-weight: 700; }
+.po-duplex { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
+.po-duplex[hidden] { display: none; }
+.po-duplex p { margin: 0; }
+.po-duplex .btn-sec { flex: none; margin: 0; width: auto; }
+.po-quota { align-self: start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.po-quota-title { margin: 0; font-size: 0.85rem; font-weight: 700; }
+.po-cost { margin: 6px 0 0; display: flex; align-items: baseline; gap: 8px; font-size: 0.9rem; color: var(--text-main); }
+.po-cost strong { font-size: 2.25rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.po-lines { list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); }
+.po-lines[hidden] { display: none; }
+.po-lines li { display: flex; justify-content: space-between; gap: 12px; }
+.po-lines strong { color: var(--text-main); }
+.po-saving { margin: 4px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--primary); }
+.po-saving:empty { display: none; }
+#po-rows { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+#po-rows[hidden] { display: none; }
+.po-sentence { margin: 10px 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
+.po-sentence[data-tone="over"] { color: var(--danger-text); font-weight: 600; }
+#po-more { margin-top: 10px; }
+.po-foot { align-items: center; }
+.po-foot .btn-main { flex: 0 1 240px; }
+.po-first { margin-right: auto; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; }
+@media (max-width: 760px) {
+    /* On a phone the quota comes first: the pages can be scrolled to. */
+    .po-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .po-quota { order: -1; align-self: stretch; }
+    .print-overview { --po-w: 92; }
+    .po-first { flex-basis: 100%; min-height: 36px; }
+    .po-foot { flex-wrap: wrap; }
+    .po-foot .btn-main { flex: 1; }
+}
 } /* end @layer components (plan and usage) */
 
 /* Generate with AI (ui/aiDialog.js). The entry is a button in the sidebar's ghost-row style;

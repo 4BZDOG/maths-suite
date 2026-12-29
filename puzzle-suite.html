@@ -618,10 +618,16 @@
                     <div class="card-content card-content--rows">
                         <!-- Greys out with a PRO pill only while bulk export is a paid feature
                              (FEATURE_MIN_TIER in payments/config.js); free for now. -->
-                        <div class="toggle-row"><label for="bulkCount"><i class="fas fa-clone toggle-icon" aria-hidden="true"></i>Unique copies<span class="pro-badge" data-feature="bulk_export" data-pro-badge style="display:none;" title="Bulk export is on the Pro plan">PRO</span></label>
+                        <div class="toggle-row"><label for="bulkCount"><i class="fas fa-clone toggle-icon" aria-hidden="true"></i>Different worksheets<span class="pro-badge" data-feature="bulk_export" data-pro-badge style="display:none;" title="Bulk export is on the Pro plan">PRO</span></label>
                             <input type="number" id="bulkCount" value="1" min="1" max="50" inputmode="numeric" aria-describedby="bulk-hint"
                                 data-feature="bulk_export" oninput="saveState(); renderExportPreview()" onchange="onCopiesChange(this)"></div>
-                        <p class="setting-hint" id="bulk-hint">Each copy has its own questions on the same topics.</p>
+                        <p class="setting-hint" id="bulk-hint">Each one has its own questions on the same topics.</p>
+                        <!-- Copies of the same worksheet: Pro (FEATURE_MIN_TIER). What a copy uses of the
+                             quota is SAME_COPIES.PER_UNIT in payments/config.js; the hint is filled from it. -->
+                        <div class="toggle-row"><label for="sameCount"><i class="fas fa-layer-group toggle-icon" aria-hidden="true"></i>Copies of each<span class="pro-badge" data-feature="same_copies" data-pro-badge style="display:none;" title="Class copies are on the Pro plan">PRO</span></label>
+                            <input type="number" id="sameCount" value="1" min="1" max="200" inputmode="numeric" aria-describedby="same-hint"
+                                data-feature="same_copies" oninput="renderExportPreview()" onchange="onCopiesChange(this)"></div>
+                        <p class="setting-hint" id="same-hint"></p>
                         <div class="toggle-row"><label for="exportFilename"><i class="fas fa-file-signature toggle-icon" aria-hidden="true"></i>File name</label>
                             <input type="text" id="exportFilename" value="MathsQuiz" oninput="onFilenameInput(this)" onblur="onFilenameBlur(this)"></div>
                     </div>
@@ -667,13 +673,14 @@
                 </div>
             </div>
         </div>
-        <!-- Usage meter: this month's copies, with this export's copies drawn on the
-             same bar. Filled by renderPlanUI() (ui/planDashboard.js); hidden when uncapped. -->
+        <!-- Usage meter: the worksheets used this month and week, with what this export
+             would use drawn on the same sheets. Filled by renderPlanUI() (ui/planDashboard.js); hidden when uncapped. -->
         <div class="usage-dock" id="usage-dock" hidden>
             <div class="usage-dock-head">
                 <span class="usage-dock-title" id="usage-dock-title">Free plan</span>
                 <span class="usage-dock-count" id="usage-dock-count"></span>
-                <!-- Shown only while the meter is folded: the copies left, and the way to more -->
+                <!-- Shown only while the meter is folded: a small meter, what is left, and the way to more -->
+                <div class="meter meter--mini" id="usage-dock-mini" hidden></div>
                 <span class="usage-dock-left" id="usage-dock-left" hidden></span>
                 <button type="button" class="usage-dock-cta usage-dock-cta--head" onclick="openPlanDialog({ section: 'plans' })" hidden>See Pro</button>
                 <button type="button" class="usage-dock-toggle" id="usage-dock-toggle" aria-controls="usage-dock-body"
@@ -681,7 +688,8 @@
                     <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
             </div>
             <div class="usage-dock-body" id="usage-dock-body">
-                <div class="meter" id="usage-dock-meter"></div>
+                <div class="quota-row" id="usage-dock-month"></div>
+                <div class="quota-row" id="usage-dock-week"></div>
                 <div class="usage-dock-foot">
                     <p class="usage-dock-note" id="usage-dock-note" aria-live="polite"></p>
                     <button type="button" class="usage-dock-link" onclick="openPlanDialog()">Plan and usage</button>
@@ -697,12 +705,14 @@
             <span class="export-sum"><strong id="export-pages-text"></strong> <span id="export-worked-text">Worked answers: not included</span></span>
             <button type="button" class="export-worked-change" onclick="showWorkedSetting()"
                     aria-label="Change the worked answers setting">Change</button>
+            <button type="button" class="export-worked-change" id="btn-overview" onclick="showPrintOverview()"
+                    title="See what will print and what it uses of your quota">Overview</button>
         </div>
         <div class="footer-actions">
             <button class="btn-sec" id="btn-generate" onclick="generateAll(); closeSidebarOnNarrow()" style="flex:0 0 auto;"
                     title="Regenerate questions (Ctrl+Enter)" aria-label="Regenerate questions"><i
                     class="fas fa-sync-alt" aria-hidden="true"></i> Regenerate</button>
-            <button class="btn-main" id="export-btn-main" onclick="exportPDF()" aria-label="Export PDF"><i
+            <button class="btn-main" id="export-btn-main" onclick="startExport()" aria-label="Export PDF"><i
                     class="fas fa-file-pdf" aria-hidden="true"></i> Export PDF</button>
         </div>
         <div class="resize-handle" id="sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0"
@@ -859,7 +869,7 @@
     </main>
 
     <!-- Access Control Panel overlay (admin only) -->
-    <!-- Plan and usage: copies used this month and week, the plans, upgrade or billing,
+    <!-- Plan and usage: worksheets used this month and week, the plans, upgrade or billing,
          and the account. Filled by ui/planDashboard.js; opened from the plan pill and
          the usage meter. -->
     <!-- Generate with AI: the draft dialog (ui/aiDialog.js). Drafts are added only when the teacher presses the button. -->
@@ -902,6 +912,52 @@
         </footer>
     </dialog>
 
+    <!-- Print overview: what the PDF holds and what it uses of the quota (ui/printOverview.js).
+         Before the plan dialog in the page, which can open on top of it. -->
+    <dialog id="print-overview" class="plan-dialog print-overview" aria-labelledby="po-title">
+        <header class="pd-head">
+            <div>
+                <h2 id="po-title" class="pd-title">Print overview</h2>
+                <p class="pd-lead" id="po-lead" aria-live="polite"></p>
+            </div>
+            <button type="button" class="pd-close" id="po-close" aria-label="Close print overview"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <div class="pd-body po-body">
+            <div class="po-what">
+                <div class="po-counts">
+                    <label for="po-different">Different worksheets<span class="pro-badge" data-feature="bulk_export" data-pro-badge style="display:none;" title="Bulk export is on the Pro plan">PRO</span>
+                        <input type="number" id="po-different" min="1" max="50" inputmode="numeric" data-feature="bulk_export"></label>
+                    <label for="po-each">Copies of each<span class="pro-badge" data-feature="same_copies" data-pro-badge style="display:none;" title="Class copies are on the Pro plan">PRO</span>
+                        <input type="number" id="po-each" min="1" max="200" inputmode="numeric" data-feature="same_copies"></label>
+                </div>
+                <p class="po-warning" id="po-warning" role="status" hidden></p>
+                <div id="po-groups"></div>
+                <ul class="po-pages-list" id="po-pages-list"></ul>
+                <div class="po-duplex" id="po-duplex" hidden>
+                    <p id="po-duplex-text"></p>
+                    <button type="button" class="btn-sec" id="po-duplex-btn">Add blank backs</button>
+                </div>
+            </div>
+            <section class="po-quota" aria-labelledby="po-quota-title">
+                <h3 class="po-quota-title" id="po-quota-title">Your quota</h3>
+                <p class="po-cost">This print uses <strong id="po-units"></strong></p>
+                <ul class="po-lines" id="po-lines"></ul>
+                <p class="po-saving" id="po-saving"></p>
+                <div id="po-rows">
+                    <div class="quota-row" id="po-month"></div>
+                    <div class="quota-row" id="po-week"></div>
+                </div>
+                <p class="po-sentence" id="po-sentence"></p>
+                <button type="button" class="usage-dock-cta usage-dock-cta--strong" id="po-more" onclick="openPlanDialog({ section: 'plans' })" hidden>See Pro</button>
+            </section>
+        </div>
+        <footer class="ai-foot po-foot">
+            <label class="po-first"><input type="checkbox" id="po-first" checked> Show this before every export</label>
+            <button type="button" class="btn-sec" id="po-back">Back</button>
+            <button type="button" class="btn-main" id="po-export"><i class="fas fa-file-pdf" aria-hidden="true"></i> Export PDF</button>
+        </footer>
+    </dialog>
+
     <dialog id="plan-dialog" class="plan-dialog" aria-labelledby="pd-title">
         <header class="pd-head">
             <div>
@@ -913,16 +969,16 @@
         </header>
         <div class="pd-body">
             <section class="pd-section" aria-labelledby="pd-usage-title">
-                <h3 class="section-label" id="pd-usage-title">Copies</h3>
+                <h3 class="section-label" id="pd-usage-title">Worksheets</h3>
                 <div id="pd-usage">
                     <div class="pd-windows">
                         <div class="pd-window pd-window--month" id="pd-month"></div>
                         <div class="pd-window" id="pd-week"></div>
                     </div>
-                    <p class="pd-note">One copy is one set of worksheets in an export, with its answer key. Ten copies of a worksheet use ten.</p>
+                    <p class="pd-note" id="pd-rule"></p>
                     <p class="pd-note" id="pd-worked"></p>
                 </div>
-                <p class="pd-note" id="pd-uncapped" hidden>This plan has no copy limit.</p>
+                <p class="pd-note" id="pd-uncapped" hidden>This plan has no worksheet limit.</p>
                 <p class="pd-note"><a href="privacy.html" target="_blank" rel="noopener" style="color:inherit;">What this app keeps and sends (privacy)</a></p>
             </section>
             <section class="pd-section" id="pd-plans" aria-labelledby="pd-plans-title">
@@ -954,7 +1010,7 @@
             <section class="pd-section pd-account" id="account-panel" aria-labelledby="pd-account-title">
                 <h3 class="section-label" id="pd-account-title">Account</h3>
                 <div id="account-out">
-                    <p class="pd-note">Sign in to keep your plan and copy count on any device. Free worksheets need no account.</p>
+                    <p class="pd-note">Sign in to keep your plan and worksheet count on any device. Free worksheets need no account.</p>
                     <label class="account-label" for="signin-email">Email address</label>
                     <div class="account-row">
                         <input type="email" id="signin-email" class="account-input" autocomplete="email" placeholder="name@example.com">

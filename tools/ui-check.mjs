@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, statSync, createReadStream } from 'node:fs';
 import { join, resolve, extname, normalize, sep } from 'node:path';
+import { recordLocalExport, LOCAL_USAGE_KEY } from '../payments/usage.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -375,6 +376,67 @@ await check('the export summary, the tabs and the page foot agree', DESKTOP, asy
     // 3 pages and a blank for each of 3 copies, then 3 worked copies; an odd one has a blank between copies.
     want(await page.textContent('#export-pages-text'), `${12 + 3 * worked + (worked % 2 ? 2 : 0)} pages.`, 'three copies with blanks and worked answers');
     want(await page.isVisible('#row-blank-empty'), true, 'the blank page choice shows');
+});
+
+const SESSION = 'puzzleSuiteSession_v1';
+/** Reload the app on a plan, with some of the quota used in this browser. */
+async function onPlan(page, tier, usage) {
+    await page.evaluate(([k, t, uk, u]) => {
+        localStorage.setItem(k, JSON.stringify({ userId: null, token: null, expiresAt: null, featureOverrides: null, tier: t }));
+        if (u) localStorage.setItem(uk, u);
+    }, [SESSION, tier, LOCAL_USAGE_KEY, usage ?? null]);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.getElementById('loading-overlay')?.style.display === 'none', null, { timeout: 30000 });
+}
+
+for (const [name, size] of [['phone', PHONE], ['desktop', DESKTOP]]) {
+    await check(`${name}: Pro class copies: the overview, the page count and the quota agree`, size, async page => {
+        await onPlan(page, 'pro', recordLocalExport(null, { copies: 12 }));
+        await page.evaluate(() => window.switchTab('export'));
+        await page.evaluate(() => { const e = document.getElementById('sameCount'); e.value = 30; e.oninput(); });
+        want(await page.textContent('#export-pages-text'), '91 pages.', '30 × 3 pages and one key');
+        want(await page.textContent('#page1 .sheet-foot--page'), 'Page 1 of 3', 'student page foot');
+        want(await page.textContent('#page4 .sheet-foot--page'), 'Page 1 of 1', 'key page foot');
+        await page.evaluate(() => window.startExport());
+        await page.waitForSelector('#print-overview[open]');
+        want(await page.textContent('#po-lead'), '30 copies of 1 worksheet, 91 pages in all.', 'lead');
+        want(await page.$$eval('.po-times', els => els.map(e => e.textContent)), ['× 30', '× 1'], 'how many of each');
+        want(await page.textContent('#po-units'), '4', 'quota');
+        want(await page.textContent('#po-week .quota-num'), '44', 'left this week after it');
+        want(await page.$$eval('.po-frame', els => els.every(e => e.querySelector('.page')?.getBoundingClientRect().width <= e.getBoundingClientRect().width + 1)), true, 'little pages fit their frames');
+        want(await page.evaluate(() => { const d = document.getElementById('print-overview'); return [d.scrollWidth <= d.clientWidth + 1, d.getBoundingClientRect().bottom <= innerHeight, new Set([...document.querySelectorAll('[id]')].map(e => e.id)).size === document.querySelectorAll('[id]').length]; }), [true, true, true], 'fits sideways, fits the height, no id twice');
+        await page.fill('#po-each', '12');
+        want(await page.textContent('#po-units'), '3', 'quota after a change');
+        want(await byId(page, 'sameCount', 'value'), '12', 'the Output tab follows');
+        want(await page.isVisible('#po-duplex'), true, 'odd copies offer blank backs');
+        await page.click('#po-duplex-btn');
+        want(/48 of them|12 of them blank/.test(await page.textContent('#po-pages-list')), true, 'blank backs added');
+        await page.keyboard.press('Escape');
+        want(await page.locator('.po-frame').count(), 0, 'the little pages go when it closes');
+    });
+}
+
+await check('Free: copies of each is locked, and the overview still opens and can be turned off', DESKTOP, async page => {
+    await page.evaluate(() => window.switchTab('export'));
+    want(await page.getAttribute('#sameCount', 'aria-disabled'), 'true', 'locked');
+    want(await page.isVisible('.pro-badge[data-feature="same_copies"]'), true, 'PRO pill');
+    await page.evaluate(() => { document.getElementById('sameCount').value = 30; window.renderExportPreview(); });
+    want(await page.textContent('#export-pages-text'), '4 pages.', 'a typed-in count makes no copies');
+    await page.fill('#sameCount', '1', { force: true }).catch(() => page.evaluate(() => { document.getElementById('sameCount').value = 1; }));
+    await page.click('#export-btn-main');
+    await page.waitForSelector('#print-overview[open]');
+    want(await page.textContent('#po-units'), '1', 'one worksheet uses 1');
+    want(await page.$$eval('.po-group', els => els.length), 1, 'one group for one worksheet');
+    await page.uncheck('#po-first');
+    await page.click('#po-back');
+    await page.evaluate(() => { window._ran = 0; window._puzzleApp.exportPDF = () => { window._ran++; }; });
+    await page.click('#export-btn-main');
+    want(await page.evaluate(() => [window._ran, document.getElementById('print-overview').open]), [1, false], 'exports at once');
+    await page.fill('#bulkCount', '3');
+    await page.click('#export-btn-main');
+    await page.waitForSelector('#print-overview[open]');
+    await page.click('#po-export');
+    want(await page.evaluate(() => [window._ran, document.getElementById('print-overview').open]), [2, false], 'exports from the overview');
 });
 
 await check('Output fields put themselves right', DESKTOP, async page => {

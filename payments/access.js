@@ -15,11 +15,11 @@
 // =============================================================
 import {
     TIER, FEATURE, TIER_FEATURES, FEATURE_MIN_TIER, FEATURE_META,
-    FREE_LIMITS, COPY_ALLOWANCE, PRICING, GROUPS, ADMIN_KEY,
+    FREE_LIMITS, COPY_ALLOWANCE, SAME_COPIES, quotaUnits, PRICING, GROUPS, ADMIN_KEY,
 } from './config.js';
 import { getSession, setSession, clearSession, setAdminSession } from './session.js';
 
-export { TIER, FEATURE, FREE_LIMITS, COPY_ALLOWANCE, PRICING, GROUPS, ADMIN_KEY };
+export { TIER, FEATURE, FREE_LIMITS, COPY_ALLOWANCE, SAME_COPIES, quotaUnits, PRICING, GROUPS, ADMIN_KEY };
 
 // ---- Core access functions ----------------------------------
 
@@ -152,7 +152,7 @@ export function requireFeature(featureKey, showToastFn, customMsg) {
 }
 
 /**
- * The most copies one export may hold for this session: FREE_LIMITS.BULK_EXPORT_MAX
+ * The most different worksheets one export may hold for this session: FREE_LIMITS.BULK_EXPORT_MAX
  * with the bulk export feature, FREE_LIMITS.WITHOUT_BULK without it. Whether a plan
  * has bulk export is set in FEATURE_MIN_TIER (payments/config.js).
  */
@@ -161,7 +161,7 @@ export function getBulkExportLimit() {
 }
 
 /**
- * The copy allowance for a tier: `{ week, month }`, or `null` when uncapped.
+ * The worksheet allowance for a tier: `{ week, month }`, or `null` when uncapped.
  * An unknown tier gets the free allowance, so a typo never grants more.
  * @param {string} tier
  * @returns {{week:number, month:number}|null}
@@ -171,7 +171,7 @@ export function copyAllowanceFor(tier) {
 }
 
 /**
- * How many copies an export holds for a requested count: at least 1, at most the
+ * How many different worksheets an export holds for a requested count: at least 1, at most the
  * per-export cap and the tier's bulk limit. The PDF and the reservation both use
  * this, so they always agree on the number.
  * @param {number|string|undefined} raw  the bulk-count field's value
@@ -180,6 +180,22 @@ export function copyAllowanceFor(tier) {
 export function requestedExportCopies(raw) {
     const n = Math.max(1, parseInt(raw, 10) || 1);
     return Math.min(n, FREE_LIMITS.BULK_EXPORT_MAX, getBulkExportLimit());
+}
+
+/** The most copies of each worksheet an export may hold: 1 without the class copies feature. */
+export function sameCopiesLimit(different = 1) {
+    return hasFeature(FEATURE.SAME_COPIES) ? Math.max(1, Math.floor(SAME_COPIES.MAX_SHEETS / different)) : 1;
+}
+
+/**
+ * How many copies of each worksheet an export holds for a requested count. The PDF, the
+ * overview and the reservation all use this, like requestedExportCopies().
+ * @param {number|string|undefined} raw  the Copies of each field's value
+ * @param {number} [different]           different worksheets in the export
+ * @returns {number}
+ */
+export function requestedSameCopies(raw, different = 1) {
+    return Math.min(Math.max(1, parseInt(raw, 10) || 1), sameCopiesLimit(different));
 }
 
 /**
