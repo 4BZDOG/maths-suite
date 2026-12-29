@@ -19,11 +19,11 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Change the subject of a formula', code: 'MST-11-01', ops: ['subject'] },
         { label: 'Write and solve equations from words', code: 'MST-11-01', ops: ['worded'] },
     ] },
-    { id: 's6-std11-linear', courses: ['std-11'], name: 'Linear relationships', strand: 'Algebra', codes: ['MST-11-02'], topic: null, subtopics: [
-        { label: 'Gradient and y-intercept from a graph or equation', code: 'MST-11-02' },
-        { label: 'Graph straight lines', code: 'MST-11-02' },
-        { label: 'Linear models in context', code: 'MST-11-02' },
-        { label: 'Direct variation, y = kx', code: 'MST-11-02' },
+    { id: 's6-std11-linear', courses: ['std-11'], name: 'Linear relationships', strand: 'Algebra', codes: ['MST-11-02'], topic: 'Std 11 Linear', subtopics: [
+        { label: 'Gradient and y-intercept from a graph or equation', code: 'MST-11-02', ops: ['gradient'] },
+        { label: 'Graph straight lines', code: 'MST-11-02', ops: ['graphing'] },
+        { label: 'Linear models in context', code: 'MST-11-02', ops: ['models'] },
+        { label: 'Direct variation, y = kx', code: 'MST-11-02', ops: ['variation'] },
     ] },
     { id: 's6-std11-earning', courses: ['std-11'], name: 'Earning money', strand: 'Financial mathematics', codes: ['MST-11-03'], topic: 'Std 11 Earning', subtopics: [
         { label: 'Salaries, wages and penalty rates', code: 'MST-11-03', ops: ['pay'] },

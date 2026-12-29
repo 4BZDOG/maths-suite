@@ -115,6 +115,7 @@ const TOPIC_META = {
     'Std 11 Formulas':          { label: 'Formulas and equations',       icon: 'fas fa-square-root-variable' },
     'Std 11 Data':              { label: 'Data analysis',                icon: 'fas fa-chart-column' },
     'Std 11 Earning':           { label: 'Earning money',                icon: 'fas fa-money-check-dollar' },
+    'Std 11 Linear':           { label: 'Linear relationships', icon: 'fas fa-chart-line' },
 };
 
 const debounceFn = (func, wait) => {

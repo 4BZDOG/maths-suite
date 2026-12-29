@@ -459,6 +459,12 @@ export const SUB_OPS = {
         { key: 'tax',        label: 'Taxable income and tax tables',     stages: ['Stage 6'], outcome: 'MST-11-03' },
         { key: 'refund',     label: 'Tax refunds and amounts owing',     stages: ['Stage 6'], outcome: 'MST-11-03' },
     ],
+    'Std 11 Linear': [
+        { key: 'gradient', label: 'Gradient and y-intercept', stages: ['Stage 6'], outcome: 'MST-11-02' },
+        { key: 'graphing', label: 'Graph straight lines', stages: ['Stage 6'], outcome: 'MST-11-02' },
+        { key: 'models', label: 'Linear models in context', stages: ['Stage 6'], outcome: 'MST-11-02' },
+        { key: 'variation', label: 'Direct variation', stages: ['Stage 6'], outcome: 'MST-11-02' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */
