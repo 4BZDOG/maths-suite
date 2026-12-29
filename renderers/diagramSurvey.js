@@ -150,7 +150,9 @@ export function globePrims({ places, face = globeFace(places), tilt = 12, every 
     for (const [k, list] of Object.entries(sides)) {
         const s = k === 'L' ? -1 : 1; let y = -Infinity;
         for (const { p, at: q } of list.sort((a, b) => a.at[1] - b.at[1])) {
-            const rows = p.coords ? 2 : 1; y = Math.max(y, q[1]); if (s < 0 && Math.abs(y - eq[1]) < 14) y = eq[1] + (q[1] < eq[1] ? -17 : 17);
+            const rows = p.coords ? 2 : 1, above = eq[1] - 10 - 13 * (rows - 1), low = y; y = Math.max(y, q[1]);
+            // clear of the word "Equator": above it when the place is north of it and there is room
+            if (s < 0 && y > above && y < eq[1] + 14) y = q[1] < eq[1] && above >= low ? above : eq[1] + 17;
             const x = s * (R + 14);
             items.push(line([q[0] + s * 4, q[1] + (y - q[1]) * 0.05], [x, y], { stroke: 'l', sw: 0.9 }), text(x + s * 4, y + 3.5, p.name, { size: 10, bold: true, anchor: s < 0 ? 'end' : 'start' }));
             if (p.coords) items.push(text(x + s * 4, y + 15, `(${latText(p.lat)}, ${lonText(p.lon)})`, { size: 9, anchor: s < 0 ? 'end' : 'start' }));

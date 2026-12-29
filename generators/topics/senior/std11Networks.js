@@ -136,7 +136,7 @@ const TERMS = {
         },
         function drawIt(rng) {
             const net = thinned(rng, 5, [3, 19]);
-            return { clue: 'The table shows the distances, in kilometres, along the roads between towns. Draw the network.', ...say('See the diagram'), worked: `The network has $${verticesOf(net).length}$ vertices and $${net.edges.length}$ edges, each with its distance`, diagram: networkTable(net), answerDiagram: draw(net) };
+            return { clue: `The roads between some towns, in kilometres, are ${net.edges.map(([a, b, w]) => `${a}${b} $${w}$`).join(', ')}. Draw them to finish the network.`, ...say('See the diagram'), worked: `The network has $${verticesOf(net).length}$ vertices and $${net.edges.length}$ edges, each with its distance`, diagram: draw(net, { omit: true }), answerDiagram: draw(net) };
         },
         function missingInTable(rng) {
             const net = thinned(rng, 5, [3, 19]), t = networkTable(net), i = ri(rng, 0, net.edges.length - 1), [a, b, w] = net.edges[i], vs = verticesOf(net), row = vs.indexOf(a), col = vs.indexOf(b);
@@ -257,7 +257,7 @@ const SHORTEST = {
         },
         function fromTable(rng) {
             const net = thinned(rng, 5, [3, 24]), best = shortestPath(net, 'A', 'E');
-            return best.count === 1 && best.edges.length >= 2 ? { clue: 'The table shows the distances, in kilometres, along the roads between towns. Find the length of the shortest path from A to E.', ...amount(best.length, ' km'), worked: `The shortest path is ${best.path.join('')}. $${weightsOf(net, best.edges).join(' + ')} = ${best.length}$`, diagram: networkTable(net), answerDiagram: draw(net, { path: ['A', 'E'] }) } : null;
+            return best.count === 1 && best.edges.length >= 2 ? { clue: 'The table shows the distances, in kilometres, along the roads between towns. Find the length of the shortest path from A to E.', ...amount(best.length, ' km'), worked: `The shortest path is ${best.path.join('')}. $${weightsOf(net, best.edges).join(' + ')} = ${best.length}$`, diagram: networkTable(net) } : null;
         },
         function cost(rng) {
             const r = route(rng, 'med cost', rc(rng, [6, 7]), 3), k = rc(rng, [0.5, 0.8, 1.2, 1.5, 2]);
@@ -315,7 +315,7 @@ const SHORTEST = {
         },
         function tableHard(rng) {
             const net = thinned(rng, 6, [3, 24]), best = shortestPath(net, 'A', 'F');
-            return best.count === 1 && best.edges.length >= 3 ? { clue: 'The table shows the distances, in kilometres, along the roads between towns. Find the shortest path from A to F, and its length.', ...say(`${best.path.join('')}, $${best.length}$ km`), worked: `The shortest path is ${best.path.join('')}. $${weightsOf(net, best.edges).join(' + ')} = ${best.length}$`, diagram: networkTable(net), answerDiagram: draw(net, { path: ['A', 'F'] }) } : null;
+            return best.count === 1 && best.edges.length >= 3 ? { clue: 'The table shows the distances, in kilometres, along the roads between towns. Find the shortest path from A to F, and its length.', ...say(`${best.path.join('')}, $${best.length}$ km`), worked: `The shortest path is ${best.path.join('')}. $${weightsOf(net, best.edges).join(' + ')} = ${best.length}$`, diagram: networkTable(net) } : null;
         },
         function toll(rng) {
             const r = route(rng, 'toll', rc(rng, [6, 7]), 3);
@@ -378,7 +378,7 @@ const SPANNING = {
         },
         function fromTable(rng) {
             const net = thinned(rng, 5, [4, 28]), tree = spanningTree(net);
-            return tree.unique ? { clue: 'The table shows the lengths, in metres, of the cables that could join some rooms. Find the least length of cable that joins every room.', ...amount(tree.weight, ' m'), worked: treeWork(net, tree), diagram: networkTable(net), answerDiagram: draw(net, { tree: true }) } : null;
+            return tree.unique ? { clue: 'The table shows the lengths, in metres, of the cables that could join some rooms. Find the least length of cable that joins every room.', ...amount(tree.weight, ' m'), worked: treeWork(net, tree), diagram: networkTable(net) } : null;
         },
         function drawTree(rng) {
             const t = connector(rng, 'med draw', rc(rng, [6, 7]));
@@ -439,7 +439,7 @@ const SPANNING = {
         },
         function tableHard(rng) {
             const net = thinned(rng, 6, [4, 28]), tree = spanningTree(net), k = rc(rng, [15, 20, 25, 30]);
-            return tree.unique ? { clue: `The table shows the lengths, in metres, of the pipes that could join some taps. Pipe costs ${cash(k)} a metre. Find the least cost of joining every tap.`, ...cashAnswer(tree.weight * k), worked: `${treeWork(net, tree)}. $${tree.weight} \\times ${k} = ${cashTex(tree.weight * k)}$`, diagram: networkTable(net), answerDiagram: draw(net, { tree: true }) } : null;
+            return tree.unique ? { clue: `The table shows the lengths, in metres, of the pipes that could join some taps. Pipe costs ${cash(k)} a metre. Find the least cost of joining every tap.`, ...cashAnswer(tree.weight * k), worked: `${treeWork(net, tree)}. $${tree.weight} \\times ${k} = ${cashTex(tree.weight * k)}$`, diagram: networkTable(net) } : null;
         },
         function budget(rng) {
             const t = connector(rng, 'tree budget', rc(rng, [7, 8])), metres = t?.c.unit === 'm', k = metres ? rc(rng, [8, 12, 15, 20]) : rc(rng, [500, 800, 1200]);

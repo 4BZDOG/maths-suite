@@ -32,8 +32,8 @@ const UNITS = {
         conversion('mass', [['t', 'kg', 1000, 1.2, 8.5, 0.1], ['kg', 'g', 1000, 0.25, 6.5, 0.05], ['g', 'mg', 1000, 0.2, 5, 0.1]], (rng, c) => `A mass is ${n(c.v)} ${c.from}. What is this in ${c.to}?`),
         conversion('capacity', [['L', 'mL', 1000, 0.25, 6, 0.05], ['kL', 'L', 1000, 1.5, 48, 0.5], ['ML', 'kL', 1000, 1.2, 9.5, 0.1]], (rng, c) => `A container holds ${n(c.v)} ${c.from}. How many ${c.to} is this?`),
         function volumeToCapacity(rng) {
-            const [u, to, lo, hi, s, why] = rcFresh(rng, [['cm³', 'mL', 120, 950, 10, '1 cm³ holds 1 mL'], ['m³', 'kL', 2, 60, 1, '1 m³ holds 1 kL'], ['m³', 'L', 2, 60, 1, '']], 's6 vol cap'), a = step(rng, lo, hi, s), v = to === 'L' ? a * 1000 : a;
-            return { clue: `A container has a volume of ${n(a)} ${u}. Find its capacity in ${to}.`, ...amount(v, ` ${to}`), worked: to === 'L' ? `$1$ m³ holds $1\\,000$ L, and $${a} \\times 1000 = ${v}$` : `$${why.replace(/ (?=[a-z])/, '$ ').replace(/holds 1/, 'holds $1$')}` };
+            const [u, to, lo, hi, s, why] = rcFresh(rng, [['cm³', 'mL', 120, 950, 10, '$1$ cm³ holds $1$ mL'], ['m³', 'kL', 2, 60, 1, '$1$ m³ holds $1$ kL'], ['m³', 'L', 2, 60, 1, '']], 's6 vol cap'), a = step(rng, lo, hi, s), v = to === 'L' ? a * 1000 : a;
+            return { clue: `A container has a volume of ${n(a)} ${u}. Find its capacity in ${to}.`, ...amount(v, ` ${to}`), worked: to === 'L' ? `$1$ m³ holds $1\\,000$ L, and $${a} \\times 1000 = ${v}$` : `${why}, so it holds $${a}$ ${to}` };
         },
         function prefix(rng) {
             const [name, , e] = rcFresh(rng, PREFIXES, 's6 prefix'), wrong = shuffled(rng, PREFIXES.filter(p => p[0] !== name).map(p => p[0])).slice(0, 3);

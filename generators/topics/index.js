@@ -103,7 +103,7 @@ export const TOPICS = {
     'Std 11 Linear': { category: 'Algebra', generate: genStd11Linear },
     'Std 11 Managing': { category: 'Financial Maths', generate: genStd11Managing },
     'Std 11 Measurement': { category: 'Geometry', generate: genStd11Measurement },
-    'Std 11 Networks': { category: 'Networks', generate: genStd11Networks },
+    'Std 11 Networks': { category: 'Algebra', generate: genStd11Networks },
     'Std 11 Time': { category: 'Geometry', generate: genStd11Time },
 };
 
