@@ -94,7 +94,7 @@ export const BILLS = {
         function target(rng) {
             const s = usage(rng, 'target', ['electricity']), b = cents(s.days * s.d / 100), cut = 50 * ri(rng, 1, 4), T = cents((s.U - cut) * s.r / 100 + b);
             if (s.U - cut < 200) return null;
-            return { clue: `A family used ${n(s.U)} kWh last quarter. Next quarter it wants the bill to be ${cash(T)}, with ${n(s.days)} days of supply at ${n(s.d)} cents and power at ${n(s.r)} cents per kWh. By how much must its use fall?`, ...amount(cut, ' kWh'), worked: `Supply is $${s.days} \\times ${s.d / 100} = ${b}$, which leaves $${T} - ${b} = ${cents(T - b)}$\n$${cents(T - b)} \\div ${s.r / 100} = ${s.U - cut}$ kWh\n$${s.U} - ${s.U - cut} = ${cut}$` };
+            return { clue: `A family used ${n(s.U)} kWh last quarter. Next quarter it wants the bill to be ${cash(T)}, with ${n(s.days)} days of supply at ${n(s.d)} cents and power at ${n(s.r)} cents per kWh. By how much must its use fall?`, ...amount(cut, ' kWh'), worked: `The usage charge is $${T} - ${s.days} \\times ${s.d / 100} = ${cents(T - b)}$\n$${cents(T - b)} \\div ${s.r / 100} = ${s.U - cut}$ kWh\n$${s.U} - ${s.U - cut} = ${cut}$` };
         },
         function fullGas(rng) {
             const a = 1000 * ri(rng, 2, 4), U = a + step(rng, 500, 4500, 500), r = 5, q = rc(rng, [3, 4]), days = 90, d = step(rng, 60, 95, 5), x = cents(a * r / 100 + (U - a) * q / 100), y = cents(days * d / 100), v = 1.1 * (x + y);

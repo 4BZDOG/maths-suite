@@ -30,7 +30,7 @@ const slopeOf = (rng, max = 4) => rc(rng, [-1, 1]) * ri(rng, 1, max);
 const nonZero = (rng, a, b) => { const v = ri(rng, a, b); return v || rc(rng, [a, b]); };
 
 const WINDOW = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 };
-const inside = (x, y) => Math.abs(x) <= 6 && Math.abs(y) <= 6;
+const inside = (x, y) => Math.abs(x) <= 6 && y >= -4 && y <= 5;
 /** The number plane with some lines ([m, c]) and points on it. */
 const plane = (lines, points = []) => ({ type: 'line-graph', essential: true, ...WINDOW, lines: lines.map(([m, c]) => ({ m, c })), points });
 /** Whole-number points of y = (p/q)x + c that show in the window, left to right. */
@@ -245,7 +245,7 @@ const GRAPHING = {
         function drawFromPoint(rng) {
             const m = rc(rng, [1, 2, -1, -2, 3, -3]), x = rc(rng, [-3, -2, -1, 1, 2, 3]), c = ri(rng, -4, 4), y = m * x + c;
             if (!inside(x, y) || !c) return null;
-            return { clue: `Draw the line that passes through ${pt(x, y)} with a gradient of $${m}$. Write its equation.`, ...formula(eqn(m, c)), worked: `From ${pt(x, y)}, step across ${n(1)} and ${m > 0 ? 'up' : 'down'} ${n(Math.abs(m))}, and draw the line\nIt crosses the y-axis at $${c}$\n$${eqn(m, c)}$`, ...draw(m, c, [[x, y], [0, c]]) };
+            return { clue: `Draw the line that passes through ${pt(x, y)} with a gradient of $${m}$. Write its equation.`, ...formula(eqn(m, c)), worked: `From ${pt(x, y)}, step across ${n(1)} and ${m > 0 ? 'up' : 'down'} ${n(Math.abs(m))}\nIt crosses the y-axis at $${c}$\n$${eqn(m, c)}$`, ...draw(m, c, [[x, y], [0, c]]) };
         },
     ],
 };
@@ -354,7 +354,7 @@ const MODELS = {
     Hard: [
         function limits(rng) {
             const [text, right, wrong] = rcFresh(rng, LIMITS, 's6 limits');
-            return { ...mcq(rng, `${text} What is a limitation of this model?`, [right, ...wrong]), worked: `${right}. A model is only useful for the values where the situation really is a straight line` };
+            return { ...mcq(rng, `${text} What is a limitation of this model?`, [right, ...wrong]), worked: `${right}. The model only suits values that lie on a straight line` };
         },
         function fixedFromTwo(rng) {
             const s = costly(rng, 'fixed from two'), a = ri(rng, 2, 4), b = a + ri(rng, 2, 5), va = cents(s.c + s.m * a), vb = cents(s.c + s.m * b);

@@ -67,7 +67,7 @@ more room to work.
   [`docs/stages/`](docs/stages/README.md).
 - **Stage 6** (Years 11–12): pick Year 11 or Year 12, then a course (Standard,
   Advanced, Extension 1 and 2, Numeracy, Life Skills). Year 11 Standard is being
-  built one focus area at a time (Formulas, Data analysis and Earning money so far); every other focus area is listed
+  built one focus area at a time (Formulas, Data analysis, Earning money, Linear relationships and Managing money so far); every other focus area is listed
   greyed out until its questions are built
   ([notes](docs/stages/stage-6.md)).
 - **Path** content (the NESA 2022 Stage 5 Path focus areas, for the Stage 6
