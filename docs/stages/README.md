@@ -18,7 +18,7 @@ cover are in one file per stage:
 | Stage selector | `puzzle-suite.html` | One radio per row of the stage table, in the same order (`test/stages.test.mjs` fails if they differ). |
 | Outcomes | `core/outcomes.js`, `core/outcomesPrimary.js` | `STAGE_OUTCOMES[stage]`: each code, its focus area and statement. Stages 1 to 3 are in `outcomesPrimary.js`. |
 | AC codes | `core/acara.js` | `NESA_TO_AC`: every NESA code needs an entry (`[]` when uncoded). Stages 1 to 3 are `[]` until the Year 1–6 descriptors are added. |
-| Live topics | `core/outcomes.js` | `STAGE_TOPICS[stage]`: topics that generate questions. Empty for Stages 1 to 3. |
+| Live topics | `core/outcomes.js` | `STAGE_TOPICS[stage]`: topics that generate questions. Stage 6 reads its list from `core/focusAreasSenior.js`. |
 | Planned focus areas | `core/focusAreas.js` | `FOCUS_AREAS[stage]`: each focus area's name, strand, codes and sub-topics. Rows with `topic: null` show greyed out in the sidebar. |
 | Question types | `generators/subOps.js` | `SUB_OPS`: an op with no `stages` list is offered in Stage 4 and Stage 5 only (`DEFAULT_OP_STAGES`), so a new stage never picks up Stage 4 ops by accident. |
 

@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COURSES, SENIOR_YEARS, DEFAULT_COURSE, courseInfo, isKnownCourse, validCourse, coursesForYear, courseForYear, courseTitle } from '../core/senior.js';
 import { stageHasCourses, stageHasPath, STAGE_IDS } from '../core/stages.js';
-import { focusAreasForStage, plannedFocusAreas } from '../core/focusAreas.js';
-import { STAGE_OUTCOMES, STAGE_TOPICS } from '../core/outcomes.js';
+import { focusAreasForStage } from '../core/focusAreas.js';
+import { STAGE_OUTCOMES, STAGE_TOPICS, TOPIC_STRAND_MAP, getTopicsForStage, getTopicOutcomeCodes } from '../core/outcomes.js';
+import { activeTopicsOf, sheetContents } from '../core/selection.js';
+import { sourceLabel } from '../core/autoTitle.js';
 import { snapshotFrom, restoreInto, snapshotsEqual } from '../core/historyCore.js';
 import { sanitiseSelection } from '../core/savedSetups.js';
 import { sanitizeImportedState } from '../core/state.js';
@@ -40,7 +42,7 @@ test('course ids are validated and switching year keeps the subject', () => {
 
 test('every course lists focus areas under each of its areas of study, and no other', () => {
     for (const c of COURSES) {
-        const rows = plannedFocusAreas('Stage 6', c.id);
+        const rows = focusAreasForStage('Stage 6', c.id);
         assert.deepEqual([...new Set(rows.map(r => r.strand))].sort(), [...c.areas].sort(), c.id);
     }
 });
@@ -66,11 +68,37 @@ test('every Stage 6 outcome is taught by a focus area, apart from those that run
     }
 });
 
-test('a Stage 6 topic needs course filtering before it is added', () => {
-    // STAGE_TOPICS is per stage: a live topic here would show in every course.
-    // Make getTopicsForStage() and _strandGroups() course-aware, then update this.
-    assert.deepEqual(STAGE_TOPICS['Stage 6'], []);
+test('a Stage 6 topic shows only in the courses whose focus area names it', () => {
     assert.equal(stageHasPath('Stage 6'), false);
+    assert.equal(new Set(STAGE_TOPICS['Stage 6']).size, STAGE_TOPICS['Stage 6'].length);
+    for (const c of COURSES) {
+        const live = ROWS.filter(fa => fa.topic && fa.courses.includes(c.id));
+        assert.deepEqual(getTopicsForStage('Stage 6', c.id), live.map(fa => fa.topic), c.id);
+        for (const fa of live) {
+            assert.equal(TOPIC_STRAND_MAP[fa.topic], fa.strand, fa.topic);
+            assert.deepEqual(getTopicOutcomeCodes(fa.topic, 'Stage 6'), fa.codes, `${fa.topic} codes`);
+        }
+    }
+    assert.deepEqual(getTopicsForStage('Stage 4', 'std-11'), STAGE_TOPICS['Stage 4'], 'a course means nothing to another stage');
+});
+
+test('the ticks of another course or stage put nothing on the sheet', () => {
+    const topic = getTopicsForStage('Stage 6', 'std-11')[0];
+    const st = { stage: 'Stage 6', course: 'std-11', includePath: false, selectedTopics: { [topic]: true, Integers: true }, selectedSubOps: {}, selectedOutcomes: {} };
+    assert.deepEqual(activeTopicsOf(st), [topic]);
+    assert.deepEqual(activeTopicsOf({ ...st, course: 'adv-11' }).filter(t => t === topic), []);
+    assert.deepEqual(activeTopicsOf({ ...st, stage: 'Stage 4' }), ['Integers']);
+    assert.equal(sheetContents(st).name, 'Year 11 Standard');
+    assert.match(sourceLabel(sheetContents(st)), /^Year 11 Standard · /);
+});
+
+test('a sheet with alcohol or dosage questions says that they are exercises', () => {
+    const st = { stage: 'Stage 6', course: 'std-11', includePath: false, selectedTopics: { 'Std 11 Formulas': true }, selectedOutcomes: {} };
+    const head = (ops) => sourceLabel(sheetContents({ ...st, selectedSubOps: { 'Std 11 Formulas': ops } }));
+    assert.match(head(['bac']), /exercises, not advice$/);
+    assert.match(head(['medication', 'speed']), /exercises, not advice$/);
+    assert.doesNotMatch(head(['speed']), /advice/);
+    assert.doesNotMatch(sourceLabel(sheetContents({ ...st, selectedSubOps: {} }), 60), /advice/, 'the footer has no room for it');
 });
 
 test('the course is part of undo, saved setups and imported config', () => {

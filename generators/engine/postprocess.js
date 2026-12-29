@@ -264,7 +264,7 @@ export function bracketCompoundUnit(display) {
 // Not Primary Data: its timelines print years, which are not grouped.
 const GROUPED_TOPICS = ['Integers', 'Decimals', 'Rounding', 'Primary Time and Mass', 'Whole Numbers',
     'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Primary Chance',
-    'Length and Perimeter', 'Shapes and Area', 'Primary 3D Shapes'];
+    'Length and Perimeter', 'Shapes and Area', 'Primary 3D Shapes', 'Std 11 Formulas'];
 
 export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // The hint comes first, so a rounding note added after it stays the clue's last sentence.
@@ -280,17 +280,22 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     const other = both.length ? finishClue(both[hintOn ? 1 : 0]) : null;
     if (rounds) q = stateRounding(q);
     delete q.exact;
+    // `final`: the answer already carries its unit and decimal places (the Stage 6 topics), so neither is guessed.
+    const { final } = q;
+    delete q.final;
+    const statedDp = (shown) => (final ? shown : applyStatedDp(q.clue, shown));
 
     // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
     q.clue = tagConstraints(anArticles(endPunct(tidyMath(q.clue))));
-    if (q.answerDisplay) q.answerDisplay = applyStatedDp(q.clue, tidyMath(String(q.answerDisplay)));
+    if (q.answerDisplay) q.answerDisplay = statedDp(tidyMath(String(q.answerDisplay)));
     if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
     if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
 
     for (const d of [q.diagram, q.answerDiagram, ...(q.diagram?.type === 'choices' ? q.diagram.options : [])]) if (d) settleDiagramUnit(d, q.clue);
 
     const ans = String(q.answer);
-    const displayStr = bracketCompoundUnit(settleAnswerUnit(q.clue, applyStatedDp(q.clue, String(q.answerDisplay || ans))));
+    const shown = statedDp(String(q.answerDisplay || ans));
+    const displayStr = final ? shown : bracketCompoundUnit(settleAnswerUnit(q.clue, shown));
     q.clue = fitFractionVerb(q.clue, displayStr);
     // { group, on, other }: see applyFormulaHints() (generators/formulaHints.js).
     if (other !== null && other !== q.clue) q.hintSwap = { group, on: hintOn, other: fitFractionVerb(other, displayStr) };

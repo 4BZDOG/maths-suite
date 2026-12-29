@@ -60,6 +60,7 @@ export const TOPIC_NAMES = {
     'Primary Chance': 'Chance',
     'Primary Time and Mass': 'Time and mass',
     'Primary 3D Shapes': '3D shapes',
+    'Std 11 Formulas': 'Formulas and equations',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 
@@ -146,11 +147,12 @@ export function autoTitle(topics) {
  * content: "Stage 5 Core + Path" when both are present, "Stage 5 Path" when
  * only Path is, and plain "Stage 5" otherwise. `reviewOnly` is set when every
  * ticked skill is a Stage 4 review skill shown in Stage 5 ("Stage 4 review").
- * @param {{ stage: string, reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} o
+ * @param {{ stage: string, name?: string, reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} o
+ *        `name` replaces the stage where the sheet has a better one ("Year 11 Standard")
  */
-export function stageSubtitle({ stage, reviewOnly = false, hasPath = false, hasCore = true }) {
+export function stageSubtitle({ stage, name = stage, reviewOnly = false, hasPath = false, hasCore = true }) {
     if (reviewOnly) return 'Stage 4 review';
-    if (!hasPath) return stage;
+    if (!hasPath) return name;
     return hasCore ? `${stage} Core + Path` : `${stage} Path`;
 }
 
@@ -159,8 +161,8 @@ export function stageSubtitle({ stage, reviewOnly = false, hasPath = false, hasC
  * Pass only the skills that generate questions, so the names match the sheet.
  * @param {{ stage: string, subOpLabels?: string[], reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} o
  */
-export function autoSubtitle({ stage, subOpLabels = [], reviewOnly = false, hasPath = false, hasCore = true }) {
-    const stageText = stageSubtitle({ stage, reviewOnly, hasPath, hasCore });
+export function autoSubtitle({ stage, name, subOpLabels = [], reviewOnly = false, hasPath = false, hasCore = true }) {
+    const stageText = stageSubtitle({ stage, name, reviewOnly, hasPath, hasCore });
     const skills = [...new Set(subOpLabels.map(friendlySubOpName))].map(lowerFirstWord);
     if (skills.length === 0) return stageText;
     if (skills.length > MAX_SUB_SKILLS) return `${stageText} · Mixed skills`;
@@ -175,7 +177,8 @@ export const SOURCE_FOOT_CHARS = 60;
  * Where a set came from: the stage and its topics, e.g. "Stage 4 · Integers, fractions, ratios
  * and rates". A list longer than `maxChars` keeps its first topics and counts the rest
  * ("Stage 4 · Integers, fractions + 6 more"). '' when no topic is on the sheet.
- * @param {{ stage: string, topics?: string[], reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} contents
+ * `contents.notes` follow the topics where there is room for them (the top margin, not the footer).
+ * @param {{ stage: string, topics?: string[], notes?: string[], reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} contents
  * @param {number} [maxChars]
  */
 export function sourceLabel(contents, maxChars = SOURCE_HEAD_CHARS) {
@@ -183,9 +186,10 @@ export function sourceLabel(contents, maxChars = SOURCE_HEAD_CHARS) {
     if (names.length === 0) return '';
     const label = (n) => `${stageSubtitle(contents)} · ${joinList(names.slice(0, n))}`
         + (n < names.length ? ` + ${names.length - n} more` : '');
+    const notes = maxChars >= SOURCE_HEAD_CHARS ? (contents.notes ?? []).map(t => ` · ${t}`).join('') : '';
     let shown = names.length;
-    while (shown > 1 && label(shown).length > maxChars) shown--;
-    return label(shown);
+    while (shown > 1 && (label(shown) + notes).length > maxChars) shown--;
+    return label(shown) + notes;
 }
 
 /**

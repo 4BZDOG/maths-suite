@@ -27,7 +27,7 @@ import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '..
 import { spectrumLayout } from '../core/spectrum.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
-import { tickedTopicsOf, sheetContents } from '../core/selection.js';
+import { activeTopicsOf, sheetContents } from '../core/selection.js';
 import { printableWatermark } from '../core/watermark.js';
 import { drawSpectrum, spectrumTop, scoreLineY, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
@@ -397,7 +397,7 @@ const DIFF_RGB = { Easy: [16, 185, 129], Medium: [245, 158, 11], Hard: [239, 68,
  * Generate a fresh set of questions for one export copy.
  */
 export function createQuestionSets(cfg, seed, avoidKeys = null) {
-    const topics = tickedTopicsOf(state);
+    const topics = activeTopicsOf(state);
     if (topics.length === 0) return null;
     const n = 30; // always generate enough to fill the selected page count
     const showFormulas = state.settings.showFormulas;
@@ -573,7 +573,7 @@ function _drawOutcomesStrip(ctx, m, y) {
     const { doc, pdfFont } = ctx;
     const { pScale, MARGIN, availW, stage } = m;
     if (!m.showOutcomesHeader) return 0;
-    const activeTopics = tickedTopicsOf(state);
+    const activeTopics = activeTopicsOf(state);
     const outcomes = getOutcomesForTopics(activeTopics, stage);
     if (outcomes.length === 0) return 0;
 
@@ -1320,7 +1320,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
     // ── Outcomes summary header (only on key page) ────────────
     if (showOutcomesHdr) {
-        const activeTopics = tickedTopicsOf(state);
+        const activeTopics = activeTopicsOf(state);
         const outcomes = getOutcomesForTopics(activeTopics, stage);
         if (outcomes.length > 0) {
             const headerPad  = 2.5 * pScale;
@@ -1607,7 +1607,7 @@ function _planRun(jsPDF, cfg, selectedPages, sets) {
     const doc = createExportDoc(jsPDF, cfg);
     const pdfFont = registerCachedExportFont(doc, cfg);
     applyGlyphFallback(doc, pdfFont);
-    const activeTopics = tickedTopicsOf(state);
+    const activeTopics = activeTopicsOf(state);
     const env = createExportEnv(doc, { cfg, pdfFont, wmImg: null, activeTopics, selectedPages });
     const visible = drawExportSet(env, 0, 1, cfg.previewSeed ?? 0, {
         title: cfg.title || DEFAULT_TITLE, sub: cfg.sub || '', previewSets: sets,
@@ -1741,7 +1741,7 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
     const env = {
         source: { head: sourceLabel(contents), foot: sourceLabel(contents, SOURCE_FOOT_CHARS) },
         doc, cfg, dims, scale, getPScale, wmImg,
-        activeTopics: activeTopics || tickedTopicsOf(state),
+        activeTopics: activeTopics || activeTopicsOf(state),
         selectedPages: pagesToDraw,
         isFirstPage: true,
         ctx: null,
@@ -2219,7 +2219,7 @@ export async function exportPDF() {
 
     syncSettingsFromDOM();
 
-    const activeTopics = tickedTopicsOf(state);
+    const activeTopics = activeTopicsOf(state);
     if (activeTopics.length === 0) {
         showToast('Select at least one topic to export.', 'error');
         return false;

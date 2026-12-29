@@ -63,6 +63,7 @@ const SHOTS = [
     { name: 'phone-editor-topic', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN, "toggleTopicExpand('Decimals')"] },
     { name: 'phone-output', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN, "switchTab('export')"] },
     { name: 'phone-stage6', vw: [390, 844], touch: true, usage: used(2), steps: [OPEN, "setStage('Stage 6')"] },
+    { name: 'desktop-year11-standard', vw: [1440, 900], usage: used(2), steps: ["setStage('Stage 6')", "document.getElementById('topic-Std-11-Formulas').click()", "toggleTopicExpand('Std 11 Formulas')", "generateAll()"] },
     { name: 'desktop-output-tab', vw: [1440, 900], usage: used(3, 3), steps: ["switchTab('export')"] },
     { name: 'desktop-output-3-copies', vw: [1440, 900], usage: used(3), steps: ["switchTab('export')", "document.getElementById('bulkCount').value = 3; renderExportPreview()"] },
     { name: 'desktop-over-week', vw: [1440, 900], usage: used(4), steps: ["switchTab('export')", "document.getElementById('bulkCount').value = 3; renderExportPreview()"] },
