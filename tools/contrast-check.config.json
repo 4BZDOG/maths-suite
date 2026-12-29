@@ -44,6 +44,11 @@
       "scope": "#access-panel-overlay"
     },
     {
+      "name": "print overview over the quota, meter open",
+      "setup": "document.getElementById('usage-dock-toggle').click(); document.getElementById('bulkCount').value = 9; window.showPrintOverview()",
+      "scope": "#print-overview"
+    },
+    {
       "name": "plan and usage",
       "setup": "localStorage.setItem('mathsSuiteUsageV1', JSON.stringify({})); window.openPlanDialog()",
       "scope": "#plan-dialog"

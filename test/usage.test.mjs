@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     weekKey, monthKey, windowResets, readLocalUsage, recordLocalExport,
-    usageView, meterSentence, yearlySaving,
+    usageView, meterSentence, meterSheets, quotaBreakdown, readOverviewFirst, METER_SHEETS, yearlySaving,
 } from '../payments/usage.js';
 import { weekKey as wWeekKey, sydneyMonthKey, copyWindowResets } from '../stripe-worker/index.js';
 import { COPY_ALLOWANCE, TIER } from '../payments/config.js';
@@ -44,7 +44,7 @@ test('a damaged tally reads as zero', () => {
 
 test('admin has no limit, so the meter is hidden', () => {
     assert.deepEqual(usageView({ tier: TIER.ADMIN }), { capped: false, tier: TIER.ADMIN });
-    assert.equal(meterSentence({ capped: false }).text, 'No copy limit on this plan.');
+    assert.equal(meterSentence({ capped: false }).text, 'No worksheet limit on this plan.');
 });
 
 test('free plan: the meter draws used copies and this export on the allowance', () => {
@@ -53,10 +53,8 @@ test('free plan: the meter draws used copies and this export on the allowance', 
     assert.equal(v.month.limit, COPY_ALLOWANCE[TIER.FREE].month);
     assert.equal(v.month.used, 4);
     assert.equal(v.month.leftAfter, 4);
-    assert.equal(v.month.pct, 40);
-    assert.equal(v.month.pendingPct, 20);
     assert.equal(v.binding, 'month');   // 2 left this week after it, so the week does not stop it
-    assert.equal(meterSentence(v).text, 'This export uses 2 copies, leaving 4 this month.');
+    assert.equal(meterSentence(v).text, 'This export uses 2 from your quota, leaving 4 worksheets this month.');
 });
 
 test('the week decides when fewer copies are left this week than this month', () => {
@@ -66,20 +64,20 @@ test('the week decides when fewer copies are left this week than this month', ()
     assert.equal(v.week.over, true);
     const s = meterSentence(v);
     assert.equal(s.tone, 'over');
-    assert.equal(s.text, 'This export needs 3 copies, and 1 is left this week.');
+    assert.equal(s.text, 'This export needs 3 from your quota, and 1 is left this week.');
 });
 
 test('an export that uses the last copies of the week says so', () => {
     const v = usageView({ tier: TIER.FREE, local: { week: 3, month: 3 }, pending: 2, now: THU });
     assert.equal(v.binding, 'week');
-    assert.deepEqual(meterSentence(v), { text: 'This export uses 2 copies, leaving 0 this week.', tone: 'warn' });
+    assert.deepEqual(meterSentence(v), { text: 'This export uses 2 from your quota, leaving 0 worksheets this week.', tone: 'warn' });
 });
 
 test('a full allowance says when more copies arrive', () => {
     const v = usageView({ tier: TIER.FREE, local: { week: 2, month: 10 }, pending: 1, now: THU });
     const s = meterSentence(v);
     assert.equal(s.tone, 'over');
-    assert.equal(s.text, 'You have used every copy this month. More copies arrive on Friday 1 January.');
+    assert.equal(s.text, 'You have used every worksheet this month. More arrive on Friday 1 January.');
 });
 
 test("the account's count, when the worker answers, wins over the browser tally", () => {
@@ -95,13 +93,44 @@ test("the account's count, when the worker answers, wins over the browser tally"
     assert.equal(v.month.used, 50);
     assert.equal(v.month.limit, 200);
     assert.deepEqual(v.worked, { week: 2, month: 7 });
-    assert.equal(meterSentence(v).text, '150 copies left this month. The count restarts on Friday 1 January.');
+    assert.equal(meterSentence(v).text, '150 worksheets left this month. The count restarts on Friday 1 January.');
 });
 
-test('a big allowance still caps the bar at 100%', () => {
-    const v = usageView({ tier: TIER.PRO, local: { week: 10, month: 190 }, pending: 50, now: THU });
-    assert.equal(v.month.pct + v.month.pendingPct, 100);
-    assert.equal(v.month.over, true);
+test('the count turns amber with a fifth or less left', () => {
+    const at = (month, pending = 0) => usageView({ tier: TIER.PRO, local: { week: 0, month }, pending, now: THU }).month.low;
+    assert.equal(at(159), false);
+    assert.equal(at(160), true);
+    assert.equal(at(150, 10), true, 'this export counts');
+});
+
+test('the meter: one sheet for each worksheet, or equal shares of a big allowance', () => {
+    const free = meterSheets({ used: 3, limit: 5, pending: 1 });
+    assert.deepEqual(free, [1, 1, 1, 0, 0].map((used, i) => ({ used, pending: i === 3 ? 1 : 0 })));
+
+    const pro = meterSheets({ used: 37, limit: 200, pending: 4 });   // 20 sheets of 10
+    assert.equal(pro.length, METER_SHEETS);
+    assert.deepEqual(pro[3], { used: 0.7, pending: 1 - 0.7 });
+    assert.ok(Math.abs(pro[4].pending - 0.1) < 1e-9);
+    for (const w of [{ used: 190, limit: 200, pending: 50 }, { used: 80, limit: 60, pending: 0 }, { used: 0, limit: 60, pending: 0 }]) {
+        const filled = meterSheets(w).reduce((n, s) => n + s.used + s.pending, 0);
+        assert.ok(Math.abs(filled - Math.min(1, (w.used + w.pending) / w.limit) * METER_SHEETS) < 1e-9, JSON.stringify(w));
+    }
+});
+
+test('an export adds up in lines, and copies say what they save', () => {
+    assert.deepEqual(quotaBreakdown(1, 1), { units: 1, lines: [{ text: '1 worksheet', units: 1 }], saving: '' });
+    assert.deepEqual(quotaBreakdown(5, 1).lines, [{ text: '5 different worksheets', units: 5 }]);
+    assert.deepEqual(quotaBreakdown(1, 30), {
+        units: 4,
+        lines: [{ text: '1 worksheet', units: 1 }, { text: '29 extra copies (every 10 use 1)', units: 3 }],
+        saving: '30 different worksheets would use 30.',
+    });
+    assert.equal(quotaBreakdown(1, 2).saving, '', 'no saving on a pair');
+});
+
+test('the overview opens first unless the teacher turned that off', () => {
+    for (const raw of [null, '', '{no', '{}', '{"first":true}']) assert.equal(readOverviewFirst(raw), true, String(raw));
+    assert.equal(readOverviewFirst('{"first":false}'), false);
 });
 
 test('the yearly saving comes from the prices in the config', () => {
@@ -123,5 +152,5 @@ test('the Free offer names what Pro adds, from the config', async () => {
     assert.ok(!keys.includes('ai_generation'), 'AI generation is listed only once AI_CONFIG.enabled is on');
     assert.ok(!keys.includes('bulk_export'), 'bulk export is free while testing, so it is not a Pro extra');
     assert.equal(proOfferText(),
-        `Pro gives you ${COPY_ALLOWANCE[TIER.PRO].week} copies a week and ${COPY_ALLOWANCE[TIER.PRO].month} a month, every curriculum preset, your choice of font, two pages per difficulty and more saved setups.`);
+        `Pro gives you ${COPY_ALLOWANCE[TIER.PRO].week} worksheets a week and ${COPY_ALLOWANCE[TIER.PRO].month} a month, class copies of one worksheet, every curriculum preset, your choice of font, two pages per difficulty and more saved setups.`);
 });

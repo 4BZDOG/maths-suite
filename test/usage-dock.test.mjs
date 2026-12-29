@@ -23,10 +23,10 @@ test('the folded choice survives a round trip through storage', () => {
     assert.equal(typeof DOCK_PREF_KEY, 'string');
 });
 
-test('a folded meter names the copies left in the window that binds', () => {
+test('a folded meter names what is left in the window that binds', () => {
     const month = { left: 9 }, week = { left: 5 };
-    assert.equal(copiesLeftText({ capped: true, binding: 'month', month, week }), '9 copies left this month');
-    assert.equal(copiesLeftText({ capped: true, binding: 'week', month, week: { left: 1 } }), '1 copy left this week');
+    assert.equal(copiesLeftText({ capped: true, binding: 'month', month, week }), '9 left this month');
+    assert.equal(copiesLeftText({ capped: true, binding: 'week', month, week: { left: 1 } }), '1 left this week');
     assert.equal(copiesLeftText({ capped: false }), '');
 });
 
