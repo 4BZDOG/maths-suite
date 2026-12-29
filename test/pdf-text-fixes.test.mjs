@@ -12,6 +12,7 @@
 //    text item is drawable (body text stays within Latin-1).
 // 8. A width is the width of the text as drawn, without kerning, so the word
 //    after "P," or "T." keeps its space.
+// 11. A fraction that ends in a degree sign keeps its bar.
 // 10. A * in a spreadsheet formula (=B1*B2*B3) is multiplication, not italics.
 // 9. "×" has its real Helvetica width, so the words after maths keep their space.
 // =============================================================
@@ -235,4 +236,8 @@ test('a spreadsheet formula keeps every *', () => {
     _drawClueInline(doc, formula, 10, 20, 160, 10, 'helvetica', [0, 0, 0], 5);
     assert.ok(words.join(' ').includes('=B1*(B2+1.5*B3)/100*A5'), words.join('|'));
     assert.equal(latexToText('an *italic* word'), 'an italic word');
+});
+
+test('a fraction that ends in degrees keeps its bar', () => {
+    assert.equal(latexToText('$\\frac{x}{\\sin 40^\\circ} = \\frac{12 \\times \\sin 65^{\\circ}}{7}$'), 'x/(sin 40°) = (12 × sin 65°)/7');
 });

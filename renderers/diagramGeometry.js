@@ -124,6 +124,7 @@ function drawn(d, W, H) {
         const s = n in names ? names[n] : n;
         if (s == null) continue;
         const p = at(n), meets = [...segs.map(q => endsOf(q.of)), ...shapes.flatMap(q => q.map((e, i) => [e, q[(i + 1) % q.length]]).filter(e => e.every(v => typeof v === 'string')))].filter(e => e.includes(n)).map(e => at(e[0] === n ? e[1] : e[0]));
+        if (north.includes(n)) meets.push([p[0], p[1] - 34]);
         let out = meets.reduce((v, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [v[0] - (q[0] - p[0]) / l, v[1] - (q[1] - p[1]) / l]; }, [0, 0]);
         const free = Math.hypot(...out) < 0.25; if (free) out = [p[0] - mid[0], p[1] - mid[1]];
         if (Math.hypot(...out) < 1e-6) out = [0, 1];

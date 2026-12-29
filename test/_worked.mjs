@@ -4,9 +4,16 @@
 // here. An "=" must join equal values; an "≈" must join a value and that value rounded to the places shown.
 // numbersIn() then checks that the printed answer is a number the working reaches.
 
+/** Angles as numbers of degrees (38^\circ 15' is 38.25), then sin, cos and tan of them, and their inverses. */
+const DEG = Math.PI / 180;
+const degrees = (tex) => tex
+    .replace(/(\d+(?:\.\d+)?)\s*(?:\^\{?\\circ\}?|°)(?:\s*(\d+)')?/g, (_, d, m) => (m ? `(${+d + m / 60})` : d))
+    .replace(/\\(sin|cos|tan)\^\{-1\}\s*(?=\\left\(|\()/g, 'Math.a$1')
+    .replace(/(\d\s*|\)\s*)?\\(sin|cos|tan)\s*\(?(\d+(?:\.\d+)?)\)?/g, (_, k, f, d) => `${k ? `${k}*` : ''}(${Math[f](d * DEG)})`);
+
 /** Pure arithmetic in LaTeX → its value, or null when it holds a letter or a symbol that is not arithmetic. */
 export function valueOf(tex) {
-    let s = String(tex).replace(/\\,/g, '').replace(/\\\$/g, '').replace(/\\left|\\right/g, '').replace(/\\%/g, '')
+    let s = degrees(String(tex)).replace(/\\,/g, '').replace(/\\\$/g, '').replace(/\\left|\\right/g, '').replace(/\\%/g, '')
         .replace(/\\text\{[^{}]*\}/g, '').replace(/[−–]/g, '-');
     for (let i = 0; i < 6; i++) {
         s = s.replace(/(\d)\s*\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1+($2)/($3))')
@@ -14,11 +21,11 @@ export function valueOf(tex) {
     }
     s = s.replace(/\\times|×/g, '*').replace(/\\div|÷/g, '/').replace(/\\pi/g, `(${Math.PI})`)
         .replace(/\^\{([^{}]*)\}/g, '**($1)').replace(/\^(\d)/g, '**$1').replace(/°/g, '');
-    if (/^\s*$/.test(s) || /[^0-9+\-*/().\s]/.test(s.replace(/Math\.sqrt/g, ''))) return null;
+    if (/^\s*$/.test(s) || /[^0-9+\-*/().\s]/.test(s.replace(/Math\.(?:sqrt|a(?:sin|cos|tan))/g, ''))) return null;
     s = s.replace(/\)\s*\(/g, ')*(').replace(/(\d)\s*\(/g, '$1*(');
     try {
         const v = Function(`"use strict"; return (${s});`)();
-        return Number.isFinite(v) ? v : null;
+        return Number.isFinite(v) ? (/^\s*Math\.a/.test(s) ? v / DEG : v) : null;
     } catch { return null; }
 }
 
@@ -48,7 +55,7 @@ export function workedProblems(worked) {
         for (let i = 1; i < r.length; i += 2) {
             const a = valueOf(r[i - 1]), b = valueOf(r[i + 1]);
             if (a === null || b === null) continue;
-            const slack = r[i] === '=' ? 1e-9 * Math.max(1, Math.abs(a)) : 0.5 * 10 ** -placesOf(r[i + 1]) + 1e-9;
+            const slack = r[i] === '=' ? 1e-9 * Math.max(1, Math.abs(a)) : (/\d'\s*$/.test(r[i + 1]) ? 0.5 / 60 : 0.5 * 10 ** -placesOf(r[i + 1].replace(/\^\{?\\circ\}?/g, ''))) + 1e-9;
             if (Math.abs(a - b) > slack) bad.push(`${r[i - 1].trim()} ${r[i]} ${r[i + 1].trim()} (${a} and ${b})`);
             if (r[i] === '≈' && Math.abs(a - b) < 1e-9) bad.push(`${r[i - 1].trim()} is exactly ${r[i + 1].trim()}, not about`);
         }

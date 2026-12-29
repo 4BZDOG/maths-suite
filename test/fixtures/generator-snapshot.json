@@ -679,6 +679,14 @@
  "Std 2 Annuities|model|S6": "5a44530cc6f3b486",
  "Std 2 Annuities|factors|S6": "6645ae4c72528c24",
  "Std 2 Annuities|decide|S6": "d7271612a0ed07e8",
+ "Std 1 Triangles|pythagoras|S6": "396129058990c4e8",
+ "Std 1 Triangles|trig|S6": "f8bbbd5aeff3b204",
+ "Std 1 Triangles|practical|S6": "f9840cc3669785ae",
+ "Std 2 Trigonometry|right|S6": "aff17871c11171f2",
+ "Std 2 Trigonometry|sine|S6": "9956fbbc7fec3420",
+ "Std 2 Trigonometry|cosine|S6": "a9ddef41ef9d5474",
+ "Std 2 Trigonometry|area|S6": "5d784997c9915866",
+ "Std 2 Trigonometry|bearings|S6": "7c97d594992433b4",
  "mixed:S4": "8ddf09c84a9c63e8",
  "mixed:S5P": "b2f68a124ae81d7b"
 }

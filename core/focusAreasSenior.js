@@ -78,10 +78,10 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Reducing-balance loans', code: 'MST-12-S1-03', ops: ['loans'] },
         { label: 'Credit cards', code: 'MST-12-S1-03', ops: ['cards'] },
     ] },
-    { id: 's6-std1-triangles', courses: ['std1-12'], name: 'Right-angled triangles', strand: 'Measurement', codes: ['MST-12-S1-04'], topic: null, subtopics: [
-        { label: "Pythagoras' theorem", code: 'MST-12-S1-04' },
-        { label: 'Find sides and angles with trigonometry', code: 'MST-12-S1-04' },
-        { label: 'Elevation, depression and bearings', code: 'MST-12-S1-04' },
+    { id: 's6-std1-triangles', courses: ['std1-12'], name: 'Right-angled triangles', strand: 'Measurement', codes: ['MST-12-S1-04'], topic: 'Std 1 Triangles', subtopics: [
+        { label: "Pythagoras' theorem", code: 'MST-12-S1-04', ops: ['pythagoras'] },
+        { label: 'Find sides and angles with trigonometry', code: 'MST-12-S1-04', ops: ['trig'] },
+        { label: 'Elevation, depression and bearings', code: 'MST-12-S1-04', ops: ['practical'] },
     ] },
     { id: 's6-std1-ratios', courses: ['std1-12'], name: 'Ratios and rates', strand: 'Measurement', codes: ['MST-12-S1-05'], topic: 'Std 1 Ratios', subtopics: [
         { label: 'Ratios and dividing a quantity', code: 'MST-12-S1-05', ops: ['ratio'] },
@@ -117,12 +117,12 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Future and present value from interest-factor tables', code: 'MST-12-S2-03', ops: ['factors'] },
         { label: 'Compare annuity decisions', code: 'MST-12-S2-03', ops: ['decide'] },
     ] },
-    { id: 's6-std2-trig', courses: ['std2-12'], name: 'Trigonometry', strand: 'Measurement', codes: ['MST-12-S2-04'], topic: null, subtopics: [
-        { label: 'Right-angled triangles', code: 'MST-12-S2-04' },
-        { label: 'Sine rule', code: 'MST-12-S2-04' },
-        { label: 'Cosine rule', code: 'MST-12-S2-04' },
-        { label: 'Area of a triangle, ½ab sin C', code: 'MST-12-S2-04' },
-        { label: 'Bearings and compass surveys', code: 'MST-12-S2-04' },
+    { id: 's6-std2-trig', courses: ['std2-12'], name: 'Trigonometry', strand: 'Measurement', codes: ['MST-12-S2-04'], topic: 'Std 2 Trigonometry', subtopics: [
+        { label: 'Right-angled triangles', code: 'MST-12-S2-04', ops: ['right'] },
+        { label: 'Sine rule', code: 'MST-12-S2-04', ops: ['sine'] },
+        { label: 'Cosine rule', code: 'MST-12-S2-04', ops: ['cosine'] },
+        { label: 'Area of a triangle, ½ab sin C', code: 'MST-12-S2-04', ops: ['area'] },
+        { label: 'Bearings and compass surveys', code: 'MST-12-S2-04', ops: ['bearings'] },
     ] },
     { id: 's6-std2-ratios', courses: ['std2-12'], name: 'Ratios and rates', strand: 'Measurement', codes: ['MST-12-S2-05'], topic: 'Std 2 Ratios', subtopics: [
         { label: 'Ratios and dividing a quantity', code: 'MST-12-S2-05', ops: ['ratio'] },

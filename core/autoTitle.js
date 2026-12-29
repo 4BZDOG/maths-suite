@@ -80,6 +80,8 @@ export const TOPIC_NAMES = {
     'Std 1 Loans': 'Depreciation and loans',
     'Std 2 Investment': 'Investment and loans',
     'Std 2 Annuities': 'Annuities',
+    'Std 1 Triangles': 'Right-angled triangles',
+    'Std 2 Trigonometry': 'Trigonometry',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

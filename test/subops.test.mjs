@@ -69,6 +69,8 @@ const EXPECTED_ORDER = {
     'Std 1 Loans': ['straight', 'declining', 'loans', 'cards'],
     'Std 2 Investment': ['interest', 'shares', 'depreciation', 'loans', 'cards'],
     'Std 2 Annuities': ['model', 'factors', 'decide'],
+    'Std 1 Triangles': ['pythagoras', 'trig', 'practical'],
+    'Std 2 Trigonometry': ['right', 'sine', 'cosine', 'area', 'bearings'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops
