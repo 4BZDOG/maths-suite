@@ -131,7 +131,7 @@ export function drawMeter(host, w, label) {
     });
 }
 
-/** One line of the quota: the month or week, its meter, and the number left (after this export). */
+/** One line of the quota: the month or week, its meter, and the number left: after this export, or now when it asks for too many. */
 export function drawQuotaRow(host, name, w, label) {
     if (!host.firstChild) {
         const left = _el('span', 'quota-left');
@@ -141,7 +141,7 @@ export function drawQuotaRow(host, name, w, label) {
     const [nameEl, meter, left] = host.children;
     nameEl.textContent = name;
     drawMeter(meter, w, label);
-    const num = left.firstChild, text = String(w.leftAfter);
+    const num = left.firstChild, text = String(w.over ? w.left : w.leftAfter);
     if (num.textContent && num.textContent !== text) _play(num, 'quota-num--changed');
     num.textContent = text;
     left.dataset.tone = w.over || w.leftAfter === 0 ? 'over' : w.low ? 'warn' : 'ok';

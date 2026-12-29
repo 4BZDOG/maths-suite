@@ -1080,6 +1080,7 @@ input:focus-visible+.slider-switch {
 /* The line belongs to the buttons under it, so no rule parts them. */
 .export-worked-note + .footer-actions { border-top: 0; padding-top: 6px; }
 
+.export-sum { flex: 1; }
 .export-sum strong { color: var(--text-main); }
 
 .export-worked-change {
@@ -5379,6 +5380,15 @@ input[type="radio"] {
 .quota-left[data-tone="over"] .quota-num { color: var(--danger-text); }
 .quota-num--changed { animation: quota-num .3s ease; }
 @keyframes quota-num { 40% { transform: translateY(-3px); } }
+/* Where the line is short (a phone, a narrow sidebar, the overview) the sheets take a line of
+   their own under the name and the number, so that each one stays a sheet. */
+#usage-dock-body,
+#po-rows { container-type: inline-size; }
+@container (max-width: 400px) {
+    .quota-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; }
+    .quota-row .meter { grid-row: 2; grid-column: 1 / -1; }
+    .quota-row .sheet { max-width: 16px; }
+}
 
 /* ---- Usage dock: sits on the sidebar footer, above Export PDF ----------- */
 .usage-dock {
@@ -5780,8 +5790,9 @@ input[type="radio"] {
 .po-group-head { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 0.95rem; font-weight: 700; }
 .po-times { font-size: 1.35rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
 .po-note { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
-.po-pages { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-top: 10px; }
-.po-page { margin: 0; width: calc(var(--po-w) * 1px); }
+.po-pages { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+.po-page { margin: 0; width: calc((var(--po-w) + 6) * 1px); }
+.po-paper { position: relative; width: calc(var(--po-w) * 1px); margin-bottom: 6px; }
 /* The page copy keeps its real size (794 px is A4's 210 mm) and is scaled into the frame. */
 .print-overview { --po-w: 118; --po-px: 794; --po-tall: 1.4143; }
 .print-overview[data-paper="letter"] { --po-px: 816; --po-tall: 1.2941; }
@@ -5807,7 +5818,6 @@ input[type="radio"] {
 }
 .po-frame-icon { font-size: 1.6rem; color: #475569; }
 /* More than one: the edges of the pile show behind the top sheet. */
-.po-paper--stack { position: relative; margin: 0 6px 6px 0; }
 .po-paper--stack::before,
 .po-paper--stack::after {
     content: '';
@@ -5850,6 +5860,7 @@ input[type="radio"] {
 .po-sentence[data-tone="over"] { color: var(--danger-text); font-weight: 600; }
 #po-more { margin-top: 10px; }
 .po-foot { align-items: center; }
+.po-foot .btn-main { flex: 0 1 240px; }
 .po-first { margin-right: auto; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; }
 @media (max-width: 760px) {
     /* On a phone the quota comes first: the pages can be scrolled to. */

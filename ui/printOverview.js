@@ -8,7 +8,7 @@
 //
 // All text is set with textContent. Closing the dialog removes the page copies.
 // =============================================================
-import { quotaBreakdown, meterSentence, usageView } from '../payments/usage.js';
+import { quotaBreakdown, meterSentence, monthName, usageView } from '../payments/usage.js';
 import { TIER, COPY_ALLOWANCE } from '../payments/config.js';
 import { formatResetDate } from '../payments/copies.js';
 import { drawQuotaRows } from './planDashboard.js';
@@ -46,8 +46,8 @@ export function overviewGroups({ different, each, parts }) {
         heading: each > 1 || once.length ? 'For students' : 'What prints',
         times: different * each,
         note: [
-            each > 1 ? 'Every copy has the same questions.' : '',
-            different > 1 ? 'The first worksheet is shown. The others have their own questions.' : '',
+            each > 1 ? (different > 1 ? `${each} copies of each worksheet.` : 'Every copy has the same questions.') : '',
+            different > 1 ? 'The first is shown, and the others have their own questions.' : '',
             different * each > 1 ? `${_plural(pages, 'page')} each.` : '',
         ].filter(Boolean).join(' '),
         parts: main,
@@ -100,10 +100,11 @@ let _job = null, _usage = null, _actions = {};
 
 function _renderGroups() {
     const host = _byId('po-groups');
-    host.replaceChildren(...overviewGroups(_job).map(g => {
+    const groups = overviewGroups(_job);
+    host.replaceChildren(...groups.map(g => {
         const box = _el('section', 'po-group');
         const head = _el('h3', 'po-group-head', g.heading);
-        head.append(_el('span', 'po-times', `× ${g.times}`));
+        if (g.times > 1 || groups.length > 1) head.append(_el('span', 'po-times', `× ${g.times}`));
         const pages = _el('div', 'po-pages');
         pages.append(...g.parts.map(p => _thumb(p, g.times > 1)));
         box.append(head);
@@ -138,7 +139,7 @@ function _renderQuota() {
     if (view.capped) {
         drawQuotaRows(_byId('po-month'), _byId('po-week'), view);
         const s = meterSentence(view);
-        say.textContent = s.tone === 'over' ? s.text : `The count restarts on ${formatResetDate(view[view.binding].resetsOn)}.`;
+        say.textContent = s.tone === 'over' ? s.text : `${view.binding === 'week' ? "This week's" : `${monthName()}'s`} count restarts on ${formatResetDate(view[view.binding].resetsOn)}.`;
         say.dataset.tone = s.tone === 'over' ? 'over' : 'ok';
         // Only the account's own count refuses an export. This browser's tally is a guide.
         blocked = s.tone === 'over' && view.source === 'account';

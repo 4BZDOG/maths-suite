@@ -802,8 +802,7 @@ function renderExportPreview() {
         const pages = plan.pagesOf(part);
         if (!pages) return;
         const place = !inSet.includes(part) ? 'apart' : answers.includes(part) ? 'once' : 'copy';
-        const where = part === 'key' && keyFile ? 'separate PDF' : part === 'worked' && place === 'apart' ? WORKED_PLACE_TEXT[cfg.workedPlacement || 'each']
-            : place === 'once' ? 'once, after the copies' : '';
+        const where = place !== 'apart' ? '' : part === 'key' ? 'separate PDF' : WORKED_PLACE_TEXT[cfg.workedPlacement || 'each'];
         parts.push({ part, icon, name, pages, place, pageId: _PAGE_IDS[part], detail: [how, _count(pages, 'page'), where].filter(Boolean).join(' · ') });
     };
     add('formula', 'fa-square-root-variable', 'Formula sheet');
@@ -813,7 +812,7 @@ function renderExportPreview() {
         else if (part === 'key') add(part, 'fa-key', 'Answer key');
         else if (part === 'worked') add(part, 'fa-pen-nib', 'Worked answers');
     }
-    const rows = parts.map(p => _epRow(p.icon, bands[p.part] ? p.part : 'plain', p.name, p.detail));
+    const rows = parts.map(p => _epRow(p.icon, bands[p.part] ? p.part : 'plain', p.name, p.place === 'once' ? `${p.detail} · once, after the copies` : p.detail));
     if (cfg.showFormulaSheet && !plan.pagesOf('formula')) rows.unshift(_epRow('fa-square-root-variable', 'plain', 'Formula sheet', 'none: these questions need no formulas'));
     if (plan.blanks) rows.push(_epRow('fa-book', 'plain', 'Blank pages', `${plan.blanks} in all`));
 
