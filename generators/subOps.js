@@ -472,6 +472,23 @@ export const SUB_OPS = {
         { key: 'bills', label: 'Household bills', stages: ['Stage 6'], outcome: 'MST-11-04' },
         { key: 'budgets', label: 'Budgets and savings', stages: ['Stage 6'], outcome: 'MST-11-04' },
     ],
+    'Std 11 Measurement': [
+        { key: 'units', label: 'Units and scientific notation', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'area', label: 'Perimeter and area', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'surface', label: 'Surface area', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'volume', label: 'Volume and capacity', stages: ['Stage 6'], outcome: 'MST-11-05' },
+        { key: 'trapezoidal', label: 'The trapezoidal rule', stages: ['Stage 6'], outcome: 'MST-11-05' },
+    ],
+    'Std 11 Networks': [
+        { key: 'terms', label: 'Network terms and diagrams', stages: ['Stage 6'], outcome: 'MST-11-07' },
+        { key: 'shortest', label: 'Shortest paths', stages: ['Stage 6'], outcome: 'MST-11-07' },
+        { key: 'spanning', label: 'Minimum spanning trees', stages: ['Stage 6'], outcome: 'MST-11-07' },
+    ],
+    'Std 11 Time': [
+        { key: 'elapsed', label: '24-hour and elapsed time', stages: ['Stage 6'], outcome: 'MST-11-06' },
+        { key: 'location', label: 'Latitude and longitude', stages: ['Stage 6'], outcome: 'MST-11-06' },
+        { key: 'zones', label: 'Time zones and UTC', stages: ['Stage 6'], outcome: 'MST-11-06' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

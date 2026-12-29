@@ -54,6 +54,12 @@ Follow "Building a planned focus area" in [README.md](README.md). What is differ
 - **Working is checked**: every "=" in a worked line has to be true and every "≈" close
   (`test/_worked.mjs`). Hard keeps to three lines or so, one
   `\n` between them in the kind (they print as sentences on the key). Round only in the last step.
+- **Measurements** use `generators/shared/measures.js`: `near()` asks for rounding only when the exact value
+  needs it, `measured()` prints the answer to those places and `is()` writes "=" or "≈" to match.
+- **Networks** come from the layouts in `std11Networks.js`, solved by `core/networks.js`. A question is asked
+  only when its shortest path or its minimum spanning tree is the only one.
+- **Times** are kept as minutes after midnight, or after the start of Monday. Cities have the same offset all
+  year unless the question is about daylight saving, and the offsets are printed in the question.
 - **Formulas with a fraction** go on their own line, so the PDF stacks them. `displayFormula()` does it.
 - **Advice**: an op with a `note` (`generators/subOps.js`) prints it in the page's top margin. BAC and
   medicine questions use it to say that they are maths exercises, not advice.
@@ -62,8 +68,8 @@ Follow "Building a planned focus area" in [README.md](README.md). What is differ
 
 ### Year 11 Standard: what is built
 
-Built in this order, which is not the order of the Department's units: formulas, data, earning, linear,
-managing, measurement, networks, time.
+All eight focus areas. Alcohol (BAC) and medicine questions are in Formulas; to leave them out, take the
+`bac` and `medication` ops out of `SUB_OPS['Std 11 Formulas']` and `core/focusAreasSenior.js`.
 
 | Focus area | Topic | File in `generators/topics/senior/` |
 |---|---|---|
@@ -72,6 +78,9 @@ managing, measurement, networks, time.
 | Earning money | Std 11 Earning | `std11Earning.js` |
 | Linear relationships | Std 11 Linear | `std11Linear.js` |
 | Managing money | Std 11 Managing | `std11Managing.js`, `std11Household.js` |
+| Applications of measurement | Std 11 Measurement | `std11Units.js`, `std11Shapes.js`, `std11Solids.js` |
+| Networks, paths and trees | Std 11 Networks | `std11Networks.js` |
+| Time and location | Std 11 Time | `std11Time.js` |
 
 ## Diagrams
 
