@@ -21,6 +21,8 @@
 //   outcome  - the NESA focus-area code the op teaches (one string). Stage 5
 //              ops use MA5-…; Stage 4 review ops use MA4-…. Must exist in the
 //              matching stage list in core/outcomes.js (tested).
+//   note     - a line printed in the top margin of any sheet with the op on it
+//              (sourceLabel() in core/autoTitle.js)
 //   pathTags - Path ops only: the Stage 6 pathways the focus area serves,
 //              from the 2022 syllabus: 'Stn' (Standard), 'Adv' (Advanced),
 //              'Ext' (Extension). Kept for a future split of the switch.
@@ -44,6 +46,8 @@ import { reviewStageOf } from '../core/stages.js';
 
 /** The stages an op with no `stages` list is offered in. */
 export const DEFAULT_OP_STAGES = Object.freeze(['Stage 4', 'Stage 5']);
+
+const ADVICE_NOTE = 'Alcohol and dosage questions are maths exercises, not advice';
 
 export const SUB_OPS = {
     'Integers': [
@@ -432,6 +436,15 @@ export const SUB_OPS = {
         { key: 'compare',     label: 'Compare and order fractions',         stages: ['Stage 3'], outcome: 'MA3-RQF-01' },
         { key: 'add-sub',     label: 'Add and subtract fractions',          stages: ['Stage 3'], outcome: 'MA3-RQF-01' },
         { key: 'fraction-of', label: 'Fractions of collections and quantities', stages: ['Stage 2', 'Stage 3'], outcome: 'MA2-PF-01', outcomeByStage: { 'Stage 3': 'MA3-RQF-02' } },
+    ],
+    // Stage 6: one topic per focus area (core/focusAreasSenior.js), offered only in its own course.
+    'Std 11 Formulas': [
+        { key: 'substitute', label: 'Substitute into formulas',          stages: ['Stage 6'], outcome: 'MST-11-01' },
+        { key: 'speed',      label: 'Speed and stopping distance',       stages: ['Stage 6'], outcome: 'MST-11-01' },
+        { key: 'bac',        label: 'Blood alcohol content',             stages: ['Stage 6'], outcome: 'MST-11-01', note: ADVICE_NOTE },
+        { key: 'medication', label: 'Medication dosage',                 stages: ['Stage 6'], outcome: 'MST-11-01', note: ADVICE_NOTE },
+        { key: 'subject',    label: 'Change the subject of a formula',   stages: ['Stage 6'], outcome: 'MST-11-01' },
+        { key: 'worded',     label: 'Equations from words',              stages: ['Stage 6'], outcome: 'MST-11-01' },
     ],
 };
 

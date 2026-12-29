@@ -13,7 +13,7 @@ import { drawPrimDiagramPDF } from '../pdf/pdfPrims.js';
 // Collect every distinct diagram across topics/difficulties/seeds.
 function collect() {
     const found = [];
-    for (const stage of ['Stage 4', 'Stage 5']) {   // add 'Stage 6' with its first topic
+    for (const stage of ['Stage 4', 'Stage 5', 'Stage 6']) {
         for (const subTopic of ALL_SUBTOPICS) {
             for (const difficulty of ['Easy', 'Medium', 'Hard']) {
                 for (const seed of [1, 2, 3, 4, 5, 6]) {

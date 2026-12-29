@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
-import { DIFFS, STAGE5_TOPICS, primaryStagesOf } from '../_helpers.mjs';
+import { DIFFS, STAGE5_TOPICS, ownStagesOf } from '../_helpers.mjs';
 
 const MIN_SHAPES = 6;
 const SEEDS = Array.from({ length: 20 }, (_, i) => (i + 1) * 104729 + 7);
@@ -35,8 +35,8 @@ for (const [topic, ops] of Object.entries(SUB_OPS)) {
         try {
             for (const op of ops) {
                 // A primary op is held to the count in each of its stages; other ops across all of theirs.
-                const groups = primaryStagesOf(op).length
-                    ? primaryStagesOf(op).map(stage => [{ stage, includePath: false }])
+                const groups = ownStagesOf(op).length
+                    ? ownStagesOf(op).map(stage => [{ stage, includePath: false }])
                     : [settingsFor(topic, op)];
                 for (const settings of groups) for (const difficulty of DIFFS) {
                     const shapes = new Set();

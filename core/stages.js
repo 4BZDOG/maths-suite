@@ -10,8 +10,8 @@
 //                for a year and a course, and lists that course's focus areas
 // Whether a stage can make worksheets is not stored here: a stage is ready once
 // STAGE_TOPICS (core/outcomes.js) lists at least one topic for it. Until then the
-// sidebar shows its planned focus areas (core/focusAreas.js) greyed out.
-// Stage 6 is in that state.
+// sidebar shows its planned focus areas (core/focusAreas.js) greyed out. In a stage
+// with courses the same goes for each course: getTopicsForStage(stage, course).
 //
 // To add a stage (Early Stage 1 …): add a row here, a radio in
 // puzzle-suite.html, its outcomes in STAGE_OUTCOMES (core/outcomes.js), its

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, guideArrows, GUIDE_H, difficultyLine } from '../core/spectrum.js';
 import { renderSpectrumHtml, renderDifficultyKey } from '../renderers/spectrum.js';
 
-const STAGES = ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5'];
+const STAGES = ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5', 'Stage 6'];
 const states = (band, stage) => spectrumLayout(band, stage).steps.map(s => s.state).join(' ');
 
 test('Stages 3 to 5: five steps, filled up to the page\'s level', () => {
@@ -17,6 +17,14 @@ test('Stages 3 to 5: five steps, filled up to the page\'s level', () => {
         assert.deepEqual(SPECTRUM_BANDS.flatMap(b => spectrumLayout(b, stage).grades), ['E', 'D', 'C', 'B', 'A']);
     }
     assert.deepEqual(spectrumLayout('easy'), spectrumLayout('easy', 'Stage 4'), 'Stage 4 is the default');
+});
+
+test('Stage 6 keeps the grades but not the K to 10 words "expected standard"', () => {
+    assert.deepEqual(SPECTRUM_BANDS.map(b => spectrumLayout(b, 'Stage 6').text), [
+        "Get these right consistently and you're ready to step up to C.",
+        "Get these right consistently and you're at C or above.",
+        "Get these right consistently and you're working towards A.",
+    ]);
 });
 
 test('no page prints an E or a D: the lower steps carry no letter', () => {

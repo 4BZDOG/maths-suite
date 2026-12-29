@@ -58,7 +58,7 @@ export const COURSES = [
 ];
 
 /** The course a new or unreadable selection starts on. */
-export const DEFAULT_COURSE = 'adv-11';
+export const DEFAULT_COURSE = 'std-11';
 
 /** The row for a course id, or null. */
 export function courseInfo(id) {
@@ -76,6 +76,12 @@ export function validCourse(id) {
 
 export function coursesForYear(year) {
     return COURSES.filter(c => c.year === year);
+}
+
+/** "Year 11 Standard": the name a sheet prints in place of its stage. */
+export function courseLabel(id) {
+    const c = courseInfo(validCourse(id));
+    return `Year ${c.year} ${c.name}`;
 }
 
 /** "Year 11 Mathematics Advanced". */

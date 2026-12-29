@@ -17,10 +17,10 @@ export const STAGE4_TOPICS = [
     'Length', 'Area', 'Volume', 'Time', "Pythagoras' Theorem",
     'Data Classification and Visualisation',
 ];
-// The primary stages (below Stage 4) an op names: each is checked on its own, since the
+// The stages outside Stage 4 and 5 that an op names: each is checked on its own, since the
 // same op makes different numbers and wording in each (generators/shared/primary.js).
-export const PRIMARY_STAGES = ['Stage 1', 'Stage 2', 'Stage 3'];
-export const primaryStagesOf = (op) => (op.stages || []).filter(s => PRIMARY_STAGES.includes(s));
+export const OWN_STAGES = ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 6'];
+export const ownStagesOf = (op) => (op.stages || []).filter(s => OWN_STAGES.includes(s));
 
 export const STAGE5_TOPICS = [
     'Trigonometry', 'Non-linear Relationships',

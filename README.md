@@ -2,7 +2,7 @@
 
 A browser-based worksheet generator for NSW maths teachers. It produces
 randomised, differentiated question sets for **Stage 1** to **Stage 5**
-(including Stage 5 Path; Stage 6 courses are mapped but have no questions yet), with answer keys mapped to **NESA K–10 (2022)** focus areas
+(including Stage 5 Path; Year 11 Standard is being added, other Stage 6 courses are mapped but have no questions yet), with answer keys mapped to **NESA K–10 (2022)** focus areas
 and **ACARA v9.0** codes, and exports them as a single vector PDF.
 
 Questions are generated locally from a seeded PRNG — no API or account required.
@@ -66,13 +66,14 @@ more room to work.
   Notes for their generators are in
   [`docs/stages/`](docs/stages/README.md).
 - **Stage 6** (Years 11–12): pick Year 11 or Year 12, then a course (Standard,
-  Advanced, Extension 1 and 2, Numeracy, Life Skills). Its focus areas are listed
-  greyed out until their questions are built
+  Advanced, Extension 1 and 2, Numeracy, Life Skills). Year 11 Standard is being
+  built one focus area at a time (Formulas and equations so far); every other focus area is listed
+  greyed out until its questions are built
   ([notes](docs/stages/stage-6.md)).
 - **Path** content (the NESA 2022 Stage 5 Path focus areas, for the Stage 6
   pathways) is switched on with *Include Path content*. Stage 4 content can be
   offered inside Stage 5 as review, ticked separately.
-- **29 topics** with **221 sub-operations** in total. Each sub-operation is
+- **About 40 topics** with **nearly 300 sub-operations** in total. Each sub-operation is
   tied to a NESA focus area (`MA4-*` for Stage 4, `MA5-*` for Stage 5, including
   the `-P-` Path codes).
 - **ACARA v9.0 codes** (`AC9…`) are shown alongside the NESA code. Both code

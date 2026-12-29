@@ -71,6 +71,14 @@ const YOUNG_TEXT = {
 const YOUNG_STAGES = ['Stage 1', 'Stage 2'];
 
 /**
+ * Stage 6: Year 11 is graded A to E too, on NESA's scale for Preliminary courses, which has no
+ * "expected standard" at C. Those words are left out.
+ */
+const SENIOR_TEXT = Object.fromEntries(Object.entries(GRADE_TEXT).map(([band, t]) =>
+    [band, { ...t, text: t.text.replace(', the expected standard,', '').replace(', the expected standard', '') }]));
+const textFor = stage => stage === 'Stage 6' ? SENIOR_TEXT : GRADE_TEXT;
+
+/**
  * One question page's guide. A step's `state` is 'here' (this page's level), 'done' (below
  * it) or 'next' (above it); its `label` is the letter printed on it, or ''. `grades` is what
  * this page covers (none for Stages 1 and 2).
@@ -86,7 +94,7 @@ export function spectrumLayout(band, stage = 'Stage 4') {
     const scale = young ? SPECTRUM_BANDS : GRADE_STEPS;
     const here = young ? [band] : BAND_GRADES[band];
     const first = scale.indexOf(here[0]);
-    const { lead, text, short } = (young ? YOUNG_TEXT : GRADE_TEXT)[band];
+    const { lead, text, short } = (young ? YOUNG_TEXT : textFor(stage))[band];
     return {
         band,
         grades: young ? [] : here,

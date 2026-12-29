@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
-import { primaryStagesOf } from '../_helpers.mjs';
+import { ownStagesOf } from '../_helpers.mjs';
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = [977, 1954, 2931, 3908, 4885, 5862];
@@ -21,7 +21,7 @@ const secondaryStageFor = (topic, op) =>
     (op.stages && !op.stages.includes('Stage 4')) || S5_TOPICS.includes(topic) ? 'Stage 5' : 'Stage 4';
 // A primary op is checked in each primary stage it is offered in: its numbers change by stage.
 const stagesFor = (topic, op) => {
-    const primary = primaryStagesOf(op);
+    const primary = ownStagesOf(op);
     return primary.length ? primary : [secondaryStageFor(topic, op)];
 };
 

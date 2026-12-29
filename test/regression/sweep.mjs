@@ -3,6 +3,7 @@
 //
 // Seven modes cover what a teacher can print:
 //   stage1, stage2, stage3  the primary stages
+//   std11   Year 11 Mathematics Standard
 //   stage4  Stage 4 strands (no Path, no Stage 4 review)
 //   stage5  Stage 5 strands (no Path)
 //   path    Stage 5 with the Path focus areas switched on
@@ -79,6 +80,12 @@ export const MODES = {
     stage3: {
         stage: 'Stage 3', includePath: false,
         pool: () => topicsWhere(op => isSubOpActive(op, 'Stage 3', false)),
+        subOps: () => ({}),
+    },
+    // Year 11 Standard, the course state.course starts on (core/senior.js).
+    std11: {
+        stage: 'Stage 6', includePath: false,
+        pool: () => topicsWhere(op => isSubOpActive(op, 'Stage 6', false)),
         subOps: () => ({}),
     },
 };

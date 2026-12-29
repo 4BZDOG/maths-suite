@@ -1,8 +1,9 @@
 // =============================================================
 // core/focusAreasSenior.js — the Stage 6 focus areas, course by course
 // (core/senior.js lists the courses). Same shape as the rows in
-// core/focusAreas.js, plus `courses`: the courses that list the row. None has
-// questions yet, so every row shows greyed out in the sidebar.
+// core/focusAreas.js, plus `courses`: the courses that list the row. A row that names a
+// `topic` makes questions in those courses (STAGE_TOPICS in core/outcomes.js reads it from
+// here); the others show greyed out in the sidebar.
 //
 // Names, areas of study and outcome codes are NESA's (curriculum.nsw.edu.au,
 // checked December 2026). The sub-topic labels are our own short summaries of
@@ -10,13 +11,13 @@
 // =============================================================
 
 export const SENIOR_FOCUS_AREAS = [
-    { id: 's6-std11-formulas', courses: ['std-11'], name: 'Formulas and equations', strand: 'Algebra', codes: ['MST-11-01'], topic: null, subtopics: [
-        { label: 'Substitute into formulas', code: 'MST-11-01' },
-        { label: 'Speed, distance, time and stopping distance', code: 'MST-11-01' },
-        { label: 'Blood alcohol content (BAC) estimates', code: 'MST-11-01' },
-        { label: 'Medication dosage formulas', code: 'MST-11-01' },
-        { label: 'Change the subject of a formula', code: 'MST-11-01' },
-        { label: 'Write and solve equations from words', code: 'MST-11-01' },
+    { id: 's6-std11-formulas', courses: ['std-11'], name: 'Formulas and equations', strand: 'Algebra', codes: ['MST-11-01'], topic: 'Std 11 Formulas', subtopics: [
+        { label: 'Substitute into formulas', code: 'MST-11-01', ops: ['substitute'] },
+        { label: 'Speed, distance, time and stopping distance', code: 'MST-11-01', ops: ['speed'] },
+        { label: 'Blood alcohol content (BAC) estimates', code: 'MST-11-01', ops: ['bac'] },
+        { label: 'Medication dosage formulas', code: 'MST-11-01', ops: ['medication'] },
+        { label: 'Change the subject of a formula', code: 'MST-11-01', ops: ['subject'] },
+        { label: 'Write and solve equations from words', code: 'MST-11-01', ops: ['worded'] },
     ] },
     { id: 's6-std11-linear', courses: ['std-11'], name: 'Linear relationships', strand: 'Algebra', codes: ['MST-11-02'], topic: null, subtopics: [
         { label: 'Gradient and y-intercept from a graph or equation', code: 'MST-11-02' },
