@@ -65,6 +65,7 @@ maths-suite/
 │   ├── surveys.js             # Radial and offset surveys, places on the Earth, towers sighted from the ground
 │   ├── vectors.js             # Vectors ('a + 2b'), lines in space, complex numbers and conditions on z
 │   ├── figures.js             # Corners of triangles, prisms, pyramids and round solids from their measurements
+│   ├── choices.js             # fourChoices(): a right drawing and three slips, shuffled under A to D
 │   ├── worked.js              # Worked-answers copy: worked steps → rows for the working lines
 │   ├── stages.js              # The stage table: Stage 1–6 ids, years, Path, review stage and courses (every stage check reads it)
 │   ├── senior.js              # Stage 6 courses: year, subject family, areas of study (the sidebar headings)
@@ -95,6 +96,7 @@ maths-suite/
 │   ├── diagramVectors.js      # Vectors, 3D axes, complex plane, unit circle
 │   ├── diagramGeometry.js     # Any flat figure from measured points: arcs, shaded regions, bearings, dimension lines
 │   ├── diagramSolids.js       # Solids with lettered corners; cylinders, cones and hemispheres joined end to end
+│   ├── diagramChoices.js      # Four drawings lettered A to D, for a question whose answers are pictures
 │   ├── diagramCheck.js        # diagramProblems(): a diagram that contradicts itself
 │   ├── diagramNets.js         # Nets of solids (type 'net')
 │   ├── diagramCompound.js     # Compound shapes for perimeter and area (type 'compound')
@@ -587,6 +589,7 @@ surveys and places (`core/surveys.js`). `renderers/diagramPlane.js` draws functi
 arrows, hatching (for regions that must read in greyscale) and `putLabel()`, and `diagramGrid.js` the shared grid rules.
 A flat figure (`geometry`) or a lettered solid (`solid-figure`) is a set of measured points from `core/figures.js`; its labels are
 `'len'` and `'deg'`, so the drawing prints what it measures. `putBeside()` keeps a length next to its own line. `isRoomy()` turns down a cramped figure.
+Four pictures to choose from are one diagram of type `choices` (`fourChoices()`). A question answered by drawing carries `diagram` for the sheet and `answerDiagram`, the finished drawing, which the key and the worked copy print (`keyDrawingMM()` sizes it); `questionProblems()` checks the pair.
 `diagramProblems()` (`renderers/diagramCheck.js`) lists anything in a diagram that contradicts itself; every new type needs a check
 there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the drawing back. `node tools/diagram-sheet.mjs` prints the samples as a PDF.
 
@@ -603,7 +606,7 @@ there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the 
 - **2–8 sub-operations per topic** defined in the exported `SUB_OPS` table (`generators/subOps.js`). Each op has `key` (persisted, never rename), `label`, optional `group`, optional `stages` (omitted = Stage 4 and Stage 5, `DEFAULT_OP_STAGES`, never a later stage; `['Stage 5']` = Stage 5 only; `['Stage 4']` = Stage 4 only, shown in Stage 5 as "Stage 4 review"), `outcome` (the NESA focus-area code it teaches, `MA4-…` or `MA5-…`, tested against `core/outcomes.js`), and for Path ops `pathway: 'path'` (iff the outcome contains `-P-`) plus `pathTags` (`Stn`/`Adv`/`Ext`)
 - **Path** = the NESA 2022 Stage 5 Path focus areas (Stage 6 Standard / Advanced / Extension pathways), hidden behind the "Include Path content" switch. **Stage 4 review** = Stage 4 content offered in Stage 5 under its own sidebar group, unticked by default; it generates only when ticked explicitly (`isSubOpAllowed(op, stage, includePath, explicit)`). A review-only topic (e.g. Integers in Stage 5) ticks its review ops by default
 - Outcome chips use the op's own `outcome` (`getQuestionOutcomeCodes(item, stage)`); `test/stage5-syllabus.test.mjs` pins the alignment rules
-- Each question: `{id, topic, difficulty, clue, answer, answerDisplay, notes, diagram?}`
+- Each question: `{id, topic, difficulty, clue, answer, answerDisplay, notes, diagram?, answerDiagram?}`
 - Difficulty controls working lines: Easy=0, Medium=1, Hard=2
 - NESA-aligned language using `CALC_VERBS`/`MULT_VERBS`/`DIV_VERBS`/`BODMAS_VERBS`/`SOLVE_VERBS` constants
 - Geometry questions may include a `diagram` object consumed by `renderDiagramSVG()`

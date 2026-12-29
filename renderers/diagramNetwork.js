@@ -66,7 +66,7 @@ export function separate(pos, side) {
 }
 
 // ─── Weighted network ───────────────────────────────────────────────────────
-// diagram: { type:'weighted-network', net, W?, H?, unit?,
+// diagram: { type:'weighted-network', net, W?, H?, unit?,   edges with no weights at all are allowed: ['A', 'B']
 //            path?: ['A','F'], tree?: true,          highlights the shortest path or a minimum spanning tree
 //            flow?: ['S','T'] | true,                prints flow/capacity: the greatest flow, or the flows in the edges
 //            cut?: ['S','A',…] | { min: ['S','T'] }  a dashed line with those vertices on the source's side
@@ -89,7 +89,7 @@ export function weightedNetworkPrims({ net, W, H, path: route, tree, flow, cut, 
     const side = Array.isArray(cut) ? cut : cut ? maxFlow(net, ...cut.min).side : null, slice = side && separate(pos, side);
     if (slice) items.push(line(slice.a, slice.b, { stroke: 'l', sw: 1.6, dash: true }));
     drawVertices(items, pos);
-    net.edges.forEach(([, , w], i) => missed(omit, i) || missed(blank, i) || edgeLabel(items, hide.includes(i) ? '?' : flows ? `${flows[i]}/${w}` : String(w), runs[i], hide.includes(i) ? { missing: true, color: 'm' } : {}));
+    net.edges.forEach(([, , w], i) => w == null || missed(omit, i) || missed(blank, i) || edgeLabel(items, hide.includes(i) ? '?' : flows ? `${flows[i]}/${w}` : String(w), runs[i], hide.includes(i) ? { missing: true, color: 'm' } : {}));
     nameVertices(items, pos);
     if (slice) putLabel(items, 'cut', slice.a[1] < slice.b[1] ? slice.a : slice.b, { ways: [[1, 0], [-1, 0], [0, -1]], gap: 3 });
     return fitPrims(items, 5);

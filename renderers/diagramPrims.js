@@ -42,6 +42,7 @@ import { figurePrims, similarPairPrims } from './diagramFigure.js';
 import { curvesPrims, slopeFieldPrims } from './diagramPlane.js';
 import { geometryPrims } from './diagramGeometry.js';
 import { solidFigurePrims, roundSolidPrims } from './diagramSolids.js';
+import { choicesPrims } from './diagramChoices.js';
 
 export { GC, MC };
 
@@ -289,23 +290,29 @@ function stemLeafPrims({ rows, key }) {
     return fitPrims(items);
 }
 
-// diagram: { type:'box-plot', min, q1, med, q3, max, outliers?:[…], lo?, hi?, title?, essential:true }
-function boxPlotPrims({ min, q1, med, q3, max, outliers = [], lo, hi, title }) {
+// diagram: { type:'box-plot', min, q1, med, q3, max, outliers?:[…], lo?, hi?, title?, blank?:true, essential:true }
+//   blank leaves the number line alone, with room above it for a student to draw the plot
+function boxPlotPrims({ min, q1, med, q3, max, outliers = [], lo, hi, title, blank = false, W = 312, H = 112 }) {
     const all = [min, max, ...outliers];
     const span = Math.max(...all) - Math.min(...all);
     const st = niceStep(span || 10, 8);
     const a = lo != null ? lo : Math.floor((Math.min(...all) - st * 0.3) / st) * st;
     const b = hi != null ? hi : Math.ceil((Math.max(...all) + st * 0.3) / st) * st;
-    const items = [];
-    const nl = numberLine(a, b, 16, 296, 78, { step: st });
-    const X = nl.X, cy = 44, bh = 34;
+    const items = [], tall = Math.min(34, Math.max(12, H - 38)), base = tall + (H < 80 ? 35 : 44);
+    const nl = numberLine(a, b, 16, W - 16, base, { step: W < 260 ? niceStep(b - a, Math.max(3, W / 34)) : st });
+    const X = nl.X, cy = 27 + tall / 2, bh = tall;
     items.push(...nl.items);
+    if (blank) {
+        items.push(line([X(min), cy - bh / 2], [X(max), cy - bh / 2], { stroke: 'none' }));
+        if (title) items.push(text(W / 2, base + 34, title, { size: 10 }));
+        return fitPrims(items);
+    }
     items.push(line([X(min), cy], [X(q1), cy], { sw: 1.8 }), line([X(q3), cy], [X(max), cy], { sw: 1.8 }));
     items.push(line([X(min), cy - 9], [X(min), cy + 9], { sw: 1.8 }), line([X(max), cy - 9], [X(max), cy + 9], { sw: 1.8 }));
     items.push(poly([[X(q1), cy - bh / 2], [X(q3), cy - bh / 2], [X(q3), cy + bh / 2], [X(q1), cy + bh / 2]], { fill: 'gtint' }));
     items.push(line([X(med), cy - bh / 2], [X(med), cy + bh / 2], { sw: 2.4 }));
     for (const o of outliers) items.push(text(X(o), cy + 4, '×', { size: 15, color: 'm', bold: true }));
-    if (title) items.push(text(156, 112, title, { size: 10 }));
+    if (title) items.push(text(W / 2, base + 34, title, { size: 10 }));
     return fitPrims(items);
 }
 
@@ -367,15 +374,15 @@ function boxPlotsPrims({ plots, lo, hi }) {
 }
 
 // diagram: { type:'dot-plot', counts:{value:count,…}, lo, hi, title?, essential:true }
-function dotPlotPrims({ counts, lo, hi, title }) {
+function dotPlotPrims({ counts, lo, hi, title, W, H = Infinity }) {
     const values = Object.keys(counts).map(Number);
     const a = lo != null ? lo : Math.min(...values), b = hi != null ? hi : Math.max(...values);
     const maxC = Math.max(...Object.values(counts));
-    const r = 4.6, gap = 10.4, base = 14 + maxC * gap;
-    const nl = numberLine(a, b, 16, 16 + Math.max(160, (b - a) * 26), base, { step: 1, minor: null });
+    const long = W ? W - 32 : Math.max(160, (b - a) * 26), gap = Math.min(10.4, long / (b - a + 1), (H - 38) / maxC), r = gap < 10.4 ? gap * 0.44 : 4.6, base = 14 + maxC * gap;
+    const nl = numberLine(a, b, 16, 16 + long, base, { step: 1, minor: null });
     const items = [...nl.items];
     for (const v of values) for (let i = 0; i < counts[v]; i++) items.push(circle(nl.X(v), base - 8 - i * gap, r, { fill: 'g', stroke: 'g', sw: 0 }));
-    if (title) items.push(text(16 + Math.max(160, (b - a) * 26) / 2, base + 34, title, { size: 10 }));
+    if (title) items.push(text(16 + long / 2, base + 34, title, { size: 10 }));
     return fitPrims(items);
 }
 
@@ -386,16 +393,18 @@ function dotPlotPrims({ counts, lo, hi, title }) {
 // ungrouped discrete data such as counts of pets or whole-number scores.
 // polygon: true adds the frequency polygon. cumulative: true adds the frequencies up as it goes and,
 // with polygon, draws the ogive; bins then need `to` (the class's upper end) and the first needs `from`.
+// blank: true leaves every column for a student to draw, and a list of numbers (0 is the first) leaves those.
+// top makes the frequency axis reach that far, for charts that are compared.
 // read: ['median', 12, …] marks those cumulative frequencies across to the ogive and down to the axis.
-function histogramPrims({ bins: given, xTitle, yTitle, title, gapped = false, polygon = false, cumulative = false, read = [] }) {
+function histogramPrims({ bins: given, xTitle, yTitle, title, gapped = false, polygon = false, cumulative = false, read = [], blank = [], top, W, H = 132 }) {
     let sum = 0;
     const bins = cumulative ? given.map(b => ({ ...b, freq: sum += b.freq })) : given, n = bins.length;
-    const maxF = Math.max(1, ...bins.map(b => b.freq));
-    const ys = niceStep(maxF, 5);
+    const maxF = Math.max(1, top ?? 0, ...bins.map(b => b.freq));
+    const ys = niceStep(maxF, H < 100 ? 4 : 5);
     const yTop = Math.ceil(maxF / ys) * ys;
-    const colW = Math.max(30, Math.min(44, 300 / n));
+    const colW = W ? (W - 26) / (n + (polygon && !cumulative ? 1 : 0)) : Math.max(30, Math.min(44, 300 / n));
     const off = polygon && !cumulative ? colW / 2 : 0;   // the polygon comes down to the axis half a class either side
-    const px0 = 40, px1 = px0 + n * colW + 2 * off, py0 = 14, py1 = 118;
+    const px0 = 40, px1 = px0 + n * colW + 2 * off, py0 = 14, py1 = H - 14;
     const Y = (v) => py1 - (v / yTop) * (py1 - py0);
     const items = [];
     for (let v = 0; v <= yTop + 1e-9; v += ys) {
@@ -406,7 +415,7 @@ function histogramPrims({ bins: given, xTitle, yTitle, title, gapped = false, po
     const bw = gapped ? colW * 0.6 : colW, inset = (colW - bw) / 2;
     bins.forEach((b, i) => {
         const x = px0 + off + i * colW + inset;
-        if (b.freq > 0) items.push(poly([[x, Y(b.freq)], [x + bw, Y(b.freq)], [x + bw, py1], [x, py1]], { fill: 'gtint', stroke: 'g', sw: 1.4 }));
+        if (b.freq > 0 && blank !== true && !(blank || []).includes(i)) items.push(poly([[x, Y(b.freq)], [x + bw, Y(b.freq)], [x + bw, py1], [x, py1]], { fill: 'gtint', stroke: 'g', sw: 1.4 }));
         if (!edges) items.push(text(px0 + off + i * colW + colW / 2, py1 + 13, String(b.label), { size: 9 }));
         else for (const [v, k] of [...(i ? [] : [[b.from, 0]]), [b.to, i + 1]]) items.push(text(px0 + k * colW, py1 + 13, fmtNum(v), { size: 9 }));
     });
@@ -2157,6 +2166,7 @@ function circleTheoremFit(d) {
 }
 
 const BUILDERS = { rectangle: rectanglePrims, 'number-line': numberLinePrims, 'base-ten': baseTenPrims, array: arrayPrims, 'ten-frame': tenFramePrims, shapes: shapesPrims, 'grid-shape': gridShapePrims, ruler: rulerPrims, 'bar-model': barModelPrims, 'picture-graph': pictureGraphPrims, bag: bagPrims, 'scale-dial': scaleDialPrims, calendar: calendarPrims, objects: objectsPrims, jugs: jugsPrims, 'grid-map': gridMapPrims, angles: anglesPrims, protractor: protractorPrims, 'decimal-grid': decimalGridPrims, cubes: cubesPrims, 'sector-graph': sectorGraphPrims, 'divided-bar': dividedBarPrims, 'data-graph': dataGraphPrims, 'right-triangle': rightTrianglePrims, 'triangle-angles': triangleAnglesPrims, 'general-triangle': generalTrianglePrims, 'composite-prism': compositePrismPrims, 'triangle-area': triangleAreaPrims, circle: circlePrims, 'right-triangle-trig': rightTriangleTrigPrims, parabola: parabolaPrims, parallelogram: parallelogramPrims, trapezium: trapeziumPrims, 'parallel-transversal': parallelTransversalPrims, 'straight-line-angles': straightLineAnglesPrims, 'vertically-opposite': verticallyOppositePrims, 'number-plane': numberPlanePrims, rhombus: quadDiagonalsPrims, kite: quadDiagonalsPrims, sector: sectorPrims, 'coord-circle': coordCirclePrims, semicircle: semicirclePrims, hyperbola: hyperbolaPrims, network: networkPrims, 'line-graph': lineGraphPrims, similar: similarPrims, congruent: congruentPrims, 'quad-angles': quadAnglesPrims, 'joined-right-triangles': joinedRightTrianglesPrims, clock: clockPrims, fraction: fractionPrims, scene: scenePrims, bearing: bearingPrims, 'cuboid-diag': cuboidDiagPrims, table: tablePrims, venn: vennPrims, spinner: spinnerPrims, tree: treePrims, solid: solidPrims, 'stem-leaf': stemLeafPrims, 'box-plot': boxPlotPrims, 'box-plots': boxPlotsPrims, 'stem-leaf-b2b': stemLeafB2BPrims, 'dot-plot': dotPlotPrims, scatter: scatterPrims, 'circle-theorem': circleTheoremFit, 'distance-time': distanceTimePrims, histogram: histogramPrims, net: netPrims, compound: compoundPrims, 'area-model': areaModelPrims, balance: balancePrims, machine: machinePrims, 'number-pyramid': numberPyramidPrims, 'angle-parts': anglePartsPrims, pattern: patternPrims, 'factor-tree': factorTreePrims, 'number-venn': numberVennPrims, 'block-rows': blockRowsPrims, figure: figurePrims, 'similar-pair': similarPairPrims,
+    choices: (d) => choicesPrims(d, buildPrims),
     // Stage 6: see docs/stages/stage-6-diagrams.md
     curves: curvesPrims, 'slope-field': slopeFieldPrims,
     'weighted-network': weightedNetworkPrims, 'activity-network': activityNetworkPrims, gantt: ganttPrims,
@@ -2175,9 +2185,9 @@ const MAX_SCALE = 0.34;
 export function printScale(diagram, prims, wMM = Infinity, ps = 1) {
     // Graph-style diagrams plot at equal x/y scale and carry small tick labels,
     // so (like essential data displays) they get a larger print scale.
-    const big = diagram.essential || GRAPH_TYPES.has(diagram.type);
+    const big = diagram.essential || GRAPH_TYPES.has(diagram.type), tallest = diagram.type === 'choices' ? 84 : 54;
     const k = Math.max(big ? 0.30 : 0.24, Math.min(MAX_SCALE, 28 / prims.h));
-    return Math.min(k * ps, wMM / prims.w, 54 * ps / prims.h);
+    return Math.min(k * ps, wMM / prims.w, tallest * ps / prims.h);
 }
 /** Height (mm) a primitive diagram wants in a PDF column `wMM` wide. */
 export function preferredHeightMM(diagram, wMM, ps, base) {
@@ -2275,6 +2285,7 @@ const TYPE_NAMES = {
     geometry: 'figure', 'solid-figure': 'solid', 'round-solid': 'solid', pareto: 'Pareto chart',
 };
 export function describeDiagram(diagram, prims) {
+    if (diagram.type === 'choices') return `Diagram: four drawings to choose from. ${diagram.options.map((o, i) => `${'ABCD'[i]}: ${describeDiagram(o, buildPrims(o)).replace('Diagram: ', '')}`).join('. ')}`;
     const name = diagram.type === 'solid' ? String(diagram.kind || 'solid').replace(/-/g, ' ') : TYPE_NAMES[diagram.type] || diagram.type.replace(/-/g, ' ');
     const labels = prims.items.filter(it => it.t === 'text').map(it => String(it.s).trim()).filter(Boolean);
     return `Diagram: ${name}${labels.length ? `. Labels: ${labels.slice(0, 60).join(', ')}` : ''}`;

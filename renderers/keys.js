@@ -5,7 +5,8 @@ import { plainText } from '../core/semanticMarkup.js';
 import { getOutcomesForTopics, DEFAULT_STAGE } from '../core/outcomes.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { ink } from '../core/ink.js';
-import { splitAnswerList, isLongKeyAnswer } from './questionLayout.js';
+import { splitAnswerList, isLongKeyAnswer, keyDrawingMM } from './questionLayout.js';
+import { renderDiagramSVG } from './diagramSVG.js';
 
 // `startNums` maps each difficulty to its first question number so the key's
 // numbering matches the worksheet's continuous run (Easy 1.., Medium n+1..,
@@ -31,6 +32,7 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
     }
 
     let html = '';
+    const drawingMM = keyDrawingMM(generatedSets);
 
     // ── Outcomes summary header (key page only) ──────────────
     if (showOutcomesHeader && activeTopics.length > 0) {
@@ -75,12 +77,15 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
             const workedHtml = showWorked && q.worked
                 ? `<div class="key-worked katex-target">${esc(q.worked)}</div>`
                 : '';
+            // A question answered with a drawing shows the finished one.
+            const drawingHtml = q.answerDiagram ? `<div class="key-drawing">${renderDiagramSVG(q.answerDiagram, drawingMM)}</div>` : '';
             html += `<li class="key-item">
                 <div class="key-item-row${longAns ? ' key-item-row--long' : ''}">
                     <span class="key-num">${set.start + i}.</span>
                     <span class="key-clue katex-target">${formatClue(plainText(q.clue), { mcqGrid: false, keywords: false })}</span>
                     <span class="key-answer${longAns ? ' key-answer--long' : ''}">${ans}</span>
                 </div>
+                ${drawingHtml}
                 ${workedHtml}
             </li>`;
         });

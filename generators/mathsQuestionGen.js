@@ -119,6 +119,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             notes: st,
             subOp: pickedKey,
             diagram: q.diagram || null,
+            ...(q.answerDiagram && { answerDiagram: q.answerDiagram }),   // the drawing finished, for a question answered by drawing
             worked: q.worked || null,
             unit: q.unit || null,
             ...noWorkingField(q),

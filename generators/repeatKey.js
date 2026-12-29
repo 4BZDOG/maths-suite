@@ -33,15 +33,18 @@ export function mathsKey(q) {
     const clue = String(q.clue || '');
     const spans = [...clue.matchAll(/\$([^$]*)\$/g)].map(m => m[1].replace(/\s+/g, ''));
     if (spans.length) return spans.join('|');
+    // Four drawings to choose from are the same question in any order.
+    if (q.diagram?.type === 'choices') return q.diagram.options.map(o => JSON.stringify(stripLabels(o))).sort().join('|');
     if (q.diagram) return JSON.stringify(stripLabels(q.diagram));
     return '';
 }
 
-/** Answer identity: the answer, or the correct option's text for multiple choice. */
+/** Answer identity: the answer, or the correct option's text or drawing for multiple choice. */
 export function answerIdentity(q) {
     if (MCQ_RE.test(String(q.clue || ''))) {
         return 'mcq:' + String(q.answerDisplay || '').replace(/^\([A-D]\)\s*/, '');
     }
+    if (q.diagram?.type === 'choices') return 'pic:' + JSON.stringify(stripLabels(q.diagram.options['ABCD'.indexOf(q.answer)]));
     return String(q.answer);
 }
 

@@ -47,6 +47,7 @@ The options of each type are listed above its builder.
 | `solid-figure` | A prism, pyramid or box with lettered corners, lines and angles inside it, and hidden edges dashed |
 | `round-solid` | Cylinders, cones, hemispheres and parts of cones joined end to end, with water in them if asked |
 | `pareto` | A Pareto chart with its cumulative percentage line, or parts of it left to draw |
+| `choices` | Four drawings of any type, lettered A to D, for a multiple-choice question whose answers are pictures |
 
 ## By course
 ### Year 11 Standard
