@@ -22,7 +22,7 @@
 // =============================================================
 import { runExport } from '../_pdfHarness.mjs';
 import { SUB_OPS, isSubOpActive, isReviewOp } from '../../generators/subOps.js';
-import { getTopicsForStage } from '../../core/outcomes.js';
+import { getTopicsForStage, getReviewTopics } from '../../core/outcomes.js';
 import { mulberry32 } from '../../generators/genUtils.js';
 import { geometryFindings, pageFindings, pageRole, pillBand, previewFindings, setFindings, truncationFindings } from './checks.mjs';
 
@@ -44,6 +44,9 @@ export function reviewOps() {
     }
     return out;
 }
+
+/** A course's own topics, without the Year 11 ones it lists as review (std11 covers those). */
+const ownTopics = (course) => { const review = getReviewTopics('Stage 6', course); return getTopicsForStage('Stage 6', course).filter(t => !review.includes(t)); };
 
 /** The mode table: stage, Path switch, topic pool and any explicit review ticks. */
 export const MODES = {
@@ -89,8 +92,8 @@ export const MODES = {
         pool: () => getTopicsForStage('Stage 6', 'std-11'),
         subOps: () => ({}),
     },
-    std1: { stage: 'Stage 6', course: 'std1-12', includePath: false, pool: () => getTopicsForStage('Stage 6', 'std1-12'), subOps: () => ({}) },
-    std2: { stage: 'Stage 6', course: 'std2-12', includePath: false, pool: () => getTopicsForStage('Stage 6', 'std2-12'), subOps: () => ({}) },
+    std1: { stage: 'Stage 6', course: 'std1-12', includePath: false, pool: () => ownTopics('std1-12'), subOps: () => ({}) },
+    std2: { stage: 'Stage 6', course: 'std2-12', includePath: false, pool: () => ownTopics('std2-12'), subOps: () => ({}) },
 };
 
 /** The export a seed asks for: topics, sub-ops and page settings, all drawn from one PRNG. */

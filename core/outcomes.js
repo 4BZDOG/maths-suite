@@ -17,6 +17,7 @@ import { PRIMARY_STAGE_OUTCOMES } from './outcomesPrimary.js';
 import { SENIOR_STAGE_OUTCOMES } from './outcomesSenior.js';
 import { SENIOR_FOCUS_AREAS } from './focusAreasSenior.js';
 import { reviewStageOf, stageHasCourses } from './stages.js';
+import { reviewCourseOf } from './senior.js';
 
 export { DEFAULT_STAGE } from './stages.js';
 
@@ -671,13 +672,22 @@ export function getTopicDisplayName(topicKey) {
 
 /**
  * Returns topic keys available for a given stage. In a stage with courses (Stage 6), `course`
- * keeps the topics of that course's focus areas; without it every course's topics come back.
+ * keeps the topics of that course's focus areas, then those of the earlier course it reviews;
+ * without it every course's topics come back.
  */
 export function getTopicsForStage(stage, course) {
     const topics = STAGE_TOPICS[stage] ?? [];
     if (!course || !stageHasCourses(stage)) return topics;
-    const own = new Set(SENIOR_FOCUS_AREAS.filter(fa => fa.courses.includes(course)).map(fa => fa.topic));
-    return topics.filter(t => own.has(t));
+    return [...topics.filter(t => _courseTopics(course).has(t)), ...getReviewTopics(stage, course)];
+}
+const _courseTopics = (course) => new Set(SENIOR_FOCUS_AREAS.filter(fa => fa.courses.includes(course)).map(fa => fa.topic));
+
+/** The topics a course lists as review: those of the course before it (Year 11 Standard, for Standard 1 and 2). */
+export function getReviewTopics(stage, course) {
+    const earlier = stageHasCourses(stage) && reviewCourseOf(course);
+    if (!earlier) return [];
+    const theirs = _courseTopics(earlier);
+    return (STAGE_TOPICS[stage] ?? []).filter(t => theirs.has(t));
 }
 
 /**

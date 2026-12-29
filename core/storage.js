@@ -23,6 +23,7 @@ export function saveStateNow() {
             stage:            state.stage,
             course:           state.course,
             leftStage:        state.leftStage,
+            sharedTicks:      state.sharedTicks,
             includePath:      state.includePath,
             questionsPerSet:  state.questionsPerSet,
             generatedSets:    state.generatedSets,

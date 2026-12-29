@@ -1352,10 +1352,10 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             doc.setFont(pdfFont, 'bold');
             doc.setFontSize(6.5 * pScale);
             doc.setTextColor(...ink([99, 102, 241]));
-            doc.text(`${codeVisible(cfg, 'nesa', 'worksheet') ? 'NESA ' : ''}${stage} Outcomes`, MARGIN + headerPad, cy + headerPad + 3.5 * pScale);
+            doc.text(`${codeVisible(cfg, 'nesa', 'worksheet') ? 'NESA ' : ''}${stage} Outcomes`, MARGIN + headerPad, cy + headerPad + 1.8 * pScale);
 
             // Pass 2: draw each row
-            let oy = cy + headerPad + titleH;
+            let oy = cy + headerPad + titleH + 1.4 * pScale;   // the first pill starts clear of the title
             rows.forEach(({ o, codeW, lines }) => {
                 const isWM      = o.appliesAll;
                 const pillColor = isWM ? [22, 163, 74] : [99, 102, 241];
