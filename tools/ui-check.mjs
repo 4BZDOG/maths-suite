@@ -367,10 +367,13 @@ await check('the export summary, the tabs and the page foot agree', DESKTOP, asy
     want(await page.textContent('#page3 .sheet-foot--page'), 'Not in this PDF', 'Hard page foot');
     want(await page.textContent('.page-btn[data-page="3"] .off-tag'), 'Off', 'Hard tab');
     await page.selectOption('#workedPlacement', 'end');
+    // The questions are drawn afresh on each visit, so their worked answers take 2 pages or 3.
+    const worked = parseInt(await page.textContent('#export-pages-text'), 10) - 3;
+    want(worked > 0, true, 'worked answers add pages');
     await page.fill('#bulkCount', '3');
     await page.selectOption('#blankPageMode', 'odd');
-    // 3 pages and a blank for each of 3 copies, then 3 worked copies of 2 pages.
-    want(await page.textContent('#export-pages-text'), '18 pages.', 'three copies with blanks and worked answers');
+    // 3 pages and a blank for each of 3 copies, then 3 worked copies; an odd one has a blank between copies.
+    want(await page.textContent('#export-pages-text'), `${12 + 3 * worked + (worked % 2 ? 2 : 0)} pages.`, 'three copies with blanks and worked answers');
     want(await page.isVisible('#row-blank-empty'), true, 'the blank page choice shows');
 });
 
