@@ -123,6 +123,14 @@ const TOPIC_META = {
     'Std 11 Measurement':      { label: 'Applications of measurement', icon: 'fas fa-ruler-combined' },
     'Std 11 Networks':         { label: 'Networks, paths and trees', icon: 'fas fa-diagram-project' },
     'Std 11 Time':             { label: 'Time and location', icon: 'fas fa-earth-oceania' },
+    'Std 1 Bivariate': { label: 'Bivariate data analysis', icon: 'fas fa-chart-line' },
+    'Std 2 Bivariate': { label: 'Bivariate data analysis', icon: 'fas fa-chart-line' },
+    'Std 1 Algebra': { label: 'Algebraic relationships', icon: 'fas fa-chart-line' },
+    'Std 2 Algebra': { label: 'Algebraic relationships', icon: 'fas fa-chart-line' },
+    'Std 1 Ratios': { label: 'Ratios and rates', icon: 'fas fa-balance-scale' },
+    'Std 2 Ratios': { label: 'Ratios and rates', icon: 'fas fa-balance-scale' },
+    'Std 2 Flow': { label: 'Network flow', icon: 'fas fa-diagram-project' },
+    'Std 2 Critical Path': { label: 'Critical path analysis', icon: 'fas fa-diagram-project' },
 };
 
 const debounceFn = (func, wait) => {

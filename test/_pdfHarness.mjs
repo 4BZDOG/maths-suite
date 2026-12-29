@@ -50,6 +50,7 @@ export function runExport(sc = {}) {
     state.selectedTopics = Object.fromEntries(topics.map(t => [t, true]));
     state.selectedSubOps = sc.subOps ? structuredClone(sc.subOps) : {};
     state.stage = sc.stage || fx.stage;
+    if (sc.course) state.course = sc.course;
     state.includePath = !!sc.includePath;
     state.questionsPerSet = sc.questionsPerSet || 1;
     state.generatedSets = { easy: [], medium: [], hard: [] };

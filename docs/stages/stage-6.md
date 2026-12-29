@@ -63,8 +63,11 @@ Follow "Building a planned focus area" in [README.md](README.md). What is differ
 - **Formulas with a fraction** go on their own line, so the PDF stacks them. `displayFormula()` does it.
 - **Advice**: an op with a `note` (`generators/subOps.js`) prints it in the page's top margin. BAC and
   medicine questions use it to say that they are maths exercises, not advice.
-- `test/topics/std11.test.mjs` runs over every Year 11 Standard topic by itself, and the output sweep
-  has a `std11` mode (`npm run check:regression`).
+- `test/topics/standard.test.mjs` runs over every Mathematics Standard topic, and the output sweep
+  has the modes `std11`, `std1` and `std2` (`npm run check:regression`).
+- **Questions that two courses share** are written once. Each course still has its own topic, because its
+  outcome codes differ, and picks its kinds from the shared tables: `merged()` joins tables level by level
+  and `only()` keeps the named kinds (`generators/shared/senior.js`).
 
 ### Year 11 Standard: what is built
 
@@ -81,6 +84,20 @@ All eight focus areas. Alcohol (BAC) and medicine questions are in Formulas; to 
 | Applications of measurement | Std 11 Measurement | `std11Units.js`, `std11Shapes.js`, `std11Solids.js` |
 | Networks, paths and trees | Std 11 Networks | `std11Networks.js` |
 | Time and location | Std 11 Time | `std11Time.js` |
+
+### Year 12 Standard 1 and Standard 2: what is built
+
+"Std 1 …" and "Std 2 …" topics. The remaining focus areas are greyed out until their questions are written.
+
+| Focus area | Topics | Files in `generators/topics/senior/` |
+|---|---|---|
+| Algebraic relationships | Std 1 Algebra, Std 2 Algebra | `std12Algebra.js`; `std12Curves.js` (Standard 2) |
+| Ratios and rates | Std 1 Ratios, Std 2 Ratios | `std12Ratios.js`, `std12Rates.js` |
+| Network flow | Std 2 Flow | `std12Flow.js` |
+| Critical path analysis | Std 2 Critical Path | `std12Critical.js` |
+| Bivariate data analysis | Std 1 Bivariate, Std 2 Bivariate | `std12Bivariate.js` |
+
+A flow question that asks for the minimum cut needs a network with only one, and a project needs one critical path.
 
 ## Diagrams
 

@@ -52,7 +52,7 @@ import { genDataPrimary } from './primary/dataPrimary.js';
 import { genChancePrimary } from './primary/chancePrimary.js';
 import { genTimeMass } from './primary/timeMass.js';
 import { genShapes3D } from './primary/shapes3d.js';
-import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement, genStd11Networks, genStd11Time } from './senior/index.js';
+import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement, genStd11Networks, genStd11Time, genStd1Bivariate, genStd2Bivariate, genStd1Algebra, genStd2Algebra, genStd1Ratios, genStd2Ratios, genStd2Flow, genStd2CriticalPath } from './senior/index.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -105,6 +105,14 @@ export const TOPICS = {
     'Std 11 Measurement': { category: 'Geometry', generate: genStd11Measurement },
     'Std 11 Networks': { category: 'Algebra', generate: genStd11Networks },
     'Std 11 Time': { category: 'Geometry', generate: genStd11Time },
+    'Std 1 Bivariate': { category: 'Statistics', generate: genStd1Bivariate },
+    'Std 2 Bivariate': { category: 'Statistics', generate: genStd2Bivariate },
+    'Std 1 Algebra': { category: 'Algebra', generate: genStd1Algebra },
+    'Std 2 Algebra': { category: 'Algebra', generate: genStd2Algebra },
+    'Std 1 Ratios': { category: 'Number', generate: genStd1Ratios },
+    'Std 2 Ratios': { category: 'Number', generate: genStd2Ratios },
+    'Std 2 Flow': { category: 'Algebra', generate: genStd2Flow },
+    'Std 2 Critical Path': { category: 'Algebra', generate: genStd2CriticalPath },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

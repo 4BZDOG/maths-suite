@@ -22,6 +22,7 @@
 // =============================================================
 import { runExport } from '../_pdfHarness.mjs';
 import { SUB_OPS, isSubOpActive, isReviewOp } from '../../generators/subOps.js';
+import { getTopicsForStage } from '../../core/outcomes.js';
 import { mulberry32 } from '../../generators/genUtils.js';
 import { geometryFindings, pageFindings, pageRole, pillBand, previewFindings, setFindings, truncationFindings } from './checks.mjs';
 
@@ -84,10 +85,12 @@ export const MODES = {
     },
     // Year 11 Standard, the course state.course starts on (core/senior.js).
     std11: {
-        stage: 'Stage 6', includePath: false,
-        pool: () => topicsWhere(op => isSubOpActive(op, 'Stage 6', false)),
+        stage: 'Stage 6', course: 'std-11', includePath: false,
+        pool: () => getTopicsForStage('Stage 6', 'std-11'),
         subOps: () => ({}),
     },
+    std1: { stage: 'Stage 6', course: 'std1-12', includePath: false, pool: () => getTopicsForStage('Stage 6', 'std1-12'), subOps: () => ({}) },
+    std2: { stage: 'Stage 6', course: 'std2-12', includePath: false, pool: () => getTopicsForStage('Stage 6', 'std2-12'), subOps: () => ({}) },
 };
 
 /** The export a seed asks for: topics, sub-ops and page settings, all drawn from one PRNG. */
@@ -106,7 +109,7 @@ export function planFor(modeName, seed) {
     return {
         mode: modeName, seed,
         exportSeed: 1000 + seed * 7, copies: COPIES,
-        stage: mode.stage, includePath: mode.includePath,
+        stage: mode.stage, course: mode.course, includePath: mode.includePath,
         topics, subOps: Object.fromEntries(topics.filter(t => allOps[t]).map(t => [t, allOps[t]])),
         paperSize: rng() < 0.5 ? 'a4' : 'letter',
         cols: rng() < 0.5 ? 1 : 2,
@@ -168,7 +171,7 @@ export function runPlan(plan) {
     const where = `${plan.mode}#${plan.seed}`;
     const r = runExport({
         generate: true, count: plan.copies, seed: plan.exportSeed,
-        stage: plan.stage, includePath: plan.includePath, topics: plan.topics,
+        stage: plan.stage, course: plan.course, includePath: plan.includePath, topics: plan.topics,
         subOps: plan.subOps, paperSize: plan.paperSize, cols: plan.cols,
         questionsPerSet: plan.questionsPerSet, pageOrder: plan.pageOrder, previewCheck: true,
     });

@@ -1,4 +1,4 @@
-// Year 11 Standard: what every one of its topics must keep to, whatever the question.
+// Mathematics Standard, Years 11 and 12: what every one of its topics must keep to, whatever the question.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
@@ -14,9 +14,10 @@ const ODD = /undefined|NaN|Infinity|\[object|\$\$| {2}|\$1\$ (?:hours|days|month
 const make = (topic, op, difficulty) => Array.from({ length: 10 }, (_, i) => generateMathsQuestions({
     subTopics: [topic], subOpsFilter: { [topic]: [op] }, difficulty, count: 20, seed: 900 + i, stage: 'Stage 6',
 })).flat();
+const COURSE_IDS = ['std-11', 'std1-12', 'std2-12'];
 const isChoice = (line) => /^\([A-D]\)/.test(line);
 
-for (const topic of getTopicsForStage('Stage 6', 'std-11')) {
+for (const topic of COURSE_IDS.flatMap(id => getTopicsForStage('Stage 6', id))) {
     const codes = focusAreaForTopic('Stage 6', topic).codes;
     for (const op of SUB_OPS[topic]) {
         test(`${topic}: ${op.label}, working that adds up and answers that follow from it`, () => {
@@ -42,13 +43,15 @@ for (const topic of getTopicsForStage('Stage 6', 'std-11')) {
     }
 }
 
-test('the Year 11 Standard topics show in Year 11 Standard only', () => {
-    const own = getTopicsForStage('Stage 6', 'std-11');
-    assert.ok(own.length > 0);
-    for (const { id } of COURSES) {
-        if (id !== 'std-11') assert.deepEqual(getTopicsForStage('Stage 6', id).filter(t => own.includes(t)), [], id);
-    }
-    for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']) {
-        assert.deepEqual(getTopicsForStage(stage).filter(t => own.includes(t)), [], stage);
+test('the topics of a Standard course show in that course only', () => {
+    for (const mine of COURSE_IDS) {
+        const own = getTopicsForStage('Stage 6', mine);
+        assert.ok(own.length > 0, mine);
+        for (const { id } of COURSES) {
+            if (id !== mine) assert.deepEqual(getTopicsForStage('Stage 6', id).filter(t => own.includes(t)), [], `${mine} in ${id}`);
+        }
+        for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5']) {
+            assert.deepEqual(getTopicsForStage(stage).filter(t => own.includes(t)), [], stage);
+        }
     }
 });

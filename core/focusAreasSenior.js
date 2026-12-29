@@ -62,10 +62,10 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Mean, median, mode, range and standard deviation', code: 'MST-11-08', ops: ['centre'] },
         { label: 'Quartiles, box plots and outliers', code: 'MST-11-08', ops: ['quartiles'] },
     ] },
-    { id: 's6-std1-algebra', courses: ['std1-12'], name: 'Algebraic relationships', strand: 'Algebra', codes: ['MST-12-S1-01'], topic: null, subtopics: [
-        { label: 'Simultaneous linear equations by graphing', code: 'MST-12-S1-01' },
-        { label: 'Break-even analysis', code: 'MST-12-S1-01' },
-        { label: 'Graphs of practical situations', code: 'MST-12-S1-01' },
+    { id: 's6-std1-algebra', courses: ['std1-12'], name: 'Algebraic relationships', strand: 'Algebra', codes: ['MST-12-S1-01'], topic: 'Std 1 Algebra', subtopics: [
+        { label: 'Simultaneous linear equations by graphing', code: 'MST-12-S1-01', ops: ['simultaneous'] },
+        { label: 'Break-even analysis', code: 'MST-12-S1-01', ops: ['breakeven'] },
+        { label: 'Graphs of practical situations', code: 'MST-12-S1-01', ops: ['practical'] },
     ] },
     { id: 's6-std1-invest', courses: ['std1-12'], name: 'Investment', strand: 'Financial mathematics', codes: ['MST-12-S1-02'], topic: null, subtopics: [
         { label: 'Simple interest', code: 'MST-12-S1-02' },
@@ -83,27 +83,27 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Find sides and angles with trigonometry', code: 'MST-12-S1-04' },
         { label: 'Elevation, depression and bearings', code: 'MST-12-S1-04' },
     ] },
-    { id: 's6-std1-ratios', courses: ['std1-12'], name: 'Ratios and rates', strand: 'Measurement', codes: ['MST-12-S1-05'], topic: null, subtopics: [
-        { label: 'Ratios and dividing a quantity', code: 'MST-12-S1-05' },
-        { label: 'Scale drawings, maps and plans', code: 'MST-12-S1-05' },
-        { label: 'Rates and best buys', code: 'MST-12-S1-05' },
-        { label: 'Speed and fuel consumption', code: 'MST-12-S1-05' },
+    { id: 's6-std1-ratios', courses: ['std1-12'], name: 'Ratios and rates', strand: 'Measurement', codes: ['MST-12-S1-05'], topic: 'Std 1 Ratios', subtopics: [
+        { label: 'Ratios and dividing a quantity', code: 'MST-12-S1-05', ops: ['ratio'] },
+        { label: 'Scale drawings, maps and plans', code: 'MST-12-S1-05', ops: ['scale'] },
+        { label: 'Rates and best buys', code: 'MST-12-S1-05', ops: ['rates'] },
+        { label: 'Speed and fuel consumption', code: 'MST-12-S1-05', ops: ['speed'] },
     ] },
-    { id: 's6-std1-bivariate', courses: ['std1-12'], name: 'Bivariate data analysis', strand: 'Statistics', codes: ['MST-12-S1-06'], topic: null, subtopics: [
-        { label: 'Bivariate data and variables', code: 'MST-12-S1-06' },
-        { label: 'Scatter plots and association', code: 'MST-12-S1-06' },
-        { label: 'Lines of best fit and predictions', code: 'MST-12-S1-06' },
+    { id: 's6-std1-bivariate', courses: ['std1-12'], name: 'Bivariate data analysis', strand: 'Statistics', codes: ['MST-12-S1-06'], topic: 'Std 1 Bivariate', subtopics: [
+        { label: 'Bivariate data and variables', code: 'MST-12-S1-06', ops: ['variables'] },
+        { label: 'Scatter plots and association', code: 'MST-12-S1-06', ops: ['scatter'] },
+        { label: 'Lines of best fit and predictions', code: 'MST-12-S1-06', ops: ['fit'] },
     ] },
     { id: 's6-std1-probability', courses: ['std1-12'], name: 'Relative frequency and probability', strand: 'Statistics', codes: ['MST-12-S1-07'], topic: null, subtopics: [
         { label: 'Sample spaces and simple events', code: 'MST-12-S1-07' },
         { label: 'Two-stage events', code: 'MST-12-S1-07' },
         { label: 'Relative and expected frequency', code: 'MST-12-S1-07' },
     ] },
-    { id: 's6-std2-algebra', courses: ['std2-12'], name: 'Algebraic relationships', strand: 'Algebra', codes: ['MST-12-S2-01'], topic: null, subtopics: [
-        { label: 'Simultaneous linear equations', code: 'MST-12-S2-01' },
-        { label: 'Exponential relationships', code: 'MST-12-S2-01' },
-        { label: 'Quadratic relationships', code: 'MST-12-S2-01' },
-        { label: 'Reciprocal relationships and inverse variation', code: 'MST-12-S2-01' },
+    { id: 's6-std2-algebra', courses: ['std2-12'], name: 'Algebraic relationships', strand: 'Algebra', codes: ['MST-12-S2-01'], topic: 'Std 2 Algebra', subtopics: [
+        { label: 'Simultaneous linear equations', code: 'MST-12-S2-01', ops: ['simultaneous'] },
+        { label: 'Exponential relationships', code: 'MST-12-S2-01', ops: ['exponential'] },
+        { label: 'Quadratic relationships', code: 'MST-12-S2-01', ops: ['quadratic'] },
+        { label: 'Reciprocal relationships and inverse variation', code: 'MST-12-S2-01', ops: ['reciprocal'] },
     ] },
     { id: 's6-std2-invest', courses: ['std2-12'], name: 'Investment and loans', strand: 'Financial mathematics', codes: ['MST-12-S2-02'], topic: null, subtopics: [
         { label: 'Simple and compound interest', code: 'MST-12-S2-02' },
@@ -124,26 +124,26 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Area of a triangle, ½ab sin C', code: 'MST-12-S2-04' },
         { label: 'Bearings and compass surveys', code: 'MST-12-S2-04' },
     ] },
-    { id: 's6-std2-ratios', courses: ['std2-12'], name: 'Ratios and rates', strand: 'Measurement', codes: ['MST-12-S2-05'], topic: null, subtopics: [
-        { label: 'Ratios and dividing a quantity', code: 'MST-12-S2-05' },
-        { label: 'Scale drawings, site plans and rainfall', code: 'MST-12-S2-05' },
-        { label: 'Rates and best buys', code: 'MST-12-S2-05' },
-        { label: 'Speed, fuel and energy consumption', code: 'MST-12-S2-05' },
+    { id: 's6-std2-ratios', courses: ['std2-12'], name: 'Ratios and rates', strand: 'Measurement', codes: ['MST-12-S2-05'], topic: 'Std 2 Ratios', subtopics: [
+        { label: 'Ratios and dividing a quantity', code: 'MST-12-S2-05', ops: ['ratio'] },
+        { label: 'Scale drawings, site plans and rainfall', code: 'MST-12-S2-05', ops: ['scale'] },
+        { label: 'Rates and best buys', code: 'MST-12-S2-05', ops: ['rates'] },
+        { label: 'Speed, fuel and energy consumption', code: 'MST-12-S2-05', ops: ['speed'] },
     ] },
-    { id: 's6-std2-flow', courses: ['std2-12'], name: 'Network flow', strand: 'Networks', codes: ['MST-12-S2-06'], topic: null, subtopics: [
-        { label: 'Flow networks and terms', code: 'MST-12-S2-06' },
-        { label: 'Maximum flow and minimum cut', code: 'MST-12-S2-06' },
-        { label: 'Capacity changes and demand', code: 'MST-12-S2-06' },
+    { id: 's6-std2-flow', courses: ['std2-12'], name: 'Network flow', strand: 'Networks', codes: ['MST-12-S2-06'], topic: 'Std 2 Flow', subtopics: [
+        { label: 'Flow networks and terms', code: 'MST-12-S2-06', ops: ['terms'] },
+        { label: 'Maximum flow and minimum cut', code: 'MST-12-S2-06', ops: ['maximum'] },
+        { label: 'Capacity changes and demand', code: 'MST-12-S2-06', ops: ['capacity'] },
     ] },
-    { id: 's6-std2-critical', courses: ['std2-12'], name: 'Critical path analysis', strand: 'Networks', codes: ['MST-12-S2-07'], topic: null, subtopics: [
-        { label: 'Precedence tables and project networks', code: 'MST-12-S2-07' },
-        { label: 'Earliest and latest starting times', code: 'MST-12-S2-07' },
-        { label: 'Float, critical path and completion time', code: 'MST-12-S2-07' },
+    { id: 's6-std2-critical', courses: ['std2-12'], name: 'Critical path analysis', strand: 'Networks', codes: ['MST-12-S2-07'], topic: 'Std 2 Critical Path', subtopics: [
+        { label: 'Precedence tables and project networks', code: 'MST-12-S2-07', ops: ['project'] },
+        { label: 'Earliest and latest starting times', code: 'MST-12-S2-07', ops: ['starts'] },
+        { label: 'Float, critical path and completion time', code: 'MST-12-S2-07', ops: ['critical'] },
     ] },
-    { id: 's6-std2-bivariate', courses: ['std2-12'], name: 'Bivariate data analysis', strand: 'Statistics', codes: ['MST-12-S2-08'], topic: null, subtopics: [
-        { label: 'Scatter plots and association', code: 'MST-12-S2-08' },
-        { label: "Pearson's correlation coefficient", code: 'MST-12-S2-08' },
-        { label: 'Least-squares regression line', code: 'MST-12-S2-08' },
+    { id: 's6-std2-bivariate', courses: ['std2-12'], name: 'Bivariate data analysis', strand: 'Statistics', codes: ['MST-12-S2-08'], topic: 'Std 2 Bivariate', subtopics: [
+        { label: 'Scatter plots and association', code: 'MST-12-S2-08', ops: ['scatter'] },
+        { label: "Pearson's correlation coefficient", code: 'MST-12-S2-08', ops: ['pearson'] },
+        { label: 'Least-squares regression line', code: 'MST-12-S2-08', ops: ['regression'] },
     ] },
     { id: 's6-std2-probability', courses: ['std2-12'], name: 'Relative frequency and probability', strand: 'Statistics', codes: ['MST-12-S2-09'], topic: null, subtopics: [
         { label: 'Multistage events and tree diagrams', code: 'MST-12-S2-09' },

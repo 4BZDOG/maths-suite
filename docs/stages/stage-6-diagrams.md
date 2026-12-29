@@ -28,7 +28,7 @@ The options of each type are listed above its builder.
 | `slope-field` | The slope field of a separable equation, with solution curves |
 | `weighted-network` | Networks with lengths, capacities, flows, arrows, a cut, a path or a tree |
 | `activity-network` | Projects with activities on edges, dummies and EST and LST boxes |
-| `gantt` | A Gantt chart with float |
+| `gantt` | A Gantt chart with float; `plain` hides which activities are critical |
 | `normal-curve` | The bell curve with a z-score or value axis and shaded areas |
 | `density` | Any density function, or its cumulative function, with a shaded probability |
 | `prob-bars` | A discrete or binomial distribution as columns |
@@ -41,7 +41,7 @@ The options of each type are listed above its builder.
 | `forces` | Forces on a particle: level ground, inclined planes, a pulley, falling with resistance |
 | `radial-survey` | A block of land measured from a point inside it |
 | `offset-survey` | A block of land measured by offsets from a straight line |
-| `floor-plan` | Rooms or a site to scale, with a scale bar |
+| `floor-plan` | Rooms or a site to scale, with a scale bar, doors, windows and symbols (stairs, sink, toilet, bath, shower, stove) |
 | `globe` | A globe with parallels and meridians |
 | `geometry` | Any flat figure drawn to scale from its measurements: triangles, polygons, circles, arcs, shaded regions, bearings and dimension lines |
 | `solid-figure` | A prism, pyramid or box with lettered corners, lines and angles inside it, and hidden edges dashed |

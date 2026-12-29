@@ -159,11 +159,12 @@ const CHECKS = {
         if ([...above, ...(below || [])].some(h => h < 0)) out.push('an offset is negative');
         return out;
     },
-    'floor-plan'({ rooms, doors = [], windows = [] }) {
+    'floor-plan'({ rooms, doors = [], windows = [], fittings = [] }) {
         const out = [], over = (p, q) => p.x < q.x + q.w - 1e-9 && q.x < p.x + p.w - 1e-9 && p.y < q.y + q.h - 1e-9 && q.y < p.y + p.h - 1e-9;
         rooms.forEach((p, i) => rooms.slice(i + 1).forEach(q => { if (over(p, q)) out.push(`${p.name} and ${q.name} overlap`); }));
         const onWall = (o) => rooms.some(r => (o.up ? [r.x, r.x + r.w].some(x => near(x, o.x)) && o.y >= r.y - 1e-9 && o.y + o.w <= r.y + r.h + 1e-9 : [r.y, r.y + r.h].some(y => near(y, o.y)) && o.x >= r.x - 1e-9 && o.x + o.w <= r.x + r.w + 1e-9));
         for (const o of [...doors, ...windows]) if (!onWall(o)) out.push(`a door or window at (${o.x}, ${o.y}) is not in a wall`);
+        for (const f of fittings) if (!rooms.some(r => f.x >= r.x - 1e-9 && f.y >= r.y - 1e-9 && f.x + f.w <= r.x + r.w + 1e-9 && f.y + f.h <= r.y + r.h + 1e-9)) out.push(`the ${f.kind} is not inside a room`);
         return out;
     },
     globe({ places, face = globeFace(places), tilt = 12 }) {
@@ -403,7 +404,8 @@ export function questionProblems({ diagram, answerDiagram, answer }) {
     if (!diagram?.essential) return [...out, 'a question answered with a drawing needs an essential diagram to draw on'];
     const [p, q] = [diagram, answerDiagram].map(buildPrims);
     if (JSON.stringify(p) === JSON.stringify(q)) out.push('the finished drawing is the same as the one in the question');
-    if (Math.abs(p.w - q.w) > 0.12 * p.w + 6 || Math.abs(p.h - q.h) > 0.12 * p.h + 6) out.push(`the finished drawing is ${q.w} by ${q.h}, not ${p.w} by ${p.h}`);
+    // The same picture, finished, takes the same space. A different one (a table drawn as a network) is scaled to fit it.
+    if (diagram.type === answerDiagram.type && (Math.abs(p.w - q.w) > 0.12 * p.w + 6 || Math.abs(p.h - q.h) > 0.12 * p.h + 6)) out.push(`the finished drawing is ${q.w} by ${q.h}, not ${p.w} by ${p.h}`);
     return out;
 }
 /** The types it knows how to check. */

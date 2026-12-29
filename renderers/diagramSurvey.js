@@ -78,11 +78,25 @@ function spline(p) {
 }
 
 // ─── Floor plan ─────────────────────────────────────────────────────────────
-// diagram: { type:'floor-plan', rooms:[{ name, x, y, w, h, size?: true }], doors?:[{ x, y, w, up?: true }], windows?:[same],
+// diagram: { type:'floor-plan', rooms:[{ name (or ''), x, y, w, h, size?: true }], doors?:[{ x, y, w, up?: true }], windows?:[same],
+//            fittings?:[{ kind:'stairs'|'sink'|'toilet'|'bath'|'shower'|'stove', x, y, w, h, tag?: 'A' }],
 //            unit?: 'm', dims?: true (a room with open: true has dashed walls), bar?: length of the scale bar }
 //   Corners and lengths in real units, y upwards. size prints a room's measurements; dims the outside ones.
 //   A worksheet can print at any size, so the scale is a bar and never "1 : 100".
-export function floorPlanPrims({ rooms, doors = [], windows = [], unit = 'm', dims = false, bar }) {
+// The usual building symbols, each drawn inside its box [left, top, width, height] on the page.
+const FITTINGS = {
+    stairs(l, t, w, h, o) {
+        const across = w >= h, count = Math.max(4, Math.round((across ? w : h) / 5)), c = [l + w / 2, t + h / 2];
+        const treads = Array.from({ length: count - 1 }, (_, i) => { const f = (i + 1) / count; return line(...(across ? [[l + w * f, t], [l + w * f, t + h]] : [[l, t + h * f], [l + w, t + h * f]]), o); });
+        return [...treads, arrow(...(across ? [[l + 3, c[1]], [l + w - 3, c[1]]] : [[c[0], t + h - 3], [c[0], t + 3]]), { stroke: 'l', sw: 1, size: 5 })].flat();
+    },
+    sink: (l, t, w, h, o) => [path(ellipsePts(l + w / 2, t + h / 2, w * 0.34, h * 0.34, 0, 2 * Math.PI, 24), o), circle(l + w / 2, t + h / 2, 0.9, { fill: 'l', stroke: 'l', sw: 0 })],
+    toilet: (l, t, w, h, o) => [line([l, t + h * 0.28], [l + w, t + h * 0.28], o), path(ellipsePts(l + w / 2, t + h * 0.64, w * 0.38, h * 0.32, 0, 2 * Math.PI, 24), o)],
+    bath: (l, t, w, h, o) => [path(ellipsePts(l + w / 2, t + h / 2, w * 0.42, h * 0.36, 0, 2 * Math.PI, 30), o), circle(...(w > h ? [l + w * 0.2, t + h / 2] : [l + w / 2, t + h * 0.2]), 1, { fill: 'l', stroke: 'l', sw: 0 })],
+    shower: (l, t, w, h, o) => [line([l, t], [l + w, t + h], o), line([l + w, t], [l, t + h], o)],
+    stove: (l, t, w, h, o) => [0.28, 0.72].flatMap(x => [0.28, 0.72].map(y => circle(l + w * x, t + h * y, Math.min(w, h) * 0.15, { fill: 'none', ...o }))),
+};
+export function floorPlanPrims({ rooms, doors = [], windows = [], fittings = [], unit = 'm', dims = false, bar }) {
     const x0 = Math.min(...rooms.map(r => r.x)), x1 = Math.max(...rooms.map(r => r.x + r.w)), y0 = Math.min(...rooms.map(r => r.y)), y1 = Math.max(...rooms.map(r => r.y + r.h));
     const k = Math.min(230 / (x1 - x0), 126 / (y1 - y0)), X = (v) => (v - x0) * k, Y = (v) => (y1 - v) * k, items = [];
     const corners = (r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
@@ -110,9 +124,14 @@ export function floorPlanPrims({ rooms, doors = [], windows = [], unit = 'm', di
         const [a] = ends(d), L = d.w * k, inside = d.in ?? 1, a0 = d.up ? -Math.PI / 2 : 0, a1 = d.up ? (inside > 0 ? 0 : -Math.PI) : (inside > 0 ? -Math.PI / 2 : Math.PI / 2);
         items.push(line(a, [a[0] + L * Math.cos(a1), a[1] + L * Math.sin(a1)], { stroke: 'l', sw: 1.2 }), path(ellipsePts(a[0], a[1], L, L, a0, a1, 14), { stroke: 'l', sw: 0.8 }));
     }
+    for (const f of fittings) {
+        const l = X(f.x), t = Y(f.y + f.h), w = f.w * k, h = f.h * k, o = { stroke: 'l', sw: 0.9 };
+        items.push(poly([[l, t], [l + w, t], [l + w, t + h], [l, t + h]], { fill: 'none', ...o }), ...FITTINGS[f.kind](l, t, w, h, o));
+        if (f.tag) putLabel(items, f.tag, [l + w / 2, t + h / 2], { ways: [[1, 0], [-1, 0], [0, 1], [0, -1]], gap: 3 + Math.max(w, h) / 2, size: 12, bold: true, color: 'm' });
+    }
     for (const r of rooms) {
         const c = [X(r.x + r.w / 2), Y(r.y + r.h / 2)], s = `${fmtNum(r.w)} × ${fmtNum(r.h)}`, big = Math.min(10, r.w * k / (r.name.length * 0.6 + 1));
-        items.push(text(c[0], c[1] + centreBase(10) - (r.size ? 6 : 0), r.name, { size: big, bold: true }));
+        if (r.name) items.push(text(c[0], c[1] + centreBase(10) - (r.size ? 6 : 0), r.name, { size: big, bold: true }));
         if (r.size) items.push(text(c[0], c[1] + centreBase(9) + 7, s, { size: Math.min(9, r.w * k / (s.length * 0.55 + 1)) }));
     }
     const H = Y(y0), W = X(x1);

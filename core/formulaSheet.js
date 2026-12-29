@@ -90,6 +90,14 @@ export const FORMULA_CARDS = {
     'stopping-distance':   { name: 'Stopping Distance', topic: 'Std 11 Formulas', formulas: ['stopping distance = reaction distance + braking distance'] },
     'bac':                 { name: 'Blood Alcohol Content', topic: 'Std 11 Formulas', formulas: ['Male: BAC = (10N − 7.5H) ÷ (6.8M)', 'Female: BAC = (10N − 7.5H) ÷ (5.5M)', 'Hours to zero = BAC ÷ 0.015'] },
     'medication':          { name: 'Medication for a Child', topic: 'Std 11 Formulas', formulas: ['Fried: months × adult dose ÷ 150', 'Young: years × adult dose ÷ (years + 12)', 'Clark: mass in kg × adult dose ÷ 70'] },
+    'pearson': { name: 'Correlation Coefficient', topic: 'Std 2 Bivariate', formulas: ['−1 ≤ r ≤ 1', 'Close to 1 or −1: strong. Close to 0: weak'] },
+    'break-even': { name: 'Break-even', topic: 'Std 1 Algebra', formulas: ['Break-even: revenue = cost', 'Profit = revenue − cost'] },
+    'inverse-variation': { name: 'Inverse Variation', topic: 'Std 2 Algebra', formulas: ['y = k ÷ x', 'k = x × y'] },
+    'axis-midpoint': { name: 'Axis of Symmetry', topic: 'Std 2 Algebra', formulas: ['Halfway between the x-intercepts', 'It passes through the vertex'] },
+    'rate-conversions': { name: 'Rates', topic: 'Std 1 Ratios', formulas: ['speed = distance ÷ time', 'fuel used = distance ÷ 100 × L per 100 km', 'km/h ÷ 3.6 = m/s'] },
+    'rainfall': { name: 'Rainfall and Energy', topic: 'Std 2 Ratios', formulas: ['V = A × h, with h in metres', '1 mm of rain on 1 m² is 1 L', 'energy (kWh) = power (kW) × hours'] },
+    'network-flow': { name: 'Network Flow', topic: 'Std 2 Flow', formulas: ['At each vertex: inflow = outflow', 'Maximum flow = capacity of the minimum cut'] },
+    'critical-path': { name: 'Critical Path', topic: 'Std 2 Critical Path', formulas: ['EST: the longest path to the activity', 'Float = LST − EST', 'Critical activities have no float'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -249,6 +257,14 @@ export const SUB_OP_FORMULAS = {
     'Std 11 Measurement': { units: NONE, area: NONE, surface: ['solids-area'], volume: ['solids-volume'], trapezoidal: ['trapezoidal'] },
     'Std 11 Networks': { terms: ['spanning-tree'], shortest: NONE, spanning: ['spanning-tree'] },
     'Std 11 Time': { elapsed: NONE, location: ['longitude-time'], zones: NONE },
+    'Std 1 Bivariate': { variables: NONE, scatter: NONE, fit: ['straight-line'] },
+    'Std 2 Bivariate': { scatter: NONE, pearson: ['pearson'], regression: ['straight-line'] },
+    'Std 1 Algebra': { simultaneous: NONE, breakeven: ['break-even'], practical: NONE },
+    'Std 2 Algebra': { simultaneous: NONE, exponential: NONE, quadratic: ['axis-midpoint'], reciprocal: ['inverse-variation'] },
+    'Std 1 Ratios': { ratio: NONE, scale: NONE, rates: NONE, speed: ['rate-conversions'] },
+    'Std 2 Ratios': { ratio: NONE, scale: ['trapezoidal', 'rainfall'], rates: NONE, speed: ['rate-conversions', 'rainfall'] },
+    'Std 2 Flow': { terms: ['network-flow'], maximum: ['network-flow'], capacity: NONE },
+    'Std 2 Critical Path': { project: NONE, starts: ['critical-path'], critical: ['critical-path'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

@@ -6,26 +6,12 @@
 //
 // A line to draw has blank axes on the sheet and the finished graph on the worked copy (`answerDiagram`).
 
+import { br, eqn, expr, gcd, plus, pointAnswer, pt, ratio } from '../../shared/lineTex.js';
 import { mcq, pickName, rc, rcFresh, ri, round } from '../../genUtils.js';
 import { cash, cashAnswer, amount, eq, formula, n, say, sheet, step, table } from '../../shared/senior.js';
 import { times } from '../../shared/summary.js';
 
 const cents = (v) => round(v, 2);
-/** " + 3", " - 3" or nothing. */
-const plus = (c) => (c === 0 ? '' : c > 0 ? ` + ${c}` : ` - ${-c}`);
-/** A number after an operation sign: negatives go in brackets. */
-const br = (v) => (v < 0 ? `(${v})` : String(v));
-const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
-/** A gradient p/q in lowest terms as TeX: 3, -2, \frac{1}{2}, -\frac{2}{3}. */
-const ratio = (p, q = 1) => {
-    const g = gcd(p, q) * Math.sign(q), a = p / g, b = q / g;
-    return b === 1 ? String(a) : `${a < 0 ? '-' : ''}\\frac{${Math.abs(a)}}{${b}}`;
-};
-/** mx + c, with m = p/q. */
-const expr = (p, c, q = 1, x = 'x') => { const m = ratio(p, q); return `${m === '1' ? '' : m === '-1' ? '-' : m}${x}${plus(c)}`; };
-const eqn = (p, c, q = 1) => `y = ${expr(p, c, q)}`;
-const pt = (x, y) => `$(${x}, ${y})$`;
-const pointAnswer = (x, y) => ({ answer: `(${x},${y})`, answerDisplay: pt(x, y) });
 const slopeOf = (rng, max = 4) => rc(rng, [-1, 1]) * ri(rng, 1, max);
 const nonZero = (rng, a, b) => { const v = ri(rng, a, b); return v || rc(rng, [a, b]); };
 
