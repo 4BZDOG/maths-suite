@@ -67,16 +67,16 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Break-even analysis', code: 'MST-12-S1-01', ops: ['breakeven'] },
         { label: 'Graphs of practical situations', code: 'MST-12-S1-01', ops: ['practical'] },
     ] },
-    { id: 's6-std1-invest', courses: ['std1-12'], name: 'Investment', strand: 'Financial mathematics', codes: ['MST-12-S1-02'], topic: null, subtopics: [
-        { label: 'Simple interest', code: 'MST-12-S1-02' },
-        { label: 'Compound interest', code: 'MST-12-S1-02' },
-        { label: 'Compare investments', code: 'MST-12-S1-02' },
+    { id: 's6-std1-invest', courses: ['std1-12'], name: 'Investment', strand: 'Financial mathematics', codes: ['MST-12-S1-02'], topic: 'Std 1 Investment', subtopics: [
+        { label: 'Simple interest', code: 'MST-12-S1-02', ops: ['simple'] },
+        { label: 'Compound interest', code: 'MST-12-S1-02', ops: ['compound'] },
+        { label: 'Compare investments', code: 'MST-12-S1-02', ops: ['compare'] },
     ] },
-    { id: 's6-std1-depreciation', courses: ['std1-12'], name: 'Depreciation and loans', strand: 'Financial mathematics', codes: ['MST-12-S1-03'], topic: null, subtopics: [
-        { label: 'Straight-line depreciation', code: 'MST-12-S1-03' },
-        { label: 'Declining-balance depreciation', code: 'MST-12-S1-03' },
-        { label: 'Reducing-balance loans', code: 'MST-12-S1-03' },
-        { label: 'Credit cards', code: 'MST-12-S1-03' },
+    { id: 's6-std1-depreciation', courses: ['std1-12'], name: 'Depreciation and loans', strand: 'Financial mathematics', codes: ['MST-12-S1-03'], topic: 'Std 1 Loans', subtopics: [
+        { label: 'Straight-line depreciation', code: 'MST-12-S1-03', ops: ['straight'] },
+        { label: 'Declining-balance depreciation', code: 'MST-12-S1-03', ops: ['declining'] },
+        { label: 'Reducing-balance loans', code: 'MST-12-S1-03', ops: ['loans'] },
+        { label: 'Credit cards', code: 'MST-12-S1-03', ops: ['cards'] },
     ] },
     { id: 's6-std1-triangles', courses: ['std1-12'], name: 'Right-angled triangles', strand: 'Measurement', codes: ['MST-12-S1-04'], topic: null, subtopics: [
         { label: "Pythagoras' theorem", code: 'MST-12-S1-04' },
@@ -105,17 +105,17 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Quadratic relationships', code: 'MST-12-S2-01', ops: ['quadratic'] },
         { label: 'Reciprocal relationships and inverse variation', code: 'MST-12-S2-01', ops: ['reciprocal'] },
     ] },
-    { id: 's6-std2-invest', courses: ['std2-12'], name: 'Investment and loans', strand: 'Financial mathematics', codes: ['MST-12-S2-02'], topic: null, subtopics: [
-        { label: 'Simple and compound interest', code: 'MST-12-S2-02' },
-        { label: 'Shares and dividends', code: 'MST-12-S2-02' },
-        { label: 'Depreciation', code: 'MST-12-S2-02' },
-        { label: 'Reducing-balance loans', code: 'MST-12-S2-02' },
-        { label: 'Credit cards', code: 'MST-12-S2-02' },
+    { id: 's6-std2-invest', courses: ['std2-12'], name: 'Investment and loans', strand: 'Financial mathematics', codes: ['MST-12-S2-02'], topic: 'Std 2 Investment', subtopics: [
+        { label: 'Simple and compound interest', code: 'MST-12-S2-02', ops: ['interest'] },
+        { label: 'Shares and dividends', code: 'MST-12-S2-02', ops: ['shares'] },
+        { label: 'Depreciation', code: 'MST-12-S2-02', ops: ['depreciation'] },
+        { label: 'Reducing-balance loans', code: 'MST-12-S2-02', ops: ['loans'] },
+        { label: 'Credit cards', code: 'MST-12-S2-02', ops: ['cards'] },
     ] },
-    { id: 's6-std2-annuities', courses: ['std2-12'], name: 'Annuities', strand: 'Financial mathematics', codes: ['MST-12-S2-03'], topic: null, subtopics: [
-        { label: 'Model an annuity in a table', code: 'MST-12-S2-03' },
-        { label: 'Future and present value from interest-factor tables', code: 'MST-12-S2-03' },
-        { label: 'Compare annuity decisions', code: 'MST-12-S2-03' },
+    { id: 's6-std2-annuities', courses: ['std2-12'], name: 'Annuities', strand: 'Financial mathematics', codes: ['MST-12-S2-03'], topic: 'Std 2 Annuities', subtopics: [
+        { label: 'Model an annuity in a table', code: 'MST-12-S2-03', ops: ['model'] },
+        { label: 'Future and present value from interest-factor tables', code: 'MST-12-S2-03', ops: ['factors'] },
+        { label: 'Compare annuity decisions', code: 'MST-12-S2-03', ops: ['decide'] },
     ] },
     { id: 's6-std2-trig', courses: ['std2-12'], name: 'Trigonometry', strand: 'Measurement', codes: ['MST-12-S2-04'], topic: null, subtopics: [
         { label: 'Right-angled triangles', code: 'MST-12-S2-04' },

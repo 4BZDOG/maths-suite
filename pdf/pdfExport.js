@@ -165,7 +165,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     // Convert LaTeX→unicode while preserving emphasis markers.
     const withLatex = latexToText(
         rawClue.replace(/\*\*([^*]+)\*\*/g, '\x01$1\x01')
-               .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1\x02$2\x02')
+               .replace(/(^|[^*\w)\]])\*([^*\s][^*]*?)\*(?![*\w(])/g, '$1\x02$2\x02')
     , { draw: true })
     .replace(/\x01([^\x01]*)\x01/g, '**$1**')
     .replace(/\x02([^\x02]*)\x02/g, '*$1*');
@@ -226,7 +226,7 @@ function _parseEmphasisSegments(text) {
     const segs = [];
     // Match ** bold ** and * italic * markers
     // Concepts and constraints both arrive as **bold** (pdfMarkup).
-    const re = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*?)\*)(?!\*)/g;
+    const re = /(\*\*([^*]+)\*\*(?!\*)|(?<![*\w)\]])\*([^*\s][^*]*?)\*(?![*\w(]))/g;
     let lastIdx = 0, m;
     while ((m = re.exec(text)) !== null) {
         if (m.index > lastIdx) segs.push({ t: text.slice(lastIdx, m.index), bold: false, italic: false });

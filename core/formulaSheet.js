@@ -98,6 +98,11 @@ export const FORMULA_CARDS = {
     'rainfall': { name: 'Rainfall and Energy', topic: 'Std 2 Ratios', formulas: ['V = A × h, with h in metres', '1 mm of rain on 1 m² is 1 L', 'energy (kWh) = power (kW) × hours'] },
     'network-flow': { name: 'Network Flow', topic: 'Std 2 Flow', formulas: ['At each vertex: inflow = outflow', 'Maximum flow = capacity of the minimum cut'] },
     'critical-path': { name: 'Critical Path', topic: 'Std 2 Critical Path', formulas: ['EST: the longest path to the activity', 'Float = LST − EST', 'Critical activities have no float'] },
+    'salvage': { name: 'Salvage Value', topic: 'Std 1 Loans', formulas: ['Straight-line: S = V₀ − Dn', 'Declining-balance: S = V₀(1 − r)ⁿ'] },
+    'loan-table': { name: 'Loan Table', topic: 'Std 1 Loans', formulas: ['Interest = start balance × rate for the period', 'End = start + interest − payment'] },
+    'dividend-yield': { name: 'Shares', topic: 'Std 2 Investment', formulas: ['Dividend = dividend yield × share price', 'Yield = dividend ÷ share price × 100%'] },
+    'annuity-table': { name: 'Annuity Table', topic: 'Std 2 Annuities', formulas: ['Interest = start balance × rate for the period', 'End = start + interest + contribution'] },
+    'interest-factors': { name: 'Interest Factors', topic: 'Std 2 Annuities', formulas: ['FV or PV = contribution × factor', 'Rate per period = annual rate ÷ periods in a year'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -265,6 +270,10 @@ export const SUB_OP_FORMULAS = {
     'Std 2 Ratios': { ratio: NONE, scale: ['trapezoidal', 'rainfall'], rates: NONE, speed: ['rate-conversions', 'rainfall'] },
     'Std 2 Flow': { terms: ['network-flow'], maximum: ['network-flow'], capacity: NONE },
     'Std 2 Critical Path': { project: NONE, starts: ['critical-path'], critical: ['critical-path'] },
+    'Std 1 Investment': { simple: ['simple-interest'], compound: ['compound-interest'], compare: ['simple-interest', 'compound-interest'] },
+    'Std 1 Loans': { straight: ['salvage'], declining: ['salvage'], loans: ['loan-table'], cards: NONE },
+    'Std 2 Investment': { interest: ['simple-interest', 'compound-interest'], shares: ['dividend-yield'], depreciation: ['salvage'], loans: ['loan-table'], cards: NONE },
+    'Std 2 Annuities': { model: ['annuity-table'], factors: ['interest-factors'], decide: ['interest-factors'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

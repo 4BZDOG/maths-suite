@@ -67,7 +67,7 @@ export function latexToText(str, { draw = false } = {}) {
     // is a future enhancement — for now we keep the words plain.)
     s = s
         .replace(/\*\*([^*]+)\*\*/g, '$1')
-        .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1$2');
+        .replace(/(^|[^*\w)\]])\*([^*\s][^*]*?)\*(?![*\w(])/g, '$1$2');
     // Characters the PDF font can't draw become readable ASCII ("pi", "x^6"),
     // so the worksheet stays correct instead of printing a gap or garbage.
     // Measurement-only text: a lowered log base is written inline ("log5(125)").
@@ -683,7 +683,7 @@ function _parseClueSegments(text) {
 function _drawEmphasisTokens(doc, value, x, y, fontSizePt, pdfFont, color) {
     if (!value) return x;
     let curX = x;
-    const re = /(\*\*([^*]+)\*\*|\*([^*\s][^*]*?)\*)(?!\*)/g;
+    const re = /(\*\*([^*]+)\*\*(?!\*)|(?<![*\w)\]])\*([^*\s][^*]*?)\*(?![*\w(]))/g;
     let lastIdx = 0, m;
     const draw = (t, bold, italic) => {
         if (!t) return;

@@ -95,9 +95,13 @@ All eight focus areas. Alcohol (BAC) and medicine questions are in Formulas; to 
 | Ratios and rates | Std 1 Ratios, Std 2 Ratios | `std12Ratios.js`, `std12Rates.js` |
 | Network flow | Std 2 Flow | `std12Flow.js` |
 | Critical path analysis | Std 2 Critical Path | `std12Critical.js` |
+| Investment, depreciation and loans | Std 1 Investment, Std 1 Loans, Std 2 Investment | `std12Invest.js`, `std12Loans.js`, `shared/finance.js` |
+| Annuities | Std 2 Annuities | `std12Annuities.js` |
 | Bivariate data analysis | Std 1 Bivariate, Std 2 Bivariate | `std12Bivariate.js` |
 
 A flow question that asks for the minimum cut needs a network with only one, and a project needs one critical path.
+Loan and annuity tables round every amount to the cent before the next line uses it. Interest-factor tables are worked
+out to 4 decimal places, and the question gives the table, so an answer always comes from the printed factor.
 
 ## Diagrams
 

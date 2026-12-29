@@ -18,6 +18,9 @@ import { RATIOS_1, RATIOS_2 } from './std12Ratios.js';
 import { RATES_1, RATES_2 } from './std12Rates.js';
 import { FLOW_2 } from './std12Flow.js';
 import { CRITICAL_2 } from './std12Critical.js';
+import { INVEST_1, INVEST_2 } from './std12Invest.js';
+import { LOANS_1, LOANS_2 } from './std12Loans.js';
+import { ANNUITIES_2 } from './std12Annuities.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });
@@ -35,3 +38,7 @@ export const genStd1Ratios = seniorTopic({ ...RATIOS_1, ...RATES_1 });
 export const genStd2Ratios = seniorTopic({ ...RATIOS_2, ...RATES_2 });
 export const genStd2Flow = seniorTopic(FLOW_2);
 export const genStd2CriticalPath = seniorTopic(CRITICAL_2);
+export const genStd1Investment = seniorTopic(INVEST_1);
+export const genStd1Loans = seniorTopic(LOANS_1);
+export const genStd2Investment = seniorTopic({ ...INVEST_2, ...LOANS_2 });
+export const genStd2Annuities = seniorTopic(ANNUITIES_2);

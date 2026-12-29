@@ -62,7 +62,7 @@ function applyMarkdownEmphasis(escaped) {
         }
         return seg
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>');
+            .replace(/(^|[^*\w)\]])\*([^*\s][^*]*?)\*(?![*\w(])/g, '$1<em>$2</em>');
     }).join('');
 }
 

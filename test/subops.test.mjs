@@ -65,6 +65,10 @@ const EXPECTED_ORDER = {
     'Std 2 Ratios': ['ratio', 'scale', 'rates', 'speed'],
     'Std 2 Flow': ['terms', 'maximum', 'capacity'],
     'Std 2 Critical Path': ['project', 'starts', 'critical'],
+    'Std 1 Investment': ['simple', 'compound', 'compare'],
+    'Std 1 Loans': ['straight', 'declining', 'loans', 'cards'],
+    'Std 2 Investment': ['interest', 'shares', 'depreciation', 'loans', 'cards'],
+    'Std 2 Annuities': ['model', 'factors', 'decide'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

@@ -12,6 +12,7 @@
 //    text item is drawable (body text stays within Latin-1).
 // 8. A width is the width of the text as drawn, without kerning, so the word
 //    after "P," or "T." keeps its space.
+// 10. A * in a spreadsheet formula (=B1*B2*B3) is multiplication, not italics.
 // 9. "×" has its real Helvetica width, so the words after maths keep their space.
 // =============================================================
 import test from 'node:test';
@@ -222,4 +223,16 @@ test('the words after "n × n × s" keep their space', () => {
     const drawnWidth = (2 * 556 + 2 * 584 + 500 + 4 * 278) / 1000 * 10 * 25.4 / 72;
     const space = 278 / 1000 * 10 * 25.4 / 72;
     assert.ok(Math.abs(after.x - (maths.x + drawnWidth) - space) < 0.1, `gap ${after.x - maths.x - drawnWidth} mm, a space is ${space} mm`);
+});
+
+test('a spreadsheet formula keeps every *', () => {
+    const formula = 'Cell B4 holds the formula =B1*(B2+1.5*B3)/100*A5.';
+    assert.equal(latexToText(formula), formula);
+    const doc = createExportDoc(jsPDF, { paperSize: 'a4' });
+    const words = [];
+    const text = doc.text.bind(doc);
+    doc.text = (s, ...rest) => { words.push(s); return text(s, ...rest); };
+    _drawClueInline(doc, formula, 10, 20, 160, 10, 'helvetica', [0, 0, 0], 5);
+    assert.ok(words.join(' ').includes('=B1*(B2+1.5*B3)/100*A5'), words.join('|'));
+    assert.equal(latexToText('an *italic* word'), 'an italic word');
 });

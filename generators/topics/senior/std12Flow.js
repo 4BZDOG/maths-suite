@@ -133,6 +133,10 @@ const TERMS = {
             const full = m.flows.flatMap((f, i) => (f === F.net.edges[i][2] ? [i] : []));
             return full.length > 1 && full.length < 6 ? { clue: 'Each edge is marked with its flow, then its capacity. Name every saturated edge.', ...say(list(full.map(i => nameOf(F.net, i)))), worked: 'On a saturated edge, the flow equals the capacity', diagram: draw(flowing(F.net, m.flows), { flow: true }) } : null;
         },
+        function shareOfInflow(rng) {
+            const c = rcFresh(rng, FLOWS, 's12 flow share'), v = rc(rng, ['A', 'B', 'C', 'D']), T = rc(rng, [20, 25, 40, 50, 80, 100]), a = ri(rng, 2, T / 2 - 1), b = ri(rng, 2, T / 2 - 1), x = T - a - b;
+            return Number.isInteger(x / T * 100) ? { clue: `The edges that leave the vertex ${v} carry ${n(T)}${c.unit} in total. Three edges enter ${v}. Two of them carry ${n(a)} and ${n(b)}${c.unit}. What percentage of the inflow comes along the third edge?`, ...amount(x / T * 100, '%'), worked: `The inflow is also $${T}$, so the third edge carries $${T} - ${a} - ${b} = ${x}$. $\\frac{${x}}{${T}} \\times 100 = ${x / T * 100}$` } : null;
+        },
         function onePath(rng) {
             const F = flowNet(rng, 'path', 6), P = [['S', 'A'], ['A', 'D'], ['D', 'T']], ix = P.map(([a, b]) => F.net.edges.findIndex(e => e[0] === a && e[1] === b));
             if (ix.includes(-1)) return null;
@@ -219,6 +223,10 @@ const MAXIMUM = {
             const A = across(F.net, a), B = across(F.net, b), x = cutCapacity(F.net, a), y = cutCapacity(F.net, b), nm = (e) => list(e.map(i => nameOf(F.net, i)));
             return x !== y ? { clue: `One cut passes through ${nm(A)}. Another passes through ${nm(B)}. Which has the smaller capacity?`, ...say(`The cut through ${nm(x < y ? A : B)}`), worked: `The first is ${addUp(F.net, A)}. The second is ${addUp(F.net, B)}`, diagram: draw(F.net) } : null;
         },
+        function spareInCuts(rng) {
+            const c = rcFresh(rng, FLOWS, 's12 flow cuts'), s = c.range[2] ?? 1, w = shuffled(rng, Array.from({ length: 16 }, (_, i) => c.range[0] * 3 + s * i)).slice(0, 4), m = Math.min(...w), f = m - s * ri(rng, 1, Math.max(1, Math.floor(m / s / 3)));
+            return { clue: `The cuts of a flow network have capacities of $${w[0]}$, $${w[1]}$, $${w[2]}$ and $${w[3]}$${c.unit}. These are all of its cuts. The flow is ${n(f)}${c.unit} now. By how much can it be increased?`, ...amount(m - f, c.unit), worked: `The maximum flow equals the smallest cut, $${m}$. $${m} - ${f} = ${m - f}$` };
+        },
         function isItMaximum(rng) {
             const F = flowNet(rng, 'is max', 5), m = rng() < 0.5 ? F.max : someFlow(rng, F);
             if (!m || m.flows.includes(0) || !F.max.unique) return null;
@@ -229,7 +237,7 @@ const MAXIMUM = {
             const F = flowNet(rng, 'bound', 6), side = rc(rng, cuts(F.net).filter(s => !back(F.net, s).length && across(F.net, s).length > 1 && cutCapacity(F.net, s) > F.max.value));
             if (!side) return null;
             const v = cutCapacity(F.net, side);
-            return { ...mcq(rng, `The cut shown has a capacity of ${n(v)}. What does this say about the maximum flow?`, [`It is at most $${v}$`, `It is at least $${v}$`, `It is exactly $${v}$`, 'It says nothing about it']), worked: 'All of the flow has to pass through every cut, so the flow can\'t be more than the capacity of any cut', diagram: draw(F.net, { cut: side }) };
+            return { ...mcq(rng, `The cut shown has a capacity of ${n(v)}. What does this say about the maximum flow?`, [`At most $${v}$`, `At least $${v}$`, `Exactly $${v}$`, 'Nothing']), worked: 'All of the flow has to pass through every cut, so the flow can\'t be more than the capacity of any cut', diagram: draw(F.net, { cut: side }) };
         },
     ],
     Hard: [
@@ -311,6 +319,10 @@ const CHANGE = {
             if (!single(F)) return null;
             const inCut = across(F.net, F.max.side), i = rc(rng, F.net.edges.map((_, j) => j).filter(j => !inCut.includes(j))), k = (F.c.range[2] ?? 1) * ri(rng, 3, 8);
             return { clue: `The dashed line is the minimum cut, and the maximum flow is ${n(F.max.value)}${F.c.unit}. The capacity of ${nameOf(F.net, i)} is raised by $${k}$. What is the maximum flow now?`, ...amount(F.max.value, F.c.unit), worked: `${nameOf(F.net, i)} is not in the minimum cut, so the cut still has a capacity of $${F.max.value}$`, diagram: draw(F.net, { cut: F.max.side }) };
+        },
+        function nextCut(rng) {
+            const c = rcFresh(rng, FLOWS, 's12 flow next cut'), s = c.range[2] ?? 1, a = c.range[0] * 3 + s * ri(rng, 0, 9), b = a + s * ri(rng, 2, 6), d = b + s * ri(rng, 1, 6), k = s * ri(rng, 1, 9), w = shuffled(rng, [a, b, d]), m = Math.min(a + k, b);
+            return a + k !== b ? { clue: `A flow network has exactly three cuts, with capacities of $${w[0]}$, $${w[1]}$ and $${w[2]}$${c.unit}. An edge that is only in the smallest cut has its capacity raised by ${n(k)}. Find the new maximum flow.`, ...amount(m, c.unit), worked: `The smallest cut becomes $${a} + ${k} = ${a + k}$. The cuts are now $${a + k}$, $${b}$ and $${d}$, and the smallest is $${m}$` } : null;
         },
         function demandMet(rng) {
             const F = flowNet(rng, 'demand', 5), s = F.c.range[2] ?? 1, d = F.max.value + s * ri(rng, 1, 8) * rc(rng, [-1, 1]), ok = F.max.value > d;
