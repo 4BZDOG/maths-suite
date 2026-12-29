@@ -219,6 +219,8 @@ await check('Only this ticks the topics for an outcome and unticks the rest', DE
     want(await page.evaluate(() => document.activeElement.dataset.outcomeKey), 'focus-MA4-FRC-C-01', 'keyboard focus');
 });
 
+// A course with no questions yet shows its outline. When Advanced gets questions, use the next course without any.
+const EMPTY_COURSE = () => { window.setStage('Stage 6'); window.setCourse('adv-11'); };
 await check('a visit to Stage 6 keeps the ticks, Path switch and outcome filter', DESKTOP, async page => {
     await page.evaluate(() => document.getElementById('topic-Integers').click());   // unticked by the teacher
     const four = await ticked(page);
@@ -254,14 +256,12 @@ await check('a reload on Stage 6 still gives back the last stage as it was left'
     want(await page.locator('.outcome-filter-notice').count(), 1, 'filter notice');
 });
 
-// A course with no questions yet shows its outline. When Advanced gets questions, use the next course without any.
-const EMPTY_COURSE = () => { window.setStage('Stage 6'); window.setCourse('adv-11'); };
 const DEAD_ON_STAGE_6 = ['#preset-card', '#topics-all', '#topics-none', '#question-options', '#btn-generate', '.export-worked-change'];
 await check('Year 11 Standard is ticked, worked and printed like any stage, and only in its own course', DESKTOP, async page => {
     await page.evaluate(() => window.setStage('Stage 6'));
     want(await page.isChecked('input[name="course-selector"][value="std-11"]'), true, 'Standard comes first');
     want(await page.locator('#topic-Std-11-Formulas').count(), 1, 'tick box');
-    await page.evaluate(() => { document.getElementById('topic-Std-11-Formulas').click(); window.generateAll(); });
+    await page.evaluate(() => { window.setTopicsAll(false); document.getElementById('topic-Std-11-Formulas').click(); window.generateAll(); });
     await page.waitForFunction(() => /MST-11-01/.test(document.getElementById('page1').textContent) && !document.getElementById('export-btn-main').disabled);
     want(await page.isVisible('#difficulty-key'), true, 'difficulty key');
     await page.evaluate(() => window.setCourse('adv-11'));
