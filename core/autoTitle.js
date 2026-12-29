@@ -76,6 +76,10 @@ export const TOPIC_NAMES = {
     'Std 2 Ratios': 'Ratios and rates',
     'Std 2 Flow': 'Network flow',
     'Std 2 Critical Path': 'Critical path analysis',
+    'Std 1 Investment': 'Investment',
+    'Std 1 Loans': 'Depreciation and loans',
+    'Std 2 Investment': 'Investment and loans',
+    'Std 2 Annuities': 'Annuities',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

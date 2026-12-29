@@ -131,6 +131,10 @@ const TOPIC_META = {
     'Std 2 Ratios': { label: 'Ratios and rates', icon: 'fas fa-balance-scale' },
     'Std 2 Flow': { label: 'Network flow', icon: 'fas fa-diagram-project' },
     'Std 2 Critical Path': { label: 'Critical path analysis', icon: 'fas fa-diagram-project' },
+    'Std 1 Investment': { label: 'Investment', icon: 'fas fa-piggy-bank' },
+    'Std 1 Loans': { label: 'Depreciation and loans', icon: 'fas fa-credit-card' },
+    'Std 2 Investment': { label: 'Investment and loans', icon: 'fas fa-piggy-bank' },
+    'Std 2 Annuities': { label: 'Annuities', icon: 'fas fa-coins' },
 };
 
 const debounceFn = (func, wait) => {

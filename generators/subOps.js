@@ -532,6 +532,29 @@ export const SUB_OPS = {
         { key: 'starts', label: 'Earliest and latest starting times', stages: ['Stage 6'], outcome: 'MST-12-S2-07' },
         { key: 'critical', label: 'Float and critical path', stages: ['Stage 6'], outcome: 'MST-12-S2-07' },
     ],
+    'Std 1 Investment': [
+        { key: 'simple', label: 'Simple interest', stages: ['Stage 6'], outcome: 'MST-12-S1-02' },
+        { key: 'compound', label: 'Compound interest', stages: ['Stage 6'], outcome: 'MST-12-S1-02' },
+        { key: 'compare', label: 'Compare investments', stages: ['Stage 6'], outcome: 'MST-12-S1-02' },
+    ],
+    'Std 1 Loans': [
+        { key: 'straight', label: 'Straight-line depreciation', stages: ['Stage 6'], outcome: 'MST-12-S1-03' },
+        { key: 'declining', label: 'Declining-balance depreciation', stages: ['Stage 6'], outcome: 'MST-12-S1-03' },
+        { key: 'loans', label: 'Reducing-balance loans', stages: ['Stage 6'], outcome: 'MST-12-S1-03' },
+        { key: 'cards', label: 'Credit cards', stages: ['Stage 6'], outcome: 'MST-12-S1-03' },
+    ],
+    'Std 2 Investment': [
+        { key: 'interest', label: 'Simple and compound interest', stages: ['Stage 6'], outcome: 'MST-12-S2-02' },
+        { key: 'shares', label: 'Shares and dividends', stages: ['Stage 6'], outcome: 'MST-12-S2-02' },
+        { key: 'depreciation', label: 'Depreciation', stages: ['Stage 6'], outcome: 'MST-12-S2-02' },
+        { key: 'loans', label: 'Reducing-balance loans', stages: ['Stage 6'], outcome: 'MST-12-S2-02' },
+        { key: 'cards', label: 'Credit cards', stages: ['Stage 6'], outcome: 'MST-12-S2-02' },
+    ],
+    'Std 2 Annuities': [
+        { key: 'model', label: 'Model an annuity in a table', stages: ['Stage 6'], outcome: 'MST-12-S2-03' },
+        { key: 'factors', label: 'Interest-factor tables', stages: ['Stage 6'], outcome: 'MST-12-S2-03' },
+        { key: 'decide', label: 'Compare annuity decisions', stages: ['Stage 6'], outcome: 'MST-12-S2-03' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */
