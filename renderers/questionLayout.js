@@ -2,12 +2,14 @@
 // renderers/questionLayout.js — pure layout helpers shared by the HTML
 // preview, the answer key and the PDF export. No DOM, no jsPDF.
 // =============================================================
-// Two decisions live here so the preview and the PDF agree:
+// Three decisions live here so the preview and the PDF agree:
 //   1. Multiple choice: a clue ending in four "(A) … (D) …" lines (as built by
 //      genUtils.mcq) is laid out as a 2×2 grid when every option is short.
 //   2. Answer key: a comma-list answer is split into separate maths spans (so
 //      KaTeX can break between them), and a long answer gets its own
 //      full-width line under the clue instead of a narrow marking rail.
+//   3. Finished drawings: how tall each one is on the answer key, so that a key
+//      with many of them still fits its one page.
 
 const OPTION_LINE = /^\(([A-D])\) (.*)$/;
 const LETTERS = 'ABCD';
@@ -16,6 +18,17 @@ const LETTERS = 'ABCD';
 export const MCQ_GRID_MAX_CHARS = 18;
 // Answers longer than this (plain text) take their own full-width key line.
 export const KEY_LONG_ANSWER_CHARS = 14;
+
+/**
+ * The height, in mm, each finished drawing (a question's `answerDiagram`) gets on the answer key. Each band has
+ * its own column, and the fullest one decides. The key's own scale is applied on top.
+ * @param {{ easy?: object[], medium?: object[], hard?: object[] }} sets the questions on the key
+ */
+export function keyDrawingMM(sets) {
+    const room = [sets.easy, sets.medium, sets.hard].filter(qs => qs?.some(q => q.answerDiagram))
+        .map(qs => (225 - 10 * qs.length) / qs.filter(q => q.answerDiagram).length);
+    return Math.max(16, Math.min(34, ...room));
+}
 
 /**
  * Split an MCQ clue into its stem and four options. Returns null unless the

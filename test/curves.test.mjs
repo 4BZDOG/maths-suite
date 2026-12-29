@@ -76,7 +76,7 @@ test('no Stage 6 sample has a problem, a label on a line, or a canvas too big fo
         assert.deepEqual(diagramProblems(d), [], name);
         assert.deepEqual(diagramLabelFindings(d), [], name);
         const p = buildPrims(d);
-        assert.ok(p.w >= 50 && p.w <= 340 && p.h >= 40 && p.h <= 190, `${name}: ${p.w} by ${p.h}`);
+        assert.ok(p.w >= 50 && p.w <= 340 && p.h >= 40 && p.h <= (d.type === 'choices' ? 290 : 190), `${name}: ${p.w} by ${p.h}`);
         assert.deepEqual(JSON.parse(JSON.stringify(d)), d, `${name} doesn't survive being saved`);
         for (const it of p.items) for (const [x, y] of it.pts || []) assert.ok(x >= -0.5 && y >= -0.5 && x <= p.w + 0.5 && y <= p.h + 0.5, `${name}: a line leaves the canvas`);
     }

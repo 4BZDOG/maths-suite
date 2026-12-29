@@ -70,9 +70,9 @@ export function dividedBarPrims({ parts, total, scale, cells, given: told = fals
     return fitPrims(items);
 }
 
-export function dataGraphPrims({ kind, points, step, top, from = 0, minor = false, yTitle, legend = null }) {
+export function dataGraphPrims({ kind, points, step, top, from = 0, minor = false, yTitle, legend = null, W, H: tall = 144 }) {
     const n = points.length, line_ = kind === 'line', wide = Math.max(...points.map(p => p.x.length)) * 5 + 6;
-    const colW = Math.max(legend ? 40 : 30, wide, Math.min(44, 230 / n)), x1 = n * colW, H = 104;
+    const colW = W ? (W - 26) / n : Math.max(legend ? 40 : 30, wide, Math.min(44, 230 / n)), x1 = n * colW, H = tall - 40;
     const Y = (v) => H - (v - from) / (top - from) * H, X = (i) => (i + 0.5) * colW, items = [];
     const rule = (v, op) => items.push(line([0, Y(v)], [x1, Y(v)], { stroke: 'f', sw: 0.8, ...(op ? { op } : {}) }));
     if (minor) for (let v = from + step / 2; v < top; v += step) rule(v, 0.12);

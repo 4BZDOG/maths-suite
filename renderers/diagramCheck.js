@@ -15,6 +15,8 @@ import { pointsOf, launchOf } from './diagramPlane.js';
 import { angleSize, arcLength, endsOf, segOf } from './diagramGeometry.js';
 import { clearView } from './diagramSolids.js';
 import { paretoOrder } from './diagramCharts.js';
+import { buildPrims } from './diagramPrims.js';
+import { alike } from './diagramChoices.js';
 import { angleAt, distance, heightOfPart, heightOfParts, radiusOfPart } from '../core/figures.js';
 import { placeVertices, separate } from './diagramNetwork.js';
 import { verticesOf, shortestPath, spanningTree, maxFlow, criticalPath, eventOrder } from '../core/networks.js';
@@ -25,10 +27,10 @@ export const coordsIn = (s) => { const m = String(s).match(/^[A-Z]?\s?\((-?\d+(?
 
 // What can be wrong with any network: a vertex left out, an edge drawn through a vertex it doesn't meet.
 function netProblems(net, W, H) {
-    const out = [], vs = verticesOf(net), pos = placeVertices(net, W, H);
+    const out = [], vs = verticesOf(net), pos = placeVertices(net, W, H), plain = net.edges.every(e => e[2] == null);
     for (const [a, b, w] of net.edges) {
         for (const v of [a, b]) if (!pos.has(v)) out.push(`the edge ${a} to ${b} ends at ${v}, which has no place`);
-        if (!(w >= 0)) out.push(`the edge ${a} to ${b} has the weight ${w}`);
+        if (!(w >= 0) && !plain) out.push(`the edge ${a} to ${b} has the weight ${w}`);
         if (a === b) out.push(`the edge ${a} to ${b} goes nowhere`);
     }
     if (out.length) return out;
@@ -71,6 +73,16 @@ const misread = (what, s, true_) => { const t = typed(s); return t && Math.abs(t
 const lost = (pts, names) => [...new Set(names)].filter(n => typeof n === 'string' && !pts[n]).map(n => `there is no point ${n}`);
 
 const CHECKS = {
+    choices(d) {
+        const { options } = d, out = options.flatMap((o, i) => (o.type === 'choices' ? [`option ${'ABCD'[i]} is itself a set of options`] : diagramProblems(o).map(s => `${'ABCD'[i]}: ${s}`)));
+        if (options.length !== 4) out.push(`${options.length} drawings, not four`);
+        if (out.length) return out;
+        const seen = alike(options).map(o => JSON.stringify(buildPrims(o).items.map(({ t, pts, x, y, cx, cy, r, s, fill, dash }) => [t, pts, x, y, cx, cy, r, s, fill, dash])));
+        seen.forEach((s, i) => { const j = seen.indexOf(s); if (j < i) out.push(`${'ABCD'[j]} and ${'ABCD'[i]} are the same drawing`); });
+        const least = Math.min(...buildPrims(d).items.filter(it => it.t === 'text').map(it => it.size));
+        if (least < 6.75) out.push('the lettering inside the options is too small to read');
+        return out;
+    },
     geometry(d) {
         const { pts, shapes = [], circles = [], arcs = [], shade = [], angles = [], dims = [], north = [], dots = [], names = {}, nts } = d, segs = (d.segs || []).map(segOf);
         const regions = shade.flatMap(s => [...s.in, ...(s.out || [])]), curved = [...arcs.map(a => a.of), ...[...shapes, ...regions.filter(Array.isArray)].flat().filter(Array.isArray)], whole = [...circles, ...regions.filter(r => !Array.isArray(r))];
@@ -261,6 +273,13 @@ const CHECKS = {
         if (shade && !all.some(o => o.x >= (shade.from ?? -Infinity) && o.x <= (shade.to ?? Infinity))) out.push('no column is shaded');
         return out;
     },
+    'box-plot'({ min, q1, med, q3, max, outliers = [], lo = -Infinity, hi = Infinity }) {
+        const five = [min, q1, med, q3, max], out = [];
+        if (five.some((v, i) => i && !(v >= five[i - 1]))) out.push('the five values of the box plot are not in order');
+        if (outliers.some(v => v >= min && v <= max)) out.push('an outlier sits on the box plot itself');
+        if ([...five, ...outliers].some(v => v < lo || v > hi)) out.push('the box plot runs off its number line');
+        return out;
+    },
     histogram({ bins, polygon, cumulative, read = [] }) {
         const out = [], sum = bins.reduce((s, b) => s + b.freq, 0);
         if (bins.some(b => b.from != null || b.to != null) && bins.some((b, i) => !(b.to > (i ? bins[i - 1].to : b.from)))) out.push('the classes do not follow on from each other');
@@ -285,6 +304,7 @@ const CHECKS = {
     },
     'weighted-network'(d) {
         const { net, W, H, path, tree, flow, cut } = d, out = netProblems(net, W, H);
+        if ((path || tree || flow || cut) && net.edges.some(e => e[2] == null)) return [...out, 'a marked path, tree, flow or cut needs a weight on every edge'];
         if (out.length) return out;
         if ([d.hide, d.blank, d.omit].some(l => Array.isArray(l) && l.some(i => !net.edges[i]))) out.push('an edge to leave out is not in the network');
         const best = path && shortestPath(net, ...path), least = tree && spanningTree(net);
@@ -364,8 +384,27 @@ const CHECKS = {
 
 /** What is wrong with a diagram's data, as sentences; an empty list when nothing is. */
 export function diagramProblems(diagram) {
-    const check = diagram && CHECKS[diagram.type];
-    return check ? [...new Set(check(diagram))] : [];
+    const check = diagram && CHECKS[diagram.type], out = check ? check(diagram) : [];
+    return check && !out.length ? unread(diagram) : [...new Set(out)];
+}
+// An option the drawing never looks at is a slip in the question that made it (`fns` for `curves`), and would
+// otherwise be dropped without a word.
+function unread(d) {
+    const seen = new Set(['type', 'essential', 'W', 'H', 'ties']);
+    buildPrims(new Proxy(d, { get: (o, k) => (seen.add(k), o[k]), ownKeys: (o) => { Object.keys(o).forEach(k => seen.add(k)); return Reflect.ownKeys(o); } }));
+    return Object.keys(d).filter(k => d[k] !== undefined && !seen.has(k)).map(k => `nothing in the drawing uses "${k}"`);
+}
+/** What is wrong with a question's drawings: its diagram, and the finished drawing when a student draws the answer. */
+export function questionProblems({ diagram, answerDiagram, answer }) {
+    const out = [...diagramProblems(diagram)];
+    if (diagram?.type === 'choices' && !(diagram.essential && ['A', 'B', 'C', 'D'].includes(answer))) out.push('four drawings to choose from are essential, and the answer is the letter A, B, C or D');
+    if (!answerDiagram) return out;
+    out.push(...diagramProblems(answerDiagram).map(s => `finished drawing: ${s}`));
+    if (!diagram?.essential) return [...out, 'a question answered with a drawing needs an essential diagram to draw on'];
+    const [p, q] = [diagram, answerDiagram].map(buildPrims);
+    if (JSON.stringify(p) === JSON.stringify(q)) out.push('the finished drawing is the same as the one in the question');
+    if (Math.abs(p.w - q.w) > 0.12 * p.w + 6 || Math.abs(p.h - q.h) > 0.12 * p.h + 6) out.push(`the finished drawing is ${q.w} by ${q.h}, not ${p.w} by ${p.h}`);
+    return out;
 }
 /** The types it knows how to check. */
 export const CHECKED_TYPES = Object.keys(CHECKS);

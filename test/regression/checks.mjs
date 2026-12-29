@@ -246,7 +246,7 @@ export function setFindings(sets, { stage = null, includePath = false } = {}) {
         if (why) out.push({ check: 'nearest-cent', detail: `${why}: "${snip(q.clue, 50)}"` });
         const tri = triangleProblem(q.diagram);
         if (tri) out.push({ check: 'triangle', detail: `${tri}: "${snip(q.clue, 50)}"` });
-        out.push(...diagramLabelFindings(q.diagram));
+        out.push(...diagramLabelFindings(q.diagram), ...diagramLabelFindings(q.answerDiagram));
         const article = articleProblem(q.clue);
         if (article) out.push({ check: 'article', detail: `${article}: "${snip(q.clue, 50)}"` });
         const split = splitDelimiterProblem(q.clue);

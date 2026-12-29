@@ -287,7 +287,7 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     if (q.worked) q.worked = dropRepeatedSteps(tidyMath(q.worked));
     if (typeof q.answer === 'string' && q.answer.includes('$')) q.answer = tidyMath(q.answer);
 
-    if (q.diagram) settleDiagramUnit(q.diagram, q.clue);
+    for (const d of [q.diagram, q.answerDiagram, ...(q.diagram?.type === 'choices' ? q.diagram.options : [])]) if (d) settleDiagramUnit(d, q.clue);
 
     const ans = String(q.answer);
     const displayStr = bracketCompoundUnit(settleAnswerUnit(q.clue, applyStatedDp(q.clue, String(q.answerDisplay || ans))));

@@ -94,7 +94,7 @@ test('the preview draws every diagram at the size it prints, with labels no larg
         const svgW = Number(/--print-w:([\d.]+)mm/.exec(renderDiagramSVG(d))?.[1]);
         assert.ok(Math.abs(svgW - p.w * k) < 0.1, `${name}: preview ${svgW} mm wide, PDF ${(p.w * k).toFixed(1)} mm`);
         assert.ok(11 * k * 72 / 25.4 <= 10.7, `${name}: an 11 px label prints at ${(11 * k * 72 / 25.4).toFixed(1)} pt`);
-        assert.ok(p.h * k <= 56 && p.h * k <= hMM, `${name}: ${(p.h * k).toFixed(0)} mm tall in a ${hMM.toFixed(0)} mm space`);
+        assert.ok(p.h * k <= (d.type === 'choices' ? 84.01 : 56) && p.h * k <= hMM, `${name}: ${(p.h * k).toFixed(0)} mm tall in a ${hMM.toFixed(0)} mm space`);
     }
 });
 

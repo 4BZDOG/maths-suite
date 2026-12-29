@@ -21,7 +21,7 @@ numbers, and so must a generator.
 |---|---|---|---|---|---|---|
 | Graph of a function or a journey | 11 | 16 | 36 | 14 | 3 | `curves`, `distance-time` |
 | Table to read or complete | 18 | 29 | 20 | | | `table` |
-| Four pictures, A to D | 7 | 13 | 12 | 8 | 4 | the type of each picture |
+| Four pictures, A to D | 7 | 13 | 12 | 8 | 4 | `choices` |
 | Flat figure | 13 | 9 | 6 | 3 | 3 | `geometry` |
 | Network | 7 | 13 | | | | `weighted-network`, `activity-network` |
 | Scatter plot | 4 | 5 | 6 | | | `scatter` |
@@ -116,6 +116,48 @@ const answer = distance(pts.B, pts.C);                            // from the po
 
 - Curves in space: `axes-3d` with `paths`. `low` runs the axes back past O, and a sphere hides what is behind it.
 - Argand diagrams: `complex-plane`. Forces on a slope or over a pulley: `forces`.
+
+### Four pictures, A to D (`choices`)
+
+```js
+import { fourChoices } from '../../core/choices.js';
+
+const { diagram, answer } = fourChoices(rng, right, [slip1, slip2, slip3]);   // answer is 'A', 'B', 'C' or 'D'
+return { clue: 'Which graph shows $y = 4 - x^2$?', answer, answerDisplay: answer, diagram, worked };
+```
+
+- `right` and the slips are diagrams of any type. Make each slip from a mistake a student makes: the sign of the gradient, the
+  wrong tail, a transformation the wrong way round. All four need the same window and the same kind of labels.
+- Each picture is about 35 mm across, so keep words and small numbers out of it. Histograms and box plots share one axis.
+- `diagramProblems()` reports two pictures that are the same, and lettering too small to read.
+
+### Questions answered by drawing (`answerDiagram`)
+
+A question the student answers on the page carries two diagrams made from the same data: `diagram` is what the sheet prints, and
+`answerDiagram` is the finished drawing. The finished one goes on the answer key and the worked answers, and never on the sheet.
+
+```js
+const net = { at, edges };
+return { clue: 'Complete the network from the table.', answer: 'As drawn', answerDisplay: 'As drawn', worked,
+  diagram: { type: 'weighted-network', essential: true, net, omit: true }, answerDiagram: { type: 'weighted-network', essential: true, net } };
+```
+
+| The student | `diagram` (on the sheet) | `answerDiagram` |
+|---|---|---|
+| plots points and draws a line of best fit | `scatter` with `pts: []` | `pts`, `fit: true` |
+| sketches a curve | `curves` with `curves: []` | `curves`, and `points` on the features asked for |
+| draws a solution on a slope field | `slope-field` | the same with `solutions` |
+| adds edges or weights to a network | `weighted-network` with `omit` or `blank` | the same `net` alone |
+| finishes a Pareto chart | `pareto` with `line: false` or `hide` | the same `bars` alone |
+| draws a histogram or a box plot | the chart with `blank: true` | the chart |
+| fills in a table | `table` with `''` in a cell | the cells filled in |
+| marks roots on an Argand diagram | `complex-plane` with fewer points | all of them |
+
+- Both drawings must come out the same size, so give both the same window. `questionProblems(q)` checks that, checks both
+  drawings, and that they differ. Every live question goes through it in `test/diagrams.test.mjs`.
+- The sheet still prints an answer line. Ask for one value from the finished drawing as well where there is one, such as the
+  gradient of the line, and otherwise answer "As drawn". Put the values a marker needs in `worked`.
+- Samples of both kinds are in `tools/diagram-samples-choices.mjs`.
 
 ## Not drawn
 

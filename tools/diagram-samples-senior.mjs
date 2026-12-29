@@ -2,6 +2,7 @@
 // No live topic uses them yet. tools/diagram-sheet.mjs prints them, tools/diagram-gallery.mjs shows them
 // on screen, and the tests read them back. The map from focus area to diagram is docs/stages/stage-6-diagrams.md.
 import { HSC_SAMPLES } from './diagram-samples-hsc.mjs';
+import { CHOICE_SAMPLES, DRAWING_SAMPLES } from './diagram-samples-choices.mjs';
 
 const PI = Math.PI;
 const essential = true;
@@ -124,4 +125,6 @@ export const SENIOR_SAMPLES = [
     ['slope field', { type: 'slope-field', essential, x: [-4, 4], y: [-3, 3], dx: { f: 'poly', c: [0, 1] }, dy: { f: 'poly', c: [0, -0.5] } }, 'Ext 1'],
     ['slope field with a solution', { type: 'slope-field', essential, x: [0, 8], y: [0, 6], dy: { f: 'poly', c: [0, 0.8, -0.2] }, solutions: [[0, 0.5]] }, 'Ext 1'],
     ...HSC_SAMPLES,
+    ...CHOICE_SAMPLES,
+    ...DRAWING_SAMPLES.flatMap(([name, blank, finished, courses]) => [[`${name} (on the sheet)`, blank, courses], [`${name} (in the key)`, finished, courses]]),
 ];

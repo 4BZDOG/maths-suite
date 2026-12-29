@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { generateMathsQuestions, ALL_SUBTOPICS } from '../generators/mathsQuestionGen.js';
 import { renderDiagramSVG } from '../renderers/diagramSVG.js';
 import { buildPrims, isPrimDiagram } from '../renderers/diagramPrims.js';
-import { diagramProblems } from '../renderers/diagramCheck.js';
+import { questionProblems } from '../renderers/diagramCheck.js';
 import { drawPrimDiagramPDF } from '../pdf/pdfPrims.js';
 
 // Collect every distinct diagram across topics/difficulties/seeds.
@@ -43,7 +43,7 @@ test('every emitted diagram renders a well-formed SVG with no NaN/undefined', ()
 });
 
 test('no emitted diagram contradicts itself (renderers/diagramCheck.js)', () => {
-    for (const { topic, q } of ALL) assert.deepEqual(diagramProblems(q.diagram), [], `${topic}: ${q.clue}`);
+    for (const { topic, q } of ALL) assert.deepEqual(questionProblems(q), [], `${topic}: ${q.clue}`);
 });
 
 test('primitive diagrams keep every shape and label inside the canvas', () => {
@@ -52,7 +52,7 @@ test('primitive diagrams keep every shape and label inside the canvas', () => {
         if (!isPrimDiagram(q.diagram)) continue;
         const p = buildPrims(q.diagram);
         assert.ok(p, `no prims for ${JSON.stringify(q.diagram)}`);
-        assert.ok(p.w <= 340 && p.h <= 200 && p.w >= 60 && p.h >= 40, `${q.diagram.type}/${q.diagram.kind}: canvas ${p.w}x${p.h} out of range`);
+        assert.ok(p.w <= 340 && p.h <= (q.diagram.type === 'choices' ? 290 : 200) && p.w >= 60 && p.h >= 40, `${q.diagram.type}/${q.diagram.kind}: canvas ${p.w}x${p.h} out of range`);
         const inX = (x) => x >= -0.5 && x <= p.w + 0.5, inY = (y) => y >= -0.5 && y <= p.h + 0.5;
         for (const it of p.items) {
             const pts = it.pts || (it.t === 'circle' ? [[it.cx - it.r, it.cy - it.r], [it.cx + it.r, it.cy + it.r]] : []);

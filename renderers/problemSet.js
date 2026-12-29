@@ -106,7 +106,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
 
         // Diagram (geometry questions only, when enabled)
         const diagramHtml = (showDiagrams || item.diagram?.essential) && item.diagram
-            ? `<div class="problem-diagram">${renderDiagramSVG(item.diagram)}</div>`
+            ? `<div class="problem-diagram">${renderDiagramSVG((showWorked && item.answerDiagram) || item.diagram)}</div>`
             : '';
 
         // Working lines: Hard = 3, Medium = 2, Easy = 1

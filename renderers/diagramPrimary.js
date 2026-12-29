@@ -25,12 +25,12 @@ const isAsked = (s) => s === '?' || /^[a-z]$/.test(String(s));
 // Scale labels group thousands as the question text does: 4000 → 4 000.
 const tickText = (v) => String(Math.round(v * 1000) / 1000).replace(/^(-?\d+)(?=\d{3}(?:\.|$))/, '$1 ');
 
-export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ranges = [], ends = false, denom = 0, fracLabels = false }) {
+export function numberLinePrims({ from, to, step = 1, labelEvery = 1, marks = [], jumps = [], ranges = [], ends = false, denom = 0, fracLabels = false, W: long }) {
     // A fraction line: ticks every 1/denom, whole numbers labelled, and with fracLabels every tick
     // labelled as a stacked fraction (improper above 1).
     if (denom) { step = 1 / denom; labelEvery = denom; }
     const n = Math.round((to - from) / step);
-    const gap = Math.max(14, Math.min(34, 300 / Math.max(1, n)));
+    const gap = long ? (long - 34) / Math.max(1, n) : Math.max(14, Math.min(34, 300 / Math.max(1, n)));
     const X = (v) => ((v - from) / step) * gap, W = n * gap, Y = 0, items = [];
     items.push(line([ends ? 0 : -10, Y], [ends ? W : W + 10, Y], { stroke: 'l', sw: 1.6 }));
     if (!ends) {

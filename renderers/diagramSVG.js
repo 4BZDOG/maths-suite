@@ -10,8 +10,8 @@ import { buildPrims, primsToSVG, describeDiagram, printScale } from './diagramPr
  * very same primitives, so preview and print cannot drift. The SVG carries the
  * width it prints at (--print-w), which the page's CSS scales with its text.
  */
-export function renderDiagramSVG(diagram) {
+export function renderDiagramSVG(diagram, maxMM = Infinity) {
     if (!diagram) return '';
     const pr = buildPrims(diagram);
-    return pr ? primsToSVG(pr, describeDiagram(diagram, pr), pr.w * printScale(diagram, pr)) : '';
+    return pr ? primsToSVG(pr, describeDiagram(diagram, pr), pr.w * Math.min(printScale(diagram, pr), maxMM / pr.h)) : '';
 }

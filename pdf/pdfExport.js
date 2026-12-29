@@ -21,7 +21,7 @@ import { preferredHeightMM } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
 import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
-import { parseMcqOptions, isMcqGrid, isLongKeyAnswer } from '../renderers/questionLayout.js';
+import { parseMcqOptions, isMcqGrid, isLongKeyAnswer, keyDrawingMM } from '../renderers/questionLayout.js';
 import { topicPill } from '../core/topicPill.js';
 import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { spectrumLayout } from '../core/spectrum.js';
@@ -1188,7 +1188,8 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
 
         // ── Geometry diagram ─────────────────────────────────────────
         if (q.hasDiagram) {
-            _drawDiagramInPDF(doc, item.diagram, itemX + 9, nextY, colW - 13, q.diagH, pScale, pdfFont);
+            // The worked copy has the finished drawing in the box the student draws in.
+            _drawDiagramInPDF(doc, (m.worked && item.answerDiagram) || item.diagram, itemX + 9, nextY, colW - 13, q.diagH, pScale, pdfFont);
             nextY += q.diagH + m.SECTION_PAD;
         }
 
@@ -1255,7 +1256,7 @@ function _drawColumnDivider(doc, MARGIN, colW, fromY, toY) {
 // Layout of one answer-key row, measured before anything is drawn. The clue, the answer
 // (beside the clue, or on its own line when long) and the worked solution are all measured in
 // full: nothing is cut short. The drawing and the fit check both read this, so they cannot disagree.
-function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH }) {
+function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH, drawingMM }) {
     const ansStripW = Math.max(18 * pScale, colW * 0.32);
     const clueW     = colW - ansStripW - 3;
     const rawAns    = String(q.answerDisplay || q.answer || '');
@@ -1281,21 +1282,24 @@ function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH
     }
     let blockH = Math.max(clueLines * lineH, 5 * pScale);
     if (longAns) blockH += 0.6 * pScale + ansLines.length * lineH;
+    // A question answered with a drawing shows the finished one, under its answer.
+    const drawingH = q.answerDiagram ? Math.min(drawingMM * pScale, preferredHeightMM(q.answerDiagram, colW - 4, pScale, 30 * pScale)) : 0;
+    if (drawingH) blockH += drawingH + 1.5 * pScale;
     if (workedLines.length) blockH += workedLines.length * 3.3 * pScale + 1;
     // Top of this row to top of the next: the separator sits 1.9 pt below the last baseline,
     // and the next row starts 3.6 pt below the separator.
     const rowH = blockH - lineH + 5.5 * pScale;
-    return { clueW, ansStripW, ansText, ansW, longAns, ansLines, workedLines, blockH, rowH };
+    return { clueW, ansStripW, ansText, ansW, longAns, ansLines, workedLines, drawingH, blockH, rowH };
 }
 
 // True when every section's rows fit between the top of its column and `bottom`.
-function _keySectionsFit(doc, sections, { cy, colW, pScale, pdfFont, showWorked, bottom, startNums }) {
+function _keySectionsFit(doc, sections, { cy, colW, pScale, pdfFont, showWorked, bottom, startNums, drawingMM }) {
     const lineH = 3.4 * pScale;
     return sections.every(sec => {
         let ky = cy + 8 * pScale;
         const start = startNums[sec.key] || 1;
         return sec.questions.every((q, i) => {
-            const m = _keyRowMetrics(doc, q, start + i, { colW, pScale, pdfFont, showWorked, lineH });
+            const m = _keyRowMetrics(doc, q, start + i, { colW, pScale, pdfFont, showWorked, lineH, drawingMM });
             if (ky + m.rowH - 3.6 * pScale > bottom) return false;
             ky += m.rowH;
             return true;
@@ -1387,9 +1391,9 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
     // Fit the key to one page. A column that would run off the bottom makes the whole key a little
     // smaller (down to 70%), rather than dropping answers or cutting a worked solution short.
-    const showWorkedFit = cfg.keyShowWorked || false;
+    const showWorkedFit = cfg.keyShowWorked || false, drawingMM = keyDrawingMM(sets);
     while (pScale > 0.7 && !_keySectionsFit(doc, sections, {
-        cy, colW, pScale, pdfFont, showWorked: showWorkedFit, startNums,
+        cy, colW, pScale, pdfFont, showWorked: showWorkedFit, startNums, drawingMM,
         bottom: PAGE_HEIGHT - MARGIN - 12 * pScale,
     })) {
         pScale = Math.max(0.7, pScale * 0.95);
@@ -1422,7 +1426,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
         sec.questions.forEach((q, i) => {
             const qNum = secStart + i;
-            const m = _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked: showWorkedPDF, lineH });
+            const m = _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked: showWorkedPDF, lineH, drawingMM });
             if (ky + m.rowH - 3.6 * pScale > keyBottom) {
                 // Cannot happen after the fit above unless the key is already at its smallest size.
                 console.warn(`Answer key: question ${qNum} (${sec.key}) does not fit on the key page`);
@@ -1447,6 +1451,11 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             } else {
                 // Right-align manually so superscript exponents still sit flush to the marking rail.
                 drawSup(doc, m.ansText, cx + colW - m.ansW, ky, 8 * pScale);
+            }
+
+            if (m.drawingH) {
+                _drawDiagramInPDF(doc, q.answerDiagram, cx + 2, ky + blockH - lineH + 1.5 * pScale, colW - 4, m.drawingH, pScale, pdfFont);
+                blockH += m.drawingH + 1.5 * pScale;
             }
 
             // Worked solution (shown when "Show worked" is on), in full: no line cap.
