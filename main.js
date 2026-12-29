@@ -6,6 +6,7 @@ import { esc, escJsAttr } from './renderers/htmlUtils.js';
 import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, getReviewTopics, STAGE_OUTCOMES, STAGE_TOPICS, STRANDS, TOPIC_STRAND_MAP } from './core/outcomes.js';
 import { stageInfo, stageHasPath, stageHasCourses, reviewStageOf, stageRank } from './core/stages.js';
 import { plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from './core/focusAreas.js';
+import { splitSavedTicks, swapSharedTicks } from './core/courseTicks.js';
 import { courseInfo, courseLabel, coursesForYear, courseForYear, isKnownCourse, reviewCourseOf, validCourse } from './core/senior.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
@@ -2110,30 +2111,11 @@ function _syncCoursePicker() {
  * Choose a Stage 6 course: the sidebar then lists that course's focus areas. The ticks of the
  * course left stay for the trip back, out of sight. The outcome filter goes, because its codes
  * belong to that course. A topic that Year 12 lists as review is ticked in each course on its
- * own: it starts unticked in Year 12, and Year 11 gets its own ticks back.
+ * own (core/courseTicks.js): it starts unticked in Year 12, and Year 11 gets its own ticks back.
  */
-const _sharedTicks = new Map();   // course → [[topic, ticked, question types]], for this session
-function _swapReviewTicks(from, to) {
-    const shared = new Set([from, to].flatMap(c => getReviewTopics(state.stage, c)));
-    const offered = c => new Set(getTopicsForStage(state.stage, c));
-    const [was, is] = [offered(from), offered(to)];
-    for (const t of shared) {
-        if (was.has(t)) {
-            if (!_sharedTicks.has(from)) _sharedTicks.set(from, new Map());
-            _sharedTicks.get(from).set(t, [state.selectedTopics[t], state.selectedSubOps[t]]);
-        }
-        if (!is.has(t)) continue;
-        // Never visited: Year 12 starts with its review unticked, Year 11 keeps what was saved.
-        const kept = _sharedTicks.get(to)?.get(t) ?? (reviewCourseOf(to) ? [undefined, undefined] : null);
-        if (!kept) continue;
-        for (const [store, v] of [[state.selectedTopics, kept[0]], [state.selectedSubOps, kept[1]]]) {
-            if (v === undefined) delete store[t]; else store[t] = v;
-        }
-    }
-}
 function setCourse(id) {
     if (id === state.course || !isKnownCourse(id)) return;
-    _swapReviewTicks(validCourse(state.course), id);
+    swapSharedTicks(state, validCourse(state.course), id);
     state.course = id;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
     _syncStageUI();
@@ -2870,7 +2852,7 @@ window.addEventListener('load', async () => {
         _checkAdminKeyParam();
 
         const saved = loadRawState();
-        if (saved) applyStateToDOM(saved);
+        if (saved) applyStateToDOM(splitSavedTicks(saved));
         // Mirror the canonical Settings checkbox into the preview-toolbar quick toggle.
         syncQuickDiagramsFromState();
         // Build the curriculum-code switches from the saved choices.

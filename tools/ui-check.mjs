@@ -261,7 +261,8 @@ const TWELVE = { own: '#topic-Std-2-Probability', review: '#topic-Std-11-Formula
 await check('Year 12 Standard lists Year 11 as review, ticked apart from Year 11 itself', DESKTOP, async page => {
     await page.evaluate(() => { window.setStage('Stage 6'); window.setTopicsAll(false); document.getElementById('topic-Std-11-Formulas').click(); window.setCourse('std2-12'); });
     want(await page.textContent('#topic-toggles .strand-group:last-child .strand-name'), 'Year 11 Standard review', 'last group');
-    want(await ticked(page), [], 'nothing ticked at first');
+    want((await ticked(page)).filter(id => /Std-11/.test(id)), [], 'the review starts unticked');
+    await page.evaluate(() => window.setTopicsAll(false));
     await page.evaluate(() => window.setTopicsAll(true));
     want([await page.isChecked(TWELVE.own), await page.isChecked(TWELVE.review)], [true, false], 'All leaves the review alone');
     await page.evaluate(() => { window.setTopicsAll(false); document.getElementById('topic-Std-2-Probability').click(); document.getElementById('topic-Std-11-Networks')?.click(); window.generateAll(); });

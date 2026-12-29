@@ -10,6 +10,7 @@ import { STAGE_OUTCOMES } from './outcomes.js';
 export { STAGE_OUTCOMES };
 import { defaultSubOpKeys } from '../generators/subOps.js';
 import { isKnownStage } from './stages.js';
+import { validSharedTicks } from './courseTicks.js';
 import { DEFAULT_COURSE, validCourse, isKnownCourse } from './senior.js';
 
 /** Where the worked-answers copy can go (settings.workedPlacement). */
@@ -66,6 +67,7 @@ export const state = {
 
     // Stage 6 course (core/senior.js); only used while Stage 6 is selected
     course: DEFAULT_COURSE,
+    sharedTicks: {},              // each course's ticks for topics that two courses list (core/courseTicks.js)
     leftStage: null,              // what a visit to a stage with no questions gives back: setStage() in main.js
 
     // Whether to include Stage 5 Path content (extends Core; 2022 syllabus naming)
@@ -298,6 +300,7 @@ export function applyStateToDOM(s) {
         if (radio) radio.checked = true;
     }
     if (s.course !== undefined) state.course = validCourse(s.course);
+    if (s.sharedTicks !== undefined) state.sharedTicks = validSharedTicks(s.sharedTicks);
     state.leftStage = isKnownStage(s.leftStage?.stage)
         ? { stage: s.leftStage.stage, includePath: !!s.leftStage.includePath, outcomes: { ...s.leftStage.outcomes } } : null;
     if (s.includePath !== undefined) {

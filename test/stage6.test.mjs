@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COURSES, SENIOR_YEARS, DEFAULT_COURSE, courseInfo, isKnownCourse, validCourse, coursesForYear, courseForYear, courseTitle } from '../core/senior.js';
 import { stageHasCourses, stageHasPath, STAGE_IDS } from '../core/stages.js';
+import { splitSavedTicks, swapSharedTicks, validSharedTicks } from '../core/courseTicks.js';
 import { focusAreasForStage } from '../core/focusAreas.js';
 import { STAGE_OUTCOMES, STAGE_TOPICS, TOPIC_STRAND_MAP, getTopicsForStage, getReviewTopics, getTopicOutcomeCodes } from '../core/outcomes.js';
 import { activeTopicsOf, sheetContents } from '../core/selection.js';
@@ -103,6 +104,23 @@ test('Year 12 Standard lists the Year 11 topics as review, on one sheet with its
     }
     for (const c of ['std-11', 'adv-12', 'num-12']) assert.deepEqual(getReviewTopics('Stage 6', c), [], c);
     assert.deepEqual(getReviewTopics('Stage 4', 'std2-12'), [], 'a course means nothing to another stage');
+});
+
+test('a topic two courses list is ticked in each on its own', () => {
+    const t = getReviewTopics('Stage 6', 'std2-12')[0], own = getTopicsForStage('Stage 6', 'std2-12')[0];
+    const st = { course: 'std-11', selectedTopics: { [t]: true, [own]: true }, selectedSubOps: { [t]: ['speed'] }, sharedTicks: {} };
+    swapSharedTicks(st, 'std-11', 'std2-12');
+    assert.deepEqual([st.selectedTopics[t], st.selectedSubOps[t], st.selectedTopics[own]], [false, [], true], 'review starts unticked');
+    st.selectedTopics[t] = true; st.selectedSubOps[t] = ['bac'];
+    st.sharedTicks = validSharedTicks(JSON.parse(JSON.stringify(st.sharedTicks)));   // a reload
+    swapSharedTicks(st, 'std2-12', 'std-11');
+    assert.deepEqual([st.selectedTopics[t], st.selectedSubOps[t]], [true, ['speed']], 'Year 11 as it was');
+    swapSharedTicks(st, 'std-11', 'std2-12');
+    assert.deepEqual([st.selectedTopics[t], st.selectedSubOps[t]], [true, ['bac']], 'Year 12 as it was');
+
+    const old = splitSavedTicks({ course: 'std1-12', selectedTopics: { [t]: true }, selectedSubOps: {} });
+    assert.deepEqual([old.selectedTopics[t], old.sharedTicks['std-11'][t]], [false, [true, null]], 'a session saved before this');
+    assert.deepEqual(validSharedTicks({ nope: {}, 'std-11': { a: 1, b: [true, null] } }), { 'std-11': { b: [true, null] } });
 });
 
 test('a sheet with alcohol or dosage questions says that they are exercises', () => {

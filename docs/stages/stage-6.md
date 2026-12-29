@@ -91,7 +91,7 @@ Every focus area of both courses: "Std 1 …" and "Std 2 …" topics.
 
 Below them the sidebar lists "Year 11 Standard review", because the HSC examination assumes the Year 11 course. The
 `reviews` field in `core/senior.js` names the earlier course, and `getReviewTopics()` gives its topics. They start
-unticked, **All** leaves them alone, and Year 11 keeps its own ticks.
+unticked, **All** leaves them alone, and each course keeps its own ticks for them (`core/courseTicks.js`).
 
 | Focus area | Topics | Files in `generators/topics/senior/` |
 |---|---|---|
