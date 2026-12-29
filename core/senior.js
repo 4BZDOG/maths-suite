@@ -9,7 +9,8 @@
 // `family` links the same subject across the two years, so switching year
 // keeps the subject (Advanced stays Advanced). `areas` are the syllabus areas
 // of study, in sidebar order: they are the headings Stage 6 uses in place of
-// the K–10 strands.
+// the K–10 strands. `reviews` is the earlier course whose topics this one lists
+// as review, since its examination assumes them.
 // =============================================================
 
 export const SENIOR_YEARS = [
@@ -34,10 +35,10 @@ export const COURSES = [
         note: '2 units, no ATAR. The same focus areas run across Years 11 and 12.',
         areas: ['Life Skills focus areas'] },
 
-    { id: 'std1-12', year: 12, family: 'standard', name: 'Standard 1', fullName: 'Mathematics Standard 1',
+    { id: 'std1-12', year: 12, family: 'standard', reviews: 'std-11', name: 'Standard 1', fullName: 'Mathematics Standard 1',
         note: '2 units. HSC exam optional; needed for an ATAR.',
         areas: ['Algebra', 'Financial mathematics', 'Measurement', 'Statistics'] },
-    { id: 'std2-12', year: 12, family: 'standard', name: 'Standard 2', fullName: 'Mathematics Standard 2',
+    { id: 'std2-12', year: 12, family: 'standard', reviews: 'std-11', name: 'Standard 2', fullName: 'Mathematics Standard 2',
         note: '2 units. HSC exam; counts towards the ATAR.',
         areas: ['Algebra', 'Financial mathematics', 'Measurement', 'Networks', 'Statistics'] },
     { id: 'adv-12', year: 12, family: 'advanced', name: 'Advanced', fullName: 'Mathematics Advanced',
@@ -72,6 +73,11 @@ export function isKnownCourse(id) {
 /** A known course id, or the default (for saved or imported state). */
 export function validCourse(id) {
     return isKnownCourse(id) ? id : DEFAULT_COURSE;
+}
+
+/** The earlier course whose topics this one offers as review, or null. */
+export function reviewCourseOf(id) {
+    return courseInfo(id)?.reviews ?? null;
 }
 
 export function coursesForYear(year) {

@@ -87,7 +87,11 @@ All eight focus areas. Alcohol (BAC) and medicine questions are in Formulas; to 
 
 ### Year 12 Standard 1 and Standard 2: what is built
 
-"Std 1 …" and "Std 2 …" topics. The remaining focus areas are greyed out until their questions are written.
+Every focus area of both courses: "Std 1 …" and "Std 2 …" topics.
+
+Below them the sidebar lists "Year 11 Standard review", because the HSC examination assumes the Year 11 course. The
+`reviews` field in `core/senior.js` names the earlier course, and `getReviewTopics()` gives its topics. They start
+unticked, **All** leaves them alone, and Year 11 keeps its own ticks.
 
 | Focus area | Topics | Files in `generators/topics/senior/` |
 |---|---|---|
@@ -106,7 +110,7 @@ A flow question that asks for the minimum cut needs a network with only one, and
 Loan and annuity tables round every amount to the cent before the next line uses it. Interest-factor tables are worked
 out to 4 decimal places, and the question gives the table, so an answer always comes from the printed factor.
 A triangle is drawn from its own measurements, and a two-step answer is kept only when rounding part-way gives the same
-result as not rounding. The ambiguous case is not in the syllabus, so the question says when an angle is obtuse.
+result as not rounding. Normal distribution percentages come from the 68–95–99.7 rule, never from tables. The ambiguous case is not in the syllabus, so the question says when an angle is obtuse.
 
 ## Diagrams
 

@@ -257,6 +257,22 @@ await check('a reload on Stage 6 still gives back the last stage as it was left'
     want(await page.locator('.outcome-filter-notice').count(), 1, 'filter notice');
 });
 
+const TWELVE = { own: '#topic-Std-2-Probability', review: '#topic-Std-11-Formulas' };
+await check('Year 12 Standard lists Year 11 as review, ticked apart from Year 11 itself', DESKTOP, async page => {
+    await page.evaluate(() => { window.setStage('Stage 6'); window.setTopicsAll(false); document.getElementById('topic-Std-11-Formulas').click(); window.setCourse('std2-12'); });
+    want(await page.textContent('#topic-toggles .strand-group:last-child .strand-name'), 'Year 11 Standard review', 'last group');
+    want(await ticked(page), [], 'nothing ticked at first');
+    await page.evaluate(() => window.setTopicsAll(true));
+    want([await page.isChecked(TWELVE.own), await page.isChecked(TWELVE.review)], [true, false], 'All leaves the review alone');
+    await page.evaluate(() => { window.setTopicsAll(false); document.getElementById('topic-Std-2-Probability').click(); document.getElementById('topic-Std-11-Networks')?.click(); window.generateAll(); });
+    await page.waitForFunction(() => /Year 12 Standard 2/.test(document.getElementById('page1').textContent) && !document.getElementById('export-btn-main').disabled);
+    const both = await ticked(page);
+    await page.evaluate(() => window.setCourse('std-11'));
+    want(await ticked(page), ['topic-Std-11-Formulas'], 'Year 11 has its own ticks back');
+    await page.evaluate(() => window.setCourse('std2-12'));
+    want(await ticked(page), both, 'and so has Year 12');
+});
+
 const DEAD_ON_STAGE_6 = ['#preset-card', '#topics-all', '#topics-none', '#question-options', '#btn-generate', '.export-worked-change'];
 await check('Year 11 Standard is ticked, worked and printed like any stage, and only in its own course', DESKTOP, async page => {
     await page.evaluate(() => window.setStage('Stage 6'));
