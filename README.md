@@ -138,9 +138,12 @@ profile for each, taken from the NESA A–E general descriptors for the stage.
   one PDF. The free tier allows up to 50 in one export (`FREE_LIMITS.BULK_EXPORT_MAX`).
 - **Copies of each** (Pro) — print the same worksheet many times in one PDF. The student
   pages repeat and the answers print once, after them. Copies use less of the quota than
-  different worksheets: `SAME_COPIES.PER_UNIT` in `payments/config.js`.
+  different worksheets: `SAME_COPIES.PER_UNIT` in `payments/config.js`. With several
+  worksheets, *Mix the worksheets in turn* prints 1, 2, 3, 1, 2, 3. The last class sizes
+  printed stay as buttons beside the field.
 - **Print overview** — *Export PDF* first shows the pages that print, how many of each, and
-  what the print uses of the weekly and monthly quota.
+  what the print uses of the weekly and monthly quota. After the export, a message says
+  what is left.
 - **Answer keys in their own PDF** — for a batch, *Output → Answers → Answer keys →
   Separate PDF* prints the keys in a second file (`<name>-answer-keys.pdf`), one
   key per sheet. Each key is headed with its set number and worksheet ID, and the

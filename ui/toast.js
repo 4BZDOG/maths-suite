@@ -6,7 +6,7 @@
 // linger longer than transient success/info confirmations.
 const TOAST_DURATION = { success: 3000, info: 3500, warning: 5500, error: 6500 };
 
-export function showToast(msg, type = 'success') {
+export function showToast(msg, type = 'success', ms = TOAST_DURATION[type] || 3000) {
     const tc = document.getElementById('toast-container');
     if (!tc) return;
 
@@ -25,5 +25,5 @@ export function showToast(msg, type = 'success') {
     setTimeout(() => {
         t.classList.remove('show');
         setTimeout(() => t.remove(), 300);
-    }, TOAST_DURATION[type] || 3000);
+    }, ms);
 }

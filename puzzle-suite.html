@@ -628,6 +628,10 @@
                             <input type="number" id="sameCount" value="1" min="1" max="200" inputmode="numeric" aria-describedby="same-hint"
                                 data-feature="same_copies" oninput="renderExportPreview()" onchange="onCopiesChange(this)"></div>
                         <p class="setting-hint" id="same-hint"></p>
+                        <div class="size-row" id="same-sizes" hidden></div>
+                        <div class="toggle-row" id="row-copies-turn" hidden><label for="copiesInTurn" title="Worksheets 1, 2, 3, then 1, 2, 3 again, so the pile is ready to hand along a row. Off prints all the copies of worksheet 1, then all of worksheet 2."><i class="fas fa-shuffle toggle-icon" aria-hidden="true"></i>Mix the worksheets in turn</label><label class="switch"><input
+                                    type="checkbox" id="copiesInTurn" onchange="saveState(); renderExportPreview();"><span
+                                    class="slider-switch"></span></label></div>
                         <div class="toggle-row"><label for="exportFilename"><i class="fas fa-file-signature toggle-icon" aria-hidden="true"></i>File name</label>
                             <input type="text" id="exportFilename" value="MathsQuiz" oninput="onFilenameInput(this)" onblur="onFilenameBlur(this)"></div>
                     </div>
@@ -930,6 +934,8 @@
                     <label for="po-each">Copies of each<span class="pro-badge" data-feature="same_copies" data-pro-badge style="display:none;" title="Class copies are on the Pro plan">PRO</span>
                         <input type="number" id="po-each" min="1" max="200" inputmode="numeric" data-feature="same_copies"></label>
                 </div>
+                <div class="size-row" id="po-sizes" hidden></div>
+                <label class="po-turn" id="po-turn-row" hidden><input type="checkbox" id="po-turn"> <span>Mix the worksheets in turn, so students side by side get different questions</span></label>
                 <p class="po-warning" id="po-warning" role="status" hidden></p>
                 <div id="po-groups"></div>
                 <ul class="po-pages-list" id="po-pages-list"></ul>
