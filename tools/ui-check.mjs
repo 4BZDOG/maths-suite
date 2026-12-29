@@ -263,7 +263,8 @@ await check('Year 11 Standard is ticked, worked and printed like any stage, and 
     want(await page.isChecked('input[name="course-selector"][value="std-11"]'), true, 'Standard comes first');
     want(await page.locator('#topic-Std-11-Formulas').count(), 1, 'tick box');
     await page.evaluate(() => { window.setTopicsAll(false); document.getElementById('topic-Std-11-Formulas').click(); window.generateAll(); });
-    await page.waitForFunction(() => /MST-11-01/.test(document.getElementById('page1').textContent) && !document.getElementById('export-btn-main').disabled);
+    await page.waitForFunction(() => /Year 11 Standard · Formulas and equations/.test(document.getElementById('page1').textContent) && !document.getElementById('export-btn-main').disabled);
+    want(await page.locator('#p1-area > *').count() > 0 && !/No Easy questions/.test(await page.textContent('#p1-area')), true, 'a page of questions');
     want(await page.isVisible('#difficulty-key'), true, 'difficulty key');
     await page.evaluate(() => window.setCourse('adv-11'));
     want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes in Advanced');
@@ -428,7 +429,7 @@ for (const [name, size] of [['phone', PHONE], ['desktop', DESKTOP]]) {
         await page.click('#po-duplex-btn');
         want(/48 of them|12 of them blank/.test(await page.textContent('#po-pages-list')), true, 'blank backs added');
         await page.keyboard.press('Escape');
-        want(await page.locator('.po-frame').count(), 0, 'the little pages go when it closes');
+        await page.waitForFunction(() => !document.querySelector('.po-frame'));   // the little pages go when it closes (its close event comes a moment later)
     });
 }
 
