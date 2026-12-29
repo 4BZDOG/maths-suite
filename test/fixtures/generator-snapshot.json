@@ -687,6 +687,15 @@
  "Std 2 Trigonometry|cosine|S6": "a9ddef41ef9d5474",
  "Std 2 Trigonometry|area|S6": "5d784997c9915866",
  "Std 2 Trigonometry|bearings|S6": "7c97d594992433b4",
+ "Std 1 Probability|simple|S6": "4c0e5167e1098b76",
+ "Std 1 Probability|two-stage|S6": "49d1c3ebf5cb4f0c",
+ "Std 1 Probability|frequency|S6": "d2166aa67a758c22",
+ "Std 2 Probability|multistage|S6": "ba863d2620ba222c",
+ "Std 2 Probability|tables|S6": "dedb3c7756e0263a",
+ "Std 2 Probability|frequency|S6": "9a012d16ed95fe70",
+ "Std 2 Normal Distribution|features|S6": "d93823d0564fa80f",
+ "Std 2 Normal Distribution|z|S6": "904c708219873435",
+ "Std 2 Normal Distribution|rule|S6": "a7623499091e4187",
  "mixed:S4": "8ddf09c84a9c63e8",
  "mixed:S5P": "b2f68a124ae81d7b"
 }

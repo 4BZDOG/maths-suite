@@ -137,6 +137,9 @@ const TOPIC_META = {
     'Std 2 Annuities': { label: 'Annuities', icon: 'fas fa-coins' },
     'Std 1 Triangles': { label: 'Right-angled triangles', icon: 'fas fa-drafting-compass' },
     'Std 2 Trigonometry': { label: 'Trigonometry', icon: 'fas fa-drafting-compass' },
+    'Std 1 Probability': { label: 'Probability', icon: 'fas fa-dice' },
+    'Std 2 Probability': { label: 'Probability', icon: 'fas fa-dice' },
+    'Std 2 Normal Distribution': { label: 'The normal distribution', icon: 'fas fa-chart-area' },
 };
 
 const debounceFn = (func, wait) => {

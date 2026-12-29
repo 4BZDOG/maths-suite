@@ -23,6 +23,8 @@ import { LOANS_1, LOANS_2 } from './std12Loans.js';
 import { ANNUITIES_2 } from './std12Annuities.js';
 import { TRIANGLES_1 } from './std12Triangles.js';
 import { TRIG_2 } from './std12Trig.js';
+import { CHANCE_1, CHANCE_2 } from './std12Chance.js';
+import { NORMAL_2 } from './std12Normal.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });
@@ -46,3 +48,6 @@ export const genStd2Investment = seniorTopic({ ...INVEST_2, ...LOANS_2 });
 export const genStd2Annuities = seniorTopic(ANNUITIES_2);
 export const genStd1Triangles = seniorTopic(TRIANGLES_1);
 export const genStd2Trigonometry = seniorTopic(TRIG_2);
+export const genStd1Probability = seniorTopic(CHANCE_1);
+export const genStd2Probability = seniorTopic(CHANCE_2);
+export const genStd2NormalDistribution = seniorTopic(NORMAL_2);

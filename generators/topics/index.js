@@ -52,7 +52,7 @@ import { genDataPrimary } from './primary/dataPrimary.js';
 import { genChancePrimary } from './primary/chancePrimary.js';
 import { genTimeMass } from './primary/timeMass.js';
 import { genShapes3D } from './primary/shapes3d.js';
-import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement, genStd11Networks, genStd11Time, genStd1Bivariate, genStd2Bivariate, genStd1Algebra, genStd2Algebra, genStd1Ratios, genStd2Ratios, genStd2Flow, genStd2CriticalPath, genStd1Investment, genStd1Loans, genStd2Investment, genStd2Annuities, genStd1Triangles, genStd2Trigonometry } from './senior/index.js';
+import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement, genStd11Networks, genStd11Time, genStd1Bivariate, genStd2Bivariate, genStd1Algebra, genStd2Algebra, genStd1Ratios, genStd2Ratios, genStd2Flow, genStd2CriticalPath, genStd1Investment, genStd1Loans, genStd2Investment, genStd2Annuities, genStd1Triangles, genStd2Trigonometry, genStd1Probability, genStd2Probability, genStd2NormalDistribution } from './senior/index.js';
 import { SUB_OPS } from '../subOps.js';
 
 export const TOPICS = {
@@ -119,6 +119,9 @@ export const TOPICS = {
     'Std 2 Annuities': { category: 'Number', generate: genStd2Annuities },
     'Std 1 Triangles': { category: 'Trigonometry', generate: genStd1Triangles },
     'Std 2 Trigonometry': { category: 'Trigonometry', generate: genStd2Trigonometry },
+    'Std 1 Probability': { category: 'Statistics', generate: genStd1Probability },
+    'Std 2 Probability': { category: 'Statistics', generate: genStd2Probability },
+    'Std 2 Normal Distribution': { category: 'Statistics', generate: genStd2NormalDistribution },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

@@ -71,6 +71,9 @@ const EXPECTED_ORDER = {
     'Std 2 Annuities': ['model', 'factors', 'decide'],
     'Std 1 Triangles': ['pythagoras', 'trig', 'practical'],
     'Std 2 Trigonometry': ['right', 'sine', 'cosine', 'area', 'bearings'],
+    'Std 1 Probability': ['simple', 'two-stage', 'frequency'],
+    'Std 2 Probability': ['multistage', 'tables', 'frequency'],
+    'Std 2 Normal Distribution': ['features', 'z', 'rule'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

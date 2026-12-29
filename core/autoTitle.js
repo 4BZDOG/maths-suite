@@ -82,6 +82,9 @@ export const TOPIC_NAMES = {
     'Std 2 Annuities': 'Annuities',
     'Std 1 Triangles': 'Right-angled triangles',
     'Std 2 Trigonometry': 'Trigonometry',
+    'Std 1 Probability': 'Probability',
+    'Std 2 Probability': 'Probability',
+    'Std 2 Normal Distribution': 'The normal distribution',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

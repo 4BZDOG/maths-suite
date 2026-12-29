@@ -487,6 +487,8 @@ function _expFrac(s) {
 
 function _parseLatex(s) {
     return _expFrac(s)
+        // A set's own braces, \{H, T\}, are held aside while the grouping braces are used and dropped.
+        .replace(/\\([{}])/g, (_, b) => (b === '{' ? '\uE000' : '\uE001'))
         // Normalise display-fraction to inline-fraction before other rules
         .replace(/\\[dt]frac/g, '\\frac')
         // Escaped special chars (must come first)
@@ -607,6 +609,7 @@ function _parseLatex(s) {
         .replace(/\\[a-zA-Z]+/g, '')
         // Remove LaTeX braces
         .replace(/[{}]/g, '')
+        .replace(/\uE000/g, '{').replace(/\uE001/g, '}')
         // Clean up double backslashes
         .replace(/\\\\/g, ' ');
 }

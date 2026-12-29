@@ -98,6 +98,8 @@ All eight focus areas. Alcohol (BAC) and medicine questions are in Formulas; to 
 | Investment, depreciation and loans | Std 1 Investment, Std 1 Loans, Std 2 Investment | `std12Invest.js`, `std12Loans.js`, `shared/finance.js` |
 | Annuities | Std 2 Annuities | `std12Annuities.js` |
 | Right-angled triangles, trigonometry | Std 1 Triangles, Std 2 Trigonometry | `std12Triangles.js`; `std12Trig.js` (Standard 2), `shared/trig.js` |
+| Relative frequency and probability | Std 1 Probability, Std 2 Probability | `std12Chance.js` (shared: frequency) |
+| The normal distribution | Std 2 Normal Distribution | `std12Normal.js` |
 | Bivariate data analysis | Std 1 Bivariate, Std 2 Bivariate | `std12Bivariate.js` |
 
 A flow question that asks for the minimum cut needs a network with only one, and a project needs one critical path.
@@ -483,7 +485,7 @@ Course: Year 12 Standard 2. Area: Statistics. Outcomes: MST-12-S2-09.
 ### Multistage events and tree diagrams
 - Multiply along branches.
 
-### Two-way tables
+### Two-way tables and Venn diagrams
 - Complete and read probabilities.
 
 ### Relative and expected frequency
