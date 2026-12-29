@@ -1,5 +1,5 @@
 // =============================================================
-// payments/usage.js — Copy usage for the plan dashboard and the usage meter
+// payments/usage.js — The worksheet quota: usage meter, print overview, plan dashboard
 //
 // Pure (no DOM, no network) so the tests can check exactly what a teacher sees.
 //
@@ -12,7 +12,7 @@
 // The Sydney week / month windows match the worker's (stripe-worker/index.js:
 // weekKey, sydneyMonthKey, copyWindowResets); test/usage.test.mjs checks they agree.
 // =============================================================
-import { TIER, COPY_ALLOWANCE, PRICING } from './config.js';
+import { TIER, COPY_ALLOWANCE, PRICING, SAME_COPIES, quotaUnits } from './config.js';
 import { formatResetDate } from './copies.js';
 
 const SYDNEY_TZ     = 'Australia/Sydney';
@@ -105,17 +105,18 @@ export function recordLocalExport(raw, { copies, worked = 0 }, now = new Date())
 
 // ---- What the meter and dashboard show --------------------------
 
+const LOW_SHARE = 0.2;
+
 function _window(used, limit, pending, resetsOn) {
     const left   = Math.max(0, limit - used);
     const after  = used + pending;
-    const pct    = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
-    const pendingPct = limit > 0 ? Math.min(100 - pct, (pending / limit) * 100) : 0;
     return {
         used, limit, left, pending, resetsOn,
-        pct, pendingPct,
         leftAfter: Math.max(0, limit - after),
         over:      after > limit,
         full:      used >= limit,
+        // A fifth or less left: the count turns amber before it runs out.
+        low:       limit - after <= limit * LOW_SHARE,
     };
 }
 
@@ -126,7 +127,7 @@ function _window(used, limit, pending, resetsOn) {
  * @param {string} args.tier            current tier
  * @param {object|null} args.status     GET /api/copies body, or null when the worker did not answer
  * @param {{week:number, month:number, workedWeek:number, workedMonth:number}} [args.local]  in-browser tally
- * @param {number} [args.pending]       copies the next export would use
+ * @param {number} [args.pending]       what the next export would use (quotaUnits)
  * @param {Date}   [args.now]
  * @returns {{capped:false, tier:string} | {
  *   capped:true, tier:string, source:'account'|'browser',
@@ -149,7 +150,7 @@ export function usageView({ tier, status = null, local = null, pending = 0, now 
     const month = _window(used.month, allowance.month, p, resets.month);
     const week  = _window(used.week,  allowance.week,  p, resets.week);
     // The meter shows the month. The week speaks instead only when it is the one
-    // that stops (or empties with) this export: fewer copies left this week than
+    // that stops (or empties with) this export: fewer left this week than
     // this month, and the week is full, would go over, or would end at zero.
     const weekStops = week.full || week.over || (p > 0 && week.leftAfter === 0);
     const binding = weekStops && week.left < month.left ? 'week' : 'month';
@@ -162,25 +163,69 @@ export function usageView({ tier, status = null, local = null, pending = 0, now 
  * @returns {{text:string, tone:'ok'|'warn'|'over'}}
  */
 export function meterSentence(v) {
-    if (!v.capped) return { text: 'No copy limit on this plan.', tone: 'ok' };
+    if (!v.capped) return { text: 'No worksheet limit on this plan.', tone: 'ok' };
     const w = v[v.binding];
     const span = v.binding === 'week' ? 'this week' : 'this month';
     const resets = formatResetDate(w.resetsOn);
-    const copies = n => `${n} ${n === 1 ? 'copy' : 'copies'}`;
     if (w.full && w.pending > 0) {
-        return { text: `You have used every copy ${span}. More copies arrive on ${resets}.`, tone: 'over' };
+        return { text: `You have used every worksheet ${span}. More arrive on ${resets}.`, tone: 'over' };
     }
     if (w.over) {
-        return { text: `This export needs ${copies(w.pending)}, and ${w.left} ${w.left === 1 ? 'is' : 'are'} left ${span}.`, tone: 'over' };
+        return { text: `This export needs ${w.pending} from your quota, and ${w.left} ${w.left === 1 ? 'is' : 'are'} left ${span}.`, tone: 'over' };
     }
     if (w.pending > 0) {
-        const tone = w.leftAfter === 0 ? 'warn' : 'ok';
-        return { text: `This export uses ${copies(w.pending)}, leaving ${w.leftAfter} ${span}.`, tone };
+        const tone = w.low ? 'warn' : 'ok';
+        return { text: `This export uses ${w.pending} from your quota, leaving ${worksheets(w.leftAfter)} ${span}.`, tone };
     }
-    return { text: `${copies(w.left)} left ${span}. The count restarts on ${resets}.`, tone: w.left === 0 ? 'over' : 'ok' };
+    return { text: `${worksheets(w.left)} left ${span}. The count restarts on ${resets}.`, tone: w.left === 0 ? 'over' : w.low ? 'warn' : 'ok' };
+}
+
+/** "1 worksheet", "4 worksheets": what the quota counts. */
+export function worksheets(n) {
+    return `${n} ${n === 1 ? 'worksheet' : 'worksheets'}`;
+}
+
+/** The most little sheets a meter draws. A bigger allowance shares them out: 200 is 20 sheets of 10. */
+export const METER_SHEETS = 20;
+
+/**
+ * The meter as a row of little sheets that fill up: how much of each one is used, and how much
+ * the next export would fill, as shares from 0 to 1.
+ * @param {{used:number, limit:number, pending:number}} w
+ * @returns {Array<{used:number, pending:number}>}
+ */
+export function meterSheets({ used, limit, pending }) {
+    const n = Math.min(limit, METER_SHEETS), size = limit / n;
+    const share = (amount, i) => Math.min(1, Math.max(0, (amount - i * size) / size));
+    return Array.from({ length: n }, (_, i) => ({ used: share(used, i), pending: share(used + pending, i) - share(used, i) }));
+}
+
+/**
+ * How an export adds up on the quota, one line for each part, and what the same number of
+ * different worksheets would use.
+ * @param {number} different  different worksheets
+ * @param {number} each       copies of each one
+ * @returns {{ units:number, lines:Array<{text:string, units:number}>, saving:string }}
+ */
+export function quotaBreakdown(different, each) {
+    const units = quotaUnits(different, each);
+    const extra = different * (each - 1);
+    const lines = [{ text: different === 1 ? '1 worksheet' : `${different} different worksheets`, units: different }];
+    if (!extra) return { units, lines, saving: '' };
+    lines.push({ text: `${extra} extra ${extra === 1 ? 'copy' : 'copies'} (every ${SAME_COPIES.PER_UNIT} use 1)`, units: units - different });
+    const all = different * each;
+    return { units, lines, saving: all > units ? `${all} different worksheets would use ${all}.` : '' };
 }
 
 // ---- Folded meter (the sidebar's usage dock) --------------------
+
+/** localStorage key for whether Export PDF opens the print overview first. */
+export const OVERVIEW_PREF_KEY = 'mathsSuiteOverviewV1';
+
+/** The overview opens before every export, except for a teacher who turned that off in this browser. */
+export function readOverviewFirst(raw) {
+    try { return JSON.parse(raw)?.first !== false; } catch { return true; }
+}
 
 /** localStorage key for whether the sidebar's usage meter is folded away. */
 export const DOCK_PREF_KEY = 'mathsSuiteUsageDockV1';
@@ -199,14 +244,14 @@ export function writeDockCollapsed(collapsed) {
 }
 
 /**
- * What a folded meter still says: the copies left in the window that binds the
- * next export, e.g. "9 copies left this month". Empty when the plan has no cap.
+ * What a folded meter still says: what is left in the window that binds the
+ * next export, e.g. "9 left this month". Empty when the plan has no cap.
  */
 export function copiesLeftText(v) {
     if (!v.capped) return '';
     const w = v[v.binding];
     const span = v.binding === 'week' ? 'this week' : 'this month';
-    return `${w.left} ${w.left === 1 ? 'copy' : 'copies'} left ${span}`;
+    return `${w.left} left ${span}`;
 }
 
 // ---- Plans for the dashboard ------------------------------------

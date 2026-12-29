@@ -134,8 +134,13 @@ profile for each, taken from the NESA A–E general descriptors for the stage.
 - **Duplex printing** — *Blank Page for Duplex* adds a blank page after each set
   (every set, or odd sets only) so two sets never share a sheet. The padding
   page can be left fully empty.
-- **Unique copies** — export several different sets in one PDF. The free tier
-  allows up to 50 copies per export (`FREE_LIMITS.BULK_EXPORT_MAX`).
+- **Different worksheets** — export several different worksheets on the same topics in
+  one PDF. The free tier allows up to 50 in one export (`FREE_LIMITS.BULK_EXPORT_MAX`).
+- **Copies of each** (Pro) — print the same worksheet many times in one PDF. The student
+  pages repeat and the answers print once, after them. Copies use less of the quota than
+  different worksheets: `SAME_COPIES.PER_UNIT` in `payments/config.js`.
+- **Print overview** — *Export PDF* first shows the pages that print, how many of each, and
+  what the print uses of the weekly and monthly quota.
 - **Answer keys in their own PDF** — for a batch, *Output → Answers → Answer keys →
   Separate PDF* prints the keys in a second file (`<name>-answer-keys.pdf`), one
   key per sheet. Each key is headed with its set number and worksheet ID, and the

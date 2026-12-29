@@ -26,7 +26,8 @@ import { activeTopicsOf, sheetContents } from './core/selection.js';
 
 import { exportPDF, keyPlan, workedPlan, printedPagesOf } from './pdf/pdfExport.js';
 import { makeExportId, exportIdText } from './pdf/pdfHelpers.js';
-import { planExport, pageNumberText } from './core/exportPlan.js';
+import { planExport, pageNumberText, splitForCopies } from './core/exportPlan.js';
+import { openPrintOverview, updatePrintOverview } from './ui/printOverview.js';
 import { applyFormulaHints } from './generators/formulaHints.js';
 
 import { showToast } from './ui/toast.js';
@@ -43,9 +44,9 @@ import { printableWatermark, WATERMARK_MAX_BYTES } from './core/watermark.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
-import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, FREE_LIMITS, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies } from './payments/access.js';
+import { hasFeature, requireFeature, FEATURE, TIER, GROUPS, ADMIN_KEY, FREE_LIMITS, SAME_COPIES, quotaUnits, isAdmin, enableAdminMode, disableAdminMode, getActiveGroupId, getCurrentTier, requestedExportCopies, requestedSameCopies, sameCopiesLimit } from './payments/access.js';
 import { copyLimitMessage } from './payments/copies.js';
-import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY } from './payments/usage.js';
+import { usageView, readLocalUsage, recordLocalExport, LOCAL_USAGE_KEY, OVERVIEW_PREF_KEY, readOverviewFirst } from './payments/usage.js';
 import { renderPlanUI, setPlanHandlers, openPlanDialog, closePlanDialog, setPlanInterval, bindPlanDialog } from './ui/planDashboard.js';
 import { initAiDialog } from './ui/aiDialog.js';
 import { handleSignInReturn, requestEmailLink, providerSignInUrl, signOut, deleteAccount, signedInEmail, signInAvailable } from './payments/signin.js';
@@ -443,6 +444,8 @@ function renderTierUI() {
     // Paid controls, options and PRO pills follow the entitlements config
     // (data-feature in the markup; see ui/entitlementsUI.js).
     applyEntitlements();
+    const sameHint = document.getElementById('same-hint');
+    if (sameHint) sameHint.textContent = `The same questions for the whole class. ${SAME_COPIES.PER_UNIT} extra copies use 1 of your quota, and the answers print once.`;
     _refreshPresetList();   // which presets are locked follows the plan
     syncQuickWorked();
 
@@ -506,24 +509,34 @@ function openAccessPanelUI() {
 
 // ---- Copy usage: plan pill, sidebar meter, Plan and usage dialog ----------
 // The worker's count (GET /api/copies) once the payment server is deployed;
-// otherwise the tally this browser keeps (payments/usage.js). The meter also
-// draws the copies the next export would use, from the Unique Copies input.
+// otherwise the tally this browser keeps (payments/usage.js). The meter also draws what the
+// next export would use, from the Different worksheets and Copies of each fields.
 let _usageStatus = null;
 
 function _localUsage() {
     try { return readLocalUsage(localStorage.getItem(LOCAL_USAGE_KEY)); } catch { return null; }
 }
 
-function _pendingCopies() {
-    // With nothing to export (Stage 6, or no topic ticked) the next export uses no copies.
-    if (document.getElementById('export-btn-main')?.disabled) return 0;
-    return requestedExportCopies(document.getElementById('bulkCount')?.value);
+/** What the two count fields ask for, within the plan's limits: the PDF makes the same numbers. */
+function _exportCounts() {
+    const different = requestedExportCopies(document.getElementById('bulkCount')?.value);
+    return { different, each: requestedSameCopies(document.getElementById('sameCount')?.value, different) };
 }
+
+function _pendingUnits() {
+    // With nothing to export (Stage 6, or no topic ticked) the next export uses nothing.
+    if (document.getElementById('export-btn-main')?.disabled) return 0;
+    const { different, each } = _exportCounts();
+    return quotaUnits(different, each);
+}
+
+/** What usageView() needs to know, apart from the export in hand. */
+const _usageNow = () => ({ tier: getCurrentTier(), status: _usageStatus, local: _localUsage() });
 
 /** Redraw the pill, meter and dialog from the last known usage (no network). */
 function drawUsage() {
-    const tier = getCurrentTier();
-    renderPlanUI(tier, usageView({ tier, status: _usageStatus, local: _localUsage(), pending: _pendingCopies() }));
+    const now = _usageNow();
+    renderPlanUI(now.tier, usageView({ ...now, pending: _pendingUnits() }));
 }
 
 /** Ask the worker for this week's and month's usage, then redraw. */
@@ -737,6 +750,9 @@ const _epRow = (icon, tone, name, detail) =>
     `<div class="ep-row"><span class="ep-name"><i class="fas ${icon} ep-icon ep-icon--${tone}" aria-hidden="true"></i>${name}</span><span class="ep-detail">${detail}</span></div>`;
 const _count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+// The export as it stands, for the print overview: null while there is nothing to print.
+let _printJob = null;
+
 /** What the export holds: every page is counted from the PDF's own layout (core/exportPlan.js). */
 function renderExportPreview() {
     _syncPrintOptionsUI();
@@ -745,7 +761,7 @@ function renderExportPreview() {
     syncSettingsFromDOM();
     _applyPageHeads(state.settings);
     _syncBlankWorkUI(!!state.settings.opts?.blank);
-    // The meter shows what this export (Unique copies) will use.
+    // The meter shows what this export will use.
     drawUsage();
     const body = document.getElementById('export-preview-body');
     if (!body) return;
@@ -755,6 +771,7 @@ function renderExportPreview() {
         _syncBlankPreview(false);
         _renderPageFeet(null);
         _setExportPages('');
+        _printJob = null;
         body.innerHTML = `<p class="ep-note">${message}</p>`;
         _setExportEnabled(false, why);
     };
@@ -770,48 +787,111 @@ function renderExportPreview() {
     const fit = previewPageFit(cfg, () => renderActivePage());
     if (fit.status === 'loading') return;   // redrawn when the PDF engine is ready
 
-    const asked  = Math.max(1, parseInt(document.getElementById('bulkCount')?.value, 10) || 1);
-    const copies = requestedExportCopies(asked);
+    const askedOf = id => Math.max(1, parseInt(document.getElementById(id)?.value, 10) || 1);
+    const { different, each } = _exportCounts();
     const blankMode = cfg.blankPageMode || 'off';
     const keyFile = keyPlan(cfg, printed).file;
-    const plan = planExport({ runs: fit.layout.runs, copies, blankMode, worked: workedPlan(cfg, printed), keyFile });
+    const worked = workedPlan(cfg, printed);
+    const plan = planExport({ runs: fit.layout.runs, copies: different, each, blankMode, worked, keyFile });
 
+    // Each part that prints: how much of it, and where it goes: in every copy, once after the
+    // copies, or somewhere else (after all the sets, or a separate PDF).
     const bands = { easy: ['fa-seedling', 'Easy', easy], medium: ['fa-bolt', 'Medium', medium], hard: ['fa-fire', 'Hard', hard] };
     const questions = printed.reduce((n, p) => n + (bands[p]?.[2] || 0), 0);
-    const pagesText = (part) => _count(plan.pagesOf(part), 'page');
-    const rows = [];
-    if (plan.pagesOf('formula')) rows.push(_epRow('fa-square-root-variable', 'plain', 'Formula sheet', pagesText('formula')));
-    else if (cfg.showFormulaSheet) rows.push(_epRow('fa-square-root-variable', 'plain', 'Formula sheet', 'none: these questions need no formulas'));
+    const inSet = fit.layout.runs.map(r => r.part).filter(p => !(p === 'key' && keyFile) && !(p === 'worked' && !worked.each));
+    const { answers } = splitForCopies(inSet, each);
+    const parts = [];
+    const add = (part, icon, name, how) => {
+        const pages = plan.pagesOf(part);
+        if (!pages) return;
+        const place = !inSet.includes(part) ? 'apart' : answers.includes(part) ? 'once' : 'copy';
+        const where = place !== 'apart' ? '' : part === 'key' ? 'separate PDF' : WORKED_PLACE_TEXT[cfg.workedPlacement || 'each'];
+        parts.push({ part, icon, name, pages, place, pageId: _PAGE_IDS[part], detail: [how, _count(pages, 'page'), where].filter(Boolean).join(' · ') });
+    };
+    add('formula', 'fa-square-root-variable', 'Formula sheet');
     for (const part of printed) {
-        if (bands[part]) {
-            const [icon, name, n] = bands[part];
-            if (plan.pagesOf(part)) rows.push(_epRow(icon, part, name, `${_count(n, 'question')} · ${pagesText(part)}`));
-        } else if (part === 'blank') {
-            rows.push(_epRow('fa-note-sticky', 'plain', 'Working page', pagesText(part)));
-        } else if (part === 'key') {
-            rows.push(_epRow('fa-key', 'plain', 'Answer key', keyFile ? `${_count(plan.keyFile, 'page')} · separate PDF` : pagesText(part)));
-        } else if (part === 'worked') {
-            rows.push(_epRow('fa-pen-nib', 'plain', 'Worked answers', `${pagesText(part)} · ${WORKED_PLACE_TEXT[cfg.workedPlacement || 'each']}`));
-        }
+        if (bands[part]) add(part, bands[part][0], bands[part][1], _count(bands[part][2], 'question'));
+        else if (part === 'blank') add(part, 'fa-note-sticky', 'Working page');
+        else if (part === 'key') add(part, 'fa-key', 'Answer key');
+        else if (part === 'worked') add(part, 'fa-pen-nib', 'Worked answers');
     }
+    const rows = parts.map(p => _epRow(p.icon, bands[p.part] ? p.part : 'plain', p.name, p.place === 'once' ? `${p.detail} · once, after the copies` : p.detail));
+    if (cfg.showFormulaSheet && !plan.pagesOf('formula')) rows.unshift(_epRow('fa-square-root-variable', 'plain', 'Formula sheet', 'none: these questions need no formulas'));
     if (plan.blanks) rows.push(_epRow('fa-book', 'plain', 'Blank pages', `${plan.blanks} in all`));
 
-    const perSet = `${_count(plan.perSet, 'page')}${questions ? ` · ${_count(questions, 'question')}` : ''}`;
-    const total = `${_count(plan.total, 'page')}${copies > 1 ? ` · ${copies} copies` : questions ? ` · ${_count(questions, 'question')}` : ''}`;
+    const many = [different > 1 ? `${different} worksheets` : '', each > 1 ? `${each} copies${different > 1 ? ' of each' : ''}` : ''].filter(Boolean);
+    const total = [_count(plan.total, 'page'), ...(many.length ? many : questions ? [_count(questions, 'question')] : [])].join(' · ');
     let html = rows.join('') + '<hr class="ep-divider">';
-    if (copies > 1) html += `<div class="ep-row"><span>Each copy</span><span>${perSet}</span></div>`;
-    html += `<div class="ep-row ep-total"><span>PDF total</span><span>${total}</span></div>`;
-    if (copies < asked) {
-        html += `<p class="ep-note ep-note--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${asked > FREE_LIMITS.BULK_EXPORT_MAX && copies === FREE_LIMITS.BULK_EXPORT_MAX
-            ? `One export holds up to ${copies} copies.` : `Your plan exports ${copies === 1 ? '1 copy' : `${copies} copies`} at a time.`}</p>`;
+    if (many.length) {
+        const inCopy = [_count(plan.perCopy, 'page'), ...(questions ? [_count(questions, 'question')] : [])].join(' · ');
+        html += `<div class="ep-row"><span>${each > 1 ? 'Each copy' : 'Each worksheet'}</span><span>${inCopy}</span></div>`;
     }
+    html += `<div class="ep-row ep-total"><span>PDF total</span><span>${total}</span></div>`;
+    const warning = _countsWarning(askedOf('bulkCount'), askedOf('sameCount'), different, each);
+    if (warning) html += `<p class="ep-note ep-note--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${warning}</p>`;
     html += '<p class="ep-note">Paper size and text size decide how many questions fit on a page.</p>';
     body.innerHTML = html;
+    _printJob = { different, each, plan, parts, blankMode, warning, paper: cfg.paperSize || 'a4' };
+    updatePrintOverview(_printJob, _usageNow());
 
-    _syncBlankPreview(plan.blanks > 0, blankMode, plan.perSet);
+    _syncBlankPreview(plan.blanks > 0, blankMode, plan.perCopy);
     _renderPageFeet(plan, keyFile);
     _setExportPages(_count(plan.total, 'page'));
     _setExportEnabled(true);
+}
+
+/** Why the export makes fewer than the count fields ask for, or ''. */
+function _countsWarning(askedDifferent, askedEach, different, each) {
+    if (different < askedDifferent) {
+        return askedDifferent > FREE_LIMITS.BULK_EXPORT_MAX && different === FREE_LIMITS.BULK_EXPORT_MAX
+            ? `One export holds up to ${different} different worksheets.`
+            : `Your plan exports ${different === 1 ? '1 worksheet' : `${different} worksheets`} at a time.`;
+    }
+    if (each < askedEach) {
+        return hasFeature(FEATURE.SAME_COPIES)
+            ? `One PDF holds up to ${SAME_COPIES.MAX_SHEETS} worksheets, so ${different > 1 ? `each of these ${different} prints` : 'this one prints'} ${each} ${each === 1 ? 'copy' : 'copies'}.`
+            : 'Copies of the same worksheet are on the Pro plan.';
+    }
+    return '';
+}
+
+/** Does Export PDF open the overview first? The teacher's choice in this browser. */
+function _overviewFirst() {
+    try { return readOverviewFirst(localStorage.getItem(OVERVIEW_PREF_KEY)); } catch { return true; }
+}
+
+/** Open the print overview: what the PDF holds, and what it uses of the quota. */
+async function showPrintOverview() {
+    // Topics changed since the last Regenerate: the export prints what is ticked now, so show that.
+    if (_pendingTopicChange) generateAll();
+    syncSettingsFromDOM();
+    await ensurePreviewPageFit(state.settings);   // a new font may still be loading
+    renderExportPreview();
+    if (!_printJob) return;
+    openPrintOverview(_printJob, _usageNow(), {
+        first: _overviewFirst(),
+        onExport: () => window._puzzleApp.exportPDF(),
+        onCounts: ({ different, each }) => {
+            document.getElementById('bulkCount').value = different;
+            document.getElementById('sameCount').value = each;
+            renderExportPreview();
+        },
+        onDuplex: () => {
+            document.getElementById('blankPageMode').value = 'odd';
+            saveState();
+            renderExportPreview();
+        },
+        onAsk: (first) => {
+            try { localStorage.setItem(OVERVIEW_PREF_KEY, JSON.stringify({ first })); } catch { /* choice not kept */ }
+        },
+    });
+}
+
+/** Export PDF: the overview first, unless the teacher turned that off and one worksheet prints. */
+async function startExport() {
+    const { different, each } = _exportCounts();
+    if (_overviewFirst() || different * each > 1) return showPrintOverview();
+    return window._puzzleApp.exportPDF();
 }
 
 /** The line above Export PDF opens with the size of the PDF. */
@@ -873,9 +953,10 @@ function onFilenameBlur(el) {
     if (!el.value.trim()) updateUI();
 }
 
-/** Unique copies holds a whole number from 1 to the most one export makes. */
+/** Different worksheets and Copies of each hold a whole number from 1 to the most one export makes. */
 function onCopiesChange(el) {
-    el.value = Math.min(FREE_LIMITS.BULK_EXPORT_MAX, Math.max(1, parseInt(el.value, 10) || 1));
+    const most = el.id === 'sameCount' ? sameCopiesLimit(_exportCounts().different) : FREE_LIMITS.BULK_EXPORT_MAX;
+    el.value = Math.min(most, Math.max(1, parseInt(el.value, 10) || 1));
     saveState();
     renderExportPreview();
 }
@@ -2547,12 +2628,12 @@ window._puzzleApp = {
     // the export and says when the allowance resets. A failed export, or one that
     // never ran, gives its copies back.
     exportPDF: async (...args) => {
-        const copies = requestedExportCopies(document.getElementById('bulkCount')?.value);
-        // Each copy with a worked-answers copy (in the PDF or a separate one) is also
+        const { different, each } = _exportCounts();
+        // Each worksheet with a worked-answers copy (in the PDF or a separate one) is also
         // counted on the account, for usage and billing (WORKED_ALLOWANCE).
         syncSettingsFromDOM();
-        const worked = state.settings.opts?.worked ? copies : 0;
-        const r = await reserveCopies(copies, { worked });
+        const worked = state.settings.opts?.worked ? different : 0;
+        const r = await reserveCopies(different, { each, worked });
         if (r.status === 'limit') {
             // The refusal carries this week's and month's counts: show them on the meter.
             if (r.body?.used) { _usageStatus = r.body; drawUsage(); }
@@ -2565,10 +2646,12 @@ window._puzzleApp = {
         const done = await exportPDF(...args);
         if (!done) await releaseCopies(r.token, 0);
         // No worker answered, so nothing counted the export: count it in this browser.
-        if (done && r.status === 'unchecked' && getCurrentTier() !== TIER.ADMIN) _recordExportLocally(copies, worked);
+        if (done && r.status === 'unchecked' && getCurrentTier() !== TIER.ADMIN) _recordExportLocally(quotaUnits(different, each), worked);
         refreshUsage();
         return done;
     },
+    startExport,
+    showPrintOverview,
     closeSidebarOnNarrow,
     toggleDarkMode,
     toggleSidebar,

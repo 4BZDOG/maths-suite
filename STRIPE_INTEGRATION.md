@@ -123,7 +123,8 @@ the KV record keyed by the user/customer ID inside the JWT.
   user token; `/api/checkout` takes the user id from the verified token and
   rejects (403) a mismatching client-supplied `userId`. Never trust a
   client-sent user id for billing.
-- **Copy allowances** — `POST /api/copies/reserve` debits a verified user's
+- **Copy allowances** — `POST /api/copies/reserve` (`copies` different worksheets,
+  `each` copies of each, priced by `quotaUnits()`) debits a verified user's
   weekly and monthly copy allowance (`COPY_ALLOWANCE` in `payments/config.js`,
   Sydney calendar weeks and months) and returns a receipt; 429 over either.
   `POST /api/copies/release` refunds unused copies once. It is a soft cap (KV

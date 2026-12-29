@@ -126,6 +126,7 @@ maths-suite/
 │   ├── zoom.js                # Preview zoom 0.5x–2x
 │   ├── pageOrder.js           # Sortable page ordering via drag handles
 │   ├── accessPanel.js         # Admin feature-flag override panel (modal)
+│   ├── printOverview.js       # Print overview <dialog>: the pages that print, how many, and what they use of the quota
 │   ├── planDashboard.js       # Plan pill (brand band), usage meter (above Export PDF), Plan and usage <dialog>
 │   ├── presetsPanel.js        # Curriculum presets card in the Editor tab (picker, detail line, saved setups)
 │   └── dropZone.js            # Drag-and-drop .json config import
@@ -308,7 +309,8 @@ CSS custom properties used throughout:
    `drawSup()` draws superscripts and √ itself. With helvetica every listed
    symbol is mapped. `test/pdf-latex.test.mjs` fails on a symbol with no fallback.
 4. Builds a `ctx` context object via `buildCtx()` — carries doc, dimensions, scale, pdfFont, drawWatermark
-5. Loops over sets (bulk export, clamped by `getBulkExportLimit()`), then page types in `cfg.pageOrder`
+5. Loops over sets (bulk export, clamped by `getBulkExportLimit()`), then page types in `cfg.pageOrder`. With `env.each` above 1
+   (Copies of each) `_repeatStudentPages()` repeats the student pages already drawn, and the answers follow once (`splitForCopies()`)
 6. Each page: `drawPageHead(ctx, { title, sub, band, hero, setIndicator, pScale, cont })` (`pdf/pdfHelpers.js`) → returns Y where content starts.
    The **first band page of each set** gets the HERO head (title in the Band 6
    display voice — bold capitals sheared 12° by `drawDisplayLine()` — subtitle,
@@ -323,8 +325,8 @@ CSS custom properties used throughout:
    goes where `settings.workedPlacement` says (Output → Answers → Worked
    Answers): `'each'` inside every set at its page-order place, `'end'` after all
    the sets, `'file'` a second PDF (`<name>-worked-answers.pdf`) or `'end-file'`
-   both (`workedPlan()`, `drawWorkedSet()`); each copy reserved with it is counted on
-   the account (`reserveCopies(copies, { worked })`, `WORKED_ALLOWANCE`). It
+   both (`workedPlan()`, `drawWorkedSet()`); each worksheet reserved with it is counted on
+   the account (`reserveCopies(different, { each, worked })`, `WORKED_ALLOWANCE`). It
    repeats each printed band page with `drawQuestionPage(…, { worked: true })`: the
    same questions per page, numbering and layout, a "WORKED ANSWERS" stamp in place of
    Name/Class/Date, each question's `worked` steps written in blue ink
@@ -844,7 +846,8 @@ Key constants in `payments/config.js`:
 - `TIER_FEATURES` — derived from `FEATURE_MIN_TIER` by `buildTierFeatures()`; do not edit by hand
 - **Paid controls in the markup**: mark a control `data-feature="<key>"` and `applyEntitlements()` (`ui/entitlementsUI.js`, run from `renderTierUI()`) greys it, disables an `<option>`, and a click on it opens Plan and usage at that feature's row (`setLockedHandler()`; the lock message toast is the fallback). Mark an upsell row `data-teaser` and a PRO pill `data-pro-badge` to show them only while locked. Never hard-code a tier in the UI. `test/entitlements-ui.test.mjs` checks every key against `FEATURE`.
 - `FREE_LIMITS` — `{ BULK_EXPORT_MAX: 50, WITHOUT_BULK: 1 }`: the most copies one export may hold with the bulk export feature, and without it (`getBulkExportLimit()`). Bulk export is on Free while testing; moving `FEATURE.BULK_EXPORT` to `TIER.PRO` in `FEATURE_MIN_TIER` greys the copies box with a PRO pill, limits Free to one copy per export and lists it under Pro in Plan and usage
-- `COPY_ALLOWANCE` — per-tier `{ week, month }` copies a tier may export in a calendar week and month (Sydney time); `null` = uncapped. Enforced server-side by the worker, which imports this table. `copyAllowanceFor(tier)` reads it. `test/copy-allowance.test.mjs` checks it.
+- `SAME_COPIES` and `quotaUnits(different, each)` — copies of the same worksheet (`FEATURE.SAME_COPIES`, Pro). A different worksheet uses 1 of the quota; every `PER_UNIT` (10) extra copies in the export use 1 more. The app, the overview and the worker all price an export with `quotaUnits()`. `MAX_SHEETS` caps one PDF. `test/same-copies.test.mjs`.
+- `COPY_ALLOWANCE` — per-tier `{ week, month }` worksheets (quota units) a tier may export in a calendar week and month (Sydney time); `null` = uncapped. Enforced server-side by the worker, which imports this table. `copyAllowanceFor(tier)` reads it. `test/copy-allowance.test.mjs` checks it.
 - `GROUPS` — named feature bundles for the access panel (free, teacher_trial, school, pro, admin)
 
 Key functions in `payments/access.js`:
@@ -878,17 +881,21 @@ Key client functions in `payments/stripe.js`:
 - `handleCheckoutReturn()` — detects `?stripe_session=`, POSTs to `/api/verify`, stores JWT; call **before** restoring app state
 - Sign-in (`payments/signin.js`): `requestEmailLink()` and `providerSignInUrl('google'|'microsoft')` call the worker; `handleSignInReturn()` reads `?signin=` (the one-time token, posted to `/api/auth/complete`) or `?signin_error=`, stores the account session and keeps the admin tier; `signOut()` clears it and takes a fresh anonymous id. The account card (`#account-panel`) is filled by `renderAccountPanel()` in main.js.
 - `refreshSession()` — GETs `/api/me` to re-validate stored JWT; no-op if unconfigured
+- **Print overview** (`ui/printOverview.js`): Export PDF calls `startExport()`, which opens it first (a teacher can turn that off,
+  `OVERVIEW_PREF_KEY`; more than one worksheet always opens it). It draws `_printJob`, which `renderExportPreview()` builds for the
+  Output tab, so the two agree. The little pages are clones of the preview pages with their ids removed.
 - **Plan and usage** (`ui/planDashboard.js`, `payments/usage.js`): the plan pill in the brand band and the
   "Plan and usage" link under the sidebar meter open a `<dialog id="plan-dialog">` with this month's and
   this week's copies, the Free / Pro table (allowances from `COPY_ALLOWANCE`, prices from `PRICING`, rows
   from `featureComparison()`), the upgrade or Manage billing button and the account card (`#account-panel`).
-  The meter (`#usage-dock`, between the scroll area and the footer) starts folded, as one line: the plan, the copies left and
-  See Pro. A teacher who opens it keeps it open (`readDockCollapsed()`). Open, it draws the month's used copies solid and
-  the copies the next export will use hatched (one cell per copy up to 20). `usageView()` reads the worker's
+  The meter (`#usage-dock`, between the scroll area and the footer) starts folded, as one line: the plan, a small meter, what is left and
+  See Pro. A teacher who opens it keeps it open (`readDockCollapsed()`). Open, it shows this month and this week, each as a row of little
+  sheets (`drawQuotaRow()`, `meterSheets()`: one sheet per worksheet, or 20 equal shares of a bigger allowance), used solid and
+  what the next export will use hatched. In the words a teacher reads, the quota counts "worksheets"; "copies" means copies of the same one. `usageView()` reads the worker's
   `GET /api/copies` (`getCopyStatus()`) when it answers; otherwise main.js keeps a tally in this browser
   (`mathsSuiteUsageV1`, counted after an export the worker did not check), which is shown, never enforced.
   The Stripe actions are passed in with `setPlanHandlers({ upgrade, manageBilling })`; the dialog never
-  calls Stripe itself. On the Free plan the meter adds what Pro gives (`proOfferText()`, from `COPY_ALLOWANCE` and the paid features) and a See Pro / Get more copies button; an export the worker refuses opens the dialog with the refusal as a notice. `test/usage.test.mjs` checks the browser's Sydney windows match the worker's.
+  calls Stripe itself. On the Free plan the meter adds what Pro gives (`proOfferText()`, from `COPY_ALLOWANCE` and the paid features) and a See Pro / Get more button; an export the worker refuses opens the dialog with the refusal as a notice. `test/usage.test.mjs` checks the browser's Sydney windows match the worker's.
 - `openCustomerPortal()` — POSTs to `/api/portal`, redirects to Stripe billing portal
 - `isStripeConfigured()` — returns `true` only when `STRIPE_CONFIG.workerUrl` and a price ID are set
 
