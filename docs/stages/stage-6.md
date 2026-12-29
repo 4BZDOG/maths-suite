@@ -71,6 +71,7 @@ managing, measurement, networks, time.
 | Data analysis | Std 11 Data | `std11Data.js`, `std11Summary.js` |
 | Earning money | Std 11 Earning | `std11Earning.js` |
 | Linear relationships | Std 11 Linear | `std11Linear.js` |
+| Managing money | Std 11 Managing | `std11Managing.js`, `std11Household.js` |
 
 ## Diagrams
 

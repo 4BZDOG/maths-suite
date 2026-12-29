@@ -465,6 +465,13 @@ export const SUB_OPS = {
         { key: 'models', label: 'Linear models in context', stages: ['Stage 6'], outcome: 'MST-11-02' },
         { key: 'variation', label: 'Direct variation', stages: ['Stage 6'], outcome: 'MST-11-02' },
     ],
+    'Std 11 Managing': [
+        { key: 'prices', label: 'Discounts, mark-ups, GST and VAT', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'terms', label: 'Buying on terms', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'vehicle', label: 'The cost of a vehicle', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'bills', label: 'Household bills', stages: ['Stage 6'], outcome: 'MST-11-04' },
+        { key: 'budgets', label: 'Budgets and savings', stages: ['Stage 6'], outcome: 'MST-11-04' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

@@ -77,6 +77,8 @@ export const FORMULA_CARDS = {
     'taxable-income':      { name: 'Taxable Income', topic: 'Std 11 Earning', formulas: ['Taxable income = gross income − deductions', 'Medicare levy = 2% of taxable income'] },
     'straight-line':       { name: 'Straight Line', topic: 'Std 11 Linear', formulas: ['y = mx + c', 'm = rise ÷ run = (y2 − y1) ÷ (x2 − x1)'] },
     'direct-variation':    { name: 'Direct Variation', topic: 'Std 11 Linear', formulas: ['y = kx, so k = y ÷ x'] },
+    'gst':                 { name: 'GST', topic: 'Std 11 Managing', formulas: ['Price with GST = price × 1.1', 'GST in a price = price ÷ 11'] },
+    'on-terms':            { name: 'Buying on Terms', topic: 'Std 11 Managing', formulas: ['Total cost = deposit + number of payments × payment', 'Interest = total cost − cash price'] },
     'std-dev':             { name: 'Standard Deviation', topic: 'Std 11 Data', formulas: ['σ measures spread: read σx from the calculator'] },
     'outliers':            { name: 'Outliers', topic: 'Std 11 Data', formulas: ['Below Q1 − 1.5 × IQR', 'Above Q3 + 1.5 × IQR'] },
     'speed':               { name: 'Speed', topic: 'Std 11 Formulas', formulas: ['speed = distance ÷ time', 'km/h ÷ 3.6 = m/s'] },
@@ -238,6 +240,7 @@ export const SUB_OP_FORMULAS = {
     'Std 11 Data': { sampling: NONE, displays: NONE, centre: ['mean', 'std-dev'], quartiles: ['iqr', 'outliers'] },
     'Std 11 Earning': { pay: ['penalty-rates'], commission: NONE, loading: ['leave-loading'], tax: ['taxable-income'], refund: ['taxable-income'] },
     'Std 11 Linear': { gradient: ['straight-line'], graphing: ['straight-line'], models: ['straight-line'], variation: ['direct-variation'] },
+    'Std 11 Managing': { prices: ['gst'], terms: ['on-terms'], vehicle: NONE, bills: NONE, budgets: NONE },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

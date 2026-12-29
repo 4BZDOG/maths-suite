@@ -32,12 +32,12 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Taxable income and tax tables', code: 'MST-11-03', ops: ['tax'] },
         { label: 'Tax instalments, refunds and amounts owing', code: 'MST-11-03', ops: ['refund'] },
     ] },
-    { id: 's6-std11-managing', courses: ['std-11'], name: 'Managing money', strand: 'Financial mathematics', codes: ['MST-11-04'], topic: null, subtopics: [
-        { label: 'Discounts, mark-ups, GST and VAT', code: 'MST-11-04' },
-        { label: 'Payment options and buying on terms', code: 'MST-11-04' },
-        { label: 'The cost of buying and running a vehicle', code: 'MST-11-04' },
-        { label: 'Household bills', code: 'MST-11-04' },
-        { label: 'Budgets and savings', code: 'MST-11-04' },
+    { id: 's6-std11-managing', courses: ['std-11'], name: 'Managing money', strand: 'Financial mathematics', codes: ['MST-11-04'], topic: 'Std 11 Managing', subtopics: [
+        { label: 'Discounts, mark-ups, GST and VAT', code: 'MST-11-04', ops: ['prices'] },
+        { label: 'Payment options and buying on terms', code: 'MST-11-04', ops: ['terms'] },
+        { label: 'The cost of buying and running a vehicle', code: 'MST-11-04', ops: ['vehicle'] },
+        { label: 'Household bills', code: 'MST-11-04', ops: ['bills'] },
+        { label: 'Budgets and savings', code: 'MST-11-04', ops: ['budgets'] },
     ] },
     { id: 's6-std11-measure', courses: ['std-11'], name: 'Applications of measurement', strand: 'Measurement', codes: ['MST-11-05'], topic: null, subtopics: [
         { label: 'Units, prefixes and scientific notation', code: 'MST-11-05' },
