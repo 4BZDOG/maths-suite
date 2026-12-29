@@ -338,13 +338,13 @@ const ZONES = {
             const [a, b] = twoOf(rng, CITIES, 's6 zone call') || [];
             if (!a) return null;
             const d = b[1] - a[1], lo = Math.max(540, 540 - d), hi = Math.min(1020, 1020 - d);
-            return d && hi - lo >= 60 ? { clue: `Offices in ${a[0]} (${utc(a[1])}) and ${b[0]} (${utc(b[1])}) are open from ${clock(540)} to ${clock(1020)}, local time. Between which times in ${a[0]} are both offices open?`, ...say(`${clock(lo)} to ${clock(hi)}`), worked: `${b[0]} is ${hoursMinutes(Math.abs(d))} ${shift(d)} ${a[0]}. Its office hours are ${clock(540 - d)} to ${clock(1020 - d)}, ${a[0]} time. Both are open from ${clock(lo)} to ${clock(hi)}` } : null;
+            return d && hi - lo >= 60 ? { clue: `Offices in ${a[0]} (${utc(a[1])}) and ${b[0]} (${utc(b[1])}) are open from ${clock(540)} to ${clock(1020)}, local time. Between which times in ${a[0]} are both offices open?`, ...say(`${clock(lo)} to ${clock(hi)}`), worked: `The ${b[0]} office is open from ${clock(540 - d)} to ${clock(1020 - d)}, ${a[0]} time. Both are open from ${clock(lo)} to ${clock(hi)}` } : null;
         },
         function savingBoth(rng) {
             const [a, b] = twoOf(rng, AUS, 's6 zone dst fly') || [];
             if (!a || a[2] === b[2]) return null;
             const t = past(rng, 7, 15), fly = 5 * ri(rng, 20, 62), d = b[1] + b[2] - a[1] - a[2], v = t + fly + d, w = a[2] ? a : b;
-            return { clue: `In standard time, ${a[0]} is ${utc(a[1])} and ${b[0]} is ${utc(b[1])}. In January, only ${w[0]} has daylight saving. A plane leaves ${a[0]} at ${clock(t)} and flies for ${span(fly)}. What is the local time when it lands in ${b[0]}?`, ...at(v), worked: `With daylight saving, ${w[0]} is ${utc(w[1] + 60)}${d ? ` and ${b[0]} is ${hoursMinutes(Math.abs(d))} ${shift(d)} ${a[0]}` : ', the same as the other city'}. In ${a[0]} it is ${clock(t + fly)} on landing. The local time is ${clock(v)}` };
+            return { clue: `In standard time, ${a[0]} is ${utc(a[1])} and ${b[0]} is ${utc(b[1])}. In January, only ${w[0]} has daylight saving. A plane leaves ${a[0]} at ${clock(t)} and flies for ${span(fly)}. What is the local time when it lands in ${b[0]}?`, ...at(v), worked: `With daylight saving, ${d ? `${b[0]} is ${hoursMinutes(Math.abs(d))} ${shift(d)} ${a[0]}` : 'both cities have the same time'}. In ${a[0]} it is ${clock(t + fly)} on landing. The local time is ${clock(v)}` };
         },
         function connection(rng) {
             const [a, b] = twoOf(rng, CITIES, 's6 zone connect') || [];
@@ -360,7 +360,7 @@ const ZONES = {
         },
         function threeWay(rng) {
             const rows = shuffled(rng, CITIES).slice(0, 3), [a, b, c] = rows, t = 2 * DAY + past(rng, 8, 20, 30), u = t + b[1] - a[1], v = t + c[1] - a[1];
-            return b[1] !== a[1] && c[1] !== a[1] && c[1] !== b[1] && (dayOf(u) !== dayOf(t) || dayOf(v) !== dayOf(t)) ? { clue: `A video call starts in ${a[0]} at ${when(t)}. Find the day and time that it starts in the other two cities.`, ...say(`${b[0]} ${clock(u)} ${dayOf(u).slice(0, 3)}, ${c[0]} ${clock(v)} ${dayOf(v).slice(0, 3)}`), worked: `${b[0]} is ${hoursMinutes(Math.abs(b[1] - a[1]))} ${shift(b[1] - a[1])} ${a[0]}: ${when(u)}. ${c[0]} is ${hoursMinutes(Math.abs(c[1] - a[1]))} ${shift(c[1] - a[1])} ${a[0]}: ${when(v)}`, diagram: zoneTable(rows) } : null;
+            return b[1] !== a[1] && c[1] !== a[1] && c[1] !== b[1] && (dayOf(u) !== dayOf(t) || dayOf(v) !== dayOf(t)) ? { clue: `A video call starts in ${a[0]} at ${when(t)}. Find the day and time that it starts in the other two cities.`, ...say(`${b[0]} ${clock(u)} ${dayOf(u).slice(0, 3)}, ${c[0]} ${clock(v)} ${dayOf(v).slice(0, 3)}`), worked: `${b[0]} is ${hoursMinutes(Math.abs(b[1] - a[1]))} ${b[1] > a[1] ? 'ahead' : 'behind'}, at ${when(u)}. ${c[0]} is ${hoursMinutes(Math.abs(c[1] - a[1]))} ${c[1] > a[1] ? 'ahead' : 'behind'}, at ${when(v)}`, diagram: zoneTable(rows) } : null;
         },
     ],
 };

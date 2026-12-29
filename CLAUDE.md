@@ -721,7 +721,7 @@ guide. Tests: `test/spectrum.test.mjs`, `test/spectrum-footer.test.mjs`.
   The selector in `puzzle-suite.html` has one radio per row, in order; `test/stages.test.mjs` checks them.
   Saved state, imported configs and saved setups take only a known stage.
 - A stage makes worksheets once `STAGE_TOPICS[stage]` lists a topic, and a Stage 6 course once one of its
-  focus areas has a `topic` (Year 11 Standard so far). Any other course shows its focus areas from
+  focus areas has a `topic` (Year 11 Standard so far, all eight of them). Any other course shows its focus areas from
   `FOCUS_AREAS` (`core/focusAreas.js`) as a grey outline under each strand,
   with no tick boxes; a row opens to its outcomes and sub-topics (`_plannedFocusAreaHtml()`,
   `togglePlannedExpand()` in main.js). A note under the selector says why, and `_syncStageUI()` puts
