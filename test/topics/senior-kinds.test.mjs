@@ -26,9 +26,8 @@ const MIN = 6;
 
 const SHORT = new Set([
     'BIVARIATE_1.variables', 'BIVARIATE_1.scatter', 'BIVARIATE_1.fit', 'ALGEBRA_1.simultaneous',
-    'INVEST_1.simple', 'INVEST_1.compound', 'INVEST_1.compare',
     'BIVARIATE_2.pearson', 'BIVARIATE_2.regression', 'FLOW_2.maximum', 'FLOW_2.capacity', 'CRITICAL_2.project', 'CRITICAL_2.starts',
-    'CRITICAL_2.critical', 'INVEST_2.shares', 'ANNUITIES_2.model', 'ANNUITIES_2.factors',
+    'CRITICAL_2.critical', 'ANNUITIES_2.model', 'ANNUITIES_2.factors',
     'ANNUITIES_2.decide', 'TRIG_2.sine', 'TRIG_2.cosine', 'TRIG_2.area', 'TRIG_2.bearings',
 ]);
 
