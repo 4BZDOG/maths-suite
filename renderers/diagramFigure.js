@@ -11,7 +11,7 @@ import { poly, line, text, lbl, fitPrims, arcAt, angleSpot, bisectorLabelAt, obs
 const along = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
-function ticks(a, b, n) {
+export function ticks(a, b, n) {
     const [mx, my] = mid(a, b), [ux, uy] = along(a, b);
     return Array.from({ length: n }, (_, i) => {
         const o = (i - (n - 1) / 2) * 4;
@@ -20,7 +20,7 @@ function ticks(a, b, n) {
 }
 
 // Chevrons pointing from a to b, marking sides that are parallel.
-function arrows(a, b, n) {
+export function arrows(a, b, n) {
     // Past the midpoint, which belongs to the equal-side ticks.
     const [mx, my] = [a[0] + 0.7 * (b[0] - a[0]), a[1] + 0.7 * (b[1] - a[1])], [ux, uy] = along(a, b);
     const out = [];

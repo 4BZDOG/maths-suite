@@ -24,9 +24,9 @@
 // Nothing here takes a height, gradient or area that could be typed wrongly: a mark on a curve names
 // the curve and an x. test/curves.test.mjs reads the drawings back and compares them with the function.
 
-import { poly, path, line, text, fitPrims, ellipsePts, labelBox } from './diagramKit.js';
+import { poly, path, line, text, lbl, fitPrims, ellipsePts, labelBox, angleSpot, obstaclesOf } from './diagramKit.js';
 import { niceStep, fmtNum, clipSeg, isGridLine, strokeHitsRect, knockOutGrid } from './diagramGrid.js';
-import { arrowHead, dot, hatch, putLabel, labelBoxes } from './diagramMarks.js';
+import { arrow, arrowHead, dot, hatch, putLabel, labelBoxes } from './diagramMarks.js';
 import { valueAt, slopeAt, zeroesOf, stationaryOf, inflectionsOf, crossingsOf, asymptotesOf } from '../core/functions.js';
 
 // "π/2", "-3π/4", "2π": v as a multiple of π with a small denominator.
@@ -149,6 +149,8 @@ export function pointsOf({ x: [a, b], curves = [], points = [] }) {
     });
 }
 
+/** Where a path starts, and the velocity it starts with: [[x, y], [x′, y′]]. */
+export const launchOf = (c) => [[c.x, c.y].map(f => valueAt(f, c.t[0])), [c.x, c.y].map(f => slopeAt(f, c.t[0]))];
 export function curvesPrims(d) {
     const P = plane(d), { X, Y } = P, items = [...P.items], [a, b] = d.x, { curves = [] } = d;
     const at = (i) => (x) => valueAt(curves[i], x), clampY = (y) => Math.max(0, Math.min(P.h, y));
@@ -219,6 +221,19 @@ export function curvesPrims(d) {
             if (d.square) over.push(path([[p[0] + u[0] * 6, p[1] + u[1] * 6], [p[0] + (u[0] + v[0]) * 6, p[1] + (u[1] + v[1]) * 6], [p[0] + v[0] * 6, p[1] + v[1] * 6]], { sw: 1.2, stroke: 'm' }));
         }
         if (t.label) notes.push([t.label, s[(t.end ?? 1)].map((v, i) => v + (s[1 - (t.end ?? 1)][i] - v) * 0.12), { gap: 4, color: 'm', bold: true }]);
+    }
+    // ── the velocity a projectile leaves with: an arrow along its path, and the angle it makes with the level
+    for (const l of d.launch || []) {
+        const c = d.paths[l.path ?? 0], [p, q] = launchOf(c), o = [X(p[0]), Y(p[1])], tip = [X(p[0] + q[0]) - o[0], Y(p[1] + q[1]) - o[1]], L = Math.hypot(...tip), u = tip.map(v => v / L), far = l.size ?? 56, end = [o[0] + u[0] * far, o[1] + u[1] * far];
+        items.push(...arrow(o, end, { stroke: 'm', sw: 2.2, size: 9 }));
+        if (l.speed) notes.push([l.speed, end, { ways: [u, [u[1], -u[0]]], gap: 4, color: 'm', bold: true }]);
+        if (l.angle == null) continue;
+        const level = Math.sign(u[0]) || 1, a = Math.atan2(u[1], u[0]), base = level > 0 ? 0 : Math.PI, r = Math.abs(u[1]) < 0.6 ? 36 : 24;
+        items.push(line(o, [o[0] + level * (r + 16), o[1]], { stroke: 'l', sw: 1.1, dash: true }), path(ellipsePts(...o, r, r, base, base + (level > 0 ? a : Math.atan2(-u[1], -u[0])), 16), { stroke: 'l', sw: 1.3 }));
+        const said = l.angle === 'deg' ? `${fmtNum(Math.round(Math.atan2(Math.abs(q[1]), Math.abs(q[0])) * 1800 / Math.PI) / 10)}°` : l.angle, arms = [o, end, [o[0] + level * 90, o[1]], said];
+        const spot = angleSpot(...arms, { sizes: [10, 9], arcR: r, ob: obstaclesOf(items), reach: 90 }) || angleSpot(...arms, { sizes: [9, 8.5], arcR: 4, gap: 1.5, ob: obstaclesOf(items), reach: r });
+        if (spot) items.push(lbl(spot.x, spot.y, said, { size: spot.size, missing: said === '?' }));
+        else notes.push([said, [o[0] + level * r, o[1]], { ways: [[level, 0]], gap: 3 }]);
     }
     // ── points
     const pts = pointsOf(d).filter(p => Number.isFinite(p.y));
