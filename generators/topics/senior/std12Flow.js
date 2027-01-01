@@ -149,7 +149,7 @@ const TERMS = {
         function twoMissing(rng) {
             const F = flowNet(rng, 'two', 6), m = someFlow(rng, F);
             if (!m || !F.net.at.D || F.net.at.E) return null;
-            const f = Object.fromEntries(F.net.edges.map((e, i) => [nameOf(F.net, i), m.flows[i]])), T = m.value;
+            const f = Object.fromEntries(F.net.edges.map((e, i) => [nameOf(F.net, i).replace('→', ''), m.flows[i]])), T = m.value;
             return { clue: `A flow of ${n(T)} goes from S to T in this network. The flows are SA $= ${f.SA}$, AB $= ${f.AB}$, AD $= ${f.AD}$ and DT $= ${f.DT}$. Find the flows in SB and AC.`, ...say(`SB: $${f.SB}$, AC: $${f.AC}$`), worked: `At S, the outflow is $${T}$, so SB is $${T} - ${f.SA} = ${f.SB}$\nAt A, the inflow is $${f.SA}$\nSo AC is $${f.SA} - ${f.AB} - ${f.AD} = ${f.AC}$`, diagram: draw(F.net) };
         },
         function findError(rng) {

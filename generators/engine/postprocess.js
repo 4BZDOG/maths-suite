@@ -218,7 +218,11 @@ export function tagConstraints(clue) {
 export function anArticles(clue) {
     // "$\\$80$" reads "eighty dollars" too, so "A $80 item" → "An $80 item".
     return clue.replace(/\b([Aa])(\s+\$?(?:\\\$)?)(8\d*|11|18|80\d*)\b/g,
-        (m, a, sp, n) => (a === 'A' ? 'An' : 'an') + sp + n);
+        (m, a, sp, n) => (a === 'A' ? 'An' : 'an') + sp + n)
+        // A word that opens with a vowel sound, from a list the question draws on: "A exam" → "An exam". A letter
+        // that names something ("Town A is", "A and B") is left alone.
+        .replace(/(^|[.?!]\s+)A(?= [aeio][a-z]{2,})(?! (?:and|are|only|once|one|euro|also|into)\b)/g, '$1An')
+        .replace(/(^|[^\w$\\])a(?= [aeio][a-z]{2,})(?! (?:and|are|only|once|one|euro|also|into)\b)/g, '$1an');
 }
 
 // Diagrams that label lengths take the clue's length unit, so a figure reads "l = 7 cm",

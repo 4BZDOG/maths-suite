@@ -6,7 +6,7 @@
 //   Hard   — find and fix a fault, work backwards, judge a misleading graph
 
 import { mcq, rc, rcFresh, ri, round } from '../../genUtils.js';
-import { amount, eq, n, onEdge, say, shown, step, table, thin } from '../../shared/senior.js';
+import { amount, eq, n, onEdge, say, shown, step, table, thin, readOff } from '../../shared/senior.js';
 import { ordered, sum, times } from '../../shared/summary.js';
 
 export const list = (values) => values.map(n).join(', ');
@@ -291,7 +291,7 @@ const DISPLAYS = {
             const c = classes(rng), i = ri(rng, 1, 3), cf = cumul(c.f), N = cf[4];
             if (cf[i] * 2 !== N) return null;
             const v = c.lo + (i + 1) * c.w;
-            return { clue: `The cumulative frequency graph shows ${c.text}. Use it to estimate the median.`, ...amount(v), worked: `Half of $${N}$ is $${N / 2}$. Read across from ${n(N / 2)} to the graph, then down: ${n(v)}`, diagram: ogive(c) };
+            return { clue: `The cumulative frequency graph shows ${c.text}. Use it to estimate the median.`, ...readOff(v, c.title), worked: `Half of $${N}$ is $${N / 2}$. Read across from ${n(N / 2)} to the graph, then down: ${n(v)}`, diagram: ogive(c) };
         },
         function ogiveBelow(rng) {
             const c = classes(rng), i = ri(rng, 1, 3), g = rc(rng, [2, 5, 10]), f = c.f.map(v => g * Math.ceil(v / 4)), cf = cumul(f), v = c.lo + (i + 1) * c.w;

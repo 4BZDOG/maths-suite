@@ -74,7 +74,7 @@ export const BINOMIAL = {
         },
         function expectedFrequency(rng) {
             const k = ri(rng, 3, 5), p = rc(rng, [0.2, 0.4, 0.5, 0.6]), r = ri(rng, 1, k - 1), N = rc(rng, [50, 100, 200, 400]), P = round(pmf(k, r, p), 6), v = N * P;
-            return onEdge(v, 0) ? null : { clue: `$${k}$ biased coins, each with a probability of heads of $${p}$, are tossed together $${N}$ times. How many times would you expect exactly $${r}$ head${r > 1 ? 's' : ''}?`, ...amount(Math.round(v)), worked: `$P(X = ${r})$ is $${term(k, r, p)} = ${P}$\nExpected frequency: $${N} \\times ${P} ${eq(v, Math.round(v))} ${Math.round(v)}$` };
+            return onEdge(v, 0) ? null : { clue: `$${k}$ biased coins, each with a probability of heads of $${p}$, are tossed together $${N}$ times. How many times would you expect exactly $${r}$ head${r > 1 ? 's' : ''}, to the nearest whole number?`, ...amount(Math.round(v)), worked: `$P(X = ${r})$ is $${term(k, r, p)} = ${P}$\nExpected frequency: $${N} \\times ${P} ${eq(v, Math.round(v))} ${Math.round(v)}$` };
         },
         function findNP(rng) {
             const p = rc(rng, [0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.8]), k = 20 * ri(rng, 1, 8), m = num3(k * p), v = num3(m * (1 - p));
@@ -139,7 +139,7 @@ export const SAMPLING = {
         },
         function effectOfSize(rng) {
             const m = ri(rng, 2, 9), what = rc(rng, [0, 1]);
-            return what ? { clue: `The sample size is made $${m * m}$ times as large. What happens to the standard deviation of the sample mean?`, ...say(`It is divided by $${m}$`), worked: `It is $\\frac{\\sigma}{\\sqrt{n}}$, and $\\sqrt{${m * m}} = ${m}$` } : { clue: `The sample size is made $${m}$ times as large. What happens to the variance of the sample mean?`, ...say(`It is divided by $${m}$`), worked: `It is $\\frac{\\sigma^2}{n}$, so making $n$ $${m}$ times as large divides it by $${m}$` };
+            return what ? { clue: `The sample size is made $${m * m}$ times as large. What happens to the standard deviation of the sample mean?`, ...say(`It is divided by $${m}$`), worked: `It is $\\frac{\\sigma}{\\sqrt{n}}$, and $\\sqrt{${m * m}} = ${m}$` } : { clue: `The sample size is made $${m}$ times as large. What happens to the variance of the sample mean?`, ...say(`It is divided by $${m}$`), worked: `It is $\\frac{\\sigma^2}{n}$, so a sample $${m}$ times as large divides it by $${m}$` };
         },
         function sampleMean(rng) {
             const k = ri(rng, 4, 5), x = Array.from({ length: k }, () => ri(rng, 11, 39)), t = x.reduce((a, b) => a + b, 0);
@@ -215,7 +215,7 @@ export const CLT = {
         },
         function zOfMean(rng) {
             const O = setCLT(rng, 'z', [-2, -1.5, -1, 1, 1.5, 2, 2.5]); if (!O) return null;
-            return { clue: `Sample means have a mean of $${O.mu}$ and a standard deviation of $${O.se}$. Find the $z$-score of a sample mean of $${O.x}$.`, ...amount(O.z), worked: `$z = \\frac{\\bar{x} - \\mu}{\\sigma \\div \\sqrt{n}}$: $(${O.x} - ${O.mu}) \\div ${O.se} = ${O.z}$` };
+            return { clue: `Sample means have a mean of $${O.mu}$ and a standard deviation of $${O.se}$. Find the $z$-score of a sample mean of $${O.x}$.`, ...amount(O.z), worked: `$${O.se}$ is already the standard deviation of the sample means, so divide by it\n$z = (${O.x} - ${O.mu}) \\div ${O.se} = ${O.z}$` };
         },
         function describeDist(rng) {
             const O = setCLT(rng, 'desc'); if (!O) return null;

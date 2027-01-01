@@ -141,7 +141,10 @@ export function eqChain(...steps) {
 // Safety net for worked text built elsewhere (e.g. the exam variants): inside
 // each $…$ span, drop any " = " step that repeats the step before it.
 export function dropRepeatedSteps(text) {
-    return text.replace(/\$([^$]*)\$/g, (whole, inner) => {
+    // A line that only says again what the line above ended on: "… so $a = 2$", then "$a = 2$".
+    const bare = (l) => l.trim().replace(/^(?:so|which gives) /i, '').replace(/\.$/, '');
+    const lines = text.split('\n'), kept = lines.filter((l, i) => !i || !(bare(lines[i - 1]) === bare(l) || lines[i - 1].trim().replace(/\.$/, '').endsWith(`so ${bare(l)}`)));
+    return kept.join('\n').replace(/\$([^$]*)\$/g, (whole, inner) => {
         const parts = inner.split(' = ');
         const out = [];
         for (const p of parts) if (out.length === 0 || out[out.length - 1].trim() !== p.trim()) out.push(p);

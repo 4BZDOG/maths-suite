@@ -6,7 +6,7 @@
 import { mcq, rc, rcFresh, ri, round, gcd } from '../../genUtils.js';
 import { amount, eq, onEdge, say, table } from '../../shared/senior.js';
 import { br, ratio } from '../../shared/lineTex.js';
-import { at, coef, factors, fr, ipoly, join, lin, num, over, poly, pow, put, tex } from '../../shared/calcTex.js';
+import { at, coef, factors, fr, ipoly, join, lin, num, over, poly, pow, put, tex, graphName } from '../../shared/calcTex.js';
 
 const signed = (rng, a, b) => ri(rng, a, b) * (rng() < 0.5 ? -1 : 1);
 const e = (t) => (t === 'x' ? 'e^x' : `e^{${t}}`);
@@ -254,7 +254,7 @@ export const AREAS = {
         },
         function areaShaded(rng) {
             const z = ri(rng, 2, 4), k = rc(rng, [1, 2, 3, 6]), v = fr(k * z ** 3, 6);
-            return { clue: `Find the shaded area under $y = ${poly([0, k * z, -k])}$.`, ...amountQ(v), worked: `The curve meets the axis at $0$ and $${z}$. $\\int_0^{${z}} (${poly([0, k * z, -k])}) \\, dx$ is $${bar(poly([0, 0, fr(k * z, 2), fr(-k, 3)]), 0, z)}$, which is $${num(v)}$`, diagram: plane([{ f: 'poly', c: [0, k * z, -k] }], [-1, z + 1], [-2, Math.ceil(k * z * z / 4) + 1], { shade: [{ on: 0, x: [0, z] }] }) };
+            return { clue: `Find the shaded area under $y = ${poly([0, k * z, -k])}$.`, ...amountQ(v), worked: `The curve meets the axis at $0$ and $${z}$. $\\int_0^{${z}} (${poly([0, k * z, -k])}) \\, dx$ is $${bar(poly([0, 0, fr(k * z, 2), fr(-k, 3)]), 0, z)}$, which is $${num(v)}$`, diagram: plane([{ f: 'poly', c: [0, k * z, -k], label: graphName([0, k * z, -k]) }], [-1, z + 1], [-2, Math.ceil(k * z * z / 4) + 2], { shade: [{ on: 0, x: [0, z] }] }) };
         },
         function setUpIntegral(rng) {
             const a = ri(rng, 1, 3), b = a + ri(rng, 1, 4), [q] = rcFresh(rng, [['e^x'], ['\\sqrt{x}'], ['\\frac{1}{x}'], ['x^3'], ['\\ln(x + 1)']], 'adv12 set up');
@@ -276,7 +276,7 @@ export const AREAS = {
         },
         function lineAndParabola(rng) {
             const r = ri(rng, -3, -1), s = ri(rng, 1, 4), m = r + s, b = -r * s, v = fr((s - r) ** 3, 6);
-            return !m || !b ? null : { clue: `Find the area enclosed by $y = x^2$ and $y = ${lin(m, b)}$.`, ...amountQ(v), worked: `They meet where $${poly([-b, -m, 1])} = 0$: $x = ${r}$ and $x = ${s}$. $\\int_{${r}}^{${s}} (${lin(m, b)} - x^2) \\, dx$, which is $${num(v)}$`, diagram: plane([{ f: 'poly', c: [0, 0, 1] }, { f: 'poly', c: [b, m], color: 'm' }], [Math.min(r, -1) - 1, s + 1], [-1, Math.max(r * r, s * s) + 2], { shade: [{ on: 0, and: 1, x: [r, s] }] }) };
+            return !m || !b ? null : { clue: `Find the area enclosed by $y = x^2$ and $y = ${lin(m, b)}$.`, ...amountQ(v), worked: `They meet where $${poly([-b, -m, 1])} = 0$: $x = ${r}$ and $x = ${s}$. $\\int_{${r}}^{${s}} (${lin(m, b)} - x^2) \\, dx$, which is $${num(v)}$`, diagram: plane([{ f: 'poly', c: [0, 0, 1], label: 'y = x²' }, { f: 'poly', c: [b, m], color: 'm', label: graphName([b, m]) }], [Math.min(r, -1) - 1, s + 1], [-1, Math.max(r * r, s * s) + 2], { shade: [{ on: 0, and: 1, x: [r, s] }] }) };
         },
         function besideAxis(rng) {
             const p = rc(rng, [2, 3]), b = ri(rng, 1, 3), q = p === 2 ? [3 * b * b, b ** 3] : null;   // x = 3y^2
@@ -290,7 +290,7 @@ export const AREAS = {
     Hard: [
         function twoParabolas(rng) {
             const a = ri(rng, 1, 3), v = fr(8 * a ** 3, 3), h = ri(rng, 0, 4);   // y = x^2 + h and y = 2a^2 + h - x^2
-            return { clue: `Find the area enclosed by $y = ${poly([h, 0, 1])}$ and $y = ${2 * a * a + h} - x^2$.`, ...amountQ(v), worked: `They meet where $2x^2 = ${2 * a * a}$, at $x = \\pm ${a}$\n$\\int_{-${a}}^{${a}} (${2 * a * a} - 2x^2) \\, dx$ is $2\\left[${2 * a * a}x - \\frac{2x^3}{3}\\right]_0^{${a}}$\nThis is $${num(v)}$`, answerDiagram: plane([{ f: 'poly', c: [h, 0, 1] }, { f: 'poly', c: [2 * a * a + h, 0, -1], color: 'm' }], [-a - 1, a + 1], [Math.min(0, h - 1), 2 * a * a + h + 1], { shade: [{ on: 0, and: 1, x: [-a, a] }] }) };
+            return { clue: `Find the area enclosed by $y = ${poly([h, 0, 1])}$ and $y = ${2 * a * a + h} - x^2$.`, ...amountQ(v), worked: `They meet where $2x^2 = ${2 * a * a}$, at $x = \\pm ${a}$\n$\\int_{-${a}}^{${a}} (${2 * a * a} - 2x^2) \\, dx$ is $2\\left[${2 * a * a}x - \\frac{2x^3}{3}\\right]_0^{${a}}$\nThis is $${num(v)}$`, answerDiagram: plane([{ f: 'poly', c: [h, 0, 1], label: graphName([h, 0, 1]) }, { f: 'poly', c: [2 * a * a + h, 0, -1], color: 'm', label: graphName([2 * a * a + h, 0, -1]) }], [-a - 1, a + 1], [Math.min(0, h - 1), 2 * a * a + h + 1], { shade: [{ on: 0, and: 1, x: [-a, a] }] }) };
         },
         function cubicTwoRegions(rng) {
             const a = ri(rng, 1, 3), k = rc(rng, [1, 2, 4]), V = fr(k * a ** 4, 2);
@@ -306,7 +306,7 @@ export const AREAS = {
         },
         function sinCosBetween(rng) {
             const k = ri(rng, 1, 6);
-            return { clue: `Find the exact area between $y = ${coef(k, '\\sin x')}$ and $y = ${coef(k, '\\cos x')}$ from $x = \\frac{\\pi}{4}$ to $x = \\frac{5\\pi}{4}$.`, answer: `${2 * k}sqrt2`, answerDisplay: `$${2 * k}\\sqrt{2}$ square units`, worked: `Between these points $\\sin x > \\cos x$\n$${k}[-\\cos x - \\sin x]$ at $\\frac{5\\pi}{4}$ is $${coef(k, '\\sqrt{2}')}$, and at $\\frac{\\pi}{4}$ it is $-${coef(k, '\\sqrt{2}')}$\n$${coef(k, '\\sqrt{2}')} + ${coef(k, '\\sqrt{2}')} = ${2 * k}\\sqrt{2}$`, answerDiagram: plane([{ f: 'sin', a: k }, { f: 'cos', a: k, color: 'm' }], [0, 6.3], [-k - 1, k + 1], { xPi: 4, shade: [{ on: 0, and: 1, x: [Math.PI / 4, 5 * Math.PI / 4] }], W: 200 }) };
+            return { clue: `Find the exact area between $y = ${coef(k, '\\sin x')}$ and $y = ${coef(k, '\\cos x')}$ from $x = \\frac{\\pi}{4}$ to $x = \\frac{5\\pi}{4}$.`, answer: `${2 * k}sqrt2`, answerDisplay: `$${2 * k}\\sqrt{2}$ square units`, worked: `Between these points $\\sin x > \\cos x$\n$${k}[-\\cos x - \\sin x]$ at $\\frac{5\\pi}{4}$ is $${coef(k, '\\sqrt{2}')}$, and at $\\frac{\\pi}{4}$ it is $-${coef(k, '\\sqrt{2}')}$\n$${coef(k, '\\sqrt{2}')} + ${coef(k, '\\sqrt{2}')} = ${2 * k}\\sqrt{2}$`, answerDiagram: plane([{ f: 'sin', a: k, label: 'sin' }, { f: 'cos', a: k, color: 'm', label: 'cos' }], [0, 6.3], [-k - 1, k + 1], { xPi: 4, shade: [{ on: 0, and: 1, x: [Math.PI / 4, 5 * Math.PI / 4] }], W: 200 }) };
         },
     ],
 };

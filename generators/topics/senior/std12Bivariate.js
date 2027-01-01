@@ -6,7 +6,7 @@
 //   Hard   — judge a prediction or a claim, complete a plot, use the calculator
 
 import { mcq, pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
-import { amount, eq, merged, n, onEdge, only, say, shown, step, table } from '../../shared/senior.js';
+import { amount, cashAnswer, eq, merged, n, onEdge, only, say, shown, step, table, readOff, unitIn } from '../../shared/senior.js';
 import { meanOf, times } from '../../shared/summary.js';
 import { gridTrend, plus, said, where } from '../../shared/trends.js';
 import { leastSquares } from '../../../core/distributions.js';
@@ -58,6 +58,8 @@ function cloud(rng, strength, dir, count = ri(rng, 9, 11)) {
     return null;
 }
 const bow = (rng, up) => times(9, i => { const x = 1 + i, y = up ? 9 - (x - 5) ** 2 * 0.45 : 1 + (x - 5) ** 2 * 0.45; return [x, Math.max(0.5, Math.min(9.5, Math.round(2 * (y + (rng() - 0.5) * 0.8)) / 2))]; });
+/** The unit on an axis of a trend's plot. */
+const unitOf = (g, axis) => unitIn(g.plot()[`${axis}Title`]);
 const plot = (pts, more = {}) => ({ type: 'scatter', essential: true, pts, xMax: 10, yMax: 10, xStep: 1, yStep: 1, xTitle: 'x', yTitle: 'y', ...more });
 /** The plot of a named pair, on axes that suit it. `on` places a point of the 10 by 10 grid on them. */
 function named(rng, strength, key) {
@@ -175,7 +177,7 @@ const SCATTER = {
             const g = gridTrend(rng), p = g && g.pts.filter(([x, y]) => Number.isInteger(y / g.row) && g.pts.filter(q => q[0] === x).length === 1);
             if (!p?.length) return null;
             const [x, y] = rc(rng, p);
-            return { clue: `The scatter plot shows data about ${g.T.who}. Read the value on the vertical axis for the point at ${n(x)} on the horizontal axis.`, ...amount(y), worked: `Go up from $${x}$ to the point, then across to $${y}$`, diagram: g.plot(false) };
+            return { clue: `The scatter plot shows data about ${g.T.who}. Read the value on the vertical axis for the point at ${n(x)} on the horizontal axis.`, ...readOff(y, g.plot().yTitle), worked: `Go up from $${x}$ to the point, then across to $${y}$`, diagram: g.plot(false) };
         },
         function fromWords(rng) {
             const [, x, y, d] = rcFresh(rng, PAIRS, 's12 pairs');
@@ -281,11 +283,11 @@ const FIT = {
     Easy: [
         function readUp(rng) {
             const g = gridTrend(rng), x = g && corner(rng, g);
-            return x ? { clue: `Use the line of best fit to predict the ${g.T.y} of ${g.T.at(x)}.`, ...amount(g.on(x)), worked: `Go up from $${x}$ to the line, then across to $${g.on(x)}$`, diagram: g.plot() } : null;
+            return x ? { clue: `Use the line of best fit to predict the ${g.T.y} of ${g.T.at(x)}.`, ...readOff(g.on(x), g.plot().yTitle), worked: `Go up from $${x}$ to the line, then across to $${g.on(x)}$`, diagram: g.plot() } : null;
         },
         function readBack(rng) {
             const g = gridTrend(rng), x = g && corner(rng, g);
-            return x ? { clue: `${g.T.find} a ${g.T.y} of ${said(g.T, g.on(x))}, by the line of best fit?`.replace('a age', 'an age').replace('a error', 'an error'), ...amount(x), worked: `Go across from $${g.on(x)}$ to the line, then down to $${x}$`, diagram: g.plot() } : null;
+            return x ? { clue: `${g.T.find} a ${g.T.y} of ${said(g.T, g.on(x))}, by the line of best fit?`.replace('a age', 'an age').replace('a error', 'an error'), ...readOff(x, g.plot().xTitle), worked: `Go across from $${g.on(x)}$ to the line, then down to $${x}$`, diagram: g.plot() } : null;
         },
         function interOrExtra(rng) {
             const lo = ri(rng, 5, 20), hi = lo + step(rng, 20, 60, 5), inside = rng() < 0.5, x = inside ? ri(rng, lo + 3, hi - 3) : rng() < 0.5 && lo > 6 ? ri(rng, 1, lo - 3) : hi + ri(rng, 4, 25);
@@ -297,7 +299,7 @@ const FIT = {
         },
         function useEquation(rng) {
             const g = gridTrend(rng), x = ri(rng, 2, 9);
-            return g && { clue: `The line of best fit is $y = ${g.m}x${plus(g.c)}$, ${where(g.T)}. Predict $y$ when $x = ${x}$.`, ...amount(g.on(x)), worked: `$y = ${g.m} \\times ${x}${plus(g.c)} = ${g.on(x)}$` };
+            return g && { clue: `The line of best fit is $y = ${g.m}x${plus(g.c)}$, ${where(g.T)}. Predict $y$ when $x = ${x}$.`, ...readOff(g.on(x), g.plot().yTitle), worked: `$y = ${g.m} \\times ${x}${plus(g.c)} = ${g.on(x)}$` };
         },
         function goodLine(rng) {
             const g = gridTrend(rng, { from: 2 });
@@ -313,7 +315,7 @@ const FIT = {
             const g = gridTrend(rng), p = g && g.pts.filter(([x, y]) => g.corners.includes(x) && Number.isInteger(y / g.row));
             if (!p?.length) return null;
             const [x, y] = rc(rng, p), v = g.on(x), d = round(Math.abs(y - v), 2);
-            return { clue: `By how much does the actual value at ${n(x)} differ from the value that the line predicts?`, ...amount(d), worked: `The point is at $${y}$ and the line is at $${v}$. $${Math.max(y, v)} - ${Math.min(y, v)} = ${d}$`, diagram: g.plot() };
+            return { clue: `By how much does the actual value at ${n(x)} differ from the value that the line predicts?`, ...readOff(d, g.plot().yTitle), worked: `The point is at $${y}$ and the line is at $${v}$. $${Math.max(y, v)} - ${Math.min(y, v)} = ${d}$`, diagram: g.plot() };
         },
         function whichReliable(rng) {
             const g = gridTrend(rng, { from: 3, to: 9, n: 6 });
@@ -333,7 +335,7 @@ const FIT = {
         },
         function perUnit(rng) {
             const g = gridTrend(rng), k = ri(rng, 2, 6);
-            return g && { clue: `The line of best fit is $y = ${g.m}x${plus(g.c)}$, ${where(g.T)}. By how much does the predicted value ${g.m > 0 ? 'increase' : 'decrease'} for ${n(k)} more units of $x$?`, ...amount(Math.abs(g.m * k)), worked: `The gradient is $${g.m}$, so each unit changes $y$ by $${Math.abs(g.m)}$. $${k} \\times ${Math.abs(g.m)} = ${Math.abs(g.m * k)}$` };
+            return g && { clue: `The line of best fit is $y = ${g.m}x${plus(g.c)}$, ${where(g.T)}. By how much does the predicted value ${g.m > 0 ? 'increase' : 'decrease'} for ${n(k)} more units of $x$?`, ...readOff(Math.abs(g.m * k), g.plot().yTitle), worked: `The gradient is $${g.m}$, so each unit changes $y$ by $${Math.abs(g.m)}$. $${k} \\times ${Math.abs(g.m)} = ${Math.abs(g.m * k)}$` };
         },
         function whyFit(rng) {
             const g = gridTrend(rng), who = pickName(rng);
@@ -345,7 +347,7 @@ const FIT = {
             const g = gridTrend(rng);
             if (!g || !(g.m < 0) || !g.T.zero) return null;
             const x = ri(rng, Math.ceil(-g.c / g.m) + 4, 40), y = g.on(x);
-            return { clue: `A line of best fit is $y = ${g.m}x${plus(g.c)}$, ${where(g.T)}. The data goes up to $x = 10$. What does the line give when $x = ${x}$, and is this sensible?`, ...say(`$${y}$, which is not sensible`), worked: `$y = ${g.m} \\times ${x}${plus(g.c)} = ${y}$\nThis value can't be negative\n$x = ${x}$ is far outside the data, so the pattern does not hold` };
+            return { clue: `A line of best fit is $y = ${g.m}x${plus(g.c)}$, ${where(g.T)}. The data goes up to $x = 10$. What does the line give when $x = ${x}$, and is this sensible?`, ...say(`$${y}$${unitOf(g, 'y')}, which is not sensible`), worked: `$y = ${g.m} \\times ${x}${plus(g.c)} = ${y}$\nThis value can't be negative\n$x = ${x}$ is far outside the data, so the pattern does not hold` };
         },
         function judge(rng) {
             const g = gridTrend(rng), x = ri(rng, 25, 60);
@@ -362,7 +364,7 @@ const FIT = {
             const g = gridTrend(rng), a = g && corner(rng, g), b = g && corner(rng, g, x => x > a);
             if (!a || !b) return null;
             const d = Math.abs(g.on(b) - g.on(a));
-            return { clue: `Use the line to find the difference between the predicted ${g.T.y}s at ${n(a)} and at ${n(b)} on the horizontal axis.`, ...amount(d), worked: `At $${a}$ the line gives $${g.on(a)}$\nAt $${b}$ it gives $${g.on(b)}$\n$${Math.max(g.on(a), g.on(b))} - ${Math.min(g.on(a), g.on(b))} = ${d}$`, diagram: g.plot() };
+            return { clue: `Use the line to find the difference between the predicted ${g.T.y}s at ${n(a)} and at ${n(b)} on the horizontal axis.`, ...readOff(d, g.plot().yTitle), worked: `At $${a}$ the line gives $${g.on(a)}$\nAt $${b}$ it gives $${g.on(b)}$\n$${Math.max(g.on(a), g.on(b))} - ${Math.min(g.on(a), g.on(b))} = ${d}$`, diagram: g.plot() };
         },
         function reliablePlan(rng) {
             const g = gridTrend(rng, { from: 1, to: 6, n: 5 });
@@ -544,9 +546,9 @@ const REGRESSION = {
             return c && Math.abs(c) !== Math.abs(m) ? { ...mcq(rng, `The least-squares line is $y = ${m}x${plus(c)}$, where $x$ is "${inWords(x)}" and $y$ is "${inWords(y)}". What does the gradient mean?`, [`$y$ ${up ? 'rises' : 'falls'} by about $${Math.abs(m)}$ for each extra $1$ in $x$`, `$y$ ${up ? 'falls' : 'rises'} by about $${Math.abs(m)}$ for each extra $1$ in $x$`, `$y$ is $${Math.abs(m)}$ when $x$ is $0$`, `$y$ ${up ? 'rises' : 'falls'} by about $${Math.abs(c)}$ for each extra $1$ in $x$`]), worked: `The gradient, $${m}$, is the change in $y$ for each increase of $1$ in $x$` } : null;
         },
         function interceptMeans(rng) {
-            const T = rcFresh(rng, [['value of a car, in thousands of dollars,', 'its age in years', [28, 46], [-4, -2], 'new'], ['test mark of a student', 'hours of study', [28, 48], [3, 6], 'who does not study'], ['cost of posting a parcel, in dollars,', 'its mass in kilograms', [5, 12], [2, 4], 'with almost no mass'], ['height of a plant, in centimetres,', 'weeks since it was bought', [8, 20], [2, 5], 'on the day it was bought']], 's12 icept');
+            const T = rcFresh(rng, [['value of a car, in thousands of dollars,', 'its age in years', [28, 46], [-4, -2], 'new', ' thousand dollars'], ['test mark of a student', 'hours of study', [28, 48], [3, 6], 'who does not study', ' marks'], ['cost of posting a parcel, in dollars,', 'its mass in kilograms', [5, 12], [2, 4], 'with almost no mass', '$'], ['height of a plant, in centimetres,', 'weeks since it was bought', [8, 20], [2, 5], 'on the day it was bought', ' cm']], 's12 icept');
             const c = ri(rng, ...T[2]), m = ri(rng, ...T[3]);
-            return { clue: `The ${T[0]} is modelled by $y = ${m}x + ${c}$, where $x$ is the ${T[1].replace(/^its /, '')}. What value does the model give for one ${T[4]}?`, ...amount(c), worked: `Here $x = 0$, so $y$ is the intercept: $y = ${m} \\times 0 + ${c} = ${c}$` };
+            return { clue: `The ${T[0]} is modelled by $y = ${m}x + ${c}$, where $x$ is the ${T[1].replace(/^its /, '')}. What value does the model give for one ${T[4]}?`, ...(T[5] === '$' ? cashAnswer(c) : amount(c, T[5])), worked: `Here $x = 0$, so $y$ is the intercept: $y = ${m} \\times 0 + ${c} = ${c}$` };
         },
     ],
     Hard: [

@@ -578,7 +578,7 @@ function _drawWorkedRows(ctx, q, clueX, y) {
  * Optional outcomes header strip. Returns the vertical space it consumed
  * (0 when the strip is off or there are no outcomes to list).
  */
-function _drawOutcomesStrip(ctx, m, y) {
+function _drawOutcomesStrip(ctx, m, y, { dry = false } = {}) {
     const { doc, pdfFont } = ctx;
     const { pScale, MARGIN, availW, stage } = m;
     if (!m.showOutcomesHeader) return 0;
@@ -614,6 +614,7 @@ function _drawOutcomesStrip(ctx, m, y) {
         rx += codeW + 2 * pScale;
     });
     const hdr_h = rows.length * rowH + 1.6 * pScale;
+    if (dry) { doc.setFont(pdfFont, 'normal'); return hdr_h + 6 * pScale; }
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(170, 170, 170);
     doc.setLineWidth(0.3);
@@ -2042,46 +2043,40 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
  * ticked it is a copy of the whole worksheet on its own, numbered from 1.
  */
 /**
- * Worked copy: does this band's page of questions fit on one page at page scale `ps`?
- * Mirrors _placeItem's flow (two columns, then a new page) without drawing.
+ * How many pages a band's questions take at page scale `ps`, the first one starting at `startY`
+ * and the rest at `nextY`. Mirrors _placeItem's flow (two columns, then a new page) without drawing.
  */
-function _fitsOnePage(ctx, questions, startY, ps, worked) {
+function _bandPages(ctx, questions, startY, nextY, ps, worked) {
     const m = _questionPageMetrics(ctx, ps);
     m.worked = worked;
     const { cols, pageBottom } = m;
-    const colY = [startY, startY];
-    let col = 0;
+    let y = startY, top = startY, col = 0, pages = 1;
     for (const item of questions) {
         const { itemH, hasMeta } = _measureQuestion(ctx, m, item);
+        if (y + itemH > pageBottom && y > top) {
+            if (cols === 2 && col === 0) col = 1;
+            else { col = 0; pages++; top = nextY; }
+            y = top;
+        }
         // drawQuestionPage checks the measured height but moves down by the drawn one, which
         // leaves out the measure's 6 mm reserve and draws the meta row 2 mm shorter (at most).
-        const drawnH = itemH - 6 * ps - (hasMeta ? 2 * ps : 0);
-        if (cols === 2) {
-            if (colY[col] + itemH > pageBottom) {
-                if (col === 1) return false;
-                col = 1;
-                if (colY[col] + itemH > pageBottom) return false;
-            }
-            colY[col] += drawnH;
-        } else {
-            if (colY[0] + itemH > pageBottom) return false;
-            colY[0] += drawnH;
-        }
+        y += itemH - 6 * ps - (hasMeta ? 2 * ps : 0);
     }
-    return true;
+    return pages;
 }
 
 /**
  * The page scale for one band of the worked copy. Its ink (working rows, a wrapped answer)
  * can make a question taller than on the student sheet, which pushed the last question or
- * two onto a page of its own. Each band keeps the student page's questions on one page:
- * the scale closes up in small steps (to 85%) until they fit.
+ * two onto a page of its own. Each band keeps to as many pages as the student sheet used:
+ * the scale closes up in small steps (to 85%) until it does.
  */
 function _workedBandScale(ctx, m0, questions, startY, ps) {
-    if (m0.showOutcomesHeader || m0.maxPerPage > 0) return ps;   // laid out by the strip / density rules
-    if (!_fitsOnePage(ctx, questions, startY, ps, false)) return ps;   // the student band ran onto a second page too
+    if (m0.maxPerPage > 0) return ps;   // laid out by the density rule
+    const first = (k) => startY + _drawOutcomesStrip(ctx, _questionPageMetrics(ctx, ps * k), startY, { dry: true });
+    const room = _bandPages(ctx, questions, first(1), startY, ps, false);
     for (const k of [1, 0.95, 0.9, 0.85]) {
-        if (_fitsOnePage(ctx, questions, startY, ps * k, true)) return ps * k;
+        if (_bandPages(ctx, questions, first(k), startY, ps * k, true) <= room) return ps * k;
     }
     return ps;
 }

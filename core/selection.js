@@ -5,8 +5,8 @@
  */
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys, isReviewOp, isSubOpActive, isSubOpAllowed } from '../generators/subOps.js';
-import { STAGE_TOPICS, getTopicsForStage, getTopicsForOutcomeCodes } from './outcomes.js';
-import { courseLabel } from './senior.js';
+import { STAGE_TOPICS, getReviewTopics, getTopicsForStage, getTopicsForOutcomeCodes } from './outcomes.js';
+import { courseInfo, courseLabel, reviewCourseOf } from './senior.js';
 import { stageHasCourses } from './stages.js';
 
 /** Ticked topics that the outcome filter (if any) lets through. */
@@ -31,6 +31,13 @@ export function activeTopicsOf(st) {
     return ALL_SUBTOPICS.filter(t => ticked.has(t) && (stageTopics.has(t) || !OFFERED_TOPICS.has(t)));
 }
 
+/** What a Year 12 sheet adds to its course when it holds topics from the Year 11 course: ": Year 11 review". */
+function reviewLabel(course, topics) {
+    const earlier = reviewCourseOf(course), review = new Set(earlier ? getReviewTopics('Stage 6', course) : []), held = topics.filter(t => review.has(t)).length;
+    if (!held) return '';
+    return `${held === topics.length ? ':' : ' with'} Year ${courseInfo(earlier).year} review`;
+}
+
 /**
  * The topics, skills and stage flags of the sheet. Only skills that generate count: a Path
  * skill ticked while the Path switch is off, for example, is not on the sheet, and nor is a
@@ -49,7 +56,7 @@ export function sheetContents(st) {
     const ops = active.flatMap(([, list]) => list);
     return {
         stage,
-        name: stageHasCourses(stage) ? courseLabel(st.course) : stage,
+        name: stageHasCourses(stage) ? courseLabel(st.course) + reviewLabel(st.course, active.filter(([, list]) => list.length).map(([t]) => t)) : stage,
         topics: active.filter(([, list]) => list.length > 0).map(([t]) => t),
         subOpLabels: ops.map(op => op.label),
         notes: [...new Set(ops.map(op => op.note).filter(Boolean))],

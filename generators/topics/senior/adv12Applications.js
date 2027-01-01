@@ -146,7 +146,7 @@ export const OPTIMISE = {
         function trigRange(rng) {
             const a = ri(rng, 1, 7), [q, M, w] = rcFresh(rng, [['\\sin x + \\cos x', '\\sqrt{2}', '\\frac{\\pi}{4}'], ['\\sqrt{3}\\sin x + \\cos x', '2', '\\frac{\\pi}{3}'], ['\\sin x + \\sqrt{3}\\cos x', '2', '\\frac{\\pi}{6}']], 'adv12 trig range');
             const surd = M !== '2', A = surd ? (a === 1 ? '\\sqrt{2}' : `${a}\\sqrt{2}`) : String(2 * a);
-            return { clue: `Find the exact greatest value of $y = ${a === 1 ? q : `${a}(${q})`}$ for $0 \\le x \\le \\frac{\\pi}{2}$.`, ...tex(A), worked: `$\\frac{dy}{dx} = 0$ gives $\\tan x = ${w === '\\frac{\\pi}{4}' ? 1 : w === '\\frac{\\pi}{3}' ? '\\sqrt{3}' : '\\frac{1}{\\sqrt{3}}'}$, so $x = ${w}$. There, $y = ${A}$, which is greater than both end values` };
+            return { clue: `Find the exact greatest value of $y = ${a === 1 ? q : `${a}(${q})`}$ for $0 \\le x \\le \\frac{\\pi}{2}$.`, ...tex(A), worked: `$\\frac{dy}{dx} = 0$ gives $\\tan x = ${w === '\\frac{\\pi}{4}' ? 1 : w === '\\frac{\\pi}{3}' ? '\\sqrt{3}' : '\\frac{1}{\\sqrt{3}}'}$, so $x = ${w}$. There, $y = ${A}$\nThe ends are lower: at $x = 0$, $y = ${q.startsWith('\\sqrt{3}') ? a : q.includes('\\sqrt{3}') ? coef(a, '\\sqrt{3}') : a}$, and at $x = \\frac{\\pi}{2}$, $y = ${q.startsWith('\\sqrt{3}') ? coef(a, '\\sqrt{3}') : a}$` };
         },
     ],
     Hard: [
@@ -175,8 +175,8 @@ export const OPTIMISE = {
 
 // ── Rates of change, growth and decay ───────────────────────────────────────────
 // [what, letter, unit, growing?, time]
-const GROW = [['The number of bacteria in a dish', 'N', '', true, 'hours'], ['The population of a town', 'P', '', true, 'years'], ['The mass of a radioactive sample', 'M', ' g', false, 'years'], ['The number of fish in a dam', 'N', '', true, 'months'], ['The mass of a drug in the body', 'M', ' mg', false, 'hours'], ['The pressure in a tyre', 'P', ' kPa', false, 'hours']];
-const law = (rng, key) => { const [what, L, u, up, time] = rcFresh(rng, GROW, `adv12 law ${key}`), k = rc(rng, [0.02, 0.03, 0.04, 0.05, 0.08, 0.1, 0.12, 0.2]), A = u ? 10 * ri(rng, 4, 40) : 100 * ri(rng, 2, 60); return { what, L, u, up, time, k, A, s: up ? k : -k, f: `${A}e^{${up ? '' : '-'}${k}t}` }; };
+const GROW = [['The number of bacteria in a dish', 'N', ' bacteria', true, 'hours'], ['The population of a town', 'P', ' people', true, 'years'], ['The mass of a radioactive sample', 'M', ' g', false, 'years'], ['The number of fish in a dam', 'N', ' fish', true, 'months'], ['The mass of a drug in the body', 'M', ' mg', false, 'hours'], ['The pressure in a tyre', 'P', ' kPa', false, 'hours']];
+const law = (rng, key) => { const [what, L, u, up, time] = rcFresh(rng, GROW, `adv12 law ${key}`), k = rc(rng, [0.02, 0.03, 0.04, 0.05, 0.08, 0.1, 0.12, 0.2]), A = !/bacteria|people|fish/.test(u) ? 10 * ri(rng, 4, 40) : 100 * ri(rng, 2, 60); return { what, L, u, up, time, k, A, s: up ? k : -k, f: `${A}e^{${up ? '' : '-'}${k}t}` }; };
 export const RATES_12 = {
     Easy: [
         function initialAmount(rng) {
