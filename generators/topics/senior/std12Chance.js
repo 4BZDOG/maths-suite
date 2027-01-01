@@ -172,7 +172,7 @@ const TWO = {
         },
         function oneOfEach(rng) {
             const [c, d] = shuffled(rng, COLOURS), a = ri(rng, 1, 3), b = ri(rng, 1, 3), N = a + b, [box, many] = rcFresh(rng, THINGS, 's12 two each');
-            return N > 2 && N < 6 && initial(c) !== initial(d) ? { clue: `A ${box} holds ${n(a)} ${c} and ${n(b)} ${d} ${many}. One is chosen, its colour is written down and it is put back. Then another is chosen. Complete the array to find the probability of one of each colour.`, ...fraction(2 * a * b, N * N), worked: `There are $${N} \\times ${N} = ${N * N}$ outcomes. ${up(c)} then ${d}: $${a} \\times ${b} = ${a * b}$, and the other order: $${a * b}$. $${reduced(2 * a * b, N * N)}$`, diagram: pairsOf(c, a, d, b, () => ''), answerDiagram: pairsOf(c, a, d, b, (p, q) => `${p}, ${q}`) } : null;
+            return N > 2 && N < 6 && initial(c) !== initial(d) ? { clue: `A ${box} holds ${n(a)} ${c} and ${n(b)} ${d} ${many}. One is chosen, its colour is written down and it is put back. Then another is chosen. Complete the array to find the probability of one of each colour.`, ...fraction(2 * a * b, N * N), worked: `There are $${N} \\times ${N} = ${N * N}$ outcomes. ${up(c)} then ${d}: $${a} \\times ${b} = ${a * b}$, and the other order: $${a * b}$. $${reduced(2 * a * b, N * N)}$`, diagram: pairsOf(c, a, d, b, () => ''), answerDiagram: pairsOf(c, a, d, b, (p, q) => `${p}${q}`) } : null;
         },
         function expectedPairs(rng) {
             const G = grid(rng, '+'), [text, f] = rc(rng, TESTS), k = G.all.filter(f).length, t = G.N * ri(rng, 4, 15);
