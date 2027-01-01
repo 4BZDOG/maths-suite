@@ -257,7 +257,8 @@ export function setFindings(sets, { stage = null, includePath = false } = {}) {
             ['rope-piece', ropePieceProblem(q.clue, q.answerDisplay)],
             ['decimal-mismatch', decimalMismatchProblem(q.answerDisplay, q.worked)],
             ['precision', precisionProblem(q.clue, q.answerDisplay, q.worked)],
-            ['factorisation', factorisationProblem(q.answerDisplay)],
+            // A senior answer such as (4x + 8)^3 is left alone unless the question asked for factors.
+            ['factorisation', stage === 'Stage 6' && !/factoris/i.test(q.clue) ? null : factorisationProblem(q.answerDisplay)],
             ['working', workingProblem(q.clue, q.worked)],
             ['cue-limit', cueProblem(q.clue)],
         ];

@@ -582,6 +582,53 @@ export const SUB_OPS = {
         { key: 'z', label: 'z-scores', stages: ['Stage 6'], outcome: 'MST-12-S2-10' },
         { key: 'rule', label: 'The 68–95–99.7 rule', stages: ['Stage 6'], outcome: 'MST-12-S2-10' },
     ],
+    'Adv 11 Functions': [
+        { key: 'indices', label: 'Index laws and surds', stages: ['Stage 6'], outcome: 'MAV-11-01' },
+        { key: 'quadratics', label: 'Quadratic equations and the discriminant', stages: ['Stage 6'], outcome: 'MAV-11-01' },
+        { key: 'functions', label: 'Functions, notation, domain and range', stages: ['Stage 6'], outcome: 'MAV-11-02' },
+        { key: 'lines', label: 'Linear functions and inequalities', stages: ['Stage 6'], outcome: 'MAV-11-02' },
+        { key: 'curves', label: 'Quadratic, cubic and reciprocal functions', stages: ['Stage 6'], outcome: 'MAV-11-02' },
+        { key: 'circles', label: 'Circles and semicircles', stages: ['Stage 6'], outcome: 'MAV-11-02' },
+        { key: 'types', label: 'Even, odd, composite, piecewise and absolute value', stages: ['Stage 6'], outcome: 'MAV-11-02' },
+        { key: 'models', label: 'Modelling and variation', stages: ['Stage 6'], outcome: 'MAV-11-02' },
+    ],
+    'Adv 11 Trigonometry': [
+        { key: 'exact', label: 'Exact values and right-angled triangles', stages: ['Stage 6'], outcome: 'MAV-11-04' },
+        { key: 'any', label: 'Angles of any magnitude', stages: ['Stage 6'], outcome: 'MAV-11-04' },
+        { key: 'rules', label: 'Sine rule, cosine rule and area', stages: ['Stage 6'], outcome: 'MAV-11-04' },
+        { key: 'radians', label: 'Radians, arc length and sector area', stages: ['Stage 6'], outcome: 'MAV-11-04' },
+        { key: 'graphs', label: 'Graphs of sin, cos and tan', stages: ['Stage 6'], outcome: 'MAV-11-04' },
+    ],
+    'Adv 11 Identities': [
+        { key: 'identities', label: 'Reciprocal, quotient and Pythagorean identities', stages: ['Stage 6'], outcome: 'MAV-11-05' },
+        { key: 'prove', label: 'Prove identities', stages: ['Stage 6'], outcome: 'MAV-11-05' },
+        { key: 'equations', label: 'Solve trigonometric equations', stages: ['Stage 6'], outcome: 'MAV-11-05' },
+    ],
+    'Adv 11 Differentiation': [
+        { key: 'principles', label: 'Rates of change and first principles', stages: ['Stage 6'], outcome: 'MAV-11-06' },
+        { key: 'rules', label: 'Power, product, quotient and chain rules', stages: ['Stage 6'], outcome: 'MAV-11-06' },
+        { key: 'tangents', label: 'Tangents and normals', stages: ['Stage 6'], outcome: 'MAV-11-06' },
+        { key: 'stationary', label: 'Stationary points and graphs of the derivative', stages: ['Stage 6'], outcome: 'MAV-11-06' },
+        { key: 'motion', label: 'Velocity and other rates', stages: ['Stage 6'], outcome: 'MAV-11-06' },
+    ],
+    'Adv 11 Logarithms': [
+        { key: 'laws', label: 'Logarithm laws and change of base', stages: ['Stage 6'], outcome: 'MAV-11-07' },
+        { key: 'equations', label: 'Exponential and logarithmic equations', stages: ['Stage 6'], outcome: 'MAV-11-07' },
+        { key: 'exp-graphs', label: 'Graphs of exponential functions and e', stages: ['Stage 6'], outcome: 'MAV-11-08' },
+        { key: 'log-graphs', label: 'Graphs of logarithmic functions', stages: ['Stage 6'], outcome: 'MAV-11-08' },
+    ],
+    'Adv 11 Transformations': [
+        { key: 'moves', label: 'Reflections and translations', stages: ['Stage 6'], outcome: 'MAV-11-03' },
+        { key: 'dilations', label: 'Dilations', stages: ['Stage 6'], outcome: 'MAV-11-03' },
+        { key: 'combined', label: 'Combined transformations', stages: ['Stage 6'], outcome: 'MAV-11-03' },
+        { key: 'circles', label: 'Circles by completing the square', stages: ['Stage 6'], outcome: 'MAV-11-03' },
+    ],
+    'Adv 11 Probability': [
+        { key: 'sets', label: 'Sets and Venn diagrams', stages: ['Stage 6'], outcome: 'MAV-11-09' },
+        { key: 'conditional', label: 'Addition rule and conditional probability', stages: ['Stage 6'], outcome: 'MAV-11-09' },
+        { key: 'random', label: 'Random variables and data types', stages: ['Stage 6'], outcome: 'MAV-11-10' },
+        { key: 'summary', label: 'Displays and summary statistics', stages: ['Stage 6'], outcome: 'MAV-11-10' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

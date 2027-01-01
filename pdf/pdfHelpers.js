@@ -171,6 +171,7 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     if (!hasGlyph) s = s.replace(_SUP_RUN_RE, run => '^' + [...run].map(c => _SUP_DOWN[c] || '').join(''));
     // Subscripts (y₂, d₁) have no caret form in a plain-text string: write them inline, as ASCII.
     if (!hasGlyph) s = s.replace(_SUBC_RUN_RE, run => [...run].map(c => _SUB_DOWN[c] || '').join(''));
+    if (!keep('\u0305')) s = s.replace(/(?:[^\u0305]\u0305)+/g, run => `(${run.replace(/\u0305/g, '').replace(/\u00a0/g, ' ')})'`);
     return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′∫∈∉⊂∅∀∃⇔⊥ρτεδ∂]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
         .replace(/[\u0304\u0307\u0308\u0330]/g, c => (keep(c) ? c : _WINANSI_MAP[c]));
 }
@@ -239,7 +240,7 @@ const _SUB_RE = /_\(/;
 const _needsRich = s => _SUP_RE.test(s || '') || _SUBC_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '') || _BAR_RE.test(s || '');
 // Combining marks on the letter before them, which the font has no glyph for: a rule over it (x̄), one or two
 // dots over it (ẋ, ẍ) and a tilde under it (a vector). drawSup() draws them.
-const _BAR_RE = /[\u0304\u0307\u0308\u0330]/;
+const _BAR_RE = /[\u0304\u0305\u0307\u0308\u0330]/;
 // The bracket that closes the one at `from`, so an exponent may hold brackets of its own: e^(-(x + 1)).
 function _closing(s, from) {
     let depth = 0;
@@ -294,6 +295,11 @@ function _superscriptRuns(s) {
         }
         if (ch === '√') { flush(); runs.push({ radical: true }); continue; }
         if (ch === '□') { flush(); runs.push({ box: true }); continue; }
+        if (ch === '\u0305') {
+            if (!sup && buf) { const prev = buf.slice(-1); buf = buf.slice(0, -1); flush(); runs.push({ sup: false, text: prev, rule: true }); }
+            else if (runs.length) runs[runs.length - 1].rule = true;
+            continue;
+        }
         if (_BAR_RE.test(ch)) {
             // Overline on the letter before it (x̄): that letter becomes its own barred run.
             if (!sup && buf) { const prev = buf.slice(-1); buf = buf.slice(0, -1); flush(); runs.push({ bar: prev, mark: ch }); }
@@ -432,6 +438,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
     const rise = fontSizePt * _SUP_RISE;
     let cx = x;
     for (const run of _superscriptRuns(text)) {
+        const from = cx;
         if (run.radical) {
             cx = _drawRadical(doc, cx, y, fontSizePt);
         } else if (run.box) {
@@ -475,6 +482,12 @@ export function drawSup(doc, text, x, y, fontSizePt) {
             doc.text(run.text, cx, y);
             cx += doc.getTextWidth(run.text);
         }
+        if (run.rule) {
+            const yRule = y - fontSizePt * 0.352778 * _CAP - 0.6, dc = _currentDrawColor(doc);
+            if (dc) doc.setDrawColor(...dc);
+            doc.setLineWidth(0.12);
+            doc.line(from, yRule, cx, yRule);
+        }
     }
     return cx;
 }
@@ -484,7 +497,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
 // A leading minus is not a term of its own, so "-√2" is still a single atom.
 function _isAtom(t) {
     const u = String(t).trim().replace(/^-/, '').replace(/\^\{[^{}]*\}|\^\w/g, '');
-    return /^(?:\d+(?:\.\d+)?|d?[A-Za-zθπαβ]|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
+    return /^(?:\d+(?:\.\d+)?|d?[A-Za-zθπαβ]|\d+π|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
 }
 // Flattened fraction (key, worked lines, inline): compound parts get brackets,
 // so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
@@ -601,7 +614,8 @@ function _parseLatex(s) {
         .replace(/\\triangle\s*/g, '△')
         .replace(/\\Delta/g, 'Δ')
         // \overline{x} → x̄ (combining macron). Used in stats formula hints.
-        .replace(/\\overline\{([^}]+)\}/g, (_, x) => x + '̄')
+        // Two or more characters, \overline{A \cup B}, take a mark each, which drawSup() joins into one rule.
+        .replace(/\\overline\{([^}]+)\}/g, (_, x) => (x.trim().length === 1 ? x.trim() + '\u0304' : [...x.replace(/\\cup/g, '∪').replace(/\\cap/g, '∩')].map(c => (c === ' ' ? '\u00a0' : c) + '\u0305').join('')))
         // \text{...} → ... (plain text inside math mode). Used in stats: "\text{sum}".
         .replace(/\\text\{([^}]+)\}/g, '$1')
         // Indexed root: \sqrt[n]{x} → ⁿ√(x). Cube roots (\sqrt[3]{216}) MUST be

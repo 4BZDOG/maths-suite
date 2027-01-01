@@ -85,6 +85,13 @@ export const TOPIC_NAMES = {
     'Std 1 Probability': 'Probability',
     'Std 2 Probability': 'Probability',
     'Std 2 Normal Distribution': 'The normal distribution',
+    'Adv 11 Functions': 'Working with functions',
+    'Adv 11 Trigonometry': 'Trigonometry and measure of angles',
+    'Adv 11 Identities': 'Trigonometric identities and equations',
+    'Adv 11 Differentiation': 'Introduction to differentiation',
+    'Adv 11 Logarithms': 'Exponential and logarithmic functions',
+    'Adv 11 Transformations': 'Graph transformations',
+    'Adv 11 Probability': 'Probability and data',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

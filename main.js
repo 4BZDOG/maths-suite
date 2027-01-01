@@ -141,6 +141,13 @@ const TOPIC_META = {
     'Std 1 Probability': { label: 'Probability', icon: 'fas fa-dice' },
     'Std 2 Probability': { label: 'Probability', icon: 'fas fa-dice' },
     'Std 2 Normal Distribution': { label: 'The normal distribution', icon: 'fas fa-chart-area' },
+    'Adv 11 Functions': { label: 'Working with functions', icon: 'fas fa-chart-line' },
+    'Adv 11 Trigonometry': { label: 'Trigonometry and measure of angles', icon: 'fas fa-drafting-compass' },
+    'Adv 11 Identities': { label: 'Trigonometric identities and equations', icon: 'fas fa-wave-square' },
+    'Adv 11 Differentiation': { label: 'Introduction to differentiation', icon: 'fas fa-arrow-trend-up' },
+    'Adv 11 Logarithms': { label: 'Exponential and logarithmic functions', icon: 'fas fa-chart-line' },
+    'Adv 11 Transformations': { label: 'Graph transformations', icon: 'fas fa-up-down-left-right' },
+    'Adv 11 Probability': { label: 'Probability and data', icon: 'fas fa-dice' },
 };
 
 const debounceFn = (func, wait) => {

@@ -1279,7 +1279,8 @@ function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH
     if (showWorked && q.worked) {
         doc.setFont(pdfFont, 'normal');
         doc.setFontSize(6.5 * pScale);
-        workedLines = wrapMathsLines(doc, latexToText(q.worked, { draw: true }), colW - 4);
+        // A step that starts with "=" carries on from the one before it, so no full stop comes between them.
+        workedLines = wrapMathsLines(doc, latexToText(q.worked.replace(/\.\s+(?=\$=)/g, ' '), { draw: true }), colW - 4);
     }
     let blockH = Math.max(clueLines * lineH, 5 * pScale);
     if (longAns) blockH += 0.6 * pScale + ansLines.length * lineH;

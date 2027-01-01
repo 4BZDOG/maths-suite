@@ -150,6 +150,7 @@ export const RULES_D = {
         function productChain(rng) {
             const a = ri(rng, 1, 3), b = signed(rng, 1, 5), p = ri(rng, 3, 5), q = rc(rng, [1, 2]);
             // x^q (ax+b)^p  → x^(q-1)(ax+b)^(p-1)(q(ax+b) + apx)
+            if (gcd(a, b) > 1) return null;
             const inner = lin(a * (q + p), q * b), g = gcd(a * (q + p), q * b), t = `${g > 1 ? g : ''}${q > 1 ? 'x' : ''}(${lin(a, b)})^${p - 1}(${lin(a * (q + p) / g, q * b / g)})`;
             return { clue: `Differentiate $y = ${pow(q)}(${lin(a, b)})^${p}$ and factorise the answer.`, ...tex(t), worked: `$u = ${pow(q)}$ and $v = (${lin(a, b)})^${p}$, so $v' = ${a * p}(${lin(a, b)})^${p - 1}$\n$y' = ${join(coef(a * p, `${pow(q)}(${lin(a, b)})^${p - 1}`), coef(q, `${q > 1 ? 'x' : ''}(${lin(a, b)})^${p}`))}$\nTake out $${q > 1 ? 'x' : ''}(${lin(a, b)})^${p - 1}$: the other factor is $${inner}$${g > 1 ? `, or $${g}(${lin(a * (q + p) / g, q * b / g)})$` : ''}` };
         },

@@ -290,3 +290,14 @@ test('latexToText: with a latin-subset font, every generated character is printa
     }
     assert.deepEqual([...missing.entries()], [], 'characters with no glyph and no ASCII fallback');
 });
+
+test('latexToText: senior notation (calculus, sums, sets, vectors)', () => {
+    for (const [tex, text] of [
+        ['$\\frac{dy}{dx} = 7\\pi$', 'dy/dx = 7π'], ['$\\frac{7\\pi}{4}$', '7π/4'], ['$P(A \\cap \\overline{B})$', 'P(A ∩ B\u0304)'],
+        ['$\\overline{A \\cup B}$', 'A\u0305\u00a0\u0305∪\u0305\u00a0\u0305B\u0305'],
+        ['$x \\in A$', 'x ∈ A'], ['$\\operatorname{cosec}\\theta$', 'cosec θ'],
+    ]) assert.equal(latexToText(tex), text, tex);
+    for (const tex of ['$\\int_0^2 x^2\\, dx$', '$\\sum_{k=1}^{n} k$', '$\\lim_{h \\to 0} \\frac{f(x + h) - f(x)}{h}$', '$e^{x^2}$', '$\\dot{x} = 3$', '$\\utilde{a}$', '$\\left[ x^3 \\right]_0^2$']) {
+        assert.doesNotMatch(latexToText(tex, { draw: true }), /\\|[{}]|undefined/, tex);
+    }
+});

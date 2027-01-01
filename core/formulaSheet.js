@@ -111,6 +111,19 @@ export const FORMULA_CARDS = {
     'multistage-chance': { name: 'Multistage Events', topic: 'Std 2 Probability', formulas: ['P(A and B) = P(A) × P(B)', 'Multiply along branches, then add the outcomes you want'] },
     'z-score': { name: 'z-scores', topic: 'Std 2 Normal Distribution', formulas: ['z = (x − μ) ÷ σ', 'x = μ + zσ'] },
     'normal-rule': { name: 'The 68\u201395\u201399.7 Rule', topic: 'Std 2 Normal Distribution', formulas: ['68% within 1 standard deviation of the mean', '95% within 2, 99.7% within 3'] },
+    'index-rules': { name: 'Index Laws', topic: 'Adv 11 Functions', formulas: ['aᵐ × aⁿ = aᵐ⁺ⁿ and aᵐ ÷ aⁿ = aᵐ⁻ⁿ', 'a⁻ⁿ = 1 ÷ aⁿ and a^(1/n) = ⁿ√a'] },
+    'discriminant': { name: 'Quadratic Equations', topic: 'Adv 11 Functions', formulas: ['x = (−b ± √(b² − 4ac)) ÷ 2a', 'Δ = b² − 4ac: two roots if Δ > 0, one if Δ = 0, none if Δ < 0'] },
+    'lines-adv': { name: 'Straight Lines', topic: 'Adv 11 Functions', formulas: ['Through (p, q): y − q = m(x − p)', 'Parallel: equal gradients. Perpendicular: gradients multiply to −1'] },
+    'circle-eq': { name: 'Circle', topic: 'Adv 11 Functions', formulas: ['(x − a)² + (y − b)² = r²'] },
+    'exact-values': { name: 'Exact Values', topic: 'Adv 11 Trigonometry', formulas: ['sin 30° = ½, cos 30° = √3 ÷ 2, tan 30° = 1 ÷ √3', 'sin 45° = cos 45° = 1 ÷ √2, tan 45° = 1'] },
+    'radians': { name: 'Radians', topic: 'Adv 11 Trigonometry', formulas: ['π radians = 180°', 'Arc l = rθ. Sector A = ½r²θ'] },
+    'trig-identities': { name: 'Trigonometric Identities', topic: 'Adv 11 Identities', formulas: ['sin²θ + cos²θ = 1', '1 + tan²θ = sec²θ and 1 + cot²θ = cosec²θ', 'tan θ = sin θ ÷ cos θ'] },
+    'first-principles': { name: 'First Principles', topic: 'Adv 11 Differentiation', formulas: ['f′(x) = limit of (f(x + h) − f(x)) ÷ h as h → 0'] },
+    'diff-rules': { name: 'Differentiation Rules', topic: 'Adv 11 Differentiation', formulas: ['d/dx (xⁿ) = nxⁿ⁻¹', 'Product: uv′ + vu′. Quotient: (vu′ − uv′) ÷ v²', 'Chain: dy/dx = dy/du × du/dx'] },
+    'tangent-normal': { name: 'Tangents and Normals', topic: 'Adv 11 Differentiation', formulas: ['At (p, q): y − q = m(x − p), with m = f′(p)', 'Gradient of the normal = −1 ÷ m'] },
+    'log-laws': { name: 'Logarithms', topic: 'Adv 11 Logarithms', formulas: ['logₐx + logₐy = logₐ(xy) and logₐx − logₐy = logₐ(x ÷ y)', 'logₐ(xⁿ) = n logₐx', 'logₐx = ln x ÷ ln a'] },
+    'transform-rules': { name: 'Transformations', topic: 'Adv 11 Transformations', formulas: ['y = f(x − h) + k moves h right and k up', 'y = kf(x) stretches by k from the x-axis', 'y = f(x ÷ k) stretches by k from the y-axis'] },
+    'addition-rule': { name: 'Probability Rules', topic: 'Adv 11 Probability', formulas: ['P(A ∪ B) = P(A) + P(B) − P(A ∩ B)', 'P(A | B) = P(A ∩ B) ÷ P(B)', 'Independent: P(A ∩ B) = P(A) × P(B)'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -287,6 +300,13 @@ export const SUB_OP_FORMULAS = {
     'Std 1 Probability': { simple: ['probability', 'complementary'], 'two-stage': ['probability'], frequency: ['frequency-chance'] },
     'Std 2 Probability': { multistage: ['multistage-chance', 'complementary'], tables: ['probability'], frequency: ['frequency-chance'] },
     'Std 2 Normal Distribution': { features: NONE, z: ['z-score'], rule: ['normal-rule'] },
+    'Adv 11 Functions': { indices: ['index-rules'], quadratics: ['discriminant'], functions: NONE, lines: ['lines-adv'], curves: ['discriminant'], circles: ['circle-eq'], types: NONE, models: ['direct-variation', 'inverse-variation'] },
+    'Adv 11 Trigonometry': { exact: ['exact-values', 'sohcahtoa'], any: ['exact-values'], rules: ['sine-rule', 'cosine-rule', 'triangle-area-rule'], radians: ['radians'], graphs: NONE },
+    'Adv 11 Identities': { identities: ['trig-identities'], prove: ['trig-identities'], equations: ['exact-values', 'trig-identities'] },
+    'Adv 11 Differentiation': { principles: ['first-principles'], rules: ['diff-rules'], tangents: ['tangent-normal', 'diff-rules'], stationary: ['diff-rules'], motion: ['diff-rules'] },
+    'Adv 11 Logarithms': { laws: ['log-laws'], equations: ['log-laws'], 'exp-graphs': NONE, 'log-graphs': NONE },
+    'Adv 11 Transformations': { moves: ['transform-rules'], dilations: ['transform-rules'], combined: ['transform-rules'], circles: ['circle-eq'] },
+    'Adv 11 Probability': { sets: ['addition-rule'], conditional: ['addition-rule'], random: NONE, summary: ['mean', 'std-dev', 'outliers'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 
