@@ -31,6 +31,14 @@ export function keyDrawingMM(sets) {
 }
 
 /**
+ * The finished drawing of a question that asks for a sketch and gives nothing to draw on: the sheet leaves an
+ * empty box of its size, and the worked copy shows it there. null for every other question.
+ */
+export function sketchOf(item) {
+    return item?.answerDiagram && !item.diagram && /\b(?:sketch|draw|drawing)\b/i.test(item.clue || '') ? item.answerDiagram : null;
+}
+
+/**
  * Split an MCQ clue into its stem and four options. Returns null unless the
  * clue's last four lines are exactly "(A) …", "(B) …", "(C) …", "(D) …".
  * @param {string} clue

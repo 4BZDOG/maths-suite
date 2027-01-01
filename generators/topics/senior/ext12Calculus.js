@@ -213,7 +213,7 @@ export const INV_INTEGRALS = {
         },
         function areaUnder(rng) {
             const a = ri(rng, 1, 6), k = ri(rng, 1, 6);
-            return { clue: `Find the exact area between $y = \\frac{${k * a}}{x^2 + ${a * a}}$ and the $x$-axis from $x = -${a}$ to $x = ${a}$.`, ...tex(`${piTex(k, 2)}`), worked: `The curve is above the axis. $${k === 1 ? '' : k}${bar(a === 1 ? '\\tan^{-1} x' : `\\tan^{-1}\\frac{x}{${a}}`, -a, a)}$ is $${k} \\times \\left(\\frac{\\pi}{4} + \\frac{\\pi}{4}\\right) = ${piTex(k, 2)}$`, answerDiagram: { type: 'curves', essential: true, x: [-2 * a, 2 * a], y: [0, 1.25 * k / a], W: 176, H: 110, curves: [{ f: 'quot', p: [{ f: 'poly', c: [k * a] }, { f: 'poly', c: [a * a, 0, 1] }] }], shade: [{ on: 0, x: [-a, a] }], xTicks: [{ at: -a, s: `-${a}` }, { at: a, s: `${a}` }], yTicks: [] } };
+            return { clue: `Find the exact area between $y = \\frac{${k * a}}{x^2 + ${a * a}}$ and the $x$-axis from $x = -${a}$ to $x = ${a}$.`, ...tex(`${piTex(k, 2)} \\text{ square units}`), worked: `The curve is above the axis. $${k === 1 ? '' : k}${bar(a === 1 ? '\\tan^{-1} x' : `\\tan^{-1}\\frac{x}{${a}}`, -a, a)}$ is $${k} \\times \\left(\\frac{\\pi}{4} + \\frac{\\pi}{4}\\right) = ${piTex(k, 2)}$`, answerDiagram: { type: 'curves', essential: true, x: [-2 * a, 2 * a], y: [0, 1.25 * k / a], W: 176, H: 110, curves: [{ f: 'quot', p: [{ f: 'poly', c: [k * a] }, { f: 'poly', c: [a * a, 0, 1] }] }], shade: [{ on: 0, x: [-a, a] }], xTicks: [{ at: -a, s: `-${a}` }, { at: a, s: `${a}` }], yTicks: Number.isInteger(2 * k / a) ? [{ at: k / a, s: String(k / a) }] : [] } };
         },
     ],
     Hard: [
@@ -299,7 +299,7 @@ export const SQUARES_INT = {
         },
         function areaBetween(rng) {
             const k = ri(rng, 1, 4) * 2;
-            return { clue: `Find the exact area between $y = ${coef(k, '\\cos^2 x')}$ and $y = ${coef(k, '\\sin^2 x')}$ from $x = 0$ to $x = \\frac{\\pi}{4}$.`, ...tex(String(k / 2)), worked: `$\\cos^2 x \\ge \\sin^2 x$ on this interval, and their difference is $\\cos 2x$\n$\\int_0^{\\frac{\\pi}{4}} ${k}\\cos 2x\\,dx = ${k / 2 === 1 ? '' : k / 2}${bar('\\sin 2x', 0, '\\frac{\\pi}{4}')}$\n$\\sin\\frac{\\pi}{2} = 1$ and $\\sin 0 = 0$, so the area is $${k / 2}$` };
+            return { clue: `Find the exact area between $y = ${coef(k, '\\cos^2 x')}$ and $y = ${coef(k, '\\sin^2 x')}$ from $x = 0$ to $x = \\frac{\\pi}{4}$.`, ...tex(`${k / 2} \\text{ square unit${k === 2 ? '' : 's'}}`), worked: `$\\cos^2 x \\ge \\sin^2 x$ on this interval, and their difference is $\\cos 2x$\n$\\int_0^{\\frac{\\pi}{4}} ${k}\\cos 2x\\,dx = ${k / 2 === 1 ? '' : k / 2}${bar('\\sin 2x', 0, '\\frac{\\pi}{4}')}$\n$\\sin\\frac{\\pi}{2} = 1$ and $\\sin 0 = 0$, so the area is $${k / 2}$` };
         },
         function unknownConstant(rng) {
             const k = ri(rng, 2, 9), f = rc(rng, ['sin', 'cos']);

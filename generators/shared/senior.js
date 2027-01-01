@@ -49,6 +49,9 @@ export const merged = (...tables) => Object.fromEntries(['Easy', 'Medium', 'Hard
 /** The named kinds of a table, for a course that takes only some of them. */
 export const only = (kinds, ...names) => Object.fromEntries(Object.entries(kinds).map(([d, list]) => [d, list.filter(k => names.includes(k.name))]));
 
+/** A table of kinds without the named ones. */
+export const without = (kinds, ...names) => Object.fromEntries(Object.entries(kinds).map(([d, list]) => [d, list.filter(k => !names.includes(k.name))]));
+
 /** Whole part in groups of three, decimals left alone: 12 345.6789. */
 export const thin = (v) => {
     const [whole, dec] = String(v).split('.');
@@ -65,6 +68,13 @@ export const inCents = (v) => { const c = Math.round(v * 100) / 100; return Numb
 export const cashAnswer = (v) => ({ answer: Number.isInteger(v) ? String(v) : money(v), answerDisplay: cash(v) });
 /** An answer with its unit (" km"). */
 export const amount = (v, unit = '') => ({ answer: String(v), answerDisplay: `${n(v)}${unit}` });
+/** The unit that an axis title names, as it follows a value: "Age (years)" gives " years". */
+export const unitIn = (title = '') => {
+    const u = /\(([^)]*)\)/.exec(title)?.[1];
+    return !u || /[,=]/.test(u) ? '' : u === '%' ? '%' : ` ${{ $: 'dollars', '$1000s': 'thousand dollars', '$100s': 'hundred dollars' }[u] ?? u}`;
+};
+/** A value read from an axis, with the unit in its title; money as money. */
+export const readOff = (v, title) => (/\(\$\)/.test(title) ? cashAnswer(v) : amount(v, unitIn(title)));
 /** An answer in words. */
 export const say = (s) => ({ answer: s, answerDisplay: s });
 /** An answer that is a formula. */

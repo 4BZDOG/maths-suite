@@ -42,7 +42,8 @@ function flowNet(rng, key, size) {
     return { c, net, max };
 }
 const draw = (net, more = {}) => ({ type: 'weighted-network', essential: true, net, ...more });
-const nameOf = (net, i) => net.edges[i][0] + net.edges[i][1];
+/** An edge by its two ends, in the direction of its flow: S→A. */
+const nameOf = (net, i) => `${net.edges[i][0]}→${net.edges[i][1]}`;
 const list = (names) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const drawable = (net, side) => !!separate(placeVertices(net), side);
 /** The edges a cut stops, from the source's side to the sink's, as indices. */
@@ -148,7 +149,7 @@ const TERMS = {
         function twoMissing(rng) {
             const F = flowNet(rng, 'two', 6), m = someFlow(rng, F);
             if (!m || !F.net.at.D || F.net.at.E) return null;
-            const f = Object.fromEntries(F.net.edges.map((e, i) => [nameOf(F.net, i), m.flows[i]])), T = m.value;
+            const f = Object.fromEntries(F.net.edges.map((e, i) => [nameOf(F.net, i).replace('→', ''), m.flows[i]])), T = m.value;
             return { clue: `A flow of ${n(T)} goes from S to T in this network. The flows are SA $= ${f.SA}$, AB $= ${f.AB}$, AD $= ${f.AD}$ and DT $= ${f.DT}$. Find the flows in SB and AC.`, ...say(`SB: $${f.SB}$, AC: $${f.AC}$`), worked: `At S, the outflow is $${T}$, so SB is $${T} - ${f.SA} = ${f.SB}$\nAt A, the inflow is $${f.SA}$\nSo AC is $${f.SA} - ${f.AB} - ${f.AD} = ${f.AC}$`, diagram: draw(F.net) };
         },
         function findError(rng) {
@@ -366,7 +367,7 @@ const CHANGE = {
         },
         function closeOne(rng) {
             const F = flowNet(rng, 'loss', 6), i = ri(rng, 0, F.net.edges.length - 1), net = changed(F.net, i, 0), m = maxFlow(net, 'S', 'T'), e = across(net, m.side);
-            return single(F) && m.unique && m.value > 0 && m.value < F.max.value ? { clue: `${F.c.is} By how much does the maximum flow fall if ${nameOf(F.net, i)} is closed?`, ...amount(F.max.value - m.value, F.c.unit), worked: `Before: the smallest cut is ${addUp(F.net, across(F.net, F.max.side))}\nAfter: it passes through ${list(e.map(j => nameOf(net, j)))}, with a capacity of ${addUp(net, e)}\n$${F.max.value} - ${m.value} = ${F.max.value - m.value}$`, diagram: draw(F.net), answerDiagram: maxDiagram(F) } : null;
+            return single(F) && m.unique && m.value > 0 && m.value < F.max.value ? { clue: `${F.c.is} By how much does the maximum flow fall if ${nameOf(F.net, i)} is closed?`, ...amount(F.max.value - m.value, F.c.unit), worked: `Before: the smallest cut is ${addUp(F.net, across(F.net, F.max.side))}\nAfter: it passes through ${list(e.map(j => nameOf(net, j)))}, with a capacity of ${addUp(net, e)}\n$${F.max.value} - ${m.value} = ${F.max.value - m.value}$`, diagram: draw(F.net), answerDiagram: draw(net, { flow: ['S', 'T'] }) } : null;
         },
         function meetDemand(rng) {
             const F = flowNet(rng, 'raise to', 5);

@@ -180,8 +180,8 @@ const TRIG = {
             return v && a !== b && p !== q && !Number.isInteger(v) && !onEdge(v, 0) && Math.round(v) === Math.round(p * sin(a) + q * sin(b)) ? { clue: `${pickName(rng)} walks ${n(p)} m up a track that slopes at $${a}^\\circ$, then ${n(q)} m up a track that slopes at $${b}^\\circ$. How much height is gained altogether, to the nearest metre?`, ...amount(Math.round(v), ' m'), worked: `First track: $${p} \\times \\sin ${a}^\\circ ${x.tex}$ m\nSecond track: $${q} \\times \\sin ${b}^\\circ ${y.tex}$ m\n$${x.s} + ${y.s} \\approx ${Math.round(v)}$ m` } : null;
         },
         function diagonals(rng) {
-            const L = legs(rng, 5, 24), [l, w] = L ? [Math.max(...L), Math.min(...L)] : [], th = L && atan(w / l), A = L && angleAnswer(th), v = L && 2 * A.v;
-            return L && clearAngle(th) && Math.round(2 * th) === v && v < 85 ? { clue: `The diagonals of a rectangle ${n(l)} cm by ${n(w)} cm are drawn. Find the acute angle between them, ${NEAREST(false)}.`, answer: `${v}°`, answerDisplay: `$${v}^\\circ$`, worked: `Angle between a diagonal and the longer side: $\\tan^{-1}\\left(\\frac{${w}}{${l}}\\right) ${A.eq} ${A.tex}$\nThe diagonals and that side make an isosceles triangle\nThe acute angle between them is $2 \\times ${A.v}^\\circ = ${v}^\\circ$` } : null;
+            const L = legs(rng, 5, 24), [l, w] = L ? [Math.max(...L), Math.min(...L)] : [], th = L && atan(w / l), a = L && atan(l / w).toFixed(2), v = L && Math.round(2 * th);
+            return L && !onEdge(2 * th, 0) && !Number.isInteger(round(180 - 2 * a, 6)) && v < 85 ? { clue: `The diagonals of a rectangle ${n(l)} cm by ${n(w)} cm are drawn. Find the acute angle between them, ${NEAREST(false)}.`, answer: `${v}°`, answerDisplay: `$${v}^\\circ$`, worked: `Angle between a diagonal and the shorter side: $\\tan^{-1}\\left(\\frac{${l}}{${w}}\\right) \\approx ${a}^\\circ$\nThe diagonals cut each other in half, so they make an isosceles triangle on the shorter side\nIts third angle is $180^\\circ - 2 \\times ${a}^\\circ \\approx ${v}^\\circ$` } : null;
         },
     ],
 };

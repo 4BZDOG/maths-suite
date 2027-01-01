@@ -256,7 +256,7 @@ export const INV_COMPOSE = {
         },
         function halfAngleInverse(rng) {
             const [a, b, c] = rc(rng, TRIPLES), t = [a, c + b];
-            return { clue: `Show that $${inv('tan', ratio(...t))} = \\frac{1}{2}${inv('sin', ratio(a, c))}$.`, ...say('Proof in the working'), worked: `Let $\\theta = ${inv('tan', ratio(...t))}$, so $\\tan\\theta = ${ratio(...t)}$\n$\\sin 2\\theta$ is $\\frac{2\\tan\\theta}{1 + \\tan^2\\theta}$, which equals $${ratio(2 * t[0] * t[1], t[0] ** 2 + t[1] ** 2)}$\n$0 < 2\\theta ${t[0] <= t[1] ? '\\le \\frac{\\pi}{2}' : '< \\pi'}$, so $2\\theta = ${inv('sin', ratio(a, c))}$, and halving gives the result` };
+            return { clue: `Show that $${inv('tan', ratio(...t))} = \\frac{1}{2}${inv('sin', ratio(a, c))}$.`, ...say('Proof in the working'), worked: `Let $\\theta = ${inv('tan', ratio(...t))}$, so $\\tan\\theta = ${ratio(...t)}$\n$\\sin 2\\theta$ is $\\frac{2\\tan\\theta}{1 + \\tan^2\\theta}$, which equals $${ratio(2 * t[0] * t[1], t[0] ** 2 + t[1] ** 2)}$\n$0 < 2\\theta < ${t[0] < t[1] ? '\\frac{\\pi}{2}' : '\\pi'}$, so $2\\theta = ${inv('sin', ratio(a, c))}$, and halving gives the result` };
         },
     ],
 };

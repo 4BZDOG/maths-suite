@@ -198,7 +198,7 @@ const LOAN = (most) => ({
     Medium: [
         function tableCell(rng) {
             const L = loan(rng, 'cell', 2), j = rc(rng, [1, 3]), x = L?.rows[1];
-            return L && { clue: `The table shows a loan at ${n(L.p)}% p.a. with interest charged monthly. Find the missing value.`, ...cashAnswer(j === 1 ? x.interest : x.end), worked: j === 1 ? `$${x.start} \\times ${L.r} ${toCent(x.start * L.r)}$` : `$${x.start} + ${x.interest} - ${L.R} = ${cashTex(x.end)}$`, diagram: loanTable(L, (i, k) => (i === 1 && k === j ? '?' : i === 1 && j === 1 && k === 3 ? '–' : null)) };
+            return L && { clue: `The table shows a loan at ${n(L.p)}% p.a. with interest charged monthly. Find the missing value.`, ...cashAnswer(j === 1 ? x.interest : x.end), worked: j === 1 ? `$${x.start} \\times ${L.r} ${toCent(x.start * L.r)}$` : `$${x.start} + ${x.interest} - ${L.R} = ${cashTex(x.end)}$`, diagram: loanTable(L, (i, k) => (i === 1 && k === j ? '?' : i === 1 && j === 1 && k === 3 ? '' : null)) };
         },
         function twoMonths(rng) {
             const L = loan(rng, 'two', 2), [a, b] = L?.rows ?? [];
@@ -242,7 +242,7 @@ const LOAN = (most) => ({
         },
         function interestInTwo(rng) {
             const L = loan(rng, 'interest two', 2), [a, b] = L?.rows ?? [];
-            return L && { clue: `A loan of ${cash(L.P)} is charged ${n(L.p)}% p.a., added monthly. Payments of ${cash(L.R)} are made at the end of each month. How much of the first two payments goes to interest? Round each amount to the nearest cent.`, ...cashAnswer(cents(a.interest + b.interest)), worked: `Month 1: $${L.P} \\times ${L.r} ${toCent(L.P * L.r)}$, so $${a.end}$ is owed\nMonth 2: $${a.end} \\times ${L.r} ${toCent(a.end * L.r)}$\n$${a.interest} + ${b.interest} = ${cashTex(cents(a.interest + b.interest))}$` };
+            return L && { clue: `A loan of ${cash(L.P)} is charged ${n(L.p)}% p.a., added monthly. Payments of ${cash(L.R)} are made at the end of each month. In total, how much of the first two payments goes to interest? Round each month's interest to the nearest cent.`, ...cashAnswer(cents(a.interest + b.interest)), worked: `Month 1 interest: $${L.P} \\times ${L.r} ${toCent(L.P * L.r)}$, which leaves $${L.P} + ${a.interest} - ${L.R} = ${cashTex(a.end)}$\nMonth 2 interest: $${a.end} \\times ${L.r} ${toCent(a.end * L.r)}$\n$${a.interest} + ${b.interest} = ${cashTex(cents(a.interest + b.interest))}$` };
         },
         function payLater(rng) {
             const what = rcFresh(rng, ['shoes', 'a phone', 'a bike', 'a jacket', 'a games console'], 's12 bnpl'), P = 20 * ri(rng, 8, 40), k = 4, f = rc(rng, [7, 8, 10]), m = ri(rng, 1, 3), a = rc(rng, [4.95, 6, 7.5]), v = cents(P + f * m + a * 2);
@@ -269,7 +269,7 @@ const CARDS = {
         },
         function interestFree(rng) {
             const d = ri(rng, 3, 25), free = rc(rng, [44, 45, 55]), k = ri(rng, d + 1, 30);
-            return { clue: `A credit card has up to ${n(free)} days interest free, counted from the first day of the statement period. ${pickName(rng)} buys something ${n(k)} days after the period starts. How many interest-free days are left?`, ...amount(free - k, ' days'), worked: `$${free} - ${k} = ${free - k}$` };
+            return { clue: `A credit card has up to ${n(free)} days interest free, counted from the first day of the statement period. ${pickName(rng)} buys something when ${n(k)} of those days have passed. How many interest-free days are left?`, ...amount(free - k, ' days'), worked: `$${free} - ${k} = ${free - k}$` };
         },
         function newBalance(rng) {
             const b = step(rng, 200, 2400, 0.05), s = step(rng, 80, 900, 0.05), r = 10 * ri(rng, 5, 18), i = step(rng, 3, 38, 0.05), v = cents(b + s + i - r);

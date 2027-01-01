@@ -6,7 +6,7 @@
 //   Hard   — the effect of an outlier, a missing value, comparing two groups
 
 import { mcq, rc, rcFresh, ri, round } from '../../genUtils.js';
-import { amount, eq, n, onEdge, say, sheet, shown, table, thin } from '../../shared/senior.js';
+import { amount, eq, n, onEdge, say, sheet, shown, table, thin, readOff } from '../../shared/senior.js';
 import { fiveOf, meanOf, middle, ordered, quartersOf, rangeOf, sdOf, sum, times } from '../../shared/summary.js';
 import { counts, list } from './std11Data.js';
 
@@ -177,15 +177,15 @@ const BOX = {
     Easy: [
         function readPlot(rng) {
             const p = plot(rng), i = ri(rng, 0, 4);
-            return { clue: `${rc(rng, ['What is the', 'Read the'])} ${FIVE[i]} from the box plot${rng() < 0.5 ? '.' : ', using the scale.'}`.replace(/^(What.*)\.$/, '$1?'), ...amount(p.five[i]), worked: `The ${FIVE[i]} is ${['the left end of the whisker', 'the left side of the box', 'the line inside the box', 'the right side of the box', 'the right end of the whisker'][i]}: ${n(p.five[i])}`, diagram: p.diagram };
+            return { clue: `${rc(rng, ['What is the', 'Read the'])} ${FIVE[i]} from the box plot${rng() < 0.5 ? '.' : ', using the scale.'}`.replace(/^(What.*)\.$/, '$1?'), ...readOff(p.five[i], p.title), worked: `The ${FIVE[i]} is ${['the left end of the whisker', 'the left side of the box', 'the line inside the box', 'the right side of the box', 'the right end of the whisker'][i]}: ${n(p.five[i])}`, diagram: p.diagram };
         },
         function plotIqr(rng) {
             const p = plot(rng), [, q1, , q3] = p.five;
-            return { clue: 'Find the interquartile range from the box plot.', ...amount(q3 - q1), worked: `$Q_3 - Q_1 = ${q3} - ${q1} = ${q3 - q1}$`, diagram: p.diagram };
+            return { clue: 'Find the interquartile range from the box plot.', ...readOff(q3 - q1, p.title), worked: `$Q_3 - Q_1 = ${q3} - ${q1} = ${q3 - q1}$`, diagram: p.diagram };
         },
         function plotRange(rng) {
             const p = plot(rng);
-            return { clue: 'Find the range of the data in the box plot.', ...amount(p.five[4] - p.five[0]), worked: `$${p.five[4]} - ${p.five[0]} = ${p.five[4] - p.five[0]}$`, diagram: p.diagram };
+            return { clue: 'Find the range of the data in the box plot.', ...readOff(p.five[4] - p.five[0], p.title), worked: `$${p.five[4]} - ${p.five[0]} = ${p.five[4] - p.five[0]}$`, diagram: p.diagram };
         },
         function iqrFrom(rng) {
             const q1 = ri(rng, 12, 60) / 2, d = ri(rng, 6, 40) / 2;
@@ -225,7 +225,7 @@ const BOX = {
         function plotOutlier(rng) {
             const p = plot(rng), [, q1, , q3] = p.five, d = q3 - q1, f = q3 + 1.5 * d;
             if (!Number.isInteger(f)) return null;
-            return { clue: 'Use the box plot to find the smallest whole number that would be an outlier above the box.', ...amount(f + 1), worked: `The IQR is $${q3} - ${q1} = ${d}$. $${q3} + 1.5 \\times ${d} = ${f}$, so the first whole number above it is ${n(f + 1)}`, diagram: p.diagram };
+            return { clue: 'Use the box plot to find the smallest whole number that would be an outlier above the box.', ...readOff(f + 1, p.title), worked: `The IQR is $${q3} - ${q1} = ${d}$. $${q3} + 1.5 \\times ${d} = ${f}$, so the first whole number above it is ${n(f + 1)}`, diagram: p.diagram };
         },
         function dotIqr(rng) {
             const c = counts(rng, 6), xs = expand(c.xs, c.f.map(v => Math.ceil(v / 2))), [q1, q3] = quartersOf(xs);

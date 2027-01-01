@@ -81,7 +81,7 @@ const TABLES = {
         },
         function sameTime(rng) {
             const Q = project(rng, 'follow', 6), a = Q && rc(rng, Q.scan.activities.filter(x => Q.scan.activities.some(y => y.after.includes(x.name)))), next = a && Q.scan.activities.filter(y => y.after.includes(a.name)).map(y => y.name).sort();
-            return a ? { clue: `${start(Q)} Which activities can't start until ${a.name} is finished, and come straight after it?`, ...say(list(next)), worked: `${list(next)} ${next.length > 1 ? 'start' : 'starts'} at the event where ${a.name} ends`, diagram: draw(Q) } : null;
+            return a ? { clue: `${start(Q)} Which activities have ${a.name} as an immediate predecessor?`, ...say(list(next)), worked: `${list(next)} ${next.length > 1 ? 'start' : 'starts'} at the event where ${a.name} ends`, diagram: draw(Q) } : null;
         },
         function dummyMeaning(rng) {
             const Q = project(rng, 'dummy?', 'dummy');
@@ -210,7 +210,7 @@ const STARTS = {
         },
         function tableGap(rng) {
             const Q = project(rng, 'est gap', 6), k = Q && rc(rng, Q.scan.activities.filter(a => a.after.length === 2));
-            return k ? { clue: `The table is for ${Q.P.is}. ${k.name} comes straight after ${list(k.after)}. Find its EST.`, ...spent(Q, k.est), worked: `${k.after.map(x => `${x} can finish at $${Q.by[x].est} + ${Q.by[x].time} = ${Q.by[x].eft}$`).join('. ')}. The larger is $${k.est}$`, diagram: scanTable(Q, (a, w) => (a === k.name ? (w === 'est' ? { q: true } : '–') : null)) } : null;
+            return k ? { clue: `The table is for ${Q.P.is}. ${k.name} comes straight after ${list(k.after)}. Find its EST.`, ...spent(Q, k.est), worked: `${k.after.map(x => `${x} can finish at $${Q.by[x].est} + ${Q.by[x].time} = ${Q.by[x].eft}$`).join('. ')}. The larger is $${k.est}$`, diagram: scanTable(Q, (a, w) => (a === k.name ? (w === 'est' ? { q: true } : '') : null)) } : null;
         },
         function latestTwo(rng) {
             const Q = project(rng, 'lst 2', 7), end = (a) => Q.scan.activities.filter(b => b.after.includes(a.name)), k = Q && rc(rng, Q.scan.activities.filter(a => end(a).length === 2));

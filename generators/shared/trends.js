@@ -76,6 +76,8 @@ export function gridTrend(rng, { n = ri(rng, 7, 9), from = 1, to = X_MAX, T = tr
     if (pts.length < n || pts.some(([x, y]) => y < 1 || Math.abs(y - on(x)) < row * 0.39)) return null;
     const above = pts.filter(([x, y]) => y > on(x)).length;
     if (above < n * 0.25 || above > n * 0.75) return null;
+    // a line of best fit has the points balanced about it
+    if (Math.abs(pts.reduce((s, [x, y]) => s + y - on(x), 0)) / n > row * 0.15) return null;
     // a point just under the title of the axis gets a row of its own
     const top = row * Math.ceil(Math.max(...pts.map(p => p[1] + (p[0] < 5 ? row / 3 : 0)), on(0), on(X_MAX)) / row);
     return {

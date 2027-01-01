@@ -186,7 +186,7 @@ const RANDOM = {
             return { ...mcq(rng, `What type of data is ${w}?`, [k, ...TYPES.filter(t => t !== k)]), worked: { 'Categorical nominal': 'It names a group, and the groups have no order', 'Categorical ordinal': 'It names a group, and the groups have a natural order', 'Numerical discrete': 'It is a number that is counted', 'Numerical continuous': 'It is a number that is measured' }[k] };
         },
         function valuesOf(rng) {
-            const n = ri(rng, 2, 6), [w, v] = rcFresh(rng, [[`the number of heads when $${n}$ coins are tossed`, upTo(n + 1).map(x => x - 1)], ['the total when two dice are rolled', null], [`the number of girls in a family of $${n}$ children`, upTo(n + 1).map(x => x - 1)], ['the difference between the numbers on two dice', [0, 1, 2, 3, 4, 5]], [`the number of correct answers in a $${n}$-question quiz`, upTo(n + 1).map(x => x - 1)]], 'adv rv values');
+            const n = ri(rng, 2, 6), [w, v] = rcFresh(rng, [[`the number of heads when $${n}$ coins are tossed`, upTo(n + 1).map(x => x - 1)], ['the total when two six-sided dice are rolled', null], [`the number of girls in a family of $${n}$ children`, upTo(n + 1).map(x => x - 1)], ['the difference between the numbers on two six-sided dice', [0, 1, 2, 3, 4, 5]], [`the number of correct answers in a $${n}$-question quiz`, upTo(n + 1).map(x => x - 1)]], 'adv rv values');
             return { clue: `$X$ is ${w}. List the values that $X$ can take.`, ...sayTex(v ? set(v) : '\\{2, 3, 4, \\ldots, 12\\}'), worked: v ? `Count up in whole steps from the least, $${v[0]}$, to the greatest: $${v.join(', ')}$` : 'The least total is $1 + 1 = 2$, then $3$, $4$ and so on to $6 + 6 = 12$' };
         },
         function relativeFreq(rng) {
@@ -216,7 +216,7 @@ const RANDOM = {
             return { clue: `The table shows the number of ${F.text}. In the next $${T}$ ${F.who}, how many would you expect with $x = ${F.xs[i]}$?`, ...amount(F.f[i] * m), worked: `$\\frac{${F.f[i]}}{${F.N}} \\times ${T} = ${F.f[i] * m}$`, diagram: row(F, [['Frequency', ...F.f.map(String)]]) };
         },
         function theoretical(rng) {
-            const [w, xs, p, d] = rcFresh(rng, [['the number of heads when two coins are tossed', [0, 1, 2], [1, 2, 1], 4], ['the number of heads when three coins are tossed', [0, 1, 2, 3], [1, 3, 3, 1], 8], ['the greater number when two four-sided dice are rolled', [1, 2, 3, 4], [1, 3, 5, 7], 16], ['the total of two four-sided dice', [2, 3, 4, 5, 6, 7, 8], [1, 2, 3, 4, 3, 2, 1], 16], ['the difference between the numbers on two dice', [0, 1, 2, 3, 4, 5], [6, 10, 8, 6, 4, 2], 36]], 'adv rv theory'), i = ri(rng, 0, xs.length - 1);
+            const [w, xs, p, d] = rcFresh(rng, [['the number of heads when two coins are tossed', [0, 1, 2], [1, 2, 1], 4], ['the number of heads when three coins are tossed', [0, 1, 2, 3], [1, 3, 3, 1], 8], ['the greater number when two four-sided dice are rolled', [1, 2, 3, 4], [1, 3, 5, 7], 16], ['the total of two four-sided dice', [2, 3, 4, 5, 6, 7, 8], [1, 2, 3, 4, 3, 2, 1], 16], ['the difference between the numbers on two six-sided dice', [0, 1, 2, 3, 4, 5], [6, 10, 8, 6, 4, 2], 36]], 'adv rv theory'), i = ri(rng, 0, xs.length - 1);
             return { clue: `$X$ is ${w}. Find $P(X = ${xs[i]})$.`, ...fraction(p[i], d), worked: `Of the $${d}$ equally likely results, $${p[i]}$ ${p[i] === 1 ? 'gives' : 'give'} $x = ${xs[i]}$: $${simplest(p[i], d)}$` };
         },
     ],
