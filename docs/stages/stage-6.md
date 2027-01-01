@@ -74,6 +74,15 @@ Follow "Building a planned focus area" in [README.md](README.md). What is differ
   outcome codes differ, and picks its kinds from the shared tables: `merged()` joins tables level by level
   and `only()` keeps the named kinds (`generators/shared/senior.js`).
 
+### Year 12 levels and long questions
+
+- `senior/year12.js` holds the Year 12 tables as the sheets use them. It moves one-step and recall kinds from Hard to Medium by name and
+  adds the long questions, so a kind's own file need not change. `index.js` and the kind-count test read the tables from there.
+- A long question is built with `long()` (`generators/shared/long.js`): parts (a) to (e) on one situation, each with its marks, its answer, its
+  working and one line of marking guide for each mark. They are in `std12Long.js`, `adv12Long.js`, `ext12Long.js` and `ext2Long.js`.
+- They take `LONG_SHARE` of a sub-topic's Hard questions, and `generateMathsQuestions()` puts one among the first two of a Year 12 Hard sheet.
+- A Hard kind for Year 12 should need at least three steps. A multiple-choice question that tests recall belongs in Medium.
+
 ### Year 11 Standard: what is built
 
 All eight focus areas. Alcohol (BAC) and medicine questions are in Formulas; to leave them out, take the

@@ -8,6 +8,8 @@ import { renderProblemSet } from '../renderers/problemSet.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
 import { workedSegments } from '../core/worked.js';
 import { runExport } from './_pdfHarness.mjs';
+import { long } from '../generators/shared/long.js';
+import { ownTopics } from './_senior.mjs';
 
 const COURSES = ['std-11', 'adv-11', 'ext1-11', 'std1-12', 'std2-12', 'adv-12', 'ext1-12', 'ext2-12'];
 const own = c => { const old = new Set(getReviewTopics('Stage 6', c)); return getTopicsForStage('Stage 6', c).filter(t => !old.has(t)); };
@@ -87,4 +89,22 @@ test('the worked answers tick one line for each mark, and the student sheet tick
     const res = runExport({ generate: true, stage: 'Stage 6', course: 'adv-12', seed: 4, topics: own('adv-12'), subOps: {}, opts: { easy: true, medium: true, hard: true, key: true, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'key', 'worked'] });
     res.pages.forEach((p, i) => assert.ok(!p.text.some(t => t.includes(TICK)), `page ${i + 1} prints no stray character`));
     assert.equal(res.pages.filter(p => p.text.includes(TICK_KEY)).length, 3, 'the key to the ticks is on the worked pages only');
+});
+
+test('each part of a long question earns its own marks', () => {
+    const q = long('A stem.', [['Find $x$.', '$x = 2$', ['$2x = 4$', '$x = 2$'], ['Starts', 'Finishes']], ['Show it.', null, ['It is even'], ['Shows it']]]);
+    assert.equal(q.marks, 3);
+    assert.match(q.clue, /\n\(a\) Find \$x\$\. \(2\u00a0marks\)\n\(b\) Show it\. \(1\u00a0mark\)$/);
+    assert.deepEqual(markedSegments(q).map(s => ticksOf(s.text)), [1, 1, 1]);
+    assert.deepEqual(q.guide, ['(a) Starts', '(a) Finishes', '(b) Shows it']);
+});
+
+test('a Hard sheet for a Year 12 topic has a long question among its first two', () => {
+    for (const course of ['std1-12', 'std2-12', 'adv-12', 'ext1-12', 'ext2-12']) {
+        const subTopics = ownTopics(course);
+        for (const seed of [1, 2, 3]) {
+            const list = generateMathsQuestions({ subTopics, difficulty: 'Hard', count: 20, seed, stage: 'Stage 6' });
+            assert.ok(list.slice(0, 2).some(q => q.partMarks && q.marks >= 3), `${course}, seed ${seed}`);
+        }
+    }
 });

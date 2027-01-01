@@ -119,7 +119,7 @@ function _drawScoreLine(doc, rightX, y, label, count, opts) {
  * Words for line wrapping. A coordinate pair "(8, 25)" and a spaced thousands
  * number "1 430" each stay on one line, so a wrap never splits them.
  */
-const WRAP_TOKEN_RE = /\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\d{1,3}(?: \d{3})+(?!\d)|\S+|\s+/g;
+const WRAP_TOKEN_RE = /\(\d\u00a0marks?\)|\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\d{1,3}(?: \d{3})+(?!\d)|\S+|\s+/g;
 function wrapTokens(text) { return String(text).match(WRAP_TOKEN_RE) || []; }
 
 /**

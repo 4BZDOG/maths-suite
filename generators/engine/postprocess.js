@@ -84,6 +84,7 @@ export function endPunct(clue) {
     const t = lines[lines.length - 1].trimEnd();
     if (!t.trim()) return clue;
     if (/^\s*\$[^$]*\$\s*$/.test(t)) return clue;
+    if (/\(\d\u00a0marks?\)$/.test(t)) return clue;  // the marks of a part (generators/shared/long.js)
     if (/^\([A-D]\) /.test(t)) return clue;  // multiple-choice option line (genUtils mcq): a full stop would join the option
     // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
     // litre)" still needs its full stop (MCQ option lines are caught above).

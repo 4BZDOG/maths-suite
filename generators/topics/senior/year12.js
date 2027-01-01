@@ -87,7 +87,7 @@ export const INDUCT_SUMS = levelled(SUMS_X, [], [QX.sumAndLimit]);
 export const FALSE_PROOFS = levelled(FALSE_X, ['lineAndCounter', 'everyOther'], [QX.noBaseCase, QX.stepOfTwo]);
 export const COMBINE = levelled(COMBINE_X, [], [QX.collinearPoints]);
 export const INV_COMPOSE = levelled(COMPOSE_X, ['tanEquation']);
-export const D_FURTHER = levelled(FURTHER_X, ['tangentInverse'], [QX.constantPieces]);
+export const D_FURTHER = levelled(FURTHER_X, ['tangentInverse', 'composite'], [QX.constantPieces]);
 export const DIFF_EQ = levelled(DIFF_X, [], [QX.coolingLaw]);
 export const SAMPLING = levelled(SAMPLING_X, [], [QX.sampleClaim]);
 

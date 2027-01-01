@@ -3,7 +3,7 @@
 // each with its marks, its working and a marking guide with one line for each mark.
 // =============================================================
 
-const plural = (m) => `(${m} mark${m === 1 ? '' : 's'})`;
+const plural = (m) => `(${m}\u00a0mark${m === 1 ? '' : 's'})`;
 
 /**
  * A question in parts. Each part is [ask, answer, work, guide]: `work` is a list of lines, `guide` a list with
@@ -23,9 +23,9 @@ export function long(stem, parts, more = {}) {
     };
 }
 
-/** A sub-topic's table with the named Hard kinds moved down to Medium, and with further Hard kinds. */
+/** A sub-topic's table with the named Hard kinds moved down to Medium, and with long questions added to Hard. `Long` names them for seniorTopic(). */
 export function levelled(table, down = [], more = []) {
     const moved = table.Hard.filter(k => down.includes(k.name));
     if (moved.length !== down.length) throw new Error(`no Hard kind called ${down.filter(d => !moved.some(k => k.name === d)).join(', ')}`);
-    return { ...table, Medium: [...table.Medium, ...moved], Hard: [...table.Hard.filter(k => !moved.includes(k)), ...more] };
+    return { ...table, Medium: [...table.Medium, ...moved], Hard: [...table.Hard.filter(k => !moved.includes(k)), ...more], ...(more.length && { Long: more }) };
 }
