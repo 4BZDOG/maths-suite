@@ -16,9 +16,8 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { EXAM_OPS as NUMBER } from '../../generators/exam/number.js';
-import { keepVariantsOf, ungroup } from '../_helpers.mjs';
+import { generateMathsQuestions, keepVariantsOf, ungroup } from '../_helpers.mjs';
 
 // Questions read from a drawing are worked out again in fraction-pictures.test.mjs.
 keepVariantsOf('Fractions', NUMBER);
@@ -533,6 +532,9 @@ function vIndices(clue, ans) {
     // "Sam divides 2 to the power 6 by 2 to the power 2 ..." (words, no maths span).
     const sam = /^Sam divides (\d+) to the power (\d+) by (\d+) to the power (\d+)/.exec(clue);
     if (sam && sam[1] === sam[3]) return ratCheck(ipow(R(sam[1]), Number(sam[2]) - Number(sam[4])), ans);
+    // "Sam works out 4 to the power 6 divided by 4 to the power 3 and writes ..." (words again).
+    const said = /works out (\d+) to the power (\d+) (divided|multiplied) by \1 to the power (\d+)/.exec(clue);
+    if (said) return ratCheck(ipow(R(said[1]), Number(said[2]) + (said[3] === 'divided' ? -1 : 1) * Number(said[4])), ans);
     if (isExplain(clue)) {
         const c = correctedValue(sp);
         return c ? ratCheck(c, ans) : null;

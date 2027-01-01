@@ -10,7 +10,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions } from '../_helpers.mjs';
 import { plainText } from '../../core/semanticMarkup.js';
 
 function gen(topic, op, difficulty, { count = 12, seeds = 6, stage = 'Stage 5' } = {}) {

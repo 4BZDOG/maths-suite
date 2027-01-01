@@ -63,7 +63,7 @@ const GOLDEN = {
     "geom formula sheet + key": { total: 8, q: [0, 5, 4, 5, 4, 4, 5, 0] },
     "stats dense 2col": { total: 4, q: [8, 5, 5, 0] },
     "stats 2 pages 1col": { total: 7, q: [5, 4, 3, 4, 2, 3, 0] },
-    "stage5 2col": { total: 4, q: [6, 6, 6, 1] },
+    "stage5 2col": { total: 4, q: [6, 6, 6, 0] },
     "stage5 2 pages font 1.15": { total: 7, q: [5, 4, 6, 5, 5, 5, 0] },
     "blank page lines (full)": { total: 5, q: [9, 8, 8, 0, 0] },
     "blank page grid (two columns)": { total: 5, q: [9, 8, 8, 0, 0] },

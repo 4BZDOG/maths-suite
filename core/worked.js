@@ -12,6 +12,8 @@
 // =============================================================
 import { plainText } from './semanticMarkup.js';
 
+const SHORT_LABEL = 24;   // characters
+
 /**
  * Split a worked solution into segments at the points where working naturally
  * breaks. Splits happen only outside $…$ maths and outside brackets, so an
@@ -52,15 +54,15 @@ export function workedSegments(worked) {
 
         if (ch === '\n') { push(true); continue; }
         // A full stop that ends a sentence: followed by a space then a capital, maths or the next part, "(b) ".
-        if (ch === '.' && /^\.\s+(?=[A-Z$]|\([a-e]\) )/.test(rest) && !/\b(?:e\.g|i\.e|approx|cf)$/i.test(cur)) {
+        if (ch === '.' && /^\.\s+(?=["“(]?[A-Z$]|\([a-e]\) )/.test(rest) && !/\b(?:e\.g|i\.e|approx|cf)$/i.test(cur)) {
             cur += '.'; push(true); i += rest.match(/^\.\s+/)[0].length - 1; continue;
         }
         if (ch === ';' && /^;\s/.test(rest)) { push(true); i += 1; continue; }
         // ", so" / ", then" / ", which": keep the word, drop the comma.
         const soft = /^,\s+(?=(?:so|then|which|giving|and so)\b)/.exec(rest);
         if (soft) { push(false); i += soft[0].length - 1; continue; }
-        // "label: maths" — the colon ends the label.
-        if (ch === ':' && /^:\s+/.test(rest) && cur.trim()) {
+        // "label: maths": a long label may have a line to itself. A short one ("A:", "Month 1:") stays with its maths.
+        if (ch === ':' && /^:\s+/.test(rest) && cur.trim().replace(/[$\\,]/g, '').length > SHORT_LABEL) {
             cur += ':'; push(false); i += rest.match(/^:\s+/)[0].length - 1; continue;
         }
         cur += ch;
@@ -68,7 +70,7 @@ export function workedSegments(worked) {
     push(true);
     // Each segment starts its own line, so the full stop that ended its sentence is
     // not needed ("$7x = 98$." reads as "$7x = 98$"); working is written without them.
-    for (const seg of out) if (/(?:\$|[^.\s])\.$/.test(seg.text) && !/\b(?:e\.g|i\.e|etc|approx)\.$/i.test(seg.text)) seg.text = seg.text.slice(0, -1);
+    for (const seg of out) if (/(?:\$|[^.\s])\.$/.test(seg.text) && !/\b(?:e\.g|i\.e|etc|approx|[pad]\.[amp])\.$/i.test(seg.text)) seg.text = seg.text.slice(0, -1);
     return out.flatMap(verticalSteps);
 }
 

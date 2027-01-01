@@ -7,7 +7,7 @@
 //   Hard   — work back to the start or the rate, compare two choices
 
 import { mcq, pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, eq, merged, n, onEdge, only, say, sheet, shown, step, table } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, merged, n, onEdge, only, say, sheet, shown, step, table, inCents } from '../../shared/senior.js';
 import { cents, interest, isCents, ledger, nearCent, paid, payable, toCent } from '../../shared/finance.js';
 
 const WHERE = ['a term deposit', 'a savings account', 'a bond', 'an investment fund', 'a building society account'];
@@ -63,7 +63,7 @@ const SIMPLE = {
         },
         function sheetLine(rng) {
             const { P } = put(rng, 'sheet'), p = rc(rng, [2, 3, 4, 5, 6]), I = P * p / 100, k = ri(rng, 3, 5);
-            return { clue: `This spreadsheet adds simple interest at ${n(p)}% p.a. each year. Cell C5 holds the formula =A5*C4. What value does it show when A5 is $${k}$?`, ...amount(cents(I * k)), worked: `$${k} \\times ${cents(I)} = ${cents(I * k)}$`, diagram: sheet(null, [['Principal ($)', P, ''], ['Rate', p / 100, ''], ['Year', '', 'Interest ($)'], [1, '', cents(I)], [k, '', '?']]) };
+            return { clue: `This spreadsheet adds simple interest at ${n(p)}% p.a. each year. Cell C5 holds the formula =A5*C4. What value does it show when A5 is $${k}$?`, ...amount(cents(I * k)), worked: `$${k} \\times ${inCents(I)} = ${cents(I * k)}$`, diagram: sheet(null, [['Principal ($)', P, ''], ['Rate', p / 100, ''], ['Year', '', 'Interest ($)'], [1, '', cents(I)], [k, '', '?']]) };
         },
     ],
     Hard: [
@@ -123,7 +123,7 @@ const COMPOUND = {
         },
         function interestEarned(rng) {
             const { who, P } = put(rng, 'earned'), Q = interest(rng, 'earned', ['yearly', 'quarterly', 'monthly']), y = ri(rng, 2, 6), k = Q.per * y, v = grow(P, Q.r, k);
-            return payable(v) ? { clue: `${who} invests ${cash(P)} at ${n(Q.p)}% p.a., compounded ${Q.each}, for ${n(y)} years. How much interest is earned${nearCent(v)}?`, ...paid(cents(v) - P), worked: `$FV = ${power(P, Q.r, k)} ${toCent(v)}$. $${cents(v)} - ${P} = ${cashTex(cents(cents(v) - P))}$` } : null;
+            return payable(v) ? { clue: `${who} invests ${cash(P)} at ${n(Q.p)}% p.a., compounded ${Q.each}, for ${n(y)} years. How much interest is earned${nearCent(v)}?`, ...paid(cents(v) - P), worked: `$FV = ${power(P, Q.r, k)} ${toCent(v)}$. $${inCents(v)} - ${P} = ${cashTex(cents(cents(v) - P))}$` } : null;
         },
         function appreciation(rng) {
             const [what, is, a, b, s] = rcFresh(rng, RISES, 's12 rises'), P = step(rng, a, b, s), p = step(rng, 2, 8, 0.5), k = ri(rng, 2, 9), v = grow(P, p / 100, k);
@@ -161,7 +161,7 @@ const COMPOUND = {
         },
         function changePeriod(rng) {
             const { P } = put(rng, 'period'), Q = interest(rng, 'period', ['quarterly', 'monthly']), y = ri(rng, 3, 10), a = grow(P, Q.p / 100, y), b = grow(P, Q.r, Q.per * y), d = cents(cents(b) - cents(a));
-            return payable(a, b) ? { clue: `${cash(P)} is invested for ${n(y)} years at ${n(Q.p)}% p.a. How much more is it worth if interest is compounded ${Q.each} instead of yearly, to the nearest cent?`, ...cashAnswer(d), worked: `Yearly: $${power(P, Q.p / 100, y)} ${toCent(a)}$\n${Q.each[0].toUpperCase()}${Q.each.slice(1)}: $${power(P, Q.r, Q.per * y)} ${toCent(b)}$\n$${cents(b)} - ${cents(a)} = ${cashTex(d)}$` } : null;
+            return payable(a, b) ? { clue: `${cash(P)} is invested for ${n(y)} years at ${n(Q.p)}% p.a. How much more is it worth if interest is compounded ${Q.each} instead of yearly, to the nearest cent?`, ...cashAnswer(d), worked: `Yearly: $${power(P, Q.p / 100, y)} ${toCent(a)}$\n${Q.each[0].toUpperCase()}${Q.each.slice(1)}: $${power(P, Q.r, Q.per * y)} ${toCent(b)}$\n$${inCents(b)} - ${inCents(a)} = ${cashTex(d)}$` } : null;
         },
     ],
 };
@@ -233,7 +233,7 @@ const COMPARE = {
         },
         function breakEarly(rng) {
             const P = 1000 * ri(rng, 5, 40), p = rc(rng, [3.6, 4.2, 4.8, 5.4]), m = rc(rng, [4, 5, 6, 7, 8, 9]), cut = rc(rng, [20, 25, 40, 50]), full = P * p / 100 * m / 12, v = full * (1 - cut / 100);
-            return isCents(full) && payable(v) ? { clue: `${cash(P)} is in a term deposit at ${n(p)}% p.a. simple interest. It is taken out early, after ${n(m)} months, so ${n(cut)}% of the interest earned is lost. How much interest is kept${nearCent(v)}?`, ...paid(v), worked: `Interest for $${m}$ months: $${P} \\times ${round(p / 100, 4)} \\times \\frac{${m}}{12} = ${cashTex(cents(full))}$\n$${100 - cut}$% of it is kept\n$${1 - cut / 100} \\times ${cents(full)} ${toCent(v)}$` } : null;
+            return isCents(full) && payable(v) ? { clue: `${cash(P)} is in a term deposit at ${n(p)}% p.a. simple interest. It is taken out early, after ${n(m)} months, so ${n(cut)}% of the interest earned is lost. How much interest is kept${nearCent(v)}?`, ...paid(v), worked: `Interest for $${m}$ months: $${P} \\times ${round(p / 100, 4)} \\times \\frac{${m}}{12} = ${cashTex(cents(full))}$\n$${100 - cut}$% of it is kept\n$${1 - cut / 100} \\times ${inCents(full)} ${toCent(v)}$` } : null;
         },
         function reachFirst(rng) {
             const P = 1000 * ri(rng, 4, 20), p = rc(rng, [5, 6, 8]), q = p - 1, T = P * 1.25, a = 25 / p, k = (() => { let j = 0; while (grow(P, q / 100, j) < T) j++; return j; })();

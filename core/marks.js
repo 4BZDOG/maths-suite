@@ -40,6 +40,7 @@ const LINES_BY_DIFFICULTY = { Hard: 3, Medium: 2 };
 /** How many working lines a question is given. One with `noWorking` has no working area. */
 export function workingLines(q) {
     if (q.noWorking) return 0;
+    if (q.partMarks && q.diagram) return q.marks;   // the diagram takes some of the room, so two such questions share a page
     return LINES_BY_MARKS[q.marks] ?? LINES_BY_DIFFICULTY[q.difficulty] ?? 1;
 }
 

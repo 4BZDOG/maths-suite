@@ -66,7 +66,7 @@ export function closestToOrigin(rng) {
     return long(`The line $\\ell$ has equation $${u('r')} = ${ijk(A)} + \\lambda(${ijk(d)})$.`, [
         [`Show that $|${u('r')}|^2 = ${q}$.`, null, [`$|${u('r')}|^2 = ${C} + 2\\lambda(${B / 2}) + ${D}\\lambda^2$, from $|${u('a')}|^2 = ${C}$, $${u('a')} \\cdot ${u('d')} = ${B / 2}$ and $|${u('d')}|^2 = ${D}$`], ['Expands the dot product']],
         ['Hence find the point $P$ on $\\ell$ that is closest to the origin.', `$(${P.join(', ')})$`, [`The quadratic is least at $\\lambda = -\\frac{${B}}{2 \\times ${D}} = ${t}$`, `This gives $P(${P.join(', ')})$`], ['Finds the value of the parameter', 'Finds the point']],
-        ['Show that $OP$ is perpendicular to $\\ell$.', null, [`$\\overrightarrow{OP} \\cdot ${u('d')} = ${P.map((x, i) => `${x < 0 && i ? `(${x})` : x} \\times ${d[i] < 0 ? `(${d[i]})` : d[i]}`).join(' + ')} = 0$`], ['Shows that the dot product is zero']],
+        ['Show that $OP$ is perpendicular to $\\ell$.', null, [`The direction of $OP$ is $${ijk(P)}$: $${P.map((x, i) => `${x < 0 && i ? `(${x})` : x} \\times ${d[i] < 0 ? `(${d[i]})` : d[i]}`).join(' + ')} = 0$, so the dot product with the direction of $\\ell$ is $0$`], ['Shows that the dot product is zero']],
         [`For which values of $R$ does the sphere $|${u('r')}| = R$ meet $\\ell$ in two points?`, `$R > ${dist}$`, [`The least distance is $OP = ${dist}$, so the sphere cuts the line twice when $R > ${dist}$`], ['Compares the radius with the least distance']],
     ]);
 }
@@ -88,7 +88,7 @@ export function furthestOnCircle(rng) {
         ['Describe the curve that $z$ lies on.', `A circle, centre $${a} + ${b}i$, radius $${r}$`, [`$z$ is always $${r}$ from $${a} + ${b}i$, so it lies on a circle`], ['Gives the centre and the radius']],
         ['Find the greatest and least values of $|z|$.', `$${c + r}$ and $${c - r}$`, [`The centre is $\\sqrt{${a}^2 + ${b}^2} = ${c}$ from the origin`, `The line from $O$ through the centre meets the circle at $${c} + ${r} = ${c + r}$ and $${c} - ${r} = ${c - r}$`], ['Finds the distance to the centre', 'Adds and subtracts the radius']],
         [`Show that the greatest value of $\\operatorname{Arg}(z)$ is $\\tan^{-1}${ratio(b, a)} + \\sin^{-1}${sa}$.`, null, [`The centre has argument $\\tan^{-1}${ratio(b, a)}$`, `The argument is greatest where a line from $O$ is a tangent. The radius there is perpendicular to it, so the extra angle $\\theta$ has $\\sin\\theta = ${sa}$`], ['Finds the argument of the centre', 'Uses the right angle at the tangent']],
-    ], { answerDiagram: sketch(Math.max(a, b) + r + 1, { loci: [{ mod: [a, b], op: '=', r }] }) });
+    ], Math.max(a, b) + r < 10 ? { answerDiagram: sketch(Math.max(a, b) + r + 1, { loci: [{ mod: [a, b], op: '=', r }] }) } : {});
 }
 
 // ── Integration ─────────────────────────────────────────────────────────────────

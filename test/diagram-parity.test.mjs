@@ -5,6 +5,7 @@
 // both back-ends (renderers/diagramSVG.js, pdf/pdfPrims.js), so they must
 // show the same labels, in the same order, with the same number of shapes.
 // =============================================================
+import { trueMinus } from '../core/minus.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -61,7 +62,7 @@ test('SVG and PDF show the same labels for every sample diagram', () => {
         drawPrimDiagramPDF(doc, d, 0, 0, 80, 50, 1, 'helvetica');
         // PDF draws the plain-text form `p` where one exists, through drawSup.
         assert.equal(drawnText(calls), texts.map(i => plainLabel(i.p != null ? i.p.replace(/_\((\d)\)/g, '$1') : i.s)).join(''), `${name}: PDF labels`);
-        assert.deepEqual(svgLabels(renderDiagramSVG(d)), texts.map(i => i.s), `${name}: SVG labels`);
+        assert.deepEqual(svgLabels(renderDiagramSVG(d)), texts.map(i => trueMinus(i.s)), `${name}: SVG labels`);
     }
 });
 

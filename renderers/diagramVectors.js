@@ -139,14 +139,14 @@ export function complexPlanePrims(d) {
     for (const p of points) if (p.vector || p.mod || p.arg) items.push(...arrow(at([0, 0]), at(p.z), { sw: 2, size: 8 }));
     const arcs = points.filter(p => p.arg).map((p, i) => { const t = argOf(p.z), r = 15 + 6 * i, pts = ellipsePts(...at([0, 0]), r, r, 0, -t, 24); items.push(path(pts, { stroke: 'm', sw: 1.3 })); return [piText(t), plus(at([0, 0]), [r * Math.cos(t / 2), -r * Math.sin(t / 2)]), [Math.cos(t / 2), -Math.sin(t / 2)]]; });
     for (const q of [...points.filter(p => !(p.vector || p.mod || p.arg)).map(p => p.z), ...ws]) items.push(dot(at(q), { color: 'm' }));
-    const o = { size: 10, bold: true, color: 'm', gap: 4.5 };
-    for (const [s, p, w] of arcs) putLabel(items, s, p, { ...o, ways: [w], gap: 2, size: 9.5 });
+    const o = { size: 10, bold: true, color: 'm', gap: 4.5, clear: 6 };   // the answer key prints these small
+    for (const [s, p, w] of arcs) putLabel(items, s, p, { ...o, clear: 1.6, ways: [w], gap: 2, size: 9.5 });
     for (const p of points) {
         if (p.label) putLabel(items, p.label === 'coords' ? complexText(p.z) : p.label, at(p.z), { ...o, ways: [[p.z[0] || 0.5, -p.z[1]]] });
         if (p.mod) beside(items, typeof p.mod === 'string' ? p.mod : round(lengthOf(p.z), 2), at([0, 0]), at(p.z), { size: 9.5 });
     }
     ws.forEach((w, i) => { if (roots.labels) putLabel(items, roots.labels[i], at(w), { ...o, ways: [[w[0], -w[1]]] }); });
-    items.push(...P.number(items));
+    items.push(...P.number(items, 6));
     return finish(items);
 }
 /** "3 - 2i", "-i", "4". */

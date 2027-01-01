@@ -46,10 +46,10 @@ export function stepOfTwo(rng) {
 // ── Vectors ─────────────────────────────────────────────────────────────────────
 export function collinearPoints(rng) {
     const [m, k] = rcFresh(rng, [[1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 5], [3, 4], [3, 5], [4, 5]], 'ext long collinear'), s = k + m, mix = join(coef(k, v('a')), coef(m, v('b')));
-    return long(`$OACB$ is a parallelogram with $\\overrightarrow{OA} = ${v('a')}$ and $\\overrightarrow{OB} = ${v('b')}$. $X$ lies on $AB$ with $AX : XB = ${m} : ${k}$, and $D$ lies on $AC$ with $\\overrightarrow{AD} = ${ratio(m, k)}\\overrightarrow{AC}$.`, [
-        [`Show that $\\overrightarrow{OX} = \\frac{1}{${s}}(${mix})$.`, null, [`$\\overrightarrow{AB} = ${v('b')} - ${v('a')}$, and $AX$ is $\\frac{${m}}{${s}}$ of it`, `$\\overrightarrow{OX} = ${v('a')} + \\frac{${m}}{${s}}(${v('b')} - ${v('a')})$, which is $\\frac{1}{${s}}(${mix})$`], ['Uses the ratio on $AB$', 'Adds the vectors from $O$ and simplifies']],
-        [`Write $\\overrightarrow{OD}$ in terms of $${v('a')}$ and $${v('b')}$.`, `$${v('a')} + ${ratio(m, k)}${v('b')}$`, [`$\\overrightarrow{AC} = ${v('b')}$, so $\\overrightarrow{OD} = ${v('a')} + ${ratio(m, k)}${v('b')}$`], ['Uses the parallel side $AC$']],
-        ['Show that $O$, $X$ and $D$ are collinear, and find $OX : XD$.', `$${k} : ${m}$`, [`$\\overrightarrow{OD} = \\frac{1}{${k}}(${mix})$, so $\\overrightarrow{OX} = \\frac{${k}}{${s}}\\overrightarrow{OD}$, and both start at $O$`, `$OX$ is $\\frac{${k}}{${s}}$ of $OD$, so $XD$ is $\\frac{${m}}{${s}}$ of it, and the ratio is $${k} : ${m}$`], ['Writes one vector as a multiple of the other', 'Finds the ratio']],
+    return long(`$OACB$ is a parallelogram. $A$ and $B$ have position vectors $${v('a')}$ and $${v('b')}$ from $O$. $X$ lies on $AB$ with $AX : XB = ${m} : ${k}$, and $D$ lies on $AC$ with $AD$ equal to $${ratio(m, k)}$ of $AC$.`, [
+        [`Show that $X$ has position vector $\\frac{1}{${s}}(${mix})$.`, null, [`From $A$ to $B$ is $${v('b')} - ${v('a')}$, and $AX$ is $\\frac{${m}}{${s}}$ of it`, `So $X$ has position vector $${v('a')} + \\frac{${m}}{${s}}(${v('b')} - ${v('a')})$, which is $\\frac{1}{${s}}(${mix})$`], ['Uses the ratio on $AB$', 'Adds the vectors from $O$ and simplifies']],
+        [`Find the position vector of $D$ in terms of $${v('a')}$ and $${v('b')}$.`, `$${v('a')} + ${ratio(m, k)}${v('b')}$`, [`$AC$ is parallel and equal to $OB$, so from $A$ to $C$ is $${v('b')}$, and $D$ has position vector $${v('a')} + ${ratio(m, k)}${v('b')}$`], ['Uses the parallel side $AC$']],
+        ['Show that $O$, $X$ and $D$ are collinear, and find $OX : XD$.', `$${k} : ${m}$`, [`The position vector of $D$ is $\\frac{1}{${k}}(${mix})$, so that of $X$ is $\\frac{${k}}{${s}}$ of it, and both start at $O$`, `$OX$ is $\\frac{${k}}{${s}}$ of $OD$, so $XD$ is $\\frac{${m}}{${s}}$ of it, and the ratio is $${k} : ${m}$`], ['Writes one vector as a multiple of the other', 'Finds the ratio']],
     ]);
 }
 

@@ -6,7 +6,7 @@
 //   Hard   — compare offers, or work back through two changes
 
 import { mcq, pickName, rc, rcFresh, ri, round } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, eq, n, onEdge, say, sheet, step, table } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, n, onEdge, say, sheet, step, table, inCents } from '../../shared/senior.js';
 import { BILLS, BUDGETS } from './std11Household.js';
 
 const cents = (v) => round(v, 2);
@@ -176,7 +176,7 @@ const TERMS = {
         },
         function percentExtra(rng) {
             const P = step(rng, 800, 3200, 200), p = rc(rng, [5, 8, 12, 15, 18, 20, 24, 30]), T = P * (1 + p / 100);
-            return { clue: `The cash price of ${rcFresh(rng, BIG, 's6 percent extra')[0]} is ${cash(P)}. On terms it costs ${cash(cents(T))} altogether. What percentage of the cash price is the extra cost?`, ...amount(p, '%'), worked: `The extra cost is $${cents(T)} - ${P} = ${cents(T - P)}$. $\\frac{${cents(T - P)}}{${P}} \\times 100 = ${p}$` };
+            return { clue: `The cash price of ${rcFresh(rng, BIG, 's6 percent extra')[0]} is ${cash(P)}. On terms it costs ${cash(cents(T))} altogether. What percentage of the cash price is the extra cost?`, ...amount(p, '%'), worked: `The extra cost is $${inCents(T)} - ${P} = ${cents(T - P)}$. $\\frac{${cents(T - P)}}{${P}} \\times 100 = ${p}$` };
         },
         function sheetTerms(rng) {
             const d = deal(rng, 'sheet terms');

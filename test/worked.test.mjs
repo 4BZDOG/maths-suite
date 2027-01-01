@@ -50,9 +50,10 @@ test('worked segments: sentences start new lines and lose the full stop after ma
     assert.deepEqual(segs.map(s => s.hard), [true, true, false, true, false]);
 });
 
-test('worked segments: a label ends at its colon', () => {
-    const segs = workedSegments('LCD = $35$: $\\frac{15}{35} - \\frac{14}{35} = \\frac{1}{35}$');
-    assert.deepEqual(texts(segs), ['LCD = $35$:', '$\\frac{15}{35} - \\frac{14}{35} = \\frac{1}{35}$']);
+test('worked segments: a long label ends at its colon, and a short one stays with its maths', () => {
+    const segs = workedSegments('Lowest common denominator = $35$: $\\frac{15}{35} - \\frac{14}{35} = \\frac{1}{35}$');
+    assert.deepEqual(texts(segs), ['Lowest common denominator = $35$:', '$\\frac{15}{35} - \\frac{14}{35} = \\frac{1}{35}$']);
+    assert.equal(workedSegments('Month $1$: $400 \\times 1.01 = 404$').length, 1);
 });
 
 test('worked segments: never split inside maths or brackets', () => {

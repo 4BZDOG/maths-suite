@@ -142,17 +142,34 @@ export function applyStatedDp(clue, display) {
         (tok) => fixedHU(Number(tok), dp));
 }
 
+// The same for a Stage 6 answer, which writes its own rounding: an answer that came out short of the places
+// asked for gains its zeros, 0.352 → 0.3520 and 20% → 20.0%. Only a lone number, or ones that already have
+// a decimal point, and never an exact fraction or surd.
+const PLACES = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+export function padStatedDp(clue, display) {
+    const all = [...String(clue).replace(/\{\{\w+:([^{}]*)\}\}/g, '$1').matchAll(/\bto \$?(\d|one|two|three|four|five)\$? decimal places?/gi)];
+    const dp = PLACES[all[0]?.[1].toLowerCase()] ?? Number(all[0]?.[1]);
+    const plain = String(display).replace(/\\,/g, '');
+    if (all.length !== 1 || !dp || /frac|sqrt|\\pi|\^(?!\{?\\circ)|\([A-D]\)/.test(plain)) return display;
+    const lone = (plain.match(/\d+(?:\.\d+)?/g) || []).length === 1;
+    return String(display).replace(/(?<![\d.,])(\d+(?:\\,\d{3})*)(?:\.(\d+))?(?![\d.])/g, (tok, whole, dec) => (
+        dec === undefined && !lone ? tok : (dec ?? '').length < dp ? `${whole}.${(dec ?? '').padEnd(dp, '0')}` : tok));
+}
+
 // The working's final value prints with the answer's decimal places: the answer 87.50 and the
 // working "= 87.5" are one value, so the working ends with 87.50 too.
 export function alignWorkedDp(worked, display) {
     if (!worked) return worked;
-    const ans = [...String(display).matchAll(/\d+\.\d+/g)];
+    const plain = (t) => t.replace(/\\,/g, ''), num = (whole) => new RegExp(`\\d+(?:\\\\,\\d{3})*${whole ? '(?:\\.\\d+)?' : '\\.\\d+'}`, 'g');
+    const ans = [...String(display).matchAll(num(false))];
     if (!ans.length) return worked;
-    const a = ans[ans.length - 1][0], av = Number(a);
-    const toks = [...String(worked).matchAll(/\d+\.\d+/g)];
-    if (!toks.length) return worked;
-    const last = toks[toks.length - 1];
-    if (Number(last[0]) !== av || last[0].split('.')[1].length >= a.split('.')[1].length) return worked;
+    const a = plain(ans[ans.length - 1][0]), av = Number(a), dp = a.split('.')[1].length;
+    const last = [...String(worked).matchAll(num(true))].at(-1);
+    if (!last) return worked;
+    const shown = plain(last[0]), got = (shown.split('.')[1] ?? '').length;
+    if (Number(shown) !== av || got >= dp) return worked;
+    // A whole number is the answer only where the working arrives at it: "= 20", and not "(7 < 20)".
+    if (!got && !/(?:=|≈|\\approx|\\to)\s*(?:\\\$)?-?$/.test(worked.slice(0, last.index))) return worked;
     return worked.slice(0, last.index) + a + worked.slice(last.index + last[0].length);
 }
 
@@ -262,11 +279,6 @@ export function bracketCompoundUnit(display) {
  * `q` is a generator's raw question; it may be mutated (as before) and is returned with
  * `ans` (the answer as a string) and `displayStr` (the printed answer, unit settled).
  */
-// Not Primary Data: its timelines print years, which are not grouped.
-const GROUPED_TOPICS = ['Integers', 'Decimals', 'Rounding', 'Primary Time and Mass', 'Whole Numbers',
-    'Addition and Subtraction', 'Multiplication and Division', 'Primary Fractions', 'Primary Chance',
-    'Length and Perimeter', 'Shapes and Area', 'Primary 3D Shapes', 'Std 11 Formulas'];
-
 export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // The hint comes first, so a rounding note added after it stays the clue's last sentence.
     // The clue is finished both with and without its hint: the sheet prints the one the switch
@@ -284,7 +296,7 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // `final`: the answer already carries its unit and decimal places (the Stage 6 topics), so neither is guessed.
     const { final } = q;
     delete q.final;
-    const statedDp = (shown) => (final ? shown : applyStatedDp(q.clue, shown));
+    const statedDp = (shown) => (final ? padStatedDp(q.clue, shown) : applyStatedDp(q.clue, shown));
 
     // Normalise how maths reads (no "1x", no "+ -3") before duplicate / shape checks.
     q.clue = tagConstraints(anArticles(endPunct(tidyMath(q.clue))));
@@ -301,13 +313,11 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // { group, on, other }: see applyFormulaHints() (generators/formulaHints.js).
     if (other !== null && other !== q.clue) q.hintSwap = { group, on: hintOn, other: fitFractionVerb(other, displayStr) };
     if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
-    if (GROUPED_TOPICS.includes(topic) || (topic === 'Volume' && opKey === 'capacity')) {
-        q.clue = groupThousands(q.clue);
-        if (q.hintSwap) q.hintSwap.other = groupThousands(q.hintSwap.other);
-        if (q.worked) q.worked = groupThousands(q.worked);
-        return { q, ans, displayStr: groupThousands(displayStr), final };
-    }
-    return { q, ans, displayStr, final };
+    if (YEAR_TOPICS.includes(topic)) return { q, ans, displayStr, final };
+    if (q.worked) q.worked = groupThousands(wholeCents(q.worked, displayStr));
+    q.clue = groupThousands(q.clue);
+    if (q.hintSwap) q.hintSwap.other = groupThousands(q.hintSwap.other);
+    return { q, ans, displayStr: groupThousands(displayStr), final };
 }
 
 /** How many characters a maths answer prints: \frac{\pi}{3} is two, not its source's fourteen. */
@@ -320,18 +330,32 @@ const MAX_ANSWER = 60, MAX_ROW = 110;
  */
 export function isPrintableAnswer(ans, displayStr, final = false) {
     if (!ans || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') return false;
-    if (!final) return displayStr.length <= MAX_ANSWER;
+    if (!final) return displayStr.replace(/\\,/g, '').length <= MAX_ANSWER;
     return displayStr.split('\n').every(r => printedLength(r) <= MAX_ROW);
 }
 
 // ── Thousands spacing ───────────────────────────────────────────────────────
-// Whole parts of four digits or more print grouped, as on the primary sheets: 420 324.
-// Only the printed strings change; the answer value stays plain.
+// Whole parts of four digits or more print grouped everywhere: 420 324, $4 500. Only the printed strings
+// change; the answer value stays plain. A year stays whole: in words, 1800 to 2100 with no $ before it.
+// Spreadsheet formulas ("=1200+15*A2") stay as they are typed.
 const LONG_WHOLE = /(?<![\d.])\d{4,}/g;
+const YEAR_TOPICS = ['Primary Data'];     // timelines: the years are in the maths
+const isYear = (d) => d.length === 4 && d >= '1800' && d <= '2100';
 const grouped = (digits, gap) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, gap);
 
 export function groupThousands(text) {
     if (typeof text !== 'string') return text;
     if (/^-?\d{4,}(\.\d+)?$/.test(text)) return `$${text.replace(LONG_WHOLE, (d) => grouped(d, '\\,'))}$`;
-    return text.split(/(\$(?:\\.|[^\\$])*\$)/).map((part, i) => part.replace(LONG_WHOLE, (d) => grouped(d, i % 2 ? '\\,' : ' '))).join('');
+    return text.split(/(\$(?:\\.|[^\\$])*\$)/).map((part, i) => part.replace(LONG_WHOLE, (d, at) => {
+        if (i % 2) return grouped(d, '\\,');
+        const typed = d[0] === '0' || /=[^ ]*$/.test(part.slice(0, at)) || (isYear(d) && part[at - 1] !== '$');
+        return typed ? d : grouped(d, ' ');
+    })).join('');
+}
+
+// Dollars in the working keep both decimal places, 23 749.20 and not 23 749.2, in a sum or difference that holds a $ sign.
+function wholeCents(worked, display) {
+    if (!/\$/.test(display.replace(/(?<!\\)\$/g, '')) && !/^\$\d/.test(display)) return worked;
+    return worked.replace(/(?<!\\)\$((?:\\.|[^\\$])*)\$/g, (span, inner) => (
+        /\\\$/.test(inner) && !/\\(?:times|div|d?frac|approx)|\^/.test(inner) ? `$${inner.replace(/(?<![\d.])(\d+\.\d)(?![\d.])/g, '$10')}$` : span));
 }

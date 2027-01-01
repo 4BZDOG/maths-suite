@@ -6,7 +6,7 @@
 //   Hard   — compare over a year, a trip in parts, two rates at once
 
 import { pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, eq, hoursMinutes, merged, n, onEdge, say, step, table, thin } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, hoursMinutes, merged, n, onEdge, say, step, table, thin, inCents } from '../../shared/senior.js';
 import { is, measured, near } from '../../shared/measures.js';
 
 const cents = (v) => round(v, 2);
@@ -90,7 +90,7 @@ const RATES = {
             const P = packs(rng, 2, 'year'), w = P && rc(rng, [2, 3, 4]), big = P && Math.max(P.list[0].s, P.list[1].s);
             if (!P || P.best.s !== big || big < 500) return null;
             const small = P.next, T = big * w, a = T / small.s * small.p, b = w * P.best.p;
-            return Number.isInteger(T / small.s) && a - b >= 1 && isCents(a - b) ? { clue: `A family uses ${n(T)} ${P.unit} of ${P.name} each month. A ${n(small.s)} ${P.unit} pack costs ${cash(small.p)} and a ${n(big)} ${P.unit} pack costs ${cash(P.best.p)}. How much is saved in a year by buying the larger packs?`, ...cashAnswer(cents(12 * (a - b))), worked: `Small packs: $${T} \\div ${small.s} \\times ${small.p.toFixed(2)} = ${cashTex(cents(a))}$ a month\nLarge packs: $${T} \\div ${big} \\times ${P.best.p.toFixed(2)} = ${cashTex(cents(b))}$ a month\n$12 \\times (${cents(a)} - ${cents(b)}) = ${cashTex(cents(12 * (a - b)))}$` } : null;
+            return Number.isInteger(T / small.s) && a - b >= 1 && isCents(a - b) ? { clue: `A family uses ${n(T)} ${P.unit} of ${P.name} each month. A ${n(small.s)} ${P.unit} pack costs ${cash(small.p)} and a ${n(big)} ${P.unit} pack costs ${cash(P.best.p)}. How much is saved in a year by buying the larger packs?`, ...cashAnswer(cents(12 * (a - b))), worked: `Small packs: $${T} \\div ${small.s} \\times ${small.p.toFixed(2)} = ${cashTex(cents(a))}$ a month\nLarge packs: $${T} \\div ${big} \\times ${P.best.p.toFixed(2)} = ${cashTex(cents(b))}$ a month\n$12 \\times (${inCents(a)} - ${inCents(b)}) = ${cashTex(cents(12 * (a - b)))}$` } : null;
         },
         function twoTaps(rng) {
             const a = ri(rng, 5, 20), b = ri(rng, 4, 18), t = ri(rng, 10, 60), leak = ri(rng, 1, 3), net = a + b - leak;
@@ -185,7 +185,7 @@ const FUEL = {
         },
         function electricCar(rng) {
             const d = 100 * ri(rng, 3, 12), c = step(rng, 6, 10, 0.5), p = step(rng, 1.7, 2.2, 0.1), e = ri(rng, 14, 20), q = step(rng, 0.25, 0.4, 0.05), A = d / 100 * c * p, B = d / 100 * e * q;
-            return isCents(A) && isCents(B) ? { clue: `A petrol car uses ${n(c)} L per ${n(100)} km at ${cash(p)} a litre. An electric car uses ${n(e)} kWh per ${n(100)} km at ${cash(q)} a kWh. How much less does the electric car cost to run for ${n(d)} km?`, ...cashAnswer(cents(A - B)), worked: `Petrol: $${d / 100} \\times ${c} \\times ${p.toFixed(2)} = ${cashTex(cents(A))}$\nElectric: $${d / 100} \\times ${e} \\times ${q.toFixed(2)} = ${cashTex(cents(B))}$\n$${cents(A)} - ${cents(B)} = ${cashTex(cents(A - B))}$` } : null;
+            return isCents(A) && isCents(B) ? { clue: `A petrol car uses ${n(c)} L per ${n(100)} km at ${cash(p)} a litre. An electric car uses ${n(e)} kWh per ${n(100)} km at ${cash(q)} a kWh. How much less does the electric car cost to run for ${n(d)} km?`, ...cashAnswer(cents(A - B)), worked: `Petrol: $${d / 100} \\times ${c} \\times ${p.toFixed(2)} = ${cashTex(cents(A))}$\nElectric: $${d / 100} \\times ${e} \\times ${q.toFixed(2)} = ${cashTex(cents(B))}$\n$${inCents(A)} - ${inCents(B)} = ${cashTex(cents(A - B))}$` } : null;
         },
         function fromPumpToTrip(rng) {
             const c = rc(rng, [6, 7.5, 8, 9, 10, 12]), p = step(rng, 1.7, 2.2, 0.05), L = ri(rng, 15, 45), v = L / c * 100;

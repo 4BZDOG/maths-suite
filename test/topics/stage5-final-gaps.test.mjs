@@ -11,7 +11,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions } from '../_helpers.mjs';
 import { DIFFS } from '../_helpers.mjs';
 
 const SEEDS = [101, 202, 303, 404, 505, 606, 707, 808, 909, 1010];

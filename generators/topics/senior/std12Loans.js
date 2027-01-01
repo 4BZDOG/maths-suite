@@ -6,7 +6,7 @@
 //   Hard   — compare two models, extra repayments, the whole cost of borrowing
 
 import { mcq, pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, eq, merged, n, onEdge, say, sheet, step, table } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, merged, n, onEdge, say, sheet, step, table, inCents } from '../../shared/senior.js';
 import { cents, isCents, ledger, nearCent, paid, payable, toCent } from '../../shared/finance.js';
 
 const THINGS = [['a laptop', 1200, 3600, 100], ['a delivery van', 28000, 60000, 1000], ['a photocopier', 3000, 12000, 500], ['a tractor', 40000, 120000, 5000], ['a coffee machine', 2000, 9000, 500], ['a food truck', 45000, 95000, 5000], ['a camera', 1500, 6000, 100], ['a ride-on mower', 3000, 9000, 500], ['an espresso cart', 12000, 30000, 1000], ['a 3D printer', 1800, 7500, 100]];
@@ -117,7 +117,7 @@ const DECLINING = {
     Medium: [
         function amountLost(rng) {
             const { V, Name } = thing(rng, 'amount lost'), p = rc(rng, DROPS), y = ri(rng, 2, 6), v = keep(V, p, y);
-            return payable(v) ? { clue: `${Name} costs ${cash(V)} and depreciates at ${n(p)}% p.a. by the declining-balance method. How much value does it lose in ${n(y)} years${nearCent(v)}?`, ...cashAnswer(cents(V - cents(v))), worked: `$S = ${V} \\times ${base(p)}^{${y}} ${toCent(v)}$. $${V} - ${cents(v)} = ${cashTex(cents(V - cents(v)))}$` } : null;
+            return payable(v) ? { clue: `${Name} costs ${cash(V)} and depreciates at ${n(p)}% p.a. by the declining-balance method. How much value does it lose in ${n(y)} years${nearCent(v)}?`, ...cashAnswer(cents(V - cents(v))), worked: `$S = ${V} \\times ${base(p)}^{${y}} ${toCent(v)}$. $${V} - ${inCents(v)} = ${cashTex(cents(V - cents(v)))}$` } : null;
         },
         function secondYear(rng) {
             const { V, Name } = thing(rng, 'second'), p = rc(rng, [10, 15, 20, 25, 30]), a = cents(keep(V, p, 1)), d = cents(a * p / 100);
@@ -230,7 +230,7 @@ const LOAN = (most) => ({
             const L = loan(rng, 'lump', 1), X = L && 100 * ri(rng, 3, 20);
             if (!L || X > L.P / 4) return null;
             const a = L.rows[0], s = cents(a.end - X), i = s * L.r, e = cents(s + cents(i) - L.R);
-            return payable(i) ? { clue: `A loan of ${cash(L.P)} is charged ${n(L.p)}% p.a., added monthly, with payments of ${cash(L.R)} at the end of each month. An extra ${cash(X)} is paid with the first payment. How much is owed after $2$ months? Round each amount to the nearest cent.`, ...cashAnswer(e), worked: `Month 1: $${L.P} + ${a.interest} - ${L.R} - ${X} = ${s}$\nInterest for month 2: $${s} \\times ${L.r} ${toCent(i)}$\n$${s} + ${cents(i)} - ${L.R} = ${cashTex(e)}$` } : null;
+            return payable(i) ? { clue: `A loan of ${cash(L.P)} is charged ${n(L.p)}% p.a., added monthly, with payments of ${cash(L.R)} at the end of each month. An extra ${cash(X)} is paid with the first payment. How much is owed after $2$ months? Round each amount to the nearest cent.`, ...cashAnswer(e), worked: `Month 1: $${L.P} + ${a.interest} - ${L.R} - ${X} = ${s}$\nInterest for month 2: $${s} \\times ${L.r} ${toCent(i)}$\n$${s} + ${inCents(i)} - ${L.R} = ${cashTex(e)}$` } : null;
         },
         function interestSaved(rng) {
             const L = loan(rng, 'saved', 1), y = L && ri(rng, 1, 4), R2 = L && L.R + 10 * ri(rng, 4, 20), T2 = L && L.T - 12 * y, d = L && L.T * L.R - T2 * R2;
@@ -273,7 +273,7 @@ const CARDS = {
         },
         function newBalance(rng) {
             const b = step(rng, 200, 2400, 0.05), s = step(rng, 80, 900, 0.05), r = 10 * ri(rng, 5, 18), i = step(rng, 3, 38, 0.05), v = cents(b + s + i - r);
-            return r < b ? { clue: `A card statement shows an opening balance of ${cash(cents(b))}, purchases of ${cash(cents(s))}, interest of ${cash(cents(i))} and a payment of ${cash(r)}. Find the closing balance.`, ...cashAnswer(v), worked: `$${cents(b)} + ${cents(s)} + ${cents(i)} - ${r} = ${cashTex(v)}$` } : null;
+            return r < b ? { clue: `A card statement shows an opening balance of ${cash(cents(b))}, purchases of ${cash(cents(s))}, interest of ${cash(cents(i))} and a payment of ${cash(r)}. Find the closing balance.`, ...cashAnswer(v), worked: `$${cents(b)} + ${cents(s)} + ${inCents(i)} - ${r} = ${cashTex(v)}$` } : null;
         },
         function whenFree(rng) {
             const p = rc(rng, RATES);
@@ -291,7 +291,7 @@ const CARDS = {
         },
         function interestDays(rng) {
             const P = step(rng, 200, 4000, 10), p = rc(rng, RATES), d = ri(rng, 12, 45), v = owing(P, p, d);
-            return payable(v) ? { clue: `A purchase of ${cash(P)} on a credit card is paid off after ${n(d)} days. Interest of ${n(p)}% p.a. is compounded daily from the day of purchase. How much interest is charged, to the nearest cent? Use $365$ days in a year.`, ...paid(cents(v) - P), worked: `Owed: $${P} \\times \\left(1 + ${daily(p)}\\right)^{${d}} ${toCent(v)}$. $${cents(v)} - ${P} = ${cashTex(cents(cents(v) - P))}$` } : null;
+            return payable(v) ? { clue: `A purchase of ${cash(P)} on a credit card is paid off after ${n(d)} days. Interest of ${n(p)}% p.a. is compounded daily from the day of purchase. How much interest is charged, to the nearest cent? Use $365$ days in a year.`, ...paid(cents(v) - P), worked: `Owed: $${P} \\times \\left(1 + ${daily(p)}\\right)^{${d}} ${toCent(v)}$. $${inCents(v)} - ${P} = ${cashTex(cents(cents(v) - P))}$` } : null;
         },
         function cashAdvance(rng) {
             const P = 50 * ri(rng, 2, 20), f = rc(rng, [2, 2.5, 3]), i = cents(step(rng, 1.5, 12, 0.05)), v = cents(P * (1 + f / 100) + i);
@@ -309,7 +309,7 @@ const CARDS = {
         },
         function partPayment(rng) {
             const P = step(rng, 600, 4000, 10), p = rc(rng, RATES), d = ri(rng, 20, 31), e = ri(rng, 20, 31), v = owing(P, p, d), X = 50 * ri(rng, 3, 10), w = owing(cents(cents(v) - X), p, e);
-            return payable(v, w) && X < P / 2 ? { clue: `${cash(P)} is owed on a card that charges ${n(p)}% p.a., compounded daily ($365$ days in a year). After ${n(d)} days, ${cash(X)} is paid. How much is owed ${n(e)} days after that? Round each amount to the nearest cent.`, ...paid(w), worked: `After $${d}$ days: $${P} \\times \\left(1 + ${daily(p)}\\right)^{${d}} ${toCent(v)}$\nAfter the payment: $${cents(v)} - ${X} = ${cents(cents(v) - X)}$\n$${cents(cents(v) - X)} \\times \\left(1 + ${daily(p)}\\right)^{${e}} ${toCent(w)}$` } : null;
+            return payable(v, w) && X < P / 2 ? { clue: `${cash(P)} is owed on a card that charges ${n(p)}% p.a., compounded daily ($365$ days in a year). After ${n(d)} days, ${cash(X)} is paid. How much is owed ${n(e)} days after that? Round each amount to the nearest cent.`, ...paid(w), worked: `After $${d}$ days: $${P} \\times \\left(1 + ${daily(p)}\\right)^{${d}} ${toCent(v)}$\nAfter the payment: $${inCents(v)} - ${X} = ${cents(cents(v) - X)}$\n$${cents(cents(v) - X)} \\times \\left(1 + ${daily(p)}\\right)^{${e}} ${toCent(w)}$` } : null;
         },
         function countTheDays(rng) {
             const [m, len, next] = rc(rng, [['March', 31, 'April'], ['April', 30, 'May'], ['June', 30, 'July'], ['August', 31, 'September'], ['October', 31, 'November']]), a = ri(rng, 4, 24), b = ri(rng, 3, 25), d = len - a + b, P = step(rng, 200, 3000, 10), p = rc(rng, RATES), v = owing(P, p, d);
@@ -365,7 +365,7 @@ const DECLINING_MORE = {
     Hard: [
         function changeMethod(rng) {
             const { V, Name } = thing(rng, 'change method'), p = rc(rng, [10, 20, 25]), s = V > 10000 ? 500 : 50, D = s * ri(rng, 1, 3), v2 = keep(V, p, 2), v = cents(v2 - 2 * D);
-            return payable(v) && v2 - 2 * D > V * 0.05 ? { clue: `${Name} costs ${cash(V)}. For the first 2 years it depreciates at ${n(p)}% p.a. by the declining-balance method. After that it loses ${cash(D)} a year in a straight line. What is it worth after ${n(4)} years${nearCent(v)}?`, ...paid(v), worked: `After 2 years: $${V} \\times ${base(p)}^{2} ${toCent(v2)}$\nThen $2 \\times ${D} = ${2 * D}$ is lost\n$${cents(v2)} - ${2 * D} ${toCent(v)}$` } : null;
+            return payable(v) && v2 - 2 * D > V * 0.05 ? { clue: `${Name} costs ${cash(V)}. For the first 2 years it depreciates at ${n(p)}% p.a. by the declining-balance method. After that it loses ${cash(D)} a year in a straight line. What is it worth after ${n(4)} years${nearCent(v)}?`, ...paid(v), worked: `After 2 years: $${V} \\times ${base(p)}^{2} ${toCent(v2)}$\nThen $2 \\times ${D} = ${2 * D}$ is lost\n$${inCents(v2)} - ${2 * D} ${toCent(v)}$` } : null;
         },
     ],
 };

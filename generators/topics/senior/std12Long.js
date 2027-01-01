@@ -82,7 +82,7 @@ export const LONG_VARIABLES = [
             ['Explain why this is bivariate data.', 'Two values are recorded for each one', [`Two values are recorded for each ${T.thing}`], ['Says that there are two values for each one']],
             [`Describe how the ${T.y} changes as the ${T.x} increases.`, `It tends to ${g.m > 0 ? 'increase' : 'decrease'}`, [`The ${T.y} tends to ${g.m > 0 ? 'increase' : 'decrease'}, from ${M(g.pts[0][1])} to ${M(g.pts.at(-1)[1])}`], ['Describes the direction of the change']],
             [`Another ${T.thing} has the values ${M(x)} and ${M(far)}. Does it fit the pattern? Use values from the table.`, 'No, it is an outlier', [`The table gives ${M(g.pts[2][1])} when the ${T.x} is ${M(x)}`, `${M(far)} is a long way from ${M(g.pts[2][1])}, so this ${T.thing} is an outlier`], ['Uses the table to find a value to compare with', 'Concludes that it does not fit']],
-        ], { diagram: table([T.axes[0], ...g.pts.map(p => p[0])], [[T.axes[1], ...g.pts.map(p => p[1])]]) });
+        ], { diagram: table(T.axes, g.pts) });
     },
 ];
 export const LONG_SCATTER = [
@@ -273,11 +273,11 @@ export function loanChoice(rng) {
     const L = step(rng, 8000, 30000, 1000), p = rc(rng, [6, 7.2, 8.4, 9, 9.6, 10.8, 12]), r = round(p / 1200, 6), N = rc(rng, [24, 36, 48]), R = pay(L, r, N), N2 = N + 12, q = round(p - rc(rng, [0.6, 1.2, 2.4]), 1), R2 = pay(L, q / 1200, N2);
     const i1 = cents(L * r), b1 = cents(L + i1 - R), I2 = b1 * r, i2 = cents(I2), b2 = cents(b1 + i2 - R), t1 = cents(R * N), t2 = cents(R2 * N2);
     if (onEdge(I2, 2) || Math.abs(L * r - i1) > 1e-9 || t2 - t1 < 20 || R2 > R) return null;
-    return long(`A loan of ${cash(L)} for ${rcFresh(rng, BORROW, 's12 long borrow')} charges ${M(p)}% p.a., compounding monthly. It is repaid with ${M(N)} equal monthly payments. The spreadsheet shows the first two months.`, [
+    return long(`A loan of ${cash(L)} for ${rcFresh(rng, BORROW, 's12 long borrow')} charges ${M(p)}% p.a., compounding monthly. It is repaid with ${M(N)} equal monthly payments of ${cash(R)}. The spreadsheet shows the first two months.`, [
         ['Find the missing interest and the missing balance, to the nearest cent.', `${cash(i2)} and ${cash(b2)}`, [`$${b1} \\times ${r} ${toCent(I2)}$`, `$${b1} + ${i2} - ${R} = ${cashTex(b2)}$`], ['Finds the interest for month 2', 'Finds the balance after month 2']],
         ['How much interest is paid over the whole loan?', cash(cents(t1 - L)), [`$${N} \\times ${R} - ${L} = ${cashTex(cents(t1 - L))}$`], ['Subtracts the loan from the total paid']],
         [`A second lender offers ${M(N2)} payments of ${cash(R2)}. Recommend one loan, using the payments and the total cost.`, 'The first, unless the payments are too high', [`The second costs $${N2} \\times ${R2} = ${cashTex(t2)}$, which is $${t2} - ${t1} = ${cashTex(cents(t2 - t1))}$ more`, `The first loan costs less overall. The second suits someone who can't pay ${cash(R)} each month`], ['Finds the total for the second loan', 'Recommends a loan, with a reason from both figures']],
-    ], { diagram: sheet(['Month', 'Start ($)', 'Interest ($)', 'Payment ($)', 'End ($)'], [['1', L, i1, R, b1].map(String), ['2', String(b1), '?', String(R), '?']]) });
+    ], { diagram: sheet(['Month', 'Start ($)', 'Interest ($)', 'End ($)'], [['1', L, i1, b1].map(String), ['2', String(b1), '?', '?']]) });
 }
 export function annuityRateChange(rng) {
     const R = step(rng, 2000, 9000, 500), p = rc(rng, [4, 5, 6]), q = rc(rng, [3, 4, 5].filter(v => v < p)), goal = rcFresh(rng, GOALS, 's12 long annuity');
@@ -315,7 +315,7 @@ export function worthIt(rng) {
         ['Find the critical path and the shortest time for the project.', `${Q.path.join('')}, ${timed(Q, Q.scan.time)}`, [`The longest path is ${Q.path.join('')}`, `Its length is ${pathSum(Q)}`], ['Finds the critical path', 'Finds its length']],
         [`What is the float time of ${slow.name}?`, timed(Q, slow.float), [`The latest start is ${M(slow.lst)} and the earliest start is ${M(slow.est)}: $${slow.lst} - ${slow.est} = ${slow.float}$`], ['Subtracts the two starting times']],
         [`For ${cash(cost)}, ${k.name} can be cut by ${timed(Q, c)}. Each ${Q.P.unit.slice(0, -1)} saved on the project is worth ${cash(each)}. Is it worth paying?`, gain > cost ? 'Yes' : 'No', [`The longest path is then ${now.paths[0].join('')}, and the project takes ${M(now.time)}, which saves ${M(saved)}`, `$${saved} \\times ${each} = ${gain}$, which is ${gain > cost ? 'more' : 'less'} than ${M(cost)}, so it is ${gain > cost ? '' : 'not '}worth paying`], ['Finds the new time for the project', 'Compares the value with the cost']],
-    ], { diagram: drawProject(Q), answerDiagram: drawProject(Q, { times: true }) });
+    ], { diagram: drawProject(Q) });
 }
 export function planFromTable(rng) {
     const Q = project(rng, 'long plan', rc(rng, [6, 7])), slow = Q && rc(rng, Q.scan.activities.filter(a => a.float > 0));

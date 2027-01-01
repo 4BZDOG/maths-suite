@@ -6,8 +6,8 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions, SUB_OPS } from '../../generators/mathsQuestionGen.js';
-import { ownStagesOf } from '../_helpers.mjs';
+import { SUB_OPS } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions, ownStagesOf } from '../_helpers.mjs';
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = [977, 1954, 2931, 3908, 4885, 5862];
