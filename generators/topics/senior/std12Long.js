@@ -89,8 +89,11 @@ export const LONG_SCATTER = [
     function outlierPlot(rng) {
         const g = gridTrend(rng, { n: 7 });
         if (!g) return null;
-        const free = times(8, i => i + 2).filter(v => !g.xs.includes(v)), x = free.length && rc(rng, free), side = g.on(x) > g.top / 2 ? -1 : 1, y = g.row * Math.round(g.on(x) / g.row + side * 3);
-        if (!x || y < g.row || y > g.top - g.row) return null;
+        // The outlier is four times as far from the trend as any other point, so only one point can be meant.
+        const off = ([x, y]) => Math.abs(y - g.on(x)), most = Math.max(...g.pts.map(off)), rows = times(Math.round(g.top / g.row) - 1, i => (i + 1) * g.row);
+        const spots = times(8, i => i + 2).filter(v => !g.xs.includes(v)).flatMap(x => rows.map(y => [x, y])).filter(p => off(p) >= 4 * most && off(p) >= 3 * g.row);
+        if (!spots.length) return null;
+        const [x, y] = rc(rng, spots);
         const { T } = g;
         return long(`The plot shows the ${T.x} and the ${T.y} for some ${T.who}.`, [
             ['Write the coordinates of the outlier.', `$(${x}, ${y})$`, [`The point $(${x}, ${y})$ is far from the pattern of the others`], ['Gives both coordinates']],
