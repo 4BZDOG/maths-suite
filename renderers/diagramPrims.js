@@ -499,10 +499,11 @@ function tablePrims({ head, rows, title, sheet = false, rowHead = !sheet, titles
     const colW = Array.from({ length: nCols }, (_, c) => Math.max(titles && !c ? 24 : 38, Math.ceil(Math.max(...all.map(r => cellW(r[c] ?? '')))) + padX * 2));
     // Long headings go over two or three lines when the table would be too wide for a column of questions.
     const lines = new Map();
-    if (colW.reduce((p, q) => p + q, 0) > 330) for (let c = 0; c < nCols; c++) {
-        const s = (wordsIn(all[titles][c]) || '').replace(' (', '\u00a0('), rest = Math.max(titles && !c ? 24 : 38, Math.ceil(Math.max(0, ...all.filter((_, r) => r !== titles).map(r => cellW(r[c] ?? '')))) + 12), fit = Math.max(rest, Math.ceil(Math.max(...s.split(' ').map(cellW))) + 12);
+    const total = () => colW.reduce((p, q) => p + q, 0);
+    if (total() > 330) for (const [least, pad] of [[38, 12], [34, 8]]) if (total() > 330) for (let c = 0; c < nCols; c++) {
+        const s = (wordsIn(all[titles][c]) || '').replace(' (', '\u00a0('), rest = Math.max(titles && !c ? 24 : least, Math.ceil(Math.max(0, ...all.filter((_, r) => r !== titles).map(r => cellW(r[c] ?? '')))) + pad), fit = Math.max(rest, Math.ceil(Math.max(...s.split(' ').map(cellW))) + pad);
         const l = wrapWords(s, Math.floor((fit - 10) / (size * 0.56)));
-        colW[c] = Math.max(rest, Math.ceil(Math.max(...l.map(cellW))) + 12); lines.set(c, l);
+        colW[c] = Math.max(rest, Math.ceil(Math.max(...l.map(cellW))) + pad); lines.set(c, l);
     }
     const rowH = 21, deep = Math.max(1, ...[...lines.values()].map(l => l.length)), headH = rowH + (deep - 1) * 12.5, top = (r) => r * rowH + (r > titles ? headH - rowH : 0);
     const W = colW.reduce((a, b) => a + b, 0);
@@ -2220,9 +2221,15 @@ function groupNumbers(prims, diagram) {
     for (const it of big) {
         const row = big.filter(o => Math.abs(o.y - it.y) < 1), column = big.filter(o => Math.abs(o.x - it.x) < 1);
         if (yearly(it) && (diagram.type === 'table' ? column.every(yearly) : row.length > 1 && row.every(yearly))) continue;
-        it.was = it.s;
+        it.grouped = true;
     }
-    for (const it of big) if (it.was != null) { it.s = String(it.s).replace(BIG, (_, a, d, c) => a + d.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + c); delete it.was; }
+    const list = big.filter(it => it.grouped);
+    if (!list.length) return prims;
+    for (const it of list) { it.s = String(it.s).replace(BIG, (_, a, d, c) => a + d.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + c); delete it.grouped; }
+    // The longer labels may need a slightly wider canvas.
+    const b = bboxOf(list), left = Math.max(0, 1 - b.x0), right = Math.max(0, b.x1 + 1 - prims.w);
+    if (left) for (const it of prims.items) { if (it.pts) it.pts = it.pts.map(([x, y]) => [x + left, y]); if (it.x != null) it.x += left; if (it.cx != null) it.cx += left; }
+    prims.w = Math.ceil(prims.w + left + right);
     return prims;
 }
 
