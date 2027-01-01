@@ -40,6 +40,16 @@ test('title and description are a useful length for search results', () => {
     assert.match(desc, /NESA/);
 });
 
+test('every page and share tag gives the same years, and says which senior course is covered', () => {
+    const files = ['index.html', 'puzzle-suite.html', 'static/nsw-maths-worksheets.html'];
+    for (const f of files) {
+        const page = read(f), top = page.slice(0, page.indexOf('</head>') + 1 || page.length);
+        for (const [, t] of top.matchAll(/(?:<title>|(?:og|twitter):title" content=")([^<"]*)/g)) assert.match(t, /Years 1(?:–| to )12/, `${f}: ${t}`);
+        for (const [, d] of top.matchAll(/(?:name="|og:|twitter:)description" content="([^"]*)/g)) assert.match(d, /Mathematics Standard (?:in |\()Years 11 and 12/, `${f}: ${d}`);
+    }
+    assert.match(JSON.parse(read('static/site.webmanifest')).description, /Mathematics Standard in Years 11 and 12/);
+});
+
 test('the app page and the root both point search engines at one address', () => {
     const canon = head.match(/<link rel="canonical" href="([^"]+)">/)[1];
     assert.equal(canon, APP);
