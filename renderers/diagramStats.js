@@ -33,7 +33,12 @@ export function normalCurvePrims({ mu = 0, sigma = 1, shade = [], marks, both = 
     }
     if (rule === 'strips') for (let z = -3; z <= 3; z++) items.push(line([X(z), H], [X(z), Y(z)], { ...ink, sw: 0.9, op: 0.6 }));
     items.push(path(curve(-span, span), { sw: 2 }), line([0, H], [W, H], ink));
-    const named = marks ? marks.map(m => (typeof m === 'object' ? m : { at: m })) : [-3, -2, -1, 0, 1, 2, 3].map(z => ({ at: mu + z * sigma }));
+    // On a z-axis, the edge of a shaded region that is not a whole number is marked in place of its neighbour.
+    const zMarks = () => {
+        const edges = mu === 0 && sigma === 1 ? [...new Set(shade.flatMap(s => [s.from, s.to]))].filter(z => z != null && !Number.isInteger(z) && Math.abs(z) < span) : [];
+        return [...[-3, -2, -1, 0, 1, 2, 3].filter(z => !edges.some(e => Math.abs(e - z) < 0.75)).map(z => mu + z * sigma), ...edges].map(at => ({ at }));
+    };
+    const named = marks ? marks.map(m => (typeof m === 'object' ? m : { at: m })) : zMarks();
     for (const m of named) {
         const x = X(zOf(m.at));
         items.push(line([x, H - 2.5], [x, H + 2.5], ink), text(x, H + 13, m.label ?? tidy(m.at), { size: 9 }));

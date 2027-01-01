@@ -274,6 +274,8 @@ function _convertMathAtomic(clue, open, close) {
  * @returns {number}  Final baseline Y after last drawn character
  */
 export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, color, lineH, difficulty = 'Easy') {
+    // "Find a and b" keeps its two letters on one line.
+    clue = (clue || '').replace(/\$([a-zA-Z])\$ and \$([a-zA-Z])\$/g, '$$$1 \\text{ and } $2$$');
     // Multi-line clues (stem\nequation[\nequation2]) — draw stem, then each
     // equation line indented on its own line with a full lineH gap.
     const nlIdx = (clue || '').indexOf('\n');
