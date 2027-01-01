@@ -46,3 +46,10 @@ test('answer key: a comma keeps two equations apart on one line', () => {
     const keyText = out.pages.map(p => p.text.join(' ')).find(t => /ANSWER KEY/.test(t)).replace(/\s+/g, ' ');
     assert.match(keyText, /x \+ y = 7, x - y = 1/);
 });
+
+test('answer key: a formula on its own line ends its sentence before the next one', () => {
+    const q = { id: 'stop', topic: 'Algebra', difficulty: 'Easy', clue: 'A series has\n$r = 3$\nFind its ratio.', answer: '3', answerDisplay: '$3$', worked: 'The ratio is $r = 3$', notes: '' };
+    const out = runExport({ fixture: 'core', topics: ['Algebra'], stage: 'Stage 5', sets: { easy: [q], medium: [], hard: [] } });
+    const keyText = out.pages.map(p => p.text.join(' ')).find(t => /ANSWER KEY/.test(t)).replace(/\s+/g, ' ');
+    assert.match(keyText, /r = 3\. Find its ratio/);
+});

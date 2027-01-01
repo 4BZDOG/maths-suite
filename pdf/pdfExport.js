@@ -160,7 +160,8 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     // Plain text: the key summary carries no cue underline or bold (they clip in its compact rows).
     let rawClue = plainText(clue || '');
     // The key cell is one block, so its lines run on. A comma keeps two equations apart: "x + y = 7, x - y = 1".
-    rawClue = rawClue.replace(/\$\n+(?=\$)/g, '$, ').replace(/\n+/g, ' ');
+    // A formula on a line of its own has no full stop, so one goes in before the next sentence.
+    rawClue = rawClue.replace(/\$\n+(?=\$)/g, '$, ').replace(/\$\n+(?=[A-Z][a-z])/g, '$. ').replace(/\n+/g, ' ');
 
     // Convert LaTeX→unicode while preserving emphasis markers.
     const withLatex = latexToText(
