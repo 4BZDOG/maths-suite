@@ -172,7 +172,7 @@ const AMBIGUOUS = {
     Medium: [
         function bothAngles(rng) {
             const A = ri(rng, 25, 50), b = ri(rng, 9, 20), s = b * sin(A), a = Math.ceil(s) + ri(rng, 1, Math.max(1, Math.floor(b - s) - 2)), B = asin(s / a), q = angleAnswer(B);
-            return a >= b || a <= s + 0.4 || !clearAngle(B) || 180 - B + A > 178 ? null : { clue: `In triangle $ABC$, $a = ${a}$, $b = ${b}$ and $\\angle A = ${deg(A)}$. Find the two possible sizes of $\\angle B$, to the nearest degree.`, ...say(`$${deg(q.v)}$ or $${deg(180 - q.v)}$`), worked: `$\\sin B = \\frac{${b}\\sin ${deg(A)}}{${a}}$, so $B \\approx ${deg(B.toFixed(2))}$\nThe other angle is $180^\\circ - ${deg(B.toFixed(2))} = ${deg((180 - Number(B.toFixed(2))).toFixed(2))}$\n$${180 - q.v} + ${A} < 180$, so both are possible` };
+            return a >= b || a <= s + 0.4 || !clearAngle(B) || 180 - B + A > 178 ? null : { clue: `In triangle $ABC$, $a = ${a}$, $b = ${b}$ and $\\angle A = ${deg(A)}$. Find the two possible sizes of $\\angle B$, to the nearest degree.`, ...say(`$${deg(q.v)}$ or $${deg(180 - q.v)}$`), worked: `$\\sin B = \\frac{${b}\\sin ${deg(A)}}{${a}}$, so $B \\approx ${deg(B.toFixed(2))}$\nThe other angle is $180^\\circ - ${deg(B.toFixed(2))} = ${deg((180 - Number(B.toFixed(2))).toFixed(2))}$\n$${180 - q.v} + ${A} < 180$, so both are possible: $${deg(q.v)}$ and $${deg(180 - q.v)}$` };
         },
         function howManyTriangles(rng) {
             const A = ri(rng, 25, 60), b = ri(rng, 8, 20), s = b * sin(A), i = ri(rng, 0, 2), a = [Math.floor(s) - ri(rng, 1, 2), Math.ceil(s) + 1, b + ri(rng, 1, 6)][i];
@@ -182,7 +182,7 @@ const AMBIGUOUS = {
     Hard: [
         function obtuseThenArea(rng) {
             const A = ri(rng, 25, 45), b = ri(rng, 10, 20), s = b * sin(A), a = Math.ceil(s) + ri(rng, 1, 3), B = 180 - asin(s / a), C = 180 - A - B, q = length(0.5 * a * b * sin(C), 0), Br = Math.round(B);
-            return a >= b || a <= s + 0.4 || !q || C < 8 || 180 - A - Math.round(B) === 30 || !clearAngle(B) || Math.round(0.5 * a * b * sin(180 - A - Br)) !== q.v ? null : { clue: `In triangle $ABC$, $a = ${a}$ cm, $b = ${b}$ cm, $\\angle A = ${deg(A)}$ and $\\angle B$ is obtuse. Find $\\angle B$ to the nearest degree, and the area to the nearest square centimetre.`, ...say(`$${deg(Br)}$, $${q.v}$ cm²`), worked: `$\\sin B = \\frac{${b}\\sin ${deg(A)}}{${a}}$, and $B$ is obtuse, so $B \\approx ${deg(B.toFixed(2))}$\n$C \\approx 180^\\circ - ${deg(A)} - ${deg(B.toFixed(2))} = ${deg((180 - A - Number(B.toFixed(2))).toFixed(2))}$\nArea: $\\frac{1}{2} \\times ${a} \\times ${b} \\times \\sin ${deg((180 - A - Number(B.toFixed(2))).toFixed(2))} \\approx ${q.v}$` };
+            return a >= b || a <= s + 0.4 || !q || C < 8 || 180 - A - Math.round(B) === 30 || !clearAngle(B) || Math.round(0.5 * a * b * sin(180 - A - Br)) !== q.v ? null : { clue: `In triangle $ABC$, $a = ${a}$ cm, $b = ${b}$ cm, $\\angle A = ${deg(A)}$ and $\\angle B$ is obtuse. Find $\\angle B$ to the nearest degree, and the area to the nearest square centimetre.`, ...say(`$${deg(Br)}$, $${q.v}$ cm²`), worked: `$\\sin B = \\frac{${b}\\sin ${deg(A)}}{${a}}$, and $B$ is obtuse, so $B \\approx ${deg(B.toFixed(2))}$, or $${deg(Br)}$ to the nearest degree\n$C \\approx 180^\\circ - ${deg(A)} - ${deg(B.toFixed(2))} = ${deg((180 - A - Number(B.toFixed(2))).toFixed(2))}$\nArea: $\\frac{1}{2} \\times ${a} \\times ${b} \\times \\sin ${deg((180 - A - Number(B.toFixed(2))).toFixed(2))} \\approx ${q.v}$` };
         },
     ],
 };
