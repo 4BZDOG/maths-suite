@@ -135,6 +135,17 @@ export const FORMULA_CARDS = {
     'calculus-motion': { name: 'Motion', topic: 'Adv 12 Calculus Applications', formulas: ['v = dx/dt and a = dv/dt', 'Integrate a to get v, and v to get x'] },
     'discrete-rv': { name: 'Discrete Random Variables', topic: 'Adv 12 Random Variables', formulas: ['E(X) = Σ x P(X = x)', 'Var(X) = E(X²) − (E(X))²'] },
     'continuous-rv': { name: 'Continuous Random Variables', topic: 'Adv 12 Random Variables', formulas: ['F(x) = P(X ≤ x) and f(x) = F′(x)', 'E(X) = ∫ x f(x) dx, over all x'] },
+    'graph-links': { name: 'Related Graphs', topic: 'Ext 11 Functions', formulas: ['y = 1 ÷ f(x): zeroes become vertical asymptotes', 'y = |f(x)|: reflect the part below the x-axis', 'y = f(|x|): keep x ≥ 0 and reflect it in the y-axis'] },
+    'inverse-rules': { name: 'Inverse Functions', topic: 'Ext 11 Functions', formulas: ['Swap x and y, then make y the subject', 'The domain and range swap', 'The graphs reflect in the line y = x'] },
+    'parametric-rules': { name: 'Parametric Equations', topic: 'Ext 11 Functions', formulas: ['Make t the subject of one equation and substitute', 'x = r cos θ, y = r sin θ is x² + y² = r²'] },
+    'inequality-rules': { name: 'Inequalities', topic: 'Ext 11 Functions', formulas: ['|ax + b| < k means −k < ax + b < k', 'Multiply by the square of an unknown denominator'] },
+    'poly-theorems': { name: 'Polynomial Theorems', topic: 'Ext 11 Polynomials', formulas: ['P(x) = A(x)Q(x) + R(x)', 'Dividing by x − a leaves the remainder P(a)', 'x − a is a factor when P(a) = 0'] },
+    'zero-sums': { name: 'Sums and Products of Zeroes', topic: 'Ext 11 Polynomials', formulas: ['Sum: −b ÷ a. Sum in pairs: c ÷ a', 'Product: c ÷ a for a quadratic, −d ÷ a for a cubic'] },
+    'compound-angles': { name: 'Compound Angles', topic: 'Ext 11 Trigonometry', formulas: ['sin(A + B) = sin A cos B + cos A sin B', 'cos(A + B) = cos A cos B − sin A sin B', 'tan(A + B) = (tan A + tan B) ÷ (1 − tan A tan B)'] },
+    'double-angles': { name: 'Double Angles', topic: 'Ext 11 Trigonometry', formulas: ['sin 2A = 2 sin A cos A', 'cos 2A = cos²A − sin²A = 2cos²A − 1 = 1 − 2sin²A', 'tan 2A = 2 tan A ÷ (1 − tan²A)'] },
+    'auxiliary-angle': { name: 'R sin(x + α)', topic: 'Ext 11 Trigonometry', formulas: ['a sin x + b cos x = R sin(x + α)', 'R = √(a² + b²) and tan α = b ÷ a'] },
+    'counting-rules': { name: 'Counting', topic: 'Ext 11 Counting', formulas: ['Ordered: nPr = n! ÷ (n − r)!', 'Unordered: nCr = n! ÷ (r!(n − r)!)', 'Round a circle: (n − 1)!'] },
+    'binomial-theorem': { name: 'Binomial Theorem', topic: 'Ext 11 Binomial Theorem', formulas: ['General term of (a + b)ⁿ: nCr × aⁿ⁻ʳ × bʳ', 'nCr = (n − 1)C(r − 1) + (n − 1)Cr'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -325,6 +336,11 @@ export const SUB_OP_FORMULAS = {
     'Adv 12 Calculus Applications': { concavity: ['second-derivative'], optimise: ['second-derivative'], rates: ['growth-decay'], motion: ['calculus-motion'] },
     'Adv 12 Random Variables': { discrete: ['discrete-rv'], continuous: ['continuous-rv'], normal: ['z-score'] },
     'Adv 12 Finance': { compound: ['compound-interest'], annuities: ['geo-series'], loans: ['geo-series'] },
+    'Ext 11 Functions': { graphs: ['graph-links'], inverse: ['inverse-rules'], parametric: ['parametric-rules'], inequalities: ['inequality-rules'] },
+    'Ext 11 Polynomials': { graphs: ['poly-theorems'], theorems: ['poly-theorems'], zeroes: ['zero-sums'] },
+    'Ext 11 Trigonometry': { space: ['sine-rule', 'cosine-rule'], compound: ['compound-angles', 'double-angles'], equations: ['double-angles', 'auxiliary-angle'] },
+    'Ext 11 Counting': { factorial: ['counting-rules'], permutations: ['counting-rules'], combinations: ['counting-rules'], probability: ['counting-rules'] },
+    'Ext 11 Binomial Theorem': { expand: ['binomial-theorem'], term: ['binomial-theorem'], identities: ['binomial-theorem'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

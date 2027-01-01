@@ -14,7 +14,7 @@ import { firstOf } from './retry.js';
 
 const attempt = firstOf(300);
 
-const FRACTION_FORMULA = /^([^$\n]*?(?:\$[^$]*\$[^$\n]*?)*?) ?(\$[^$]*=[^$]*\\frac[^$]*\$)([.,]?) ?([^]*)$/;
+const FRACTION_FORMULA = /^([^$\n]*?(?:\$[^$]*\$[^$\n]*?)*?) ?(\$[^$]*=[^$]*\\frac[^$]*\$)([.,?]?) ?([^]*)$/;
 /**
  * A formula with a fraction gets a line of its own in a clue longer than one line, so that the PDF
  * stacks the fraction as an exam paper does. A clue that already sets its own lines is left alone.
@@ -26,7 +26,7 @@ export function displayFormula(clue) {
     const [, before, formula, stop, after] = m;
     // A few words that lead into it ("Use", "Then use") stay on its line.
     const cut = before.lastIndexOf('. ') + 1, lead = before.slice(cut).trim(), short = lead.length <= 14;
-    const line = `${short && lead ? `${lead} ` : ''}${formula}${after ? '' : stop}`;
+    const line = `${short && lead ? `${lead} ` : ''}${formula}${after && stop !== '?' ? '' : stop}`;
     return [short ? before.slice(0, cut) : before, line, after].filter(Boolean).join('\n');
 }
 

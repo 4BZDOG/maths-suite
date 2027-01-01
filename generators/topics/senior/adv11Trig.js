@@ -484,12 +484,12 @@ const finish = (d) => function finishIt(rng) {
 export const PROVE = { Easy: [proof('Easy'), finish('Easy')], Medium: [proof('Medium'), findSlip, finish('Medium')], Hard: [proof('Hard'), findSlip] };
 
 // ── Trigonometric equations ─────────────────────────────────────────────────────
-const VALUES = { sin: ['\\frac{1}{2}', '\\frac{1}{\\sqrt{2}}', '\\frac{\\sqrt{3}}{2}', '-\\frac{1}{2}', '-\\frac{1}{\\sqrt{2}}', '-\\frac{\\sqrt{3}}{2}'], tan: ['1', '\\sqrt{3}', '\\frac{1}{\\sqrt{3}}', '-1', '-\\sqrt{3}', '-\\frac{1}{\\sqrt{3}}'] };
+export const VALUES = { sin: ['\\frac{1}{2}', '\\frac{1}{\\sqrt{2}}', '\\frac{\\sqrt{3}}{2}', '-\\frac{1}{2}', '-\\frac{1}{\\sqrt{2}}', '-\\frac{\\sqrt{3}}{2}'], tan: ['1', '\\sqrt{3}', '\\frac{1}{\\sqrt{3}}', '-1', '-\\sqrt{3}', '-\\frac{1}{\\sqrt{3}}'] };
 VALUES.cos = VALUES.sin;
-const DOM = (rng) => (rng() < 0.5 ? { w: deg, top: '360^\\circ', v: TH } : { w: rad, top: '2\\pi', v: 'x' });
-const list = (D, a) => say(a.map((d, i) => `$${i && a.length > 2 ? '' : `${D.v} = `}${D.w(d)}$`).join(a.length > 2 ? ', ' : ' or '));
-const where = (D) => `for $0 \\le ${D.v} \\le ${D.top}$`.replace('$0 \\le \\theta', '$0^\\circ \\le \\theta');
-const inQuads = (D, a) => `$${a.map(D.w).join('$, $')}$`;
+export const DOM = (rng) => (rng() < 0.5 ? { w: deg, top: '360^\\circ', v: TH } : { w: rad, top: '2\\pi', v: 'x' });
+export const list = (D, a) => say(a.map((d, i) => `$${i && a.length > 2 ? '' : `${D.v} = `}${D.w(d)}$`).join(a.length > 2 ? ', ' : ' or '));
+export const where = (D) => `for $0 \\le ${D.v} \\le ${D.top}$`.replace('$0 \\le \\theta', '$0^\\circ \\le \\theta');
+export const inQuads = (D, a) => `$${a.map(D.w).join('$, $')}$`;
 export const EQUATIONS = {
     Easy: [
         function basic(rng) {

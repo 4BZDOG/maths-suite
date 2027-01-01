@@ -88,6 +88,11 @@ const EXPECTED_ORDER = {
     'Adv 12 Calculus Applications': ['concavity', 'optimise', 'rates', 'motion'],
     'Adv 12 Random Variables': ['discrete', 'continuous', 'normal'],
     'Adv 12 Finance': ['compound', 'annuities', 'loans'],
+    'Ext 11 Functions': ['graphs', 'inverse', 'parametric', 'inequalities'],
+    'Ext 11 Polynomials': ['graphs', 'theorems', 'zeroes'],
+    'Ext 11 Trigonometry': ['space', 'compound', 'equations'],
+    'Ext 11 Counting': ['factorial', 'permutations', 'combinations', 'probability'],
+    'Ext 11 Binomial Theorem': ['expand', 'term', 'identities'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

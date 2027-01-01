@@ -295,9 +295,19 @@ test('latexToText: senior notation (calculus, sums, sets, vectors)', () => {
     for (const [tex, text] of [
         ['$\\frac{dy}{dx} = 7\\pi$', 'dy/dx = 7π'], ['$\\frac{7\\pi}{4}$', '7π/4'], ['$P(A \\cap \\overline{B})$', 'P(A ∩ B\u0304)'],
         ['$\\overline{A \\cup B}$', 'A\u0305\u00a0\u0305∪\u0305\u00a0\u0305B\u0305'],
-        ['$x \\in A$', 'x ∈ A'], ['$\\operatorname{cosec}\\theta$', 'cosec θ'],
+        ['$x \\in A$', 'x ∈ A'], ['$X \\sim \\operatorname{Bin}(5, p)$', 'X ~ Bin(5, p)'], ['$E(\\bar{X})$', 'E(X\u0304)'], ['$\\frac{\\sigma}{\\sqrt{n}}$', 'σ/√n'], ['$\\sin^{-1}\\frac{x}{7}$', 'sin⁻¹(x/7)'], ['$\\operatorname{cosec}\\theta$', 'cosec θ'],
     ]) assert.equal(latexToText(tex), text, tex);
     for (const tex of ['$\\int_0^2 x^2\\, dx$', '$\\sum_{k=1}^{n} k$', '$\\lim_{h \\to 0} \\frac{f(x + h) - f(x)}{h}$', '$e^{x^2}$', '$\\dot{x} = 3$', '$\\utilde{a}$', '$\\left[ x^3 \\right]_0^2$']) {
         assert.doesNotMatch(latexToText(tex, { draw: true }), /\\|[{}]|undefined/, tex);
+    }
+});
+
+test('latexToText: no symbol in a senior generator is dropped', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = new URL('../generators/topics/senior/', import.meta.url), source = readdirSync(dir).map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+    const takes = { frac: '{1}{2}', sqrt: '{2}', text: '{t}', operatorname: '{t}', overline: '{x}', bar: '{x}', dot: '{x}', utilde: '{x}', left: '(1\\right)', right: null, displaystyle: null };
+    for (const c of new Set([...source.matchAll(/\\\\([A-Za-z]{2,})/g)].map(m => m[1]))) {
+        if (takes[c] === null) continue;
+        assert.notEqual(latexToText(`$a \\${c}${takes[c] ?? ''} b$`).replace(/[\s\u00a0]/g, ''), 'ab', `\\${c} prints as nothing`);
     }
 });

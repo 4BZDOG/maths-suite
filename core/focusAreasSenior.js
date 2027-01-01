@@ -242,32 +242,32 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Annuities', code: 'MAV-12-08', ops: ['annuities'] },
         { label: 'Reducing-balance loans', code: 'MAV-12-08', ops: ['loans'] },
     ] },
-    { id: 's6-ext11-functions', courses: ['ext1-11'], name: 'Further work with functions', strand: 'Functions', codes: ['ME1-11-01'], topic: null, subtopics: [
-        { label: 'Graphical relationships between functions', code: 'ME1-11-01' },
-        { label: 'Inverse functions', code: 'ME1-11-01' },
-        { label: 'Parametric equations', code: 'ME1-11-01' },
-        { label: 'Inequalities', code: 'ME1-11-01' },
+    { id: 's6-ext11-functions', courses: ['ext1-11'], name: 'Further work with functions', strand: 'Functions', codes: ['ME1-11-01'], topic: 'Ext 11 Functions', subtopics: [
+        { label: 'Graphical relationships between functions', code: 'ME1-11-01', ops: ['graphs'] },
+        { label: 'Inverse functions', code: 'ME1-11-01', ops: ['inverse'] },
+        { label: 'Parametric equations', code: 'ME1-11-01', ops: ['parametric'] },
+        { label: 'Inequalities', code: 'ME1-11-01', ops: ['inequalities'] },
     ] },
-    { id: 's6-ext11-polynomials', courses: ['ext1-11'], name: 'Polynomials', strand: 'Functions', codes: ['ME1-11-02'], topic: null, subtopics: [
-        { label: 'Polynomial graphs and multiplicity', code: 'ME1-11-02' },
-        { label: 'Division, remainder and factor theorems', code: 'ME1-11-02' },
-        { label: 'Sums and products of zeroes', code: 'ME1-11-02' },
+    { id: 's6-ext11-polynomials', courses: ['ext1-11'], name: 'Polynomials', strand: 'Functions', codes: ['ME1-11-02'], topic: 'Ext 11 Polynomials', subtopics: [
+        { label: 'Polynomial graphs and multiplicity', code: 'ME1-11-02', ops: ['graphs'] },
+        { label: 'Division, remainder and factor theorems', code: 'ME1-11-02', ops: ['theorems'] },
+        { label: 'Sums and products of zeroes', code: 'ME1-11-02', ops: ['zeroes'] },
     ] },
-    { id: 's6-ext11-trig', courses: ['ext1-11'], name: 'Further trigonometry', strand: 'Trigonometric functions', codes: ['ME1-11-03'], topic: null, subtopics: [
-        { label: 'Three-dimensional trigonometry', code: 'ME1-11-03' },
-        { label: 'Compound and double angle identities', code: 'ME1-11-03' },
-        { label: 'Further trigonometric equations', code: 'ME1-11-03' },
+    { id: 's6-ext11-trig', courses: ['ext1-11'], name: 'Further trigonometry', strand: 'Trigonometric functions', codes: ['ME1-11-03'], topic: 'Ext 11 Trigonometry', subtopics: [
+        { label: 'Three-dimensional trigonometry', code: 'ME1-11-03', ops: ['space'] },
+        { label: 'Compound and double angle identities', code: 'ME1-11-03', ops: ['compound'] },
+        { label: 'Further trigonometric equations', code: 'ME1-11-03', ops: ['equations'] },
     ] },
-    { id: 's6-ext11-counting', courses: ['ext1-11'], name: 'Permutations and combinations', strand: 'Combinatorics', codes: ['ME1-11-04'], topic: null, subtopics: [
-        { label: 'Factorials and the multiplication principle', code: 'ME1-11-04' },
-        { label: 'Permutations', code: 'ME1-11-04' },
-        { label: 'Combinations', code: 'ME1-11-04' },
-        { label: 'Probability using counting', code: 'ME1-11-04' },
+    { id: 's6-ext11-counting', courses: ['ext1-11'], name: 'Permutations and combinations', strand: 'Combinatorics', codes: ['ME1-11-04'], topic: 'Ext 11 Counting', subtopics: [
+        { label: 'Factorials and the multiplication principle', code: 'ME1-11-04', ops: ['factorial'] },
+        { label: 'Permutations', code: 'ME1-11-04', ops: ['permutations'] },
+        { label: 'Combinations', code: 'ME1-11-04', ops: ['combinations'] },
+        { label: 'Probability using counting', code: 'ME1-11-04', ops: ['probability'] },
     ] },
-    { id: 's6-ext11-binomial', courses: ['ext1-11'], name: 'The binomial theorem', strand: 'Combinatorics', codes: ['ME1-11-05'], topic: null, subtopics: [
-        { label: "Pascal's triangle and expansions", code: 'ME1-11-05' },
-        { label: 'Find a particular term or coefficient', code: 'ME1-11-05' },
-        { label: 'Prove binomial identities', code: 'ME1-11-05' },
+    { id: 's6-ext11-binomial', courses: ['ext1-11'], name: 'The binomial theorem', strand: 'Combinatorics', codes: ['ME1-11-05'], topic: 'Ext 11 Binomial Theorem', subtopics: [
+        { label: "Pascal's triangle and expansions", code: 'ME1-11-05', ops: ['expand'] },
+        { label: 'Find a particular term or coefficient', code: 'ME1-11-05', ops: ['term'] },
+        { label: 'Prove binomial identities', code: 'ME1-11-05', ops: ['identities'] },
     ] },
     { id: 's6-ext12-induction', courses: ['ext1-12'], name: 'Proof by mathematical induction', strand: 'Proof', codes: ['ME1-12-01'], topic: null, subtopics: [
         { label: 'Prove sums by induction', code: 'ME1-12-01' },

@@ -99,6 +99,11 @@ export const TOPIC_NAMES = {
     'Adv 12 Calculus Applications': 'Applications of calculus',
     'Adv 12 Random Variables': 'Random variables',
     'Adv 12 Finance': 'Financial mathematics',
+    'Ext 11 Functions': 'Further work with functions',
+    'Ext 11 Polynomials': 'Polynomials',
+    'Ext 11 Trigonometry': 'Further trigonometry',
+    'Ext 11 Counting': 'Permutations and combinations',
+    'Ext 11 Binomial Theorem': 'The binomial theorem',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

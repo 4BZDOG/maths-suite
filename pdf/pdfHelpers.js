@@ -368,10 +368,11 @@ function _drawBox(doc, x, y, fontSizePt) {
 // built-in Symbol font and returns one generic width, which left a gap before
 // "≈" and none after it. A small pad each side keeps a viewer's substitute font
 // clear of the neighbouring text.
+// γ is 411 in the font, but viewers draw it with a wider letter, which ran into what follows.
 const _SYMBOL_AFM = {
     'p': 549, '\xBB': 549, '\xA3': 549, '\xB3': 549, '\xB9': 549, '\xA5': 713,
     '\xAE': 987, '\xDE': 987, '\xC8': 768, '\xC7': 768, '\xB5': 713, '\xD0': 768,
-    'q': 521, 'a': 631, 'b': 549, 'g': 411, 's': 603, 'S': 592, 'D': 612,
+    'q': 521, 'a': 631, 'b': 549, 'g': 520, 's': 603, 'S': 592, 'D': 612,
     'm': 576, 'l': 549, 'w': 686, 'f': 521, 'r': 549, 't': 439, 'e': 439, 'd': 494, '\xB6': 494,
     '\xF2': 274, '\xCE': 713, '\xCF': 713, '\xCC': 713, '\xC6': 823, '"': 713, '$': 549, '\xDB': 1042, '^': 658,
 };
@@ -508,7 +509,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
 // A leading minus is not a term of its own, so "-√2" is still a single atom.
 function _isAtom(t) {
     const u = String(t).trim().replace(/^-/, '').replace(/\^\{[^{}]*\}|\^\w/g, '');
-    return /^(?:\d+(?:\.\d+)?|d?[A-Za-zθπαβ]|\d+π|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
+    return /^(?:\d+(?:\.\d+)?|d?[A-Za-zθπαβγδσμ]|\d+π|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
 }
 // Flattened fraction (key, worked lines, inline): compound parts get brackets,
 // so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
@@ -559,6 +560,7 @@ function _parseLatex(s) {
         .replace(/(\]|\\right\]|\\right\|)\s*_(\{[^{}]*\}|\w)\s*\^(\{[^{}]*\}|\w|\([^()]*\))/g, (_, b, lo, hi) => `${b}${_limits(lo, hi)}`)
         .replace(/\\(?:operatorname|mathrm|mathbb)\{([^{}]*)\}/g, (m, t) => (m.startsWith('\\o') ? _fn(t) : t))
         .replace(/\\(sec|cot|csc)(?![A-Za-z])/g, (_, t) => _fn(t))
+        .replace(/\\sim(?![A-Za-z])/g, '~').replace(/\\bar\{([^{}])\}/g, '$1\u0304')
         .replace(/\\utilde\{([^{}])\}/g, '$1\u0330')
         .replace(/\\dot\{([^{}])\}/g, '$1\u0307').replace(/\\ddot\{([^{}])\}/g, '$1\u0308')
         .replace(/\\notin(?![A-Za-z])/g, '∉').replace(/\\in(?![A-Za-z])/g, '∈').replace(/\\subset(?![A-Za-z])/g, '⊂').replace(/\\(?:emptyset|varnothing)(?![A-Za-z])/g, '∅')
@@ -575,8 +577,8 @@ function _parseLatex(s) {
         // them: "38 sin(33°)", "72 tan 50°", "sin θ" (not "38sin", "sinθ").
         .replace(/([\w)}])\s*\\(sin|cos|tan|ln|log)(?![A-Za-z])/g, '$1 \\$2')
         // and take a whole fraction as their argument: sin(π/6).
-        .replace(/((?:\\(?:sin|cos|tan|ln)|\uE002\w+)(?:\^\{?\d\}?)?)\s*\\frac\s*(\{[^{}]*\})\s*(\{[^{}]*\})/g, '$1(\\frac$2$3)')
-        .replace(/\\(sin|cos|tan)\s*(?=\\(?:theta|alpha|beta|gamma|varphi)(?![A-Za-z]))/g, '\\$1 ')
+        .replace(/((?:\\(?:sin|cos|tan|ln)|\uE002\w+)(?:\^\{?-?\d\}?)?)\s*\\frac\s*(\{[^{}]*\})\s*(\{[^{}]*\})/g, '$1(\\frac$2$3)')
+        .replace(/\\(sin|cos|tan)\s*(?=\\(?:theta|alpha|beta|gamma|delta|varphi)(?![A-Za-z]))/g, '\\$1 ')
         .replace(/\\div/g,    '÷')
         .replace(/\\pm/g,     '±')
         .replace(/\\approx/g, '≈')
@@ -621,7 +623,7 @@ function _parseLatex(s) {
         .replace(/\\varphi/g, 'φ')
         .replace(/\\alpha/g, 'α')
         .replace(/\\beta/g,  'β')
-        .replace(/\\gamma/g, 'γ')
+        .replace(/\\gamma/g, 'γ').replace(/\\delta/g, 'δ')
         .replace(/\\angle\s*/g, '∠')
         .replace(/\\triangle\s*/g, '△')
         .replace(/\\Delta/g, 'Δ')
@@ -671,7 +673,8 @@ function _parseLatex(s) {
         .replace(/\\log_(\w)/g, (_, b) => `log_(${b})`)
         // Other short subscripts are lowered the same way (T_n, Q_1, x_{12}), so T_n reads
         // as T with a small n, not "Tn"; measuring and the plain-text path write them inline.
-        .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^[A-Za-z0-9]{1,2}$/.test(t) ? `_(${t})` : `(${t})`))
+        // One with a + or - in it is lowered whole: n-1 in a_{n - 1}.
+        .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^(?:[A-Za-z0-9]{1,2}|[A-Za-z0-9]+ ?[-+] ?[A-Za-z0-9]+)$/.test(t) ? `_(${t.replace(/ /g, '')})` : `(${t})`))
         .replace(/([A-Za-z0-9)σµ])_([A-Za-z0-9])(?!\()/g, '$1_($2)')
         // Trig functions: keep as-is but remove backslash
         .replace(/\\sin/g, 'sin')

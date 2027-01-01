@@ -152,6 +152,21 @@ All seven focus areas, as "Adv 12 …" topics. Year 11 Advanced topics are liste
 Annuities and loans are worked as geometric series. Normal probabilities that are not from the 68–95–99.7 rule come
 with the part of the table they need. Logarithmic scales are asked in words: no diagram draws one.
 
+### Year 11 Extension 1: what is built
+
+All five focus areas, as "Ext 11 …" topics.
+
+| Focus area | Topic | File |
+|---|---|---|
+| Further work with functions | Ext 11 Functions | `ext11Functions.js` |
+| Polynomials | Ext 11 Polynomials | `ext11Polynomials.js` |
+| Further trigonometry | Ext 11 Trigonometry | `ext11Trig.js` |
+| Permutations and combinations | Ext 11 Counting | `ext11Counting.js` |
+| The binomial theorem | Ext 11 Binomial Theorem | `ext11Counting.js` |
+
+Counts and coefficients are worked out by the code that writes the question, never typed in. The sketch of a polynomial
+has no numbers on its vertical axis, since its height is scaled to fit. Pascal's triangle is given as rows of numbers.
+
 ## Diagrams
 
 Which diagram each focus area needs, and how to use them: [stage-6-diagrams.md](stage-6-diagrams.md).

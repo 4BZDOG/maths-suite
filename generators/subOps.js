@@ -669,6 +669,33 @@ export const SUB_OPS = {
         { key: 'annuities', label: 'Annuities', stages: ['Stage 6'], outcome: 'MAV-12-08' },
         { key: 'loans', label: 'Reducing-balance loans', stages: ['Stage 6'], outcome: 'MAV-12-08' },
     ],
+    'Ext 11 Functions': [
+        { key: 'graphs', label: 'Graphical relationships between functions', stages: ['Stage 6'], outcome: 'ME1-11-01' },
+        { key: 'inverse', label: 'Inverse functions', stages: ['Stage 6'], outcome: 'ME1-11-01' },
+        { key: 'parametric', label: 'Parametric equations', stages: ['Stage 6'], outcome: 'ME1-11-01' },
+        { key: 'inequalities', label: 'Inequalities', stages: ['Stage 6'], outcome: 'ME1-11-01' },
+    ],
+    'Ext 11 Polynomials': [
+        { key: 'graphs', label: 'Polynomial graphs and multiplicity', stages: ['Stage 6'], outcome: 'ME1-11-02' },
+        { key: 'theorems', label: 'Division, remainder and factor theorems', stages: ['Stage 6'], outcome: 'ME1-11-02' },
+        { key: 'zeroes', label: 'Sums and products of zeroes', stages: ['Stage 6'], outcome: 'ME1-11-02' },
+    ],
+    'Ext 11 Trigonometry': [
+        { key: 'space', label: 'Three-dimensional trigonometry', stages: ['Stage 6'], outcome: 'ME1-11-03' },
+        { key: 'compound', label: 'Compound and double angle identities', stages: ['Stage 6'], outcome: 'ME1-11-03' },
+        { key: 'equations', label: 'Further trigonometric equations', stages: ['Stage 6'], outcome: 'ME1-11-03' },
+    ],
+    'Ext 11 Counting': [
+        { key: 'factorial', label: 'Factorials and the multiplication principle', stages: ['Stage 6'], outcome: 'ME1-11-04' },
+        { key: 'permutations', label: 'Permutations', stages: ['Stage 6'], outcome: 'ME1-11-04' },
+        { key: 'combinations', label: 'Combinations', stages: ['Stage 6'], outcome: 'ME1-11-04' },
+        { key: 'probability', label: 'Probability using counting', stages: ['Stage 6'], outcome: 'ME1-11-04' },
+    ],
+    'Ext 11 Binomial Theorem': [
+        { key: 'expand', label: "Pascal's triangle and expansions", stages: ['Stage 6'], outcome: 'ME1-11-05' },
+        { key: 'term', label: 'Find a particular term or coefficient', stages: ['Stage 6'], outcome: 'ME1-11-05' },
+        { key: 'identities', label: 'Prove binomial identities', stages: ['Stage 6'], outcome: 'ME1-11-05' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */
