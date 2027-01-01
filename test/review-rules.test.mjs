@@ -17,6 +17,18 @@ test('a word that opens with a vowel sound takes "an", and a letter that names s
 
 test('a line that repeats the one above is dropped', () => {
     assert.equal(dropRepeatedSteps('$3a = 6$, so $a = 2$\n$a = 2$\n$b = 1$'), '$3a = 6$, so $a = 2$\n$b = 1$');
+    assert.equal(dropRepeatedSteps('$4x - 3x > 24$. $x > 24$. $x > 24$'), '$4x - 3x > 24$. $x > 24$');
+    assert.equal(dropRepeatedSteps('$k = -2 - (1) = -3$, so $k = -3$.'), '$k = -2 - (1) = -3$.');
+    assert.equal(dropRepeatedSteps('$x = \\ln 57$, so $x = \\ln 57 \\approx 4.04$'), '$x = \\ln 57 \\approx 4.04$');
+    for (const s of ['$5 \\times 3 = 15$, $5 \\times 3 = 15$', '$2a = 6$, so $a = 3$', '$y = 2$. $x = 2$']) assert.equal(dropRepeatedSteps(s), s);
+});
+
+test('no generator puts a power or a subscript under a bar, which prints with a raw ^', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const root = new URL('../generators/', import.meta.url);
+    for (const f of readdirSync(root, { recursive: true }).filter(f => f.endsWith('.js'))) {
+        assert.doesNotMatch(readFileSync(new URL(f, root), 'utf8'), /overline\{[^{}]*[\^_]/, f);
+    }
 });
 
 test('a value read from an axis carries the unit in its title', () => {

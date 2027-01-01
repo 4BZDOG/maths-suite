@@ -141,10 +141,23 @@ export function eqChain(...steps) {
 // Safety net for worked text built elsewhere (e.g. the exam variants): inside
 // each $…$ span, drop any " = " step that repeats the step before it.
 export function dropRepeatedSteps(text) {
-    // A line that only says again what the line above ended on: "… so $a = 2$", then "$a = 2$".
-    const bare = (l) => l.trim().replace(/^(?:so|which gives) /i, '').replace(/\.$/, '');
-    const lines = text.split('\n'), kept = lines.filter((l, i) => !i || !(bare(lines[i - 1]) === bare(l) || lines[i - 1].trim().replace(/\.$/, '').endsWith(`so ${bare(l)}`)));
-    return kept.join('\n').replace(/\$([^$]*)\$/g, (whole, inner) => {
+    // A statement that only says again what the one before it arrived at is dropped: "$x > 6$. $x > 6$",
+    // "$a = 6 \div 3 = 2$, so $a = 2$". Two equal parts of a list ("$5 \times 3 = 15$, $5 \times 3 = 15$") both stay.
+    const SAID = /(\$(?:\\.|[^\\$])*\$)((?:\.\s+|\n)(?:so |and )?|, so )(\$(?:\\.|[^\\$])*\$)/g;
+    const arrives = (a, b) => {
+        const [p, q] = [a, b].map(t => t.slice(1, -1).trim()), at = q.indexOf(' = ');
+        return p === q || (at > 0 && !q.includes(' = ', at + 1) && p.startsWith(q.slice(0, at + 3)) && p.endsWith(q.slice(at)));
+    };
+    let kept = text, m;
+    SAID.lastIndex = 0;
+    while ((m = SAID.exec(kept))) {
+        const [whole, a, , b] = m, end = m.index + whole.length;
+        if (arrives(a, b)) kept = kept.slice(0, m.index + a.length) + kept.slice(end);
+        else if (b.startsWith(`${a.slice(0, -1)} \\approx `)) kept = kept.slice(0, m.index) + kept.slice(end - b.length);   // "$x = \ln 57$, so $x = \ln 57 \approx 4.04$"
+        else { SAID.lastIndex = end - b.length; continue; }
+        SAID.lastIndex = m.index;   // the next one may repeat it too
+    }
+    return kept.replace(/\$([^$]*)\$/g, (whole, inner) => {
         const parts = inner.split(' = ');
         const out = [];
         for (const p of parts) if (out.length === 0 || out[out.length - 1].trim() !== p.trim()) out.push(p);
