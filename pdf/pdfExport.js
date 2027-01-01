@@ -22,7 +22,7 @@ import { preferredHeightMM } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
 import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
-import { parseMcqOptions, isMcqGrid, isLongKeyAnswer, keyDrawingMM } from '../renderers/questionLayout.js';
+import { parseMcqOptions, isMcqGrid, isLongKeyAnswer, keyDrawingMM, sketchOf } from '../renderers/questionLayout.js';
 import { topicPill } from '../core/topicPill.js';
 import { glue, gluedWhole, pieces, ungluedText } from './pdfWrap.js';
 import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
@@ -54,6 +54,12 @@ function _drawDiagramInPDF(doc, diagram, x0, y0, w, h, ps, font) {
     doc.setTextColor(15, 23, 42);
     doc.setDrawColor(100, 116, 139);
     doc.setFillColor(255, 255, 255);
+}
+
+/** An empty box to sketch in. */
+function _drawSketchBox(doc, x, y, w, h) {
+    doc.setDrawColor(190, 198, 208); doc.setLineWidth(0.25); doc.setLineDashPattern([], 0);
+    doc.rect(x, y, w, h, 'S');
 }
 
 const TOPIC_COLOURS_RGB = {
@@ -865,9 +871,10 @@ function _measureQuestion(ctx, m, item) {
     const hasMeta = (m.showTopic && item.topic) || itemCodes.length > 0;
     const metaH = hasMeta ? _measureMetaH(ctx, m, item, itemCodes) : 0;
 
-    const hasDiagram = (m.showDiagrams || !!item.diagram?.essential) && !!item.diagram;
+    const sketch = sketchOf(item), sized = item.diagram || sketch;
+    const hasDiagram = !!sized && (m.showDiagrams || !!sketch || !!item.diagram?.essential);
     const diagH = !hasDiagram ? 0
-        : preferredHeightMM(item.diagram, colW - 13, pScale, m.DIAG_H);
+        : preferredHeightMM(sized, colW - 13, pScale, m.DIAG_H);
     // Mirrors drawQuestionPage: SECTION_PAD after the clue, then the optional
     // diagram, working area, answer track and meta row, then the item gap.
     const itemH = clueBlockH + SECTION_PAD
@@ -1192,7 +1199,8 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
         // ── Geometry diagram ─────────────────────────────────────────
         if (q.hasDiagram) {
             // The worked copy has the finished drawing in the box the student draws in.
-            _drawDiagramInPDF(doc, (m.worked && item.answerDiagram) || item.diagram, itemX + 9, nextY, colW - 13, q.diagH, pScale, pdfFont);
+            if (!item.diagram && !m.worked) _drawSketchBox(doc, itemX + 9, nextY, colW - 13, q.diagH);
+            else _drawDiagramInPDF(doc, (m.worked && item.answerDiagram) || item.diagram, itemX + 9, nextY, colW - 13, q.diagH, pScale, pdfFont);
             nextY += q.diagH + m.SECTION_PAD;
         }
 

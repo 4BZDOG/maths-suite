@@ -8,6 +8,7 @@
 
 import { mcq, pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
 import { amount, cash, cashAnswer, cashTex, eq, formula, merged, n, onEdge, only, say, sheet, shown, step, table, thin } from '../../shared/senior.js';
+import { without } from '../../shared/senior.js';
 import { times } from '../../shared/summary.js';
 import { eqn, expr, plus, pointAnswer, pt } from '../../shared/lineTex.js';
 import { fourChoices } from '../../../core/choices.js';
@@ -20,7 +21,8 @@ function crossing(rng) {
     const a = [m, y - m * x], b = [k, y - k * x];
     return m === k || Math.abs(a[1]) > 5 || Math.abs(b[1]) > 5 || a[1] === b[1] ? null : { a, b, x, y };
 }
-const plane = (lines, points = []) => ({ type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -6, yMax: 6, lines: lines.map(([m, c]) => ({ m, c })), points });
+/** The plane with the lines on it, each named by its equation when `named`. */
+const plane = (lines, points = [], named = false) => ({ type: 'line-graph', essential: true, xMin: -6, xMax: 6, yMin: -6, yMax: 6, lines: lines.map(([m, c]) => ({ m, c, ...(named ? { label: eqn(m, c) } : {}) })), points });
 const both = (p) => `$${eqn(...p.a)}$ and $${eqn(...p.b)}$`;
 const check = ([m, c], x) => `$${m} \\times ${x < 0 ? `(${x})` : x}${plus(c)} = ${m * x + c}$`;
 // Two ways to pay that cost the same at one number of units: [who, unit, one unit, fee range, rate range]
@@ -49,7 +51,7 @@ const SIMULTANEOUS = {
         },
         function readSolution(rng) {
             const p = crossing(rng);
-            return p && { clue: `The graph shows ${both(p)}. Solve the two equations simultaneously.`, ...pairAnswer(p.x, p.y), worked: `The solution is the point where the lines cross: ${pt(p.x, p.y)}`, diagram: plane([p.a, p.b]) };
+            return p && { clue: `The graph shows ${both(p)}. Solve the two equations simultaneously.`, ...pairAnswer(p.x, p.y), worked: `The solution is the point where the lines cross: ${pt(p.x, p.y)}`, diagram: plane([p.a, p.b], [], true) };
         },
         function isSolution(rng) {
             const p = crossing(rng), yes = rng() < 0.5;
@@ -73,11 +75,11 @@ const SIMULTANEOUS = {
     Medium: [
         function graphBoth(rng) {
             const p = crossing(rng);
-            return p && { clue: `Graph ${both(p)} on the number plane. Then write the solution.`, ...pairAnswer(p.x, p.y), worked: `Plot each y-intercept, ${pt(0, p.a[1])} and ${pt(0, p.b[1])}, and use each gradient. The lines meet at ${pt(p.x, p.y)}`, diagram: plane([]), answerDiagram: plane([p.a, p.b], [[p.x, p.y]]) };
+            return p && { clue: `Graph ${both(p)} on the number plane. Then write the solution.`, ...pairAnswer(p.x, p.y), worked: `Plot each y-intercept, ${pt(0, p.a[1])} and ${pt(0, p.b[1])}, and use each gradient. The lines meet at ${pt(p.x, p.y)}`, diagram: plane([]), answerDiagram: plane([p.a, p.b], [[p.x, p.y]], true) };
         },
         function addLine(rng) {
             const p = crossing(rng);
-            return p && { clue: `The graph shows $${eqn(...p.a)}$. Draw $${eqn(...p.b)}$ on the same axes and find where the lines meet.`, ...pointAnswer(p.x, p.y), worked: `The new line passes through ${pt(0, p.b[1])} with a gradient of $${p.b[0]}$. The lines meet at ${pt(p.x, p.y)}`, diagram: plane([p.a]), answerDiagram: plane([p.a, p.b], [[p.x, p.y]]) };
+            return p && { clue: `The graph shows $${eqn(...p.a)}$. Draw $${eqn(...p.b)}$ on the same axes and find where the lines meet.`, ...pointAnswer(p.x, p.y), worked: `The new line passes through ${pt(0, p.b[1])} with a gradient of $${p.b[0]}$. The lines meet at ${pt(p.x, p.y)}`, diagram: plane([p.a], [], true), answerDiagram: plane([p.a, p.b], [[p.x, p.y]], true) };
         },
         function fromTables(rng) {
             const x = ri(rng, 1, 4), m = ri(rng, 1, 5), k = -ri(rng, 1, 4), y = ri(rng, 3, 12), f = (v) => m * (v - x) + y, g = (v) => k * (v - x) + y, xs = times(6, i => i);
@@ -133,7 +135,7 @@ const SIMULTANEOUS_MORE = {
             const p = crossing(rng);
             if (!p) return null;
             const g = rc(rng, [-3, -2, -1, 1, 2, 3].filter(v => v !== p.a[0] && v !== p.b[0])), c = p.y - g * p.x;
-            return Math.abs(c) > 12 ? null : { clue: `The lines $${eqn(...p.a)}$ and $${eqn(...p.b)}$ meet at a point. A third line passes through this point with gradient $${g}$. Find the y-intercept of the third line.`, ...amount(c), worked: `Solve $${eqn(...p.a)}$ and $${eqn(...p.b)}$ together: the lines meet at ${pt(p.x, p.y)}\nSubstitute into $y = ${g}x + c$ with $x = ${p.x}$ and $y = ${p.y}$\n$${p.y} = ${g} \\times ${p.x < 0 ? `(${p.x})` : p.x} + c$, so $c = ${p.y} - ${g * p.x < 0 ? `(${g * p.x})` : g * p.x} = ${c}$` };
+            return Math.abs(c) > 12 ? null : { clue: `The graph shows ${both(p)}. A third line passes through the point where they meet, with gradient $${g}$. Find the y-intercept of the third line.`, ...amount(c), worked: `From the graph, the lines meet at ${pt(p.x, p.y)}\nSubstitute into $y = ${g}x + c$ with $x = ${p.x}$ and $y = ${p.y}$\n$${p.y} = ${g} \\times ${p.x < 0 ? `(${p.x})` : p.x} + c$, so $c = ${p.y} - ${g * p.x < 0 ? `(${g * p.x})` : g * p.x} = ${c}$`, diagram: plane([p.a, p.b], [], true) };
         },
     ],
 };
@@ -291,7 +293,7 @@ const BREAK_EVEN = {
         },
         function limitOf(rng) {
             const s = stall(rng, 'limit');
-            return s && { ...mcq(rng, `The profit from selling $n$ ${s.items} is modelled by $P = ${s.g}n - ${s.F}$. Which is a limitation of this model?`, ['The number sold must be a whole number', 'The profit can never be negative', 'The fixed cost depends on the number sold', 'The model has no break-even point']), worked: `Part of an item can't be sold, so $n$ has to be a whole number\nThe line also takes in values of $n$ between them` };
+            return s && { ...mcq(rng, `The profit from selling $n$ ${s.items} is modelled by $P = ${s.g}n - ${s.F}$. Which is a limitation of this model?`, ['It gives a profit for part of an item, which cannot be sold', 'It never shows a loss', 'It makes the fixed cost depend on the number sold', 'It has no break-even point']), worked: `Part of an item can't be sold, so $n$ has to be a whole number\nThe line also takes in values of $n$ between them` };
         },
     ],
 };
@@ -299,12 +301,12 @@ const BREAK_EVEN = {
 // ── Graphs of practical situations ──────────────────────────────────────────────
 // Something that starts at k and is multiplied by a each time.
 const GROWTH = [
-    { what: 'the number of bacteria in a dish', unit: 'hours', one: 'hour', k: [50, 100, 200, 300, 500], a: [2, 3], whole: true },
-    { what: 'the number of views of a video', unit: 'days', one: 'day', k: [20, 40, 50, 100], a: [2, 3], whole: true },
-    { what: 'the area covered by a weed, in square metres', unit: 'weeks', one: 'week', k: [2, 4, 5, 10], a: [2, 3] },
-    { what: 'the mass of a medicine in the body, in milligrams', unit: 'hours', one: 'hour', k: [160, 240, 320, 400, 480, 800], a: [0.5] },
-    { what: 'the light that passes through panes of glass, as a percentage', unit: 'panes', one: 'pane', k: [100], a: [0.8, 0.9, 0.5] },
-    { what: 'the value of a laptop, in dollars', unit: 'years', one: 'year', k: [800, 1600, 2000, 2400], a: [0.5] },
+    { what: 'the number of bacteria in a dish', axis: 'Bacteria', unit: 'hours', one: 'hour', k: [50, 100, 200, 300, 500], a: [2, 3], whole: true },
+    { what: 'the number of views of a video', axis: 'Views', unit: 'days', one: 'day', k: [20, 40, 50, 100], a: [2, 3], whole: true },
+    { what: 'the area covered by a weed, in square metres', axis: 'Area (m²)', unit: 'weeks', one: 'week', k: [2, 4, 5, 10], a: [2, 3] },
+    { what: 'the mass of a medicine in the body, in milligrams', axis: 'Mass (mg)', unit: 'hours', one: 'hour', k: [160, 240, 320, 400, 480, 800], a: [0.5] },
+    { what: 'the light that passes through panes of glass, as a percentage', axis: 'Light (%)', unit: 'panes', one: 'pane', k: [100], a: [0.8, 0.9, 0.5] },
+    { what: 'the value of a laptop, in dollars', axis: 'Value ($)', unit: 'years', one: 'year', k: [800, 1600, 2000, 2400], a: [0.5] },
 ];
 const tidy = (v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
 function model(rng, key, want = () => true) {
@@ -317,7 +319,7 @@ const eachOf = (M) => `${M.one === 'pane' ? 'with' : ''} each ${M.one}`.trim();
 const law = (M, y = 'y') => `${y} = ${thin(M.k)} \\times ${M.a}^x`;
 const expGraph = (M, to = 5, more = {}) => {
     const top = Math.max(M.k, M.at(to)), yStep = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000].find(s => top / s <= 8);
-    return { type: 'curves', essential: true, x: [0, to], y: [0, Math.ceil(top / yStep) * yStep], xStep: 1, yStep, xTitle: `${M.unit[0].toUpperCase()}${M.unit.slice(1)}`, yTitle: 'Amount', curves: [{ f: 'exp', base: M.a, a: M.k }], ...more };
+    return { type: 'curves', essential: true, x: [0, to], y: [0, Math.ceil(top / yStep) * yStep], xStep: 1, yStep, xTitle: `${M.unit[0].toUpperCase()}${M.unit.slice(1)}`, yTitle: M.axis, curves: [{ f: 'exp', base: M.a, a: M.k }], ...more };
 };
 const LINES = [
     ['A candle is', 'cm tall and burns down', 'cm each hour', 'hours', [18, 40], [1, 3]], ['A tank holds', 'L and loses', 'L each minute', 'minutes', [80, 200], [4, 12]],
@@ -366,11 +368,11 @@ const PRACTICAL = {
         },
         function howLong(rng) {
             const M = model(rng, 'long', m => m.a.includes(2) || m.a.includes(0.5)), x = ri(rng, 2, 4), v = M.at(x);
-            return Number.isInteger(v) ? { clue: `${opening(M)} starts at ${n(M.k)} and is multiplied by ${n(M.a)} ${eachOf(M)}. After how many ${M.unit} is it ${n(v)}?`, ...amount(x), worked: `$${times(x + 1, i => thin(M.at(i))).join('$, $')}$. This takes $${x}$ ${M.unit}` } : null;
+            return Number.isInteger(v) ? { clue: `${opening(M)} starts at ${n(M.k)} and is multiplied by ${n(M.a)} ${eachOf(M)}. After how many ${M.unit} is it ${n(v)}?`, ...amount(x, ` ${M.unit}`), worked: `$${times(x + 1, i => thin(M.at(i))).join('$, $')}$. This takes $${x}$ ${M.unit}` } : null;
         },
         function linearZero(rng) {
             const [a, b, c, unit, , D] = rcFresh(rng, LINES.slice(0, 3), 's12 zero'), d = ri(rng, ...D), t = ri(rng, 6, 14), k = d * t;
-            return b.includes('%') && k > 100 ? null : { clue: `${a} ${n(k)} ${b} ${n(d)} ${c}. After how many ${unit} does it reach zero?`.replace(/\$ %/g, '$%'), ...amount(t), worked: `$\\frac{${k}}{${d}} = ${t}$` };
+            return b.includes('%') && k > 100 ? null : { clue: `${a} ${n(k)} ${b} ${n(d)} ${c}. After how many ${unit} does it reach zero?`.replace(/\$ %/g, '$%'), ...amount(t, ` ${unit}`), worked: `$\\frac{${k}}{${d}} = ${t}$` };
         },
         function writeModel(rng) {
             const M = model(rng, 'write');
@@ -392,7 +394,7 @@ const PRACTICAL = {
         },
         function firstBelow(rng) {
             const M = model(rng, 'below', m => m.a.includes(0.5)), a = 0.5, x = ri(rng, 3, 5), lim = Math.round(M.k * a ** x * rc(rng, [1.2, 1.3, 1.4])), vals = times(x + 1, i => round(M.k * a ** i, 4));
-            return lim < vals[x - 1] && lim > vals[x] ? { clue: `${opening(M)} starts at ${n(M.k)} and halves ${eachOf(M)}. After how many whole ${M.unit} is it first below ${n(lim)}?`, ...amount(x), worked: `$${thin(M.k)} \\times 0.5^${x - 1} = ${thin(vals[x - 1])}$, which is above $${lim}$\n$${thin(M.k)} \\times 0.5^${x} = ${thin(vals[x])}$, which is below $${lim}$\nIt takes $${x}$ ${M.unit}` } : null;
+            return lim < vals[x - 1] && lim > vals[x] ? { clue: `${opening(M)} starts at ${n(M.k)} and halves ${eachOf(M)}. After how many whole ${M.unit} is it first below ${n(lim)}?`, ...amount(x, ` ${M.unit}`), worked: `$${thin(M.k)} \\times 0.5^${x - 1} = ${thin(vals[x - 1])}$, which is above $${lim}$\n$${thin(M.k)} \\times 0.5^${x} = ${thin(vals[x])}$, which is below $${lim}$\nIt takes $${x}$ ${M.unit}` } : null;
         },
         function drawCurve(rng) {
             const M = model(rng, 'draw', m => m.a.includes(2) || m.a.includes(0.5)), a = M.up ? 2 : 0.5, D = { ...M, a, at: (x) => M.k * a ** x }, g = expGraph(D, 4);
@@ -455,7 +457,17 @@ const EXPONENTIAL = {
     ],
 };
 
-export const ALGEBRA_1 = { simultaneous: merged(SIMULTANEOUS, SIMULTANEOUS_MORE), breakeven: BREAK_EVEN, practical: PRACTICAL };
+// Standard 1 only: a table of values carried on, in place of finding the equation from it.
+const TABLES_1 = {
+    Hard: [
+        function carryOn(rng) {
+            const a = rc(rng, [2, 3, 0.5]), k = rc(rng, [8, 16, 20, 40, 80]), ys = times(6, i => k * a ** i), to = ri(rng, 4, 5);
+            return ys.slice(0, to + 1).every(tidy) ? { clue: `The values in this table are multiplied by the same number each time. Find $y$ when $x = ${to}$.`, ...amount(ys[to]), worked: `$\\frac{${ys[1]}}{${k}} = ${a}$, so each value is multiplied by $${a}$\n${times(to - 2, i => `$${thin(ys[i + 2])} \\times ${a} = ${thin(ys[i + 3])}$`).join('\n')}`, diagram: table(['x', 0, 1, 2], [['y', ...ys.slice(0, 3)]]) } : null;
+        },
+    ],
+};
+
+export const ALGEBRA_1 = { simultaneous: merged(SIMULTANEOUS, SIMULTANEOUS_MORE), breakeven: BREAK_EVEN, practical: merged(without(PRACTICAL, 'findRule'), TABLES_1) };
 export const LINEAR_2 = {
     simultaneous: merged(only(SIMULTANEOUS, 'readSolution', 'samePrice', 'isSolution', 'graphBoth', 'saving', 'writeAndGraph', 'walkers', 'tanks', 'missingFee'), only(BREAK_EVEN, 'readBreak', 'fixedCost', 'profitAt', 'eachMakes', 'fromGraph', 'roundUp'), ALGEBRAIC),
     exponential: merged(only(PRACTICAL, 'startValue', 'readValue', 'growOrDecay', 'nextValue', 'chooseGraph', 'completeTable', 'writeModel', 'limitation', 'findRule', 'firstBelow', 'drawCurve'), EXPONENTIAL),

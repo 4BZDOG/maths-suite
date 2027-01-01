@@ -39,18 +39,19 @@ const ONE_OR_TWO = [
     ['the marks of a class in one test', false], ['the marks of each student in Mathematics and in Science', true],
     ['the masses of the parcels on a truck', false], ['the mass of each parcel and the cost of posting it', true],
 ];
+// [x, y, direction, where x starts and the size of its step, the same for y]: ten steps along each axis
 const AXES = [
-    ['Height (cm)', 'Arm span (cm)', 1], ['Temperature (°C)', 'Cold drinks sold', 1], ['Hours of sleep', 'Reaction time (ms)', -1], ['Age of laptop (years)', 'Battery life (h)', -1],
-    ['Rainfall (mm)', 'Umbrellas sold', 1], ['Distance walked (km)', 'Energy left (%)', -1], ['House size (squares)', 'Power bill ($)', 1], ['Price ($)', 'Number sold', -1],
+    ['Height (cm)', 'Arm span (cm)', 1, [140, 5], [140, 5]], ['Temperature (°C)', 'Cold drinks sold', 1, [15, 2], [0, 10]], ['Hours of sleep', 'Reaction time (ms)', -1, [0, 1], [200, 20]], ['Age of laptop (years)', 'Battery life (h)', -1, [0, 1], [0, 1]],
+    ['Rainfall (mm)', 'Umbrellas sold', 1, [0, 5], [0, 10]], ['Distance walked (km)', 'Energy left (%)', -1, [0, 2], [0, 10]], ['House size (squares)', 'Power bill ($)', 1, [10, 2], [100, 50]], ['Price ($)', 'Number sold', -1, [0, 5], [0, 10]],
 ];
 const STRENGTH = { strong: [0.93, 0.985], moderate: [0.62, 0.76], weak: [0.25, 0.4] };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 /** Ten points or so on a 10 by 10 grid whose r is in the band of `strength`. */
 function cloud(rng, strength, dir, count = ri(rng, 9, 11)) {
     const [lo, hi] = STRENGTH[strength], noise = { strong: 1.6, moderate: 5, weak: 8 }[strength];
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 400; i++) {
         const pts = times(count, () => { const x = ri(rng, 2, 19) / 2, y = Math.round(2 * (dir > 0 ? x : 10 - x) + (rng() - 0.5) * 2 * noise) / 2; return [x, y]; });
-        if (pts.some(([, y]) => y < 0.5 || y > 9.5) || new Set(pts.map(p => p.join())).size < count) continue;
+        if (pts.some(([, y]) => y < 0.5 || y > 9.5) || pts.some((p, j) => pts.slice(j + 1).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1))) continue;   // no two dots touch
         const { r } = leastSquares(pts), size = Math.abs(r);
         if (Math.sign(r) === dir && size >= lo && size <= hi) return { pts, r };
     }
@@ -58,10 +59,10 @@ function cloud(rng, strength, dir, count = ri(rng, 9, 11)) {
 }
 const bow = (rng, up) => times(9, i => { const x = 1 + i, y = up ? 9 - (x - 5) ** 2 * 0.45 : 1 + (x - 5) ** 2 * 0.45; return [x, Math.max(0.5, Math.min(9.5, Math.round(2 * (y + (rng() - 0.5) * 0.8)) / 2))]; });
 const plot = (pts, more = {}) => ({ type: 'scatter', essential: true, pts, xMax: 10, yMax: 10, xStep: 1, yStep: 1, xTitle: 'x', yTitle: 'y', ...more });
-/** The plot of a named pair, with the axes numbered 0 to 10. */
+/** The plot of a named pair, on axes that suit it. `on` places a point of the 10 by 10 grid on them. */
 function named(rng, strength, key) {
-    const [x, y, dir] = rcFresh(rng, AXES, `s12 axes ${key}`), c = cloud(rng, strength, dir);
-    return c && { x, y, dir, c, diagram: plot(c.pts, { xTitle: x.replace(/ \(.*/, ''), yTitle: y.replace(/ \(.*/, '') }) };
+    const [x, y, dir, [x0, xs], [y0, ys]] = rcFresh(rng, AXES, `s12 axes ${key}`), c = cloud(rng, strength, dir), on = ([p, q]) => [x0 + xs * p, y0 + ys * q];
+    return c && { x, y, dir, c, on, diagram: plot(c.pts.map(on), { xMin: x0, yMin: y0, xMax: x0 + 10 * xs, yMax: y0 + 10 * ys, xStep: xs, yStep: ys, xTitle: x, yTitle: y }) };
 }
 const dirWord = (d) => (d > 0 ? 'positive' : 'negative');
 
@@ -254,7 +255,7 @@ const SCATTER = {
             if (!s) return null;
             const p = s.dir > 0 ? [2, 8] : [2, 2];
             if (s.c.pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.5)) return null;
-            return { ...mcq(rng, `A new point at $(${p.join(', ')})$ is added to this plot. What is its effect?`, ['It is an outlier and weakens the association', 'It makes the association stronger', 'It changes nothing', 'It makes the association a cause']), worked: `The new point is far from the line that the others follow\nThe association becomes weaker`, diagram: s.diagram };
+            return { ...mcq(rng, `A new point at $(${s.on(p).join(', ')})$ is added to this plot. What is its effect?`, ['It is an outlier and weakens the association', 'It makes the association stronger', 'It changes nothing', 'It makes the association a cause']), worked: `The new point is far from the line that the others follow\nThe association becomes weaker`, diagram: s.diagram };
         },
     ],
 };
@@ -265,7 +266,7 @@ const SCATTER_MORE = {
             const g = gridTrend(rng, { n: 6 });
             if (!g) return null;
             const res = g.pts.map(([x, y]) => y - g.on(x)), top = Math.max(...res), low = Math.min(...res);
-            if (top <= 0 || res.filter(v => v === top).length !== 1) return null;
+            if (top <= 0 || res.filter(v => v > top - g.row * 0.35).length !== 1) return null;   // clear by eye
             const best = g.pts[res.indexOf(top)], below = g.pts[res.indexOf(low)], rest = shuffled(rng, g.pts.filter(p => p !== best && p !== below)).slice(0, 2);
             const [bx, by] = best, on = round(g.on(bx), 2), gap = round(top, 2);
             return { ...mcq(rng, 'A line of best fit is drawn on this scatter plot. Which point lies furthest above the line?', [best, below, ...rest].map(([x, y]) => `$(${x}, ${y})$`)), worked: `The distance above the line is the point's value minus the line's value\nAt $x = ${bx}$ the line gives $${on}$, and the point is at $${by}$\n$${by} - ${on < 0 ? `(${on})` : on} = ${gap}$, the largest distance above the line`, diagram: g.plot() };
@@ -519,7 +520,7 @@ const PEARSON_MORE = {
     Hard: [
         function scaleCheck(rng) {
             const d = data(rng, 'scale');
-            return d && { clue: 'The data in the table is changed: each $x$-value is multiplied by $10$, and $5$ is added to each $y$-value. Use a calculator to find $r$ for the changed data, to 2 decimal places.', answer: two(d.r), answerDisplay: `$${two(d.r)}$`, worked: `Enter the original pairs in the statistics mode of the calculator\n$r \\approx ${two(d.r)}$ for the original data\nMultiplying $x$ by a positive number, and adding to $y$, does not change $r$, so the changed data has the same value`, diagram: d.diagram };
+            return d && { clue: 'Every number in the first row of the table is multiplied by $10$, and $5$ is added to every number in the second row. Use a calculator to find $r$ for the changed data, to 2 decimal places.', answer: two(d.r), answerDisplay: `$${two(d.r)}$`, worked: `Enter the original pairs in the statistics mode of the calculator\n$r \\approx ${two(d.r)}$ for the original data\nMultiplying one variable by a positive number, and adding to the other, does not change $r$`, diagram: d.diagram };
         },
     ],
 };

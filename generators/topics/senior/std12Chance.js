@@ -8,7 +8,7 @@
 
 import { gcd, mcq, pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
 import { fraction, fracTex } from '../../shared/answers.js';
-import { amount, cash, cashAnswer, cashTex, eq, merged, n, onEdge, only, say, table } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, merged, n, onEdge, only, say, shown, table } from '../../shared/senior.js';
 
 const over = (a, b) => `\\frac{${a}}{${b}}`;
 /** a out of b as working: \frac{6}{12} = \frac{1}{2}, or just \frac{5}{12}. */
@@ -160,7 +160,7 @@ const TWO = {
         },
         function twoDice(rng) {
             const v = ri(rng, 3, 11), pairs = []; for (let i = 1; i <= 6; i++) if (v - i >= 1 && v - i <= 6) pairs.push(`(${i}, ${v - i})`);
-            return { clue: `Two ordinary dice are rolled. Find the probability that the two numbers add to ${n(v)}.`, ...fraction(pairs.length, 36), worked: `$${pairs.join(', ')}$ ${pairs.length > 1 ? `are $${pairs.length}$` : 'is $1$'} of the $6 \\times 6 = 36$ outcomes. $${reduced(pairs.length, 36)}$` };
+            return { clue: `Two standard six-sided dice are rolled. Find the probability that the two numbers add to ${n(v)}.`, ...fraction(pairs.length, 36), worked: `$${pairs.join(', ')}$ ${pairs.length > 1 ? `are $${pairs.length}$` : 'is $1$'} of the $6 \\times 6 = 36$ outcomes. $${reduced(pairs.length, 36)}$` };
         },
         function twoDigits(rng) {
             const D = shuffled(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3).sort((a, b) => a - b), all = D.flatMap(a => D.map(b => 10 * a + b)), [text, f] = rcFresh(rng, [['is even', (x) => x % 2 === 0], ['is greater than $50$', (x) => x > 50], ['is a multiple of $3$', (x) => x % 3 === 0], ['is less than $45$', (x) => x < 45], ['is odd', (x) => x % 2 === 1]], 's12 two digit'), hit = all.filter(f);
@@ -172,7 +172,7 @@ const TWO = {
         },
         function oneOfEach(rng) {
             const [c, d] = shuffled(rng, COLOURS), a = ri(rng, 1, 3), b = ri(rng, 1, 3), N = a + b, [box, many] = rcFresh(rng, THINGS, 's12 two each');
-            return N > 2 && N < 6 ? { clue: `A ${box} holds ${n(a)} ${c} and ${n(b)} ${d} ${many}. One is chosen, its colour is written down and it is put back. Then another is chosen. Use an array or a tree diagram to find the probability of one of each colour.`, ...fraction(2 * a * b, N * N), worked: `There are $${N} \\times ${N} = ${N * N}$ outcomes. ${up(c)} then ${d}: $${a} \\times ${b} = ${a * b}$, and the other order: $${a * b}$. $${reduced(2 * a * b, N * N)}$` } : null;
+            return N > 2 && N < 6 && initial(c) !== initial(d) ? { clue: `A ${box} holds ${n(a)} ${c} and ${n(b)} ${d} ${many}. One is chosen, its colour is written down and it is put back. Then another is chosen. Complete the array to find the probability of one of each colour.`, ...fraction(2 * a * b, N * N), worked: `There are $${N} \\times ${N} = ${N * N}$ outcomes. ${up(c)} then ${d}: $${a} \\times ${b} = ${a * b}$, and the other order: $${a * b}$. $${reduced(2 * a * b, N * N)}$`, diagram: pairsOf(c, a, d, b, () => ''), answerDiagram: pairsOf(c, a, d, b, (p, q) => `${p}, ${q}`) } : null;
         },
         function expectedPairs(rng) {
             const G = grid(rng, '+'), [text, f] = rc(rng, TESTS), k = G.all.filter(f).length, t = G.N * ri(rng, 4, 15);
@@ -186,7 +186,7 @@ const TWO = {
         },
         function isItFair(rng) {
             const [p, q] = rcFresh(rng, [['Ava', 'Ben'], ['Mia', 'Leo'], ['Zoe', 'Sam'], ['Ruby', 'Kai']], 's12 two fair'), t = ri(rng, 5, 9); let lo = 0; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) if (i + j < t) lo++;
-            return { clue: `Two dice are rolled and the numbers are added. ${p} wins if the total is less than ${n(t)}. Otherwise ${q} wins. Who is more likely to win, and what is the probability that they win?`, ...(lo === 18 ? say('Neither: each has a probability of $\\frac{1}{2}$') : say(`${lo > 18 ? p : q}, $${fracTex(Math.max(lo, 36 - lo), 36)}$`)), worked: `$${lo}$ of the $36$ outcomes have a total less than $${t}$\n${p}: $${reduced(lo, 36)}$\n${q}: $1 - ${fracTex(lo, 36)} = ${fracTex(36 - lo, 36)}$` };
+            return { clue: `Two six-sided dice are rolled and the numbers are added. ${p} wins if the total is less than ${n(t)}. Otherwise ${q} wins. Who is more likely to win, and what is the probability that they win?`, ...(lo === 18 ? say('Neither: each has a probability of $\\frac{1}{2}$') : say(`${lo > 18 ? p : q}, $${fracTex(Math.max(lo, 36 - lo), 36)}$`)), worked: `$${lo}$ of the $36$ outcomes have a total less than $${t}$\n${p}: $${reduced(lo, 36)}$\n${q}: $1 - ${fracTex(lo, 36)} = ${fracTex(36 - lo, 36)}$` };
         },
         function sameColour(rng) {
             const cols = shuffled(rng, COLOURS).slice(0, 3), m = [ri(rng, 1, 4), ri(rng, 1, 4), ri(rng, 1, 4)], N = m.reduce((s, x) => s + x, 0), k = m.reduce((s, x) => s + x * x, 0), [box, many] = rcFresh(rng, THINGS, 's12 two same');
@@ -194,7 +194,7 @@ const TWO = {
         },
         function gameValue(rng) {
             const v = ri(rng, 4, 10), k = 6 - Math.abs(7 - v), t = 36 * ri(rng, 2, 6), fee = ri(rng, 1, 3), prize = ri(rng, 4, 9), won = k * t / 36, gain = t * fee - won * prize;
-            return gain > 0 ? { clue: `At a school fair, players pay ${cash(fee)} to roll two dice. A total of ${n(v)} wins ${cash(prize)}. If ${n(t)} people play, how much profit should the school expect?`, ...cashAnswer(gain), worked: `$${k}$ of the $36$ outcomes win, so expect $${over(k, 36)} \\times ${t} = ${won}$ winners\nMoney in: $${t} \\times ${fee} = ${cashTex(t * fee)}$, prizes: $${won} \\times ${prize} = ${cashTex(won * prize)}$\n$${t * fee} - ${won * prize} = ${cashTex(gain)}$` } : null;
+            return gain > 0 ? { clue: `At a school fair, players pay ${cash(fee)} to roll two six-sided dice. A total of ${n(v)} wins ${cash(prize)}. If ${n(t)} people play, how much profit should the school expect?`, ...cashAnswer(gain), worked: `$${k}$ of the $36$ outcomes win, so expect $${over(k, 36)} \\times ${t} = ${won}$ winners\nMoney in: $${t} \\times ${fee} = ${cashTex(t * fee)}$, prizes: $${won} \\times ${prize} = ${cashTex(won * prize)}$\n$${t * fee} - ${won * prize} = ${cashTex(gain)}$` } : null;
         },
         function differentParts(rng) {
             const a = ri(rng, 3, 5), b = ri(rng, 4, 6), hit = []; for (let i = 1; i <= a; i++) for (let j = 1; j <= b; j++) if (i > j) hit.push(`(${i}, ${j})`);
@@ -208,13 +208,15 @@ const TWO = {
 };
 
 // ── Relative and expected frequency ─────────────────────────────────────────────
+/** Every pair of colours when one thing is chosen twice, a of colour c and b of colour d: first choice down the side. */
+const pairsOf = (c, a, d, b, cell) => { const all = [...Array(a).fill(initial(c)), ...Array(b).fill(initial(d))]; return table(['', ...all], all.map(p => [p, ...all.map(q => cell(p, q))])); };
 const TRIALS = [['A drawing pin is dropped', 'lands point up', 'times'], ['A bent coin is tossed', 'shows a head', 'times'], ['A bottle is flipped', 'lands upright', 'times'], ['A basketballer takes free throws', 'scores', 'times'], ['A paper cup is thrown', 'lands on its side', 'times'], ['A machine fills jars', 'leaves one underweight', 'times'], ['A bus route is checked', 'has a late bus', 'times']];
 const EXPECT = [['A die is rolled', 'a $4$', 1, 6], ['A coin is tossed', 'a head', 1, 2], ['A card is drawn from a full pack and put back', 'a heart', 1, 4], ['A die is rolled', 'a number greater than $4$', 1, 3], ['A spinner with $5$ equal parts, one of them red, is spun', 'red', 1, 5], ['A spinner with $8$ equal parts, three of them blue, is spun', 'blue', 3, 8]];
 const FREQUENCY = {
     Easy: [
         function relative(rng) {
             const [what, event] = rcFresh(rng, TRIALS, 's12 freq rel'), N = rc(rng, [20, 25, 40, 50, 80, 100, 200]), k = ri(rng, Math.ceil(N * 0.1), Math.floor(N * 0.9));
-            return { clue: `${what} ${n(N)} times, and ${event.replace(/^(shows|lands|scores|leaves|has)/, 'it $1')} ${n(k)} of these times. Find the relative frequency, as a decimal.`.replace('takes free throws', 'takes a free throw').replace('fills jars', 'fills a jar'), ...amount(k / N), worked: `$${k} \\div ${N} = ${k / N}$` };
+            return { clue: `${what} ${n(N)} times, and ${event.replace(/^(shows|lands|scores|leaves|has)/, 'it $1')} ${n(k)} of these times. Find the relative frequency, as a decimal.`.replace('takes free throws', 'takes a free throw').replace(/fills jars (\S+) times, and it leaves one underweight (\S+) of these times\./, 'fills $1 jars, and $2 of them are underweight.'), ...amount(k / N), worked: `$${k} \\div ${N} = ${k / N}$` };
         },
         function expected(rng) {
             const [what, event, a, b] = rcFresh(rng, EXPECT, 's12 freq exp'), t = b * ri(rng, 5, 40);
@@ -440,7 +442,7 @@ const TABLES = {
         },
         function twoGaps(rng) {
             const W = twoWay(rng, 'gaps');
-            return { clue: `Some numbers are missing from this table of ${W.who}. Find the probability that one chosen at random is in both "${W.B}" and "${W.D}".`, ...fraction(W.d, W.N), worked: `"${W.B}" total: $${W.N} - ${W.r[0]} = ${W.r[1]}$. $${W.r[1]} - ${W.c} = ${W.d}$. $${reduced(W.d, W.N)}$`, diagram: wayTable(W, (r, c) => ((r === 1 && c !== 0) || (r === 2 && c < 2) ? (r === 1 && c === 1 ? '?' : '–') : null)) };
+            return { clue: `Some numbers are missing from this table of ${W.who}. Find the probability that one chosen at random is in both "${W.B}" and "${W.D}".`, ...fraction(W.d, W.N), worked: `"${W.B}" total: $${W.N} - ${W.r[0]} = ${W.r[1]}$. $${W.r[1]} - ${W.c} = ${W.d}$. $${reduced(W.d, W.N)}$`, diagram: wayTable(W, (r, c) => ((r === 1 && c !== 0) || (r === 2 && c < 2) ? (r === 1 && c === 1 ? '?' : '') : null)) };
         },
         function onlyOne(rng) {
             const V = sets(rng, 'only'), k = V.a + V.b;
@@ -462,7 +464,7 @@ const TABLES = {
         },
         function moreLikely(rng) {
             const W = twoWay(rng, 'likely', 8, 60), p = W.a / W.r[0], q = W.c / W.r[1];
-            return Math.abs(p - q) > 0.04 && !onEdge(p * 100, 1) && !onEdge(q * 100, 1) ? { clue: `The table shows some ${W.who}. Which of the two groups, "${W.A}" or "${W.B}", has the greater proportion in "${W.C}"? Give both percentages to 1 decimal place.`, ...say(`"${p > q ? W.A : W.B}": $${round(Math.max(p, q) * 100, 1)}$% against $${round(Math.min(p, q) * 100, 1)}$%`), worked: `"${W.A}": $${over(W.a, W.r[0])} \\times 100 ${eq(p * 100, round(p * 100, 1))} ${round(p * 100, 1)}$\n"${W.B}": $${over(W.c, W.r[1])} \\times 100 ${eq(q * 100, round(q * 100, 1))} ${round(q * 100, 1)}$\n$${round(Math.max(p, q) * 100, 1)} > ${round(Math.min(p, q) * 100, 1)}$`, diagram: wayTable(W) } : null;
+            return Math.abs(p - q) > 0.04 && !onEdge(p * 100, 1) && !onEdge(q * 100, 1) ? { clue: `The table shows some ${W.who}. Which of the two groups, "${W.A}" or "${W.B}", has the greater proportion in "${W.C}"? Give both percentages to 1 decimal place.`, ...say(`"${p > q ? W.A : W.B}": $${(Math.max(p, q) * 100).toFixed(1)}$% against $${(Math.min(p, q) * 100).toFixed(1)}$%`), worked: `"${W.A}": $${over(W.a, W.r[0])} \\times 100 ${eq(p * 100, round(p * 100, 1))} ${shown(p * 100, 1)}$%\n"${W.B}": $${over(W.c, W.r[1])} \\times 100 ${eq(q * 100, round(q * 100, 1))} ${shown(q * 100, 1)}$%\n$${round(Math.max(p, q) * 100, 1)} > ${round(Math.min(p, q) * 100, 1)}$`, diagram: wayTable(W) } : null;
         },
         function buildTable(rng) {
             const W = twoWay(rng, 'build', 10, 40);

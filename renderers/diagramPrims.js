@@ -22,7 +22,7 @@ import {
 import { niceStep, fmtNum, clipSeg, isGridLine, strokeHitsRect, distRange, knockOutGrid } from './diagramGrid.js';
 import { weightedNetworkPrims, activityNetworkPrims, ganttPrims } from './diagramNetwork.js';
 import { normalCurvePrims, densityPrims, probBarsPrims, deepTreePrims } from './diagramStats.js';
-import { hatch } from './diagramMarks.js';
+import { arrowHead, hatch } from './diagramMarks.js';
 import { piText } from './diagramPlane.js';
 import { leastSquares } from '../core/distributions.js';
 import { vectorsPrims, axes3dPrims, complexPlanePrims, unitCirclePrims } from './diagramVectors.js';
@@ -1034,13 +1034,16 @@ function cartesian({ xMin, xMax, yMin, yMax, W = 250, H = 200, labelEvery, lines
 
 // diagram: { type:'line-graph', xMin,xMax,yMin,yMax, lines:[{m,c,label?,color?}], points:[[x,y,label?]], essential? }
 //   point label: undefined → none; '?' → red question mark; 'coords' → "(x, y)"; any other string as is.
+const toward = (p, q, d) => { const k = d / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; };
 function lineGraphPrims({ xMin = -6, xMax = 6, yMin = -6, yMax = 6, lines = [], points = [] }) {
     const f = cartesian({ xMin, xMax, yMin, yMax, lines });
     const items = [...f.items];
     // Every line is drawn before any label is placed, so a label is kept clear of all of them.
     const drawn = lines.map(ln => {
         const seg = clipSeg(f.X(xMin), f.Y(ln.m * xMin + ln.c), f.X(xMax), f.Y(ln.m * xMax + ln.c), f.px0, f.py0, f.px1, f.py1);
-        if (seg) items.push(path(seg, { stroke: ln.color === 'm' ? 'm' : 'g', sw: 2.2 }));
+        // Each end has an arrow, since the line goes on. A second line is dashed, so that two lines are told apart.
+        const color = ln.color === 'm' ? 'm' : 'g', dash = ln.dash ?? (lines.length > 1 && lines.indexOf(ln) === 1 && lines.every(l => l.dash == null));
+        if (seg) { const [p, q] = seg; items.push(path([toward(p, q, 5), toward(q, p, 5)], { stroke: color, sw: 2.2, dash }), arrowHead(q, p, { size: 6.5, color }), arrowHead(p, q, { size: 6.5, color })); }
         return { ln, seg };
     });
     // Labels cut the grid where they sit (knockOutGrid, as on the number plane), so grid lines are

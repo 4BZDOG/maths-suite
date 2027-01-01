@@ -195,9 +195,11 @@ export function curvesPrims(d) {
     }
     // ── curves
     const along = [];                                     // each curve's drawn pieces, for its label
-    curves.forEach((c) => {
+    // Two named graphs with the same pen are told apart by a dashed second one.
+    const pair = curves.length === 2 && d.xTitle && curves.every(c => c.label && c.dash == null && !c.color);
+    curves.forEach((c, n) => {
         const runs = trace(P, (x) => [x, valueAt(c, x)], Math.max(a, c.from ?? a), Math.min(b, c.to ?? b));
-        items.push(...runs.map(r => path(r, { sw: 2, stroke: c.color ?? 'g', dash: !!c.dash })));
+        items.push(...runs.map(r => path(r, { sw: 2, stroke: c.color ?? 'g', dash: !!c.dash || (pair && n === 1) })));
         along.push(runs);
         (c.ends || []).forEach((e, i) => {
             const x = i ? c.to ?? b : c.from ?? a, y = valueAt(c, i ? x - (c.f === 'pieces' ? 1e-9 : 0) : x), p = [X(x), Y(y)];

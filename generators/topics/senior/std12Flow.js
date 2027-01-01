@@ -42,7 +42,8 @@ function flowNet(rng, key, size) {
     return { c, net, max };
 }
 const draw = (net, more = {}) => ({ type: 'weighted-network', essential: true, net, ...more });
-const nameOf = (net, i) => net.edges[i][0] + net.edges[i][1];
+/** An edge by its two ends, in the direction of its flow: S→A. */
+const nameOf = (net, i) => `${net.edges[i][0]}→${net.edges[i][1]}`;
 const list = (names) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const drawable = (net, side) => !!separate(placeVertices(net), side);
 /** The edges a cut stops, from the source's side to the sink's, as indices. */
@@ -366,7 +367,7 @@ const CHANGE = {
         },
         function closeOne(rng) {
             const F = flowNet(rng, 'loss', 6), i = ri(rng, 0, F.net.edges.length - 1), net = changed(F.net, i, 0), m = maxFlow(net, 'S', 'T'), e = across(net, m.side);
-            return single(F) && m.unique && m.value > 0 && m.value < F.max.value ? { clue: `${F.c.is} By how much does the maximum flow fall if ${nameOf(F.net, i)} is closed?`, ...amount(F.max.value - m.value, F.c.unit), worked: `Before: the smallest cut is ${addUp(F.net, across(F.net, F.max.side))}\nAfter: it passes through ${list(e.map(j => nameOf(net, j)))}, with a capacity of ${addUp(net, e)}\n$${F.max.value} - ${m.value} = ${F.max.value - m.value}$`, diagram: draw(F.net), answerDiagram: maxDiagram(F) } : null;
+            return single(F) && m.unique && m.value > 0 && m.value < F.max.value ? { clue: `${F.c.is} By how much does the maximum flow fall if ${nameOf(F.net, i)} is closed?`, ...amount(F.max.value - m.value, F.c.unit), worked: `Before: the smallest cut is ${addUp(F.net, across(F.net, F.max.side))}\nAfter: it passes through ${list(e.map(j => nameOf(net, j)))}, with a capacity of ${addUp(net, e)}\n$${F.max.value} - ${m.value} = ${F.max.value - m.value}$`, diagram: draw(F.net), answerDiagram: draw(net, { flow: ['S', 'T'] }) } : null;
         },
         function meetDemand(rng) {
             const F = flowNet(rng, 'raise to', 5);

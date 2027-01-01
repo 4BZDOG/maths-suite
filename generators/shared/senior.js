@@ -48,6 +48,9 @@ export const merged = (...tables) => Object.fromEntries(['Easy', 'Medium', 'Hard
 /** The named kinds of a table, for a course that takes only some of them. */
 export const only = (kinds, ...names) => Object.fromEntries(Object.entries(kinds).map(([d, list]) => [d, list.filter(k => names.includes(k.name))]));
 
+/** A table of kinds without the named ones. */
+export const without = (kinds, ...names) => Object.fromEntries(Object.entries(kinds).map(([d, list]) => [d, list.filter(k => !names.includes(k.name))]));
+
 /** Whole part in groups of three, decimals left alone: 12 345.6789. */
 export const thin = (v) => {
     const [whole, dec] = String(v).split('.');

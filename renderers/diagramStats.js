@@ -41,6 +41,7 @@ export function normalCurvePrims({ mu = 0, sigma = 1, shade = [], marks, both = 
     }
     if (both) items.push(text(-6, H + 13, title ?? 'x', { size: 9, anchor: 'end', bold: true }), text(-6, H + 26, 'z', { size: 9, anchor: 'end', bold: true }));
     else if (title) items.push(text(W / 2, H + 26, title, { size: 9.5 }));
+    else if (mu === 0 && sigma === 1) items.push(text(W + 5, H + 4, 'z', { size: 10, bold: true, anchor: 'start' }));
     if (rule === 'strips') RULE_STRIPS.forEach((p, i) => { for (const sgn of [-1, 1]) {
         const z = sgn * (i + 0.5), low = i > 1;
         items.push(text(X(low ? sgn * (i === 2 ? 2.5 : 3.35) : z), low ? Y(sgn * i) - (i === 2 ? 6 : 14) : H - (i ? 8 : 22), `${p}%`, { size: i ? 8.5 : 10, bold: true }));

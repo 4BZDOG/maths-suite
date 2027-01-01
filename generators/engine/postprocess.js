@@ -313,7 +313,7 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     if (other !== null && other !== q.clue) q.hintSwap = { group, on: hintOn, other: fitFractionVerb(other, displayStr) };
     if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
     if (YEAR_TOPICS.includes(topic)) return { q, ans, displayStr };
-    if (q.worked) q.worked = groupThousands(wholeCents(q.worked, displayStr));
+    if (q.worked) q.worked = unitAtEnd(groupThousands(wholeCents(q.worked, displayStr)), groupThousands(displayStr));
     q.clue = groupThousands(q.clue);
     if (q.hintSwap) q.hintSwap.other = groupThousands(q.hintSwap.other);
     return { q, ans, displayStr: groupThousands(displayStr) };
@@ -341,6 +341,15 @@ export function groupThousands(text) {
         const typed = d[0] === '0' || /=[^ ]*$/.test(part.slice(0, at)) || (isYear(d) && part[at - 1] !== '$');
         return typed ? d : grouped(d, ' ');
     })).join('');
+}
+
+// The working ends with the answer as it is written, unit and all: "= 33.4 m", "= 85%", not a bare number.
+function unitAtEnd(worked, display) {
+    const d = /^\$((?:-|\\,|[\d.])+)((?:[^$]|\\\$)*)\$(\s?(?:%|°C|[a-zA-Z][^$=]*))?$/.exec(display);
+    const inside = d?.[2] ?? '', outside = d?.[3] ?? '';
+    if (!d || (!inside && !outside) || !/^(?:\s*(?:\\text\{[^{}]*\}|\^\{?\\circ\}?)(?:\^\{?[23]\}?)?)?$/.test(inside)) return worked;
+    const end = /((?:=|\\approx)\s*)((?:-|\\,|[\d.])+)\$(\.?)$/.exec(worked);
+    return end && end[2] === d[1] ? `${worked.slice(0, end.index)}${end[1]}${d[1]}${inside}$${outside}${end[3]}` : worked;
 }
 
 // Dollars in the working keep both decimal places, 23 749.20 and not 23 749.2, in a sum or difference that holds a $ sign.

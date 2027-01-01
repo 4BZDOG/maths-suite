@@ -29,7 +29,7 @@ const MODEL = {
     Easy: [
         function interestCell(rng) {
             const A = savings(rng, 'interest cell', 2), x = A?.rows[1];
-            return A && { clue: `The table shows an annuity that earns ${n(A.p)}% p.a., compounding ${A.each}. Find the missing interest${nearCent(x.start * A.r)}.`, ...paid(x.start * A.r), worked: `$r = ${round(A.p / 100, 4)}${A.per > 1 ? ` \\div ${A.per} = ${A.r}` : ''}$. $${x.start} \\times ${A.r} ${toCent(x.start * A.r)}$`, diagram: growth(A, (i, j) => (i === 1 && j === 1 ? '?' : i === 1 && j === 3 ? '–' : null)) };
+            return A && { clue: `The table shows an annuity that earns ${n(A.p)}% p.a., compounding ${A.each}. Find the missing interest${nearCent(x.start * A.r)}.`, ...paid(x.start * A.r), worked: `$r = ${round(A.p / 100, 4)}${A.per > 1 ? ` \\div ${A.per} = ${A.r}` : ''}$. $${x.start} \\times ${A.r} ${toCent(x.start * A.r)}$`, diagram: growth(A, (i, j) => (i === 1 && j === 1 ? '?' : i === 1 && j === 3 ? '' : null)) };
         },
         function endCell(rng) {
             const A = savings(rng, 'end cell', 2), x = A?.rows[1];
@@ -61,7 +61,7 @@ const MODEL = {
         },
         function thirdRow(rng) {
             const A = savings(rng, 'third', 3), x = A?.rows[2];
-            return A && { clue: `The table shows an annuity that earns ${n(A.p)}% p.a., compounding ${A.each}. Find the balance at the end of ${A.unit} $3$${nearCent(x.start * A.r)}.`, ...cashAnswer(x.end), worked: `Interest: $${x.start} \\times ${A.r} ${toCent(x.start * A.r)}$. ${lineOf(x)}`, diagram: growth(A, (i, j) => (i < 2 ? null : j === 3 ? '?' : j === 1 ? '–' : null)) };
+            return A && { clue: `The table shows an annuity that earns ${n(A.p)}% p.a., compounding ${A.each}. Find the balance at the end of ${A.unit} $3$${nearCent(x.start * A.r)}.`, ...cashAnswer(x.end), worked: `Interest: $${x.start} \\times ${A.r} ${toCent(x.start * A.r)}$. ${lineOf(x)}`, diagram: growth(A, (i, j) => (i < 2 ? null : j === 3 ? '?' : j === 1 ? '' : null)) };
         },
         function sheetCell(rng) {
             const A = savings(rng, 'sheet', 3), [a, b, c] = A?.rows ?? [];
@@ -73,7 +73,7 @@ const MODEL = {
         },
         function interestSoFar(rng) {
             const A = savings(rng, 'so far', 3), e = A?.rows[2];
-            return A && { clue: 'The table shows an annuity. How much interest has it earned altogether?', ...cashAnswer(cents(e.end - 3 * A.R)), worked: `Paid in: $3 \\times ${A.R} = ${3 * A.R}$. Interest: $${e.end} - ${3 * A.R} = ${cashTex(cents(e.end - 3 * A.R))}$`, diagram: growth(A, (i, j) => (j === 1 ? '–' : null)) };
+            return A && { clue: 'The table shows an annuity. How much interest has it earned altogether?', ...cashAnswer(cents(e.end - 3 * A.R)), worked: `Paid in: $3 \\times ${A.R} = ${3 * A.R}$. Interest: $${e.end} - ${3 * A.R} = ${cashTex(cents(e.end - 3 * A.R))}$`, diagram: growth(A, (i, j) => (j === 1 ? '' : null)) };
         },
         function findPayment(rng) {
             const A = savings(rng, 'payment', 3), x = A?.rows[2];

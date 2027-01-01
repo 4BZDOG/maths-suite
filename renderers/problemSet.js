@@ -7,6 +7,7 @@ import { stageHasCourses } from '../core/stages.js';
 import { courseTitle } from '../core/senior.js';
 import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
+import { sketchOf } from './questionLayout.js';
 import { ink } from '../core/ink.js';
 import { setCuesShown } from '../core/semanticMarkup.js';
 import { workedSegments, workedRowsForLines, workedAnswerText } from '../core/worked.js';
@@ -105,7 +106,10 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         const aiFlag = aiDraftFlagHtml(item);
 
         // Diagram (geometry questions only, when enabled)
-        const diagramHtml = (showDiagrams || item.diagram?.essential) && item.diagram
+        // A question that asks for a sketch has an empty box, as tall as the finished drawing.
+        const sketch = sketchOf(item);
+        const diagramHtml = sketch ? `<div class="problem-diagram${showWorked ? '' : ' problem-sketch-box'}">${renderDiagramSVG(sketch)}</div>`
+            : (showDiagrams || item.diagram?.essential) && item.diagram
             ? `<div class="problem-diagram">${renderDiagramSVG((showWorked && item.answerDiagram) || item.diagram)}</div>`
             : '';
 
