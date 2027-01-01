@@ -389,7 +389,7 @@ export const IDENTITIES = {
         },
         function reciprocalAny(rng) {
             const f = rc(rng, ['sec', 'cosec', 'cot']), d = rc(rng, [120, 135, 150, 210, 225, 240, 300, 315, 330]), useRad = rng() < 0.5;
-            return { clue: `${ask(rng)} $${trig(f, useRad ? rad(d) : deg(d))}$.`, ...tex(exact(f, d)), worked: `The related angle is $${useRad ? rad(related(d)) : deg(related(d))}$ in the ${QUAD[quadrant(d)]} quadrant, where the ratio is ${/^-/.test(exact(f, d)) ? 'negative' : 'positive'}. $${trig(f, deg(related(d)))} = ${exact(f, related(d))}$` };
+            return { clue: `${ask(rng)} $${trig(f, useRad ? rad(d) : deg(d))}$.`, ...tex(exact(f, d)), worked: `The related angle is $${useRad ? rad(related(d)) : deg(related(d))}$ in the ${QUAD[quadrant(d)]} quadrant, where the ratio is ${/^-/.test(exact(f, d)) ? 'negative' : 'positive'}. $${trig(f, deg(related(d)))} = ${exact(f, related(d))}$${/^-/.test(exact(f, d)) ? `, so the value is $${exact(f, d)}$` : ''}` };
         },
         function complementSolve(rng) {
             const a = ri(rng, 10, 30), m = ri(rng, 1, 2), x = (90 - a) / (m + 1), [f, g] = rc(rng, [['sin', 'cos'], ['tan', 'cot'], ['cos', 'sin']]);

@@ -383,7 +383,7 @@ export const MOTION = {
         },
         function pumpRate(rng) {
             const T = 10 * ri(rng, 2, 6), k = rc(rng, [1, 2, 5]), t = T / 2, V = k * T * T, r = 2 * k * (T - t);
-            return { clue: `A tank drains so that it holds $V = ${k === 1 ? '' : k}(${T} - t)^2$ litres after $t$ minutes. How fast is it draining when $${100 - 75}$% of the water is left?`, ...amount(r, ' L/min'), worked: `Full: $${k} \\times ${T}^2 = ${V}$ L. A quarter is left when $(${T} - t)^2 = ${T * T / 4}$, so $t = ${t}$\n$\\frac{dV}{dt} = -${2 * k}(${T} - t)$\nAt $t = ${t}$ this is $-${2 * k} \\times ${T - t} = -${r}$` };
+            return { clue: `A tank drains so that it holds $V = ${k === 1 ? '' : k}(${T} - t)^2$ litres after $t$ minutes. How fast is it draining when $${100 - 75}$% of the water is left?`, ...amount(r, ' L/min'), worked: `Full: $${k} \\times ${T}^2 = ${V}$ L. A quarter is left when $(${T} - t)^2 = ${T * T / 4}$, so $t = ${t}$\n$\\frac{dV}{dt} = -${2 * k}(${T} - t)$\nAt $t = ${t}$ this is $-${2 * k} \\times ${T - t} = -${r}$, so it drains at $${r}$ L/min` };
         },
     ],
 };
