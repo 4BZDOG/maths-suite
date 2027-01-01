@@ -45,9 +45,9 @@ test('every page and share tag gives the same years, and says which senior cours
     for (const f of files) {
         const page = read(f), top = page.slice(0, page.indexOf('</head>') + 1 || page.length);
         for (const [, t] of top.matchAll(/(?:<title>|(?:og|twitter):title" content=")([^<"]*)/g)) assert.match(t, /Years 1(?:–| to )12/, `${f}: ${t}`);
-        for (const [, d] of top.matchAll(/(?:name="|og:|twitter:)description" content="([^"]*)/g)) assert.match(d, /Mathematics Standard (?:in |\()Years 11 and 12/, `${f}: ${d}`);
+        for (const [, d] of top.matchAll(/(?:name="|og:|twitter:)description" content="([^"]*)/g)) assert.match(d, /Mathematics Standard (?:in |\()Years 11 and 12\)? and Advanced (?:in |\()Year 11/, `${f}: ${d}`);
     }
-    assert.match(JSON.parse(read('static/site.webmanifest')).description, /Mathematics Standard in Years 11 and 12/);
+    assert.match(JSON.parse(read('static/site.webmanifest')).description, /Mathematics Standard in Years 11 and 12 and Advanced in Year 11/);
 });
 
 test('the app page and the root both point search engines at one address', () => {

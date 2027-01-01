@@ -145,7 +145,7 @@ const CENTRE = {
             const c = counts(rng, 4), i = ri(rng, 1, 3), N = sum(c.f), t = sum(c.xs.map((x, j) => x * c.f[j])), m = t / N, k = c.f[i], x = c.xs[i], N0 = N - k, t0 = t - x * k;
             if (!exact(m, 1) || Math.abs(x - m) < 0.05) return null;
             const mm = round(m, 1), left = round(m * N0, 1), gap = round(x - m, 1);
-            return { clue: `The table shows ${c.text}. The mean is ${n(mm)}. Find the missing frequency, $k$.`, ...amount(k), worked: `$${t0} + ${x === 1 ? '' : x}k = ${mm}(${N0} + k)$\n${gap > 0 ? `$${gap}k = ${round(left - t0, 1)}$` : `$${-gap}k = ${round(t0 - left, 1)}$`}\n$k = ${k}$`, diagram: table([c.head, 'Frequency'], c.xs.map((v, j) => [v, j === i ? { b: true, s: 'k' } : c.f[j]])) };
+            return { clue: `The table shows ${c.text}. The mean is ${n(mm)}. Find the missing frequency, $k$.`, ...amount(k), worked: `$${t0} + ${x === 1 ? '' : x}k = ${mm}(${N0} + k)$\n${gap > 0 ? `$${gap === 1 ? '' : gap}k = ${round(left - t0, 1)}$` : `$${gap === -1 ? '' : -gap}k = ${round(t0 - left, 1)}$`}\n$k = ${k}$`, diagram: table([c.head, 'Frequency'], c.xs.map((v, j) => [v, j === i ? { b: true, s: 'k' } : c.f[j]])) };
         },
         function deviationFalls(rng) {
             const xs = times(6, () => ri(rng, 12, 26)), out = ri(rng, 50, 80), s1 = sdOf([...xs, out]), s2 = sdOf(xs), a = round(s1, 1), b = round(s2, 1);

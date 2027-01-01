@@ -1,7 +1,7 @@
 {
   "name": "Maths Suite: NSW maths worksheet generator",
   "short_name": "Maths Suite",
-  "description": "Make differentiated NSW maths worksheets for Years 1 to 10 and Mathematics Standard in Years 11 and 12, with answer keys and worked answers.",
+  "description": "Make differentiated NSW maths worksheets for Years 1 to 10, Mathematics Standard in Years 11 and 12 and Advanced in Year 11, with answer keys and worked answers.",
   "lang": "en-AU",
   "start_url": "./puzzle-suite.html",
   "scope": "./",

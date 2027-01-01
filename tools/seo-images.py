@@ -72,7 +72,7 @@ def share_card():
     d.text((250, 100), 'Maths Suite', font=font('Bold', 92), fill=WHITE)
     d.text((254, 206), 'Free maths worksheet generator', font=font('Medium', 40), fill=MINT)
 
-    lines = ['NSW Years 1 to 10, and Standard in Years 11 and 12',
+    lines = ['NSW Years 1 to 12, with Standard and Year 11 Advanced',
              'Easy, Medium and Hard question sets',
              'Answer keys, worked answers and NESA outcomes']
     y = 300

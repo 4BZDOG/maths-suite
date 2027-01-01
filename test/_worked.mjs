@@ -9,7 +9,7 @@ const DEG = Math.PI / 180;
 const degrees = (tex) => tex
     .replace(/(\d+(?:\.\d+)?)\s*(?:\^\{?\\circ\}?|°)(?:\s*(\d+)')?/g, (_, d, m) => (m ? `(${+d + m / 60})` : d))
     .replace(/\\(sin|cos|tan)\^\{-1\}\s*(?=\\left\(|\()/g, 'Math.a$1')
-    .replace(/(\d\s*|\)\s*)?\\(sin|cos|tan)\s*\(?(\d+(?:\.\d+)?)\)?/g, (_, k, f, d) => `${k ? `${k}*` : ''}(${Math[f](d * DEG)})`);
+    .replace(/(\d\s*|\)\s*)?\\(sin|cos|tan)\s*\(?(\d+(?:\.\d+)?)(?![\d.]|\s*\\pi)\)?/g, (_, k, f, d) => `${k ? `${k}*` : ''}(${Math[f](d * DEG)})`);
 
 /** Pure arithmetic in LaTeX → its value, or null when it holds a letter or a symbol that is not arithmetic. */
 export function valueOf(tex) {

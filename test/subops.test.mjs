@@ -74,6 +74,13 @@ const EXPECTED_ORDER = {
     'Std 1 Probability': ['simple', 'two-stage', 'frequency'],
     'Std 2 Probability': ['multistage', 'tables', 'frequency'],
     'Std 2 Normal Distribution': ['features', 'z', 'rule'],
+    'Adv 11 Functions': ['indices', 'quadratics', 'functions', 'lines', 'curves', 'circles', 'types', 'models'],
+    'Adv 11 Trigonometry': ['exact', 'any', 'rules', 'radians', 'graphs'],
+    'Adv 11 Identities': ['identities', 'prove', 'equations'],
+    'Adv 11 Differentiation': ['principles', 'rules', 'tangents', 'stationary', 'motion'],
+    'Adv 11 Logarithms': ['laws', 'equations', 'exp-graphs', 'log-graphs'],
+    'Adv 11 Transformations': ['moves', 'dilations', 'combined', 'circles'],
+    'Adv 11 Probability': ['sets', 'conditional', 'random', 'summary'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

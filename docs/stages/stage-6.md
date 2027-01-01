@@ -63,8 +63,13 @@ Follow "Building a planned focus area" in [README.md](README.md). What is differ
 - **Formulas with a fraction** go on their own line, so the PDF stacks them. `displayFormula()` does it.
 - **Advice**: an op with a `note` (`generators/subOps.js`) prints it in the page's top margin. BAC and
   medicine questions use it to say that they are maths exercises, not advice.
-- `test/topics/standard.test.mjs` runs over every Mathematics Standard topic, and the output sweep
-  has the modes `std11`, `std1` and `std2` (`npm run check:regression`).
+- **Checks**: `test/_senior.mjs` holds what every Stage 6 question must keep to, and one short file per subject
+  runs it (`test/topics/standard.test.mjs`, `test/topics/advanced.test.mjs`). With `algebra: true` it also
+  works each answer out again from the clue (`test/_tex.mjs`): roots are put back in, derivatives and integrals are
+  compared as numbers, and every "=" in a line of algebra is tested. The output sweep has a mode per course
+  (`npm run check:regression`).
+- **Algebra and calculus** are written with `generators/shared/calcTex.js`: polynomials, factors, surds, exact
+  trigonometric values and multiples of π as TeX, with no stray 1, 0 or double sign.
 - **Questions that two courses share** are written once. Each course still has its own topic, because its
   outcome codes differ, and picks its kinds from the shared tables: `merged()` joins tables level by level
   and `only()` keeps the named kinds (`generators/shared/senior.js`).
@@ -111,6 +116,24 @@ Loan and annuity tables round every amount to the cent before the next line uses
 out to 4 decimal places, and the question gives the table, so an answer always comes from the printed factor.
 A triangle is drawn from its own measurements, and a two-step answer is kept only when rounding part-way gives the same
 result as not rounding. Normal distribution percentages come from the 68–95–99.7 rule, never from tables. The ambiguous case is not in the syllabus, so the question says when an angle is obtuse.
+
+### Year 11 Advanced: what is built
+
+All seven focus areas, as "Adv 11 …" topics. Files are in `generators/topics/senior/`.
+
+| Focus area | Topic | File |
+|---|---|---|
+| Working with functions | Adv 11 Functions | `adv11Algebra.js`, `adv11Curves.js` |
+| Trigonometry and measure of angles | Adv 11 Trigonometry | `adv11Trig.js`, `std12Trig.js` (shared rules) |
+| Trigonometric identities and equations | Adv 11 Identities | `adv11Trig.js` |
+| Introduction to differentiation | Adv 11 Differentiation | `adv11Calculus.js` |
+| Exponential and logarithmic functions | Adv 11 Logarithms | `adv11Logs.js` |
+| Graph transformations | Adv 11 Transformations | `adv11Transform.js` |
+| Probability and data | Adv 11 Probability | `adv11Chance.js`, and kinds from the Standard files |
+
+First principles stops at quadratics and stationary points at cubics, as the syllabus does. Transformations of
+trigonometric graphs wait for Year 12. Complements are written with a bar. A few glossary terms did not load on the
+syllabus pages, so the wording of definitions is ours.
 
 ## Diagrams
 
