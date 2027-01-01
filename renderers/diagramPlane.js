@@ -82,7 +82,8 @@ export function plane({ x: [xMin, xMax], y: [yMin, yMax], W = 236, H, square = f
             };
             if (numbers || xTicks) marksX.forEach((v, i) => { if (v !== 0 || !hasY || edge) put(nameX(v, i), [[X(v), ny + 11.5, 'middle'], [X(v), ny - 5, 'middle'], [X(v) - 3, ny + 11.5, 'end'], [X(v) + 3, ny + 11.5, 'start']]); });
             if (numbers || yTicks) marksY.forEach((v, i) => { if (v !== 0 || !hasX || edge) put(nameY(v, i), [[nx - 5, Y(v) + 3, 'end'], [nx + 5, Y(v) + 3, 'start'], [nx - 5, Y(v) - 3, 'end'], [nx - 5, Y(v) + 9, 'end']]); });
-            if (!edge && hasX && hasY && xMin < 0 && yMin < 0 && (numbers || xTicks || yTicks)) put('O', [[ax - 4, ay + 10, 'end'], [ax + 4, ay + 10, 'start'], [ax - 4, ay - 4, 'end']]);
+            // O goes right of the axis only where the next number is far enough off for a small print too
+            if (!edge && hasX && hasY && xMin < 0 && yMin < 0 && (numbers || xTicks || yTicks)) put('O', [[ax - 4, ay + 10, 'end'], ...(marksX.some(v => v > 0 && X(v) - ax < 24) ? [] : [[ax + 4, ay + 10, 'start']]), [ax - 4, ay - 4, 'end']]);
             return out;
         },
         // "x" past the arrow and "y" above it; a longer title goes under the axis, or above the plot.
