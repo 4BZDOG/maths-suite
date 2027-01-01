@@ -2762,6 +2762,9 @@ table.mode-cw td.cell.empty {
     text-transform: uppercase;
     margin-bottom: 2px;
 }
+/* What a Stage 6 question is worth, at the end of the "Working" line. */
+.problem-marks { float: right; color: #111; font-size: 1.15em; letter-spacing: 0; text-transform: none; }
+.key-marks { font-weight: 600; }
 .problem-working-line {
     display: block;
     width: 100%;

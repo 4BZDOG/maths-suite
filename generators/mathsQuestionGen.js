@@ -122,6 +122,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             ...(q.answerDiagram && { answerDiagram: q.answerDiagram }),   // the drawing finished, for a question answered by drawing
             worked: q.worked || null,
             unit: q.unit || null,
+            ...(q.marks && { marks: q.marks }),   // Stage 6 (core/marks.js)
             ...noWorkingField(q),
             ...(q.hintSwap && { hintSwap: q.hintSwap }),   // the clue with its formula hint switched (formulaHints.js)
         });

@@ -151,7 +151,7 @@ export const POLAR = {
         },
         function rotate(rng) {
             const v = num(rng, 5), [w, t, how] = rc(rng, [[[0, 1], 'anticlockwise about $O$ by $90^\\circ$', 'i'], [[0, -1], 'clockwise about $O$ by $90^\\circ$', '-i'], [[-1, 0], 'about $O$ by $180^\\circ$', '-1']]), r = cTimes(v, w);
-            return { clue: `The point for $${z(...v)}$ is rotated ${t}. What complex number is it now?`, ...tex(z(...r)), worked: `Multiplying by $${how}$ makes this rotation\n$${how}(${z(...v)}) = ${z(...r)}$`, answerDiagram: sketch(6, { points: [{ z: v, label: 'z', vector: true }, { z: r, label: 'w', vector: true }] }) };
+            return { clue: `The point for $${z(...v)}$ is rotated ${t}. What complex number is it now?`, ...tex(z(...r)), worked: `Multiplying by $${how}$ makes this rotation\n$${how}(${z(...v)}) = ${z(...r)}$`, answerDiagram: sketch(7, { points: [{ z: v, label: 'z', vector: true }, { z: r, label: 'w', vector: true }] }) };
         },
         function conjugatePolar(rng) {
             const r = ri(rng, 2, 9), d = rc(rng, DEG), k = rc(rng, [0, 1]);

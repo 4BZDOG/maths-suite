@@ -7,7 +7,7 @@ import { generateSetBands } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys } from '../generators/subOps.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, registerCachedFontFace, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawSourceLabel, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
+import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_INK, PRINT_MUTED, drawSetFooter, drawSourceLabel, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { requestedExportCopies, requestedSameCopies, FREE_LIMITS, hasFeature } from '../payments/access.js';
@@ -26,6 +26,7 @@ import { parseMcqOptions, isMcqGrid, isLongKeyAnswer, keyDrawingMM } from '../re
 import { topicPill } from '../core/topicPill.js';
 import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { guideNote, spectrumLayout } from '../core/spectrum.js';
+import { marksText, totalMarks, workingLines } from '../core/marks.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
 import { activeTopicsOf, guideOf, sheetContents } from '../core/selection.js';
@@ -854,7 +855,7 @@ function _measureQuestion(ctx, m, item) {
     const plan = _planClue(ctx, m, item);
     const clueBlockH = plan.layout.end;
 
-    let workingCount = item.noWorking ? 0 : (item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1);
+    let workingCount = workingLines(item);
     // Worked copy: the ink layout may need more rules (rarely) and a taller answer track.
     const worked = m.worked ? _workedLayout(ctx, m, item, workingCount) : null;
     if (worked) workingCount = worked.lines;
@@ -897,7 +898,7 @@ function _drawClue(q, clueX, drawY) {
 }
 
 /** Dotted working lines on a 5 mm pitch; returns the Y below the area. */
-function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
+function _drawWorkingArea(ctx, m, q, clueX, itemX, y, marks = '') {
     const { doc, pdfFont } = ctx;
     const { pScale, SECTION_PAD, workingLineSpacing, colW } = m;
     let nextY = y;
@@ -905,6 +906,12 @@ function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
     doc.setFontSize(6.5 * pScale);
     doc.setTextColor(...MUTED_INK);
     doc.text('Working', clueX, nextY);
+    if (marks) {                            // what it is worth, at the end of the same line
+        doc.setFont(pdfFont, 'bold');
+        doc.setFontSize(7.5 * pScale);
+        doc.setTextColor(...PRINT_INK);
+        doc.text(marks, itemX + colW - 4, nextY, { align: 'right' });
+    }
     const labelY = nextY;
     nextY += SECTION_PAD;
     // Worked copy with the rows closed up: a rule under each row instead, in the same area.
@@ -1196,7 +1203,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
         }
 
         // ── Working area: 5 mm grid pitch for algebra alignment ─────
-        if (q.workingCount > 0) nextY = _drawWorkingArea(ctx, m, q, clueX, itemX, nextY);
+        if (q.workingCount > 0) nextY = _drawWorkingArea(ctx, m, q, clueX, itemX, nextY, marksText(item));
 
         // ── Answer line: right-aligned marking track ─────────────────
         nextY = _drawAnswerTrack(ctx, m, item, itemX, nextY, q);
@@ -1229,9 +1236,9 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
     doc.line(MARGIN, footY, PAGE_WIDTH - MARGIN, footY);
 
     // Score footer — right-aligned "Score: ___ / N = ___ %"
-    const placedCount = questions.length - overflowCount;
+    const outOf = totalMarks(questions.slice(0, questions.length - overflowCount));
     _drawScoreLine(doc, PAGE_WIDTH - MARGIN, scoreLineY(PAGE_HEIGHT, MARGIN),
-        'Score:', placedCount, {
+        'Score:', outOf, {
             fontPt:    7.5 * pScale,
             blankW:    18 * pScale,
             gap:        3 * pScale,
@@ -1258,6 +1265,9 @@ function _drawColumnDivider(doc, MARGIN, colW, fromY, toY) {
 // Layout of one answer-key row, measured before anything is drawn. The clue, the answer
 // (beside the clue, or on its own line when long) and the worked solution are all measured in
 // full: nothing is cut short. The drawing and the fit check both read this, so they cannot disagree.
+/** How the key numbers a question: "7. ", with what it is worth in Stage 6 ("7. (3 marks) "). */
+const _keyNumber = (qNum, q) => `${qNum}. ${q.marks ? `(${marksText(q)}) ` : ''}`;
+
 function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH, drawingMM }) {
     const ansStripW = Math.max(18 * pScale, colW * 0.32);
     const clueW     = colW - ansStripW - 3;
@@ -1272,7 +1282,7 @@ function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH
     const ansLines  = !longAns ? []
         : multiRow ? rows.flatMap(r => wrapMathsLines(doc, latexToText(r, { draw: true }), colW - 6 * pScale))
         : wrapMathsLines(doc, ansText, colW - 6 * pScale);
-    const clueLines = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', 0, 0, {
+    const clueLines = _drawKeyClueRich(doc, _keyNumber(qNum, q), q.clue || '', 0, 0, {
         maxW: longAns ? colW : clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
         color: MUTED_INK, maxLines: 99, dry: true,
     });
@@ -1437,7 +1447,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             }
 
             // Clue first (wrapping as needed), then the answer: on the marking rail, or under the clue when long.
-            const linesDrawn = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', cx, ky, {
+            const linesDrawn = _drawKeyClueRich(doc, _keyNumber(qNum, q), q.clue || '', cx, ky, {
                 maxW: m.longAns ? colW : m.clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
                 color: MUTED_INK, maxLines: 99,
             });
@@ -1484,7 +1494,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         // column so each "/ N" reads as the marker for the column above it.
         // Clamp so it can't collide with the centered TOTAL row at the very
         // bottom of the page.
-        const secTotal     = sec.questions.length;
+        const secTotal     = totalMarks(sec.questions);
         const scoreFontPt  = 7   * pScale;
         const scoreBlankW  = 14  * pScale;
         const maxScoreY    = PAGE_HEIGHT - MARGIN - 9 * pScale;
@@ -1497,7 +1507,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
     });
 
     // Overall total: "TOTAL: ___ / N = ___ %", right-aligned to the page edge
-    const totalQ = sections.reduce((s, sec) => s + sec.questions.length, 0);
+    const totalQ = sections.reduce((s, sec) => s + totalMarks(sec.questions), 0);
     const totalY = PAGE_HEIGHT - MARGIN - 3 * pScale;
     const totalX = _drawScoreLine(doc, PAGE_WIDTH - MARGIN, totalY,
         'TOTAL:', totalQ, {

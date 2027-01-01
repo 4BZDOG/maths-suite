@@ -9,6 +9,7 @@ import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 import { setCuesShown } from '../core/semanticMarkup.js';
+import { marksText, totalMarks, workingLines } from '../core/marks.js';
 import { workedSegments, workedRowsForLines, workedAnswerText } from '../core/worked.js';
 
 const TOPIC_COLOURS = {
@@ -109,12 +110,10 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             ? `<div class="problem-diagram">${renderDiagramSVG((showWorked && item.answerDiagram) || item.diagram)}</div>`
             : '';
 
-        // Working lines: Hard = 3, Medium = 2, Easy = 1
-        // A question with noWorking: true has no working area at all.
-        const workingCount = item.noWorking ? 0 : item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1;
+        const workingCount = workingLines(item), marks = marksText(item);
         const workingHtml = workingCount > 0
             ? `<div class="problem-working-area">
-                <span class="problem-working-label">Working:</span>
+                <span class="problem-working-label">Working:${marks ? `<b class="problem-marks">${marks}</b>` : ''}</span>
                 ${showWorked ? _workedLinesHtml(item, workingCount) : '<span class="problem-working-line"></span>'.repeat(workingCount)}
                </div>`
             : '';
@@ -150,7 +149,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
     });
 
     // Score bar — students fill in their mark and percentage
-    const totalQ = questions.length;
+    const totalQ = totalMarks(questions);
     html += `</div><div class="problem-score-bar">
         <span class="problem-score-label">Score:</span>
         <span class="problem-score-blank"></span>
