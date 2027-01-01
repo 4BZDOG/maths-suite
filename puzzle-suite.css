@@ -4923,7 +4923,6 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
     font-size: 0.78rem;
     color: var(--text-muted);
 }
-.difficulty-key[hidden] { display: none; }
 .difficulty-key-row { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); align-items: center; }
 .difficulty-key dt { font-weight: 700; color: var(--text-main); }
 .difficulty-key dd { display: flex; align-items: center; gap: 10px; margin: 0; }
