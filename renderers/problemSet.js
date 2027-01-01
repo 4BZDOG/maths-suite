@@ -9,7 +9,8 @@ import { codeChipsFor, anyCodeVisible } from '../core/codeSystems.js';
 import { renderDiagramSVG } from './diagramSVG.js';
 import { ink } from '../core/ink.js';
 import { setCuesShown } from '../core/semanticMarkup.js';
-import { workedSegments, workedRowsForLines, workedAnswerText } from '../core/worked.js';
+import { TICK_KEY, guideOfMarks, markedSegments, marksText, ticksOf, totalMarks, withoutTicks, workingLines } from '../core/marks.js';
+import { workedRowsForLines, workedAnswerText } from '../core/worked.js';
 
 const TOPIC_COLOURS = {
     'Number': '#3b82f6', 'Algebra': '#8b5cf6', 'Geometry': '#10b981',
@@ -109,12 +110,10 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             ? `<div class="problem-diagram">${renderDiagramSVG((showWorked && item.answerDiagram) || item.diagram)}</div>`
             : '';
 
-        // Working lines: Hard = 3, Medium = 2, Easy = 1
-        // A question with noWorking: true has no working area at all.
-        const workingCount = item.noWorking ? 0 : item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1;
+        const workingCount = workingLines(item), marks = marksText(item);
         const workingHtml = workingCount > 0
             ? `<div class="problem-working-area">
-                <span class="problem-working-label">Working:</span>
+                <span class="problem-working-label">Working:${marks ? `<b class="problem-marks">${marks}</b>` : ''}</span>
                 ${showWorked ? _workedLinesHtml(item, workingCount) : '<span class="problem-working-line"></span>'.repeat(workingCount)}
                </div>`
             : '';
@@ -122,6 +121,10 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
         const answerLineHtml = answerInk
             ? `<span class="problem-answer-line problem-answer-line--worked"><span class="problem-worked-answer katex-target">${formatClue(answerInk, { mcqGrid: false, keywords: false })}</span></span>`
             : '<span class="problem-answer-line"></span>';
+
+        const guide = showWorked ? guideOfMarks(item) : [];
+        const guideHtml = guide.length
+            ? `<ul class="marking-guide">${guide.map(g => `<li class="katex-target">${_TICK_HTML} ${formatClue(g, { mcqGrid: false, keywords: false })}</li>`).join('')}</ul>` : '';
 
         const isLocked = item._locked === true;
         const qNum = startNum + i;
@@ -145,13 +148,15 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
                 <span class="problem-answer-label">Answer:</span>
                 ${answerLineHtml}
             </div>
+            ${guideHtml}
             ${metaRowHtml}
         </div>`;
     });
 
     // Score bar — students fill in their mark and percentage
-    const totalQ = questions.length;
-    html += `</div><div class="problem-score-bar">
+    const totalQ = totalMarks(questions);
+    const tickKey = showWorked && questions.some(q => q.marks > 1) ? `<span class="tick-key">${_TICK_HTML} ${TICK_KEY}</span>` : '';
+    html += `</div><div class="problem-score-bar">${tickKey}
         <span class="problem-score-label">Score:</span>
         <span class="problem-score-blank"></span>
         <span class="problem-score-sep">/ <strong>${totalQ}</strong></span>
@@ -184,9 +189,10 @@ export function aiDraftFlagHtml(item) {
     return `<div class="problem-ai-flag" role="note">${esc(text)}</div>`;
 }
 
+const _TICK_HTML = '<i class="fas fa-check mark-tick" role="img" aria-label="1 mark"></i>';
 function _workedLinesHtml(item, lines) {
-    const rows = workedRowsForLines(workedSegments(item.worked), lines);
-    const ink = (t) => `<span class="problem-worked-row katex-target">${formatClue(t, { mcqGrid: false, keywords: false })}</span>`;
+    const rows = workedRowsForLines(markedSegments(item), lines);
+    const ink = (t) => `<span class="problem-worked-row katex-target">${_TICK_HTML.repeat(ticksOf(t))}${formatClue(withoutTicks(t), { mcqGrid: false, keywords: false })}</span>`;
     if (rows.length <= lines) {
         return Array.from({ length: lines }, (_, i) =>
             `<span class="problem-working-line">${rows[i] ? ink(rows[i]) : ''}</span>`).join('');

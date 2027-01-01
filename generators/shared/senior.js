@@ -11,6 +11,7 @@
 import { rc, rcFresh, round, money } from '../genUtils.js';
 import { pickOp } from './opPicker.js';
 import { firstOf } from './retry.js';
+import { marksFor } from '../../core/marks.js';
 
 const attempt = firstOf(300);
 
@@ -39,7 +40,7 @@ export function seniorTopic(kinds) {
         const op = pickOp(rng, pool), kind = rcFresh(rng, kinds[op][diff], `senior ${op} ${diff}`);
         const q = attempt(() => kind(rng));
         // One sentence per line of working: core/worked.js starts a new row after each, and the key runs them on.
-        return q && { ...q, clue: displayFormula(q.clue), worked: q.worked?.replace(/\n/g, '. '), final: true };
+        return q && { ...q, marks: marksFor(q, diff), clue: displayFormula(q.clue), worked: q.worked?.replace(/\n/g, '. '), final: true };
     };
 }
 

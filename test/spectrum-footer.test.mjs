@@ -5,7 +5,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spectrumLayout } from '../core/spectrum.js';
+import { guideNote, spectrumLayout } from '../core/spectrum.js';
 import { runExport } from './_pdfHarness.mjs';
 
 const opts = { easy: true, medium: true, hard: true, key: false };
@@ -27,6 +27,25 @@ for (const stage of ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5', 'Sta
                 const c = page.boxes.find(x => x.s === 'C' && Math.abs(x.y - a.y) < 3);
                 if (c) assert.ok(Math.abs((c.y + c.h / 2) - (a.y + a.h / 2)) < 0.3, `${name}: letters and sentence share a line`);
             });
+        });
+    }
+}
+
+for (const course of ['std1-12', 'std2-12', 'adv-12', 'ext1-12', 'ext2-12']) {
+    for (const extra of [{}, { scale: 1.4 }, { paperSize: 'letter' }]) {
+        test(`${course} ${JSON.stringify(extra)}: the bands, the sentence and the key's note fit`, () => {
+            const res = runExport({ fixture: 'core', stage: 'Stage 6', course, opts: { ...opts, key: true }, ...extra });
+            const right = (extra.paperSize === 'letter' ? 215.9 : 210) - 10 + 0.1;
+            ['EASY', 'MEDIUM', 'HARD'].forEach(name => {
+                const page = res.pages.find(p => p.text.includes(name));
+                const { lead, text, steps } = spectrumLayout(name.toLowerCase(), course);
+                const a = page.boxes.find(b => b.s === lead), b = page.boxes.find(x => x.s === text);
+                assert.ok(a && b && b.x + b.w <= right && a.x + a.w <= b.x + 0.1, name);
+                assert.ok(a.h > 2, `${name}: still a readable size`);
+                for (const s of steps) assert.ok(page.boxes.some(x => x.s === s.label && x.bold && Math.abs(x.y - a.y) < 3 && x.x + x.w < a.x), `${name}: ${s.label}`);
+            });
+            const key = res.pages.at(-1), note = key.boxes.find(b => b.s === guideNote(course)), total = key.boxes.find(b => b.s === 'TOTAL:');
+            assert.ok(note && note.x + note.w < total.x, 'the note stops before the total');
         });
     }
 }

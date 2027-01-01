@@ -7,6 +7,7 @@ import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.j
 import { ink } from '../core/ink.js';
 import { splitAnswerList, isLongKeyAnswer, keyDrawingMM } from './questionLayout.js';
 import { renderDiagramSVG } from './diagramSVG.js';
+import { marksText } from '../core/marks.js';
 
 // `startNums` maps each difficulty to its first question number so the key's
 // numbering matches the worksheet's continuous run (Easy 1.., Medium n+1..,
@@ -82,7 +83,7 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
             html += `<li class="key-item">
                 <div class="key-item-row${longAns ? ' key-item-row--long' : ''}">
                     <span class="key-num">${set.start + i}.</span>
-                    <span class="key-clue katex-target">${formatClue(plainText(q.clue), { mcqGrid: false, keywords: false })}</span>
+                    <span class="key-clue katex-target">${q.marks ? `<b class="key-marks">(${marksText(q)})</b> ` : ''}${formatClue(plainText(q.clue), { mcqGrid: false, keywords: false })}</span>
                     <span class="key-answer${longAns ? ' key-answer--long' : ''}">${ans}</span>
                 </div>
                 ${drawingHtml}
@@ -93,6 +94,7 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
     });
 
     html += '</div>';
+    if (settings?.guideNote) html += `<p class="key-guide-note">${esc(settings.guideNote)}</p>`;
     container.innerHTML = html;
     renderKaTeX(container);
 }

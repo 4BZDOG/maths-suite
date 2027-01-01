@@ -612,7 +612,10 @@ there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the 
 - **Path** = the NESA 2022 Stage 5 Path focus areas (Stage 6 Standard / Advanced / Extension pathways), hidden behind the "Include Path content" switch. **Stage 4 review** = Stage 4 content offered in Stage 5 under its own sidebar group, unticked by default; it generates only when ticked explicitly (`isSubOpAllowed(op, stage, includePath, explicit)`). A review-only topic (e.g. Integers in Stage 5) ticks its review ops by default
 - Outcome chips use the op's own `outcome` (`getQuestionOutcomeCodes(item, stage)`); `test/stage5-syllabus.test.mjs` pins the alignment rules
 - Each question: `{id, topic, difficulty, clue, answer, answerDisplay, notes, diagram?, answerDiagram?}`
-- Difficulty controls working lines: Easy=0, Medium=1, Hard=2
+- Difficulty controls working lines: Easy=1, Medium=2, Hard=3. A Stage 6 question carries `marks` (`core/marks.js`: worked out from its
+  working by `marksFor()`, or returned by the kind), which set its lines (`workingLines()`), print at the end of the "Working" line and in the
+  key, and add up in every total (`totalMarks()`). Other stages count 1 each. The worked answers
+  tick the line that earns each mark (`markedSegments()`); a long question can add a `guide`, one line of words per mark
 - NESA-aligned language using `CALC_VERBS`/`MULT_VERBS`/`DIV_VERBS`/`BODMAS_VERBS`/`SOLVE_VERBS` constants
 - Geometry questions may include a `diagram` object consumed by `renderDiagramSVG()`
 - `ALL_SUBTOPICS` and `SUB_OPS` are re-exported through `core/state.js` so the
@@ -688,7 +691,9 @@ A row along the foot of each question page, written for students and parents: a 
 arrows filled up to this page's level (`guideArrows()`, in mm, drawn by both renderers), then one sentence ("**Simple, familiar questions.** Get these
 right consistently and you're ready to step up to C, the expected standard."). Stages 3 to 5
 have five arrows, one per grade; only C, B and A are lettered, so the Easy page does not read as
-an E and a D. Stages 1 and 2 have three arrows and no grades. A sentence never says one
+an E and a D. Stages 1 and 2 have three arrows and no grades. Stage 6 takes its guide from `guideOf(state)` (`core/selection.js`): Year 11,
+and a Year 12 sheet made only of Year 11 review topics, stay on A to E; each Year 12 course has arrows for Bands 2 to 6 or E2 to E4 and its own
+words (`YEAR_12`), with `guideNote()` on the answer key. NESA keeps Band 1 and E1 for work below the minimum standard, so neither is shown. A sentence never says one
 worksheet earns a grade. Sources for the wording are in the file's header. Each page stands
 alone, so mixed, reordered or single-difficulty sheets need nothing extra.
 All the words live in `core/spectrum.js`: the preview (`renderers/spectrum.js`, `.p-spectrum`),

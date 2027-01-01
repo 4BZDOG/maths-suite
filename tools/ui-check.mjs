@@ -543,8 +543,12 @@ for (const [name, size] of [['phone', PHONE], ['tablet', TABLET], ['desktop', DE
 }
 
 await check('the footer guide fits its line in every font, and the sidebar key says the same', DESKTOP, async page => {
-    for (const stage of ['Stage 1', 'Stage 4']) {
-        await page.evaluate(s => { window.setStage(s); window.generateAll(); }, stage);
+    for (const stage of ['Stage 1', 'std1-12', 'adv-12', 'Stage 4']) {
+        await page.evaluate(s => {
+            window.setStage(s.startsWith('Stage') ? s : 'Stage 6');
+            if (!s.startsWith('Stage')) { window.setCourse(s); window.setTopicsAll(true); }
+            window.generateAll();
+        }, stage);
         const leads = await page.$$eval('.p-spectrum strong', els => els.map(e => e.textContent));
         want(leads.length, 3, `${stage} guides`);
         want(await page.$$eval('#difficulty-key dd > span:last-child', els => els.map(e => e.textContent)), leads, `${stage} key`);
