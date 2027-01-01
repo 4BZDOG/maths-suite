@@ -368,10 +368,11 @@ function _drawBox(doc, x, y, fontSizePt) {
 // built-in Symbol font and returns one generic width, which left a gap before
 // "≈" and none after it. A small pad each side keeps a viewer's substitute font
 // clear of the neighbouring text.
+// γ is 411 in the font, but viewers draw it with a wider letter, which ran into what follows.
 const _SYMBOL_AFM = {
     'p': 549, '\xBB': 549, '\xA3': 549, '\xB3': 549, '\xB9': 549, '\xA5': 713,
     '\xAE': 987, '\xDE': 987, '\xC8': 768, '\xC7': 768, '\xB5': 713, '\xD0': 768,
-    'q': 521, 'a': 631, 'b': 549, 'g': 411, 's': 603, 'S': 592, 'D': 612,
+    'q': 521, 'a': 631, 'b': 549, 'g': 520, 's': 603, 'S': 592, 'D': 612,
     'm': 576, 'l': 549, 'w': 686, 'f': 521, 'r': 549, 't': 439, 'e': 439, 'd': 494, '\xB6': 494,
     '\xF2': 274, '\xCE': 713, '\xCF': 713, '\xCC': 713, '\xC6': 823, '"': 713, '$': 549, '\xDB': 1042, '^': 658,
 };
@@ -671,7 +672,8 @@ function _parseLatex(s) {
         .replace(/\\log_(\w)/g, (_, b) => `log_(${b})`)
         // Other short subscripts are lowered the same way (T_n, Q_1, x_{12}), so T_n reads
         // as T with a small n, not "Tn"; measuring and the plain-text path write them inline.
-        .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^[A-Za-z0-9]{1,2}$/.test(t) ? `_(${t})` : `(${t})`))
+        // One with a + or - in it is lowered whole: n-1 in a_{n - 1}.
+        .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^(?:[A-Za-z0-9]{1,2}|[A-Za-z0-9]+ ?[-+] ?[A-Za-z0-9]+)$/.test(t) ? `_(${t.replace(/ /g, '')})` : `(${t})`))
         .replace(/([A-Za-z0-9)σµ])_([A-Za-z0-9])(?!\()/g, '$1_($2)')
         // Trig functions: keep as-is but remove backslash
         .replace(/\\sin/g, 'sin')

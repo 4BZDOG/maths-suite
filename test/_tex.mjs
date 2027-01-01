@@ -177,7 +177,7 @@ const lettered = (t) => /[a-zA-Z]/.test(t.replace(/\\(?:theta|alpha|beta)/g, 'x'
 /** Steps of a chain "A = B = C" that are not equal: every side after the first must be the same expression as the next. */
 export function chainProblems(worked) {
     const bad = [];
-    for (const m of spans(worked)) {
+    for (const m of spans(worked.replace(/(\d)\\,(?=\d)/g, '$1'))) {
         const sides = []; let rest = m, cut;
         while ((cut = splitEq(rest))) { sides.push(cut[0]); rest = cut[1]; }
         sides.push(rest);

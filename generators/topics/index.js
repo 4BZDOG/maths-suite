@@ -56,6 +56,7 @@ import {
     genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement, genStd11Networks, genStd11Time, genStd1Bivariate, genStd2Bivariate, genStd1Algebra, genStd2Algebra, genStd1Ratios, genStd2Ratios, genStd2Flow, genStd2CriticalPath, genStd1Investment, genStd1Loans, genStd2Investment, genStd2Annuities, genStd1Triangles, genStd2Trigonometry, genStd1Probability, genStd2Probability, genStd2NormalDistribution,
     genAdv11Functions, genAdv11Trigonometry, genAdv11Identities, genAdv11Differentiation, genAdv11Logarithms, genAdv11Transformations, genAdv11Probability,
     genAdv12WavesAndScales, genAdv12Series, genAdv12Differentiation, genAdv12Integration, genAdv12CalculusApplications, genAdv12RandomVariables, genAdv12Finance,
+    genExt11Functions, genExt11Polynomials, genExt11Trigonometry, genExt11Counting, genExt11BinomialTheorem,
 } from './senior/index.js';
 import { SUB_OPS } from '../subOps.js';
 
@@ -140,6 +141,11 @@ export const TOPICS = {
     'Adv 12 Calculus Applications': { category: 'Algebra', generate: genAdv12CalculusApplications },
     'Adv 12 Random Variables': { category: 'Statistics', generate: genAdv12RandomVariables },
     'Adv 12 Finance': { category: 'Number', generate: genAdv12Finance },
+    'Ext 11 Functions': { category: 'Algebra', generate: genExt11Functions },
+    'Ext 11 Polynomials': { category: 'Algebra', generate: genExt11Polynomials },
+    'Ext 11 Trigonometry': { category: 'Trigonometry', generate: genExt11Trigonometry },
+    'Ext 11 Counting': { category: 'Probability', generate: genExt11Counting },
+    'Ext 11 Binomial Theorem': { category: 'Algebra', generate: genExt11BinomialTheorem },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

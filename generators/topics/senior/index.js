@@ -39,6 +39,10 @@ import { PRIMITIVES, DEFINITE, INT_MORE, AREAS } from './adv12Integrals.js';
 import { CONCAVITY, OPTIMISE, RATES_12, MOTION_12 } from './adv12Applications.js';
 import { DISCRETE, CONTINUOUS, NORMAL_A } from './adv12Random.js';
 import { FINANCE_A } from './adv12Finance.js';
+import { GRAPH_LINKS, INVERSES, PARAMETRIC, INEQUALITIES_X } from './ext11Functions.js';
+import { POLY_GRAPHS, DIVISION, ZEROES } from './ext11Polynomials.js';
+import { SPACE, COMPOUND, EQUATIONS_X } from './ext11Trig.js';
+import { FACTORIALS, PERMUTATIONS, COMBINATIONS, COUNT_PROB, PASCAL, PARTICULAR, IDENTITIES_B } from './ext11Counting.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });
@@ -79,3 +83,8 @@ export const genAdv12Integration = seniorTopic({ primitives: PRIMITIVES, definit
 export const genAdv12CalculusApplications = seniorTopic({ concavity: CONCAVITY, optimise: OPTIMISE, rates: RATES_12, motion: MOTION_12 });
 export const genAdv12RandomVariables = seniorTopic({ discrete: DISCRETE, continuous: CONTINUOUS, normal: NORMAL_A });
 export const genAdv12Finance = seniorTopic(FINANCE_A);
+export const genExt11Functions = seniorTopic({ graphs: GRAPH_LINKS, inverse: INVERSES, parametric: PARAMETRIC, inequalities: INEQUALITIES_X });
+export const genExt11Polynomials = seniorTopic({ graphs: POLY_GRAPHS, theorems: DIVISION, zeroes: ZEROES });
+export const genExt11Trigonometry = seniorTopic({ space: SPACE, compound: COMPOUND, equations: EQUATIONS_X });
+export const genExt11Counting = seniorTopic({ factorial: FACTORIALS, permutations: PERMUTATIONS, combinations: COMBINATIONS, probability: COUNT_PROB });
+export const genExt11BinomialTheorem = seniorTopic({ expand: PASCAL, term: PARTICULAR, identities: IDENTITIES_B });

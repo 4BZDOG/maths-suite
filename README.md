@@ -2,7 +2,7 @@
 
 A browser-based worksheet generator for NSW maths teachers. It produces
 randomised, differentiated question sets for **Stage 1** to **Stage 5** (Years 1–10,
-including Stage 5 Path) and **Mathematics Standard** and **Advanced** in Years 11 and 12 (the other Stage 6
+including Stage 5 Path) and **Mathematics Standard** and **Advanced** in Years 11 and 12, and **Extension 1** in Year 11 (the other Stage 6
 courses are mapped but have no questions yet, and are greyed out), with answer keys mapped to **NESA** focus
 areas and, for Years 7–10, **ACARA v9.0** codes, and exports them as a single vector PDF.
 

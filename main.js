@@ -156,6 +156,11 @@ const TOPIC_META = {
     'Adv 12 Calculus Applications': { label: 'Applications of calculus', icon: 'fas fa-chart-line' },
     'Adv 12 Random Variables': { label: 'Random variables', icon: 'fas fa-chart-column' },
     'Adv 12 Finance': { label: 'Financial mathematics', icon: 'fas fa-piggy-bank' },
+    'Ext 11 Functions': { label: 'Further work with functions', icon: 'fas fa-right-left' },
+    'Ext 11 Polynomials': { label: 'Polynomials', icon: 'fas fa-superscript' },
+    'Ext 11 Trigonometry': { label: 'Further trigonometry', icon: 'fas fa-wave-square' },
+    'Ext 11 Counting': { label: 'Permutations and combinations', icon: 'fas fa-list-ol' },
+    'Ext 11 Binomial Theorem': { label: 'The binomial theorem', icon: 'fas fa-layer-group' },
 };
 
 const debounceFn = (func, wait) => {
