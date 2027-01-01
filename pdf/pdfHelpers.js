@@ -135,7 +135,7 @@ const _WINANSI_MAP = {
     '→':'->',   // U+2192 rightwards arrow
     '□':'[ ]',  // U+25A1 fill-in-the-box placeholder
     '′':"'",   // U+2032 prime (minutes, 36°52′): not in WinAnsi, so ASCII apostrophe
-    '∫':'integral ', '∈':' in ', '∉':' not in ', '⊂':' subset of ', '∅':'{}', '∀':'for all ', '∃':'there exists ', '⇔':'<=>', '⊥':' perp. to ',
+    '∫':'integral ', '∈':' in ', '∉':' not in ', '⊂':' subset of ', '∅':'{}', '∀':'for all ', '∃':'there exists ', '∧':' and ', '∨':' or ', '⇔':'<=>', '⊥':' perp. to ',
     'ρ':'rho', 'τ':'tau', 'ε':'epsilon', 'δ':'delta', '∂':'d',
     '̇':"'", '̈':"''", '̰':'',   // combining dot, two dots (ẋ, ẍ) and tilde below (a vector)
     '̄':'-bar', // combining macron (overline, e.g. x̄) → "x-bar"; the glyph is not in the font
@@ -158,7 +158,7 @@ const SYMBOL_FONT_CODE = {
     '→': '\xAE', '⇒': '\xDE', '∪': '\xC8', '∩': '\xC7', '∝': '\xB5', '∠': '\xD0',
     'θ': 'q', 'α': 'a', 'β': 'b', 'γ': 'g', 'σ': 's', 'Σ': 'S', 'Δ': 'D',
     'μ': 'm', 'λ': 'l', 'ω': 'w', 'φ': 'f', 'ρ': 'r', 'τ': 't', 'ε': 'e', 'δ': 'd', '∂': '\xB6',
-    '∫': '\xF2', '∈': '\xCE', '∉': '\xCF', '⊂': '\xCC', '∅': '\xC6', '∀': '"', '∃': '$', '⇔': '\xDB', '⊥': '^',
+    '∫': '\xF2', '∈': '\xCE', '∉': '\xCF', '⊂': '\xCC', '∅': '\xC6', '∀': '"', '∃': '$', '∧': '\xD9', '∨': '\xDA', '⇔': '\xDB', '⊥': '^',
 };
 // hasGlyph(codePoint), when given (an embedded font is loaded), keeps every
 // character the font can draw, plus superscripts and √: drawSup() draws those
@@ -172,7 +172,7 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     // Subscripts (y₂, d₁) have no caret form in a plain-text string: write them inline, as ASCII.
     if (!hasGlyph) s = s.replace(_SUBC_RUN_RE, run => [...run].map(c => _SUB_DOWN[c] || '').join(''));
     if (!keep('\u0305')) s = s.replace(/(?:[^\u0305]\u0305)+/g, run => `(${run.replace(/\u0305/g, '').replace(/\u00a0/g, ' ')})'`);
-    return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′∫∈∉⊂∅∀∃⇔⊥ρτεδ∂]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
+    return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′∫∈∉⊂∅∀∃∧∨⇔⊥ρτεδ∂]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
         .replace(/[\u0304\u0307\u0308\u0330]/g, c => (keep(c) ? c : _WINANSI_MAP[c]));
 }
 
@@ -564,7 +564,8 @@ function _parseLatex(s) {
         .replace(/\\utilde\{([^{}])\}/g, '$1\u0330')
         .replace(/\\dot\{([^{}])\}/g, '$1\u0307').replace(/\\ddot\{([^{}])\}/g, '$1\u0308')
         .replace(/\\notin(?![A-Za-z])/g, '∉').replace(/\\in(?![A-Za-z])/g, '∈').replace(/\\subset(?![A-Za-z])/g, '⊂').replace(/\\(?:emptyset|varnothing)(?![A-Za-z])/g, '∅')
-        .replace(/\\forall(?![A-Za-z])/g, '∀').replace(/\\exists(?![A-Za-z])/g, '∃').replace(/\\(?:iff|Leftrightarrow)(?![A-Za-z])/g, '⇔').replace(/\\perp(?![A-Za-z])/g, '⊥')
+        .replace(/\\neg(?![A-Za-z])\s*/g, '¬').replace(/\\land(?![A-Za-z])/g, '∧').replace(/\\lor(?![A-Za-z])/g, '∨')
+        .replace(/\\forall(?![A-Za-z])\s*/g, '∀').replace(/\\exists(?![A-Za-z])\s*/g, '∃').replace(/\\(?:iff|Leftrightarrow)(?![A-Za-z])/g, '⇔').replace(/\\perp(?![A-Za-z])/g, '⊥')
         .replace(/\\(?:mid|vert)(?![A-Za-z])/g, '|').replace(/\\lambda(?![A-Za-z])/g, 'λ').replace(/\\omega(?![A-Za-z])/g, 'ω').replace(/\\rho(?![A-Za-z])/g, 'ρ').replace(/\\phi(?![A-Za-z])/g, 'φ')
         // Common symbols
         // Keep a space either side of ×: "3\\times 3^x" prints "3 × 3ˣ", not "3× 3ˣ".
