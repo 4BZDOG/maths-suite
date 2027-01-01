@@ -117,7 +117,7 @@ export const SPHERES = {
     Easy: [
         function readSphere(rng) {
             const k = size(rng), c = vec(rng, k), R = ri(rng, 2, 9);
-            return { clue: `Describe the ${k === 2 ? 'curve' : 'surface'} $|${r} - (${ij(c)})| = ${R}$.`, ...say(`A ${k === 2 ? 'circle' : 'sphere'} with centre ${point(c)} and radius $${R}$`), worked: `$|${r} - ${u('c')}|$ is the distance from the centre, whose position vector is $${u('c')} = ${ij(c)}$. It is always $${R}$` };
+            return { clue: `Describe the ${k === 2 ? 'curve' : 'surface'} $|${r} - (${ij(c)})| = ${R}$.`, ...say(`A ${k === 2 ? 'circle' : 'sphere'} with centre ${point(c)} and radius $${R}$`), worked: `$|${r} - ${u('c')}|$ is the distance from the point with position vector $${u('c')} = ${ij(c)}$, which is ${point(c)}. It is always $${R}$` };
         },
         function writeSphere(rng) {
             const k = size(rng), c = vec(rng, k), R = ri(rng, 2, 9);
