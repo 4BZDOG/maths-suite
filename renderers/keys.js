@@ -93,6 +93,7 @@ export function renderKeys(container, generatedSets, settings, startNums = {}) {
     });
 
     html += '</div>';
+    if (settings?.guideNote) html += `<p class="key-guide-note">${esc(settings.guideNote)}</p>`;
     container.innerHTML = html;
     renderKaTeX(container);
 }

@@ -3,10 +3,13 @@
 // layout (pdf/pdfSpectrum.js, test/spectrum-footer.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, guideArrows, GUIDE_H, difficultyLine } from '../core/spectrum.js';
+import { SPECTRUM_BANDS, spectrumLayout, spectrumLabel, guideArrows, GUIDE_H, difficultyLine, guideNote, YEAR_11_GUIDE } from '../core/spectrum.js';
+import { guideOf } from '../core/selection.js';
+import { COURSES } from '../core/senior.js';
 import { renderSpectrumHtml, renderDifficultyKey } from '../renderers/spectrum.js';
 
-const STAGES = ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5', 'Stage 6'];
+const YEAR_12 = ['std1-12', 'std2-12', 'adv-12', 'ext1-12', 'ext2-12'];
+const STAGES = ['Stage 1', 'Stage 2', 'Stage 3', 'Stage 4', 'Stage 5', YEAR_11_GUIDE, ...YEAR_12];
 const states = (band, stage) => spectrumLayout(band, stage).steps.map(s => s.state).join(' ');
 
 test('Stages 3 to 5: five steps, filled up to the page\'s level', () => {
@@ -19,12 +22,41 @@ test('Stages 3 to 5: five steps, filled up to the page\'s level', () => {
     assert.deepEqual(spectrumLayout('easy'), spectrumLayout('easy', 'Stage 4'), 'Stage 4 is the default');
 });
 
-test('Stage 6 keeps the grades but not the K to 10 words "expected standard"', () => {
-    assert.deepEqual(SPECTRUM_BANDS.map(b => spectrumLayout(b, 'Stage 6').text), [
+test('Year 11 keeps the grades but not the K to 10 words "expected standard"', () => {
+    assert.deepEqual(SPECTRUM_BANDS.map(b => spectrumLayout(b, YEAR_11_GUIDE).text), [
         "Get these right consistently and you're ready to step up to C.",
         "Get these right consistently and you're at C or above.",
         "Get these right consistently and you're working towards A.",
     ]);
+});
+
+test('Year 12: each course climbs the bands its HSC examination reports', () => {
+    const labels = c => spectrumLayout('easy', c).steps.map(s => s.label).join(' ');
+    for (const c of ['std1-12', 'std2-12', 'adv-12']) assert.equal(labels(c), '2 3 4 5 6', c);
+    for (const c of ['ext1-12', 'ext2-12']) assert.equal(labels(c), 'E2 E3 E4', c);
+    for (const c of YEAR_12) {
+        const words = SPECTRUM_BANDS.map(b => spectrumLayout(b, c)).map(l => `${l.lead} ${l.text} ${l.short}`).join(' ');
+        // NESA: Band 1 and Band E1 mean that the minimum standard was not demonstrated.
+        assert.doesNotMatch(words, /Band (1|E1)\b/, c);
+        assert.match(spectrumLayout('hard', c).text, /working towards Band (6|E4)/, `${c}: the top band is never claimed`);
+        const at = b => spectrumLayout(b, c).grades.map(g => labels(c).split(' ').indexOf(g));
+        assert.ok(at('easy')[0] === 0 && at('hard').at(-1) === labels(c).split(' ').length - 1, `${c} covers the scale`);
+        assert.ok(Math.min(...at('medium')) >= Math.min(...at('easy')) && Math.min(...at('hard')) >= Math.min(...at('medium')));
+        assert.match(guideNote(c), /guide/);
+        assert.match(difficultyLine(c).title, /^Easy \(Bands? /);
+    }
+    assert.match(guideNote('std1-12'), /optional HSC exam.*A to E/);
+    assert.equal(guideNote(YEAR_11_GUIDE) + guideNote('Stage 4'), '');
+});
+
+test('a sheet takes its course\'s guide, and Year 11 topics on their own keep the Year 11 grades', () => {
+    const on = (course, ...topics) => guideOf({ stage: 'Stage 6', course, selectedTopics: Object.fromEntries(topics.map(t => [t, true])) });
+    assert.equal(guideOf({ stage: 'Stage 5', course: 'adv-12', selectedTopics: {} }), 'Stage 5');
+    assert.equal(on('adv-12', 'Adv 12 Series'), 'adv-12');
+    assert.equal(on('adv-12', 'Adv 12 Series', 'Adv 11 Functions'), 'adv-12');
+    assert.equal(on('adv-12', 'Adv 11 Functions'), YEAR_11_GUIDE);
+    assert.equal(on('std-11', 'Std 11 Data'), YEAR_11_GUIDE);
+    for (const c of COURSES) assert.ok(spectrumLayout('easy', on(c.id)), c.id);
 });
 
 test('no page prints an E or a D: the lower steps carry no letter', () => {

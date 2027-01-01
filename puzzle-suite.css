@@ -3909,6 +3909,9 @@ table.mode-cw td.cell.empty {
     padding: 8px 10px;
 }
 
+/* Year 12: what the bands on the question pages mean. Paper text, so a literal colour. */
+.key-guide-note { margin: 8px 0 0; font-size: 0.72em; color: #555; }
+
 /* The finished drawing of a question answered with a drawing. */
 .key-drawing {
     display: flex;
