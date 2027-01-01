@@ -51,8 +51,8 @@ export function workedSegments(worked) {
         if (depth > 0) { cur += ch; continue; }
 
         if (ch === '\n') { push(true); continue; }
-        // A full stop that ends a sentence: followed by a space then a capital or maths.
-        if (ch === '.' && /^\.\s+(?=[A-Z$])/.test(rest) && !/\b(?:e\.g|i\.e|approx|cf)$/i.test(cur)) {
+        // A full stop that ends a sentence: followed by a space then a capital, maths or the next part, "(b) ".
+        if (ch === '.' && /^\.\s+(?=[A-Z$]|\([a-e]\) )/.test(rest) && !/\b(?:e\.g|i\.e|approx|cf)$/i.test(cur)) {
             cur += '.'; push(true); i += rest.match(/^\.\s+/)[0].length - 1; continue;
         }
         if (ch === ';' && /^;\s/.test(rest)) { push(true); i += 1; continue; }

@@ -11,6 +11,7 @@
 import { workedSegments } from './worked.js';
 
 const OBJECTIVE = /\n\(A\) /;
+const PART = /^\([a-e]\) /;
 
 /**
  * Marks for a question with worked steps. A step is a line of the working as its author wrote it
@@ -61,17 +62,27 @@ export const withoutTicks = (row) => row.replaceAll(TICK, '');
 export function markedSegments(q) {
     const segs = workedSegments(q.worked), marks = q.marks ?? 0;
     if (marks < 2 || !segs.length) return segs;
-    const last = segs.length - 1;
-    let earn = segs.map((_, i) => i).filter(i => i === last || segs[i + 1].hard);
-    const inWords = (i) => i !== last && (!segs[i].text.includes('$') || segs[i].text.endsWith(':'));
-    while (earn.length > marks) earn.splice(Math.max(0, earn.findIndex(inWords)), 1);
-    const spare = segs.map((_, i) => i).filter(i => !earn.includes(i) && !inWords(i));
-    while (earn.length < marks && spare.length) earn.push(spare.pop());
-    while (earn.length < marks) earn.push(last);
+    const starts = segs.flatMap((s, i) => (PART.test(s.text) ? [i] : [])), by = q.partMarks;
+    // A question in parts earns each part's marks on that part's own lines.
+    const earn = by && starts.length === by.length
+        ? by.flatMap((m, p) => earning(segs, starts[p], starts[p + 1] ?? segs.length, m))
+        : earning(segs, 0, segs.length, marks);
     return segs.map((s, i) => {
         const ticks = TICK.repeat(earn.filter(e => e === i).length);
         return ticks ? { ...s, text: s.text + ticks, ...(s.join != null && { join: s.join + ticks }) } : s;
     });
+}
+
+/** The lines from `from` up to `to` that earn `marks`, as indices. */
+function earning(segs, from, to, marks) {
+    const own = Array.from({ length: to - from }, (_, i) => from + i), last = to - 1;
+    const earn = own.filter(i => i === last || segs[i + 1].hard);
+    const inWords = (i) => i !== last && (!segs[i].text.includes('$') || segs[i].text.endsWith(':'));
+    while (earn.length > marks) earn.splice(Math.max(0, earn.findIndex(inWords)), 1);
+    const spare = own.filter(i => !earn.includes(i) && !inWords(i));
+    while (earn.length < marks && spare.length) earn.push(spare.pop());
+    while (earn.length < marks) earn.push(last);
+    return earn;
 }
 
 /**

@@ -393,3 +393,6 @@ const CHANGE_MORE = {
 };
 
 export const FLOW_2 = { terms: TERMS, maximum: merged(MAXIMUM, MAXIMUM_MORE), capacity: merged(CHANGE, CHANGE_MORE) };
+
+// Shared with std12Long.js
+export { flowNet, draw as drawFlow, minWork, maxDiagram, single, changed, nameOf };

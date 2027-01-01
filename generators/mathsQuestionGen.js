@@ -123,6 +123,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             worked: q.worked || null,
             unit: q.unit || null,
             ...(q.marks && { marks: q.marks }),   // Stage 6 (core/marks.js)
+            ...(q.partMarks && { partMarks: q.partMarks }),
             ...(q.guide && { guide: q.guide }),
             ...noWorkingField(q),
             ...(q.hintSwap && { hintSwap: q.hintSwap }),   // the clue with its formula hint switched (formulaHints.js)
