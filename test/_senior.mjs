@@ -6,6 +6,7 @@ import { getTopicsForStage, getReviewTopics, getQuestionOutcomeCodes } from '../
 import { focusAreaForTopic } from '../core/focusAreas.js';
 import { COURSES } from '../core/senior.js';
 import { diagramProblems } from '../renderers/diagramCheck.js';
+import { markedSegments, ticksOf } from '../core/marks.js';
 import { plainText } from '../core/semanticMarkup.js';
 import { DIFFS } from './_helpers.mjs';
 import { numbersIn, workedProblems } from './_worked.mjs';
@@ -25,7 +26,12 @@ function checkQuestion(q, at, algebra) {
     assert.deepEqual(workedProblems(q.worked), [], at);
     assert.deepEqual(q.diagram ? diagramProblems(q.diagram) : [], [], at);
     assert.deepEqual(q.answerDiagram ? diagramProblems(q.answerDiagram) : [], [], at);
-    assert.ok(q.clue.length <= 420, `${q.clue.length} characters: ${at}`);
+    assert.ok(q.clue.length <= (q.partMarks ? 500 : isChoice(q.answerDisplay) ? 460 : 420), `${q.clue.length} characters: ${at}`);
+    if (q.partMarks) {
+        assert.equal(q.partMarks.reduce((a, b) => a + b, 0), q.marks, at);
+        assert.equal(q.guide.length, q.marks, `one line of the guide for each mark: ${at}`);
+        assert.equal(markedSegments(q).reduce((t, s) => t + ticksOf(s.text), 0), q.marks, `one tick for each mark: ${at}`);
+    }
     const judged = algebra ? answerProblems(q) : { bad: [], judged: false };
     assert.deepEqual(judged.bad, [], at);
     if (algebra) assert.deepEqual(chainProblems(q.worked), [], at);

@@ -406,3 +406,6 @@ export const LOCI = {
         },
     ],
 };
+
+// Shared with ext2Long.js
+export { sketch };

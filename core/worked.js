@@ -53,8 +53,8 @@ export function workedSegments(worked) {
         if (depth > 0) { cur += ch; continue; }
 
         if (ch === '\n') { push(true); continue; }
-        // A full stop that ends a sentence: followed by a space then a capital or maths.
-        if (ch === '.' && /^\.\s+(?=["“(]?[A-Z$])/.test(rest) && !/\b(?:e\.g|i\.e|approx|cf)$/i.test(cur)) {
+        // A full stop that ends a sentence: followed by a space then a capital, maths or the next part, "(b) ".
+        if (ch === '.' && /^\.\s+(?=["“(]?[A-Z$]|\([a-e]\) )/.test(rest) && !/\b(?:e\.g|i\.e|approx|cf)$/i.test(cur)) {
             cur += '.'; push(true); i += rest.match(/^\.\s+/)[0].length - 1; continue;
         }
         if (ch === ';' && /^;\s/.test(rest)) { push(true); i += 1; continue; }
@@ -307,6 +307,7 @@ export function workedRowsForLines(segments, lines) {
  * @returns {string} raw (LaTeX) text
  */
 export function workedAnswerText(q) {
+    if (q?.partMarks) return 'See each part above';   // the working of each part ends on its answer
     const raw = String(q?.answerDisplay || q?.answer || '');
     const rows = raw.split(/\n|\\\\/).map(r => r.trim()).filter(Boolean);
     if (rows.length <= 1) return raw.trim();

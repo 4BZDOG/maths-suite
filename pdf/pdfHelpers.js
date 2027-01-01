@@ -140,6 +140,7 @@ const _WINANSI_MAP = {
     '∫':'integral ', '∈':' in ', '∉':' not in ', '⊂':' subset of ', '∅':'{}', '∀':'for all ', '∃':'there exists ', '∧':' and ', '∨':' or ', '⇔':'<=>', '⊥':' perp. to ',
     'ρ':'rho', 'τ':'tau', 'ε':'epsilon', 'δ':'delta', '∂':'d',
     '̇':"'", '̈':"''", '̰':'',   // combining dot, two dots (ẋ, ẍ) and tilde below (a vector)
+    '\u0302':'-hat', // combining circumflex (p̂, a sample proportion), drawn by drawSup()
     '̄':'-bar', // combining macron (overline, e.g. x̄) → "x-bar"; the glyph is not in the font
 };
 /**
@@ -175,7 +176,7 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     if (!hasGlyph) s = s.replace(_SUBC_RUN_RE, run => [...run].map(c => _SUB_DOWN[c] || '').join(''));
     if (!keep('\u0305')) s = s.replace(/(?:[^\u0305]\u0305)+/g, run => `(${run.replace(/\u0305/g, '').replace(/\u00a0/g, ' ')})'`);
     return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′″∫∈∉⊂∅∀∃∧∨⇔⊥ρτεδ∂]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
-        .replace(/[\u0304\u0307\u0308\u0330]/g, c => (keep(c) ? c : _WINANSI_MAP[c]));
+        .replace(/[\u0302\u0304\u0307\u0308\u0330]/g, c => (keep(c) ? c : _WINANSI_MAP[c]));
 }
 
 const _SUP_MAP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','n':'ⁿ','x':'ˣ','+':'⁺','-':'⁻'};
@@ -240,9 +241,9 @@ const _SYMBOL_RE = new RegExp(
 );
 const _SUB_RE = /_\(/;
 const _needsRich = s => _SUP_RE.test(s || '') || _SUBC_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '') || _BAR_RE.test(s || '');
-// Combining marks on the letter before them, which the font has no glyph for: a rule over it (x̄), one or two
+// Combining marks on the letter before them, which the font has no glyph for: a rule or a hat over it (x̄, p̂), one or two
 // dots over it (ẋ, ẍ) and a tilde under it (a vector). drawSup() draws them.
-const _BAR_RE = /[\u0304\u0305\u0307\u0308\u0330]/;
+const _BAR_RE = /[\u0302\u0304\u0305\u0307\u0308\u0330]/;
 // The bracket that closes the one at `from`, so an exponent may hold brackets of its own: e^(-(x + 1)).
 function _closing(s, from) {
     let depth = 0;
@@ -493,6 +494,10 @@ export function drawSup(doc, text, x, y, fontSizePt) {
                 // the tilde under a vector: a hump, then a dip
                 const u = em * 0.11, yt = y + em * (/[gjpqy]/.test(run.bar) ? 0.3 : 0.17);
                 doc.line(mid - 2 * u, yt + u * 0.5, mid - u, yt - u * 0.5); doc.line(mid - u, yt - u * 0.5, mid + u, yt + u * 0.5); doc.line(mid + u, yt + u * 0.5, mid + 2 * u, yt - u * 0.5);
+            } else if (run.mark === '\u0302') {
+                // the hat over a sample proportion
+                const top = y - em * (tall ? 0.95 : 0.76), u = em * 0.13;
+                doc.line(mid - u, top + u, mid, top); doc.line(mid, top, mid + u, top + u);
             } else if (run.mark === '\u0304') {
                 doc.line(cx + 0.2, yBar, cx + bw - 0.2, yBar);
             } else {
@@ -585,7 +590,7 @@ function _parseLatex(s) {
         .replace(/\\(?:operatorname|mathrm|mathbb)\{([^{}]*)\}/g, (m, t) => (m.startsWith('\\o') ? _fn(t) : t))
         .replace(/\\(sec|cot|csc)(?![A-Za-z])/g, (_, t) => _fn(t))
         .replace(/\\sim(?![A-Za-z])/g, '~').replace(/\\bar\{([^{}])\}/g, '$1\u0304')
-        .replace(/\\utilde\{([^{}])\}/g, '$1\u0330')
+        .replace(/\\utilde\{([^{}])\}/g, '$1\u0330').replace(/\\hat\{([^{}])\}/g, '$1\u0302')
         .replace(/\\dot\{([^{}])\}/g, '$1\u0307').replace(/\\ddot\{([^{}])\}/g, '$1\u0308')
         .replace(/\\notin(?![A-Za-z])/g, '∉').replace(/\\in(?![A-Za-z])/g, '∈').replace(/\\subset(?![A-Za-z])/g, '⊂').replace(/\\(?:emptyset|varnothing)(?![A-Za-z])/g, '∅')
         .replace(/\\neg(?![A-Za-z])\s*/g, '¬').replace(/\\land(?![A-Za-z])/g, '∧').replace(/\\lor(?![A-Za-z])/g, '∨')

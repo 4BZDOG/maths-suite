@@ -14,6 +14,7 @@ import { firstOf } from './retry.js';
 import { marksFor } from '../../core/marks.js';
 
 const attempt = firstOf(300);
+const LONG_SHARE = 0.3;
 
 const FRACTION_FORMULA = /^([^$\n]*?(?:\$[^$]*\$[^$\n]*?)*?) ?(\$[^$]*=[^$]*\\frac[^$]*\$)([.,?]?) ?([^]*)$/;
 /**
@@ -37,7 +38,9 @@ export function seniorTopic(kinds) {
     return (rng, diff, allowedOps) => {
         const pool = ops.filter(k => allowedOps.includes(k));
         if (!pool.length) return null;
-        const op = pickOp(rng, pool), kind = rcFresh(rng, kinds[op][diff], `senior ${op} ${diff}`);
+        const op = pickOp(rng, pool), long = diff === 'Hard' && kinds[op].Long;
+        // A sub-topic's long questions have a share of its Hard ones, however many other kinds it has.
+        const list = long && rng() < LONG_SHARE ? long : kinds[op][diff], kind = rcFresh(rng, list, `senior ${op} ${list === long ? 'Long' : diff}`);
         const q = attempt(() => kind(rng));
         // One sentence per line of working: core/worked.js starts a new row after each, and the key runs them on.
         return q && { ...q, marks: marksFor(q, diff), clue: displayFormula(q.clue), worked: q.worked?.replace(/\n/g, '. '), final: true };

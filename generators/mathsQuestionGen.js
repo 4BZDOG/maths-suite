@@ -123,6 +123,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             worked: q.worked || null,
             unit: q.unit || null,
             ...(q.marks && { marks: q.marks }),   // Stage 6 (core/marks.js)
+            ...(q.partMarks && { partMarks: q.partMarks }),
             ...(q.guide && { guide: q.guide }),
             ...noWorkingField(q),
             ...(q.hintSwap && { hintSwap: q.hintSwap }),   // the clue with its formula hint switched (formulaHints.js)
@@ -130,7 +131,12 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         return true;
     };
 
-    while (results.length < count && attempts < maxAttempts) {
+    // A Hard sheet with a Year 12 topic has a long question in parts: when its first `count` have none,
+    // up to three times as many more are tried, and the first long one takes the place of the last.
+    const wantLong = stage === 'Stage 6' && difficulty === 'Hard' && count > 1 && subtopics.some(t => /^(?:Std [12]|\w+ 12|Ext 2) /.test(t));
+    const noLong = () => wantLong && attempts < count * 9 && !results.some(q => q.partMarks);
+
+    while (attempts < maxAttempts && (results.length < count || noLong())) {
         attempts++;
         // Advance planIdx on every attempt so a failing topic doesn't block the whole run
         const st = topicPlan[planIdx % topicPlan.length];
@@ -179,10 +185,11 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
             if (!q && entry && !examTried) q = entry.fn(rng, diff, ctx);
         } catch (e) { console.error(e); continue; }
         if (!q) continue;
+        if (results.length >= count && !q.partMarks) continue;
         // Rounding note, formula hint, tidy maths, punctuation, units (engine/postprocess.js).
-        let ans, displayStr;
-        ({ q, ans, displayStr } = finishQuestion(q, st, pickedKey, diff, showFormulas));
-        if (!isPrintableAnswer(ans, displayStr)) continue;
+        let ans, displayStr, final;
+        ({ q, ans, displayStr, final } = finishQuestion(q, st, pickedKey, diff, showFormulas));
+        if (!isPrintableAnswer(ans, displayStr, final)) continue;
 
         if (seenClues.has(q.clue)) continue;
 
@@ -193,7 +200,7 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         const cand = { q, st, diff, pickedKey, ans, displayStr, rk };
         // Printed elsewhere in the export: hold it back while fresh questions last.
         if (rk != null && batchKeys.has(rk) && !seenRepeatKeys.has(rk)) { reserve.push(cand); continue; }
-        acceptCandidate(cand);
+        if (acceptCandidate(cand) && results.length > count) results.splice(count - 1, 1);
     }
 
     // The export's pool ran short: fill the page with held-back repeats (never twice on this page).
@@ -205,6 +212,9 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
     // Order the band so the questions a page prints first do not bunch one sub-op, template or
     // explain-the-error form together (engine/variety.js); the band holds the same questions.
     const spread = spreadPage(results);
+    // A long question in parts (Year 12, Hard) is among the first two, so every page of them prints one.
+    const longAt = spread.findIndex(q => q.partMarks);
+    if (longAt > 1) spread.splice(1, 0, ...spread.splice(longAt, 1));
     results.splice(0, results.length, ...spread);
 
     results._requested = count;

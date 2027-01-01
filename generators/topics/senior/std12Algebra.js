@@ -472,3 +472,6 @@ export const LINEAR_2 = {
     simultaneous: merged(only(SIMULTANEOUS, 'readSolution', 'samePrice', 'isSolution', 'graphBoth', 'saving', 'writeAndGraph', 'walkers', 'tanks', 'missingFee'), only(BREAK_EVEN, 'readBreak', 'fixedCost', 'profitAt', 'eachMakes', 'fromGraph', 'roundUp'), ALGEBRAIC),
     exponential: merged(only(PRACTICAL, 'startValue', 'readValue', 'growOrDecay', 'nextValue', 'chooseGraph', 'completeTable', 'writeModel', 'limitation', 'findRule', 'firstBelow', 'drawCurve'), EXPONENTIAL),
 };
+
+// Shared with std12Long.js
+export { dealGraph };

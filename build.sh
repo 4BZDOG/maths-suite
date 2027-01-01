@@ -19,7 +19,9 @@ OUT=dist
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-npx esbuild main.js --bundle --minify --outfile="$OUT/bundle.js"
+# --keep-names: the Stage 6 topics pick question kinds by function name (only(), without(), levelled()),
+# and minifying alone renames the functions, which empties those lists on the live site.
+npx esbuild main.js --bundle --minify --keep-names --outfile="$OUT/bundle.js"
 
 # Runtime files that need no transformation.
 cp puzzle-suite.css index.html .nojekyll "$OUT/"

@@ -11,20 +11,6 @@ import { MANAGING_KINDS } from './std11Managing.js';
 import { MEASUREMENT_KINDS } from './std11Units.js';
 import { NETWORK_KINDS } from './std11Networks.js';
 import { TIME_KINDS } from './std11Time.js';
-import { BIVARIATE_1, BIVARIATE_2 } from './std12Bivariate.js';
-import { ALGEBRA_1, LINEAR_2 } from './std12Algebra.js';
-import { CURVES_2 } from './std12Curves.js';
-import { RATIOS_1, RATIOS_2 } from './std12Ratios.js';
-import { RATES_1, RATES_2 } from './std12Rates.js';
-import { FLOW_2 } from './std12Flow.js';
-import { CRITICAL_2 } from './std12Critical.js';
-import { INVEST_1, INVEST_2 } from './std12Invest.js';
-import { LOANS_1, LOANS_2 } from './std12Loans.js';
-import { ANNUITIES_2 } from './std12Annuities.js';
-import { TRIANGLES_1 } from './std12Triangles.js';
-import { TRIG_2 } from './std12Trig.js';
-import { CHANCE_1, CHANCE_2 } from './std12Chance.js';
-import { NORMAL_2 } from './std12Normal.js';
 import { INDICES, QUADRATICS, FUNCTIONS, LINES } from './adv11Algebra.js';
 import { CURVES, CIRCLES, TYPES, MODELS } from './adv11Curves.js';
 import { EXACT_TRIG, ANY_ANGLE, RULES, RADIANS, GRAPHS, IDENTITIES, PROVE, EQUATIONS } from './adv11Trig.js';
@@ -32,28 +18,33 @@ import { PRINCIPLES, RULES_D, TANGENTS, SHAPES, MOTION } from './adv11Calculus.j
 import { LAWS, EQUATIONS_LOG, EXP_GRAPHS, LOG_GRAPHS } from './adv11Logs.js';
 import { MOVES, DILATIONS, COMBINED, CIRCLE_FORM } from './adv11Transform.js';
 import { CHANCE_A } from './adv11Chance.js';
-import { WAVES, SOLVE_WAVES, PERIODIC, LOG_SCALES } from './adv12Waves.js';
-import { SIGMA, AP, GP, LIMITS } from './adv12Series.js';
-import { D_EXP, D_LOG, D_TRIG, D_MIX } from './adv12Derivatives.js';
-import { PRIMITIVES, DEFINITE, INT_MORE, AREAS } from './adv12Integrals.js';
-import { CONCAVITY, OPTIMISE, RATES_12, MOTION_12 } from './adv12Applications.js';
-import { DISCRETE, CONTINUOUS, NORMAL_A } from './adv12Random.js';
-import { FINANCE_A } from './adv12Finance.js';
+import { SOLVE_WAVES, LOG_SCALES } from './adv12Waves.js';
+import { SIGMA, GP } from './adv12Series.js';
+import { D_EXP, D_LOG, D_TRIG } from './adv12Derivatives.js';
+import { PRIMITIVES, DEFINITE } from './adv12Integrals.js';
+import { CONCAVITY, MOTION_12 } from './adv12Applications.js';
+import { DISCRETE, NORMAL_A } from './adv12Random.js';
 import { GRAPH_LINKS, INVERSES, PARAMETRIC, INEQUALITIES_X } from './ext11Functions.js';
 import { POLY_GRAPHS, DIVISION, ZEROES } from './ext11Polynomials.js';
 import { SPACE, COMPOUND, EQUATIONS_X } from './ext11Trig.js';
 import { FACTORIALS, PERMUTATIONS, COMBINATIONS, COUNT_PROB, PASCAL, PARTICULAR, IDENTITIES_B } from './ext11Counting.js';
-import { INDUCT_SUMS, DIVISIBLE, FALSE_PROOFS } from './ext12Proof.js';
-import { NOTATION, COMBINE, DOT, MOTION_V } from './ext12Vectors.js';
-import { INV_VALUES, INV_GRAPHS, INV_COMPOSE } from './ext12Inverse.js';
-import { D_FURTHER, SUBSTITUTION, INV_INTEGRALS, SQUARES_INT } from './ext12Calculus.js';
-import { MULTIPLICITY, RATES, AREA_VOLUME, DIFF_EQ } from './ext12Applications.js';
-import { BINOMIAL, SAMPLING, CLT } from './ext12Random.js';
-import { LANGUAGE, METHODS, INEQUALITY, INDUCTION_2 } from './ext2Proof.js';
-import { LINES_V, SPHERES, GEOMETRY_V } from './ext2Vectors.js';
-import { ARITHMETIC_C, POLAR, EQUATIONS_C, DE_MOIVRE, LOCI } from './ext2Complex.js';
-import { PRODUCTS, SUBST_2, PARTIAL, BY_PARTS } from './ext2Integration.js';
-import { FORCES, SHM, SMOOTH, RESISTED, DRAG_SHOT } from './ext2Mechanics.js';
+import { DIVISIBLE } from './ext12Proof.js';
+import { NOTATION, DOT, MOTION_V } from './ext12Vectors.js';
+import { INV_VALUES, INV_GRAPHS } from './ext12Inverse.js';
+import { SUBSTITUTION, INV_INTEGRALS, SQUARES_INT } from './ext12Calculus.js';
+import { MULTIPLICITY, RATES, AREA_VOLUME } from './ext12Applications.js';
+import { BINOMIAL, CLT } from './ext12Random.js';
+import { INDUCTION_2 } from './ext2Proof.js';
+import { SPHERES, GEOMETRY_V } from './ext2Vectors.js';
+import { ARITHMETIC_C, POLAR, EQUATIONS_C } from './ext2Complex.js';
+import { PRODUCTS, SUBST_2, PARTIAL } from './ext2Integration.js';
+import { FORCES, SHM, SMOOTH, DRAG_SHOT } from './ext2Mechanics.js';
+import {
+    BIVARIATE_1, BIVARIATE_2, ALGEBRA_1, LINEAR_2, CURVES_2, RATIOS_1, RATIOS_2, RATES_1, RATES_2, FLOW_2, CRITICAL_2, INVEST_1, INVEST_2, LOANS_1,
+    LOANS_2, ANNUITIES_2, TRIANGLES_1, TRIG_2, CHANCE_1, CHANCE_2, NORMAL_2, WAVES, PERIODIC, AP, LIMITS, D_MIX, INT_MORE, AREAS, OPTIMISE, RATES_12,
+    CONTINUOUS, FINANCE_A, INDUCT_SUMS, FALSE_PROOFS, COMBINE, INV_COMPOSE, D_FURTHER, DIFF_EQ, SAMPLING, LANGUAGE, METHODS, INEQUALITY, LINES_V,
+    DE_MOIVRE, LOCI, BY_PARTS, RESISTED,
+} from './year12.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });

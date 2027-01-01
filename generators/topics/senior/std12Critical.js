@@ -365,3 +365,6 @@ const CRITICAL_MORE = {
 };
 
 export const CRITICAL_2 = { project: merged(TABLES, TABLES_MORE), starts: merged(STARTS, STARTS_MORE), critical: merged(CRITICAL, CRITICAL_MORE) };
+
+// Shared with std12Long.js
+export { project, draw as drawProject, tableOf, timed, start, pathSum, retime };

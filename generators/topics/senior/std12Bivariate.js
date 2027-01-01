@@ -600,3 +600,6 @@ export const BIVARIATE_2 = {
     pearson: merged(PEARSON, PEARSON_MORE),
     regression: merged(only(FIT, 'readUp', 'interOrExtra', 'useEquation', 'whichReliable', 'solveFor', 'judge', 'errorPercent', 'reliablePlan'), LINE_EQUATION, REGRESSION, REGRESSION_MORE),
 };
+
+// Shared with std12Long.js
+export { bow, data as pairTable, lineOf };

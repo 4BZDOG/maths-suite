@@ -84,6 +84,7 @@ export function endPunct(clue) {
     const t = lines[lines.length - 1].trimEnd();
     if (!t.trim()) return clue;
     if (/^\s*\$[^$]*\$\s*$/.test(t)) return clue;
+    if (/\(\d\u00a0marks?\)$/.test(t)) return clue;  // the marks of a part (generators/shared/long.js)
     if (/^\([A-D]\) /.test(t)) return clue;  // multiple-choice option line (genUtils mcq): a full stop would join the option
     // A closing bracket ends a parenthetical aside, not the sentence: "(round to the nearest
     // litre)" still needs its full stop (MCQ option lines are caught above).
@@ -316,16 +317,25 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // { group, on, other }: see applyFormulaHints() (generators/formulaHints.js).
     if (other !== null && other !== q.clue) q.hintSwap = { group, on: hintOn, other: fitFractionVerb(other, displayStr) };
     if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
-    if (YEAR_TOPICS.includes(topic)) return { q, ans, displayStr };
+    if (YEAR_TOPICS.includes(topic)) return { q, ans, displayStr, final };
     if (q.worked) q.worked = unitAtEnd(groupThousands(wholeCents(q.worked, displayStr)), groupThousands(displayStr));
     q.clue = groupThousands(q.clue);
     if (q.hintSwap) q.hintSwap.other = groupThousands(q.hintSwap.other);
-    return { q, ans, displayStr: groupThousands(displayStr) };
+    return { q, ans, displayStr: groupThousands(displayStr), final };
 }
 
-/** An answer the page can print: present, a real number if numeric, and short enough for the key. */
-export function isPrintableAnswer(ans, displayStr) {
-    return !(!ans || displayStr.replace(/\\,/g, '').length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity');
+/** How many characters a maths answer prints: \frac{\pi}{3} is two, not its source's fourteen. */
+const printedLength = (s) => s.replace(/\\(?:frac|utilde|left|right|mathbb|operatorname|overrightarrow|sqrt)(?![a-z])/g, '').replace(/\\[a-zA-Z]+|\\[,;]/g, '#').replace(/[$\\{}^_]/g, '').length;
+const MAX_ANSWER = 60, MAX_ROW = 110;
+
+/**
+ * An answer the page can print: present, a real number if numeric, and short enough for the key. A Stage 6
+ * answer (`final`) is measured as it prints, row by row: the key wraps it, and gives each part its own row.
+ */
+export function isPrintableAnswer(ans, displayStr, final = false) {
+    if (!ans || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') return false;
+    if (!final) return displayStr.replace(/\\,/g, '').length <= MAX_ANSWER;
+    return displayStr.split('\n').every(r => printedLength(r) <= MAX_ROW);
 }
 
 // ── Thousands spacing ───────────────────────────────────────────────────────

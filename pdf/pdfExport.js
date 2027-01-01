@@ -117,7 +117,7 @@ function _drawScoreLine(doc, rightX, y, label, count, opts) {
 }
 
 /** Words for line wrapping, in text marked by glue(). A coordinate pair "(8, 25)" stays on one line. */
-const WRAP_TOKEN_RE = /\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\S+|\s+/g;
+const WRAP_TOKEN_RE = /\(\d\u00a0marks?\)|\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\S+|\s+/g;
 function wrapTokens(text) { return String(text).match(WRAP_TOKEN_RE) || []; }
 
 /**

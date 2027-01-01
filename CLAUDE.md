@@ -612,6 +612,7 @@ there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the 
 - **Path** = the NESA 2022 Stage 5 Path focus areas (Stage 6 Standard / Advanced / Extension pathways), hidden behind the "Include Path content" switch. **Stage 4 review** = Stage 4 content offered in Stage 5 under its own sidebar group, unticked by default; it generates only when ticked explicitly (`isSubOpAllowed(op, stage, includePath, explicit)`). A review-only topic (e.g. Integers in Stage 5) ticks its review ops by default
 - Outcome chips use the op's own `outcome` (`getQuestionOutcomeCodes(item, stage)`); `test/stage5-syllabus.test.mjs` pins the alignment rules
 - Each question: `{id, topic, difficulty, clue, answer, answerDisplay, notes, diagram?, answerDiagram?}`
+- A Year 12 long question (`generators/shared/long.js`) carries `partMarks` and `guide`; the level of each Year 12 kind is set in `senior/year12.js` (docs/stages/stage-6.md).
 - Difficulty controls working lines: Easy=1, Medium=2, Hard=3. A Stage 6 question carries `marks` (`core/marks.js`: worked out from its
   working by `marksFor()`, or returned by the kind), which set its lines (`workingLines()`), print at the end of the "Working" line and in the
   key, and add up in every total (`totalMarks()`). Other stages count 1 each. The worked answers

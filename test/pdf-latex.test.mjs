@@ -305,7 +305,7 @@ test('latexToText: senior notation (calculus, sums, sets, vectors)', () => {
 test('latexToText: no symbol in a senior generator is dropped', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const dir = new URL('../generators/topics/senior/', import.meta.url), source = readdirSync(dir).map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
-    const takes = { frac: '{1}{2}', sqrt: '{2}', text: '{t}', operatorname: '{t}', overline: '{x}', bar: '{x}', dot: '{x}', ddot: '{x}', mathbb: '{R}', utilde: '{x}', left: '(1\\right)', right: null, displaystyle: null };
+    const takes = { frac: '{1}{2}', sqrt: '{2}', text: '{t}', operatorname: '{t}', overline: '{x}', bar: '{x}', hat: '{x}', dot: '{x}', ddot: '{x}', mathbb: '{R}', utilde: '{x}', left: '(1\\right)', right: null, displaystyle: null };
     for (const c of new Set([...source.matchAll(/\\\\([A-Za-z]{2,})/g)].map(m => m[1]))) {
         if (takes[c] === null) continue;
         assert.notEqual(latexToText(`$a \\${c}${takes[c] ?? ''} b$`).replace(/[\s\u00a0]/g, ''), 'ab', `\\${c} prints as nothing`);
