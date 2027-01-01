@@ -23,6 +23,8 @@ export const pow = (n, x = 'x') => (fval(n) === 0 ? '' : fval(n) === 1 ? x : `${
 /** A polynomial from its coefficients, constant first: [-3, 0, 2] → 2x^2 - 3. */
 export const poly = (c, x = 'x') => join(c.map((k, i) => coef(k, pow(i, x)) ).map((t, i) => (i || t ? t : '')).reverse());
 export const dpoly = (c) => (c.length > 1 ? c.slice(1).map((k, i) => fmul(k, i + 1)).map(f => (f[1] === 1 ? f[0] : f)) : [0]);
+/** The primitive of a polynomial, with no constant. */
+export const ipoly = (c) => [0, ...c.map((k, i) => fmul(k, [1, i + 1])).map(f => (f[1] === 1 ? f[0] : f))];
 export const at = (c, x) => c.reduceRight((s, k) => s * x + fval(k), 0);
 /** a polynomial with a number put in: 2(3)^2 - 5(3) + 1, for a line of working. */
 export const put = (c, x) => join(c.map((k, i) => (i === 0 ? coef(k) : !fval(k) ? '' : `${num(k) === '1' ? '' : num(k) === '-1' ? '-' : num(k)}(${x})${i > 1 ? `^${i}` : ''}`)).reverse());

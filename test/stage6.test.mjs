@@ -108,16 +108,16 @@ test('the ticks of another course or stage put nothing on the sheet', () => {
     assert.match(sourceLabel(sheetContents(st)), /^Year 11 Standard · /);
 });
 
-test('Year 12 Standard lists the Year 11 topics as review, on one sheet with its own', () => {
-    const year11 = getTopicsForStage('Stage 6', 'std-11');
-    for (const course of ['std1-12', 'std2-12']) {
+test('a Year 12 course lists the Year 11 topics as review, on one sheet with its own', () => {
+    for (const [course, before, name] of [['std1-12', 'std-11', 'Standard'], ['std2-12', 'std-11', 'Standard'], ['adv-12', 'adv-11', 'Advanced']]) {
+        const year11 = getTopicsForStage('Stage 6', before);
         assert.deepEqual(getReviewTopics('Stage 6', course), year11, course);
         const own = getTopicsForStage('Stage 6', course)[0];
         const st = { stage: 'Stage 6', course, includePath: false, selectedTopics: { [own]: true, [year11[0]]: true }, selectedSubOps: {}, selectedOutcomes: {} };
         assert.deepEqual(sheetContents(st).topics.sort(), [own, year11[0]].sort(), course);
-        assert.match(sheetContents(st).name, /^Year 12 Standard/);
+        assert.match(sheetContents(st).name, new RegExp(`^Year 12 ${name}`));
     }
-    for (const c of ['std-11', 'adv-12', 'num-12']) assert.deepEqual(getReviewTopics('Stage 6', c), [], c);
+    for (const c of ['std-11', 'adv-11', 'num-12']) assert.deepEqual(getReviewTopics('Stage 6', c), [], c);
     assert.deepEqual(getReviewTopics('Stage 4', 'std2-12'), [], 'a course means nothing to another stage');
 });
 

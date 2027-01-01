@@ -135,6 +135,23 @@ First principles stops at quadratics and stationary points at cubics, as the syl
 trigonometric graphs wait for Year 12. Complements are written with a bar. A few glossary terms did not load on the
 syllabus pages, so the wording of definitions is ours.
 
+### Year 12 Advanced: what is built
+
+All seven focus areas, as "Adv 12 …" topics. Year 11 Advanced topics are listed as review.
+
+| Focus area | Topic | File |
+|---|---|---|
+| Further graph transformations and modelling | Adv 12 Waves and Scales | `adv12Waves.js` |
+| Sequences and series | Adv 12 Series | `adv12Series.js` |
+| Differential calculus | Adv 12 Differentiation | `adv12Derivatives.js` |
+| Integral calculus | Adv 12 Integration | `adv12Integrals.js` |
+| Applications of calculus | Adv 12 Calculus Applications | `adv12Applications.js` |
+| Random variables | Adv 12 Random Variables | `adv12Random.js`, and kinds from `std12Normal.js` |
+| Financial mathematics | Adv 12 Finance | `adv12Finance.js`, and kinds from the Standard 2 files |
+
+Annuities and loans are worked as geometric series. Normal probabilities that are not from the 68–95–99.7 rule come
+with the part of the table they need. Logarithmic scales are asked in words: no diagram draws one.
+
 ## Diagrams
 
 Which diagram each focus area needs, and how to use them: [stage-6-diagrams.md](stage-6-diagrams.md).

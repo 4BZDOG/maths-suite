@@ -124,6 +124,17 @@ export const FORMULA_CARDS = {
     'log-laws': { name: 'Logarithms', topic: 'Adv 11 Logarithms', formulas: ['logₐx + logₐy = logₐ(xy) and logₐx − logₐy = logₐ(x ÷ y)', 'logₐ(xⁿ) = n logₐx', 'logₐx = ln x ÷ ln a'] },
     'transform-rules': { name: 'Transformations', topic: 'Adv 11 Transformations', formulas: ['y = f(x − h) + k moves h right and k up', 'y = kf(x) stretches by k from the x-axis', 'y = f(x ÷ k) stretches by k from the y-axis'] },
     'addition-rule': { name: 'Probability Rules', topic: 'Adv 11 Probability', formulas: ['P(A ∪ B) = P(A) + P(B) − P(A ∩ B)', 'P(A | B) = P(A ∩ B) ÷ P(B)', 'Independent: P(A ∩ B) = P(A) × P(B)'] },
+    'wave-rules': { name: 'Sine and Cosine Graphs', topic: 'Adv 12 Waves and Scales', formulas: ['y = k sin(a(x + b)) + c: amplitude k, centre y = c', 'Period = 2π ÷ a (π ÷ a for tan)'] },
+    'arith-series': { name: 'Arithmetic Series', topic: 'Adv 12 Series', formulas: ['Tₙ = a + (n − 1)d', 'Sₙ = n ÷ 2 × (2a + (n − 1)d) = n ÷ 2 × (a + l)'] },
+    'geo-series': { name: 'Geometric Series', topic: 'Adv 12 Series', formulas: ['Tₙ = arⁿ⁻¹', 'Sₙ = a(rⁿ − 1) ÷ (r − 1)', 'Limiting sum = a ÷ (1 − r), when −1 < r < 1'] },
+    'diff-more': { name: 'More Derivatives', topic: 'Adv 12 Differentiation', formulas: ['d/dx of eˣ is eˣ, and of aˣ is aˣ ln a', 'd/dx of ln x is 1 ÷ x, and of logₐx is 1 ÷ (x ln a)', 'd/dx of sin x is cos x, of cos x is −sin x, of tan x is sec²x'] },
+    'integral-rules': { name: 'Integration Rules', topic: 'Adv 12 Integration', formulas: ['∫xⁿ dx = xⁿ⁺¹ ÷ (n + 1) + C', '∫f′(x)f(x)ⁿ dx = f(x)ⁿ⁺¹ ÷ (n + 1) + C', '∫ from a to b of f(x) dx = F(b) − F(a)'] },
+    'integral-more': { name: 'More Integrals', topic: 'Adv 12 Integration', formulas: ['∫eˣ dx = eˣ + C and ∫(1 ÷ x) dx = ln|x| + C', '∫sin x dx = −cos x + C, ∫cos x dx = sin x + C', '∫sec²x dx = tan x + C'] },
+    'second-derivative': { name: 'Second Derivative', topic: 'Adv 12 Calculus Applications', formulas: ['f″(x) > 0: concave up. f″(x) < 0: concave down', 'f″(x) = 0 and a change of concavity: point of inflection'] },
+    'growth-decay': { name: 'Growth and Decay', topic: 'Adv 12 Calculus Applications', formulas: ['If dQ/dt = kQ, then Q = Aeᵏᵗ', 'A is the value of Q when t = 0'] },
+    'calculus-motion': { name: 'Motion', topic: 'Adv 12 Calculus Applications', formulas: ['v = dx/dt and a = dv/dt', 'Integrate a to get v, and v to get x'] },
+    'discrete-rv': { name: 'Discrete Random Variables', topic: 'Adv 12 Random Variables', formulas: ['E(X) = Σ x P(X = x)', 'Var(X) = E(X²) − (E(X))²'] },
+    'continuous-rv': { name: 'Continuous Random Variables', topic: 'Adv 12 Random Variables', formulas: ['F(x) = P(X ≤ x) and f(x) = F′(x)', 'E(X) = ∫ x f(x) dx, over all x'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -307,6 +318,13 @@ export const SUB_OP_FORMULAS = {
     'Adv 11 Logarithms': { laws: ['log-laws'], equations: ['log-laws'], 'exp-graphs': NONE, 'log-graphs': NONE },
     'Adv 11 Transformations': { moves: ['transform-rules'], dilations: ['transform-rules'], combined: ['transform-rules'], circles: ['circle-eq'] },
     'Adv 11 Probability': { sets: ['addition-rule'], conditional: ['addition-rule'], random: NONE, summary: ['mean', 'std-dev', 'outliers'] },
+    'Adv 12 Waves and Scales': { waves: ['wave-rules'], solve: ['wave-rules'], periodic: ['wave-rules'], scales: ['log-laws'] },
+    'Adv 12 Series': { sigma: ['arith-series'], arithmetic: ['arith-series'], geometric: ['geo-series'], limits: ['geo-series'] },
+    'Adv 12 Differentiation': { exponential: ['diff-more', 'diff-rules'], logarithmic: ['diff-more', 'diff-rules'], trig: ['diff-more', 'diff-rules'], mixed: ['diff-more', 'diff-rules'] },
+    'Adv 12 Integration': { primitives: ['integral-rules'], definite: ['integral-rules'], functions: ['integral-more'], areas: ['integral-rules', 'integral-more'] },
+    'Adv 12 Calculus Applications': { concavity: ['second-derivative'], optimise: ['second-derivative'], rates: ['growth-decay'], motion: ['calculus-motion'] },
+    'Adv 12 Random Variables': { discrete: ['discrete-rv'], continuous: ['continuous-rv'], normal: ['z-score'] },
+    'Adv 12 Finance': { compound: ['compound-interest'], annuities: ['geo-series'], loans: ['geo-series'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

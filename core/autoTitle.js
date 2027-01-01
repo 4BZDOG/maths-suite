@@ -92,6 +92,13 @@ export const TOPIC_NAMES = {
     'Adv 11 Logarithms': 'Exponential and logarithmic functions',
     'Adv 11 Transformations': 'Graph transformations',
     'Adv 11 Probability': 'Probability and data',
+    'Adv 12 Waves and Scales': 'Further graph transformations and modelling',
+    'Adv 12 Series': 'Sequences and series',
+    'Adv 12 Differentiation': 'Differential calculus',
+    'Adv 12 Integration': 'Integral calculus',
+    'Adv 12 Calculus Applications': 'Applications of calculus',
+    'Adv 12 Random Variables': 'Random variables',
+    'Adv 12 Finance': 'Financial mathematics',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

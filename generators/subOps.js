@@ -629,6 +629,46 @@ export const SUB_OPS = {
         { key: 'random', label: 'Random variables and data types', stages: ['Stage 6'], outcome: 'MAV-11-10' },
         { key: 'summary', label: 'Displays and summary statistics', stages: ['Stage 6'], outcome: 'MAV-11-10' },
     ],
+    'Adv 12 Waves and Scales': [
+        { key: 'waves', label: 'Transformations of trigonometric graphs', stages: ['Stage 6'], outcome: 'MAV-12-01' },
+        { key: 'solve', label: 'Solve trigonometric problems graphically', stages: ['Stage 6'], outcome: 'MAV-12-01' },
+        { key: 'periodic', label: 'Model periodic phenomena', stages: ['Stage 6'], outcome: 'MAV-12-02' },
+        { key: 'scales', label: 'Logarithmic scales', stages: ['Stage 6'], outcome: 'MAV-12-02' },
+    ],
+    'Adv 12 Series': [
+        { key: 'sigma', label: 'Sequences and sigma notation', stages: ['Stage 6'], outcome: 'MAV-12-03' },
+        { key: 'arithmetic', label: 'Arithmetic sequences and series', stages: ['Stage 6'], outcome: 'MAV-12-03' },
+        { key: 'geometric', label: 'Geometric sequences and series', stages: ['Stage 6'], outcome: 'MAV-12-03' },
+        { key: 'limits', label: 'Limiting sums', stages: ['Stage 6'], outcome: 'MAV-12-03' },
+    ],
+    'Adv 12 Differentiation': [
+        { key: 'exponential', label: 'Differentiate exponential functions', stages: ['Stage 6'], outcome: 'MAV-12-04' },
+        { key: 'logarithmic', label: 'Differentiate logarithmic functions', stages: ['Stage 6'], outcome: 'MAV-12-04' },
+        { key: 'trig', label: 'Differentiate trigonometric functions', stages: ['Stage 6'], outcome: 'MAV-12-04' },
+        { key: 'mixed', label: 'Combine the differentiation rules', stages: ['Stage 6'], outcome: 'MAV-12-04' },
+    ],
+    'Adv 12 Integration': [
+        { key: 'primitives', label: 'Primitive functions and indefinite integrals', stages: ['Stage 6'], outcome: 'MAV-12-05' },
+        { key: 'definite', label: 'Definite integrals and the fundamental theorem', stages: ['Stage 6'], outcome: 'MAV-12-05' },
+        { key: 'functions', label: 'Integrals of exponential, reciprocal and trigonometric functions', stages: ['Stage 6'], outcome: 'MAV-12-05' },
+        { key: 'areas', label: 'Areas under and between curves', stages: ['Stage 6'], outcome: 'MAV-12-05' },
+    ],
+    'Adv 12 Calculus Applications': [
+        { key: 'concavity', label: 'Curve sketching with concavity', stages: ['Stage 6'], outcome: 'MAV-12-06' },
+        { key: 'optimise', label: 'Optimisation', stages: ['Stage 6'], outcome: 'MAV-12-06' },
+        { key: 'rates', label: 'Rates of change, growth and decay', stages: ['Stage 6'], outcome: 'MAV-12-06' },
+        { key: 'motion', label: 'Motion in a straight line', stages: ['Stage 6'], outcome: 'MAV-12-06' },
+    ],
+    'Adv 12 Random Variables': [
+        { key: 'discrete', label: 'Discrete probability distributions', stages: ['Stage 6'], outcome: 'MAV-12-07' },
+        { key: 'continuous', label: 'Continuous random variables', stages: ['Stage 6'], outcome: 'MAV-12-07' },
+        { key: 'normal', label: 'The normal distribution and z-scores', stages: ['Stage 6'], outcome: 'MAV-12-07' },
+    ],
+    'Adv 12 Finance': [
+        { key: 'compound', label: 'Compound interest and investments', stages: ['Stage 6'], outcome: 'MAV-12-08' },
+        { key: 'annuities', label: 'Annuities', stages: ['Stage 6'], outcome: 'MAV-12-08' },
+        { key: 'loans', label: 'Reducing-balance loans', stages: ['Stage 6'], outcome: 'MAV-12-08' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

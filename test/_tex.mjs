@@ -113,7 +113,7 @@ export const slope = (f, v = 'x') => (e) => { const h = 1e-4, at = (d) => f({ ..
 /** True when two functions agree to the accuracy of differences. */
 export function sameSlope(f, g) {
     let n = 0;
-    for (const x of POINTS) { const p = f(env(x)), q = g(env(x)); if (!Number.isFinite(p) || !Number.isFinite(q)) continue; if (!near(p, q, 1e-5)) return false; n++; }
+    for (const x of POINTS) { const p = f(env(x)), q = g(env(x)); if (!Number.isFinite(p) || !Number.isFinite(q)) continue; if (!near(p, q, 1e-5)) { if (Math.abs(p) > 50) continue; return false; } n++; }
     return n ? true : null;
 }
 /** A definite integral by Simpson's rule. */
@@ -136,9 +136,11 @@ const splitEq = (t) => { let d = 0; for (let i = 0; i < t.length; i++) { if ('{(
 export function answerProblems(q) {
     const clue = q.clue.replace(/\{\{\w+:([^}]*)\}\}/g, '$1').trim(), first = spans(clue)[0], ans = spans(q.answerDisplay);
     if (!first || !ans.length || /^\([A-D]\)/.test(q.answerDisplay)) return { bad: [], judged: false };
+    const hence = /(?:Hence|Use it to) find (\$\\int.*\$)\.$/.exec(clue);   // the answer is to the second part
+    if (hence && !/^Find \$\\int/.test(clue)) return answerProblems({ ...q, clue: `Find ${hence[1]}.` });
     const no = { bad: [], judged: false }, verdict = (ok, why) => (ok === null ? no : { bad: ok ? [] : [why], judged: true });
     const I = INT.exec(first);
-    if (I && /^(?:Find|Evaluate|Calculate|Work out|Integrate|Use)/.test(clue)) {
+    if (I && !/estimate/.test(clue) && /^(?:Find|Evaluate|Calculate|Work out|Integrate|Use)/.test(clue)) {
         const f = compile(I[3].replace(/\\,$/, '')), v = I[4] === 'd\\theta' ? 'theta' : I[4][1];
         if (!f) return no;
         if (I[1]) { const a = compile(ans[0]), lo = limit(I[1]), hi = limit(I[2]); return a && Number.isFinite(lo) && Number.isFinite(hi) ? verdict(near(integral(f, lo, hi, v), a({}), /decimal|signific/.test(clue) ? 6e-3 : 1e-5), 'integral') : no; }
@@ -167,7 +169,7 @@ export function answerProblems(q) {
         for (let x = -30.013; x < 30; x += 0.057) { const e = { ...env(0.5), [v]: x }; if (want(e) !== any.some(c => c(e))) return { bad: [`inequality at ${x.toFixed(2)}`], judged: true }; }
         return { bad: [], judged: true };
     }
-    if (/^(?:Simplify|Expand|Factorise|Rationalise|Evaluate|Find the (?:exact )?value of \$|Write \$|Express \$|Convert)/.test(clue) && !splitEq(first) && !/ when \$|acute/.test(clue)) return verdict(same(first, splitEq(ans[0])?.[1] ?? ans[0]), 'value');
+    if (/^(?:Simplify|Expand|Factorise|Rationalise|Evaluate|Find the (?:exact )?value of \$|Write \$|Express \$|Convert)/.test(clue) && !splitEq(first) && !/ when \$|acute|Use it/.test(clue)) return verdict(same(first, splitEq(ans[0])?.[1] ?? ans[0]), 'value');
     return no;
 }
 

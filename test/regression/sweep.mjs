@@ -95,6 +95,7 @@ export const MODES = {
     std1: { stage: 'Stage 6', course: 'std1-12', includePath: false, pool: () => ownTopics('std1-12'), subOps: () => ({}) },
     std2: { stage: 'Stage 6', course: 'std2-12', includePath: false, pool: () => ownTopics('std2-12'), subOps: () => ({}) },
     adv11: { stage: 'Stage 6', course: 'adv-11', includePath: false, pool: () => ownTopics('adv-11'), subOps: () => ({}) },
+    adv12: { stage: 'Stage 6', course: 'adv-12', includePath: false, pool: () => ownTopics('adv-12'), subOps: () => ({}) },
 };
 
 /** The export a seed asks for: topics, sub-ops and page settings, all drawn from one PRNG. */

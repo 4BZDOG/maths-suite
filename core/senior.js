@@ -41,7 +41,7 @@ export const COURSES = [
     { id: 'std2-12', year: 12, family: 'standard', reviews: 'std-11', name: 'Standard 2', fullName: 'Mathematics Standard 2',
         note: '2 units. HSC exam; counts towards the ATAR.',
         areas: ['Algebra', 'Financial mathematics', 'Measurement', 'Networks', 'Statistics'] },
-    { id: 'adv-12', year: 12, family: 'advanced', name: 'Advanced', fullName: 'Mathematics Advanced',
+    { id: 'adv-12', year: 12, family: 'advanced', reviews: 'adv-11', name: 'Advanced', fullName: 'Mathematics Advanced',
         note: '2 units. HSC exam; counts towards the ATAR.',
         areas: ['Functions', 'Sequences and series', 'Calculus', 'Statistical analysis', 'Financial mathematics'] },
     { id: 'ext1-12', year: 12, family: 'ext1', name: 'Extension 1', fullName: 'Mathematics Extension 1',
