@@ -696,6 +696,39 @@ export const SUB_OPS = {
         { key: 'term', label: 'Find a particular term or coefficient', stages: ['Stage 6'], outcome: 'ME1-11-05' },
         { key: 'identities', label: 'Prove binomial identities', stages: ['Stage 6'], outcome: 'ME1-11-05' },
     ],
+    'Ext 12 Proof by Induction': [
+        { key: 'sums', label: 'Prove sums by induction', stages: ['Stage 6'], outcome: 'ME1-12-01' },
+        { key: 'multiples', label: 'Prove divisibility by induction', stages: ['Stage 6'], outcome: 'ME1-12-01' },
+        { key: 'errors', label: 'Find the error in a false proof', stages: ['Stage 6'], outcome: 'ME1-12-01' },
+    ],
+    'Ext 12 Vectors': [
+        { key: 'notation', label: 'Vector notation in two and three dimensions', stages: ['Stage 6'], outcome: 'ME1-12-02' },
+        { key: 'combine', label: 'Add, subtract and scale vectors', stages: ['Stage 6'], outcome: 'ME1-12-02' },
+        { key: 'scalar', label: 'Scalar product and projections', stages: ['Stage 6'], outcome: 'ME1-12-02' },
+        { key: 'motion', label: 'Motion and projectiles', stages: ['Stage 6'], outcome: 'ME1-12-02' },
+    ],
+    'Ext 12 Inverse Trigonometry': [
+        { key: 'values', label: 'Definitions and exact values', stages: ['Stage 6'], outcome: 'ME1-12-03' },
+        { key: 'graphs', label: 'Graphs and transformations', stages: ['Stage 6'], outcome: 'ME1-12-03' },
+        { key: 'compose', label: 'Compositions and equations', stages: ['Stage 6'], outcome: 'ME1-12-03' },
+    ],
+    'Ext 12 Calculus Skills': [
+        { key: 'derivatives', label: 'Derivatives of inverse and parametric functions', stages: ['Stage 6'], outcome: 'ME1-12-04' },
+        { key: 'substitution', label: 'Integration by substitution', stages: ['Stage 6'], outcome: 'ME1-12-04' },
+        { key: 'inverse', label: 'Integrals giving inverse trigonometric functions', stages: ['Stage 6'], outcome: 'ME1-12-04' },
+        { key: 'squares', label: 'Integrate sin² and cos²', stages: ['Stage 6'], outcome: 'ME1-12-04' },
+    ],
+    'Ext 12 Applications of Calculus': [
+        { key: 'multiplicity', label: 'Multiplicity of polynomial zeroes', stages: ['Stage 6'], outcome: 'ME1-12-05' },
+        { key: 'rates', label: 'Related rates of change', stages: ['Stage 6'], outcome: 'ME1-12-05' },
+        { key: 'volumes', label: 'Areas between curves and volumes of revolution', stages: ['Stage 6'], outcome: 'ME1-12-05' },
+        { key: 'equations', label: 'Differential equations', stages: ['Stage 6'], outcome: 'ME1-12-05' },
+    ],
+    'Ext 12 Binomial Distribution': [
+        { key: 'binomial', label: 'Bernoulli and binomial distributions', stages: ['Stage 6'], outcome: 'ME1-12-06' },
+        { key: 'sampling', label: 'Sampling distribution of the mean', stages: ['Stage 6'], outcome: 'ME1-12-06' },
+        { key: 'clt', label: 'The central limit theorem', stages: ['Stage 6'], outcome: 'ME1-12-06' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

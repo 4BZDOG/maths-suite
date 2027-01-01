@@ -93,6 +93,12 @@ const EXPECTED_ORDER = {
     'Ext 11 Trigonometry': ['space', 'compound', 'equations'],
     'Ext 11 Counting': ['factorial', 'permutations', 'combinations', 'probability'],
     'Ext 11 Binomial Theorem': ['expand', 'term', 'identities'],
+    'Ext 12 Proof by Induction': ['sums', 'multiples', 'errors'],
+    'Ext 12 Vectors': ['notation', 'combine', 'scalar', 'motion'],
+    'Ext 12 Inverse Trigonometry': ['values', 'graphs', 'compose'],
+    'Ext 12 Calculus Skills': ['derivatives', 'substitution', 'inverse', 'squares'],
+    'Ext 12 Applications of Calculus': ['multiplicity', 'rates', 'volumes', 'equations'],
+    'Ext 12 Binomial Distribution': ['binomial', 'sampling', 'clt'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

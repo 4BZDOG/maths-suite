@@ -269,38 +269,38 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Find a particular term or coefficient', code: 'ME1-11-05', ops: ['term'] },
         { label: 'Prove binomial identities', code: 'ME1-11-05', ops: ['identities'] },
     ] },
-    { id: 's6-ext12-induction', courses: ['ext1-12'], name: 'Proof by mathematical induction', strand: 'Proof', codes: ['ME1-12-01'], topic: null, subtopics: [
-        { label: 'Prove sums by induction', code: 'ME1-12-01' },
-        { label: 'Prove divisibility by induction', code: 'ME1-12-01' },
-        { label: 'Find the error in a false proof', code: 'ME1-12-01' },
+    { id: 's6-ext12-induction', courses: ['ext1-12'], name: 'Proof by mathematical induction', strand: 'Proof', codes: ['ME1-12-01'], topic: 'Ext 12 Proof by Induction', subtopics: [
+        { label: 'Prove sums by induction', code: 'ME1-12-01', ops: ['sums'] },
+        { label: 'Prove divisibility by induction', code: 'ME1-12-01', ops: ['multiples'] },
+        { label: 'Find the error in a false proof', code: 'ME1-12-01', ops: ['errors'] },
     ] },
-    { id: 's6-ext12-vectors', courses: ['ext1-12'], name: 'Introduction to vectors', strand: 'Vectors', codes: ['ME1-12-02'], topic: null, subtopics: [
-        { label: 'Vector notation in two and three dimensions', code: 'ME1-12-02' },
-        { label: 'Add, subtract and scale vectors', code: 'ME1-12-02' },
-        { label: 'Scalar product and projections', code: 'ME1-12-02' },
-        { label: 'Motion and projectiles', code: 'ME1-12-02' },
+    { id: 's6-ext12-vectors', courses: ['ext1-12'], name: 'Introduction to vectors', strand: 'Vectors', codes: ['ME1-12-02'], topic: 'Ext 12 Vectors', subtopics: [
+        { label: 'Vector notation in two and three dimensions', code: 'ME1-12-02', ops: ['notation'] },
+        { label: 'Add, subtract and scale vectors', code: 'ME1-12-02', ops: ['combine'] },
+        { label: 'Scalar product and projections', code: 'ME1-12-02', ops: ['scalar'] },
+        { label: 'Motion and projectiles', code: 'ME1-12-02', ops: ['motion'] },
     ] },
-    { id: 's6-ext12-inverse-trig', courses: ['ext1-12'], name: 'Inverse trigonometric functions', strand: 'Trigonometric functions', codes: ['ME1-12-03'], topic: null, subtopics: [
-        { label: 'Definitions and exact values', code: 'ME1-12-03' },
-        { label: 'Graphs and transformations', code: 'ME1-12-03' },
-        { label: 'Compositions and equations', code: 'ME1-12-03' },
+    { id: 's6-ext12-inverse-trig', courses: ['ext1-12'], name: 'Inverse trigonometric functions', strand: 'Trigonometric functions', codes: ['ME1-12-03'], topic: 'Ext 12 Inverse Trigonometry', subtopics: [
+        { label: 'Definitions and exact values', code: 'ME1-12-03', ops: ['values'] },
+        { label: 'Graphs and transformations', code: 'ME1-12-03', ops: ['graphs'] },
+        { label: 'Compositions and equations', code: 'ME1-12-03', ops: ['compose'] },
     ] },
-    { id: 's6-ext12-calculus', courses: ['ext1-12'], name: 'Further calculus skills', strand: 'Calculus', codes: ['ME1-12-04'], topic: null, subtopics: [
-        { label: 'Derivatives of inverse and parametric functions', code: 'ME1-12-04' },
-        { label: 'Integration by substitution', code: 'ME1-12-04' },
-        { label: 'Integrals giving inverse trigonometric functions', code: 'ME1-12-04' },
-        { label: 'Integrate sin² and cos²', code: 'ME1-12-04' },
+    { id: 's6-ext12-calculus', courses: ['ext1-12'], name: 'Further calculus skills', strand: 'Calculus', codes: ['ME1-12-04'], topic: 'Ext 12 Calculus Skills', subtopics: [
+        { label: 'Derivatives of inverse and parametric functions', code: 'ME1-12-04', ops: ['derivatives'] },
+        { label: 'Integration by substitution', code: 'ME1-12-04', ops: ['substitution'] },
+        { label: 'Integrals giving inverse trigonometric functions', code: 'ME1-12-04', ops: ['inverse'] },
+        { label: 'Integrate sin² and cos²', code: 'ME1-12-04', ops: ['squares'] },
     ] },
-    { id: 's6-ext12-applications', courses: ['ext1-12'], name: 'Further applications of calculus', strand: 'Calculus', codes: ['ME1-12-05'], topic: null, subtopics: [
-        { label: 'Multiplicity of polynomial zeroes', code: 'ME1-12-05' },
-        { label: 'Related rates of change', code: 'ME1-12-05' },
-        { label: 'Areas between curves and volumes of revolution', code: 'ME1-12-05' },
-        { label: 'Differential equations', code: 'ME1-12-05' },
+    { id: 's6-ext12-applications', courses: ['ext1-12'], name: 'Further applications of calculus', strand: 'Calculus', codes: ['ME1-12-05'], topic: 'Ext 12 Applications of Calculus', subtopics: [
+        { label: 'Multiplicity of polynomial zeroes', code: 'ME1-12-05', ops: ['multiplicity'] },
+        { label: 'Related rates of change', code: 'ME1-12-05', ops: ['rates'] },
+        { label: 'Areas between curves and volumes of revolution', code: 'ME1-12-05', ops: ['volumes'] },
+        { label: 'Differential equations', code: 'ME1-12-05', ops: ['equations'] },
     ] },
-    { id: 's6-ext12-binomial', courses: ['ext1-12'], name: 'The binomial distribution and sampling distribution of the mean', strand: 'Statistical analysis', codes: ['ME1-12-06'], topic: null, subtopics: [
-        { label: 'Bernoulli and binomial distributions', code: 'ME1-12-06' },
-        { label: 'Sampling distribution of the mean', code: 'ME1-12-06' },
-        { label: 'The central limit theorem', code: 'ME1-12-06' },
+    { id: 's6-ext12-binomial', courses: ['ext1-12'], name: 'The binomial distribution and sampling distribution of the mean', strand: 'Statistical analysis', codes: ['ME1-12-06'], topic: 'Ext 12 Binomial Distribution', subtopics: [
+        { label: 'Bernoulli and binomial distributions', code: 'ME1-12-06', ops: ['binomial'] },
+        { label: 'Sampling distribution of the mean', code: 'ME1-12-06', ops: ['sampling'] },
+        { label: 'The central limit theorem', code: 'ME1-12-06', ops: ['clt'] },
     ] },
     { id: 's6-ext2-proof', courses: ['ext2-12'], name: 'The nature of proof', strand: 'Proof', codes: ['ME2-12-01'], topic: null, subtopics: [
         { label: 'Language and notation of proof', code: 'ME2-12-01' },

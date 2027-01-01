@@ -167,6 +167,23 @@ All five focus areas, as "Ext 11 …" topics.
 Counts and coefficients are worked out by the code that writes the question, never typed in. The sketch of a polynomial
 has no numbers on its vertical axis, since its height is scaled to fit. Pascal's triangle is given as rows of numbers.
 
+### Year 12 Extension 1: what is built
+
+All six focus areas, as "Ext 12 …" topics. The Year 11 topics are listed under them as review.
+
+| Focus area | Topic key | Generators |
+| --- | --- | --- |
+| Proof by mathematical induction | Ext 12 Proof by Induction | `ext12Proof.js` |
+| Introduction to vectors | Ext 12 Vectors | `ext12Vectors.js` |
+| Inverse trigonometric functions | Ext 12 Inverse Trigonometry | `ext12Inverse.js` |
+| Further calculus skills | Ext 12 Calculus Skills | `ext12Calculus.js` |
+| Further applications of calculus | Ext 12 Applications of Calculus | `ext12Applications.js` |
+| The binomial distribution and sampling distribution of the mean | Ext 12 Binomial Distribution | `ext12Random.js` |
+
+- Differential equations are judged in the tests by differentiating the answer: `test/_tex.mjs`.
+- Binomial probabilities are worked from the formula, never from a normal approximation, which the 2024
+  syllabus leaves out. Central limit theorem questions give the normal values they need.
+
 ## Diagrams
 
 Which diagram each focus area needs, and how to use them: [stage-6-diagrams.md](stage-6-diagrams.md).
