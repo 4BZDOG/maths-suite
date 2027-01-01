@@ -2,10 +2,11 @@
 // room it is given, and in every total of the preview and the PDF. Other stages keep one each.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { marksFor, marksOf, marksText, totalMarks, workingLines } from '../core/marks.js';
+import { TICK, TICK_KEY, markedSegments, ticksOf, withoutTicks, marksFor, marksOf, marksText, totalMarks, workingLines } from '../core/marks.js';
 import { getTopicsForStage, getReviewTopics } from '../core/outcomes.js';
 import { renderProblemSet } from '../renderers/problemSet.js';
 import { generateMathsQuestions } from '../generators/mathsQuestionGen.js';
+import { workedSegments } from '../core/worked.js';
 import { runExport } from './_pdfHarness.mjs';
 
 const COURSES = ['std-11', 'adv-11', 'ext1-11', 'std1-12', 'std2-12', 'adv-12', 'ext1-12', 'ext2-12'];
@@ -64,4 +65,26 @@ test('the preview shows the marks, the same lines and the same total', () => {
     assert.equal((box.innerHTML.match(/class="problem-working-line"/g) || []).length, workingLines(qs[0]) + workingLines(qs[1]));
     assert.match(box.innerHTML, /problem-marks">4 marks</);
     assert.match(box.innerHTML, /\/ <strong>5<\/strong>/);
+});
+
+test('the worked answers tick one line for each mark, and the student sheet ticks none', () => {
+    const q = (worked, marks) => ({ worked, marks });
+    const earned = (x) => markedSegments(x).map(s => ticksOf(s.text));
+    assert.deepEqual(earned(q('$a = 1$\n$b = 2$\n$c = 3$', 3)), [1, 1, 1]);
+    assert.deepEqual(earned(q('Set it up\n$a = 1$\n$b = 2$\n$c = 3$', 3)), [0, 1, 1, 1], 'a step in words goes without first');
+    assert.deepEqual(earned(q('$x = 1$', 1)), [0], 'nothing to tell apart in one mark');
+    assert.deepEqual(earned({ worked: '$a = 1$\n$b = 2$' }), [0, 0], 'no marks, no ticks');
+    for (const course of COURSES) for (const difficulty of ['Easy', 'Medium', 'Hard']) {
+        for (const x of generateMathsQuestions({ subtopics: own(course), difficulty, count: 30, seed: 5, stage: 'Stage 6' })) {
+            if (x.marks < 2) continue;
+            const at = earned(x);
+            assert.equal(at.reduce((a, b) => a + b, 0), x.marks, `${x.marks} marks: ${x.worked}`);
+            assert.ok(at.at(-1) >= 1, 'the last line finishes the question');
+            assert.ok(!x.guide || x.guide.length === x.marks, `a guide has one line per mark: ${x.clue}`);
+            assert.equal(withoutTicks(markedSegments(x).map(s => s.text).join('|')), workedSegments(x.worked).map(s => s.text).join('|'), 'the words are untouched');
+        }
+    }
+    const res = runExport({ generate: true, stage: 'Stage 6', course: 'adv-12', seed: 4, topics: own('adv-12'), subOps: {}, opts: { easy: true, medium: true, hard: true, key: true, worked: true }, pageOrder: ['easy', 'medium', 'hard', 'key', 'worked'] });
+    res.pages.forEach((p, i) => assert.ok(!p.text.some(t => t.includes(TICK)), `page ${i + 1} prints no stray character`));
+    assert.equal(res.pages.filter(p => p.text.includes(TICK_KEY)).length, 3, 'the key to the ticks is on the worked pages only');
 });

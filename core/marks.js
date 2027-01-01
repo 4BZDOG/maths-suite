@@ -41,3 +41,41 @@ export function workingLines(q) {
     if (q.noWorking) return 0;
     return LINES_BY_MARKS[q.marks] ?? LINES_BY_DIFFICULTY[q.difficulty] ?? 1;
 }
+
+// ── Where each mark is earned ───────────────────────────────────────────────
+// The worked answers tick the line that earns each mark, as a marker does. A tick travels with its
+// line as one invisible character, so the code that joins and wraps lines carries it along.
+export const TICK = '\u0013';
+/** What a tick means, printed once on each page of worked answers. */
+export const TICK_KEY = 'One mark. Accept other correct methods.';
+/** How many marks a printed line earns. */
+export const ticksOf = (row) => row.split(TICK).length - 1;
+export const withoutTicks = (row) => row.replaceAll(TICK, '');
+
+/**
+ * A question's working as workedSegments() cuts it, with TICK at the end of the lines that earn its
+ * marks: the line that finishes each step, the last line always among them. With more steps than
+ * marks, a step in words alone or one that only announces the next ("So:"), and then the earliest, go without; with fewer, a mark goes to a line part-way.
+ * Nothing is ticked on a question worth 1, or on one with no marks.
+ */
+export function markedSegments(q) {
+    const segs = workedSegments(q.worked), marks = q.marks ?? 0;
+    if (marks < 2 || !segs.length) return segs;
+    const last = segs.length - 1;
+    let earn = segs.map((_, i) => i).filter(i => i === last || segs[i + 1].hard);
+    const inWords = (i) => i !== last && (!segs[i].text.includes('$') || segs[i].text.endsWith(':'));
+    while (earn.length > marks) earn.splice(Math.max(0, earn.findIndex(inWords)), 1);
+    const spare = segs.map((_, i) => i).filter(i => !earn.includes(i) && !inWords(i));
+    while (earn.length < marks && spare.length) earn.push(spare.pop());
+    while (earn.length < marks) earn.push(last);
+    return segs.map((s, i) => {
+        const ticks = TICK.repeat(earn.filter(e => e === i).length);
+        return ticks ? { ...s, text: s.text + ticks, ...(s.join != null && { join: s.join + ticks }) } : s;
+    });
+}
+
+/**
+ * A long question's marking guide in words, one line per mark: `guide` on the question, an entry for
+ * each mark saying what earns it. The worked answers print it under the answer, beside the ticks above.
+ */
+export const guideOfMarks = (q) => (Array.isArray(q.guide) ? q.guide : []);

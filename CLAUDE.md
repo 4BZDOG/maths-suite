@@ -614,7 +614,8 @@ there, a sample in `tools/diagram-samples-senior.mjs` and a test that reads the 
 - Each question: `{id, topic, difficulty, clue, answer, answerDisplay, notes, diagram?, answerDiagram?}`
 - Difficulty controls working lines: Easy=1, Medium=2, Hard=3. A Stage 6 question carries `marks` (`core/marks.js`: worked out from its
   working by `marksFor()`, or returned by the kind), which set its lines (`workingLines()`), print at the end of the "Working" line and in the
-  key, and add up in every total (`totalMarks()`). Other stages count 1 each
+  key, and add up in every total (`totalMarks()`). Other stages count 1 each. The worked answers
+  tick the line that earns each mark (`markedSegments()`); a long question can add a `guide`, one line of words per mark
 - NESA-aligned language using `CALC_VERBS`/`MULT_VERBS`/`DIV_VERBS`/`BODMAS_VERBS`/`SOLVE_VERBS` constants
 - Geometry questions may include a `diagram` object consumed by `renderDiagramSVG()`
 - `ALL_SUBTOPICS` and `SUB_OPS` are re-exported through `core/state.js` so the
