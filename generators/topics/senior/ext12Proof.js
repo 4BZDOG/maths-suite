@@ -75,7 +75,7 @@ export const INDUCT_SUMS = {
         },
         function simplifyStep(rng) {
             const S = statement(rng, 'simplify', rng() < 0.3);
-            return { clue: `Simplify $${S.step[0]}$, and factorise if you can.`, ...tex(S.goal), worked: `${S.step.slice(1).filter(t => t !== S.goal).map(t => `It equals $${t}$. `).join('')}This is $${S.goal}$` };
+            return { clue: `Write $${S.step[0]}$ in the form needed for $n = k + 1$.`, ...tex(S.goal), worked: `${S.step.slice(1).filter(t => t !== S.goal).map(t => `It equals $${t}$. `).join('')}This is $${S.goal}$` };
         },
         function usingSum(rng) {
             const S = statement(rng, 'use', false), n = ri(rng, 10, 15), L = first(S, n), big = total(L);
