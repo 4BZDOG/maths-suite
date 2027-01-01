@@ -135,6 +135,9 @@ const _WINANSI_MAP = {
     '→':'->',   // U+2192 rightwards arrow
     '□':'[ ]',  // U+25A1 fill-in-the-box placeholder
     '′':"'",   // U+2032 prime (minutes, 36°52′): not in WinAnsi, so ASCII apostrophe
+    '∫':'integral ', '∈':' in ', '∉':' not in ', '⊂':' subset of ', '∅':'{}', '∀':'for all ', '∃':'there exists ', '⇔':'<=>', '⊥':' perp. to ',
+    'ρ':'rho', 'τ':'tau', 'ε':'epsilon', 'δ':'delta', '∂':'d',
+    '̇':"'", '̈':"''", '̰':'',   // combining dot, two dots (ẋ, ẍ) and tilde below (a vector)
     '̄':'-bar', // combining macron (overline, e.g. x̄) → "x-bar"; the glyph is not in the font
 };
 /**
@@ -154,7 +157,8 @@ const SYMBOL_FONT_CODE = {
     'π': 'p', '≈': '\xBB', '≤': '\xA3', '≥': '\xB3', '≠': '\xB9', '∞': '\xA5',
     '→': '\xAE', '⇒': '\xDE', '∪': '\xC8', '∩': '\xC7', '∝': '\xB5', '∠': '\xD0',
     'θ': 'q', 'α': 'a', 'β': 'b', 'γ': 'g', 'σ': 's', 'Σ': 'S', 'Δ': 'D',
-    'μ': 'm', 'λ': 'l', 'ω': 'w', 'φ': 'f',
+    'μ': 'm', 'λ': 'l', 'ω': 'w', 'φ': 'f', 'ρ': 'r', 'τ': 't', 'ε': 'e', 'δ': 'd', '∂': '\xB6',
+    '∫': '\xF2', '∈': '\xCE', '∉': '\xCF', '⊂': '\xCC', '∅': '\xC6', '∀': '"', '∃': '$', '⇔': '\xDB', '⊥': '^',
 };
 // hasGlyph(codePoint), when given (an embedded font is loaded), keeps every
 // character the font can draw, plus superscripts and √: drawSup() draws those
@@ -167,8 +171,8 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     if (!hasGlyph) s = s.replace(_SUP_RUN_RE, run => '^' + [...run].map(c => _SUP_DOWN[c] || '').join(''));
     // Subscripts (y₂, d₁) have no caret form in a plain-text string: write them inline, as ASCII.
     if (!hasGlyph) s = s.replace(_SUBC_RUN_RE, run => [...run].map(c => _SUB_DOWN[c] || '').join(''));
-    return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
-        .replace(/\u0304/g, c => (keep(c) ? c : _WINANSI_MAP['\u0304']));
+    return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′∫∈∉⊂∅∀∃⇔⊥ρτεδ∂]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
+        .replace(/[\u0304\u0307\u0308\u0330]/g, c => (keep(c) ? c : _WINANSI_MAP[c]));
 }
 
 const _SUP_MAP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','n':'ⁿ','x':'ˣ','+':'⁺','-':'⁻'};
@@ -233,8 +237,15 @@ const _SYMBOL_RE = new RegExp(
 );
 const _SUB_RE = /_\(/;
 const _needsRich = s => _SUP_RE.test(s || '') || _SUBC_RE.test(s || '') || _CARET_RE.test(s || '') || _SUB_RE.test(s || '') || _SYMBOL_RE.test(s || '') || _BAR_RE.test(s || '');
-// Combining macron (U+0304): x̄. The font has no glyph for it, so it is drawn as a rule over the letter.
-const _BAR_RE = /\u0304/;
+// Combining marks on the letter before them, which the font has no glyph for: a rule over it (x̄), one or two
+// dots over it (ẋ, ẍ) and a tilde under it (a vector). drawSup() draws them.
+const _BAR_RE = /[\u0304\u0307\u0308\u0330]/;
+// The bracket that closes the one at `from`, so an exponent may hold brackets of its own: e^(-(x + 1)).
+function _closing(s, from) {
+    let depth = 0;
+    for (let i = from; i < s.length; i++) { if (s[i] === '(') depth++; else if (s[i] === ')' && !--depth) return i; }
+    return -1;
+}
 
 /** True when the string contains a superscript glyph or a "^(…)" caret run. */
 export function hasSuperscript(s) { return _SUP_RE.test(s || '') || _CARET_RE.test(s || ''); }
@@ -256,13 +267,21 @@ function _superscriptRuns(s) {
     for (let i = 0; i < s.length; i++) {
         const ch = s[i];
         if (ch === '^' && s[i + 1] === '(') {
-            const close = s.indexOf(')', i + 2);
-            if (close !== -1) { push(true, s.slice(i + 2, close)); i = close; continue; }
+            const close = _closing(s, i + 1);
+            if (close !== -1) { push(true, s.slice(i + 2, close)); flush(); sup = false; i = close; continue; }
         }
         // "_(…)" is a lowered subscript (log bases: log_(5)).
         if (ch === '_' && s[i + 1] === '(') {
-            const close = s.indexOf(')', i + 2);
-            if (close !== -1) { flush(); runs.push({ sub: true, text: s.slice(i + 2, close) }); i = close; continue; }
+            const close = _closing(s, i + 1);
+            if (close !== -1) {
+                flush();
+                const run = { sub: true, text: s.slice(i + 2, close) };
+                i = close;
+                // Limits, _(0)^(1), share one column: the integral sign's two ends.
+                if (s[i + 1] === '^' && s[i + 2] === '(') { const end = _closing(s, i + 2); if (end !== -1) { run.over = s.slice(i + 3, end); i = end; } }
+                runs.push(run);
+                continue;
+            }
         }
         // A run of subscript glyphs (x₁₂) is one lowered run, drawn at the subscript size.
         if (_SUBC_RE.test(ch)) {
@@ -275,9 +294,9 @@ function _superscriptRuns(s) {
         }
         if (ch === '√') { flush(); runs.push({ radical: true }); continue; }
         if (ch === '□') { flush(); runs.push({ box: true }); continue; }
-        if (ch === '\u0304') {
+        if (_BAR_RE.test(ch)) {
             // Overline on the letter before it (x̄): that letter becomes its own barred run.
-            if (!sup && buf) { const prev = buf.slice(-1); buf = buf.slice(0, -1); flush(); runs.push({ bar: prev }); }
+            if (!sup && buf) { const prev = buf.slice(-1); buf = buf.slice(0, -1); flush(); runs.push({ bar: prev, mark: ch }); }
             continue;
         }
         if (ch in SYMBOL_FONT_CODE) { flush(); runs.push({ sym: SYMBOL_FONT_CODE[ch] }); continue; }
@@ -347,7 +366,8 @@ const _SYMBOL_AFM = {
     'p': 549, '\xBB': 549, '\xA3': 549, '\xB3': 549, '\xB9': 549, '\xA5': 713,
     '\xAE': 987, '\xDE': 987, '\xC8': 768, '\xC7': 768, '\xB5': 713, '\xD0': 768,
     'q': 521, 'a': 631, 'b': 549, 'g': 411, 's': 603, 'S': 592, 'D': 612,
-    'm': 576, 'l': 549, 'w': 686, 'f': 521,
+    'm': 576, 'l': 549, 'w': 686, 'f': 521, 'r': 549, 't': 439, 'e': 439, 'd': 494, '\xB6': 494,
+    '\xF2': 274, '\xCE': 713, '\xCF': 713, '\xCC': 713, '\xC6': 823, '"': 713, '$': 549, '\xDB': 1042, '^': 658,
 };
 const _SYM_PAD_EM = 0.06;
 const _k = doc => doc.internal?.scaleFactor ?? 72 / 25.4;   // pt per user unit (mm)
@@ -386,13 +406,10 @@ export function measureSup(doc, text, fontSizePt) {
             w += _boxWidth(fontSizePt);
         } else if (run.sym) {
             w += _symWidth(doc, run.sym, fontSizePt);
-        } else if (run.sub) {
+        } else if (run.sub || run.sup) {
+            // A raised or lowered part may hold symbols of its own (π/2), so it is measured the same way.
             doc.setFontSize(fontSizePt * _SUP_SCALE);
-            w += doc.getTextWidth(run.text);
-            doc.setFontSize(fontSizePt);
-        } else if (run.sup) {
-            doc.setFontSize(fontSizePt * _SUP_SCALE);
-            w += doc.getTextWidth(run.text);
+            w += Math.max(measureSup(doc, run.text, fontSizePt * _SUP_SCALE), run.over ? measureSup(doc, run.over, fontSizePt * _SUP_SCALE) : 0);
             doc.setFontSize(fontSizePt);
         } else if (run.bar) {
             w += doc.getTextWidth(run.bar);
@@ -421,25 +438,38 @@ export function drawSup(doc, text, x, y, fontSizePt) {
             cx = _drawBox(doc, cx, y, fontSizePt);
         } else if (run.sym) {
             _withSymbolFont(doc, () => doc.text(run.sym, cx + _symPad(doc, fontSizePt), y));
+            doc.setFontSize(fontSizePt);
             cx += _symWidth(doc, run.sym, fontSizePt);
         } else if (run.sub) {
-            doc.setFontSize(fontSizePt * _SUP_SCALE);
-            doc.text(run.text, cx, y + fontSizePt * _SUB_DROP);
-            cx += doc.getTextWidth(run.text);
+            const small = fontSizePt * _SUP_SCALE;
+            doc.setFontSize(small);
+            const low = drawSup(doc, run.text, cx, y + fontSizePt * _SUB_DROP, small);
+            const top = run.over ? drawSup(doc, run.over, cx, y - rise * 1.15, small) : 0;
+            cx = Math.max(low, top);
             doc.setFontSize(fontSizePt);
         } else if (run.sup) {
             doc.setFontSize(fontSizePt * _SUP_SCALE);
-            doc.text(run.text, cx, y - rise);
-            cx += doc.getTextWidth(run.text);
+            cx = drawSup(doc, run.text, cx, y - rise, fontSizePt * _SUP_SCALE);
             doc.setFontSize(fontSizePt);
         } else if (run.bar) {
             const bw = doc.getTextWidth(run.bar);
             doc.text(run.bar, cx, y);
-            const yBar = y - fontSizePt * 0.352778 * _CAP - 0.6;
+            const em = fontSizePt * 0.352778, tall = /[A-Zbdfhklt0-9]/.test(run.bar), mid = cx + bw / 2;
+            const yBar = y - em * _CAP - 0.6;
             const dc = _currentDrawColor(doc);
             if (dc) doc.setDrawColor(...dc);
             doc.setLineWidth(0.12);
-            doc.line(cx + 0.2, yBar, cx + bw - 0.2, yBar);
+            if (run.mark === '\u0330') {
+                // the tilde under a vector: a hump, then a dip
+                const u = em * 0.11, yt = y + em * (/[gjpqy]/.test(run.bar) ? 0.3 : 0.17);
+                doc.line(mid - 2 * u, yt + u * 0.5, mid - u, yt - u * 0.5); doc.line(mid - u, yt - u * 0.5, mid + u, yt + u * 0.5); doc.line(mid + u, yt + u * 0.5, mid + 2 * u, yt - u * 0.5);
+            } else if (run.mark === '\u0304') {
+                doc.line(cx + 0.2, yBar, cx + bw - 0.2, yBar);
+            } else {
+                if (dc && doc.setFillColor) doc.setFillColor(...dc);
+                const yd = y - em * (tall ? 0.84 : 0.66), gap = run.mark === '\u0308' ? em * 0.1 : 0;
+                for (const d of gap ? [-gap, gap] : [0]) doc.circle(mid + d, yd, em * 0.045, 'F');
+            }
             cx += bw;
         } else {
             doc.text(run.text, cx, y);
@@ -454,7 +484,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
 // A leading minus is not a term of its own, so "-√2" is still a single atom.
 function _isAtom(t) {
     const u = String(t).trim().replace(/^-/, '').replace(/\^\{[^{}]*\}|\^\w/g, '');
-    return /^(?:\d+(?:\.\d+)?|[A-Za-zθπαβ]|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
+    return /^(?:\d+(?:\.\d+)?|d?[A-Za-zθπαβ]|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
 }
 // Flattened fraction (key, worked lines, inline): compound parts get brackets,
 // so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
@@ -485,6 +515,11 @@ function _expFrac(s) {
         (_, n, d) => `^(${n}/${d})`);
 }
 
+// The limits of an integral, a sum or a limit as one lowered and one raised part.
+const _limits = (lo, hi) => [[lo, '_'], [hi, '^']].filter(([t]) => t).map(([t, k]) => `${k}(${t.replace(/^[{(]|[})]$/g, '').replace(/\s*=\s*/g, '=')})`).join('');
+// A function named in letters (cosec, cot) stands apart from what it follows, as \sin does.
+const _fn = (t) => `\uE002${t}`;
+
 function _parseLatex(s) {
     return _expFrac(s)
         // A set's own braces, \{H, T\}, are held aside while the grouping braces are used and dropped.
@@ -494,6 +529,17 @@ function _parseLatex(s) {
         // Escaped special chars (must come first)
         .replace(/\\\$/g,     '$')   // \$ → literal dollar sign
         .replace(/\\%/g,      '%')   // \% → literal percent sign
+        // Operators with limits: the limits are lowered and raised whole, whatever they hold.
+        .replace(/_\s*\{\s*(-?)\\frac\{([^{}]+)\}\{([^{}]+)\}\s*\}/g, '_{$1$2/$3}')
+        .replace(/\\(int|sum|lim)(?![A-Za-z])\s*(?:_(\{(?:[^{}]|\{[^{}]*\})*\}|\w))?\s*(?:\^(\{(?:[^{}]|\{[^{}]*\})*\}|\w|\([^()]*\)))?\s*/g, (_, op, lo, hi) => `${{ int: '∫', sum: 'Σ', lim: 'lim' }[op]}${_limits(lo, hi)}${op === 'int' && !lo ? '' : ' '}`)
+        .replace(/(\]|\\right\]|\\right\|)\s*_(\{[^{}]*\}|\w)\s*\^(\{[^{}]*\}|\w|\([^()]*\))/g, (_, b, lo, hi) => `${b}${_limits(lo, hi)}`)
+        .replace(/\\(?:operatorname|mathrm|mathbb)\{([^{}]*)\}/g, (m, t) => (m.startsWith('\\o') ? _fn(t) : t))
+        .replace(/\\(sec|cot|csc)(?![A-Za-z])/g, (_, t) => _fn(t))
+        .replace(/\\utilde\{([^{}])\}/g, '$1\u0330')
+        .replace(/\\dot\{([^{}])\}/g, '$1\u0307').replace(/\\ddot\{([^{}])\}/g, '$1\u0308')
+        .replace(/\\notin(?![A-Za-z])/g, '∉').replace(/\\in(?![A-Za-z])/g, '∈').replace(/\\subset(?![A-Za-z])/g, '⊂').replace(/\\(?:emptyset|varnothing)(?![A-Za-z])/g, '∅')
+        .replace(/\\forall(?![A-Za-z])/g, '∀').replace(/\\exists(?![A-Za-z])/g, '∃').replace(/\\(?:iff|Leftrightarrow)(?![A-Za-z])/g, '⇔').replace(/\\perp(?![A-Za-z])/g, '⊥')
+        .replace(/\\(?:mid|vert)(?![A-Za-z])/g, '|').replace(/\\lambda(?![A-Za-z])/g, 'λ').replace(/\\omega(?![A-Za-z])/g, 'ω').replace(/\\rho(?![A-Za-z])/g, 'ρ').replace(/\\phi(?![A-Za-z])/g, 'φ')
         // Common symbols
         // Keep a space either side of ×: "3\\times 3^x" prints "3 × 3ˣ", not "3× 3ˣ".
         .replace(/(\S)\s*\\times\s*(?=\S)/g, '$1 × ')
@@ -503,7 +549,9 @@ function _parseLatex(s) {
         .replace(/\\times(?![A-Za-z])/g, '×')
         // Trig functions read apart from a coefficient and a Greek argument, as KaTeX sets
         // them: "38 sin(33°)", "72 tan 50°", "sin θ" (not "38sin", "sinθ").
-        .replace(/([\d)])\s*\\(sin|cos|tan)(?![A-Za-z])/g, '$1 \\$2')
+        .replace(/([\w)}])\s*\\(sin|cos|tan|ln|log)(?![A-Za-z])/g, '$1 \\$2')
+        // and take a whole fraction as their argument: sin(π/6).
+        .replace(/((?:\\(?:sin|cos|tan|ln)|\uE002\w+)(?:\^\{?\d\}?)?)\s*\\frac\s*(\{[^{}]*\})\s*(\{[^{}]*\})/g, '$1(\\frac$2$3)')
         .replace(/\\(sin|cos|tan)\s*(?=\\(?:theta|alpha|beta|gamma|varphi)(?![A-Za-z]))/g, '\\$1 ')
         .replace(/\\div/g,    '÷')
         .replace(/\\pm/g,     '±')
@@ -605,6 +653,7 @@ function _parseLatex(s) {
         .replace(/\\tan/g, 'tan')
         .replace(/\\log/g, 'log')
         .replace(/\\ln/g,  'ln')
+        .replace(/\uE002(\w+)\s*(?=[θαβγφ])/g, '\uE002$1 ').replace(/([\w)πθαβ²³ˣ])\s*\uE002/g, '$1 ').replace(/\uE002/g, '')
         // Strip remaining \commands
         .replace(/\\[a-zA-Z]+/g, '')
         // Remove LaTeX braces
