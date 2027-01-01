@@ -2,6 +2,7 @@
 // pdf/pdfHelpers.js — Shared helpers used by all PDF draw modules
 // =============================================================
 import { ink } from '../core/ink.js';
+import { trueMinus } from '../core/minus.js';
 import { watermarkSizeMM } from '../core/watermark.js';
 import { drawDiffIcon, DIFF_ICON_PATHS } from './pdfIcons.js';
 
@@ -87,13 +88,13 @@ export function latexToText(str, { draw = false } = {}) {
 let _asciiFallback = false;
 export function setLatexAsciiFallback(on) { _asciiFallback = typeof on === 'function' ? on : !!on; }
 
-// Maths prints a true minus sign (U+2212, as KaTeX shows it in the preview) when the
-// embedded font has the glyph; the standard font, and unit tests, keep the ASCII hyphen.
-// A hyphen counts as a minus when it starts the maths or follows a space, bracket or
-// operator, so a hyphenated word inside \text{} ("x-intercept", "24-hour") stays as it is.
+// Maths prints a true minus sign (U+2212, as KaTeX shows it in the preview): the embedded
+// font's own glyph, or the Symbol font's when the standard font is used. Text that is only
+// measured, and unit tests with the fallback off, keep the ASCII hyphen.
+const _fontHas = (cp) => typeof _asciiFallback === 'function' && _asciiFallback(cp);
 function _mathMinus(t) {
-    if (typeof _asciiFallback !== 'function' || !_asciiFallback(0x2212)) return t;
-    return t.replace(/(^|[\s(\[=+×÷,:<>≤≥≠≈])-(?=[\s\d.(√πA-Za-zθ])/g, '$1−');
+    if (!_asciiFallback) return t;
+    return trueMinus(t);
 }
 
 /**
@@ -134,6 +135,7 @@ const _WINANSI_MAP = {
     '−':'-',    // U+2212 minus sign → ASCII hyphen
     '→':'->',   // U+2192 rightwards arrow
     '□':'[ ]',  // U+25A1 fill-in-the-box placeholder
+    '″':"''",
     '′':"'",   // U+2032 prime (minutes, 36°52′): not in WinAnsi, so ASCII apostrophe
     '∫':'integral ', '∈':' in ', '∉':' not in ', '⊂':' subset of ', '∅':'{}', '∀':'for all ', '∃':'there exists ', '∧':' and ', '∨':' or ', '⇔':'<=>', '⊥':' perp. to ',
     'ρ':'rho', 'τ':'tau', 'ε':'epsilon', 'δ':'delta', '∂':'d',
@@ -158,7 +160,7 @@ const SYMBOL_FONT_CODE = {
     '→': '\xAE', '⇒': '\xDE', '∪': '\xC8', '∩': '\xC7', '∝': '\xB5', '∠': '\xD0',
     'θ': 'q', 'α': 'a', 'β': 'b', 'γ': 'g', 'σ': 's', 'Σ': 'S', 'Δ': 'D',
     'μ': 'm', 'λ': 'l', 'ω': 'w', 'φ': 'f', 'ρ': 'r', 'τ': 't', 'ε': 'e', 'δ': 'd', '∂': '\xB6',
-    '∫': '\xF2', '∈': '\xCE', '∉': '\xCF', '⊂': '\xCC', '∅': '\xC6', '∀': '"', '∃': '$', '∧': '\xD9', '∨': '\xDA', '⇔': '\xDB', '⊥': '^',
+    '∫': '\xF2', '∈': '\xCE', '∉': '\xCF', '⊂': '\xCC', '∅': '\xC6', '∀': '"', '∃': '$', '∧': '\xD9', '∨': '\xDA', '⇔': '\xDB', '⊥': '^', '′': '\xA2', '″': '\xB2',
 };
 // hasGlyph(codePoint), when given (an embedded font is loaded), keeps every
 // character the font can draw, plus superscripts and √: drawSup() draws those
@@ -172,7 +174,7 @@ export function _winAnsiSafe(s, hasGlyph = null) {
     // Subscripts (y₂, d₁) have no caret form in a plain-text string: write them inline, as ASCII.
     if (!hasGlyph) s = s.replace(_SUBC_RUN_RE, run => [...run].map(c => _SUB_DOWN[c] || '').join(''));
     if (!keep('\u0305')) s = s.replace(/(?:[^\u0305]\u0305)+/g, run => `(${run.replace(/\u0305/g, '').replace(/\u00a0/g, ' ')})'`);
-    return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′∫∈∉⊂∅∀∃∧∨⇔⊥ρτεδ∂]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
+    return s.replace(/[π≈≤≥≠√∞θφμλωαβγσΣ∠Δ△−→⇒∪∩∝□′″∫∈∉⊂∅∀∃∧∨⇔⊥ρτεδ∂]/g, c => (!keep(c) && c in _WINANSI_MAP ? _WINANSI_MAP[c] : c))
         .replace(/[\u0304\u0307\u0308\u0330]/g, c => (keep(c) ? c : _WINANSI_MAP[c]));
 }
 
@@ -305,12 +307,18 @@ function _superscriptRuns(s) {
             if (!sup && buf) { const prev = buf.slice(-1); buf = buf.slice(0, -1); flush(); runs.push({ bar: prev, mark: ch }); }
             continue;
         }
+        // The standard font has no minus sign, so its en dash, the same stroke, stands for one.
+        if (ch === '−' && _asciiFallback && !_fontHas(0x2212)) { push(false, '–'); continue; }
+        // These are in the fonts we embed; the standard font takes the primes from Symbol.
+        if ('−′″'.includes(ch) && (!_asciiFallback || _fontHas(ch.codePointAt(0)))) { push(false, _asciiFallback ? ch : _WINANSI_MAP[ch]); continue; }
         if (ch in SYMBOL_FONT_CODE) { flush(); runs.push({ sym: SYMBOL_FONT_CODE[ch] }); continue; }
         const isSup = _SUP_RE.test(ch);
-        if (isSup) { push(true, _SUP_DOWN[ch] || ch); }
+        if (isSup) { push(true, ch === '⁻' && _asciiFallback ? (_fontHas(0x2212) ? '−' : '–') : _SUP_DOWN[ch] || ch); }
         else       { push(false, ch in _WINANSI_MAP ? _WINANSI_MAP[ch] : ch); }
     }
     flush();
+    // A comma or semicolon straight after an exponent stands clear of it.
+    runs.forEach((run, i) => { if (run.sup && /^[,;]/.test(runs[i + 1]?.text ?? '') && !runs[i + 1].sub) run.gap = true; });
     return runs;
 }
 
@@ -370,12 +378,14 @@ function _drawBox(doc, x, y, fontSizePt) {
 // clear of the neighbouring text.
 // γ is 411 in the font, but viewers draw it with a wider letter, which ran into what follows.
 const _SYMBOL_AFM = {
-    'p': 549, '\xBB': 549, '\xA3': 549, '\xB3': 549, '\xB9': 549, '\xA5': 713,
+    '\xA2': 247, '\xB2': 411, 'p': 549, '\xBB': 549, '\xA3': 549, '\xB3': 549, '\xB9': 549, '\xA5': 713,
     '\xAE': 987, '\xDE': 987, '\xC8': 768, '\xC7': 768, '\xB5': 713, '\xD0': 768,
     'q': 521, 'a': 631, 'b': 549, 'g': 520, 's': 603, 'S': 592, 'D': 612,
     'm': 576, 'l': 549, 'w': 686, 'f': 521, 'r': 549, 't': 439, 'e': 439, 'd': 494, '\xB6': 494,
     '\xF2': 274, '\xCE': 713, '\xCF': 713, '\xCC': 713, '\xC6': 823, '"': 713, '$': 549, '\xDB': 1042, '^': 658,
 };
+/** The width of text set in the Symbol font, in the unit of `size`. */
+export const symbolWidth = (text, size) => [...text].reduce((w, ch) => w + (_SYMBOL_AFM[ch] ?? 600) / 1000 * size, 0);
 const _SYM_PAD_EM = 0.06;
 const _k = doc => doc.internal?.scaleFactor ?? 72 / 25.4;   // pt per user unit (mm)
 function _symPad(doc, fontSizePt) { return _SYM_PAD_EM * fontSizePt / _k(doc); }
@@ -406,6 +416,7 @@ const _SUB_DROP = 0.352778 * 0.2;
 // height above the baseline (pt → mm via 0.352778).
 const _SUP_SCALE = 0.7;
 const _SUP_RISE  = 0.352778 * 0.32;
+const _gapAfter = (run, pt) => (run.gap ? pt * 0.352778 * 0.1 : 0);
 
 /**
  * Measure the rendered width (mm) of a string that drawSup() would draw — the
@@ -426,7 +437,7 @@ export function measureSup(doc, text, fontSizePt) {
         } else if (run.sub || run.sup) {
             // A raised or lowered part may hold symbols of its own (π/2), so it is measured the same way.
             doc.setFontSize(fontSizePt * _SUP_SCALE);
-            w += Math.max(measureSup(doc, run.text, fontSizePt * _SUP_SCALE), run.over ? measureSup(doc, run.over, fontSizePt * _SUP_SCALE) : 0);
+            w += Math.max(measureSup(doc, run.text, fontSizePt * _SUP_SCALE), run.over ? measureSup(doc, run.over, fontSizePt * _SUP_SCALE) : 0) + _gapAfter(run, fontSizePt);
             doc.setFontSize(fontSizePt);
         } else if (run.bar) {
             w += doc.getTextWidth(run.bar);
@@ -468,7 +479,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
             doc.setFontSize(fontSizePt);
         } else if (run.sup) {
             doc.setFontSize(fontSizePt * _SUP_SCALE);
-            cx = drawSup(doc, run.text, cx, y - rise, fontSizePt * _SUP_SCALE);
+            cx = drawSup(doc, run.text, cx, y - rise, fontSizePt * _SUP_SCALE) + _gapAfter(run, fontSizePt);
             doc.setFontSize(fontSizePt);
         } else if (run.bar) {
             const bw = doc.getTextWidth(run.bar);
@@ -516,7 +527,7 @@ function _isAtom(t) {
 function _fracFlat(num, den, signBefore = false) {
     const part = t => (_isAtom(t) ? t : `(${t})`);
     const top = signBefore && /^\s*-/.test(num) ? `(${num})` : part(num);
-    return `${top}/${part(den)}`;
+    return `${top}/${/^\d+π$/.test(String(den).trim()) ? `(${String(den).trim()})` : part(den)}`;   // C/(2π), not C/2π
 }
 // \frac{a}{b} → a/b, with the offset of the match so a minus sign just before it can be seen.
 const _FRAC_RE = /\\frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
@@ -536,9 +547,22 @@ function _rad(x) { return _isAtom(x) ? x : `(${x})`; }
 // A fraction used as an exponent ("49^{\frac{1}{2}}") is not a stacked fraction:
 // it becomes a raised "1/2" via the caret run that drawSup draws smaller and higher.
 function _expFrac(s) {
-    return String(s || '').replace(/\^\s*\{\s*\\d?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}\s*\}/g,
+    return _expMixed(String(s || '')).replace(/\^\s*\{\s*\\d?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}\s*\}/g,
         (_, n, d) => `^(${n}/${d})`);
 }
+
+// An exponent that holds a fraction and something else, e^{-\frac{t}{3}}: one raised part, −t/3.
+function _expMixed(s) {
+    let out = s;
+    for (let i = out.indexOf('^{'); i >= 0; i = out.indexOf('^{', i + 2)) {
+        let depth = 0, j = i + 1;
+        for (; j < out.length; j++) { if (out[j] === '{') depth++; else if (out[j] === '}' && !--depth) break; }
+        const inner = out.slice(i + 2, j);
+        if (/\\[dt]?frac/.test(inner) && !/^\s*\\[dt]?frac\s*\{[^{}]+\}\s*\{[^{}]+\}\s*$/.test(inner)) out = `${out.slice(0, i)}^(${trueMinusIf(_parseLatex(inner).trim())})${out.slice(j + 1)}`;
+    }
+    return out;
+}
+const trueMinusIf = (t) => _mathMinus(t);
 
 // The limits of an integral, a sum or a limit as one lowered and one raised part.
 const _limits = (lo, hi) => [[lo, '_'], [hi, '^']].filter(([t]) => t).map(([t, k]) => `${k}(${t.replace(/^[{(]|[})]$/g, '').replace(/\s*=\s*/g, '=')})`).join('');
@@ -678,6 +702,7 @@ function _parseLatex(s) {
         .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^(?:[A-Za-z0-9]{1,2}|[A-Za-z0-9]+ ?[-+] ?[A-Za-z0-9]+)$/.test(t) ? `_(${t.replace(/ /g, '')})` : `(${t})`))
         .replace(/((?:[A-Za-z0-9)σµ]|\u0307|\u0308|\u0330))_([A-Za-z0-9])(?!\()/g, '$1_($2)')
         // Trig functions: keep as-is but remove backslash
+        .replace(/([A-Za-z)])''(?![A-Za-z'])/g, '$1″').replace(/([A-Za-z)])'(?![A-Za-z'])/g, '$1′')   // f′(x), P″(x)
         .replace(/\\sin/g, 'sin')
         .replace(/\\cos/g, 'cos')
         .replace(/\\tan/g, 'tan')

@@ -24,6 +24,7 @@ import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer, keyDrawingMM } from '../renderers/questionLayout.js';
 import { topicPill } from '../core/topicPill.js';
+import { glue, gluedWhole, pieces, ungluedText } from './pdfWrap.js';
 import { packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { guideNote, spectrumLayout } from '../core/spectrum.js';
 import { TICK, TICK_KEY, guideOfMarks, markedSegments, marksText, ticksOf, totalMarks, withoutTicks, workingLines } from '../core/marks.js';
@@ -109,17 +110,8 @@ function _drawScoreLine(doc, rightX, y, label, count, opts) {
     return x - doc.getTextWidth(label);
 }
 
-/**
- * Draw a single answer-key clue with the same bold/italic emphasis the
- * problem-set body uses (auto-bold verb, **bold**, *italic*). Wraps within
- * `maxW`, capped at `maxLines` lines (last line ellipsised if there's more).
- * Returns the number of lines actually drawn.
- */
-/**
- * Words for line wrapping. A coordinate pair "(8, 25)" and a spaced thousands
- * number "1 430" each stay on one line, so a wrap never splits them.
- */
-const WRAP_TOKEN_RE = /\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\d{1,3}(?: \d{3})+(?!\d)|\S+|\s+/g;
+/** Words for line wrapping, in text marked by glue(). A coordinate pair "(8, 25)" stays on one line. */
+const WRAP_TOKEN_RE = /\(\s*[-−]?\d+(?:\.\d+)?\s*,\s*[-−]?\d+(?:\.\d+)?\s*\)|\S+|\s+/g;
 function wrapTokens(text) { return String(text).match(WRAP_TOKEN_RE) || []; }
 
 /**
@@ -129,31 +121,37 @@ function wrapTokens(text) { return String(text).match(WRAP_TOKEN_RE) || []; }
  * cut by character as jsPDF's splitTextToSize would cut it.
  */
 export function wrapMathsLines(doc, text, width) {
-    const pieces = [];
+    const parts = [], wide = (t) => measureSup(doc, ungluedText(t), doc.getFontSize());
     let depth = 0, cur = '';
-    for (const ch of String(text)) {
+    for (const ch of glue(text)) {
         if ('([{'.includes(ch)) depth++;
         else if (')]}'.includes(ch)) depth = Math.max(0, depth - 1);
-        if (ch === ' ' && depth === 0) { if (cur) pieces.push(cur); cur = ''; }
+        if (ch === ' ' && depth === 0) { if (cur) parts.push(cur); cur = ''; }
         else cur += ch;
     }
-    if (cur) pieces.push(cur);
+    if (cur) parts.push(cur);
     // A bracketed reason in words, e.g. "(opposite angles of a cyclic quad sum
     // to 180°)", is prose, not maths: when it is wider than the line it wraps at
     // its own spaces, so it cannot run past the column into the next one.
-    const words = pieces.flatMap(p => (p.includes(' ') && /[A-Za-z]{3}/.test(p) && doc.getTextWidth(p) > width)
-        ? p.split(' ') : [p]);
+    const words = parts.flatMap(p => (p.includes(' ') && /[A-Za-z]{3}/.test(p) && wide(p) > width)
+        ? p.split(' ') : [p]).flatMap(p => pieces(p, t => wide(t) <= width));
     const lines = [];
     let line = '';
     for (const piece of words) {
         const next = line ? `${line} ${piece}` : piece;
-        if (line && doc.getTextWidth(next) > width) { lines.push(line); line = piece; }
+        if (line && wide(next) > width) { lines.push(line); line = piece; }
         else line = next;
     }
     if (line) lines.push(line);
-    return lines.length ? lines : [''];
+    return lines.length ? lines.map(ungluedText) : [''];
 }
 
+/**
+ * Draw a single answer-key clue with the same bold/italic emphasis the
+ * problem-set body uses (auto-bold verb, **bold**, *italic*). Wraps within
+ * `maxW`, capped at `maxLines` lines (last line ellipsised if there's more).
+ * Returns the number of lines actually drawn.
+ */
 function _drawKeyClueRich(doc, prefix, clue, x, y, {
     maxW, lineH, fontSizePt, pdfFont, color, maxLines = 3, dry = false,
 }) {
@@ -164,13 +162,9 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
     // A formula on a line of its own has no full stop, so one goes in before the next sentence.
     rawClue = rawClue.replace(/\$\n+(?=\$)/g, '$, ').replace(/\$\n+(?=[A-Z][a-z])/g, '$. ').replace(/\n+/g, ' ');
 
-    // Convert LaTeX→unicode while preserving emphasis markers.
-    const withLatex = latexToText(
-        rawClue.replace(/\*\*([^*]+)\*\*/g, '\x01$1\x01')
-               .replace(/(^|[^*\w)\]])\*([^*\s][^*]*?)\*(?![*\w(])/g, '$1\x02$2\x02')
-    , { draw: true })
-    .replace(/\x01([^\x01]*)\x01/g, '**$1**')
-    .replace(/\x02([^\x02]*)\x02/g, '*$1*');
+    // Each maths run moves to the next line whole when it fits there. Emphasis markers stay for the parser below.
+    const fits = (t) => measureSup(doc, t, fontSizePt) <= maxW;
+    const withLatex = glue(_convertMathAtomic(rawClue, '\x03', '\x04').replace(/\x03([^\x04]*)\x04/g, (_, m) => gluedWhole(m)));
 
     const segs = _parseEmphasisSegments(withLatex);
     let curX = x, curY = y, line = 0;
@@ -199,7 +193,7 @@ function _drawKeyClueRich(doc, prefix, clue, x, y, {
         doc.setFont(pdfFont, style);
         doc.setTextColor(...drawColor);
 
-        const tokens = wrapTokens(seg.t);
+        const tokens = wrapTokens(seg.t).flatMap(t => pieces(t, fits, { deep: true }).flatMap((p, i) => (i ? [' ', p] : [p]))).map(ungluedText);
         for (const token of tokens) {
             const tw = measureSup(doc, token, fontSizePt);
             if (token.trim() === '') { curX += tw; continue; }
@@ -314,7 +308,7 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
     // prose with atomic math runs.
     const ATOM_O = '\x03', ATOM_C = '\x04';
     const prepared = _convertMathAtomic(rawClue, ATOM_O, ATOM_C);
-    const segs = _parseEmphasisSegments(prepared);
+    const segs = _parseEmphasisSegments(glue(prepared));
     let curX = x, curY = y;
 
     // Bold uses font weight (works on every font we ship). Italic: helvetica
@@ -344,15 +338,22 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
     // Atomic run: keep the whole math expression on one line — wrap it as a unit
     // to the next line if it doesn't fit, and only char-break if it alone is
     // wider than the column. This stops expressions splitting between operators.
-    const drawUnit = (text, seg) => {
+    const drawUnit = (marked, seg) => {
+        const text = ungluedText(marked);
         const w = measureSup(doc, text, fontSizePt);
-        if (w > maxW + 0.5) { charBreak(text, seg); return; }
+        if (w > maxW + 0.5) {
+            // Wider than the column: it breaks before an operator, and only a single part wider still is cut.
+            const parts = pieces(gluedWhole(text), t => measureSup(doc, t, fontSizePt) <= maxW + 0.5, { deep: true }).map(ungluedText);
+            if (parts.length < 2) { charBreak(text, seg); return; }
+            parts.forEach((p, i) => { if (i) curX += measureSup(doc, ' ', fontSizePt); drawUnit(p, seg); });
+            return;
+        }
         if (curX + w > x + maxW + 0.5 && curX > x) { curY += lineH; curX = x; applyStyle(seg); }
         curX = drawSup(doc, text, curX, curY, fontSizePt);
     };
     // Prose run: wrap on word boundaries.
     const drawWrapped = (text, seg) => {
-        const tokens = wrapTokens(text);
+        const tokens = wrapTokens(text).map(t => ungluedText(t));
         for (const token of tokens) {
             const tw = measureSup(doc, token, fontSizePt);
             if (token.trim() === '') { curX += tw; continue; }
@@ -364,26 +365,26 @@ export function _drawClueInline(doc, clue, x, y, maxW, fontSizePt, pdfFont, colo
 
     // Every piece in drawing order: atomic maths runs and prose tokens (words and spaces).
     // A segment may interleave prose with atomic math runs (\x03…\x04).
-    const pieces = [];
+    const run = [];
     for (const seg of segs) {
         const parts = seg.t.split(/(\x03[^\x04]*\x04)/);
         for (const part of parts) {
             if (!part) continue;
-            if (part.charCodeAt(0) === 3) pieces.push({ unit: true, t: part.slice(1, -1), seg });
-            else for (const tok of wrapTokens(part.replace(/[\x03\x04]/g, ''))) pieces.push({ unit: false, t: tok, seg });
+            if (part.charCodeAt(0) === 3) run.push({ unit: true, t: part.slice(1, -1), seg });
+            else for (const tok of wrapTokens(part.replace(/[\x03\x04]/g, ''))) run.push({ unit: false, t: tok, seg });
         }
     }
     const isSpace = (pc) => !pc.unit && pc.t.trim() === '';
-    for (let i = 0; i < pieces.length; i++) {
-        const pc = pieces[i];
+    for (let i = 0; i < run.length; i++) {
+        const pc = run[i];
         applyStyle(pc.seg);
         // A word is every piece between two spaces: "$x$-coordinate" or "$4.5$." is one word,
         // so a line never breaks between the maths and the text joined to it.
-        if (!isSpace(pc) && (i === 0 || isSpace(pieces[i - 1])) && curX > x) {
+        if (!isSpace(pc) && (i === 0 || isSpace(run[i - 1])) && curX > x) {
             let w = 0;
-            for (let j = i; j < pieces.length && !isSpace(pieces[j]); j++) {
-                applyStyle(pieces[j].seg);
-                w += measureSup(doc, pieces[j].t, fontSizePt);
+            for (let j = i; j < run.length && !isSpace(run[j]); j++) {
+                applyStyle(run[j].seg);
+                w += measureSup(doc, ungluedText(run[j].t), fontSizePt);
             }
             applyStyle(pc.seg);
             if (curX + w > x + maxW + 0.5 && w <= maxW + 0.5) { curY += lineH; curX = x; applyStyle(pc.seg); }

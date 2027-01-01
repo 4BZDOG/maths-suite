@@ -5,7 +5,7 @@
 //   Hard   — show the formula for A_n, find how long, change part-way
 
 import { mcq, pickName, rc, rcFresh, ri, round } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, merged, n, only, onEdge, say, step } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, merged, n, only, onEdge, say, step, inCents } from '../../shared/senior.js';
 import { cents, interest, paid, payable, toCent } from '../../shared/finance.js';
 import { INVEST_2 } from './std12Invest.js';
 import { ANNUITIES_2 } from './std12Annuities.js';
@@ -41,7 +41,7 @@ const GROWTH = {
         },
         function continuousLimit(rng) {
             const P = step(rng, 1000, 20000, 1000), p = rc(rng, [4, 5, 6, 8, 10]), A = P * (1 + p / 100), B = P * (1 + p / 36500) ** 365, d = cents(B) - cents(A);
-            return !payable(A, B) ? null : { clue: `${cash(P)} is invested for one year at ${n(p)}% p.a. How much more interest does it earn compounding daily than compounding yearly? Use $365$ days, and round each value to the nearest cent.`, ...cashAnswer(cents(d)), worked: `Yearly: $${P} \\times ${1 + p / 100} ${toCent(A)}$\nDaily: $${P} \\times \\left(1 + \\frac{${p / 100}}{365}\\right)^{365} ${toCent(B)}$\n$${cents(B)} - ${cents(A)} = ${cashTex(cents(d))}$` };
+            return !payable(A, B) ? null : { clue: `${cash(P)} is invested for one year at ${n(p)}% p.a. How much more interest does it earn compounding daily than compounding yearly? Use $365$ days, and round each value to the nearest cent.`, ...cashAnswer(cents(d)), worked: `Yearly: $${P} \\times ${1 + p / 100} ${toCent(A)}$\nDaily: $${P} \\times \\left(1 + \\frac{${p / 100}}{365}\\right)^{365} ${toCent(B)}$\n$${inCents(B)} - ${inCents(A)} = ${cashTex(cents(d))}$` };
         },
     ],
 };
@@ -138,7 +138,7 @@ const LOAN = {
         },
         function shorterTerm(rng) {
             const L = loan(rng, 'short'), y = L.years - ri(rng, 1, Math.max(1, Math.floor(L.years / 3))), f = (Y) => L.P * L.q ** (12 * Y) * L.r / (L.q ** (12 * Y) - 1), a = f(L.years), b = f(y), I = Math.round(cents(a) * L.N - cents(b) * 12 * y);
-            return !payable(a, b) ? null : { clue: `${cash(L.P)} is borrowed for ${L.what} at ${n(L.p)}% p.a., charged monthly. How much less is paid in total if it is repaid over ${n(y)} years in place of ${n(L.years)}? Round each repayment to the nearest cent, and the answer to the nearest dollar.`, ...cashAnswer(I), worked: `${n(L.years)} years: $M ${toCent(a)}$, and $${L.N} \\times ${cents(a)} = ${cashTex(cents(cents(a) * L.N))}$\n${n(y)} years: $M ${toCent(b)}$, and $${12 * y} \\times ${cents(b)} = ${cashTex(cents(cents(b) * 12 * y))}$\nThe difference is $${cashTex(I)}$` };
+            return !payable(a, b) ? null : { clue: `${cash(L.P)} is borrowed for ${L.what} at ${n(L.p)}% p.a., charged monthly. How much less is paid in total if it is repaid over ${n(y)} years in place of ${n(L.years)}? Round each repayment to the nearest cent, and the answer to the nearest dollar.`, ...cashAnswer(I), worked: `${n(L.years)} years: $M ${toCent(a)}$, and $${L.N} \\times ${inCents(a)} = ${cashTex(cents(cents(a) * L.N))}$\n${n(y)} years: $M ${toCent(b)}$, and $${12 * y} \\times ${inCents(b)} = ${cashTex(cents(cents(b) * 12 * y))}$\nThe difference is $${cashTex(I)}$` };
         },
     ],
 };

@@ -27,7 +27,7 @@ export const KEY_LONG_ANSWER_CHARS = 14;
 export function keyDrawingMM(sets) {
     const room = [sets.easy, sets.medium, sets.hard].filter(qs => qs?.some(q => q.answerDiagram))
         .map(qs => (225 - 10 * qs.length) / qs.filter(q => q.answerDiagram).length);
-    return Math.max(16, Math.min(34, ...room));
+    return Math.max(21, Math.min(34, ...room));
 }
 
 /**

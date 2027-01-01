@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { jsPDF } from 'jspdf';
 import { state } from '../core/state.js';
 import { DEFAULT_TITLE } from '../core/autoTitle.js';
+import { symbolWidth } from '../pdf/pdfHelpers.js';
 import { createExportDoc, drawExportSync, createQuestionSets, planPreviewPages, PDF_MARGIN } from '../pdf/pdfExport.js';
 
 const FIXTURES = JSON.parse(readFileSync(new URL('./fixtures/pdf-golden-questions.json', import.meta.url), 'utf8'));
@@ -136,7 +137,7 @@ export function runExport(sc = {}) {
             const rows = (Array.isArray(t) ? t : String(t).split('\n'));
             rows.forEach((row, i) => {
                 const line = String(row);
-                const w = doc.getTextWidth(line);
+                const w = doc.getFont().fontName === 'symbol' ? symbolWidth(line, size) : doc.getTextWidth(line);
                 let left = x0;
                 if (opts && typeof opts === 'object') {
                     if (opts.align === 'right') left = x0 - w;

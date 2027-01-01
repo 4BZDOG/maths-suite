@@ -95,15 +95,17 @@ export const dashG = { stroke: 'g', sw: 1.3, dash: true, op: 0.85 };
 // units. The PDF fits these diagrams at about 0.25 mm a unit, so 6 units is
 // roughly the 1.5 mm asked for; the preview scales the same way.
 export const LABEL_GAP = 6;
+// A minus sign is wider than a digit, and it stands at the end that meets the next label.
+const textEm = (s) => String(s).length * 0.55 + (/^[-−]/.test(s) ? 0.2 : 0);
 // Approximate text box of a label at (x, y) with the given anchor, as bboxOf()
 // measures it (the box is 0.55 em a character wide, 0.8 em above the baseline).
 export function labelBox(s, size, x, y, anchor = 'middle') {
-    const w = String(s).length * size * 0.55;
+    const w = textEm(s) * size;
     const x0 = anchor === 'end' ? x - w : anchor === 'start' ? x : x - w / 2;
     return { x0, x1: x0 + w, y0: y - size * 0.8, y1: y + size * 0.25 };
 }
 // Half-width and half-height of that box, for offsetting a label from a stroke.
-export const labelHalf = (s, size) => ({ hw: String(s).length * size * 0.55 / 2, hh: size * 0.525 });
+export const labelHalf = (s, size) => ({ hw: textEm(s) * size / 2, hh: size * 0.525 });
 // Baseline offset that centres the text's box on a point (the box centre sits
 // 0.275 em above the baseline).
 export const centreBase = (size) => size * 0.275;

@@ -6,10 +6,9 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
 import { EXAM_OPS } from '../../generators/exam/probability.js';
 import { mulberry32 } from '../../generators/genUtils.js';
-import { keepVariantsOf } from '../_helpers.mjs';
+import { generateMathsQuestions, keepVariantsOf } from '../_helpers.mjs';
 
 // Questions read from a drawing are worked out again in chance-pictures.test.mjs.
 keepVariantsOf('Probability', EXAM_OPS);

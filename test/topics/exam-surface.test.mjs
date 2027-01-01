@@ -7,7 +7,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions } from '../_helpers.mjs';
 import { EXAM_OPS } from '../../generators/exam/surface.js';
 import { mulberry32 } from '../../generators/genUtils.js';
 
