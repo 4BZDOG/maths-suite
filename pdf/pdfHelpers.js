@@ -509,7 +509,7 @@ export function drawSup(doc, text, x, y, fontSizePt) {
 // A leading minus is not a term of its own, so "-√2" is still a single atom.
 function _isAtom(t) {
     const u = String(t).trim().replace(/^-/, '').replace(/\^\{[^{}]*\}|\^\w/g, '');
-    return /^(?:\d+(?:\.\d+)?|d?[A-Za-zθπαβ]|\d+π|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
+    return /^(?:\d+(?:\.\d+)?|d?[A-Za-zθπαβγδσμ]|\d+π|□|√(?:\d+|[A-Za-z]|\([^()]*\)))$/.test(u);
 }
 // Flattened fraction (key, worked lines, inline): compound parts get brackets,
 // so (3 + √3)/3 and (x - 2)/(x + 5) keep their grouping; 3 and x stay bare.
@@ -560,6 +560,7 @@ function _parseLatex(s) {
         .replace(/(\]|\\right\]|\\right\|)\s*_(\{[^{}]*\}|\w)\s*\^(\{[^{}]*\}|\w|\([^()]*\))/g, (_, b, lo, hi) => `${b}${_limits(lo, hi)}`)
         .replace(/\\(?:operatorname|mathrm|mathbb)\{([^{}]*)\}/g, (m, t) => (m.startsWith('\\o') ? _fn(t) : t))
         .replace(/\\(sec|cot|csc)(?![A-Za-z])/g, (_, t) => _fn(t))
+        .replace(/\\sim(?![A-Za-z])/g, '~').replace(/\\bar\{([^{}])\}/g, '$1\u0304')
         .replace(/\\utilde\{([^{}])\}/g, '$1\u0330')
         .replace(/\\dot\{([^{}])\}/g, '$1\u0307').replace(/\\ddot\{([^{}])\}/g, '$1\u0308')
         .replace(/\\notin(?![A-Za-z])/g, '∉').replace(/\\in(?![A-Za-z])/g, '∈').replace(/\\subset(?![A-Za-z])/g, '⊂').replace(/\\(?:emptyset|varnothing)(?![A-Za-z])/g, '∅')
@@ -576,8 +577,8 @@ function _parseLatex(s) {
         // them: "38 sin(33°)", "72 tan 50°", "sin θ" (not "38sin", "sinθ").
         .replace(/([\w)}])\s*\\(sin|cos|tan|ln|log)(?![A-Za-z])/g, '$1 \\$2')
         // and take a whole fraction as their argument: sin(π/6).
-        .replace(/((?:\\(?:sin|cos|tan|ln)|\uE002\w+)(?:\^\{?\d\}?)?)\s*\\frac\s*(\{[^{}]*\})\s*(\{[^{}]*\})/g, '$1(\\frac$2$3)')
-        .replace(/\\(sin|cos|tan)\s*(?=\\(?:theta|alpha|beta|gamma|varphi)(?![A-Za-z]))/g, '\\$1 ')
+        .replace(/((?:\\(?:sin|cos|tan|ln)|\uE002\w+)(?:\^\{?-?\d\}?)?)\s*\\frac\s*(\{[^{}]*\})\s*(\{[^{}]*\})/g, '$1(\\frac$2$3)')
+        .replace(/\\(sin|cos|tan)\s*(?=\\(?:theta|alpha|beta|gamma|delta|varphi)(?![A-Za-z]))/g, '\\$1 ')
         .replace(/\\div/g,    '÷')
         .replace(/\\pm/g,     '±')
         .replace(/\\approx/g, '≈')
@@ -622,7 +623,7 @@ function _parseLatex(s) {
         .replace(/\\varphi/g, 'φ')
         .replace(/\\alpha/g, 'α')
         .replace(/\\beta/g,  'β')
-        .replace(/\\gamma/g, 'γ')
+        .replace(/\\gamma/g, 'γ').replace(/\\delta/g, 'δ')
         .replace(/\\angle\s*/g, '∠')
         .replace(/\\triangle\s*/g, '△')
         .replace(/\\Delta/g, 'Δ')
