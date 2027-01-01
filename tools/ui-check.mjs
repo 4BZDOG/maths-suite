@@ -220,8 +220,8 @@ await check('Only this ticks the topics for an outcome and unticks the rest', DE
     want(await page.evaluate(() => document.activeElement.dataset.outcomeKey), 'focus-MA4-FRC-C-01', 'keyboard focus');
 });
 
-// A course with no questions yet shows its outline. When Advanced gets questions, use the next course without any.
-const EMPTY_COURSE = () => { window.setStage('Stage 6'); window.setCourse('adv-11'); };
+// A course with no questions yet shows its outline. Numeracy and Life Skills have none.
+const EMPTY_COURSE = () => { window.setStage('Stage 6'); window.setCourse('num-11'); };
 await check('a visit to Stage 6 keeps the ticks, Path switch and outcome filter', DESKTOP, async page => {
     await page.evaluate(() => document.getElementById('topic-Integers').click());   // unticked by the teacher
     const four = await ticked(page);
@@ -283,8 +283,8 @@ await check('Year 11 Standard is ticked, worked and printed like any stage, and 
     await page.waitForFunction(() => /Year 11 Standard · Formulas and equations/.test(document.getElementById('page1').textContent) && !document.getElementById('export-btn-main').disabled);
     want(await page.locator('#p1-area > *').count() > 0 && !/No Easy questions/.test(await page.textContent('#p1-area')), true, 'a page of questions');
     want(await page.isVisible('#difficulty-key'), true, 'difficulty key');
-    await page.evaluate(() => window.setCourse('adv-11'));
-    want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes in Advanced');
+    await page.evaluate(() => window.setCourse('num-11'));
+    want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes in Numeracy');
     await page.waitForFunction(() => document.getElementById('export-btn-main').disabled);
     await page.evaluate(() => window.setCourse('std-11'));
     want(await ticked(page), ['topic-Std-11-Formulas'], 'tick kept for the trip back');
@@ -294,7 +294,7 @@ await check('Stage 6 shows its outline without the controls that make questions'
     await page.evaluate(EMPTY_COURSE);
     for (const sel of DEAD_ON_STAGE_6) want(await page.isVisible(sel), false, `${sel} on Stage 6`);
     want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes');
-    want(await page.textContent('#topic-count'), '7 focus areas', 'count');
+    want(await page.textContent('#topic-count'), '2 focus areas', 'count');
     await page.waitForFunction(() => /no questions yet/.test(document.getElementById('export-worked-text').textContent));   // the reason beside Export PDF
     await page.click('input[value="ls-11"] + span');
     want(await page.textContent('#topic-count'), '6 focus areas', 'count for Life Skills');
@@ -306,13 +306,13 @@ await check('Stage 6 shows its outline without the controls that make questions'
 });
 
 await check('phone: Stage 6 shows a focus area without scrolling, and its codes when opened', PHONE, async page => {
-    await page.evaluate(() => { window.toggleSidebar(); window.setStage('Stage 6'); window.setCourse('adv-11'); });
+    await page.evaluate(() => { window.toggleSidebar(); window.setStage('Stage 6'); window.setCourse('num-11'); });
     await page.waitForFunction(() => document.getElementById('export-btn-main').disabled);
     await page.waitForTimeout(400);
     const [row, area] = await page.evaluate(() => [document.querySelector('.outline-row').getBoundingClientRect().bottom, document.querySelector('.scroll-area').getBoundingClientRect().bottom]);
     want(row <= area, true, `first row ends at ${Math.round(row)}, the list at ${Math.round(area)}`);
     await page.click('.outline-row');
-    want(/^MAV-11-/.test((await page.textContent('.outline-panel:visible .outline-outcome')).trim()), true, 'outcome code in the open row');
+    want(/^N6-/.test((await page.textContent('.outline-panel:visible .outline-outcome')).trim()), true, 'outcome code in the open row');
 });
 
 await check('a loaded config moves every control, and Undo takes it back', DESKTOP, async page => {
