@@ -230,8 +230,8 @@ export const SOURCE_FOOT_CHARS = 60;
 
 /**
  * Where a set came from: the stage and its topics, e.g. "Stage 4 · Integers, fractions, ratios
- * and rates". A list longer than `maxChars` keeps its first topics and counts the rest
- * ("Stage 4 · Integers, fractions + 6 more"). '' when no topic is on the sheet.
+ * and rates". A list longer than `maxChars` is counted instead ("Stage 4 · 12 topics"), so no
+ * name is cut short. '' when no topic is on the sheet.
  * `contents.notes` follow the topics where there is room for them (the top margin, not the footer).
  * @param {{ stage: string, topics?: string[], notes?: string[], reviewOnly?: boolean, hasPath?: boolean, hasCore?: boolean }} contents
  * @param {number} [maxChars]
@@ -239,12 +239,9 @@ export const SOURCE_FOOT_CHARS = 60;
 export function sourceLabel(contents, maxChars = SOURCE_HEAD_CHARS) {
     const names = (contents.topics ?? []).map(friendlyTopicName).map((n, i) => (i === 0 ? n : lowerFirstWord(n)));
     if (names.length === 0) return '';
-    const label = (n) => `${stageSubtitle(contents)} · ${joinList(names.slice(0, n))}`
-        + (n < names.length ? ` + ${names.length - n} more` : '');
+    const stage = stageSubtitle(contents), full = `${stage} · ${joinList(names)}`, counted = `${stage} · ${names.length} topics`;
     const notes = maxChars >= SOURCE_HEAD_CHARS ? (contents.notes ?? []).map(t => ` · ${t}`).join('') : '';
-    let shown = names.length;
-    while (shown > 1 && (label(shown) + notes).length > maxChars) shown--;
-    return label(shown) + notes;
+    return (names.length === 1 || (full + notes).length <= maxChars ? full : counted) + notes;
 }
 
 /**

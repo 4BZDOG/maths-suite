@@ -76,3 +76,5 @@ export const quadrant = (d) => Math.floor((((d % 360) + 360) % 360) / 90) + 1;
 export const EXACT_ANGLES = [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
 /** Every angle from lo to hi (degrees) whose sin, cos or tan is the given exact TeX value. */
 export const solutions = (f, v, lo = 0, hi = 360) => { const out = []; for (let d = lo; d <= hi; d += 15) if ((d % 30 === 0 || d % 45 === 0) && exact(f, d) === v) out.push(d); return out; };
+/** A polynomial's equation as a label on its graph: "y = −x² + 4x". */
+export const graphName = (c) => `y = ${poly(c).replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/-/g, '−')}`;

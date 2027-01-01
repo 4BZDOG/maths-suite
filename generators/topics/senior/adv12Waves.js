@@ -200,11 +200,11 @@ export const PERIODIC = {
         },
         function firstLow(rng) {
             const [w, , P, t] = rcFresh(rng, CYCLES, 'adv12 first low'), c = ri(rng, 10, 20), a = ri(rng, 2, 8), f = rc(rng, ['sin', 'cos']), hi = rng() < 0.5, k = f === 'sin' ? (hi ? 1 : 3) : hi ? 4 : 2, T = P * k / 4;
-            return { clue: `${w} is modelled by $y = ${model(f, a, P, c)}$, where $t$ is the number of ${t}. When, after $t = 0$, does it first reach its ${hi ? 'greatest' : 'least'} value?`, ...tex(`t = ${T}`), worked: `The period is $${P}$. A ${f === 'sin' ? 'sine' : 'cosine'} wave first ${hi ? 'peaks' : 'reaches a trough'} after $\\frac{${k}}{4}$ of a cycle: $\\frac{${k}}{4} \\times ${P} = ${T}$` };
+            return { clue: `${w} is modelled by $y = ${model(f, a, P, c)}$, where $t$ is the number of ${t}. Find the first value of $t$ after $t = 0$ that gives its ${hi ? 'greatest' : 'least'} value.`, ...tex(`t = ${T}`), worked: `The period is $${P}$. A ${f === 'sin' ? 'sine' : 'cosine'} wave first ${hi ? 'peaks' : 'reaches a trough'} after $\\frac{${k}}{4}$ of a cycle: $\\frac{${k}}{4} \\times ${P} = ${T}$` };
         },
         function ruleFromCycle(rng) {
             const P = rc(rng, [4, 6, 8, 12]), a = ri(rng, 1, 3), c = a + ri(rng, 1, 3);
-            return { clue: 'The graph shows the height, $h$ metres, of a float after $t$ seconds. Write its rule in the form $h = a\\cos bt + c$.', ...tex(`h = ${a === 1 ? '' : a}\\cos\\left(${inside(P)}\\right) + ${c}`), worked: `The heights run from $${c - a}$ to $${c + a}$: centre $${c}$, amplitude $${a}$. The period is $${P}$, so $b = \\frac{2\\pi}{${P}}$`, diagram: cycleGraph('cos', a, P, c) };
+            return { clue: 'The graph shows the height, $h$ metres, of a float after $t$ seconds. Write its rule in the form $h = a\\cos bt + c$.', ...tex(`h = ${a === 1 ? '' : a}\\cos\\left(${inside(P)}\\right) + ${c}`), worked: `The heights run from $${c - a}$ to $${c + a}$: centre $${c}$, amplitude $${a}$. The period is $${P}$, so $b = \\frac{2\\pi}{${P}}${piTex(2, P) === `\\frac{2\\pi}{${P}}` ? '' : ` = ${piTex(2, P)}`}$`, diagram: cycleGraph('cos', a, P, c) };
         },
     ],
     Hard: [

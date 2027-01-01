@@ -138,7 +138,7 @@ const LOAN = {
         },
         function shorterTerm(rng) {
             const L = loan(rng, 'short'), y = L.years - ri(rng, 1, Math.max(1, Math.floor(L.years / 3))), f = (Y) => L.P * L.q ** (12 * Y) * L.r / (L.q ** (12 * Y) - 1), a = f(L.years), b = f(y), I = Math.round(cents(a) * L.N - cents(b) * 12 * y);
-            return !payable(a, b) ? null : { clue: `${cash(L.P)} is borrowed for ${L.what} at ${n(L.p)}% p.a., charged monthly. How much less is paid in total if it is repaid over ${n(y)} years in place of ${n(L.years)}? Round each repayment to the nearest cent, and the answer to the nearest dollar.`, ...cashAnswer(I), worked: `${n(L.years)} years: $M ${toCent(a)}$, and $${L.N} \\times ${inCents(a)} = ${cashTex(cents(cents(a) * L.N))}$\n${n(y)} years: $M ${toCent(b)}$, and $${12 * y} \\times ${inCents(b)} = ${cashTex(cents(cents(b) * 12 * y))}$\nThe difference is $${cashTex(I)}$` };
+            return !payable(a, b) ? null : { clue: `${cash(L.P)} is borrowed for ${L.what} at ${n(L.p)}% p.a., charged monthly. How much less is paid in total if it is repaid over ${n(y)} years in place of ${n(L.years)}? Round each repayment to the nearest cent, and the answer to the nearest dollar.`, ...cashAnswer(I), worked: `$M = \\frac{${L.P} \\times ${L.q}^n \\times ${L.r}}{${L.q}^n - 1}$. With $n = ${L.N}$, $M ${toCent(a)}$, and $${L.N} \\times ${inCents(a)} = ${cashTex(cents(cents(a) * L.N))}$\nWith $n = ${12 * y}$, $M ${toCent(b)}$, and $${12 * y} \\times ${inCents(b)} = ${cashTex(cents(cents(b) * 12 * y))}$\nThe difference is $${cashTex(I)}$` };
         },
     ],
 };

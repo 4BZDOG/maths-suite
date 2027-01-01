@@ -4,7 +4,7 @@
 //   Hard   — unknowns in a distribution, a median or variance by integrating, μ or σ from a percentage
 
 import { rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
-import { amount, eq, merged, n, onEdge, only, say, table } from '../../shared/senior.js';
+import { amount, cashAnswer, eq, merged, n, onEdge, only, say, table } from '../../shared/senior.js';
 import { ratio } from '../../shared/lineTex.js';
 import { coef, fr, lin, num, pow, tex } from '../../shared/calcTex.js';
 import { normalBelow } from '../../../core/distributions.js';
@@ -91,7 +91,7 @@ export const DISCRETE = {
         },
         function setPrice(rng) {
             const a = ri(rng, 2, 6) * 10, b = ri(rng, 1, 2) * 5, pa = rc(rng, [0.05, 0.1]), pb = rc(rng, [0.2, 0.25, 0.3]), E = round(a * pa + b * pb, 2), g = rc(rng, [0.5, 1, 1.5, 2]), [who] = rcFresh(rng, [['A school fete'], ['A club'], ['A charity'], ['A surf club']], 'adv12 price');
-            return { clue: `${who} runs a game that pays $\\$${a}$ with probability $${pa}$, $\\$${b}$ with probability $${pb}$, and nothing otherwise. What should one play cost, in dollars, to make an average of $\\$${g}$ a game?`, ...amount(round(E + g, 2)), worked: `The prize money has the distribution $${a}$, $${b}$ or $0$\nExpected prize: $${a} \\times ${pa} + ${b} \\times ${pb} = ${E}$\nAdd the profit: $${E} + ${g} = ${round(E + g, 2)}$` };
+            return { clue: `${who} runs a game that pays $\\$${a}$ with probability $${pa}$, $\\$${b}$ with probability $${pb}$, and nothing otherwise. What should one play cost to make an average of $\\$${g}$ a game?`, ...cashAnswer(round(E + g, 2)), worked: `The prize money has the distribution $${a}$, $${b}$ or $0$\nExpected prize: $${a} \\times ${pa} + ${b} \\times ${pb} = ${E}$\nAdd the profit: $${E} + ${g} = ${round(E + g, 2)}$` };
         },
     ],
 };

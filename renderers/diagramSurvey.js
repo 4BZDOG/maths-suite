@@ -127,7 +127,12 @@ export function floorPlanPrims({ rooms, doors = [], windows = [], fittings = [],
     for (const f of fittings) {
         const l = X(f.x), t = Y(f.y + f.h), w = f.w * k, h = f.h * k, o = { stroke: 'l', sw: 0.9 };
         items.push(poly([[l, t], [l + w, t], [l + w, t + h], [l, t + h]], { fill: 'none', ...o }), ...FITTINGS[f.kind](l, t, w, h, o));
-        if (f.tag) putLabel(items, f.tag, [l + w / 2, t + h / 2], { ways: [[1, 0], [-1, 0], [0, 1], [0, -1]], gap: 3 + Math.max(w, h) / 2, size: 12, bold: true, color: 'm' });
+        if (f.tag) {
+            putLabel(items, f.tag, [l + w / 2, t + h / 2], { ways: [[1, 0], [-1, 0], [0, 1], [0, -1]], gap: 15 + Math.max(w, h) / 2, size: 12, bold: true, color: 'm' });
+            // an arrow from the letter to the symbol it names
+            const at = items.at(-1), from = [at.x + (at.anchor === 'start' ? 4 : at.anchor === 'end' ? -4 : 0), at.y - 4.3], near = (v, a, b) => Math.max(a, Math.min(b, v)), to = [near(from[0], l, l + w), near(from[1], t, t + h)], L = Math.hypot(to[0] - from[0], to[1] - from[1]);
+            if (L > 12) items.push(...[arrow([from[0] + (to[0] - from[0]) * 6.5 / L, from[1] + (to[1] - from[1]) * 6.5 / L], to, { stroke: 'm', sw: 1.1, size: 4.5 })].flat());
+        }
     }
     for (const r of rooms) {
         const c = [X(r.x + r.w / 2), Y(r.y + r.h / 2)], s = `${fmtNum(r.w)} × ${fmtNum(r.h)}`, big = Math.min(10, r.w * k / (r.name.length * 0.6 + 1));

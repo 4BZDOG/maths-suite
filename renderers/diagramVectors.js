@@ -176,7 +176,7 @@ export function unitCirclePrims({ angle, rad = false, label, related = false, po
     if (turn.length > 2) items.push(path(turn, { stroke: 'l', sw: 1.3 }), arrowHead(turn[turn.length - 3], turn[turn.length - 1], { size: 5, color: 'l' }));
     items.push(dot(p, { color: 'm' }), text(R + 24, 3.5, 'x', { size: 10 }), text(0, -R - 20, 'y', { size: 10 }));
     const e = point === 'exact' ? exactPoint(angle) : null, half = Math.min(Math.abs(t), 2 * Math.PI) / 2 * Math.sign(t), room = { x0: -170, x1: 170, y0: -90, y1: 90 };
-    putLabel(items, e ? `P(${e.join(', ')})` : point === 'trig' ? 'P(cos θ, sin θ)' : point, p, { ways: [[Math.sign(p[0]) || 1, p[1] / R]], gap: 5, size: 9.5, bold: true, color: 'm', within: room });
+    putLabel(items, e ? `P(${e.join(', ')})` : point === 'trig' ? `P(cos ${label ?? name(angle)}, sin ${label ?? name(angle)})` : point, p, { ways: [[Math.sign(p[0]) || 1, p[1] / R]], gap: 5, size: 9.5, bold: true, color: 'm', within: room });
     putLabel(items, label ?? name(angle), [19 * Math.cos(half), -19 * Math.sin(half)], { ways: [[Math.cos(half), -Math.sin(half)]], gap: 2, size: 9.5, bold: true });
     if (related && slim) { const w = [Math.sign(p[0]) * Math.cos(relatedAngle(angle) * Math.PI / 360), Math.sign(p[1]) * Math.sin(relatedAngle(angle) * Math.PI / 360)]; if (relatedAngle(angle) !== ((angle % 360) + 360) % 360) putLabel(items, name(relatedAngle(angle)), times(24, w), { ways: [w], gap: 1, size: 8.5, color: 'm' }); }
     for (const [s, x, y, a] of [['1', R + 3, 11, 'start'], ['-1', -R - 3, 11, 'end']]) putLabel(items, s, [x, y - 6], { ways: [[a === 'start' ? 1 : -1, 1]], gap: 3, size: 8.5, reach: 8, need: true });

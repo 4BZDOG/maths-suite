@@ -204,7 +204,7 @@ export const SMOOTH = {
         },
         function pulleyAccel(rng) {
             const b = ri(rng, 1, 9), a = b + ri(rng, 1, 9), v = fr((a - b) * 10, a + b);
-            return 10 * v[0] % v[1] ? null : { clue: `Masses of ${a} kg and ${b} kg hang from a light string over a smooth pulley. Use $g = 10$ m/s² to find their acceleration.`, ...amount(v[0] / v[1], ACC), worked: `For the two together, the net force is $${a * 10} - ${b * 10} = ${(a - b) * 10}$ N. The total mass is ${a + b} kg: $${(a - b) * 10} \\div ${a + b} = ${v[0] / v[1]}$`, diagram: { type: 'forces', scene: 'hanging', masses: [a, b], forces: [] } };
+            return 10 * v[0] % v[1] ? null : { clue: `Masses of ${a} kg and ${b} kg hang from a light string over a smooth pulley. Use $g = 10$ m/s² to find their acceleration.`, ...amount(v[0] / v[1], ACC), worked: `For the two together, the net force is $${a * 10} - ${b * 10} = ${(a - b) * 10}$ N. The total mass is ${a + b} kg: $${(a - b) * 10} \\div ${a + b} = ${v[0] / v[1]}$`, diagram: { type: 'forces', scene: 'hanging', masses: [`${a} kg`, `${b} kg`], forces: [] } };
         },
         function fallSpeed(rng) {
             const t = ri(rng, 1, 9), h = 5 * t * t;
@@ -218,11 +218,11 @@ export const SMOOTH = {
         },
         function pulleyTension(rng) {
             const b = ri(rng, 1, 9), a = b + ri(rng, 1, 9), ac = (a - b) * 10 / (a + b), T = b * (10 + ac);
-            return Math.abs(ac * 10 - Math.round(ac * 10)) > 1e-9 ? null : { clue: `Masses of ${a} kg and ${b} kg hang from a light string over a smooth pulley. Use $g = 10$ m/s² to find the tension in the string.`, ...amount(Number(T.toFixed(1)), NEWT), worked: `The acceleration is $\\frac{${a * 10} - ${b * 10}}{${a + b}} = ${ac}$ m/s²\nFor the ${b} kg mass, $T - ${b * 10} = ${b} \\times ${ac}$, so $T = ${Number(T.toFixed(1))}$`, diagram: { type: 'forces', scene: 'hanging', masses: [a, b], forces: [{ on: 0, to: 'down', label: `${a * 10} N` }, { on: 1, to: 'down', label: `${b * 10} N` }] } };
+            return Math.abs(ac * 10 - Math.round(ac * 10)) > 1e-9 ? null : { clue: `Masses of ${a} kg and ${b} kg hang from a light string over a smooth pulley. Use $g = 10$ m/s² to find the tension in the string.`, ...amount(Number(T.toFixed(1)), NEWT), worked: `The acceleration is $\\frac{${a * 10} - ${b * 10}}{${a + b}} = ${ac}$ m/s²\nFor the ${b} kg mass, $T - ${b * 10} = ${b} \\times ${ac}$, so $T = ${Number(T.toFixed(1))}$`, diagram: { type: 'forces', scene: 'hanging', masses: [`${a} kg`, `${b} kg`], forces: [{ on: 0, to: 'down', label: `${a * 10} N` }, { on: 1, to: 'down', label: `${b * 10} N` }] } };
         },
         function tablePulley(rng) {
             const M = ri(rng, 1, 9), h = ri(rng, 1, 9), a = h * 10 / (M + h), T = M * a;
-            return Math.abs(a * 10 - Math.round(a * 10)) > 1e-9 ? null : { clue: `${a_(M)} ${M} kg block on a smooth table is joined by a light string over a smooth pulley to a ${h} kg mass that hangs. Use $g = 10$ m/s² to find the acceleration and the tension.`, ...say(`$${a}$ m/s² and $${Number(T.toFixed(1))}$ N`), worked: `For the two together: $${h * 10} = ${M + h}a$, so $a = ${a}$\nOnly the tension moves the block: $T = ${M} \\times ${a} = ${Number(T.toFixed(1))}$`, diagram: { type: 'forces', scene: 'table', masses: [M, h], forces: [{ on: 1, to: 'down', label: `${h * 10} N` }] } };
+            return Math.abs(a * 10 - Math.round(a * 10)) > 1e-9 ? null : { clue: `${a_(M)} ${M} kg block on a smooth table is joined by a light string over a smooth pulley to a ${h} kg mass that hangs. Use $g = 10$ m/s² to find the acceleration and the tension.`, ...say(`$${a}$ m/s² and $${Number(T.toFixed(1))}$ N`), worked: `For the two together: $${h * 10} = ${M + h}a$, so $a = ${a}$\nOnly the tension moves the block: $T = ${M} \\times ${a} = ${Number(T.toFixed(1))}$`, diagram: { type: 'forces', scene: 'table', masses: [`${M} kg`, `${h} kg`], forces: [{ on: 1, to: 'down', label: `${h * 10} N` }] } };
         },
         function upSlope(rng) {
             const u = ri(rng, 2, 12) * 2, A = 30, x = u * u / 10;
@@ -249,7 +249,7 @@ export const SMOOTH = {
         ], 'smooth proofs', 'proveSmooth'),
         function pulleyDrop(rng) {
             const b = ri(rng, 1, 9), a = b + ri(rng, 1, 9), ac = (a - b) * 10 / (a + b), t = ri(rng, 1, 4), d = ac * t * t / 2;
-            return Math.abs(d * 10 - Math.round(d * 10)) > 1e-9 || Math.abs(ac * 10 - Math.round(ac * 10)) > 1e-9 || d < 1 || d > 20 ? null : { clue: `Masses of ${a} kg and ${b} kg hang at rest from a light string over a smooth pulley, with the ${a} kg mass ${d} m above the floor. Use $g = 10$ m/s² to find the time it takes to reach the floor after they are let go.`, ...amount(t, ' s'), worked: `$${a * 10} - T = ${a}a$ and $T - ${b * 10} = ${b === 1 ? '' : b}a$\nAdd them: $${(a - b) * 10} = ${a + b}a$, so $a = ${ac}$\n$x = \\frac{1}{2} ${ac === 1 ? '' : `\\times ${ac}`}t^2$, and $x = ${d}$ gives $t^2 = ${t * t}$, so $t = ${t}$`, diagram: { type: 'forces', scene: 'hanging', masses: [a, b], forces: [] } };
+            return Math.abs(d * 10 - Math.round(d * 10)) > 1e-9 || Math.abs(ac * 10 - Math.round(ac * 10)) > 1e-9 || d < 1 || d > 20 ? null : { clue: `Masses of ${a} kg and ${b} kg hang at rest from a light string over a smooth pulley, with the ${a} kg mass ${d} m above the floor. Use $g = 10$ m/s² to find the time it takes to reach the floor after they are let go.`, ...amount(t, ' s'), worked: `$${a * 10} - T = ${a}a$ and $T - ${b * 10} = ${b === 1 ? '' : b}a$\nAdd them: $${(a - b) * 10} = ${a + b}a$, so $a = ${ac}$\n$x = \\frac{1}{2} ${ac === 1 ? '' : `\\times ${ac}`}t^2$, and $x = ${d}$ gives $t^2 = ${t * t}$, so $t = ${t}$`, diagram: { type: 'forces', scene: 'hanging', masses: [`${a} kg`, `${b} kg`], forces: [] } };
         },
         function upAndBack(rng) {
             const n = ri(rng, 1, 5), u = 5 * n;

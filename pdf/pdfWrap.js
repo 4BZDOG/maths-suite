@@ -23,7 +23,7 @@ export function glue(text) {
         .replace(NUMBER_UNIT, `$1${HOLD}`)
         .replace(/([\d\w?□]) : (?=[\d\w?□])/g, `$1${HOLD}:${HOLD}`)
         .replace(/(^|[ \x05])([=≈≠<>≤≥+−×÷±-]) (?=\S)/g, `$1$2${SOFT}`)
-        .replace(/(^|[ (])([A-Za-zθ][^ \x05\x06]{0,7}) (?=[=≈]\x06)/g, `$1$2${SOFT}`);
+        .replace(/(^|[ (])([A-Za-zα-ωµ][^ \x05\x06]{0,7}) (?=[=≈]\x06)/g, `$1$2${SOFT}`);
 }
 /** One expression, kept whole when it fits on a line. */
 export const gluedWhole = (text) => String(text).replace(/ /g, WHOLE);

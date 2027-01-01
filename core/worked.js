@@ -190,7 +190,7 @@ function verticalSteps(seg) {
     }
     const pieces = [];          // { text, join }
     // allRel: every span on the current line holds a relation (not a list such as "$-20$, $1$").
-    let cur = { text: '', join: null }, last = 0, prevRel = false, allRel = true;
+    let cur = { text: '', join: null }, last = 0, prevRel = false, allRel = true, prevMath = '';
     const add = (s) => { cur.text += s; if (cur.join !== null) cur.join += s; };
     for (const [a, b] of spans) {
         const math = text.slice(a + 1, b);
@@ -198,7 +198,11 @@ function verticalSteps(seg) {
         const rel = _hasRel(math);
         // "$…=…$, $…=…$" or "$…=…$ and $…=…$": a new line for the second statement.
         const sepM = /^(,)?\s*(and\s+)?$/.exec(before);
-        if (prevRel && rel && allRel && sepM && (sepM[1] || sepM[2]) && cur.text) {
+        // "$x = 0$ and $x = 2$" is one statement: two values of the same letter stay together.
+        const pair = sepM && !sepM[1] && /^((?:[a-zA-Z]|\\theta)) = [^=]{1,16}$/.exec(math);
+        const twoValues = !!pair && new RegExp(`(?:^|[^a-zA-Z\\\\])${pair[1].replace('\\', '\\\\')} = [^=]{1,16}$`).test(prevMath);
+        prevMath = math;
+        if (prevRel && rel && allRel && sepM && (sepM[1] || sepM[2]) && cur.text && !twoValues) {
             if (sepM[1]) cur.text += ',';
             pieces.push(cur);
             cur = { text: '', join: before.trimStart() };

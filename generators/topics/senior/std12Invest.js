@@ -37,7 +37,7 @@ const SIMPLE = {
         },
         function whichShape(rng) {
             const { P } = put(rng, 'shape'), p = step(rng, 2, 8, 0.5);
-            return { ...mcq(rng, `${cash(P)} earns ${n(p)}% p.a. simple interest. What does a graph of the interest against time look like?`, ['A straight line through the origin', 'A curve that gets steeper', 'A horizontal line', 'A straight line that goes down']), worked: 'Simple interest adds the same amount every year, so the graph is a straight line' };
+            return { ...mcq(rng, `${cash(P)} earns ${n(p)}% p.a. simple interest. What does a graph of the interest against time look like?`, ['A straight line through the origin', 'A curve that gets steeper', 'A horizontal line', 'A straight line that goes down']), worked: 'There is no interest at the start, so the graph begins at the origin. The same amount is added every year, so it is a straight line' };
         },
     ],
     Medium: [
@@ -207,7 +207,7 @@ const COMPARE = {
         },
         function bonusRate(rng) {
             const P = 1000 * ri(rng, 3, 30), b = step(rng, 0.5, 2, 0.5), e = step(rng, 2, 4, 0.5), m = ri(rng, 1, 5), v = P * ((12 - m) * (b + e) + m * b) / 1200;
-            return payable(v) ? { clue: `An account pays ${n(b)}% p.a., plus a bonus of ${n(e)}% p.a. in any month without a withdrawal. ${cash(P)} is in it for a year, and the bonus is lost in ${m === 1 ? 'one month' : `${n(m)} months`}. Find the simple interest${nearCent(v)}.`, ...paid(v), worked: `The base rate gives $${P} \\times ${b / 100} = ${cents(P * b / 100)}$. The bonus gives $${P} \\times ${e / 100} \\times \\frac{${12 - m}}{12} ${toCent(P * e / 100 * (12 - m) / 12)}$. Together: $${cashTex(cents(v))}$` } : null;
+            return payable(v) ? { clue: `An account pays ${n(b)}% p.a., plus a bonus of ${n(e)}% p.a. in any month without a withdrawal. ${cash(P)} is in it for a year, and the bonus is lost in ${m === 1 ? 'one month' : `${n(m)} months`}. Find the simple interest${nearCent(v)}.`, ...paid(v), worked: `The base rate gives $${P} \\times ${b / 100} = ${cents(P * b / 100)}$. The bonus gives $${P} \\times ${e / 100} \\times \\frac{${12 - m}}{12} ${toCent(P * e / 100 * (12 - m) / 12)}$. $${cents(P * b / 100)} + ${cents(P * e / 100 * (12 - m) / 12)} = ${cashTex(cents(v))}$` } : null;
         },
         function sheetCompare(rng) {
             const P = 1000 * ri(rng, 2, 20), p = rc(rng, [4, 5, 6, 8]), S = [1, 2, 3].map(k => P + P * p / 100 * k), C = ledger(P, p / 100, 3, () => 0).map(x => x.end), d = cents(C[2] - S[2]);

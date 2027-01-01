@@ -24,8 +24,7 @@ test('the label is the stage and the topics, and a long list is counted', () => 
     for (const max of [SOURCE_HEAD_CHARS, SOURCE_FOOT_CHARS]) {
         const label = sourceLabel(many, max);
         assert.ok(label.length <= max, `${label.length} > ${max}: ${label}`);
-        const more = +/ \+ (\d+) more$/.exec(label)[1];
-        assert.equal(label.split(' + ')[0].split(' · ')[1].split(', ').length + more, many.topics.length);
+        assert.equal(label, `Stage 4 · ${many.topics.length} topics`);
     }
 });
 

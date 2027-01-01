@@ -103,7 +103,7 @@ export const NOTATION = {
         function pointOnAxis(rng) {
             const a = signed(rng, 1, 6), c = ri(rng, 1, 6), b = signed(rng, 1, 6), d = ri(rng, 1, 6);   // (a, c) and (b, d): equidistant from (0, t) on the y-axis
             const n = b * b + d * d - a * a - c * c, t = n / (2 * (d - c));
-            return c === d || !Number.isInteger(t) || !t ? null : { clue: `Find the point on the $y$-axis that is the same distance from ${point([a, c])} as from ${point([b, d])}.`, answer: `(0,${t})`, answerDisplay: `$(0, ${t})$`, worked: `Let it be $(0, t)$: $${br(a)}^2 + (${c} - t)^2 = ${br(b)}^2 + (${d} - t)^2$\n$${a * a + c * c} - ${2 * c}t = ${b * b + d * d} - ${2 * d}t$\n$${coef(2 * (d - c), 't')} = ${n}$, so $t = ${t}$` };
+            return c === d || !Number.isInteger(t) || !t ? null : { clue: `$A$ is ${point([a, c])} and $B$ is ${point([b, d])}. Find the point $P$ on the $y$-axis so that the vectors from $P$ to $A$ and from $P$ to $B$ have equal magnitudes.`, answer: `(0,${t})`, answerDisplay: `$(0, ${t})$`, worked: `Let $P$ be $(0, t)$: $${br(a)}^2 + (${c} - t)^2 = ${br(b)}^2 + (${d} - t)^2$\n$${a * a + c * c} - ${2 * c}t = ${b * b + d * d} - ${2 * d}t$\n$${coef(2 * (d - c), 't')} = ${n}$, so $t = ${t}$` };
         },
         function squareCorner(rng) {
             const A = vec(rng, 2, 4), p = vec(rng, 2, 4), q = [-p[1], p[0]], B = plus(A, p), C = plus(B, q), D = plus(A, q);

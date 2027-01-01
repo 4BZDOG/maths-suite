@@ -99,7 +99,7 @@ export const PRODUCTS = {
                 { clue: 'Use the expansions of $\\cos(A - B)$ and $\\cos(A + B)$ to prove that $\\sin A\\sin B = \\frac{1}{2}[\\cos(A - B) - \\cos(A + B)]$.', worked: '$\\cos(A - B) = \\cos A\\cos B + \\sin A\\sin B$\n$\\cos(A + B) = \\cos A\\cos B - \\sin A\\sin B$\nSubtract: the difference is $2\\sin A\\sin B$. Divide by $2$' },
                 { clue: 'Let $t = \\tan\\frac{A}{2}$. Prove that $\\sin A = \\frac{2t}{1 + t^2}$.', worked: '$\\sin A = 2\\sin\\frac{A}{2}\\cos\\frac{A}{2}$, which is $2\\tan\\frac{A}{2}\\cos^2\\frac{A}{2}$\n$\\cos^2\\frac{A}{2} = \\frac{1}{\\sec^2\\frac{A}{2}}$, which is $\\frac{1}{1 + t^2}$\nSo $\\sin A = \\frac{2t}{1 + t^2}$' },
                 { clue: 'Let $t = \\tan\\frac{A}{2}$. Prove that $\\cos A = \\frac{1 - t^2}{1 + t^2}$.', worked: '$\\cos A = \\cos^2\\frac{A}{2} - \\sin^2\\frac{A}{2}$, which is $\\cos^2\\frac{A}{2}(1 - t^2)$\n$\\cos^2\\frac{A}{2} = \\frac{1}{\\sec^2\\frac{A}{2}}$, which is $\\frac{1}{1 + t^2}$\nSo $\\cos A = \\frac{1 - t^2}{1 + t^2}$' },
-                { clue: '$m$ and $n$ are different positive integers. Prove that $\\int_0^{2\\pi} \\sin mx\\sin nx \\, dx = 0$.', worked: '$\\sin mx\\sin nx = \\frac{1}{2}[\\cos(m - n)x - \\cos(m + n)x]$\nThe integral is $\\frac{1}{2}\\left[\\frac{\\sin(m - n)x}{m - n} - \\frac{\\sin(m + n)x}{m + n}\\right]_0^{2\\pi}$\n$m - n$ and $m + n$ are whole numbers, so every sine is $0$ at both limits' },
+                { clue: '$m$ and $n$ are different positive integers. Prove that $\\int_0^{2\\pi} \\sin mx\\sin nx \\, dx = 0$.', worked: '$\\sin mx\\sin nx = \\frac{1}{2}[\\cos(m - n)x - \\cos(m + n)x]$\nThe integral is $\\frac{1}{2}\\left[\\frac{\\sin(m - n)x}{m - n} - \\frac{\\sin(m + n)x}{m + n}\\right]_0^{2\\pi}$\n$m \\ne n$, so $m - n$ is not $0$. Both are whole numbers, so every sine is $0$ at both limits' },
             ], 'ext2 prod proof'), ...PROOF };
         },
     ],
@@ -259,11 +259,11 @@ export const BY_PARTS = {
     Easy: [
         function xExp(rng) {
             const a = signed(rng, 1, 5), m = ri(rng, 1, 4);
-            return { clue: INT(rng, `${coef(m, 'x')}${E(a)}`), ...C(join(k([m, a], `x${E(a)}`), k([-m, a * a], E(a)))), worked: `Let $u = ${coef(m, 'x')}$ and $\\frac{dv}{dx} = ${E(a)}$, so $v = ${k([1, a], E(a))}$. Then $uv - \\int v\\frac{du}{dx}\\,dx$ gives the two terms` };
+            return { clue: INT(rng, `${coef(m, 'x')}${E(a)}`), ...C(join(k([m, a], `x${E(a)}`), k([-m, a * a], E(a)))), worked: `Let $u = ${coef(m, 'x')}$ and $\\frac{dv}{dx} = ${E(a)}$\n$\\frac{du}{dx} = ${m}$ and $v = ${k([1, a], E(a))}$\n$uv - \\int v\\frac{du}{dx}\\,dx$ gives the two terms` };
         },
         function xTrig(rng) {
             const a = ri(rng, 1, 5), f = rc(rng, ['sin', 'cos']), t = (g) => `\\${g}${wrap(a)}`;
-            return { clue: INT(rng, `x${t(f)}`), ...C(f === 'sin' ? join(k([-1, a], `x${t('cos')}`), k([1, a * a], t('sin'))) : join(k([1, a], `x${t('sin')}`), k([1, a * a], t('cos')))), worked: `Let $u = x$ and $\\frac{dv}{dx} = ${t(f)}$, so $v = ${f === 'sin' ? k([-1, a], t('cos')) : k([1, a], t('sin'))}$. Then $uv - \\int v\\,dx$ gives the two terms` };
+            return { clue: INT(rng, `x${t(f)}`), ...C(f === 'sin' ? join(k([-1, a], `x${t('cos')}`), k([1, a * a], t('sin'))) : join(k([1, a], `x${t('sin')}`), k([1, a * a], t('cos')))), worked: `Let $u = x$ and $\\frac{dv}{dx} = ${t(f)}$\n$\\frac{du}{dx} = 1$ and $v = ${f === 'sin' ? k([-1, a], t('cos')) : k([1, a], t('sin'))}$\n$uv - \\int v\\frac{du}{dx}\\,dx$ gives the two terms` };
         },
         function chooseU(rng) {
             const [q, v, bad, w] = rcFresh(rng, [['x^2\\ln x', 'u = \\ln x', ['u = x^2', 'u = x^2\\ln x', 'u = x'], '$\\ln x$ is simple to differentiate and hard to integrate'], ['xe^{3x}', 'u = x', ['u = e^{3x}', 'u = 3x', 'u = xe^{3x}'], 'Its derivative is $1$, which makes the new integral simpler'], ['x\\tan^{-1} x', 'u = \\tan^{-1} x', ['u = x', 'u = x\\tan^{-1} x', 'u = x^2'], 'The inverse tangent is simple to differentiate and hard to integrate'], ['x^2\\cos x', 'u = x^2', ['u = \\cos x', 'u = \\sin x', 'u = x^2\\cos x'], 'Each derivative lowers the power of $x$'], ['\\sin^{-1} x', 'u = \\sin^{-1} x', ['u = x', 'u = 1', 'u = \\cos x'], 'Use $\\frac{dv}{dx} = 1$ with it']], 'ext2 choose u');
@@ -271,7 +271,7 @@ export const BY_PARTS = {
         },
         function powerLog(rng) {
             const n = ri(rng, 1, 6);
-            return { clue: INT(rng, `${pow(n)}\\ln x`), ...C(`\\frac{x^${n + 1}}{${n + 1}}\\ln x - \\frac{x^${n + 1}}{${(n + 1) ** 2}}`), worked: `Let $u = \\ln x$ and $\\frac{dv}{dx} = ${pow(n)}$. Then $\\frac{x^${n + 1}}{${n + 1}}\\ln x - \\int \\frac{x^${n}}{${n + 1}}\\,dx$, and $${n + 1}^2 = ${(n + 1) ** 2}$`.replace(/x\^1(?!\d)/g, 'x') };
+            return { clue: INT(rng, `${pow(n)}\\ln x`), ...C(`\\frac{x^${n + 1}}{${n + 1}}\\ln x - \\frac{x^${n + 1}}{${(n + 1) ** 2}}`), worked: `Let $u = \\ln x$ and $\\frac{dv}{dx} = ${pow(n)}$\n$\\frac{du}{dx} = \\frac{1}{x}$ and $v = \\frac{x^${n + 1}}{${n + 1}}$\n$\\frac{x^${n + 1}}{${n + 1}}\\ln x - \\int \\frac{x^${n}}{${n + 1}}\\,dx$, and $${n + 1}^2 = ${(n + 1) ** 2}$`.replace(/x\^1(?!\d)/g, 'x') };
         },
         function logAlone(rng) {
             const a = ri(rng, 1, 9);
@@ -306,7 +306,7 @@ export const BY_PARTS = {
             return { clue: INT(rng, `${E(a)}\\${f}${wrap(b)}`), ...C(`\\frac{1}{${m}}${E(a)}(${f === 'sin' ? join(coef(a, s), coef(-b, c)) : join(coef(a, c), coef(b, s))})`), worked: `Let the integral be $I$. By parts twice, with $u = \\${f}${wrap(b)}$ and then $u = \\${f === 'sin' ? 'cos' : 'sin'}${wrap(b)}$, $I$ comes back on the right\n$I = ${f === 'sin' ? join(k([1, a], `${E(a)}${s}`), k([-b, a * a], `${E(a)}${c}`)) : join(k([1, a], `${E(a)}${c}`), k([b, a * a], `${E(a)}${s}`))} - ${k([b * b, a * a], 'I')}$\nCollect $I$${a > 1 ? ` and multiply by $${a * a}$` : ''}: $${m}I = ${E(a)}(${f === 'sin' ? join(coef(a, s), coef(-b, c)) : join(coef(a, c), coef(b, s))})$` };
         },
         named('reductionProof', from([
-            ['$I_n = \\int_0^1 x^ne^x \\, dx$. Prove that $I_n = e - nI_{n - 1}$ for integers $n \\ge 1$.', null, 'By parts with $u = x^n$ and $v = e^x$\n$I_n = \\left[x^ne^x\\right]_0^1 - n\\int_0^1 x^{n - 1}e^x\\,dx$\nThe bracket is $e$ and the last integral is $I_{n - 1}$'],
+            ['$I_n = \\int_0^1 x^ne^x \\, dx$. Prove that $I_n = e - nI_{n - 1}$ for integers $n \\ge 1$.', null, 'By parts: $u = x^n$ and $\\frac{dv}{dx} = e^x$, so $\\frac{du}{dx} = nx^{n - 1}$ and $v = e^x$\n$I_n = \\left[x^ne^x\\right]_0^1 - n\\int_0^1 x^{n - 1}e^x\\,dx$\nThe bracket is $e$ and the last integral is $I_{n - 1}$'],
             ['$I_n = \\int_0^{\\frac{\\pi}{2}} \\sin^n x \\, dx$. Prove that $I_n = \\frac{n - 1}{n}I_{n - 2}$ for integers $n \\ge 2$.', null, 'By parts with $u = \\sin^{n - 1} x$ and $\\frac{dv}{dx} = \\sin x$: the bracket is $0$, and $I_n = (n - 1)\\int_0^{\\frac{\\pi}{2}} \\sin^{n - 2} x\\cos^2 x\\,dx$\n$\\cos^2 x = 1 - \\sin^2 x$ gives $I_n = (n - 1)I_{n - 2} - (n - 1)I_n$\nSo $nI_n = (n - 1)I_{n - 2}$'],
             ['$I_n = \\int_0^{\\frac{\\pi}{4}} \\tan^n x \\, dx$. Prove that $I_n + I_{n - 2} = \\frac{1}{n - 1}$ for integers $n \\ge 2$.', null, '$I_n + I_{n - 2} = \\int_0^{\\frac{\\pi}{4}} \\tan^{n - 2} x(\\tan^2 x + 1)\\,dx$\n$\\tan^2 x + 1 = \\sec^2 x$, the derivative of $\\tan x$\nSo it is $\\left[\\frac{\\tan^{n - 1} x}{n - 1}\\right]_0^{\\frac{\\pi}{4}}$, which is $\\frac{1}{n - 1}$'],
             ['$I_n = \\int_1^e (\\ln x)^n \\, dx$. Prove that $I_n = e - nI_{n - 1}$ for integers $n \\ge 1$.', null, 'By parts with $u = (\\ln x)^n$ and $v = x$, so $\\frac{du}{dx} = \\frac{n(\\ln x)^{n - 1}}{x}$\n$I_n = \\left[x(\\ln x)^n\\right]_1^e - n\\int_1^e (\\ln x)^{n - 1}\\,dx$\nThe bracket is $e$ and the last integral is $I_{n - 1}$'],

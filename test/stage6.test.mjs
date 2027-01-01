@@ -106,6 +106,11 @@ test('the ticks of another course or stage put nothing on the sheet', () => {
     assert.deepEqual(activeTopicsOf({ ...st, stage: 'Stage 4' }), ['Integers']);
     assert.equal(sheetContents(st).name, 'Year 11 Standard');
     assert.match(sourceLabel(sheetContents(st)), /^Year 11 Standard · /);
+    // A Year 12 sheet says when its topics come from Year 11.
+    const y12 = (topics) => sheetContents({ ...st, course: 'std2-12', selectedTopics: Object.fromEntries(topics.map(t => [t, true])) }).name;
+    assert.equal(y12(['Std 11 Formulas']), 'Year 12 Standard 2: Year 11 review');
+    assert.equal(y12(['Std 11 Formulas', 'Std 2 Algebra']), 'Year 12 Standard 2 with Year 11 review');
+    assert.equal(y12(['Std 2 Algebra']), 'Year 12 Standard 2');
 });
 
 test('a Year 12 course lists the Year 11 topics as review, on one sheet with its own', () => {

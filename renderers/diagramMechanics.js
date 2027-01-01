@@ -37,7 +37,8 @@ export function forcesPrims({ scene, angle = 0, angleLabel, mass, masses = [], f
     } else if (scene === 'hanging') {
         ground([30, -62], [-30, -62]); items.push(line([0, -62], [0, -40], ink)); wheel(0, -40);
         const y = [34, 18]; items.push(line([-14, -40], [-14, y[0] - B], { sw: 1.4 }), line([14, -40], [14, y[1] - B], { sw: 1.4 }));
-        block([-14, y[0]], 0, masses[0]); block([14, y[1]], 0, masses[1]);
+        const beside = (m) => String(m ?? '').includes(' ');   // "6 kg" is wider than its box, so it stands beside it
+        [[-14, 'end'], [14, 'start']].forEach(([x, anchor], i) => { block([x, y[i]], 0, beside(masses[i]) ? null : masses[i]); if (beside(masses[i])) items.push(text(x + Math.sign(x) * (B + 4), y[i] + centreBase(9), masses[i], { size: 9, bold: true, anchor })); });
     } else {
         ground([-95, 0], [40, 0]); items.push(line([40, 0], [40, 74], ink)); wheel(55, -4);
         items.push(line([-55 + B, -18], [55, -18], { sw: 1.4 }), line([69, -4], [69, 34 - B], { sw: 1.4 }), line([40, 0], [55, -4], ink));

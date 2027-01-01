@@ -459,7 +459,7 @@ const VARIATION = {
         function compareRates(rng) {
             const s = rcFresh(rng, [['Pump A', 'Pump B', 'litres', 'minutes'], ['Printer A', 'Printer B', 'pages', 'minutes'], ['Machine A', 'Machine B', 'bottles', 'minutes'], ['Worker A', 'Worker B', 'boxes', 'hours']], 's6 compare rates'), a = ri(rng, 12, 30), b = ri(rng, 12, 30), t = ri(rng, 4, 8), T = ri(rng, 10, 30);
             if (a === b) return null;
-            return { clue: `${s[0]} makes or moves $y = ${a}x$ ${s[2]} in $x$ ${s[3]}. ${s[1]} takes ${n(t)} ${s[3]} for ${n(b * t)} ${s[2]}, at a steady rate. Which is faster, and by how many ${s[2]} in ${n(T)} ${s[3]}?`.replace('makes or moves', s[2] === 'litres' ? 'moves' : 'finishes'), ...say(`${a > b ? s[0] : s[1]}, by $${Math.abs(a - b) * T}$`), worked: `For ${s[1]}, $k = ${b * t} \\div ${t} = ${b}$\nThe difference is $${Math.max(a, b)} - ${Math.min(a, b)} = ${Math.abs(a - b)}$ each ${s[3].slice(0, -1)}\n$${Math.abs(a - b)} \\times ${T} = ${Math.abs(a - b) * T}$` };
+            return { clue: `${s[0]} makes or moves $y = ${a}x$ ${s[2]} in $x$ ${s[3]}. ${s[1]} takes ${n(t)} ${s[3]} for ${n(b * t)} ${s[2]}, at a steady rate. Which is faster, and by how many ${s[2]} in ${n(T)} ${s[3]}?`.replace('makes or moves', s[2] === 'litres' ? 'moves' : 'finishes'), ...say(`${a > b ? s[0] : s[1]}, by $${Math.abs(a - b) * T}$ ${s[2]}`), worked: `For ${s[1]}, $k = ${b * t} \\div ${t} = ${b}$\nThe difference is $${Math.max(a, b)} - ${Math.min(a, b)} = ${Math.abs(a - b)}$ each ${s[3].slice(0, -1)}\n$${Math.abs(a - b)} \\times ${T} = ${Math.abs(a - b) * T}$` };
         },
         function notDirect(rng) {
             const c = step(rng, 4, 9, 1), m = step(rng, 2, 4, 0.5), a = ri(rng, 4, 9), v = cents(c + m * a);

@@ -6,7 +6,7 @@
 import { mcq, rc, rcFresh, ri } from '../../genUtils.js';
 import { amount, say } from '../../shared/senior.js';
 import { br, ratio } from '../../shared/lineTex.js';
-import { at, coef, dpoly, factors, fr, ipoly, join, lin, num, piTex, pmul, poly, pow, put, tex } from '../../shared/calcTex.js';
+import { at, coef, dpoly, factors, fr, ipoly, join, lin, num, piTex, pmul, poly, pow, put, tex, graphName } from '../../shared/calcTex.js';
 
 const signed = (rng, a, b) => ri(rng, a, b) * (rng() < 0.5 ? -1 : 1);
 const P = (...c) => ({ f: 'poly', c });
@@ -17,9 +17,9 @@ const cubic = (p, q = 1) => tex(`${piTex(p, q)} \\text{ cubic units}`);
 const show = (roots) => factors(1, roots);   // (x - a)²(x + b)
 
 // ── Multiplicity ────────────────────────────────────────────────────────────────
-const graphOf = (roots, a = 1) => {   // a curve through its zeroes, with room for the turns
+const graphOf = (roots, a = 1, crossing = false) => {   // a curve through its zeroes, with room for the turns
     const c = expand(...roots).map(v => v * a), lo = Math.min(...roots), hi = Math.max(...roots), xs = Array.from({ length: 81 }, (_, i) => lo + (hi - lo) * i / 80), ys = xs.map(x => at(c, x)), m = Math.max(...ys.map(Math.abs), 1);
-    return { type: 'curves', essential: true, x: [lo - 1.5, hi + 1.5], y: [-1.5 * m, 1.5 * m], W: 176, H: 130, curves: [{ f: 'poly', c }], xTicks: [...new Set(roots)].filter(r => r).map(r => ({ at: r, s: String(r).replace('-', '−') })), yTicks: [] };
+    return { type: 'curves', essential: true, x: [lo - 1.5, hi + 1.5], y: [-1.5 * m, 1.5 * m], W: 176, H: 130, curves: [{ f: 'poly', c }], xTicks: [...new Set(roots)].filter(r => r).map(r => ({ at: r, s: String(r).replace('-', '−') })), yTicks: crossing && Math.abs(c[0]) > 0.15 * m && Math.abs(c[0]) < 1.4 * m ? [{ at: c[0], s: String(c[0]) }] : [] };
 };
 export const MULTIPLICITY = {
     Easy: [
@@ -64,7 +64,7 @@ export const MULTIPLICITY = {
         },
         function sketchRule(rng) {
             const a = signed(rng, 1, 3), b = a + signed(rng, 2, 3), t = rc(rng, ['touches', 'flat']), k = t === 'touches' ? 2 : 3, r = [...Array(k).fill(a), b], c = expand(...r);
-            return !b || a === b ? null : { clue: `Sketch $y = ${show(r)}$, showing where it meets the $x$-axis.`, ...say(`${t === 'touches' ? 'Touches' : 'Crosses flat'} at $x = ${a}$, crosses at $x = ${b}$`), worked: `$x = ${a}$ has multiplicity $${k}$, so the curve ${t === 'touches' ? 'touches the axis there' : 'flattens as it crosses there'}. $x = ${b}$ is a single zero. The $y$-intercept is $${c[0]}$`, answerDiagram: graphOf(r) };
+            return !b || a === b ? null : { clue: `Sketch $y = ${show(r)}$, showing where it meets the $x$-axis.`, ...say(`${t === 'touches' ? 'Touches' : 'Crosses flat'} at $x = ${a}$, crosses at $x = ${b}$`), worked: `$x = ${a}$ has multiplicity $${k}$, so the curve ${t === 'touches' ? 'touches the axis there' : 'flattens as it crosses there'}. $x = ${b}$ is a single zero. The $y$-intercept is $${c[0]}$`, answerDiagram: graphOf(r, 1, true) };
         },
         function whichEquation(rng) {
             const a = ri(rng, -3, 0), b = a + ri(rng, 2, 3), d = rc(rng, [a, b]), s = d === a ? b : a, good = show([d, d, s]);
@@ -76,7 +76,7 @@ export const MULTIPLICITY = {
             const a = signed(rng, 1, 3), b = signed(rng, 1, 5); if (a === b) return null;
             const c = expand(a, a, a, b), d2 = dpoly(dpoly(c)), o = (a + b) / 2;
             if (o % 1 || !c[3]) return null;
-            return { clue: `$P(x) = ${poly(c)}$ has a triple zero. Find it, and factorise $P(x)$.`, ...tex(show([a, a, a, b])), worked: `$P''(x) = ${poly(d2)}$, which is $${factors(12, [a, o])}$\nA triple zero is a zero of $P''$ too. $P(${a}) = 0$ and $P(${o}) = ${at(c, o)}$, so it is $x = ${a}$\n$${c[0]} \\div ${br(-(a ** 3))} = ${-b}$, so the other factor is $(${lin(1, -b)})$` };
+            return { clue: `$P(x) = ${poly(c)}$ has a triple zero. Find it, and factorise $P(x)$.`, ...tex(show([a, a, a, b])), worked: `$P''(x) = ${poly(d2)}$, which is $${factors(12, [a, o])}$\n$P(${o}) = ${at(c, o)}$, so that is not it. $P(${a}) = 0$ and $P'(${a}) = 0$ as well, so it is $x = ${a}$\n$${c[0]} \\div ${br(-(a ** 3))} = ${-b}$, so the other factor is $(${lin(1, -b)})$` };
         },
         function equationWithK(rng) {
             const t = ri(rng, 1, 5), k = 2 * t ** 3;
@@ -205,13 +205,13 @@ export const AREA_VOLUME = {
         },
         function findCrossings(rng) {
             const a = ri(rng, -4, 1), b = a + ri(rng, 2, 5), [m, c] = [a + b, -a * b];
-            return { clue: `Find the $x$-values where $y = x^2$ meets $y = ${lin(m, c)}$.`, ...say(`$x = ${a}$ and $x = ${b}$`), worked: `$x^2 = ${lin(m, c)}$ gives $${poly([-c, -m, 1])} = 0$, which is $${show([a, b])} = 0$` };
+            return { clue: `The area between $y = x^2$ and $y = ${lin(m, c)}$ is $\\int_a^b (${poly([c, m, -1])})\\,dx$. Find $a$ and $b$.`, ...say(`$a = ${a}$, $b = ${b}$`), worked: `The limits are where the graphs meet. $x^2 = ${lin(m, c)}$ gives $${poly([-c, -m, 1])} = 0$, which is $${show([a, b])} = 0$` };
         },
     ],
     Medium: [
         function curveAndLine(rng) {
             const a = ri(rng, -3, 0), b = a + ri(rng, 2, 4), m = a + b, c = -a * b, v = fr((b - a) ** 3, 6), lo = Math.min(a * a, b * b, 0), hi = Math.max(a * a, b * b);
-            return { clue: `Find the area between $y = x^2$ and $y = ${lin(m, c)}$.`, ...units(...v), worked: `$${poly([-c, -m, 1])} = 0$ gives $x = ${a}$ and $x = ${b}$. The line is above the curve\n$\\int_{${a}}^{${b}} (${poly([c, m, -1])})\\,dx = ${num(v)}$`, answerDiagram: { type: 'curves', essential: true, x: [Math.min(a, 0) - 0.8, b + 0.8], y: [lo - 1, hi + 2], W: 176, H: 130, curves: [{ f: 'poly', c: [0, 0, 1] }, { f: 'poly', c: [c, m] }], shade: [{ on: 1, to: 0, x: [a, b] }], xTicks: [a, b].filter(x => x).map(x => ({ at: x, s: String(x).replace('-', '−') })), yTicks: [] } };
+            return { clue: `Find the area between $y = x^2$ and $y = ${lin(m, c)}$.`, ...units(...v), worked: `$${poly([-c, -m, 1])} = 0$ gives $x = ${a}$ and $x = ${b}$. The line is above the curve\n$\\int_{${a}}^{${b}} (${poly([c, m, -1])})\\,dx = ${num(v)}$`, answerDiagram: { type: 'curves', essential: true, x: [Math.min(a, 0) - 0.8, b + 0.8], y: [lo - 1, hi + 2], W: 176, H: 130, curves: [{ f: 'poly', c: [0, 0, 1], label: 'y = x²' }, { f: 'poly', c: [c, m], color: 'm', label: graphName([c, m]) }], shade: [{ on: 1, and: 0, x: [a, b] }], xTicks: [a, b].filter(x => x).map(x => ({ at: x, s: String(x).replace('-', '−') })) } };
         },
         function aboutY(rng) {
             const k = ri(rng, 1, 5), b = ri(rng, 1, 6), v = [b * b, 2 * k];

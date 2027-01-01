@@ -2838,6 +2838,8 @@ table.mode-cw td.cell.empty {
     overflow-wrap: anywhere;
 }
 /* Geometry diagram — shown between question clue and working lines */
+.problem-sketch-box { border: 1px solid #bec6d0; }
+.problem-sketch-box svg { visibility: hidden; }
 .problem-diagram {
     margin: 5px 0 4px;
     display: flex;

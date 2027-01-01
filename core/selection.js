@@ -6,7 +6,7 @@
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys, isReviewOp, isSubOpActive, isSubOpAllowed } from '../generators/subOps.js';
 import { STAGE_TOPICS, getReviewTopics, getTopicsForStage, getTopicsForOutcomeCodes } from './outcomes.js';
-import { courseLabel } from './senior.js';
+import { courseInfo, courseLabel, reviewCourseOf } from './senior.js';
 import { YEAR_11_GUIDE, hasCourseGuide } from './spectrum.js';
 import { DEFAULT_STAGE, stageHasCourses } from './stages.js';
 
@@ -30,6 +30,13 @@ export function activeTopicsOf(st) {
     const stageTopics = new Set(getTopicsForStage(st.stage, st.course));
     const ticked = new Set(tickedTopicsOf(st));
     return ALL_SUBTOPICS.filter(t => ticked.has(t) && (stageTopics.has(t) || !OFFERED_TOPICS.has(t)));
+}
+
+/** What a Year 12 sheet adds to its course when it holds topics from the Year 11 course: ": Year 11 review". */
+function reviewLabel(course, topics) {
+    const earlier = reviewCourseOf(course), review = new Set(earlier ? getReviewTopics('Stage 6', course) : []), held = topics.filter(t => review.has(t)).length;
+    if (!held) return '';
+    return `${held === topics.length ? ':' : ' with'} Year ${courseInfo(earlier).year} review`;
 }
 
 /**
@@ -64,7 +71,7 @@ export function sheetContents(st) {
     const ops = active.flatMap(([, list]) => list);
     return {
         stage,
-        name: stageHasCourses(stage) ? courseLabel(st.course) : stage,
+        name: stageHasCourses(stage) ? courseLabel(st.course) + reviewLabel(st.course, active.filter(([, list]) => list.length).map(([t]) => t)) : stage,
         topics: active.filter(([, list]) => list.length > 0).map(([t]) => t),
         subOpLabels: ops.map(op => op.label),
         notes: [...new Set(ops.map(op => op.note).filter(Boolean))],
