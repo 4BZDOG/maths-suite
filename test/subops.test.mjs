@@ -99,6 +99,11 @@ const EXPECTED_ORDER = {
     'Ext 12 Calculus Skills': ['derivatives', 'substitution', 'inverse', 'squares'],
     'Ext 12 Applications of Calculus': ['multiplicity', 'rates', 'volumes', 'equations'],
     'Ext 12 Binomial Distribution': ['binomial', 'sampling', 'clt'],
+    'Ext 2 Proof': ['language', 'methods', 'inequality', 'induction'],
+    'Ext 2 Vectors': ['lines', 'spheres', 'geometry'],
+    'Ext 2 Complex Numbers': ['arithmetic', 'polar', 'equations', 'powers', 'loci'],
+    'Ext 2 Integration': ['products', 'substitution', 'partial', 'parts'],
+    'Ext 2 Mechanics': ['forces', 'harmonic', 'smooth', 'resisted', 'projectiles'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

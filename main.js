@@ -167,6 +167,11 @@ const TOPIC_META = {
     'Ext 12 Calculus Skills': { label: 'Further calculus skills', icon: 'fas fa-wave-square' },
     'Ext 12 Applications of Calculus': { label: 'Further applications of calculus', icon: 'fas fa-chart-area' },
     'Ext 12 Binomial Distribution': { label: 'The binomial distribution and sampling distribution of the mean', icon: 'fas fa-chart-column' },
+    'Ext 2 Proof': { label: 'The nature of proof', icon: 'fas fa-scale-balanced' },
+    'Ext 2 Vectors': { label: 'Further work with vectors', icon: 'fas fa-globe' },
+    'Ext 2 Complex Numbers': { label: 'Introduction to complex numbers', icon: 'fas fa-compass' },
+    'Ext 2 Integration': { label: 'Further integration', icon: 'fas fa-wave-square' },
+    'Ext 2 Mechanics': { label: 'Applications of calculus to mechanics', icon: 'fas fa-weight-hanging' },
 };
 
 const debounceFn = (func, wait) => {

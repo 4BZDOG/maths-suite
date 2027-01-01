@@ -184,6 +184,23 @@ All six focus areas, as "Ext 12 …" topics. The Year 11 topics are listed under
 - Binomial probabilities are worked from the formula, never from a normal approximation, which the 2024
   syllabus leaves out. Central limit theorem questions give the normal values they need.
 
+### Year 12 Extension 2: what is built
+
+All five focus areas, as "Ext 2 …" topics. The course has no Year 11 part, so it lists no review topics.
+
+| Focus area | Topic key | Generators |
+| --- | --- | --- |
+| The nature of proof | Ext 2 Proof | `ext2Proof.js` |
+| Further work with vectors | Ext 2 Vectors | `ext2Vectors.js` |
+| Introduction to complex numbers | Ext 2 Complex Numbers | `ext2Complex.js` |
+| Further integration | Ext 2 Integration | `ext2Integration.js` |
+| Applications of calculus to mechanics | Ext 2 Mechanics | `ext2Mechanics.js` |
+
+- Complex numbers use polar form, r(cos θ + i sin θ), and not exponential form, which the 2024 syllabus leaves out.
+- The t-formulas are used for equations and proofs, not as a substitution for an integral.
+- `test/_tex.mjs` works out complex arithmetic and puts complex roots back into their equation.
+- Every mechanics question that needs a value for g states it.
+
 ## Diagrams
 
 Which diagram each focus area needs, and how to use them: [stage-6-diagrams.md](stage-6-diagrams.md).

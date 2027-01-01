@@ -160,6 +160,26 @@ export const FORMULA_CARDS = {
     'separable-rule': { name: 'Separable Equations', topic: 'Ext 12 Applications of Calculus', formulas: ['dy/dx = f(x)g(y): ∫1 ÷ g(y) dy = ∫f(x) dx', 'dy/dx = ky gives y = Ae^(kx)'] },
     'binomial-distribution': { name: 'Binomial Distribution', topic: 'Ext 12 Binomial Distribution', formulas: ['P(X = r) = nCr × pʳ × (1 − p)ⁿ⁻ʳ', 'E(X) = np', 'Var(X) = np(1 − p)'] },
     'sample-mean-rule': { name: 'The Sample Mean', topic: 'Ext 12 Binomial Distribution', formulas: ['E(X̄) = μ', 'Var(X̄) = σ² ÷ n', 'Nearly normal when n ≥ 30'] },
+    'proof-language': { name: 'Language of Proof', topic: 'Ext 2 Proof', formulas: ['Converse of P ⇒ Q: Q ⇒ P', 'Contrapositive of P ⇒ Q: not Q ⇒ not P', 'A statement and its contrapositive agree'] },
+    'proof-methods': { name: 'Methods of Proof', topic: 'Ext 2 Proof', formulas: ['Contradiction: assume the opposite is true', 'Contrapositive: prove not Q ⇒ not P', 'One counterexample shows a claim is false'] },
+    'inequality-facts': { name: 'Inequalities', topic: 'Ext 2 Proof', formulas: ['(a − b)² ≥ 0 gives a² + b² ≥ 2ab', '(a + b) ÷ 2 ≥ √(ab), for a, b ≥ 0', '|x + y| ≤ |x| + |y|'] },
+    'induction-two': { name: 'Mathematical Induction', topic: 'Ext 2 Proof', formulas: ['Show it is true for the first value', 'Assume it is true for n = k', 'Show it is then true for n = k + 1'] },
+    'vector-line': { name: 'Vector Equation of a Line', topic: 'Ext 2 Vectors', formulas: ['r = a + λb, through a in the direction b', 'Through A and B: r = a + λ(b − a)'] },
+    'vector-sphere': { name: 'Circles and Spheres', topic: 'Ext 2 Vectors', formulas: ['|r − c| = a has centre c and radius a', '(x − p)² + (y − q)² + (z − r)² = a²'] },
+    'vector-geometry': { name: 'Vectors in Proofs', topic: 'Ext 2 Vectors', formulas: ['AB = b − a', 'Midpoint of AB: ½(a + b)', 'Perpendicular vectors: a · b = 0'] },
+    'complex-rules': { name: 'Complex Numbers', topic: 'Ext 2 Complex Numbers', formulas: ['i² = −1', '|x + yi| = √(x² + y²)', 'z × (conjugate of z) = |z|²'] },
+    'complex-polar': { name: 'Polar Form', topic: 'Ext 2 Complex Numbers', formulas: ['z = r(cos θ + i sin θ)', '|zw| = |z||w|', 'arg(zw) = arg z + arg w'] },
+    'de-moivre': { name: "De Moivre's Theorem", topic: 'Ext 2 Complex Numbers', formulas: ['(cos θ + i sin θ)ⁿ = cos nθ + i sin nθ', 'z + 1 ÷ z = 2 cos θ, when |z| = 1'] },
+    'complex-loci': { name: 'Loci', topic: 'Ext 2 Complex Numbers', formulas: ['|z − w| = r: circle, centre w, radius r', '|z − a| = |z − b|: perpendicular bisector', 'arg(z − w) = θ: ray from w, without w'] },
+    'trig-products': { name: 'Products to Sums', topic: 'Ext 2 Integration', formulas: ['cos A cos B = ½[cos(A − B) + cos(A + B)]', 'sin A sin B = ½[cos(A − B) − cos(A + B)]', 'sin A cos B = ½[sin(A + B) + sin(A − B)]'] },
+    't-formulas': { name: 'The t-formulas', topic: 'Ext 2 Integration', formulas: ['t = tan(A ÷ 2)', 'sin A = 2t ÷ (1 + t²)', 'cos A = (1 − t²) ÷ (1 + t²)'] },
+    'partial-fractions': { name: 'Partial Fractions', topic: 'Ext 2 Integration', formulas: ['(x − a)(x − b): A ÷ (x − a) + B ÷ (x − b)', '(x − a)²: A ÷ (x − a) + B ÷ (x − a)²'] },
+    'by-parts': { name: 'Integration by Parts', topic: 'Ext 2 Integration', formulas: ['∫u(dv/dx) dx = uv − ∫v(du/dx) dx'] },
+    'motion-forms': { name: 'Force and Acceleration', topic: 'Ext 2 Mechanics', formulas: ['F = ma', 'a = dv/dt = v(dv/dx)', 'a = d/dx(½v²)'] },
+    'shm-rules': { name: 'Simple Harmonic Motion', topic: 'Ext 2 Mechanics', formulas: ['a = −n²(x − c)', 'v² = n²(A² − (x − c)²)', 'Period: 2π ÷ n'] },
+    'smooth-motion': { name: 'Slopes and Pulleys', topic: 'Ext 2 Mechanics', formulas: ['Down a smooth slope: a = g sin θ', 'Normal force: N = mg cos θ', 'One pulley: a = (M − m)g ÷ (M + m)'] },
+    'resisted-motion': { name: 'Resisted Motion', topic: 'Ext 2 Mechanics', formulas: ['Falling: a = g − kv or a = g − kv²', 'Rising: a = −(g + kv) or a = −(g + kv²)', 'Terminal velocity: a = 0'] },
+    'resisted-projectile': { name: 'Projectile with Resistance', topic: 'Ext 2 Mechanics', formulas: ['Across: a = −k × velocity across', 'Up: a = −g − k × velocity up'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -361,6 +381,11 @@ export const SUB_OP_FORMULAS = {
     'Ext 12 Calculus Skills': { derivatives: ['inverse-trig-calculus'], substitution: ['substitution-rule'], inverse: ['inverse-trig-calculus'], squares: ['squares-trig'] },
     'Ext 12 Applications of Calculus': { multiplicity: ['multiplicity-rule'], rates: ['chain-rates'], volumes: ['volume-revolution'], equations: ['separable-rule'] },
     'Ext 12 Binomial Distribution': { binomial: ['binomial-distribution'], sampling: ['sample-mean-rule'], clt: ['sample-mean-rule'] },
+    'Ext 2 Proof': { language: ['proof-language'], methods: ['proof-methods'], inequality: ['inequality-facts'], induction: ['induction-two'] },
+    'Ext 2 Vectors': { lines: ['vector-line'], spheres: ['vector-sphere'], geometry: ['vector-geometry'] },
+    'Ext 2 Complex Numbers': { arithmetic: ['complex-rules'], polar: ['complex-polar'], equations: ['complex-rules'], powers: ['de-moivre'], loci: ['complex-loci'] },
+    'Ext 2 Integration': { products: ['trig-products', 't-formulas'], substitution: NONE, partial: ['partial-fractions'], parts: ['by-parts'] },
+    'Ext 2 Mechanics': { forces: ['motion-forms'], harmonic: ['shm-rules'], smooth: ['smooth-motion'], resisted: ['resisted-motion'], projectiles: ['resisted-projectile'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

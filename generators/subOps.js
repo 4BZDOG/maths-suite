@@ -729,6 +729,37 @@ export const SUB_OPS = {
         { key: 'sampling', label: 'Sampling distribution of the mean', stages: ['Stage 6'], outcome: 'ME1-12-06' },
         { key: 'clt', label: 'The central limit theorem', stages: ['Stage 6'], outcome: 'ME1-12-06' },
     ],
+    'Ext 2 Proof': [
+        { key: 'language', label: 'Language and notation of proof', stages: ['Stage 6'], outcome: 'ME2-12-01' },
+        { key: 'methods', label: 'Direct proof, contradiction and counterexample', stages: ['Stage 6'], outcome: 'ME2-12-01' },
+        { key: 'inequality', label: 'Inequality proofs', stages: ['Stage 6'], outcome: 'ME2-12-01' },
+        { key: 'induction', label: 'Further mathematical induction', stages: ['Stage 6'], outcome: 'ME2-12-01' },
+    ],
+    'Ext 2 Vectors': [
+        { key: 'lines', label: 'Vector equations of lines and curves', stages: ['Stage 6'], outcome: 'ME2-12-02' },
+        { key: 'spheres', label: 'Circles and spheres', stages: ['Stage 6'], outcome: 'ME2-12-02' },
+        { key: 'geometry', label: 'Geometric proofs with vectors', stages: ['Stage 6'], outcome: 'ME2-12-02' },
+    ],
+    'Ext 2 Complex Numbers': [
+        { key: 'arithmetic', label: 'Arithmetic with complex numbers', stages: ['Stage 6'], outcome: 'ME2-12-03' },
+        { key: 'polar', label: 'Modulus, argument and polar form', stages: ['Stage 6'], outcome: 'ME2-12-03' },
+        { key: 'equations', label: 'Equations with complex roots', stages: ['Stage 6'], outcome: 'ME2-12-03' },
+        { key: 'powers', label: "De Moivre's theorem and roots", stages: ['Stage 6'], outcome: 'ME2-12-03' },
+        { key: 'loci', label: 'Lines, curves and regions', stages: ['Stage 6'], outcome: 'ME2-12-03' },
+    ],
+    'Ext 2 Integration': [
+        { key: 'products', label: 'Trigonometric products and t-formulas', stages: ['Stage 6'], outcome: 'ME2-12-04' },
+        { key: 'substitution', label: 'Substitution and completing the square', stages: ['Stage 6'], outcome: 'ME2-12-04' },
+        { key: 'partial', label: 'Partial fractions', stages: ['Stage 6'], outcome: 'ME2-12-04' },
+        { key: 'parts', label: 'Integration by parts and reduction formulas', stages: ['Stage 6'], outcome: 'ME2-12-04' },
+    ],
+    'Ext 2 Mechanics': [
+        { key: 'forces', label: 'Forces and motion in a straight line', stages: ['Stage 6'], outcome: 'ME2-12-05' },
+        { key: 'harmonic', label: 'Simple harmonic motion', stages: ['Stage 6'], outcome: 'ME2-12-05' },
+        { key: 'smooth', label: 'Motion without resistance', stages: ['Stage 6'], outcome: 'ME2-12-05' },
+        { key: 'resisted', label: 'Resisted motion', stages: ['Stage 6'], outcome: 'ME2-12-05' },
+        { key: 'projectiles', label: 'Projectiles with resistance', stages: ['Stage 6'], outcome: 'ME2-12-05' },
+    ],
 };
 
 /** True when the op is Stage 4 content only (no Stage 5 focus area covers it). */

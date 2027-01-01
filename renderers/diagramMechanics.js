@@ -22,8 +22,8 @@ export function forceWay(to, angle = 0) {
     return [Math.cos(a * RAD), -Math.sin(a * RAD)];
 }
 export function forcesPrims({ scene, angle = 0, angleLabel, mass, masses = [], forces, motion }) {
-    const items = [], at = [], ink = { stroke: 'l', sw: 1.6 }, B = 11;
-    const block = ([x, y], tilt = 0, s) => { const c = Math.cos(tilt * RAD), n = Math.sin(tilt * RAD), q = (u, v) => [x + u * c + v * n, y - u * n + v * c]; items.push(poly([q(-B, -B), q(B, -B), q(B, B), q(-B, B)], { fill: 'gtint', sw: 1.8 })); at.push([x, y]); if (s) items.push(text(x, y + centreBase(9), s, { size: 9, bold: true })); };
+    const items = [], at = [], ink = { stroke: 'l', sw: 1.6 }, B = scene === 'level' ? Math.max(11, String(mass ?? '').length * 3) : 11;   // wide enough for its mass
+    const block = ([x, y], tilt = 0, s) => { const c = Math.cos(tilt * RAD), n = Math.sin(tilt * RAD), q = (u, v) => [x + u * c + v * n, y - u * n + v * c]; items.push(poly([q(-B, -B), q(B, -B), q(B, B), q(-B, B)], { fill: 'gtint', sw: 1.8 })); at.push([x, y]); if (s) items.push(text(x, y + centreBase(9), String(s), { size: 9, bold: true })); };
     const ground = (a, b) => { items.push(line(a, b, ink)); const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; for (let t = 6; t < L; t += 9) items.push(line([a[0] + u[0] * t, a[1] + u[1] * t], [a[0] + u[0] * t - 5, a[1] + u[1] * t + 5], { stroke: 'l', sw: 0.8, op: 0.55 })); };
     const wheel = (x, y) => items.push(circle(x, y, 14, { fill: 'none', stroke: 'l', sw: 1.8 }), dot([x, y], { color: 'l', r: 2 }));
     if (scene === 'level') { block([0, 0], 0, mass); ground([-70, B + 1], [70, B + 1]); }
@@ -49,7 +49,7 @@ export function forcesPrims({ scene, angle = 0, angleLabel, mass, masses = [], f
         items.push(...arrow(a, b, { stroke: f.dash ? 'l' : 'm', dash: !!f.dash, sw: 2, size: 8 }));
         return [f, b, [ux, uy], a];
     });
-    if (motion) { const [ux, uy] = forceWay(motion.to, angle), x = Math.max(...items.flatMap(it => (it.pts ? it.pts.map(p => p[0]) : [it.cx ?? it.x]))) + 24, y = scene === 'incline' ? -30 : 0, a = [x - ux * 17, y - uy * 17], b = [x + ux * 17, y + uy * 17]; items.push(...arrow(a, b, { stroke: 'l', sw: 1.4, size: 7 })); putLabel(items, motion.label, [x, y], { ways: [[-uy, ux], [uy, -ux], [1, 0]], gap: 5, size: 10 }); }
+    if (motion) { const [ux, uy] = forceWay(motion.to, angle), x = Math.max(...items.flatMap(it => (it.pts ? it.pts.map(p => p[0]) : [it.cx ?? it.x]))) + (scene === 'air' ? 34 : 24), y = scene === 'incline' ? -30 : 0, a = [x - ux * 17, y - uy * 17], b = [x + ux * 17, y + uy * 17]; items.push(...arrow(a, b, { stroke: 'l', sw: 1.4, size: 7 })); putLabel(items, motion.label, [x, y], { ways: [[-uy, ux], [uy, -ux], [1, 0]], gap: 5, size: 10 }); }
     for (const [f, b, u, a] of drawn) if (!putLabel(items, f.label, b, { ways: [u, [u[0] - u[1], u[1] + u[0]], [u[0] + u[1], u[1] - u[0]]], gap: 3, reach: 6, need: true, size: 10.5, bold: true, color: f.dash ? 'l' : 'm' })) putLabel(items, f.label, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { ways: [[1, 0], [-1, 0]], gap: 4, size: 10.5, bold: true, color: f.dash ? 'l' : 'm' });
     return fitPrims(items, 6);
 }

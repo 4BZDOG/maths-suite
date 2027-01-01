@@ -302,36 +302,36 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Sampling distribution of the mean', code: 'ME1-12-06', ops: ['sampling'] },
         { label: 'The central limit theorem', code: 'ME1-12-06', ops: ['clt'] },
     ] },
-    { id: 's6-ext2-proof', courses: ['ext2-12'], name: 'The nature of proof', strand: 'Proof', codes: ['ME2-12-01'], topic: null, subtopics: [
-        { label: 'Language and notation of proof', code: 'ME2-12-01' },
-        { label: 'Direct proof, contradiction and counterexample', code: 'ME2-12-01' },
-        { label: 'Inequality proofs', code: 'ME2-12-01' },
-        { label: 'Further mathematical induction', code: 'ME2-12-01' },
+    { id: 's6-ext2-proof', courses: ['ext2-12'], name: 'The nature of proof', strand: 'Proof', codes: ['ME2-12-01'], topic: 'Ext 2 Proof', subtopics: [
+        { label: 'Language and notation of proof', code: 'ME2-12-01', ops: ['language'] },
+        { label: 'Direct proof, contradiction and counterexample', code: 'ME2-12-01', ops: ['methods'] },
+        { label: 'Inequality proofs', code: 'ME2-12-01', ops: ['inequality'] },
+        { label: 'Further mathematical induction', code: 'ME2-12-01', ops: ['induction'] },
     ] },
-    { id: 's6-ext2-vectors', courses: ['ext2-12'], name: 'Further work with vectors', strand: 'Vectors', codes: ['ME2-12-02'], topic: null, subtopics: [
-        { label: 'Vector equations of lines and curves', code: 'ME2-12-02' },
-        { label: 'Circles and spheres', code: 'ME2-12-02' },
-        { label: 'Geometric proofs with vectors', code: 'ME2-12-02' },
+    { id: 's6-ext2-vectors', courses: ['ext2-12'], name: 'Further work with vectors', strand: 'Vectors', codes: ['ME2-12-02'], topic: 'Ext 2 Vectors', subtopics: [
+        { label: 'Vector equations of lines and curves', code: 'ME2-12-02', ops: ['lines'] },
+        { label: 'Circles and spheres', code: 'ME2-12-02', ops: ['spheres'] },
+        { label: 'Geometric proofs with vectors', code: 'ME2-12-02', ops: ['geometry'] },
     ] },
-    { id: 's6-ext2-complex', courses: ['ext2-12'], name: 'Introduction to complex numbers', strand: 'Complex numbers', codes: ['ME2-12-03'], topic: null, subtopics: [
-        { label: 'Arithmetic with complex numbers', code: 'ME2-12-03' },
-        { label: 'Modulus, argument and polar form', code: 'ME2-12-03' },
-        { label: 'Equations with complex roots', code: 'ME2-12-03' },
-        { label: "De Moivre's theorem and roots", code: 'ME2-12-03' },
-        { label: 'Lines, curves and regions', code: 'ME2-12-03' },
+    { id: 's6-ext2-complex', courses: ['ext2-12'], name: 'Introduction to complex numbers', strand: 'Complex numbers', codes: ['ME2-12-03'], topic: 'Ext 2 Complex Numbers', subtopics: [
+        { label: 'Arithmetic with complex numbers', code: 'ME2-12-03', ops: ['arithmetic'] },
+        { label: 'Modulus, argument and polar form', code: 'ME2-12-03', ops: ['polar'] },
+        { label: 'Equations with complex roots', code: 'ME2-12-03', ops: ['equations'] },
+        { label: "De Moivre's theorem and roots", code: 'ME2-12-03', ops: ['powers'] },
+        { label: 'Lines, curves and regions', code: 'ME2-12-03', ops: ['loci'] },
     ] },
-    { id: 's6-ext2-integration', courses: ['ext2-12'], name: 'Further integration', strand: 'Calculus', codes: ['ME2-12-04'], topic: null, subtopics: [
-        { label: 'Trigonometric products and t-formulas', code: 'ME2-12-04' },
-        { label: 'Substitution and completing the square', code: 'ME2-12-04' },
-        { label: 'Partial fractions', code: 'ME2-12-04' },
-        { label: 'Integration by parts and reduction formulas', code: 'ME2-12-04' },
+    { id: 's6-ext2-integration', courses: ['ext2-12'], name: 'Further integration', strand: 'Calculus', codes: ['ME2-12-04'], topic: 'Ext 2 Integration', subtopics: [
+        { label: 'Trigonometric products and t-formulas', code: 'ME2-12-04', ops: ['products'] },
+        { label: 'Substitution and completing the square', code: 'ME2-12-04', ops: ['substitution'] },
+        { label: 'Partial fractions', code: 'ME2-12-04', ops: ['partial'] },
+        { label: 'Integration by parts and reduction formulas', code: 'ME2-12-04', ops: ['parts'] },
     ] },
-    { id: 's6-ext2-mechanics', courses: ['ext2-12'], name: 'Applications of calculus to mechanics', strand: 'Mechanics', codes: ['ME2-12-05'], topic: null, subtopics: [
-        { label: 'Forces and motion in a straight line', code: 'ME2-12-05' },
-        { label: 'Simple harmonic motion', code: 'ME2-12-05' },
-        { label: 'Motion without resistance', code: 'ME2-12-05' },
-        { label: 'Resisted motion', code: 'ME2-12-05' },
-        { label: 'Projectiles with resistance', code: 'ME2-12-05' },
+    { id: 's6-ext2-mechanics', courses: ['ext2-12'], name: 'Applications of calculus to mechanics', strand: 'Mechanics', codes: ['ME2-12-05'], topic: 'Ext 2 Mechanics', subtopics: [
+        { label: 'Forces and motion in a straight line', code: 'ME2-12-05', ops: ['forces'] },
+        { label: 'Simple harmonic motion', code: 'ME2-12-05', ops: ['harmonic'] },
+        { label: 'Motion without resistance', code: 'ME2-12-05', ops: ['smooth'] },
+        { label: 'Resisted motion', code: 'ME2-12-05', ops: ['resisted'] },
+        { label: 'Projectiles with resistance', code: 'ME2-12-05', ops: ['projectiles'] },
     ] },
     { id: 's6-num11-m1', courses: ['num-11'], name: 'Module 1', strand: 'Year 11 modules', codes: ['N6-2.1', 'N6-2.2', 'N6-2.3'], topic: null, subtopics: [
         { label: 'Whole numbers', code: 'N6-2.1' },

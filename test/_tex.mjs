@@ -81,6 +81,58 @@ export function compile(tex) {
     try { const v = sum(); return peek() === undefined ? v : null; } catch { return null; }
 }
 
+const C = {
+    add: ([a, b], [c, d]) => [a + c, b + d], neg: ([a, b]) => [-a, -b], mul: ([a, b], [c, d]) => [a * c - b * d, a * d + b * c],
+    div: ([a, b], [c, d]) => { const m = c * c + d * d; return [(a * c + b * d) / m, (b * c - a * d) / m]; },
+    pow: (x, n) => { const r = Math.hypot(...x) ** n, t = Math.atan2(x[1], x[0]) * n; return [r * Math.cos(t), r * Math.sin(t)]; },
+};
+/** The value of an expression in i and z as [real, imaginary], or null when it holds anything else. */
+export function complexValue(tex, z = null) {
+    let s = String(tex).replace(/\\left|\\right/g, '').replace(/\\[,;: ]/g, ' ').replace(/\\[dt]frac/g, '\\frac').replace(/\\times/g, '*').replace(/\\pi/g, 'P').replace(/\\frac/g, 'F').replace(/\\sqrt/g, 'R').replace(/\\cos/g, 'K').replace(/\\sin/g, 'S').replace(/\s+/g, '');
+    if (/\\/.test(s)) return null;
+    let i = 0;
+    const need = (c) => { if (s[i++] !== c) throw new Error('not complex arithmetic'); };
+    const group = () => { if (s[i] === '{') { i++; const v = sum(); need('}'); return v; } return atom(); };
+    const sum = () => { let neg = s[i] === '-'; if (neg) i++; let v = product(); if (neg) v = C.neg(v); while (s[i] === '+' || s[i] === '-') { neg = s[i++] === '-'; const b = product(); v = C.add(v, neg ? C.neg(b) : b); } return v; };
+    const product = () => { let v = power(); while (i < s.length && !/[+\-)}|]/.test(s[i])) { if (s[i] === '*') i++; v = C.mul(v, power()); } return v; };
+    const power = () => { const b = atom(); if (s[i] !== '^') return b; i++; const [n] = /\d/.test(s[i]) ? [+s[i++]] : group(); return Number.isInteger(n) && Math.abs(n) < 7 ? Array(Math.abs(n)).fill(b).reduce((p, x) => (n > 0 ? C.mul(p, x) : C.div(p, x)), [1, 0]) : C.pow(b, n); };
+    const atom = () => {
+        const c = s[i], m = /^\d+(?:\.\d+)?/.exec(s.slice(i));
+        if (m) { i += m[0].length; return [+m[0], 0]; }
+        i++;
+        if (c === 'i') return [0, 1];
+        if (c === 'z' && z) return z;
+        if (c === 'P') return [Math.PI, 0];
+        if (c === '(') { const v = sum(); need(')'); return v; }
+        if (c === '|') { const v = sum(); need('|'); return [Math.hypot(...v), 0]; }
+        if (c === 'F') return C.div(group(), group());
+        if (c === 'R') return C.pow(group(), 0.5);
+        if (c === 'K' || c === 'S') { const [t] = s[i] === 'F' || s[i] === '(' || s[i] === 'P' ? atom() : product(); return [c === 'K' ? Math.cos(t) : Math.sin(t), 0]; }
+        throw new Error('not complex arithmetic');
+    };
+    try { const v = sum(); return i === s.length && v.every(Number.isFinite) ? v : null; } catch { return null; }
+}
+const nearC = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 1e-6 * Math.max(1, Math.hypot(...p), Math.hypot(...q));
+const bothSigns = (t) => (/\\pm/.test(t) ? [t.replace(/\\pm/g, '+').replace(/^\+|([({])\+/g, '$1'), t.replace(/\\pm/g, '-')] : [t]);
+/** Judges a question about complex numbers: a value from its expression, or roots put back in the equation. */
+function complexProblems(clue, ans, no) {
+    const sp = spans(clue), verdict = (ok, why) => ({ bad: ok ? [] : [why], judged: true });
+    const eqn = splitEq(sp[0] ?? '');
+    if (/^Solve \$/.test(clue) && eqn && /z/.test(sp[0]) && !/overline/.test(sp[0])) {
+        const shown = /as a product/.test(clue) ? [] : ans.flatMap(a => bothSigns(a.replace(/^z\s*=/, ''))), rs = shown.map(a => complexValue(a));
+        if (!rs.length || rs.some(r => !r)) return no;
+        const at = (r) => [complexValue(eqn[0], r), complexValue(eqn[1], r)];
+        if (rs.some(r => at(r).some(v => !v))) return no;
+        return verdict(rs.every(r => nearC(...at(r))), 'complex root');
+    }
+    if (/^Factorise/.test(clue)) { const t = [0.3, 0.7], a = complexValue(sp[0], t), b = complexValue(ans[0], t); return a && b ? verdict(nearC(a, b), 'complex factors') : no; }
+    if (/^Find the two square roots/.test(clue)) { const r = complexValue(bothSigns(ans[0])[0]), v = complexValue(sp[0]); return r && v ? verdict(nearC(C.mul(r, r), v), 'square root') : no; }
+    if (/^(?:Simplify|Expand|Write \$|Use de Moivre|Find \$|Find the exact value of \$)/.test(clue) && !/exact value of \$\\|in terms of/.test(clue) && !eqn) {
+        const a = complexValue(sp[0]), b = complexValue(ans[0]); return a && b ? verdict(nearC(a, b), 'complex value') : no;
+    }
+    return no;
+}
+
 const POINTS = [0.37, 0.83, 1.29, 1.71, 2.43, -0.61, -1.37, 3.19];
 const env = (x, k = 0) => Object.fromEntries([...'abcdfghijklmnopqrstuvwxyzABCDFGHIKLMNPQRSTUVWXYZ', ...GREEK].map((c, j) => [c, x + (k ? 0.173 * ((j * 7) % 11) * k : 0)]));
 const near = (p, q, tol = 1e-6) => Math.abs(p - q) <= tol * Math.max(1, Math.abs(p), Math.abs(q));
@@ -138,7 +190,9 @@ export function answerProblems(q) {
     if (!first || !ans.length || /^\([A-D]\)/.test(q.answerDisplay)) return { bad: [], judged: false };
     const hence = /(?:Hence|Use it to) find (\$\\int.*\$)\.$/.exec(clue);   // the answer is to the second part
     if (hence && !/^Find \$\\int/.test(clue)) return answerProblems({ ...q, clue: `Find ${hence[1]}.` });
-    const no = { bad: [], judged: false }, verdict = (ok, why) => (ok === null ? no : { bad: ok ? [] : [why], judged: true });
+    const no = { bad: [], judged: false };
+    if (/(?<![a-zA-Z\\])[iz](?![a-zA-Z])/.test(spans(clue).map(t => t.replace(/\\[a-zA-Z]+(?:\{[a-zA-Z]+\})?/g, ' ')).join(' ')) && !/utilde/.test(clue)) return complexProblems(clue, ans, no);
+    const verdict = (ok, why) => (ok === null ? no : { bad: ok ? [] : [why], judged: true });
     const I = INT.exec(first);
     if (I && !/estimate/.test(clue) && /^(?:Find|Evaluate|Calculate|Work out|Integrate|Use)/.test(clue)) {
         const f = compile(I[3].replace(/\\,$/, '')), v = I[4] === 'd\\theta' ? 'theta' : I[4][1];

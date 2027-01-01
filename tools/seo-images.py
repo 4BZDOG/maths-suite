@@ -72,11 +72,12 @@ def share_card():
     d.text((250, 100), 'Maths Suite', font=font('Bold', 92), fill=WHITE)
     d.text((254, 206), 'Free maths worksheet generator', font=font('Medium', 40), fill=MINT)
 
-    lines = ['NSW Years 1 to 12, with Standard, Advanced and Extension 1',
+    lines = ['NSW Years 1 to 12, including Extension 1 and 2',
              'Easy, Medium and Hard question sets',
              'Answer keys, worked answers and NESA outcomes']
     y = 300
     for ln in lines:
+        assert 122 + d.textlength(ln, font=font('Medium', 38)) < 1160, f'too long for the card: {ln}'
         d.ellipse([86, y + 17, 100, y + 31], fill=MINT)
         d.text((122, y), ln, font=font('SemiBold', 38), fill=WHITE)
         y += 62
