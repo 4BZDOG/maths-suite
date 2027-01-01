@@ -7,7 +7,8 @@ import { getOutcomesForTopics, getTopicsForOutcomeCodes, getTopicsForStage, getR
 import { stageInfo, stageHasPath, stageHasCourses, reviewStageOf, stageRank } from './core/stages.js';
 import { plannedFocusAreas, focusAreaForTopic, unbuiltSubtopics } from './core/focusAreas.js';
 import { splitSavedTicks, swapSharedTicks } from './core/courseTicks.js';
-import { courseInfo, courseLabel, coursesForYear, courseForYear, isKnownCourse, reviewCourseOf, validCourse } from './core/senior.js';
+import { courseInfo, courseLabel, coursesForYear, courseForYear, isKnownCourse, reviewCourseOf } from './core/senior.js';
+import { courseHasQuestions, openCourse, movedCourseNote } from './core/openCourse.js';
 import { pushHistory, undo, redo, restoreSnapshot } from './core/history.js';
 import { findPreset, presetSelection } from './core/presets.js';
 import { readSetups, writeSetups, saveSetup, deleteSetup, setupSnapshotFrom, hiddenSubOpsIn } from './core/savedSetups.js';
@@ -173,18 +174,15 @@ function generateAll({ returningLocks } = {}) {
         const hasOutcomeFilter = Object.values(state.selectedOutcomes).some(Boolean);
         // The unlocked questions on screen came from a selection that is now empty, so
         // drop them rather than leave a preview that no longer matches the sidebar. Locked
-        // questions stay, so ticking their topic again brings them back. A stage with no
-        // topics yet shows none: its locks were made under another stage (Undo brings them back).
+        // questions stay, so ticking their topic again brings them back.
         const elsewhere = q => stageHasCourses(state.stage) && !_stageTopics().includes(q.notes);
-        const locked = key => _stageHasNoTopics() ? [] : (state.generatedSets[key] || []).filter(q => q?._locked).filter(q => !elsewhere(q));
+        const locked = key => (state.generatedSets[key] || []).filter(q => q?._locked).filter(q => !elsewhere(q));
         setGeneratedSets({ easy: locked('easy'), medium: locked('medium'), hard: locked('hard') });
         renderActivePage();
         _updateTopicWarnings(state.generatedSets);   // the per-topic "N Qs" counts follow the preview
         _pendingTopicChange = false;
         _updateGenerateButtonState(0);
-        if (_stageHasNoTopics()) {
-            // The sidebar note says why; a toast on every stage switch would only repeat it.
-        } else if (allSelected.length > 0 && hasOutcomeFilter) {
+        if (allSelected.length > 0 && hasOutcomeFilter) {
             showToast('Outcome filter excluded all selected topics. Clear filters or select matching topics.', 'warning');
         } else {
             showToast('Select at least one topic to generate questions.', 'warning');
@@ -409,8 +407,7 @@ function renderActivePage() {
 function _renderDifficultyKey() {
     const el = document.getElementById('difficulty-key');
     if (!el) return;
-    el.hidden = _stageHasNoTopics();
-    if (!el.hidden) el.innerHTML = renderDifficultyKey(state.stage);
+    el.innerHTML = renderDifficultyKey(state.stage);
 }
 
 /** Fill one question page's grade guide. `band` is its difficulty. */
@@ -427,9 +424,7 @@ function _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, pages) {
     if (total === 0) {
         const generated = ['easy', 'medium', 'hard'].some(k => state.generatedSets[k]?.length);
         el.classList.toggle('qpp-summary--warn', generated);
-        // A stage with no questions yet has its own note under the stage picker.
-        el.textContent = generated ? 'No questions fit. Use smaller text or larger paper.'
-            : _stageHasNoTopics() ? '' : 'Tick a topic to make questions.';
+        el.textContent = generated ? 'No questions fit. Use smaller text or larger paper.' : 'Tick a topic to make questions.';
         return;
     }
     el.classList.remove('qpp-summary--warn');
@@ -836,8 +831,7 @@ function renderExportPreview() {
     };
     const { easy, medium, hard } = _lastRenderedCounts;
     if (easy + medium + hard === 0) {
-        return stop(_stageHasNoTopics() ? `${_stageName()} has no questions yet.` : 'Tick a topic in the Editor, then press Regenerate.',
-            _stageHasNoTopics() ? `${_stageName()} has no questions to export yet` : 'Generate questions before exporting');
+        return stop('Tick a topic in the Editor, then press Regenerate.', 'Generate questions before exporting');
     }
     const printed = printedPagesOf(cfg);
     if (printed.length === 0) {
@@ -1262,7 +1256,7 @@ function setTopicsAll(enabled) {
     const hiddenByFilter = t => !!document.getElementById('topic-' + topicSlug(t))?.closest('.topic-group')?.hidden;
     // All leaves a Year 12 course's Year 11 review alone, unless a filter is showing it.
     const filtering = !!document.querySelector('#topic-toggles .topic-group[hidden]');
-    const earlier = new Set(enabled && !filtering ? getReviewTopics(state.stage, validCourse(state.course)) : []);
+    const earlier = new Set(enabled && !filtering ? getReviewTopics(state.stage, openCourse(state.course)) : []);
     _stageTopics().filter(t => !hiddenByFilter(t) && !earlier.has(t)).forEach(t => {
         state.selectedTopics[t] = enabled;
         const id = 'topic-' + topicSlug(t);
@@ -1286,10 +1280,7 @@ function updateTopicCount() {
     const el = document.getElementById('topic-count');
     if (el) {
         const filtered = rawSelected - active;
-        if (stageTopics.length === 0) {
-            const n = plannedFocusAreas(state.stage, state.course).length;
-            el.textContent = `${n} focus area${n === 1 ? '' : 's'}`;
-        } else if (filtered > 0 && active === 0) {
+        if (filtered > 0 && active === 0) {
             el.innerHTML = `<span style="color:var(--warning-text);" title="${rawSelected} topic${rawSelected !== 1 ? 's' : ''} selected, all excluded by outcome filter">none active (all filtered)</span>`;
         } else if (filtered > 0) {
             el.innerHTML = `${active} active <span style="color:var(--warning-text);" title="${rawSelected} selected · ${filtered} excluded by outcome filter">(${filtered} filtered)</span>`;
@@ -1299,10 +1290,6 @@ function updateTopicCount() {
             el.textContent = `${rawSelected} of ${stageTopics.length} selected`;
         }
     }
-    ['topics-all', 'topics-none'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) btn.disabled = stageTopics.length === 0;
-    });
     _updateStrandCounts();
     _updateGenerateButtonState(active);
 }
@@ -1487,13 +1474,12 @@ function toggleSubOp(topic) {
     pushHistory();
 }
 
-/** Open one topic's or focus area's panel and close the rest, or close them all (null). */
+/** Open one topic's panel and close the rest, or close them all (null). */
 function _openTopicPanel(id) {
     document.querySelectorAll('.topic-subtypes').forEach(p => {
         const open = p.id === id;
         p.style.display = open ? 'block' : 'none';
-        const head = p.previousElementSibling;
-        const btn = head?.matches('.outline-row') ? head : head?.querySelector('.topic-expand-btn');
+        const btn = p.previousElementSibling?.querySelector('.topic-expand-btn');
         btn?.classList.toggle('open', open);
         btn?.setAttribute('aria-expanded', String(open));
     });
@@ -1637,7 +1623,7 @@ function _buildSubOpsPanels() {
         // The focus area's sub-topics with no question type yet, greyed out (core/focusAreas.js).
         const soon = unbuiltSubtopics(focusAreaForTopic(state.stage, t));
         if (soon.length) {
-            html += `<div class="subop-review-divider subop-soon-divider"><i class="fas fa-hourglass-half" aria-hidden="true"></i>Coming soon</div>`
+            html += `<div class="subop-review-divider subop-soon-divider"><i class="fas fa-ban" aria-hidden="true"></i>No questions</div>`
                 + soon.map(st => `<div class="sub-op-row sub-op-row--planned" aria-disabled="true">
                     <input type="checkbox" disabled tabindex="-1" aria-hidden="true">
                     <span class="sub-op-name"><span>${esc(st.label)}</span></span>
@@ -1734,11 +1720,11 @@ function _updateStrandCounts() {
 // comes from core/stages.js. Year 12 Standard does the same with Year 11's topics
 // (`reviews` in core/senior.js).
 function _reviewGroupName() {
-    const earlier = stageHasCourses(state.stage) && reviewCourseOf(validCourse(state.course));
+    const earlier = stageHasCourses(state.stage) && reviewCourseOf(openCourse(state.course));
     return `${earlier ? courseLabel(earlier) : reviewStageOf(state.stage)} review`;
 }
 function _reviewTopics(stageTopics) {
-    if (stageHasCourses(state.stage)) return getReviewTopics(state.stage, validCourse(state.course));
+    if (stageHasCourses(state.stage)) return getReviewTopics(state.stage, openCourse(state.course));
     return reviewStageOf(state.stage) ? stageTopics.filter(t => isReviewOnlyTopic(t)) : [];
 }
 
@@ -1753,7 +1739,7 @@ function _strandGroups() {
     const stageTopics = _stageTopics();
     const reviewTopics = _reviewTopics(stageTopics);
     const planned = plannedFocusAreas(state.stage, state.course);
-    const strands = stageHasCourses(state.stage) ? courseInfo(validCourse(state.course)).areas : STRANDS;
+    const strands = stageHasCourses(state.stage) ? courseInfo(openCourse(state.course)).areas : STRANDS;
     const groups = strands.map(strand => ({
         strand,
         topics: stageTopics.filter(t => TOPIC_STRAND_MAP[t] === strand && !reviewTopics.includes(t)),
@@ -1765,17 +1751,7 @@ function _strandGroups() {
 
 /** The topics that make questions in the stage on screen (in Stage 6, in the chosen course). */
 function _stageTopics() {
-    return getTopicsForStage(state.stage, validCourse(state.course));
-}
-
-/** What to call the stage on screen: "Stage 5", or the course in a stage with courses. */
-function _stageName() {
-    return stageHasCourses(state.stage) ? courseLabel(state.course) : state.stage;
-}
-
-/** True when the stage on screen has no topic that makes questions yet. */
-function _stageHasNoTopics() {
-    return _stageTopics().length === 0;
+    return getTopicsForStage(state.stage, openCourse(state.course));
 }
 
 // Strands the user has collapsed in the topic list. Module-level so the state
@@ -1825,7 +1801,7 @@ function renderTopicTogglesByStrand() {
     _strandGroups().forEach(({ strand, topics: topicsInStrand, planned }) => {
         const sel = topicsInStrand.filter(t => state.selectedTopics[t]).length;
         const collapsed = _collapsedStrands.has(strand);
-        // A strand with no live topic yet has nothing to count: the note above the list says so for all of it.
+        // A strand with no live topic has nothing to count: its rows say so.
         const count = topicsInStrand.length
             ? `<span class="strand-count" id="strand-count-${_strandSlug(strand)}" `
               + `title="${sel} of ${topicsInStrand.length} topics selected in this strand">`
@@ -1874,7 +1850,7 @@ function renderTopicTogglesByStrand() {
             </div>`;
         });
 
-        planned.forEach(fa => { html += _plannedFocusAreaHtml(fa, topicsInStrand.length > 0); });
+        planned.forEach(fa => { html += _plannedFocusAreaHtml(fa); });
 
         html += `</div></div>`; // .strand-topics, .strand-group
     });
@@ -1891,38 +1867,22 @@ function renderTopicTogglesByStrand() {
 }
 
 /**
- * A planned focus area (core/focusAreas.js): a grey row with no tick box, since it makes no
- * questions yet. The whole row opens its part of the syllabus: each outcome with the
- * sub-topics that teach it, so a teacher sees what is coming. `showPill` marks the row
- * "Soon" where topics that do make questions share its strand.
+ * A focus area with no questions (core/focusAreas.js): a grey row with a disabled tick box
+ * and the words "No questions", so the state does not rest on colour. It turns into a topic
+ * row by itself when its `topic` is set.
  */
-function _plannedFocusAreaHtml(fa, showPill = true) {
-    const rowId = 'planned-' + fa.id;
-    const showCodes = codeVisible(state.settings, 'nesa', 'sidebar');
-    const codes = showCodes ? fa.codes.map(code => `<span class="outcome-chip">${esc(code)}</span>`).join('') : '';
-    const list = subs => `<ul class="outline-subtopics">${subs.map(st => `<li>${esc(st.label)}</li>`).join('')}</ul>`;
-    const body = showCodes
-        ? fa.codes.map(code => {
-            const o = STAGE_OUTCOMES[state.stage]?.outcomes.find(x => x.code === code);
-            return `<p class="outline-outcome"><strong>${esc(code)}</strong> ${esc(o?.statement ?? '')}</p>`
-                + list(fa.subtopics.filter(st => st.code === code));
-        }).join('')
-        : list(fa.subtopics);
+function _plannedFocusAreaHtml(fa) {
+    const codes = codeVisible(state.settings, 'nesa', 'sidebar') ? fa.codes.map(code => `<span class="outcome-chip">${esc(code)}</span>`).join('') : '';
     const search = [fa.name, ...fa.codes, ...fa.subtopics.map(st => st.label)].join(' ').toLowerCase();
     return `<div class="topic-group topic-group--planned" data-search="${esc(search)}" data-focus-area="${esc(fa.id)}">
-        <button type="button" class="topic-toggle-row outline-row" aria-expanded="false" aria-controls="${rowId}"
-            onclick="togglePlannedExpand('${escJsAttr(fa.id)}')">
+        <label class="topic-toggle-row topic-toggle-row--planned">
+            <input type="checkbox" disabled aria-label="${esc(fa.name)}, no questions">
             <span class="topic-toggle-name">${esc(fa.name)}</span>
             <span class="topic-codes">${codes}</span>
-            ${showPill ? '<span class="planned-pill">Soon</span>' : ''}
-            <i class="fas fa-chevron-down outline-chevron" aria-hidden="true"></i>
-        </button>
-        <div class="topic-subtypes outline-panel" id="${rowId}" style="display:none;">${body}</div>
+            <span class="planned-pill">No questions</span>
+        </label>
     </div>`;
 }
-
-/** Open or close a planned focus area's sub-topic list (one open at a time, as for topics). */
-function togglePlannedExpand(id) { _toggleTopicPanel('planned-' + id); }
 
 /** The name a topic has in the sidebar: the stage's focus area, else its label. */
 function _topicLabel(t) {
@@ -2010,7 +1970,7 @@ function setStrandsCollapsed(collapse) {
 
 function setStage(newStage) {
     if (newStage === state.stage || !stageInfo(newStage)) return;
-    const newTopics = new Set(getTopicsForStage(newStage, validCourse(state.course)));
+    const newTopics = new Set(getTopicsForStage(newStage, openCourse(state.course)));
     const visit = stageHasCourses(newStage);
     if (visit) {
         state.leftStage = { stage: state.stage, includePath: state.includePath, outcomes: { ...state.selectedOutcomes } };
@@ -2068,7 +2028,7 @@ function setStage(newStage) {
 
 /**
  * The controls that follow the stage: the Path switch (stages with Path focus areas),
- * the Stage 5 formula rows, and the outline view of a stage with no topics yet.
+ * the Stage 5 formula rows and the Stage 6 course picker.
  */
 function _syncStageUI() {
     _renderDifficultyKey();
@@ -2078,17 +2038,6 @@ function _syncStageUI() {
     if (pathWrapper) pathWrapper.style.display = stageHasPath(state.stage) ? 'block' : 'none';
     _syncFormulaStageRows();
     _syncCoursePicker();
-    // A stage with no questions yet shows its syllabus outline, without the controls that
-    // choose, make or print questions (.no-questions in puzzle-suite.css).
-    const empty = _stageHasNoTopics();
-    document.querySelector('aside')?.classList.toggle('no-questions', empty);
-    const title = document.getElementById('topics-label-text');
-    if (title) title.textContent = empty ? 'Syllabus outline' : 'Maths topics';
-    const note = document.getElementById('stage-status-note');
-    if (note) {
-        note.hidden = !empty;
-        if (empty) note.textContent = 'No questions yet, just the syllabus outline.';
-    }
 }
 
 /**
@@ -2098,20 +2047,34 @@ function _syncStageUI() {
 function _syncCoursePicker() {
     const picker = document.getElementById('course-picker');
     if (!picker) return;
+    if (!courseHasQuestions(state.course)) state.course = _courseToShow(state.course);
     picker.hidden = !stageHasCourses(state.stage);
     if (picker.hidden) return;
-    const course = courseInfo(validCourse(state.course));
+    const course = courseInfo(openCourse(state.course));
     const yearRadio = picker.querySelector(`input[name="course-year"][value="${course.year}"]`);
     if (yearRadio) yearRadio.checked = true;
     const list = document.getElementById('course-list');
     if (list.dataset.year !== String(course.year)) {
         list.dataset.year = String(course.year);
-        list.innerHTML = coursesForYear(course.year).map(c =>
-            `<label class="course-btn"><input type="radio" name="course-selector" value="${c.id}" onchange="setCourse('${c.id}')"><span>${esc(c.name)}</span></label>`).join('');
+        // A course with no questions is greyed out and can't be chosen: a disabled radio, skipped by
+        // the arrow keys, with the reason in words.
+        list.innerHTML = coursesForYear(course.year).map(c => (courseHasQuestions(c.id)
+            ? `<label class="course-btn"><input type="radio" name="course-selector" value="${c.id}" onchange="setCourse('${c.id}')"><span>${esc(c.name)}</span></label>`
+            : `<label class="course-btn course-btn--closed"><input type="radio" name="course-selector" value="${c.id}" disabled><span>${esc(c.name)}</span> <small>No questions</small></label>`)).join('');
     }
     const radio = list.querySelector(`input[value="${course.id}"]`);
     if (radio) radio.checked = true;
-    document.getElementById('course-note').textContent = course.note;
+    const note = [_moved?.to === course.id && _moved.note, course.note].filter(Boolean).join(' ');
+    document.getElementById('course-note').textContent = note;
+}
+
+// A course with no questions can still be asked for, by the year switch, a saved worksheet or a
+// config. The nearest open course shows in its place, and the note under the picker says so.
+let _moved = null;   // { to, note }
+function _courseToShow(asked) {
+    const to = openCourse(asked);
+    _moved = to === asked ? null : { to, note: movedCourseNote(asked, to) };
+    return to;
 }
 
 /**
@@ -2120,9 +2083,11 @@ function _syncCoursePicker() {
  * belong to that course. A topic that Year 12 lists as review is ticked in each course on its
  * own (core/courseTicks.js): it starts unticked in Year 12, and Year 11 gets its own ticks back.
  */
-function setCourse(id) {
-    if (id === state.course || !isKnownCourse(id)) return;
-    swapSharedTicks(state, validCourse(state.course), id);
+function setCourse(asked) {
+    if (!isKnownCourse(asked)) return;
+    const id = _courseToShow(asked);
+    if (id === state.course) { _syncCoursePicker(); return; }
+    swapSharedTicks(state, openCourse(state.course), id);
     state.course = id;
     Object.keys(state.selectedOutcomes).forEach(k => { state.selectedOutcomes[k] = false; });
     _syncStageUI();
@@ -2611,8 +2576,7 @@ function syncWorkedOrderState() {
     out.textContent = sel.value === 'off' ? 'Off' : sel.options[sel.selectedIndex].text;
     // The line above Export PDF says whether this export carries worked answers, or why there is nothing to export.
     const note = document.getElementById('export-worked-text');
-    if (note) note.textContent = _stageHasNoTopics() ? `Nothing to export: ${_stageName()} has no questions yet.`
-        : sel.value === 'off'
+    if (note) note.textContent = sel.value === 'off'
         ? 'Worked answers: not included'
         : `Worked answers: ${WORKED_PLACE_TEXT[sel.value]}`;
 }
@@ -2688,7 +2652,6 @@ window._puzzleApp = {
     toggleTopic,
     toggleSubOp,
     toggleTopicExpand,
-    togglePlannedExpand,
     toggleStrandCollapse,
     filterTopics,
     setStrandsCollapsed,

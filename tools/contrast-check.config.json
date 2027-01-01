@@ -14,13 +14,8 @@
       "scope": "#panel-content"
     },
     {
-      "name": "Stage 2 planned focus areas",
-      "setup": "window.setStage('Stage 2'); window.togglePlannedExpand('s2-rn');",
-      "scope": "#panel-content"
-    },
-    {
       "name": "Stage 6 course picker and focus areas",
-      "setup": "window.setStage('Stage 6'); window.setCourseYear(12); window.togglePlannedExpand('s6-adv12-series');",
+      "setup": "window.setStage('Stage 6'); window.setCourseYear(12);",
       "scope": "#panel-content"
     },
     {
