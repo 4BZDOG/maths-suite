@@ -33,7 +33,7 @@ function recordingDoc() {
         setFontSize(s) { size = s; },
         getTextWidth(t) { return String(t).length * size * 0.5; },
         text(t) { texts.push({ t: String(t), font: font.fontName }); },
-        setDrawColor() {}, setLineWidth() {}, line() {}, rect() {},
+        setDrawColor() {}, setLineWidth() {}, line() {}, lines() {}, rect() {},
     };
 }
 

@@ -52,8 +52,10 @@ import { genDataPrimary } from './primary/dataPrimary.js';
 import { genChancePrimary } from './primary/chancePrimary.js';
 import { genTimeMass } from './primary/timeMass.js';
 import { genShapes3D } from './primary/shapes3d.js';
-import { genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement, genStd11Networks, genStd11Time, genStd1Bivariate, genStd2Bivariate, genStd1Algebra, genStd2Algebra, genStd1Ratios, genStd2Ratios, genStd2Flow, genStd2CriticalPath, genStd1Investment, genStd1Loans, genStd2Investment, genStd2Annuities, genStd1Triangles, genStd2Trigonometry, genStd1Probability, genStd2Probability, genStd2NormalDistribution,
+import {
+    genStd11Data, genStd11Earning, genStd11Formulas, genStd11Linear, genStd11Managing, genStd11Measurement, genStd11Networks, genStd11Time, genStd1Bivariate, genStd2Bivariate, genStd1Algebra, genStd2Algebra, genStd1Ratios, genStd2Ratios, genStd2Flow, genStd2CriticalPath, genStd1Investment, genStd1Loans, genStd2Investment, genStd2Annuities, genStd1Triangles, genStd2Trigonometry, genStd1Probability, genStd2Probability, genStd2NormalDistribution,
     genAdv11Functions, genAdv11Trigonometry, genAdv11Identities, genAdv11Differentiation, genAdv11Logarithms, genAdv11Transformations, genAdv11Probability,
+    genAdv12WavesAndScales, genAdv12Series, genAdv12Differentiation, genAdv12Integration, genAdv12CalculusApplications, genAdv12RandomVariables, genAdv12Finance,
 } from './senior/index.js';
 import { SUB_OPS } from '../subOps.js';
 
@@ -131,6 +133,13 @@ export const TOPICS = {
     'Adv 11 Logarithms': { category: 'Algebra', generate: genAdv11Logarithms },
     'Adv 11 Transformations': { category: 'Algebra', generate: genAdv11Transformations },
     'Adv 11 Probability': { category: 'Statistics', generate: genAdv11Probability },
+    'Adv 12 Waves and Scales': { category: 'Trigonometry', generate: genAdv12WavesAndScales },
+    'Adv 12 Series': { category: 'Algebra', generate: genAdv12Series },
+    'Adv 12 Differentiation': { category: 'Algebra', generate: genAdv12Differentiation },
+    'Adv 12 Integration': { category: 'Algebra', generate: genAdv12Integration },
+    'Adv 12 Calculus Applications': { category: 'Algebra', generate: genAdv12CalculusApplications },
+    'Adv 12 Random Variables': { category: 'Statistics', generate: genAdv12RandomVariables },
+    'Adv 12 Finance': { category: 'Number', generate: genAdv12Finance },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

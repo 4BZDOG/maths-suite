@@ -81,6 +81,13 @@ const EXPECTED_ORDER = {
     'Adv 11 Logarithms': ['laws', 'equations', 'exp-graphs', 'log-graphs'],
     'Adv 11 Transformations': ['moves', 'dilations', 'combined', 'circles'],
     'Adv 11 Probability': ['sets', 'conditional', 'random', 'summary'],
+    'Adv 12 Waves and Scales': ['waves', 'solve', 'periodic', 'scales'],
+    'Adv 12 Series': ['sigma', 'arithmetic', 'geometric', 'limits'],
+    'Adv 12 Differentiation': ['exponential', 'logarithmic', 'trig', 'mixed'],
+    'Adv 12 Integration': ['primitives', 'definite', 'functions', 'areas'],
+    'Adv 12 Calculus Applications': ['concavity', 'optimise', 'rates', 'motion'],
+    'Adv 12 Random Variables': ['discrete', 'continuous', 'normal'],
+    'Adv 12 Finance': ['compound', 'annuities', 'loans'],
 };
 
 // Gating snapshot per topic: keys of Stage-5-only ops (s5), Stage-4-only ops

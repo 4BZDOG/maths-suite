@@ -378,7 +378,17 @@ const _SYMBOL_AFM = {
 const _SYM_PAD_EM = 0.06;
 const _k = doc => doc.internal?.scaleFactor ?? 72 / 25.4;   // pt per user unit (mm)
 function _symPad(doc, fontSizePt) { return _SYM_PAD_EM * fontSizePt / _k(doc); }
+// An integral sign is drawn as a curve, taller than the text as it is in a book: a viewer's substitute for
+// the Symbol font's own sign runs into whatever follows it.
+const _INT = '\xF2', _INT_EM = 0.5;
+function _drawIntegral(doc, x, y, fontSizePt) {
+    const em = fontSizePt / _k(doc), dc = _currentDrawColor(doc);
+    if (dc) doc.setDrawColor(...dc);
+    doc.setLineWidth(0.055 * em);
+    doc.lines([[0.04 * em, 0.1 * em, 0.12 * em, 0.06 * em, 0.14 * em, -0.08 * em], [0.05 * em, -0.3 * em, 0.05 * em, -0.62 * em, 0.1 * em, -0.92 * em], [0.02 * em, -0.14 * em, 0.1 * em, -0.18 * em, 0.14 * em, -0.08 * em]], x + 0.04 * em, y + 0.22 * em, [1, 1], 'S');
+}
 function _symWidth(doc, code, fontSizePt) {
+    if (code === _INT) return _INT_EM * fontSizePt / _k(doc);
     return (_SYMBOL_AFM[code] ?? 600) / 1000 * fontSizePt / _k(doc) + 2 * _symPad(doc, fontSizePt);
 }
 
@@ -444,14 +454,15 @@ export function drawSup(doc, text, x, y, fontSizePt) {
         } else if (run.box) {
             cx = _drawBox(doc, cx, y, fontSizePt);
         } else if (run.sym) {
-            _withSymbolFont(doc, () => doc.text(run.sym, cx + _symPad(doc, fontSizePt), y));
+            if (run.sym === _INT) _drawIntegral(doc, cx, y, fontSizePt);
+            else _withSymbolFont(doc, () => doc.text(run.sym, cx + _symPad(doc, fontSizePt), y));
             doc.setFontSize(fontSizePt);
             cx += _symWidth(doc, run.sym, fontSizePt);
         } else if (run.sub) {
-            const small = fontSizePt * _SUP_SCALE;
+            const small = fontSizePt * _SUP_SCALE, spread = run.over ? 1.6 : 1;   // limits stand clear of each other
             doc.setFontSize(small);
-            const low = drawSup(doc, run.text, cx, y + fontSizePt * _SUB_DROP, small);
-            const top = run.over ? drawSup(doc, run.over, cx, y - rise * 1.15, small) : 0;
+            const low = drawSup(doc, run.text, cx, y + fontSizePt * _SUB_DROP * spread, small);
+            const top = run.over ? drawSup(doc, run.over, cx, y - rise * 1.15 * 1.35, small) : 0;
             cx = Math.max(low, top);
             doc.setFontSize(fontSizePt);
         } else if (run.sup) {
@@ -588,6 +599,7 @@ function _parseLatex(s) {
         .replace(/\\deg(?![A-Za-z])/g,      '°')
         // LaTeX spacing commands: \; \, \: \! \quad \qquad — spaces, never literal text
         .replace(/\\(?:q?quad)(?![A-Za-z])/g, ' ')
+        .replace(/\s*\\,\s*(?=d(?:[a-z]|\\theta)(?![a-z]))/g, ' ')   // \int x^2 \, dx: one space
         .replace(/\\[;:, ]/g,      ' ')
         .replace(/\\!/g,           '')
         .replace(/\\pi/g,     'π')

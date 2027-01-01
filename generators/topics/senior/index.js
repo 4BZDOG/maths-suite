@@ -32,6 +32,13 @@ import { PRINCIPLES, RULES_D, TANGENTS, SHAPES, MOTION } from './adv11Calculus.j
 import { LAWS, EQUATIONS_LOG, EXP_GRAPHS, LOG_GRAPHS } from './adv11Logs.js';
 import { MOVES, DILATIONS, COMBINED, CIRCLE_FORM } from './adv11Transform.js';
 import { CHANCE_A } from './adv11Chance.js';
+import { WAVES, SOLVE_WAVES, PERIODIC, LOG_SCALES } from './adv12Waves.js';
+import { SIGMA, AP, GP, LIMITS } from './adv12Series.js';
+import { D_EXP, D_LOG, D_TRIG, D_MIX } from './adv12Derivatives.js';
+import { PRIMITIVES, DEFINITE, INT_MORE, AREAS } from './adv12Integrals.js';
+import { CONCAVITY, OPTIMISE, RATES_12, MOTION_12 } from './adv12Applications.js';
+import { DISCRETE, CONTINUOUS, NORMAL_A } from './adv12Random.js';
+import { FINANCE_A } from './adv12Finance.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });
@@ -65,3 +72,10 @@ export const genAdv11Differentiation = seniorTopic({ principles: PRINCIPLES, rul
 export const genAdv11Logarithms = seniorTopic({ laws: LAWS, equations: EQUATIONS_LOG, 'exp-graphs': EXP_GRAPHS, 'log-graphs': LOG_GRAPHS });
 export const genAdv11Transformations = seniorTopic({ moves: MOVES, dilations: DILATIONS, combined: COMBINED, circles: CIRCLE_FORM });
 export const genAdv11Probability = seniorTopic(CHANCE_A);
+export const genAdv12WavesAndScales = seniorTopic({ waves: WAVES, solve: SOLVE_WAVES, periodic: PERIODIC, scales: LOG_SCALES });
+export const genAdv12Series = seniorTopic({ sigma: SIGMA, arithmetic: AP, geometric: GP, limits: LIMITS });
+export const genAdv12Differentiation = seniorTopic({ exponential: D_EXP, logarithmic: D_LOG, trig: D_TRIG, mixed: D_MIX });
+export const genAdv12Integration = seniorTopic({ primitives: PRIMITIVES, definite: DEFINITE, functions: INT_MORE, areas: AREAS });
+export const genAdv12CalculusApplications = seniorTopic({ concavity: CONCAVITY, optimise: OPTIMISE, rates: RATES_12, motion: MOTION_12 });
+export const genAdv12RandomVariables = seniorTopic({ discrete: DISCRETE, continuous: CONTINUOUS, normal: NORMAL_A });
+export const genAdv12Finance = seniorTopic(FINANCE_A);

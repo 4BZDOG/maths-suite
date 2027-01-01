@@ -202,45 +202,45 @@ export const SENIOR_FOCUS_AREAS = [
         { label: 'Random variables and data types', code: 'MAV-11-10', ops: ['random'] },
         { label: 'Displays and summary statistics', code: 'MAV-11-10', ops: ['summary'] },
     ] },
-    { id: 's6-adv12-transformations', courses: ['adv-12'], name: 'Further graph transformations and modelling', strand: 'Functions', codes: ['MAV-12-01', 'MAV-12-02'], topic: null, subtopics: [
-        { label: 'Transformations of trigonometric graphs', code: 'MAV-12-01' },
-        { label: 'Solve trigonometric problems graphically', code: 'MAV-12-01' },
-        { label: 'Model periodic phenomena', code: 'MAV-12-02' },
-        { label: 'Logarithmic scales', code: 'MAV-12-02' },
+    { id: 's6-adv12-transformations', courses: ['adv-12'], name: 'Further graph transformations and modelling', strand: 'Functions', codes: ['MAV-12-01', 'MAV-12-02'], topic: 'Adv 12 Waves and Scales', subtopics: [
+        { label: 'Transformations of trigonometric graphs', code: 'MAV-12-01', ops: ['waves'] },
+        { label: 'Solve trigonometric problems graphically', code: 'MAV-12-01', ops: ['solve'] },
+        { label: 'Model periodic phenomena', code: 'MAV-12-02', ops: ['periodic'] },
+        { label: 'Logarithmic scales', code: 'MAV-12-02', ops: ['scales'] },
     ] },
-    { id: 's6-adv12-series', courses: ['adv-12'], name: 'Sequences and series', strand: 'Sequences and series', codes: ['MAV-12-03'], topic: null, subtopics: [
-        { label: 'Sequences and sigma notation', code: 'MAV-12-03' },
-        { label: 'Arithmetic sequences and series', code: 'MAV-12-03' },
-        { label: 'Geometric sequences and series', code: 'MAV-12-03' },
-        { label: 'Limiting sums', code: 'MAV-12-03' },
+    { id: 's6-adv12-series', courses: ['adv-12'], name: 'Sequences and series', strand: 'Sequences and series', codes: ['MAV-12-03'], topic: 'Adv 12 Series', subtopics: [
+        { label: 'Sequences and sigma notation', code: 'MAV-12-03', ops: ['sigma'] },
+        { label: 'Arithmetic sequences and series', code: 'MAV-12-03', ops: ['arithmetic'] },
+        { label: 'Geometric sequences and series', code: 'MAV-12-03', ops: ['geometric'] },
+        { label: 'Limiting sums', code: 'MAV-12-03', ops: ['limits'] },
     ] },
-    { id: 's6-adv12-differential', courses: ['adv-12'], name: 'Differential calculus', strand: 'Calculus', codes: ['MAV-12-04'], topic: null, subtopics: [
-        { label: 'Differentiate exponential functions', code: 'MAV-12-04' },
-        { label: 'Differentiate logarithmic functions', code: 'MAV-12-04' },
-        { label: 'Differentiate trigonometric functions', code: 'MAV-12-04' },
-        { label: 'Combine the differentiation rules', code: 'MAV-12-04' },
+    { id: 's6-adv12-differential', courses: ['adv-12'], name: 'Differential calculus', strand: 'Calculus', codes: ['MAV-12-04'], topic: 'Adv 12 Differentiation', subtopics: [
+        { label: 'Differentiate exponential functions', code: 'MAV-12-04', ops: ['exponential'] },
+        { label: 'Differentiate logarithmic functions', code: 'MAV-12-04', ops: ['logarithmic'] },
+        { label: 'Differentiate trigonometric functions', code: 'MAV-12-04', ops: ['trig'] },
+        { label: 'Combine the differentiation rules', code: 'MAV-12-04', ops: ['mixed'] },
     ] },
-    { id: 's6-adv12-integral', courses: ['adv-12'], name: 'Integral calculus', strand: 'Calculus', codes: ['MAV-12-05'], topic: null, subtopics: [
-        { label: 'Primitive functions and indefinite integrals', code: 'MAV-12-05' },
-        { label: 'Definite integrals and the fundamental theorem', code: 'MAV-12-05' },
-        { label: 'Integrals of exponential, reciprocal and trigonometric functions', code: 'MAV-12-05' },
-        { label: 'Areas under and between curves', code: 'MAV-12-05' },
+    { id: 's6-adv12-integral', courses: ['adv-12'], name: 'Integral calculus', strand: 'Calculus', codes: ['MAV-12-05'], topic: 'Adv 12 Integration', subtopics: [
+        { label: 'Primitive functions and indefinite integrals', code: 'MAV-12-05', ops: ['primitives'] },
+        { label: 'Definite integrals and the fundamental theorem', code: 'MAV-12-05', ops: ['definite'] },
+        { label: 'Integrals of exponential, reciprocal and trigonometric functions', code: 'MAV-12-05', ops: ['functions'] },
+        { label: 'Areas under and between curves', code: 'MAV-12-05', ops: ['areas'] },
     ] },
-    { id: 's6-adv12-applications', courses: ['adv-12'], name: 'Applications of calculus', strand: 'Calculus', codes: ['MAV-12-06'], topic: null, subtopics: [
-        { label: 'Curve sketching with concavity', code: 'MAV-12-06' },
-        { label: 'Optimisation', code: 'MAV-12-06' },
-        { label: 'Rates of change, growth and decay', code: 'MAV-12-06' },
-        { label: 'Motion in a straight line', code: 'MAV-12-06' },
+    { id: 's6-adv12-applications', courses: ['adv-12'], name: 'Applications of calculus', strand: 'Calculus', codes: ['MAV-12-06'], topic: 'Adv 12 Calculus Applications', subtopics: [
+        { label: 'Curve sketching with concavity', code: 'MAV-12-06', ops: ['concavity'] },
+        { label: 'Optimisation', code: 'MAV-12-06', ops: ['optimise'] },
+        { label: 'Rates of change, growth and decay', code: 'MAV-12-06', ops: ['rates'] },
+        { label: 'Motion in a straight line', code: 'MAV-12-06', ops: ['motion'] },
     ] },
-    { id: 's6-adv12-random', courses: ['adv-12'], name: 'Random variables', strand: 'Statistical analysis', codes: ['MAV-12-07'], topic: null, subtopics: [
-        { label: 'Discrete probability distributions', code: 'MAV-12-07' },
-        { label: 'Continuous random variables', code: 'MAV-12-07' },
-        { label: 'The normal distribution and z-scores', code: 'MAV-12-07' },
+    { id: 's6-adv12-random', courses: ['adv-12'], name: 'Random variables', strand: 'Statistical analysis', codes: ['MAV-12-07'], topic: 'Adv 12 Random Variables', subtopics: [
+        { label: 'Discrete probability distributions', code: 'MAV-12-07', ops: ['discrete'] },
+        { label: 'Continuous random variables', code: 'MAV-12-07', ops: ['continuous'] },
+        { label: 'The normal distribution and z-scores', code: 'MAV-12-07', ops: ['normal'] },
     ] },
-    { id: 's6-adv12-financial', courses: ['adv-12'], name: 'Financial mathematics', strand: 'Financial mathematics', codes: ['MAV-12-08'], topic: null, subtopics: [
-        { label: 'Compound interest and investments', code: 'MAV-12-08' },
-        { label: 'Annuities', code: 'MAV-12-08' },
-        { label: 'Reducing-balance loans', code: 'MAV-12-08' },
+    { id: 's6-adv12-financial', courses: ['adv-12'], name: 'Financial mathematics', strand: 'Financial mathematics', codes: ['MAV-12-08'], topic: 'Adv 12 Finance', subtopics: [
+        { label: 'Compound interest and investments', code: 'MAV-12-08', ops: ['compound'] },
+        { label: 'Annuities', code: 'MAV-12-08', ops: ['annuities'] },
+        { label: 'Reducing-balance loans', code: 'MAV-12-08', ops: ['loans'] },
     ] },
     { id: 's6-ext11-functions', courses: ['ext1-11'], name: 'Further work with functions', strand: 'Functions', codes: ['ME1-11-01'], topic: null, subtopics: [
         { label: 'Graphical relationships between functions', code: 'ME1-11-01' },

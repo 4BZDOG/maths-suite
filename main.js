@@ -149,6 +149,13 @@ const TOPIC_META = {
     'Adv 11 Logarithms': { label: 'Exponential and logarithmic functions', icon: 'fas fa-chart-line' },
     'Adv 11 Transformations': { label: 'Graph transformations', icon: 'fas fa-up-down-left-right' },
     'Adv 11 Probability': { label: 'Probability and data', icon: 'fas fa-dice' },
+    'Adv 12 Waves and Scales': { label: 'Further graph transformations and modelling', icon: 'fas fa-wave-square' },
+    'Adv 12 Series': { label: 'Sequences and series', icon: 'fas fa-list-ol' },
+    'Adv 12 Differentiation': { label: 'Differential calculus', icon: 'fas fa-arrow-trend-up' },
+    'Adv 12 Integration': { label: 'Integral calculus', icon: 'fas fa-chart-area' },
+    'Adv 12 Calculus Applications': { label: 'Applications of calculus', icon: 'fas fa-chart-line' },
+    'Adv 12 Random Variables': { label: 'Random variables', icon: 'fas fa-chart-column' },
+    'Adv 12 Finance': { label: 'Financial mathematics', icon: 'fas fa-piggy-bank' },
 };
 
 const debounceFn = (func, wait) => {
