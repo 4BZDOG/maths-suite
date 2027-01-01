@@ -17,7 +17,8 @@
 // complex situations for C, B and A, are the wording of the NSW Department of Education's
 // sample primary school report. Stage 5 grades climb the same way (familiar, then unfamiliar,
 // multi-step problems), so Stages 3 to 5 share one wording. Kindergarten has no grades: if
-// Early Stage 1 is added, it needs a guide without them, as Stages 1 and 2 have.
+// Early Stage 1 is added, it needs a guide without them, as Stages 1 and 2 have. Year 12 has a
+// guide per course, on the HSC bands: see YEAR_12.
 // =============================================================
 
 export const SPECTRUM_BANDS = ['easy', 'medium', 'hard'];
@@ -71,12 +72,91 @@ const YOUNG_TEXT = {
 const YOUNG_STAGES = ['Stage 1', 'Stage 2'];
 
 /**
- * Stage 6: Year 11 is graded A to E too, on NESA's scale for Preliminary courses, which has no
+ * Stage 6, Year 11: graded A to E too, on NESA's scale for Preliminary courses, which has no
  * "expected standard" at C. Those words are left out.
  */
-const SENIOR_TEXT = Object.fromEntries(Object.entries(GRADE_TEXT).map(([band, t]) =>
+const YEAR_11_TEXT = Object.fromEntries(Object.entries(GRADE_TEXT).map(([band, t]) =>
     [band, { ...t, text: t.text.replace(', the expected standard,', '').replace(', the expected standard', '') }]));
-const textFor = stage => stage === 'Stage 6' ? SENIOR_TEXT : GRADE_TEXT;
+
+const BANDS = ['2', '3', '4', '5', '6'], E_BANDS = ['E2', 'E3', 'E4'];
+
+/** The guide Stage 6 prints without a Year 12 course: Year 11, on the grades A to E. */
+export const YEAR_11_GUIDE = 'year-11';
+
+/**
+ * Year 12: each course on the scale its HSC examination reports, lettered throughout. NESA keeps
+ * Band 1 and Band E1 for work below the minimum standard, so no page aims at either and neither has an arrow.
+ * `here` is the bands a page covers; two pages can share one, because a band is wide. The words follow
+ * NESA's performance band descriptions for each course (curriculum.nsw.edu.au, course standards, checked
+ * January 2027): what is familiar or unfamiliar, how many steps, and where reasons count. Which page suits
+ * which band is our estimate. `note` is a line for the teacher on the answer key.
+ */
+const YEAR_12_NOTE = "Bands are a guide to each page's level, not an HSC result.";
+const YEAR_12 = {
+    'std1-12': {
+        scale: BANDS,
+        here: { easy: ['2', '3'], medium: ['4'], hard: ['5', '6'] },
+        note: 'Bands are a guide, for the optional HSC exam. School assessment in Standard 1 is graded A to E.',
+        text: {
+            easy:   { lead: 'Simple, familiar questions.', text: "Get these right consistently and you're ready for Band 4, or a C at school.", short: 'builds up to Band 4' },
+            medium: { lead: 'Familiar questions that take more thought.', text: "Get these right consistently and you're at Band 4, or C to B at school.", short: 'is Band 4' },
+            hard:   { lead: 'Several steps, some in new situations.', text: "Get these right consistently and you're working towards Band 6, or an A at school.", short: 'works towards Band 6' },
+        },
+    },
+    'std2-12': {
+        scale: BANDS,
+        here: { easy: ['2', '3'], medium: ['4', '5'], hard: ['5', '6'] },
+        note: YEAR_12_NOTE,
+        text: {
+            easy:   { lead: 'Simple, familiar questions.', text: "Get these right consistently and you're ready to step up to Band 4.", short: 'builds up to Band 4' },
+            medium: { lead: 'Familiar and some new situations.', text: "Get these right consistently and you're at Band 4 or 5.", short: 'is Band 4 or 5' },
+            hard:   { lead: 'Several steps in new situations, with reasons.', text: "Get these right consistently and you're working towards Band 6.", short: 'works towards Band 6' },
+        },
+    },
+    'adv-12': {
+        scale: BANDS,
+        here: { easy: ['2', '3'], medium: ['4', '5'], hard: ['5', '6'] },
+        note: YEAR_12_NOTE,
+        text: {
+            easy:   { lead: 'Core skills in familiar questions.', text: "Get these right consistently and you're ready to step up to Band 4.", short: 'builds up to Band 4' },
+            medium: { lead: 'More steps, in familiar and new situations.', text: "Get these right consistently and you're at Band 4 or 5.", short: 'is Band 4 or 5' },
+            hard:   { lead: 'Several ideas together, with reasons.', text: "Get these right consistently and you're working towards Band 6.", short: 'works towards Band 6' },
+        },
+    },
+    'ext1-12': {
+        scale: E_BANDS,
+        here: { easy: ['E2'], medium: ['E2', 'E3'], hard: ['E3', 'E4'] },
+        note: YEAR_12_NOTE,
+        text: {
+            easy:   { lead: 'Standard Extension 1 skills.', text: "Get these right consistently and you're ready to step up to Band E3.", short: 'builds up to Band E3' },
+            medium: { lead: 'Several steps, in familiar and new situations.', text: "Get these right consistently and you're working towards Band E3.", short: 'works towards Band E3' },
+            hard:   { lead: 'New situations, with full reasoning.', text: "Get these right consistently and you're working towards Band E4.", short: 'works towards Band E4' },
+        },
+    },
+    'ext2-12': {
+        scale: E_BANDS,
+        here: { easy: ['E2'], medium: ['E3'], hard: ['E4'] },
+        note: YEAR_12_NOTE,
+        text: {
+            easy:   { lead: 'Standard Extension 2 skills.', text: "Get these right consistently and you're ready to step up to Band E3.", short: 'builds up to Band E3' },
+            medium: { lead: 'Complex problems and proofs in several steps.', text: "Get these right consistently and you're at Band E3.", short: 'is Band E3' },
+            hard:   { lead: 'Insight, with full and concise proof.', text: "Get these right consistently and you're working towards Band E4.", short: 'works towards Band E4' },
+        },
+    },
+};
+
+/** True when a guide has words of its own for this Year 12 course. */
+export const hasCourseGuide = (course) => Object.hasOwn(YEAR_12, course);
+
+/** The answer key's line about the bands, or '' for a guide on grades or on none. */
+export const guideNote = (guide) => YEAR_12[guide]?.note ?? '';
+
+/** The scale a guide climbs: its steps, which of them are lettered, the ones each page covers, and the words. */
+function _schemeOf(guide) {
+    if (hasCourseGuide(guide)) return { ...YEAR_12[guide], lettered: YEAR_12[guide].scale, grades: true };
+    if (YOUNG_STAGES.includes(guide)) return { scale: SPECTRUM_BANDS, lettered: [], here: { easy: ['easy'], medium: ['medium'], hard: ['hard'] }, text: YOUNG_TEXT, grades: false };
+    return { scale: GRADE_STEPS, lettered: LETTERED, here: BAND_GRADES, text: [YEAR_11_GUIDE, 'Stage 6'].includes(guide) ? YEAR_11_TEXT : GRADE_TEXT, grades: true };
+}
 
 /**
  * One question page's guide. A step's `state` is 'here' (this page's level), 'done' (below
@@ -84,22 +164,20 @@ const textFor = stage => stage === 'Stage 6' ? SENIOR_TEXT : GRADE_TEXT;
  * this page covers (none for Stages 1 and 2).
  *
  * @param {'easy'|'medium'|'hard'} band
- * @param {string} [stage='Stage 4']
+ * @param {string} [guide='Stage 4']  a stage, or for Stage 6 YEAR_11_GUIDE or a Year 12 course id: guideOf() in core/selection.js
  * @returns {{ band: string, grades: string[], steps: {label: string, state: string}[], lead: string, text: string, short: string } | null}
  */
-export function spectrumLayout(band, stage = 'Stage 4') {
-    const at = SPECTRUM_BANDS.indexOf(band);
-    if (at < 0) return null;
-    const young = YOUNG_STAGES.includes(stage);
-    const scale = young ? SPECTRUM_BANDS : GRADE_STEPS;
-    const here = young ? [band] : BAND_GRADES[band];
-    const first = scale.indexOf(here[0]);
-    const { lead, text, short } = (young ? YOUNG_TEXT : textFor(stage))[band];
+export function spectrumLayout(band, guide = 'Stage 4') {
+    if (!SPECTRUM_BANDS.includes(band)) return null;
+    const scheme = _schemeOf(guide);
+    const here = scheme.here[band];
+    const first = scheme.scale.indexOf(here[0]);
+    const { lead, text, short } = scheme.text[band];
     return {
         band,
-        grades: young ? [] : here,
-        steps: scale.map((step, i) => ({
-            label: LETTERED.includes(step) ? step : '',
+        grades: scheme.grades ? here : [],
+        steps: scheme.scale.map((step, i) => ({
+            label: scheme.lettered.includes(step) ? step : '',
             state: here.includes(step) ? 'here' : i < first ? 'done' : 'next',
         })),
         lead,
@@ -152,11 +230,13 @@ const BAND_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
  * "Easy builds up to C, Medium is C or above, Hard works towards A"; `title` gives the
  * footer's full sentence for each difficulty, for hover.
  */
-export function difficultyLine(stage = 'Stage 4') {
-    const layouts = SPECTRUM_BANDS.map(band => spectrumLayout(band, stage));
+export function difficultyLine(guide = 'Stage 4') {
+    const layouts = SPECTRUM_BANDS.map(band => spectrumLayout(band, guide));
+    const covers = l => hasCourseGuide(guide)
+        ? ` (Band${l.grades.length > 1 ? 's' : ''} ${l.grades.join(' and ')})`
+        : l.grades.length ? ` (${l.grades.join(' and ')})` : '';
     return {
         text: layouts.map(l => `${BAND_NAMES[l.band]} ${l.short}`).join(', '),
-        title: layouts.map(l =>
-            `${BAND_NAMES[l.band]}${l.grades.length ? ` (${l.grades.join(' and ')})` : ''}: ${l.lead} ${l.text}`).join('\n'),
+        title: [...layouts.map(l => `${BAND_NAMES[l.band]}${covers(l)}: ${l.lead} ${l.text}`), guideNote(guide)].filter(Boolean).join('\n'),
     };
 }

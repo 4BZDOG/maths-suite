@@ -22,9 +22,9 @@ import { renderSpectrumHtml, renderDifficultyKey } from './renderers/spectrum.js
 import { CODE_SYSTEMS, CODE_SCOPES, codeVisible, anyCodeVisible, codeChipsFor } from './core/codeSystems.js';
 import { acTitleFor } from './core/acara.js';
 import { acCodesForOps, acCodesOfOp, acDescriptor } from './core/acFilter.js';
-import { spectrumLayout, difficultyLine } from './core/spectrum.js';
+import { spectrumLayout, difficultyLine, guideNote } from './core/spectrum.js';
 import { autoTitle, autoSubtitle, isAutomatic, sourceLabel, SOURCE_FOOT_CHARS, DEFAULT_TITLE, LEGACY_TITLE, LEGACY_SUBTITLE } from './core/autoTitle.js';
-import { activeTopicsOf, sheetContents } from './core/selection.js';
+import { activeTopicsOf, guideOf, sheetContents } from './core/selection.js';
 
 import { exportPDF, keyPlan, workedPlan, printedPagesOf } from './pdf/pdfExport.js';
 import { makeExportId, exportIdText } from './pdf/pdfHelpers.js';
@@ -382,6 +382,7 @@ function _sheetSettings() {
         activeTopics: Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]),
         stage: state.stage,
         course: state.course,
+        guideNote: guideNote(guideOf(state)),
         previewWorked: !!state.previewWorked,   // the preview's worked answers toggle (session only)
     };
 }
@@ -430,13 +431,13 @@ function renderActivePage() {
 function _renderDifficultyKey() {
     const el = document.getElementById('difficulty-key');
     if (!el) return;
-    el.innerHTML = renderDifficultyKey(state.stage);
+    el.innerHTML = renderDifficultyKey(guideOf(state));
 }
 
 /** Fill one question page's grade guide. `band` is its difficulty. */
 function _renderSpectrum(elId, band) {
     const el = document.getElementById(elId);
-    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, state.stage));
+    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, guideOf(state)));
 }
 
 /** One line under Pages per difficulty: how many questions print in each band. */
@@ -1611,7 +1612,7 @@ function _buildSubOpsPanels() {
         if (core.length + path.length + review.length > 0) {
             const effective = _effectiveSubOpKeys(t);
             // Every question type shares the same difficulty bands, so one line above the rows says them.
-            const grade = difficultyLine(state.stage);
+            const grade = difficultyLine(guideOf(state, [t]));
             const renderRow = op => {
                 const checked = effective.includes(op.key);
                 const pathBadge = op.pathway === 'path'

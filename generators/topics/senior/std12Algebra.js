@@ -285,7 +285,7 @@ const BREAK_EVEN = {
             const [items] = rcFresh(rng, STALLS, 's12 stall graph'), q = rc(rng, [5, 10, 20]), unit = rc(rng, [20, 50]), a = ri(rng, 1, 3), b = a + ri(rng, 1, 3), F = unit * a, y = unit * b, p = y / q, v = (y - F) / q;
             if (!Number.isInteger(p * 2) || !Number.isInteger(v * 2)) return null;
             const s = { items, q, F, p, v, R: (k) => p * k }, g = { ...moneyGraph(s), yStep: unit }; g.y = [0, Math.ceil(s.R(g.x[1]) / unit) * unit];
-            return { clue: `The graph shows the cost and the revenue of selling ${s.items}. Use it to find the selling price of each one, and the cost of making each one.`, ...say(`Sells for ${cash(s.p)}, costs ${cash(s.v)}`), worked: `The lines meet at $(${s.q}, ${y})$\nPrice: $\\frac{${y}}{${s.q}} = ${s.p}$\nCost: $\\frac{${y} - ${s.F}}{${s.q}} = ${s.v}$`, diagram: g };
+            return { clue: `The graph shows the cost and the revenue of selling ${s.items}. Use it to find the selling price of each one, and the cost of making each one.`, ...say(`Sells for ${cash(s.p)}, costs ${cash(s.v)}`), worked: `The lines meet at $(${s.q}, ${y})$\nPrice: $\\frac{${y}}{${s.q}} = ${cashTex(s.p)}$\nCost: $\\frac{${y} - ${s.F}}{${s.q}} = ${cashTex(s.v)}$`, diagram: g };
         },
         function drawGraph(rng) {
             const s = stall(rng, 'draw'), g = s && readable(s);
