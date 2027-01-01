@@ -58,6 +58,7 @@ import {
     genAdv12WavesAndScales, genAdv12Series, genAdv12Differentiation, genAdv12Integration, genAdv12CalculusApplications, genAdv12RandomVariables, genAdv12Finance,
     genExt11Functions, genExt11Polynomials, genExt11Trigonometry, genExt11Counting, genExt11BinomialTheorem,
     genExt12ProofByInduction, genExt12Vectors, genExt12InverseTrigonometry, genExt12CalculusSkills, genExt12ApplicationsOfCalculus, genExt12BinomialDistribution,
+    genExt2Proof, genExt2Vectors, genExt2ComplexNumbers, genExt2Integration, genExt2Mechanics,
 } from './senior/index.js';
 import { SUB_OPS } from '../subOps.js';
 
@@ -153,6 +154,11 @@ export const TOPICS = {
     'Ext 12 Calculus Skills': { category: 'Algebra', generate: genExt12CalculusSkills },
     'Ext 12 Applications of Calculus': { category: 'Algebra', generate: genExt12ApplicationsOfCalculus },
     'Ext 12 Binomial Distribution': { category: 'Probability', generate: genExt12BinomialDistribution },
+    'Ext 2 Proof': { category: 'Algebra', generate: genExt2Proof },
+    'Ext 2 Vectors': { category: 'Trigonometry', generate: genExt2Vectors },
+    'Ext 2 Complex Numbers': { category: 'Algebra', generate: genExt2ComplexNumbers },
+    'Ext 2 Integration': { category: 'Algebra', generate: genExt2Integration },
+    'Ext 2 Mechanics': { category: 'Algebra', generate: genExt2Mechanics },
 };
 
 // One entry point per sub-op. Each topic generator already makes one sub-op

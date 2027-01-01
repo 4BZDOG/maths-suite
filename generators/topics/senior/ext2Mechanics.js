@@ -22,7 +22,7 @@ const k = (p, r, t) => { const [a, b] = fr(p, r); return b === 1 ? coef(a, t) : 
 const proof = (list, key, name) => Object.defineProperty((rng) => { const [clue, worked, diagram] = rcFresh(rng, list, `ext2 m ${key}`); return { clue, ...PROOF, worked, ...(diagram ? { diagram } : {}) }; }, 'name', { value: name });
 const level = (push, drag, mass) => ({ type: 'forces', scene: 'level', mass, forces: [{ to: 'right', label: push }, { to: 'left', label: drag }] });
 const slope = (angle, label) => ({ type: 'forces', scene: 'incline', angle, angleLabel: label, forces: [{ to: 'normal', label: 'N' }, { to: 'down', label: 'mg' }] });
-const fall = (up, down = 'mg', motion = 'down') => ({ type: 'forces', scene: 'air', forces: [{ to: motion === 'up' ? -65 : 'up', label: up }, { to: 'down', label: down }] });
+const fall = (up, down = 'mg') => ({ type: 'forces', scene: 'air', forces: [{ to: 'up', label: up }, { to: 'down', label: down }], motion: { to: 'down', label: 'v' } });
 const rise = { type: 'forces', scene: 'air', forces: [{ to: -60, label: 'kv' }, { to: 'down', label: 'mg' }], motion: { to: 'up', label: 'v' } };
 
 // ── Forces and motion in a straight line ────────────────────────────────────────
@@ -70,6 +70,10 @@ export const FORCES = {
             const [l, a, w] = rcFresh(rng, (() => { const c = ri(rng, 2, 6), d = ri(rng, 1, 5); return [[`v = ${c}e^{-x}`, `-${c * c}e^{-2x}`, `\\frac{1}{2}v^2 = ${ratio(c * c, 2)}e^{-2x}$\nDifferentiate with respect to $x$: $-${c * c}e^{-2x}`], [`v = \\frac{${c}}{x + ${d}}`, `-\\frac{${c * c}}{(x + ${d})^3}`, `\\frac{dv}{dx} = -\\frac{${c}}{(x + ${d})^2}$\nMultiply by $v$: $-\\frac{${c * c}}{(x + ${d})^3}`], [`v^2 = ${c * 2}x^2 + ${d * 2}`, coef(2 * c, 'x'), `\\frac{1}{2}v^2 = ${coef(c, 'x^2')} + ${d}$\nDifferentiate with respect to $x$: $${2 * c}x`], [`v = \\sqrt{${2 * c}x + ${d}}`, String(c), `\\frac{1}{2}v^2 = ${c}x + ${ratio(d, 2)}$\nDifferentiate with respect to $x$: $${c}`]]; })(), 'ext2 accel fn');
             return { clue: `A particle moves so that $${l}$. Find its acceleration in terms of $x$, or as a number if it is constant.`, ...tex(a), worked: `$${w}$` };
         },
+        function changingForce(rng) {
+            const m = ri(rng, 2, 9), b = ri(rng, 1, 5), T = ri(rng, 2, 6), v = b * T * T;
+            return { clue: `${a_(m)} ${m} kg particle starts from rest. The force on it after $t$ seconds is $${2 * b * m}t$ newtons. Find its velocity after ${T} s.`, ...amount(v, VEL), worked: `$F = ma$ gives $\\frac{dv}{dt} = ${2 * b * m}t \\div ${m}$, which is $${2 * b}t$\nIntegrate from rest: $v = ${coef(b, 't^2')}$. At $t = ${T}$, $v = ${v}$` };
+        },
     ],
     Hard: [
         function xInTime(rng) {
@@ -88,6 +92,14 @@ export const FORCES = {
         function stoppingPoint(rng) {
             const a = ri(rng, 1, 4), b = ri(rng, 1, 6), X = ri(rng, 1, 6), uu = 2 * a * X * X + 2 * b * X, u = Math.sqrt(uu);   // decelerating: -(2a x + b), 1st stop at X
             return !Number.isInteger(u) ? null : { clue: `A particle leaves the origin at ${u} m/s, and $\\ddot{x} = -(${lin(2 * a, b)})$, in metres and seconds. How far does it go before it first stops?`, ...amount(X, ' m'), worked: `$v^2 = ${uu} - ${coef(2 * a, 'x^2')} - ${coef(2 * b, 'x')}$\n$v = 0$ gives $${coef(a, 'x^2')} + ${coef(b, 'x')} - ${uu / 2} = 0$\nThe positive solution is $x = ${X}$` };
+        },
+        function speedLimit(rng) {
+            const n = ri(rng, 1, 7), a = 2 * n * n;
+            return { clue: `A particle starts from rest at the origin, and $\\ddot{x} = ${a}e^{-x}$. What value does its speed approach as it moves away?`, ...amount(2 * n, VEL), worked: `$\\frac{1}{2}v^2 = -${a}e^{-x} + C$, and $v = 0$ at $x = 0$ gives $C = ${a}$\nSo $v^2 = ${2 * a}(1 - e^{-x})$\nAs $x \\to \\infty$, $v^2 \\to ${2 * a}$, so the speed approaches $${2 * n}$` };
+        },
+        function greatestSpeed(rng) {
+            const j = ri(rng, 1, 3), a = 2 * j * j, m = ri(rng, 1, 5), b = 2 * a * m;
+            return { clue: `A particle starts from rest at the origin, and $\\ddot{x} = ${b} - ${2 * a}x$. Find its greatest speed.`, ...amount(2 * j * m, VEL), worked: `$\\frac{1}{2}v^2 = ${b}x - ${coef(a, 'x^2')}$, since $v = 0$ at $x = 0$\nThe speed is greatest where $\\ddot{x} = 0$, so $x = ${m}$\n$v^2 = ${2 * b} \\times ${m} - ${2 * a} \\times ${m * m} = ${4 * j * j * m * m}$, so $v = ${2 * j * m}$` };
         },
     ],
 };
@@ -140,6 +152,10 @@ export const SHM = {
             const lo = ri(rng, 1, 5), A = ri(rng, 1, 4), hi = lo + 2 * A, h = rc(rng, [5, 6]), T = 2 * h, x = lo + A / 2, t = T / 6;
             return { clue: `A harbour is ${lo} m deep at low tide and ${hi} m deep at high tide, ${h} hours later. The depth follows simple harmonic motion. How long after low tide is it first ${x} m deep?`, ...(Number.isInteger(t) ? amount(t, ' hours') : amount(100, ' minutes')), worked: `The centre is ${lo + A} m, the amplitude is ${A} m and the period is ${T} hours: $x = ${lo + A} - ${coef(A, `\\cos\\frac{\\pi t}{${h}}`)}$\n$\\cos\\frac{\\pi t}{${h}} = \\frac{1}{2}$ gives $\\frac{\\pi t}{${h}} = \\frac{\\pi}{3}$, so $t = ${ratio(h, 3)}$ hours${h === 5 ? ', which is $100$ minutes' : ''}` };
         },
+        function writeEquation(rng) {
+            const A = ri(rng, 2, 9), c = ri(rng, 1, 9), n = ri(rng, 2, 6);
+            return { clue: `A particle moves in simple harmonic motion about $x = ${c}$ with a period of $${period(n)}$ seconds. It starts at rest at $x = ${c + A}$. Write $x$ in terms of $t$.`, ...tex(`x = ${c} + ${A}\\cos ${n}t`), worked: `The period is $\\frac{2\\pi}{n}$, so $n = ${n}$. The amplitude is $${c + A} - ${c} = ${A}$\nIt starts at its greatest displacement, so use cosine: $x = ${c} + ${A}\\cos ${n}t$` };
+        },
     ],
     Hard: [
         function findNA(rng) {
@@ -162,6 +178,10 @@ export const SHM = {
         function withinTime(rng) {
             const A = 2 * ri(rng, 1, 5), c = ri(rng, 1, 6) + A, T = rc(rng, [12, 24]), d = c + A / 2;
             return { clue: `The depth of water in a channel is $x = ${c} + ${A}\\cos\\frac{\\pi t}{${T / 2}}$ metres after $t$ hours. A ship needs at least ${d} m. For how many hours in each period of ${T} hours can it pass?`, ...amount(T / 3, ' hours'), worked: `It needs $\\cos\\frac{\\pi t}{${T / 2}} \\ge \\frac{1}{2}$\nThis holds within $\\frac{\\pi}{3}$ either side of high water, and $\\frac{\\pi t}{${T / 2}} = \\frac{\\pi}{3}$ gives $t = ${T / 6}$\n$2 \\times ${T / 6} = ${T / 3}$ hours` };
+        },
+        function fromGreatest(rng) {
+            const n = ri(rng, 2, 6), A = ri(rng, 2, 9);
+            return { clue: `A particle moves in simple harmonic motion. Its greatest speed is ${n * A} m/s and its greatest acceleration is ${n * n * A} m/s². Find its amplitude and its period.`, ...say(`$${A}$ m and $${period(n)}$ s`), worked: `$nA = ${n * A}$ and $n^2A = ${n * n * A}$\nDivide: $n = ${n * n * A} \\div ${n * A} = ${n}$, so $A = ${n * A} \\div ${n} = ${A}$\nThe period is $\\frac{2\\pi}{n} = ${period(n)}$` };
         },
     ],
 };
@@ -212,6 +232,10 @@ export const SMOOTH = {
             const a = ri(rng, 2, 9), A = Math.asin(a / 10) * 180 / Math.PI, r = angleAnswer(A, true);
             return !clearAngle(A, true) ? null : { clue: `A block slides down a smooth slope with an acceleration of ${a} m/s². Use $g = 10$ m/s² to find the angle of the slope, to the nearest minute.`, ...r.out, worked: `$${a} = 10\\sin\\theta$, so $\\sin\\theta = ${a / 10}$\n$\\theta = \\sin^{-1}(${a / 10}) ${r.eq} ${r.tex}$`, diagram: slope(28, 'θ') };
         },
+        function towedBlock(rng) {
+            const m = ri(rng, 1, 9), M = ri(rng, 1, 9), a = ri(rng, 1, 6), F = (m + M) * a;
+            return { clue: `Blocks of ${M} kg and ${m} kg are joined by a light string on smooth level ground. A ${F} N force pulls the ${M} kg block away from the other. Find the tension in the string.`, ...amount(m * a, NEWT), worked: `For the two together, $a = ${F} \\div ${m + M} = ${a}$ m/s²\nOnly the tension moves the ${m} kg block: $T = ${m} \\times ${a} = ${m * a}$` };
+        },
     ],
     Hard: [
         function twoBodySlope(rng) {
@@ -230,6 +254,10 @@ export const SMOOTH = {
         function upAndBack(rng) {
             const n = ri(rng, 1, 5), u = 5 * n;
             return { clue: `A block is sent up a smooth slope at $30^\\circ$ at ${u} m/s. Use $g = 10$ m/s² to find the time until it returns to its starting point, and its speed then.`, ...say(`$${2 * n}$ s and $${u}$ m/s`), worked: `$\\frac{dv}{dt} = -10\\sin 30^\\circ$, which is $-5$, so $v = ${u} - 5t$ and $x = ${u}t - \\frac{5}{2}t^2$\n$x = 0$ gives $t = ${u} \\times \\frac{2}{5} = ${2 * n}$\n$v = ${u} - 5 \\times ${2 * n} = -${u}$, so its speed is $${u}$ m/s`, diagram: slope(30) };
+        },
+        function threeMasses(rng) {
+            const m = ri(rng, 1, 8), q1 = ri(rng, 1, 6), M = q1 + ri(rng, 1, 6), a = (M - q1) * 10 / (m + M + q1);
+            return Math.abs(a * 10 - Math.round(a * 10)) > 1e-9 ? null : { clue: `${a_(m)} ${m} kg block is on a smooth table. Light strings over smooth pulleys join it to a ${M} kg mass that hangs on one side and a ${q1} kg mass that hangs on the other. Use $g = 10$ m/s² to find the acceleration, and the tension on the side of the ${M} kg mass.`, ...say(`$${a}$ m/s² and $${Number((M * (10 - a)).toFixed(1))}$ N`), worked: `For the three together, the net force is $${10 * M} - ${10 * q1} = ${10 * (M - q1)}$ N\n$a = ${10 * (M - q1)} \\div ${m + M + q1} = ${a}$\nFor the ${M} kg mass, $${10 * M} - T = ${M} \\times ${a}$, so $T = ${Number((M * (10 - a)).toFixed(1))}$` };
         },
     ],
 };
@@ -286,6 +314,10 @@ export const RESISTED = {
             const V = ri(rng, 2, 9) * 5, x = ri(rng, 2, 12) * 5, v = V * Math.sqrt(1 - Math.exp(-20 * x / (V * V)));
             return v / V > 0.995 ? null : { clue: `A falling particle has $v^2 = ${V * V}\\left(1 - e^{-2kx}\\right)$, where $k = \\frac{10}{${V * V}}$ and $x$ is the distance fallen. Find its terminal velocity, and its speed after ${x} m to one decimal place.`, ...say(`$${V}$ m/s and $${shown(v, 1)}$ m/s`), worked: `As $x \\to \\infty$, $v^2 \\to ${V * V}$, so the terminal velocity is $${V}$ m/s\n$2kx = \\frac{2 \\times 10 \\times ${x}}{${V * V}}$, which is $${ratio(20 * x, V * V)}$. Then $v = \\sqrt{${V * V}(1 - e^{-${ratio(20 * x, V * V)}})} \\approx ${shown(v, 1)}$` };
         },
+        function partTerminal(rng) {
+            const V = ri(rng, 2, 9) * 10, f = rc(rng, [2, 5, 10]), a = 10 - 10 / (f * f);
+            return { clue: `A particle falls with a resistance proportional to the square of its speed. Its terminal velocity is ${V} m/s. Use $g = 10$ m/s² to find its acceleration when its speed is ${V / f} m/s.`, ...amount(a, ACC), worked: `$\\ddot{x} = 10 - kv^2$, and it is $0$ at $v = ${V}$, so $k = ${ratio(10, V * V)}$\nAt $v = ${V / f}$: $10 - ${ratio(10, V * V)} \\times ${V * V / f / f} = ${a}$` };
+        },
     ],
     Hard: [
         function maxHeightSquare(rng) {
@@ -305,6 +337,10 @@ export const RESISTED = {
         function enginePower(rng) {
             const m = ri(rng, 1, 9) * 100, F = ri(rng, 2, 9) * 100, V = ri(rng, 2, 6) * 10, f = ri(rng, 2, 4), x = m * V * V / (2 * F) * Math.log(f * f / (f * f - 1)), c = fr(F, V * V);   // drive F, drag F v²/V²
             return V % f || V / f < 5 || onEdge(x, 0) ? null : { clue: `${a_(m)} ${m} kg car has a driving force of ${F} N and a resistance of $${c[1] === 1 ? coef(c[0], 'v^2') : `\\frac{${c[0]}}{${c[1]}}v^2`}$ N. It starts from rest on a level road. Find the distance it takes to reach ${V / f} m/s, to the nearest metre.`, ...near(x, 0, ' m'), worked: `$${m}v\\frac{dv}{dx} = \\frac{${F}}{${V * V}}(${V * V} - v^2)$, so $x = -\\frac{${m} \\times ${V * V}}{2 \\times ${F}}\\ln(${V * V} - v^2) + C$\n$v = 0$ at $x = 0$, so $x = \\frac{${m} \\times ${V * V}}{2 \\times ${F}}\\ln\\frac{${V * V}}{${V * V} - v^2}$\nAt $v = ${V / f}$, $x \\approx ${shown(x, 0)}$`, diagram: level(`${F} N`, 'R', `${m} kg`) };
+        },
+        function returnSpeed(rng) {
+            const [x, y, h] = rcFresh(rng, [[3, 4, 5], [4, 3, 5]], 'ext2 return'), j = ri(rng, 1, 4), u = x * 5 * j, V = y * 5 * j, w = x * y * 5 * j / h, s = u * u + V * V;
+            return { clue: `A ball is thrown straight up at ${u} m/s. Its resistance is proportional to $v^2$ and its terminal velocity is ${V} m/s. Use $g = 10$ m/s². It rises $\\frac{${V * V}}{20}\\ln\\frac{${s / (25 * j * j)}}{${y * y}}$ metres. Find its speed when it comes back to its starting point.`, ...amount(w, VEL), worked: `Falling, $v\\frac{dv}{dx} = \\frac{10}{${V * V}}(${V * V} - v^2)$, so $x = \\frac{${V * V}}{20}\\ln\\frac{${V * V}}{${V * V} - v^2}$\nThe distances are equal: $\\frac{${V * V}}{${V * V} - v^2} = \\frac{${s / (25 * j * j)}}{${y * y}}$\n$${V * V} - v^2 = ${V * V * y * y / 25}$, so $v^2 = ${w * w}$ and $v = ${w}$` };
         },
     ],
 };
@@ -358,6 +394,10 @@ export const DRAG_SHOT = {
             const K = rc(rng, DRAG), a = ri(rng, 2, 12) * 5, t = ri(rng, 2, 6), x = coast(a, K, t), d = a * t - x, L = Math.round(a / K);
             return onEdge(d, 1) ? null : { clue: `A projectile's horizontal distance is $x = ${L}(1 - e^{-${K}t})$ metres. With no resistance it would be $x = ${a}t$. How much shorter does the resistance make it at $t = ${t}$? Answer to one decimal place.`, ...near(d, 1, ' m'), worked: `Without resistance: $${a} \\times ${t} = ${a * t}$ m\nWith resistance: $${L}(1 - e^{-${K} \\times ${t}}) \\approx ${shown(x, 2)}$ m, and $${a * t} - x \\approx ${shown(d, 1)}$ m shorter` };
         },
+        function limitVertical(rng) {
+            const K = rc(rng, [0.1, 0.2, 0.4, 0.5, 0.8]), V = Number((10 / K).toFixed(2));
+            return { clue: `A projectile is fired from a high cliff, and $\\ddot{y} = -10 - ${K}\\dot{y}$. What vertical velocity does it approach?`, ...amount(-V, VEL), worked: `It approaches the velocity that makes $\\ddot{y} = 0$\n$${K}\\dot{y} = -10$, so $\\dot{y} = -${V}$` };
+        },
     ],
     Hard: [
         function greatestHeight(rng) {
@@ -377,6 +417,10 @@ export const DRAG_SHOT = {
         function speedLater(rng) {
             const K = rc(rng, DRAG), V = Math.round(10 / K), a = ri(rng, 2, 8) * 5, b = ri(rng, 2, 8) * 5, t = ri(rng, 1, 4), vx = a * Math.exp(-K * t), vy = (b + V) * Math.exp(-K * t) - V, s = Math.hypot(vx, vy);
             return Math.abs(vy) < 0.5 ? null : { clue: `A projectile has $\\dot{x} = ${a}e^{-${K}t}$ and $\\dot{y} = ${b + V}e^{-${K}t} - ${V}$, in m/s. Find its speed at $t = ${t}$ to one decimal place, and say whether it is rising or falling.`, ...say(`$${shown(s, 1)}$ m/s, ${vy > 0 ? 'rising' : 'falling'}`), worked: `$\\dot{x} \\approx ${shown(vx, 2)}$ and $\\dot{y} \\approx ${shown(vy, 2)}$\n$\\dot{y}$ is ${vy > 0 ? 'positive, so it is rising' : 'negative, so it is falling'}\nThe speed is $\\sqrt{\\dot{x}^2 + \\dot{y}^2} \\approx ${shown(s, 1)}$` };
+        },
+        function directionLater(rng) {
+            const K = rc(rng, DRAG), V = Math.round(10 / K), a = ri(rng, 2, 8) * 5, b = ri(rng, 2, 8) * 5, t = ri(rng, 1, 5), vx = a * Math.exp(-K * t), vy = (b + V) * Math.exp(-K * t) - V, A = Math.atan(Math.abs(vy) / vx) * 180 / Math.PI, r = angleAnswer(A);
+            return !clearAngle(A) || A < 3 ? null : { clue: `A projectile has $\\dot{x} = ${a}e^{-${K}t}$ and $\\dot{y} = ${b + V}e^{-${K}t} - ${V}$. Find the angle its path makes with the horizontal at $t = ${t}$, to the nearest degree, and say whether it is above or below.`, ...say(`$${r.tex}$ ${vy > 0 ? 'above' : 'below'}`), worked: `$\\dot{x} \\approx ${shown(vx, 2)}$ and $\\dot{y} \\approx ${shown(vy, 2)}$, so it points ${vy > 0 ? 'above' : 'below'} the horizontal\n$\\tan\\theta \\approx \\frac{${shown(Math.abs(vy), 2)}}{${shown(vx, 2)}}$\n$\\theta \\approx ${r.tex}$` };
         },
     ],
 };

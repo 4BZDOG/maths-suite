@@ -110,6 +110,11 @@ export const TOPIC_NAMES = {
     'Ext 12 Calculus Skills': 'Further calculus skills',
     'Ext 12 Applications of Calculus': 'Further applications of calculus',
     'Ext 12 Binomial Distribution': 'The binomial distribution and sampling distribution of the mean',
+    'Ext 2 Proof': 'The nature of proof',
+    'Ext 2 Vectors': 'Further work with vectors',
+    'Ext 2 Complex Numbers': 'Introduction to complex numbers',
+    'Ext 2 Integration': 'Further integration',
+    'Ext 2 Mechanics': 'Applications of calculus to mechanics',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 

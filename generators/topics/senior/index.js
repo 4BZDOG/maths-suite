@@ -49,6 +49,11 @@ import { INV_VALUES, INV_GRAPHS, INV_COMPOSE } from './ext12Inverse.js';
 import { D_FURTHER, SUBSTITUTION, INV_INTEGRALS, SQUARES_INT } from './ext12Calculus.js';
 import { MULTIPLICITY, RATES, AREA_VOLUME, DIFF_EQ } from './ext12Applications.js';
 import { BINOMIAL, SAMPLING, CLT } from './ext12Random.js';
+import { LANGUAGE, METHODS, INEQUALITY, INDUCTION_2 } from './ext2Proof.js';
+import { LINES_V, SPHERES, GEOMETRY_V } from './ext2Vectors.js';
+import { ARITHMETIC_C, POLAR, EQUATIONS_C, DE_MOIVRE, LOCI } from './ext2Complex.js';
+import { PRODUCTS, SUBST_2, PARTIAL, BY_PARTS } from './ext2Integration.js';
+import { FORCES, SHM, SMOOTH, RESISTED, DRAG_SHOT } from './ext2Mechanics.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });
@@ -100,3 +105,8 @@ export const genExt12InverseTrigonometry = seniorTopic({ values: INV_VALUES, gra
 export const genExt12CalculusSkills = seniorTopic({ derivatives: D_FURTHER, substitution: SUBSTITUTION, inverse: INV_INTEGRALS, squares: SQUARES_INT });
 export const genExt12ApplicationsOfCalculus = seniorTopic({ multiplicity: MULTIPLICITY, rates: RATES, volumes: AREA_VOLUME, equations: DIFF_EQ });
 export const genExt12BinomialDistribution = seniorTopic({ binomial: BINOMIAL, sampling: SAMPLING, clt: CLT });
+export const genExt2Proof = seniorTopic({ language: LANGUAGE, methods: METHODS, inequality: INEQUALITY, induction: INDUCTION_2 });
+export const genExt2Vectors = seniorTopic({ lines: LINES_V, spheres: SPHERES, geometry: GEOMETRY_V });
+export const genExt2ComplexNumbers = seniorTopic({ arithmetic: ARITHMETIC_C, polar: POLAR, equations: EQUATIONS_C, powers: DE_MOIVRE, loci: LOCI });
+export const genExt2Integration = seniorTopic({ products: PRODUCTS, substitution: SUBST_2, partial: PARTIAL, parts: BY_PARTS });
+export const genExt2Mechanics = seniorTopic({ forces: FORCES, harmonic: SHM, smooth: SMOOTH, resisted: RESISTED, projectiles: DRAG_SHOT });

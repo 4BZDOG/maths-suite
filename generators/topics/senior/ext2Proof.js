@@ -36,18 +36,18 @@ const NEGATE = [
     ['Every student in the class passed', 'At least one student in the class did not pass', 'To deny "every", one exception is enough'],
     ['$\\forall n \\in \\mathbb{Z}, n^2 \\ge n$', '$\\exists n \\in \\mathbb{Z}, n^2 < n$', '"For all" becomes "there exists", and $\\ge$ becomes $<$'],
     ['$\\exists x \\in \\mathbb{R}, x^3 = 7$', '$\\forall x \\in \\mathbb{R}, x^3 \\ne 7$', '"There exists" becomes "for all", and $=$ becomes $\\ne$'],
-    ['If it rains, the game is cancelled', 'It rains and the game is not cancelled', 'The negation of $P \\Rightarrow Q$ is "$P$ and not $Q$"'],
-    ['If $n$ is prime, then $n$ is odd', '$n$ is prime and $n$ is even', 'The negation of $P \\Rightarrow Q$ is "$P$ and not $Q$"'],
+    ['If it rains, the game is cancelled', 'It rains and the game is not cancelled', 'The negation of "$P$ implies $Q$" is "$P$ and not $Q$"'],
+    ['If $n$ is prime, then $n$ is odd', '$n$ is prime and $n$ is even', 'The negation of "$P$ implies $Q$" is "$P$ and not $Q$"'],
 ];
 export const LANGUAGE = {
     Easy: [
         function converse(rng) {
             const [p, q] = rcFresh(rng, IFS, 'ext2 converse'), y = q.replace(/^(it|they) (is|has|are)/, (_, t, v) => (/angles/.test(p) ? `two angles ${v}` : `${/number/.test(p) ? 'a number' : /quadrilateral/.test(p) ? 'a quadrilateral' : 'a triangle'} ${v}`)), z = p.replace(/^a (number|quadrilateral|triangle) /, 'it ').replace(/^two angles /, 'they ');
-            return { clue: `Write the converse of "If ${p}, then ${q}".`, ...say(`If ${y}, then ${z}`), worked: 'The converse of $P \\Rightarrow Q$ is $Q \\Rightarrow P$, so swap the two parts' };
+            return { clue: `Write the converse of "If ${p}, then ${q}".`, ...say(`If ${y}, then ${z}`), worked: 'The converse of "$P$ implies $Q$" is "$Q$ implies $P$", so swap the two parts' };
         },
         function symbols(rng) {
             const [s, w] = rcFresh(rng, [['P \\Rightarrow Q', 'If $P$ then $Q$'], ['P \\iff Q', '$P$ if and only if $Q$'], ['\\neg P', 'not $P$'], ['P \\land Q', '$P$ and $Q$'], ['P \\lor Q', '$P$ or $Q$'], ['\\neg Q \\Rightarrow \\neg P', 'If not $Q$ then not $P$']], 'ext2 symbols');
-            return rc(rng, [0, 1]) ? { clue: `Write in words: $${s}$.`, ...say(w), worked: '$\\Rightarrow$ is "implies", $\\iff$ is "if and only if", $\\neg$ is "not", $\\land$ is "and", $\\lor$ is "or"' } : { clue: `Write in symbols: "${w}".`, ...tex(s), worked: '"Implies" is $\\Rightarrow$, "if and only if" is $\\iff$, "not" is $\\neg$, "and" is $\\land$, "or" is $\\lor$' };
+            return rc(rng, [0, 1]) ? { clue: `Write in words: $${s}$.`, ...say(w), worked: 'Write a word for each symbol: an arrow is "implies", a double arrow is "if and only if", $\\neg$ is "not", $\\land$ is "and", $\\lor$ is "or"' } : { clue: `Write in symbols: "${w}".`, ...tex(s), worked: '"Implies" is an arrow, "if and only if" is a double arrow, "not" is $\\neg$, "and" is $\\land$, "or" is $\\lor$' };
         },
         function quantifiers(rng) {
             const [s, w] = rcFresh(rng, [['\\forall x \\in \\mathbb{R}, x^2 \\ge 0', 'The square of every real number is at least $0$'], ['\\exists n \\in \\mathbb{Z}, n^2 = 16', 'There is an integer whose square is $16$'], ['\\forall n \\in \\mathbb{Z}, 2n \\text{ is even}', 'Twice any integer is even'], ['\\exists x \\in \\mathbb{R}, x + 5 = 0', 'There is a real number that gives $0$ when $5$ is added'], ['\\forall a, b \\in \\mathbb{R}, ab = ba', 'The order of multiplying two real numbers does not matter'], ['\\exists x \\in \\mathbb{R}, x^2 = x', 'There is a real number equal to its own square']], 'ext2 quant');
@@ -66,7 +66,7 @@ export const LANGUAGE = {
         function contrapositive(rng) {
             const [p, q, np, nq] = rcFresh(rng, IFS, 'ext2 contra'), who = /angles/.test(p) ? 'two angles' : /number/.test(p) ? 'a number' : /quadrilateral/.test(p) ? 'a quadrilateral' : 'a triangle';
             const a = nq.replace(/^(it|they) /, `${who} `), b = np.replace(/^(a number|a quadrilateral|a triangle) /, 'it ').replace(/^two angles /, 'they ');
-            return { clue: `Write the contrapositive of "If ${p}, then ${q}".`, ...say(`If ${a}, then ${b}`), worked: 'The contrapositive of $P \\Rightarrow Q$ is $\\neg Q \\Rightarrow \\neg P$. Swap the parts and negate both' };
+            return { clue: `Write the contrapositive of "If ${p}, then ${q}".`, ...say(`If ${a}, then ${b}`), worked: 'The contrapositive of "$P$ implies $Q$" is "not $Q$ implies not $P$". Swap the parts and negate both' };
         },
         function converseTrue(rng) {
             const [p, q, , , , t, why] = rcFresh(rng, IFS, 'ext2 conv true');
@@ -74,7 +74,7 @@ export const LANGUAGE = {
         },
         function equivalence(rng) {
             const [p, q, , , , t, why] = rcFresh(rng, IFS, 'ext2 equiv');
-            return { clue: `$P$ is "${p}" and $Q$ is "${q}". Is $P \\iff Q$ true?`, ...say(t ? 'Yes' : 'No'), worked: `$P \\Rightarrow Q$ is true, so look at $Q \\Rightarrow P$\n${why}` };
+            return { clue: `$P$ is "${p}" and $Q$ is "${q}". Is $P \\iff Q$ true?`, ...say(t ? 'Yes' : 'No'), worked: `"$P$ implies $Q$" is true, so look at "$Q$ implies $P$"\n${why}` };
         },
         function negateSymbols(rng) {
             const [s, v, why] = rcFresh(rng, NEGATE.slice(5), 'ext2 neg2');

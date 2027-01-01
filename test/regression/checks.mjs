@@ -127,6 +127,7 @@ export function geometryFindings(page, { W, H, M, band }) {
         if (x0 < 3 || y0 < 3 || x1 > W - 3 || y1 > H - 3) {
             out.push({ check: 'off-page', detail: `line at (${l.x1.toFixed(1)}, ${l.y1.toFixed(1)})` });
         }
+        if (Math.hypot(l.x2 - l.x1, l.y2 - l.y1) < 0.95) continue;   // part of a vector's tilde
         if (x0 < M - 0.5 || x1 > W - M + 0.5) out.push({ check: 'out-of-margin', detail: `line at (${l.x1.toFixed(1)}, ${l.y1.toFixed(1)}) runs past the side margin` });
     }
 

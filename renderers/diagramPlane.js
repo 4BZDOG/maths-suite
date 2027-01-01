@@ -73,6 +73,7 @@ export function plane({ x: [xMin, xMax], y: [yMin, yMax], W = 236, H, square = f
                 && !solid.some(it => strokeHitsRect(it, { x0: b.x0 - 0.8, x1: b.x1 + 0.8, y0: b.y0 - 0.8, y1: b.y1 + 0.8 }));
             const [nx, ny] = edge ? [0, h] : [ax, ay];   // along the edges of the plot instead of the axes
             const put = (s, spots) => {
+                if (!s) return;   // a grid line with no number
                 for (const [x, y, anchor] of spots) {
                     const b = labelBox(s, 8.5, x, y, anchor);
                     if (!free(b)) continue;

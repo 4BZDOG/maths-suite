@@ -27,7 +27,14 @@ const cart = (r, d) => { const mul = (v) => { const neg = /^-/.test(v), t = v.re
 const PROOF = say('Proof in the working');
 const named = (name, f) => Object.defineProperty(f, 'name', { value: name });
 const from = (list, key) => (rng) => { const [clue, a, worked, answerDiagram] = rcFresh(rng, list, `ext2 c ${key}`); return { clue, ...(a ? say(a) : PROOF), worked, ...(answerDiagram ? { answerDiagram } : {}) }; };
-const plane = (m, more) => ({ type: 'complex-plane', essential: true, x: [-m, m], y: [-m, m], W: 170, ...(m > 6 ? { xStep: 2, yStep: 2 } : {}), ...more });
+/** −m to m, for a question. */
+const plane = (m, more) => ({ type: 'complex-plane', essential: true, x: [-m, m], y: [-m, m], W: 170, xStep: 1, yStep: 1, ...more });
+/** −m to m, for an answer: the key prints it small, so it has a full grid but numbers only one value each way. */
+const sketch = (m, more) => {
+    const named = m > 7 ? 5 : m > 3 ? 4 : 2, e = Math.max(m, named * 1.5), gap = e > 7 ? named : named / 2;
+    const ticks = Array.from({ length: 2 * Math.floor(e / gap) + 1 }, (_, i) => (i - Math.floor(e / gap)) * gap).map(at => ({ at, s: at && Math.abs(at) === named ? String(at) : '' }));
+    return { type: 'complex-plane', essential: true, x: [-e, e], y: [-e, e], W: 170, ...(more.numbers === false ? {} : { xTicks: ticks, yTicks: ticks }), ...more };
+};
 
 // ── Arithmetic ──────────────────────────────────────────────────────────────────
 export const ARITHMETIC_C = {
@@ -113,7 +120,7 @@ export const POLAR = {
         },
         function argument(rng) {
             const k = ri(rng, 1, 6), [v, d] = rc(rng, [[[1, 1], 45], [[-1, 1], 135], [[1, -1], -45], [[-1, -1], -135], [[0, 1], 90], [[0, -1], -90], [[-1, 0], 180]]), w = v.map(x => x * k || 0);
-            return { clue: `Find the principal argument of $${z(...w)}$.`, ...tex(rad(d)), worked: `Plot the point $(${w.join(', ')})$. The angle from the positive real axis, taken between $-\\pi$ and $\\pi$, is $${rad(d)}$`, answerDiagram: plane(k + 1, { points: [{ z: w, label: 'z', vector: true }] }) };
+            return { clue: `Find the principal argument of $${z(...w)}$.`, ...tex(rad(d)), worked: `Plot the point $(${w.join(', ')})$. The angle from the positive real axis, taken between $-\\pi$ and $\\pi$, is $${rad(d)}$`, answerDiagram: sketch(k + 1, { points: [{ z: w, label: 'z', vector: true }] }) };
         },
         function toCartesian(rng) {
             const r = 2 * ri(rng, 1, 5), d = rc(rng, DEG);
@@ -144,7 +151,7 @@ export const POLAR = {
         },
         function rotate(rng) {
             const v = num(rng, 5), [w, t, how] = rc(rng, [[[0, 1], 'anticlockwise about $O$ by $90^\\circ$', 'i'], [[0, -1], 'clockwise about $O$ by $90^\\circ$', '-i'], [[-1, 0], 'about $O$ by $180^\\circ$', '-1']]), r = cTimes(v, w);
-            return { clue: `The point for $${z(...v)}$ is rotated ${t}. What complex number is it now?`, ...tex(z(...r)), worked: `Multiplying by $${how}$ makes this rotation\n$${how}(${z(...v)}) = ${z(...r)}$`, answerDiagram: plane(6, { points: [{ z: v, label: 'z', vector: true }, { z: r, label: 'w', vector: true }] }) };
+            return { clue: `The point for $${z(...v)}$ is rotated ${t}. What complex number is it now?`, ...tex(z(...r)), worked: `Multiplying by $${how}$ makes this rotation\n$${how}(${z(...v)}) = ${z(...r)}$`, answerDiagram: sketch(6, { points: [{ z: v, label: 'z', vector: true }, { z: r, label: 'w', vector: true }] }) };
         },
         function conjugatePolar(rng) {
             const r = ri(rng, 2, 9), d = rc(rng, DEG), k = rc(rng, [0, 1]);
@@ -167,7 +174,7 @@ export const POLAR = {
         },
         named('proofs', from([
             ['$z_1$ and $z_2$ have arguments $\\alpha$ and $\\beta$. Use polar form to prove that $\\operatorname{arg}(z_1z_2) = \\alpha + \\beta$.', null, '$z_1z_2 = r_1r_2(\\cos\\alpha + i\\sin\\alpha)(\\cos\\beta + i\\sin\\beta)$\nExpand: $r_1r_2((\\cos\\alpha\\cos\\beta - \\sin\\alpha\\sin\\beta) + i(\\sin\\alpha\\cos\\beta + \\cos\\alpha\\sin\\beta))$\nThis is $r_1r_2(\\cos(\\alpha + \\beta) + i\\sin(\\alpha + \\beta))$'],
-            ['$|z| = 1$ and $\\operatorname{arg}(z) = \\theta$, with $0 < \\theta < \\pi$. Show on a diagram that $\\operatorname{arg}(1 + z) = \\frac{\\theta}{2}$.', null, '$0$, $1$, $1 + z$ and $z$ are the vertices of a parallelogram\n$|z| = 1$, so all its sides have length $1$ and it is a rhombus\nA diagonal of a rhombus bisects its angle, so $1 + z$ is at half the angle', plane(2, { points: [{ z: [1, 0], label: '1', vector: true }, { z: [0.5, 0.866], label: 'z', vector: true }, { z: [1.5, 0.866], label: '1 + z', vector: true }] })],
+            ['$|z| = 1$ and $\\operatorname{arg}(z) = \\theta$, with $0 < \\theta < \\pi$. Show on a diagram that $\\operatorname{arg}(1 + z) = \\frac{\\theta}{2}$.', null, '$0$, $1$, $1 + z$ and $z$ are the vertices of a parallelogram\n$|z| = 1$, so all its sides have length $1$ and it is a rhombus\nA diagonal of a rhombus bisects its angle, so $1 + z$ is at half the angle', sketch(2, { numbers: false, points: [{ z: [1, 0], label: '1', vector: true }, { z: [0.5, 0.866], label: 'z', vector: true }, { z: [1.5, 0.866], label: '1 + z', vector: true }] })],
             ['Use vectors on the complex plane to explain why $|z_1 + z_2| \\le |z_1| + |z_2|$. When are they equal?', 'Equal when $z_1$ and $z_2$ have the same argument, or one is $0$', '$0$, $z_1$ and $z_1 + z_2$ are the corners of a triangle with sides $|z_1|$, $|z_2|$ and $|z_1 + z_2|$\nOne side of a triangle is never longer than the other two together\nThey are equal when the triangle is flat, with both vectors in the same direction'],
         ], 'polar proof')),
     ],
@@ -249,7 +256,7 @@ export const DE_MOIVRE = {
         },
         function nthRootsCount(rng) {
             const n = ri(rng, 3, 10), k = rc(rng, [0, 1]);
-            return k ? { clue: `How far apart are the $${n}$th roots of a complex number around their circle, in radians?`.replace(/\$3\$th/, '$3$rd'), ...tex(`\\frac{${n % 2 ? '2' : ''}\\pi}{${n % 2 ? n : n / 2}}`), worked: `They are equally spaced, so divide a full turn by $${n}$: $2\\pi \\div ${n}$, which is $\\frac{${n % 2 ? '2' : ''}\\pi}{${n % 2 ? n : n / 2}}$` } : { clue: `How many solutions does $z^{${n}} = 1$ have in the complex numbers, and where do they lie?`, ...say(`$${n}$, equally spaced on the unit circle`), worked: `An equation of degree $${n}$ has $${n}$ roots. Each has modulus $1$, and $${n}$ times its argument is a multiple of $2\\pi$`, answerDiagram: plane(1.5, { roots: { of: [1, 0], n, circle: true, polygon: true }, numbers: false }) };
+            return k ? { clue: `How far apart are the $${n}$th roots of a complex number around their circle, in radians?`.replace(/\$3\$th/, '$3$rd'), ...tex(`\\frac{${n % 2 ? '2' : ''}\\pi}{${n % 2 ? n : n / 2}}`), worked: `They are equally spaced, so divide a full turn by $${n}$: $2\\pi \\div ${n}$, which is $\\frac{${n % 2 ? '2' : ''}\\pi}{${n % 2 ? n : n / 2}}$` } : { clue: `How many solutions does $z^{${n}} = 1$ have in the complex numbers, and where do they lie?`, ...say(`$${n}$, equally spaced on the unit circle`), worked: `An equation of degree $${n}$ has $${n}$ roots. Each has modulus $1$, and $${n}$ times its argument is a multiple of $2\\pi$`, answerDiagram: sketch(1.5, { roots: { of: [1, 0], n, circle: true, polygon: true }, numbers: false }) };
         },
         function unityRoot(rng) {
             const n = ri(rng, 3, 8), k = ri(rng, 1, n - 1);
@@ -275,7 +282,7 @@ export const DE_MOIVRE = {
         },
         function cubeRoots(rng) {
             const k = ri(rng, 1, 4), [s, d] = rc(rng, [['i', 90], ['-i', -90], ['', 0], ['-', 180]]), K = k ** 3, t = s === '' ? String(K) : s === '-' ? `-${K}` : s === 'i' ? coef(K, 'i') : `-${coef(K, 'i')}`, A = [0, 1, 2].map(j => principal((d + 360 * j) / 3));
-            return { clue: `Find the three cube roots of $${t}$ in polar form, and say how they are placed on the complex plane.`, ...say(`Modulus $${k}$; arguments $${A.map(a => (a ? rad(a) : '0')).join('$, $')}$`), worked: `$${t}$ has modulus $${K}$ and argument $${d ? rad(d) : '0'}$, so each root has modulus $${k}$\nOne argument is $${d ? rad(d / 3) : '0'}$, and the others are $\\frac{2\\pi}{3}$ apart: $${A.map(a => (a ? rad(a) : '0')).join('$, $')}$. They form an equilateral triangle`, answerDiagram: plane(k + 1, { roots: { of: { i: [0, K], '-i': [0, -K], '': [K, 0], '-': [-K, 0] }[s], n: 3, circle: true, polygon: true } }) };
+            return { clue: `Find the three cube roots of $${t}$ in polar form, and say how they are placed on the complex plane.`, ...say(`Modulus $${k}$; arguments $${A.map(a => (a ? rad(a) : '0')).join('$, $')}$`), worked: `$${t}$ has modulus $${K}$ and argument $${d ? rad(d) : '0'}$, so each root has modulus $${k}$\nOne argument is $${d ? rad(d / 3) : '0'}$, and the others are $\\frac{2\\pi}{3}$ apart: $${A.map(a => (a ? rad(a) : '0')).join('$, $')}$. They form an equilateral triangle`, answerDiagram: sketch(k + 1, { roots: { of: { i: [0, K], '-i': [0, -K], '': [K, 0], '-': [-K, 0] }[s], n: 3, circle: true, polygon: true } }) };
         },
         function omega(rng) {
             const a = ri(rng, 2, 6), b = ri(rng, 2, 6), m = rcFresh(rng, [0, 1, 2, 3], 'ext2 omega'), q = (x) => x * x - x + 1;
@@ -297,7 +304,7 @@ export const DE_MOIVRE = {
         },
         function fourthRoots(rng) {
             const k = ri(rng, 1, 3), n = rc(rng, [4, 6]), A = Array.from({ length: n }, (_, j) => principal((180 + 360 * j) / n)).filter(a => a > 0);
-            return { clue: `Solve $z^${n} = -${k ** n}$, and write $z^${n} + ${k ** n}$ as a product of ${n === 4 ? 'two' : 'three'} real quadratics.`, ...tex(n === 4 ? `(z^2 - ${coef(k, '\\sqrt{2}')}z + ${k * k})(z^2 + ${coef(k, '\\sqrt{2}')}z + ${k * k})` : `(z^2 - ${coef(k, '\\sqrt{3}')}z + ${k * k})(z^2 + ${k * k})(z^2 + ${coef(k, '\\sqrt{3}')}z + ${k * k})`), worked: `The roots have modulus $${k}$ and arguments $\\pm ${A.map(a => rad(a)).join('$, $\\pm ')}$\nA conjugate pair with argument $\\pm\\theta$ gives $z^2 - ${2 * k}z\\cos\\theta + ${k * k}$\n${A.map(a => `$2${k === 1 ? '' : ` \\times ${k}`}\\cos${rad(a) === '\\pi' ? ' ' : ''}${rad(a)} = ${n === 4 ? surd(a < 90 ? k : -k, 2) : a === 90 ? 0 : surd(a < 90 ? k : -k, 3)}$`).join(', ')}`, answerDiagram: plane(k + 1, { roots: { of: [-(k ** n), 0], n, circle: true, polygon: true } }) };
+            return { clue: `Solve $z^${n} = -${k ** n}$, and write $z^${n} + ${k ** n}$ as a product of ${n === 4 ? 'two' : 'three'} real quadratics.`, ...tex(n === 4 ? `(z^2 - ${coef(k, '\\sqrt{2}')}z + ${k * k})(z^2 + ${coef(k, '\\sqrt{2}')}z + ${k * k})` : `(z^2 - ${coef(k, '\\sqrt{3}')}z + ${k * k})(z^2 + ${k * k})(z^2 + ${coef(k, '\\sqrt{3}')}z + ${k * k})`), worked: `The roots have modulus $${k}$ and arguments $\\pm ${A.map(a => rad(a)).join('$, $\\pm ')}$\nA conjugate pair with argument $\\pm\\theta$ gives $z^2 - ${2 * k}z\\cos\\theta + ${k * k}$\n${A.map(a => `$2${k === 1 ? '' : ` \\times ${k}`}\\cos${rad(a) === '\\pi' ? ' ' : ''}${rad(a)} = ${n === 4 ? surd(a < 90 ? k : -k, 2) : a === 90 ? 0 : surd(a < 90 ? k : -k, 3)}$`).join(', ')}`, answerDiagram: sketch(k + 1, { roots: { of: [-(k ** n), 0], n, circle: true, polygon: true } }) };
         },
         function proveDeMoivre(rng) {
             return { ...rcFresh(rng, [
@@ -324,15 +331,15 @@ export const LOCI = {
     Easy: [
         function circle(rng) {
             const c = num(rng, 4), r = ri(rng, 1, 5);
-            return { clue: `Describe the curve $|${minusZ(c)}| = ${r}$ on the complex plane.`, ...say(`A circle with centre $${z(...c)}$ and radius $${r}$`), worked: `$|${minusZ(c)}|$ is the distance from $z$ to $${z(...c)}$, and it is always $${r}$`, answerDiagram: plane(Math.max(Math.abs(c[0]), Math.abs(c[1])) + r + 1, { loci: [{ mod: c, op: '=', r }] }) };
+            return { clue: `Describe the curve $|${minusZ(c)}| = ${r}$ on the complex plane.`, ...say(`A circle with centre $${z(...c)}$ and radius $${r}$`), worked: `$|${minusZ(c)}|$ is the distance from $z$ to $${z(...c)}$, and it is always $${r}$`, answerDiagram: sketch(Math.max(Math.abs(c[0]), Math.abs(c[1])) + r + 1, { loci: [{ mod: c, op: '=', r }] }) };
         },
         function straight(rng) {
             const k = signed(rng, 1, 5), re = rng() < 0.5;
-            return { clue: `Describe the graph of $${re ? Re('z') : Im('z')} = ${k}$ on the complex plane.`, ...say(re ? `The vertical line through $${k}$ on the real axis` : `The horizontal line through $${coef(k, 'i')}$`), worked: re ? `Every point $x + yi$ on it has $x = ${k}$` : `Every point $x + yi$ on it has $y = ${k}$`, answerDiagram: plane(6, { loci: [re ? { re: k, op: '=' } : { im: k, op: '=' }] }) };
+            return { clue: `Describe the graph of $${re ? Re('z') : Im('z')} = ${k}$ on the complex plane.`, ...say(re ? `The vertical line through $${k}$ on the real axis` : `The horizontal line through $${coef(k, 'i')}$`), worked: re ? `Every point $x + yi$ on it has $x = ${k}$` : `Every point $x + yi$ on it has $y = ${k}$`, answerDiagram: sketch(6, { loci: [re ? { re: k, op: '=' } : { im: k, op: '=' }] }) };
         },
         function ray(rng) {
             const c = rng() < 0.4 ? [0, 0] : num(rng, 3), d = rc(rng, [30, 45, 60, 90, 120, 135, 150, -45, -60]);
-            return { clue: `Describe the graph of $${arg(minusZ(c))} = ${rad(d)}$.`, ...say(`A ray from $${z(...c)}$ at $${rad(d)}$, without its end`), worked: `The direction from $${z(...c)}$ to $z$ is always $${rad(d)}$. The argument of $0$ is not defined, so the end point is left out`, answerDiagram: plane(5, { loci: [{ arg: c, is: d * Math.PI / 180 }] }) };
+            return { clue: `Describe the graph of $${arg(minusZ(c))} = ${rad(d)}$.`, ...say(`A ray from $${z(...c)}$ at $${rad(d)}$, without its end`), worked: `The direction from $${z(...c)}$ to $z$ is always $${rad(d)}$. The argument of $0$ is not defined, so the end point is left out`, answerDiagram: sketch(5, { loci: [{ arg: c, is: d * Math.PI / 180 }] }) };
         },
         function writeCircle(rng) {
             const c = num(rng, 5), r = ri(rng, 1, 7);
@@ -346,8 +353,8 @@ export const LOCI = {
     Medium: [
         function perpendicularBisector(rng) {
             const k = rc(rng, [0, 1]), a = ri(rng, 1, 4), b = ri(rng, 1, 4), p = k ? [2 * a, 0] : [0, 2 * a], q = k ? [0, 2 * b] : [0, -2 * b];
-            if (k) { const A = 2 * a, D = 2 * b, g = gcd(A, D), X = A / g, Y = D / g, C = (A * A - D * D) / (2 * g); if (C % 1) return null; return { clue: `Find the Cartesian equation of $|z - ${A}| = |z - ${coef(D, 'i')}|$.`, ...tex(a === b ? 'y = x' : `${join(coef(X, 'x'), coef(-Y, 'y'))} = ${C}`), worked: `$(x - ${A})^2 + y^2 = x^2 + (y - ${D})^2$\n$-${2 * A}x + ${A * A} = -${2 * D}y + ${D * D}$, which simplifies to $${a === b ? 'y = x' : `${join(coef(X, 'x'), coef(-Y, 'y'))} = ${C}`}$. It is the perpendicular bisector of the interval joining the two points`, answerDiagram: plane(9, { loci: [{ closer: p, than: q, op: '=' }], points: [{ z: p }, { z: q }] }) }; }
-            return { clue: `Describe the graph of $|z - ${coef(2 * a, 'i')}| = |z + ${coef(2 * b, 'i')}|$, and give its Cartesian equation.`, ...say(`The horizontal line $y = ${a - b}$`), worked: `$z$ is the same distance from $${coef(2 * a, 'i')}$ as from $-${coef(2 * b, 'i')}$, so it is on the perpendicular bisector of the interval joining them\nThe midpoint is at $y = (${2 * a} - ${2 * b}) \\div 2$, which is $${a - b}$`, answerDiagram: plane(9, { loci: [{ closer: p, than: q, op: '=' }], points: [{ z: p }, { z: q }] }) };
+            if (k) { const A = 2 * a, D = 2 * b, g = gcd(A, D), X = A / g, Y = D / g, C = (A * A - D * D) / (2 * g); if (C % 1) return null; return { clue: `Find the Cartesian equation of $|z - ${A}| = |z - ${coef(D, 'i')}|$.`, ...tex(a === b ? 'y = x' : `${join(coef(X, 'x'), coef(-Y, 'y'))} = ${C}`), worked: `$(x - ${A})^2 + y^2 = x^2 + (y - ${D})^2$\n$-${2 * A}x + ${A * A} = -${2 * D}y + ${D * D}$, which simplifies to $${a === b ? 'y = x' : `${join(coef(X, 'x'), coef(-Y, 'y'))} = ${C}`}$. It is the perpendicular bisector of the interval joining the two points`, answerDiagram: sketch(9, { loci: [{ closer: p, than: q, op: '=' }], points: [{ z: p }, { z: q }] }) }; }
+            return { clue: `Describe the graph of $|z - ${coef(2 * a, 'i')}| = |z + ${coef(2 * b, 'i')}|$, and give its Cartesian equation.`, ...say(`The horizontal line $y = ${a - b}$`), worked: `$z$ is the same distance from $${coef(2 * a, 'i')}$ as from $-${coef(2 * b, 'i')}$, so it is on the perpendicular bisector of the interval joining them\nThe midpoint is at $y = (${2 * a} - ${2 * b}) \\div 2$, which is $${a - b}$`, answerDiagram: sketch(9, { loci: [{ closer: p, than: q, op: '=' }], points: [{ z: p }, { z: q }] }) };
         },
         function circleCartesian(rng) {
             const c = num(rng, 5), r = ri(rng, 2, 7);
@@ -361,7 +368,7 @@ export const LOCI = {
                 [`$0 \\le ${arg('z')} \\le \\frac{\\pi}{4}$ and $|z| \\le ${r}$`, [{ arg: [0, 0], from: 0, to: Math.PI / 4 }, { mod: [0, 0], op: '<=', r }], `Between the rays at $0$ and $\\frac{\\pi}{4}$, and inside or on the circle with centre $O$ and radius $${r}$: a sector`],
                 [`$${r - 1} \\le |z| \\le ${r + 1}$`, [{ mod: [0, 0], op: '>=', r: r - 1 }, { mod: [0, 0], op: '<=', r: r + 1 }], `On or between two circles with centre $O$, of radius $${r - 1}$ and $${r + 1}$: a ring`],
             ][k];
-            return v >= r || (k === 1 && c[1] + r <= 0.5) ? null : { clue: `Sketch the region where ${t}.`, ...say('Region shown in the worked answer'), worked: w, answerDiagram: plane(6, { region: R }) };
+            return v >= r || (k === 1 && c[1] + r <= 0.5) ? null : { clue: `Sketch the region where ${t}.`, ...say('The region in the diagram'), worked: w, answerDiagram: sketch(6, { region: R }) };
         },
         function readRegion(rng) {
             const c = rng() < 0.5 ? [0, 0] : [signed(rng, 1, 2), signed(rng, 1, 2)], r = ri(rng, 1, 3), v = signed(rng, 1, 3), k = rc(rng, [0, 1]);
@@ -379,15 +386,15 @@ export const LOCI = {
         },
         function greatestArgument(rng) {
             const r = ri(rng, 1, 4), d = 2 * r, a = 30, top = rng() < 0.5;
-            return { clue: `$z$ lies on $|z - ${d}| = ${r}$. Find the ${top ? 'greatest' : 'least'} value of $${Arg('z')}$.`, ...tex(rad(top ? a : -a)), worked: `The argument is ${top ? 'greatest' : 'least'} where a line from $O$ touches the circle ${top ? 'above' : 'below'} the real axis\nThe radius to that point is perpendicular to the tangent: $\\sin\\theta = \\frac{${r}}{${d}}$, which is $\\frac{1}{2}$\n$\\theta = \\frac{\\pi}{6}$, so the value is $${rad(top ? a : -a)}$`, answerDiagram: plane(d + r + 1, { loci: [{ mod: [d, 0], op: '=', r }, { arg: [0, 0], is: (top ? 1 : -1) * Math.PI / 6 }] }) };
+            return { clue: `$z$ lies on $|z - ${d}| = ${r}$. Find the ${top ? 'greatest' : 'least'} value of $${Arg('z')}$.`, ...tex(rad(top ? a : -a)), worked: `The argument is ${top ? 'greatest' : 'least'} where a line from $O$ touches the circle ${top ? 'above' : 'below'} the real axis\nThe radius to that point is perpendicular to the tangent: $\\sin\\theta = \\frac{${r}}{${d}}$, which is $\\frac{1}{2}$\n$\\theta = \\frac{\\pi}{6}$, so the value is $${rad(top ? a : -a)}$`, answerDiagram: sketch(d + r + 1, { loci: [{ mod: [d, 0], op: '=', r }, { arg: [0, 0], is: (top ? 1 : -1) * Math.PI / 6 }] }) };
         },
         function apollonius(rng) {
             const a = ri(rng, 1, 4);   // |z - 3a·... | = 2|z|: centre -a, radius 2a for A = 3a
-            return { clue: `Show that $|z - ${3 * a}| = 2|z|$ is a circle, and find its centre and radius.`, ...say(`Centre $-${a}$, radius $${2 * a}$`), worked: `$(x - ${3 * a})^2 + y^2 = 4(x^2 + y^2)$\nThis gives $x^2 + ${2 * a}x + y^2 = ${3 * a * a}$\nComplete the square: $(x + ${a})^2 + y^2 = ${4 * a * a}$`, answerDiagram: plane(3 * a + 1, { loci: [{ mod: [-a, 0], op: '=', r: 2 * a }] }) };
+            return { clue: `Show that $|z - ${3 * a}| = 2|z|$ is a circle, and find its centre and radius.`, ...say(`Centre $-${a}$, radius $${2 * a}$`), worked: `$(x - ${3 * a})^2 + y^2 = 4(x^2 + y^2)$\nThis gives $x^2 + ${2 * a}x + y^2 = ${3 * a * a}$\nComplete the square: $(x + ${a})^2 + y^2 = ${4 * a * a}$`, answerDiagram: sketch(3 * a + 1, { loci: [{ mod: [-a, 0], op: '=', r: 2 * a }] }) };
         },
         function areaOfRegion(rng) {
             const r = ri(rng, 2, 8), [f, t, q] = rc(rng, [[0, 60, 6], [0, 90, 4], [30, 90, 6], [0, 45, 8], [45, 90, 8], [60, 180, 3]]);
-            return { clue: `Find the exact area of the region where $|z| \\le ${r}$ and $${f ? rad(f) : 0} \\le ${arg('z')} \\le ${rad(t)}$.`, ...tex(`${rad(r * r * 180 / q)} \\text{ square units}`), worked: `The region is a sector of radius $${r}$ with angle $${f ? `${rad(t)} - ${rad(f)} = ` : ''}${rad(t - f)}$\n$\\frac{1}{2}r^2\\theta$ is $\\frac{1}{2} \\times ${r * r} \\times ${rad(t - f)} = ${rad(r * r * 180 / q)}$`, answerDiagram: plane(r + 1, { region: [{ arg: [0, 0], from: f * Math.PI / 180, to: t * Math.PI / 180 }, { mod: [0, 0], op: '<=', r }] }) };
+            return { clue: `Find the exact area of the region where $|z| \\le ${r}$ and $${f ? rad(f) : 0} \\le ${arg('z')} \\le ${rad(t)}$.`, ...tex(`${rad(r * r * 180 / q)} \\text{ square units}`), worked: `The region is a sector of radius $${r}$ with angle $${f ? `${rad(t)} - ${rad(f)} = ` : ''}${rad(t - f)}$\n$\\frac{1}{2}r^2\\theta$ is $\\frac{1}{2} \\times ${r * r} \\times ${rad(t - f)} = ${rad(r * r * 180 / q)}$`, answerDiagram: sketch(r + 1, { region: [{ arg: [0, 0], from: f * Math.PI / 180, to: t * Math.PI / 180 }, { mod: [0, 0], op: '<=', r }] }) };
         },
         function tangentRay(rng) {
             const a = ri(rng, 1, 6);

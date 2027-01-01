@@ -676,7 +676,7 @@ function _parseLatex(s) {
         // as T with a small n, not "Tn"; measuring and the plain-text path write them inline.
         // One with a + or - in it is lowered whole: n-1 in a_{n - 1}.
         .replace(/\_\{([^}]+)\}/g,  (_, t) => (/^(?:[A-Za-z0-9]{1,2}|[A-Za-z0-9]+ ?[-+] ?[A-Za-z0-9]+)$/.test(t) ? `_(${t.replace(/ /g, '')})` : `(${t})`))
-        .replace(/([A-Za-z0-9)σµ])_([A-Za-z0-9])(?!\()/g, '$1_($2)')
+        .replace(/((?:[A-Za-z0-9)σµ]|\u0307|\u0308|\u0330))_([A-Za-z0-9])(?!\()/g, '$1_($2)')
         // Trig functions: keep as-is but remove backslash
         .replace(/\\sin/g, 'sin')
         .replace(/\\cos/g, 'cos')
