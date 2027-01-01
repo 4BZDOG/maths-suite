@@ -1,9 +1,18 @@
 // =============================================================
 // test/_helpers.mjs — shared utilities for the generator test suite.
 // =============================================================
-import { generateMathsQuestions, SUB_OPS } from '../generators/mathsQuestionGen.js';
+import { generateMathsQuestions as generateRaw, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { parseSemantic } from '../core/semanticMarkup.js';
 import { EXAM_OPS } from '../generators/exam/index.js';
+
+/** A number with the space that groups its thousands taken out, as the tests read it. */
+export const ungroup = (text) => String(text ?? '').replace(/(\d)(?:\\,| )(?=\d{3}(?!\d))/g, '$1');
+/** generateMathsQuestions with plain numbers in the question, answer and working. */
+export const generateMathsQuestions = (cfg) => generateRaw(cfg).map(q => {
+    const out = { ...q };
+    for (const f of ['clue', 'answerDisplay', 'worked']) if (typeof q[f] === 'string') out[f] = ungroup(q[f]);
+    return out;
+});
 
 export const DIFFS = ['Easy', 'Medium', 'Hard'];
 
@@ -170,5 +179,3 @@ export function parseDataList(clue) {
     return null;
 }
 
-/** Number topics print four or more digits grouped ("9\\,953"); recomputing reads them plain. */
-export const ungroup = (text) => String(text ?? '').replace(/(\d)(?:\\,| )(?=\d{3}(?!\d))/g, '$1');

@@ -159,13 +159,16 @@ export function padStatedDp(clue, display) {
 // working "= 87.5" are one value, so the working ends with 87.50 too.
 export function alignWorkedDp(worked, display) {
     if (!worked) return worked;
-    const ans = [...String(display).matchAll(/\d+\.\d+/g)];
+    const plain = (t) => t.replace(/\\,/g, ''), num = (whole) => new RegExp(`\\d+(?:\\\\,\\d{3})*${whole ? '(?:\\.\\d+)?' : '\\.\\d+'}`, 'g');
+    const ans = [...String(display).matchAll(num(false))];
     if (!ans.length) return worked;
-    const a = ans[ans.length - 1][0], av = Number(a);
-    const toks = [...String(worked).matchAll(/\d+(?:\.\d+)?/g)];
-    if (!toks.length) return worked;
-    const last = toks[toks.length - 1];
-    if (Number(last[0]) !== av || (last[0].split('.')[1] ?? '').length >= a.split('.')[1].length) return worked;
+    const a = plain(ans[ans.length - 1][0]), av = Number(a), dp = a.split('.')[1].length;
+    const last = [...String(worked).matchAll(num(true))].at(-1);
+    if (!last) return worked;
+    const shown = plain(last[0]), got = (shown.split('.')[1] ?? '').length;
+    if (Number(shown) !== av || got >= dp) return worked;
+    // A whole number is the answer only where the working arrives at it: "= 20", and not "(7 < 20)".
+    if (!got && !/(?:=|≈|\\approx|\\to)\s*(?:\\\$)?-?$/.test(worked.slice(0, last.index))) return worked;
     return worked.slice(0, last.index) + a + worked.slice(last.index + last[0].length);
 }
 

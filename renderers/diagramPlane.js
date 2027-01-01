@@ -67,9 +67,9 @@ export function plane({ x: [xMin, xMax], y: [yMin, yMax], W = 236, H, square = f
         box: { x0: 0, y0: 0, x1: w, y1: h },
         // The numbers go in once the curves are drawn: under the x-axis or above it, left of the y-axis
         // or right of it, wherever no curve runs through them. One with no clear place is left out.
-        number(all) {
+        number(all, room = 2.5) {   // room: kept clear round each number; more where the print may be small
             const solid = all.filter(it => it.t !== 'text' && it.stroke !== 'none' && !isGridLine(it)), taken = labelBoxes(all), out = [];
-            const free = (b) => !taken.some(q => b.x0 < q.x1 + 1.5 && b.x1 > q.x0 - 1.5 && b.y0 < q.y1 + 1 && b.y1 > q.y0 - 1)
+            const free = (b) => !taken.some(q => b.x0 < q.x1 + room && b.x1 > q.x0 - room && b.y0 < q.y1 + room - 0.5 && b.y1 > q.y0 - room + 0.5)
                 && !solid.some(it => strokeHitsRect(it, { x0: b.x0 - 0.8, x1: b.x1 + 0.8, y0: b.y0 - 0.8, y1: b.y1 + 0.8 }));
             const [nx, ny] = edge ? [0, h] : [ax, ay];   // along the edges of the plot instead of the axes
             const put = (s, spots) => {

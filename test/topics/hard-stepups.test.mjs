@@ -12,8 +12,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions as generateRaw } from '../../generators/mathsQuestionGen.js';
-import { cueClues } from '../_helpers.mjs';
+import { cueClues, generateMathsQuestions as generateRaw } from '../_helpers.mjs';
 // Clue text is read through cueView (cue markup is presentation only).
 const generateMathsQuestions = (opts) => cueClues(generateRaw(opts));
 

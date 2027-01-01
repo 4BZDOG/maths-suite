@@ -384,6 +384,8 @@ const _SYMBOL_AFM = {
     'm': 576, 'l': 549, 'w': 686, 'f': 521, 'r': 549, 't': 439, 'e': 439, 'd': 494, '\xB6': 494,
     '\xF2': 274, '\xCE': 713, '\xCF': 713, '\xCC': 713, '\xC6': 823, '"': 713, '$': 549, '\xDB': 1042, '^': 658,
 };
+/** The width of text set in the Symbol font, in the unit of `size`. */
+export const symbolWidth = (text, size) => [...text].reduce((w, ch) => w + (_SYMBOL_AFM[ch] ?? 600) / 1000 * size, 0);
 const _SYM_PAD_EM = 0.06;
 const _k = doc => doc.internal?.scaleFactor ?? 72 / 25.4;   // pt per user unit (mm)
 function _symPad(doc, fontSizePt) { return _SYM_PAD_EM * fontSizePt / _k(doc); }

@@ -12,7 +12,7 @@ const GREEK = ['theta', 'alpha', 'beta', 'lambda', 'mu', 'sigma', 'phi', 'omega'
 
 /** The function (env) => value that `tex` stands for, or null when it holds something that is not a plain expression. */
 export function compile(tex) {
-    let s = String(tex).replace(/\\left|\\right|\\!/g, '').replace(/\\[,;: ]/g, ' ').replace(/\\operatorname\{(\w+)\}/g, '\\$1 ').replace(/\\[dt]frac/g, '\\frac')
+    let s = String(tex).replace(/(\d)\\,(?=\d{3}(?!\d))/g, '$1').replace(/\\left|\\right|\\!/g, '').replace(/\\[,;: ]/g, ' ').replace(/\\operatorname\{(\w+)\}/g, '\\$1 ').replace(/\\[dt]frac/g, '\\frac')
         .replace(/\\lvert|\\rvert|\\vert/g, '|').replace(/\\cdot|\\times/g, '*').replace(/\\div/g, '/').replace(/−/g, '-');
     let i = 0;
     const fail = () => { throw new Error('not an expression'); };
@@ -88,7 +88,7 @@ const C = {
 };
 /** The value of an expression in i and z as [real, imaginary], or null when it holds anything else. */
 export function complexValue(tex, z = null) {
-    let s = String(tex).replace(/\\left|\\right/g, '').replace(/\\[,;: ]/g, ' ').replace(/\\[dt]frac/g, '\\frac').replace(/\\times/g, '*').replace(/\\pi/g, 'P').replace(/\\frac/g, 'F').replace(/\\sqrt/g, 'R').replace(/\\cos/g, 'K').replace(/\\sin/g, 'S').replace(/\s+/g, '');
+    let s = String(tex).replace(/(\d)\\,(?=\d{3}(?!\d))/g, '$1').replace(/\\left|\\right/g, '').replace(/\\[,;: ]/g, ' ').replace(/\\[dt]frac/g, '\\frac').replace(/\\times/g, '*').replace(/\\pi/g, 'P').replace(/\\frac/g, 'F').replace(/\\sqrt/g, 'R').replace(/\\cos/g, 'K').replace(/\\sin/g, 'S').replace(/\s+/g, '');
     if (/\\/.test(s)) return null;
     let i = 0;
     const need = (c) => { if (s[i++] !== c) throw new Error('not complex arithmetic'); };

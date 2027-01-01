@@ -4,8 +4,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { genStage5, DIFFS, checkStructure, approxEqual } from '../_helpers.mjs';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions, genStage5, DIFFS, checkStructure, approxEqual } from '../_helpers.mjs';
 import { lettersOf, maths, value } from '../_drawings.mjs';
 
 const TOPIC = 'Equations';
