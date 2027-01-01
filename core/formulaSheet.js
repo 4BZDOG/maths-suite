@@ -146,6 +146,20 @@ export const FORMULA_CARDS = {
     'auxiliary-angle': { name: 'R sin(x + α)', topic: 'Ext 11 Trigonometry', formulas: ['a sin x + b cos x = R sin(x + α)', 'R = √(a² + b²) and tan α = b ÷ a'] },
     'counting-rules': { name: 'Counting', topic: 'Ext 11 Counting', formulas: ['Ordered: nPr = n! ÷ (n − r)!', 'Unordered: nCr = n! ÷ (r!(n − r)!)', 'Round a circle: (n − 1)!'] },
     'binomial-theorem': { name: 'Binomial Theorem', topic: 'Ext 11 Binomial Theorem', formulas: ['General term of (a + b)ⁿ: nCr × aⁿ⁻ʳ × bʳ', 'nCr = (n − 1)C(r − 1) + (n − 1)Cr'] },
+    'induction-steps': { name: 'Mathematical Induction', topic: 'Ext 12 Proof by Induction', formulas: ['Show it is true for the first value', 'Assume it is true for n = k', 'Show it is then true for n = k + 1', 'Conclude for every n from the first value'] },
+    'vector-rules': { name: 'Vectors', topic: 'Ext 12 Vectors', formulas: ['|xi + yj + zk| = √(x² + y² + z²)', 'AB = b − a, for position vectors a and b', 'Unit vector: a ÷ |a|'] },
+    'scalar-product': { name: 'Scalar Product', topic: 'Ext 12 Vectors', formulas: ['a · b = x₁x₂ + y₁y₂ + z₁z₂ = |a||b| cos θ', 'Perpendicular vectors: a · b = 0', 'Projection of a onto b: (a · b ÷ b · b) b'] },
+    'projectile-vectors': { name: 'Projectile Motion', topic: 'Ext 12 Vectors', formulas: ['a = −gj', 'v = V cos θ i + (V sin θ − gt) j', 'r = Vt cos θ i + (Vt sin θ − ½gt²) j'] },
+    'inverse-trig-ranges': { name: 'Inverse Trigonometric Functions', topic: 'Ext 12 Inverse Trigonometry', formulas: ['y = sin⁻¹x: −π/2 ≤ y ≤ π/2', 'y = cos⁻¹x: 0 ≤ y ≤ π', 'y = tan⁻¹x: −π/2 < y < π/2', 'sin⁻¹x + cos⁻¹x = π/2'] },
+    'inverse-trig-calculus': { name: 'Calculus with Inverse Functions', topic: 'Ext 12 Calculus Skills', formulas: ['sin⁻¹x has derivative 1 ÷ √(1 − x²)', 'tan⁻¹x has derivative 1 ÷ (1 + x²)', '∫1 ÷ √(a² − x²) dx = sin⁻¹(x ÷ a) + C', '∫a ÷ (a² + x²) dx = tan⁻¹(x ÷ a) + C'] },
+    'substitution-rule': { name: 'Integration by Substitution', topic: 'Ext 12 Calculus Skills', formulas: ['Let u = g(x), so du = g′(x) dx', 'Change the limits to values of u'] },
+    'squares-trig': { name: 'Squares of Sine and Cosine', topic: 'Ext 12 Calculus Skills', formulas: ['sin²x = ½(1 − cos 2x)', 'cos²x = ½(1 + cos 2x)'] },
+    'multiplicity-rule': { name: 'Multiplicity', topic: 'Ext 12 Applications of Calculus', formulas: ['A zero of multiplicity n of P(x)', 'has multiplicity n − 1 in P′(x)'] },
+    'chain-rates': { name: 'Related Rates', topic: 'Ext 12 Applications of Calculus', formulas: ['dV/dt = dV/dr × dr/dt', 'dQ/dt = k(Q − P) gives Q = P + Ae^(kt)'] },
+    'volume-revolution': { name: 'Volumes of Revolution', topic: 'Ext 12 Applications of Calculus', formulas: ['About the x-axis: V = π∫y² dx', 'About the y-axis: V = π∫x² dy'] },
+    'separable-rule': { name: 'Separable Equations', topic: 'Ext 12 Applications of Calculus', formulas: ['dy/dx = f(x)g(y): ∫1 ÷ g(y) dy = ∫f(x) dx', 'dy/dx = ky gives y = Ae^(kx)'] },
+    'binomial-distribution': { name: 'Binomial Distribution', topic: 'Ext 12 Binomial Distribution', formulas: ['P(X = r) = nCr × pʳ × (1 − p)ⁿ⁻ʳ', 'E(X) = np', 'Var(X) = np(1 − p)'] },
+    'sample-mean-rule': { name: 'The Sample Mean', topic: 'Ext 12 Binomial Distribution', formulas: ['E(X̄) = μ', 'Var(X̄) = σ² ÷ n', 'Nearly normal when n ≥ 30'] },
 };
 
 /** Catalogue order: the order cards print in, so a set's sheet reads the same every time. */
@@ -341,6 +355,12 @@ export const SUB_OP_FORMULAS = {
     'Ext 11 Trigonometry': { space: ['sine-rule', 'cosine-rule'], compound: ['compound-angles', 'double-angles'], equations: ['double-angles', 'auxiliary-angle'] },
     'Ext 11 Counting': { factorial: ['counting-rules'], permutations: ['counting-rules'], combinations: ['counting-rules'], probability: ['counting-rules'] },
     'Ext 11 Binomial Theorem': { expand: ['binomial-theorem'], term: ['binomial-theorem'], identities: ['binomial-theorem'] },
+    'Ext 12 Proof by Induction': { sums: ['induction-steps'], multiples: ['induction-steps'], errors: ['induction-steps'] },
+    'Ext 12 Vectors': { notation: ['vector-rules'], combine: ['vector-rules'], scalar: ['scalar-product'], motion: ['projectile-vectors'] },
+    'Ext 12 Inverse Trigonometry': { values: ['inverse-trig-ranges'], graphs: ['inverse-trig-ranges'], compose: ['inverse-trig-ranges'] },
+    'Ext 12 Calculus Skills': { derivatives: ['inverse-trig-calculus'], substitution: ['substitution-rule'], inverse: ['inverse-trig-calculus'], squares: ['squares-trig'] },
+    'Ext 12 Applications of Calculus': { multiplicity: ['multiplicity-rule'], rates: ['chain-rates'], volumes: ['volume-revolution'], equations: ['separable-rule'] },
+    'Ext 12 Binomial Distribution': { binomial: ['binomial-distribution'], sampling: ['sample-mean-rule'], clt: ['sample-mean-rule'] },
     'Multiplication and Division': { groups: NONE, facts: NONE, divide: NONE, multiply: NONE, 'decimals-x': NONE, 'order-ops': NONE },
 };
 

@@ -43,6 +43,12 @@ import { GRAPH_LINKS, INVERSES, PARAMETRIC, INEQUALITIES_X } from './ext11Functi
 import { POLY_GRAPHS, DIVISION, ZEROES } from './ext11Polynomials.js';
 import { SPACE, COMPOUND, EQUATIONS_X } from './ext11Trig.js';
 import { FACTORIALS, PERMUTATIONS, COMBINATIONS, COUNT_PROB, PASCAL, PARTICULAR, IDENTITIES_B } from './ext11Counting.js';
+import { INDUCT_SUMS, DIVISIBLE, FALSE_PROOFS } from './ext12Proof.js';
+import { NOTATION, COMBINE, DOT, MOTION_V } from './ext12Vectors.js';
+import { INV_VALUES, INV_GRAPHS, INV_COMPOSE } from './ext12Inverse.js';
+import { D_FURTHER, SUBSTITUTION, INV_INTEGRALS, SQUARES_INT } from './ext12Calculus.js';
+import { MULTIPLICITY, RATES, AREA_VOLUME, DIFF_EQ } from './ext12Applications.js';
+import { BINOMIAL, SAMPLING, CLT } from './ext12Random.js';
 
 export const genStd11Formulas = seniorTopic({ ...FORMULA_KINDS, ...DRIVING_KINDS });
 export const genStd11Data = seniorTopic({ ...DATA_KINDS, ...SUMMARY_KINDS });
@@ -88,3 +94,9 @@ export const genExt11Polynomials = seniorTopic({ graphs: POLY_GRAPHS, theorems: 
 export const genExt11Trigonometry = seniorTopic({ space: SPACE, compound: COMPOUND, equations: EQUATIONS_X });
 export const genExt11Counting = seniorTopic({ factorial: FACTORIALS, permutations: PERMUTATIONS, combinations: COMBINATIONS, probability: COUNT_PROB });
 export const genExt11BinomialTheorem = seniorTopic({ expand: PASCAL, term: PARTICULAR, identities: IDENTITIES_B });
+export const genExt12ProofByInduction = seniorTopic({ sums: INDUCT_SUMS, multiples: DIVISIBLE, errors: FALSE_PROOFS });
+export const genExt12Vectors = seniorTopic({ notation: NOTATION, combine: COMBINE, scalar: DOT, motion: MOTION_V });
+export const genExt12InverseTrigonometry = seniorTopic({ values: INV_VALUES, graphs: INV_GRAPHS, compose: INV_COMPOSE });
+export const genExt12CalculusSkills = seniorTopic({ derivatives: D_FURTHER, substitution: SUBSTITUTION, inverse: INV_INTEGRALS, squares: SQUARES_INT });
+export const genExt12ApplicationsOfCalculus = seniorTopic({ multiplicity: MULTIPLICITY, rates: RATES, volumes: AREA_VOLUME, equations: DIFF_EQ });
+export const genExt12BinomialDistribution = seniorTopic({ binomial: BINOMIAL, sampling: SAMPLING, clt: CLT });

@@ -161,6 +161,12 @@ const TOPIC_META = {
     'Ext 11 Trigonometry': { label: 'Further trigonometry', icon: 'fas fa-wave-square' },
     'Ext 11 Counting': { label: 'Permutations and combinations', icon: 'fas fa-list-ol' },
     'Ext 11 Binomial Theorem': { label: 'The binomial theorem', icon: 'fas fa-layer-group' },
+    'Ext 12 Proof by Induction': { label: 'Proof by mathematical induction', icon: 'fas fa-stairs' },
+    'Ext 12 Vectors': { label: 'Introduction to vectors', icon: 'fas fa-location-arrow' },
+    'Ext 12 Inverse Trigonometry': { label: 'Inverse trigonometric functions', icon: 'fas fa-rotate-left' },
+    'Ext 12 Calculus Skills': { label: 'Further calculus skills', icon: 'fas fa-wave-square' },
+    'Ext 12 Applications of Calculus': { label: 'Further applications of calculus', icon: 'fas fa-chart-area' },
+    'Ext 12 Binomial Distribution': { label: 'The binomial distribution and sampling distribution of the mean', icon: 'fas fa-chart-column' },
 };
 
 const debounceFn = (func, wait) => {

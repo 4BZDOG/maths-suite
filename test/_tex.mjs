@@ -151,6 +151,13 @@ export function answerProblems(q) {
         const t = (/^Find \$/.test(clue) ? spans(clue)[1] : first), rhs = splitEq(t)?.[1] ?? t, f = compile(rhs), g = compile(splitEq(ans[0])?.[1] ?? ans[0]), v = /^(?:[a-zA-Z]|f\((\w)\))\s*=/.test(t) && /t/.test(rhs) && !/x/.test(rhs) ? 't' : 'x';
         return f && g ? verdict(sameSlope(slope(f, v), g), 'derivative') : no;
     }
+    const de = /^\\frac\{dy\}\{dx\}\s*=(.*)$/.exec(first) ?? /solve \$\\frac\{dy\}\{dx\}\s*=([^$]*)\$/.exec(clue);
+    if (de) {   // the answer's own gradient is the right-hand side, and it passes through the given point
+        const f = compile(de[1]), y = compile(splitEq(ans[0])?.[1] ?? ''), [Y, X] = (/given that \$y = ([^$]*)\$ when \$x = ([^$]*)\$/.exec(clue) ?? []).slice(1).map(t => compile(t)?.({}));
+        if (!/^Solve|to solve/.test(clue) || !f || !y) return no;
+        const along = sameSlope(slope(y), (e) => f({ ...e, y: y(e) }));
+        return verdict(along && (Y === undefined || near(y({ x: X }), Y)), 'differential equation');
+    }
     if (/^Solve/.test(clue) && splitEq(first) && !/[<>]|\\[lg]e/.test(first) && !/^Solve[^$]*\$[^$]*\$ and/.test(clue)) {
         const [l, r] = splitEq(first), f = compile(l), g = compile(r);
         const roots = ans.flatMap(a => a.split(/,|\\text\{ or \}/)).map(a => splitEq(a)?.[1] ?? a).map(compile);

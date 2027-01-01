@@ -104,6 +104,12 @@ export const TOPIC_NAMES = {
     'Ext 11 Trigonometry': 'Further trigonometry',
     'Ext 11 Counting': 'Permutations and combinations',
     'Ext 11 Binomial Theorem': 'The binomial theorem',
+    'Ext 12 Proof by Induction': 'Proof by mathematical induction',
+    'Ext 12 Vectors': 'Introduction to vectors',
+    'Ext 12 Inverse Trigonometry': 'Inverse trigonometric functions',
+    'Ext 12 Calculus Skills': 'Further calculus skills',
+    'Ext 12 Applications of Calculus': 'Further applications of calculus',
+    'Ext 12 Binomial Distribution': 'The binomial distribution and sampling distribution of the mean',
     "Pythagoras' Theorem": "Pythagoras' theorem",
 };
 
@@ -113,6 +119,7 @@ export const TOPIC_NAMES = {
  * Keyed by the exact label in SUB_OPS.
  */
 export const SUB_OP_NAMES = {
+    'Integrate sin² and cos²': 'Integrating squares of sine and cosine',
     'Nearest 10 / 100 / 1000': 'Rounding to the nearest 10, 100 or 1000',
     'Convert / order fractions, decimals, %': 'Converting and ordering fractions, decimals and percentages',
     'Reverse / % change': 'Reverse percentage change',

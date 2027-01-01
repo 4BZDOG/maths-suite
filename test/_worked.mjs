@@ -12,7 +12,7 @@ const degrees = (tex) => tex
     .replace(/(\d\s*|\)\s*)?\\(sin|cos|tan)\s*\(?(\d+(?:\.\d+)?)(?![\d.]|\s*\\pi)\)?/g, (_, k, f, d) => `${k ? `${k}*` : ''}(${Math[f](d * DEG)})`);
 
 /** Pure arithmetic in LaTeX → its value, or null when it holds a letter or a symbol that is not arithmetic. */
-export function valueOf(tex) {
+export function valueOf(tex, radians = false) {
     let s = degrees(String(tex)).replace(/\\,/g, '').replace(/\\\$/g, '').replace(/\\left|\\right/g, '').replace(/\\%/g, '')
         .replace(/\\text\{[^{}]*\}/g, '').replace(/[−–]/g, '-');
     for (let i = 0; i < 6; i++) {
@@ -25,7 +25,7 @@ export function valueOf(tex) {
     s = s.replace(/\)\s*\(/g, ')*(').replace(/(\d)\s*\(/g, '$1*(');
     try {
         const v = Function(`"use strict"; return (${s});`)();
-        return Number.isFinite(v) ? (/^\s*Math\.a/.test(s) ? v / DEG : v) : null;
+        return Number.isFinite(v) ? (/^\s*Math\.a/.test(s) && !radians ? v / DEG : v) : null;
     } catch { return null; }
 }
 
@@ -53,7 +53,8 @@ export function workedProblems(worked) {
     for (const math of spans(worked)) {
         const r = relations(math);
         for (let i = 1; i < r.length; i += 2) {
-            const a = valueOf(r[i - 1]), b = valueOf(r[i + 1]);
+            // an inverse sine, cosine or tangent set equal to a plain number is an angle in radians
+            const b = valueOf(r[i + 1]), rad = /\^\{-1\}/.test(r[i - 1]) && !/\\circ|°/.test(r[i + 1]) && Math.abs(valueOf(r[i - 1], true) - b) < 0.5 * 10 ** -placesOf(r[i + 1]), a = valueOf(r[i - 1], rad);
             if (a === null || b === null) continue;
             const slack = r[i] === '=' ? 1e-9 * Math.max(1, Math.abs(a)) : (/\d'\s*$/.test(r[i + 1]) ? 0.5 / 60 : 0.5 * 10 ** -placesOf(r[i + 1].replace(/\^\{?\\circ\}?/g, ''))) + 1e-9;
             if (Math.abs(a - b) > slack) bad.push(`${r[i - 1].trim()} ${r[i]} ${r[i + 1].trim()} (${a} and ${b})`);

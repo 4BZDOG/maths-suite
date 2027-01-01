@@ -98,7 +98,8 @@ export function geometryFindings(page, { W, H, M, band }) {
 
     // Text on any other drawn line (diagram strokes, rules). Column dividers, the
     // Easy concept underline and the write-in rules above are not prompt text.
-    const others = lines.filter(l => !WRITE_IN.includes(dashKey(l.dash)) && dashKey(l.dash) !== WORKING_RULE &&
+    // The tilde under a vector is three strokes of under a millimetre, beside its own letter.
+    const others = lines.filter(l => Math.hypot(l.x2 - l.x1, l.y2 - l.y1) >= 0.95 && !WRITE_IN.includes(dashKey(l.dash)) && dashKey(l.dash) !== WORKING_RULE &&
         dashKey(l.dash) !== CUE_UNDERLINE && l.rgb.join(',') !== COLUMN_DIVIDER);
     for (const box of boxes) {
         const hit = others.find(l => segmentHitsBox(l, box));

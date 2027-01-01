@@ -109,7 +109,7 @@ test('the ticks of another course or stage put nothing on the sheet', () => {
 });
 
 test('a Year 12 course lists the Year 11 topics as review, on one sheet with its own', () => {
-    for (const [course, before, name] of [['std1-12', 'std-11', 'Standard'], ['std2-12', 'std-11', 'Standard'], ['adv-12', 'adv-11', 'Advanced']]) {
+    for (const [course, before, name] of [['std1-12', 'std-11', 'Standard'], ['std2-12', 'std-11', 'Standard'], ['adv-12', 'adv-11', 'Advanced'], ['ext1-12', 'ext1-11', 'Extension 1']]) {
         const year11 = getTopicsForStage('Stage 6', before);
         assert.deepEqual(getReviewTopics('Stage 6', course), year11, course);
         const own = getTopicsForStage('Stage 6', course)[0];
