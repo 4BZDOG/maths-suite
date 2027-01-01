@@ -11,7 +11,7 @@ import { fourChoices } from '../../../core/choices.js';
 
 const signed = (rng, a, b) => ri(rng, a, b) * (rng() < 0.5 ? -1 : 1);
 const pt = (x, y) => `$(${x}, ${y})$`;
-const plane = (curves, more = {}) => ({ type: 'curves', essential: true, x: [-6, 6], y: [-5, 5], xStep: 1, yStep: 1, W: 182, H: 148, curves, ...more });
+const plane = (curves, more = {}) => ({ type: 'curves', essential: true, x: [-6, 6], y: [-5, 5], xStep: 1, yStep: 1, W: 222, H: 148, curves, ...more });
 const small = (curves, more = {}) => plane(curves, { W: 100, H: 74, numbers: false, grid: false, ...more });
 const shift = (c) => (c ? ` ${c > 0 ? '+' : '-'} ${Math.abs(c)}` : '');
 

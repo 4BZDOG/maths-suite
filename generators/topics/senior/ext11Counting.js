@@ -29,8 +29,8 @@ const vowels = (w) => [...w].filter(c => 'AEIOU'.includes(c));
 export const FACTORIALS = {
     Easy: [
         function valueOf(rng) {
-            const k = ri(rng, 3, 7), m = ri(rng, 0, 3), s = rc(rng, ['+', '-']), v = s === '+' ? fact(k) + fact(m) : fact(k) - fact(m), one = rng() < 0.4;
-            return one ? { clue: `Find the value of $${k}!$.`, ...count(fact(k)), worked: `$${range(k, i => k - i).join(' \\times ')} = ${T(fact(k))}$` } : { clue: `Find the value of $${k}! ${s} ${m}!$.`, ...count(v), worked: `$${k}! = ${T(fact(k))}$ and $${m}! = ${fact(m)}$${m === 0 ? ' by definition' : ''}. $${T(fact(k))} ${s} ${fact(m)} = ${T(v)}$` };
+            const k = ri(rng, 3, 7), m = ri(rng, 1, 3), s = rc(rng, ['+', '-']), v = s === '+' ? fact(k) + fact(m) : fact(k) - fact(m), one = ri(rng, 0, 4);
+            return one === 0 ? { clue: `Find the value of $\\frac{${k}!}{0!}$.`, ...count(fact(k)), worked: `$0! = 1$ by definition, and $${k}! = ${T(fact(k))}$` } : one === 1 ? { clue: `Find the value of $${k}!$.`, ...count(fact(k)), worked: `$${range(k, i => k - i).join(' \\times ')} = ${T(fact(k))}$` } : { clue: `Find the value of $${k}! ${s} ${m}!$.`, ...count(v), worked: `$${k}! = ${T(fact(k))}$ and $${m}! = ${fact(m)}$. $${T(fact(k))} ${s} ${fact(m)} = ${T(v)}$` };
         },
         function cancel(rng) {
             const k = ri(rng, 6, 20), r = ri(rng, 1, k > 12 ? 2 : 3), v = range(r, i => k - i).reduce((a, b) => a * b, 1);

@@ -18,7 +18,7 @@ const zeroes = (rng, n, m) => { const s = new Set(); while (s.size < n) s.add(si
 function shape(a, z, more = {}) {
     const roots = z.map(([r]) => r), lo = Math.min(...roots) - 1, hi = Math.max(...roots) + 1, f = (x) => z.reduce((v, [r, m = 1]) => v * (x - r) ** m, a);
     let top = 0; for (let x = lo + 0.8; x <= hi - 0.8; x += 0.05) top = Math.max(top, Math.abs(f(x)));
-    return { type: 'curves', essential: true, x: [lo, hi], y: [-1.5, 1.5], xStep: 1, W: 182, H: 130, yTicks: [], curves: [{ f: 'zeros', a: a / (top || 1), z }], ...more };
+    return { type: 'curves', essential: true, x: [lo, hi], y: [-1.5, 1.5], xStep: 1, W: Math.max(182, 22 * (hi - lo)), H: 130, yTicks: [], curves: [{ f: 'zeros', a: a / (top || 1), z }], ...more };
 }
 const ORDINAL = ['', 'single', 'double', 'triple'];
 
