@@ -7,7 +7,7 @@
 //     generator; ticking one puts questions on the sheet;
 //   - planned focus areas: the rows below. They show greyed out and cannot be
 //     ticked, with their outcome codes and the sub-topics they will cover, so
-//     a teacher can see what is coming.
+//     a teacher can see the whole syllabus and what has no questions.
 //
 // Each planned focus area:
 //   id         stable id ('s2-rn'): used for DOM ids and in docs/stages/
