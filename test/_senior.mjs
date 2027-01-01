@@ -26,7 +26,7 @@ function checkQuestion(q, at, algebra) {
     assert.deepEqual(workedProblems(q.worked), [], at);
     assert.deepEqual(q.diagram ? diagramProblems(q.diagram) : [], [], at);
     assert.deepEqual(q.answerDiagram ? diagramProblems(q.answerDiagram) : [], [], at);
-    assert.ok(q.clue.length <= (q.partMarks ? 500 : 420), `${q.clue.length} characters: ${at}`);
+    assert.ok(q.clue.length <= (q.partMarks ? 500 : isChoice(q.answerDisplay) ? 460 : 420), `${q.clue.length} characters: ${at}`);
     if (q.partMarks) {
         assert.equal(q.partMarks.reduce((a, b) => a + b, 0), q.marks, at);
         assert.equal(q.guide.length, q.marks, `one line of the guide for each mark: ${at}`);

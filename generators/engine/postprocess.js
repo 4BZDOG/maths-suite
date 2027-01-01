@@ -305,14 +305,23 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
         q.clue = groupThousands(q.clue);
         if (q.hintSwap) q.hintSwap.other = groupThousands(q.hintSwap.other);
         if (q.worked) q.worked = groupThousands(q.worked);
-        return { q, ans, displayStr: groupThousands(displayStr) };
+        return { q, ans, displayStr: groupThousands(displayStr), final };
     }
-    return { q, ans, displayStr };
+    return { q, ans, displayStr, final };
 }
 
-/** An answer the page can print: present, a real number if numeric, and short enough for the key. */
-export function isPrintableAnswer(ans, displayStr) {
-    return !(!ans || displayStr.length > 60 || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity');
+/** How many characters a maths answer prints: \frac{\pi}{3} is two, not its source's fourteen. */
+const printedLength = (s) => s.replace(/\\(?:frac|utilde|left|right|mathbb|operatorname|overrightarrow|sqrt)(?![a-z])/g, '').replace(/\\[a-zA-Z]+|\\[,;]/g, '#').replace(/[$\\{}^_]/g, '').length;
+const MAX_ANSWER = 60, MAX_ROW = 110;
+
+/**
+ * An answer the page can print: present, a real number if numeric, and short enough for the key. A Stage 6
+ * answer (`final`) is measured as it prints, row by row: the key wraps it, and gives each part its own row.
+ */
+export function isPrintableAnswer(ans, displayStr, final = false) {
+    if (!ans || ans === 'NaN' || ans === 'Infinity' || ans === '-Infinity') return false;
+    if (!final) return displayStr.length <= MAX_ANSWER;
+    return displayStr.split('\n').every(r => printedLength(r) <= MAX_ROW);
 }
 
 // ── Thousands spacing ───────────────────────────────────────────────────────

@@ -12,10 +12,10 @@ const plural = (m) => `(${m}\u00a0mark${m === 1 ? '' : 's'})`;
  */
 export function long(stem, parts, more = {}) {
     const label = (i) => `(${'abcde'[i]}) `, partMarks = parts.map(p => p[3].length);
-    const shownAs = parts.map(([, a], i) => label(i) + (a ?? 'See the working')).join('; ');
+    const shownAs = parts.map(([, a], i) => label(i) + (a ?? 'See the working'));
     return {
         clue: [stem, ...parts.map(([ask], i) => `${label(i)}${ask} ${plural(partMarks[i])}`)].join('\n'),
-        answer: shownAs.replace(/\$/g, ''), answerDisplay: shownAs,
+        answer: shownAs.join('; ').replace(/\$/g, ''), answerDisplay: shownAs.join('\n'),
         worked: parts.map(([, , work], i) => label(i) + [].concat(work).join('\n')).join('\n'),
         marks: partMarks.reduce((a, b) => a + b, 0), partMarks,
         guide: parts.flatMap(([, , , g], i) => g.map(line => label(i) + line)),

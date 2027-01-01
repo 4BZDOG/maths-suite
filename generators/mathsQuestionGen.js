@@ -187,9 +187,9 @@ export function generateMathsQuestions({ subTopic = 'All', subTopics = null, sub
         if (!q) continue;
         if (results.length >= count && !q.partMarks) continue;
         // Rounding note, formula hint, tidy maths, punctuation, units (engine/postprocess.js).
-        let ans, displayStr;
-        ({ q, ans, displayStr } = finishQuestion(q, st, pickedKey, diff, showFormulas));
-        if (!isPrintableAnswer(ans, displayStr)) continue;
+        let ans, displayStr, final;
+        ({ q, ans, displayStr, final } = finishQuestion(q, st, pickedKey, diff, showFormulas));
+        if (!isPrintableAnswer(ans, displayStr, final)) continue;
 
         if (seenClues.has(q.clue)) continue;
 

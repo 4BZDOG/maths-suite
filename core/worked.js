@@ -301,6 +301,7 @@ export function workedRowsForLines(segments, lines) {
  * @returns {string} raw (LaTeX) text
  */
 export function workedAnswerText(q) {
+    if (q?.partMarks) return 'See each part above';   // the working of each part ends on its answer
     const raw = String(q?.answerDisplay || q?.answer || '');
     const rows = raw.split(/\n|\\\\/).map(r => r.trim()).filter(Boolean);
     if (rows.length <= 1) return raw.trim();
