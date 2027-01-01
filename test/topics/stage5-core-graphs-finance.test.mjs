@@ -8,7 +8,7 @@
 // =============================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMathsQuestions } from '../../generators/mathsQuestionGen.js';
+import { generateMathsQuestions } from '../_helpers.mjs';
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 const SEEDS = [1, 2, 3, 4, 5, 6, 7].map(i => i * 7919);

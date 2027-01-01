@@ -58,6 +58,8 @@ export const n = (v) => `$${thin(v)}$`;
 /** Dollars as they are written inside a span: whole dollars, or two decimal places. */
 export const cashTex = (v) => `\\$${thin(Number.isInteger(v) ? v : money(v))}`;
 export const cash = (v) => `$${cashTex(v)}$`;
+/** An amount inside a calculation, to the cent: 400.40, or 24 when it is whole. */
+export const inCents = (v) => { const c = Math.round(v * 100) / 100; return Number.isInteger(c) ? c : c.toFixed(2); };
 /** An answer in dollars. */
 export const cashAnswer = (v) => ({ answer: Number.isInteger(v) ? String(v) : money(v), answerDisplay: cash(v) });
 /** An answer with its unit (" km"). */

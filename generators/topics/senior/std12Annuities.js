@@ -7,7 +7,7 @@
 //   Hard   — three periods, or two calculations that depend on each other
 
 import { mcq, pickName, rc, rcFresh, ri, round, shuffled } from '../../genUtils.js';
-import { amount, cash, cashAnswer, cashTex, eq, merged, n, say, shown, sheet, step, table } from '../../shared/senior.js';
+import { amount, cash, cashAnswer, cashTex, eq, merged, n, say, shown, sheet, step, table, inCents } from '../../shared/senior.js';
 import { cents, interest, isCents, ledger, nearCent, paid, payable, toCent } from '../../shared/finance.js';
 
 const SAVERS = ['a house deposit', 'a car', 'an overseas trip', 'a boat', 'a kitchen renovation', 'retirement', 'university fees', 'a caravan'];
@@ -179,7 +179,7 @@ const INTEREST_FACTORS = {
     Hard: [
         function repayment(rng) {
             const T = factors(rng, 'repay', 'present', COMPOUND), L = 1000 * Math.round(T.R * T.f / 1000), v = L / T.f, tot = cents(cents(v) * T.K);
-            return L > 1000 && payable(v) ? { clue: `${PRESENT_OF} A loan of ${cash(L)} is repaid at the end of each ${T.unit} for ${T.years === 1 ? 'one year' : `${n(T.years)} years`}. Interest is ${n(T.p)}% p.a., compounding ${T.each}. Find the repayment to the nearest cent, and use it to find the interest paid.`, ...say(`${cash(cents(v))} and ${cash(cents(tot - L))}`), worked: `${look(T)}\n$${L} \\div ${f4(T.f)} ${toCent(v)}$\n$${cents(v)} \\times ${T.K} - ${L} = ${cashTex(cents(tot - L))}$`, diagram: T.diagram } : null;
+            return L > 1000 && payable(v) ? { clue: `${PRESENT_OF} A loan of ${cash(L)} is repaid at the end of each ${T.unit} for ${T.years === 1 ? 'one year' : `${n(T.years)} years`}. Interest is ${n(T.p)}% p.a., compounding ${T.each}. Find the repayment to the nearest cent, and use it to find the interest paid.`, ...say(`${cash(cents(v))} and ${cash(cents(tot - L))}`), worked: `${look(T)}\n$${L} \\div ${f4(T.f)} ${toCent(v)}$\n$${inCents(v)} \\times ${T.K} - ${L} = ${cashTex(cents(tot - L))}$`, diagram: T.diagram } : null;
         },
         function thenLeftAlone(rng) {
             const T = factors(rng, 'left', 'future', ['yearly']), F = cents(T.R * T.f), m = ri(rng, 2, 8), v = F * (1 + T.r) ** m;
@@ -240,7 +240,7 @@ const DECIDE = {
         },
         function dearerLoan(rng) {
             const T = factors(rng, 'dearer', 'present', ['monthly']), i = ri(rng, 0, 3), L = 1000 * ri(rng, 6, 30), a = L / T.at(i, T.j), b = L / T.at(i + 1, T.j), A = cents(cents(a) * T.ns[i]), B = cents(cents(b) * T.ns[i + 1]);
-            return payable(a, b) ? { clue: `A loan of ${cash(L)} can be repaid with ${n(T.ns[i])} monthly payments of ${cash(cents(a))} or with ${n(T.ns[i + 1])} monthly payments of ${cash(cents(b))}. How much more does the longer loan cost altogether?`, ...cashAnswer(cents(B - A)), worked: `$${T.ns[i]} \\times ${cents(a)} = ${A}$ and $${T.ns[i + 1]} \\times ${cents(b)} = ${B}$. $${B} - ${A} = ${cashTex(cents(B - A))}$` } : null;
+            return payable(a, b) ? { clue: `A loan of ${cash(L)} can be repaid with ${n(T.ns[i])} monthly payments of ${cash(cents(a))} or with ${n(T.ns[i + 1])} monthly payments of ${cash(cents(b))}. How much more does the longer loan cost altogether?`, ...cashAnswer(cents(B - A)), worked: `$${T.ns[i]} \\times ${inCents(a)} = ${A}$ and $${T.ns[i + 1]} \\times ${inCents(b)} = ${B}$. $${B} - ${A} = ${cashTex(cents(B - A))}$` } : null;
         },
         function superSalary(rng) {
             const T = factors(rng, 'super', 'future', ['yearly']), S = 2500 * ri(rng, 20, 44), c = S * 0.12, name = pickName(rng);
@@ -254,7 +254,7 @@ const DECIDE = {
         },
         function startEarly(rng) {
             const T = factors(rng, 'early', 'future', ['yearly']), F = cents(T.R * T.f), m = T.K, v = F * (1 + T.r) ** m, [a, b] = shuffled(rng, ['Ava', 'Ben', 'Mia', 'Leo', 'Zoe', 'Sam']);
-            return payable(v) && T.K >= 4 && T.K <= 20 ? { clue: `${FUTURE_OF} ${a} invests ${cash(T.R)} at the end of each year for ${n(m)} years, then leaves the money for another ${n(m)} years. ${b} invests the same amount each year, but only for the second ${n(m)} years. Both earn ${n(T.p)}% p.a., compounding yearly. How much more does ${a} have at the end, to the nearest cent?`, ...cashAnswer(cents(cents(v) - F)), worked: `${b}: $${T.R} \\times ${f4(T.f)} = ${F}$\n${a}: $${F} \\times ${round(1 + T.r, 4)}^{${m}} ${toCent(v)}$\n$${cents(v)} - ${F} = ${cashTex(cents(cents(v) - F))}$`, diagram: T.diagram } : null;
+            return payable(v) && T.K >= 4 && T.K <= 20 ? { clue: `${FUTURE_OF} ${a} invests ${cash(T.R)} at the end of each year for ${n(m)} years, then leaves the money for another ${n(m)} years. ${b} invests the same amount each year, but only for the second ${n(m)} years. Both earn ${n(T.p)}% p.a., compounding yearly. How much more does ${a} have at the end, to the nearest cent?`, ...cashAnswer(cents(cents(v) - F)), worked: `${b}: $${T.R} \\times ${f4(T.f)} = ${F}$\n${a}: $${F} \\times ${round(1 + T.r, 4)}^{${m}} ${toCent(v)}$\n$${inCents(v)} - ${F} = ${cashTex(cents(cents(v) - F))}$`, diagram: T.diagram } : null;
         },
         function annuityOrSum(rng) {
             const T = factors(rng, 'or sum', 'future', ['yearly']), F = cents(T.R * T.f), P = 500 * Math.round(T.R * FACTOR.present(T.r, T.K) * rc(rng, [0.9, 1.1]) / 500), v = P * (1 + T.r) ** T.K;
@@ -262,11 +262,11 @@ const DECIDE = {
         },
         function shorterLoan(rng) {
             const T = factors(rng, 'shorter', 'present', ['monthly']), i = ri(rng, 0, 3), L = 1000 * ri(rng, 6, 30), a = L / T.at(i, T.j), b = L / T.at(i + 1, T.j), A = cents(cents(a) * T.ns[i]), B = cents(cents(b) * T.ns[i + 1]);
-            return payable(a, b) ? { clue: `${PRESENT_OF} A loan of ${cash(L)} charges ${n(T.p)}% p.a., compounding monthly. How much is saved in total by repaying it over ${n(T.ns[i])} months instead of ${n(T.ns[i + 1])} months? Round each repayment to the nearest cent.`, ...cashAnswer(cents(B - A)), worked: `$${L} \\div ${f4(T.at(i, T.j))} ${toCent(a)}$ and $${cents(a)} \\times ${T.ns[i]} = ${A}$\n$${L} \\div ${f4(T.at(i + 1, T.j))} ${toCent(b)}$ and $${cents(b)} \\times ${T.ns[i + 1]} = ${B}$\n$${B} - ${A} = ${cashTex(cents(B - A))}$`, diagram: T.diagram } : null;
+            return payable(a, b) ? { clue: `${PRESENT_OF} A loan of ${cash(L)} charges ${n(T.p)}% p.a., compounding monthly. How much is saved in total by repaying it over ${n(T.ns[i])} months instead of ${n(T.ns[i + 1])} months? Round each repayment to the nearest cent.`, ...cashAnswer(cents(B - A)), worked: `$${L} \\div ${f4(T.at(i, T.j))} ${toCent(a)}$ and $${inCents(a)} \\times ${T.ns[i]} = ${A}$\n$${L} \\div ${f4(T.at(i + 1, T.j))} ${toCent(b)}$ and $${inCents(b)} \\times ${T.ns[i + 1]} = ${B}$\n$${B} - ${A} = ${cashTex(cents(B - A))}$`, diagram: T.diagram } : null;
         },
         function extraEachPeriod(rng) {
             const T = factors(rng, 'extra', 'future', COMPOUND), G = 1000 * Math.round(T.R * T.f * rc(rng, [1.1, 1.2, 1.3]) / 1000), v = G / T.f, d = cents(cents(v) - T.R);
-            return payable(v) && d > 5 ? { clue: `${FUTURE_OF} ${pickName(rng)} plans to invest ${cash(T.R)} at the end of each ${T.unit} for ${T.years === 1 ? 'one year' : `${n(T.years)} years`}, at ${n(T.p)}% p.a., compounding ${T.each}. The goal is ${cash(G)}. How much extra is needed each ${T.unit}, to the nearest cent?`, ...cashAnswer(d), worked: `${look(T)}\nNeeded: $${G} \\div ${f4(T.f)} ${toCent(v)}$\n$${cents(v)} - ${T.R} = ${cashTex(d)}$`, diagram: T.diagram } : null;
+            return payable(v) && d > 5 ? { clue: `${FUTURE_OF} ${pickName(rng)} plans to invest ${cash(T.R)} at the end of each ${T.unit} for ${T.years === 1 ? 'one year' : `${n(T.years)} years`}, at ${n(T.p)}% p.a., compounding ${T.each}. The goal is ${cash(G)}. How much extra is needed each ${T.unit}, to the nearest cent?`, ...cashAnswer(d), worked: `${look(T)}\nNeeded: $${G} \\div ${f4(T.f)} ${toCent(v)}$\n$${inCents(v)} - ${T.R} = ${cashTex(d)}$`, diagram: T.diagram } : null;
         },
     ],
 };
