@@ -27,9 +27,9 @@ export function renderSpectrumHtml(layout) {
 const BAND_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 /** The Editor's key to the three difficulties: the footer's steps and opening words. */
-export function renderDifficultyKey(stage) {
+export function renderDifficultyKey(guide) {
     return SPECTRUM_BANDS.map(band => {
-        const layout = spectrumLayout(band, stage);
+        const layout = spectrumLayout(band, guide);
         return `<div class="difficulty-key-row" title="${esc(layout.text)}">` +
             `<dt>${BAND_NAMES[band]}</dt><dd>${_stepsHtml(layout)}<span>${esc(layout.lead)}</span></dd></div>`;
     }).join('');

@@ -25,10 +25,10 @@ import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer, keyDrawingMM } from '../renderers/questionLayout.js';
 import { topicPill } from '../core/topicPill.js';
 import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
-import { spectrumLayout } from '../core/spectrum.js';
+import { guideNote, spectrumLayout } from '../core/spectrum.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
-import { activeTopicsOf, sheetContents } from '../core/selection.js';
+import { activeTopicsOf, guideOf, sheetContents } from '../core/selection.js';
 import { printableWatermark } from '../core/watermark.js';
 import { drawSpectrum, spectrumTop, scoreLineY, SPECTRUM_GAP_MM } from './pdfSpectrum.js';
 
@@ -1498,7 +1498,8 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
 
     // Overall total: "TOTAL: ___ / N = ___ %", right-aligned to the page edge
     const totalQ = sections.reduce((s, sec) => s + sec.questions.length, 0);
-    _drawScoreLine(doc, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - MARGIN - 3 * pScale,
+    const totalY = PAGE_HEIGHT - MARGIN - 3 * pScale;
+    const totalX = _drawScoreLine(doc, PAGE_WIDTH - MARGIN, totalY,
         'TOTAL:', totalQ, {
             fontPt:    8 * pScale,
             blankW:   18 * pScale,
@@ -1507,6 +1508,16 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             lineColor: RULE_GREY,
             pdfFont,
         });
+
+    // Year 12: what the bands on the question pages mean, in the room left of the total.
+    const note = guideNote(guideOf(state));
+    if (note) {
+        const pt = Math.min(7, 6.5 * pScale), room = totalX - MARGIN - 4;
+        doc.setFont(pdfFont, 'normal'); doc.setFontSize(pt);
+        doc.setFontSize(Math.min(pt, pt * room / doc.getTextWidth(note)));
+        doc.setTextColor(...PRINT_MUTED);
+        doc.text(note, MARGIN, totalY);
+    }
 
     drawExportIdFooter(ctx, exportId, pScale);
 }
@@ -1929,7 +1940,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             addPage();
             const ps = getPScale(pType);
             const sy = head(pType, ps);
-            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, state.stage ?? 'Stage 4'));
+            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, guideOf(state)));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'worked') {
@@ -2119,7 +2130,7 @@ function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, exportId, wor
         // A band the student sheet printed on one page stays on one page here.
         const wps = known != null ? _workedBandScale(ctx, _questionPageMetrics(ctx, ps), qs, sy, ps) : ps;
         const overflow = drawQuestionPage(ctx, qs, sy, wps, exportId, start, () => workedHead(band, ps, true),
-            spectrumLayout(band, state.stage ?? 'Stage 4'),
+            spectrumLayout(band, guideOf(state)),
             { worked: true, noCap: known != null });
         soloNum += qs.length - overflow;
     }

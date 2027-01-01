@@ -5,9 +5,10 @@
  */
 import { ALL_SUBTOPICS, SUB_OPS } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys, isReviewOp, isSubOpActive, isSubOpAllowed } from '../generators/subOps.js';
-import { STAGE_TOPICS, getTopicsForStage, getTopicsForOutcomeCodes } from './outcomes.js';
+import { STAGE_TOPICS, getReviewTopics, getTopicsForStage, getTopicsForOutcomeCodes } from './outcomes.js';
 import { courseLabel } from './senior.js';
-import { stageHasCourses } from './stages.js';
+import { YEAR_11_GUIDE, hasCourseGuide } from './spectrum.js';
+import { DEFAULT_STAGE, stageHasCourses } from './stages.js';
 
 /** Ticked topics that the outcome filter (if any) lets through. */
 export function tickedTopicsOf(st) {
@@ -29,6 +30,20 @@ export function activeTopicsOf(st) {
     const stageTopics = new Set(getTopicsForStage(st.stage, st.course));
     const ticked = new Set(tickedTopicsOf(st));
     return ALL_SUBTOPICS.filter(t => ticked.has(t) && (stageTopics.has(t) || !OFFERED_TOPICS.has(t)));
+}
+
+/**
+ * Which guide the foot of the sheet prints (spectrumLayout() in core/spectrum.js): the stage's, or in
+ * Stage 6 the course's. Year 12 is on the HSC bands, except a sheet made only of Year 11 review topics,
+ * which keeps the Year 11 grades.
+ * @param {string[]} [topics]  the topics it is for (the sheet's, unless one topic is asked about)
+ */
+export function guideOf(st, topics = activeTopicsOf(st)) {
+    const stage = st.stage ?? DEFAULT_STAGE;
+    if (!stageHasCourses(stage)) return stage;
+    const review = new Set(getReviewTopics(stage, st.course));
+    const allReview = topics.length > 0 && topics.every(t => review.has(t));
+    return hasCourseGuide(st.course) && !allReview ? st.course : YEAR_11_GUIDE;
 }
 
 /**
