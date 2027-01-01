@@ -3278,37 +3278,20 @@ table.mode-cw td.cell.empty {
     line-height: 1.4;
     color: var(--text-muted);
 }
-/* Shown while the chosen stage has no topics yet (Stage 6): _syncStageUI() in main.js. */
-.stage-status-note {
-    margin: 8px 0 0;
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--text-main);
-}
-.stage-status-note[hidden] { display: none; }
-
-/* Planned focus areas (core/focusAreas.js): the syllabus outline of a stage or strand whose
-   questions do not exist yet. Grey, with no tick box; the whole row opens. */
-.outline-row {
-    width: 100%;
-    border: 0;
-    background: none;
-    font-family: inherit;
-    text-align: left;
+/* Anything with no questions: a course, a focus area or a sub-topic. Grey, dashed and labelled in
+   words, with its control disabled. */
+.course-btn--closed {
     color: var(--text-muted);
+    background: none;
+    border-style: dashed;
+    cursor: not-allowed;
 }
-.outline-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.outline-row[aria-expanded="true"] { color: var(--text-main); }
-.outline-row[aria-expanded="true"] .topic-toggle-name { font-weight: 700; }
-.outline-chevron { width: 28px; text-align: center; font-size: 0.7rem; transition: transform 0.2s; }
-.outline-row[aria-expanded="true"] .outline-chevron { transform: rotate(180deg); }
-.outline-panel { margin: 0 12px 10px 10px; padding: 2px 0 2px 12px; font-size: 0.78rem; line-height: 1.45; }
-.outline-outcome { margin: 0 0 4px; color: var(--text-muted); }
-.outline-outcome strong { color: var(--text-main); }
-.outline-subtopics { margin: 0; padding: 0 0 0 1.1em; color: var(--text-main); }
-.outline-subtopics li { padding: 2px 0; }
-.outline-subtopics + .outline-outcome { margin-top: 10px; }
-/* A live topic's sub-topics with no question type yet. */
+.course-btn--closed:hover:not(:has(input:checked)) { color: var(--text-muted); }
+.course-btn--closed small { font-size: 10px; font-weight: 400; }
+.topic-toggle-row.topic-toggle-row--planned { cursor: not-allowed; color: var(--text-muted); }
+.topic-toggle-row--planned:hover { background: none; color: var(--text-muted); }
+.topic-toggle-row--planned input[type="checkbox"] { cursor: not-allowed; }
+/* A live topic's sub-topics with no question type. */
 .sub-op-row--planned input[type="checkbox"] { cursor: not-allowed; }
 .sub-op-row.sub-op-row--planned { cursor: default; color: var(--text-muted); }
 .sub-op-row--planned:hover { background: none; color: var(--text-muted); }
@@ -4940,7 +4923,6 @@ body.sidebar-closed aside { visibility: hidden; transition-delay: 0s, 0.3s; }
     font-size: 0.78rem;
     color: var(--text-muted);
 }
-.difficulty-key[hidden] { display: none; }
 .difficulty-key-row { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); align-items: center; }
 .difficulty-key dt { font-weight: 700; color: var(--text-main); }
 .difficulty-key dd { display: flex; align-items: center; gap: 10px; margin: 0; }
@@ -5937,8 +5919,3 @@ input[type="radio"] {
 @media print {
     .problem-ai-flag { display: none !important; }
 }
-
-/* A stage with no questions yet shows its outline alone: nothing to tick, make or print. */
-@layer components {
-.no-questions :is(#preset-card, #question-options, #topics-all, #topics-none, #btn-generate, .export-worked-change) { display: none; }
-} /* end @layer components (outline view) */

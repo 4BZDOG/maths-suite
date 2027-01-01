@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { courseHasQuestions, openCourse, movedCourseNote } from '../core/openCourse.js';
 import { COURSES, SENIOR_YEARS, DEFAULT_COURSE, courseInfo, isKnownCourse, validCourse, coursesForYear, courseForYear, courseTitle } from '../core/senior.js';
 import { stageHasCourses, stageHasPath, STAGE_IDS } from '../core/stages.js';
 import { splitSavedTicks, swapSharedTicks, validSharedTicks } from '../core/courseTicks.js';
@@ -39,6 +40,20 @@ test('course ids are validated and switching year keeps the subject', () => {
     assert.equal(courseForYear('num-11', 12), 'num-12');
     assert.equal(courseForYear('ext1-11', 11), 'ext1-11');
     assert.equal(courseTitle('std2-12'), 'Year 12 Mathematics Standard 2');
+});
+
+test('a course can be chosen once it has questions, and a closed one leads to the nearest open course', () => {
+    for (const c of COURSES) {
+        assert.equal(courseHasQuestions(c.id), getTopicsForStage('Stage 6', c.id).length > 0, c.id);
+        const got = openCourse(c.id);
+        assert.ok(courseHasQuestions(got), `${c.id} leads to ${got}`);
+        assert.equal(courseInfo(got).year, c.year, `${c.id} keeps its year`);
+        if (courseHasQuestions(c.id)) assert.equal(got, c.id);
+        assert.equal(movedCourseNote(c.id, got) === '', got === c.id, c.id);
+    }
+    assert.equal(openCourse('num-12'), 'std2-12');
+    assert.equal(openCourse('nope'), DEFAULT_COURSE);
+    assert.equal(movedCourseNote('num-11', openCourse('num-11')), 'Year 11 Numeracy has no questions, so this is Standard.');
 });
 
 test('every course lists focus areas under each of its areas of study, and no other', () => {

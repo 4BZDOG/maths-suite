@@ -22,11 +22,10 @@ cover are in one file per stage:
 | Planned focus areas | `core/focusAreas.js` | `FOCUS_AREAS[stage]`: each focus area's name, strand, codes and sub-topics. Rows with `topic: null` show greyed out in the sidebar. |
 | Question types | `generators/subOps.js` | `SUB_OPS`: an op with no `stages` list is offered in Stage 4 and Stage 5 only (`DEFAULT_OP_STAGES`), so a new stage never picks up Stage 4 ops by accident. |
 
-A stage with no live topics shows a syllabus outline: a note under the stage
-selector, then its focus areas in grey with no tick boxes. A row opens to list
-its outcomes and sub-topics. The controls that choose, make or print questions
-are hidden (`.no-questions` in the CSS), and the preview is empty. Ticked Stage 4 or 5 topics are
-kept while a teacher looks at it, so coming back finds them still ticked.
+Anything with no questions is greyed out, disabled and labelled "No questions": a Stage 6 course
+(`core/openCourse.js`), a focus area (`topic: null`) and a sub-topic (no `ops`). Each turns on by itself
+when its questions are registered. A saved or imported choice of a closed course opens the nearest
+course that is open, and the note under the course picker says so.
 
 ## Adding a stage (Early Stage 1 …)
 

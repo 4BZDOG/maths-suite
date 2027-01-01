@@ -724,12 +724,11 @@ guide. Tests: `test/spectrum.test.mjs`, `test/spectrum-footer.test.mjs`.
   The selector in `puzzle-suite.html` has one radio per row, in order; `test/stages.test.mjs` checks them.
   Saved state, imported configs and saved setups take only a known stage.
 - A stage makes worksheets once `STAGE_TOPICS[stage]` lists a topic, and a Stage 6 course once one of its
-  focus areas has a `topic` (Year 11 Standard so far, all eight of them). Any other course shows its focus areas from
-  `FOCUS_AREAS` (`core/focusAreas.js`) as a grey outline under each strand,
-  with no tick boxes; a row opens to its outcomes and sub-topics (`_plannedFocusAreaHtml()`,
-  `togglePlannedExpand()` in main.js). A note under the selector says why, and `_syncStageUI()` puts
-  `.no-questions` on the sidebar, which hides the controls that choose, make or print questions. The
-  preview is then empty. Ticked topics of every other stage and course, the Path switch and the outcome filter
+  focus areas has a `topic` (`core/openCourse.js`). Anything without questions is greyed out, disabled and
+  labelled "No questions": a course in the picker, a focus area (`_plannedFocusAreaHtml()`) and a sub-topic with
+  no `ops`. Each opens by itself when its questions are registered. `_courseToShow()` in main.js sends a saved,
+  imported or year-switched choice of a closed course to the nearest open one, and the note under the picker
+  says so. Ticked topics of every other stage and course, the Path switch and the outcome filter
   are kept for the trip back, reloads included (`setStage()`, `state.leftStage`), and never printed
   (`activeTopicsOf()`).
 - Stage 6 is split into courses (`core/senior.js`): a year, then a course (`state.course`, `setCourse()`,

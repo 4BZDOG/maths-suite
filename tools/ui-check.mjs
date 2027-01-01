@@ -220,8 +220,6 @@ await check('Only this ticks the topics for an outcome and unticks the rest', DE
     want(await page.evaluate(() => document.activeElement.dataset.outcomeKey), 'focus-MA4-FRC-C-01', 'keyboard focus');
 });
 
-// A course with no questions yet shows its outline. Numeracy and Life Skills have none.
-const EMPTY_COURSE = () => { window.setStage('Stage 6'); window.setCourse('num-11'); };
 await check('a visit to Stage 6 keeps the ticks, Path switch and outcome filter', DESKTOP, async page => {
     await page.evaluate(() => document.getElementById('topic-Integers').click());   // unticked by the teacher
     const four = await ticked(page);
@@ -246,11 +244,11 @@ await check('a reload on Stage 6 still gives back the last stage as it was left'
         window.toggleOutcomeFilter('MA5-IND-C-01', true);
     });
     const five = await ticked(page);
-    await page.evaluate(EMPTY_COURSE);
+    await page.evaluate(() => window.setStage('Stage 6'));
     await page.waitForFunction(() => Object.values(localStorage).some(v => v.includes('"leftStage":{"stage":"Stage 5"')));
     await page.reload();
     await page.waitForSelector('#course-picker:not([hidden])', { state: 'attached' });
-    await page.waitForFunction(() => document.querySelectorAll('.outline-row').length > 0 && document.getElementById('export-btn-main').disabled);
+    await page.waitForSelector('#topic-Std-11-Formulas', { state: 'attached' });
     await page.evaluate(() => window.setStage('Stage 5'));
     want(await ticked(page), five, 'Stage 5 ticks');
     want(await byId(page, 'include-path-toggle', 'checked'), true, 'Path switch');
@@ -274,7 +272,6 @@ await check('Year 12 Standard lists Year 11 as review, ticked apart from Year 11
     want(await ticked(page), both, 'and so has Year 12');
 });
 
-const DEAD_ON_STAGE_6 = ['#preset-card', '#topics-all', '#topics-none', '#question-options', '#btn-generate', '.export-worked-change'];
 await check('Year 11 Standard is ticked, worked and printed like any stage, and only in its own course', DESKTOP, async page => {
     await page.evaluate(() => window.setStage('Stage 6'));
     want(await page.isChecked('input[name="course-selector"][value="std-11"]'), true, 'Standard comes first');
@@ -283,36 +280,36 @@ await check('Year 11 Standard is ticked, worked and printed like any stage, and 
     await page.waitForFunction(() => /Year 11 Standard · Formulas and equations/.test(document.getElementById('page1').textContent) && !document.getElementById('export-btn-main').disabled);
     want(await page.locator('#p1-area > *').count() > 0 && !/No Easy questions/.test(await page.textContent('#p1-area')), true, 'a page of questions');
     want(await page.isVisible('#difficulty-key'), true, 'difficulty key');
-    await page.evaluate(() => window.setCourse('num-11'));
-    want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes in Numeracy');
-    await page.waitForFunction(() => document.getElementById('export-btn-main').disabled);
+    await page.evaluate(() => window.setCourse('adv-11'));
+    want((await ticked(page)).every(id => id.startsWith('topic-Adv-11-')), true, 'Advanced has only its own topics');
     await page.evaluate(() => window.setCourse('std-11'));
     want(await ticked(page), ['topic-Std-11-Formulas'], 'tick kept for the trip back');
 });
 
-await check('Stage 6 shows its outline without the controls that make questions', DESKTOP, async page => {
-    await page.evaluate(EMPTY_COURSE);
-    for (const sel of DEAD_ON_STAGE_6) want(await page.isVisible(sel), false, `${sel} on Stage 6`);
-    want(await page.locator('#topic-toggles input').count(), 0, 'tick boxes');
-    want(await page.textContent('#topic-count'), '2 focus areas', 'count');
-    await page.waitForFunction(() => /no questions yet/.test(document.getElementById('export-worked-text').textContent));   // the reason beside Export PDF
-    await page.click('input[value="ls-11"] + span');
-    want(await page.textContent('#topic-count'), '6 focus areas', 'count for Life Skills');
-    await page.click('.outline-row');
-    want(await page.locator('.outline-panel:visible .outline-outcome').count(), 4, 'an entry for each outcome');
-    want(await page.getAttribute('.outline-row', 'aria-expanded'), 'true', 'open state');
-    await page.evaluate(() => window.setStage('Stage 4'));
-    for (const sel of DEAD_ON_STAGE_6) want(await page.isVisible(sel), true, `${sel} back on Stage 4`);
+// Numeracy and Life Skills have no questions. Use another course here if they ever get some.
+await check('a course with no questions is greyed out and cannot be chosen', DESKTOP, async page => {
+    await page.evaluate(() => window.setStage('Stage 6'));
+    const closed = '.course-btn:has(input[value="num-11"])';
+    want(await page.isDisabled(`${closed} input`), true, 'Numeracy is disabled');
+    want(await page.textContent(`${closed} small`), 'No questions', 'the reason in words');
+    await page.click(closed, { force: true });
+    want(await page.isChecked('input[value="std-11"]'), true, 'a click changes nothing');
+    const open = await page.$$eval('input[name="course-selector"]:not([disabled])', els => els.map(e => e.value));
+    await page.focus('input[value="std-11"]');
+    for (const id of [...open.slice(1), open[0]]) {   // the arrow keys go round the open courses only
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(v => document.querySelector(`input[name="course-selector"][value="${v}"]`).checked, id);
+    }
+    want(await page.locator('#topic-toggles input:not([disabled])').count() > 0, true, 'topics to tick');
 });
 
-await check('phone: Stage 6 shows a focus area without scrolling, and its codes when opened', PHONE, async page => {
-    await page.evaluate(() => { window.toggleSidebar(); window.setStage('Stage 6'); window.setCourse('num-11'); });
-    await page.waitForFunction(() => document.getElementById('export-btn-main').disabled);
-    await page.waitForTimeout(400);
-    const [row, area] = await page.evaluate(() => [document.querySelector('.outline-row').getBoundingClientRect().bottom, document.querySelector('.scroll-area').getBoundingClientRect().bottom]);
-    want(row <= area, true, `first row ends at ${Math.round(row)}, the list at ${Math.round(area)}`);
-    await page.click('.outline-row');
-    want(/^N6-/.test((await page.textContent('.outline-panel:visible .outline-outcome')).trim()), true, 'outcome code in the open row');
+await check('a saved worksheet for a course with no questions opens the nearest one and says so', DESKTOP, async page => {
+    const config = { stage: 'Stage 6', course: 'num-12', selectedTopics: {}, selectedOutcomes: {}, settings: {} };
+    await page.setInputFiles('#file-input', { name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config)) });
+    await page.waitForFunction(() => /Year 12 Numeracy has no questions/.test(document.getElementById('course-note').textContent));
+    want(await page.isChecked('input[value="std2-12"]'), true, 'Standard 2 in its place');
+    await page.evaluate(() => window.setCourse('std1-12'));
+    want(/Numeracy/.test(await page.textContent('#course-note')), false, 'the note goes with the next choice');
 });
 
 await check('a loaded config moves every control, and Undo takes it back', DESKTOP, async page => {
@@ -561,8 +558,6 @@ await check('the footer guide fits its line in every font, and the sidebar key s
             want(over <= 0, true, `${font} page ${n} runs over by ${over}px`);
         }
     }
-    await page.evaluate(EMPTY_COURSE);
-    want(await page.isVisible('#difficulty-key'), false, 'no key for a stage with no questions');
 });
 
 await check('phone: every page tab shows, with the tools in one row under them', PHONE, async page => {
@@ -603,12 +598,6 @@ await check('Path question types sit under their Path heading', DESKTOP, async p
 
 await check('the AI button stays hidden while AI drafting is off', DESKTOP, async page => {
     want(await page.isVisible('#btn-ai-generate'), false, 'visible');
-});
-
-await check('a course with no questions has nothing to export, so the meter counts no copy for it', DESKTOP, async page => {
-    await page.evaluate(EMPTY_COURSE);
-    await page.waitForFunction(() => document.getElementById('export-btn-main').disabled);
-    want(/This export uses/.test(await page.textContent('#usage-dock-note')), false, 'meter names this export');
 });
 
 await check('every sidebar control has a name', DESKTOP, async page => {
@@ -661,7 +650,7 @@ for (const [name, size, rows] of [['phone', PHONE, 5], ['desktop', DESKTOP, 10]]
             const wide = [];
             for (const s of ['Stage 1', 'Stage 3', 'Stage 5', 'Stage 6']) {
                 window.setStage(s);
-                document.querySelector('#topic-toggles :is(.topic-expand-btn, .outline-row)').click();
+                document.querySelector('#topic-toggles .topic-expand-btn').click();
                 if (area.scrollWidth > area.clientWidth) {
                     const edge = area.getBoundingClientRect().left + area.clientWidth;
                     const out = [...area.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > edge + 0.5);
