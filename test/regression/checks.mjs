@@ -152,7 +152,7 @@ export function pageFindings(page, { role, band }) {
         if (page.q === 0) out.push({ check: 'blank-page', detail: `${band} page has no questions` });
         else if (page.q === 1) out.push({ check: 'near-empty-page', detail: `${band} page has one question` });
     } else {
-        const answers = page.text.filter(t => /^\d+\.\s*$/.test(t)).length;
+        const answers = page.text.filter(t => /^\d+\.\s*(?:\(\d marks?\)\s*)?$/.test(t)).length;
         if (answers === 0) out.push({ check: 'blank-page', detail: 'answer key page has no answers' });
     }
     return out;

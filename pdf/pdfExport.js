@@ -7,7 +7,7 @@ import { generateSetBands } from '../generators/mathsQuestionGen.js';
 import { defaultSubOpKeys } from '../generators/subOps.js';
 import { repeatKey } from '../generators/repeatKey.js';
 import { loadJSPDF, loadFontForPDF, registerCachedFontFace, aliasBoldToRegular, FONT_SELECT_MAP } from './pdfFonts.js';
-import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_MUTED, drawSetFooter, drawSourceLabel, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
+import { buildCtx, drawPageHead, PRINT_BANDS, PRINT_INK, PRINT_MUTED, drawSetFooter, drawSourceLabel, drawExportIdFooter, makeExportId, latexToText, hasFraction, drawFractionClue, fracGeometry, drawText, setLatexAsciiFallback, fontGlyphTest, drawSup, measureSup } from './pdfHelpers.js';
 import { pdfMarkup, plainText, setCuesShown } from '../core/semanticMarkup.js';
 // PAYMENTS: import access helpers — replace session.js backend stub when server is ready
 import { requestedExportCopies, requestedSameCopies, FREE_LIMITS, hasFeature } from '../payments/access.js';
@@ -24,8 +24,9 @@ import { maxPerPage } from '../core/density.js';
 import { drawDiffIcon } from './pdfIcons.js';
 import { parseMcqOptions, isMcqGrid, isLongKeyAnswer, keyDrawingMM } from '../renderers/questionLayout.js';
 import { topicPill } from '../core/topicPill.js';
-import { workedSegments, packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
+import { packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { guideNote, spectrumLayout } from '../core/spectrum.js';
+import { TICK, TICK_KEY, guideOfMarks, markedSegments, marksText, ticksOf, totalMarks, withoutTicks, workingLines } from '../core/marks.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
 import { activeTopicsOf, guideOf, sheetContents } from '../core/selection.js';
@@ -463,6 +464,7 @@ const WORKED_PT_TINY  = 6.5;   // last size tried before the area grows
 const WORKED_MIN_PITCH = 4.4;  // mm between ink baselines at the closest (8.5 and 7.5 pt)
 const WORKED_MIN_PITCH_TINY = 3.6; // mm, at 6.5 pt
 const WORKED_ROW_LIFT = 1.0;   // mm a baseline sits above its rule
+const TICK_MM = 2.3;          // width of the tick beside a line that earns a mark (at WORKED_PT)
 const WORKED_ANS_PT   = 9;     // answer on the track (pt, × page scale)
 
 /** Rows of working for a question at `pt`, wrapped to `width` (mm). */
@@ -470,9 +472,14 @@ function _workedRows(doc, item, width, pt, pdfFont, maxRows) {
     if (!item.worked) return [];
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(pt);
-    const segs = workedSegments(item.worked).map(sg => ({ ...sg, text: latexToText(sg.text, { draw: true }),
+    const segs = markedSegments(item).map(sg => ({ ...sg, text: latexToText(sg.text, { draw: true }),
         join: sg.join == null ? undefined : latexToText(sg.join, { draw: true }) }));
-    return packWorkedRows(segs, width, t => measureSup(doc, t, pt), (t, w) => wrapMathsLines(doc, t, w), { maxRows });
+    const room = (t) => ticksOf(t) * (TICK_MM + 0.6) * (pt / WORKED_PT);
+    const wrap = (t, w) => {
+        const lines = wrapMathsLines(doc, withoutTicks(t), w - room(t));
+        return [...lines.slice(0, -1), lines.at(-1) + TICK.repeat(ticksOf(t))];
+    };
+    return packWorkedRows(segs, width, t => measureSup(doc, withoutTicks(t), pt) + room(t), wrap, { maxRows });
 }
 
 /**
@@ -556,15 +563,51 @@ function _workedLayout(ctx, m, item, workingCount) {
     return out;
 }
 
-/** Write the working rows (worked copy). `y` is the "Working" label's baseline. */
-function _drawWorkedRows(ctx, q, clueX, y) {
+/** A marker's tick, its right end at x and its foot on the baseline y. The PDF fonts have no such letter. */
+function _drawTick(doc, x, y, w) {
+    doc.setDrawColor(...WORKED_INK);
+    doc.setLineWidth(0.4);
+    doc.setLineDashPattern([], 0);
+    doc.lines([[w * 0.35, w * 0.4], [w * 0.65, -w]], x - w, y - w * 0.4, [1, 1], 'S');
+}
+
+const GUIDE_PT = 7, GUIDE_ROW_MM = 3.3;
+/** The marking guide of a long question, wrapped: [{ text, first }], `first` on the line that starts a mark. */
+function _guideRows(ctx, m, item) {
+    const { doc, pdfFont } = ctx;
+    doc.setFont(pdfFont, 'normal');
+    doc.setFontSize(GUIDE_PT * m.pScale);
+    return guideOfMarks(item).flatMap(g => wrapMathsLines(doc, latexToText(g, { draw: true }), m.colW - 9 - 4 - 4 * m.pScale)
+        .map((text, i) => ({ text, first: i === 0 })));
+}
+const _guideH = (rows, pScale) => (rows.length ? (rows.length * GUIDE_ROW_MM + 1.5) * pScale : 0);
+function _drawGuide(ctx, m, rows, x, y) {
+    const { doc, pdfFont } = ctx, pt = GUIDE_PT * m.pScale;
+    rows.forEach(({ text, first }, i) => {
+        const base = y + i * GUIDE_ROW_MM * m.pScale;
+        if (first) _drawTick(doc, x + 2 * m.pScale, base, 1.8 * m.pScale);
+        doc.setFont(pdfFont, 'normal');
+        doc.setFontSize(pt);
+        doc.setTextColor(...MUTED_INK);
+        drawSup(doc, text, x + 3.5 * m.pScale, base, pt);
+    });
+    return y + _guideH(rows, m.pScale);
+}
+
+/** Write the working rows (worked copy), with a tick at the right for each mark. `y` is the "Working" label's baseline. */
+function _drawWorkedRows(ctx, q, clueX, y, rightX) {
     const { doc, pdfFont } = ctx;
     const w = q.worked;
     if (!w || !w.rows.length) return;
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(w.pt);
     doc.setTextColor(...WORKED_INK);
-    w.rows.forEach((row, i) => drawSup(doc, row, clueX + 1, y + w.baselines[i], w.pt));
+    const tickW = TICK_MM * (w.pt / WORKED_PT);
+    w.rows.forEach((row, i) => {
+        const base = y + w.baselines[i];
+        drawSup(doc, withoutTicks(row), clueX + 1, base, w.pt);
+        for (let k = 0; k < ticksOf(row); k++) _drawTick(doc, rightX - k * (tickW + 0.6), base, tickW);
+    });
 }
 
 /**
@@ -854,11 +897,12 @@ function _measureQuestion(ctx, m, item) {
     const plan = _planClue(ctx, m, item);
     const clueBlockH = plan.layout.end;
 
-    let workingCount = item.noWorking ? 0 : (item.difficulty === 'Hard' ? 3 : item.difficulty === 'Medium' ? 2 : 1);
+    let workingCount = workingLines(item);
     // Worked copy: the ink layout may need more rules (rarely) and a taller answer track.
     const worked = m.worked ? _workedLayout(ctx, m, item, workingCount) : null;
     if (worked) workingCount = worked.lines;
     const ansAboveH = worked?.ans ? worked.ans.aboveH : 0;
+    const guide = worked ? _guideRows(ctx, m, item) : [];
     // Look outcomes up by the question's own op (item.subOp), else its sub-topic key (item.notes); item.category is only the pill colour group
     const itemCodes = m.showOutcomeChips && item.notes ? getQuestionOutcomeCodes(item, stage) : [];
     const hasMeta = (m.showTopic && item.topic) || itemCodes.length > 0;
@@ -873,9 +917,9 @@ function _measureQuestion(ctx, m, item) {
         + (hasDiagram ? diagH + SECTION_PAD : 0)
         + (workingCount > 0 ? SECTION_PAD + workingCount * workingLineSpacing + SECTION_PAD : 0)
         + ansAboveH + answerLineSpacing + SECTION_PAD + 6 * pScale
-        + metaH + itemGap;
+        + _guideH(guide, pScale) + metaH + itemGap;
 
-    return { plan, clueBlockH, workingCount, itemCodes, hasMeta, hasDiagram, diagH, itemH, worked };
+    return { guide, plan, clueBlockH, workingCount, itemCodes, hasMeta, hasDiagram, diagH, itemH, worked };
 }
 
 /** Draw the clue from its plan; returns the Y at the bottom of its ink. */
@@ -897,7 +941,7 @@ function _drawClue(q, clueX, drawY) {
 }
 
 /** Dotted working lines on a 5 mm pitch; returns the Y below the area. */
-function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
+function _drawWorkingArea(ctx, m, q, clueX, itemX, y, marks = '') {
     const { doc, pdfFont } = ctx;
     const { pScale, SECTION_PAD, workingLineSpacing, colW } = m;
     let nextY = y;
@@ -905,6 +949,12 @@ function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
     doc.setFontSize(6.5 * pScale);
     doc.setTextColor(...MUTED_INK);
     doc.text('Working', clueX, nextY);
+    if (marks) {                            // what it is worth, at the end of the same line
+        doc.setFont(pdfFont, 'bold');
+        doc.setFontSize(7.5 * pScale);
+        doc.setTextColor(...PRINT_INK);
+        doc.text(marks, itemX + colW - 4, nextY, { align: 'right' });
+    }
     const labelY = nextY;
     nextY += SECTION_PAD;
     // Worked copy with the rows closed up: a rule under each row instead, in the same area.
@@ -919,7 +969,7 @@ function _drawWorkingArea(ctx, m, q, clueX, itemX, y) {
         doc.setLineDashPattern([], 0);
     }
     nextY += q.workingCount * workingLineSpacing;
-    if (q.worked) _drawWorkedRows(ctx, q, clueX, labelY);
+    if (q.worked) _drawWorkedRows(ctx, q, clueX, labelY, itemX + colW - 4);
     return nextY + SECTION_PAD;
 }
 
@@ -1196,10 +1246,13 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
         }
 
         // ── Working area: 5 mm grid pitch for algebra alignment ─────
-        if (q.workingCount > 0) nextY = _drawWorkingArea(ctx, m, q, clueX, itemX, nextY);
+        if (q.workingCount > 0) nextY = _drawWorkingArea(ctx, m, q, clueX, itemX, nextY, marksText(item));
 
         // ── Answer line: right-aligned marking track ─────────────────
         nextY = _drawAnswerTrack(ctx, m, item, itemX, nextY, q);
+
+        // ── Marking guide (worked copy of a long question) ───────────
+        if (q.guide.length) nextY = _drawGuide(ctx, m, q.guide, clueX, nextY);
 
         // ── Meta row ─────────────────────────────────────────────────
         if (q.hasMeta) nextY = _drawMetaRow(ctx, m, item, q, itemX, nextY);
@@ -1229,9 +1282,9 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
     doc.line(MARGIN, footY, PAGE_WIDTH - MARGIN, footY);
 
     // Score footer — right-aligned "Score: ___ / N = ___ %"
-    const placedCount = questions.length - overflowCount;
+    const outOf = totalMarks(questions.slice(0, questions.length - overflowCount));
     _drawScoreLine(doc, PAGE_WIDTH - MARGIN, scoreLineY(PAGE_HEIGHT, MARGIN),
-        'Score:', placedCount, {
+        'Score:', outOf, {
             fontPt:    7.5 * pScale,
             blankW:    18 * pScale,
             gap:        3 * pScale,
@@ -1239,6 +1292,16 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
             lineColor: RULE_GREY,
             pdfFont,
         });
+
+    // The worked answers' key to the ticks, at the other end of the score's line.
+    if (worked && questions.some(q => q.marks > 1)) {
+        const y = scoreLineY(PAGE_HEIGHT, MARGIN);
+        _drawTick(doc, MARGIN + TICK_MM, y, TICK_MM);
+        doc.setFont(pdfFont, 'normal');
+        doc.setFontSize(7 * Math.min(1, pScale));
+        doc.setTextColor(...MUTED_INK);
+        doc.text(TICK_KEY, MARGIN + TICK_MM + 1, y);
+    }
 
     drawExportIdFooter(ctx, exportId, pScale);
     return overflowCount;
@@ -1258,6 +1321,9 @@ function _drawColumnDivider(doc, MARGIN, colW, fromY, toY) {
 // Layout of one answer-key row, measured before anything is drawn. The clue, the answer
 // (beside the clue, or on its own line when long) and the worked solution are all measured in
 // full: nothing is cut short. The drawing and the fit check both read this, so they cannot disagree.
+/** How the key numbers a question: "7. ", with what it is worth in Stage 6 ("7. (3 marks) "). */
+const _keyNumber = (qNum, q) => `${qNum}. ${q.marks ? `(${marksText(q)}) ` : ''}`;
+
 function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH, drawingMM }) {
     const ansStripW = Math.max(18 * pScale, colW * 0.32);
     const clueW     = colW - ansStripW - 3;
@@ -1272,7 +1338,7 @@ function _keyRowMetrics(doc, q, qNum, { colW, pScale, pdfFont, showWorked, lineH
     const ansLines  = !longAns ? []
         : multiRow ? rows.flatMap(r => wrapMathsLines(doc, latexToText(r, { draw: true }), colW - 6 * pScale))
         : wrapMathsLines(doc, ansText, colW - 6 * pScale);
-    const clueLines = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', 0, 0, {
+    const clueLines = _drawKeyClueRich(doc, _keyNumber(qNum, q), q.clue || '', 0, 0, {
         maxW: longAns ? colW : clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
         color: MUTED_INK, maxLines: 99, dry: true,
     });
@@ -1437,7 +1503,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
             }
 
             // Clue first (wrapping as needed), then the answer: on the marking rail, or under the clue when long.
-            const linesDrawn = _drawKeyClueRich(doc, `${qNum}. `, q.clue || '', cx, ky, {
+            const linesDrawn = _drawKeyClueRich(doc, _keyNumber(qNum, q), q.clue || '', cx, ky, {
                 maxW: m.longAns ? colW : m.clueW, lineH, fontSizePt: 7 * pScale, pdfFont,
                 color: MUTED_INK, maxLines: 99,
             });
@@ -1484,7 +1550,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         // column so each "/ N" reads as the marker for the column above it.
         // Clamp so it can't collide with the centered TOTAL row at the very
         // bottom of the page.
-        const secTotal     = sec.questions.length;
+        const secTotal     = totalMarks(sec.questions);
         const scoreFontPt  = 7   * pScale;
         const scoreBlankW  = 14  * pScale;
         const maxScoreY    = PAGE_HEIGHT - MARGIN - 9 * pScale;
@@ -1497,7 +1563,7 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
     });
 
     // Overall total: "TOTAL: ___ / N = ___ %", right-aligned to the page edge
-    const totalQ = sections.reduce((s, sec) => s + sec.questions.length, 0);
+    const totalQ = sections.reduce((s, sec) => s + totalMarks(sec.questions), 0);
     const totalY = PAGE_HEIGHT - MARGIN - 3 * pScale;
     const totalX = _drawScoreLine(doc, PAGE_WIDTH - MARGIN, totalY,
         'TOTAL:', totalQ, {

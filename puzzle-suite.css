@@ -2762,6 +2762,9 @@ table.mode-cw td.cell.empty {
     text-transform: uppercase;
     margin-bottom: 2px;
 }
+/* What a Stage 6 question is worth, at the end of the "Working" line. */
+.problem-marks { float: right; color: #111; font-size: 1.15em; letter-spacing: 0; text-transform: none; }
+.key-marks { font-weight: 600; }
 .problem-working-line {
     display: block;
     width: 100%;
@@ -2806,6 +2809,12 @@ table.mode-cw td.cell.empty {
     padding: 0 0 2px 2px;
     overflow-wrap: anywhere;
 }
+/* A tick at the right of each line of working that earns a mark, and what it means. */
+.mark-tick { float: right; margin-left: 4px; font-size: 0.95em; }
+.tick-key { margin-right: auto; font-weight: 400; color: #555; }
+.tick-key .mark-tick { float: none; margin: 0 2px 0 0; color: #1d4ed8; }
+.marking-guide { list-style: none; margin: 4px 0 0; padding: 0 0 0 2px; color: #555; font-size: calc(0.58rem * var(--global-font-scale) * var(--page-scale)); line-height: 1.35; }
+.marking-guide .mark-tick { float: none; margin: 0 2px 0 0; color: #1d4ed8; }
 .problem-working-closed {
     display: flex;
     flex-direction: column;
