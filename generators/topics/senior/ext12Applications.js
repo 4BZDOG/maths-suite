@@ -211,7 +211,7 @@ export const AREA_VOLUME = {
     Medium: [
         function curveAndLine(rng) {
             const a = ri(rng, -3, 0), b = a + ri(rng, 2, 4), m = a + b, c = -a * b, v = fr((b - a) ** 3, 6), lo = Math.min(a * a, b * b, 0), hi = Math.max(a * a, b * b);
-            return { clue: `Find the area between $y = x^2$ and $y = ${lin(m, c)}$.`, ...units(...v), worked: `$${poly([-c, -m, 1])} = 0$ gives $x = ${a}$ and $x = ${b}$. The line is above the curve\n$\\int_{${a}}^{${b}} (${poly([c, m, -1])})\\,dx = ${num(v)}$`, answerDiagram: { type: 'curves', essential: true, x: [Math.min(a, 0) - 0.8, b + 0.8], y: [lo - 1, hi + 2], W: 176, H: 130, curves: [{ f: 'poly', c: [0, 0, 1], label: 'y = x²' }, { f: 'poly', c: [c, m], color: 'm', label: graphName([c, m]) }], shade: [{ on: 1, to: 0, x: [a, b] }], xTicks: [a, b].filter(x => x).map(x => ({ at: x, s: String(x).replace('-', '−') })) } };
+            return { clue: `Find the area between $y = x^2$ and $y = ${lin(m, c)}$.`, ...units(...v), worked: `$${poly([-c, -m, 1])} = 0$ gives $x = ${a}$ and $x = ${b}$. The line is above the curve\n$\\int_{${a}}^{${b}} (${poly([c, m, -1])})\\,dx = ${num(v)}$`, answerDiagram: { type: 'curves', essential: true, x: [Math.min(a, 0) - 0.8, b + 0.8], y: [lo - 1, hi + 2], W: 176, H: 130, curves: [{ f: 'poly', c: [0, 0, 1], label: 'y = x²' }, { f: 'poly', c: [c, m], color: 'm', label: graphName([c, m]) }], shade: [{ on: 1, and: 0, x: [a, b] }], xTicks: [a, b].filter(x => x).map(x => ({ at: x, s: String(x).replace('-', '−') })) } };
         },
         function aboutY(rng) {
             const k = ri(rng, 1, 5), b = ri(rng, 1, 6), v = [b * b, 2 * k];
