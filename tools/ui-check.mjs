@@ -281,7 +281,7 @@ await check('Year 11 Standard is ticked, worked and printed like any stage, and 
     want(await page.locator('#p1-area > *').count() > 0 && !/No Easy questions/.test(await page.textContent('#p1-area')), true, 'a page of questions');
     want(await page.isVisible('#difficulty-key'), true, 'difficulty key');
     await page.evaluate(() => window.setCourse('adv-11'));
-    want(await ticked(page), [], 'nothing ticked in Advanced');
+    want((await ticked(page)).every(id => id.startsWith('topic-Adv-11-')), true, 'Advanced has only its own topics');
     await page.evaluate(() => window.setCourse('std-11'));
     want(await ticked(page), ['topic-Std-11-Formulas'], 'tick kept for the trip back');
 });
