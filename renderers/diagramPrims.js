@@ -13,6 +13,7 @@
 // Colour keys: g emerald (outline), m red (missing value), l label/ink, f faint.
 // Fill keys:   none | tint | gtint | gshade | mtint | white | g | m | l, or a '#rrggbb' colour
 
+import { trueMinus } from '../core/minus.js';
 import {
     wrapWords, GC, MC, poly, path, line, circle, text, ellipsePts, bboxOf, fitPrims, angArc, lbl, sfx, rAng,
     arcAt, dimTicks, cornerMarks, dashG, LABEL_GAP, labelBox, labelHalf, centreBase, segNearBox,
@@ -471,7 +472,14 @@ export const PALETTE = {
 //   title: one line printed above the table (such as the year its figures are for)
 //   cell: string | number | { q:true } (red "?") | { tally:n } (tally marks) | { b:true, s } | '' (left blank)
 //   sheet:true shows it as a spreadsheet, with lettered columns and numbered rows; head is then row 1
+// A column of dollars keeps the same decimal places all the way down: 1080.00 above 1144.80.
+const PLAIN = /^-?\d+(?:\.\d+)?$/;
+function evenCents(head, rows) {
+    const dollars = (head || []).map((h, c) => /\(\$\)/.test(String(h?.s ?? h)) && rows.some(r => PLAIN.test(String(r[c])) && !Number.isInteger(Number(r[c]))));
+    return dollars.some(Boolean) ? rows.map(r => r.map((v, c) => (dollars[c] && PLAIN.test(String(v)) ? Number(v).toFixed(2) : v))) : rows;
+}
 function tablePrims({ head, rows, title, sheet = false, rowHead = !sheet, titles = 0 }) {
+    if (!titles) rows = evenCents(head, rows);
     if (sheet) {
         const all = [...(head ? [head.map(s => ({ b: true, s }))] : []), ...rows], n = Math.max(...all.map(r => r.length));
         return tablePrims({ head: ['', ...Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i))], rows: all.map((r, i) => [i + 1, ...r]), title, rowHead: true, titles: head ? 1 : 0 });
@@ -492,7 +500,7 @@ function tablePrims({ head, rows, title, sheet = false, rowHead = !sheet, titles
     // Long headings go over two or three lines when the table would be too wide for a column of questions.
     const lines = new Map();
     if (colW.reduce((p, q) => p + q, 0) > 330) for (let c = 0; c < nCols; c++) {
-        const s = wordsIn(all[titles][c]) || '', rest = Math.max(titles && !c ? 24 : 38, Math.ceil(Math.max(0, ...all.filter((_, r) => r !== titles).map(r => cellW(r[c] ?? '')))) + 12), fit = Math.max(rest, Math.ceil(Math.max(...s.split(' ').map(cellW))) + 12);
+        const s = (wordsIn(all[titles][c]) || '').replace(' (', '\u00a0('), rest = Math.max(titles && !c ? 24 : 38, Math.ceil(Math.max(0, ...all.filter((_, r) => r !== titles).map(r => cellW(r[c] ?? '')))) + 12), fit = Math.max(rest, Math.ceil(Math.max(...s.split(' ').map(cellW))) + 12);
         const l = wrapWords(s, Math.floor((fit - 10) / (size * 0.56)));
         colW[c] = Math.max(rest, Math.ceil(Math.max(...l.map(cellW))) + 12); lines.set(c, l);
     }
@@ -521,7 +529,7 @@ function tablePrims({ head, rows, title, sheet = false, rowHead = !sheet, titles
         if (v && typeof v === 'object' && v.q) { items.push(text(cx, cy + 4.5, '?', { size: size + 3, color: 'm', bold: true })); return; }
         const str = v && typeof v === 'object' ? v.s : v;
         const l = r === titles && lines.get(c) || [String(str)];
-        l.forEach((s, i) => s && items.push(text(cx, cy + 4 + (i - (l.length - 1) / 2) * 12.5, s, { size, bold: bold || (v && v.b) })));
+        l.forEach((s, i) => s && items.push(text(cx, cy + 4 + (i - (l.length - 1) / 2) * 12.5, String(s).replace(/\u00a0/g, ' '), { size, bold: bold || (v && v.b) })));
     };
     if (title) items.push(text(W / 2, -7, title, { size, bold: true }));
     if (head) head.forEach((h, c) => put(c, 0, h, true));
@@ -2199,7 +2207,23 @@ export function preferredHeightMM(diagram, wMM, ps, base) {
 export const isPrimDiagram = (d) => !!d && d.type in BUILDERS;
 export function buildPrims(diagram) {
     const b = diagram && BUILDERS[diagram.type];
-    return b ? clearLabels(b(diagram)) : null;
+    return b ? clearLabels(groupNumbers(b(diagram), diagram)) : null;
+}
+
+// Numbers of 1000 or more print grouped, as they do in the question: 35 000. Years stay whole: a row of
+// labels that are all between 1800 and 2100. So do the cells of a spreadsheet, as it shows them.
+const BIG = /^([−-]?\$?)(\d{4,})((?:\.\d+)?(?: ?(?:[a-zA-Z%°²³\/]{1,4}))?)$/;
+function groupNumbers(prims, diagram) {
+    if (!prims?.items || diagram.sheet) return prims;
+    const big = prims.items.filter(it => it.t === 'text' && BIG.test(String(it.s)));
+    const yearly = (it) => /^(?:1[89]|20)\d\d$/.test(String(it.s));
+    for (const it of big) {
+        const row = big.filter(o => Math.abs(o.y - it.y) < 1), column = big.filter(o => Math.abs(o.x - it.x) < 1);
+        if (yearly(it) && (diagram.type === 'table' ? column.every(yearly) : row.length > 1 && row.every(yearly))) continue;
+        it.was = it.s;
+    }
+    for (const it of big) if (it.was != null) { it.s = String(it.s).replace(BIG, (_, a, d, c) => a + d.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + c); delete it.was; }
+    return prims;
 }
 
 // A label drawn over a stroke moves to the nearest clear spot, keeping its anchor, so no
@@ -2303,7 +2327,7 @@ export function primsToSVG(prims, label = '', widthMM = null) {
             const fill = STROKE[it.color] || 'currentColor';
             inner += `<text x="${it.x.toFixed(1)}" y="${it.y.toFixed(1)}" text-anchor="${it.anchor}" fill="${fill}" ` +
                 `font-size="${it.size}" font-weight="${it.bold || it.color === 'm' ? 'bold' : 'normal'}" font-family="Inter,sans-serif"` +
-                (it.op != null && it.op < 1 ? ` opacity="${it.op}"` : '') + `>${esc(it.s)}</text>`;
+                (it.op != null && it.op < 1 ? ` opacity="${it.op}"` : '') + `>${esc(trueMinus(it.s))}</text>`;
         }
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${prims.w} ${prims.h}" ` +
