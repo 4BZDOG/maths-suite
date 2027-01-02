@@ -16,6 +16,7 @@ export function downloadConfig() {
         questionsPerSet:  state.questionsPerSet,
         settings:         state.settings,
         watermarkSrc:     state.watermarkSrc,
+        headerLogo:       state.headerLogo,
     });
     const title = (state.settings.title || 'MathsQuiz').replace(/[^a-z0-9-_\s]/gi, '').trim().replace(/\s+/g, '_').replace(/_+/g, '_').slice(0, 40) || 'MathsQuiz';
     const a = document.createElement('a');
