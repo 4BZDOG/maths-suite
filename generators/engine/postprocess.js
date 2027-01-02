@@ -9,6 +9,7 @@
 
 import { dropRepeatedSteps, fixedHU } from '../genUtils.js';
 import { validateSemantic } from '../../core/semanticMarkup.js';
+import { honestEquals } from '../../core/approx.js';
 import { withFormulaHint, formulaHintGroup } from '../formulaHints.js';
 
 // ── Units on bold answers ───────────────────────────────────────────────────
@@ -63,6 +64,11 @@ export function settleAnswerUnit(clue, display) {
     return `${display} ${unit}`;
 }
 
+// "$1$ hours" reads "$1$ hour": counts are built from variables. Only a 1 that stands alone or ends
+// a sum ("= 1$ hours"), so "$x + 1$ units" keeps its plural.
+const ONE_OF = /((?:(?<![\d$])\$|=\s*)1\$) (minutes|hours|days|weeks|years|seconds|units|books)\b/g;
+export const oneOfOne = (text) => (typeof text === 'string' ? text.replace(ONE_OF, (_, one, word) => `${one} ${word.slice(0, -1)}`) : text);
+
 // Tidy maths spans so generated expressions read the way a teacher would write them:
 // no leading coefficient of 1 ("1x" → "x", "1\sqrt{5}" → "\sqrt{5}") and no "+ -3" ("x + -3" → "x - 3").
 export function tidyMath(str) {
@@ -108,6 +114,8 @@ const STATED_ROUNDING = /nearest|decimal place|d\.p\.|significant figure|s\.f\.|
 export const ROUNDING_TOPICS = ['Financial Maths', 'Trigonometry', 'Ratios & Rates', 'Statistics',
     'Volume', "Pythagoras' Theorem", 'Equations', 'Linear Relationships',
     'Variation & Rates of Change', 'Logarithms'];
+
+const endsRounded = (worked) => /\\approx[^=]*\$\.?$/.test(String(worked ?? ''));
 
 export function stateRounding(q) {
     if (!q || typeof q.clue !== 'string' || q.answer == null) return q;
@@ -317,6 +325,14 @@ export function finishQuestion(q, topic, opKey, diff, showFormulas) {
     // { group, on, other }: see applyFormulaHints() (generators/formulaHints.js).
     if (other !== null && other !== q.clue) q.hintSwap = { group, on: hintOn, other: fitFractionVerb(other, displayStr) };
     if (q.worked) q.worked = alignWorkedDp(q.worked, displayStr);
+    if (q.worked) q.worked = honestEquals(oneOfOne(q.worked));
+    q.clue = oneOfOne(q.clue);
+    // A money answer the working only reaches with "≈" says so in the question, even when it lands on whole dollars.
+    if (rounds && endsRounded(q.worked) && /\\\$/.test(q.clue) && !STATED_ROUNDING.test(q.clue) && !/(whole|complete) years|\n\([A-D]\) /.test(q.clue)) {
+        const cents = (s) => tagConstraints(`${/[.?!:]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`} Give your answer to the nearest cent.`);
+        q.clue = cents(q.clue);
+        if (q.hintSwap) q.hintSwap.other = cents(q.hintSwap.other);
+    }
     if (YEAR_TOPICS.includes(topic)) return { q, ans, displayStr, final };
     if (q.worked) q.worked = unitAtEnd(groupThousands(wholeCents(q.worked, displayStr)), groupThousands(displayStr));
     q.clue = groupThousands(q.clue);

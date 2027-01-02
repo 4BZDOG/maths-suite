@@ -538,7 +538,7 @@ function _fracFlat(num, den, signBefore = false) {
 const _FRAC_RE = /\\frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
 // A flattened fraction straight before a letter, a bracket or π multiplies it, so it keeps
 // brackets: -\frac{1}{2}x is "-(1/2)x", since "-1/2x" reads as -1 over 2x.
-const _FRAC_TIMES_NEXT = /^(?:[A-Za-z(√πθαβ]|\\(?:pi|theta|alpha|beta|sqrt|left)(?![A-Za-z]))/;
+const _FRAC_TIMES_NEXT = /^(?:\s*\\(?:ln|log|sin|cos|tan|sum)(?![A-Za-z])|[A-Za-z(√πθαβ]|\\(?:pi|theta|alpha|beta|sqrt|left)(?![A-Za-z]))/;
 function _flatFrac(m, n, d, off, str) {
     const flat = _fracFlat(n, d, /[-−]\s*$/.test(str.slice(0, off)));
     if (!_FRAC_TIMES_NEXT.test(str.slice(off + m.length))) return flat;
@@ -628,7 +628,7 @@ function _parseLatex(s) {
         .replace(/\\Sigma(?![A-Za-z])|\\sum(?![A-Za-z])/g, 'Σ')
         .replace(/\\mu(?![A-Za-z])/g,       'µ')
         .replace(/\\ell(?![A-Za-z])/g,      'l')
-        .replace(/\\deg(?![A-Za-z])/g,      '°')
+        .replace(/\\deg(?![A-Za-z])/g,      'deg')
         // LaTeX spacing commands: \; \, \: \! \quad \qquad — spaces, never literal text
         .replace(/\\(?:q?quad)(?![A-Za-z])/g, ' ')
         .replace(/\s*\\,\s*(?=d(?:[a-z]|\\theta)(?![a-z]))/g, ' ')   // \int x^2 \, dx: one space

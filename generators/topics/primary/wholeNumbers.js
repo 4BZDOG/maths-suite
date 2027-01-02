@@ -149,7 +149,7 @@ const placeValue = {
             if (!ds.includes(0) && rng() < 0.6) ds[k - 1] = 0;
             const all = digitArrangements(ds), big = rng() < 0.5, ans = big ? Math.max(...all) : Math.min(...all);
             return {
-                clue: `Use each of the digits $${ds.join(',\\ ')}$ once to make the ${big ? 'largest' : 'smallest'} possible number.`,
+                clue: `Use each of the digits $${ds.join(',\\ ')}$ once to make the ${big ? 'largest' : 'smallest'} possible ${k}-digit number.`,
                 ...numAnswer(ans), worked: big ? `Put the digits from largest to smallest: $${fmt(ans)}$` : `Smallest non-zero digit first, then the rest from smallest up: $${fmt(ans)}$`,
             };
         },

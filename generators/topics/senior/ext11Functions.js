@@ -155,7 +155,7 @@ export const INVERSES = {
         },
         function selfInverse(rng) {
             const a = signed(rng, 1, 9), b = signed(rng, 1, 9);
-            return a * a + b === 0 ? null : { clue: `Show that $f(x) = \\frac{${lin(a, b)}}{x${shift(-a)}}$ is its own inverse.`, ...say('$f^{-1}(x) = f(x)$'), worked: `Swap: $x(y${shift(-a)}) = ${lin(a, b, 'y')}$\n$xy - ${a < 0 ? `(${coef(a, 'y')})` : coef(a, 'y')} = ${lin(a, b)}$, so $y(x${shift(-a)}) = ${lin(a, b)}$\n$y = \\frac{${lin(a, b)}}{x${shift(-a)}}$, so $f^{-1}(x) = f(x)$` };
+            return a * a + b === 0 ? null : { clue: `Show that $f(x) = \\frac{${lin(a, b)}}{x${shift(-a)}}$ is its own inverse.`, ...say('$f^{-1}(x) = f(x)$'), worked: `Swap: $x(y${shift(-a)}) = ${lin(a, b, 'y')}$\n$xy ${a < 0 ? `+ ${coef(-a, 'y')}` : `- ${coef(a, 'y')}`} = ${lin(a, b)}$, so $y(x${shift(-a)}) = ${lin(a, b)}$\n$y = \\frac{${lin(a, b)}}{x${shift(-a)}}$, so $f^{-1}(x) = f(x)$` };
         },
         function inverseFraction(rng) {
             const a = ri(rng, 2, 6), b = signed(rng, 1, 7), c = signed(rng, 1, 7);

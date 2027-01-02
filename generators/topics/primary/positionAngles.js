@@ -111,7 +111,7 @@ const posS3 = {
     ],
     Medium: [
         (rng) => { const P = pts(rng, 1, 5, 4), dx = ri(rng, 1, 3), dy = ri(rng, 1, 2); const e = [P[0][0] + dx, P[0][1] + dy]; return { clue: `Point A moves $${dx}$ right and $${dy}$ up. What are its new coordinates?`, answer: xy(e), diagram: plane(P), worked: `A is $${xy(P[0])}$: $${P[0][0]} + ${dx} = ${e[0]}$ and $${P[0][1]} + ${dy} = ${e[1]}$, so $${xy(e)}$` }; },
-        (rng) => { const y = ri(rng, 0, 6), [x1, x2] = [ri(rng, 0, 3), ri(rng, 5, 8)]; return { clue: 'How many units apart are points A and B?', answer: String(x2 - x1), diagram: plane([[x1, y], [x2, y]]), worked: `Same $y$-coordinate, so count across: $${x2} - ${x1} = ${x2 - x1}$` }; },
+        (rng) => { const y = ri(rng, 0, 6), [x1, x2] = [ri(rng, 0, 3), ri(rng, 5, 8)]; return { clue: 'How many units apart are points A and B?', answer: String(x2 - x1), answerDisplay: `$${x2 - x1}$ units`, diagram: plane([[x1, y], [x2, y]]), worked: `Same $y$-coordinate, so count across: $${x2} - ${x1} = ${x2 - x1}$` }; },
         (rng) => { const [x1, y1] = [ri(rng, 0, 3), ri(rng, 0, 2)], [x2, y2] = [ri(rng, 5, 8), ri(rng, 4, 6)]; return { clue: 'A, B and C are three corners of a rectangle. What are the coordinates of the fourth corner?', answer: xy([x1, y2]), diagram: plane([[x1, y1], [x2, y1], [x2, y2]]), worked: `It lines up with A across and with C up: $${xy([x1, y2])}$` }; },
         (rng) => { const [x, y] = [ri(rng, 0, 3), ri(rng, 0, 6)], d = ri(rng, 2, 5); return { clue: `Point P is at $${xy([x, y])}$ and point Q at $${xy([x + d, y])}$. How far apart are they?`, answer: String(d), worked: `The $y$-coordinates match: $${x + d} - ${x} = ${d}$ units` }; },
         (rng) => { const y = ri(rng, 1, 6), x1 = ri(rng, 0, 3), h = ri(rng, 1, 2), x2 = x1 + 2 * h; return { clue: 'What are the coordinates of the point halfway between A and B?', answer: xy([x1 + h, y]), diagram: plane([[x1, y], [x2, y]]), worked: `Halfway from $${x1}$ to $${x2}$ is $${x1 + h}$: $${xy([x1 + h, y])}$` }; },
@@ -202,7 +202,27 @@ const flip = (cells) => norm(cells.map(([x, y]) => [-x, y]));
 const turn = (cells, q) => norm(cells.map(([x, y]) => (q === 1 ? [y, -x] : q === 2 ? [-x, -y] : [-y, x])));
 const width = (cells) => Math.max(...cells.map(c => c[0])) + 1;
 const at = (cells, dx, dy) => cells.map(([x, y]) => [x + dx, y + dy]);
-const sq = (cells, fill, label) => cells.map(([x, y], i) => ({ pts: [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], fill, ...(i === 0 && label ? { s: label } : {}) }));
+// A piece is drawn as one shape with a heavy outline (the grid lines still show its squares): the
+// sides of its squares, less those two squares share, joined end to end.
+function outline(cells) {
+    const edges = new Map();
+    for (const [x, y] of cells) {
+        const c = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
+        c.forEach((p, i) => {
+            const q = c[(i + 1) % 4];
+            if (!edges.delete(`${q}>${p}`)) edges.set(`${p}>${q}`, [p, q]);
+        });
+    }
+    const next = new Map([...edges.values()].map(([p, q]) => [String(p), q]));
+    const start = [...edges.values()][0][0], pts = [start];
+    for (let p = next.get(String(start)); String(p) !== String(start); p = next.get(String(p))) pts.push(p);
+    // only the corners: a point in the middle of a straight side is left out
+    return pts.filter((p, i) => {
+        const a = pts.at(i - 1), b = pts[(i + 1) % pts.length];
+        return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]);
+    });
+}
+const sq = (cells, fill, label) => [{ pts: outline(cells), fill, sw: 3, ...(label ? { s: label, at: [cells[0][0] + 0.5, cells[0][1] + 0.5] } : {}) }];
 const scene = (cols, groups) => ({ type: 'grid-map', essential: true, cols, rows: 4, items: [], shapes: groups.flatMap(([cells, fill, label]) => sq(cells, fill, label)) });
 function moved(rng, how) {
     const A = rc(rng, PIECES), same = (P, Q) => JSON.stringify([...P].sort()) === JSON.stringify([...Q].sort()), qs = [1, 2, 3].filter(q => !same(turn(A, q), norm(A))), B0 = how === 'slide' ? A : how === 'flip' ? flip(A) : turn(A, rc(rng, qs));
@@ -212,7 +232,7 @@ function moved(rng, how) {
 }
 const transS2 = {
     Easy: [
-        (rng) => { const n = ri(rng, 2, 5), m = ri(rng, 1, 4); return { clue: `${who(rng)} slides a shape $${n}$ squares to the right, then $${m}$ more squares to the right. How far has it slid altogether?`, answer: String(n + m), worked: `$${n} + ${m} = ${n + m}$ squares` }; },
+        (rng) => { const n = ri(rng, 2, 5), m = ri(rng, 1, 4); return { clue: `${who(rng)} slides a shape $${n}$ squares to the right, then $${m}$ more ${m === 1 ? 'square' : 'squares'} to the right. How far has it slid altogether?`, answer: String(n + m), worked: `$${n} + ${m} = ${n + m}$ squares` }; },
         (rng) => { const [t, a] = rc(rng, [['a letter seen in a mirror', 'Flip'], ['a wheel spinning round', 'Turn'], ['a drawer being pulled open', 'Slide'], ['the hands of a clock moving', 'Turn'], ['a book pushed across a desk', 'Slide'], ['a pancake tossed over in the pan', 'Flip']]); return { clue: `${who(rng)} watches ${t}. Is that most like a slide, a flip or a turn?`, answer: a, worked: `${cap(t)} is ${a === 'Flip' ? 'a mirror image' : a === 'Turn' ? 'a spin about a point' : 'a move along without turning'}: ${lc(a)}` }; },
         (rng) => { const m = moved(rng, 'flip'); return { clue: 'Shape A was flipped to make B. How many small squares does B cover?', answer: String(m.A.length), diagram: scene(m.cols, [[m.A, 'gtint', 'A'], [m.B, 'mtint', 'B']]), worked: `A flip does not change the size: $${m.A.length}$` }; },
         (rng) => { const m = moved(rng, 'slide'); return { clue: 'Shape A was moved to make shape B. Was it a slide, a flip or a turn?', answer: 'Slide', diagram: scene(m.cols, [[m.A, 'gtint', 'A'], [m.B, 'mtint', 'B']]), worked: 'B points the same way as A, only in a new place: a slide' }; },

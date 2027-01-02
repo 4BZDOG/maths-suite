@@ -34,7 +34,7 @@ const AFFECTED = {
 };
 
 // "to the nearest …", "to 2 d.p.", "correct to 1 decimal place", "3 significant figures", "whole number"
-const ROUNDING_PHRASE = /nearest|decimal place|d\.p\.|\bdp\b|significant figure|s\.f\.|correct to|\bto \d+ ?(?:d\.p\.|dp|decimal|significant|s\.f\.)|whole number|nearest cent/i;
+const ROUNDING_PHRASE = /nearest|decimal place|d\.p\.|\bdp\b|significant figure|s\.f\.|correct to|\bto \d+ ?(?:d\.p\.|dp|decimal|significant|s\.f\.)|whole number|whole years|complete years|nearest cent/i;
 
 // Trig reverse calculations (the clue gives a rounded angle, the key is a height or distance):
 // the working divides by tan(...), so the answer is rounded even when it prints as an integer.

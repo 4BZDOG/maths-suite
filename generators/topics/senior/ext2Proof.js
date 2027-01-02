@@ -151,7 +151,7 @@ export const METHODS = {
         ], 'direct')),
         function surdProof(rng) {
             const p = rc(rng, PRIMES);
-            return { clue: `Prove by contradiction that $\\sqrt{${p}}$ is irrational.`, ...PROOF, worked: `Assume $\\sqrt{${p}} = \\frac{a}{b}$ with integers that share no common factor. Then $a^2 = ${p}b^2$, so $${p}$ divides $a^2$, and $${p}$ divides $a$\nLet $a = ${p}c$. Then $${p}c^2 = b^2$, so $${p}$ divides $b$ too\n$a$ and $b$ share the factor $${p}$, which is a contradiction` };
+            return { clue: `Prove by contradiction that $\\sqrt{${p}}$ is irrational.`, ...PROOF, worked: `Assume $\\sqrt{${p}} = \\frac{a}{b}$ with integers that share no common factor. Then $a^2 = ${p}b^2$, so $${p}$ divides $a^2$, and $${p}$ divides $a$\nLet $a = ${p}c$. Then $${p * p}c^2 = ${p}b^2$, so $b^2 = ${p}c^2$ and $${p}$ divides $b$ too\n$a$ and $b$ share the factor $${p}$, which is a contradiction` };
         },
         function logProof(rng) {
             const [a, b] = rcFresh(rng, [[2, 3], [2, 5], [3, 5], [2, 7], [3, 7], [5, 2], [10, 3]], 'ext2 log irr');

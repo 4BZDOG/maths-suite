@@ -388,7 +388,7 @@ function _finExtra(rng, kind) {
             `${n} identical items cost $\\$${T}$ in total, including $10\\%$ GST. Find the price of one item before GST.`,
             `A total of $\\$${T}$ is paid for ${n} items, including $10\\%$ GST. What is the pre-GST price of one item?`,
             `${n} identical items come to $\\$${T}$ with $10\\%$ GST included. Find the cost of one item before GST.`,
-        ]), answer: String(u), answerDisplay: `$${u}$`,
+        ]), answer: String(u), answerDisplay: `$${money(u)}`,
             worked: `$\\$${T} \\div 1.1 = \\$${n * u}$, then $\\$${n * u} \\div ${n} = \\$${u}$` };
     }
     if (kind === 'gst-qty-disc') {
@@ -429,7 +429,7 @@ function _finExtra(rng, kind) {
         `An item is sold for $\\$${S}$, making a profit of $${pct}\\%$ on its cost price. Find the cost price.`,
         `A trader sells a product for $\\$${S}$ and makes a $${pct}\\%$ profit on the cost. What was the cost price?`,
         `After a $${pct}\\%$ profit on the cost price, an item sells for $\\$${S}$. Find the original cost.`,
-    ]), answer: String(C), answerDisplay: `$${C}$`,
+    ]), answer: String(C), answerDisplay: `$${money(C)}`,
         worked: `Sale price $= \\dfrac{${100 + pct}}{100} \\times$ cost, so cost $= \\$${S} \\div \\dfrac{${100 + pct}}{100} = \\$${C}$` };
 }
 

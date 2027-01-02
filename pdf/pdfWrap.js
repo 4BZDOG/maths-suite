@@ -12,7 +12,7 @@
 const HOLD = '\x05';    // never broken unless nothing else fits: a number and its unit
 const SOFT = '\x06';    // after an operator
 const WHOLE = '\x07';   // every space of one expression
-const UNIT = String.raw`(?:km\/h|m\/s|km|cm|mm|m|kg|mg|g|t|L|mL|kL|ML|ha|h|min|s|ms|kWh|kW|W|kB|MB|GB|TB|Mbps|am|pm|p\.a\.|%|°C)[²³]?(?![A-Za-z0-9])`;
+const UNIT = String.raw`(?:hours?|years?|days?|weeks?|months?|minutes?|seconds?|km\/h|m\/s|km|cm|mm|m|kg|mg|g|t|L|mL|kL|ML|ha|h|min|s|ms|kWh|kW|W|kB|MB|GB|TB|Mbps|am|pm|p\.a\.|%|°C)[²³]?(?![A-Za-z0-9])`;
 // \x03 and \x04 open and close a maths run in a worksheet clue; * is its bold or italic mark.
 const NUMBER_UNIT = new RegExp(String.raw`(\d[\x04*]*) (?=[\x03*]*${UNIT})`, 'g');
 

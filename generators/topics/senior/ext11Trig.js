@@ -25,11 +25,11 @@ export const SPACE = {
     Easy: [
         function baseDiagonal(rng) {
             const [l, w, h] = [ri(rng, 4, 12), ri(rng, 3, 9), ri(rng, 3, 9)], s = l * l + w * w, top = rng() < 0.5;
-            return root(s)[1] === 1 && rng() < 0.5 ? null : { clue: `Find the exact length of $${top ? 'EG' : 'AC'}$ in this rectangular prism. Lengths are in cm.`, ...tex(surd(1, s)), worked: `It is the diagonal of a $${l}$ by $${w}$ rectangle: $${top ? 'EG' : 'AC'}^2 = ${l}^2 + ${w}^2 = ${s}$, and $\\sqrt{${s}}${surd(1, s) === `\\sqrt{${s}}` ? '$ is the length' : ` = ${surd(1, s)}$`}`, diagram: solid(cuboid(l, w, h), { segs: [...edges(l, w, h), top ? 'EG' : 'AC'] }) };
+            return root(s)[1] === 1 && rng() < 0.5 ? null : { clue: `Find the exact length of $${top ? 'EG' : 'AC'}$ in this rectangular prism. Lengths are in cm.`, ...say(`$${surd(1, s)}$ cm`), worked: `It is the diagonal of a $${l}$ by $${w}$ rectangle: $${top ? 'EG' : 'AC'}^2 = ${l}^2 + ${w}^2 = ${s}$, and $\\sqrt{${s}}${surd(1, s) === `\\sqrt{${s}}` ? '$ is the length' : ` = ${surd(1, s)}$`}`, diagram: solid(cuboid(l, w, h), { segs: [...edges(l, w, h), top ? 'EG' : 'AC'] }) };
         },
         function spaceDiagonal(rng) {
             const [l, w, h, d] = rcFresh(rng, BOXES, 'ext11 box');
-            return { clue: 'Find the length of the diagonal $AG$ of this rectangular prism. Lengths are in cm.', ...amount(d), worked: `$AC^2 = ${l}^2 + ${w}^2 = ${l * l + w * w}$. Then $AG^2 = ${l * l + w * w} + ${h}^2 = ${d * d}$, so $AG = ${d}$`, diagram: solid(cuboid(l, w, h), { segs: [...edges(l, w, h), 'AC', 'AG'] }) };
+            return { clue: 'Find the length of the diagonal $AG$ of this rectangular prism. Lengths are in cm.', ...amount(d, ' cm'), worked: `$AC^2 = ${l}^2 + ${w}^2 = ${l * l + w * w}$. Then $AG^2 = ${l * l + w * w} + ${h}^2 = ${d * d}$, so $AG = ${d}$`, diagram: solid(cuboid(l, w, h), { segs: [...edges(l, w, h), 'AC', 'AG'] }) };
         },
         function nameAngle(rng) {
             const [l, w, h] = [ri(rng, 5, 9), ri(rng, 4, 7), ri(rng, 4, 7)], [s, right, wrong, why] = rcFresh(rng, [['AG', 'GAC', ['GAB', 'AGC', 'GAE'], '$AC$ is directly under $AG$ on the base'], ['DF', 'FDB', ['FDC', 'DFB', 'FDA'], '$DB$ is directly under $DF$ on the base'], ['BH', 'HBD', ['HBA', 'BHD', 'HBC'], '$BD$ is directly under $BH$ on the base'], ['CE', 'ECA', ['ECB', 'CEA', 'ECD'], '$CA$ is directly under $CE$ on the base']], 'ext11 angle name');
@@ -60,7 +60,7 @@ export const SPACE = {
         },
         function slantEdge(rng) {
             const s = 2 * ri(rng, 2, 8), h = ri(rng, 3, 12), n = s * s / 2 + h * h, p = pyramid([[0, 0], [s, 0], [s, s], [0, s]], h); p.pts.O = [s / 2, s / 2, 0];
-            return { clue: `A square pyramid has a base of side $${s}$ cm and a height of $${h}$ cm. Find the exact length of the edge $VB$.`, ...tex(surd(1, n)), worked: `$OB^2 = (${s / 2}\\sqrt{2})^2 = ${s * s / 2}$. $VB^2 = ${s * s / 2} + ${h}^2 = ${n}$${surd(1, n) === `\\sqrt{${n}}` ? '' : `, and $\\sqrt{${n}} = ${surd(1, n)}$`}`, diagram: solid(p, { segs: [{ of: 'AB', label: `${s}` }, { of: 'VO', label: `${h}` }, 'OB'] }) };
+            return { clue: `A square pyramid has a base of side $${s}$ cm and a height of $${h}$ cm. Find the exact length of the edge $VB$.`, ...say(`$${surd(1, n)}$ cm`), worked: `$OB^2 = (${s / 2}\\sqrt{2})^2 = ${s * s / 2}$. $VB^2 = ${s * s / 2} + ${h}^2 = ${n}$${surd(1, n) === `\\sqrt{${n}}` ? '' : `, and $\\sqrt{${n}} = ${surd(1, n)}$`}`, diagram: solid(p, { segs: [{ of: 'AB', label: `${s}` }, { of: 'VO', label: `${h}` }, 'OB'] }) };
         },
         function triangleInBox(rng) {
             const [l, w, h] = [ri(rng, 4, 10), ri(rng, 3, 8), ri(rng, 3, 8)], v = Math.hypot(w, h) * l / 2, n = w * w + h * h;
