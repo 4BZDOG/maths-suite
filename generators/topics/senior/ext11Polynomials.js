@@ -15,10 +15,13 @@ const expand = (a, zs) => zs.reduce((c, r) => pmul(c, [-r, 1]), [a]);
 /** n different whole numbers that are not 0, in order. */
 const zeroes = (rng, n, m) => { const s = new Set(); while (s.size < n) s.add(signed(rng, 1, m)); return [...s].sort((p, q) => p - q); };
 /** A graph with its height scaled to fit, so only the zeroes and the shape can be read. */
-function shape(a, z, more = {}) {
-    const roots = z.map(([r]) => r), lo = Math.min(...roots) - 1, hi = Math.max(...roots) + 1, f = (x) => z.reduce((v, [r, m = 1]) => v * (x - r) ** m, a);
+// `intercept`: the y-intercept, marked on the curve at its true height, so the window grows instead of the curve shrinking.
+function shape(a, z, { intercept, ...more } = {}) {
+    const roots = z.map(([r]) => r), marked = intercept === undefined ? roots : [...roots, 0], lo = Math.min(...marked) - 1, hi = Math.max(...marked) + 1, f = (x) => z.reduce((v, [r, m = 1]) => v * (x - r) ** m, a);
     let top = 0; for (let x = lo + 0.8; x <= hi - 0.8; x += 0.05) top = Math.max(top, Math.abs(f(x)));
-    return { type: 'curves', essential: true, x: [lo, hi], y: [-1.5, 1.5], xStep: 1, W: Math.max(182, 22 * (hi - lo)), H: 130, yTicks: [], curves: [{ f: 'zeros', a: a / (top || 1), z }], ...more };
+    if (intercept !== undefined) top = Math.max(top, Math.abs(f(0)));
+    const unit = intercept === undefined ? 1 : top || 1;
+    return { type: 'curves', essential: true, x: [lo, hi], y: [-1.5 * unit, 1.5 * unit], xStep: 1, W: Math.max(182, 22 * (hi - lo)), H: 130, yTicks: [], curves: [{ f: 'zeros', a: a / (intercept === undefined ? top || 1 : 1), z }], ...(intercept !== undefined && { points: [{ on: 0, x: 0, label: `(0, ${intercept})` }] }), ...more };
 }
 const ORDINAL = ['', 'single', 'double', 'triple'];
 
@@ -64,7 +67,7 @@ export const POLY_GRAPHS = {
         },
         function sketchCubic(rng) {
             const z = zeroes(rng, 3, 3), a = rc(rng, [1, -1]), c = expand(a, z);
-            return { clue: `Sketch $y = ${factors(a, z)}$, and state where it cuts each axis.`, ...say(`$x = ${z[0]}$, $${z[1]}$, $${z[2]}$; $y = ${c[0]}$`), worked: `Each factor gives a zero. At $x = 0$: $y = ${a < 0 ? '-' : ''}${[...z].map(r => `(${-r})`).join('')} = ${c[0]}$. It goes ${a > 0 ? 'up' : 'down'} on the right`, answerDiagram: shape(a, z.map(r => [r])) };
+            return { clue: `Sketch $y = ${factors(a, z)}$, and state where it cuts each axis.`, ...say(`$x = ${z[0]}$, $${z[1]}$, $${z[2]}$; $y = ${c[0]}$`), worked: `Each factor gives a zero. At $x = 0$: $y = ${a < 0 ? '-' : ''}${[...z].map(r => `(${-r})`).join('')} = ${c[0]}$. It goes ${a > 0 ? 'up' : 'down'} on the right`, answerDiagram: shape(a, z.map(r => [r]), { intercept: c[0] }) };
         },
         function degreeOfProduct(rng) {
             const m = ri(rng, 2, 6), n = m + ri(rng, 1, 4), prod = rng() < 0.5;
@@ -90,7 +93,7 @@ export const POLY_GRAPHS = {
         },
         function quarticSketch(rng) {
             const [p, q] = zeroes(rng, 2, 3), a = rc(rng, [1, -1]), c = expand(a, [p, p, q, q]);
-            return q - p < 2 ? null : { clue: `Sketch $y = ${factors(a, [p, p, q, q])}$. For which values of $x$ is $y ${a > 0 ? '\\le' : '\\ge'} 0$?`, ...say(`$x = ${p}$ and $x = ${q}$ only`), worked: `Both zeroes are double zeroes, so the graph touches the axis at each of them\nThe degree is $4$ and the leading coefficient is $${a}$, so both ends go ${a > 0 ? 'up' : 'down'}\nIt is $0$ at the two zeroes, and ${a > 0 ? 'above' : 'below'} the axis everywhere else, as at $(0, ${c[0]})$`, answerDiagram: shape(a, [[p, 2], [q, 2]]) };
+            return q - p < 2 ? null : { clue: `Sketch $y = ${factors(a, [p, p, q, q])}$. For which values of $x$ is $y ${a > 0 ? '\\le' : '\\ge'} 0$?`, ...say(`$x = ${p}$ and $x = ${q}$ only`), worked: `Both zeroes are double zeroes, so the graph touches the axis at each of them\nThe degree is $4$ and the leading coefficient is $${a}$, so both ends go ${a > 0 ? 'up' : 'down'}\nIt is $0$ at the two zeroes, and ${a > 0 ? 'above' : 'below'} the axis everywhere else, as at $(0, ${c[0]})$`, answerDiagram: shape(a, [[p, 2], [q, 2]], { intercept: c[0] }) };
         },
         function kForZeros(rng) {
             const p = ri(rng, 1, 5), sq = rng() < 0.5;

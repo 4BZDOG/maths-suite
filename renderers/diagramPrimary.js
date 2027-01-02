@@ -422,11 +422,13 @@ export function gridMapPrims({ cols = 6, rows = 5, mode = 'cells', items = [], s
     const cs = mode === 'points' ? 28 : 36, W = cols * cs, H = rows * cs, items_ = [];
     const X = (x) => x * cs, Y = (y) => H - y * cs;
     shapes.forEach((sh) => {
-        items_.push(poly(sh.pts.map(([x, y]) => [X(x), Y(y)]), { fill: sh.fill || 'gtint', sw: 1.8 }));
+        items_.push(poly(sh.pts.map(([x, y]) => [X(x), Y(y)]), { fill: sh.fill || 'gtint', sw: sh.sw || 1.8 }));
         if (sh.s) { const [cx, cy] = sh.at || [sh.pts.reduce((t, p) => t + p[0], 0) / sh.pts.length, sh.pts.reduce((t, p) => t + p[1], 0) / sh.pts.length]; items_.push(text(X(cx), Y(cy) + 4, sh.s, { size: 11, bold: true })); }
     });
     for (let i = 0; i <= cols; i++) items_.push(line([X(i), Y(0)], [X(i), Y(rows)], { stroke: 'l', sw: mode === 'points' && i === 0 ? 1.8 : 0.7, op: mode === 'points' && i === 0 ? 1 : 0.55 }));
     for (let j = 0; j <= rows; j++) items_.push(line([X(0), Y(j)], [X(cols), Y(j)], { stroke: 'l', sw: mode === 'points' && j === 0 ? 1.8 : 0.7, op: mode === 'points' && j === 0 ? 1 : 0.55 }));
+    // A heavy outline goes on again over the grid, so the grid doesn't grey it out.
+    shapes.filter(sh => sh.sw).forEach((sh) => items_.push(poly(sh.pts.map(([x, y]) => [X(x), Y(y)]), { fill: 'none', sw: sh.sw })));
     if (mode === 'points') {
         for (let i = 0; i <= cols; i++) items_.push(text(X(i), Y(0) + 13, String(i), { size: 9 }));
         for (let j = 1; j <= rows; j++) items_.push(text(X(0) - 8, Y(j) + 3.5, String(j), { size: 9 }));

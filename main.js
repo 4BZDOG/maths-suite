@@ -450,6 +450,13 @@ function _renderDifficultyKey() {
     const el = document.getElementById('difficulty-key');
     if (!el) return;
     el.innerHTML = renderDifficultyKey(guideOf(state));
+    _renderGradeLines();
+}
+
+/** The same guide above each topic's question types: it follows the whole sheet, as the key and footer do. */
+function _renderGradeLines() {
+    const grade = difficultyLine(guideOf(state));
+    document.querySelectorAll('.topic-subtypes .grade-band').forEach(el => { el.textContent = grade.text; el.title = grade.title; });
 }
 
 /** Fill one question page's grade guide. `band` is its difficulty. */
@@ -1635,7 +1642,7 @@ function _buildSubOpsPanels() {
         if (core.length + path.length + review.length > 0) {
             const effective = _effectiveSubOpKeys(t);
             // Every question type shares the same difficulty bands, so one line above the rows says them.
-            const grade = difficultyLine(guideOf(state, [t]));
+            const grade = difficultyLine(guideOf(state));
             const renderRow = op => {
                 const checked = effective.includes(op.key);
                 const pathBadge = op.pathway === 'path'

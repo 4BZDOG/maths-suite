@@ -107,6 +107,11 @@ const divide = {
 };
 
 // ─── Written multiplication (Stages 2 and 3) ─────────────────────────────────
+function splitWorked(a, b) {
+    const tens = b - (b % 10), ones = b % 10;
+    if (!ones) return `$${a} \\times ${b / 10} = ${fmt(a * (b / 10))}$, so $${a} \\times ${b} = ${fmt(a * b)}$`;
+    return `$${a} \\times ${b} = ${a} \\times ${tens} + ${a} \\times ${ones} = ${fmt(a * tens)} + ${fmt(a * ones)} = ${fmt(a * b)}$`;
+}
 function areaWorked(a, b) {
     const parts = String(a).split('').reverse().map((d, i) => Number(d) * 10 ** i).filter(Boolean).reverse();
     if (parts.length < 2) return `$${fmt(a)} \\times ${b} = ${fmt(a * b)}$`;
@@ -124,18 +129,18 @@ const multiply = {
     Medium: [
         (rng, lvl) => { const a = ri(rng, 105, lvl.rank === 2 ? 399 : 999), b = ri(rng, 2, lvl.rank === 2 ? 5 : 9); return { clue: `Multiply: $${a} \\times ${b}$.`, ...numAnswer(a * b), worked: areaWorked(a, b) }; },
         (rng, lvl) => { const a = ri(rng, 12, 99), b = rc(rng, [9, 11, 19, 21]); return { clue: `Work out $${a} \\times ${b}$ using a nearby multiple of ten.`, ...numAnswer(a * b), worked: `$${a} \\times ${Math.round(b / 10) * 10} = ${fmt(a * Math.round(b / 10) * 10)}$, then ${b % 10 === 9 ? 'take away' : 'add'} $${a}$: $${fmt(a * b)}$` }; },
-        (rng, lvl) => { const a = ri(rng, 13, 49), b = ri(rng, 12, lvl.rank === 2 ? 15 : 49); if (lvl.rank === 2 && b > 12) return null; return { clue: `Partition $${b}$ into tens and ones to find $${a} \\times ${b}$.`, ...numAnswer(a * b), worked: `$${a} \\times ${b} = ${a} \\times ${b - (b % 10)} + ${a} \\times ${b % 10} = ${fmt(a * (b - (b % 10)))} + ${fmt(a * (b % 10))} = ${fmt(a * b)}$` }; },
+        (rng, lvl) => { const a = ri(rng, 13, 49), b = ri(rng, 12, lvl.rank === 2 ? 15 : 49); if ((lvl.rank === 2 && b > 12) || b % 10 === 0) return null; return { clue: `Partition $${b}$ into tens and ones to find $${a} \\times ${b}$.`, ...numAnswer(a * b), worked: splitWorked(a, b) }; },
         (rng, lvl) => { const c = 5 * ri(rng, 30, 300), n = ri(rng, 3, 8); return { clue: `One ticket costs $\\$${(c / 100).toFixed(2)}$. What do $${n}$ tickets cost?`, answer: String((c * n) / 100), answerDisplay: `$${((c * n) / 100).toFixed(2)}`, worked: `$${n} \\times \\$${(c / 100).toFixed(2)} = \\$${((c * n) / 100).toFixed(2)}$` }; },
         (rng, lvl) => { const a = ri(rng, 15, 60), b = 2 * ri(rng, 2, 6); return { clue: `Use halving and doubling: $${a} \\times ${b} = ${2 * a} \\times ${b / 2}$. What is the answer?`, ...numAnswer(a * b), worked: `$${2 * a} \\times ${b / 2} = ${fmt(a * b)}$` }; },
         (rng, lvl) => { const a = ri(rng, 21, 99), b = ri(rng, 3, 9), e = Math.round(a / 10) * 10 * b; return { clue: `Estimate $${a} \\times ${b}$ by rounding, then find the exact answer.`, ...numAnswer(a * b), answerDisplay: `About $${fmt(e)}$; exactly $${fmt(a * b)}$`, worked: `$${Math.round(a / 10) * 10} \\times ${b} = ${fmt(e)}$. ${areaWorked(a, b)}` }; },
     ],
     Hard: [
         (rng, lvl) => { const a = ri(rng, 1000, lvl.rank === 2 ? 2999 : 9999), b = ri(rng, 3, lvl.rank === 2 ? 5 : 9); return { clue: `Multiply: $${fmt(a)} \\times ${b}$.`, ...numAnswer(a * b), worked: areaWorked(a, b) }; },
-        (rng, lvl) => { if (lvl.rank < 3) return null; const a = ri(rng, 105, 999), b = ri(rng, 12, 49); return { clue: `Multiply: $${a} \\times ${b}$.`, ...numAnswer(a * b), worked: `$${a} \\times ${b - (b % 10)} + ${a} \\times ${b % 10} = ${fmt(a * (b - (b % 10)))} + ${fmt(a * (b % 10))} = ${fmt(a * b)}$` }; },
+        (rng, lvl) => { if (lvl.rank < 3) return null; const a = ri(rng, 105, 999), b = ri(rng, 12, 49); return { clue: `Multiply: $${a} \\times ${b}$.`, ...numAnswer(a * b), worked: splitWorked(a, b) }; },
         (rng, lvl) => { const a = ri(rng, 12, 40), b = ri(rng, 3, 9), c = ri(rng, 2, 5); return { clue: `A school orders $${c}$ boxes, each with $${b}$ packs of $${a}$ pens. How many pens is that?`, ...numAnswer(a * b * c), worked: `$${a} \\times ${b} = ${a * b}$ pens a box, and $${a * b} \\times ${c} = ${fmt(a * b * c)}$` }; },
         (rng, lvl) => { const a = ri(rng, 12, 99), b = ri(rng, 3, 9), wrong = a * b + (a * b > 200 ? 100 * rc(rng, [1, -1]) : 100); const p = who(rng), t = Math.round(a / 10) * 10; return { clue: `${p} says $${a} \\times ${b} = ${fmt(wrong)}$. Is that right? Explain with an estimate.`, ...numAnswer(a * b), answerDisplay: `No, $${fmt(a * b)}$`, worked: `Estimate: $${t} \\times ${b} = ${fmt(t * b)}$, and $${fmt(wrong)}$ is too far from it. ${areaWorked(a, b)}` }; },
         (rng, lvl) => { const n = ri(rng, 3, 9), p = 5 * ri(rng, 60, 400), have = Math.round((n * p) / 1000) * 1000 || 1000, diff = have - n * p; if (!diff) return null; return { clue: `$${n}$ books cost $\\$${(p / 100).toFixed(2)}$ each. Is $\\$${(have / 100).toFixed(2)}$ enough? How much is left over or still needed?`, answer: String(Math.abs(diff) / 100), answerDisplay: diff > 0 ? `Yes, $${(diff / 100).toFixed(2)} left` : `No, $${(-diff / 100).toFixed(2)} short`, worked: `$${n} \\times \\$${(p / 100).toFixed(2)} = \\$${((n * p) / 100).toFixed(2)}$, and the gap is $\\$${(Math.abs(diff) / 100).toFixed(2)}$` }; },
-        (rng, lvl) => { const a = ri(rng, 12, 30), b = ri(rng, 12, 30); return { clue: `A rectangle of tiles is $${a}$ tiles long and $${b}$ tiles wide. How many tiles is that?`, ...numAnswer(a * b), worked: `$${a} \\times ${b} = ${a} \\times ${b - (b % 10)} + ${a} \\times ${b % 10} = ${fmt(a * (b - (b % 10)))} + ${fmt(a * (b % 10))} = ${fmt(a * b)}$` }; },
+        (rng, lvl) => { const a = ri(rng, 12, 30), b = ri(rng, 12, 30); return { clue: `A rectangle of tiles is $${a}$ tiles long and $${b}$ tiles wide. How many tiles is that?`, ...numAnswer(a * b), worked: splitWorked(a, b) }; },
     ],
 };
 for (const d of Object.keys(multiply)) multiply[d] = onlyFrom(2, multiply[d]);
@@ -194,7 +199,7 @@ const orderOps = {
         (rng) => { const q = ri(rng, 2, 9), c = ri(rng, 2, 9), a = ri(rng, 2, 9); return { clue: `Work out $(${c * q} + ${c * a}) \\div ${c}$.`, answer: String(q + a), worked: `$${c * q + c * a} \\div ${c} = ${q + a}$` }; },
         (rng) => { const a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9), d = ri(rng, 2, 9); const v1 = (a + b) * (c - d), v2 = a + b * c - d; if (c <= d) return null; return { clue: `Which is larger: $(${a} + ${b}) \\times (${c} - ${d})$ or $${a} + ${b} \\times ${c} - ${d}$?`, answer: v1 > v2 ? 'First' : v1 < v2 ? 'Second' : 'Equal', answerDisplay: `${v1 > v2 ? 'The first' : v1 < v2 ? 'The second' : 'They are equal'} ($${v1}$ and $${v2}$)`, worked: `$${a + b} \\times ${c - d} = ${v1}$ and $${a} + ${b * c} - ${d} = ${v2}$` }; },
         (rng) => { const adults = ri(rng, 2, 4), kids = ri(rng, 2, 5), pa = rc(rng, [12, 15, 18, 20]), pk = rc(rng, [6, 8, 9, 10]); return { clue: `Entry costs $\\$${pa}$ for an adult and $\\$${pk}$ for a child. Write one number sentence for $${adults}$ adults and $${kids}$ children, and find the cost.`, answer: String(adults * pa + kids * pk), answerDisplay: `$${adults} \\times ${pa} + ${kids} \\times ${pk} = ${adults * pa + kids * pk}$`, worked: `$${adults * pa} + ${kids * pk} = \\$${adults * pa + kids * pk}$` }; },
-        (rng) => { const a = ri(rng, 3, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 4); return { clue: `Use the numbers $${a}$, $${b}$ and $${c}$ once each, with $+$ and $\\times$, to make the largest total you can.`, answer: String(Math.max((a + b) * c, (a + c) * b, (b + c) * a, a * b * c, a * b + c, a * c + b, b * c + a)), worked: `Try them: the largest is $${Math.max((a + b) * c, (a + c) * b, (b + c) * a, a * b * c, a * b + c, a * c + b, b * c + a)}$` }; },
+        (rng) => { const a = ri(rng, 3, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 4); const [x, y, z] = [a, b, c].sort((p, q) => p - q), best = (x + y) * z; return { clue: `Use the numbers $${a}$, $${b}$ and $${c}$ once each, with one $+$ and one $\\times$ (brackets are allowed), to make the largest total you can.`, answer: String(best), answerDisplay: `$(${x} + ${y}) \\times ${z} = ${best}$`, worked: `Add the two smaller numbers, then multiply by the largest: $(${x} + ${y}) \\times ${z} = ${x + y} \\times ${z} = ${best}$` }; },
     ],
 };
 for (const d of Object.keys(orderOps)) orderOps[d] = onlyFrom(3, orderOps[d]);

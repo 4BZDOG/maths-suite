@@ -65,6 +65,9 @@ export function formulaHintFor(topic, key, difficulty, showFormulas, own = null)
 // is worked as length × width × height (the diagram's own label). Read the clue for those.
 export function hintForClue(topic, key, clue) {
     const c = String(clue || '');
+    if (topic === 'Volume' && key === 'cone' && /(Find its|Calculate the) (\{\{concept:)?slant height/i.test(c)) {
+        return { group: 'volume', text: ' Use $l^2 = r^2 + h^2$.' };
+    }
     if (topic === 'Volume' && (key === 'cylinder' || key === 'prism') && /base area|cross-sectional area|cross-section area/i.test(c)) {
         return { group: 'volume', text: key === 'cylinder' ? ' Use $V = Ah$, where $A$ is the base area.' : ' Use $V = Ah$, where $A$ is the cross-section area.' };
     }

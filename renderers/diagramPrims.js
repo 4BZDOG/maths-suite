@@ -87,7 +87,7 @@ const FORMULA = {
     cone:       { V: ['V = 1/3 πr²h', 'V = 1/3 × π × r² × h'] },
     sphere:     { V: ['V = 4/3 πr³', 'V = 4/3 × π × r³'], SA: ['SA = 4πr²', 'SA = 4 × π × r²'] },
     hemisphere: { SA: ['SA = 3πr²', 'SA = 3 × π × r²'] },
-    pyramid:    { V: ['V = 1/3 × base × h', 'V = 1/3 × base × h'] },
+    pyramid:    { V: ['V = 1/3 × base area × h', 'V = 1/3 × base area × h'] },
 };
 
 function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = true, open = false, names }) {
@@ -219,7 +219,7 @@ function solidPrims({ kind, dims = {}, unit = 'cm', find, given, givenP, hint = 
     if (find === 'V' || find === 'SA') {
         items.push(text(bx, my, `${find} = ?`, { anchor: 'start', size: 17, color: 'm', bold: true }));
         // A long plain-text formula (the PDF's p) is set smaller, so the block stays within the canvas budget.
-        if (f && hint) items.push(text(bx, my + 19, f[0], { anchor: 'start', size: f[1].length > 26 ? 7 : 9, op: 0.75, p: f[1] }));
+        if (f && hint) items.push(text(bx, my + 19, f[0], { anchor: 'start', size: f[1].length > 22 ? 7 : 9, op: 0.75, p: f[1] }));
         if (slantNote) items.push(text(bx, my + (f && hint ? 36 : 20), slantNote.s, { anchor: 'start', size: 10, ...slantNote }));
     } else if (given) {
         items.push(text(bx, my + 4, given, { anchor: 'start', size: 12, p: givenP }));

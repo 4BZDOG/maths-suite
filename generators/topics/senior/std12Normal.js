@@ -273,7 +273,7 @@ const RULE = {
         },
         function betweenZ(rng) {
             const [a, b] = rc(rng, SPANS), R = rule(a, b), what = rcFresh(rng, ['a score', 'a value', 'a measurement'], 's12 normal pick'), chance = round(R.v / 100, 4);
-            return { clue: `Find the probability that ${what} chosen at random from a normal distribution has a z-score between $${a}$ and $${b}$, as a decimal.`, ...amount(chance), worked: `$${R.tex}$${R.tex.includes('+') ? '' : ' is the percentage in this strip'}. $${R.v} \\div 100 = ${chance}$`, diagram: curve(null, { shade: [{ from: a, to: b }] }) };
+            return { clue: `Using the empirical rule (68–95–99.7), find the probability that ${what} chosen at random from a normal distribution has a z-score between $${a}$ and $${b}$, as a decimal.`, ...amount(chance), worked: `$${R.tex}$${R.tex.includes('+') ? '' : ' is the percentage in this strip'}. $${R.v} \\div 100 = ${chance}$`, diagram: curve(null, { shade: [{ from: a, to: b }] }) };
         },
         function shadedCurve(rng) {
             const D = data(rng, 'shaded'), k = rc(rng, [-2, -1, 1, 2]), R = rule(k, null), T = tail(Math.abs(k));

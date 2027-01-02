@@ -124,6 +124,9 @@ function _genSciNotation(rng, diff) {
     const mult = rng() < 0.5;
     let m = mult ? m1 * m2 : m1 / m2;
     let e = mult ? e1 + e2 : e1 - e2;
+    // The product or quotient before it is rewritten with one digit in front of the point.
+    const raw = Number(m.toPrecision(12)), rawE = e, shortRaw = Number(raw.toFixed(3));
+    const between = raw >= 10 || raw < 1 ? `${shortRaw === raw ? '=' : '\\approx'} ${shortRaw} \\times 10^{${rawE}} ` : '';
     // normalise mantissa to [1,10), then round to 3 s.f. (2 dp) and re-normalise
     // in case rounding carried it up to 10.00
     while (m >= 10) { m /= 10; e += 1; }
@@ -145,7 +148,7 @@ function _genSciNotation(rng, diff) {
     ]);
     return { clue: `${sciStem}\n$${bracket(m1, e1)} ${op} ${bracket(m2, e2)}$`,
         answer: `${mStr}e${e}`, answerDisplay: `$${mStr} \\times 10^{${e}}$`,
-        worked: `Mantissas: $${m1} ${op} ${m2}$; powers: $10^{${e1}} ${op} 10^{${e2}}$ $\\Rightarrow ${mStr} \\times 10^{${e}}$` };
+        worked: `Mantissas: $${m1} ${op} ${m2}$; powers: $10^{${e1}} ${op} 10^{${e2}}$. So $${bracket(m1, e1)} ${op} ${bracket(m2, e2)} ${between}${between ? (Number(mStr) * 10 ** (e - rawE) === shortRaw ? '=' : '\\approx') : '\\approx'} ${mStr} \\times 10^{${e}}$` };
 }
 
 // Measurement error & limits (MA5-MAG-C-01).
@@ -610,7 +613,8 @@ export function genRounding(rng, diff, allowedOps) {
             `Round the figure $${n}$ to the nearest $1000$, naming the digit that decides it`,
             `A report gives $${n}$ spectators. Round to the nearest $1000$, naming the digit that decides it`,
         ]);
-        return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans, { whole: true }), worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
+        const named = /digit/.test(ph) ? { answerDisplay: `$${ans}$, hundreds digit $${dH0}$` } : {};
+        return { clue: ph, answer: String(ans), ...moneyAnswer(ph, ans, { whole: true }), ...named, worked: `$${n} \\to ${ans}$ (hundreds digit $${dH0}$ ${dirH0})` };
     }
     if (type === 1) {
         // Two steps: multiply two measured decimals in a context, then round the product. The

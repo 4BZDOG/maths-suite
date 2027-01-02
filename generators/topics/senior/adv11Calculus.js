@@ -160,7 +160,7 @@ export const RULES_D = {
         },
         function productRoot(rng) {
             const b = ri(rng, 1, 9), a = rc(rng, [1, 2]);
-            return { clue: `Show that the derivative of $y = x\\sqrt{${lin(a, b)}}$ can be written as a single fraction, and find it.`, ...tex(`\\frac{${lin(3 * a, 2 * b)}}{2\\sqrt{${lin(a, b)}}}`), worked: `$u = x$, $v = (${lin(a, b)})^{\\frac{1}{2}}$ and $v' = \\frac{${a}}{2\\sqrt{${lin(a, b)}}}$\n$y' = \\frac{${coef(a, 'x')}}{2\\sqrt{${lin(a, b)}}} + \\sqrt{${lin(a, b)}}$\n$y' = \\frac{${coef(a, 'x')} + 2(${lin(a, b)})}{2\\sqrt{${lin(a, b)}}} = \\frac{${lin(3 * a, 2 * b)}}{2\\sqrt{${lin(a, b)}}}$` };
+            return { clue: `Show that the derivative of $y = x\\sqrt{${lin(a, b)}}$ can be written as a single fraction, and find it.`, ...tex(a % 2 ? `\\frac{${lin(3 * a, 2 * b)}}{2\\sqrt{${lin(a, b)}}}` : `\\frac{${lin(3 * a / 2, b)}}{\\sqrt{${lin(a, b)}}}`), worked: `$u = x$, $v = (${lin(a, b)})^{\\frac{1}{2}}$ and $v' = \\frac{${a}}{2\\sqrt{${lin(a, b)}}}$\n$y' = \\frac{${coef(a, 'x')}}{2\\sqrt{${lin(a, b)}}} + \\sqrt{${lin(a, b)}}$\n$y' = \\frac{${coef(a, 'x')} + 2(${lin(a, b)})}{2\\sqrt{${lin(a, b)}}} = \\frac{${lin(3 * a, 2 * b)}}{2\\sqrt{${lin(a, b)}}}${a % 2 ? '' : ` = \\frac{${lin(3 * a / 2, b)}}{\\sqrt{${lin(a, b)}}}`}$` };
         },
         function unknownPower(rng) {
             const p = ri(rng, 2, 5), a = ri(rng, 1, 5), x = rc(rng, [1, -1, 2]), d = a * p * x ** (p - 1);

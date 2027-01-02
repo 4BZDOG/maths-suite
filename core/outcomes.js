@@ -748,7 +748,7 @@ export function getQuestionOutcomeCodes(item, stage = 'Stage 4') {
     if (code && findOutcome(code, stage)) return [code];
     // Stage 4 has no time outcome: 24-hour time and elapsed time are Stage 3 work met again, so
     // they carry the Stage 3 code. Time zones go beyond Stage 3 and print none.
-    if (stage === 'Stage 4' && item?.notes === 'Time' && (item.subOp === 'convert' || item.subOp === 'duration')) return ['MA3-NSM-02'];
+    if ((stage === 'Stage 4' || stage === 'Stage 5') && item?.notes === 'Time' && (item.subOp === 'convert' || item.subOp === 'duration')) return ['MA3-NSM-02'];
     return item?.notes ? getTopicOutcomeCodes(item.notes, stage) : [];
 }
 
