@@ -26,7 +26,7 @@ export const SHAPE_KINDS = {
     'kite':            { name: 'kite', pts: [[0, -22], [18, -8], [0, 26], [-18, -8]] },
     'quad-irregular':  { name: 'quadrilateral', pts: [[-24, -6], [14, -22], [26, 18], [-10, 14]] },
     'pentagon':        { name: 'pentagon', pts: regular(5, 25) },
-    'pentagon-irr':    { name: 'pentagon', pts: [[-19, -20], [11, -25], [25, 4], [3, 22], [-23, 11]] },
+    'pentagon-irr':    { name: 'pentagon', pts: [[-22, -14], [6, -27], [28, -3], [8, 25], [-12, 12]] },
     'pentagon-house':  { name: 'pentagon', pts: [[0, -30], [21, -6], [21, 21], [-21, 21], [-21, -6]] },
     'hexagon':         { name: 'hexagon', pts: regular(6, 25, -60) },
     'hexagon-irr':     { name: 'hexagon', pts: [[-21, -23], [1, -23], [1, 0], [22, 0], [22, 22], [-21, 22]] },

@@ -427,7 +427,7 @@ export const PARTICULAR = {
         },
         function generalTerm(rng) {
             const k = ri(rng, 5, 12), a = ri(rng, 2, 5), b = ri(rng, 2, 7);
-            return { clue: `Write the general term of $(${a}x + ${b})^{${k}}$, using $r$ for the power of $${b}$.`, ...tex(`${C(k, 'r')}(${a}x)^{${k} - r}${b}^r`), worked: `The two powers add to $${k}$, and the number in front is $${C(k, 'r')}$: $${C(k, 'r')}(${a}x)^{${k} - r}${b}^r$` };
+            return { clue: `Write the general term of $(${a}x + ${b})^{${k}}$, using $r$ for the power of $${b}$.`, ...tex(`${C(k, 'r')}(${a}x)^{${k} - r} \\cdot ${b}^r`), worked: `The two powers add to $${k}$, and the number in front is $${C(k, 'r')}$: $${C(k, 'r')}(${a}x)^{${k} - r} \\cdot ${b}^r$` };
         },
         function powerInTerm(rng) {
             const k = ri(rng, 6, 12), r = ri(rng, 1, 5);

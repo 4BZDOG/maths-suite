@@ -348,7 +348,7 @@ test('Linear equation-from-gp: every answer passes through the point with the st
         if (l) return lineGrad(l[1]);
         l = c.match(/perpendicular\W* to (?:the line )?\$y = ([^$]+)\$/);
         if (l) { const g = lineGrad(l[1]); return { n: -Math.sign(g.n) * g.d, d: Math.abs(g.n) }; }
-        let r = c.match(/(rises|falls) \$(\d+)\$ units for every \$(\d+)\$ units/);
+        let r = c.match(/(rises|falls) \$(\d+)\$ units? for every \$(\d+)\$ units?/);
         if (r) return { n: (r[1] === 'rises' ? 1 : -1) * +r[2], d: +r[3] };
         r = c.match(/\$y\$ (increases|decreases) by \$(\d+)\$ whenever \$x\$ increases by \$(\d+)\$/);
         if (r) return { n: (r[1] === 'increases' ? 1 : -1) * +r[2], d: +r[3] };

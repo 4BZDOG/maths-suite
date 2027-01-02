@@ -345,7 +345,7 @@ const COMPOUND_MORE = {
     Medium: [
         function growthRate(rng) {
             const P = rc(rng, [500, 800, 1000, 2000]), p = rc(rng, [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15]), V = P * (1 + p / 100);
-            return isCents(V) ? { clue: `${cash(P)} is invested for one year with interest compounded yearly. It is worth ${cash(cents(V))} at the end. Find the interest rate, as a percentage.`, ...amount(p, '%'), worked: `$r = \\frac{${cents(V)}}{${P}} - 1 = ${round(V / P - 1, 4)}$, which is $${p}$%` } : null;
+            return isCents(V) ? { clue: `${cash(P)} is invested for one year with interest compounded yearly. It is worth ${cash(cents(V))} at the end. Find the yearly interest rate, as a percentage.`, ...amount(p, '% p.a.'), worked: `$r = \\frac{${cents(V)}}{${P}} - 1 = ${round(V / P - 1, 4)}$, which is $${p}$%` } : null;
         },
     ],
     Hard: [

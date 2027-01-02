@@ -8,6 +8,10 @@
 import { rc, ri } from '../../genUtils.js';
 import { pickOp } from '../../shared/opPicker.js';
 
+// The cubic's terms at x = r, worked out one by one: "1 - 1 - 9 + 9".
+const _atRoot = (r, coeffs) => coeffs.map((c, i) => c * r ** (coeffs.length - 1 - i)).filter(Boolean)
+    .map((v, i) => (i === 0 ? String(v) : v < 0 ? `- ${-v}` : `+ ${v}`)).join(' ');
+
 // ---- Polynomials: degree, remainder theorem, factor theorem ----
 export function genPolynomials(rng, diff, allowedOps) {
     const OPS = ['degree', 'remainder', 'factor-theorem'];
@@ -211,7 +215,7 @@ export function genPolynomials(rng, diff, allowedOps) {
             `Factorise $P(x) = ${pTxt}$ fully into linear factors.`,
         ]);
         return { clue, answer: ans, answerDisplay: `$${ans}$`,
-            worked: `$P(${r1}) = P(${r2}) = P(${r3}) = 0$, so $P(x) = ${ans}$.` };
+            worked: `$P(${r1}) = ${_atRoot(r1, [1, -(r1 + r2 + r3), r1 * r2 + r1 * r3 + r2 * r3, -(r1 * r2 * r3)])} = 0$. Also $P(${r2}) = P(${r3}) = 0$, so $P(x) = ${ans}$.` };
     }
 
     // P(x) = ax³ + bx² + cx + d

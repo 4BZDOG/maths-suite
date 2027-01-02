@@ -300,7 +300,7 @@ export function genNetworks(rng, diff, allowedOps) {
                 `A network with degrees $${degList}$ has how many {{concept:edges}}?`,
             ]);
         return { clue, answer: String(E), answerDisplay: `$${E}$`,
-            worked: `Edges $= \\tfrac{1}{2}\\sum\\deg = \\tfrac{1}{2}(${sum}) = ${E}$`, diagram: dgm };
+            worked: `Edges $= \\tfrac{1}{2}\\sum \\deg = \\tfrac{1}{2}(${sum}) = ${E}$`, diagram: dgm };
     }
 
     if (diff === 'Hard') {
