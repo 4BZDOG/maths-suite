@@ -89,6 +89,7 @@ export const state = {
 
     // Watermark
     watermarkSrc: '',
+    headerLogo: null,      // { src, format, width, height }: the school logo in the page header
 
     // Settings (mirrors sidebar controls)
     settings: {
@@ -116,6 +117,9 @@ export const state = {
         blankPageEmpty:  false,   // true → duplex padding pages carry no "intentionally left blank" line
         showAnswerKey:   true,
         showExportId:    true,
+        showMarks:       true,   // Stage 6 mark labels on the student sheet
+        showBandGuide:   true,   // the grade or band guide at the foot of each question page
+        guidelinesPdf:   false,  // Stage 6: marking guidelines as a PDF of their own
         showTopic:             false,
         // Curriculum code switches: { [systemId]: { worksheet, sidebar } }.
         // A missing choice is on (core/codeSystems.js). `nesaMode` is the
@@ -208,6 +212,9 @@ export function syncSettingsFromDOM() {
     s.blankWorkLayout  = getVal('blankWorkLayout',  s.blankWorkLayout);
     s.showAnswerKey  = getChk('showAnswerKey', s.showAnswerKey);
     s.showExportId   = getChk('showExportId', s.showExportId);
+    s.showMarks      = getChk('showMarks', s.showMarks);
+    s.showBandGuide  = getChk('showBandGuide', s.showBandGuide);
+    s.guidelinesPdf  = getChk('guidelinesPdf', s.guidelinesPdf);
     s.showTopic             = getChk('psShowTopic',            s.showTopic);
     // Curriculum code switches: one checkbox per system and scope (rows built by renderCodeVisibility in main.js)
     const codeSwitches = document.querySelectorAll('input[data-code-system]');
@@ -357,6 +364,7 @@ export function applyStateToDOM(s) {
     // Restore watermark
     const wSrc = s.watermarkSrc || s.settings?.watermarkSrc;
     if (wSrc !== undefined) state.watermarkSrc = wSrc;
+    if (s.headerLogo !== undefined) state.headerLogo = isLogo(s.headerLogo) ? s.headerLogo : null;
 
     // Merge settings
     if (s.settings || s) {
@@ -418,6 +426,9 @@ export function applyStateToDOM(s) {
     setChk('blankPageEmpty', cfg.blankPageEmpty);
     setChk('showAnswerKey', cfg.showAnswerKey);
     setChk('showExportId',  cfg.showExportId);
+    setChk('showMarks',     cfg.showMarks !== false);
+    setChk('showBandGuide', cfg.showBandGuide !== false);
+    setChk('guidelinesPdf', cfg.guidelinesPdf === true);
 
     if (cfg.showFormulas) {
         FORMULA_GROUPS.forEach(g => {
@@ -502,11 +513,17 @@ export function applyStateToDOM(s) {
 
 const IMPORT_TOP_KEYS = [
     'settings', 'selectedTopics', 'selectedSubOps', 'selectedOutcomes',
-    'stage', 'course', 'includePath', 'questionsPerSet', 'watermarkSrc', 'zoom',
+    'stage', 'course', 'includePath', 'questionsPerSet', 'watermarkSrc', 'headerLogo', 'zoom',
 ];
 // showDiagrams/zoom are written by handlers rather than seeded in defaults,
 // so they aren't in Object.keys(state.settings) and need listing explicitly.
 const IMPORT_SETTINGS_EXTRA_KEYS = ['showDiagrams', 'zoom', 'watermarkSrc'];
+
+/** A header logo as the app saves it: a redrawn PNG or JPEG and its size. */
+export function isLogo(v) {
+    return !!v && typeof v.src === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v.src)
+        && (v.format === 'PNG' || v.format === 'JPEG') && v.width > 0 && v.height > 0;
+}
 
 function _isSafeWatermark(v) {
     return typeof v === 'string' && (v === '' || v.startsWith('data:image/'));
@@ -542,6 +559,7 @@ export function sanitizeImportedState(parsed) {
     if (out.stage !== undefined && !isKnownStage(out.stage)) delete out.stage;
     if (out.course !== undefined && !isKnownCourse(out.course)) delete out.course;
     if (out.watermarkSrc !== undefined && !_isSafeWatermark(out.watermarkSrc)) delete out.watermarkSrc;
+    if (out.headerLogo !== undefined && out.headerLogo !== null && !isLogo(out.headerLogo)) delete out.headerLogo;
     if (out.settings.watermarkSrc !== undefined && !_isSafeWatermark(out.settings.watermarkSrc)) {
         delete out.settings.watermarkSrc;
     }

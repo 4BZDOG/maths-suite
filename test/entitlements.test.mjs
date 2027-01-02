@@ -48,9 +48,10 @@ test('minimum tiers are real tiers, and admin is never a minimum', () => {
     }
 });
 
-test('tier sets match the product as it stands: Free has four features, Pro and Admin have all', () => {
+test('tier sets match the product as it stands: Free has seven features, Pro and Admin have all', () => {
     assert.deepEqual([...TIER_FEATURES[TIER.FREE]].sort(),
-        [FEATURE.ALL_TOPICS, FEATURE.EXPORT_CONFIG, FEATURE.IMPORT_CSV, FEATURE.BULK_EXPORT].sort());
+        [FEATURE.ALL_TOPICS, FEATURE.EXPORT_CONFIG, FEATURE.IMPORT_CSV, FEATURE.BULK_EXPORT,
+            FEATURE.HEADER_LOGO, FEATURE.VERSIONS, FEATURE.MARKING_GUIDES].sort());
     assert.deepEqual([...TIER_FEATURES[TIER.PRO]].sort(), [...ALL_FEATURES].sort());
     assert.deepEqual([...TIER_FEATURES[TIER.ADMIN]].sort(), [...ALL_FEATURES].sort());
 });

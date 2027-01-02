@@ -46,6 +46,7 @@ import { adjustZoom, resetZoom, setupZoomAutoFit, applyZoom } from './ui/zoom.js
 import { setupSortableList } from './ui/pageOrder.js';
 import { pageTabOrder } from './core/pageTabs.js';
 import { printableWatermark, WATERMARK_MAX_BYTES } from './core/watermark.js';
+import { checkedNote } from './core/checked.js';
 import { setupDragAndDrop } from './ui/dropZone.js';
 
 import { downloadConfig } from './import-export/exportConfig.js';
@@ -355,6 +356,21 @@ function _applyPageHeads(s) {
         el.classList.toggle('page--lead', key === lead);
         el.classList.toggle('page--running', key !== lead);
     });
+    _renderHeadLogos();
+}
+
+/** The school logo at the top left of each page head in the preview, as the PDF's first page has it. */
+function _renderHeadLogos() {
+    const logo = hasFeature(FEATURE.HEADER_LOGO) ? state.headerLogo : null;
+    document.querySelectorAll('.page .page-header').forEach(header => {
+        let img = header.querySelector('.head-logo');
+        if (!logo) { img?.remove(); return; }
+        if (!img) {
+            img = Object.assign(document.createElement('img'), { className: 'head-logo', alt: 'School logo' });
+            header.prepend(img);
+        }
+        if (img.getAttribute('src') !== logo.src) img.src = logo.src;
+    });
 }
 
 /**
@@ -418,7 +434,9 @@ function renderActivePage() {
     // The answer key lists the printed questions only, with the sheet's numbering.
     const keyPart = (band) => printed.has(band) ? (sets[band] || []).slice(0, visible[band]) : [];
     const keySets = { easy: keyPart('easy'), medium: keyPart('medium'), hard: keyPart('hard') };
-    renderKeys(document.getElementById('key-container'), keySets, sWithTopics, { ...startNum });
+    const id = state.settings.showExportId === false || state.settings.previewSeed == null ? '' : makeExportId(state.settings.previewSeed);
+    const note = checkedNote(Object.values(keySets).flat(), id);
+    renderKeys(document.getElementById('key-container'), keySets, { ...sWithTopics, checkedNote: note }, { ...startNum });
 
     _lastRenderedCounts = { easy: nEasy, medium: nMedium, hard: nHard };
     _updateQuestionsPerPageSummary(nEasy, nMedium, nHard, state.questionsPerSet || 1);
@@ -444,7 +462,8 @@ function _renderGradeLines() {
 /** Fill one question page's grade guide. `band` is its difficulty. */
 function _renderSpectrum(elId, band) {
     const el = document.getElementById(elId);
-    if (el) el.innerHTML = renderSpectrumHtml(spectrumLayout(band, guideOf(state)));
+    const layout = state.settings.showBandGuide === false ? null : spectrumLayout(band, guideOf(state));
+    if (el) el.innerHTML = renderSpectrumHtml(layout);
 }
 
 /** One line under Pages per difficulty: how many questions print in each band. */
@@ -1030,6 +1049,10 @@ function updateUI() {
     // The file name follows the title until the teacher types one.
     if (filenameEl && !filenameEl.dataset.edited) filenameEl.value = _titleToFilename(t);
     _updateWatermarkUI();
+    _updateLogoUI();
+    // Marking guidelines follow Stage 6 marks.
+    const guideRow = document.getElementById('row-guidelines');
+    if (guideRow) guideRow.hidden = state.stage !== 'Stage 6';
     _syncAutoTitleHints();
     _syncFormulaStageRows();
 }
@@ -2408,7 +2431,7 @@ function _updateWatermarkUI() {
     if (opacityRow) opacityRow.style.display = hasWm ? '' : 'none';
     const removeBtn = document.getElementById('btnRemoveWatermark');
     if (removeBtn) removeBtn.style.display = hasWm ? '' : 'none';
-    const wrapper = document.querySelector('.file-upload-wrapper');
+    const wrapper = document.getElementById('bgUpload')?.closest('.file-upload-wrapper');
     const icon    = wrapper?.querySelector('.file-upload-icon');
     const subtext = wrapper?.querySelector('.file-upload-subtext');
     if (!wrapper) return;
@@ -2421,6 +2444,49 @@ function _updateWatermarkUI() {
         if (icon)    icon.innerHTML = '<i class="fas fa-image" aria-hidden="true"></i>';
         if (subtext) subtext.innerHTML = '<strong>Choose a picture</strong> such as your school crest (up to 10 MB)';
     }
+}
+
+/** Pixel sizes to try for a header logo: it prints small, and is kept in the browser. */
+const LOGO_SIDES = [600, 400, 250];
+
+function _updateLogoUI() {
+    const remove = document.getElementById('btnRemoveLogo');
+    if (remove) remove.style.display = state.headerLogo ? '' : 'none';
+    const text = document.getElementById('logo-upload-text');
+    if (text) text.innerHTML = state.headerLogo ? '<strong>Logo added.</strong> Choose another to replace it.'
+        : '<strong>Choose a picture</strong> for the top left of each worksheet';
+    _renderHeadLogos();
+}
+
+async function handleLogo(inp) {
+    const file = inp.files[0];
+    inp.value = '';
+    if (!file || !requireFeature(FEATURE.HEADER_LOGO, showToast)) return;
+    if (file.size > WATERMARK_MAX_BYTES) { showToast('Choose a picture smaller than 10 MB.', 'error'); return; }
+    try {
+        const src = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+            r.readAsDataURL(file);
+        });
+        state.headerLogo = await printableWatermark(src, LOGO_SIDES);
+    } catch {
+        showToast("That picture can't be opened. Try a PNG or JPEG file.", 'error');
+        return;
+    }
+    _updateLogoUI();
+    renderActivePage();
+    saveState();
+    showToast('Logo added');
+}
+
+function clearLogo() {
+    state.headerLogo = null;
+    _updateLogoUI();
+    renderActivePage();
+    saveState();
+    showToast('Logo removed');
 }
 
 async function handleImage(inp) {
@@ -2697,7 +2763,10 @@ window._puzzleApp = {
     // the export and says when the allowance resets. A failed export, or one that
     // never ran, gives its copies back.
     exportPDF: async (...args) => {
-        const { different, each } = _exportCounts();
+        const counts = _exportCounts();
+        // Versions A to D: four different worksheets, whatever the count box says.
+        const different = args[0]?.versions ? requestedExportCopies(4) : counts.different;
+        const each = args[0]?.versions ? requestedSameCopies(document.getElementById('sameCount')?.value, different) : counts.each;
         // Each worksheet with a worked-answers copy (in the PDF or a separate one) is also
         // counted on the account, for usage and billing (WORKED_ALLOWANCE).
         syncSettingsFromDOM();
@@ -2727,6 +2796,12 @@ window._puzzleApp = {
         return !!done;
     },
     startExport,
+    exportVersions: () => {
+        // Plan gates first: the feature itself, and four worksheets at once (bulk export).
+        if (!requireFeature(FEATURE.VERSIONS, showToast) || !requireFeature(FEATURE.BULK_EXPORT, showToast)) return;
+        if (document.getElementById('export-btn-main')?.disabled) { showToast('Select at least one topic to export.', 'error'); return; }
+        return window._puzzleApp.exportPDF({ versions: true });
+    },
     showPrintOverview,
     closeSidebarOnNarrow,
     toggleDarkMode,
@@ -2751,6 +2826,8 @@ window._puzzleApp = {
     updatePaperSize,
     updatePageScales,
     handleImage,
+    handleLogo,
+    clearLogo,
     updateOpacity,
     clearWatermark,
     toggleOutcomeFilter,

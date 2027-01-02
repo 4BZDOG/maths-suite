@@ -964,6 +964,14 @@ signature check in `pdfFonts.js` guards what gets registered.
 - **Outside-click handlers**: use `e.composedPath()`, not `e.target.closest()`. A button that redraws its own label has left the page by the time `document` hears the click (`isTapOutsideDrawer()`, ui/sidebar.js).
 - **Page tabs follow Page Order**: `pageTabOrder()` (`core/pageTabs.js`) gives the tab order and `_applyPageTabOrder()` (main.js) moves the buttons. The tabs are found by `data-page`, never by DOM position.
 
+## Teacher extras (free for now; one line each in FEATURE_MIN_TIER makes them Pro)
+- **School logo** (`state.headerLogo`, `HEADER_LOGO`): redrawn by `printableWatermark()` at up to 600 px; prints top left of the first page of each set (`logoSizeMM()`), preview `.head-logo`.
+- **Versions A to D** (`window.exportVersions()`, `VERSIONS`): four worksheets labelled VERSION A–D, answer key always included.
+- **Mark labels / Band guide** switches (`settings.showMarks`, `showBandGuide`): student sheets; teacher copies keep marks.
+- **Written criteria** (`core/marks.js` `criteriaOfMarks()`): levels from the ticked lines, for 3+ mark questions with no `guide`.
+- **Marking guidelines PDF** (`drawGuidelines()`, `settings.guidelinesPdf`, `MARKING_GUIDES`, Stage 6).
+- **Checked note** on the answer key: `core/checked.js`. No NESA wording.
+
 ## Adding a New Setting
 1. Add default to `state.settings` in `core/state.js`
 2. Add read in `syncSettingsFromDOM()`

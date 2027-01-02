@@ -333,6 +333,15 @@
                             <option value="letter">US Letter (8.5 × 11 in)</option>
                         </select>
                         <hr class="form-divider">
+                        <label class="field-label" for="logoUpload">School logo in the header<span class="pro-badge" data-feature="header_logo" data-pro-badge style="display:none;" title="The school logo is on the Pro plan">PRO</span></label>
+                        <div class="file-upload-wrapper">
+                            <input type="file" id="logoUpload" accept="image/*" data-feature="header_logo" onchange="handleLogo(this)">
+                            <div class="file-upload-icon"><i class="fas fa-school" aria-hidden="true"></i></div>
+                            <div class="file-upload-subtext" id="logo-upload-text"><strong>Choose a picture</strong> for the top left of each worksheet</div>
+                        </div>
+                        <button onclick="clearLogo()" class="btn-remove-watermark" id="btnRemoveLogo" style="display:none;"
+                            ><i class="fas fa-trash field-icon" aria-hidden="true"></i>Remove logo</button>
+                        <hr class="form-divider">
                         <label class="field-label" for="bgUpload">Watermark picture</label>
                         <div class="file-upload-wrapper">
                             <input type="file" id="bgUpload" accept="image/*" onchange="handleImage(this)">
@@ -520,6 +529,14 @@
                         <div class="toggle-row"><label for="keyShowWorked" title="Add the working under each answer on the answer key, where a question has it"><i class="fas fa-pencil-alt toggle-icon" aria-hidden="true"></i>Worked solutions on key</label><label class="switch"><input
                                     type="checkbox" id="keyShowWorked" onchange="renderActivePage(); saveState();"><span
                                     class="slider-switch"></span></label></div>
+                        <hr class="form-divider">
+                        <div class="toggle-row"><label for="showMarks" title="Stage 6: what each question is worth, on the student sheet. Teacher copies always show it."><i class="fas fa-hashtag toggle-icon" aria-hidden="true"></i>Mark labels</label><label class="switch"><input
+                                    type="checkbox" id="showMarks" checked onchange="renderActivePage(); saveState();"><span
+                                    class="slider-switch"></span></label></div>
+                        <hr class="form-divider">
+                        <div class="toggle-row"><label for="showBandGuide" title="The grade or band guide along the foot of each question page"><i class="fas fa-stairs toggle-icon" aria-hidden="true"></i>Band guide</label><label class="switch"><input
+                                    type="checkbox" id="showBandGuide" checked onchange="renderActivePage(); saveState();"><span
+                                    class="slider-switch"></span></label></div>
                     </div>
                 </details>
 
@@ -621,6 +638,9 @@
                                 <option value="each">With each set</option>
                                 <option value="file" data-feature="bulk_export">Separate PDF</option>
                             </select></div>
+                        <div class="toggle-row" id="row-guidelines" hidden><label for="guidelinesPdf" title="A second PDF with the marks, answers and marking criteria for each question"><i class="fas fa-list-check toggle-icon" aria-hidden="true"></i>Marking guidelines PDF<span class="pro-badge" data-feature="marking_guides" data-pro-badge style="display:none;" title="Marking guidelines are on the Pro plan">PRO</span></label><label class="switch"><input
+                                    type="checkbox" id="guidelinesPdf" data-feature="marking_guides" onchange="saveState()"><span
+                                    class="slider-switch"></span></label></div>
                     </div>
                 </details>
 
@@ -635,6 +655,8 @@
                             <input type="number" id="bulkCount" value="1" min="1" max="50" inputmode="numeric" aria-describedby="bulk-hint"
                                 data-feature="bulk_export" oninput="saveState(); renderExportPreview()" onchange="onCopiesChange(this)"></div>
                         <p class="setting-hint" id="bulk-hint">Each one has its own questions on the same topics.</p>
+                        <button type="button" class="btn-versions" data-feature="versions" onclick="exportVersions()"><i class="fas fa-shuffle field-icon" aria-hidden="true"></i>Export versions A to D<span class="pro-badge" data-feature="versions" data-pro-badge style="display:none;">PRO</span></button>
+                        <p class="setting-hint">One press: four worksheets labelled A to D, each with its answer key.</p>
                         <!-- Copies of the same worksheet: Pro (FEATURE_MIN_TIER). What a copy uses of the
                              quota is SAME_COPIES.PER_UNIT in payments/config.js; the hint is filled from it. -->
                         <div class="toggle-row"><label for="sameCount"><i class="fas fa-layer-group toggle-icon" aria-hidden="true"></i>Copies of each<span class="pro-badge" data-feature="same_copies" data-pro-badge style="display:none;" title="Class copies are on the Pro plan">PRO</span></label>

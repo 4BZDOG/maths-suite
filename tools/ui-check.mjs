@@ -164,6 +164,31 @@ await check('a watermark previews where the PDF prints it, on every page', DESKT
     want(await watermarks(page), Array(5).fill(false), 'pictures after Remove');
 });
 
+await check('a school logo shows in the page header and is kept after a reload', DESKTOP, async page => {
+    await page.setInputFiles('#logoUpload', crest);
+    await page.waitForSelector('#page1 .page-header .head-logo', { state: 'attached' });
+    await page.waitForTimeout(900);   // saveState() is debounced
+    await page.reload();
+    await page.waitForSelector('#page1 .page-header .head-logo', { state: 'attached', timeout: 30000 });
+    await page.evaluate(() => document.getElementById('btnRemoveLogo').click());
+    want(await page.$$eval('.head-logo', els => els.length), 0, 'logos after Remove');
+});
+
+await check('Stage 6: the mark labels and band guide switch off, and the guidelines switch shows', DESKTOP, async page => {
+    await page.evaluate(() => { window.setStage('Stage 6'); window.setTopicsAll(true); window.generateAll(); });
+    await page.waitForSelector('#page1 .problem-marks', { state: 'attached' });
+    want(await page.evaluate(() => document.getElementById('row-guidelines').hidden), false, 'guidelines row hidden');
+    await page.evaluate(() => { for (const id of ['showMarks', 'showBandGuide']) document.getElementById(id).click(); });
+    want(await page.$$eval('#page1 .problem-marks, #page1 .grade-guide', els => els.length), 0, 'labels and guide');
+});
+
+await check('one press exports versions A to D with their keys', DESKTOP, async page => {
+    const saved = page.waitForEvent('download', { timeout: 60000 });
+    await page.evaluate(() => { window.exportVersions(); });
+    await saved;
+    await page.waitForFunction(() => /4 worksheets/.test(document.body.innerText), null, { timeout: 30000 });
+});
+
 await check('a file that is not a picture is refused', DESKTOP, async page => {
     await page.setInputFiles('#bgUpload', { name: 'crest.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
     await page.waitForFunction(() => /can't be opened/.test(document.body.innerText));

@@ -32,11 +32,11 @@ const loadImage = (src) => new Promise((resolve, reject) => {
  * Redraws a picture (a data: URL) for the preview and the PDF: { src, format, width, height }.
  * Rejects when the browser can't open it.
  */
-export async function printableWatermark(src) {
+export async function printableWatermark(src, sides = SIDES) {
     const img = await loadImage(src), { naturalWidth: w, naturalHeight: h } = img;
     if (!w || !h) throw new Error('The picture has no size');
     let out;
-    for (const side of SIDES) {
+    for (const side of sides) {
         const size = watermarkPixels(w, h, side, src.startsWith('data:image/svg'));
         const canvas = Object.assign(document.createElement('canvas'), { width: size.w, height: size.h });
         const g = canvas.getContext('2d');

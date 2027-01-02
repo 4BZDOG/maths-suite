@@ -30,14 +30,15 @@ export function saveStateNow() {
             settings:         state.settings,
             zoom:             state.currentZoom,
             watermarkSrc:     state.watermarkSrc,
+            headerLogo:       state.headerLogo,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
         if (e.name === 'QuotaExceededError' || (e.message && e.message.toLowerCase().includes('quota'))) {
             // First fallback: try saving without the watermark image
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, watermarkSrc: '' }));
-                showToast('Storage full — watermark not saved. Remove it to free space.', 'warning');
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, watermarkSrc: '', headerLogo: null }));
+                showToast('Storage full — pictures not saved. Remove them to free space.', 'warning');
             } catch {
                 showToast('Storage full. Hard reset may be required.', 'error');
             }

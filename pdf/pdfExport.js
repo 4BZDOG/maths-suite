@@ -17,6 +17,7 @@ import { getOutcomesForTopics, getQuestionOutcomeCodes } from '../core/outcomes.
 import { drawFormulaSheet } from './pdfDrawFormulas.js';
 import { formulaCardsFor } from '../core/formulaSheet.js';
 import { drawBlankWorkPage, LINE_PITCH_MM } from './pdfDrawBlank.js';
+import { checkedNote } from '../core/checked.js';
 import { drawPrimDiagramPDF } from './pdfPrims.js';
 import { preferredHeightMM } from '../renderers/diagramPrims.js';
 import { ink } from '../core/ink.js';
@@ -27,7 +28,7 @@ import { topicPill } from '../core/topicPill.js';
 import { glue, gluedWhole, pieces, ungluedText } from './pdfWrap.js';
 import { packWorkedRows, workedAnswerText, WORKED_INK } from '../core/worked.js';
 import { guideNote, spectrumLayout } from '../core/spectrum.js';
-import { TICK, TICK_KEY, guideOfMarks, markedSegments, marksText, ticksOf, totalMarks, withoutTicks, workingLines } from '../core/marks.js';
+import { TICK, TICK_KEY, guideLines, shortCriteria, markedSegments, marksText, ticksOf, totalMarks, withoutTicks, workingLines, marksOf } from '../core/marks.js';
 import { codeChipsFor, anyCodeVisible, codeVisible } from '../core/codeSystems.js';
 import { DEFAULT_TITLE, SOURCE_FOOT_CHARS, sourceLabel } from '../core/autoTitle.js';
 import { activeTopicsOf, guideOf, sheetContents } from '../core/selection.js';
@@ -586,8 +587,8 @@ function _guideRows(ctx, m, item) {
     const { doc, pdfFont } = ctx;
     doc.setFont(pdfFont, 'normal');
     doc.setFontSize(GUIDE_PT * m.pScale);
-    return guideOfMarks(item).flatMap(g => wrapMathsLines(doc, latexToText(g, { draw: true }), m.colW - 9 - 4 - 4 * m.pScale)
-        .map((text, i) => ({ text, first: i === 0 })));
+    return guideLines(item).flatMap(g => wrapMathsLines(doc, latexToText(g.text, { draw: true }), m.colW - 9 - 4 - 4 * m.pScale)
+        .map((text, i) => ({ text, first: g.tick && i === 0 })));
 }
 const _guideH = (rows, pScale) => (rows.length ? (rows.length * GUIDE_ROW_MM + 1.5) * pScale : 0);
 function _drawGuide(ctx, m, rows, x, y) {
@@ -1258,7 +1259,7 @@ function drawQuestionPage(ctx, questions, startY, pScale, exportId, startNum = 1
         }
 
         // ── Working area: 5 mm grid pitch for algebra alignment ─────
-        if (q.workingCount > 0) nextY = _drawWorkingArea(ctx, m, q, clueX, itemX, nextY, marksText(item));
+        if (q.workingCount > 0) nextY = _drawWorkingArea(ctx, m, q, clueX, itemX, nextY, worked || ctx.showMarks ? marksText(item) : '');
 
         // ── Answer line: right-aligned marking track ─────────────────
         nextY = _drawAnswerTrack(ctx, m, item, itemX, nextY, q);
@@ -1588,14 +1589,16 @@ function drawKeyPage(ctx, sets, startY, pScale, exportId, startNums = {}) {
         });
 
     // Year 12: what the bands on the question pages mean, in the room left of the total.
-    const note = guideNote(guideOf(state));
-    if (note) {
+    // How the answers were reached, and for Year 12 what the bands on the question pages mean.
+    const checked = checkedNote(sections.flatMap(s => s.questions), ctx.showExportId ? exportId : '');
+    const notes = [ctx.showBandGuide && guideNote(guideOf(state)), checked].filter(Boolean);
+    notes.reverse().forEach((note, k) => {
         const pt = Math.min(7, 6.5 * pScale), room = totalX - MARGIN - 4;
         doc.setFont(pdfFont, 'normal'); doc.setFontSize(pt);
         doc.setFontSize(Math.min(pt, pt * room / doc.getTextWidth(note)));
         doc.setTextColor(...PRINT_MUTED);
-        doc.text(note, MARGIN, totalY);
-    }
+        doc.text(note, MARGIN, totalY - k * 3 * pScale);
+    });
 
     drawExportIdFooter(ctx, exportId, pScale);
 }
@@ -1843,6 +1846,7 @@ export function createExportEnv(doc, { cfg = state.settings, pdfFont = 'helvetic
         keyQueue: [],          // each set's key record, drawn after the sets (drawKeySet)
         setFont(font) {
             env.ctx = buildCtx(doc, font, wmImg, scale, dims, cfg);
+            env.ctx.logo = hasFeature(FEATURE.HEADER_LOGO) ? state.headerLogo : null;
             if (keysInOwnFile) env.ctx.showExportId = true;
         },
     };
@@ -1916,6 +1920,13 @@ function _prepareCopies(env, count, each) {
     env.copySets = each > 1 && count > 1 && env.cfg.copiesInTurn ? [] : null;
 }
 
+/** What tells one worksheet of an export from another: "VERSION B" or "SET 2", or '' for a single sheet. */
+function setLabel(env, i, count) {
+    if (env.versions) return `VERSION ${VERSION_LETTERS[i]}`;
+    return count > 1 ? `SET ${i + 1}` : '';
+}
+export const VERSION_LETTERS = 'ABCD';
+
 /**
  * Draw one set (number i of count) into env.doc: the optional formula sheet, each
  * selected page in order, and any duplex padding page. With `env.each` above 1 the student
@@ -1940,7 +1951,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     const exportId = makeExportId(seed);
     if (!sets) return null;
 
-    const setIndicator = count > 1 ? `SET ${i + 1}` : '';
+    const setIndicator = setLabel(env, i, count);
     const pagesBeforeSet = env.isFirstPage ? 0 : doc.getNumberOfPages();
 
     const addPage = () => {
@@ -2018,7 +2029,7 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
             addPage();
             const ps = getPScale(pType);
             const sy = head(pType, ps);
-            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), spectrumLayout(pType, guideOf(state)));
+            const overflow = drawQuestionPage(ctx, sets[pType], sy, ps, exportId, startNumFor(pType), () => head(pType, ps, true), cfg.showBandGuide === false ? null : spectrumLayout(pType, guideOf(state)));
             visibleCounts[pType] = (sets[pType] || []).length - overflow;
 
         } else if (pType === 'worked') {
@@ -2076,6 +2087,11 @@ export function drawExportSet(env, i, count, exportBase, { title = DEFAULT_TITLE
     // The same for the answer key when it is printed in its own PDF.
     if (env.keysDeferred && selectedPages.includes('key')) {
         env.keyQueue.push({ sets, visibleCounts: { ...visibleCounts }, exportId });
+    }
+    // The marking guidelines are a PDF of their own. With no question page ticked they cover the whole set.
+    if (env.guideQueue) {
+        const solo = !selectedPages.some(p => BAND_KEYS.includes(p));
+        env.guideQueue.push({ sets, visibleCounts: solo ? {} : { ...visibleCounts }, exportId, label: setIndicator });
     }
 
     // Every question this set prints so far in the export: later sets avoid repeating
@@ -2202,7 +2218,7 @@ function _drawWorkedPages(env, { sets, visibleCounts, startNumFor, exportId, wor
         // A band the student sheet printed on one page stays on one page here.
         const wps = known != null ? _workedBandScale(ctx, _questionPageMetrics(ctx, ps), qs, sy, ps) : ps;
         const overflow = drawQuestionPage(ctx, qs, sy, wps, exportId, start, () => workedHead(band, ps, true),
-            spectrumLayout(band, guideOf(state)),
+            env.cfg.showBandGuide === false ? null : spectrumLayout(band, guideOf(state)),
             { worked: true, noCap: known != null });
         soloNum += qs.length - overflow;
     }
@@ -2261,13 +2277,101 @@ export function drawKeySet(env, rec, i, count, { title = DEFAULT_TITLE, sub = ''
     env.isFirstPage = false;
     ctx.drawWatermark();
     const ps = env.getPScale('key');
-    const setIndicator = [count > 1 ? `SET ${i + 1}` : '', `ID ${exportId}`].filter(Boolean).join(' · ');
+    const setIndicator = [setLabel(env, i, count), `ID ${exportId}`].filter(Boolean).join(' · ');
     const sy = drawPageHead(ctx, { title, sub, band: 'key', hero: false, setIndicator, pScale: ps });
     drawKeyPage(ctx, keySetsOf(sets, visibleCounts), sy, ps, exportId, keyStartNumsOf(sets, visibleCounts, env.selectedPages));
     const end = doc.getNumberOfPages();
     for (let p = pagesBefore + 1; !env.isFirstPage && p <= end; p++) {
         doc.setPage(p);
         _drawPageMargins(env, { title, page: p - pagesBefore, pages: end - pagesBefore });
+    }
+    doc.setPage(end);
+}
+
+const GUIDELINE_PT = 8, GUIDELINE_ROW_MM = 3.9;
+const BAND_TITLES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+/**
+ * One question's entry in the marking guidelines: its number, marks and answer, then its criteria.
+ * Returns rows of { text, indent, bold, tick }.
+ */
+function _guidelineRows(doc, q, number, { width, pt, pdfFont }) {
+    const wrap = (text, w, bold = false) => {
+        doc.setFont(pdfFont, bold ? 'bold' : 'normal');
+        doc.setFontSize(pt);
+        return wrapMathsLines(doc, latexToText(text, { draw: true }), w);
+    };
+    const marks = marksOf(q);
+    // A question in parts lists each part's answer, as the key does.
+    const answer = (q.partMarks ? String(q.answerDisplay).split('\n').join(';  ') : workedAnswerText(q)) || 'See the worked answers.';
+    const head = wrap(`${number}.  (${marks} mark${marks === 1 ? '' : 's'})  ${answer}`, width - 2, true)
+        .map((text, i) => ({ text, indent: i ? 5 : 0, bold: true }));
+    let lines = guideLines(q);
+    // Below 3 marks the levels are short enough to say outright.
+    if (!lines.length && marks === 2) {
+        lines = shortCriteria(q).map(text => ({ text }));
+    }
+    if (!lines.length) lines = [{ text: '1 mark: correct answer.' }];
+    const body = lines.flatMap(g => wrap(g.text, width - 9).map((text, i) => ({ text, indent: 5, tick: g.tick && i === 0 })));
+    return [...head, ...body];
+}
+
+/**
+ * Draw one set's marking guidelines into their own PDF, in two columns: each set opens on a new
+ * page, headed with its label and worksheet ID so it matches the sheet.
+ */
+export function drawGuidelines(env, rec, { title = DEFAULT_TITLE, sub = '' } = {}) {
+    const { doc, ctx, dims } = env;
+    const { sets, visibleCounts, exportId, label } = rec;
+    const { PAGE_WIDTH, PAGE_HEIGHT, MARGIN } = dims;
+    const ps = env.getPScale('key');
+    const pt = GUIDELINE_PT * ps, rowH = GUIDELINE_ROW_MM * ps;
+    const colW = (PAGE_WIDTH - 2 * MARGIN - 8) / 2;
+    const bottom = PAGE_HEIGHT - MARGIN - 6;
+    const pagesBefore = env.isFirstPage ? 0 : doc.getNumberOfPages();
+    let top, y, col;
+    const addPage = (cont) => {
+        if (!env.isFirstPage) doc.addPage();
+        env.isFirstPage = false;
+        ctx.drawWatermark();
+        const setIndicator = [label, `ID ${exportId}`].filter(Boolean).join(' · ');
+        top = y = drawPageHead(ctx, { title, sub, band: 'guidelines', hero: false, setIndicator, pScale: ps, cont });
+        col = 0;
+    };
+    addPage(false);
+    const room = (h) => {
+        if (y + h <= bottom || y === top) return;
+        if (col === 0) { col = 1; y = top; } else addPage(true);
+    };
+    const shown = keySetsOf(sets, visibleCounts);
+    const starts = keyStartNumsOf(sets, visibleCounts, env.selectedPages);
+    for (const band of BAND_KEYS) {
+        const questions = shown[band];
+        if (!questions.length) continue;
+        const entries = questions.map((q, i) => _guidelineRows(doc, q, (starts[BAND_TITLES[band]] ?? 1) + i, { width: colW, pt, pdfFont: ctx.pdfFont }));
+        room((entries[0].length + 2) * rowH);   // a heading never sits alone at the foot
+        doc.setFont(ctx.pdfFont, 'bold'); doc.setFontSize(pt + 1); doc.setTextColor(...PRINT_INK);
+        doc.text(`${BAND_TITLES[band]}: ${totalMarks(questions)} marks`, MARGIN + col * (colW + 8), y);
+        y += rowH * 1.4;
+        for (const rows of entries) {
+            room(rows.length * rowH);
+            for (const row of rows) {
+                if (y > bottom) room(rowH);
+                const x = MARGIN + col * (colW + 8) + row.indent;
+                if (row.tick) _drawTick(doc, x - 1.2, y, 1.8 * ps);
+                doc.setFont(ctx.pdfFont, row.bold ? 'bold' : 'normal'); doc.setFontSize(pt);
+                doc.setTextColor(...(row.bold ? PRINT_INK : SOFT_INK));
+                drawSup(doc, row.text, x, y, pt);
+                y += rowH;
+            }
+            y += rowH * 0.45;
+        }
+    }
+    const end = doc.getNumberOfPages();
+    for (let p = pagesBefore + 1; p <= end; p++) {
+        doc.setPage(p);
+        _drawPageMargins(env, { title, page: p - pagesBefore, pages: end - pagesBefore });
+        drawExportIdFooter(ctx, exportId);
     }
     doc.setPage(end);
 }
@@ -2305,7 +2409,7 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
         env.isFirstPage = false;
         ctx.drawWatermark();
     };
-    const setIndicator = count > 1 ? `SET ${i + 1}` : '';
+    const setIndicator = setLabel(env, i, count);
     let heroDone = false;
     const workedHead = (band, ps, cont = false) => {
         const hero = !heroDone;
@@ -2329,9 +2433,11 @@ export function drawWorkedSet(env, rec, i, count, { title = DEFAULT_TITLE, sub =
  * `workedDoc` receives the worked copies when the plan puts them in a separate PDF;
  * the result then carries `workedEnv`.
  */
-export function drawExportSync(doc, { count = 1, each = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null, keyDoc = null } = {}) {
+export function drawExportSync(doc, { count = 1, each = 1, exportBase = 1, title = DEFAULT_TITLE, sub = '', pdfFont = 'helvetica', makeSets, workedDoc = null, keyDoc = null, guideDoc = null, versions = false } = {}) {
     const env = createExportEnv(doc, { pdfFont });
     _prepareCopies(env, count, each);
+    env.versions = versions;
+    if (guideDoc) env.guideQueue = [];
     const plan = workedPlan(env.cfg, env.selectedPages);
     prepareWorkedDeferral(env, plan);
     prepareKeyDeferral(env, keyPlan(env.cfg, env.selectedPages));
@@ -2351,10 +2457,15 @@ export function drawExportSync(doc, { count = 1, each = 1, exportBase = 1, title
         env.keyQueue.forEach((rec, k) => drawKeySet(kenv, rec, k, count, { title, sub }));
         env.keyEnv = kenv;
     }
+    if (env.guideQueue?.length) {
+        const genv = createExportEnv(guideDoc, { pdfFont, selectedPages: env.selectedPages });
+        env.guideQueue.forEach(rec => drawGuidelines(genv, rec, { title, sub }));
+        env.guideEnv = genv;
+    }
     return env;
 }
 
-export async function exportPDF() {
+export async function exportPDF({ versions = false } = {}) {
     if (isExporting) return false;
 
     syncSettingsFromDOM();
@@ -2381,6 +2492,8 @@ export async function exportPDF() {
     const pageOrder   = cfg.pageOrder || ['easy', 'medium', 'hard', 'key'];
     const selections  = cfg.opts;
     const selectedPages = pageOrder.filter(p => selections[p]);
+    // Versions A to D always come with their answer keys.
+    if (versions && !selectedPages.includes('key')) selectedPages.push('key');
 
     if (selectedPages.length === 0) {
         showToast('Select at least one page.', 'error');
@@ -2404,7 +2517,7 @@ export async function exportPDF() {
     const title    = cfg.title || DEFAULT_TITLE;
     const sub      = cfg.sub   || '';
     // Clamp the requested bulk count to the universal hard ceiling and tier limit.
-    const count    = (() => {
+    const count    = versions ? requestedExportCopies(VERSION_LETTERS.length) : (() => {
         const el = document.getElementById('bulkCount');
         const raw = el ? Math.max(1, parseInt(el.value, 10) || 1) : 1;
         const ceiling = Math.min(raw, FREE_LIMITS.BULK_EXPORT_MAX);
@@ -2442,6 +2555,9 @@ export async function exportPDF() {
 
         const env = createExportEnv(doc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });
         _prepareCopies(env, count, each);
+        env.versions = versions;
+        const guides = cfg.guidelinesPdf && state.stage === 'Stage 6' && hasFeature(FEATURE.MARKING_GUIDES);
+        if (guides) env.guideQueue = [];
         // Worked answers with each set, after all the sets, or in a second PDF.
         const wPlan = workedPlan(cfg, selectedPages);
         prepareWorkedDeferral(env, wPlan);
@@ -2511,6 +2627,21 @@ export async function exportPDF() {
             env.keyQueue.forEach((rec, k) => drawKeySet(kenv, rec, k, count, { title, sub }));
             await new Promise(r => setTimeout(r, 300));   // let the download start
             kdoc.save(filename + '-answer-keys.pdf');
+        }
+
+        // Marking guidelines: a file of their own, one set after another.
+        if (env.guideQueue?.length) {
+            if (T) T.innerText = 'Saving marking guidelines PDF...';
+            const gdoc = createExportDoc(jsPDF, cfg);
+            if (pdfFont !== 'helvetica') {
+                const ok = await loadFontForPDF(gdoc, pdfFont, 400);
+                if (ok && !(await loadFontForPDF(gdoc, pdfFont, 700))) aliasBoldToRegular(gdoc, pdfFont);
+            }
+            const genv = createExportEnv(gdoc, { cfg, pdfFont, wmImg, activeTopics, selectedPages });
+            genv.setFont(pdfFont);
+            env.guideQueue.forEach(rec => drawGuidelines(genv, rec, { title, sub }));
+            await new Promise(r => setTimeout(r, 300));   // let the download start
+            gdoc.save(filename + '-marking-guidelines.pdf');
         }
 
         const totalPages = doc.getNumberOfPages();

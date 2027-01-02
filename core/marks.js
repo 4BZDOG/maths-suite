@@ -91,3 +91,51 @@ function earning(segs, from, to, marks) {
  * each mark saying what earns it. The worked answers print it under the answer, beside the ticks above.
  */
 export const guideOfMarks = (q) => (Array.isArray(q.guide) ? q.guide : []);
+
+// ── Written marking criteria ────────────────────────────────────────────────
+// A question worth 3 or more that has no written guide of its own gets one from its working, laid
+// out as NESA marking guidelines are: full marks for the correct solution, and fewer for getting as
+// far as each ticked line. The levels come from the ticks, so the two always agree.
+export const CRITERIA_FROM = 3;
+const LEAD_IN = /^(?:and so|so|then|which|giving)\s+/;
+const marksWords = (n) => `${n} mark${n === 1 ? '' : 's'}`;
+/** A line that only finishes the one above it ("…, which is still more") is read with that line. */
+const wholeLine = (segs, at) => (at && /^(?:which|giving)\b/.test(segs[at].text) ? `${lineWords(segs[at - 1].text)}, ${withoutTicks(segs[at].text).replace(/[:.]$/, '')}` : lineWords(segs[at].text));
+const lineWords = (text) => withoutTicks(text).trim().replace(PART, '').replace(LEAD_IN, '').replace(/^\$=\s*/, '$').replace(/[:.]$/, '');
+
+/** The levels for the ticked lines of one question or part, highest first. */
+function levels(segs, marks, label) {
+    const ticked = segs.flatMap((s, i) => Array(ticksOf(s.text)).fill(i));   // one entry a mark, in order
+    const out = [`${label}${marksWords(marks)}: correct solution, with working.`];
+    for (let k = marks - 1, last = segs.length - 1; k >= 1; k--) {
+        const at = ticked[k - 1];
+        // The last line is the solution itself; a line that earns two marks is listed once, at the higher.
+        if (at === undefined || at === last || at === ticked[k]) continue;
+        out.push(`${label}${marksWords(k)}: gets as far as: ${wholeLine(segs, at)}`);
+    }
+    return out;
+}
+
+/** The levels of a 2 mark question, for the marking guidelines (the worked copy doesn't print them). */
+export function shortCriteria(q) {
+    return q.marks === 2 ? levels(markedSegments(q), 2, '') : [];
+}
+
+/** The written criteria of a question worth 3 or more that has no `guide`: one line per level. */
+export function criteriaOfMarks(q) {
+    if (!(q.marks >= CRITERIA_FROM) || guideOfMarks(q).length) return [];
+    const segs = markedSegments(q);
+    if (!segs.length) return [];
+    const starts = segs.flatMap((s, i) => (PART.test(s.text) ? [i] : [])), by = q.partMarks;
+    if (!by || starts.length !== by.length) return levels(segs, q.marks, '');
+    return by.flatMap((m, p) => levels(segs.slice(starts[p], starts[p + 1] ?? segs.length), m, `(${'abcde'[p]}) `));
+}
+
+/**
+ * What is printed under a question's working: its own guide (a tick a line, `tick: true`), or the
+ * criteria worked out above. [] for a question worth fewer than 3 marks with no guide.
+ */
+export function guideLines(q) {
+    const own = guideOfMarks(q);
+    return own.length ? own.map(text => ({ text, tick: true })) : criteriaOfMarks(q).map(text => ({ text, tick: false }));
+}
