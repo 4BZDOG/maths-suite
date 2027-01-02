@@ -32,6 +32,8 @@ export function buildCtx(doc, pdfFont, wmImg, scale, { PAGE_WIDTH, PAGE_HEIGHT, 
         wsInternalGrid:   settings.wsInternalGrid || false,
         titleScale:       settings.titleScale || 1,
         showExportId:     settings.showExportId !== false,
+        showMarks:        settings.showMarks !== false,
+        showBandGuide:    settings.showBandGuide !== false,
     };
 }
 
@@ -1070,6 +1072,13 @@ function _headText(t, pdfFont) {
     return pdfFont === 'helvetica' ? s : _winAnsiSafe(s);
 }
 
+/** The logo's room at the top left of a first page (mm, at page scale 1); .head-logo matches it. */
+const LOGO_BOX_MM = { w: 28, h: 12 };
+export function logoSizeMM({ width, height }, ps = 1) {
+    const k = Math.min(LOGO_BOX_MM.w / width, LOGO_BOX_MM.h / height) * Math.min(ps, 1);
+    return { w: width * k, h: height * k };
+}
+
 /** Width (mm) of a display line at fontPt, letter-spacing included. */
 export function measureDisplay(doc, text, fontPt, pdfFont) {
     const up = String(text).toUpperCase();
@@ -1226,9 +1235,9 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
     const ps = pScale || scale || 1;
     const ts = ctx.titleScale || 1;
     const right = PAGE_WIDTH - MARGIN;
-    const isKey = band === 'key';
+    const isKey = band === 'key' || band === 'guidelines';
     const isBlank = band === 'blank';
-    const bandInfo = isKey ? { label: 'ANSWER KEY', dots: 0 }
+    const bandInfo = isKey ? { label: band === 'key' ? 'ANSWER KEY' : 'MARKING GUIDELINES', dots: 0 }
         : isBlank ? { label: 'WORKING', dots: 0 }
         : (PRINT_BANDS[band] || PRINT_BANDS.easy);
     const titleTxt = _headText(title, pdfFont) || 'Worksheet';
@@ -1254,7 +1263,16 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
     if (hero) {
         // Right-hand Name / Class / Date block (the key's hero carries no fields).
         const fieldsW = isKey ? 0 : worked ? 36 * ps : 70;
-        const titleMaxW = right - MARGIN - fieldsW - (fieldsW ? 6 : 0);
+        // The school's logo, top left; the title and subtitle start to its right.
+        const logo = ctx.logo ? logoSizeMM(ctx.logo, ps) : null;
+        let left = MARGIN;
+        if (logo) {
+            try {
+                doc.addImage(ctx.logo.src, ctx.logo.format, MARGIN, MARGIN, logo.w, logo.h);
+                left += logo.w + 3;
+            } catch { /* a picture jsPDF can't read prints no logo */ }
+        }
+        const titleMaxW = right - left - fieldsW - (fieldsW ? 6 : 0);
         // One line down to 14 pt; past that, two lines (wrapped at a space) so
         // a long title stays readable instead of shrinking to a whisper.
         const startPt = 22 * ps * ts;
@@ -1274,7 +1292,7 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
         const capMm = (pt) => pt * MM_PER_PT * 0.72;
         const lineGap = titlePt * MM_PER_PT * 1.1;
         let titleY = MARGIN + capMm(titlePt) + 0.5;
-        lines.forEach((ln, k) => drawDisplayLine(doc, ln, MARGIN, titleY + k * lineGap, { fontPt: titlePt, pdfFont }));
+        lines.forEach((ln, k) => drawDisplayLine(doc, ln, left, titleY + k * lineGap, { fontPt: titlePt, pdfFont }));
         titleY += (lines.length - 1) * lineGap;
         let headBottom = titleY;
         if (subTxt) {
@@ -1289,7 +1307,7 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
             // Title descent + subtitle cap height + a 2 mm gap, so the pair
             // stays balanced at any Title Scale.
             headBottom = titleY + titlePt * MM_PER_PT * 0.22 + capMm(subPt) + 2.2 * ps;
-            doc.text(st, MARGIN, headBottom);
+            doc.text(st, left, headBottom);
         }
         if (fieldsW && !worked) {
             const fx = right - fieldsW;
@@ -1311,7 +1329,9 @@ export function drawPageHead(ctx, { title = '', sub = '', band = 'easy', hero = 
             doc.setTextColor(...PRINT_INK);
             doc.text(setTxt, right, rowY, { align: 'right' });
         }
-        bandRow(rowY, { rightReserve: setTxt ? 18 : 0 });
+        doc.setFont(pdfFont, 'bold');
+        doc.setFontSize(7.5 * ps);
+        bandRow(rowY, { rightReserve: setTxt ? Math.max(18, doc.getTextWidth(setTxt) + 3) : 0 });
         return rowY + 7 * ps;
     }
 

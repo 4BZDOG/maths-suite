@@ -10,7 +10,7 @@ import { renderDiagramSVG } from './diagramSVG.js';
 import { sketchOf } from './questionLayout.js';
 import { ink } from '../core/ink.js';
 import { setCuesShown } from '../core/semanticMarkup.js';
-import { TICK_KEY, guideOfMarks, markedSegments, marksText, ticksOf, totalMarks, withoutTicks, workingLines } from '../core/marks.js';
+import { TICK_KEY, guideLines, markedSegments, marksText, ticksOf, totalMarks, withoutTicks, workingLines } from '../core/marks.js';
 import { workedRowsForLines, workedAnswerText } from '../core/worked.js';
 
 const TOPIC_COLOURS = {
@@ -114,7 +114,7 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             ? `<div class="problem-diagram">${renderDiagramSVG((showWorked && item.answerDiagram) || item.diagram)}</div>`
             : '';
 
-        const workingCount = workingLines(item), marks = marksText(item);
+        const workingCount = workingLines(item), marks = showWorked || settings?.showMarks !== false ? marksText(item) : '';
         const workingHtml = workingCount > 0
             ? `<div class="problem-working-area">
                 <span class="problem-working-label">Working:${marks ? `<b class="problem-marks">${marks}</b>` : ''}</span>
@@ -126,9 +126,9 @@ export function renderProblemSet(container, questions, settings, difficultyLabel
             ? `<span class="problem-answer-line problem-answer-line--worked"><span class="problem-worked-answer katex-target">${formatClue(answerInk, { mcqGrid: false, keywords: false })}</span></span>`
             : '<span class="problem-answer-line"></span>';
 
-        const guide = showWorked ? guideOfMarks(item) : [];
+        const guide = showWorked ? guideLines(item) : [];
         const guideHtml = guide.length
-            ? `<ul class="marking-guide">${guide.map(g => `<li class="katex-target">${_TICK_HTML} ${formatClue(g, { mcqGrid: false, keywords: false })}</li>`).join('')}</ul>` : '';
+            ? `<ul class="marking-guide">${guide.map(g => `<li class="katex-target">${g.tick ? `${_TICK_HTML} ` : ''}${formatClue(g.text, { mcqGrid: false, keywords: false })}</li>`).join('')}</ul>` : '';
 
         const isLocked = item._locked === true;
         const qNum = startNum + i;

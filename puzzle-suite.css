@@ -2244,6 +2244,20 @@ table.mode-cw td.cell.empty {
     transition: 0.2s;
 }
 
+/* One press for versions A to D, under the Different worksheets box. */
+.btn-versions {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    color: var(--text-main);
+    background: transparent;
+    border: 1px solid var(--border-control);
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
 .btn-remove-watermark:hover {
     background: #fef2f2;
 }
@@ -4107,6 +4121,10 @@ table.mode-cw td.cell.empty {
 }
 .sheet-foot--page { left: 50%; transform: translateX(-50%); }
 .sheet-foot--id { right: 10mm; }
+
+/* The school logo, top left of the first page (pdfHelpers LOGO_BOX_MM). */
+.page-header .head-logo { max-width: 28mm; max-height: 12mm; align-self: center; margin-right: 3mm; flex: none; }
+.page-header .head-logo + div { margin-right: auto; }
 
 /* Hero head (first printed page) vs running head (every other page). */
 .page--running .page-header { display: none; }

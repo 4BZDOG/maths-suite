@@ -8,6 +8,7 @@
 // they have loaded the preview keeps what it showed.
 // =============================================================
 import { state } from '../core/state.js';
+import { hasFeature, FEATURE } from '../payments/access.js';
 import { bandStartNumbers, planPreviewPages, preparePlanningEngine, printedPagesOf } from '../pdf/pdfExport.js';
 
 const BANDS = ['easy', 'medium', 'hard'];
@@ -24,6 +25,8 @@ function _key(cfg) {
     return JSON.stringify([
         layoutSettings, state.generatedSets, state.stage, state.includePath, state.questionsPerSet,
         Object.keys(state.selectedTopics).filter(t => state.selectedTopics[t]),
+        // The logo narrows the title, which can take a second line.
+        state.headerLogo && [state.headerLogo.width, state.headerLogo.height], hasFeature(FEATURE.HEADER_LOGO),
     ]);
 }
 

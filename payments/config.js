@@ -46,6 +46,11 @@ export const FEATURE = Object.freeze({
     CURRICULUM_PRESETS: 'curriculum_presets', // ready-made setups by NESA focus area (core/presets.js)
     CUSTOM_FONT:        'custom_font',       // upload custom PDF fonts
 
+    // Teacher extras
+    HEADER_LOGO:        'header_logo',       // a school logo in the page header
+    VERSIONS:           'versions',          // one press: versions A to D with their keys
+    MARKING_GUIDES:     'marking_guides',    // the separate marking guidelines PDF
+
     // Config
     EXPORT_CONFIG:      'export_config',     // save/load JSON configuration
     IMPORT_CSV:         'import_csv',        // import word/clue lists via CSV
@@ -68,6 +73,11 @@ export const FEATURE_MIN_TIER = Object.freeze({
     // Plan and usage lists it under Pro. Nothing else needs to change.
     [FEATURE.BULK_EXPORT]:       TIER.FREE,
     [FEATURE.SAME_COPIES]:       TIER.PRO,
+    // Teacher extras: free while the suite is in testing. Change TIER.FREE to TIER.PRO
+    // on any of these three to make it paid. Versions A to D also needs bulk export.
+    [FEATURE.HEADER_LOGO]:       TIER.FREE,
+    [FEATURE.VERSIONS]:          TIER.FREE,
+    [FEATURE.MARKING_GUIDES]:    TIER.FREE,
     [FEATURE.AI_GENERATION]:     TIER.PRO,
     [FEATURE.CURRICULUM_PRESETS]: TIER.PRO,
     [FEATURE.CUSTOM_FONT]:       TIER.PRO,
@@ -234,6 +244,9 @@ export const FEATURE_CATEGORIES = Object.freeze(['PDF / Export', 'Content', 'Con
 export const FEATURE_META = Object.freeze({
     [FEATURE.BULK_EXPORT]:       { label: 'Bulk Export',       desc: 'Export several different worksheets in one go',   category: 'PDF / Export' },
     [FEATURE.SAME_COPIES]:       { label: 'Class Copies',      desc: `Many copies of one worksheet. ${SAME_COPIES.PER_UNIT} extra copies use 1 of your quota`, category: 'PDF / Export' },
+    [FEATURE.HEADER_LOGO]:       { label: 'School Logo',       desc: 'Your logo in the header of each worksheet', category: 'Layout'       },
+    [FEATURE.VERSIONS]:          { label: 'Versions A to D',   desc: 'Four versions of a quiz with their answer keys', category: 'PDF / Export' },
+    [FEATURE.MARKING_GUIDES]:    { label: 'Marking Guidelines', desc: 'A separate PDF of marking criteria (Stage 6)', category: 'PDF / Export' },
     [FEATURE.ALL_TOPICS]:        { label: 'All Topics',        desc: 'Access all maths topic categories',         category: 'Content'      },
     [FEATURE.AI_GENERATION]:     { label: 'AI Generation',     desc: 'AI-assisted question and word generation',  category: 'Content'      },
     [FEATURE.CURRICULUM_PRESETS]: { label: 'All Curriculum Presets', desc: 'Every ready-made setup by NESA focus area (four are free)', category: 'Content'  },
@@ -268,6 +281,9 @@ export const GROUPS = Object.freeze({
             FEATURE.CUSTOM_FONT,
             FEATURE.CURRICULUM_PRESETS,
             FEATURE.SAVED_SETUPS,
+            FEATURE.HEADER_LOGO,
+            FEATURE.VERSIONS,
+            FEATURE.MARKING_GUIDES,
         ]),
     },
     school: {
@@ -278,6 +294,9 @@ export const GROUPS = Object.freeze({
             FEATURE.IMPORT_CSV,
             FEATURE.BULK_EXPORT,
             FEATURE.SAME_COPIES,
+            FEATURE.HEADER_LOGO,
+            FEATURE.VERSIONS,
+            FEATURE.MARKING_GUIDES,
             FEATURE.ALL_TOPICS,
             FEATURE.AI_GENERATION,
             FEATURE.CUSTOM_FONT,
